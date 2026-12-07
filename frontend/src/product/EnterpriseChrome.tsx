@@ -155,6 +155,7 @@ const labels: Record<string, {
     'risk-periodic-review': { tr: sourceText("tr", "pairs.m_1de0000000000007"), en: sourceText("en", "pairs.m_1de0000000000007"), icon: ShieldCheck, group: 'assurance' },
     'risk-control-matrix': { tr: sourceText("tr", "pairs.m_1de0000000000008"), en: sourceText("en", "pairs.m_1de0000000000008"), icon: ShieldCheck, group: 'assurance' },
     'action-plan': { tr: sourceText("tr", "pairs.m_1de0000000000009"), en: sourceText("en", "pairs.m_1de0000000000009"), icon: ClipboardList, group: 'assurance' },
+    'safety-register': { tr: sourceText("tr", "pairs.m_5a1e000000000001"), en: sourceText("en", "pairs.m_5a1e000000000001"), icon: ShieldCheck, group: 'assurance' },
     'safety-culture-pulse': { tr: sourceText("tr", "pairs.m_13b0000000000006"), en: sourceText("en", "pairs.m_13b0000000000006"), icon: ShieldCheck, group: 'assurance' },
     'customer-value': { tr: sourceText("tr", "pairs.m_13b0000000000007"), en: sourceText("en", "pairs.m_13b0000000000007"), icon: Gauge, group: 'workspace' },
     'poseidon-copilot': { tr: sourceText("tr", "pairs.m_13b0000000000008"), en: sourceText("en", "pairs.m_13b0000000000008"), icon: BookOpen, group: 'assurance' },

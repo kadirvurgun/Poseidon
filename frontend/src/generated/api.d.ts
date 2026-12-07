@@ -9128,6 +9128,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/hse/safety-register": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SafetyRegisterRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/hse/mocs": {
         parameters: {
             query?: never;
@@ -30549,6 +30565,53 @@ export interface components {
             /** Format: uuid */
             assignee: null | string;
         };
+        SafetyRegisterRow: {
+            type: string;
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            eventId: null | string;
+            /** Format: uuid */
+            vesselId: null | string;
+            vesselCode: null | string;
+            vesselName: null | string;
+            reference: null | string;
+            title: null | string;
+            state: string;
+            category: null | string;
+            /** Format: date */
+            dueDate: null | string;
+            overdue: boolean;
+            /** Format: date-time */
+            recordedAt: string;
+        };
+        SafetyRegisterSource: {
+            type: string;
+            state: string;
+            truncated: boolean;
+            reason: null | string;
+        };
+        SafetyRegisterVessel: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+        };
+        SafetyRegisterView: {
+            /** Format: uuid */
+            vesselId: null | string;
+            /** Format: date */
+            from: null | string;
+            /** Format: date */
+            to: null | string;
+            /** Format: date-time */
+            asOf: string;
+            sources: components["schemas"]["SafetyRegisterSource"][];
+            items: components["schemas"]["SafetyRegisterRow"][];
+            vessels: components["schemas"]["SafetyRegisterVessel"][];
+            /** Format: int32 */
+            limit: number;
+        };
         SafetyRootCause: {
             /** Format: uuid */
             id: string;
@@ -51311,6 +51374,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SafetyWorkView"];
+                };
+            };
+        };
+    };
+    SafetyRegisterRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SafetyRegisterView"];
                 };
             };
         };

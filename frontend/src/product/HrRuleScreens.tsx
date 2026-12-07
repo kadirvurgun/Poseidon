@@ -10,6 +10,8 @@ import { minutes, showDay } from './hr-format'
 import { Changes, companyName, Facts, HrForm, HrState, options, useHrData, value, word, type Field } from './hr-shared'
 import type { Ctx } from './PeopleWorkspace'
 import { presentTitle } from '../lib/synthetic-text'
+import { Button } from '../components/ui/button'
+import { DefinitionGrid, DefinitionPanel, matchesSearch, patternText } from '../components/patterns'
 
 // OPEN-HR: the settings page of people-workspace. A setting is the company's own rule: one person writes it, another one approves it.
 export const ruleCopy = localizedCopy('HrRule_tsx_copy')
@@ -66,39 +68,58 @@ const kinds: Record<RuleSet['kind'], { fields: typeof leaveFields; body: (v: Val
 }
 
 // ---------- Page ----------
+// UAT5 (PO 030 "Ayar ve tanım"): the company's leave, working-time and transition rules as a definition grid. Kind chips and a search field
+// above the list; a row opens the setting in the side panel, and a new setting is entered there too. Version, approval by another person
+// (four eyes) and every allowed action stay the server's answer (allowedActions).
 export function RuleScreens({ ctx: shared }: { ctx: Ctx }) {
-  const ctx = shared as RuleCtx, { t, ws, reload, refresh, disabled, run } = ctx
+  const ctx = shared as RuleCtx, { t, ws, reload, refresh, disabled, run, language } = ctx
   const [company, setCompany] = useState(ws.legalEntities.length === 1 ? ws.legalEntities[0].id : ''), [kind, setKind] = useState<RuleSet['kind']>(ruleKinds[0])
+  const [filter, setFilter] = useState(''), [query, setQuery] = useState(''), [selected, setSelected] = useState<string | null>(null), [creating, setCreating] = useState(false)
   const { data, error, loading } = useHrData(`rules:${reload}:${company}`, async signal => {
     const [rules, leaveTypes, contractTypes] = await Promise.all([ruleApi.list(company, signal), ws.leave.read ? leaveApi.types(company, signal) : null, ws.contracts.read ? contractApi.types(company, signal) : null])
     return { rules, choices: { leaveTypes: leaveTypes?.items ?? [], contractTypes: contractTypes?.items ?? [] } }
   })
   if (!ws.rules.read) return <p role="alert" data-state="forbidden">{t.forbidden}</p>
-  const add = kinds[kind]
-  return <section aria-label={t.settings}><h2>{t.settings}</h2><p>{t.settingsHint}</p>
-    <div className="hr-filters"><CompanySelect ctx={ctx} id="rule-company" selected={company} onChange={setCompany} all={t.all}/></div>
-    <HrState t={t} loading={loading} error={error} retry={refresh}/>
-    {data && (data.rules.items.length === 0 ? <p data-state="empty">{t.noSettings}</p> : <ul className="hr-list">{data.rules.items.map(x => <RuleRow key={x.id} ctx={ctx} choices={data.choices} row={x}/>)}</ul>)}
-    {data?.rules.truncated && <p role="status" data-state="truncated">{t.truncated}</p>}
-    {data && ws.rules.write && <section aria-label={t.addSetting}><h3>{t.addSetting}</h3>
+  const add = kinds[kind], items = data?.rules.items ?? [], chosen = creating ? null : items.find(x => x.id === selected) ?? null
+  const rows = items.filter(x => (!filter || x.kind === filter) && matchesSearch(query, x.code, x.name, value(t, x.kind)))
+  const close = () => { setSelected(null); setCreating(false) }
+  const panel = data && creating && ws.rules.write ? <DefinitionPanel title={t.addSetting} stage="draft" onClose={close} language={language} testId="rule-new-panel">
       {!company ? <p data-state="company">{t.chooseCompany}</p> : <>
         <div className="hr-filters"><label htmlFor="rule-kind">{t.settingKind}</label>
           <select id="rule-kind" value={kind} onChange={e => setKind(e.target.value as RuleSet['kind'])}>{options(t, ruleKinds).map(([k, label]) => <option key={k} value={k}>{label}</option>)}</select></div>
         {!add.ready(data.choices) ? <p data-state="needs">{t[add.needs]}</p> : <HrForm key={`${company}-${kind}`} t={t} id="rule-new" label={value(t, kind)} submit={t.saveDraft} disabled={disabled}
           fields={[{ name: 'code', required: true, max: 64, hint: t.typeCodeHint }, { name: 'name', required: true, max: 200 }, { name: 'effectiveFrom', kind: 'date', required: true, hint: t.ruleFromHint }, ...add.fields(ctx, data.choices)]}
           onSubmit={v => void run(hrCommand('POST', 'rule-sets', { legalEntityId: company, kind, code: v.code, revisionOfId: null, name: v.name, effectiveFrom: v.effectiveFrom, ...add.body(v) }))}><p>{t.independent}</p></HrForm>}</>}
-    </section>}
+    </DefinitionPanel>
+    : data && chosen && <RuleDetail key={`${chosen.id}:${chosen.version}`} ctx={ctx} choices={data.choices} row={chosen} onClose={close}/>
+  return <section aria-label={t.settings}><h2>{t.settings}</h2><p>{t.settingsHint}</p>
+    <HrState t={t} loading={loading} error={error} retry={refresh}/>
+    {data && <DefinitionGrid id="hr-rule-sets" label={t.settings} language={language} rows={rows} total={items.length} rowKey={x => x.id} selected={chosen?.id ?? null}
+      onSelect={key => { setCreating(false); setSelected(key) }} titleHeader={word(t, 'f_name')} rowTitle={x => <bdi>{x.name}</bdi>} rowMeta={x => x.code}
+      categories={[{ key: '', label: t.all, count: items.length }, ...ruleKinds.map(k => ({ key: k, label: value(t, k), count: items.filter(x => x.kind === k).length }))]} category={filter} onCategory={setFilter}
+      search={query} onSearch={setQuery} empty={items.length === 0 ? <span data-state="empty">{t.noSettings}</span> : undefined}
+      filters={<div className="hr-filters"><CompanySelect ctx={ctx} id="rule-company" selected={company} onChange={value => { close(); setCompany(value) }} all={t.all}/></div>}
+      toolbar={ws.rules.write && <Button type="button" size="sm" onClick={() => { setSelected(null); setCreating(true) }} disabled={disabled}>{t.addSetting}</Button>}
+      columns={[{ key: 'kind', header: t.settingKind, cell: x => value(t, x.kind) }, { key: 'state', header: patternText('status', undefined, language), cell: x => <LeaveBadge t={t} state={x.state}/> },
+        { key: 'company', header: word(t, 'f_legalEntityId'), cell: x => companyName(ws, x.legalEntityId) },
+        { key: 'version', header: t.ruleVersion, cell: x => new Intl.NumberFormat(language).format(x.revisionNo) },
+        { key: 'valid', header: word(t, 'f_effectiveFrom'), cell: x => `${showDay(language, x.effectiveFrom, '')} – ${showDay(language, x.effectiveTo, t.openEnded)}` }]}
+      panel={panel}/>}
+    {data?.rules.truncated && <p role="status" data-state="truncated">{t.truncated}</p>}
   </section>
 }
 
-function RuleRow({ ctx, choices, row: x }: { ctx: RuleCtx; choices: Choices; row: RuleSet }) {
+const stageOf = (state: string) => state === 'Draft' ? 'review' as const : state === 'Active' || state === 'Approved' ? 'published' as const : 'unknown' as const
+function RuleDetail({ ctx, choices, row: x, onClose }: { ctx: RuleCtx; choices: Choices; row: RuleSet; onClose: () => void }) {
   const { t, ws, disabled, run, language } = ctx, kind = kinds[x.kind], can = (a: RuleSet['allowedActions'][number]) => x.allowedActions.includes(a)
   const fields = (from: string): Field[] => [{ name: 'name', required: true, max: 200, initial: x.name }, { name: 'effectiveFrom', kind: 'date', required: true, initial: from, hint: t.ruleFromHint }, ...kind.fields(ctx, choices, x)]
   const step = (action: 'Approve' | 'Cancel' | 'Retire', route: 'status' | 'decision', label: string, hint?: string) => can(action) && <HrForm t={t} id={`rule-${action}-${x.id}`} label={label} submit={label} disabled={disabled}
     fields={action === 'Approve' ? [] : [{ name: 'reasonCode', kind: 'select', required: true, options: ruleReasons.map(r => [r, word(t, 'r_' + r)] as const) }]}
     onSubmit={v => void run(hrCommand('POST', `rule-sets/${x.id}/${route}`, { expectedVersion: x.version, action, reasonCode: v.reasonCode ?? null }))}>{hint && <p>{hint}</p>}</HrForm>
-  return <li data-rule={x.id}><h3>{value(t, x.kind)} · <bdi>{x.code}</bdi> · <bdi>{x.name}</bdi> <LeaveBadge t={t} state={x.state}/></h3>
-    <p>{companyName(ws, x.legalEntityId)} · {t.ruleVersion} {new Intl.NumberFormat(language).format(x.revisionNo)} · {showDay(language, x.effectiveFrom, '')} – {showDay(language, x.effectiveTo, t.openEnded)}</p>
+  return <DefinitionPanel title={<bdi>{x.name}</bdi>} eyebrow={value(t, x.kind)} code={x.code} stage={stageOf(x.state)} onClose={onClose} language={language} testId="rule-detail"
+      fourEyes={x.state === 'Draft' && ws.rules.approve}>
+    <div data-rule={x.id}>
+    <p><LeaveBadge t={t} state={x.state}/> · {companyName(ws, x.legalEntityId)} · {t.ruleVersion} {new Intl.NumberFormat(language).format(x.revisionNo)} · {showDay(language, x.effectiveFrom, '')} – {showDay(language, x.effectiveTo, t.openEnded)}</p>
     <Facts items={kind.facts(ctx, choices, x)}/>
     {x.state === 'Draft' && ws.rules.approve && !can('Approve') && <p data-state="separation">{t.independent}</p>}
     {can('Edit') && <HrForm key={`edit-${x.version}`} t={t} id={`rule-edit-${x.id}`} label={t.edit} submit={t.saveDraft} disabled={disabled} fields={fields(x.effectiveFrom)}
@@ -107,5 +128,6 @@ function RuleRow({ ctx, choices, row: x }: { ctx: RuleCtx; choices: Choices; row
     {can('Revise') && <HrForm key={`revise-${x.version}`} t={t} id={`rule-revise-${x.id}`} label={t.newVersion} submit={t.saveDraft} disabled={disabled} fields={fields('')}
       onSubmit={v => void run(hrCommand('POST', 'rule-sets', { legalEntityId: null, kind: null, code: null, revisionOfId: x.id, name: v.name, effectiveFrom: v.effectiveFrom, ...kind.body(v) }))}><p>{t.newVersionHint}</p></HrForm>}
     {step('Cancel', 'status', t.cancelRecord)}{step('Retire', 'decision', t.retire, t.retireHint)}
-    <details><summary>{t.stateHistory}</summary><Changes t={t} language={language} changes={coded(t, x.stateChanges)}/></details></li>
+    <details><summary>{t.stateHistory}</summary><Changes t={t} language={language} changes={coded(t, x.stateChanges)}/></details></div>
+  </DefinitionPanel>
 }

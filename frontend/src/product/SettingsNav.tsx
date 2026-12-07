@@ -8,6 +8,7 @@ import '../components/manage/manage.css'
 import { session as readSession, type Session } from './api'
 import { useEnterpriseNavigation } from './enterprise-navigation'
 import { matchesSearch } from '../components/patterns/DefinitionGrid'
+import { SettingsPublication } from './SettingsPublication'
 
 /**
  * DESIGN-D6-20261206 (Ayarlar.dc.html): the settings centre. Categories group existing administration screens; an item is listed
@@ -57,7 +58,7 @@ function useSettingsAccess(given: Session | null | undefined) {
   const navigation = useEnterpriseNavigation(current)
   const granted = useMemo(() => new Set(navigation.destinations.map(d => d.key)), [navigation.destinations])
   // No session yet reads as loading, never as "nothing granted".
-  return { granted, loading: !current || navigation.loading, failed: navigation.failed }
+  return { granted, actorId: current?.actorId ?? null, loading: !current || navigation.loading, failed: navigation.failed }
 }
 
 const go = (onNavigate: (href: string) => void) => (event: MouseEvent<HTMLAnchorElement>) => {
@@ -74,8 +75,8 @@ export function searchSettings(categories: readonly SettingsCategory[], query: s
 
 /**
  * The settings centre (admin-dashboard, PO 020): a settings index on the start side (search, overview, one entry per category
- * with its number of screens) and the card grid. "Yayın bekleyen" and "Son değişiklikler" are not drawn: no server read
- * gives one list of pending publications or recent changes across the settings screens, and the page does not invent one.
+ * with its number of screens) and the card grid. UAT5: "Yayın bekleyen" and "Son değişiklikler" (SettingsPublication) are drawn from
+ * the existing reads of parameter changes and company rules, only when the navigation grants the parameter screen that hosts both.
  */
 export function SettingsHub({ session, language, onNavigate }: { session?: Session | null; language: Locale; onNavigate: (href: string) => void }) {
   const c = useManageCopy(language), access = useSettingsAccess(session), onClick = go(onNavigate), [query, setQuery] = useState('')
@@ -107,6 +108,8 @@ export function SettingsHub({ session, language, onNavigate }: { session?: Sessi
               <ul className="settings-card__items">{cat.items.map(i => <li key={i.id}><a href={i.href} onClick={onClick}>{itemTitle(c, language, i)} <span aria-hidden="true">→</span></a></li>)}</ul>
               <p className="settings-card__count">{fillText(c.screenCount, { count: cat.items.length })}</p>
             </li> })}</ul>}
+        {!access.loading && !access.failed && access.granted.has('tenant-configuration') &&
+          <SettingsPublication actorId={access.actorId} language={language} onNavigate={onNavigate} canOpenAudit={access.granted.has('audit')}/>}
       </div>
     </div>
   </section>

@@ -119,6 +119,22 @@ describe('HR talent screens', () => {
     expect(within(screen.getByRole('region', { name: 'Headcount by company' })).getByText('Not permitted')).toBeVisible()
   })
 
+  // UAT5 (PO 030): the catalogue is a definition grid; a row opens the side panel next to the list and only the server's actions show.
+  it('lists positions in a grid, filters them and opens one in the side panel', async () => {
+    const position = (n: number, code: string, title: string, state = 'Active', allowedActions: string[] = ['Retire']) => ({ id: id(n), code, title, department: 'FICTIONAL deck', rankLevel: null,
+      requiredCertificates: [], requiredCompetences: [], state, updatedAt: at, revision: 1, version: 4, allowedActions, linkedPositionIds: [] })
+    const catalog = { items: [position(40, 'FIC-2O', 'FICTIONAL second officer'), position(41, 'FIC-CO', 'FICTIONAL chief officer', 'Active', [])], truncated: false, vesselPositions: [], vesselPositionsTruncated: false, capabilities: caps() }
+    serve('/app/position-definitions', route => route.startsWith('hr/position-definitions/') ? [] : route.startsWith('hr/position-definitions') ? catalog : undefined); const user = userEvent.setup()
+    render(<HrTalentWorkspace/>)
+    await user.type(await screen.findByRole('searchbox'), 'chief'); expect(screen.queryByRole('button', { name: 'FICTIONAL second officer' })).toBeNull()
+    await user.clear(screen.getByRole('searchbox'))
+    await user.click(screen.getByRole('button', { name: 'FICTIONAL second officer' }))
+    const side = await screen.findByRole('complementary', { name: 'FICTIONAL second officer' })
+    expect(within(side).getByText('FIC-2O')).toBeInTheDocument(); expect(within(side).getByRole('button', { name: 'Retire' })).toBeDisabled()
+    expect(document.querySelector('[data-grid-id="hr-position-catalog"]')).not.toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Retired' })); expect(new URLSearchParams(window.location.search).get('state')).toBe('Retired')
+  })
+
   it('creates a catalog position with its code and keeps the code on later edits', async () => {
     const catalog = { items: [], truncated: false, vesselPositions: [], vesselPositionsTruncated: false, capabilities: caps() }
     const sent = serve('/app/position-definitions', route => route === 'hr/position-definitions' ? catalog : undefined), user = userEvent.setup()

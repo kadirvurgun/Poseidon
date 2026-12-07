@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { ParameterWorkspace, filterInventory, readParameterRoute } from './ParameterWorkspace'
 import { decodeChange, decodeEffective, decodeInventory, inheritAllowed, parseInteger, revisionRefValid } from './parameter-api'
@@ -252,6 +252,8 @@ it('shows a closed page without permission', async () => {
 
 it('approves the company rule of another person with its exact version and content', async () => {
   rules = ruleList(companyRule()); open('/rules'); const user = userEvent.setup()
+  // UAT5: the company rules are a definition grid; the kind opens in the side panel.
+  await user.click(await screen.findByRole('button', { name: 'Rule for closing a voyage' }))
   const card = within(await screen.findByRole('region', { name: 'Rule for closing a voyage' })); expect(card.getByText('No approved version')).toBeInTheDocument(); expect(card.getByText(/Fictional example for testing/)).toBeInTheDocument()
   const approve = card.getByRole('button', { name: 'Approve as company rule' }); expect(approve).toBeDisabled()
   await user.type(card.getByLabelText('Reason (at least 10 characters)'), 'Synthetic approval reason'); await user.click(approve)
@@ -261,8 +263,10 @@ it('approves the company rule of another person with its exact version and conte
 
 it('lets nobody approve the own version, names the open points and saves an unanswered field as open', async () => {
   rules = ruleList(companyRule({ canApprove: false, canWithdraw: false })); const first = open('/rules')
+  fireEvent.click(await screen.findByRole('button', { name: 'Rule for closing a voyage' }))
   expect(await screen.findByText(/You worked on this version/)).toBeInTheDocument(); expect(screen.queryByRole('button', { name: 'Approve as company rule' })).toBeNull(); first.unmount()
   rules = ruleList(companyRule({ canApprove: false, missing: ['items'], content: { ...content, items: [] } })); open('/rules'); const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: 'Rule for closing a voyage' }))
   const card = within(await screen.findByRole('region', { name: 'Rule for closing a voyage' })); expect(card.getByText('No question is entered')).toBeInTheDocument()
   await user.click(card.getByText('Edit draft')); await user.click(card.getByRole('button', { name: 'Add question' })); await user.type(card.getByLabelText('Question'), 'Synthetic new question'); await user.click(card.getByRole('button', { name: 'Save draft' }))
   await waitFor(() => expect(posts).toHaveLength(1))
@@ -276,6 +280,7 @@ it('refuses a company rule that calls itself approved by its own author', async 
 
 it('asks a measuring method for its own fields only and sends the chosen period', async () => {
   rules = { items: [], people: [], roles: [], canDraft: true, canApprove: false }; open('/rules'); const user = userEvent.setup()
+  await user.click(await screen.findByRole('button', { name: 'Method for the safety culture measures' }))
   const card = within(await screen.findByRole('region', { name: 'Method for the safety culture measures' })); await user.click(card.getByText('Enter a new version')); const form = card.getByRole('form')
   expect(within(form).queryByLabelText(/Required/)).toBeNull(); expect(within(form).getByText(/At least 10/)).toBeInTheDocument(); expect(within(form).queryByLabelText('External')).toBeNull()
   await user.type(within(form).getByLabelText('Fewest different reporters for a result'), '9'); expect(within(form).getByRole('button', { name: /^Save/ })).toBeDisabled()

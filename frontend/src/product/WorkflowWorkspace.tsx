@@ -108,13 +108,10 @@ function Surface({ route: { tab, id, invalid }, language, onLanguage, go }: { ro
         onClick={() => go(`/app/workflow-engine${key ? `?tab=${key}` : ''}`)}>{text}</Button>)}</EnterpriseActions></nav>
       {offline && <RiskBanner issue="offline" t={t}/>}
       {pending && issue.kind === 'offline' && <Button variant="outline" disabled={locked} onClick={() => void execute(pending.frozen, pending.back)}>{t.retry}</Button>}
-      {why && (form !== null || !(record && !tab) && !setting) ? <div role="alert" className="risk-banner risk-banner-incomplete" data-code={issue.code}><p>{why}</p></div> : <RiskBanner issue={issue.kind === 'offline' ? null : issue.kind} t={t} onReload={reload}/>}
+      {why && (form !== null ? !!setting : !(record && !tab) && !setting) ? <div role="alert" className="risk-banner risk-banner-incomplete" data-code={issue.code}><p>{why}</p></div> : <RiskBanner issue={issue.kind === 'offline' ? null : issue.kind} t={t} onReload={reload}/>}
       {invalid ? <p role="alert">{x.t.invalidRoute}</p>
         : failed ? <div role="alert" className="risk-banner risk-banner-error"><p>{failed.status === 403 ? x.t.forbidden : failed.status === 0 ? t.offline : w.readFailed}</p><Button variant="outline" onClick={reload}>{t.retry}</Button></div>
         : !loaded ? <p role="status">{t.loading}</p>
-        : form === 'create' && options ? <WorkflowCreate options={options} x={x} busy={locked} onCancel={close} onSave={body => command('POST', '', body)}/>
-        : form === 'edit' && record ? <section className="risk-panel risk-editor" aria-label={record.code}><h2>{record.code} · {x.i.versionNo} {record.versionNo}</h2>
-            <WorkflowEditor record={record} options={options} x={x} busy={locked} onCancel={close} onSave={content => command('PUT', `/${record.id}/draft`, { expectedVersion: record.version, content })}/></section>
         : form === 'edit' && setting ? <SettingEditor record={setting} {...shared} onCancel={close}/>
         : tasks ? <Tasks view={tasks} x={x} go={go}/>
         : settings ? <Settings view={settings} current={id} {...shared} panel={setting && <SettingDetail key={`${setting.id}:${setting.version}`} record={setting} {...shared} problem={why} onEdit={() => setForm('edit')}/>}/>
@@ -129,7 +126,14 @@ function Surface({ route: { tab, id, invalid }, language, onLanguage, go }: { ro
                 { key: 'use', header: w.use, cell: v => v.publishedVersionNo ? `${w.published}: ${x.i.versionNo} ${v.publishedVersionNo}` : w.notPublished }]}
               toolbar={(offset > 0 || page.hasMore) ? <><Button variant="outline" disabled={offset === 0} onClick={() => setOffset(n => Math.max(0, n - page.limit))}>{x.c.previous}</Button>
                 <Button variant="outline" disabled={!page.hasMore} onClick={() => setOffset(n => n + page.limit)}>{x.c.next}</Button></> : undefined}
-              panel={record && <Detail key={`${record.id}:${record.version}`} record={record} user={loaded.user} x={x} busy={locked} command={command} go={go} problem={why} onEdit={() => setForm('edit')}/>}/>}</>}
+              // UAT5: a new definition and the draft editor open in the side panel; the list stays in view (PO 030 "Ayar ve tanım").
+              panel={form === 'create' && options ? <DefinitionPanel title={w.newDefinition} stage="draft" onClose={close} language={language} testId="workflow-form">
+                  {why && <div role="alert" className="risk-banner risk-banner-incomplete" data-code={issue.code}><p>{why}</p></div>}
+                  <WorkflowCreate options={options} x={x} busy={locked} onCancel={close} onSave={body => command('POST', '', body)}/></DefinitionPanel>
+                : form === 'edit' && record ? <DefinitionPanel title={record.code} code={`${x.i.versionNo} ${record.versionNo}`} stage="draft" onClose={close} language={language} testId="workflow-form">
+                  {why && <div role="alert" className="risk-banner risk-banner-incomplete" data-code={issue.code}><p>{why}</p></div>}
+                  <WorkflowEditor record={record} options={options} x={x} busy={locked} onCancel={close} onSave={content => command('PUT', `/${record.id}/draft`, { expectedVersion: record.version, content })}/></DefinitionPanel>
+                : record && <Detail key={`${record.id}:${record.version}`} record={record} user={loaded.user} x={x} busy={locked} command={command} go={go} problem={why} onEdit={() => setForm('edit')}/>}/>}</>}
     </main>
   </div>
 }

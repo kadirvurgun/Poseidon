@@ -408,6 +408,9 @@ describe('UAT4 record attributes, severity policy and XLSX headers', () => {
     const panel = await screen.findByTestId('severity-policy')
     expect(within(panel).getByRole('status')).toHaveTextContent('Nothing is treated as low by default.')
     expect(panel.querySelector('[data-state="UNCONFIGURED"]')).not.toBeNull()
+    // UAT5: the levels are a definition grid; a level opens the editor of the whole draft in the side panel.
+    await userEvent.click(within(panel).getByRole('button', { name: 'Low' }))
+    expect(within(panel).getByTestId('severity-policy-editor')).toBeInTheDocument()
     for (const [label, outcome] of [['Low', 'NOT_BLOCKING'], ['Medium', 'REVIEW_REQUIRED'], ['High', 'BLOCKING'], ['Critical', 'BLOCKING']] as const)
       await userEvent.selectOptions(within(panel).getByRole('combobox', { name: `Outcome: ${label}` }), outcome)
     await userEvent.click(within(panel).getByRole('button', { name: 'Save draft' }))
@@ -428,6 +431,8 @@ describe('UAT4 record attributes, severity policy and XLSX headers', () => {
     const panel = await screen.findByTestId('severity-policy')
     expect(within(panel).getByText('No outcome for: Low')).toBeInTheDocument()
     expect(within(panel).getByText('FICTIONAL', { exact: false })).toBeInTheDocument()
+    expect(panel.querySelector('[data-row-key="HIGH"]')).toHaveTextContent('Blocks')
+    await userEvent.click(within(panel).getByRole('button', { name: 'High' }))
     expect(within(panel).getByRole('combobox', { name: 'Outcome: High' })).toHaveValue('BLOCKING')
     await userEvent.click(within(panel).getByRole('button', { name: 'Save draft' }))
     expect(await within(panel).findByText('A higher severity cannot have a weaker outcome than a lower one.')).toBeInTheDocument()

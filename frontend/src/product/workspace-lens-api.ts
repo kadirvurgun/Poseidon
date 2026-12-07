@@ -142,6 +142,7 @@ export const lensLabels: Record<string, readonly [
     'risk-periodic-review': [sourceText("tr", "pairs.m_1de0000000000007"), sourceText("en", "pairs.m_1de0000000000007")],
     'risk-control-matrix': [sourceText("tr", "pairs.m_1de0000000000008"), sourceText("en", "pairs.m_1de0000000000008")],
     'action-plan': [sourceText("tr", "pairs.m_1de0000000000009"), sourceText("en", "pairs.m_1de0000000000009")],
+    'safety-register': [sourceText("tr", "pairs.m_5a1e000000000001"), sourceText("en", "pairs.m_5a1e000000000001")],
     'safety-culture-pulse': [sourceText("tr", "pairs.m_13b0000000000006"), sourceText("en", "pairs.m_13b0000000000006")],
     'customer-value': [sourceText("tr", "pairs.m_13b0000000000007"), sourceText("en", "pairs.m_13b0000000000007")],
     'poseidon-copilot': [sourceText("tr", "pairs.m_13b0000000000008"), sourceText("en", "pairs.m_13b0000000000008")],

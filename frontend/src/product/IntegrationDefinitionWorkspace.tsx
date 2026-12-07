@@ -120,16 +120,12 @@ function Surface({ route, language, onLanguage, go }: { route: DefinitionRoute; 
       {connectors?.page.allowList === 'NOT_CONFIGURED' && <p className="risk-banner" role="note" data-state="ALLOW_LIST_NOT_CONFIGURED">{i.allowListMissing}</p>}
       {offline && <RiskBanner issue="offline" t={t}/>}
       {pending && issue.kind === 'offline' && <Button variant="outline" disabled={locked} onClick={() => void execute(pending.frozen, pending.back)}>{t.retry}</Button>}
-      {why && (!head || form !== null) ? <div role="alert" className="risk-banner risk-banner-incomplete" data-code={issue.code}><p>{why}</p></div> : <RiskBanner issue={issue.kind === 'offline' ? null : issue.kind} t={t} onReload={reload}/>}
+      {why && !head && form === null ? <div role="alert" className="risk-banner risk-banner-incomplete" data-code={issue.code}><p>{why}</p></div> : <RiskBanner issue={issue.kind === 'offline' ? null : issue.kind} t={t} onReload={reload}/>}
       {invalid ? <p role="alert">{x.t.invalidRoute}</p>
         : failed ? <div role="alert" className="risk-banner risk-banner-error"><p>{failed.status === 403 ? x.t.forbidden : failed.status === 0 ? t.offline : i.readFailed}</p><Button variant="outline" onClick={reload}>{t.retry}</Button></div>
         : loaded?.runs ? <div className="risk-layout"><RunList page={loaded.runs.page} current={run} x={x} go={go} setOffset={setOffset}/>
             {loaded.runs.record && <RunDetail key={`${run}:${loaded.runs.record.version}`} record={loaded.runs.record} x={x} busy={locked} send={send} go={go} reload={reload}/>}</div>
         : !loaded || !page ? <p role="status">{t.loading}</p>
-        : form === 'create' && connectors?.options ? <ConnectorCreate options={connectors.options} {...create}/>
-        : form === 'create' && mappings?.options ? <MappingCreate options={mappings.options} {...create}/>
-        : form === 'edit' && head ? <section className="risk-panel risk-editor" aria-label={head.code}><h2>{head.code} · {i.versionNo} {head.versionNo}</h2>
-            {connectors?.record ? <ConnectorEditor record={connectors.record} options={connectors.options} {...edit}/> : mappings?.record && <MappingEditor content={mappings.record.content} target={mappings.record.target} {...edit}/>}</section>
         : <DefinitionGrid<GridRow> id={`definitions-${screen}`} label={x.s.list} language={language} rows={rows} rowKey={v => v.id} selected={id}
             onSelect={key => go(`/app/${screen}?id=${key}`)} titleHeader={i.definitions} rowTitle={v => v.title} rowMeta={v => v.code}
             search={query} onSearch={setQuery} empty={!page.items.length ? t.empty : undefined}
@@ -139,7 +135,14 @@ function Surface({ route, language, onLanguage, go }: { route: DefinitionRoute; 
               { key: 'runtime', header: i.runtime, cell: v => v.runtime }]}
             toolbar={(offset > 0 || page.hasMore) ? <><Button variant="outline" disabled={offset === 0} onClick={() => setOffset(n => Math.max(0, n - page.limit))}>{x.c.previous}</Button>
               <Button variant="outline" disabled={!page.hasMore} onClick={() => setOffset(n => n + page.limit)}>{x.c.next}</Button></> : undefined}
-            panel={head && <Detail key={`${head.id}:${head.version}`} head={head} x={x} busy={locked} command={command} onEdit={() => setForm('edit')} onClose={() => go(`/app/${screen}`)} problem={why}>
+            // UAT5: a new definition and the draft editor open in the side panel; the list stays in view (PO 030 "Ayar ve tanım").
+            panel={form === 'create' && (connectors?.options || mappings?.options) ? <DefinitionPanel title={catalog ? i.newConnector : i.newMapping} stage="draft" onClose={close} language={language} testId="definition-form">
+                {why && <div role="alert" className="risk-banner risk-banner-incomplete" data-code={issue.code}><p>{why}</p></div>}
+                {connectors?.options ? <ConnectorCreate options={connectors.options} {...create}/> : mappings?.options && <MappingCreate options={mappings.options} {...create}/>}</DefinitionPanel>
+              : form === 'edit' && head ? <DefinitionPanel title={head.code} code={`${i.versionNo} ${head.versionNo}`} stage="draft" onClose={close} language={language} testId="definition-form">
+                {why && <div role="alert" className="risk-banner risk-banner-incomplete" data-code={issue.code}><p>{why}</p></div>}
+                {connectors?.record ? <ConnectorEditor record={connectors.record} options={connectors.options} {...edit}/> : mappings?.record && <MappingEditor content={mappings.record.content} target={mappings.record.target} {...edit}/>}</DefinitionPanel>
+              : head && <Detail key={`${head.id}:${head.version}`} head={head} x={x} busy={locked} command={command} onEdit={() => setForm('edit')} onClose={() => go(`/app/${screen}`)} problem={why}>
               {connectors?.record ? <><ConnectorDetail record={connectors.record} x={x}/>{connectors.uses && <ConnectorUses key={connectors.uses.page.items.map(a => a.id).join()} {...connectors.uses} x={x} busy={locked} send={send} go={go} setOffset={setUseOffset}/>}</> : mappings?.record && <MappingDetail record={mappings.record} user={loaded.user} x={x} busy={locked} go={go}/>}</Detail>}/>}
     </main>
   </div>

@@ -115,6 +115,8 @@ describe('connector definitions', () => {
   it('creates an empty draft', async () => {
     const writes = open('connector-catalog', connector()), user = userEvent.setup()
     await user.click(await screen.findByRole('button', { name: 'New connector definition' })); const save = screen.getByRole('button', { name: 'Save draft' }); await user.type(screen.getByLabelText(/^Short code/), 'fictional'); expect(save).toBeDisabled()
+    // UAT5: the form opens in the side panel next to the list instead of replacing the page body.
+    expect(screen.getByTestId('definition-form')).toContainElement(save); expect(document.querySelector('[data-grid-id="definitions-connector-catalog"]')).not.toBeNull()
     await user.clear(screen.getByLabelText(/^Short code/)); await user.type(screen.getByLabelText(/^Short code/), 'FICTIONAL-2'); await user.click(save)
     expect(writes()[0].body).toMatchObject({ companyId: company.id, code: 'FICTIONAL-2', content: emptyConnector() })
   })

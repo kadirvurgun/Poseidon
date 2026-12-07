@@ -140,3 +140,12 @@ table[data-compact] th[scope="row"] :is(button, a) { white-space: normal; overfl
 .settings-hub__nav a:focus-visible, .settings-card:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 .settings-hub__count { font-family: var(--font-mono); font-size: 11px; color: var(--muted-foreground); }
 @media (max-width: 900px) { .settings-hub__layout { grid-template-columns: minmax(0, 1fr); } .settings-hub__nav { position: static; } }
+/* UAT5 (PO 020): Yayın bekleyen / Son değişiklikler under the settings cards. */
+.settings-publication { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-block-start: 20px; }
+.settings-publication__panel { display: flex; flex-direction: column; gap: 8px; padding: 18px; background: var(--card); color: var(--card-foreground); border: 1px solid var(--border); border-radius: var(--radius-tile); }
+.settings-publication__panel h3 { margin: 0; font-size: 16px; font-weight: 600; }
+.settings-publication__intro, .settings-publication__note, .settings-publication__meta { margin: 0; color: var(--muted-foreground); font-size: 13px; }
+.settings-publication__note[data-source-state="UNKNOWN"] { color: var(--unknown-text); }
+.settings-publication__stages { display: flex; gap: 12px; margin: 0; padding: 0; list-style: none; font-size: 12px; color: var(--muted-foreground); }
+.settings-publication__list { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.settings-publication__list li { display: flex; flex-direction: column; gap: 2px; padding-block-end: 8px; border-block-end: 1px solid var(--border); }

@@ -409,7 +409,7 @@ function ActionsPanel({ t, vessel, event, people, busy, run }: { t: Copy; vessel
   const [draft, setDraft] = useState({ kind: 'CORRECTIVE', title: '', description: '', ownerId: '', dueDate: '', rootCauseIds: [] as string[], barrierIds: [] as string[], followUpOf: null as string | null });
   const valid = draft.title.trim().length >= 3 && draft.description.trim().length >= 10 && isGuid(draft.ownerId) && !!draft.dueDate && draft.rootCauseIds.length + draft.barrierIds.length > 0;
   return <section aria-label={t.actionsHeading}><h3>{t.actionsHeading}</h3><p><small>{t.actionsHint}</small></p>
-    {event.actions.length === 0 ? <p role="status">{t.noActions}</p> : <ul>{event.actions.map(a => <ActionRow key={a.id} t={t} vessel={vessel} event={event} people={people} action={a} busy={busy} run={run}/>)}</ul>}
+    {event.actions.length === 0 ? <p role="status">{t.noActions}</p> : <ul className="safety-actions">{event.actions.map(a => <ActionRow key={a.id} t={t} vessel={vessel} event={event} people={people} action={a} busy={busy} run={run}/>)}</ul>}
     {event.can.createAction && approved && <form aria-label={t.addAction} onSubmit={e => { e.preventDefault(); void run(safetyApi.createAction(vessel, event, draft)); }}>
       <h4>{t.addAction}</h4>
       <fieldset disabled={busy}>
@@ -443,6 +443,8 @@ function ActionRow({ t, vessel, event, people, action, busy, run }: { t: Copy; v
   return <li data-action-state={action.state} data-effectiveness={action.effectiveness}>
     <strong>{presentTitle(action.title)}</strong> · {label(t, 'ak_' + action.kind)} · {t.owner}: {personText(action.ownerId, people, lang)} · {t.due}: <DateTimeText value={action.dueDate}/>
     {action.overdue && <> <Badge tone="danger">{t.overdue}</Badge></>} · <Badge tone="neutral">{label(t, 'as_' + action.state)}</Badge> <Tone value={action.effectiveness} t={t} prefix="e_"/>
+    {/* T31: the measure itself, not only its title, so the reader knows what is to be done. */}
+    <p className="safety-action-description"><span className="sr-only">{t.actionDescription}: </span>{action.description}</p>
     {action.steps.length > 0 && <ol>{action.steps.map(s => <li key={s.id}>{label(t, 'sk_' + s.kind)}{s.outcome && <> · {label(t, 'o_' + s.outcome)}</>} · {s.text} · {personText(s.actorId, people, lang)} · <DateTimeText value={s.recordedAt}/></li>)}</ol>}
     {kind && event.state === 'ACTION_TRACKING' && <div className="safety-row">
       <Reason id={`sa-step-${action.id}`} labelText={label(t, 'sk_' + kind)} value={text} onChange={setText}/>

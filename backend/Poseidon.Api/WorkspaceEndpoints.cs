@@ -104,6 +104,8 @@ public static class WorkspaceEndpoints
         if (RiskAssessmentEndpoints.CanRead(actor)) destinations = [.. destinations, new("risk-register", "/app/risk-register"), new("risk-periodic-review", "/app/risk-periodic-review"),
             new("risk-control-matrix", "/app/risk-control-matrix")];
         if (SafetyEventAccess.Reader(actor)) destinations = [.. destinations, new("action-plan", "/app/action-plan")];
+        // UAT5 design 004: the same predicate as GET /api/v1/hse/safety-register (any one of its module reads).
+        if (SafetyRegisterEndpoints.CanRead(actor)) destinations = [.. destinations, new("safety-register", "/app/safety-register")];
         if (RegulatoryScreenEndpoints.CanOpen(actor) && LifecycleApplicabilityEndpoints.Evaluate(actor)) destinations = [.. destinations, new("future-regulation-sandbox", "/app/future-regulation-sandbox")];
         // 54.03: the step view has no company scope of its own; every list in it keeps the rule of its module.
         if (WorkflowEndpoints.CanRead(actor)) destinations = [.. destinations, new("workflow-engine", "/app/workflow-engine")];

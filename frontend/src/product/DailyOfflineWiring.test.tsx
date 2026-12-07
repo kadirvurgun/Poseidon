@@ -53,7 +53,7 @@ describe('S5 daily offline parent orchestration (authored; not executed)', () =>
   it('does not let a confirmed offline callback clear unrelated ordinary edits or advance their original base version', async () => {
     const { state, fetch } = transport(), user = userEvent.setup(); render(<DailyReportWorkspace />); await english()
     const form = await screen.findByRole('form', { name: 'Daily declaration form' })
-    await user.selectOptions(within(form).getByLabelText('Average speed (kn) — Data state'), 'Known'); await user.type(within(form).getByLabelText('Average speed (kn)'), '42.000000000000000000000001')
+    await user.type(within(form).getByLabelText('Average speed (kn)'), '42.000000000000000000000001')
     await user.click(screen.getByRole('button', { name: 'Simulate pending classified capture' }))
     expect(within(form).getByRole('button', { name: 'Save draft' })).toBeDisabled()
     state.row = { ...state.row, version: 18, revision: 2 }
@@ -72,7 +72,7 @@ describe('S5 daily offline parent orchestration (authored; not executed)', () =>
     history.replaceState(null, '', `/app/noon-report/${dailyVessel}?draft=${draft}`)
     const first = render(<DailyReportWorkspace />); await english()
     expect(await screen.findByRole('region', { name: 'Mock encrypted panel orchestration' })).toHaveTextContent(`Resource: ${draft}`)
-    expect(await screen.findByLabelText('Weather / sea summary — Data state')).toHaveValue('Missing')
+    expect(await screen.findByLabelText('Weather / sea summary — Unknown')).not.toBeChecked(); expect(screen.getByLabelText('Weather / sea summary')).toHaveValue('')
     expect(fetch.mock.calls.some(([url]) => url.includes(`/noon-reports/${draft}?`))).toBe(false)
     first.unmount(); render(<DailyReportWorkspace />); await english()
     expect(await screen.findByRole('region', { name: 'Mock encrypted panel orchestration' })).toHaveTextContent(`Resource: ${draft}`)

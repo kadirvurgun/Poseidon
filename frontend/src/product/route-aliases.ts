@@ -93,6 +93,7 @@ export const builtRoutes: Record<string, string> = {
 export const menuSynonyms: Readonly<Record<string, readonly string[]>> = Object.freeze({
   'safety-events': ['Ramak kala kaydı', 'Olay kaydı', 'Olay soruşturması', 'Emniyet gözlemi', 'Emniyetsiz davranış', 'Emniyetsiz durum', 'Near miss register', 'Incident register', 'Incident investigation', 'Safety observation', 'Unsafe act', 'Unsafe condition'],
   'ptw-center': ['İş izni', 'Permit to work', 'İzin başvurusu', 'Permit application', 'Tehlikeler ve kontroller', 'Hazards and controls', 'İzolasyon', 'LOTO', 'Isolation', 'Gaz ölçümü', 'Gas test', 'İzin onayı', 'Permit approval', 'Askı ve kapanış', 'Close-out', 'Sıcak iş', 'Hot work', 'Kapalı alan', 'Enclosed space'],
+  'safety-register': ['Emniyet kayıtları', 'Tüm emniyet kayıtları', 'Safety records', 'Safety register'],
   'action-plan': ['Aksiyon planı', 'DÖF', 'Düzeltici önleyici faaliyet', 'Action plan', 'CAPA'],
   'idea-inbox': ['Öneri sistemi', 'Çalışan önerisi', 'İyileştirme önerisi', 'Suggestion', 'Improvement idea'],
   'tenant-configuration': ['Parametre sicili', 'Parameter registry'],
