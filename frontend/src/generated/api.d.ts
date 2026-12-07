@@ -1291,6 +1291,182 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/access/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Modules and their access levels (exact server permissions per level), tenant roles with their published levels and open drafts, and the read-only system role bundles. Requires membership.read or membership.manage with tenant-wide scope. */
+        get: operations["GetTenantRoleCatalog"];
+        put?: never;
+        /**
+         * TenantRoleCreate
+         * @description Creates a tenant role with its first DRAFT revision (role.draft). code ^[A-Z][A-Z0-9_]{2,63}$ is unique in the tenant and never reused; automated marks an AI/automation role, capped at Create. grants maps module keys to None|View|Create|Approve|Manage; the author can only include permissions the author holds (400 exceeds_grantor_authority). A draft grants nothing.
+         */
+        post: operations["TenantRoleCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/access/roles/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One tenant role: published and draft revision, the draft's difference from the published access, revision history, assigned memberships and whether the caller may publish the draft. */
+        get: operations["GetTenantRole"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/access/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The caller's own server-computed permissions, the part added by published tenant roles and the module levels they reach. Display only; every command still checks its own permission. */
+        get: operations["GetEffectiveAccess"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/memberships/{id}/tenant-roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tenant roles assigned to one membership and the permissions their published revisions add. */
+        get: operations["GetMembershipTenantRoles"];
+        put?: never;
+        /**
+         * TenantRoleAssign
+         * @description Assigns a published tenant role to an admin-provisioned membership (membership.manage). Own membership ⇒ 403 self_modification; configuration-managed ⇒ 409 configuration_managed; unpublished role ⇒ 409 role_not_published; the administrator must hold every permission of the role (400 exceeds_grantor_authority). Takes effect on the member's next request.
+         */
+        post: operations["TenantRoleAssign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/access/roles/{id}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * TenantRoleDraftSave
+         * @description Saves the open DRAFT (its author only, role.draft). expectedVersion is the draft's version (stale ⇒ 409 version_conflict). A new content hash invalidates any earlier review of the draft.
+         */
+        put: operations["TenantRoleDraftSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/access/roles/{id}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * TenantRoleRevise
+         * @description Opens a new DRAFT copied from a published or superseded revision (revise or rollback, role.draft). History is never rewritten; 409 role_draft_exists while a draft is open.
+         */
+        post: operations["TenantRoleRevise"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/access/roles/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * TenantRolePublish
+         * @description Independent four-eyes publication (role.publish, a person). The publisher is not the draft's author (403 publisher_is_author), holds every permission the draft adds (403 exceeds_grantor_authority), and neither publisher nor author is assigned to the role when the draft adds permissions (403 self_elevation). contentHash must be the reviewed draft's hash (409 role_content_changed). The previous published revision becomes SUPERSEDED; assigned members get the new access on their next request.
+         */
+        post: operations["TenantRolePublish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/access/roles/{id}/discard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * TenantRoleDiscard
+         * @description Discards the open DRAFT (role.draft). The revision stays in the history as DISCARDED; the published access is unchanged.
+         */
+        post: operations["TenantRoleDiscard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/memberships/{id}/tenant-roles/{assignmentId}/remove": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * TenantRoleUnassign
+         * @description Removes a tenant role assignment (membership.manage; not one's own). Removal needs no second approval and takes effect on the member's next request; the history is kept.
+         */
+        post: operations["TenantRoleUnassign"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/people/accounts": {
         parameters: {
             query?: never;
@@ -20331,6 +20507,15 @@ export interface components {
                 [key: string]: components["schemas"]["RecordAttributeValue"];
             };
         };
+        EffectiveAccessDto: {
+            /** Format: uuid */
+            actorId: string;
+            permissions: string[];
+            rolePermissions: string[];
+            moduleLevels: {
+                [key: string]: string;
+            };
+        };
         EffectiveDelegation: {
             /** Format: uuid */
             delegationId: string;
@@ -24699,6 +24884,14 @@ export interface components {
             recoveryRequired: boolean;
             /** Format: int32 */
             configuredNotImported: number;
+        };
+        MembershipTenantRolesDto: {
+            /** Format: uuid */
+            membershipId: string;
+            roles: components["schemas"]["TenantRoleRefDto"][];
+            rolePermissions: string[];
+            editable: boolean;
+            editBlockedReason: null | string;
         };
         MembershipTransitionCommand: {
             /** Format: uint32 */
@@ -29633,6 +29826,20 @@ export interface components {
             permissions: string[];
             grantable: boolean;
         };
+        RoleModuleChangeDto: {
+            module: string;
+            before: string;
+            after: string;
+        };
+        RoleModuleDto: {
+            key: string;
+            levels: components["schemas"]["RoleModuleLevelDto"][];
+        };
+        RoleModuleLevelDto: {
+            level: string;
+            permissions: string[];
+            approvalPermissions: string[];
+        };
         RotationApplyCommand: {
             /** Format: uint32 */
             expectedVersion: number;
@@ -31624,6 +31831,16 @@ export interface components {
             code: string;
             codes: string[];
         };
+        SystemRoleDto: {
+            code: string;
+            /** Format: uuid */
+            roleId: string;
+            levels: {
+                [key: string]: string;
+            };
+            /** Format: int32 */
+            permissionCount: number;
+        };
         SystemServicesDto: {
             /** Format: date-time */
             readAt: string;
@@ -31824,6 +32041,147 @@ export interface components {
             };
             severities: string[];
             severityOutcomes: string[];
+        };
+        TenantRoleAssignCommand: {
+            /** Format: uuid */
+            roleId: null | string;
+        };
+        TenantRoleCatalogDto: {
+            modules: components["schemas"]["RoleModuleDto"][];
+            levels: string[];
+            roles: components["schemas"]["TenantRoleSummaryDto"][];
+            systemRoles: components["schemas"]["SystemRoleDto"][];
+            canDraft: boolean;
+            canPublish: boolean;
+            canAssign: boolean;
+            /** Format: uuid */
+            actorId: string;
+        };
+        TenantRoleCreateCommand: {
+            code: null | string;
+            name: null | string;
+            automated: null | boolean;
+            grants: null | {
+                [key: string]: string;
+            };
+            reason: null | string;
+        };
+        TenantRoleDetailDto: {
+            role: components["schemas"]["TenantRoleSummaryDto"];
+            published: null | components["schemas"]["TenantRoleRevisionDto"];
+            draft: null | components["schemas"]["TenantRoleRevisionDto"];
+            draftDiff: null | components["schemas"]["TenantRoleDiffDto"];
+            history: components["schemas"]["TenantRoleRevisionDto"][];
+            members: components["schemas"]["TenantRoleMemberDto"][];
+            canEditDraft: boolean;
+            publishBlockedReason: null | string;
+        };
+        TenantRoleDiffDto: {
+            added: string[];
+            removed: string[];
+            modules: components["schemas"]["RoleModuleChangeDto"][];
+        };
+        TenantRoleDiscardCommand: {
+            /** Format: int64 */
+            expectedVersion: null | number;
+            /** Format: int32 */
+            revision: null | number;
+        };
+        TenantRoleDraftCommand: {
+            /** Format: int64 */
+            expectedVersion: null | number;
+            grants: null | {
+                [key: string]: string;
+            };
+            reason: null | string;
+        };
+        TenantRoleMemberDto: {
+            /** Format: uuid */
+            assignmentId: string;
+            /** Format: uuid */
+            membershipId: string;
+            /** Format: uuid */
+            accountId: string;
+            /** Format: date-time */
+            assignedAt: string;
+            /** Format: uuid */
+            assignedBy: string;
+            /** Format: uint32 */
+            version: number;
+        };
+        TenantRolePublishCommand: {
+            /** Format: int64 */
+            expectedVersion: null | number;
+            /** Format: int32 */
+            revision: null | number;
+            contentHash: null | string;
+        };
+        TenantRoleRefDto: {
+            /** Format: uuid */
+            assignmentId: string;
+            /** Format: uuid */
+            roleId: string;
+            code: string;
+            name: string;
+            /** Format: int32 */
+            publishedRevision: null | number;
+            /** Format: uint32 */
+            version: number;
+        };
+        TenantRoleReviseCommand: {
+            /** Format: int32 */
+            sourceRevision: null | number;
+            reason: null | string;
+        };
+        TenantRoleRevisionDto: {
+            /** Format: int32 */
+            revision: number;
+            state: string;
+            grants: {
+                [key: string]: string;
+            };
+            permissions: string[];
+            contentHash: string;
+            reason: string;
+            /** Format: int32 */
+            sourceRevision: null | number;
+            /** Format: uuid */
+            authorId: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            savedAt: string;
+            /** Format: uuid */
+            publishedBy: null | string;
+            /** Format: date-time */
+            publishedAt: null | string;
+            /** Format: uint32 */
+            version: number;
+        };
+        TenantRoleSummaryDto: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            automated: boolean;
+            synthetic: boolean;
+            /** Format: int32 */
+            publishedRevision: null | number;
+            published: {
+                [key: string]: string;
+            };
+            /** Format: int32 */
+            draftRevision: null | number;
+            /** Format: uuid */
+            draftAuthor: null | string;
+            /** Format: int32 */
+            assignedCount: number;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        TenantRoleUnassignCommand: {
+            /** Format: int64 */
+            expectedVersion: null | number;
         };
         TextInput: {
             /** @default Missing */
@@ -39252,6 +39610,752 @@ export interface operations {
             };
             /** @description Too Many Requests */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GetTenantRoleCatalog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantRoleCatalogDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TenantRoleCreate: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "X-CSRF-TOKEN"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenantRoleCreateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantRoleDetailDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GetTenantRole: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantRoleDetailDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GetEffectiveAccess: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EffectiveAccessDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GetMembershipTenantRoles: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembershipTenantRolesDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TenantRoleAssign: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "X-CSRF-TOKEN"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenantRoleAssignCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembershipTenantRolesDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TenantRoleDraftSave: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "X-CSRF-TOKEN"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenantRoleDraftCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantRoleDetailDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TenantRoleRevise: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "X-CSRF-TOKEN"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenantRoleReviseCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantRoleDetailDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TenantRolePublish: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "X-CSRF-TOKEN"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenantRolePublishCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantRoleDetailDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TenantRoleDiscard: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "X-CSRF-TOKEN"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenantRoleDiscardCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TenantRoleDetailDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    TenantRoleUnassign: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "X-CSRF-TOKEN"?: string;
+            };
+            path: {
+                id: string;
+                assignmentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TenantRoleUnassignCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MembershipTenantRolesDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
