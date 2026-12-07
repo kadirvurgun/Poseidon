@@ -273,7 +273,9 @@ internal static class RiskStorage
             ((string)e.Property("Status").OriginalValue! != "OPEN" || Changed(e,"Status","ReviewedBy","ReviewReason","ReviewedAt")))))
             throw new InvalidOperationException("Reviewed risk template suggestions are immutable.");
         if(changes.Any(e=>e.Entity is RiskMethod && (e.State==EntityState.Deleted || e.State==EntityState.Modified &&
-            ((string)e.Property("Status").OriginalValue! != "DRAFT" || Changed(e,"Status","PublishedBy","PublishedAt","PublishReason")))))
+            ((string)e.Property("Status").OriginalValue! != "DRAFT" || Changed(e,"Status","PublishedBy","PublishedAt","PublishReason","ContentJson","SavedAt","Hash") ||
+            // A draft is corrected by its preparer (content, hash, save time) or published; never both in one save.
+            (string)e.Property("Status").CurrentValue! != "DRAFT" && Changed(e,"Status","PublishedBy","PublishedAt","PublishReason")))))
             throw new InvalidOperationException("Published risk methods are immutable.");
     }
 }

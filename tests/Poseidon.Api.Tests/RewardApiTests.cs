@@ -66,14 +66,18 @@ public sealed partial class DirectoryWorkspaceTests
     {
         await using var db = Db(); var tenant = SeedVessel.TenantId; var now = DateTimeOffset.UtcNow;
         // The person must belong to the same tenant: Employment and HrPersonAccount carry composite (TenantId, PersonId) keys.
-        var person = await db.Persons.AsNoTracking().Where(p => p.TenantId == tenant).OrderBy(p => p.Id).Select(p => p.Id).FirstAsync(Ct);
-        foreach (var account in accounts)
+        // One Proposed/Active link per person (unique index): the first account is Active, every further one is an earlier, Ended
+        // but approved link of the same person. The reward conflict check counts every approved link of the person.
+        var linked = db.HrPersonAccounts.AsNoTracking().Where(x => x.State == "Proposed" || x.State == "Active").Select(x => x.PersonId);
+        var person = await db.Persons.AsNoTracking().Where(p => p.TenantId == tenant && !linked.Contains(p.Id)).OrderBy(p => p.Id).Select(p => p.Id).FirstAsync(Ct);
+        foreach (var (account, index) in accounts.Select((a, i) => (a, i)))
         {
             var employment = Guid.NewGuid();
             db.Employments.Add(new() { TenantId = tenant, Id = employment, PersonId = person, LegalEntityId = SeedVessel.CompanyId, EmployeeNo = "SYN-" + employment.ToString("N")[..8], EmploymentType = "Employee",
                 StartAt = now.AddDays(-30), CreatedBy = "synthetic-test", CreatedAt = now });
-            db.HrPersonAccounts.Add(new() { TenantId = tenant, Id = Guid.NewGuid(), EmploymentId = employment, PersonId = person, LegalEntityId = SeedVessel.CompanyId, AccountId = account, State = "Active",
-                Authors = ["synthetic-test"], CreatedBy = "synthetic-test", CreatedAt = now, ApprovedBy = "synthetic-approver", ApprovedAt = now });
+            db.HrPersonAccounts.Add(new() { TenantId = tenant, Id = Guid.NewGuid(), EmploymentId = employment, PersonId = person, LegalEntityId = SeedVessel.CompanyId, AccountId = account, State = index == 0 ? "Active" : "Ended",
+                Authors = ["synthetic-test"], CreatedBy = "synthetic-test", CreatedAt = now, ApprovedBy = "synthetic-approver", ApprovedAt = now,
+                EndedBy = index == 0 ? null : "synthetic-approver", EndedAt = index == 0 ? null : now });
         }
         await db.SaveChangesAsync(Ct);
     }

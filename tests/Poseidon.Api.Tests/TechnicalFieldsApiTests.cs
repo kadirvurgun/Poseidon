@@ -128,10 +128,12 @@ public sealed partial class DirectoryWorkspaceTests
         TechActor(host.Services, verifier, "equipment.read", "defect.read", "defect.verify", "defect.effectiveness"); await Token(c);
         at = await Step("/verify", new(at.Revision, Text: "FICTIONAL test held", Outcome: "VERIFIED")); at = await Step("/effectiveness", new(at.Revision, Text: "FICTIONAL no recurrence", Outcome: "EFFECTIVE")); Assert.Null(await Shown());
         TechActor(host.Services, chief, "equipment.read", "defect.read", "defect.close"); await Token(c); await Step("/close", new(at.Revision, Text: "FICTIONAL returned to service")); Assert.Equal(defect.Id, (await Shown())!.DefectId);
-        // A change of the declaration opens the defect again: the old decision does not cover it.
+        // UAT2 T34: after the human closure the declaration is read-only (409 defect_closed), so the decision keeps covering it;
+        // a recurrence is reported as a new defect.
         TechActor(host.Services, engineer, "equipment.read", "defect.read", "defect.write"); var head = (await c.GetFromJsonAsync<DefectRecordDto>(DefectPath(defect.Id), Ct))!;
-        using (var r = await DefectSend(c, command with { ExpectedVersion = head.Version, Fields = new(command.Fields) { ["notes"] = new("Known", "FICTIONAL leaks again") } }, update: true)) Assert.Equal(HttpStatusCode.OK, r.StatusCode);
-        Assert.Null(await Shown());
+        await AssertCode(await DefectSend(c, command with { ExpectedVersion = head.Version, Fields = new(command.Fields) { ["notes"] = new("Known", "FICTIONAL leaks again") } }, update: true),
+            HttpStatusCode.Conflict, "defect_closed");
+        Assert.Equal(defect.Id, (await Shown())!.DefectId);
     }
 
     [Fact]
