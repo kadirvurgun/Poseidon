@@ -2355,7 +2355,10 @@
       "grp_OBSERVATION": "Gözlem",
       "blameFree": "Suçlamasız raporlama: emniyetsiz bir davranış ya da durum, kişiyi suçlamak için değil öğrenmek için kaydedilir. Gizli bildirim seçeneği aynen geçerlidir.",
       "cat_UNSAFE_ACT": "Emniyetsiz davranış",
-      "cat_UNSAFE_CONDITION": "Emniyetsiz durum"
+      "cat_UNSAFE_CONDITION": "Emniyetsiz durum",
+      "investigationReadOnly": "Bu inceleme şu anda salt okunurdur; burada yapılan bir değişiklik kaydedilmez.",
+      "reviewByOther": "İnceleme onay bekliyor. Onaylama, iade veya reddetme kararını; olayı bildiren ve incelemeyi yazanlardan farklı, inceleme onay yetkisi olan bir kişi verir.",
+      "reviewNotReporter": "Olayı siz bildirdiniz; bu olayın incelemesini onaylayamazsınız."
     },
     "DepartureReadiness_tsx_copy": {
       "eyebrow": "Operasyon ve hazırlık",
@@ -13352,6 +13355,8 @@
     "m_7a1e000000000003": "Yeterlilik incelemesi",
     "m_7a1e000000000004": "İK yönetici panosu",
     "m_7a1e000000000005": "Ödül, takdir ve teşvik",
-    "m_74b07100cc802c67": "Eksik olan: bu gemi için onaylı bir bildirim kuralı. Bildirim kuralları kurulum ayarlarında gemi bazında, sistem yöneticisi tarafından tanımlanır ve bakım gözlemlerinin \"süresi geldi\" ve \"inceleme gerekli\" durumları için uyarı üretir. Kayıt iadeleri ve onaylar bu listeye düşmez; size iade edilen veya onayınızı bekleyen kayıtlar Gelen kutum ve onay kuyruğunda görünür."
+    "m_74b07100cc802c67": "Eksik olan: bu gemi için onaylı bir bildirim kuralı. Bildirim kuralları kurulum ayarlarında gemi bazında, sistem yöneticisi tarafından tanımlanır ve bakım gözlemlerinin \"süresi geldi\" ve \"inceleme gerekli\" durumları için uyarı üretir. Kayıt iadeleri ve onaylar bu listeye düşmez; size iade edilen veya onayınızı bekleyen kayıtlar Gelen kutum ve onay kuyruğunda görünür.",
+    "m_89c5b80bce8a8205": "Bu kayıt düzeltilmek üzere iade edildi.",
+    "m_3263fac4f3178ee0": "İade gerekçesi"
   }
 }

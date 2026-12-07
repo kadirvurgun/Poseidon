@@ -2355,7 +2355,10 @@
       "grp_OBSERVATION": "Beobachtungen",
       "blameFree": "Schuldfreie Meldung: Eine unsichere Handlung oder ein unsicherer Zustand wird zum Lernen erfasst, nie um eine Person zu beschuldigen. Die vertrauliche Option gilt unverändert.",
       "cat_UNSAFE_ACT": "Unsichere Handlung",
-      "cat_UNSAFE_CONDITION": "Unsicherer Zustand"
+      "cat_UNSAFE_CONDITION": "Unsicherer Zustand",
+      "investigationReadOnly": "Diese Untersuchung ist derzeit schreibgeschützt; hier kann nichts geändert werden.",
+      "reviewByOther": "Die Untersuchung wartet auf Prüfung. Über Freigabe, Rückgabe oder Ablehnung entscheidet eine prüfberechtigte Person, die das Ereignis weder gemeldet noch die Untersuchung geschrieben hat.",
+      "reviewNotReporter": "Sie haben dieses Ereignis gemeldet und können seine Untersuchung daher nicht prüfen."
     },
     "DepartureReadiness_tsx_copy": {
       "eyebrow": "Betrieb & Bereitschaft",
@@ -13352,6 +13355,8 @@
     "m_7a1e000000000003": "Qualification review",
     "m_7a1e000000000004": "HR manager dashboard",
     "m_7a1e000000000005": "Reward and incentive",
-    "m_74b07100cc802c67": "Es fehlt: eine freigegebene Benachrichtigungsregel für dieses Schiff. Benachrichtigungsregeln werden je Schiff in den Installationseinstellungen vom Systemadministrator festgelegt und melden fällige oder prüfpflichtige Wartungsbeobachtungen. Rückgaben und Freigaben von Datensätzen erscheinen nicht in dieser Liste; an Sie zurückgegebene oder auf Ihre Freigabe wartende Datensätze stehen in Meinem Eingang und in der Freigabewarteschlange."
+    "m_74b07100cc802c67": "Es fehlt: eine freigegebene Benachrichtigungsregel für dieses Schiff. Benachrichtigungsregeln werden je Schiff in den Installationseinstellungen vom Systemadministrator festgelegt und melden fällige oder prüfpflichtige Wartungsbeobachtungen. Rückgaben und Freigaben von Datensätzen erscheinen nicht in dieser Liste; an Sie zurückgegebene oder auf Ihre Freigabe wartende Datensätze stehen in Meinem Eingang und in der Freigabewarteschlange.",
+    "m_89c5b80bce8a8205": "Dieser Datensatz wurde zur Korrektur zurückgegeben.",
+    "m_3263fac4f3178ee0": "Rückgabegrund"
   }
 }

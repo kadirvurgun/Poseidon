@@ -211,3 +211,17 @@ it('shows the record flow with the server state as the current step and never a 
   expect(eventSteps({ state: 'ACTION_TRACKING', investigationRequired: 'NO' }, {} as never).map(s => s.key)).not.toContain('INVESTIGATING')
   expect(eventSteps({ state: 'RETURNED', investigationRequired: null }, {} as never).find(s => s.state === 'current')?.key).toBe('DRAFT')
 })
+
+// UAT2 T40: the reporter's view of an investigation under review is read only and names who can decide on it.
+it('shows a submitted investigation read only to its reporter and says who reviews it', async () => {
+  history.replaceState(null, '', `/app/safety-events?vessel=${vessel}&event=${eventId}`)
+  const otherAuthor = '66666666-6666-4666-8666-666666666666'
+  detailBody = event({ state: 'INVESTIGATING', can: can(), severity: 'HIGH', investigationRequired: 'YES', investigation: { revision: 2, version: 4, state: 'SUBMITTED',
+    content: { scope: 'FICTIONAL scope', factors: [], rootCauses: [], barriers: [], uncertainties: [], evidence: [] }, hash: 'C'.repeat(64), approvedRevision: null, missing: [],
+    authors: [otherAuthor], decisions: [], canEdit: false, canSubmit: false, canReview: false } })
+  render(<SafetyEventsWorkspace/>)
+  expect(await screen.findByText(/This investigation is read only now/)).toBeTruthy()
+  expect(screen.getByText(/neither reported the event nor wrote the investigation/)).toHaveTextContent('You reported this event')
+  expect((document.getElementById('si-scope') as HTMLTextAreaElement).closest('fieldset')!.disabled).toBe(true)
+  expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull()
+})

@@ -2355,7 +2355,10 @@
       "grp_OBSERVATION": "觀察",
       "blameFree": "免責報告:記錄不安全行為或狀態是為了學習,絕不是為了歸咎於個人。保密選項照常適用。",
       "cat_UNSAFE_ACT": "不安全行為",
-      "cat_UNSAFE_CONDITION": "不安全狀態"
+      "cat_UNSAFE_CONDITION": "不安全狀態",
+      "investigationReadOnly": "This investigation is read only now; nothing can be changed here.",
+      "reviewByOther": "The investigation is waiting for review. The approve, return or reject decision is made by a person with review permission who neither reported the event nor wrote the investigation.",
+      "reviewNotReporter": "You reported this event, so you cannot review its investigation."
     },
     "DepartureReadiness_tsx_copy": {
       "eyebrow": "營運與就緒",
@@ -13352,6 +13355,8 @@
     "m_7a1e000000000003": "Qualification review",
     "m_7a1e000000000004": "HR manager dashboard",
     "m_7a1e000000000005": "Reward and incentive",
-    "m_74b07100cc802c67": "What is missing: an approved notification rule for this vessel. Notification rules are set per vessel in the installation settings by the system administrator and raise notices for maintenance observations that are due or need review. Returns and approvals of records do not appear in this list; records returned to you or waiting for your approval are shown in My inbox and the approval queue."
+    "m_74b07100cc802c67": "What is missing: an approved notification rule for this vessel. Notification rules are set per vessel in the installation settings by the system administrator and raise notices for maintenance observations that are due or need review. Returns and approvals of records do not appear in this list; records returned to you or waiting for your approval are shown in My inbox and the approval queue.",
+    "m_89c5b80bce8a8205": "This record was returned for correction.",
+    "m_3263fac4f3178ee0": "Reason for return"
   }
 }

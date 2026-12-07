@@ -2355,7 +2355,10 @@
       "grp_OBSERVATION": "अवलोकन",
       "blameFree": "दोषारोपण-मुक्त रिपोर्टिंग: असुरक्षित कार्य या स्थिति सीखने के लिए दर्ज की जाती है, किसी व्यक्ति को दोष देने के लिए नहीं। गोपनीय विकल्प अपरिवर्तित लागू रहता है।",
       "cat_UNSAFE_ACT": "असुरक्षित कार्य",
-      "cat_UNSAFE_CONDITION": "असुरक्षित स्थिति"
+      "cat_UNSAFE_CONDITION": "असुरक्षित स्थिति",
+      "investigationReadOnly": "This investigation is read only now; nothing can be changed here.",
+      "reviewByOther": "The investigation is waiting for review. The approve, return or reject decision is made by a person with review permission who neither reported the event nor wrote the investigation.",
+      "reviewNotReporter": "You reported this event, so you cannot review its investigation."
     },
     "DepartureReadiness_tsx_copy": {
       "eyebrow": "संचालन और तत्परता",
@@ -13352,6 +13355,8 @@
     "m_7a1e000000000003": "Qualification review",
     "m_7a1e000000000004": "HR manager dashboard",
     "m_7a1e000000000005": "Reward and incentive",
-    "m_74b07100cc802c67": "What is missing: an approved notification rule for this vessel. Notification rules are set per vessel in the installation settings by the system administrator and raise notices for maintenance observations that are due or need review. Returns and approvals of records do not appear in this list; records returned to you or waiting for your approval are shown in My inbox and the approval queue."
+    "m_74b07100cc802c67": "What is missing: an approved notification rule for this vessel. Notification rules are set per vessel in the installation settings by the system administrator and raise notices for maintenance observations that are due or need review. Returns and approvals of records do not appear in this list; records returned to you or waiting for your approval are shown in My inbox and the approval queue.",
+    "m_89c5b80bce8a8205": "This record was returned for correction.",
+    "m_3263fac4f3178ee0": "Reason for return"
   }
 }

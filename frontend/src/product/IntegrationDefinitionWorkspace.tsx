@@ -20,6 +20,7 @@ import './risk-workspace.css'
 import { SystemValue } from '../components/CodeLabel'
 import { presentTitle } from '../lib/synthetic-text'
 import { navigateTo } from './app-navigation';
+import { ReturnedNotice } from '../components/ReturnedNotice'
 
 // connector-catalog and integration-mapping; 63.02 §3-7. Two lists of definitions with the same life: draft, review by another person, new
 // version, retirement. Approval covers the text. The
@@ -154,6 +155,7 @@ function Detail({ head, x, busy, command, onEdit, children }: { head: Head; x: I
     {head.missing.length > 0 && <><h3>{t.blockers}</h3><ul>{head.missing.map(code => <li key={code} data-missing={code}>{missingText(code, x)}</li>)}</ul></>}
     <EnterpriseActions>{head.canEdit && <Button variant="outline" disabled={busy} onClick={onEdit}>{t.edit}</Button>}
       {head.canSubmit && <Button disabled={busy} onClick={() => command('POST', `/${head.id}/submit`, { expectedVersion, contentHash })}>{t.submit}</Button>}</EnterpriseActions>
+    <ReturnedNotice state={head.state} history={head.history} person={id => personName(id, head.people, x)}/>
     {head.state === 'IN_REVIEW' && <p className="risk-note">{i.independent}</p>}
     {(head.canDecide || head.canRevise || head.canRetire) && <div className="risk-decision"><RiskReason value={reason} onChange={setReason} t={t}/><EnterpriseActions>
       {head.canDecide && <><Button disabled={!ready} onClick={() => decide('APPROVE')}>{i.approveText}</Button><Button variant="outline" disabled={!ready} onClick={() => decide('RETURN')}>{t.returnAction}</Button>
