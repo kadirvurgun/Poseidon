@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using Microsoft.Extensions.DependencyInjection;
 using Poseidon.Api;
 using Poseidon.Domain;
 using Poseidon.Persistence.Seeding;
@@ -49,11 +50,14 @@ public sealed partial class DirectoryWorkspaceTests
         var draft = await RiskOk<WorkflowDefinitionDto>(await Send(c, WorkflowRoute, NewWorkflow()));
         var saved = await RiskOk<WorkflowDefinitionDto>(await SaveWorkflow(c, draft, draft.Content with { Risk = "HIGH", OwnerId = owner }));
         var sent = await RiskOk<WorkflowDefinitionDto>(await SubmitWorkflow(c, saved));
+        // The owner acts through exactly one configured entry: two entries for one actor are not a person (HumanMembership), so the
+        // extra entry that kept the owner a current person while the writer worked is removed first and given back for the third person.
+        var settings = host.Services.GetRequiredService<FederationSettings>(); settings.Memberships = [.. settings.Memberships.Where(m => m.ActorId != owner)];
         await WorkflowActor(host, c, owner, WorkflowEverything);
         var seen = (await c.GetFromJsonAsync<WorkflowDefinitionDto>($"/api/v1/{WorkflowRoute}/{draft.Id}", Ct))!;
         Assert.True(seen.CanDecide); Assert.False(seen.CanApprove);
         await AssertCode(await DecideWorkflow(c, sent, "APPROVE"), HttpStatusCode.Forbidden, "self_authorization");
-        await WorkflowActor(host, c, third, WorkflowEverything);
+        await WorkflowActor(host, c, third, WorkflowEverything); SafetyMember(host.Services, owner);
         Assert.True((await c.GetFromJsonAsync<WorkflowDefinitionDto>($"/api/v1/{WorkflowRoute}/{draft.Id}", Ct))!.CanApprove);
         Assert.Equal("APPROVED", (await RiskOk<WorkflowDefinitionDto>(await DecideWorkflow(c, sent, "APPROVE"))).State);
     }

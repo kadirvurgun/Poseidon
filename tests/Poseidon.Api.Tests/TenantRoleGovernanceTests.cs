@@ -18,8 +18,9 @@ public sealed partial class DirectoryWorkspaceTests
 {
     private static string[] ModuleView(string module) => TenantRolePolicy.Permissions(
         TenantRolePolicy.Modules.ToDictionary(m => m, m => m == module ? AccessLevel.View : AccessLevel.None), ActorResolver.KnownPermissions, false);
-    // Module X is the role's first content, module Y the later increase.
-    private const string RoleModuleX = "reports", RoleModuleY = "dashboards";
+    // Module X is the role's first content, module Y the later increase. Both need a non-empty View level: "reports" has no View
+    // permission in the catalog (reporting.run.export is Create), so a View role on it grants nothing.
+    private const string RoleModuleX = "safety-permit", RoleModuleY = "dashboards";
 
     // Administrator A ("synthetic") and administrator C ("admin-c") are configured persons who hold both modules and both role rights.
     private WebApplicationFactory<Program> RoleHost()

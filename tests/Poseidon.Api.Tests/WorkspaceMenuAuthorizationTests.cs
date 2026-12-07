@@ -199,7 +199,9 @@ public sealed partial class DirectoryWorkspaceTests
             b.ConfigureAppConfiguration((_, c) => c.AddInMemoryCollection(Dev022TwoRoleMenu())));
         using var client = Client(host);
         string[] allowed = ["destinations", "key", "href", "canSearch", "canWriteRegulatory", "items", "offset", "limit", "hasMore", "label", "kind",
-            "tenantId", "actorId", "vesselId", "mode", "state", "version", "lenses", "reference", "tr", "en", "group"];
+            "tenantId", "actorId", "vesselId", "mode", "state", "version", "lenses", "reference", "tr", "en", "group",
+            // UAT5 role landing: one route key of the caller's own destinations (or null); no count or hidden aggregate.
+            "landing"];
         foreach (var path in new[] { "/api/v1/workspace", "/api/v1/workspace/lenses", "/api/v1/workspace/lenses/" + SeedVessel.Id, "/api/v1/workspace/search", "/api/v1/workspace/search?q=zz" })
         {
             using var document = JsonDocument.Parse(await client.GetStringAsync(path, Ct));

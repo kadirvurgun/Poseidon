@@ -394,6 +394,7 @@ public sealed partial class DirectoryWorkspaceTests
     {
         await using var host = UserAdminHost();
         using var admin = await Member(host, "synthetic");
+        await Imported(admin); // The member list reads persisted memberships; the operator entries are imported first.
         var before = (await admin.GetFromJsonAsync<MembershipAccessPageDto>("/api/v1/memberships/access?limit=100", Ct))!;
         Assert.NotEmpty(before.Items);
         Assert.All(before.Items, m => { Assert.Null(m.DisplayName); Assert.Equal("Restricted", m.NameState); });
@@ -437,6 +438,7 @@ public sealed partial class DirectoryWorkspaceTests
     {
         await using var host = UserAdminHost();
         using var admin = await Member(host, "synthetic");
+        await Imported(admin); // A known account id comes from the persisted member list.
         var unknown = Guid.NewGuid();
         var page = (await admin.GetFromJsonAsync<MembershipAccessPageDto>("/api/v1/memberships/access", Ct))!;
         var known = page.Items[0].AccountId;
