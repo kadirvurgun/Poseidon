@@ -69,6 +69,16 @@ it('keeps unavailable policy explicit rather than describing an empty page as he
   render(<NotificationInbox {...props()} />)
   expect(await screen.findByText(/Notification policy unavailable/)).toHaveTextContent('does not mean all clear')
   expect(screen.getByText('No returned notifications on this page.')).toBeVisible()
+  // UAT2 T38: the page names what is missing and where returns and approvals show instead.
+  expect(screen.getByText(/What is missing: an approved notification rule for this vessel/)).toHaveTextContent('approval queue')
+})
+
+// PO navigation test 06.12 finding 1: no full browser load when leaving the notifications page.
+it('leaves the notifications page in place, never through a full browser load', async () => {
+  const { readFileSync } = await import('node:fs')
+  const source = readFileSync(`${process.cwd()}/src/product/NotificationWorkspace.tsx`, 'utf8') // vitest runs from frontend/
+  expect(source).not.toMatch(/location\.(assign|replace|reload)\(|location\.href\s*=/)
+  expect(source).toMatch(/navigateTo\(href\)/)
 })
 
 it('shows unavailable source as unresolved recorded history without acknowledgement or a fabricated clear', async () => {

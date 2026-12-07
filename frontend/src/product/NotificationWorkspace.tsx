@@ -15,6 +15,8 @@ import './product.css';
 import { unsavedState, useUnsavedChangesSource } from './unsaved-changes';
 import { DateTimeText } from '../components/DateTimeText';
 import { SystemValue } from '../components/CodeLabel';
+// PO navigation test 06.12 finding 1: leaving this page was a full browser load; other pages open in place.
+import { navigateTo } from './app-navigation';
 export function NotificationWorkspace() {
     const [language, setLanguage] = useAppLanguage(), en = language === 'en', epoch = useWorkspaceRevalidation();
     const [selected, setSelected] = useState(() => {
@@ -79,14 +81,14 @@ export function NotificationWorkspace() {
     }, [epoch, online, visible, invalid]);
     const title = localizedText(en, "pairs.m_11fcfe7e5ea66ca5");
     useEffect(() => { document.title = `POSEIDON · ${title}`; }, [title, language]);
-    return <div className="product-shell enterprise-shell"><EnterpriseChrome session={authorized ? lastUser : null} vessel={selected || null} language={language} onLanguageChange={setLanguage} onNavigate={(href, committed) => guard(() => { committed?.(); location.assign(href); })} title={title} mainId="notification-main"/>
+    return <div className="product-shell enterprise-shell"><EnterpriseChrome session={authorized ? lastUser : null} vessel={selected || null} language={language} onLanguageChange={setLanguage} onNavigate={(href, committed) => guard(() => { committed?.(); navigateTo(href); })} title={title} mainId="notification-main"/>
     <main id="notification-main" tabIndex={-1}><EnterprisePageHeader title={title} description={localizedText(en, "pairs.m_954bcedce6ba204d")}/>
       {selected === null ? <p role="alert">{localizedText(en, "pairs.m_c29db29d947dd102")}</p> : <>
         <EnterpriseToolbar><label>{localizedText(en, "pairs.m_96eabee93e35b626")}<select value={selected} disabled={saving || !authorized} onChange={event => { const value = event.target.value; guard(() => { setDirty(false); setSelected(value); history.replaceState(null, '', `/app/notification-escalation${value ? '?vessel=' + value : ''}`); }); }}><option value="">{localizedText(en, "pairs.m_6bf1a4e450734ac1")}</option>{selected && !vessels?.page?.items.some(v => v.id === selected) && <option value={selected}>{selected}</option>}{vessels?.epoch === epoch && vessels.page?.items.filter(v => isGuid(v.id)).map(v => <option key={v.id} value={v.id}>{v.code} · {v.name}</option>)}</select></label></EnterpriseToolbar>
         {vessels?.epoch === epoch && vessels.failed && <p role="alert">{localizedText(en, "pairs.m_cee03bd7f5893ac6")}</p>}
         {!online && <p role="status">{localizedText(en, "pairs.m_033449c0a4d373e3")}</p>}
         {identity?.epoch === epoch && identity.failed && <p role="alert">{localizedText(en, "pairs.m_91c20124a7cba29e")}</p>}
-        {lastUser?.authenticated && lastUser.canRead && selected ? <NotificationInbox key={`${lastUser.tenantId}:${lastUser.actorId}:${selected}`} vessel={selected} session={lastUser} authorized={authorized} epoch={epoch} language={language} onDirty={setDirty} onSaving={setSaving} onNavigate={href => guard(() => location.assign(href))}/> : <p role="status">{localizedText(en, "pairs.m_8d136d6f07e152ed")}</p>}
+        {lastUser?.authenticated && lastUser.canRead && selected ? <NotificationInbox key={`${lastUser.tenantId}:${lastUser.actorId}:${selected}`} vessel={selected} session={lastUser} authorized={authorized} epoch={epoch} language={language} onDirty={setDirty} onSaving={setSaving} onNavigate={href => guard(() => navigateTo(href))}/> : <p role="status">{localizedText(en, "pairs.m_8d136d6f07e152ed")}</p>}
       </>}
       {pending && <DraftConfirmation language={language} onStay={() => setPending(null)} onDiscard={() => { const action = pending; setDirty(false); setPending(null); action(); }}/>}
     </main></div>;
@@ -181,6 +183,7 @@ export function NotificationInbox({ vessel, session, authorized, epoch, language
     <EnterpriseActions align="start" aria-label={localizedText(en, "pairs.m_75bfea2052ec1c4a")}><Button variant="outline" disabled={busy} onClick={() => { setCommandError(null); setReload(n => n + 1); }}>{localizedText(en, "pairs.m_d2a88d5061272927")}</Button>{attempt && <Button disabled={busy || (attempt.kind === 'preference' ? !current?.inbox?.canWritePreference : !current?.inbox?.canAcknowledge)} onClick={() => void send(attempt)}>{localizedText(en, "pairs.m_2571ef545daf1799")}</Button>}</EnterpriseActions>
     {!current ? <p role="status">{localizedText(en, "pairs.m_fb172e5c5b4e8988")}</p> : current.error !== undefined ? <p role="alert">{localizedText(en, "pairs.m_2fd2a1f745b26e66")}</p> : inbox && <>
       <p role="status">{inbox.policyState === 'Unavailable' ? (localizedText(en, "pairs.m_48822cdb104871ee")) : (localizedText(en, "pairs.m_adb97419abaedda3"))}</p>
+      {inbox.policyState === 'Unavailable' && <p data-state="policy-missing">{localizedText(language, "pairs.m_74b07100cc802c67")}</p>}
       <p>{localizedText(en, "pairs.m_b55a33dfaabb7c5c")}</p>
       {inbox.quietHoursState === 'Active' && inbox.quietUntil && <p role="status">{localizedText(language, "pairs.m_2f4d83155f7c42a7")} <DateTimeText value={inbox.quietUntil}/></p>}
       {inbox.quietHoursState === 'Unavailable' && <p role="status">{localizedText(language, "pairs.m_5b78e13ebb8c7346")}</p>}
