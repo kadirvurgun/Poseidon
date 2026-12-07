@@ -22,6 +22,7 @@ import './risk-workspace.css'
 import { SystemValue } from '../components/CodeLabel'
 import { navigateTo } from './app-navigation';
 import { ReturnedNotice } from '../components/ReturnedNotice'
+import { presentationText } from '../i18n/presentation'
 
 // workflow-engine; 13.02 paragraph:111 and 54.03 Rev4. The decisions that the modules take today, the records that wait for them, and written
 // definitions with the life draft, review by another person, publication, new version, retirement. The settings, the runs and the tasks are in
@@ -178,9 +179,10 @@ function Detail({ record: d, user, x, busy, command, go, onEdit, problem }: { re
       {d.canSubmit && <Button disabled={busy} onClick={() => command('POST', `/${d.id}/submit`, { expectedVersion, contentHash })}>{t.submit}</Button>}</EnterpriseActions>
     <ReturnedNotice state={d.state} history={d.history} person={id => personName(id, d.people, x)}/>
     {d.state === 'IN_REVIEW' && <FourEyesNote>{i.independent}</FourEyesNote>}
+    {d.canDecide && !d.canApprove && <p role="note" data-state="self-authorization">{presentationText('fourEyes.namedCannotApprove', undefined, x.language)}</p>}
     {(d.canPublish || d.canUnpublish) && <p className="risk-note">{w.publishNote}</p>}
     {(d.canDecide || d.canRevise || d.canRetire || d.canPublish || d.canUnpublish) && <div className="risk-decision"><RiskReason value={reason} onChange={setReason} t={t}/><EnterpriseActions>
-      {d.canDecide && <><ConfirmAction label={i.approveText} disabled={!ready} onConfirm={() => decide('APPROVE')}/><Button variant="outline" disabled={!ready} onClick={() => decide('RETURN')}>{t.returnAction}</Button>
+      {d.canDecide && <>{d.canApprove && <ConfirmAction label={i.approveText} disabled={!ready} onConfirm={() => decide('APPROVE')}/>}<Button variant="outline" disabled={!ready} onClick={() => decide('RETURN')}>{t.returnAction}</Button>
         <ConfirmAction variant="outline" label={t.reject} disabled={!ready} onConfirm={() => decide('REJECT')}/></>}
       {d.canPublish && <ConfirmAction label={w.publish} disabled={!ready} onConfirm={() => step('publish')}/>}
       {d.canUnpublish && <ConfirmAction variant="outline" label={w.unpublish} disabled={!ready} onConfirm={() => step('unpublish')}/>}

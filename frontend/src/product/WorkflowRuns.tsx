@@ -18,6 +18,7 @@ import { presentTitle } from '../lib/synthetic-text'
 import { StepProgress, type ProgressStep } from '../components/patterns/StepProgress'
 import { FlowDiagram, useManageCopy } from '../components/manage'
 import type { Content, Node } from './workflow-api'
+import { presentationText } from '../i18n/presentation'
 
 // 54.03 §7-9 and §12: the settings a company enters, the runs of a published text and the tasks of the reader. The decision on a record has no
 // control here; it is given on the page of its module.
@@ -65,8 +66,9 @@ export function SettingDetail({ record: s, x, busy, send, go, onEdit, problem }:
     {s.missing.length > 0 && <><h3>{t.blockers}</h3><ul>{s.missing.map(code => <li key={code} data-missing={code}>{missingText(code, [], x)}</li>)}</ul></>}
     <EnterpriseActions>{s.canEdit && <Button variant="outline" disabled={busy} onClick={onEdit}>{t.edit}</Button>}{s.canSubmit && <Button disabled={busy} onClick={() => send('POST', `${path}/submit`, { expectedVersion, contentHash }, back)}>{t.submit}</Button>}</EnterpriseActions>
     {s.state === 'IN_REVIEW' && <FourEyesNote>{i.independent}</FourEyesNote>}
+    {s.canDecide && !s.canApprove && <p role="note" data-state="self-authorization">{presentationText('fourEyes.namedCannotApprove', undefined, x.language)}</p>}
     {(s.canDecide || s.canRevise || s.canRetire) && <div className="risk-decision"><RiskReason value={reason} onChange={setReason} t={t}/><EnterpriseActions>
-      {s.canDecide && <><ConfirmAction label={w.approveSetting} disabled={!ready} onConfirm={() => decide('APPROVE')}/><Button variant="outline" disabled={!ready} onClick={() => decide('RETURN')}>{t.returnAction}</Button><ConfirmAction variant="outline" label={t.reject} disabled={!ready} onConfirm={() => decide('REJECT')}/></>}
+      {s.canDecide && <>{s.canApprove && <ConfirmAction label={w.approveSetting} disabled={!ready} onConfirm={() => decide('APPROVE')}/>}<Button variant="outline" disabled={!ready} onClick={() => decide('RETURN')}>{t.returnAction}</Button><ConfirmAction variant="outline" label={t.reject} disabled={!ready} onConfirm={() => decide('REJECT')}/></>}
       {s.canRevise && <Button variant="outline" disabled={!ready} onClick={() => step('revise')}>{i.revise}</Button>}{s.canRetire && <ConfirmAction variant="outline" label={i.retire} disabled={!ready} onConfirm={() => step('retire')}/>}</EnterpriseActions></div>}
     <details><summary>{t.revisions}</summary><ul>{s.history.map(e => <li key={e.revision}>{e.revision} · {i.versionNo} {e.versionNo} · {eventName(e.reasonCode, x)} · {definitionState(e.state, x)} · {personName(e.actorId, s.people, x)} · {utc(e.savedAt)}{e.reason && <> · {e.reason}</>}</li>)}</ul></details>
   </DefinitionPanel>

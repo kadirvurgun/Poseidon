@@ -94,9 +94,9 @@ export const personShape = rec<PersonDetail>({ id: guid, personType: one(personT
   displayName: nul(text), nameState: nul(one(nameStates)), crewRecords: nul(arr(rec<CrewRecord>({ assignmentId: guid, vesselId: guid, status: text }), 50)) })
 
 export type Employment = { id: string; personId: string; legalEntityId: string; employeeNo: string; employmentType: typeof employmentTypes[number]; startAt: string; endAt: string | null
-  state: typeof employmentStates[number]; activatedAt: string | null; revision: number; version: number; stateChanges: StateChange[] | null; person: PersonLabel | null }
+  state: typeof employmentStates[number]; activatedAt: string | null; revision: number; version: number; canApprove: boolean; stateChanges: StateChange[] | null; person: PersonLabel | null }
 export const employmentShape = rec<Employment>({ id: guid, personId: guid, legalEntityId: guid, employeeNo: text, employmentType: one(employmentTypes), startAt: time, endAt: nul(time),
-  state: one(employmentStates), activatedAt: nul(time), revision: int, version: int, stateChanges: nul(arr(changeShape)), person: nul(labelShape) })
+  state: one(employmentStates), activatedAt: nul(time), revision: int, version: int, canApprove: bool, stateChanges: nul(arr(changeShape)), person: nul(labelShape) })
 
 export type ActualEvent = { id: string; kind: typeof eventKinds[number]; occurredAt: string; originZoneId: string; origin: 'Self' | 'SupervisorReported'; quality: 'Valid' | 'Suspect'
   disposition: 'Accepted' | 'PendingReconciliation'; recordedAt: string }
@@ -104,14 +104,14 @@ export type Assignment = { id: string; employmentId: string; personId: string; l
   plan: { plannedFrom: string; plannedTo: string; plannedZoneId: string; state: 'Planned' | 'Approved' | 'Cancelled'; plannedAt: string; approvedAt: string | null }
   actual: { status: 'NotStarted' | 'InProgress' | 'Completed'; actualFrom: string | null; actualTo: string | null; pendingReconciliation: number
     sessions: { actualFrom: string; actualTo: string | null }[]; events: ActualEvent[] }
-  revision: number; version: number; stateChanges: StateChange[] | null; person: PersonLabel | null }
+  revision: number; version: number; canApprove: boolean; stateChanges: StateChange[] | null; person: PersonLabel | null }
 export const assignmentShape = rec<Assignment>({ id: guid, employmentId: guid, personId: guid, legalEntityId: guid, kind: one(assignmentKinds), vesselId: nul(guid), positionId: nul(guid),
   plan: rec<Assignment['plan']>({ plannedFrom: time, plannedTo: time, plannedZoneId: text, state: one(['Planned', 'Approved', 'Cancelled']), plannedAt: time, approvedAt: nul(time) }),
   actual: rec<Assignment['actual']>({ status: one(['NotStarted', 'InProgress', 'Completed']), actualFrom: nul(time), actualTo: nul(time), pendingReconciliation: int,
     sessions: arr(rec<Assignment['actual']['sessions'][number]>({ actualFrom: time, actualTo: nul(time) })),
     events: arr(rec<ActualEvent>({ id: guid, kind: one(eventKinds), occurredAt: time, originZoneId: text, origin: one(['Self', 'SupervisorReported']), quality: one(['Valid', 'Suspect']),
       disposition: one(['Accepted', 'PendingReconciliation']), recordedAt: time })) }),
-  revision: int, version: int, stateChanges: nul(arr(changeShape)), person: nul(labelShape) })
+  revision: int, version: int, canApprove: bool, stateChanges: nul(arr(changeShape)), person: nul(labelShape) })
 
 export type Identifier = { id: string; type: typeof identifierTypes[number]; issuer: string; value: string | null; maskedValue: string; sourceKind: typeof anySource[number]; createdAt: string
   retiredAt: string | null; version: number }
@@ -128,9 +128,9 @@ export const legalEntityShape = rec<LegalEntity>({ id: guid, code: text, name: t
   canEdit: bool, stateChanges: nul(arr(changeShape)) })
 
 export type Department = { id: string; legalEntityId: string; code: string; name: string; parentId: string | null; state: 'Draft' | 'Active' | 'Retired' | 'Cancelled'; effectiveFrom: string | null
-  effectiveTo: string | null; approvedAt: string | null; revision: number; version: number; stateChanges: StateChange[] | null }
+  effectiveTo: string | null; approvedAt: string | null; revision: number; version: number; canApprove: boolean; stateChanges: StateChange[] | null }
 export const departmentShape = rec<Department>({ id: guid, legalEntityId: guid, code: text, name: text, parentId: nul(guid), state: one(['Draft', 'Active', 'Retired', 'Cancelled']),
-  effectiveFrom: nul(time), effectiveTo: nul(time), approvedAt: nul(time), revision: int, version: int, stateChanges: nul(arr(changeShape)) })
+  effectiveFrom: nul(time), effectiveTo: nul(time), approvedAt: nul(time), revision: int, version: int, canApprove: bool, stateChanges: nul(arr(changeShape)) })
 
 export type Listed<T> = { items: T[]; truncated: boolean }
 export const listed = <T,>(c: Check<T>) => rec<Listed<T>>({ items: arr(c, 500), truncated: bool })

@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { formatInstant } from '../lib/datetime'
 import { localizedCopy } from '../i18n/messages'
 import type { Locale as AppLocale } from '../i18n'
 import { Badge } from '../components/ui/badge'
@@ -80,7 +81,7 @@ export function Confirm({ t, label, disabled, strong, onConfirm }: { t: PlanCopy
 }
 
 export const showInstant = (language: string, iso: string | null, t: PlanCopy) => iso === null ? t.notRecorded
-  : new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(new Date(iso)) + ' UTC'
+  : formatInstant(iso, { locale: language })
 // Whole hours and minutes; nothing is rounded up to a limit.
 export const hours = (seconds: number | null, t: PlanCopy) => seconds === null ? t.unknown : t.duration.replace('{{h}}', String(Math.floor(seconds / 3600))).replace('{{m}}', String(Math.floor(seconds % 3600 / 60)))
 

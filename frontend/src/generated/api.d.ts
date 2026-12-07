@@ -21075,6 +21075,7 @@ export interface components {
             revision: number;
             /** Format: uint32 */
             version: number;
+            canApprove: boolean;
             stateChanges?: null | components["schemas"]["HrStateChangeDto"][];
             person?: null | components["schemas"]["HrPersonLabelDto"];
         };
@@ -21431,6 +21432,7 @@ export interface components {
             revision: number;
             /** Format: uint32 */
             version: number;
+            canApprove: boolean;
             stateChanges?: null | components["schemas"]["HrStateChangeDto"][];
         };
         HrDepartmentUpdateCommand: {
@@ -21485,6 +21487,7 @@ export interface components {
             revision: number;
             /** Format: uint32 */
             version: number;
+            canApprove: boolean;
             stateChanges?: null | components["schemas"]["HrStateChangeDto"][];
             person?: null | components["schemas"]["HrPersonLabelDto"];
         };
@@ -34532,6 +34535,7 @@ export interface components {
             canEdit: boolean;
             canSubmit: boolean;
             canDecide: boolean;
+            canApprove: boolean;
             canRevise: boolean;
             canRetire: boolean;
             provenance: string;
@@ -34613,6 +34617,7 @@ export interface components {
             canEdit: boolean;
             canSubmit: boolean;
             canDecide: boolean;
+            canApprove: boolean;
             canRevise: boolean;
             canRetire: boolean;
             canSimulate: boolean;
@@ -35155,6 +35160,7 @@ export interface components {
             capabilities: components["schemas"]["WorkOrderExecutionCapabilitiesDto"];
             current: null | components["schemas"]["WorkOrderExecutionDto"];
             context: components["schemas"]["WorkOrderContextDto"];
+            preparedByCurrentActor: boolean;
         };
         WorkOrderFact: {
             state: string;

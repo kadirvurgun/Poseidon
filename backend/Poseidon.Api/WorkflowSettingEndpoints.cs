@@ -18,7 +18,7 @@ public sealed record WorkflowCompanySettingsDto(WorkflowCompanySettingRowDto[] I
 public sealed record WorkflowDueExampleDto(int Minutes, DateTimeOffset? DueAt);
 public sealed record WorkflowCompanySettingDto(Guid Id, ReviewCompanyDto Company, string Kind, string? SubjectType, int VersionNo, long Revision, uint Version, string State, string ContentHash, int? ApprovedVersionNo, string[] Missing,
     WorkflowCalendarContent? Calendar, WorkflowApproversContent? Approvers, WorkflowStepDto[] ModuleSteps, DateTimeOffset AsOf, WorkflowDueExampleDto[] Examples, DefinitionEventDto[] History, ReviewPersonDto[] People,
-    bool CanEdit, bool CanSubmit, bool CanDecide, bool CanRevise, bool CanRetire, string Provenance, DateTimeOffset SavedAt);
+    bool CanEdit, bool CanSubmit, bool CanDecide, bool CanApprove, bool CanRevise, bool CanRetire, string Provenance, DateTimeOffset SavedAt);
 
 // 54.03 §9 and the approver mapping: entered by the company, approved by a third person, versioned. A run pins the approved revision, so a later
 // version changes no task that is already open.
@@ -125,6 +125,9 @@ public static partial class WorkflowEndpoints
         var cmd = c.Command; var (s, failure) = await TrackedSetting(c, cmd.ExpectedVersion, cmd.ContentHash ?? ""); if (failure != null) return failure;
         var step = IntegrationPolicy.Decide(s!.State, cmd.Decision, cmd.Reason, c.Actor.Id, RiskCommands.AuthorIds(s.AuthorsJson), s.SubmittedBy); if (step.ToState == null) return Failed(step);
         if (SecretText.Looks(cmd.Reason)) return Refused("secret_material_not_allowed");
+        // UAT5 T26: a person named in an approver list (any step or the escalation contact) never approves the list that authorises them.
+        if (s.Kind != WorkflowSettingPolicy.Calendar && SelfAuthorizationPolicy.Blocks(cmd.Decision, c.Actor.Id, WorkflowSettingPolicy.PeopleIn(Text<WorkflowApproversContent>(s.ContentJson))))
+            return RiskOutcome.Fail(403, "self_authorization");
         if (step.ToState == IntegrationPolicy.Approved && Missing(h, s) is { Length: > 0 } missing) return RiskOutcome.Fail(422, Incomplete, missing);
         return await Save(c, s, step.ToState, cmd.Decision, cmd.Reason, new() { TenantId = s.TenantId, Id = Guid.NewGuid(), SettingId = s.Id, Revision = s.Revision, Decision = cmd.Decision, ContentHash = s.Hash, Reason = cmd.Reason,
             AuthorsJson = s.AuthorsJson, SubmittedBy = s.SubmittedBy!.Value, ActorId = c.Actor.Id, DecidedAt = c.Now });
@@ -171,12 +174,13 @@ public static partial class WorkflowEndpoints
         var history = await db.WorkflowSettingRevisions.AsNoTracking().Where(r => r.SettingId == id).OrderByDescending(r => r.Revision).Take(50).Select(r => new DefinitionEventDto(r.Revision, r.VersionNo, r.State, r.ReasonCode, r.Reason, r.SavedAt, r.ActorId)).ToArrayAsync(ct);
         var calendar = s.Kind == WorkflowSettingPolicy.Calendar ? Text<WorkflowCalendarContent>(s.ContentJson) : null; var approvers = calendar == null ? Text<WorkflowApproversContent>(s.ContentJson) : null;
         var missing = Missing(h, s); var write = Writer(h, a); var why = new string('x', 10); var now = RiskCommands.Now(h); var people = ManagementReviewEndpoints.People(h, a.TenantId);
+        var decides = Approver(h, a) && IntegrationPolicy.Decide(s.State, "RETURN", why, a.Id, RiskCommands.AuthorIds(s.AuthorsJson), s.SubmittedBy).ToState != null;
         return new(s.Id, company, s.Kind, s.SubjectType == "" ? null : s.SubjectType, s.VersionNo, s.Revision, s.Version, s.State, s.Hash, s.ApprovedVersionNo, missing, calendar, approvers, approvers == null ? [] : StepRows(a, Subject(s.SubjectType)), now,
             calendar is { TimeZone: not null } ? [.. new[] { 60, 480, 2400 }.Select(m => new WorkflowDueExampleDto(m, WorkflowSettingPolicy.Due(calendar, now, m)))] : [], history,
             // A writer chooses from the current accounts; a reader sees only the people who are in the text and its history.
             write ? people : [.. people.Where(p => history.Any(e => e.ActorId == p.Id) || approvers != null && WorkflowSettingPolicy.PeopleIn(approvers).Contains(p.Id))],
             write && IntegrationPolicy.Edit(s.State).ToState != null, write && IntegrationPolicy.Submit(s.State, missing).ToState != null,
-            Approver(h, a) && IntegrationPolicy.Decide(s.State, "RETURN", why, a.Id, RiskCommands.AuthorIds(s.AuthorsJson), s.SubmittedBy).ToState != null, write && IntegrationPolicy.Revise(s.State, why).ToState != null,
+            decides, decides && (approvers == null || !SelfAuthorizationPolicy.Blocks("APPROVE", a.Id, WorkflowSettingPolicy.PeopleIn(approvers))), write && IntegrationPolicy.Revise(s.State, why).ToState != null,
             write && IntegrationPolicy.Retire(s.State, why, false).ToState != null, s.Provenance, s.SavedAt);
     }
 }

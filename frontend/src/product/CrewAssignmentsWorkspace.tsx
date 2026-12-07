@@ -141,7 +141,8 @@ function AssignmentCard({ ctx, id }: { ctx: Ctx; id: string }) {
     <Facts items={[[t.f_kind, value(t, a.kind)], [t.f_positionId, positionName(ws, t, a.positionId)], [t.f_legalEntityId, companyName(ws, a.legalEntityId)]]}/>
     <section aria-label={t.plan}><h3>{t.plan} <StateBadge t={t} state={a.plan.state}/></h3>
       <Facts items={[[t.f_plannedFrom, showTime(language, a.plan.plannedFrom, zone, t)], [t.f_plannedTo, showTime(language, a.plan.plannedTo, zone, t)], [t.approvedAt, showTime(language, a.plan.approvedAt, zone, t)]]}/>
-      {a.plan.state === 'Planned' && can.assignmentWrite && can.assignmentApprove && <HrForm t={t} id="hr-approve" label={t.approve} submit={t.approve} disabled={disabled} fields={[reasonField(t)]}
+      {a.plan.state === 'Planned' && can.assignmentApprove && !a.canApprove && <p role="note" data-state="separation">{t.independent}</p>}
+      {a.plan.state === 'Planned' && a.canApprove && <HrForm t={t} id="hr-approve" label={t.approve} submit={t.approve} disabled={disabled} fields={[reasonField(t)]}
         onSubmit={v => status('Approved', v.reason)}><p>{t.independent} {t.assignmentNeeds}</p></HrForm>}
       {a.plan.state !== 'Cancelled' && can.assignmentWrite && <HrForm t={t} id="hr-cancel" label={t.cancelRecord} submit={t.cancelRecord} disabled={disabled} fields={[reasonField(t)]}
         onSubmit={v => status('Cancelled', v.reason)}/>}

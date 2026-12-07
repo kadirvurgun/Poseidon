@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { formatInstant } from '../lib/datetime';
 import { localizedCopy } from '../i18n/messages';
 import { useAppLanguage, type Locale as AppLocale } from '../i18n';
 import { Badge } from '../components/ui/badge';
@@ -189,7 +190,7 @@ function AssignmentItemView({ item, vessel, t, disabled, run, move }: PanelProps
     <p>{t.state}: <Badge tone={a.state === 'Cancelled' ? 'warning' : 'neutral'}>{t['state_' + a.state as keyof Copy]}</Badge> · {t.masterAck}: <Badge tone={a.masterAck === 'Rejected' ? 'danger' : a.masterAck === 'Accepted' ? 'info' : 'warning'} data-ack={a.masterAck}>{t['ack_' + a.masterAck as keyof Copy]}</Badge></p>
     <p>{t.role}: {t['role_' + a.role as keyof Copy]} · {t.start}: <DateTimeText value={a.plannedStart}/> · {t.end}: <DateTimeText value={a.plannedEnd}/></p>
     <dl className="tug-assignment-facts"><dt>{t.recordNo}</dt><dd><SystemValue value={a.id.slice(0, 8)}/></dd><dt>{t.ownerRole}</dt><dd>{a.ownerRole ? names.role(a.ownerRole) : t.unknownValue}</dd><dt>{t.proposedBy}</dt><dd>{a.proposedBy ? <bdi>{names.person(a.proposedBy)}</bdi> : t.unknownValue}</dd>
-      <dt>{t.decisionReason}</dt><dd>{a.decisionReason ? <bdi>{a.decisionReason}</bdi> : t.unknownValue}</dd><dt>{t.distance}</dt><dd>{a.distanceNm ?? t.unknownValue}</dd><dt>{t.eta}</dt><dd>{a.etaMinutes ?? t.unknownValue}</dd>{a.etaSource && <><dt>{t.etaSource}</dt><dd><bdi>{a.etaSource}</bdi></dd><dt>{t.statedAt}</dt><dd><time dateTime={a.proposedAt}>{new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(new Date(a.proposedAt))} UTC</time></dd></>}</dl>
+      <dt>{t.decisionReason}</dt><dd>{a.decisionReason ? <bdi>{a.decisionReason}</bdi> : t.unknownValue}</dd><dt>{t.distance}</dt><dd>{a.distanceNm ?? t.unknownValue}</dd><dt>{t.eta}</dt><dd>{a.etaMinutes ?? t.unknownValue}</dd>{a.etaSource && <><dt>{t.etaSource}</dt><dd><bdi>{a.etaSource}</bdi></dd><dt>{t.statedAt}</dt><dd><time dateTime={a.proposedAt}>{formatInstant(a.proposedAt, { locale: language })}</time></dd></>}</dl>
     {item.requestChanged && <p role="alert">{t.requestChanged}</p>}
     <h3>{t.conflicts}</h3>
     {item.conflicts.length === 0 ? <p>{t.noConflicts}</p> : <ul>{item.conflicts.map((c, i) => <li key={`${c.reason}-${i}`}>{c.kind}: <ResultBadge result={c.result} t={t}/> <SystemValue value={c.reason}/></li>)}</ul>}

@@ -1,4 +1,5 @@
 import { useCallback, useState, type ReactNode } from 'react'
+import { formatInstant } from '../lib/datetime'
 import type { Locale } from '../i18n'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
@@ -60,7 +61,8 @@ function Kind({ row: { kind, approved, draft, past, name }, ctx }: { row: KindRo
   </section>
 }
 
-const when = (iso: string) => iso.slice(0, 16).replace('T', ' ') + 'Z'
+// UAT5 times: the reader's local time with the zone written out (U-04), never a raw UTC string.
+const when = (iso: string) => formatInstant(iso)
 function Rule({ rule: r, ctx }: { rule: CompanyRule; ctx: Ctx }) {
   const { c, language, list, disabled, run } = ctx, x = reviewCopyOf(language), who = (id: string) => personName(id, list.people, x), [reason, setReason] = useState(''), ready = !disabled && reason.trim().length >= 10, field = 'reason-' + r.id
   const decide = (decision: 'APPROVE' | 'WITHDRAW') => void run(companyRuleCommand(`/${r.id}/decision`, { expectedVersion: r.version, contentHash: r.hash, decision, reason: reason.trim() }))

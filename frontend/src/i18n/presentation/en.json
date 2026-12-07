@@ -203,7 +203,8 @@
    "workflow_person_not_missing": "The person for this step is already known.",
    "workflow_running": "The workflow is running; its definition cannot be changed.",
    "workflow_source_not_waiting": "The source record is not waiting for this step.",
-   "workflow_task_closed": "The workflow task is closed."
+   "workflow_task_closed": "The workflow task is closed.",
+   "self_authorization": "You cannot approve a text that names you and so gives you authority. Another authorised person must approve it."
   }
  },
  "code": {
@@ -529,5 +530,27 @@
   "hidden": "Person with hidden name",
   "self": "You",
   "system": "System"
+ },
+ "fourEyes": {
+  "preparerCannotRelease": "You prepared this work order, so you cannot release it. Another authorised person must release it.",
+  "namedCannotApprove": "You are named in this text, so you cannot approve it: approving would confirm your own authority. You can return or reject it; another authorised person must approve it.",
+  "approverIndependent": "Someone other than the person who prepared the record must approve it."
+ },
+ "returned": {
+  "editedPending": "Returned · edited, not yet resubmitted",
+  "editedHint": "The record was changed after it was returned. Submit it again when the corrections are complete."
+ },
+ "copy": {
+  "copy": "Copy",
+  "copied": "Copied",
+  "failed": "Could not copy. Select the code and copy it by hand."
+ },
+ "address": {
+  "backToList": "Back to list",
+  "invalidRecord": "This record address is not valid or the record cannot be shown."
+ },
+ "followUp": {
+  "close": "Close the report",
+  "cleared": "The code field was cleared for your privacy. The report stays open until you close it."
  }
 }

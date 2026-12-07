@@ -177,11 +177,17 @@ public sealed partial class DirectoryWorkspaceTests
         foreach (var forbidden in new[] { "wage", "salary", "payroll", "bankAccount", "bonus" })
             Assert.False(employment.TryGetProperty(forbidden, out _));
         var employmentId = employment.GetProperty("id").GetGuid();
+        // UAT5 T18: the preparer is never offered the approval; the independent approver is (list and detail read the same flag).
+        Assert.False(employment.GetProperty("canApprove").GetBoolean());
+        Assert.False((await HrGet(author, $"hr/employments/{employmentId}")).GetProperty("canApprove").GetBoolean());
+        Assert.True((await HrGet(approver, $"hr/employments/{employmentId}")).GetProperty("canApprove").GetBoolean());
+        Assert.True((await HrGet(approver, $"hr/employments?personId={person}")).GetProperty("items").EnumerateArray().Single(x => x.GetProperty("id").GetGuid() == employmentId).GetProperty("canApprove").GetBoolean());
         Assert.Equal("separation_of_duties", HrCode(await HrJson(await HrSend(author, $"hr/employments/{employmentId}/status",
             new { expectedVersion = employment.GetProperty("version").GetUInt32(), targetState = "Active", reason = "Self activation" }), HttpStatusCode.Forbidden)));
         employment = await HrJson(await HrSend(approver, $"hr/employments/{employmentId}/status",
             new { expectedVersion = employment.GetProperty("version").GetUInt32(), targetState = "Active", reason = "Independent activation" }));
         Assert.Equal("Active", employment.GetProperty("state").GetString());
+        Assert.False(employment.GetProperty("canApprove").GetBoolean());
 
         // P5201-AC-07: approved plan occupancy never overlaps; the planner cannot approve.
         var plan = await HrJson(await HrSend(author, "hr/assignments", new { employmentId, kind = "Vessel", vesselId = SeedVessel.Id, positionId = (Guid?)null,
@@ -189,6 +195,8 @@ public sealed partial class DirectoryWorkspaceTests
         var planId = plan.GetProperty("id").GetGuid();
         Assert.Equal("Planned", plan.GetProperty("plan").GetProperty("state").GetString());
         Assert.Equal("NotStarted", plan.GetProperty("actual").GetProperty("status").GetString());
+        Assert.False(plan.GetProperty("canApprove").GetBoolean());
+        Assert.True((await HrGet(approver, $"hr/assignments/{planId}")).GetProperty("canApprove").GetBoolean());
         Assert.Equal("separation_of_duties", HrCode(await HrJson(await HrSend(author, $"hr/assignments/{planId}/status",
             new { expectedVersion = plan.GetProperty("version").GetUInt32(), targetState = "Approved", reason = "Self approval" }), HttpStatusCode.Forbidden)));
         plan = await HrJson(await HrSend(approver, $"hr/assignments/{planId}/status",

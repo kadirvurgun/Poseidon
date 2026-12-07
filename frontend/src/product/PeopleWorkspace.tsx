@@ -240,7 +240,9 @@ function EmploymentCard({ ctx, id }: { ctx: Ctx; id: string }) {
     <h2>{t.employment} <bdi>{e.employeeNo}</bdi> <StateBadge t={t} state={e.state}/></h2>
     <Facts items={[[t.person, <PersonName key="p" t={t} person={e.person}/>], [t.f_legalEntityId, companyName(ws, e.legalEntityId)], [t.f_employmentType, value(t, e.employmentType)],
       [t.f_startAt, showTime(language, e.startAt, zone, t)], [t.f_endAt, e.endAt ? showTime(language, e.endAt, zone, t) : t.openEnded], [t.approvedAt, showTime(language, e.activatedAt, zone, t)]]}/>
-    {e.state === 'Draft' && can.employmentWrite && can.employmentApprove && <HrForm t={t} id="hr-activate" label={t.approve} submit={t.approve} disabled={disabled} fields={[reasonField(t)]}
+    {/* UAT5 T18: the server says who may approve this record (approval right and not the preparer); the button is never shown and then refused. */}
+    {e.state === 'Draft' && can.employmentApprove && !e.canApprove && <p role="note" data-state="separation">{t.independent}</p>}
+    {e.state === 'Draft' && e.canApprove && <HrForm t={t} id="hr-activate" label={t.approve} submit={t.approve} disabled={disabled} fields={[reasonField(t)]}
       onSubmit={v => status('Active', v)}><p>{t.independent} {t.employmentNeeds}</p></HrForm>}
     {e.state === 'Draft' && can.employmentWrite && <HrForm t={t} id="hr-cancel" label={t.cancelRecord} submit={t.cancelRecord} disabled={disabled} fields={[reasonField(t)]} onSubmit={v => status('Cancelled', v)}/>}
     <Placements ctx={ctx} employment={e}/>
@@ -355,7 +357,8 @@ function DepartmentRow({ ctx, row: d, zone, parents }: { ctx: Ctx; row: Departme
       fields={[{ name: 'name', required: true, max: 200, initial: d.name }, { name: 'parentId', kind: 'select', options: parents, initial: d.parentId ?? '' },
         { name: 'effectiveFrom', kind: 'time', initial: wall(d.effectiveFrom, zone), iso: d.effectiveFrom }]}
       onSubmit={v => void run(hrCommand('PUT', `departments/${d.id}`, { expectedVersion: d.version, name: v.name, parentId: v.parentId, effectiveFrom: v.effectiveFrom }))}/>}
-    {d.state === 'Draft' && can.organizationWrite && can.organizationApprove && <HrForm t={t} id={`hr-dep-a-${d.id}`} label={t.approve} submit={t.approve} disabled={disabled}
+    {d.state === 'Draft' && can.organizationApprove && !d.canApprove && <p role="note" data-state="separation">{t.independent}</p>}
+    {d.state === 'Draft' && d.canApprove && <HrForm t={t} id={`hr-dep-a-${d.id}`} label={t.approve} submit={t.approve} disabled={disabled}
       fields={[reasonField(t)]} onSubmit={v => status('Active', v)}><p>{t.independent}</p></HrForm>}
     {d.state === 'Draft' && can.organizationWrite && <HrForm t={t} id={`hr-dep-c-${d.id}`} label={t.cancelRecord} submit={t.cancelRecord} disabled={disabled}
       fields={[reasonField(t)]} onSubmit={v => status('Cancelled', v)}/>}

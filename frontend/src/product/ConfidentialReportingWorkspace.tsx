@@ -13,6 +13,8 @@ import { decodeEvent, readChannel, safetyApi, type ConfidentialChannel, type Saf
 import type { Command } from './tug-readiness-api'
 import './tug.css'
 import { SystemValue } from '../components/CodeLabel'
+import { CopyButton } from '../components/CopyButton'
+import { BackToList } from '../components/BackToList'
 import { navigateTo } from './app-navigation';
 import { businessProblemMessage, isVersionConflict } from './request-problem';
 
@@ -71,7 +73,8 @@ export function ConfidentialReportingWorkspace() {
       <p className="tug-planning-boundary">{c.intro}</p>
       {offline && <p role="alert">{t.offline}</p>}
       {error !== null ? <div role="alert"><p>{[401, 403].includes(error) ? t.denied : error === 404 ? t.notFound : error === 400 ? t.invalidRoute : t.unavailable}</p>
-        <Button type="button" variant="outline" onClick={() => setReload(n => n + 1)}>{t.retry}</Button></div> : !loaded && <p role="status">{t.loading}</p>}
+        <Button type="button" variant="outline" onClick={() => setReload(n => n + 1)}>{t.retry}</Button>
+        {[400, 404].includes(error) && <BackToList href="/app/confidential-reporting" go={h => { history.pushState(null, '', h); clear(); setLoaded(null); setError(null); setRoute(confidentialRoute(window.location.href)) }}/>}</div> : !loaded && <p role="status">{t.loading}</p>}
       {loaded && !route.vessel && <section aria-label={t.chooseVessel}><h2>{t.chooseVessel}</h2>{loaded.vessels.length === 0 ? <p role="status">{t.noVessels}</p> :
         <ul>{loaded.vessels.map(v => <li key={v.id}><Button type="button" variant="link" onClick={() => choose(v.id)}>{v.code} · {v.name}</Button></li>)}</ul>}</section>}
       {channel && <>
@@ -82,7 +85,7 @@ export function ConfidentialReportingWorkspace() {
         {failure && <div role="alert" data-code={failure.code}><p>{failure.status === 409 ? (isVersionConflict(failure.status, failure.code) ? t.conflict : businessProblemMessage(failure.code, lang)) : [401, 403].includes(failure.status) ? t.forbidden : failure.status === 422 ? t.blocked : failure.status === 0 ? t.uncertain : t.failed}{failure.status !== 409 && <> <SystemValue value={failure.code}/></>}</p>
           {failure.missing.length > 0 && <ul aria-label={t.missingHeading}>{failure.missing.map(m => <li key={m}>{label(t, 'f_' + m)}</li>)}</ul>}
           {failure.status === 0 && pending && <Button type="button" variant="outline" disabled={busy || offline} onClick={() => void run(pending)}>{t.retryExact}</Button>}</div>}
-        {secret && <section role="alert" aria-label={t.secretHeading} className="safety-secret"><h2>{t.secretHeading}</h2><p>{t.secretBody}</p><code data-testid="follow-up-secret">{secret}</code>
+        {secret && <section role="alert" aria-label={t.secretHeading} className="safety-secret"><h2>{t.secretHeading}</h2><p>{t.secretBody}</p><code data-testid="follow-up-secret">{secret}</code> <CopyButton value={secret}/>
           <Button type="button" variant="outline" onClick={() => setSecret(null)}>{t.secretSaved}</Button></section>}
         {open && (report
           ? <EventDetail key={`${report.id}:${report.version}`} t={t} vessel={route.vessel} event={report} busy={blocked} run={run} back={clear}/>

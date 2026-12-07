@@ -1,4 +1,5 @@
 import type { Locale } from '../i18n'
+import { formatInstant } from '../lib/datetime'
 import { localizedCopy } from '../i18n/messages'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
@@ -26,7 +27,8 @@ export const ruleCopyOf = (language: Locale) => {
 }
 export type RuleCopy = ReturnType<typeof ruleCopyOf>
 export const ruleWord = (c: RuleCopy, name: string) => { const text = (c as Readonly<Record<string, unknown>>)[name]; return typeof text === 'string' ? text : name.replace(/^[a-z]+_/, '') }
-const at = (iso: string) => iso.slice(0, 16).replace('T', ' ') + 'Z'
+// UAT5 times: the reader's local time with the zone written out (U-04), never a raw UTC string.
+const at = (iso: string) => formatInstant(iso)
 
 // "Defined by the company" and never an expert approval. Without an approved rule the step names it and leads to the place where it is entered.
 export function RuleLine({ rule, kind, language, go }: { rule: RuleRef | null; kind: RuleKind; language: Locale; go: (href: string) => void }) {

@@ -102,7 +102,7 @@ public static class SecurityEventCodes
         "owning_verification_requires_independent_evaluation", "permission_denied", "profile_context_conflict", "profile_unavailable",
         "protected_storage_unavailable", "qualified_evaluation_required", "qualified_source_required", "reauthorization_required",
         "request_limit", "resource_not_found", "resource_unavailable", "review_context_changed",
-        "rule_identity_immutable", "rule_unavailable", "rule_version_mismatch", "separation_of_duties", "required_fields_missing", "resource_in_use", "code_already_used", "duty_period_overlap", "period_outside_assignment",
+        "rule_identity_immutable", "rule_unavailable", "rule_version_mismatch", "separation_of_duties", "self_authorization", "required_fields_missing", "resource_in_use", "code_already_used", "duty_period_overlap", "period_outside_assignment",
         "service_unavailable", "source_admission_pending", "source_assertion_not_admitted", "source_authority_mismatch",
         "source_contract_changed", "source_integrity_unavailable", "source_owner_authority_required", "source_revision_changed",
         "source_revision_unavailable", "submission_required", "submitted_content_changed", "superseding_rule_unavailable",
