@@ -14,31 +14,34 @@ public sealed record PermitUpdateCommand([property: JsonRequired] uint ExpectedV
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record PermitStepCommand([property: JsonRequired] uint ExpectedVersion, [property: JsonRequired] string ContentHash, [property: JsonRequired] string Action, string? Reason, PermitHandback? Handback);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record PermitIsolationCommand([property: JsonRequired] uint ExpectedVersion, [property: JsonRequired] Guid PointId, [property: JsonRequired] string Action, string? Description, string? Method);
+// AssetId: optional exact equipment register reference of a new point (ADD only; N21/N28).
+public sealed record PermitIsolationCommand([property: JsonRequired] uint ExpectedVersion, [property: JsonRequired] Guid PointId, [property: JsonRequired] string Action, string? Description, string? Method,
+    Guid? AssetId = null);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record PermitGasCommand([property: JsonRequired] uint ExpectedVersion, [property: JsonRequired] Guid Id, [property: JsonRequired] DateTimeOffset MeasuredAt, [property: JsonRequired] string Location,
     decimal? O2, decimal? Lel, decimal? H2s, decimal? Co, [property: JsonRequired] string Device, DateOnly? CalibrationDueOn);
 
-// SIMOPS review (B-03): the reviewer confirms the exact overlap set shown to them (its hash) with a reason; the product decides nothing.
-[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record PermitSimopsReviewCommand([property: JsonRequired] uint ExpectedVersion, [property: JsonRequired] string SimopsHash, [property: JsonRequired] string Reason);
 
 public sealed record PermitPersonDto(Guid ActorId, string Role, string[] AccountRoles, bool IsYou);
 public sealed record PermitRiskDto(Guid Id, string AssessmentNo, string? Title, string State, long? PinnedRevision, string Currency);
 public sealed record PermitIsolationDto(Guid Id, string Description, string Method, string State, bool AppliedByYou, DateTimeOffset? AppliedAt, bool VerifiedByYou, DateTimeOffset? VerifiedAt,
-    DateTimeOffset? RemovedAt, string[] Actions);
+    DateTimeOffset? RemovedAt, string[] Actions, PermitEquipmentDto? Asset);
+// An equipment register reference (technical.Assets of the vessel). Code and name only for a reader with equipment.read; Available false when the asset is gone.
+public sealed record PermitEquipmentDto(Guid Id, string? Code, string? Name, string? Level, bool Available);
 public sealed record PermitGasReadingDto(Guid Id, DateTimeOffset MeasuredAt, string Location, decimal? O2, decimal? Lel, decimal? H2s, decimal? Co, string Device, DateOnly? CalibrationDueOn,
     string Result, string ResultWhenRecorded, bool MeasuredByYou, DateTimeOffset RecordedAt);
 public sealed record PermitEventDto(long Revision, string Action, string State, string? Reason, bool ActorIsYou, DateTimeOffset RecordedAt);
 public sealed record PermitSimopsConflictDto(Guid PermitId, string PermitNo, string? WorkType, string State, DateTimeOffset PlannedFrom, DateTimeOffset PlannedTo, string? Location, string[] Matches);
-// The overlapping permits of the same vessel, the hash of that set, whether a person reviewed exactly this set, and whether the reader may review it now.
-public sealed record PermitSimopsDto(PermitSimopsConflictDto[] Conflicts, string Hash, bool Reviewed, bool Stale, bool ReviewedByYou, DateTimeOffset? ReviewedAt, bool CanReview);
+// The overlapping permits of the same vessel and the hash of that set; Reviewed = an APPROVED SIMOPS review covers exactly this set, Stale = an approved
+// review covers another set. Review is the live review record of this permit (null without one), History the withdrawn ones; CanCreate = the reader may open one.
+public sealed record PermitSimopsDto(PermitSimopsConflictDto[] Conflicts, string Hash, bool Reviewed, bool Stale, SimopsReviewDto? Review, SimopsReviewDto[] History, bool CanCreate);
 public sealed record PermitGasLimitsDto(decimal O2Min, decimal O2Max, decimal LelMax, decimal H2sMax, decimal CoMax, int RetestMinutes, long RuleRevision);
 // Gate: every prerequisite of the approval with its state; Actions: the steps this reader may take now (the gate is checked again when one is sent).
 public sealed record PermitDto(Guid Id, Guid VesselId, string VesselCode, string VesselName, string PermitNo, long Revision, uint Version, string State, string Stage, string Authorization,
     string[] AuthorizationReasons, bool Expired, PermitContent Content, string Hash, PermitPersonDto[] Team, PermitRiskDto? Risk, PermitIsolationDto[] Isolations, PermitGasReadingDto[] GasReadings,
     PermitGasLimitsDto? GasLimits, PermitCheck[] Gate, PermitSimopsDto Simops, string[] Missing, PermitHandback? Handback, bool SubmittedByYou, bool ApprovedByYou, bool HandbackByYou, PermitEventDto[] Events,
-    bool CanEdit, bool CanIsolate, bool CanVerifyIsolation, bool CanRecordGas, string[] Actions, string Provenance, DateTimeOffset SavedAt, DateTimeOffset EvaluatedAt, string SourceVersion);
+    bool CanEdit, bool CanIsolate, bool CanVerifyIsolation, bool CanRecordGas, string[] Actions, string Provenance, DateTimeOffset SavedAt, DateTimeOffset EvaluatedAt, string SourceVersion,
+    PermitEquipmentDto[] Equipment);
 public sealed record PermitListItemDto(Guid Id, Guid VesselId, string VesselCode, string VesselName, string PermitNo, string? Title, string? WorkType, string? Location,
     DateTimeOffset? PlannedFrom, DateTimeOffset? PlannedTo, string State, string Stage, string Authorization, bool Expired, DateTimeOffset SavedAt, int SimopsConflicts, string SimopsState);
 public sealed record PermitVesselDto(Guid Id, string Code, string Name, bool CanWrite);
@@ -47,21 +50,24 @@ public sealed record PermitPageDto(PermitListItemDto[] Items, int Offset, int Li
 public sealed record PermitRiskControlDto(Guid Id, string Description, bool Required);
 public sealed record PermitRiskHazardDto(Guid Id, string Description, PermitRiskControlDto[] Controls);
 public sealed record PermitRiskOptionDto(Guid Id, string AssessmentNo, string? Title, string State, PermitRiskHazardDto[] Hazards);
+// Equipment: the equipment register of the vessel for a reader with equipment.read (empty otherwise; EquipmentReadable says which). SIMOPS rights of the reader.
 public sealed record PermitOptionsDto(Guid VesselId, bool CanWrite, bool CanApprove, bool CanVerifyIsolation, bool CanRecordGas, bool CanClose, string WorkTypeRule, PermitWorkTypeDto[] WorkTypes,
-    PermitRiskOptionDto[] RiskAssessments, SafetyPersonDto[] People, PermitGasLimitsDto? GasLimits, string SourceVersion);
+    PermitRiskOptionDto[] RiskAssessments, SafetyPersonDto[] People, PermitGasLimitsDto? GasLimits, string SourceVersion, PermitEquipmentDto[] Equipment, bool EquipmentReadable,
+    string[] SimopsRights);
 
 // PTW register and record (50.01 Rev3 paragraphs 468-668, N19-N39, PF01-PF05). Every step is a record of a person; the product grants no legal
 // permit, issues nothing by itself and never activates a permit (paragraph 20: permit families stay demo/administrative, HSE gates OPEN).
 public static class PermitToWorkEndpoints
 {
     private const string Read = "PermitRead", Command = "PermitCommand";
-    private const int Page = 25, MaxSource = 200;
+    private const int Page = 25, MaxSource = 200, MaxEquipmentOptions = 500;
     internal static bool CanRead(TrustedActor? a) => a?.CanRead == true && a.Permissions.Contains(PermitToWorkPolicy.ReadPermission);
     internal static bool CanWrite(TrustedActor? a, Guid vessel) => CanRead(a) && a!.HasWriteAttribution && a.CanEditVessel(vessel) && a.Permissions.Contains(PermitToWorkPolicy.WritePermission);
     internal static bool CanApprove(TrustedActor? a) => CanRead(a) && a!.HasWriteAttribution && a.Permissions.Contains(PermitToWorkPolicy.ApprovePermission);
     internal static bool CanVerifyIsolation(TrustedActor? a) => CanRead(a) && a!.HasWriteAttribution && a.Permissions.Contains(PermitToWorkPolicy.IsolationVerifyPermission);
     internal static bool CanRecordGas(TrustedActor? a, Guid vessel) => CanRead(a) && a!.HasWriteAttribution && a.CanEditVessel(vessel) &&
         (a.Permissions.Contains(PermitToWorkPolicy.GasRecordPermission) || a.Permissions.Contains(PermitToWorkPolicy.WritePermission));
+    internal static bool CanReadEquipment(TrustedActor? a) => a?.Permissions.Contains("equipment.read") == true;
     internal static bool CanClose(TrustedActor? a) => CanRead(a) && a!.HasWriteAttribution && a.Permissions.Contains(PermitToWorkPolicy.ClosePermission);
     private static bool MayStep(TrustedActor? a, Guid vessel, string? step) => step switch
     {
@@ -102,10 +108,7 @@ public static class PermitToWorkEndpoints
         g.MapPost("/{id:guid}/gas-readings", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<PermitGasCommand>(h, db, "PermitGasRecord", Command, true, id, null,
                 (a, v) => CanRecordGas(a, v!.Value) && CertificateRenewalEndpoints.Human(h, a), _ => id, Gas, Fresh(h)))
             .WithName("PermitGasRecord").Accepts<PermitGasCommand>("application/json").Produces<PermitDto>().Produces<RiskFailure>(422);
-        // SIMOPS review of the overlapping permits (B-03, 50.01 Rev3 paragraphs 175-177, N29): an independent person with the approval right.
-        g.MapPost("/{id:guid}/simops-reviews", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<PermitSimopsReviewCommand>(h, db, "PermitSimopsReview", Command, true, id, null,
-                (a, _) => CanApprove(a) && CertificateRenewalEndpoints.Human(h, a), _ => id, SimopsReview, Fresh(h)))
-            .WithName("PermitSimopsReview").Accepts<PermitSimopsReviewCommand>("application/json").Produces<PermitDto>().Produces<RiskFailure>(422);
+        // SIMOPS reviews have their own record and rights since UAT4: SimopsReviewEndpoints (/api/v1/hse/simops-reviews, 50.01 Rev3 paragraphs 831-838).
     }
 
     internal static PermitContent Content(string json) => JsonSerializer.Deserialize<PermitContent>(json, RiskCommands.Json) ?? throw new InvalidDataException("permit_content_unavailable");
@@ -137,6 +140,9 @@ public static class PermitToWorkEndpoints
         var (db, a, vessel, ct) = create != null ? (create.Db, create.Actor, create.Vessel!.Value, create.Ct) : (update!.Db, update.Actor, update.Vessel!.Value, update.Ct);
         if (content.RiskAssessmentId is { } risk && risk != before?.RiskAssessmentId &&
             !(RiskAssessmentEndpoints.CanRead(a) && await db.RiskAssessments.AsNoTracking().AnyAsync(x => x.VesselId == vessel && x.Id == risk, ct))) return "risk_assessment";
+        // A new equipment reference must be an asset of this vessel that the editor may read (N21 "Gemi/mahal/ekipman ilişki kontrolü"); a kept one stays.
+        var newRefs = (content.EquipmentIds ?? []).Except(before?.EquipmentIds ?? []).ToArray();
+        if (newRefs.Length > 0 && !(CanReadEquipment(a) && await db.Assets.AsNoTracking().CountAsync(x => x.VesselId == vessel && newRefs.Contains(x.Id), ct) == newRefs.Length)) return "equipment_refs";
         var added = content.Team.Select(t => t.ActorId).Except((before?.Team ?? []).Select(t => t.ActorId)).Distinct().ToArray();
         if (added.Length == 0) return null;
         var ship = await db.Vessels.AsNoTracking().SingleAsync(v => v.Id == vessel, ct);
@@ -208,7 +214,7 @@ public static class PermitToWorkEndpoints
             .Where(x => pairs.Contains((x.VesselId, x.Id))).ToDictionary(x => x.Id, x => (x.State, x.ApprovedRevision));
     }
     private static PermitGasValues Values(WorkPermitGasReading g) => new(g.O2, g.Lel, g.H2s, g.Co, g.CalibrationDueOn, g.MeasuredAt);
-    private sealed record Evaluated(PermitContent Content, PermitIsolationState[] Points, PermitGasValues? Latest, string? Risk, PermitCheck[] Gate, string Stage, string Authorization, string[] Reasons,
+    internal sealed record Evaluated(PermitContent Content, PermitIsolationState[] Points, PermitGasValues? Latest, string? Risk, PermitCheck[] Gate, string Stage, string Authorization, string[] Reasons,
         PermitSimops Simops, bool? WorkTypeListed);
     private const int MaxSimopsCandidates = 1000;
     // Every not-ended permit of the vessels of the rows, with its live isolation points (one read each). More than the bound reads as incomplete, never as "no overlap".
@@ -219,22 +225,29 @@ public static class PermitToWorkEndpoints
             .Select(o => new { o.Id, o.VesselId, o.PermitNo, o.State, o.ContentJson }).ToArrayAsync(ct);
         var incomplete = heads.Length > MaxSimopsCandidates; if (incomplete) heads = heads[..MaxSimopsCandidates];
         var ids = heads.Select(o => o.Id).ToArray();
-        var points = (await db.WorkPermitIsolations.AsNoTracking().Where(p => ids.Contains(p.PermitId) && p.State != PermitToWorkPolicy.Removed).Select(p => new { p.PermitId, p.Description }).ToArrayAsync(ct))
-            .ToLookup(p => p.PermitId, p => p.Description);
+        var live = await db.WorkPermitIsolations.AsNoTracking().Where(p => ids.Contains(p.PermitId) && p.State != PermitToWorkPolicy.Removed).Select(p => new { p.PermitId, p.Description, p.AssetId }).ToArrayAsync(ct);
+        var points = live.ToLookup(p => p.PermitId, p => p.Description);
+        var assets = live.Where(p => p.AssetId != null).ToLookup(p => p.PermitId, p => p.AssetId!.Value);
         PermitSimopsCandidate Candidate(Guid id, string no, string state, string json)
         {
             var x = Content(json);
-            return new(id, no, x.WorkType, state, x.PlannedFrom, x.PlannedTo, x.Location, x.Equipment, [.. points[id]]);
+            return new(id, no, x.WorkType, state, x.PlannedFrom, x.PlannedTo, x.Location, x.Equipment, [.. points[id]], x.EquipmentIds, [.. assets[id].Distinct()]);
         }
         return (heads.ToLookup(o => o.VesselId, o => Candidate(o.Id, o.PermitNo, o.State, o.ContentJson)), incomplete);
     }
     // Stage, gate and effective authorization of many permits with one read per source.
+    internal static async Task<Dictionary<Guid, Evaluated>> Evaluate(PoseidonDbContext db, WorkPermit[] rows, DateTimeOffset now, Guid? decider, CancellationToken ct) =>
+        await Evaluate(db, rows, await Rules(db, ct), now, decider, ct);
     private static async Task<Dictionary<Guid, Evaluated>> Evaluate(PoseidonDbContext db, WorkPermit[] rows, Inputs rules, DateTimeOffset now, Guid? decider, CancellationToken ct)
     {
         var ids = rows.Select(r => r.Id).ToArray();
-        var rowPoints = await db.WorkPermitIsolations.AsNoTracking().Where(p => ids.Contains(p.PermitId)).Select(p => new { p.PermitId, p.Id, p.State, p.AppliedBy, p.Description }).ToArrayAsync(ct);
+        var rowPoints = await db.WorkPermitIsolations.AsNoTracking().Where(p => ids.Contains(p.PermitId)).Select(p => new { p.PermitId, p.Id, p.State, p.AppliedBy, p.Description, p.AssetId }).ToArrayAsync(ct);
         var points = rowPoints.ToLookup(p => p.PermitId, p => new PermitIsolationState(p.Id, p.State, p.AppliedBy));
         var ownPoints = rowPoints.Where(p => p.State != PermitToWorkPolicy.Removed).ToLookup(p => p.PermitId, p => p.Description);
+        var ownAssets = rowPoints.Where(p => p.State != PermitToWorkPolicy.Removed && p.AssetId != null).ToLookup(p => p.PermitId, p => p.AssetId!.Value);
+        // The SIMOPS credit of a permit: the membership hash of its APPROVED review record (at most one live review per permit). The UAT3 column no longer counts.
+        var approved = (await db.SimopsReviews.AsNoTracking().Where(x => ids.Contains(x.PermitId) && x.State == SimopsReviewPolicy.Approved).Select(x => new { x.PermitId, x.VesselId, x.MembershipHash }).ToArrayAsync(ct))
+            .Where(x => rows.Any(r => r.Id == x.PermitId && r.VesselId == x.VesselId)).ToDictionary(x => x.PermitId, x => x.MembershipHash);
         var readings = (await db.WorkPermitGasReadings.AsNoTracking().Where(g => ids.Contains(g.PermitId)).GroupBy(g => g.PermitId)
             .Select(g => g.OrderByDescending(x => x.MeasuredAt).ThenByDescending(x => x.RecordedAt).First()).ToArrayAsync(ct)).ToDictionary(g => g.PermitId);
         var contents = rows.ToDictionary(r => r.Id, r => Content(r.ContentJson));
@@ -244,8 +257,8 @@ public static class PermitToWorkEndpoints
         foreach (var r in rows)
         {
             var c = contents[r.Id]; var p = points[r.Id].ToArray(); var latest = readings.TryGetValue(r.Id, out var g) ? Values(g) : null; var risk = RiskState(r, c, risks);
-            var conflicts = PermitToWorkPolicy.SimopsConflicts(r.Id, c, ownPoints[r.Id], candidates[r.VesselId]);
-            var simops = new PermitSimops(conflicts, PermitToWorkPolicy.SimopsHash(c, conflicts), r.SimopsReviewHash, incomplete);
+            var conflicts = PermitToWorkPolicy.SimopsConflicts(r.Id, c, ownPoints[r.Id], candidates[r.VesselId], ownAssets[r.Id]);
+            var simops = new PermitSimops(conflicts, PermitToWorkPolicy.SimopsHash(c, conflicts), approved.GetValueOrDefault(r.Id), incomplete);
             var listed = Listed(rules, c.WorkType);
             var gate = PermitToWorkPolicy.Gate(c, listed, risk, p, rules.Limits, latest, now, decider, RiskCommands.AuthorIds(r.AuthorsJson), simops);
             var stage = PermitToWorkPolicy.Stage(r.State, c, p, PermitToWorkPolicy.GasCheck(c, rules.Limits, latest, now));
@@ -294,29 +307,11 @@ public static class PermitToWorkEndpoints
         return await Save(c, r, t.ToState, cmd.Action, cmd.Reason);
     }
 
-    // SIMOPS review (B-03): an independent person with the approval right records that they reviewed exactly the overlap set they were shown.
-    // It is a human record with a reason, not a product decision; any later change of the set makes it stale and the gate row UNKNOWN again.
-    private static async Task<RiskOutcome> SimopsReview(RiskContext<PermitSimopsReviewCommand> c)
-    {
-        var cmd = c.Command; var vessel = c.Vessel!.Value;
-        if (!RiskPolicy.Reason(cmd.Reason) || cmd.SimopsHash is not { Length: 64 }) return RiskOutcome.Fail(400, "invalid_request");
-        if (!CanApprove(c.Actor)) return RiskOutcome.Fail(403, "permission_denied");
-        var r = await Tracked(c.Db, vessel, c.RouteId!.Value, c.Ct);
-        if (r == null) return RiskOutcome.Fail(404, "resource_not_found");
-        if (r.Version != cmd.ExpectedVersion) return RiskOutcome.Fail(409, "version_conflict");
-        var content = Content(r.ContentJson);
-        if (PermitToWorkPolicy.IndependenceCheck(c.Actor.Id, RiskCommands.AuthorIds(r.AuthorsJson), content).State != "OK") return RiskOutcome.Fail(403, "separation_of_duties");
-        var e = (await Evaluate(c.Db, [r], await Rules(c.Db, c.Ct), c.Now, null, c.Ct))[r.Id];
-        if (PermitToWorkPolicy.SimopsReviewFailure(r.State, content, e.Simops, cmd.SimopsHash) is { } failure) return Failed(failure);
-        r.SimopsReviewHash = e.Simops.Hash; r.SimopsReviewedBy = c.Actor.Id; r.SimopsReviewedAt = c.Now;
-        return await Save(c, r, r.State, PermitToWorkPolicy.SimopsReview, cmd.Reason);
-    }
-
     private static async Task<RiskOutcome> Isolation(RiskContext<PermitIsolationCommand> c)
     {
         var cmd = c.Command; var vessel = c.Vessel!.Value;
         if (cmd.PointId == Guid.Empty || !PermitToWorkPolicy.IsolationActions.Contains(cmd.Action) ||
-            (cmd.Action == "ADD" ? !RiskPolicy.TextShort(cmd.Description) || !RiskPolicy.TextShort(cmd.Method) : cmd.Description != null || cmd.Method != null)) return RiskOutcome.Fail(400, "invalid_request");
+            (cmd.Action == "ADD" ? !RiskPolicy.TextShort(cmd.Description) || !RiskPolicy.TextShort(cmd.Method) || cmd.AssetId == Guid.Empty : cmd.Description != null || cmd.Method != null || cmd.AssetId != null)) return RiskOutcome.Fail(400, "invalid_request");
         if (!(cmd.Action == "VERIFY" ? CanVerifyIsolation(c.Actor) : CanWrite(c.Actor, vessel))) return RiskOutcome.Fail(403, "permission_denied");
         var r = await Tracked(c.Db, vessel, c.RouteId!.Value, c.Ct);
         if (r == null) return RiskOutcome.Fail(404, "resource_not_found");
@@ -325,9 +320,11 @@ public static class PermitToWorkEndpoints
         if (point != null && point.PermitId != r.Id) return RiskOutcome.Fail(404, "resource_not_found");
         if (PermitToWorkPolicy.IsolationFailure(r.State, point?.State, cmd.Action, c.Actor.Id, point?.AppliedBy) is { } failure) return Failed(failure);
         if (cmd.Action == "ADD" && await c.Db.WorkPermitIsolations.CountAsync(p => p.PermitId == r.Id, c.Ct) >= PermitToWorkPolicy.MaxIsolations) return RiskOutcome.Fail(400, "invalid_request");
+        if (cmd.AssetId is { } asset && !(CanReadEquipment(c.Actor) && await c.Db.Assets.AsNoTracking().AnyAsync(x => x.VesselId == vessel && x.Id == asset, c.Ct)))
+            return RiskOutcome.Fail(422, "linked_resource_unavailable", ["isolation_asset"]);
         switch (cmd.Action)
         {
-            case "ADD": c.Db.WorkPermitIsolations.Add(new() { TenantId = r.TenantId, VesselId = vessel, PermitId = r.Id, Id = cmd.PointId, Description = cmd.Description!, Method = cmd.Method!, AddedBy = c.Actor.Id }); break;
+            case "ADD": c.Db.WorkPermitIsolations.Add(new() { TenantId = r.TenantId, VesselId = vessel, PermitId = r.Id, Id = cmd.PointId, Description = cmd.Description!, Method = cmd.Method!, AssetId = cmd.AssetId, AddedBy = c.Actor.Id }); break;
             case "APPLY": point!.State = PermitToWorkPolicy.Applied; point.AppliedBy = c.Actor.Id; point.AppliedAt = c.Now; break;
             case "VERIFY": point!.State = PermitToWorkPolicy.Verified; point.VerifiedBy = c.Actor.Id; point.VerifiedAt = c.Now; break;
             default: point!.State = PermitToWorkPolicy.Removed; point.RemovedBy = c.Actor.Id; point.RemovedAt = c.Now; break;
@@ -415,9 +412,12 @@ public static class PermitToWorkEndpoints
             .Select(x => new { x.Id, x.AssessmentNo, x.State, x.ContentJson }).ToArrayAsync(ct) : [];
         var options = risks.Select(x => { var c = JsonSerializer.Deserialize<RiskAssessmentContent>(x.ContentJson, RiskCommands.Json)!; return new PermitRiskOptionDto(x.Id, x.AssessmentNo, c.Title, x.State,
             [.. c.Hazards.Select(z => new PermitRiskHazardDto(z.Id, z.Description, [.. z.Controls.Select(k => new PermitRiskControlDto(k.Id, k.Description, k.Required))]))]); }).ToArray();
+        var equipment = CanReadEquipment(a) ? await db.Assets.AsNoTracking().Where(x => x.VesselId == vessel).OrderBy(x => x.Code).ThenBy(x => x.Name).ThenBy(x => x.Id).Take(MaxEquipmentOptions)
+            .Select(x => new PermitEquipmentDto(x.Id, x.Code, x.Name, x.Level, true)).ToArrayAsync(ct) : [];
         await RiskCommands.Audit(h, Read, "Success", vessel);
         return Results.Json(new PermitOptionsDto(vessel, CanWrite(a, vessel), CanApprove(a), CanVerifyIsolation(a), CanRecordGas(a, vessel), CanClose(a), rules.WorkTypeRule ? "APPROVED" : "NONE", rules.WorkTypes,
-            options, SafetyEventFileEndpoints.Accounts(h, a.TenantId, ship, CanRead), LimitsDto(rules), PermitToWorkPolicy.SourceVersion), RiskCommands.Json);
+            options, SafetyEventFileEndpoints.Accounts(h, a.TenantId, ship, CanRead), LimitsDto(rules), PermitToWorkPolicy.SourceVersion, equipment, CanReadEquipment(a),
+            [.. SimopsReviewPolicy.Permissions.Where(p => a.Permissions.Contains(p))]), RiskCommands.Json);
     }
 
     private static async Task<IResult> Detail(Guid id, HttpContext h, PoseidonDbContext db)
@@ -430,17 +430,14 @@ public static class PermitToWorkEndpoints
     }
     private static Func<PoseidonDbContext, TrustedActor, Guid?, Guid, CancellationToken, Task<object?>> Fresh(HttpContext h) => async (db, actor, vessel, id, ct) => await Describe(h, db, actor, vessel!.Value, id, ct);
 
-    private static async Task<PermitDto?> Describe(HttpContext h, PoseidonDbContext db, TrustedActor a, Guid vessel, Guid id, CancellationToken ct)
+    internal static async Task<PermitDto?> Describe(HttpContext h, PoseidonDbContext db, TrustedActor a, Guid vessel, Guid id, CancellationToken ct)
     {
         var r = await db.WorkPermits.AsNoTracking().SingleOrDefaultAsync(x => x.VesselId == vessel && x.Id == id, ct); if (r == null) return null;
         var ship = await db.Vessels.AsNoTracking().SingleAsync(v => v.Id == vessel, ct);
         var now = RiskCommands.Now(h); var human = CertificateRenewalEndpoints.Human(h, a); var rules = await Rules(db, ct);
         var approver = CanApprove(a) && human;
         var e = (await Evaluate(db, [r], rules, now, approver ? a.Id : null, ct))[r.Id]; var c = e.Content; var authors = RiskCommands.AuthorIds(r.AuthorsJson);
-        var s = e.Simops; var reviewed = s.Conflicts.Length > 0 && s.ReviewedHash != null && s.ReviewedHash == s.Hash;
-        var simops = new PermitSimopsDto([.. s.Conflicts.Select(x => new PermitSimopsConflictDto(x.PermitId, x.PermitNo, x.WorkType, x.State, x.PlannedFrom, x.PlannedTo, x.Location, x.Matches))], s.Hash,
-            reviewed, s.ReviewedHash != null && !reviewed, r.SimopsReviewedBy == a.Id, r.SimopsReviewedAt,
-            approver && !reviewed && PermitToWorkPolicy.SimopsReviewFailure(r.State, c, s, s.Hash) == null && PermitToWorkPolicy.IndependenceCheck(a.Id, authors, c).State == "OK");
+        var simops = await SimopsReviewEndpoints.Describe(h, db, a, r, c, e.Simops, ct);
         PermitRiskDto? risk = null;
         if (c.RiskAssessmentId is { } riskId && RiskAssessmentEndpoints.CanRead(a) &&
             await db.RiskAssessments.AsNoTracking().Where(x => x.VesselId == vessel && x.Id == riskId).Select(x => new { x.AssessmentNo, x.State, x.ContentJson }).SingleOrDefaultAsync(ct) is { } row)
@@ -450,8 +447,10 @@ public static class PermitToWorkEndpoints
         var team = c.Team.Select(t => new PermitPersonDto(t.ActorId, t.Role, people.FirstOrDefault(p => p.Id == t.ActorId)?.Roles ?? [], t.ActorId == a.Id)).ToArray();
         var write = CanWrite(a, vessel) && human; var verify = CanVerifyIsolation(a) && human;
         var points = await db.WorkPermitIsolations.AsNoTracking().Where(p => p.PermitId == id).OrderBy(p => p.Description).ThenBy(p => p.Id).ToArrayAsync(ct);
+        var assets = await EquipmentRefs(db, a, vessel, [.. (c.EquipmentIds ?? []), .. points.Where(p => p.AssetId != null).Select(p => p.AssetId!.Value)], ct);
         var isolations = points.Select(p => new PermitIsolationDto(p.Id, p.Description, p.Method, p.State, p.AppliedBy == a.Id, p.AppliedAt, p.VerifiedBy == a.Id, p.VerifiedAt, p.RemovedAt,
-            [.. new[] { "APPLY", "VERIFY", "REMOVE" }.Where(x => (x == "VERIFY" ? verify : write) && PermitToWorkPolicy.IsolationFailure(r.State, p.State, x, a.Id, p.AppliedBy) == null)])).ToArray();
+            [.. new[] { "APPLY", "VERIFY", "REMOVE" }.Where(x => (x == "VERIFY" ? verify : write) && PermitToWorkPolicy.IsolationFailure(r.State, p.State, x, a.Id, p.AppliedBy) == null)],
+            p.AssetId is { } asset ? assets[asset] : null)).ToArray();
         var readings = await db.WorkPermitGasReadings.AsNoTracking().Where(g => g.PermitId == id).OrderByDescending(g => g.MeasuredAt).ThenByDescending(g => g.RecordedAt).Take(50).ToArrayAsync(ct);
         var events = await db.WorkPermitEvents.AsNoTracking().Where(x => x.PermitId == id && x.VesselId == vessel).OrderByDescending(x => x.Revision).Take(100)
             .Select(x => new PermitEventDto(x.Revision, x.Action, x.State, x.Reason, x.ActorId == a.Id, x.RecordedAt)).ToArrayAsync(ct);
@@ -464,7 +463,17 @@ public static class PermitToWorkEndpoints
                 g.Result, g.ActorId == a.Id, g.RecordedAt))],
             LimitsDto(rules), e.Gate, simops, PermitToWorkPolicy.Editable(r.State) ? PermitToWorkPolicy.SubmitMissing(c, e.WorkTypeListed) : [], HandbackOf(r.HandbackJson), r.SubmittedBy == a.Id, r.ApprovedBy == a.Id, r.HandbackBy == a.Id, events,
             PermitToWorkPolicy.Editable(r.State) && write, write && !PermitToWorkPolicy.Ended(r.State), verify, CanRecordGas(a, vessel) && human && !PermitToWorkPolicy.Ended(r.State) && r.State != PermitToWorkPolicy.HandbackPending,
-            actions, r.Provenance, r.SavedAt, now, PermitToWorkPolicy.SourceVersion);
+            actions, r.Provenance, r.SavedAt, now, PermitToWorkPolicy.SourceVersion, [.. (c.EquipmentIds ?? []).Select(x => assets[x])]);
+    }
+
+    // Equipment register references as the reader may see them: code and name with equipment.read, the bare reference otherwise; a missing asset is not available.
+    private static async Task<Dictionary<Guid, PermitEquipmentDto>> EquipmentRefs(PoseidonDbContext db, TrustedActor a, Guid vessel, Guid[] ids, CancellationToken ct)
+    {
+        ids = [.. ids.Distinct()];
+        var found = ids.Length == 0 ? [] : await db.Assets.AsNoTracking().Where(x => x.VesselId == vessel && ids.Contains(x.Id)).Select(x => new { x.Id, x.Code, x.Name, x.Level }).ToArrayAsync(ct);
+        var read = CanReadEquipment(a);
+        return ids.ToDictionary(id => id, id => found.FirstOrDefault(x => x.Id == id) is { } x
+            ? new PermitEquipmentDto(id, read ? x.Code : null, read ? x.Name : null, read ? x.Level : null, true) : new PermitEquipmentDto(id, null, null, null, false));
     }
 
     // The permit dimension of the high-risk work view (50.01 paragraph 888, N35): the most recent permit of each assessment, by its effective authorization.

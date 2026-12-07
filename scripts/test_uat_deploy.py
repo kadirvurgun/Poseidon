@@ -119,6 +119,22 @@ class CapabilityTests(unittest.TestCase):
         self.assertIn('membership.manage', profiles['admin-onay'])
         self.assertNotIn('membership.manage', profiles['onay'])
 
+    def test_simops_review_decisions_belong_to_the_approval_profiles_only(self):
+        # UAT4 (50.01 Rev3 paragraphs 831-838): preparing a SIMOPS review is everyday work; approving, returning and
+        # rejecting it is an independent coordinator's decision ('return' is an authority suffix too).
+        profiles = manage.default_profiles(capabilities())
+        decisions = ('hse.simops.review.approve', 'hse.simops.review.return', 'hse.simops.review.reject')
+        for permission in decisions:
+            self.assertTrue(manage.AUTHORITY.search(permission), permission)
+            self.assertIn(permission, profiles['excludedAuthorityPermissions'])
+            for name in manage.APPROVAL_PROFILES:
+                self.assertIn(permission, profiles[name], (name, permission))
+            for name in ('admin', 'po', 'viewer', 'proje'):
+                self.assertNotIn(permission, profiles[name], (name, permission))
+        for permission in ('hse.simops.create', 'hse.simops.update', 'hse.simops.submit', 'hse.simops.revise', 'hse.simops.withdraw'):
+            for name in ('po', *manage.APPROVAL_PROFILES):
+                self.assertIn(permission, profiles[name], (name, permission))
+
     def test_appointments_are_fictional_stable_and_bound_to_the_assigned_role(self):
         first, again = manage.appointments('a1', 'r1'), manage.appointments('a1', 'r1')
         self.assertEqual(first, again)

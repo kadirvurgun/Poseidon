@@ -15506,12 +15506,53 @@
         "x-poseidon-profile": "NATIVE-COMMAND-1"
       }
     },
-    "/api/v1/hse/permits/{id}/simops-reviews": {
+    "/api/v1/hse/simops-reviews": {
       "post": {
         "tags": [
           "Poseidon.Api"
         ],
-        "operationId": "PermitSimopsReview",
+        "operationId": "SimopsReviewCreate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimopsReviewCreateCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermitDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/hse/simops-reviews/{id}/draft": {
+      "put": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "SimopsReviewUpdate",
         "parameters": [
           {
             "name": "id",
@@ -15527,7 +15568,215 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PermitSimopsReviewCommand"
+                "$ref": "#/components/schemas/SimopsReviewUpdateCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermitDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/hse/simops-reviews/{id}/submit": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "SimopsReviewSubmit",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimopsReviewSubmitCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermitDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/hse/simops-reviews/{id}/review": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "SimopsReviewDecide",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimopsReviewDecisionCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermitDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/hse/simops-reviews/{id}/revise": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "SimopsReviewRevise",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimopsReviewReasonCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermitDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/hse/simops-reviews/{id}/withdraw": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "SimopsReviewWithdraw",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SimopsReviewReasonCommand"
               }
             }
           },
@@ -90096,6 +90345,16 @@
             "items": {
               "$ref": "#/components/schemas/PermitHazard"
             }
+          },
+          "equipmentIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         },
         "additionalProperties": false
@@ -90186,7 +90445,8 @@
           "provenance",
           "savedAt",
           "evaluatedAt",
-          "sourceVersion"
+          "sourceVersion",
+          "equipment"
         ],
         "type": "object",
         "properties": {
@@ -90348,6 +90608,49 @@
           },
           "sourceVersion": {
             "type": "string"
+          },
+          "equipment": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermitEquipmentDto"
+            }
+          }
+        }
+      },
+      "PermitEquipmentDto": {
+        "required": [
+          "id",
+          "code",
+          "name",
+          "level",
+          "available"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "level": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "available": {
+            "type": "boolean"
           }
         }
       },
@@ -90673,6 +90976,13 @@
               "null",
               "string"
             ]
+          },
+          "assetId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         },
         "additionalProperties": false
@@ -90688,7 +90998,8 @@
           "verifiedByYou",
           "verifiedAt",
           "removedAt",
-          "actions"
+          "actions",
+          "asset"
         ],
         "type": "object",
         "properties": {
@@ -90737,6 +91048,16 @@
             "items": {
               "type": "string"
             }
+          },
+          "asset": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PermitEquipmentDto"
+              }
+            ]
           }
         }
       },
@@ -90849,7 +91170,10 @@
           "riskAssessments",
           "people",
           "gasLimits",
-          "sourceVersion"
+          "sourceVersion",
+          "equipment",
+          "equipmentReadable",
+          "simopsRights"
         ],
         "type": "object",
         "properties": {
@@ -90905,6 +91229,21 @@
           },
           "sourceVersion": {
             "type": "string"
+          },
+          "equipment": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermitEquipmentDto"
+            }
+          },
+          "equipmentReadable": {
+            "type": "boolean"
+          },
+          "simopsRights": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -91169,9 +91508,9 @@
           "hash",
           "reviewed",
           "stale",
-          "reviewedByYou",
-          "reviewedAt",
-          "canReview"
+          "review",
+          "history",
+          "canCreate"
         ],
         "type": "object",
         "properties": {
@@ -91190,41 +91529,26 @@
           "stale": {
             "type": "boolean"
           },
-          "reviewedByYou": {
-            "type": "boolean"
+          "review": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SimopsReviewDto"
+              }
+            ]
           },
-          "reviewedAt": {
-            "type": [
-              "null",
-              "string"
-            ],
-            "format": "date-time"
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SimopsReviewDto"
+            }
           },
-          "canReview": {
+          "canCreate": {
             "type": "boolean"
           }
         }
-      },
-      "PermitSimopsReviewCommand": {
-        "required": [
-          "expectedVersion",
-          "simopsHash",
-          "reason"
-        ],
-        "type": "object",
-        "properties": {
-          "expectedVersion": {
-            "type": "integer",
-            "format": "uint32"
-          },
-          "simopsHash": {
-            "type": "string"
-          },
-          "reason": {
-            "type": "string"
-          }
-        },
-        "additionalProperties": false
       },
       "PermitStepCommand": {
         "required": [
@@ -111237,6 +111561,395 @@
             "type": "string"
           }
         }
+      },
+      "SimopsMeasure": {
+        "required": [
+          "permitId",
+          "controls"
+        ],
+        "type": "object",
+        "properties": {
+          "permitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "controls": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SimopsParticipantDto": {
+        "required": [
+          "permitId",
+          "permitNo",
+          "workType",
+          "state",
+          "plannedFrom",
+          "plannedTo",
+          "location",
+          "matches"
+        ],
+        "type": "object",
+        "properties": {
+          "permitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "permitNo": {
+            "type": "string"
+          },
+          "workType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "state": {
+            "type": "string"
+          },
+          "plannedFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "plannedTo": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "location": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "matches": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "SimopsReviewContent": {
+        "required": [
+          "coordinator",
+          "communication",
+          "controls",
+          "measures"
+        ],
+        "type": "object",
+        "properties": {
+          "coordinator": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "communication": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "controls": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "measures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SimopsMeasure"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "SimopsReviewCreateCommand": {
+        "required": [
+          "id",
+          "permitId",
+          "content"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "permitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "content": {
+            "$ref": "#/components/schemas/SimopsReviewContent"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SimopsReviewDecisionCommand": {
+        "required": [
+          "expectedVersion",
+          "decision",
+          "contentHash",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "contentHash": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SimopsReviewDto": {
+        "required": [
+          "id",
+          "permitId",
+          "revision",
+          "version",
+          "state",
+          "use",
+          "content",
+          "contentHash",
+          "membershipFrozen",
+          "participants",
+          "membershipHash",
+          "submittedByYou",
+          "submittedAt",
+          "decision",
+          "decisionReason",
+          "decidedByYou",
+          "deciderRoles",
+          "decidedAt",
+          "missing",
+          "actions",
+          "independence",
+          "events",
+          "provenance",
+          "savedAt",
+          "sourceVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "permitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "state": {
+            "type": "string"
+          },
+          "use": {
+            "type": "string"
+          },
+          "content": {
+            "$ref": "#/components/schemas/SimopsReviewContent"
+          },
+          "contentHash": {
+            "type": "string"
+          },
+          "membershipFrozen": {
+            "type": "boolean"
+          },
+          "participants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SimopsParticipantDto"
+            }
+          },
+          "membershipHash": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "submittedByYou": {
+            "type": "boolean"
+          },
+          "submittedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "decision": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "decisionReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "decidedByYou": {
+            "type": "boolean"
+          },
+          "deciderRoles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "decidedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "missing": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "independence": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SimopsReviewEventDto"
+            }
+          },
+          "provenance": {
+            "type": "string"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sourceVersion": {
+            "type": "string"
+          }
+        }
+      },
+      "SimopsReviewEventDto": {
+        "required": [
+          "revision",
+          "action",
+          "state",
+          "reason",
+          "actorIsYou",
+          "recordedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "action": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "actorIsYou": {
+            "type": "boolean"
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SimopsReviewReasonCommand": {
+        "required": [
+          "expectedVersion",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SimopsReviewSubmitCommand": {
+        "required": [
+          "expectedVersion",
+          "contentHash",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "contentHash": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "SimopsReviewUpdateCommand": {
+        "required": [
+          "expectedVersion",
+          "content"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "content": {
+            "$ref": "#/components/schemas/SimopsReviewContent"
+          }
+        },
+        "additionalProperties": false
       },
       "Source": {
         "required": [

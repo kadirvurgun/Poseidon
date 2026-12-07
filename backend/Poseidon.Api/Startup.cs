@@ -280,6 +280,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapVoyages();
             endpoints.MapShipRecords();
             endpoints.MapPermitsToWork();
+            endpoints.MapSimopsReviews();
             endpoints.MapArrivalAssessments();
             endpoints.MapCyberAssets(); // SCREENS-CYBER 63.06, 13.05 screens 20, 120-122
             endpoints.MapCyberControls();

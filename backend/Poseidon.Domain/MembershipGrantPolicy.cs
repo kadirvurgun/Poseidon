@@ -30,7 +30,9 @@ public static class MembershipRoleBundles
             "equipment.read", "maintenance.read", "workorder.read", "defect.read", "certificate.read",
             "hse.risk.read", "hse.risk.write", "hse.risk.acknowledge", "hse.safety_event.read", "hse.safety_event.report",
             "hse.emergency.read", "hse.emergency.write", "departure.context.write", "operations.port.read", "operations.port.write",
-            "hse.ptw.read", "hse.ptw.write", "hse.ptw.gas.record", "improvement.idea.submit"),
+            "hse.ptw.read", "hse.ptw.write", "hse.ptw.gas.record", "improvement.idea.submit",
+            // UAT4: preparing a SIMOPS review of overlapping permits (50.01 Rev3 paragraphs 831-833, 837-838); the review decision is never bundled.
+            "hse.simops.create", "hse.simops.update", "hse.simops.submit", "hse.simops.revise", "hse.simops.withdraw"),
         Bundle("tug-master", "13.03 §3 paragraph:50-56",
             "directory.read", "workspace.search", "mode.tug", "tug.read", "tug.write", "tug.plan.write",
             "notification.read", "notification.acknowledge", "document.acknowledge",
@@ -40,6 +42,7 @@ public static class MembershipRoleBundles
         Bundle("dpa-hseq", "13.03 §4 paragraph:57-78",
             "directory.read", "workspace.search", "notification.read",
             "hse.risk.read", "hse.risk_template.read", "hse.risk_template.write", "hse.risk_template.suggest", "hse.high_risk_work.read", "hse.ptw.read",
+            "hse.simops.create", "hse.simops.update", "hse.simops.submit", "hse.simops.revise", "hse.simops.withdraw",
             "hse.safety_event.read", "hse.safety_event.triage", "hse.safety_event.investigate", "hse.safety_event.review", "hse.safety_action.write",
             "assurance.inspection.read", "assurance.evidence.write", "assurance.finding.link", "control.read", "evidence.read",
             "hse.emergency.read", "hse.emergency.support", "hse.emergency.dpa.acknowledge", "departure.readiness.read", "improvement.idea.submit", "improvement.benefit.write"),
@@ -83,7 +86,7 @@ public static class MembershipRoleBundles
         permission is "membership.security.suspend" or "certificate.verify.record" or "regulatory.qualify" or "regulatory.facts.attest" or
             "crew.catalog.govern" or "uat.attest" or "import.reconciliation.sign" or "record.purge.approve" or "workorder.close" or
             "defect.close" or "hse.ptw.close" or "workorder.release" or "certificate.renewal.complete" or "document.publish" or "workflow.publish" or "integration.run.activate" or "integration.run.review" or "reward.program.publish" or "incident.learning.publish" or "hse.risk_template.publish" or "competence.catalog.publish" or "operations.watch.accept" or "operations.voyage.close" or "cargo.observation.review" or "cyber.ot.authorize" or "crew.rotation.review" or "crew.rotation.apply" or
-            "hse.risk_method.publish" or "hse.moc.review" or "applicability.override.approve" or "applicability.override.revoke" or "rules.review" or "config.approve";
+            "hse.risk_method.publish" or "hse.moc.review" or "hse.simops.review.return" or "hse.simops.review.reject" or "applicability.override.approve" or "applicability.override.revoke" or "rules.review" or "config.approve";
 
     // Module grouping for display: the segment before the first '.'.
     public static string Module(string permission) => permission.Split('.', 2)[0];

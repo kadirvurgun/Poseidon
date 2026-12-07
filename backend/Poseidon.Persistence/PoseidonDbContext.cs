@@ -70,6 +70,8 @@ public sealed class PoseidonDbContext(
     public DbSet<WorkPermitEvent> WorkPermitEvents => Set<WorkPermitEvent>();
     public DbSet<WorkPermitIsolation> WorkPermitIsolations => Set<WorkPermitIsolation>();
     public DbSet<WorkPermitGasReading> WorkPermitGasReadings => Set<WorkPermitGasReading>();
+    public DbSet<SimopsReview> SimopsReviews => Set<SimopsReview>();
+    public DbSet<SimopsReviewEvent> SimopsReviewEvents => Set<SimopsReviewEvent>();
     public DbSet<MocVessel> MocVessels => Set<MocVessel>();
     public DbSet<MocImpactAssessment> MocImpactAssessments => Set<MocImpactAssessment>();
     public DbSet<MocStep> MocSteps => Set<MocStep>();
@@ -796,6 +798,8 @@ public sealed class PoseidonDbContext(
         model.Entity<WorkPermitEvent>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<WorkPermitIsolation>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<WorkPermitGasReading>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<SimopsReview>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<SimopsReviewEvent>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         CompanyRuleStorage.Configure(model);
         model.Entity<CompanyRule>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         TenantConfigurationStorage.Configure(model);

@@ -20046,6 +20046,160 @@ namespace Poseidon.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Poseidon.Persistence.SimopsReview", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AuthorsJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("ContentHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("ContentJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset?>("DecidedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DecidedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Decision")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("DecisionReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("MembershipHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("MembershipJson")
+                        .HasColumnType("text");
+
+                    b.Property<Guid>("PermitId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Provenance")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("SavedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTimeOffset?>("SubmittedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("SubmittedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<Guid>("VesselId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "PermitId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_SimopsReviews_LivePermit")
+                        .HasFilter("\"State\"<>'WITHDRAWN'");
+
+                    b.HasIndex("TenantId", "VesselId", "PermitId", "SavedAt");
+
+                    b.ToTable("SimopsReviews", "hse", t =>
+                        {
+                            t.HasCheckConstraint("CK_SimopsReview_State", "\"Revision\">0 AND length(\"ContentHash\")=64 AND \"State\" IN ('DRAFT','IN_REVIEW','RETURNED','APPROVED','REJECTED','WITHDRAWN') AND \"Provenance\" IN ('UserDeclaredUnverified','SyntheticUnverified') AND (\"MembershipHash\" IS NULL OR length(\"MembershipHash\")=64) AND ((\"MembershipHash\" IS NULL)=(\"MembershipJson\" IS NULL)) AND (\"State\" NOT IN ('IN_REVIEW','APPROVED','REJECTED') OR \"MembershipHash\" IS NOT NULL AND \"SubmittedBy\" IS NOT NULL AND \"SubmittedAt\" IS NOT NULL) AND (\"Decision\" IS NULL AND \"DecidedBy\" IS NULL AND \"DecidedAt\" IS NULL AND \"DecisionReason\" IS NULL OR \"Decision\" IN ('APPROVE','RETURN','REJECT') AND \"DecidedBy\" IS NOT NULL AND \"DecidedAt\" IS NOT NULL AND \"DecisionReason\" IS NOT NULL AND \"DecidedBy\"<>\"SubmittedBy\") AND (\"State\"<>'APPROVED' OR \"Decision\"='APPROVE') AND (\"State\"<>'REJECTED' OR \"Decision\"='REJECT') AND (\"State\" NOT IN ('DRAFT','IN_REVIEW') OR \"Decision\" IS NULL) AND (\"Provenance\"<>'SyntheticUnverified' OR \"State\" IN ('DRAFT','WITHDRAWN') AND \"SubmittedBy\" IS NULL AND \"Decision\" IS NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.SimopsReviewEvent", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ReviewId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ContentHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("ContentJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("MembershipHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("MembershipJson")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid>("VesselId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("TenantId", "ReviewId", "Revision");
+
+                    b.HasIndex("TenantId", "VesselId", "ReviewId");
+
+                    b.ToTable("SimopsReviewEvents", "hse", t =>
+                        {
+                            t.HasCheckConstraint("CK_SimopsReviewEvent_Values", "\"Revision\">0 AND length(\"ContentHash\")=64 AND \"State\" IN ('DRAFT','IN_REVIEW','RETURNED','APPROVED','REJECTED','WITHDRAWN') AND \"Action\" IN ('CREATE','EDIT','SUBMIT','APPROVE','RETURN','REJECT','REVISE','WITHDRAW') AND (\"Action\" NOT IN ('SUBMIT','APPROVE','RETURN','REJECT','REVISE','WITHDRAW') OR \"Reason\" IS NOT NULL) AND (\"MembershipHash\" IS NULL OR length(\"MembershipHash\")=64)");
+                        });
+                });
+
             modelBuilder.Entity("Poseidon.Persistence.StoredFile", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -25033,6 +25187,9 @@ namespace Poseidon.Persistence.Migrations
                     b.Property<Guid?>("AppliedBy")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("AssetId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Description")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -25075,6 +25232,8 @@ namespace Poseidon.Persistence.Migrations
                     b.HasKey("TenantId", "Id");
 
                     b.HasIndex("TenantId", "PermitId");
+
+                    b.HasIndex("TenantId", "VesselId", "AssetId");
 
                     b.HasIndex("TenantId", "VesselId", "PermitId");
 
@@ -29897,6 +30056,28 @@ namespace Poseidon.Persistence.Migrations
                         .HasPrincipalKey("TenantId", "Id", "VesselId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.SimopsReview", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.WorkPermit", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "VesselId", "PermitId")
+                        .HasPrincipalKey("TenantId", "VesselId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_SimopsReview_Permit");
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.SimopsReviewEvent", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.SimopsReview", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "VesselId", "ReviewId")
+                        .HasPrincipalKey("TenantId", "VesselId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_SimopsReviewEvent_Head");
                 });
 
             modelBuilder.Entity("Poseidon.Persistence.StoredFile", b =>
