@@ -75,4 +75,17 @@ decided and its points are reversed).
 
 ## Verification (07.12.2026, this worktree, repo-local SDK 10.0.403)
 
-See the table in the final section; exact numbers are filled in after the integration-branch merge.
+| Check | Result |
+| --- | --- |
+| `dotnet build Poseidon.slnx -c Release` (after merging `origin/integration/design-20261206` @452ac7cd) | PASS, 0 warnings, 0 errors |
+| `dotnet ef migrations add RewardIncentive` | generated; only the 9 new tables, 14 indexes and schema `reward`; snapshot updated |
+| `py scripts/export_openapi.py` (built Release API) | exported, 834 paths (+15), 1694 schemas (+29); no existing path changed |
+| Domain `RewardPolicyTests` | PASS 23/23 |
+| API non-DB: `RewardAccessTests`, `WorkspaceMenuLabelTests`, `EndpointProfileRegistryTests`, `DecisionActorPolicyTests`, `FollowUpAccessTests`, `S1AuditedWriteArchitectureTests`, `ErpBoundaryArchitectureTests` | PASS (after the frontend label: 3/3 for the menu label + reward access re-run; 34/35 before it, the one failure was that label) |
+| API real PostgreSQL: `RewardApiTests` (RW-01, RW-09, RW-28, RW-29, RW-30, RW-32, RW-33), `S1ScopeCoverageTests` 546/531/556, `RewardFixtures` | DEFERRED (no Docker in this session; CI bundle gate) |
+| `npx tsc --noEmit -p .` | PASS, exit 0 |
+| `npm run -s lint` (max-warnings 0) | PASS, exit 0, no findings |
+| vitest `RewardWorkspace.test.tsx` + `route-registry.test.ts` + `src/theme` + `src/help` + `src/i18n` + `EnterpriseSidebarNavRouting.test.tsx` | 22 files, 1477 tests: 1470 PASS, 7 timed out at 5 s under machine load (HelpCenterWorkspace, HelpPanel, i18n messages); those 3 files re-run alone with `--testTimeout=60000`: PASS 43/43 |
+| `node --experimental-strip-types --test tests/Poseidon.Browser.Tests/manual/manual.test.ts` | PASS 14/14 (after the merge) |
+
+Not run: Playwright/browser journeys and the full backend/frontend regression (bundle gate).
