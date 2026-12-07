@@ -10,9 +10,33 @@ namespace Poseidon.Api;
 // NameState: Visible (DisplayName set), NotRecorded (linked person without a name), Restricted (the caller may not see who it is),
 // Unavailable (identity storage unreadable, ambiguous link or not resolved in this response) or NotLinked (no active person link).
 public sealed record AccountPersonLabelDto(Guid AccountId, string? DisplayName, string NameState);
+public sealed record AccountPersonLabelListDto(AccountPersonLabelDto[] Items);
 
-internal static class AccountPersonLabels
+public static class AccountPersonLabels
 {
+    private const int MaxIds = 50;
+
+    // UAT5-SCREENS-20261207 (PO T20/T28/T34): screens that show who recorded, decided or reported something hold account ids;
+    // this read turns up to 50 of them into labels under the same rule as the lists above. It discloses nothing to a caller
+    // without hr.employment.read + crew.read (every id reads Restricted) and only the caller's tenant is consulted.
+    public static void MapAccountPersonLabels(this IEndpointRouteBuilder app) =>
+        app.MapGet("/api/v1/people/accounts", async (HttpContext h, PoseidonDbContext db, ActorResolver actors, SecurityAudit audit) =>
+        {
+            h.Response.Headers.CacheControl = "no-store";
+            var actor = actors.Resolve(h.User)!;
+            var values = h.Request.Query["id"];
+            var ids = new List<Guid>();
+            var valid = h.Request.Query.Keys.All(k => k == "id") && values.Count is > 0 and <= MaxIds;
+            foreach (var value in valid ? values : default)
+                if (Guid.TryParseExact(value, "D", out var id) && id != Guid.Empty) ids.Add(id); else valid = false;
+            if (!valid) { await audit.WriteAsync(h, "HrRead", "Invalid"); return Results.BadRequest(new { code = "invalid_query" }); }
+            var labels = await ResolveAsync(h, db, actor, ids, h.RequestAborted);
+            await audit.WriteAsync(h, "HrRead", "Success");
+            return Results.Ok(new AccountPersonLabelListDto([.. ids.Distinct().Select(x => labels[x])]));
+        }).RequireAuthorization("DirectoryRead").WithName("ListAccountPersonLabels")
+            .WithSummary("Person labels for up to 50 account ids (repeat ?id=). Names only for readers of personnel links (hr.employment.read and crew.read) under the crew identity policy; otherwise Restricted.")
+            .Produces<AccountPersonLabelListDto>().Produces(400).Produces(401).Produces(403).Produces(503);
+
     internal const string Restricted = "Restricted", NotLinked = "NotLinked", Unavailable = "Unavailable", Visible = "Visible";
     internal static readonly string[] States = [Visible, "NotRecorded", Restricted, Unavailable, NotLinked];
 

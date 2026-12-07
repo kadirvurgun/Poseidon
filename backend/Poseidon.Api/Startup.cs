@@ -353,6 +353,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapParameters();
             endpoints.MapHr();
             endpoints.MapMemberships();
+            endpoints.MapAccountPersonLabels(); // UAT5-SCREENS-20261207
             endpoints.MapImportReconciliation(); // S11 WP-A DEV-070
             endpoints.MapGet("/health/live", () => Results.Text("alive"))
                 .WithName("GetLiveness")

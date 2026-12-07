@@ -428,4 +428,31 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.NotNull(detail.People);
         Assert.All(detail.History.Where(r => r.GrantedBy != Guid.Empty), r => Assert.Contains(detail.People!, p => p.AccountId == r.GrantedBy));
     }
+
+    // UAT5-SCREENS-20261207 (PO T20/T28/T34): the shared account label read discloses nothing without personnel-link rights,
+    // refuses an open-ended or malformed query and answers one label per distinct id.
+    [Fact]
+    [Trait("Requirement", "UAT5-SCREENS-USER-NAMES")]
+    public async Task Account_label_read_is_bounded_and_restricted_without_personnel_rights()
+    {
+        await using var host = UserAdminHost();
+        using var admin = await Member(host, "synthetic");
+        var unknown = Guid.NewGuid();
+        var page = (await admin.GetFromJsonAsync<MembershipAccessPageDto>("/api/v1/memberships/access", Ct))!;
+        var known = page.Items[0].AccountId;
+        var labels = (await admin.GetFromJsonAsync<AccountPersonLabelListDto>($"/api/v1/people/accounts?id={known:D}&id={unknown:D}&id={known:D}", Ct))!;
+        Assert.Equal(2, labels.Items.Length);
+        Assert.All(labels.Items, l => { Assert.Null(l.DisplayName); Assert.Equal("Restricted", l.NameState); });
+        foreach (var bad in new[] { "", "?id=not-a-guid", $"?id={Guid.Empty:D}", $"?id={known:D}&tenant={Guid.NewGuid():D}",
+            "?" + string.Join("&", Enumerable.Range(0, 51).Select(_ => $"id={Guid.NewGuid():D}")) })
+        {
+            using var refused = await admin.GetAsync("/api/v1/people/accounts" + bad, Ct);
+            Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        }
+
+        var settings = host.Services.GetRequiredService<FederationSettings>();
+        settings.Memberships[0] = settings.Memberships[0] with { Permissions = [.. settings.Memberships[0].Permissions, "hr.employment.read"] };
+        var linked = (await admin.GetFromJsonAsync<AccountPersonLabelListDto>($"/api/v1/people/accounts?id={unknown:D}", Ct))!;
+        Assert.Equal("NotLinked", Assert.Single(linked.Items).NameState);
+    }
 }

@@ -10,6 +10,7 @@ import type { DeclareFieldSource, FieldFreshness, FieldHistory, FieldSource, Pro
 import './profile-field-provenance.css'
 import { DateTimeText } from '../components/DateTimeText'
 import { businessProblemMessage, isVersionConflict } from './request-problem'
+import { PersonRef } from './person-directory'
 
 // DEV-020 / T-S2-001. Saved field value versions, declared sources and server-computed
 // freshness. Declared sources are never verification; FRESH is never shown as a green
@@ -101,7 +102,7 @@ function SourceText({ source, t }: { source: FieldSource; t: Copy }) {
   const observed = source.observedAt.state === 'Known' ? source.observedAt.value : t.valueStates[source.observedAt.state]
   return <span className="field-source">
     <strong>{t.kinds[source.sourceKind] ?? source.sourceKind}</strong> · {ref}
-    <span> · {t.observedLabel}: {observed} · {t.recorded}: <DateTimeText value={source.recordedAt}/> · {t.declaredBy}: {source.declaredBy}</span>
+    <span> · {t.observedLabel}: {observed} · {t.recorded}: <DateTimeText value={source.recordedAt}/> · {t.declaredBy}: <PersonRef id={source.declaredBy}/></span>
   </span>
 }
 

@@ -11,6 +11,7 @@ import { businessProblemMessage } from './request-problem';
 import { TugCalculationEditor } from './TugCalculationEditor';
 import * as api from './qualification-api';
 import { DateTimeText } from '../components/DateTimeText';
+import { usePersonLabels } from './person-directory';
 type Props = {
     rule: string;
     ruleRevision: number;
@@ -22,6 +23,7 @@ type Props = {
     onSaving: (v: boolean) => void;
 };
 export function RegulatoryQualification({ rule, ruleRevision, vessel, language, offline, onDirty, onSaving }: Props) {
+    const personName = usePersonLabels([]); // UAT5: owners by name, not by account id
     const { data, content, profile, historyRows, historyMore, dirty, busy, error, refusal, attempt, notice, locked, current, canShow, available, canRetry, withheld, sourceMismatch, expired, resupply, state, until, chooseState, chooseUntil, edit, send, capture, transition, source, discard, recheck, more } =
         useQualificationRecovery({ rule, ruleRevision, vessel, offline, onDirty, onSaving });
     const control = content.control;
@@ -47,7 +49,7 @@ export function RegulatoryQualification({ rule, ruleRevision, vessel, language, 
       <label>{localizedText(language, "pairs.m_27729a6ee466ec3a")}<input type="file" onChange={e => void source(e.target.files?.[0])}/></label>
       {(['publisher', 'edition', 'validationReview', 'trigger', 'impactReview', 'supersedingRuleId'] as const).map((key, i) => <label key={key}>{[localizedText(language, "pairs.m_06b67bfc97fe4813"), localizedText(language, "pairs.m_d1571b2eba004dc5"), localizedText(language, "pairs.m_fbca548161014817"), localizedText(language, "pairs.m_5019958a8f964a3f"), localizedText(language, "pairs.m_58209c1d442742ce"), localizedText(language, "pairs.m_e9007e24057cba44")][i]}<input value={content[key] ?? ''} maxLength={2000} onChange={e => edit({ [key]: e.target.value || null })}/></label>)}
       <label>{localizedText(language, "pairs.m_c442b2ff1948ef0d")}<input type="number" min={1} value={content.supersedingRuleRevision ?? ''} onChange={e => edit({ supersedingRuleRevision: e.target.value ? Number(e.target.value) : null })}/></label>
-      <label>{localizedText(language, "pairs.m_6d62416398b312ba")}<select value={content.ownerId ? `${content.ownerId}/${content.ownerRole}` : ''} onChange={e => { const [ownerId, ownerRole] = e.target.value.split('/'); edit({ ownerId: ownerId || null, ownerRole: ownerRole || null }); }}><option value="">{localizedText(language, "pairs.m_a5bd35d90de7c160")}</option>{data?.owners.map(o => <option key={`${o.actorId}/${o.roleId}`} value={`${o.actorId}/${o.roleId}`}>{o.actorId} / {o.roleId}</option>)}</select></label>
+      <label>{localizedText(language, "pairs.m_6d62416398b312ba")}<select value={content.ownerId ? `${content.ownerId}/${content.ownerRole}` : ''} onChange={e => { const [ownerId, ownerRole] = e.target.value.split('/'); edit({ ownerId: ownerId || null, ownerRole: ownerRole || null }); }}><option value="">{localizedText(language, "pairs.m_a5bd35d90de7c160")}</option>{data?.owners.map(o => <option key={`${o.actorId}/${o.roleId}`} value={`${o.actorId}/${o.roleId}`}>{personName(o.actorId)} / {o.roleId}</option>)}</select></label>
       {[...api.profileInputs, ...owningFields, ...complianceFields].map(field => { const p = content.inputs?.find(x => x.field === field); return <label key={field}>{field}<select value={p?.basis ?? ''} onChange={e => edit({ inputs: [...(content.inputs ?? []).filter(x => x.field !== field), ...(e.target.value ? [{ field, basis: e.target.value as api.InputPolicy['basis'], maxAgeHours: p?.maxAgeHours ?? null }] : [])] })}><option value="">{localizedText(language, "pairs.m_9e419748db57c1ad")}</option>{!api.verifiedProfileInputs.includes(field) && !owningFields.includes(field) && !complianceFields.includes(field) && <option value="Declared">{localizedText(language, "pairs.m_ba5367b528c1524f")}</option>}<option value="HumanAttested">{localizedText(language, "pairs.m_e9da713c34c8cf5d")}</option><option value="ProviderVerified">{localizedText(language, "pairs.m_d7814db101b52168")}</option></select></label>; })}
       {(['ownerRole', 'frequency', 'evidencePolicy', 'verificationPolicy', 'sourceLocator'] as const).map((key, i) => <label key={key}>{[localizedText(language, "pairs.m_4984037cda93f1cd"), localizedText(language, "pairs.m_ae76bf6fcc92bf2e"), localizedText(language, "pairs.m_ad21ac911da803c5"), localizedText(language, "pairs.m_93be913cd6bcee53"), localizedText(language, "pairs.m_0e382d63eb2b2ab5")][i]}<input value={control?.[key] ?? ''} onChange={e => controlEdit({ [key]: e.target.value || null })}/></label>)}
       <label>{localizedText(language, "pairs.m_d8e8d603ccbc7748")}<input type="number" min={1} max={87600} value={control?.maxAgeHours ?? ''} onChange={e => controlEdit({ maxAgeHours: e.target.value ? Number(e.target.value) : null })}/></label>

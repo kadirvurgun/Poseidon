@@ -24,6 +24,7 @@ import { timestamp } from './date-validation';
 import { DateTimeText } from '../components/DateTimeText';
 import { presentTitle } from '../lib/synthetic-text';
 import { businessProblemMessage } from './request-problem';
+import { usePersonLabels } from './person-directory';
 type Props = {
     owner?: string | null;
     language: AppLocale;
@@ -97,6 +98,7 @@ function Editor({ vessel, kind, language, csrf, offline, onDirty, onSaving, isTu
     kind: service.Kind;
     isTug: boolean;
 }) {
+    const personName = usePersonLabels([]); // UAT5: owners by name, not by account id
     const [offset, setOffset] = useState(0), [reload, setReload] = useState(0);
     const [selected, setSelected] = useState<service.Row | null>(null), [content, setContent] = useState(service.blank), [dirty, setDirty] = useState(false);
     const [requirements, setRequirements] = useState<service.RequirementPin[]>([]), [links, setLinks] = useState<service.GraphPin[]>([]), [file, setFile] = useState<service.FilePin | null>(null);
@@ -272,7 +274,7 @@ function Editor({ vessel, kind, language, csrf, offline, onDirty, onSaving, isTu
         {kind === 'Evidence' && <ComplianceInputEditor value={content} onChange={v => { if (!recovery.edit()) return; setContent(v); setDirty(true); }} offline={offline} language={language}/>}
         {kind === 'Evidence' && isTug && ![content.operation, content.serviceAuthorization, content.cargoPlan, content.winchFitment, content.classPack, content.msmd, content.crewRoleAssessment].some(Boolean) && <TugCapabilityEditor vessel={vessel} language={language} offline={offline} value={content.tugCapability ?? null} onChange={v => { if (!recovery.edit()) return; setContent(c => ({ ...c, tugCapability: v })); setDirty(true); }}/>}
         <label>{localizedText(language, "pairs.m_fa3e5e76e1977a4f")}<input value={content.title ?? ''} maxLength={2000} onChange={e => mutate('title', e.target.value || null)}/></label>
-        <label>{localizedText(language, "pairs.m_f7636bbe8e724781")}<select value={content.ownerId ? `${content.ownerId}/${content.ownerRole}` : ''} onChange={e => { const [ownerId, ownerRole] = e.target.value.split('/'); setContent(c => ({ ...c, ownerId: ownerId || null, ownerRole: ownerRole || null })); setDirty(true); }}><option value="">{localizedText(language, "pairs.m_1015861ec36c5319")}</option>{content.ownerId && !owners.some(o => o.actorId === content.ownerId && o.roleId === content.ownerRole) && <option value={`${content.ownerId}/${content.ownerRole}`}>{localizedText(language, "pairs.m_b2e80edce385616b")}</option>}{owners.map(o => <option key={`${o.actorId}/${o.roleId}`} value={`${o.actorId}/${o.roleId}`}>{o.actorId} / {o.roleId}</option>)}</select></label>
+        <label>{localizedText(language, "pairs.m_f7636bbe8e724781")}<select value={content.ownerId ? `${content.ownerId}/${content.ownerRole}` : ''} onChange={e => { const [ownerId, ownerRole] = e.target.value.split('/'); setContent(c => ({ ...c, ownerId: ownerId || null, ownerRole: ownerRole || null })); setDirty(true); }}><option value="">{localizedText(language, "pairs.m_1015861ec36c5319")}</option>{content.ownerId && !owners.some(o => o.actorId === content.ownerId && o.roleId === content.ownerRole) && <option value={`${content.ownerId}/${content.ownerRole}`}>{localizedText(language, "pairs.m_b2e80edce385616b")}</option>}{owners.map(o => <option key={`${o.actorId}/${o.roleId}`} value={`${o.actorId}/${o.roleId}`}>{personName(o.actorId)} / {o.roleId}</option>)}</select></label>
         {kind === 'Control' ? <>
           <label>{localizedText(language, "pairs.m_53cb407a681f5bfd")}<select value={content.critical === null ? 'UNKNOWN' : String(content.critical)} onChange={e => mutate('critical', e.target.value === 'UNKNOWN' ? null : e.target.value === 'true')}><option value="UNKNOWN">{localizedText(language, "pairs.m_a5a7675bd7000dbd")}</option><option value="true">{localizedText(language, "pairs.m_fa2da1ed99324868")}</option><option value="false">{localizedText(language, "pairs.m_d5c20ff32cde82cd")}</option></select></label>
           {(['frequency', 'evidencePolicy', 'verificationPolicy'] as const).map((k, i) => <label key={k}>{[localizedText(language, "pairs.m_35a98794e3befad9"), localizedText(language, "pairs.m_92081bca14a04ba0"), localizedText(language, "pairs.m_f893326fcc0ab605")][i]}<textarea value={content[k] ?? ''} maxLength={2000} onChange={e => mutate(k, e.target.value || null)}/></label>)}

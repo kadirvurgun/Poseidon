@@ -11,6 +11,7 @@ import { timestamp } from './date-validation';
 import { DateTimeText } from '../components/DateTimeText';
 import { SystemValue } from '../components/CodeLabel';
 import { businessProblemMessage } from './request-problem';
+import { PersonRef } from './person-directory';
 type Props = {
     anchor: service.Anchor;
     owner?: string | null;
@@ -89,7 +90,7 @@ export function HumanDecisionTrace({ anchor, owner, language, offline, onDirty, 
       <RegulatoryTraceLineage segments={data.segments} language={language} kinds={segmentKind} states={segmentState} reasons={why}/>
       {data.items.length === 0 && <p>{localizedText(language, "pairs.m_5fc2802781d200e0")}</p>}
       {data.items.map(row => <article key={`${row.id}/${row.revision}`}><h4>{row.kind === 'Verification' ? localizedText(language, "pairs.m_97b1dbbc4d46611d") : localizedText(language, "pairs.m_6063b3b138f44054")} · {row.revision} · {label[row.state]}</h4>
-        <p>{label[row.currentState]} · <DateTimeText value={row.savedAt}/></p><p>{localizedText(language, "pairs.m_69826b5b2d7d15db")}: {row.actorId} / {row.roleId} / {row.authorityId} / {row.operationId}</p>
+        <p>{label[row.currentState]} · <DateTimeText value={row.savedAt}/></p><p>{localizedText(language, "pairs.m_69826b5b2d7d15db")}: <PersonRef id={row.actorId}/> / {row.roleId} / {row.authorityId} / {row.operationId}</p>
         <p>{row.rationale}</p><p>{localizedText(language, "pairs.m_c0167b245fd21c88")}: <SystemValue value={row.authorityHash}/></p><SystemValue value={row.contextHash}/><p>{localizedText(language, "pairs.m_3d36fc578d03f5ee")}: {row.validUntil ?? localizedText(language, "pairs.m_a5a7675bd7000dbd")}</p>
         {row.recording && <><p>{row.recording.content.humanDecision}</p><p>{row.recording.content.decisionContext} · {row.recording.content.triggerSource}</p><p>{row.recording.content.decisionType} · {row.recording.content.subjectType}/{row.recording.content.subjectId}</p><p>{localizedText(language, "pairs.m_624bd887180720a0")}</p></>}
         <EnterpriseActions align="start" aria-label={localizedText(language, "pairs.m_dc8380e9ea3f439e")}><Button variant="outline" asChild><a href={`/api/v1/${service.tracePath(anchor, 0, row.savedAt)}`} target="_blank" rel="noreferrer">{localizedText(language, "pairs.m_5e81b015a40b08b2")}</a></Button>

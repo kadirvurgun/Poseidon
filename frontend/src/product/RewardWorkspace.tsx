@@ -16,6 +16,7 @@ import { appealOutcomes, catalogKinds, evidenceTypes, modes, privacyModes, rewar
 import './ideas-risk.css'
 import './hr-talent.css'
 import './reward.css'
+import { usePersonLabels } from './person-directory'
 
 // REWARD-INCENTIVE-20261207 (PO UAT reward-and-incentive; 57.01 Rev3 §6 RW-S01..S07). The server decides who sees and who may act
 // (allowedActions); this page shows its answer. Points are not money, nothing here moves money, there is no ranking, an AI suggestion
@@ -110,10 +111,10 @@ function Reason({ t, id, value, onChange }: { t: RewardCopy; id: string; value: 
     <small id={id + '-hint'}>{t.reasonHint}</small></EnterpriseField>
 }
 const reasonOk = (v: string) => v.trim().length >= 10
-type Ctx = { t: RewardCopy; language: string; data: Workspace; me: string | null; busy: boolean; send: Send; go: (href: string) => void; selected: string | null }
-const who = (c: Ctx, id: string | null) => id === null ? c.t.notRecorded : id === c.me ? c.t.you : `${c.t.person} ${id.slice(0, 8)}`
+type Ctx = { t: RewardCopy; language: string; data: Workspace; me: string | null; name: (id: string) => string; busy: boolean; send: Send; go: (href: string) => void; selected: string | null }
+const who = (c: Ctx, id: string | null) => id === null ? c.t.notRecorded : id === c.me ? c.t.you : c.name(id)
 const peopleOptions = (c: Ctx, exclude: readonly (string | null)[]) => [['', c.t.choose] as const, ...c.data.people.filter(p => !exclude.includes(p.id) && p.id !== c.me)
-  .map(p => [p.id, `${c.t.person} ${p.id.slice(0, 8)}${p.roles.length ? ` · ${p.roles.join(', ')}` : ''}`] as const)]
+  .map(p => [p.id, `${c.name(p.id)}${p.roles.length ? ` · ${p.roles.join(', ')}` : ''}`] as const)]
 function History({ c, items }: { c: Ctx; items: { revision: number; action: string; state: string; reason: string | null; actorId: string; at: string }[] }) {
   if (items.length === 0) return null
   return <><h3>{c.t.history}</h3><ol className="ir-history">{items.map(h => <li key={h.revision}><strong>{word(c.t, 'act_', h.action)}</strong> · {word(c.t, 'st_', h.state)} · {who(c, h.actorId)} · {showInstant(c.language, h.at)}
@@ -455,11 +456,13 @@ export function RewardWorkspace() {
       .catch(error => { if (!signal.aborted) setFailed(error instanceof ApiError ? error : new ApiError(0, 'network')) })
     return () => controller.abort()
   }, [attempt])
+  // UAT5 (PO T20): people by name, never by an 8-character id.
+  const personName = usePersonLabels(data?.people.map(p => p.id) ?? [], { self: user?.actorId })
   const command = useRewardCommand(user?.csrfToken, () => setAttempt(n => n + 1))
   const reload = () => { command.clear(); setFailed(null); setAttempt(n => n + 1) }
   const busy = command.busy || offline || command.pending !== null || !fresh
   const stale = data !== null && (offline || !fresh && failed !== null)
-  const ctx: Ctx | null = data && { t, language, data, me: user?.actorId ?? null, busy, send: command.send, go, selected: route.id }
+  const ctx: Ctx | null = data && { t, language, data, me: user?.actorId ?? null, name: personName, busy, send: command.send, go, selected: route.id }
   return <div className="product-shell enterprise-shell">
     <EnterpriseChrome session={user} vessel={null} language={language} onLanguageChange={setLanguage} onNavigate={go} title={title} mainId="reward-main"/>
     <main id="reward-main" tabIndex={-1} className="ir-page" data-testid={`reward-${route.tab}`}>

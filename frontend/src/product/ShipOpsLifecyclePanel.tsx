@@ -11,6 +11,7 @@ import { linkRefusal } from './RecordReferences';
 import { useWorkspaceRevalidation } from './use-workspace-revalidation';
 import { DateTimeText } from '../components/DateTimeText';
 import { SystemValue } from '../components/CodeLabel';
+import { PersonRef } from './person-directory';
 const copy = localizedCopy('ShipOpsLifecyclePanel_tsx_copy');
 const fieldName = (fields: readonly { key: string; en: string; tr: string }[], key: string, language: AppLocale) => { const field = fields.find(f => f.key === key); return field ? localizedLabel(field, language) : key; };
 type Props = { vessel: string; id: string; revision: number; language: AppLocale; disabled?: boolean; onCommitted: () => void; onSaving?: (value: boolean) => void };
@@ -78,7 +79,7 @@ export function SofFinalizationPanel({ vessel, id, revision, language, disabled,
                 </fieldset>)}
                 {command.frozen && !command.busy && <Button variant="outline" onClick={() => void command.run(command.frozen!)}>{t.retry}</Button>}
                 <Status t={t} command={command} fields={shipOpsFields('Port')} language={language}/>
-                {view.events.length > 0 && <details><summary>{t.history}</summary><ol>{view.events.map(e => <li key={e.id}>r{e.toRevision} · {e.duty} · <DateTimeText value={e.savedAt}/> · <SystemValue value={e.actorId}/> · <SystemValue value={e.signatureState}/></li>)}</ol></details>}
+                {view.events.length > 0 && <details><summary>{t.history}</summary><ol>{view.events.map(e => <li key={e.id}>r{e.toRevision} · {e.duty} · <DateTimeText value={e.savedAt}/> · <PersonRef id={e.actorId}/> · <SystemValue value={e.signatureState}/></li>)}</ol></details>}
             </>;
     return <section className="ship-ops-lifecycle" aria-label={t.sofTitle}><h2>{t.sofTitle}</h2><p className="ship-operations-hint">{t.sofIntro}</p>{body}</section>;
 }
@@ -115,7 +116,7 @@ export function DowntimeLifecyclePanel({ vessel, id, revision, language, disable
                     <Button key={a} variant={a === 'SUBMIT_FOR_REVIEW' ? 'default' : 'outline'} disabled={locked || reviewActions.includes(a) && !authority || a !== 'RETURN_FOR_CORRECTION' && view.missingRequired.length > 0} onClick={() => act(a)}>{t.actions[a]}</Button>)}</p>
                 {command.frozen && !command.busy && <Button variant="outline" onClick={() => void command.run(command.frozen!)}>{t.retry}</Button>}
                 <Status t={t} command={command} fields={downtimeFieldInfo()} language={language}/>
-                {view.events.length > 0 && <details><summary>{t.history}</summary><ol>{view.events.map(e => <li key={e.id}>r{e.toRevision} · {t.actions[e.action as keyof typeof t.actions] ?? e.action}{e.duty ? ' · ' + e.duty : ''} · <DateTimeText value={e.savedAt}/> · <SystemValue value={e.actorId}/></li>)}</ol></details>}
+                {view.events.length > 0 && <details><summary>{t.history}</summary><ol>{view.events.map(e => <li key={e.id}>r{e.toRevision} · {t.actions[e.action as keyof typeof t.actions] ?? e.action}{e.duty ? ' · ' + e.duty : ''} · <DateTimeText value={e.savedAt}/> · <PersonRef id={e.actorId}/></li>)}</ol></details>}
             </>;
     return <section className="ship-ops-lifecycle" aria-label={t.dtTitle}><h2>{t.dtTitle}</h2><p className="ship-operations-hint">{t.dtIntro}</p>{body}</section>;
 }
