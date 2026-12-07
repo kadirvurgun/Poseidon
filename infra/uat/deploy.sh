@@ -4,7 +4,7 @@
 # The workflow uploads the deploy files of the new build to a directory of its own, never over the live ones; the script
 # installs the directory it was started from when its name begins with 'incoming'.
 # Steps: take the lock -> keep a copy of the live files -> install the upload -> pull exact images -> render config ->
-# file secrets -> pre-migration backup -> migrate (forward-only) -> first-run synthetic seed -> file storage -> start -> health check.
+# file secrets + crew key -> pre-migration backup -> migrate (forward-only) -> first-run synthetic seed -> file storage -> start -> health check.
 # Any failure puts the old files and the previous images back and checks their health again.
 # The database is NOT rolled back: it stays at the new schema (restore.sh, runbook).
 # Exit: 0 deployed | 1 failed, previous version is running and healthy
@@ -185,6 +185,9 @@ fi
 # PO-UAT2: secrets of the evidence-file storage (MinIO root pair, the same pair for the API). Created once, never rotated.
 # compose reads secrets/s3.env and secrets/files.env, so they must exist before the first compose command.
 quiet python3 manage.py files-secrets < /dev/null || failed "file secrets"
+# UAT4: the crew identity/profile key (AES-256, base64) in secrets/crew.env. Created once, never rotated or printed: crew names
+# and personal fields written with it cannot be read without it. compose reads the file, so it must exist before compose runs.
+quiet python3 manage.py crew-secrets < /dev/null || failed "crew key"
 # SKIP_PULL=1: images were built locally on this host (first bring-up before the workflow is on main).
 if [[ "${SKIP_PULL:-0}" != 1 ]]; then
   quiet dc "$TAG" --profile ops pull web api migrator s3 clamav || failed "pull"

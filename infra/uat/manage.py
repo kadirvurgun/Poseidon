@@ -9,6 +9,7 @@
   python3 manage.py list-users
   python3 manage.py files-secrets                        # S3 secrets for evidence files (once; never rotated; deploy.sh runs it)
   python3 manage.py storage                              # S3 bucket + versioning (idempotent; deploy.sh runs it)
+  python3 manage.py crew-secrets                         # crew identity/profile key (once; never rotated; deploy.sh runs it)
 
 SYNTHETIC UAT ONLY. The admin/po/viewer profiles never include human-authority permissions
 (verify/approve/decide/attest/sign...) and never create appointments. The admin-onay and onay
@@ -16,6 +17,7 @@ profiles add them, with FICTIONAL appointments, only for accounts an operator pu
 (set-profile / add-user). Nothing recorded with them is a pilot, safety or regulatory sign-off. No secret is printed except a new user's one-time temporary password.
 """
 import argparse
+import base64
 import datetime
 import hashlib
 import hmac
@@ -269,6 +271,104 @@ def notification_rules() -> list:
     return rules
 
 
+# UAT4 (07.12.2026): crew policies. Without them crew assignment, watch pickers and person names stay closed (fail closed by
+# design). Everything below is a FICTIONAL UAT operator setting, never an approved company catalog, lawful purpose or key custody:
+# - assignment statuses/provenances and the reference time zone: a company decision (crew-full-scope-01 CFS-01/02);
+# - the position tuples: the KURGUSAL seed slots of backend/Poseidon.Persistence/Seeding/UatMasterDataFixtures.cs, not a manning catalog;
+# - identity/profile purposes, employee-number mode, controlled values and key custody/rotation: privacy decisions
+#   (crew-identity-closure-01: "Production custody, rotation/retention and lawful purposes require separate decisions").
+# The policy versions carry the marker UAT-FICTIONAL so every recorded declaration pins a version that says what it is.
+# Changing any value here changes a policy fingerprint: bump the version with it (assignments pin version + fingerprint).
+CREW_FICTIONAL = 'KURGUSAL UAT ayari; sirket karari veya onayli katalog degildir'
+CREW_ASSIGNMENT_VERSION = 'UAT-FICTIONAL-crew-assignment-v1'
+CREW_POSITION_VERSION = 'UAT-FICTIONAL-crew-position-v1'
+CREW_IDENTITY_VERSION = 'UAT-FICTIONAL-crew-identity-v1'
+CREW_PROFILE_VERSION = 'UAT-FICTIONAL-crew-profile-v1'
+CREW_IDENTITY_PURPOSE = 'UAT-FICTIONAL-crew-identity'
+CREW_PROFILE_PURPOSE = 'UAT-FICTIONAL-crew-profile'
+CREW_TIME_ZONE = 'Europe/Istanbul'   # UatMasterDataFixtures.HrTimeZone
+# Key material lives only in secrets/crew.env (0600). The config holds the key id and the name of the variable.
+CREW_KEY_ID = 'uat-k1'
+CREW_KEY_REF = 'POSEIDON_CREW_PROFILE_KEY_UAT_K1'
+# UatMasterDataFixtures.ShipCrew / TugCrew: (slot, code, rank, department). test_uat_deploy checks they match the C# source.
+CREW_SHIP_SLOTS = (('master', 'MASTER', 'Master', 'Deck'), ('chief-officer', 'CHIEF_OFFICER', 'Chief Officer', 'Deck'),
+                   ('chief-engineer', 'CHIEF_ENGINEER', 'Chief Engineer', 'Engine'), ('second-engineer', 'SECOND_ENGINEER', 'Second Engineer', 'Engine'),
+                   ('able-seafarer', 'ABLE_SEAFARER_DECK', 'Able Seafarer Deck', 'Deck'))
+CREW_TUG_SLOTS = (('tug-master', 'TUG_MASTER', 'Master', 'Deck'), ('tug-engineer', 'TUG_ENGINEER', 'Chief Engineer', 'Engine'),
+                  ('deckhand', 'DECKHAND', 'Able Seafarer Deck', 'Deck'))
+CREW_PROFILE_GROUPS = {
+    'identity': ('Nationality', 'DateOfBirth', 'PassportNo', 'PassportExpiry', 'SeamanBookNo', 'SeamanBookExpiry'),
+    'employment': ('CompanyStartDate', 'SeaServiceMonths', 'TankerExperienceMonths', 'VesselTypeExperience', 'CompanyExperienceMonths'),
+    'contact': ('EmergencyContact', 'PreferredLanguage', 'ContactPhone', 'Email'),
+    'medical': ('MedicalExpiry',),
+}
+# FICTIONAL controlled lists for the three controlled fields (CrewProfilePolicy.Controlled); the company sets its own.
+CREW_CONTROLLED = {
+    'Nationality': ['TR', 'AZ', 'GE', 'GR', 'IN', 'PH', 'RO', 'RU', 'UA', 'GB'],
+    'PreferredLanguage': ['tr', 'en'],
+    'VesselTypeExperience': ['Tanker', 'Bulk carrier', 'Container', 'General cargo', 'Ro-Ro', 'Passenger', 'Tug'],
+}
+
+
+def seed_id(scope: str, slot: str) -> str:
+    """UatMasterDataFixtures.Id: the first 16 bytes of SHA-256 read as a .NET Guid (little-endian fields)."""
+    digest = hashlib.sha256(f'poseidon.synthetic.po-uat2.v1:{scope}:{slot}'.encode('utf-8')).digest()
+    return str(uuid.UUID(bytes_le=digest[:16]))
+
+
+def crew_settings() -> dict:
+    positions = []
+    for vessel in (*SHIPS, *TUGS):
+        for slot, code, rank, department in (CREW_TUG_SLOTS if vessel in TUGS else CREW_SHIP_SLOTS):
+            # Must equal the seeded row field by field (CrewPositionRule.Matches); Capacity is not seeded, so it stays absent (null).
+            positions.append({'TenantId': TENANT, 'VesselId': vessel, 'PositionId': seed_id(vessel, 'position/' + slot), 'Code': code,
+                              'Rank': rank, 'Department': department, 'Provenance': 'SyntheticUnverified'})
+    capability = {field: group for group, fields in CREW_PROFILE_GROUPS.items() for field in fields}
+    profile_fields = []
+    for field, group in capability.items():
+        rule = {'Field': field, 'Purpose': CREW_PROFILE_PURPOSE,
+                'ReadCapability': f'crew.profile.{group}.read', 'WriteCapability': f'crew.profile.{group}.write'}
+        if field in CREW_CONTROLLED:
+            rule['ControlledValues'] = CREW_CONTROLLED[field]
+        profile_fields.append(rule)
+    return {
+        'CrewAssignmentPolicy': {'Version': CREW_ASSIGNMENT_VERSION, 'TimeZone': CREW_TIME_ZONE,
+                                 'EffectiveStatuses': ['Onboard'], 'PlannedStatuses': ['Planned'],
+                                 'Provenances': ['SyntheticUnverified', 'UserDeclaredUnverified', 'ImportedDeclaredUnverified'],
+                                 'RequireSourceObservation': False},
+        'CrewPositionPolicy': {'Version': CREW_POSITION_VERSION, 'SourceReference': CREW_FICTIONAL + ' (UatMasterDataFixtures crew slots)',
+                               'TimeZone': CREW_TIME_ZONE, 'PeriodSemantics': 'StartInclusiveEndExclusive', 'Positions': positions},
+        'CrewIdentityPolicy': {'Version': CREW_IDENTITY_VERSION, 'Purpose': CREW_IDENTITY_PURPOSE, 'SourceReference': CREW_FICTIONAL,
+                               'EmployeeNumberMode': 'MutableDeclaration', 'TenantIds': [TENANT],
+                               'Fields': [{'Field': f, 'Purpose': CREW_IDENTITY_PURPOSE, 'ReadCapability': 'crew.profile.identity.read',
+                                           'WriteCapability': 'crew.profile.identity.write'} for f in ('FullName', 'EmployeeNo')]},
+        'CrewProfilePolicy': {'Version': CREW_PROFILE_VERSION, 'ImportPurpose': CREW_PROFILE_PURPOSE, 'ActiveKeyId': CREW_KEY_ID,
+                              'KeyReferences': {CREW_KEY_ID: CREW_KEY_REF}, 'Fields': profile_fields},
+    }
+
+
+def crew_key_valid(value: str) -> bool:
+    try:
+        return len(base64.b64decode(value, validate=True)) == 32
+    except (ValueError, TypeError):
+        return False
+
+
+def crew_secrets(_args=None) -> None:
+    """Once per host: the AES-256 key for crew identity/profile fields (32 random bytes, base64). Never rewritten: data
+    encrypted with it is unreadable without it. Never printed. secrets/crew.env must be kept with every database backup."""
+    path = SECRETS / 'crew.env'
+    if path.exists():
+        if not crew_key_valid(read_env(path).get(CREW_KEY_REF, '')):
+            fail('crew_key_invalid: secrets/crew.env exists but holds no 32-byte key; repair it by hand, never replace it')
+        os.chmod(path, 0o600)
+        print('crew key present')
+        return
+    write_private(path, f'{CREW_KEY_REF}={base64.b64encode(secrets.token_bytes(32)).decode("ascii")}\n')
+    close_directories()
+    print('crew key created')
+
+
 def files_secrets(_args=None) -> None:
     """Once per host: the MinIO root credentials and the same pair for the API. Existing files are never rewritten."""
     if (SECRETS / 's3.env').exists() and (SECRETS / 'files.env').exists():
@@ -376,6 +476,7 @@ def render() -> None:
         'WorkspaceNavigation': nav,
         'SecureFiles': files_settings(),
         'Notifications': {'Rules': notification_rules()},
+        **crew_settings(),
     }
     write_private(CONFIG / 'appsettings.Staging.json', json.dumps(config, indent=1), overwrite=True)
     os.chmod(CONFIG / 'appsettings.Staging.json', 0o644)  # read by the non-root container user; holds no secret
@@ -590,6 +691,7 @@ def main() -> None:
     sub.add_parser('branding').set_defaults(fn=branding)
     sub.add_parser('files-secrets').set_defaults(fn=files_secrets)
     sub.add_parser('storage').set_defaults(fn=storage)
+    sub.add_parser('crew-secrets').set_defaults(fn=crew_secrets)
     args = parser.parse_args()
     if args.cmd != 'list-users':
         take_lock()

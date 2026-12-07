@@ -17,7 +17,7 @@ Dosyalar: [infra/uat/](../../infra/uat/) · Workflow: [uat-deploy.yml](../../.gi
 |---|---|
 | Dosya yükleme/indirme (belge, fotoğraf, sertifika PDF) | PO-UAT2 (07.12.2026) ile açıldı: MinIO (S3, versioning açık) + ClamAV 1.5.4. Ayrıntı: "Kanıt dosyaları (S3 + ClamAV)" bölümü. |
 | Excel içe aktarma onayı (commit) | API `Development/Test` dışında 503 döner (kod kuralı). |
-| Mürettebat kişisel alanları (kimlik/iletişim/sağlık) | `CrewProfilePolicy` anahtarı tanımlanmadı → 503. Sonraki paket. |
+| Mürettebat politikaları ve kişisel alanlar | UAT4 (07.12.2026): `manage.py render` dört mürettebat politikasını **KURGUSAL UAT ayarı** olarak yazar, `manage.py crew-secrets` anahtarı bir kez üretir. Ayrıntı: "Mürettebat politikaları (KURGUSAL)" bölümü. Şirket kararı veya onaylı katalog değildir. |
 | Römorkör (Tug) | *Synthetic Tug A* (DEMO-TUG) UAT kullanıcılarının kiracısındadır (03.12.2026'da veritabanında doğrulandı). Veri demo düzeyindedir. |
 | Karar/onay/doğrulama yetkileri | `admin`, `po`, `viewer` profillerinde **yok** (bugünkü listede 106 yetki; sayı sürümle değişir). Yalnız adıyla atanan `admin-onay` / `onay` hesaplarında 98 / 97'si açıktır. Pilot/UAT yayın kapıları ve mevzuat uzman hükümleri (8 yetki) hiçbir profilde yoktur. Bkz. "Onay testi". |
 | Kayda özel görevlendirmeler | Günlük rapor incelemesi, sertifika beyanı ve kanıt doğrulama tam kayıt kimliğine atama ister; `manage.py` bunları oluşturmaz, bu adımlar kapalı kalır. |
@@ -149,6 +149,23 @@ Kontrol (sunucuda): `POSEIDON_TAG=$(cat deployed-tag) docker compose -f compose.
 Yedek: `backup.sh` yalnız PostgreSQL'i yedekler; MinIO verisi (`s3-data`) yedeklenmez. UAT'de dosyalar sentetik test kanıtıdır; geri yüklenen bir veritabanı yedeğindeki dosya kayıtları MinIO'da yoksa indirme `file_bytes_unavailable` verir.
 
 Bildirimler: `manage.py render` her sentetik gemi/römorkör için iki KURGUSAL uygulama içi bildirim yolu yazar (`Notifications:Rules`, bakım planı `Due` → Warning, `ReviewRequired` → Info; sürüm `UAT-NOTIFY-v1`). Bu, bildirim ekranındaki "Bildirim politikası kullanılamıyor" durumunu kaldırır; şirket kararı değildir. Ürünün bu motoru yalnız bakım planı durumlarını bildirir; "iade edildi/onaylandı → hazırlayana bildirim" ayrı bir ürün işidir.
+
+### Mürettebat politikaları (KURGUSAL) — UAT4, 07.12.2026
+
+Bu ayarlar olmadan API mürettebat atamasını, vardiya/nöbet seçicilerini ve kişi adlarını kapalı tutar (tasarım gereği "fail closed"). `manage.py render` aşağıdakileri `config/appsettings.Staging.json` içine yazar; hepsi **KURGUSAL UAT operatör ayarıdır**, onaylı bir katalog, hukuki işleme amacı veya anahtar saklama kararı değildir. Her politika sürümü `UAT-FICTIONAL-` ile başlar; kaydedilen her beyan bu sürümü taşır.
+
+| Bölüm | UAT değeri | Kimin kararı (gerçek ortamda) |
+|---|---|---|
+| `CrewAssignmentPolicy` | `UAT-FICTIONAL-crew-assignment-v1`; saat dilimi `Europe/Istanbul`; etkin durum `Onboard`, planlı durum `Planned`; kaynak türleri `SyntheticUnverified`, `UserDeclaredUnverified`, `ImportedDeclaredUnverified`; `RequireSourceObservation=false` | Şirket: durum adları, referans saat dilimi, kaynak gözlemi şartı |
+| `CrewPositionPolicy` | `UAT-FICTIONAL-crew-position-v1`; KURGUSAL seed pozisyonları (`UatMasterDataFixtures` ShipCrew/TugCrew, 4 gemi × 5 + 2 römorkör × 3 = 26 satır), `StartInclusiveEndExclusive` | Şirket: gerçek pozisyon kataloğu (uygulamadaki taslak→inceleme→kabul akışı bu yapılandırmanın önüne geçer) |
+| `CrewIdentityPolicy` | `UAT-FICTIONAL-crew-identity-v1`; amaç `UAT-FICTIONAL-crew-identity`; `MutableDeclaration`; yalnız UAT kiracısı | Gizlilik/hukuk: işleme amacı, sicil no doğal anahtar kuralı |
+| `CrewProfilePolicy` | `UAT-FICTIONAL-crew-profile-v1`; amaç `UAT-FICTIONAL-crew-profile`; 16 alan (kimlik/iletişim/istihdam/sağlık yetki grupları); KURGUSAL seçenek listeleri (uyruk, dil, gemi tipi deneyimi); anahtar `uat-k1` → `POSEIDON_CREW_PROFILE_KEY_UAT_K1` | Gizlilik/hukuk: amaç, alan listesi, saklama; BT güvenliği: anahtar saklama ve döndürme |
+
+**Anahtar.** `python3 manage.py crew-secrets` (deploy her seferinde çalıştırır) `secrets/crew.env` dosyasını bir kez üretir: 32 rastgele bayt, base64, dosya hakkı 600. Değer ekrana veya deploy günlüğüne yazılmaz; yapılandırmada yalnız değişken adı geçer. Dosya varsa dokunulmaz; bozuksa komut `crew_key_invalid` ile durur ve dosyayı **değiştirmez** (bu anahtarla şifrelenmiş adlar onsuz okunamaz). compose bu dosyayı API'ye `env_file` olarak verir.
+
+**Yedek.** `backup.sh` yalnız PostgreSQL'i yedekler; `secrets/` dizini yedeklenmez. Bir veritabanı yedeği ancak aynı `secrets/crew.env` ile okunabilir: dosyanın bir kopyasını sunucu dışında güvenli bir yerde saklayın. Anahtar kaybolursa şifreli ad/sicil/kişisel alanlar `Unavailable` görünür; veri silinmez.
+
+**Değişiklik.** Bir değeri değiştirmek politika parmak izini değiştirir; aynı sürümle değiştirilirse mevcut atamalar `PolicyStale` olur. Değer değiştirirken sürümü de artırın (`manage.py` içindeki `CREW_*_VERSION`).
 
 ### Deploy nasıl çalışır ve başarısız olursa ne olur
 İş akışı dosyaları canlı dosyaların üzerine değil, o koşuya ait `incoming-<koşu>-<deneme>/` dizinine yükler. O dizindeki `deploy.sh` önce kilidi alır (`state/lock`; en çok 10 dakika bekler), sonra canlı seti (`compose`, betikler, `capabilities.json`, tema, üretilmiş yapılandırma, `profiles.json`) `previous/` dizinine kopyalar, sonra yenisini kurar. Herhangi bir adım başarısız olursa eski dosyalar ve önceki imajlar geri gelir, sağlık yeniden denetlenir.
