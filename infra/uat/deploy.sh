@@ -4,7 +4,7 @@
 # The workflow uploads the deploy files of the new build to a directory of its own, never over the live ones; the script
 # installs the directory it was started from when its name begins with 'incoming'.
 # Steps: take the lock -> keep a copy of the live files -> install the upload -> pull exact images -> render config ->
-# pre-migration backup -> migrate (forward-only) -> first-run synthetic seed -> start -> health check.
+# file secrets -> pre-migration backup -> migrate (forward-only) -> first-run synthetic seed -> file storage -> start -> health check.
 # Any failure puts the old files and the previous images back and checks their health again.
 # The database is NOT rolled back: it stays at the new schema (restore.sh, runbook).
 # Exit: 0 deployed | 1 failed, previous version is running and healthy
@@ -39,7 +39,7 @@ HEALTH_LIMIT="${UAT_HEALTH_LIMIT:-240}"   # seconds until the outside checks mus
 HEALTH_PAUSE="${UAT_HEALTH_PAUSE:-5}"
 
 SET_FILES=(compose.uat.yaml deploy.sh backup.sh restore.sh manage.py capabilities.json)
-SET_DIRS=(postgres-init keycloak/themes)
+SET_DIRS=(postgres-init keycloak/themes clamav)
 # Written by 'manage.py render'. They belong to the same set: an older manage.py must get its own files back.
 RENDERED=(config/appsettings.Staging.json state/profiles.json)
 
@@ -182,9 +182,12 @@ if (( INCOMING )); then
 else
   log "WARN not started from an incoming directory: files copied over the live ones by hand cannot be rolled back"
 fi
+# PO-UAT2: secrets of the evidence-file storage (MinIO root pair, the same pair for the API). Created once, never rotated.
+# compose reads secrets/s3.env and secrets/files.env, so they must exist before the first compose command.
+quiet python3 manage.py files-secrets < /dev/null || failed "file secrets"
 # SKIP_PULL=1: images were built locally on this host (first bring-up before the workflow is on main).
 if [[ "${SKIP_PULL:-0}" != 1 ]]; then
-  quiet dc "$TAG" --profile ops pull web api migrator || failed "pull"
+  quiet dc "$TAG" --profile ops pull web api migrator s3 clamav || failed "pull"
 fi
 RENDER="$(python3 manage.py render 2>> "$RUN_LOG" < /dev/null)" || failed "render"
 say "$RENDER"
@@ -213,7 +216,7 @@ fi
 # U-13/U-18: a later set of FICTIONAL test data (more vessels with different flag/GT/type profiles, unverified particulars,
 # incomplete module records for the dashboards). Every step is add-missing and keeps operator edits, so it runs once per
 # set name, also on a database that was seeded by an older build.
-SEED_SET="fleet-v1"
+SEED_SET="fleet-v2"   # v2 (PO-UAT2): Active synthetic operator, Draft people/crew, equipment, voyage, tow gear
 if [[ "$(cat state/seed-set 2>/dev/null || true)" != "$SEED_SET" ]]; then
   log "synthetic seed set $SEED_SET"
   for manifest in synthetic-demo.json synthetic-fleet.json; do
@@ -225,8 +228,20 @@ if [[ "$(cat state/seed-set 2>/dev/null || true)" != "$SEED_SET" ]]; then
   echo "$SEED_SET" > state/seed-set
 fi
 
+# PO-UAT2: the versioned evidence bucket. MinIO keeps its data in the s3-data volume; 'storage' is idempotent.
+up "$TAG" s3 || failed "start s3"
+quiet python3 manage.py storage < /dev/null || failed "file storage"
+
 STARTED=1
-up "$TAG" --remove-orphans web api keycloak postgres || failed "start"
+up "$TAG" --remove-orphans web api keycloak postgres s3 clamav || failed "start"
+# clamd lives in the API container's network namespace (the API scans on 127.0.0.1:3310). A new API container leaves the
+# old clamd in a dead namespace: recreate it whenever it does not point at the current API container.
+api_id="$(dc "$TAG" ps -q api 2>/dev/null || true)"
+clam_id="$(dc "$TAG" ps -q clamav 2>/dev/null || true)"
+if [[ -n "$api_id" && ( -z "$clam_id" || "$(docker inspect -f '{{.HostConfig.NetworkMode}}' "$clam_id" 2>/dev/null)" != "container:$api_id"* ) ]]; then
+  log "clamav joins the current api container"
+  up "$TAG" --force-recreate --no-deps clamav || failed "recreate clamav"
+fi
 # Keycloak serves theme resources from a gzip cache inside the container (data/tmp) that survives a
 # restart: recreate the container only when the mounted theme files changed.
 THEME_HASH="$(theme_hash)"

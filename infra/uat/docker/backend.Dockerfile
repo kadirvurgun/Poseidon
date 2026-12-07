@@ -24,7 +24,7 @@ ENV ASPNETCORE_HTTP_PORTS=8080 \
 WORKDIR /app
 COPY --from=build /out/api ./
 # Data Protection key ring (named volume, see compose). Owned by the non-root app user (uid 1654).
-RUN mkdir -p /var/lib/poseidon/keys && chown -R app:app /var/lib/poseidon
+RUN mkdir -p /var/lib/poseidon/keys /var/lib/poseidon/files && chown -R app:app /var/lib/poseidon
 USER app
 EXPOSE 8080
 # The runtime image has no curl: probe /health/live with bash /dev/tcp.

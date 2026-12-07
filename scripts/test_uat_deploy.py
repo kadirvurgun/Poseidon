@@ -188,6 +188,84 @@ class RenderTests(unittest.TestCase):
         self.assertNotIn('"partitionkey"', flat)
 
 
+class EvidenceFileConfigTests(unittest.TestCase):
+    """PO-UAT2 blocker 3: S3 + ClamAV settings are rendered as references only, and the request signing is standard SigV4."""
+
+    def test_signing_key_matches_the_aws_documented_example(self):
+        # docs.aws.amazon.com "Examples of how to derive a signing key for Signature Version 4".
+        key = manage.signing_key('wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY', '20120215', 'us-east-1', 'iam')
+        self.assertEqual(key.hex(), 'f4780e2d9f65fa895f9c67b32ce1baf0b0d8a43505a000a1a9e090d414db404d')
+
+    def test_bucket_request_signs_host_date_and_payload_and_never_sends_the_secret(self):
+        import datetime
+        when = datetime.datetime(2026, 12, 7, 10, 0, tzinfo=datetime.timezone.utc)
+        request = manage.s3_request('PUT', '/poseidon-uat-files', 'versioning=', manage.VERSIONING_ON, 'AK', 'very-secret', now=when)
+        self.assertEqual(request.full_url, 'http://127.0.0.1:9000/poseidon-uat-files?versioning=')
+        auth = request.get_header('Authorization')
+        self.assertTrue(auth.startswith('AWS4-HMAC-SHA256 Credential=AK/20261207/us-east-1/s3/aws4_request, '))
+        self.assertIn('SignedHeaders=host;x-amz-content-sha256;x-amz-date,', auth)
+        self.assertEqual(request.get_header('X-amz-date'), '20261207T100000Z')
+        self.assertNotIn('very-secret', json.dumps(request.header_items()))
+        again = manage.s3_request('PUT', '/poseidon-uat-files', 'versioning=', manage.VERSIONING_ON, 'AK', 'very-secret', now=when)
+        self.assertEqual(auth, again.get_header('Authorization'))
+
+    def test_render_enables_s3_clamav_and_fictional_notification_routes_by_reference(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            (home / '.env').write_text('UAT_DOMAIN=uat.example.com\n')
+            (home / 'capabilities.json').write_text(json.dumps(capabilities()))
+            (home / 'state').mkdir()
+            (home / 'state/users.json').write_text('[]')
+            with mock.patch.multiple(manage, HOME=home, STATE=home / 'state', CONFIG=home / 'config'):
+                manage.render()
+            config = json.loads((home / 'config/appsettings.Staging.json').read_text())
+        files = config['SecureFiles']
+        self.assertEqual(files['Adapter'], 'S3')
+        self.assertEqual(files['ClamdPort'], 3310)
+        self.assertLessEqual(files['MaxBytes'], 5242880)
+        self.assertTrue(set(files['AllowedTypes']) <= {'image/png', 'image/jpeg', 'application/pdf'})
+        self.assertEqual(files['S3']['Endpoint'], 'https://uat.example.com:9443')
+        self.assertRegex(files['S3']['Bucket'], r'^[a-z0-9-]{3,63}$')
+        for ref in (files['S3']['AccessKeyReference'], files['S3']['SecretKeyReference']):
+            self.assertRegex(ref, r'^[A-Z][A-Z0-9_]{0,79}$')
+        self.assertTrue(files['Root'].startswith('/var/lib/poseidon/'))
+        rules = config['Notifications']['Rules']
+        self.assertEqual(len(rules), 2 * (len(manage.SHIPS) + len(manage.TUGS)))
+        self.assertEqual(len({(r['VesselId'], r['Key']) for r in rules}), len(rules))
+        for rule in rules:
+            self.assertIn(rule['TriggerState'], ('Due', 'ReviewRequired'))
+            self.assertIn(rule['Severity'], ('Info', 'Warning'))
+            self.assertFalse(rule['Mandatory'])
+            self.assertIn('KURGUSAL', rule['SourceReference'])
+        flat = json.dumps(config).lower()
+        self.assertNotIn('password', flat)
+        self.assertNotIn('minio_root', flat)
+
+    def test_a_new_api_container_takes_clamd_with_it(self):
+        calls = []
+        with mock.patch.object(manage, 'compose', side_effect=lambda *cmd, **_: calls.append(cmd)):
+            manage.restart_api()
+        self.assertEqual([c[-1] for c in calls], ['api', 'clamav'])
+        self.assertTrue(all('--force-recreate' in c for c in calls))
+
+    def test_file_secrets_are_created_once_and_never_rotated(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp)
+            with mock.patch.multiple(manage, HOME=home, STATE=home / 'state', CONFIG=home / 'config', SECRETS=home / 'secrets'):
+                manage.files_secrets()
+                first = {n: (home / 'secrets' / n).read_text() for n in ('s3.env', 'files.env')}
+                manage.files_secrets()
+                second = {n: (home / 'secrets' / n).read_text() for n in ('s3.env', 'files.env')}
+                s3, api = manage.read_env(home / 'secrets/s3.env'), manage.read_env(home / 'secrets/files.env')
+                (home / 'secrets/files.env').unlink()
+                with self.assertRaises(SystemExit):
+                    manage.files_secrets()
+        self.assertEqual(first, second)
+        self.assertEqual(s3['MINIO_ROOT_USER'], api[manage.FILE_ACCESS_REF])
+        self.assertEqual(s3['MINIO_ROOT_PASSWORD'], api[manage.FILE_SECRET_REF])
+        self.assertGreaterEqual(len(s3['MINIO_ROOT_PASSWORD']), 40)
+
+
 class HomeTest(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()

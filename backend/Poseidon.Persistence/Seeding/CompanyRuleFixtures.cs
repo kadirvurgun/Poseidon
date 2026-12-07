@@ -11,6 +11,8 @@ namespace Poseidon.Persistence.Seeding;
 public static class CompanyRuleFixtures
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+    internal static JsonSerializerOptions JsonOptions => Json;
+    internal static string SyntheticHash(Guid tenant, string kind, string json) => RegisterStorage.Hash("SyntheticUnverified:" + tenant + ":" + kind + ":" + json);
     private const string Basis = "FICTIONAL example for testing. Not a company procedure, not an expert opinion and not a legal text.";
     public static Guid RuleId(Guid tenant, string kind) => new(SHA256.HashData(Encoding.UTF8.GetBytes("poseidon.synthetic.company-rule.v1:" + tenant.ToString("D") + ":" + kind)).AsSpan(0, 16));
     private static RuleItem Check(string key, string text, string? area, bool notApplicable) => new(key, text, area, true, notApplicable);
@@ -124,7 +126,7 @@ public static class CompanyRuleFixtures
             if (await db.CompanyRules.AnyAsync(r => r.TenantId == tenant.Id && r.Kind == kind, ct)) continue;
             var content = Example(kind); if (!CompanyRulePolicy.ValidDraft(kind, content)) throw new InvalidOperationException("Synthetic rule schema unavailable.");
             var json = JsonSerializer.Serialize(content, Json);
-            db.CompanyRules.Add(new() { TenantId = tenant.Id, Id = RuleId(tenant.Id, kind), Kind = kind, ContentJson = json, Hash = RegisterStorage.Hash("SyntheticUnverified:" + tenant.Id + ":" + kind + ":" + json), SavedAt = now, Provenance = "SyntheticUnverified" });
+            db.CompanyRules.Add(new() { TenantId = tenant.Id, Id = RuleId(tenant.Id, kind), Kind = kind, ContentJson = json, Hash = SyntheticHash(tenant.Id, kind, json), SavedAt = now, Provenance = "SyntheticUnverified" });
         }
         await db.SaveChangesAsync(ct);
         // Caller commits.

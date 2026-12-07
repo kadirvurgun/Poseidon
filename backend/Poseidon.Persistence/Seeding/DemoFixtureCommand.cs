@@ -8,7 +8,7 @@ namespace Poseidon.Persistence.Seeding;
 // It only composes existing add-missing administrative fixtures (TugDemoFixtures: towage plan DRAFT,
 // briefing DRAFT, tug daily log DRAFT; AccountMembershipFixtures: one grant-less fictional member;
 // CompanyRuleFixtures: one unapproved example draft per company rule kind; HrRuleFixtures: HR setting DRAFTS; WorkflowFixtures: calendar and approver mapping DRAFTS;
-// VesselProfileFixtures: FICTIONAL unverified particulars; incomplete defect, work order, critical spare and certificate drafts). No readiness GO, release, execution, acknowledgement, review,
+// VesselProfileFixtures: FICTIONAL unverified particulars; UatMasterDataFixtures: Active synthetic operator and Draft master data; incomplete defect, work order, critical spare and certificate drafts). No readiness GO, release, execution, acknowledgement, review,
 // verification, signature, credential or receipt is seeded; every gate stays UNKNOWN/UNVERIFIED.
 // Writes go through the audited SaveChanges path of an administrative-import context, inside one
 // transaction; a second run adds nothing and operator edits are preserved.
@@ -68,6 +68,13 @@ public static class DemoFixtureCommand
         await HrTalentFixtures.AddMissingAsync(db, seed.Tenants, ct);
         // One FICTIONAL rubric draft and one FICTIONAL non-monetary catalog draft per tenant; nothing published, credited or awarded (RewardFixtures).
         await RewardFixtures.AddMissingAsync(db, seed.Tenants, ct);
+        // PO-UAT2 blocker 4: tow equipment per tug (towline, winch, hook, emergency release, FiFi; condition Unknown, nothing verified) and
+        // one FICTIONAL incomplete voyage and watch handover draft per ship, so the towage plan and the daily records have something to pick.
+        await TowEquipmentFixtures.AddMissingAsync(db, seed.Vessels, ct);
+        await VoyageRecordFixtures.AddMissingAsync(db, seed.Vessels, ct);
+        // PO-UAT2 blockers 2 and 4: the synthetic operator completed and Active, Draft people/employments/crew assignments with a Master,
+        // an equipment hierarchy per vessel, a planned voyage and a Turkish port-list DRAFT (UatMasterDataFixtures). No approval or verification.
+        await UatMasterDataFixtures.AddMissingAsync(db, seed, ct);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
     }
