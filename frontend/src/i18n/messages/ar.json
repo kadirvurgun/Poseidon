@@ -9390,7 +9390,9 @@
       "mod_voice": "المسودات الصوتية",
       "mod_workflow": "سير العمل",
       "mod_workorder": "أوامر العمل",
-      "mod_workspace": "البحث في مساحة العمل"
+      "mod_workspace": "البحث في مساحة العمل",
+      "storedWhere": "The stored report appears in the ready reports list on the Schedules and ready reports tab.",
+      "openReady": "Open ready reports"
     },
     "DesignCards_tsx_copy": {
       "unknown": "غير معروف",

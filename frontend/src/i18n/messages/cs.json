@@ -9390,7 +9390,9 @@
       "mod_voice": "Hlasové koncepty",
       "mod_workflow": "Pracovní postupy",
       "mod_workorder": "Pracovní příkazy",
-      "mod_workspace": "Hledání v pracovním prostoru"
+      "mod_workspace": "Hledání v pracovním prostoru",
+      "storedWhere": "The stored report appears in the ready reports list on the Schedules and ready reports tab.",
+      "openReady": "Open ready reports"
     },
     "DesignCards_tsx_copy": {
       "unknown": "Neznámé",

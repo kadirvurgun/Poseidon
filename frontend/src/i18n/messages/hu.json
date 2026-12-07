@@ -9390,7 +9390,9 @@
       "mod_voice": "Hangalapú piszkozatok",
       "mod_workflow": "Munkafolyamatok",
       "mod_workorder": "Munkautasítások",
-      "mod_workspace": "Keresés a munkaterületen"
+      "mod_workspace": "Keresés a munkaterületen",
+      "storedWhere": "The stored report appears in the ready reports list on the Schedules and ready reports tab.",
+      "openReady": "Open ready reports"
     },
     "DesignCards_tsx_copy": {
       "unknown": "Ismeretlen",

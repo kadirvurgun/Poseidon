@@ -9390,7 +9390,9 @@
       "mod_voice": "Sprachentwürfe",
       "mod_workflow": "Workflows",
       "mod_workorder": "Arbeitsaufträge",
-      "mod_workspace": "Arbeitsbereichssuche"
+      "mod_workspace": "Arbeitsbereichssuche",
+      "storedWhere": "Der gespeicherte Bericht erscheint in der Liste der fertigen Berichte auf der Registerkarte Zeitpläne und fertige Berichte.",
+      "openReady": "Fertige Berichte öffnen"
     },
     "DesignCards_tsx_copy": {
       "unknown": "Unbekannt",

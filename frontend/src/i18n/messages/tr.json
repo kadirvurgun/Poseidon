@@ -9390,7 +9390,9 @@
       "mod_voice": "Sesli kayıt taslakları",
       "mod_workflow": "İş akışları",
       "mod_workorder": "İş emirleri",
-      "mod_workspace": "Çalışma alanı araması"
+      "mod_workspace": "Çalışma alanı araması",
+      "storedWhere": "Kaydedilen rapor, Zamanlama ve hazır raporlar sekmesindeki Hazır raporlar listesinde görünür.",
+      "openReady": "Hazır raporları aç"
     },
     "DesignCards_tsx_copy": {
       "unknown": "Bilinmiyor",

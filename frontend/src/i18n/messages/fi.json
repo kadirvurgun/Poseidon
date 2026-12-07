@@ -9390,7 +9390,9 @@
       "mod_voice": "Puheluonnokset",
       "mod_workflow": "Työnkulut",
       "mod_workorder": "Työtilaukset",
-      "mod_workspace": "Työtilan haku"
+      "mod_workspace": "Työtilan haku",
+      "storedWhere": "The stored report appears in the ready reports list on the Schedules and ready reports tab.",
+      "openReady": "Open ready reports"
     },
     "DesignCards_tsx_copy": {
       "unknown": "Tuntematon",

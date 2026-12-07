@@ -9390,7 +9390,9 @@
       "mod_voice": "Голосовые черновики",
       "mod_workflow": "Рабочие процессы",
       "mod_workorder": "Наряды на работы",
-      "mod_workspace": "Поиск по рабочему пространству"
+      "mod_workspace": "Поиск по рабочему пространству",
+      "storedWhere": "The stored report appears in the ready reports list on the Schedules and ready reports tab.",
+      "openReady": "Open ready reports"
     },
     "DesignCards_tsx_copy": {
       "unknown": "Неизвестно",

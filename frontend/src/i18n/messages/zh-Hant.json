@@ -9390,7 +9390,9 @@
       "mod_voice": "語音草稿",
       "mod_workflow": "工作流程",
       "mod_workorder": "工單",
-      "mod_workspace": "工作區搜尋"
+      "mod_workspace": "工作區搜尋",
+      "storedWhere": "The stored report appears in the ready reports list on the Schedules and ready reports tab.",
+      "openReady": "Open ready reports"
     },
     "DesignCards_tsx_copy": {
       "unknown": "未知",

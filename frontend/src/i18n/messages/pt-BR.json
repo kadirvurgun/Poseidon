@@ -9390,7 +9390,9 @@
       "mod_voice": "Rascunhos de voz",
       "mod_workflow": "Fluxos de trabalho",
       "mod_workorder": "Ordens de serviço",
-      "mod_workspace": "Busca no espaço de trabalho"
+      "mod_workspace": "Busca no espaço de trabalho",
+      "storedWhere": "The stored report appears in the ready reports list on the Schedules and ready reports tab.",
+      "openReady": "Open ready reports"
     },
     "DesignCards_tsx_copy": {
       "unknown": "Desconhecido",
