@@ -83,6 +83,24 @@ describe('DEV-054 work order execution panel', () => {
     expect(JSON.parse(send.mock.calls[0][0].body)).toMatchObject({ action: 'RELEASE', requiredEvidence: ['PHOTO'], workOrderRevision: 1, workOrderVersion: 5 })
   })
 
+  // UAT4 item 1: a business 409 (invalid_transition) reads its own sentence without "reload"; a version conflict keeps the reload action.
+  it('tells a business 409 apart from a version conflict', async () => {
+    const submitted = executionFixture({ state: 'EVIDENCE_SUBMITTED', executedByCurrentActor: false, submittedAt: '2026-11-20T10:00:00Z',
+      evidence: { readings: [{ code: 'TEMP', value: '61.5', unit: null, takenAt: null, note: null }], spares: [], files: [], workDone: null, findings: null },
+      gate: { state: 'PRESENT_PENDING_HUMAN_VERIFICATION', required: ['READING'], present: ['READING'], missing: [] } })
+    vi.spyOn(workOrderExecutionApi, 'view').mockResolvedValue(executionViewFixture(submitted, { canVerify: true, canExecute: false }))
+    vi.spyOn(workOrderExecutionApi, 'send').mockRejectedValueOnce(new ApiError(409, 'invalid_transition')).mockRejectedValueOnce(new ApiError(409, 'evidence_changed'))
+    renderPanel(); const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Record verification' }))
+    const business = await screen.findByRole('alert')
+    expect(business).toHaveTextContent('The record cannot move to this step from its current state.')
+    expect(business).not.toHaveTextContent('invalid_transition')
+    expect(screen.queryByRole('button', { name: 'Reload' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Record verification' }))
+    expect(await screen.findByText(/The record changed or this action is not allowed in its current state\./)).toBeVisible()
+    // (the reload action itself sits in the evidence form, which this submitted state does not show)
+  })
+
   it('renders forbidden, offline-unavailable and offline-without-data states without inventing data', async () => {
     vi.spyOn(workOrderExecutionApi, 'view').mockRejectedValue(new ApiError(403, 'permission_denied'))
     const { unmount } = renderPanel()

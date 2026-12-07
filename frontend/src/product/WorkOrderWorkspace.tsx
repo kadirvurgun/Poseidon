@@ -20,6 +20,7 @@ import { unsavedState, useUnsavedChangesSource } from './unsaved-changes';
 import { UncertainOutcomePanel } from './UncertainOutcomePanel';
 import { RecordForm, RecordFormActions, patternText } from '../components/patterns';
 import { navigateTo } from './app-navigation';
+import { businessProblemMessage, isVersionConflict } from './request-problem';
 type Editor = {
     owner: string;
     id: string;
@@ -91,7 +92,8 @@ function WorkOrderSurface({ route, language, onLanguage, onNavigate, onCanonical
     const current = source?.scope === scope && online && visible ? source : null, user = current?.user, owner = identity(user);
     const title = (localizedText(en, "pairs.m_b414c416586ed899")), sameOwner = !editor || editor.owner === owner, sameAttempt = !frozen || frozen.owner === owner;
     const sourceChanged = !!editor?.record && !!current?.record && (editor.record.version !== current.record.version || editor.record.revision !== current.record.revision);
-    const conflict = !frozen && (failure?.status === 409 || sourceChanged), denied = !!failure && [401, 403, 404].includes(failure.status);
+    // UAT4 item 1: only a version conflict locks the form behind "reload"; a business 409 reads its own sentence.
+    const conflict = !frozen && (failure?.status === 409 && isVersionConflict(failure.status, failure.code) || sourceChanged), denied = !!failure && [401, 403, 404].includes(failure.status);
     const planBlocked = !!editor && !editor.record && !!route.plan && (!editor.plan || !current?.planContext || current.planContext.pin.version !== editor.plan.version || current.planContext.pin.hash !== editor.plan.hash);
     const headEditable = !editor?.record || editor.record.currentRevision && editor.record.canEdit;
     const editable = !!owner && sameOwner && sameAttempt && !!current?.caps?.canWrite && headEditable && !busy && !frozen && !conflict && !denied;
@@ -282,7 +284,7 @@ function WorkOrderSurface({ route, language, onLanguage, onNavigate, onCanonical
                                     onDirty(true);
                                 } }}>{localizedText(en, "pairs.m_054cb08c65334d5a")}</Button>}<Button variant="outline" onClick={() => onNavigate(base)}>{localizedText(en, "pairs.m_77edda8b13575a76")}</Button></div>}
           {frozen && <UncertainOutcomePanel busy={busy} language={language} onCheck={() => void save()} onEdit={() => { setFrozen(null); setFailure(null); }} onLeave={() => { onDirty(false); onNavigate(base); }}/>}
-          {!frozen && (failure || conflict) && <p role="alert">{conflict ? (localizedText(en, "pairs.m_92325c4c9196412d")) : linkRefusal(failure, key => { const info = workOrderFieldInfo().find(f => f.key === key); return info && localizedLabel(info, en); }, language) ?? (localizedText(en, "pairs.m_4403e0983ae041f7"))}</p>}
+          {!frozen && (failure || conflict) && <p role="alert">{conflict ? (localizedText(en, "pairs.m_92325c4c9196412d")) : linkRefusal(failure, key => { const info = workOrderFieldInfo().find(f => f.key === key); return info && localizedLabel(info, en); }, language) ?? (failure?.status === 409 ? businessProblemMessage(failure.code, language) : localizedText(en, "pairs.m_95c2226079e983bd"))}</p>}
           {!editable && !frozen && <p>{localizedText(en, "pairs.m_4fe3ab054e101b0d")}</p>}
           <form noValidate aria-label={localizedText(en, "pairs.m_b1ebbc9f26d1baea")} aria-busy={busy} onSubmit={event => { event.preventDefault(); void save(); }}>
             <WorkOrderFieldsForm vessel={route.vessel!} fields={editor.fields} schema={current.caps.schema} language={language} disabled={!editable} errors={{ ...failure?.errors, ...fieldErrors }} onChange={change}/>

@@ -13,6 +13,7 @@ import { ImportValidationResults } from './ImportValidationResults';
 import './import-workspace.css';
 import { unsavedState, useUnsavedChangesSource } from './unsaved-changes';
 import { navigateTo } from './app-navigation';
+import { businessProblemMessage, isVersionConflict } from './request-problem';
 export function ImportWorkspace({ vessel }: {
     vessel: string;
 }) {
@@ -123,7 +124,7 @@ function Importer({ vessel, language, user, href, navigate, savedNavigate, onDir
     const [assignment, setAssignment] = useState(query.get('assignment') ?? ''), [crew, setCrew] = useState<CrewPage | null>(null), [crewOffset, setCrewOffset] = useState(0);
     const [batch, setBatch] = useState<api.ImportBatch | null>(null), [bindings, setBindings] = useState<readonly ImportMappingBinding[]>([]);
     const [preview, setPreview] = useState<api.Preview | null>(null), [outcome, setOutcome] = useState<api.Committed | null>(null);
-    const [busy, setBusy] = useState(true), [error, setError] = useState(0), [failure, setFailure] = useState<'draft' | 'preview' | null>(null);
+    const [busy, setBusy] = useState(true), [error, setError] = useState(0), [errorCode, setErrorCode] = useState(''), [failure, setFailure] = useState<'draft' | 'preview' | null>(null);
     const [file, setFile] = useState<File | null>(null), [dirty, setDirty] = useState(false), [uncertain, setUncertain] = useState(false), [writing, setWriting] = useState(false);
     const [historyRows, setHistoryRows] = useState<Awaited<ReturnType<typeof api.history>> | null>(null), [historyOffset, setHistoryOffset] = useState(0);
     const attempt = useRef<{
@@ -207,6 +208,7 @@ function Importer({ vessel, language, user, href, navigate, savedNavigate, onDir
         if (!c.signal.aborted && mounted.current) {
             const status = e instanceof ApiError ? e.status : 503;
             setError(status);
+            setErrorCode(e instanceof ApiError ? e.code : '');
             if ([401, 403, 404].includes(status)) {
                 setBatch(null);
                 setPreview(null);
@@ -351,7 +353,7 @@ function Importer({ vessel, language, user, href, navigate, savedNavigate, onDir
     const wizard = linearSteps(importStages, stage, key => mc[stageWords[key]], { blocked: preview && preview.rejectedRows > 0 && !outcome && batch?.state !== 'Committed' ? ['validate'] : [], finished: !!outcome || batch?.state === 'Committed' });
     return <>
     <div className="import-wizard"><StepProgress label={mc.importFlow} steps={wizard} language={language}/></div>
-    {error > 0 && <p role="alert">{error === 409 ? (localizedText(en, "pairs.m_0006f134ef1319bb")) : state === 'denied' ? (localizedText(en, "pairs.m_99402e4a002adc93")) : (localizedText(en, "pairs.m_6cf513cc79d26986"))}</p>}
+    {error > 0 && <p role="alert">{error === 409 ? (isVersionConflict(error, errorCode) ? localizedText(en, "pairs.m_0006f134ef1319bb") : businessProblemMessage(errorCode, language)) : state === 'denied' ? (localizedText(en, "pairs.m_99402e4a002adc93")) : (localizedText(en, "pairs.m_6cf513cc79d26986"))}</p>}
     <button disabled={busy || uncertain} onClick={() => navigate(`/app/excel-migration/${vessel}`)}>{localizedText(en, "pairs.m_2a1f3f0b91db2b75")}</button>
     {!batch && <section aria-label={localizedText(en, "pairs.m_c68ef97480ced953")}>
       <label>{localizedText(en, "pairs.m_ef14a663489ac744")}<select value={category} disabled={busy} onChange={e => { setCategory(e.target.value); setFile(null); setBindings([]); setPreview(null); }}>{templates.map(t => <option key={t.category} value={t.category}>{({ vessel: localizedText(en, "pairs.m_e50c79dfa3d76f1e"), crew: localizedText(en, "pairs.m_9c7ff80bf1b60400"), certificate: localizedText(en, "pairs.m_02399e1be0969887"), equipment: localizedText(en, "pairs.m_77e9d3d4c2e4b44f") } as Record<string, string>)[t.category]}</option>)}</select></label>

@@ -19,6 +19,7 @@ import type { Capabilities, Evaluation, FrozenCommand, Page, RuleDraft, HistoryI
 import { DateTimeText } from '../components/DateTimeText';
 import { presentationText } from '../i18n/presentation';
 import { codeLabel } from '../lib/code-label';
+import { businessProblemMessage, isVersionConflict } from './request-problem';
 type Props = {
     language: AppLocale;
     csrf: string;
@@ -36,7 +37,7 @@ export function LifecycleApplicability({ language, csrf, offline, onDirty, onSav
     } | null>(null);
     const [caps, setCaps] = useState<Capabilities | null>(null), [rows, setRows] = useState<Page<RuleDraft> | null>(null);
     const [vessels, setVessels] = useState<directory.Vessel[]>([]), [vesselPage, setVesselPage] = useState(0), [moreVessels, setMoreVessels] = useState(false);
-    const [offset, setOffset] = useState(0), [attempt, setAttempt] = useState(0), [error, setError] = useState<number | null>(null);
+    const [offset, setOffset] = useState(0), [attempt, setAttempt] = useState(0), [error, setError] = useState<number | null>(null), [refusal, setRefusal] = useState<string | null>(null);
     const [selected, setSelected] = useState<RuleDraft | null>(null), [ruleJson, setRuleJson] = useState('');
     const [source, setSource] = useState(''), [sourceRevision, setSourceRevision] = useState(''), [requirement, setRequirement] = useState(''), [requirementRevision, setRequirementRevision] = useState('');
     const [dirty, setDirty] = useState(false), [saving, setSaving] = useState(false), [frozen, setFrozen] = useState<FrozenCommand | null>(null), [conflict, setConflict] = useState(false);
@@ -143,6 +144,7 @@ export function LifecycleApplicability({ language, csrf, offline, onDirty, onSav
         setFrozen(command);
         setSaving(true);
         setError(null);
+        setRefusal(null);
         setNotice('');
         const c = new AbortController();
         const timer = setTimeout(() => c.abort(), 15000);
@@ -164,10 +166,13 @@ export function LifecycleApplicability({ language, csrf, offline, onDirty, onSav
         }
         catch (e) {
             const status = e instanceof directory.ApiError ? e.status : 0;
+            // UAT4: only a changed record is a conflict; another 409 is a business refusal with its own sentence.
+            const business = e instanceof directory.ApiError && status === 409 && !isVersionConflict(status, e.code);
             setError(status);
+            setRefusal(business ? (e as directory.ApiError).code : null);
             if ([400, 401, 403, 404, 409].includes(status))
                 setFrozen(null);
-            if (status === 409)
+            if (status === 409 && !business)
                 setConflict(true);
         }
         finally {
@@ -211,7 +216,7 @@ export function LifecycleApplicability({ language, csrf, offline, onDirty, onSav
     <h2>{localizedText(language, "pairs.m_0176b8e9e9e34d3c")}</h2>
     <p>{localizedText(language, "pairs.m_b42364a3347beeb0")}</p>
     {offline && <p role="status">{localizedText(language, "pairs.m_a887e9b8b553fe9d")}</p>}
-    {error !== null && <p role="alert">{error === 409 ? localizedText(language, "pairs.m_a5abe3f2a4905636") : error === 403 || error === 401 ? localizedText(language, "pairs.m_d27c50f5d3c547c7") : error === 400 ? localizedText(language, "pairs.m_5cbc42513ee4d399") : localizedText(language, "pairs.m_edfe9b0c22e3dac4")}</p>}
+    {error !== null && <p role="alert">{error === 409 && refusal ? businessProblemMessage(refusal, language) : error === 409 ? localizedText(language, "pairs.m_a5abe3f2a4905636") : error === 403 || error === 401 ? localizedText(language, "pairs.m_d27c50f5d3c547c7") : error === 400 ? localizedText(language, "pairs.m_5cbc42513ee4d399") : localizedText(language, "pairs.m_edfe9b0c22e3dac4")}</p>}
     {notice && <p role="status">{notice}</p>}
     {!caps ? <p role="status">{localizedText(language, "pairs.m_c75450e56eb27196")}</p> : !caps.canRead ? <p role="status">{localizedText(language, "pairs.m_90f0a059747eab7d")}</p> : <>
       <h3>{localizedText(language, "pairs.m_bacce44def4579b4")}</h3>

@@ -4,6 +4,7 @@ import * as api from './qualification-api'
 import { loadProfile } from './profile-api'
 import type { Profile } from './profile-contract'
 import { useWorkspaceRevalidation } from './use-workspace-revalidation'
+import { isVersionConflict } from './request-problem'
 
 type Binding = { owner: string; context: string; version: number }
 type Confirmation = Binding & { minimumRevision: number; eventHash: string | null; eventState: string | null }
@@ -153,6 +154,8 @@ export function useQualificationRecovery({ rule, ruleRevision, vessel, offline, 
   const [attempt, setAttempt] = useState<QualificationAttempt | null>(restored)
   const [confirmed, setConfirmed] = useState<Confirmation | null>(null), [notice, setNotice] = useState<Binding | null>(null)
   const [busy, setBusy] = useState(false), [error, setError] = useState<number | null>(null), [conflict, setConflict] = useState(false)
+  // UAT4: a 409 that is not a version conflict is a business refusal; its code picks the sentence (no reload lock).
+  const [refusal, setRefusal] = useState<string | null>(null)
   const mounted = useRef(false), running = useRef(false), live = useRef('')
   const writer = useRef<AbortController | null>(null), frozen = useRef<QualificationAttempt | null>(restored)
   const sourceEpoch = useRef(0)
@@ -251,7 +254,7 @@ export function useQualificationRecovery({ rule, ruleRevision, vessel, offline, 
     sourceEpoch.current++
     const captured = scope, c = new AbortController(), wasUnknown = value.unknown
     let dispatched = false, outcomeReceived = false
-    running.current = true; writer.current = c; setBusy(true); setError(null); setTrusted(null)
+    running.current = true; writer.current = c; setBusy(true); setError(null); setRefusal(null); setTrusted(null)
     keep(value); callbacks.current.onDirty(true); callbacks.current.onSaving(true)
     const timer = setTimeout(() => c.abort(), 15000)
     try {
@@ -287,7 +290,8 @@ export function useQualificationRecovery({ rule, ruleRevision, vessel, offline, 
       if (wasUnknown || outcomeReceived || dispatched && ![400, 401, 403, 404, 409].includes(code)) keep({ ...value, unknown: true })
       else if (dispatched && live.current !== captured) keep({ ...value, unknown: true })
       else keep(null)
-      if (code === 409) setConflict(true)
+      if (code === 409 && problem instanceof ApiError && !isVersionConflict(code, problem.code)) setRefusal(problem.code)
+      else if (code === 409) setConflict(true)
     } finally {
       clearTimeout(timer); running.current = false
       if (writer.current === c) writer.current = null
@@ -350,7 +354,7 @@ export function useQualificationRecovery({ rule, ruleRevision, vessel, offline, 
       if (valid(captured, c.signal)) { setTrusted(null); setData(null); setProfile(null); setError(problem instanceof ApiError ? problem.status : 0) }
     }
   }
-  return { data, content, profile, historyRows, historyMore, dirty, busy, error, attempt, conflict, confirmed, state, until,
+  return { data, content, profile, historyRows, historyMore, dirty, busy, error, attempt, conflict, refusal, confirmed, state, until,
     notice: !!notice && notice.owner === owner && notice.context === context, locked, current, canShow,
     available, canRetry: available && !busy && !!attempt && !attempt.withheld && attempt.owner === owner && attempt.context === context,
     withheld: !!attempt?.withheld && attempt.owner === owner && attempt.context === context, sourceMismatch,

@@ -18,6 +18,7 @@ import { useWorkspaceRevalidation } from './use-workspace-revalidation';
 import { unsavedState, useUnsavedChangesSource } from './unsaved-changes';
 import { UncertainOutcomePanel } from './UncertainOutcomePanel';
 import { navigateTo } from './app-navigation';
+import { businessProblemMessage, isVersionConflict } from './request-problem';
 type Editor = {
     owner: string;
     id: string;
@@ -89,7 +90,7 @@ function DowntimeSurface({ route, language, onLanguage, onNavigate, onCanonical,
     const current = source?.scope === scope && online && visible ? source : null, user = current?.user, owner = identity(user);
     const title = (localizedText(en, "pairs.m_ceee93655e45d98d")), sameOwner = !editor || editor.owner === owner, sameAttempt = !frozen || frozen.owner === owner;
     const sourceChanged = !!editor?.record && !!current?.record && (editor.record.version !== current.record.version || editor.record.revision !== current.record.revision);
-    const conflict = !frozen && (failure?.status === 409 || sourceChanged), denied = !!failure && [401, 403, 404].includes(failure.status);
+    const conflict = !frozen && (failure?.status === 409 && isVersionConflict(failure.status, failure.code) || sourceChanged), denied = !!failure && [401, 403, 404].includes(failure.status);
     const originBlocked = !!editor && !editor.record && !!route.origin && (!editor.origin || !current?.originContext || !current.originContext.current || !current.caps?.originKinds.includes(current.originContext.pin.kind) || current.originContext.pin.version !== editor.origin.version || current.originContext.pin.hash !== editor.origin.hash);
     const headEditable = !editor?.record || editor.record.currentRevision && editor.record.canEdit;
     const editable = !!owner && sameOwner && sameAttempt && !!current?.caps?.canWrite && headEditable && !busy && !frozen && !conflict && !denied;
@@ -273,7 +274,7 @@ function DowntimeSurface({ route, language, onLanguage, onNavigate, onCanonical,
                                     onDirty(true);
                                 } }}>{localizedText(en, "pairs.m_1124c9a86841b6d4")}</Button>}<Button variant="outline" onClick={() => onNavigate(base)}>{localizedText(en, "pairs.m_67c172e532286ab0")}</Button></div>}
           {frozen && <UncertainOutcomePanel busy={busy} language={language} onCheck={() => void save()} onEdit={() => { setFrozen(null); setFailure(null); }} onLeave={() => { onDirty(false); onNavigate(base); }}/>}
-          {!frozen && (failure || conflict) && <p role="alert">{conflict ? (localizedText(en, "pairs.m_92325c4c9196412d")) : linkRefusal(failure, key => { const info = downtimeFieldInfo().find(f => f.key === key); return info && localizedLabel(info, en); }, language) ?? (localizedText(en, "pairs.m_62db2e30d654f3a5"))}</p>}
+          {!frozen && (failure || conflict) && <p role="alert">{conflict ? (localizedText(en, "pairs.m_92325c4c9196412d")) : linkRefusal(failure, key => { const info = downtimeFieldInfo().find(f => f.key === key); return info && localizedLabel(info, en); }, language) ?? (failure?.status === 409 ? businessProblemMessage(failure.code, language) : localizedText(en, "pairs.m_62db2e30d654f3a5"))}</p>}
           {!editable && !frozen && <p>{localizedText(en, "pairs.m_4fe3ab054e101b0d")}</p>}
           <form noValidate aria-label={localizedText(en, "pairs.m_d820e3ef4ed015be")} aria-busy={busy} onSubmit={event => { event.preventDefault(); void save(); }}>
             <EnterpriseActions layout="form" aria-label={localizedText(en, "pairs.m_0df778d42a2dbb08")}><Button variant="outline" disabled={busy || !!frozen} onClick={readCurrent}>{localizedText(en, "pairs.m_71be3ecd3d59de10")}</Button>{current.caps.canWrite && <Button type="submit" disabled={busy || denied || conflict || !frozen && (!editable || originBlocked)}>{frozen ? (localizedText(en, "pairs.m_f2a18780a5713d10")) : busy ? (localizedText(en, "pairs.m_5b598bccc6931d54")) : (localizedText(en, "pairs.m_8ca7b135ec822147"))}</Button>}</EnterpriseActions>

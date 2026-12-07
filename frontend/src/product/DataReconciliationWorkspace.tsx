@@ -12,10 +12,11 @@ import { decisions, exceptionKinds, reconciliationApi, type ListView, type Recon
 import { formatInstant } from '../lib/datetime';
 import { SystemValue } from '../components/CodeLabel';
 import { navigateTo } from './app-navigation';
+import { businessProblemMessage, isVersionConflict } from './request-problem';
 
 const copy = localizedCopy('DataReconciliation_tsx_copy');
 type Copy = (typeof copy)[AppLocale];
-type Notice = '' | 'done' | 'uncertain' | 'conflict' | 'denied' | 'failed' | 'incomplete';
+type Notice = '' | 'done' | 'uncertain' | 'conflict' | 'business' | 'denied' | 'failed' | 'incomplete';
 const label = (t: Copy, key: string) => (t as Record<string, string>)[key] ?? key;
 
 // /app/data-reconciliation/{vessel}[?report={id}]
@@ -48,7 +49,7 @@ export function DataReconciliationWorkspace() {
   const [user, setUser] = useState<Session | null>(null), [reload, setReload] = useState(0);
   const [loading, setLoading] = useState(true), [error, setError] = useState(0), [offline, setOffline] = useState(!navigator.onLine);
   const [list, setList] = useState<ListView | null>(null), [view, setView] = useState<ReportView | null>(null);
-  const [notice, setNotice] = useState<Notice>(''), [busy, setBusy] = useState(false), [retained, setRetained] = useState<Command | null>(null);
+  const [notice, setNotice] = useState<Notice>(''), [refusal, setRefusal] = useState<string | null>(null), [busy, setBusy] = useState(false), [retained, setRetained] = useState<Command | null>(null);
   const [selected, setSelected] = useState<string[]>([]), [sampleSize, setSampleSize] = useState('10');
   const [decision, setDecision] = useState<typeof decisions[number] | ''>(''), [reason, setReason] = useState(''), [authority, setAuthority] = useState('');
   const [verified, setVerified] = useState<string[]>([]), [exceptions, setExceptions] = useState<ReconException[]>([]);
@@ -97,8 +98,9 @@ export function DataReconciliationWorkspace() {
       if (!mounted.current) return false;
       const definite = e instanceof ApiError && [400, 401, 403, 404, 409, 422].includes(e.status);
       if (!sent || definite) setRetained(null);
+      setRefusal(e instanceof ApiError && e.status === 409 && !isVersionConflict(e.status, e.code) ? e.code : null);
       setNotice(sent && !definite ? 'uncertain' : e instanceof ApiError && e.status === 422 ? 'incomplete'
-        : e instanceof ApiError && e.status === 409 ? 'conflict' : e instanceof ApiError && [401, 403, 404].includes(e.status) ? 'denied' : 'failed');
+        : e instanceof ApiError && e.status === 409 ? (isVersionConflict(e.status, e.code) ? 'conflict' : 'business') : e instanceof ApiError && [401, 403, 404].includes(e.status) ? 'denied' : 'failed');
       return false;
     } finally { clearTimeout(timeout); lock.current = false; if (mounted.current) setBusy(false); }
   }, [user, route.vessel]);
@@ -112,7 +114,7 @@ export function DataReconciliationWorkspace() {
       <div className="enterprise-page-heading"><div><p className="enterprise-page-eyebrow">{t.eyebrow}</p><h1>{t.title}</h1></div></div>
       <p className="tug-planning-boundary">{t.boundary}</p>
       {offline && <p role="alert">{t.offline}</p>}
-      {notice && <p role={notice === 'done' ? 'status' : 'alert'} data-notice={notice}>{label(t, 'notice_' + notice)}</p>}
+      {notice && <p role={notice === 'done' ? 'status' : 'alert'} data-notice={notice}>{notice === 'business' ? businessProblemMessage(refusal, lang) : label(t, 'notice_' + notice)}</p>}
       {retained && notice === 'uncertain' && <EnterpriseActions layout="wrap" aria-label={t.retry}><Button onClick={() => void run(retained)} disabled={busy || offline}>{t.retry}</Button></EnterpriseActions>}
       {loading && <p role="status">{t.loading}</p>}
       {!loading && error > 0 && <div role="alert"><p>{[401, 403].includes(error) ? t.denied : error === 404 || error === 400 ? t.notFound : t.unavailable}</p>

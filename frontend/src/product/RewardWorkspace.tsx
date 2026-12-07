@@ -443,9 +443,15 @@ export function RewardWorkspace() {
   // Data of an earlier attempt is kept only as a stale copy while offline; it is never reset inside the effect.
   const data = loaded?.value ?? null, fresh = loaded?.attempt === attempt
   useEffect(() => { document.title = `POSEIDON · ${title}` }, [title])
+  // UAT4 (B-13 follow-up): the session is read on its own, so the top context bar (fleet, company, role, sign out) stays when the data read fails.
+  useEffect(() => {
+    const controller = new AbortController()
+    readSession(controller.signal).then(who => { if (!controller.signal.aborted) setUser(who) }).catch(() => { /* The chrome stays signed-out; the page shows its own read failure. */ })
+    return () => controller.abort()
+  }, [attempt])
   useEffect(() => {
     const controller = new AbortController(), signal = controller.signal
-    Promise.all([readSession(signal), rewardApi.workspace(signal)]).then(([who, value]) => { if (!signal.aborted) { setFailed(null); setUser(who); setLoaded({ attempt, value }) } })
+    rewardApi.workspace(signal).then(value => { if (!signal.aborted) { setFailed(null); setLoaded({ attempt, value }) } })
       .catch(error => { if (!signal.aborted) setFailed(error instanceof ApiError ? error : new ApiError(0, 'network')) })
     return () => controller.abort()
   }, [attempt])

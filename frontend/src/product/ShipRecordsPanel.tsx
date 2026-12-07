@@ -14,6 +14,7 @@ import { causes, confirmedSteps, isBook, qualities, reasonSteps, shipRecordSave,
 import { useOnline } from './UatWorkspace'
 import './hr.css'
 import { presentTitle } from '../lib/synthetic-text'
+import { isVersionConflict } from './request-problem'
 
 // SHIP-RECORD-BOOKS (62.02 §4-5, 62.01 §13-14, 60.01, 59.03): the record books and ship records behind nine command screens. Every value
 // is what a person on board wrote; unknown stays unknown and a total with an unknown part is unknown. An electronic book is a company
@@ -75,7 +76,7 @@ function useShipCommand(user: Session | null, offline: boolean, onDone: () => vo
       uncertain.current = definite ? null : command
       if (definite) setRetained(null)
       setCode(e instanceof ApiError ? e.code : ''); setErrors(e instanceof ApiError ? e.errors : {})
-      setNotice(!definite ? 'uncertain' : !(e instanceof ApiError) ? 'failed' : e.status === 409 && e.code === 'version_conflict' ? 'conflict'
+      setNotice(!definite ? 'uncertain' : !(e instanceof ApiError) ? 'failed' : e.status === 409 && isVersionConflict(e.status, e.code) ? 'conflict'
         : [400, 409, 422, 429].includes(e.status) ? 'refused' : [401, 403, 404].includes(e.status) ? 'denied' : 'failed')
     } finally { clearTimeout(timeout); lock.current = false; if (mounted.current) setBusy(false) }
   }, [offline, user, onDone])

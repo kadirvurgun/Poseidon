@@ -16,7 +16,7 @@ import { bundleCodes, decodeInvitationIssue, invitationLink, localToIso, plausib
   type Delegation, type GrantInput, type InvitationSettings, type ListQuery, type MemberAccess, type MemberPage, type MemberSummary, type VesselGrant } from './user-admin-api'
 import { DateTimeText } from '../components/DateTimeText'
 import { SystemValue } from '../components/CodeLabel'
-import { problemText } from './request-problem'
+import { businessProblemMessage, isVersionConflict, problemText } from './request-problem'
 import { navigateTo } from './app-navigation';
 
 // USER-ADMIN-01 "Kullanıcılar ve yetkiler" (13.03 §9 paragraph:102-106). Server authority only: the page renders
@@ -53,7 +53,7 @@ export function listHref(q: ListQuery) {
   return s ? `${base}?${s}` : base
 }
 
-type Notice = '' | 'done' | 'conflict' | 'refused' | 'denied' | 'failed' | 'uncertain'
+type Notice = '' | 'done' | 'conflict' | 'business' | 'refused' | 'denied' | 'failed' | 'uncertain'
 // `send` lets another administration screen reuse the same retained-command rules with its own transport (54.01 parameters).
 export function useAdminCommand(user: Session | null, offline: boolean, onDone: (body: unknown) => void, send: typeof sendAdmin = sendAdmin) {
   const [busy, setBusy] = useState(false), [notice, setNotice] = useState<Notice>(''), [code, setCode] = useState('')
@@ -82,7 +82,9 @@ export function useAdminCommand(user: Session | null, offline: boolean, onDone: 
       const definite = e instanceof ApiError && [400, 401, 403, 404, 409, 422, 429].includes(e.status) && !(replay && e.status === 429)
       if (!sent || definite) { setRetained(null); lastRetained.current = null }
       setCode(e instanceof ApiError ? e.code : ''); setErrors(e instanceof ApiError ? e.errors : {})
-      setNotice(sent && !definite ? 'uncertain' : e instanceof ApiError && e.status === 409 && ['version_conflict', 'conflict_changed', 'lineage_conflict'].includes(e.code) ? 'conflict'
+      setNotice(sent && !definite ? 'uncertain' : e instanceof ApiError && e.status === 409 && (isVersionConflict(e.status, e.code) || e.code === 'lineage_conflict') ? 'conflict'
+        // UAT4 item 1: any other 409 is a business rule with its own sentence, never the reload text or the raw code.
+        : e instanceof ApiError && e.status === 409 ? 'business'
         : e instanceof ApiError && [400, 409, 422, 429].includes(e.status) ? 'refused' : e instanceof ApiError && [401, 403, 404].includes(e.status) ? 'denied' : 'failed')
     } finally { clearTimeout(timeout); lock.current = false; if (mounted.current) setBusy(false) }
   }, [offline, user, onDone, send])
@@ -94,7 +96,8 @@ function Notice({ t, cmd, offline, reload }: { t: Copy; cmd: Cmd; offline: boole
   if (!cmd.notice) return null
   const fields = Object.entries(cmd.errors)
   return <div role={cmd.notice === 'done' ? 'status' : 'alert'} data-notice={cmd.notice}>
-    <p>{word(t, 'notice_' + cmd.notice)}{cmd.code && cmd.notice !== 'done' && <> · <span data-code={cmd.code}>{word(t, 'code_' + cmd.code)}</span></>}</p>
+    {cmd.notice === 'business' ? <p data-code={cmd.code}>{Object.hasOwn(t, 'code_' + cmd.code) ? word(t, 'code_' + cmd.code) : businessProblemMessage(cmd.code)}</p>
+      : <p>{word(t, 'notice_' + cmd.notice)}{cmd.code && cmd.notice !== 'done' && Object.hasOwn(t, 'code_' + cmd.code) && <> · <span data-code={cmd.code}>{word(t, 'code_' + cmd.code)}</span></>}</p>}
     {fields.length > 0 && <ul aria-label={t.code_validation_failed}>{fields.map(([field, codes]) =>
       <li key={field} data-field={field}>{word(t, 'field_' + field)}: {codes.map(c => word(t, 'err_' + c)).join(', ')}</li>)}</ul>}
     {cmd.notice === 'uncertain' && cmd.retained && <Button type="button" disabled={cmd.busy || offline} onClick={() => void cmd.run(cmd.retained!)}>{t.retry}</Button>}

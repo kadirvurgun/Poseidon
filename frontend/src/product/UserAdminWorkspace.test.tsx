@@ -154,6 +154,22 @@ it('shows a conflict with a reload action when the grant revision is stale', asy
   expect(screen.getByRole('button', { name: 'Reload current state' })).toBeTruthy()
 })
 
+// UAT4 item 1: a business 409 reads its own sentence; only a version conflict offers the reload action. The raw code is never shown.
+it('shows a business 409 as its own sentence without the reload action', async () => {
+  const user = userEvent.setup()
+  history.replaceState(null, '', `/app/user-admin/${memberId}`)
+  postReply = () => json({ code: 'invalid_state' }, 409)
+  render(<UserAdminWorkspace/>)
+  await user.click(await screen.findByRole('button', { name: 'Edit grant' }))
+  await user.click(screen.getByRole('button', { name: 'Save grant' }))
+  await waitFor(() => expect(document.querySelector('[data-notice=business]')).not.toBeNull())
+  const notice = document.querySelector('[data-notice=business]') as HTMLElement
+  expect(notice.textContent).toContain("This action is not possible in the record's current state.")
+  expect(notice.textContent).not.toContain('invalid_state')
+  expect(notice.textContent).not.toContain('The record changed meanwhile')
+  expect(screen.queryByRole('button', { name: 'Reload current state' })).toBeNull()
+})
+
 // USER-ADMIN-02: invitation state, one-time link and reissue. The token below is synthetic and grants nothing.
 const token = 'pi1.55555555555545558555555555555555.' + 'A'.repeat(43)
 const invited = (patch: Record<string, unknown> = {}) => summary({ status: 'Invited', statusReason: 'AdminInvitation', invitationState: 'Pending',

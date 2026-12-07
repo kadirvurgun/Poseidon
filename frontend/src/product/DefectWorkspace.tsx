@@ -22,6 +22,7 @@ import { RequestProblemNotice } from './RequestProblemNotice';
 import { presentationText } from '../i18n/presentation';
 import { RecordForm, RecordFormActions, patternText } from '../components/patterns';
 import { navigateTo } from './app-navigation';
+import { isVersionConflict } from './request-problem';
 // U-07: a parked defect command is offered back only when it still has the exact frozen shape.
 const isDefectAttempt = (value: unknown): value is DefectAttempt => !!value && typeof value === 'object' && ['owner', 'vessel', 'id', 'key', 'body'].every(key => typeof (value as Record<string, unknown>)[key] === 'string') &&
     Number.isInteger((value as Record<string, unknown>).expectedVersion) && isGuid((value as DefectAttempt).vessel) && isGuid((value as DefectAttempt).id);
@@ -99,7 +100,7 @@ function DefectSurface({ route, language, onLanguage, onNavigate, onCanonical, o
     const current = source?.scope === scope && online && visible ? source : null, user = current?.user, owner = identity(user);
     const title = (localizedText(en, "pairs.m_12ecbc7ff21b0959")), sameOwner = !editor || editor.owner === owner, sameAttempt = !frozen || frozen.owner === owner;
     const sourceChanged = !!editor?.record && !!current?.record && (editor.record.version !== current.record.version || editor.record.revision !== current.record.revision);
-    const conflict = !frozen && (failure?.status === 409 || sourceChanged), denied = !!failure && [401, 403, 404].includes(failure.status);
+    const conflict = !frozen && (failure?.status === 409 && isVersionConflict(failure.status, failure.code) || sourceChanged), denied = !!failure && [401, 403, 404].includes(failure.status);
     const assetBlocked = !!editor && !editor.record && !!route.asset && (!editor.asset || !current?.assetContext || current.assetContext.pin.version !== editor.asset.version || current.assetContext.pin.hash !== editor.asset.hash);
     const closed = !!editor?.record && lifecycle?.defect === editor.record.id && lifecycle.stage === 'CLOSED';
     const headEditable = !editor?.record || editor.record.currentRevision && editor.record.canEdit && !closed;

@@ -35,27 +35,33 @@ type Send = (method: 'POST' | 'PUT', path: string, body: unknown) => void
 export function IdeasWorkspace() {
   const [language, setLanguage] = useAppLanguage(), t = ideasRiskCopy[language], offline = useOffline()
   const [route, go] = usePageRoute(inside, readIdeaRoute), { view, id } = route, title = word(t, 'view_', view)
-  const [loaded, setLoaded] = useState<{ user: Session; data: Ideas } | null>(null), [failed, setFailed] = useState<ApiError | null>(null), [attempt, setAttempt] = useState(0)
+  const [user, setUser] = useState<Session | null>(null), [loaded, setLoaded] = useState<{ data: Ideas } | null>(null), [failed, setFailed] = useState<ApiError | null>(null), [attempt, setAttempt] = useState(0)
   useEffect(() => { document.title = `POSEIDON · ${title}` }, [title])
+  // UAT4 (B-13 follow-up): the session is read on its own, so the top context bar (fleet, company, role, sign out) stays when the data read fails.
+  useEffect(() => {
+    const controller = new AbortController()
+    readSession(controller.signal).then(who => { if (!controller.signal.aborted) setUser(who) }).catch(() => { /* The chrome stays signed-out; the page shows its own read failure. */ })
+    return () => controller.abort()
+  }, [attempt])
   useEffect(() => {
     if (route.invalid) return
     const controller = new AbortController(), signal = controller.signal
-    Promise.all([readSession(signal), readIdeas(signal)]).then(([user, data]) => { if (!signal.aborted) { setFailed(null); setLoaded({ user, data }) } })
+    readIdeas(signal).then(data => { if (!signal.aborted) { setFailed(null); setLoaded({ data }) } })
       .catch(error => { if (!signal.aborted) setFailed(error instanceof ApiError ? error : new ApiError(0, 'network')) })
     return () => controller.abort()
   }, [route.invalid, attempt])
-  const command = useCommand(loaded?.user.csrfToken, answer => {
+  const command = useCommand(user?.csrfToken, answer => {
     const saved = decodeIdea(answer); setAttempt(n => n + 1)
     if (saved.id !== id || view === 'new' && saved.state !== 'DRAFT') go(ideaHref(view === 'new' && saved.state !== 'DRAFT' ? 'inbox' : view, saved.id))
   })
   const reload = () => { command.clear(); setFailed(null); setAttempt(n => n + 1) }
   const send: Send = (method, path, body) => command.send(method, 'ideas/' + path, body, '')
   const data = loaded?.data, idea = data?.items.find(i => i.id === id) ?? null, busy = command.busy || offline || command.pending !== null
-  const me = loaded?.user.actorId ?? null
+  const me = user?.actorId ?? null
 
   // DESIGN-D2: the shared shell wrapper (layout + U-12 table rules apply only inside .product-shell/.enterprise-shell).
   return <div className="product-shell enterprise-shell">
-    <EnterpriseChrome session={loaded?.user ?? null} vessel={null} language={language} onLanguageChange={setLanguage} onNavigate={go} title={title} mainId="ideas-main"/>
+    <EnterpriseChrome session={user} vessel={null} language={language} onLanguageChange={setLanguage} onNavigate={go} title={title} mainId="ideas-main"/>
     <main id="ideas-main" tabIndex={-1} className="ir-page" data-testid={`idea-${view}`}>
       <EnterprisePageHeader eyebrow={t.ideasEyebrow} title={title} description={word(t, 'viewText_', view)} actions={data && <EnterpriseActions>
         {view !== 'new' && data.canSubmit && <Button onClick={() => go(ideaHref('new'))}>{t.newIdea}</Button>}

@@ -18,6 +18,7 @@ import './tug.css';
 import { DateTimeText } from '../components/DateTimeText';
 import { SystemValue } from '../components/CodeLabel';
 import { navigateTo } from './app-navigation';
+import { businessProblemMessage, isVersionConflict } from './request-problem';
 
 const base = localizedCopy('Towage_tsx_copy'), ops = localizedCopy('FieldOps_tsx_copy'), readiness = localizedCopy('TugReadiness_tsx_copy'), voyage = localizedCopy('VoyageRecords_tsx_copy'), hr = localizedCopy('Hr_tsx_copy'), details = localizedCopy('TechnicalDetails_tsx_copy');
 const copyOf = (l: AppLocale) => { const o = ops[l], r = readiness[l]; return { ...base[l], ...tugRecordCopy(l), towlineItem: r.kind_Towline, releaseItem: r.kind_EmergencyRelease, actor: hr[l].person, seaState: o.seaState, traffic: voyage[l].f_traffic, communicationCheck: o.kind_COMMS_CHECK,
@@ -25,7 +26,7 @@ const copyOf = (l: AppLocale) => { const o = ops[l], r = readiness[l]; return { 
 type Copy = ReturnType<typeof copyOf>;
 export const towageScreens = ['towage-plan', 'towage-risk-briefing'] as const;
 type Screen = typeof towageScreens[number];
-type Notice = '' | 'done' | 'uncertain' | 'conflict' | 'denied' | 'failed' | 'incomplete';
+type Notice = '' | 'done' | 'uncertain' | 'conflict' | 'business' | 'denied' | 'failed' | 'incomplete';
 const label = (t: Copy, key: string) => (t as Record<string, string>)[key] ?? key;
 
 export function towageRoute(href: string) {
@@ -73,7 +74,7 @@ export function TowageWorkspace() {
   const [user, setUser] = useState<Session | null>(null), [reload, setReload] = useState(0);
   const [loading, setLoading] = useState(true), [error, setError] = useState(0), [offline, setOffline] = useState(!navigator.onLine);
   const [board, setBoard] = useState<TugBoard | null>(null), [plan, setPlan] = useState<PlanView | null>(null), [briefing, setBriefing] = useState<BriefingView | null>(null);
-  const [notice, setNotice] = useState<Notice>(''), [busy, setBusy] = useState(false), [retained, setRetained] = useState<Command | null>(null);
+  const [notice, setNotice] = useState<Notice>(''), [refusal, setRefusal] = useState(''), [busy, setBusy] = useState(false), [retained, setRetained] = useState<Command | null>(null);
   const lock = useRef(false), mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   useEffect(() => {
@@ -117,14 +118,16 @@ export function TowageWorkspace() {
       if (!sent || definite) setRetained(null);
       if (definite && e.status === 422) setRefused(Object.keys(e.errors));
       setNotice(sent && !definite ? 'uncertain' : e instanceof ApiError && e.code === 'towage_record_incomplete' ? 'incomplete'
-        : e instanceof ApiError && e.status === 409 ? 'conflict' : e instanceof ApiError && [401, 403, 404].includes(e.status) ? 'denied' : 'failed');
+        : e instanceof ApiError && e.status === 409 ? (isVersionConflict(e.status, e.code) ? 'conflict' : 'business') : e instanceof ApiError && [401, 403, 404].includes(e.status) ? 'denied' : 'failed');
+      // UAT4 item 1: a business 409 reads its own sentence; only a version conflict offers "reload".
+      setRefusal(e instanceof ApiError ? e.code : '');
       return false;
     } finally { clearTimeout(timeout); lock.current = false; if (mounted.current) setBusy(false); }
   };
 
   const disabled = busy || offline || !!retained && notice !== 'uncertain';
   const titles: Record<Screen, string> = { 'towage-plan': t.screenPlan, 'towage-risk-briefing': t.screenBriefing };
-  const message = notice ? label(t, 'notice_' + notice) : '';
+  const message = notice === 'business' ? businessProblemMessage(refusal, lang) : notice ? label(t, 'notice_' + notice) : '';
   return <TugNamesProvider vessel={user ? route.vessel : ''} language={lang}><div className="product-shell enterprise-shell tug-workspace">
     <EnterpriseChrome session={user} vessel={route.vessel || null} language={lang} onLanguageChange={language} onNavigate={href => { if (!retained && !busy) navigateTo(href); }} title={titles[route.screen]} mainId="towage-main"/>
     <main id="towage-main" tabIndex={-1} aria-busy={loading || busy}>

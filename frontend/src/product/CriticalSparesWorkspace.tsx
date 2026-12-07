@@ -20,6 +20,7 @@ import { DateTimeText } from '../components/DateTimeText'
 import { SystemValue } from '../components/CodeLabel'
 import { presentTitle } from '../lib/synthetic-text'
 import { navigateTo } from './app-navigation';
+import { businessProblemMessage, isVersionConflict } from './request-problem';
 
 // DEV-110 / T-SUP2-001 critical-spares + technical-requisition screens. The server projects stock,
 // decides low stock and computes the proposal; approval is a different human and only creates an
@@ -65,7 +66,7 @@ function useCommand(t: SparesCopy, onDone: () => void) {
   }
   const [language] = useAppLanguage(), x = copyOf(language), d = detailsCopy[language]
   const link = linkRefusal(failure, field => ({ assetId: x.equipment, compatibility: d.compatibility, preferredSupplier: d.supplier, responsibleRoleId: x.s.responsible } as Record<string, string | undefined>)[field], language)
-  const message = link ?? (failure ? (failure.status === 409 ? t.conflict : [401, 403].includes(failure.status) ? t.denied : failure.status === 422 ? t.rejected : failure.status >= 500 || failure.status === 0 ? t.uncertain : t.invalid) : null)
+  const message = link ?? (failure ? (failure.status === 409 ? (isVersionConflict(failure.status, failure.code) ? t.conflict : businessProblemMessage(failure.code, language)) : [401, 403].includes(failure.status) ? t.denied : failure.status === 422 ? t.rejected : failure.status >= 500 || failure.status === 0 ? t.uncertain : t.invalid) : null)
   return { run, pending, busy, failure, message, clear: () => { setFailure(null); setPending(null) } }
 }
 
@@ -142,7 +143,7 @@ export function SparesView({ vessel, online, t }: { vessel: string; online: bool
   return <section aria-label={t.sparesTab} className="critical-spares">
     <p><Badge tone={data.lowStock ? 'danger' : 'neutral'} data-alert="low-stock">{t.lowStock}: {data.lowStock}</Badge> <Badge tone="warning">{t.reviewRequired}: {data.reviewRequired}</Badge></p>
     <p className="work-order-hint">{t.qualification}</p>
-    {command.message && <p role="alert">{command.message}{command.failure?.code ? <> <SystemValue value={command.failure.code}/></> : null}</p>}
+    {command.message && <p role="alert">{command.message}{command.failure?.code && command.failure.status !== 409 ? <> <SystemValue value={command.failure.code}/></> : null}</p>}
     {data.canWrite && !editing && <Button disabled={!online} onClick={() => setEditing('new')}>{t.newSpare}</Button>}
     {editing && <SpareForm key={editing === 'new' ? 'new' : editing.id} vessel={vessel} sources={sources} record={editing === 'new' ? null : editing} t={t} busy={command.busy || !online} retrying={!!command.pending} onCancel={() => { command.clear(); setEditing(null) }}
       onSave={(definition, count) => void command.run(() => freezeSpare(vessel, editing === 'new' ? null : editing, definition, count))}/>}
@@ -244,7 +245,7 @@ export function RequisitionsView({ vessel, online, t }: { vessel: string; online
   if (!page.data) return <div role="alert"><p>{page.error === 403 ? t.denied : t.loadError}</p><Button variant="outline" disabled={!online} onClick={() => setReload(n => n + 1)}>{t.retry}</Button></div>
   const input = (r: Requisition) => inputs[r.id] ?? { quantity: r.proposedQuantity ?? '', reason: '' }
   return <section aria-label={t.requisitionsTab} className="technical-requisitions">
-    {command.message && <p role="alert">{command.message}{command.failure?.code ? <> <SystemValue value={command.failure.code}/></> : null}</p>}
+    {command.message && <p role="alert">{command.message}{command.failure?.code && command.failure.status !== 409 ? <> <SystemValue value={command.failure.code}/></> : null}</p>}
     {page.data.items.length === 0 ? <p role="status">{t.noRequisitions}</p> : <ul className="technical-requisitions__list">{page.data.items.map(r => <li key={r.id} data-state={r.state}>
       <h3>{r.partNumber} · {presentTitle(r.name)}</h3>
       <p><Badge tone={r.state === 'REJECTED' ? 'neutral' : r.state === 'PROPOSED' ? 'warning' : 'info'}>{t[`req${r.state}`]}</Badge> {t.proposedQuantity}: {r.proposedQuantity ?? t.quantityReview} {r.unit}

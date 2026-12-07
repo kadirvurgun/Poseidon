@@ -15,6 +15,7 @@ import { riskApi } from './risk-api'
 import { attendances, criticalities, drillOutcomes, drillResults, equipmentResults, needsReason, operationTypes, partOf, performances, safetyRecordsApi, type RecordCommand, type RecordKind, type RecordPart, type SafetyDecision, type SafetyRecord, type SafetyRecordPage } from './safety-records-api'
 import { personText } from './SafetyEventEvidence'
 import { formatInstant } from '../lib/datetime'
+import { businessProblemMessage, isVersionConflict } from './request-problem'
 
 // FIELDS-SAFETY: muster lists, drills, shore support, DPA acknowledgement and the safety context of a departure. People declare, another person
 // reviews. Nothing here says that a ship is ready, issues a permit or releases a departure.
@@ -143,7 +144,7 @@ function useRecordCommand(user: Session | null, onDone: (record: SafetyRecord) =
     } catch (e) {
       const known = e instanceof ApiError && [400, 401, 403, 404, 409, 422].includes(e.status), unsure = sent && !known || !sent && retained === command
       setRetained(unsure ? command : null); setFailure(e instanceof ApiError ? e : null)
-      setNotice(unsure ? 'uncertain' : !(e instanceof ApiError) ? 'failed' : e.code === 'version_conflict' || e.code === 'invalid_state' ? 'conflict' : [400, 409, 422].includes(e.status) || e.code === 'separation_of_duties' ? 'refused' : [401, 403, 404].includes(e.status) ? 'denied' : 'failed')
+      setNotice(unsure ? 'uncertain' : !(e instanceof ApiError) ? 'failed' : e.code === 'version_conflict' || e.status === 409 && isVersionConflict(e.status, e.code) ? 'conflict' : [400, 409, 422].includes(e.status) || e.code === 'separation_of_duties' ? 'refused' : [401, 403, 404].includes(e.status) ? 'denied' : 'failed')
     } finally { clearTimeout(timer); lock.current = false; setBusy(false) }
   }
   return { run, busy, notice, failure, retained, clear: () => { setNotice(''); setFailure(null); setRetained(null) } }
@@ -208,7 +209,9 @@ export function SafetyRecords({ vessel, area: part, window: days }: { vessel: st
   const start = (kind: Exclude<RecordKind, 'DPA_ACK'>, first: RecordPart = {}) => { cmd.clear(); setOpen(null); setForm({ kind, first: emptyPart(kind, first), record: null }) }
   if (!page) return list.loading ? <p role="status">{h.loading}</p> : <section className="technical-panel" data-state={list.error?.status === 403 ? 'ACCESS_REQUIRED' : 'error'}><h2>{part === 'departure' ? t.kind_DEPARTURE_CONTEXT : t.overview}</h2><p role="status">{list.error?.status === 403 ? t.noAccess : h.notice_failed}</p>
     {list.error?.status !== 403 && <Button type="button" variant="outline" onClick={reload}>{h.retry}</Button>}</section>
-  const refusal = cmd.failure?.code === 'unresolved_reference' ? pick[language].linkRefused : cmd.failure && Object.hasOwn(t, 'code_' + cmd.failure.code) ? t['code_' + cmd.failure.code] : null
+  const refusal = cmd.failure?.code === 'unresolved_reference' ? pick[language].linkRefused : cmd.failure && Object.hasOwn(t, 'code_' + cmd.failure.code) ? t['code_' + cmd.failure.code]
+    // UAT4 item 1: a business 409 (invalid_state, …) reads its own sentence, not the reload text.
+    : cmd.failure?.status === 409 && cmd.notice === 'refused' ? businessProblemMessage(cmd.failure.code, language) : null
   return <div data-testid={`safety-records-${part}`}>
     {cmd.notice && <div role={cmd.notice === 'done' ? 'status' : 'alert'} className="technical-banner" data-notice={cmd.notice} data-code={cmd.failure?.code}><p>{refusal ?? h['notice_' + cmd.notice]}</p>
       {cmd.failure && Object.keys(cmd.failure.errors).length > 0 && <ul>{Object.keys(cmd.failure.errors).map(f => <li key={f} data-field={f}>{missingText(f, t)}</li>)}</ul>}

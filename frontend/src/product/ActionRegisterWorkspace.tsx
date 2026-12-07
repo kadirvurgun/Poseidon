@@ -27,11 +27,17 @@ export function ActionRegisterWorkspace() {
   const [user, setUser] = useState<Session | null>(null), [loaded, setData] = useState<ActionRegister | null>(null), [choices, setChoices] = useState<{ id: string; name: string }[] | null>(null)
   const [failed, setFailed] = useState<ApiError | null>(null), [attempt, setAttempt] = useState(0)
   useEffect(() => { document.title = `POSEIDON · ${title}` }, [title])
+  // UAT4 (B-13 follow-up): the session is read on its own, so the top context bar (fleet, company, role, sign out) stays when the data read fails.
+  useEffect(() => {
+    const controller = new AbortController()
+    readSession(controller.signal).then(who => { if (!controller.signal.aborted) setUser(who) }).catch(() => { /* The chrome stays signed-out; the page shows its own read failure. */ })
+    return () => controller.abort()
+  }, [attempt])
   useEffect(() => {
     if (route.invalid) return
     const controller = new AbortController(), signal = controller.signal
-    Promise.all([readSession(signal), route.vessel ? readActionRegister(route.vessel, signal) : Promise.resolve(null), route.vessel ? Promise.resolve(null) : listVessels(0, '', signal)])
-      .then(([u, register, list]) => { if (signal.aborted) return; setFailed(null); setUser(u); setData(register); setChoices(list ? list.items.map(v => ({ id: v.id, name: v.name })) : null) })
+    Promise.all([route.vessel ? readActionRegister(route.vessel, signal) : Promise.resolve(null), route.vessel ? Promise.resolve(null) : listVessels(0, '', signal)])
+      .then(([register, list]) => { if (signal.aborted) return; setFailed(null); setData(register); setChoices(list ? list.items.map(v => ({ id: v.id, name: v.name })) : null) })
       .catch(error => { if (!signal.aborted) setFailed(error instanceof ApiError ? error : new ApiError(0, 'network')) })
     return () => controller.abort()
   }, [route.invalid, route.vessel, attempt])

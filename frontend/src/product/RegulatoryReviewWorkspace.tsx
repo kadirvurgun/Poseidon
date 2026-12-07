@@ -11,7 +11,7 @@ import { send, type Command } from './tug-readiness-api'
 import { closeOutcomes, regulatoryReviewApi, reviewAuthorities, reviewOwnerRoles, reviewScopes, reviewVerdicts, type ReviewDetail, type ReviewItem,
   type ReviewList, type ReviewScope, type ReviewVerdict } from './regulatory-review-api'
 import { SystemValue } from '../components/CodeLabel'
-import { problemText } from './request-problem'
+import { businessProblemMessage, isVersionConflict, problemText } from './request-problem'
 import { navigateTo } from './app-navigation';
 
 // S11 WP-C DEV-073 (pilot regulatory SME review) and DEV-093 (tug source/applicability review). Ship/Tug tabs, the source
@@ -45,7 +45,7 @@ export function RegulatoryReviewWorkspace() {
   const [user, setUser] = useState<Session | null>(null), [reload, setReload] = useState(0)
   const [loading, setLoading] = useState(true), [error, setError] = useState<ApiError | null>(null), [offline, setOffline] = useState(!navigator.onLine)
   const [fleet, setFleet] = useState<Vessel[] | null>(null), [list, setList] = useState<ReviewList | null>(null), [detail, setDetail] = useState<ReviewDetail | null>(null)
-  const [notice, setNotice] = useState<Notice>(''), [code, setCode] = useState(''), [busy, setBusy] = useState(false), [retained, setRetained] = useState<Command | null>(null)
+  const [notice, setNotice] = useState<Notice>(''), [code, setCode] = useState(''), [business, setBusiness] = useState(false), [busy, setBusy] = useState(false), [retained, setRetained] = useState<Command | null>(null)
   const lock = useRef(false), mounted = useRef(true)
   useEffect(() => { mounted.current = true; return () => { mounted.current = false } }, [])
   useEffect(() => {
@@ -78,7 +78,7 @@ export function RegulatoryReviewWorkspace() {
   // One command at a time; an uncertain outcome keeps the exact key/body for an identical retry.
   const run = useCallback(async (command: Command) => {
     if (lock.current || offline || !navigator.onLine) return
-    lock.current = true; setBusy(true); setNotice(''); setCode(''); setRetained(command)
+    lock.current = true; setBusy(true); setNotice(''); setCode(''); setBusiness(false); setRetained(command)
     const c = new AbortController(), timeout = setTimeout(() => c.abort(), 15000)
     let sent = false
     try {
@@ -94,13 +94,16 @@ export function RegulatoryReviewWorkspace() {
       if (!sent || definite) setRetained(null)
       const failure = e instanceof ApiError ? e.code : ''
       setCode(/^[a-z0-9_]{1,64}$/.test(failure) ? failure : '')
-      setNotice(sent && !definite ? 'uncertain' : failure === 'version_conflict' || failure === 'idempotency_key_reused' ? 'conflict'
+      // UAT4 item 1: a business 409 reads its own sentence; only a version conflict offers "reload".
+      const versionConflict = e instanceof ApiError && isVersionConflict(e.status, failure)
+      setBusiness(e instanceof ApiError && e.status === 409 && !versionConflict)
+      setNotice(sent && !definite ? 'uncertain' : versionConflict || failure === 'version_conflict' || failure === 'idempotency_key_reused' ? 'conflict'
         : e instanceof ApiError && [401, 403, 404].includes(e.status) ? 'denied' : e instanceof ApiError && [400, 409].includes(e.status) ? 'refused' : 'failed')
     } finally { clearTimeout(timeout); lock.current = false; if (mounted.current) setBusy(false) }
   }, [offline, user])
 
   const disabled = busy || offline || !!retained && notice !== 'uncertain'
-  const message = notice ? word(t, 'notice_' + notice) : ''
+  const message = notice === 'refused' && business ? businessProblemMessage(code, lang) : notice ? word(t, 'notice_' + notice) : ''
   return <div className="product-shell enterprise-shell regulatory-review-workspace">
     <EnterpriseChrome session={user} vessel={route.vessel} language={lang} onLanguageChange={setLanguage} onNavigate={href => move(href)} title={title} mainId="regulatory-review-main"/>
     <main id="regulatory-review-main" tabIndex={-1} aria-busy={loading || busy} data-testid="regulatory-review">
@@ -110,7 +113,7 @@ export function RegulatoryReviewWorkspace() {
         disabled={busy} onClick={() => move(reviewHref(s))}>{word(t, 'tab_' + s)}</Button>)}</nav>
       {route.scope === 'TUG' && <p data-state="tug-boundary">{t.tugBoundary}</p>}
       {offline && <p role="alert" data-state="offline">{t.offline}</p>}
-      {message && <div role={notice === 'done' ? 'status' : 'alert'} data-notice={notice}><p>{message}{code && notice !== 'done' ? <> <SystemValue value={code}/></> : null}</p>
+      {message && <div role={notice === 'done' ? 'status' : 'alert'} data-notice={notice}><p>{message}{code && notice !== 'done' && !business ? <> <SystemValue value={code}/></> : null}</p>
         {notice === 'uncertain' && retained && <Button type="button" disabled={busy || offline} onClick={() => void run(retained)}>{t.retry}</Button>}
         {notice === 'conflict' && <Button type="button" variant="outline" onClick={() => { setNotice(''); setReload(n => n + 1) }}>{t.reload}</Button>}</div>}
       {loading && <p role="status">{t.loading}</p>}

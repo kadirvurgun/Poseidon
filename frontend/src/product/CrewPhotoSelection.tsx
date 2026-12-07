@@ -4,6 +4,7 @@ import { useLayoutEffect, useEffect, useRef, useState } from 'react';
 import { ApiError } from './api';
 import { crewPhoto, saveCrewPhoto, type CrewPhoto, type PhotoAttempt } from './crew-photo-api';
 import type { CrewFileManifest, CrewFileVersion } from './crew-files-api';
+import { businessProblemMessage, isVersionConflict } from './request-problem';
 type Props = {
     vessel: string;
     assignment: string;
@@ -27,7 +28,7 @@ export function CrewPhotoSelection(p: Props) {
         scope: string;
         data: PhotoAttempt;
     } | null>(null);
-    const [failure, setFailure] = useState<'load' | 'uncertain' | 'conflict' | null>(null);
+    const [failure, setFailure] = useState<'load' | 'uncertain' | 'conflict' | 'business' | null>(null), [refusal, setRefusal] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
     const [generation, reload] = useState(0);
     const controller = useRef<AbortController | null>(null);
@@ -79,7 +80,14 @@ export function CrewPhotoSelection(p: Props) {
                 p.onDenied();
             }
             else
-                setFailure(e instanceof ApiError && e.status === 409 ? 'conflict' : 'uncertain');
+            {
+                // UAT4: only a changed profile is a conflict; another 409 is a business refusal with its own sentence.
+                const business = e instanceof ApiError && e.status === 409 && !isVersionConflict(e.status, e.code);
+                setRefusal(business ? e.code : null);
+                // A refused attempt is definite: release it so another photo can be chosen.
+                if (business) { setAttempt(null); p.onDirty(false); }
+                setFailure(business ? 'business' : e instanceof ApiError && e.status === 409 ? 'conflict' : 'uncertain');
+            }
         }
         finally {
             if (!c.signal.aborted)
@@ -90,7 +98,7 @@ export function CrewPhotoSelection(p: Props) {
     return <section aria-label={localizedText(en, "pairs.m_2bb88ba81c62d315")}>
     <h3>{localizedText(en, "pairs.m_2bb88ba81c62d315")}</h3>
     <p>{localizedText(en, "pairs.m_49e90f89059e18c8")}</p>
-    {failure && <p role="alert">{failure === 'conflict' ? (localizedText(en, "pairs.m_83dd7702b0c17d98")) : failure === 'uncertain' ? (localizedText(en, "pairs.m_7a21bf257fbb693c")) : (localizedText(en, "pairs.m_e1c3c055a219ea16"))}</p>}
+    {failure && <p role="alert">{failure === 'business' ? businessProblemMessage(refusal, p.language) : failure === 'conflict' ? (localizedText(en, "pairs.m_83dd7702b0c17d98")) : failure === 'uncertain' ? (localizedText(en, "pairs.m_7a21bf257fbb693c")) : (localizedText(en, "pairs.m_e1c3c055a219ea16"))}</p>}
     {data && <>
       <p role="status">{data.state === 'Missing' ? (localizedText(en, "pairs.m_d74fa93ebd19db8e")) : data.state === 'Unavailable' ? (localizedText(en, "pairs.m_fd19c91bddc4f101")) : (localizedText(en, "pairs.m_17e655e10c39cfde"))}</p>
       {data.selected && <button disabled={p.blocked || busy || !!pending} onClick={() => p.onReview(data.selected!)}>{localizedText(en, "pairs.m_eaeaed7fc71b43eb")} · {data.selected.revision}</button>}

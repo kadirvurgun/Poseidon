@@ -29,21 +29,27 @@ const href = (view: RiskView, vessel: string | null, extra: Record<string, strin
 
 export function RiskReviewWorkspace() {
   const [language, setLanguage] = useAppLanguage(), t = ideasRiskCopy[language], offline = useOffline(), [route, go] = usePageRoute(inside, readRiskRoute), title = word(t, 'rview_', route.view)
-  const [loaded, setLoaded] = useState<{ user: Session; data: RiskReviewList } | null>(null), [failed, setFailed] = useState<ApiError | null>(null), [attempt, setAttempt] = useState(0)
+  const [user, setUser] = useState<Session | null>(null), [loaded, setLoaded] = useState<{ data: RiskReviewList } | null>(null), [failed, setFailed] = useState<ApiError | null>(null), [attempt, setAttempt] = useState(0)
   useEffect(() => { document.title = `POSEIDON · ${title}` }, [title])
+  // UAT4 (B-13 follow-up): the session is read on its own, so the top context bar (fleet, company, role, sign out) stays when the data read fails.
+  useEffect(() => {
+    const controller = new AbortController()
+    readSession(controller.signal).then(who => { if (!controller.signal.aborted) setUser(who) }).catch(() => { /* The chrome stays signed-out; the page shows its own read failure. */ })
+    return () => controller.abort()
+  }, [attempt])
   useEffect(() => {
     if (route.invalid) return
     const controller = new AbortController(), signal = controller.signal
-    Promise.all([readSession(signal), readRiskReviews(route.view === 'control-matrix' ? route.vessel : null, signal)]).then(([user, data]) => { if (!signal.aborted) { setFailed(null); setLoaded({ user, data }) } })
+    readRiskReviews(route.view === 'control-matrix' ? route.vessel : null, signal).then(data => { if (!signal.aborted) { setFailed(null); setLoaded({ data }) } })
       .catch(error => { if (!signal.aborted) setFailed(error instanceof ApiError ? error : new ApiError(0, 'network')) })
     return () => controller.abort()
   }, [route.invalid, route.view, route.vessel, attempt])
-  const command = useCommand(loaded?.user.csrfToken, answer => { if (route.id) decodeRiskReviewRow(answer, route.id); setAttempt(n => n + 1) })
+  const command = useCommand(user?.csrfToken, answer => { if (route.id) decodeRiskReviewRow(answer, route.id); setAttempt(n => n + 1) })
   const reload = () => { command.clear(); setFailed(null); setAttempt(n => n + 1) }
   const data = loaded?.data, busy = command.busy || offline || command.pending !== null
   // DESIGN-D4: the shared shell wrapper (layout, rail and U-12 table rules apply only inside .product-shell/.enterprise-shell).
   return <div className="product-shell enterprise-shell">
-    <EnterpriseChrome session={loaded?.user ?? null} vessel={route.vessel} language={language} onLanguageChange={setLanguage} onNavigate={go} title={title} mainId="risk-review-main"/>
+    <EnterpriseChrome session={user} vessel={route.vessel} language={language} onLanguageChange={setLanguage} onNavigate={go} title={title} mainId="risk-review-main"/>
     <main id="risk-review-main" tabIndex={-1} className="ir-page" data-testid={`risk-${route.view}`}>
       <EnterprisePageHeader eyebrow={t.riskEyebrow} title={title} description={word(t, 'rviewText_', route.view)}/>
       <nav className="ir-tabs" aria-label={t.riskViews}>{riskViews.map(v => <Button key={v} size="sm" variant={v === route.view ? 'default' : 'outline'} aria-current={v === route.view ? 'page' : undefined}

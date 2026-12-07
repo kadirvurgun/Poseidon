@@ -45,6 +45,8 @@ describe('request problems', () => {
     expect(isVersionConflict(412, 'anything')).toBe(true)
     expect(isVersionConflict(409, 'tug_assignment_active_exists')).toBe(false)
     expect(isVersionConflict(409, 'invalid_state')).toBe(false)
+    for (const code of ['decision_not_current', 'meter_sequence_conflict', 'lineage_conflict', 'control_revision_conflict']) expect(isVersionConflict(409, code), code).toBe(true)
+    for (const code of ['hr_event_conflict', 'rw_review_conflict', 'command_reuse_conflict', 'hr_rule_period_overlap']) expect(isVersionConflict(409, code), code).toBe(false)
     const business = readProblem(new ApiError(409, 'tug_assignment_active_exists'), 'tr')
     expect(business.kind).toBe('rule')
     expect(business.message).toMatch(/zaten etkin bir römorkör atama önerisi var/)

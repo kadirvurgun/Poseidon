@@ -20,13 +20,14 @@ import { ShiftHeader, Timeline } from '../components/cards/timeline';
 import { SystemValue } from '../components/CodeLabel';
 import { TimeLane, insightsCopy, type LaneTone } from '../components/insights';
 import { navigateTo } from './app-navigation';
+import { businessProblemMessage, isVersionConflict } from './request-problem';
 
 const base = localizedCopy('FieldOps_tsx_copy'), readiness = localizedCopy('TugReadiness_tsx_copy'), pack = localizedCopy('AuditPack_tsx_copy');
 const copyOf = (language: AppLocale) => ({ ...base[language], recordNo: tugRecordCopy(language).recordNo, equipment: readiness[language].cat_equipment, defectIds: base[language].link_DEFECT, targetId: pack[language].resource });
 type Copy = ReturnType<typeof copyOf>;
 export const fieldOpsScreens = ['towage-execution', 'tug-daily-log', 'drydock-planning'] as const;
 type Screen = typeof fieldOpsScreens[number];
-type Notice = '' | 'done' | 'uncertain' | 'conflict' | 'denied' | 'failed' | 'incomplete' | 'queued';
+type Notice = '' | 'done' | 'uncertain' | 'conflict' | 'business' | 'denied' | 'failed' | 'incomplete' | 'queued';
 type Sync = 'SYNCED' | 'LOCAL_PENDING' | 'CONFLICT' | 'FAILED';
 const label = (t: Copy, key: string) => (t as Record<string, string>)[key] ?? key;
 const blank = (v: string) => v.trim() === '' ? null : v;
@@ -82,7 +83,7 @@ export function FieldOpsWorkspace() {
   const [board, setBoard] = useState<TugBoard | null>(null), [job, setJob] = useState<JobView | null>(null), [execution, setExecution] = useState<ExecutionView | null>(null);
   const [logs, setLogs] = useState<LogList | null>(null), [log, setLog] = useState<LogView | null>(null);
   const [docks, setDocks] = useState<DrydockList | null>(null), [dock, setDock] = useState<DrydockView | null>(null);
-  const [notice, setNotice] = useState<Notice>(''), [busy, setBusy] = useState(false), [retained, setRetained] = useState<Command | null>(null);
+  const [notice, setNotice] = useState<Notice>(''), [refusal, setRefusal] = useState<string | null>(null), [busy, setBusy] = useState(false), [retained, setRetained] = useState<Command | null>(null);
   // Daily log offline outbox: in memory only (durable tug capture is not registered); the exact key/body is kept.
   const [outbox, setOutbox] = useState<Command | null>(null), [sync, setSync] = useState<Sync>('SYNCED');
   const lock = useRef(false), mounted = useRef(true), offlineRef = useRef(!navigator.onLine), outboxRef = useRef<Command | null>(null);
@@ -142,10 +143,11 @@ export function FieldOpsWorkspace() {
       const definite = e instanceof ApiError && [400, 401, 403, 404, 409, 422].includes(e.status);
       if (!sent || definite) setRetained(null);
       if (definite) setOutbox(null);
+      setRefusal(e instanceof ApiError && e.status === 409 && !isVersionConflict(e.status, e.code) ? e.code : null);
       if (definite && e.status === 422) setRefused(Object.keys(e.errors));
-      if (queueOffline) setSync(e instanceof ApiError && e.status === 409 ? 'CONFLICT' : definite ? 'FAILED' : 'LOCAL_PENDING');
+      if (queueOffline) setSync(e instanceof ApiError && e.status === 409 && isVersionConflict(e.status, e.code) ? 'CONFLICT' : definite ? 'FAILED' : 'LOCAL_PENDING');
       setNotice(sent && !definite ? 'uncertain' : e instanceof ApiError && ['towage_start_blocked', 'towage_resume_blocked', 'towage_record_incomplete', 'daily_log_incomplete', 'drydock_record_incomplete'].includes(e.code) ? 'incomplete'
-        : e instanceof ApiError && e.status === 409 ? 'conflict' : e instanceof ApiError && [401, 403, 404].includes(e.status) ? 'denied' : 'failed');
+        : e instanceof ApiError && e.status === 409 ? (isVersionConflict(e.status, e.code) ? 'conflict' : 'business') : e instanceof ApiError && [401, 403, 404].includes(e.status) ? 'denied' : 'failed');
       return false;
     } finally { clearTimeout(timeout); lock.current = false; if (mounted.current) setBusy(false); }
   };
@@ -153,7 +155,7 @@ export function FieldOpsWorkspace() {
 
   const disabled = busy || !!retained && notice !== 'uncertain';
   const titles: Record<Screen, string> = { 'towage-execution': t.screenExecution, 'tug-daily-log': t.screenDailyLog, 'drydock-planning': t.screenDrydock };
-  const message = notice ? label(t, 'notice_' + notice) : '';
+  const message = notice === 'business' ? businessProblemMessage(refusal, lang) : notice ? label(t, 'notice_' + notice) : '';
   const props = { vessel: route.vessel, t, disabled, offline, run };
   return <TugNamesProvider vessel={user && route.screen !== 'drydock-planning' ? route.vessel : ''} language={lang}><div className="product-shell enterprise-shell tug-workspace">
     <EnterpriseChrome session={user} vessel={route.vessel || null} language={lang} onLanguageChange={language} onNavigate={href => { if (!retained && !busy && !outbox) navigateTo(href); }}

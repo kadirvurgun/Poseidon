@@ -14,6 +14,7 @@ import type { CertificateWorkflowEditor, CertificateWorkspaceSource } from './ce
 import type { CertificateRenewalContent, VesselCertificateContent } from './certificate-content';
 import type { ApiError } from './api';
 import { certificateLocationPath } from './certificate-location';
+import { businessProblemMessage } from './request-problem';
 export function CertificateEditorView({ editor, source, vessel, language, editable, busy, frozen, failure, conflict, denied, saved, onCertificate, onRenewal, onSave, onCancel, onNavigate, onWorkflowDirty, onTransitioned }: {
     onWorkflowDirty?: (value: boolean) => void;
     onTransitioned?: (receipt: RenewalDto) => void;
@@ -43,7 +44,7 @@ export function CertificateEditorView({ editor, source, vessel, language, editab
   </EnterpriseActions>;
     return <section aria-label={localizedText(en, "pairs.m_0ad79cad6feb3a23")}>
     {saved && !editor.dirty && <p role="status">{localizedText(en, "pairs.m_b1d8a4435990c462")}</p>}
-    {failure && <p role="alert">{frozen ? (localizedText(en, "pairs.m_3e3733db55d79db6")) : conflict ? (localizedText(en, "pairs.m_505d0414b148a03b")) : (localizedText(en, "pairs.m_f1ba6c8ff9168f37"))}</p>}
+    {failure && <p role="alert">{frozen ? (localizedText(en, "pairs.m_3e3733db55d79db6")) : conflict ? (localizedText(en, "pairs.m_505d0414b148a03b")) : failure.status === 409 ? businessProblemMessage(failure.code, language) : (localizedText(en, "pairs.m_f1ba6c8ff9168f37"))}</p>}
     {conflict && !failure && <p role="alert">{localizedText(en, "pairs.m_36006b5c85e6ed83")}</p>}
     {!editable && !frozen && <p>{localizedText(en, "pairs.m_ef3c6006e9676baa")}</p>}
     {editor.kind === 'certificate' ? <>

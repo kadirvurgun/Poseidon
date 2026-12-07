@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { businessProblemMessage } from './request-problem'
 import { RegulatoryReviewWorkspace, readReviewRoute } from './RegulatoryReviewWorkspace'
 import { decodeReviewDetail, decodeReviewItem } from './regulatory-review-api'
 import { changeAppLanguage } from '../i18n'
@@ -117,8 +118,11 @@ it('offers to open a campaign only to a manager and shows refusals with their co
   await user.click(screen.getByRole('button', { name: 'Open review campaign' }))
   await waitFor(() => expect(commands).toHaveLength(1))
   expect(JSON.parse(String(commands[0].init.body))).toEqual({ vesselId: vessel, scope: 'SHIP' })
-  expect(await screen.findByText('review_campaign_open')).toBeInTheDocument()
+  // UAT4 item 1: a business 409 reads its own sentence; the raw code is never shown and no reload is offered.
+  expect(await screen.findByText(businessProblemMessage('review_campaign_open', 'en'))).toBeInTheDocument()
+  expect(screen.queryByText(/review_campaign_open/)).toBeNull()
   expect(document.querySelector('[data-notice="refused"]')).not.toBeNull()
+  expect(screen.queryByRole('button', { name: 'Reload' })).toBeNull()
 })
 
 it('shows the forbidden state without commands', async () => {

@@ -14,6 +14,7 @@ import { useWorkspaceRevalidation } from './use-workspace-revalidation';
 import './certificate-extraction.css';
 import { DateTimeText } from '../components/DateTimeText';
 import { SystemValue } from '../components/CodeLabel';
+import { businessProblemMessage, isVersionConflict } from './request-problem';
 export type CertificateExtractionReviewProps = {
     vessel: string;
     certificateId: string;
@@ -196,7 +197,7 @@ export function CertificateExtractionReview({ vessel, certificateId, expectedVer
     return <section className="certificate-extraction" aria-label={localizedText(en, "pairs.m_cfa97825239771a3")} aria-busy={busy}>
     <div className="enterprise-section-header"><div><h3>{localizedText(en, "pairs.m_55a4d63f3a4a6d6a")}</h3><p>{localizedText(en, "pairs.m_92f67b3ae863312d")}</p></div><Badge tone="info">{localizedText(en, "pairs.m_8701cef409d436a7")}</Badge></div>
     {!show ? <><p role="status">{localizedText(en, "pairs.m_986675e9e04b28b9")}</p><Button type="button" variant="outline" disabled={!mayRead || busy} onClick={() => reauthorize(n => n + 1)}>{localizedText(en, "pairs.m_d67c28865e23af5e")}</Button></> : <>
-      {failure && <p role="alert">{pending ? (localizedText(en, "pairs.m_6c13494cf11f12dd")) : failure.status === 409 ? (localizedText(en, "pairs.m_b76a99ceff4977a4")) : failure.code === 'ocr_capability_unavailable' ? (localizedText(en, "pairs.m_dbaed08e117db708")) : (localizedText(en, "pairs.m_fa76ab31b0359504"))}</p>}
+      {failure && <p role="alert">{pending ? (localizedText(en, "pairs.m_6c13494cf11f12dd")) : failure.status === 409 ? (isVersionConflict(failure.status, failure.code) ? localizedText(en, "pairs.m_b76a99ceff4977a4") : businessProblemMessage(failure.code, language)) : failure.code === 'ocr_capability_unavailable' ? (localizedText(en, "pairs.m_dbaed08e117db708")) : (localizedText(en, "pairs.m_fa76ab31b0359504"))}</p>}
       {!current ? <Button variant="outline" disabled={!canExtract} onClick={() => void extract()}>{busy ? (localizedText(en, "pairs.m_798f28bf80ffc800")) : (localizedText(en, "pairs.m_17219e47c3b40ecc"))}</Button> : <>
         <p>{localizedText(en, "pairs.m_bd61fb9c05c6d646")}</p>
         <form noValidate onSubmit={event => { event.preventDefault(); void confirm(); }} aria-label={localizedText(en, "pairs.m_18aff4bea8f96512")}>

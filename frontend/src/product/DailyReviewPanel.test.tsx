@@ -61,6 +61,15 @@ describe('T-OPS2 real review metadata interaction sources (authored; not execute
     expect(call[1]).toMatchObject({ credentials: 'same-origin', headers: { 'X-CSRF-TOKEN': 'synthetic-review-csrf', 'Idempotency-Key': expect.any(String) } })
     expect(p.onCommitted).toHaveBeenCalledTimes(1); expect(p.onDirty).toHaveBeenLastCalledWith(false); expect(p.onSaving).toHaveBeenLastCalledWith(false)
   })
+  it('UAT4: a business 409 gets its own sentence; only a version conflict says the review context changed', async () => {
+    const { state } = transport(); state.write = async () => json({ code: 'separation_of_duties' }, 409); const { unmount } = render(<DailyReviewPanel {...props()} />)
+    let user = await enterReview(); await user.click(screen.getByRole('button', { name: 'Record review entry' }))
+    expect(await screen.findByText('You cannot approve a record you prepared; another authorised person must decide.')).toBeVisible()
+    expect(screen.queryByText(/Review context changed/)).not.toBeInTheDocument(); expect(screen.queryByText(/separation_of_duties/)).not.toBeInTheDocument()
+    unmount(); state.write = async () => json({ code: 'version_conflict' }, 409); render(<DailyReviewPanel {...props()} />)
+    user = await enterReview(); await user.click(screen.getByRole('button', { name: 'Record review entry' }))
+    expect(await screen.findByText(/^Review context changed/)).toBeVisible()
+  })
   it('preserves the original unknown command across a later403 and only retries explicitly with the same key/body', async () => {
     const { state, fetch } = transport(), p = props(); let writes = 0
     state.write = async init => { writes++; if (writes === 1) return json({ code: 'command_outcome_withheld' }, 503); if (writes === 2) return json({ code: 'human_authority_required' }, 403); return json({ ...dailyReviewFixture('Noon'), rationale: JSON.parse(init.body as string).rationale }) }

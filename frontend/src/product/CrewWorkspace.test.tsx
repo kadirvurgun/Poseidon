@@ -230,6 +230,17 @@ describe('CREW-ROSTER-01 authored component behavior; no backend execution claim
         await screen.findByRole('button', { name: 'Add person and assignment' });
         expect(fetcher.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(1);
     });
+    it('UAT4: a business 409 gets its own sentence, not the reload text, and keeps the draft editable', async () => {
+        mutation = async () => json({ code: 'duplicate_code' }, 409);
+        render(<CrewWorkspace vessel={vessel}/>);
+        await english();
+        await userEvent.click(screen.getByRole('button', { name: 'Add person and assignment' }));
+        await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+        await screen.findByText('This code is already in use. Choose another code.');
+        expect(screen.queryByText('Conflict. Reload the current assignment and resolve the changes.')).not.toBeInTheDocument();
+        expect(screen.queryByText(/duplicate_code/)).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Save draft' })).toBeEnabled();
+    });
     it('blocks unsupported offline capture explicitly and stores no browser cache or credentials', async () => {
         render(<CrewWorkspace vessel={vessel}/>);
         await english();

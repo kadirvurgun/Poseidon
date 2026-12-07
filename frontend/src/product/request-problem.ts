@@ -21,6 +21,7 @@ export function problemKind(status: number): ProblemKind {
   if (status === 0) return 'network'
   return 'unknown'
 }
+const versionCodes = /version|conflict_changed|(?:^|_)changed$|(?:^|_)stale$|^stale_|_not_current$|sequence_conflict$|^lineage_conflict$|revision_conflict$/
 /**
  * UAT3 B-08 (PO UAT 07.12.2026): a 409 is a version conflict ("the record changed, reload") only when the server says the
  * record or its basis changed (version_conflict, *_changed, *_stale, 412). Any other 409 code is a business rule
@@ -30,7 +31,9 @@ export function isVersionConflict(status: number, code: string | null | undefine
   if (status === 412) return true
   if (status !== 409) return false
   const c = (code ?? '').trim()
-  return c === '' || c === 'request_failed' || /version|conflict_changed|(?:^|_)changed$|(?:^|_)stale$|^stale_/.test(c)
+  // UAT4: a newer decision, sequence, lineage or revision written by someone else is the same "reload" case (decision_not_current,
+  // meter_sequence_conflict, lineage_conflict, control_revision_conflict).
+  return c === '' || c === 'request_failed' || versionCodes.test(c)
 }
 /** The sentence for a business 409 (or any refused code): its own words when the code is known, else the general rule text. Never the raw code. */
 export function businessProblemMessage(code: string | null | undefined, locale: Locale = currentLocale()): string {
