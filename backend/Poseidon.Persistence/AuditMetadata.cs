@@ -54,6 +54,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             CommandReceipt r when r.Action is "CyberCompanyAssetSave" or "CyberCompanyAssetState" => "Tenant",
             CommandReceipt r when r.Action is "CompetenceDefinitionSave" or "CompetenceDefinitionState" => "Tenant",
             TenantDefinition or ReportDefinition or ReportSchedule or ReportRun or TenantBranding => "Tenant",
+            InboxNotice { VesselId: null } => "Tenant",
             RiskTemplate or RiskTemplateRevision or RiskTemplateDecision or RiskTemplateSuggestion or RiskMethod or CompanyRule or LearningCard or LearningCardStep or SafetyCultureSnapshot or ValueMeasurement or ManagementReviewStep => "Tenant",
             ManagementReview or ManagementReviewItem or ManagementReviewFact or ManagementReviewEvent or IntegrationDefinition or IntegrationDefinitionRevision or IntegrationDefinitionDecision or WorkflowDefinition or WorkflowDefinitionRevision or WorkflowDefinitionDecision or WorkflowSetting or WorkflowSettingRevision or WorkflowSettingDecision or WorkflowPublication or WorkflowInstance or WorkflowTask or WorkflowInstanceEvent or IntegrationActivation or IntegrationRun or IntegrationRunEvent or RecognitionRecord or RecognitionEvent or RecognitionDecision or RewardDefinition or RewardProgramSetting or RewardReview or RewardLedgerEntry or RewardBudget or RewardStock or RewardAward or RewardAppeal or RewardEvent or IdeaRecord or IdeaEvent or IdeaEvaluation => "Tenant",
             RiskCommandReceipt { VesselId: null } => "Tenant",
@@ -995,6 +996,10 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
         string? BeforeState(params string[] allowed) => entry.State == EntityState.Added ? null : Closed((string)entry.Property("State").OriginalValue!, allowed);
         return entry.Entity switch
         {
+            // UAT4-NOTIFY: closed topic/kind and read state only; recipient, record state, link and key are withheld.
+            InboxNotice n => new(n.VesselId, n.Id, "InboxNotice", null, null, Fields(
+                Field("Topic", null, Closed(n.Topic, Poseidon.Domain.WorkflowNoticePolicy.Topics)), Field("RecordKind", null, Closed(n.RecordKind, Poseidon.Domain.WorkflowNoticePolicy.Kinds)),
+                Field("ReadState", entry.State == EntityState.Added ? null : "Unread", n.ReadAt == null ? "Unread" : "Read"), Field("Recipient", null, null, "ValuesWithheld"))),
             TenantDefinition d => new(null, d.Id, "TenantDefinition", entry.State == EntityState.Added ? null : d.Revision, d.Revision, Fields(
                 Field("Kind", null, Closed(d.Kind, Poseidon.Domain.TenantDefinitionPolicy.Kinds)), Field("Revision", null, Number(d.Revision)),
                 Field("State", BeforeState(Poseidon.Domain.TenantDefinitionPolicy.States), Closed(d.State, Poseidon.Domain.TenantDefinitionPolicy.States)), Field("ContentJson", null, null, "RevisionReference"))),
@@ -1667,7 +1672,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
     }
     internal static readonly string[] RiskOperations = ["RiskAssessmentCreate", "RiskAssessmentUpdate", "RiskAssessmentSubmit", "RiskAssessmentReview",
         "RiskAssessmentAmend", "RiskAssessmentAcknowledge", "RiskTemplateCreate", "RiskTemplateUpdate", "RiskTemplateSubmit", "RiskTemplateReview",
-        "RiskTemplateRevise", "RiskTemplateSuggest", "RiskTemplateSuggestionReview", "RiskMethodCreate", "RiskMethodUpdate", "RiskMethodPublish",
+        "RiskTemplateRevise", "RiskTemplateSuggest", "RiskTemplateSuggestionReview", "RiskMethodCreate", "RiskMethodUpdate", "RiskMethodPublish", "InboxNoticeMarkRead",
         "MocCreate", "MocUpdate", "MocSubmit", "MocReview", "MocApprove", "MocCancel", "MocRevise", "MocImpactRecord", "MocStepRecord", "TugClosureRequest", "TugClosureDecide", "TugClosureWithdraw", "CompanyRuleSave", "CompanyRuleDecide", "TenantDefinitionSave", "TenantDefinitionDecide", "DynamicFieldValuesSave", "ReportDefinitionSave", "ReportDefinitionArchive", "ReportScheduleSave", "ReportRunCreate", "ReportDueRunsProduce", "TenantBrandingSave", "PermitCreate", "PermitUpdate", "PermitStep", "PermitIsolationRecord", "PermitGasRecord", "PermitSimopsReview", "ShipRecordSave", "ShipRecordStep", "ValueMeasurementRecord", "ValueMeasurementReview", "SafetyCultureRefresh", "LearningCardSave", "LearningCardStepRecord",
         "ManagementReviewCreate", "ManagementReviewDraftSave", "ManagementReviewFactRecord", "ManagementReviewCancel", "ManagementReviewStepRecord",
         "ConnectorCreate", "ConnectorDraftSave", "ConnectorSubmit", "ConnectorDecide", "ConnectorRevise", "ConnectorRetire", "IntegrationMappingCreate", "IntegrationMappingDraftSave", "IntegrationMappingSubmit", "IntegrationMappingDecide", "IntegrationMappingRevise", "IntegrationMappingRetire",

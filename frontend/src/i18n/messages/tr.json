@@ -10234,6 +10234,50 @@
       "refused_invalid_state": "Mevcut durumda yapılamaz.",
       "refused_permission_denied": "Rolünüz buna izin vermiyor.",
       "refused_resource_not_found": "Kayıt yok veya size görünmüyor."
+    },
+    "NoticeInbox_tsx_copy": {
+      "title": "Bildirimler",
+      "open": "Bildirimler ({{count}} okunmamış)",
+      "openNone": "Bildirimler",
+      "close": "Bildirimleri kapat",
+      "empty": "Bildirim yok.",
+      "loading": "Bildirimler yükleniyor…",
+      "failed": "Bildirimler yüklenemedi.",
+      "retry": "Tekrar dene",
+      "masked": "Bu kayda artık erişiminiz yok.",
+      "read": "Okundu",
+      "unread": "Okunmadı",
+      "markFailed": "Bildirim okundu olarak işaretlenemedi.",
+      "inAppOnly": "Yalnız uygulama içi bildirim. Bildirimi okumak hiçbir şeyi onaylamaz veya tamamlamaz; gerekçe kayıttadır.",
+      "topics": {
+        "RECORD_RETURNED": "Size iade edildi",
+        "RECORD_APPROVED": "Onaylandı",
+        "RECORD_REJECTED": "Reddedildi",
+        "TASK_ASSIGNED": "Size atandı"
+      },
+      "kinds": {
+        "TENANT_DEFINITION": "Kod listesi veya ek alanlar",
+        "WORKFLOW_DEFINITION": "İş akışı tanımı",
+        "WORKFLOW_SETTING": "İş akışı ayarı",
+        "RISK_METHOD": "Risk yöntemi",
+        "RISK_TEMPLATE": "Risk şablonu",
+        "RISK_ASSESSMENT": "Risk değerlendirmesi",
+        "REWARD_DEFINITION": "Ödül kriteri veya kataloğu",
+        "REWARD_REVIEW": "Takdir değerlendirmesi",
+        "REWARD_APPEAL": "Ödül itirazı",
+        "WORK_PERMIT": "İş izni",
+        "SAFETY_EVENT": "Emniyet bildirimi",
+        "SAFETY_INVESTIGATION": "Emniyet incelemesi",
+        "MOC": "Değişiklik yönetimi",
+        "INTEGRATION_DEFINITION": "Entegrasyon tanımı",
+        "HR_LEAVE_REQUEST": "İzin talebi",
+        "HR_CONTRACT": "İş sözleşmesi",
+        "HR_PLACEMENT": "Görevlendirme",
+        "HR_EXIT_PLAN": "Ayrılış planı",
+        "HR_TRANSFER": "Nakil",
+        "HR_SHIFT_ROSTER": "Vardiya çizelgesi",
+        "WORKFLOW_TASK": "Onay görevi"
+      }
     }
   },
   "pairs": {

@@ -10234,6 +10234,50 @@
       "refused_invalid_state": "Not possible in the current state.",
       "refused_permission_denied": "Your role does not allow this.",
       "refused_resource_not_found": "The record does not exist or is not visible to you."
+    },
+    "NoticeInbox_tsx_copy": {
+      "title": "Notifications",
+      "open": "Notifications ({{count}} unread)",
+      "openNone": "Notifications",
+      "close": "Close notifications",
+      "empty": "No notifications.",
+      "loading": "Loading notifications…",
+      "failed": "Notifications could not be loaded.",
+      "retry": "Try again",
+      "masked": "You no longer have access to this record.",
+      "read": "Read",
+      "unread": "Unread",
+      "markFailed": "The notice could not be marked as read.",
+      "inAppOnly": "In-app notices only. Reading a notice approves or completes nothing; the reason is on the record.",
+      "topics": {
+        "RECORD_RETURNED": "Returned to you",
+        "RECORD_APPROVED": "Approved",
+        "RECORD_REJECTED": "Rejected",
+        "TASK_ASSIGNED": "Assigned to you"
+      },
+      "kinds": {
+        "TENANT_DEFINITION": "Code list or added fields",
+        "WORKFLOW_DEFINITION": "Workflow definition",
+        "WORKFLOW_SETTING": "Workflow setting",
+        "RISK_METHOD": "Risk method",
+        "RISK_TEMPLATE": "Risk template",
+        "RISK_ASSESSMENT": "Risk assessment",
+        "REWARD_DEFINITION": "Reward rubric or catalog",
+        "REWARD_REVIEW": "Recognition review",
+        "REWARD_APPEAL": "Reward appeal",
+        "WORK_PERMIT": "Work permit",
+        "SAFETY_EVENT": "Safety report",
+        "SAFETY_INVESTIGATION": "Safety investigation",
+        "MOC": "Management of change",
+        "INTEGRATION_DEFINITION": "Integration definition",
+        "HR_LEAVE_REQUEST": "Leave request",
+        "HR_CONTRACT": "Employment contract",
+        "HR_PLACEMENT": "Placement",
+        "HR_EXIT_PLAN": "Exit plan",
+        "HR_TRANSFER": "Transfer",
+        "HR_SHIFT_ROSTER": "Shift roster",
+        "WORKFLOW_TASK": "Approval task"
+      }
     }
   },
   "pairs": {

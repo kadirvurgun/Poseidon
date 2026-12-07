@@ -247,6 +247,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapStandardReports(); // SCREENS-REPORTS 55.01 RPT 01/04
             endpoints.MapSystemHealth();
             endpoints.MapNotifications();
+            endpoints.MapInboxNotices(); // UAT4-NOTIFY own in-app notices (58.01 PL-S08)
             endpoints.MapDailyOperations();
             endpoints.MapCertificates();
             endpoints.MapCertificateRenewals();

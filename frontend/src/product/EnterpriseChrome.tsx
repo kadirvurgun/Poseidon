@@ -14,6 +14,7 @@ import { WorkspaceContextBar } from './WorkspaceContextBar';
 import { WorkspaceRoleNavigation } from './WorkspaceRoleNavigation';
 import type { RoleLensProjection } from './WorkspaceRoleNavigation';
 import { WorkspaceSearch } from './WorkspaceSearch';
+import { NoticeBell } from './NoticeBell';
 import { useEnterpriseNavigation } from './enterprise-navigation';
 import { enterpriseFocusTargets } from './enterprise-focus';
 import { EnterpriseSidebarNav, MenuPageBar } from './EnterpriseSidebarNav';
@@ -491,6 +492,7 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
       <div className="enterprise-topbar-actions">
         <details className="enterprise-role-settings menu-v2-role"><summary>{localizedText(en, "pairs.m_10b48db6980a8159")}</summary><WorkspaceRoleNavigation session={session} vessel={vessel} language={language} onNavigate={move} embedded primary scopeEpoch={navigation.epoch} onProjection={projectLens} allowAll={allowAll} choiceOwner={owner}/></details>
         {copilot && <Button variant="outline" className="menu-v2-copilot" asChild><a href={copilot.href} onClick={event => { event.preventDefault(); move(copilot.href); }}><Sparkles aria-hidden="true"/><span>{v2.copilot}</span></a></Button>}
+        <NoticeBell session={session} language={language} onNavigate={href => move(href)}/>
         <AppearanceControls language={language} />
         <LanguageSelector locale={language} onChange={onLanguageChange} />
         {session?.authenticated && <Button variant="ghost" className="enterprise-signout" title={signOutCopy[language].signout} onClick={() => { if (!submitSignOut(session.csrfToken)) setSignOutFailed(true); }}><LogOut aria-hidden="true"/><span>{signOutCopy[language].signout}</span></Button>}

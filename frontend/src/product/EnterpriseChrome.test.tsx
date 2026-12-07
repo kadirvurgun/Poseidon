@@ -31,8 +31,8 @@ it('translates the brand caption without replacing the tenant, navigation grant 
   // QA low note (19.11.2026): the visible tagline is part of the announced link name (no aria-hidden, no overriding aria-label).
   expect(brand).toHaveAccessibleName(/^POSEIDON\s+OPERAZIONI MARITTIME$/)
   expect(screen.getByText('FICTIONAL workspace')).toBeVisible()
-  // One menu read; the UAT4 badge counts are a separate read (workspace/badges) and never re-read the menu.
-  expect(fetcher.mock.calls.filter(call => !String((call as unknown[])[0]).endsWith('workspace/badges'))).toHaveLength(1)
+  // One menu read; the UAT4 badge counts (workspace/badges) and the notice bell (/me/notices) are separate reads.
+  expect((fetcher.mock.calls as unknown[][]).filter(([url]) => !String(url).endsWith('workspace/badges') && !String(url).includes('/me/notices'))).toHaveLength(1)
   expect(props.onNavigate).not.toHaveBeenCalled()
   await userEvent.click(brand)
   expect(props.onNavigate).toHaveBeenCalledWith('/app', expect.any(Function))
