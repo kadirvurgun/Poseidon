@@ -281,9 +281,9 @@ public static class RewardEndpoints
         {
             case "assign":
                 if (cmd.ReviewerAccountId is not { } reviewer || reason != null && !RewardPolicy.Reason(reason)) return RiskOutcome.Fail(400, "invalid_request");
-                if (ManagementReviewEndpoints.People(h, c.Actor.TenantId).All(p => p.Id != reviewer)) return RiskOutcome.Fail(422, "person_unavailable");
                 // RW-03: the nominee, the nominator and any second account of them are never assigned.
                 if (await SameAsAny(c.Db, reviewer, [review.NomineeId, review.NominatorId], c.Ct)) return RiskOutcome.Fail(403, "rw_review_conflict");
+                if (ManagementReviewEndpoints.People(h, c.Actor.TenantId).All(p => p.Id != reviewer)) return RiskOutcome.Fail(422, "person_unavailable");
                 (review.ReviewerId, review.AssignmentState) = (reviewer, "ASSIGNED"); break;
             case "block":
                 // No independent reviewer is available: the task waits, it is never approved automatically.
@@ -459,8 +459,8 @@ public static class RewardEndpoints
         if (action == "assign")
         {
             if (cmd.ReviewerAccountId is not { } reviewer) return RiskOutcome.Fail(400, "invalid_request");
-            if (ManagementReviewEndpoints.People(h, c.Actor.TenantId).All(p => p.Id != reviewer)) return RiskOutcome.Fail(422, "person_unavailable");
             if (await SameAsAny(c.Db, reviewer, first, c.Ct)) return RiskOutcome.Fail(403, "rw_review_conflict");
+            if (ManagementReviewEndpoints.People(h, c.Actor.TenantId).All(p => p.Id != reviewer)) return RiskOutcome.Fail(422, "person_unavailable");
             appeal.ReviewerId = reviewer;
         }
         if (action == "resolve")

@@ -64,8 +64,9 @@ public sealed partial class DirectoryWorkspaceTests
     // Two accounts confirmed for one person (52.02 person-account links).
     private async Task SamePerson(params Guid[] accounts)
     {
-        await using var db = Db(); var tenant = seed.Tenants[0].Id; var now = DateTimeOffset.UtcNow;
-        var person = await db.Persons.AsNoTracking().OrderBy(p => p.Id).Select(p => p.Id).FirstAsync(Ct);
+        await using var db = Db(); var tenant = SeedVessel.TenantId; var now = DateTimeOffset.UtcNow;
+        // The person must belong to the same tenant: Employment and HrPersonAccount carry composite (TenantId, PersonId) keys.
+        var person = await db.Persons.AsNoTracking().Where(p => p.TenantId == tenant).OrderBy(p => p.Id).Select(p => p.Id).FirstAsync(Ct);
         foreach (var account in accounts)
         {
             var employment = Guid.NewGuid();
