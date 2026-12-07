@@ -8760,7 +8760,10 @@
       "e_permission_denied": "Sie haben keine Berechtigung für diesen Schritt.",
       "e_invalid_request": "Die Anfrage ist ungültig.",
       "previous": "Zurück",
-      "next": "Weiter"
+      "next": "Weiter",
+      "hazardsBeforeSubmit": "Gefährdungen und Maßnahmen werden vor dem Einreichen im Entwurf erfasst. Das Einreichen ist möglich, sobald dieser Schritt vollständig ist.",
+      "goHazards": "Gefährdungen und Maßnahmen erfassen",
+      "saveFirstForHazards": "Antrag zuerst als Entwurf speichern, um Gefährdungen und Maßnahmen zu erfassen."
     },
     "IdeasRisk_tsx_copy": {
       "ideasEyebrow": "Sicherheit › Ideen",

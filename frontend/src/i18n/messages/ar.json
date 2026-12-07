@@ -8760,7 +8760,10 @@
       "e_permission_denied": "ليست لديك صلاحية لهذه الخطوة.",
       "e_invalid_request": "الطلب غير صالح.",
       "previous": "السابق",
-      "next": "التالي"
+      "next": "التالي",
+      "hazardsBeforeSubmit": "Hazards and controls are added before submission, while the permit is a draft. Submission opens once that step is complete.",
+      "goHazards": "Add hazards and controls",
+      "saveFirstForHazards": "Save the application as a draft first to add hazards and controls."
     },
     "IdeasRisk_tsx_copy": {
       "ideasEyebrow": "السلامة › الأفكار",

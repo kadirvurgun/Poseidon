@@ -8760,7 +8760,10 @@
       "e_permission_denied": "You do not have the right for this step.",
       "e_invalid_request": "The request is not valid.",
       "previous": "Previous",
-      "next": "Next"
+      "next": "Next",
+      "hazardsBeforeSubmit": "Hazards and controls are added before submission, while the permit is a draft. Submission opens once that step is complete.",
+      "goHazards": "Add hazards and controls",
+      "saveFirstForHazards": "Save the application as a draft first to add hazards and controls."
     },
     "IdeasRisk_tsx_copy": {
       "ideasEyebrow": "Safety › Ideas",

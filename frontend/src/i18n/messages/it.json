@@ -8760,7 +8760,10 @@
       "e_permission_denied": "Non hai il diritto per questa fase.",
       "e_invalid_request": "La richiesta non è valida.",
       "previous": "Precedente",
-      "next": "Successivo"
+      "next": "Successivo",
+      "hazardsBeforeSubmit": "Hazards and controls are added before submission, while the permit is a draft. Submission opens once that step is complete.",
+      "goHazards": "Add hazards and controls",
+      "saveFirstForHazards": "Save the application as a draft first to add hazards and controls."
     },
     "IdeasRisk_tsx_copy": {
       "ideasEyebrow": "Sicurezza › Idee",

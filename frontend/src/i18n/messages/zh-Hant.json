@@ -8760,7 +8760,10 @@
       "e_permission_denied": "您沒有執行此步驟的權限。",
       "e_invalid_request": "請求無效。",
       "previous": "上一頁",
-      "next": "下一頁"
+      "next": "下一頁",
+      "hazardsBeforeSubmit": "Hazards and controls are added before submission, while the permit is a draft. Submission opens once that step is complete.",
+      "goHazards": "Add hazards and controls",
+      "saveFirstForHazards": "Save the application as a draft first to add hazards and controls."
     },
     "IdeasRisk_tsx_copy": {
       "ideasEyebrow": "安全 › 創意",
