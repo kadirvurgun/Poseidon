@@ -1001,8 +1001,10 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             DynamicFieldValueSet v => new(v.VesselId, v.RecordId, "DynamicFieldValues", Before(), v.Revision, Fields(
                 Field("RecordType", null, Closed(v.RecordType, Poseidon.Domain.TenantDefinitionPolicy.RecordTypes)), Field("Revision", Before() is { } b ? Number(b) : null, Number(v.Revision)),
                 Field("FieldSetRevision", null, Number(v.FieldSetRevision)), Field("Values", null, null, "ValuesWithheld"))),
+            // A use row is never edited, only removed and re-added on a later save: the removal keeps the owner binding as its before value.
             DynamicFieldUse u => new(u.VesselId, u.RecordId, "DynamicFieldUse", null, null, Fields(
-                Field("RecordType", null, Closed(u.RecordType, Poseidon.Domain.TenantDefinitionPolicy.RecordTypes)), Field("Binding", null, "OwnerReference"))),
+                Field("RecordType", null, Closed(u.RecordType, Poseidon.Domain.TenantDefinitionPolicy.RecordTypes)),
+                Field("Binding", entry.State == EntityState.Added ? null : "OwnerReference", "OwnerReference"))),
             ReportDefinition r => new(null, r.Id, "ReportDefinition", Before(), r.Revision, Fields(
                 Field("Revision", Before() is { } b ? Number(b) : null, Number(r.Revision)), Field("State", BeforeState(Poseidon.Domain.ReportDesignPolicy.States), Closed(r.State, Poseidon.Domain.ReportDesignPolicy.States)),
                 Field("Design", null, null, "ValuesWithheld"))),
@@ -1163,8 +1165,12 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 Field("EvidenceState", null, Closed(x.EvidenceState, Poseidon.Domain.RewardPolicy.EvidenceStates)), Field("Scores", null, null, "ValuesWithheld"), Field("Reason", null, null, "ValuesWithheld"))),
             RewardLedgerEntry x => new(null, x.ReviewId, "RewardLedgerEntry", null, 1, Fields(
                 Field("EntryType", null, Closed(x.EntryType, Poseidon.Domain.RewardPolicy.EntryTypes)), Field("Points", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
-            RewardBudget x => new(null, x.ProgramId, "RewardBudget", null, 1, Fields(Field("Amounts", null, null, "ValuesWithheld"))),
-            RewardStock x => new(null, x.CatalogRevisionId, "RewardStock", null, 1, Fields(Field("Quantities", null, null, "ValuesWithheld"))),
+            // Budget and stock counters carry no revision of their own (the row version guards them): a reservation, approval or return keeps
+            // the closed owner binding (program / catalog revision) as its before value; the amounts and quantities stay withheld.
+            RewardBudget x => new(null, x.ProgramId, "RewardBudget", null, 1, Fields(Field("Amounts", null, null, "ValuesWithheld"),
+                Field("Binding", entry.State == EntityState.Added ? null : "OwnerReference", "OwnerReference"))),
+            RewardStock x => new(null, x.CatalogRevisionId, "RewardStock", null, 1, Fields(Field("Quantities", null, null, "ValuesWithheld"),
+                Field("Binding", entry.State == EntityState.Added ? null : "OwnerReference", "OwnerReference"))),
             RewardAward x => new(null, x.Id, "RewardAward", Before("Revision"), x.Revision, Fields(
                 Field("State", BeforeState("State", Poseidon.Domain.RewardPolicy.AwardStates), Closed(x.State, Poseidon.Domain.RewardPolicy.AwardStates)),
                 Field("DeliveryState", null, Closed(x.DeliveryState, Poseidon.Domain.RewardPolicy.DeliveryStates)), Field("Value", null, null, "ValuesWithheld"), Field("Proof", null, null, "ValuesWithheld"))),
