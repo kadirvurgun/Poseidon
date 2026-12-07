@@ -16,6 +16,8 @@ export type PermitCheck = S['PermitCheck']
 export type PermitHandback = S['PermitHandback']
 export type PermitGasReading = S['PermitGasReadingDto']
 export type PermitIsolation = S['PermitIsolationDto']
+export type PermitSimops = S['PermitSimopsDto']
+export type PermitSimopsConflict = S['PermitSimopsConflictDto']
 
 export const permitStates = ['DRAFT', 'SUBMITTED', 'RETURNED', 'REJECTED', 'ISSUED', 'ACTIVE', 'SUSPENDED', 'HANDBACK_PENDING', 'CLOSED', 'CANCELLED'] as const
 export const permitStages = ['APPLICATION', 'HAZARDS', 'ISOLATION', 'GAS', 'APPROVAL', 'ISSUED', 'ACTIVE', 'SUSPENDED', 'HANDBACK', 'CLOSED', 'ENDED'] as const
@@ -26,6 +28,8 @@ export const checkStates = ['OK', 'MISSING', 'UNKNOWN', 'BLOCKED'] as const
 export const answers = ['YES', 'NO', 'UNKNOWN'] as const
 export const teamRoles = ['PERFORMER', 'SUPERVISOR', 'STANDBY'] as const
 export const isolationStates = ['PLANNED', 'APPLIED', 'VERIFIED', 'REMOVED'] as const
+// SIMOPS (B-03): why another permit of the vessel is listed with this one. A different place is no proof of separation.
+export const simopsMatches = ['SAME_LOCATION', 'SAME_EQUIPMENT', 'SAME_ISOLATION_POINT', 'LOCATION_UNKNOWN', 'SAME_VESSEL_WINDOW'] as const
 export const gasResults = ['WITHIN', 'OUTSIDE', 'INCOMPLETE', 'NO_LIMITS', 'CALIBRATION_EXPIRED', 'CALIBRATION_UNKNOWN'] as const
 export type PermitStep = typeof permitSteps[number]
 
@@ -36,23 +40,29 @@ export type PermitScreen = typeof permitScreens[number]
 const object = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const one = (v: unknown, values: readonly string[]) => typeof v === 'string' && values.includes(v)
 const fail = (): never => { throw new ApiError(502, 'invalid_permit_contract') }
+const simops = (v: unknown) => object(v) && Array.isArray(v.conflicts) && typeof v.hash === 'string' && typeof v.reviewed === 'boolean' && typeof v.stale === 'boolean' &&
+  typeof v.canReview === 'boolean' && v.conflicts.every(c => object(c) && isGuid(c.permitId) && typeof c.permitNo === 'string' && one(c.state, permitStates) &&
+    Array.isArray(c.matches) && c.matches.length > 0 && c.matches.every(m => one(m, simopsMatches)))
 const checks = (v: unknown) => Array.isArray(v) && v.every(c => object(c) && typeof c.key === 'string' && one(c.state, checkStates) && Array.isArray(c.reasons) && c.reasons.every(r => typeof r === 'string'))
 
 export function decodePermit(v: unknown, vessel: string, id?: string): Permit {
   if (!object(v) || !isGuid(v.id) || String(v.vesselId).toLowerCase() !== vessel.toLowerCase() || id && String(v.id).toLowerCase() !== id.toLowerCase() || !one(v.state, permitStates) ||
     !one(v.stage, permitStages) || !one(v.authorization, permitAuthorizations) || !checks(v.gate) || !Array.isArray(v.actions) || !v.actions.every(a => one(a, permitSteps)) ||
-    !object(v.content) || !Array.isArray(v.isolations) || !Array.isArray(v.gasReadings) || !Array.isArray(v.events) || typeof v.hash !== 'string') fail()
+    !object(v.content) || !Array.isArray(v.isolations) || !Array.isArray(v.gasReadings) || !Array.isArray(v.events) || typeof v.hash !== 'string' || !simops(v.simops)) fail()
   const p = v as unknown as Permit
   // Historic ACTIVE is never current: VALID belongs to an ACTIVE permit only, and an open gate row never sits behind an approval button.
   if (p.authorization === 'VALID' && p.state !== 'ACTIVE') fail()
   if (p.isolations.some(i => !one(i.state, isolationStates)) || p.gasReadings.some(g => !one(g.result, gasResults) || !one(g.resultWhenRecorded, gasResults))) fail()
   if (p.actions.includes('APPROVE') && p.state !== 'SUBMITTED') fail()
+  // A reviewed SIMOPS set is never reported for an empty overlap list, and a review offer never sits next to a reviewed set.
+  if (p.simops.reviewed && (p.simops.conflicts.length === 0 || p.simops.canReview)) fail()
   return p
 }
 export function decodePermitPage(v: unknown): PermitPage {
   if (!object(v) || !Array.isArray(v.items) || !Array.isArray(v.vessels) || !Array.isArray(v.workTypes) || typeof v.hasMore !== 'boolean') fail()
   const p = v as unknown as PermitPage
-  if (p.items.some(i => !isGuid(i.id) || !one(i.state, permitStates) || !one(i.stage, permitStages) || !one(i.authorization, permitAuthorizations) || i.authorization === 'VALID' && i.state !== 'ACTIVE')) fail()
+  if (p.items.some(i => !isGuid(i.id) || !one(i.state, permitStates) || !one(i.stage, permitStages) || !one(i.authorization, permitAuthorizations) || i.authorization === 'VALID' && i.state !== 'ACTIVE' ||
+    typeof i.simopsConflicts !== 'number' || !one(i.simopsState, checkStates))) fail()
   return p
 }
 
