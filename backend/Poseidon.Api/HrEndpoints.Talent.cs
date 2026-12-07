@@ -205,16 +205,22 @@ public static partial class HrEndpoints
         await c.Db.HrPositionDefinitions.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, c.Ct) is { } row
             ? PositionDefinitionDto(c.Actor, row, await c.Db.HrPositionLinks.AsNoTracking().Where(x => x.DefinitionId == id).Select(x => x.CrewPositionId).ToArrayAsync(c.Ct)) : null;
 
-    private static IQueryable<HrPositionLinkDto> VesselPositions(PoseidonDbContext db) =>
+    // The link version is PostgreSQL xmin (type xid): a CASE that mixes it with an integer literal is rejected (42804) and the read
+    // failed with 503. The query keeps it nullable and the missing link becomes version 0 only after materialisation.
+    private sealed record VesselPositionRow(Guid CrewPositionId, Guid VesselId, string VesselName, string Code, string? Rank, Guid? DefinitionId, long? Revision, uint? Version)
+    {
+        public HrPositionLinkDto Dto() => new(CrewPositionId, VesselId, VesselName, Code, Rank, DefinitionId, Revision ?? 0, Version ?? 0u);
+    }
+    private static IQueryable<VesselPositionRow> VesselPositions(PoseidonDbContext db) =>
         from p in db.CrewPositions.AsNoTracking()
         join v in db.Vessels.AsNoTracking() on new { p.TenantId, Id = p.VesselId } equals new { v.TenantId, v.Id }
         join l in db.HrPositionLinks.AsNoTracking() on new { p.TenantId, Id = p.Id } equals new { l.TenantId, Id = l.CrewPositionId } into links
         from l in links.DefaultIfEmpty()
         orderby v.Name, p.Code, p.Id
-        select new HrPositionLinkDto(p.Id, p.VesselId, v.Name, p.Code, p.Rank, l == null ? null : l.DefinitionId, l == null ? 0 : l.Revision, l == null ? 0u : l.Version);
+        select new VesselPositionRow(p.Id, p.VesselId, v.Name, p.Code, p.Rank, l == null ? null : l.DefinitionId, l == null ? null : l.Revision, l == null ? null : l.Version);
 
     private static async Task<object?> PositionLinkRepresentation(Ctx c, Guid crewPositionId) =>
-        await VesselPositions(c.Db).Where(x => x.CrewPositionId == crewPositionId).SingleOrDefaultAsync(c.Ct);
+        (await VesselPositions(c.Db).Where(x => x.CrewPositionId == crewPositionId).SingleOrDefaultAsync(c.Ct))?.Dto();
 
     private static async Task<IResult> ListPositionDefinitions(HttpContext h)
     {
@@ -225,7 +231,7 @@ public static partial class HrEndpoints
         if (state != null) query = query.Where(x => x.State == state);
         var rows = await query.OrderBy(x => x.Code).ThenBy(x => x.Id).Take(TalentPage + 1).ToArrayAsync(ct);
         var shown = rows.Take(TalentPage).ToArray();
-        var positions = await VesselPositions(db).Take(TalentPage * 5 + 1).ToArrayAsync(ct);
+        var positions = (await VesselPositions(db).Take(TalentPage * 5 + 1).ToArrayAsync(ct)).Select(x => x.Dto()).ToArray();
         var links = positions.Where(x => x.DefinitionId != null).ToLookup(x => x.DefinitionId!.Value, x => x.CrewPositionId);
         await h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h, ReadAction, "Success");
         return Results.Ok(new HrPositionCatalogDto(shown.Select(x => PositionDefinitionDto(actor!, x, links[x.Id].ToArray())).ToArray(), rows.Length > TalentPage,
