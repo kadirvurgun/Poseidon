@@ -21,28 +21,46 @@ public sealed record TenantDefinitionDto(Guid Id, string Kind, string Code, long
     DateTimeOffset SavedAt, string Provenance, DateTimeOffset? ApprovedAt, DateTimeOffset? EffectiveFrom, DateTimeOffset? EffectiveTo, bool InForce, string[] InUse,
     bool CanEdit, bool CanPublish, bool CanWithdraw);
 public sealed record SystemListDto(string Code, string[] Codes);
-public sealed record TenantDefinitionListDto(string Kind, TenantDefinitionDto[] Items, SystemListDto[] SystemLists, string[] RecordTypes, string[] FieldTypes, bool CanDraft, bool CanApprove);
+// RecordAttributes: per record type the host attributes a field condition may test ("record.<key>", UAT4-FIELDS-ATTR-20261207).
+// SeverityOutcomes/Severities: the closed codes of a SEVERITY_POLICY (UAT4-SEVERITY-POLICY-20261207).
+public sealed record TenantDefinitionListDto(string Kind, TenantDefinitionDto[] Items, SystemListDto[] SystemLists, string[] RecordTypes, string[] FieldTypes, bool CanDraft, bool CanApprove,
+    Dictionary<string, RecordAttribute[]> RecordAttributes, string[] Severities, string[] SeverityOutcomes);
 public sealed record DynamicFieldOptionDto(string Code, string? Label, bool Active);
 // Required is the declared (unconditional) flag; VisibleWhen/RequiredWhen are the declared conditions; State is the server evaluation of the stored values
 // (UAT3-DYNFIELD-CONDITIONS-20261207). The client re-evaluates the same conditions live while the user types.
 public sealed record DynamicFieldDto(string Key, string Label, string Type, bool Required, bool Active, string? Help, int Order, string? ListCode, bool SystemList, DynamicFieldOptionDto[] Options,
     DynamicFieldCondition? VisibleWhen, DynamicFieldCondition? RequiredWhen, DynamicFieldState State);
+// Attributes: the stored host record's attributes the server evaluated the conditions with (UAT4-FIELDS-ATTR-20261207).
 public sealed record DynamicFieldValuesDto(string RecordType, Guid RecordId, Guid VesselId, long? FieldSetRevision, DynamicFieldDto[] Fields, Dictionary<string, string?> Values,
-    string[] Missing, uint? Version, long Revision, bool Editable);
+    string[] Missing, uint? Version, long Revision, bool Editable, Dictionary<string, RecordAttributeValue> Attributes);
 
 // A form that shows added fields. The host decides who reads and writes the record and in which states its draft is still open;
 // the added fields never widen that. Extension pattern: add the record type to TenantDefinitionPolicy.RecordTypes, register its host here,
 // render <DynamicFieldsSection recordType=...> in its form and add DynamicFieldGate.Missing to its submit missing list.
+// Attributes: the text values of the record's registered attributes (DynamicFieldHostAttributes), read from the stored record by id.
 internal sealed record DynamicFieldHost(Func<TrustedActor, Guid, bool> CanRead, Func<TrustedActor, Guid, bool> CanWrite,
-    Func<PoseidonDbContext, Guid, Guid, CancellationToken, Task<string?>> State, Func<string, bool> Editable);
+    Func<PoseidonDbContext, Guid, Guid, CancellationToken, Task<string?>> State, Func<string, bool> Editable,
+    Func<PoseidonDbContext, Guid, CancellationToken, Task<Dictionary<string, string?>>> Attributes);
 
 internal static class DynamicFieldGate
 {
     internal static readonly IReadOnlyDictionary<string, DynamicFieldHost> Hosts = new Dictionary<string, DynamicFieldHost>
     {
         [TenantDefinitionPolicy.Moc] = new((a, _) => MocEndpoints.CanRead(a), MocEndpoints.CanWrite,
-            (db, vessel, id, ct) => db.MocRecords.AsNoTracking().Where(r => r.VesselId == vessel && r.Id == id).Select(r => r.State).SingleOrDefaultAsync(ct), MocPolicy.Editable),
+            (db, vessel, id, ct) => db.MocRecords.AsNoTracking().Where(r => r.VesselId == vessel && r.Id == id).Select(r => r.State).SingleOrDefaultAsync(ct), MocPolicy.Editable,
+            MocAttributes),
     };
+
+    // 50.01 §14 MocDraft: the change type and the temporary flag; an unanswered one stays null (UNKNOWN for a comparison), never "no".
+    private static async Task<Dictionary<string, string?>> MocAttributes(PoseidonDbContext db, Guid id, CancellationToken ct)
+    {
+        var json = await db.MocRecords.AsNoTracking().Where(r => r.Id == id).Select(r => r.ContentJson).SingleOrDefaultAsync(ct);
+        var c = json == null ? null : JsonSerializer.Deserialize<MocContent>(json, RiskCommands.Json);
+        return new(StringComparer.Ordinal) { ["type"] = c?.Type, ["temporary"] = c?.Temporary is { } t ? (t ? "true" : "false") : null };
+    }
+
+    internal static async Task<Dictionary<string, RecordAttributeValue>> Attributes(PoseidonDbContext db, string recordType, Guid recordId, CancellationToken ct) =>
+        Hosts.TryGetValue(recordType, out var host) ? DynamicFieldHostAttributes.Values(recordType, await host.Attributes(db, recordId, ct)) : [];
 
     internal static Task<TenantDefinition?> InForce(PoseidonDbContext db, string kind, string code, DateTimeOffset at, CancellationToken ct) =>
         db.TenantDefinitions.AsNoTracking().Where(d => d.Kind == kind && d.Code == code && (d.State == TenantDefinitionPolicy.Published || d.State == TenantDefinitionPolicy.Superseded) &&
@@ -55,7 +73,7 @@ internal static class DynamicFieldGate
     {
         if (await InForce(db, TenantDefinitionPolicy.FieldSet, recordType, at, ct) is not { } set) return [];
         var stored = await db.DynamicFieldValues.AsNoTracking().Where(v => v.RecordType == recordType && v.RecordId == recordId).Select(v => v.ValuesJson).SingleOrDefaultAsync(ct);
-        return TenantDefinitionPolicy.MissingValues(Content(set).Fields, stored == null ? new Dictionary<string, string?>() : Values(stored));
+        return TenantDefinitionPolicy.MissingValues(Content(set).Fields, stored == null ? new Dictionary<string, string?>() : Values(stored), await Attributes(db, recordType, recordId, ct));
     }
 
     // Options of one lookup field: the tenant list in force, or a read-only product list (labels are product text, localized by the client).
@@ -143,7 +161,7 @@ public static class TenantDefinitionEndpoints
         var cmd = c.Command;
         if (cmd.Id == Guid.Empty || !TenantDefinitionPolicy.Kinds.Contains(cmd.Kind)) return RiskOutcome.Fail(400, "invalid_request");
         if (!TenantDefinitionPolicy.ValidCode(cmd.Kind, cmd.Code)) return RiskOutcome.Invalid(new() { ["code"] = ["invalid_code"] });
-        if (TenantDefinitionPolicy.DraftErrors(cmd.Kind, cmd.Content) is { Count: > 0 } errors) return RiskOutcome.Invalid(errors);
+        if (TenantDefinitionPolicy.DraftErrors(cmd.Kind, cmd.Content, cmd.Code) is { Count: > 0 } errors) return RiskOutcome.Invalid(errors);
         if (cmd.Kind == TenantDefinitionPolicy.FieldSet && await DynamicFieldGate.ListCodes(c.Db, cmd.Content, c.Ct) is var listCodes &&
             DynamicFieldConditions.ValueErrors(cmd.Content.Fields, l => listCodes.GetValueOrDefault(l), false) is { Count: > 0 } valueErrors) return RiskOutcome.Invalid(valueErrors);
         var published = await Published(c.Db, cmd.Kind, cmd.Code, c.Ct);
@@ -232,7 +250,9 @@ public static class TenantDefinitionEndpoints
         foreach (var r in rows) items.Add(Dto(h, a, r, r.State == TenantDefinitionPolicy.Draft ? await Missing(db, r, DynamicFieldGate.Content(r), ct) : [], uses.GetValueOrDefault(r.Code) ?? [], now));
         await RiskCommands.Audit(h, Read, "Success");
         return Results.Json(new TenantDefinitionListDto(kind, [.. items], [.. TenantDefinitionPolicy.SystemLists.Select(x => new SystemListDto(x.Key, x.Value))],
-            TenantDefinitionPolicy.RecordTypes, TenantDefinitionPolicy.FieldTypes, CanDraft(h, a), CanApprove(h, a)), RiskCommands.Json);
+            kind == TenantDefinitionPolicy.SeverityPolicy ? [SafetyEventSeverityPolicy.Code] : TenantDefinitionPolicy.RecordTypes, TenantDefinitionPolicy.FieldTypes, CanDraft(h, a), CanApprove(h, a),
+            TenantDefinitionPolicy.RecordTypes.ToDictionary(t => t, t => DynamicFieldHostAttributes.ByRecordType.GetValueOrDefault(t) ?? [], StringComparer.Ordinal),
+            SafetyEventSeverityPolicy.Severities, SafetyEventSeverityPolicy.Outcomes), RiskCommands.Json);
     }
 
     // ---- Values of one host record ----------------------------------------------------------------------------------------
@@ -243,14 +263,15 @@ public static class TenantDefinitionEndpoints
         var row = await db.DynamicFieldValues.AsNoTracking().SingleOrDefaultAsync(v => v.RecordType == recordType && v.RecordId == id && v.VesselId == vessel, ct);
         var values = row == null ? new Dictionary<string, string?>() : DynamicFieldGate.Values(row.ValuesJson);
         var definitions = set == null ? [] : DynamicFieldGate.Content(set).Fields.OrderBy(f => f.Order).ThenBy(f => f.Key, StringComparer.Ordinal).ToArray();
-        var fields = new List<DynamicFieldDto>(); var states = DynamicFieldConditions.Evaluate(definitions, values);
+        var attributes = await DynamicFieldGate.Attributes(db, recordType, id, ct);
+        var fields = new List<DynamicFieldDto>(); var states = DynamicFieldConditions.Evaluate(definitions, values, attributes);
         // An inactive field stays visible only on a record that already holds a value for it. A field hidden by its condition is still described (the client
         // shows it as soon as its condition holds) and a value it holds is kept and flagged (State.HiddenValue), never silently dropped.
         foreach (var f in definitions.Where(f => f.Active || values.GetValueOrDefault(f.Key) != null))
             fields.Add(new(f.Key, f.Label, f.Type, f.Required, f.Active, f.Help, f.Order, f.ListCode, f.ListCode != null && TenantDefinitionPolicy.SystemLists.ContainsKey(f.ListCode),
                 await DynamicFieldGate.Options(db, f, now, ct), f.VisibleWhen, f.RequiredWhen, states[f.Key]));
         return new(recordType, id, vessel, set?.Revision, [.. fields], values.Where(v => fields.Any(f => f.Key == v.Key)).ToDictionary(v => v.Key, v => v.Value),
-            TenantDefinitionPolicy.MissingValues(definitions, values), row?.Version, row?.Revision ?? 0, host.Editable(state) && host.CanWrite(a, vessel) && set != null);
+            TenantDefinitionPolicy.MissingValues(definitions, values, attributes), row?.Version, row?.Revision ?? 0, host.Editable(state) && host.CanWrite(a, vessel) && set != null, attributes);
     }
 
     private static async Task<IResult> ReadValues(string recordType, Guid id, HttpContext h, PoseidonDbContext db)
@@ -295,7 +316,7 @@ public static class TenantDefinitionEndpoints
         // A field that the command leaves out keeps its stored value.
         foreach (var (key, value) in stored) if (!c.Command.Values.ContainsKey(key) && value != null && fields.ContainsKey(key)) next[key] = value;
         // A field hidden by its condition (for the values after this save) takes no new value; its stored value is kept or explicitly cleared.
-        var states = DynamicFieldConditions.Evaluate(fields.Values, next);
+        var states = DynamicFieldConditions.Evaluate(fields.Values, next, await DynamicFieldGate.Attributes(c.Db, recordType, id, c.Ct));
         foreach (var key in c.Command.Values.Keys.Where(k => !errors.ContainsKey($"values.{k}") && fields.ContainsKey(k)))
             if (!states[key].Visible && next.GetValueOrDefault(key) is { } value && value != stored.GetValueOrDefault(key)) errors[$"values.{key}"] = ["field_hidden"];
         if (errors.Count > 0) return RiskOutcome.Invalid(errors);

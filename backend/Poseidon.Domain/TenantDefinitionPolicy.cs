@@ -19,13 +19,15 @@ public sealed record DynamicFieldDefinition([property: JsonRequired] string Key,
 { public override string ToString() => nameof(DynamicFieldDefinition); }
 // One shape for both kinds; the field the kind does not use stays empty.
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record TenantDefinitionContent(string? Name, [property: JsonRequired] LookupItem[] Items, [property: JsonRequired] DynamicFieldDefinition[] Fields)
+// Severities: the rules of a SEVERITY_POLICY (UAT4-SEVERITY-POLICY-20261207); empty for the other kinds.
+public sealed record TenantDefinitionContent(string? Name, [property: JsonRequired] LookupItem[] Items, [property: JsonRequired] DynamicFieldDefinition[] Fields,
+    SeverityRule[]? Severities = null)
 { public override string ToString() => nameof(TenantDefinitionContent); }
 
 public static class TenantDefinitionPolicy
 {
-    public const string LookupList = "LOOKUP_LIST", FieldSet = "FIELD_SET";
-    public static readonly string[] Kinds = [LookupList, FieldSet];
+    public const string LookupList = "LOOKUP_LIST", FieldSet = "FIELD_SET", SeverityPolicy = "SEVERITY_POLICY";
+    public static readonly string[] Kinds = [LookupList, FieldSet, SeverityPolicy];
     public const string Draft = "DRAFT", Published = "PUBLISHED", Superseded = "SUPERSEDED", Withdrawn = "WITHDRAWN";
     public static readonly string[] States = [Draft, Published, Superseded, Withdrawn];
     public static readonly string[] Decisions = ["PUBLISH", "WITHDRAW"];
@@ -48,18 +50,27 @@ public static class TenantDefinitionPolicy
     private static readonly Regex FieldKeyFormat = new("^[a-z][a-z0-9_]{1,39}$", RegexOptions.CultureInvariant);
 
     public static bool ValidCode(string kind, string? code) => kind == LookupList ? code != null && ListCodeFormat.IsMatch(code) && !code.StartsWith("SYS_", StringComparison.Ordinal)
+        : kind == SeverityPolicy ? code == SafetyEventSeverityPolicy.Code
         : kind == FieldSet && RecordTypes.Contains(code);
     private static bool Label(string? value, int max) => value != null && value.Trim().Length > 0 && value.Length <= max && !value.Any(char.IsControl);
     private static bool Unique(IEnumerable<string> values) { var all = values.ToArray(); return all.Distinct(StringComparer.Ordinal).Count() == all.Length; }
 
     // Field-path errors of a draft (`errors: {path:[code]}`); empty when the draft may be stored. Missing content is allowed in a draft.
-    public static Dictionary<string, string[]> DraftErrors(string kind, TenantDefinitionContent? c)
+    // `code` is the list code or the record type; a field set's conditions may test that record type's attributes (UAT4-FIELDS-ATTR-20261207).
+    public static Dictionary<string, string[]> DraftErrors(string kind, TenantDefinitionContent? c, string? code = null)
     {
         var errors = new Dictionary<string, List<string>>(StringComparer.Ordinal);
         void Add(string path, string code) { if (!errors.TryGetValue(path, out var list)) errors[path] = list = []; if (!list.Contains(code)) list.Add(code); }
         if (c == null) { Add("$", "invalid_body"); return Done(); }
         if (c.Name != null && !Label(c.Name, MaxLabel)) Add("name", "invalid_text");
-        if (kind == LookupList)
+        if (kind != SeverityPolicy && c.Severities is { Length: > 0 }) Add("severities", "not_allowed");
+        if (kind == SeverityPolicy)
+        {
+            if (c.Items.Length > 0) Add("items", "not_allowed");
+            if (c.Fields.Length > 0) Add("fields", "not_allowed");
+            SafetyEventSeverityPolicy.Validate(c.Severities, Add);
+        }
+        else if (kind == LookupList)
         {
             if (c.Fields.Length > 0) Add("fields", "not_allowed");
             if (c.Items.Length > MaxItems) Add("items", "too_many");
@@ -91,14 +102,15 @@ public static class TenantDefinitionPolicy
             }
             if (c.Fields.All(f => f != null) && !Unique(c.Fields.Select(f => f.Key))) Add("fields", "duplicate_code");
             // UAT3-DYNFIELD-CONDITIONS-20261207: conditional visibility / requirement (closed predicate, same field set only).
-            DynamicFieldConditions.Validate(c.Fields, Add);
+            DynamicFieldConditions.Validate(c.Fields, Add, code);
         }
         return Done();
         Dictionary<string, string[]> Done() => errors.ToDictionary(e => e.Key, e => e.Value.ToArray(), StringComparer.Ordinal);
     }
 
     // What stops a publication (POL-DEFAULT-01): a draft may be incomplete, a published revision may not.
-    public static string[] Missing(string kind, TenantDefinitionContent c) => kind == LookupList
+    public static string[] Missing(string kind, TenantDefinitionContent c) => kind == SeverityPolicy ? SafetyEventSeverityPolicy.Missing(c.Severities)
+        : kind == LookupList
         ? [.. (c.Name == null ? new[] { "name" } : []), .. (c.Items.Any(i => i.Active) ? [] : new[] { "items" })]
         : [.. (c.Fields.Length == 0 ? new[] { "fields" } : [])];
 
@@ -150,9 +162,10 @@ public static class TenantDefinitionPolicy
 
     // Required, active, visible fields without a value: the host record's submission is refused with these keys (draft saving stays free).
     // A conditional field counts only while its condition holds; an undecidable (UNKNOWN) condition keeps it visible and required.
-    public static string[] MissingValues(IEnumerable<DynamicFieldDefinition> fields, IReadOnlyDictionary<string, string?> values)
+    public static string[] MissingValues(IEnumerable<DynamicFieldDefinition> fields, IReadOnlyDictionary<string, string?> values,
+        IReadOnlyDictionary<string, RecordAttributeValue>? attributes = null)
     {
-        var all = fields.ToArray(); var states = DynamicFieldConditions.Evaluate(all, values);
+        var all = fields.ToArray(); var states = DynamicFieldConditions.Evaluate(all, values, attributes);
         return [.. all.Where(f => states.TryGetValue(f.Key, out var s) && s.Required && (!values.TryGetValue(f.Key, out var v) || v == null))
             .OrderBy(f => f.Order).ThenBy(f => f.Key, StringComparer.Ordinal).Select(f => "extra_field:" + f.Key)];
     }

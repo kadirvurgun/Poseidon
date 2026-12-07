@@ -17,7 +17,7 @@ public sealed class DynamicFieldConditionTests
     private static Dictionary<string, string[]> Errors(params DynamicFieldDefinition[] fields) => TenantDefinitionPolicy.DraftErrors(TenantDefinitionPolicy.FieldSet, new(null, [], fields));
 
     public sealed record SharedCase(string Id, string Description, DynamicFieldDefinition[] Fields, Dictionary<string, string?> Values,
-        Dictionary<string, DynamicFieldState> Expected, string[] Missing);
+        Dictionary<string, DynamicFieldState> Expected, string[] Missing, string? RecordType = null, Dictionary<string, RecordAttributeValue>? Attributes = null);
     private sealed record SharedCases(int Version, SharedCase[] Cases);
 
     public static TheoryData<string> CaseIds() { var data = new TheoryData<string>(); foreach (var c in Load()) data.Add(c.Id); return data; }
@@ -35,10 +35,10 @@ public sealed class DynamicFieldConditionTests
     public void Shared_cases_give_the_expected_states_and_missing_list(string id)
     {
         var c = Load().Single(x => x.Id == id);
-        Assert.DoesNotContain(TenantDefinitionPolicy.DraftErrors(TenantDefinitionPolicy.FieldSet, new(null, [], c.Fields)), e => !e.Value.Contains("field_inactive"));
-        var states = DynamicFieldConditions.Evaluate(c.Fields, c.Values);
+        Assert.DoesNotContain(TenantDefinitionPolicy.DraftErrors(TenantDefinitionPolicy.FieldSet, new(null, [], c.Fields), c.RecordType), e => !e.Value.Contains("field_inactive"));
+        var states = DynamicFieldConditions.Evaluate(c.Fields, c.Values, c.Attributes);
         foreach (var (key, expected) in c.Expected) Assert.Equal((id, key, expected), (id, key, states[key]));
-        Assert.Equal(c.Missing, TenantDefinitionPolicy.MissingValues(c.Fields, c.Values));
+        Assert.Equal(c.Missing, TenantDefinitionPolicy.MissingValues(c.Fields, c.Values, c.Attributes));
     }
 
     [Fact]
@@ -135,5 +135,36 @@ public sealed class DynamicFieldConditionTests
         Assert.Empty(TenantDefinitionPolicy.DraftErrors(TenantDefinitionPolicy.FieldSet, content));
         Assert.Equal(["extra_field:kurgusal_gerekce"], TenantDefinitionPolicy.MissingValues(content.Fields, new Dictionary<string, string?> { ["kurgusal_oncelik"] = "HIGH" }));
         Assert.Empty(TenantDefinitionPolicy.MissingValues(content.Fields, new Dictionary<string, string?> { ["kurgusal_oncelik"] = "LOW" }));
+    }
+
+    // UAT4-FIELDS-ATTR-20261207: conditions on the host record's own attributes (per-host registry).
+    [Fact]
+    [Trait("Requirement", "UAT4-FIELDS-ATTR")]
+    public void Record_attribute_references_are_validated_against_the_host_registry()
+    {
+        var onType = Field("fa", visible: When("record.type", DynamicFieldConditions.EqualsOp, "SOFTWARE"));
+        Assert.Empty(TenantDefinitionPolicy.DraftErrors(TenantDefinitionPolicy.FieldSet, new(null, [], [onType]), TenantDefinitionPolicy.Moc));
+        // Unknown attribute for the host, and no host at all.
+        var unknown = TenantDefinitionPolicy.DraftErrors(TenantDefinitionPolicy.FieldSet, new(null, [], [Field("fa", visible: When("record.vesselType", DynamicFieldConditions.Filled))]), TenantDefinitionPolicy.Moc);
+        Assert.Equal(["unknown_attribute"], unknown["fields[0].visibleWhen.clauses[0].field"]);
+        Assert.Equal(["unknown_attribute"], Errors(onType)["fields[0].visibleWhen.clauses[0].field"]);
+        // A code outside the product list, and a value of the wrong type.
+        var code = TenantDefinitionPolicy.DraftErrors(TenantDefinitionPolicy.FieldSet, new(null, [], [Field("fa", visible: When("record.type", DynamicFieldConditions.In, "SOFTWARE", "NOT_A_TYPE"))]), TenantDefinitionPolicy.Moc);
+        Assert.Equal(["unknown_code"], code["fields[0].visibleWhen.clauses[0].values"]);
+        var type = TenantDefinitionPolicy.DraftErrors(TenantDefinitionPolicy.FieldSet, new(null, [], [Field("fa", visible: When("record.temporary", DynamicFieldConditions.EqualsOp, "maybe"))]), TenantDefinitionPolicy.Moc);
+        Assert.Equal(["invalid_value"], type["fields[0].visibleWhen.clauses[0].values"]);
+        // A field key can never be mistaken for an attribute (keys have no dot).
+        Assert.All(DynamicFieldHostAttributes.ByRecordType.Keys, t => Assert.Contains(t, TenantDefinitionPolicy.RecordTypes));
+    }
+
+    [Fact]
+    [Trait("Requirement", "UAT4-FIELDS-ATTR")]
+    public void Host_attribute_values_cover_every_registered_attribute_and_keep_unanswered_as_null()
+    {
+        var values = DynamicFieldHostAttributes.Values(TenantDefinitionPolicy.Moc, new Dictionary<string, string?> { ["type"] = "SOFTWARE" });
+        Assert.Equal(("SOFTWARE", null as string), (values["type"].Value, values["temporary"].Value));
+        var field = Field("fa", required: true, visible: When("record.temporary", DynamicFieldConditions.EqualsOp, "true"));
+        var state = DynamicFieldConditions.Evaluate([field], new Dictionary<string, string?>(), values)["fa"];
+        Assert.Equal((true, true, true), (state.Visible, state.Required, state.Review));
     }
 }

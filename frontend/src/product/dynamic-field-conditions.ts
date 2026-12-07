@@ -10,6 +10,12 @@ export type FieldCondition = { match: typeof conditionMatches[number]; clauses: 
 export type ConditionalField = { key: string; type: string; required: boolean; active: boolean; order: number; visibleWhen: FieldCondition | null; requiredWhen: FieldCondition | null }
 export type FieldState = { visible: boolean; required: boolean; review: boolean; hiddenValue: boolean }
 type Tri = 'TRUE' | 'FALSE' | 'UNKNOWN'
+// UAT4-FIELDS-ATTR-20261207: a built-in attribute of the host record ("record.<key>"), e.g. the MOC change type. The server sends the per-host registry;
+// the form supplies the live values. A null value is an unanswered attribute (UNKNOWN for a comparison); a missing key is not supplied (UNKNOWN).
+export const attributePrefix = 'record.'
+export type RecordAttribute = { key: string; type: string; listCode: string | null }
+export type AttributeValues = Readonly<Record<string, { type: string; value: string | null }>>
+export const isAttribute = (field: string) => field.startsWith(attributePrefix)
 
 export const canonicalNumber = (value: string): string | null => {
   let s = value.trim()
@@ -22,7 +28,7 @@ export const canonicalNumber = (value: string): string | null => {
 }
 export const sameValue = (type: string, a: string, b: string) => type === 'NUMBER' ? canonicalNumber(a) !== null && canonicalNumber(a) === canonicalNumber(b) : a.trim() === b.trim()
 
-export function evaluateFields(definitions: readonly ConditionalField[], values: Readonly<Record<string, string | null | undefined>>): Record<string, FieldState> {
+export function evaluateFields(definitions: readonly ConditionalField[], values: Readonly<Record<string, string | null | undefined>>, attributes?: AttributeValues): Record<string, FieldState> {
   const fields = new Map<string, ConditionalField>()
   for (const f of definitions) if (!fields.has(f.key)) fields.set(f.key, f)
   const visibility = new Map<string, Tri>(), visiting = new Set<string>()
@@ -42,7 +48,19 @@ export function evaluateFields(definitions: readonly ConditionalField[], values:
     visibility.set(key, result)
     return result
   }
+  const attribute = (c: ConditionClause): Tri => {
+    const a = attributes && Object.hasOwn(attributes, c.field.slice(attributePrefix.length)) ? attributes[c.field.slice(attributePrefix.length)] : undefined
+    if (!a || !conditionOperators.includes(c.operator)) return 'UNKNOWN'
+    const v = a.value, vals = c.values ?? []
+    if (c.operator === 'FILLED') return v !== null ? 'TRUE' : 'FALSE'
+    if (c.operator === 'EMPTY') return v === null ? 'TRUE' : 'FALSE'
+    if (v === null) return 'UNKNOWN'
+    if (c.operator === 'EQUALS') return vals.length === 1 && sameValue(a.type, v, vals[0]) ? 'TRUE' : 'FALSE'
+    if (c.operator === 'NOT_EQUALS') return vals.length === 1 && sameValue(a.type, v, vals[0]) ? 'FALSE' : 'TRUE'
+    return vals.some(x => sameValue(a.type, v, x)) ? 'TRUE' : 'FALSE'
+  }
   const clause = (c: ConditionClause): Tri => {
+    if (isAttribute(c.field)) return attribute(c)
     const target = fields.get(c.field)
     if (!target || !target.active || !conditionOperators.includes(c.operator)) return 'UNKNOWN'
     const hidden = visible(c.field) === 'FALSE'
@@ -73,8 +91,8 @@ export function evaluateFields(definitions: readonly ConditionalField[], values:
 }
 
 /** "extra_field:<key>" of every visible, required field without a value, in form order (the server's submission list). */
-export function missingValues(definitions: readonly ConditionalField[], values: Readonly<Record<string, string | null | undefined>>): string[] {
-  const states = evaluateFields(definitions, values)
+export function missingValues(definitions: readonly ConditionalField[], values: Readonly<Record<string, string | null | undefined>>, attributes?: AttributeValues): string[] {
+  const states = evaluateFields(definitions, values, attributes)
   return definitions.filter(f => states[f.key]?.required && (values[f.key] ?? null) === null)
     .sort((a, b) => a.order - b.order || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0)).map(f => 'extra_field:' + f.key)
 }
@@ -90,4 +108,9 @@ export function referableFields<T extends ConditionalField>(definitions: readonl
     return !!f && refs(f).some(r => dependsOnSelf(r, seen))
   }
   return definitions.filter(f => f.active && f.key !== self && f.key !== '' && !dependsOnSelf(f.key))
+}
+
+/** The evaluation input from the registry and the host form's live values (unanswered stays null). */
+export function attributeValues(registry: readonly RecordAttribute[], live: Readonly<Record<string, string | null | undefined>>): Record<string, { type: string; value: string | null }> {
+  return Object.fromEntries(registry.map(a => [a.key, { type: a.type, value: live[a.key] ?? null }]))
 }

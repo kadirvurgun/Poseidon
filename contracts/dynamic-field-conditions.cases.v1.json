@@ -1,5 +1,5 @@
 {
-  "$comment": "UAT3-DYNFIELD-CONDITIONS-20261207: shared evaluation cases of dynamic-field conditions. Run by tests/Poseidon.Domain.Tests/DynamicFieldConditionTests.cs and frontend/src/product/dynamic-field-conditions.test.ts; both evaluators must give the same states and missing list.",
+  "$comment": "UAT3-DYNFIELD-CONDITIONS-20261207: shared evaluation cases of dynamic-field conditions. Run by tests/Poseidon.Domain.Tests/DynamicFieldConditionTests.cs and frontend/src/product/dynamic-field-conditions.test.ts; both evaluators must give the same states and missing list. UAT4-FIELDS-ATTR-20261207: cases A01-A08 add recordType and attributes (the host record's values); a case without attributes supplies none.",
   "version": 1,
   "cases": [
     {
@@ -1378,6 +1378,457 @@
       "missing": [
         "extra_field:fc"
       ]
+    },
+    {
+      "id": "A01",
+      "description": "Record attribute: shown and required when the change type is SOFTWARE; it is SOFTWARE",
+      "recordType": "MOC",
+      "fields": [
+        {
+          "key": "fa",
+          "label": "FA",
+          "type": "TEXT",
+          "required": true,
+          "listCode": null,
+          "order": 10,
+          "active": true,
+          "help": null,
+          "visibleWhen": {
+            "match": "ALL",
+            "clauses": [
+              {
+                "field": "record.type",
+                "operator": "EQUALS",
+                "values": [
+                  "SOFTWARE"
+                ]
+              }
+            ]
+          },
+          "requiredWhen": null
+        }
+      ],
+      "values": {},
+      "attributes": {
+        "type": {
+          "type": "LOOKUP",
+          "value": "SOFTWARE"
+        },
+        "temporary": {
+          "type": "BOOLEAN",
+          "value": null
+        }
+      },
+      "expected": {
+        "fa": {
+          "visible": true,
+          "required": true,
+          "review": false,
+          "hiddenValue": false
+        }
+      },
+      "missing": [
+        "extra_field:fa"
+      ]
+    },
+    {
+      "id": "A02",
+      "description": "Record attribute: change type is EQUIPMENT, the field is hidden and not required",
+      "recordType": "MOC",
+      "fields": [
+        {
+          "key": "fa",
+          "label": "FA",
+          "type": "TEXT",
+          "required": true,
+          "listCode": null,
+          "order": 10,
+          "active": true,
+          "help": null,
+          "visibleWhen": {
+            "match": "ALL",
+            "clauses": [
+              {
+                "field": "record.type",
+                "operator": "EQUALS",
+                "values": [
+                  "SOFTWARE"
+                ]
+              }
+            ]
+          },
+          "requiredWhen": null
+        }
+      ],
+      "values": {},
+      "attributes": {
+        "type": {
+          "type": "LOOKUP",
+          "value": "EQUIPMENT"
+        },
+        "temporary": {
+          "type": "BOOLEAN",
+          "value": null
+        }
+      },
+      "expected": {
+        "fa": {
+          "visible": false,
+          "required": false,
+          "review": false,
+          "hiddenValue": false
+        }
+      },
+      "missing": []
+    },
+    {
+      "id": "A03",
+      "description": "Record attribute unanswered (type null): UNKNOWN keeps the field visible, required and under review",
+      "recordType": "MOC",
+      "fields": [
+        {
+          "key": "fa",
+          "label": "FA",
+          "type": "TEXT",
+          "required": true,
+          "listCode": null,
+          "order": 10,
+          "active": true,
+          "help": null,
+          "visibleWhen": {
+            "match": "ALL",
+            "clauses": [
+              {
+                "field": "record.type",
+                "operator": "IN",
+                "values": [
+                  "SOFTWARE",
+                  "PROCEDURE"
+                ]
+              }
+            ]
+          },
+          "requiredWhen": null
+        }
+      ],
+      "values": {},
+      "attributes": {
+        "type": {
+          "type": "LOOKUP",
+          "value": null
+        },
+        "temporary": {
+          "type": "BOOLEAN",
+          "value": null
+        }
+      },
+      "expected": {
+        "fa": {
+          "visible": true,
+          "required": true,
+          "review": true,
+          "hiddenValue": false
+        }
+      },
+      "missing": [
+        "extra_field:fa"
+      ]
+    },
+    {
+      "id": "A04",
+      "description": "Record attribute not supplied by the host: UNKNOWN",
+      "recordType": "MOC",
+      "fields": [
+        {
+          "key": "fa",
+          "label": "FA",
+          "type": "TEXT",
+          "required": false,
+          "listCode": null,
+          "order": 10,
+          "active": true,
+          "help": null,
+          "visibleWhen": null,
+          "requiredWhen": {
+            "match": "ALL",
+            "clauses": [
+              {
+                "field": "record.temporary",
+                "operator": "EQUALS",
+                "values": [
+                  "true"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "values": {},
+      "expected": {
+        "fa": {
+          "visible": true,
+          "required": true,
+          "review": true,
+          "hiddenValue": false
+        }
+      },
+      "missing": [
+        "extra_field:fa"
+      ]
+    },
+    {
+      "id": "A05",
+      "description": "Record attribute FILLED/EMPTY are decided by the stored record",
+      "recordType": "MOC",
+      "fields": [
+        {
+          "key": "fa",
+          "label": "FA",
+          "type": "TEXT",
+          "required": false,
+          "listCode": null,
+          "order": 10,
+          "active": true,
+          "help": null,
+          "visibleWhen": null,
+          "requiredWhen": {
+            "match": "ALL",
+            "clauses": [
+              {
+                "field": "record.temporary",
+                "operator": "EMPTY",
+                "values": null
+              }
+            ]
+          }
+        }
+      ],
+      "values": {},
+      "attributes": {
+        "type": {
+          "type": "LOOKUP",
+          "value": "SOFTWARE"
+        },
+        "temporary": {
+          "type": "BOOLEAN",
+          "value": null
+        }
+      },
+      "expected": {
+        "fa": {
+          "visible": true,
+          "required": true,
+          "review": false,
+          "hiddenValue": false
+        }
+      },
+      "missing": [
+        "extra_field:fa"
+      ]
+    },
+    {
+      "id": "A06",
+      "description": "Record attribute NOT_EQUALS on a yes/no attribute",
+      "recordType": "MOC",
+      "fields": [
+        {
+          "key": "fa",
+          "label": "FA",
+          "type": "TEXT",
+          "required": false,
+          "listCode": null,
+          "order": 10,
+          "active": true,
+          "help": null,
+          "visibleWhen": null,
+          "requiredWhen": {
+            "match": "ALL",
+            "clauses": [
+              {
+                "field": "record.temporary",
+                "operator": "NOT_EQUALS",
+                "values": [
+                  "true"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "values": {
+        "fa": "x"
+      },
+      "attributes": {
+        "type": {
+          "type": "LOOKUP",
+          "value": "SOFTWARE"
+        },
+        "temporary": {
+          "type": "BOOLEAN",
+          "value": "true"
+        }
+      },
+      "expected": {
+        "fa": {
+          "visible": true,
+          "required": false,
+          "review": false,
+          "hiddenValue": false
+        }
+      },
+      "missing": []
+    },
+    {
+      "id": "A07",
+      "description": "Record attribute ANY with an added field: TRUE wins over UNKNOWN",
+      "recordType": "MOC",
+      "fields": [
+        {
+          "key": "fb",
+          "label": "FB",
+          "type": "TEXT",
+          "required": false,
+          "listCode": null,
+          "order": 5,
+          "active": true,
+          "help": null,
+          "visibleWhen": null,
+          "requiredWhen": null
+        },
+        {
+          "key": "fa",
+          "label": "FA",
+          "type": "TEXT",
+          "required": true,
+          "listCode": null,
+          "order": 10,
+          "active": true,
+          "help": null,
+          "visibleWhen": {
+            "match": "ANY",
+            "clauses": [
+              {
+                "field": "fb",
+                "operator": "EQUALS",
+                "values": [
+                  "X"
+                ]
+              },
+              {
+                "field": "record.type",
+                "operator": "EQUALS",
+                "values": [
+                  "SOFTWARE"
+                ]
+              }
+            ]
+          },
+          "requiredWhen": null
+        }
+      ],
+      "values": {},
+      "attributes": {
+        "type": {
+          "type": "LOOKUP",
+          "value": "SOFTWARE"
+        },
+        "temporary": {
+          "type": "BOOLEAN",
+          "value": null
+        }
+      },
+      "expected": {
+        "fa": {
+          "visible": true,
+          "required": true,
+          "review": false,
+          "hiddenValue": false
+        },
+        "fb": {
+          "visible": true,
+          "required": false,
+          "review": false,
+          "hiddenValue": false
+        }
+      },
+      "missing": [
+        "extra_field:fa"
+      ]
+    },
+    {
+      "id": "A08",
+      "description": "Record attribute ALL with an added field: FALSE wins over UNKNOWN",
+      "recordType": "MOC",
+      "fields": [
+        {
+          "key": "fb",
+          "label": "FB",
+          "type": "TEXT",
+          "required": false,
+          "listCode": null,
+          "order": 5,
+          "active": true,
+          "help": null,
+          "visibleWhen": null,
+          "requiredWhen": null
+        },
+        {
+          "key": "fa",
+          "label": "FA",
+          "type": "TEXT",
+          "required": true,
+          "listCode": null,
+          "order": 10,
+          "active": true,
+          "help": null,
+          "visibleWhen": {
+            "match": "ALL",
+            "clauses": [
+              {
+                "field": "fb",
+                "operator": "EQUALS",
+                "values": [
+                  "X"
+                ]
+              },
+              {
+                "field": "record.type",
+                "operator": "EQUALS",
+                "values": [
+                  "SOFTWARE"
+                ]
+              }
+            ]
+          },
+          "requiredWhen": null
+        }
+      ],
+      "values": {},
+      "attributes": {
+        "type": {
+          "type": "LOOKUP",
+          "value": "EQUIPMENT"
+        },
+        "temporary": {
+          "type": "BOOLEAN",
+          "value": null
+        }
+      },
+      "expected": {
+        "fa": {
+          "visible": false,
+          "required": false,
+          "review": false,
+          "hiddenValue": false
+        },
+        "fb": {
+          "visible": true,
+          "required": false,
+          "review": false,
+          "hiddenValue": false
+        }
+      },
+      "missing": []
     }
   ]
 }

@@ -5,6 +5,8 @@ import { EnterpriseActions } from './EnterprisePatterns'
 import { ConfirmAction, DefinitionGrid, DefinitionPanel, FormField, FourEyesNote, fieldProps, matchesSearch, patternText, useSuccessToast } from '../components/patterns'
 import { configApi, type Definition, type DefinitionContent, type DefinitionKind, type DefinitionList, type FieldDefinition, type LookupItem } from './config-reports-api'
 import { DynamicFieldConditionEditor, type ListOption } from './DynamicFieldConditionEditor'
+import { SeverityPolicyPanel } from './SeverityPolicyPanel'
+import { ApiError } from './api'
 import { ConfigShell, failureText, fieldError, fill, when, word, useConfigLocation, type ConfigCopy, type ConfigView } from './ConfigShell'
 
 // v6 system-lookups and dynamic-fields (Parametreler design, "sistem tanımları" and "Formlara kod yazmadan alan ekleyin"). One person prepares a
@@ -14,7 +16,7 @@ export const definitionRoute = (pathname: string) => {
   const match = /^\/app\/(system-lookups|dynamic-fields)\/?$/.exec(pathname)
   return match ? { kind: (match[1] === 'system-lookups' ? 'LOOKUP_LIST' : 'FIELD_SET') as DefinitionKind } : null
 }
-type Loaded = { lists: DefinitionList; fields?: DefinitionList }
+type Loaded = { lists: DefinitionList; fields?: DefinitionList; severity?: DefinitionList | ApiError }
 type Group = { code: string; inForce: Definition | null; published: Definition | null; draft: Definition | null; history: Definition[] }
 
 export function groupDefinitions(items: Definition[]): Group[] {
@@ -36,14 +38,16 @@ export function TenantDefinitionsWorkspace() {
   const load = useCallback(async (signal: AbortSignal): Promise<Loaded> => {
     const lists = await configApi.definitions('LOOKUP_LIST', signal)
     // The field editor offers the published lists; the list screen needs no field sets.
-    return route.kind === 'FIELD_SET' ? { lists, fields: await configApi.definitions('FIELD_SET', signal) } : { lists }
+    // UAT4-SEVERITY-POLICY-20261207: the severity policy is shown on the list screen (company definitions), with the same four-eyes flow.
+    return route.kind === 'FIELD_SET' ? { lists, fields: await configApi.definitions('FIELD_SET', signal) } : { lists, severity: await configApi.definitions('SEVERITY_POLICY', signal).catch((error: unknown) => error instanceof ApiError ? error : new ApiError(0, 'network')) }
   }, [route.kind])
   const current = selection?.kind === route.kind ? selection : null
   return <>
     <ConfigShell titleKey="pairs.m_c0f1a2b3c4d5e601" description={t => route.kind === 'LOOKUP_LIST' ? t.lookupsDescription : t.fieldsDescription} load={load} onNavigate={navigate}
       tabs={t => [{ href: '/app/system-lookups', label: t.tabLookups, current: route.kind === 'LOOKUP_LIST' }, { href: '/app/dynamic-fields', label: t.tabFields, current: route.kind === 'FIELD_SET' }]}>
-      {(data, view) => <Definitions key={route.kind} kind={route.kind} list={route.kind === 'LOOKUP_LIST' ? data.lists : data.fields!} lookups={data.lists} view={view}
-        selection={current} onSelect={next => setSelection(next && { ...next, kind: route.kind })} notify={toast.show}/>}
+      {(data, view) => <><Definitions key={route.kind} kind={route.kind} list={route.kind === 'LOOKUP_LIST' ? data.lists : data.fields!} lookups={data.lists} view={view}
+        selection={current} onSelect={next => setSelection(next && { ...next, kind: route.kind })} notify={toast.show}/>
+        {route.kind === 'LOOKUP_LIST' && data.severity && (data.severity instanceof ApiError || data.severity.kind === 'SEVERITY_POLICY') && <SeverityPolicyPanel policy={data.severity} view={view} notify={toast.show}/>}</>}
     </ConfigShell>
     {toast.node}
   </>
@@ -197,7 +201,7 @@ function DefinitionEditor({ kind, group, list, lookups, view, onClose, notify }:
                 : <Button type="button" variant="outline" size="sm" onClick={() => setContent(c => ({ ...c, fields: c.fields.filter((_, j) => j !== i) }))}>{t.remove}</Button>}
                 {err(`fields.${f.key}`) && <span className="config-error">{err(`fields.${f.key}`)}</span>}</td></tr>
               {(conditionRow === i || conditionErrors) && <tr id={`conditions-row-${i}`} className="config-condition-row"><td colSpan={9}>
-                <DynamicFieldConditionEditor t={t} index={i} fields={content.fields} optionsOf={optionsOf} errors={errors} onChange={patch => setField(i, patch)}/></td></tr>}</Fragment> })}</tbody>
+                <DynamicFieldConditionEditor t={t} index={i} fields={content.fields} recordType={group.code} attributes={list.recordAttributes[group.code] ?? []} optionsOf={optionsOf} errors={errors} onChange={patch => setField(i, patch)}/></td></tr>}</Fragment> })}</tbody>
       </table>
       {err('items') && <p className="config-error">{err('items')}</p>}{err('fields') && <p className="config-error">{err('fields')}</p>}
       <p className="config-hint">{kind === 'LOOKUP_LIST' ? t.removeHint : t.fieldHint}</p>

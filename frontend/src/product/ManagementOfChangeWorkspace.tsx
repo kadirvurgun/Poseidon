@@ -159,7 +159,9 @@ function MocDetail({ record, x, language, busy, go, onEdit, onCommand, csrf, off
       <dt>{x.o.rollback}</dt><dd>{c.rollbackPlan ?? x.t.notSet}</dd><dt>{x.o.criteria}</dt><dd>{lines(c.verificationCriteria)}</dd><dt>{x.o.communication}</dt><dd>{c.communicationPlan ?? x.t.notSet}</dd><dt>{x.o.training}</dt><dd>{lines(c.trainingRequirements)}</dd>
     </dl>
     {/* v6 dynamic-fields: the tenant's added fields of the change form; a required one stops the submission below. */}
-    <DynamicFieldsSection recordType="MOC" recordId={record.id} vessel={record.vesselId} csrf={csrf} language={language} offline={offline} onSaved={onReload}/>
+    {/* UAT4-FIELDS-ATTR-20261207: conditions may test the change type and the temporary flag of this record. */}
+    <DynamicFieldsSection recordType="MOC" recordId={record.id} vessel={record.vesselId} csrf={csrf} language={language} offline={offline} onSaved={onReload}
+      attributes={{ type: c.type, temporary: c.temporary === null ? null : String(c.temporary) }}/>
     <MocImpactSection record={record} x={x} language={language} busy={busy} go={go} send={send}/>
     {record.missing.length > 0 && <><h3>{t.blockers}</h3><ul>{record.missing.map(m => <li key={m} data-missing={m}>{m.startsWith('extra_field:') ? configCopy[language].extraFieldMissing : missingName(m, x)}</li>)}</ul></>}
     {record.pendingReviews.length > 0 && <><h3>{x.o.pendingReviews}</h3><ul>{record.pendingReviews.map(r => <li key={r}>{reviewName(r, x)}</li>)}</ul></>}

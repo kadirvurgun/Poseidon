@@ -186,7 +186,7 @@ function Saved({ center, id, view, onNavigate }: { center: ReportCenter; id: str
       {message === t.storedToBox && <p data-state="stored-where">{t.storedWhere} <Button variant="link" onClick={() => onNavigate('/app/scheduled-reports')}>{t.openReady}</Button></p>}
       <EnterpriseActions>
         {center.canExport && <><Button variant="outline" disabled={busy || view.offline} onClick={() => void exportCsv(selected.id)}>{t.exportCsv}</Button>
-          <a className="config-link-button" href={configApi.exportHref(selected.id, 'xlsx')} download>{t.exportXlsx}</a></>}
+          <a className="config-link-button" href={configApi.exportHref(selected.id, 'xlsx', language)} download>{t.exportXlsx}</a></>}
         <Button variant="outline" disabled={busy || view.offline} onClick={() => void act(() => configApi.produce(selected.id, user.csrfToken!, crypto.randomUUID()), t.storedToBox, false)}>{t.storeToBox}</Button>
         {selected.mine && <Button variant="outline" onClick={() => onNavigate(`/app/report-builder?id=${selected.id}`)}>{t.edit}</Button>}
         {selected.mine && <Button variant="outline" disabled={busy || view.offline} onClick={() => void act(() => configApi.archiveReport(selected.id, selected.version, user.csrfToken!, crypto.randomUUID()), t.archived)}>{t.archive}</Button>}

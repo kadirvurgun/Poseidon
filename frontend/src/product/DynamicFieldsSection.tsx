@@ -5,13 +5,16 @@ import type { Locale } from '../i18n'
 import { ApiError } from './api'
 import { configApi, type DynamicField, type DynamicValues } from './config-reports-api'
 import { configCopy, failureText, fieldError, fill, word, type ConfigCopy } from './ConfigShell'
-import { evaluateFields, missingValues, type FieldState } from './dynamic-field-conditions'
+import { attributePrefix, evaluateFields, isAttribute, missingValues, type FieldState } from './dynamic-field-conditions'
 
 // v6 dynamic-fields on a host form. The tenant's published added fields of one record type, stored with the record and editable while the
 // host's draft is open. A required field without a value stops the host's submission (the server adds "extra_field:<key>" to its missing
 // list); a draft is saved without it. Extension: render this section with another record type once the server registers its host.
-export function DynamicFieldsSection({ recordType, recordId, vessel, csrf, language, offline, onSaved }: {
+// UAT4-FIELDS-ATTR-20261207: `attributes` are the host form's live values of its registered attributes (e.g. the change type); without them the
+// server's values (the stored record) are used. Types come from the server.
+export function DynamicFieldsSection({ recordType, recordId, vessel, csrf, language, offline, onSaved, attributes }: {
   recordType: string; recordId: string; vessel: string; csrf: string | null; language: Locale; offline: boolean; onSaved?: () => void
+  attributes?: Readonly<Record<string, string | null>>
 }) {
   const t = configCopy[language]
   const [data, setData] = useState<DynamicValues | null>(null), [failed, setFailed] = useState<ApiError | null>(null), [attempt, setAttempt] = useState(0)
@@ -41,8 +44,9 @@ export function DynamicFieldsSection({ recordType, recordId, vessel, csrf, langu
   const editable = data.editable && !offline && !!csrf
   // UAT3-DYNFIELD-CONDITIONS-20261207: show/hide and the required mark follow the conditions live, with the server's evaluation table. A hidden
   // field that still holds a value is not dropped: it stays listed, read-only, with a note (the server keeps the value and no longer counts it).
-  const states = evaluateFields(data.fields, draft), missing = missingValues(data.fields, draft)
-  const labelOf = (key: string) => data.fields.find(f => f.key === key)?.label ?? key
+  const live = Object.fromEntries(Object.entries(data.attributes).map(([key, a]) => [key, { type: a.type, value: attributes && Object.hasOwn(attributes, key) ? attributes[key] ?? null : a.value }]))
+  const states = evaluateFields(data.fields, draft, live), missing = missingValues(data.fields, draft, live)
+  const labelOf = (key: string) => isAttribute(key) ? word(t, 'attr_', `${recordType}_${key.slice(attributePrefix.length)}`) : data.fields.find(f => f.key === key)?.label ?? key
   return <section className="config-dynamic" aria-labelledby="dynamic-fields-title" data-testid="dynamic-fields">
     <h3 id="dynamic-fields-title">{t.extraFields}</h3>
     <p className="config-hint">{editable ? t.extraFieldsHint : t.extraFieldsClosed}</p>

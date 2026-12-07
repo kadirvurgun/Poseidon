@@ -92,6 +92,10 @@ public static class ImportWorkbook
         } catch (Exception e) when (e is InvalidDataException or XmlException or OverflowException or ArgumentException) { throw new ImportInputException(); }
     }
 
+    // A cell that a spreadsheet would evaluate (= + - @ or a leading control character) is prefixed with an apostrophe (55.01 paragraph:990);
+    // the cells are inline strings anyway, the prefix also protects a copy pasted elsewhere. Null stays null (written as UNKNOWN).
+    public static string? SafeCell(string? value) => value is { Length: > 0 } && (value[0] is '=' or '+' or '-' or '@' || char.IsControl(value[0])) ? "'" + value : value;
+
     // Saved-report export (report-builder): one sheet, inline strings only, so no cell is ever a formula. Null is written as UNKNOWN.
     public static byte[] Workbook(IReadOnlyList<string> headers, IEnumerable<IReadOnlyList<string?>> rows, string sheet = "Report")
     {

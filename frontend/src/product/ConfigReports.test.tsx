@@ -353,6 +353,95 @@ describe('UAT3 B-12 CSV export', () => {
   })
 })
 
+// UAT4-FIELDS-SEVERITY-XLSX-20261207: record-attribute conditions, the tenant severity policy and localized XLSX headers. Synthetic values only.
+describe('UAT4 record attributes, severity policy and XLSX headers', () => {
+  const mocAttributes = { MOC: [{ key: 'type', type: 'LOOKUP', listCode: 'SYS_MOC_TYPES' }, { key: 'temporary', type: 'BOOLEAN', listCode: null }] }
+  it('offers the record attributes of the host in the condition builder and sends a record.<key> clause', async () => {
+    history.replaceState(null, '', '/app/dynamic-fields')
+    const fieldSet = definition({ kind: 'FIELD_SET', code: 'MOC', state: 'DRAFT', inForce: false, approvedAt: null, effectiveFrom: null, canEdit: true, inUse: [],
+      content: { name: null, items: [], fields: [{ key: 'fic_version', label: 'FICTIONAL version', type: 'TEXT', required: false, listCode: null, order: 1, active: true, help: null, visibleWhen: null, requiredWhen: null }] } })
+    let sent: { content: { fields: { visibleWhen: unknown }[] } } | null = null
+    replies = { 'tenant-definitions?kind=LOOKUP_LIST': () => json(lists([])),
+      'tenant-definitions?kind=FIELD_SET': () => json(lists([fieldSet], { kind: 'FIELD_SET', recordAttributes: mocAttributes })),
+      'tenant-definitions': init => { sent = JSON.parse(String(init?.body)); return json(fieldSet) } }
+    render(<TenantDefinitionsWorkspace/>)
+    const row = await waitFor(() => { const found = document.querySelector('tr[data-key="fic_version"]'); if (!found) throw new Error('row not yet rendered'); return found as HTMLElement })
+    await userEvent.click(within(row).getByRole('button', { name: 'Conditions' }))
+    const editor = screen.getByTestId('conditions-0')
+    expect(within(editor).queryByText('Add another active field first: a condition refers to another field of this form.')).toBeNull()
+    await userEvent.click(within(editor).getByRole('checkbox', { name: 'Show only when' }))
+    const field = within(editor).getByRole('combobox', { name: 'Field 1' })
+    expect(within(field).getByRole('group', { name: 'Record attributes' })).toBeInTheDocument()
+    expect(field).toHaveDisplayValue('Change type')
+    await userEvent.selectOptions(within(editor).getByRole('combobox', { name: 'Comparison 1' }), 'EQUALS')
+    await userEvent.selectOptions(within(editor).getByRole('combobox', { name: 'Value 1' }), 'SOFTWARE')
+    await userEvent.click(screen.getByRole('button', { name: 'Save draft' }))
+    await waitFor(() => expect(sent).not.toBeNull())
+    expect(sent!.content.fields[0].visibleWhen).toEqual({ match: 'ALL', clauses: [{ field: 'record.type', operator: 'EQUALS', values: ['SOFTWARE'] }] })
+  })
+
+  it('follows the live record attribute on the form and keeps an unanswered one under review', async () => {
+    const versionField = { key: 'fic_version', label: 'FICTIONAL version', type: 'TEXT', required: true, active: true, help: null, order: 4, listCode: null, systemList: false, options: [],
+      visibleWhen: { match: 'ALL', clauses: [{ field: 'record.type', operator: 'EQUALS', values: ['SOFTWARE'] }] }, requiredWhen: null,
+      state: { visible: false, required: false, review: false, hiddenValue: false } }
+    const base = values()
+    replies = { 'dynamic-field-values': () => json({ ...base, fields: [...base.fields, versionField], values: {}, missing: [],
+      attributes: { type: { type: 'LOOKUP', value: 'EQUIPMENT' }, temporary: { type: 'BOOLEAN', value: null } } }) }
+    const { rerender } = render(<DynamicFieldsSection recordType="MOC" recordId={record} vessel={vessel} csrf="c" language="en" offline={false} attributes={{ type: 'EQUIPMENT', temporary: null }}/>)
+    await screen.findByRole('textbox', { name: /FICTIONAL cost/ })
+    expect(screen.queryByRole('textbox', { name: /FICTIONAL version/ })).toBeNull()
+    rerender(<DynamicFieldsSection recordType="MOC" recordId={record} vessel={vessel} csrf="c" language="en" offline={false} attributes={{ type: 'SOFTWARE', temporary: null }}/>)
+    expect(screen.getByRole('textbox', { name: /FICTIONAL version/ })).toBeRequired()
+    rerender(<DynamicFieldsSection recordType="MOC" recordId={record} vessel={vessel} csrf="c" language="en" offline={false} attributes={{ type: null, temporary: null }}/>)
+    expect(screen.getByRole('textbox', { name: /FICTIONAL version/ })).toBeRequired()
+    expect(screen.getByText('Review required')).toBeInTheDocument()
+    expect(document.body.textContent).toContain('Change type')
+  })
+
+  it('says that no severity policy is published and saves a draft with every severity', async () => {
+    history.replaceState(null, '', '/app/system-lookups')
+    let sent: { kind: string; code: string; content: { severities: unknown } } | null = null
+    replies = { 'tenant-definitions?kind=LOOKUP_LIST': () => json(lists([])),
+      'tenant-definitions?kind=SEVERITY_POLICY': () => json(lists([], { kind: 'SEVERITY_POLICY', recordTypes: ['SAFETY_EVENT'] })),
+      'tenant-definitions': init => { sent = JSON.parse(String(init?.body)); return json({}, 500) } }
+    render(<TenantDefinitionsWorkspace/>)
+    const panel = await screen.findByTestId('severity-policy')
+    expect(within(panel).getByRole('status')).toHaveTextContent('Nothing is treated as low by default.')
+    expect(panel.querySelector('[data-state="UNCONFIGURED"]')).not.toBeNull()
+    for (const [label, outcome] of [['Low', 'NOT_BLOCKING'], ['Medium', 'REVIEW_REQUIRED'], ['High', 'BLOCKING'], ['Critical', 'BLOCKING']] as const)
+      await userEvent.selectOptions(within(panel).getByRole('combobox', { name: `Outcome: ${label}` }), outcome)
+    await userEvent.click(within(panel).getByRole('button', { name: 'Save draft' }))
+    await waitFor(() => expect(sent).not.toBeNull())
+    expect(sent!.kind).toBe('SEVERITY_POLICY'); expect(sent!.code).toBe('SAFETY_EVENT')
+    expect(sent!.content.severities).toEqual([{ severity: 'LOW', outcome: 'NOT_BLOCKING' }, { severity: 'MEDIUM', outcome: 'REVIEW_REQUIRED' },
+      { severity: 'HIGH', outcome: 'BLOCKING' }, { severity: 'CRITICAL', outcome: 'BLOCKING' }])
+  })
+
+  it('lists the missing severities of a draft and shows the server ordering error', async () => {
+    history.replaceState(null, '', '/app/system-lookups')
+    const draft = definition({ kind: 'SEVERITY_POLICY', code: 'SAFETY_EVENT', state: 'DRAFT', inForce: false, approvedAt: null, effectiveFrom: null, canEdit: true, inUse: [],
+      provenance: 'SyntheticUnverified', missing: ['severity:LOW'], content: { name: 'FICTIONAL policy', items: [], fields: [], severities: [{ severity: 'HIGH', outcome: 'BLOCKING' }] } })
+    replies = { 'tenant-definitions?kind=LOOKUP_LIST': () => json(lists([])),
+      'tenant-definitions?kind=SEVERITY_POLICY': () => json(lists([draft], { kind: 'SEVERITY_POLICY' })),
+      'tenant-definitions': () => json({ code: 'validation_failed', errors: { severities: ['not_monotonic'] } }, 400) }
+    render(<TenantDefinitionsWorkspace/>)
+    const panel = await screen.findByTestId('severity-policy')
+    expect(within(panel).getByText('No outcome for: Low')).toBeInTheDocument()
+    expect(within(panel).getByText('FICTIONAL', { exact: false })).toBeInTheDocument()
+    expect(within(panel).getByRole('combobox', { name: 'Outcome: High' })).toHaveValue('BLOCKING')
+    await userEvent.click(within(panel).getByRole('button', { name: 'Save draft' }))
+    expect(await within(panel).findByText('A higher severity cannot have a weaker outcome than a lower one.')).toBeInTheDocument()
+  })
+
+  it('asks the server for XLSX headers in the screen language', async () => {
+    history.replaceState(null, '', `/app/saved-reports?id=${report}`)
+    replies = { 'reporting/definitions': () => json(center()), [`reporting/definitions/${report}/result`]: () => json({}, 503) }
+    render(<ReportCenterWorkspace/>)
+    await screen.findByRole('button', { name: 'Download CSV' })
+    expect(document.querySelector('a[href*="format=xlsx"]')?.getAttribute('href')).toBe(`/api/v1/reporting/definitions/${report}/export?format=xlsx&lang=en`)
+  })
+})
+
 describe('access views', () => {
   it('derives one access level per bundle and module', () => {
     expect(moduleLevel(catalog, 'master', 'hse')).toBe('decide')

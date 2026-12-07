@@ -130,7 +130,8 @@ internal static class SafetyEventReader
         var reporter = e.ReportingMode == SafetyEventPolicy.Named ? new SafetyEventReporterDto(SafetyEventPolicy.Named, e.ReportedBy, mine)
             : new SafetyEventReporterDto(SafetyEventPolicy.Confidential, null, mine);
         return new(e.Id, e.VesselId, e.EventNo, e.Revision, e.Version, e.State, e.ReportingMode, fields, e.Hash, SafetyEventPolicy.Missing(fields), reporter,
-            reader ? e.Severity : null, fields.SeverityClaim, reader ? e.InvestigationRequired : null, "UNCONFIGURED", e.Origin, e.CreatedAt, e.SavedAt, e.SubmittedAt,
+            reader ? e.Severity : null, fields.SeverityClaim, reader ? e.InvestigationRequired : null,
+            await SafetyEventSeverityPolicyReader.InForce(db, SafetyEventCommands.Now(h), ct) == null ? "UNCONFIGURED" : "CONFIGURED", e.Origin, e.CreatedAt, e.SavedAt, e.SubmittedAt,
             e.ClosedBy, e.ClosedAt, reader ? e.ClosureReason : null, triages, investigation, actions, reader ? SafetyEventPolicy.Effectiveness(views) : "WITHHELD", blockers,
             messages, can, followUpSecret, e.Provenance, SafetyEventPolicy.SourceVersion);
     }
@@ -147,6 +148,15 @@ public interface ISafetyEventBlockerSource
     // to other readers has to use it.
     Task<SafetyEventBlockerSnapshot> ForVessel(PoseidonDbContext db, TrustedActor actor, Guid vessel, DateTimeOffset now, CancellationToken ct, bool confidential = true);
 }
+// UAT4-SEVERITY-POLICY-20261207: the tenant's published SEVERITY_POLICY in force (four-eyes, TenantDefinitionEndpoints), or null. A revision
+// that does not describe every severity is treated as no policy (fail closed).
+internal static class SafetyEventSeverityPolicyReader
+{
+    internal static async Task<IReadOnlyDictionary<string, string>?> InForce(PoseidonDbContext db, DateTimeOffset now, CancellationToken ct) =>
+        await DynamicFieldGate.InForce(db, TenantDefinitionPolicy.SeverityPolicy, SafetyEventSeverityPolicy.Code, now, ct) is { } row
+            ? SafetyEventSeverityPolicy.Map(DynamicFieldGate.Content(row).Severities) : null;
+}
+
 internal sealed class SafetyEventBlockerSource : ISafetyEventBlockerSource
 {
     private const int MaxRows = 200;
@@ -157,9 +167,10 @@ internal sealed class SafetyEventBlockerSource : ISafetyEventBlockerSource
         string[] open = [SafetyEventPolicy.Submitted, SafetyEventPolicy.Returned, SafetyEventPolicy.Triaged, SafetyEventPolicy.Investigating, SafetyEventPolicy.ActionTracking];
         var rows = await db.SafetyEvents.AsNoTracking().Where(e => e.VesselId == vessel && open.Contains(e.State) && (confidential || e.ReportingMode == SafetyEventPolicy.Named)).OrderByDescending(e => e.SubmittedAt).ThenBy(e => e.Id)
             .Take(MaxRows + 1).Select(e => new { e.Id, e.EventNo, e.Category, e.Severity, e.State }).ToArrayAsync(ct);
-        var coverage = new List<string> { "SeverityPolicyUnconfigured" };
+        var policy = await SafetyEventSeverityPolicyReader.InForce(db, now, ct);
+        var coverage = policy == null ? new List<string> { "SeverityPolicyUnconfigured" } : [];
         if (rows.Length > MaxRows) coverage.Add("SafetyEventSourceLimitExceeded");
-        var items = rows.Take(MaxRows).Select(r => (r, reason: SafetyEventPolicy.BlockerReason(r.State, r.Severity))).Where(x => x.reason != null)
+        var items = rows.Take(MaxRows).Select(r => (r, reason: SafetyEventPolicy.BlockerReason(r.State, r.Severity, policy))).Where(x => x.reason != null)
             .Select(x => new SafetyEventBlocker(x.r.Id, x.r.EventNo, x.r.Category, x.r.Severity, x.r.State, x.reason!, SafetyEventPolicy.Blocking(x.reason!)))
             .OrderByDescending(x => x.Blocking).ThenBy(x => x.EventNo, StringComparer.Ordinal).ToArray();
         var state = items.Any(i => i.Blocking) ? "BLOCKERS_PRESENT" : items.Length > 0 || rows.Length > MaxRows ? "REVIEW_REQUIRED" : "NO_OPEN_HIGH_SEVERITY_EVENT";
