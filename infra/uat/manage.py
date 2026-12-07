@@ -493,6 +493,13 @@ def take_lock(wait: float = 10) -> int | None:
             time.sleep(0.5)
 
 
+def restart_api() -> None:
+    """A new API container reads the new memberships. clamd lives in the API's network namespace (the API scans on
+    127.0.0.1), so it follows the new container."""
+    compose('up', '-d', '--force-recreate', '--no-deps', 'api')
+    compose('up', '-d', '--force-recreate', '--no-deps', 'clamav')
+
+
 def add_user(args) -> None:
     """Can be repeated after an interruption: every step that is already done is kept, the password comes last."""
     if not re.fullmatch(r'[a-z][a-z0-9._-]{2,40}', args.username):
@@ -514,7 +521,7 @@ def add_user(args) -> None:
         users.append({'username': args.username, 'profile': args.profile, 'subject': subject, 'actorId': str(uuid.uuid4())})
         write_private(STATE / 'users.json', json.dumps(users, indent=1), overwrite=True)
     render()
-    compose('up', '-d', '--force-recreate', '--no-deps', 'api')
+    restart_api()
     if complete:
         print(f'user {args.username} ({args.profile}) already exists and keeps its password; use reset-password for a new one')
         return
@@ -539,7 +546,7 @@ def set_profile(args) -> None:
     user['profile'] = args.profile
     write_private(STATE / 'users.json', json.dumps(users, indent=1), overwrite=True)
     render()
-    compose('up', '-d', '--force-recreate', '--no-deps', 'api')
+    restart_api()
     print(f'user {args.username} is now {args.profile}')
 
 

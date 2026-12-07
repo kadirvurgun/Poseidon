@@ -62,4 +62,5 @@ then
 fi
 say "swapped. The former live database is kept as $OLD."
 say "The application is stopped (${SERVICES[*]}). Start the version that fits this schema:"
-say "  POSEIDON_TAG=$TAG docker compose -f compose.uat.yaml up -d web api keycloak postgres"
+say "  POSEIDON_TAG=$TAG docker compose -f compose.uat.yaml up -d web api keycloak postgres s3 clamav"
+say "  POSEIDON_TAG=$TAG docker compose -f compose.uat.yaml up -d --force-recreate --no-deps clamav   # clamd follows the API container"

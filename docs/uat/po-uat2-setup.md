@@ -15,7 +15,7 @@ Bütün kayıtlar KURGUSAL (gerçek olmayan) test verisidir.
 | Sefer | DEMO-SHIP için taslak sefer `KURGUSAL-SFR-001` (Mersin → İstanbul, 15.12.2026 planlı). |
 | Liman listesi | Türkiye limanları **taslağı**: TRIST İstanbul, TRMER Mersin, TRIZM İzmir, TRIZT İzmit, TRALI Aliağa. Onay sizde (adım 2.7). |
 | Dosya ve virüs tarayıcısı | Kurulu. Kanıt dosyası (PNG, JPEG, PDF; en çok 5 MB) eklenebilir. Sunucu yeni açıldıysa tarayıcı imzaları birkaç dakikada yüklenir; bu sürede yükleme reddedilirse biraz sonra tekrar deneyin. |
-| Bildirim ekranı | "Bildirim politikası kullanılamıyor" yerine bakım planı bildirimleri (vadesi gelen / inceleme gereken) için KURGUSAL bir kural yüklüdür. **Not:** "iade edildi / onaylandı → hazırlayana bildirim" üründe henüz yok; bu ayrı bir geliştirme işidir. |
+| Bildirim ekranı | "Bildirim politikası kullanılamıyor" yerine KURGUSAL bakım planı bildirim kuralları yüklüdür (bkz. bölüm 4). |
 
 ## 1. Genel kural: taslak → başka kişinin onayı
 
@@ -135,7 +135,42 @@ Ekranlar önceki turda kullandığınız İK ekranlarıdır. Hazırlayan kişi o
    - "Gemide" gibi bir duruma geçirmek için ürünün mürettebat atama politikası ayarı gerekir. Bu ayar UAT'de **henüz yok**: güverte/makine günlüğündeki vardiya zabiti/mühendisi listesi boş kalabilir.
    - Bu açık madde ayrıca ele alınacak.
 
-## 4. Sonra yeniden test edilecek adımlar
+## 4. Bildirimler (T38) — ne yüklü, ne yok
+
+- **Yer:** Bildirim ekranı. Bildirim kuralları ürün ayarıdır (`Notifications:Rules`); şirket kuralları sekmesinde değildir.
+- Sunucu her deploy'da ayarı `manage.py render` ile yazar.
+- **Yüklü kurallar:** her KURGUSAL gemi ve römorkör için iki kural (DEMO-SHIP ve DEMO-TUG dahil):
+  - `uat-maintenance-due`: bakım planının vadesi geldiğinde, Uyarı düzeyinde.
+  - `uat-maintenance-review`: bakım planı inceleme gerektirdiğinde, Bilgi düzeyinde.
+  - İkisi de zorunlu değildir ve yükseltme (eskalasyon) içermez.
+  - Kaynak etiketi "KURGUSAL UAT bildirim kuralı; şirket kararı değildir"; sürüm `UAT-NOTIFY-v1`.
+- **Alıcı:** ilgili bakım planının sorumlu rolü. Planda sorumlu rol yoksa bildirim oluşmaz. Bildirimi görmek için bakım planına bir sorumlu rol atayın.
+- **Kanal:** yalnız uygulama içi (e-posta yok; UAT'de SMTP kurulu değil).
+- **Henüz olmayan:** ürünün bildirim motoru yalnız bakım planı durumlarını bildirir. "Kaydınız iade edildi / onaylandı" gibi hazırlayana giden bildirimler üründe yoktur; bu ayrı bir geliştirme işidir.
+
+## 5. Üçüncü test kullanıcısı (T40 — olay incelemesinin onayı)
+
+- **Kural:** sunucu, olay incelemesini **ne bildiren ne de incelemeyi yazan** bir kişinin onaylamasını şart koşar.
+- **Sorun:** iki hesapla bu adım yapılamaz. Örnek: `esra` bildirdi, `esra.onay` incelemeyi yazdı; onaylayacak kimse kalmaz.
+- **Çözüm:** üçüncü bir onay hesabı açılır. Hesabı sunucu yöneticisi açar; ekrandan açılmaz.
+- **Komut:** sunucuda, `deploy` kullanıcısıyla, `/opt/poseidon-uat` içinde:
+
+  ```bash
+  python3 manage.py add-user esra.inceleme --profile onay --first-name Esra --last-name Inceleme
+  ```
+
+  Kullanıcı adı ve ad/soyad örnektir; isteğinize göre değiştirin.
+- **Ne olur:**
+  - Komut, tek kullanımlık geçici parolayı yalnız yöneticinin ekranına yazar. Kullanıcı ilk girişte parolasını değiştirir.
+  - Parolayı bu belgeye veya bir sohbete yazmayın.
+- **`onay` profili:** inceleme ve onay yetkilerini (`hse.safety_event.review` dahil) ve KURGUSAL gemi görevlerini içerir.
+- **Var olan bir hesabın profilini değiştirmek:** `python3 manage.py set-profile <kullanıcı-adı> --profile onay`
+- **T40 akışı:**
+  1. `esra` bildirir.
+  2. `esra.onay` incelemeyi yazıp onaya gönderir.
+  3. Üçüncü hesap onaylar ya da iade eder.
+
+## 6. Sonra yeniden test edilecek adımlar
 
 Raporda **KALDI** ve **KISMEN** olan adımları aynı iki hesapla yeniden test edin:
 - T01–T03 (risk, MOC)
@@ -146,3 +181,4 @@ Raporda **KALDI** ve **KISMEN** olan adımları aynı iki hesapla yeniden test e
 - T17–T18 ve T29 (izin, istihdam, sözleşme türü)
 - T22 (günlük incelemesi; mürettebat ataması notuna bakın)
 - T38 (bildirim)
+- T40 (olay incelemesinin onayı, üçüncü hesapla; bkz. bölüm 5)

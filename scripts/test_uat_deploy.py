@@ -233,6 +233,13 @@ class EvidenceFileConfigTests(unittest.TestCase):
         self.assertNotIn('password', flat)
         self.assertNotIn('minio_root', flat)
 
+    def test_a_new_api_container_takes_clamd_with_it(self):
+        calls = []
+        with mock.patch.object(manage, 'compose', side_effect=lambda *cmd, **_: calls.append(cmd)):
+            manage.restart_api()
+        self.assertEqual([c[-1] for c in calls], ['api', 'clamav'])
+        self.assertTrue(all('--force-recreate' in c for c in calls))
+
     def test_file_secrets_are_created_once_and_never_rotated(self):
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp)
