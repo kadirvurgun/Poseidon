@@ -164,7 +164,8 @@ public sealed class ActorResolver(FederationSettings settings, IHttpContextAcces
         if (http?.HttpContext?.Items[MembershipSession.OverlayItem] is not MembershipOverlay { Denied: false, Snapshot: { Grant: { } grant } snapshot } overlay ||
             overlay.Issuer != id.Issuer || overlay.Subject != id.Subject || snapshot.IdentityConflict || snapshot.Status != Poseidon.Domain.MembershipStatus.Active ||
             snapshot.AccountId != id.ActorId || snapshot.TenantId != id.TenantId) return null;
-        return new TrustedActor(id.ActorId, id.TenantId, TrustedPermissions(grant.Permissions), grant.TenantWideRead, grant.TenantWideManage,
+        // UAT5-ACCESS: configured grant ∪ published tenant role grants of the assigned roles (server-read snapshot, trusted allow-list).
+        return new TrustedActor(id.ActorId, id.TenantId, TrustedPermissions([.. grant.Permissions, .. snapshot.RolePermissions]), grant.TenantWideRead, grant.TenantWideManage,
             grant.VesselGrants.Where(g => g.VesselId != Guid.Empty).ToArray()) { RoleContext = grant.RoleContext, ActiveCompanyId = grant.ActiveCompanyId };
     }
 
@@ -215,6 +216,8 @@ public sealed class ActorResolver(FederationSettings settings, IHttpContextAcces
         "directory.read", "directory.write", "workspace.search", "regulatory.draft.read", "regulatory.draft.write", "audit.read", "file.read", "file.write",
         "equipment.read", "equipment.write", "equipment.history.read", "maintenance.read", "maintenance.write", "maintenance.history.read", "maintenance.owner.eligible", "membership.read",
         "membership.manage", "membership.security.suspend", "reporting.run.export",
+        // UAT5-ACCESS: tenant role drafting and the independent four-eyes publication (54.02 Rev4 paragraph 167-169).
+        "role.draft", "role.publish",
     ];
     private static readonly HashSet<string> Known = new(KnownPermissions, StringComparer.Ordinal);
     public static string[] TrustedPermissions(string[]? permissions) => (permissions ?? []).Where(x => x != null && Known.Contains(x)).Distinct().ToArray();

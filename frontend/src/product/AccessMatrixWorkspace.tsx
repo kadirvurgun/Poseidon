@@ -6,7 +6,11 @@ import { localizedCopy } from '../i18n/messages'
 import type { Locale } from '../i18n'
 import { userAdminApi, type Catalog } from './user-admin-api'
 import { ConfigShell, fill, word, useConfigLocation, type ConfigCopy, type ConfigView } from './ConfigShell'
+import { AccessRoleEditor, type RoleEditorData } from './AccessRoleEditor'
+import { accessRolesApi } from './access-roles-api'
 
+// UAT5-ACCESS: the permission-matrix tab is the governed role × module editor (AccessRoleEditor, PO design 021). The fixed system bundles stay
+// read-only rows there; company roles are drafted, reviewed and published by another person, all checked by the server.
 // v6 permission-matrix, user-groups and users-mfa (Kullanicilar design, Matris pattern). Read-only: the role bundles of the server catalog against
 // the modules of the closed permission list, the people in each bundle, and where sign-in security is managed. Groups come from the catalog; this
 // product creates no group and changes no grant here (that stays on the user administration page with its own checks).
@@ -17,7 +21,7 @@ export const accessTab = (pathname: string): Tab | null => {
   return m ? m[1] === 'permission-matrix' ? 'matrix' : m[1] === 'user-groups' ? 'groups' : 'mfa' : null
 }
 const admin = localizedCopy('UserAdmin_tsx_copy')
-type Loaded = { catalog: Catalog; counts?: Record<string, number> }
+type Loaded = { catalog: Catalog; counts?: Record<string, number>; roles?: RoleEditorData }
 export type Level = 'none' | 'read' | 'write' | 'decide'
 
 /** Highest access a bundle has in one module: a decision authority, any other write, read-only, or none. */
@@ -34,6 +38,12 @@ export function AccessMatrixWorkspace() {
   const tab = accessTab(href.split('?')[0]) ?? 'matrix'
   const load = useCallback(async (signal: AbortSignal): Promise<Loaded> => {
     const catalog = await userAdminApi.catalog(signal)
+    if (tab === 'matrix') {
+      const roles = await accessRolesApi.catalog(signal)
+      // Assignment candidates (first page of active members) only for an administrator who may assign; the server re-checks each one.
+      const members = roles.canAssign ? (await userAdminApi.list({ status: 'Active', bundle: '', q: '', offset: 0 }, signal)).items : null
+      return { catalog, roles: { roles, members } }
+    }
     if (tab !== 'groups') return { catalog }
     const totals = await Promise.all(catalog.bundles.map(b => userAdminApi.list({ status: 'Active', bundle: b.code, q: '', offset: 0 }, signal).then(p => [b.code, p.total] as const)))
     return { catalog, counts: Object.fromEntries(totals) }
@@ -41,7 +51,7 @@ export function AccessMatrixWorkspace() {
   return <ConfigShell titleKey="pairs.m_c0f1a2b3c4d5e604" description={t => t.accessDescription} load={load} onNavigate={navigate}
     tabs={t => [{ href: '/app/permission-matrix', label: t.tabMatrix, current: tab === 'matrix' }, { href: '/app/user-groups', label: t.tabGroups, current: tab === 'groups' },
       { href: '/app/users-mfa', label: t.tabMfa, current: tab === 'mfa' }]}>
-    {(data, view) => tab === 'matrix' ? <Matrix catalog={data.catalog} view={view}/> : tab === 'groups' ? <Groups catalog={data.catalog} counts={data.counts!} view={view} onNavigate={navigate}/>
+    {(data, view) => tab === 'matrix' ? data.roles ? <AccessRoleEditor data={data.roles} view={view}/> : <Matrix catalog={data.catalog} view={view}/> : tab === 'groups' ? <Groups catalog={data.catalog} counts={data.counts!} view={view} onNavigate={navigate}/>
       : <SignInSecurity catalog={data.catalog} view={view}/>}
   </ConfigShell>
 }

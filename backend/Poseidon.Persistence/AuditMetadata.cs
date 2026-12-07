@@ -45,6 +45,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             CommandReceipt r when r.Action is "CrewPersonSave" or "CrewIdentityConvert" or "CrewProfileSave" or "CrewPhotoSave" => "TenantPerson",
             UserAccount or AccountMembership or AccountMembershipVesselGrant or MembershipDelegation or DelegationVesselScope or TenantAccessRecovery or MembershipCommandReceipt => "Tenant",
             MembershipGrantRevision or MembershipGrantVessel or MembershipInvitation or InvitationDelivery or TenantInvitationSettings => "Tenant",
+            TenantRole or TenantRoleRevision or TenantRoleAssignment => "Tenant",
             Tenant or Company or RegisterDraft or RegisterRevision or RuleDraft or RuleRevision or FleetCatalogDraft or FleetCatalogDraftRevision or
                 RegulatoryQualificationHead or RegulatoryQualificationEvent or RegulatoryQualificationReceipt or
                 ParameterRoot or ParameterRevision or ParameterDecision or ParameterCommandReceipt => "Tenant",
@@ -561,11 +562,52 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                     Field("Cause", null, Closed(recovery.Cause, "SecuritySuspension")),
                     Field("Resolution", null, recovery.Resolution is { } resolution ? Closed(resolution, "SecuritySuspensionResumed") : null),
                     Field("Binding", OwnerBinding(), "OwnerReference")));
+        // UAT5-ACCESS tenant roles: closed module=level grants (before/after), revision numbers and closed states only. The derived permission
+        // list, the change reason and the content hash are withheld (counts and references only).
+        if (entry.Entity is TenantRole tenantRole)
+        {
+            var priorRevision = entry.State == EntityState.Added ? null : (int?)entry.Property(nameof(TenantRole.PublishedRevision)).OriginalValue;
+            return new(null, tenantRole.Id, "TenantRole", entry.State == EntityState.Added ? null : priorRevision ?? 0, tenantRole.PublishedRevision ?? 0, Fields(
+                Field("State", entry.State == EntityState.Added ? null : priorRevision == null ? "DRAFT" : "IN_FORCE", tenantRole.PublishedRevision == null ? "DRAFT" : "IN_FORCE"),
+                Field("PublishedRevision", priorRevision is { } b ? Number(b) : null, tenantRole.PublishedRevision is { } a ? Number(a) : null),
+                Field("Code", null, null, "ValuesWithheld"), Field("Automated", null, tenantRole.Automated ? "true" : "false"),
+                Field("Provenance", null, Closed(tenantRole.Provenance, "Operator", "SyntheticUnverified")), Field("Binding", OwnerBinding(), "OwnerReference")));
+        }
+        if (entry.Entity is TenantRoleRevision roleRevision)
+        {
+            static string RoleState(string state) => state switch
+            {
+                Poseidon.Domain.TenantRolePolicy.Draft => "DRAFT", Poseidon.Domain.TenantRolePolicy.Published => "IN_FORCE",
+                Poseidon.Domain.TenantRolePolicy.Superseded => "SUPERSEDED", Poseidon.Domain.TenantRolePolicy.Discarded => "Withdrawn",
+                _ => throw new InvalidOperationException("Tenant role revision state is outside its closed contract.")
+            };
+            static string Grants(string text) => Poseidon.Domain.TenantRolePolicy.Canonical(Poseidon.Domain.TenantRolePolicy.Parse(text));
+            var added = entry.State == EntityState.Added;
+            return new(null, roleRevision.RoleId, "TenantRoleRevision", added ? null : roleRevision.Revision, roleRevision.Revision, Fields(
+                Field("Revision", added ? null : Number(roleRevision.Revision), Number(roleRevision.Revision)),
+                Field("State", added ? null : RoleState((string)entry.Property(nameof(TenantRoleRevision.State)).OriginalValue!), RoleState(roleRevision.State)),
+                Field("Grants", added ? null : Grants((string)entry.Property(nameof(TenantRoleRevision.Grants)).OriginalValue!), Grants(roleRevision.Grants)),
+                Field("PermissionCount", added ? null : Number(Poseidon.Domain.MembershipGrantPolicy.Split((string)entry.Property(nameof(TenantRoleRevision.Permissions)).OriginalValue!).Length),
+                    Number(Poseidon.Domain.MembershipGrantPolicy.Split(roleRevision.Permissions).Length)),
+                Field("SourceRevision", null, roleRevision.SourceRevision is { } source ? Number(source) : null),
+                Field("ContentHash", null, null, "RevisionReference"), Field("Reason", null, null, "ValuesWithheld"),
+                Field("Binding", OwnerBinding(), "OwnerReference")));
+        }
+        if (entry.Entity is TenantRoleAssignment roleAssignment)
+        {
+            static string AssignmentState(string state) => state == Poseidon.Domain.TenantRolePolicy.AssignmentActive ? "IN_FORCE" : "Withdrawn";
+            return new(null, roleAssignment.MembershipId, "TenantRoleAssignment", null, null, Fields(
+                Field("State", entry.State == EntityState.Added ? null : AssignmentState((string)entry.Property(nameof(TenantRoleAssignment.Status)).OriginalValue!),
+                    AssignmentState(roleAssignment.Status)),
+                Field("RoleId", null, roleAssignment.RoleId.ToString("D")), Field("AssignmentId", null, roleAssignment.Id.ToString("D")),
+                Field("Binding", OwnerBinding(), "OwnerReference")));
+        }
         if (entry.Entity is MembershipCommandReceipt membershipReceipt)
             return new(null, membershipReceipt.ResourceId, "MembershipCommandReceipt", null, null,
                 Fields(Field("Action", null, Closed(membershipReceipt.Action, "MembershipImport", "MembershipSuspend", "MembershipResume", "MembershipRevoke",
                     "MembershipSecuritySuspend", "DelegationCreate", "DelegationRevoke", "MembershipCreate", "MembershipGrantUpdate",
-                    "MembershipInvitationReissue", "MembershipInvitationAccept", "InvitationLifetimeUpdate")), Field("Binding", null, "CommittedResource")));
+                    "MembershipInvitationReissue", "MembershipInvitationAccept", "InvitationLifetimeUpdate", "TenantRoleCreate", "TenantRoleDraftSave", "TenantRoleRevise",
+                    "TenantRolePublish", "TenantRoleDiscard", "TenantRoleAssign", "TenantRoleUnassign")), Field("Binding", null, "CommittedResource")));
         // USER-ADMIN-03: the recipient address and token (ProtectedPayload) are never copied; closed state, attempt count and
         // closed error code only. A dispatcher change is a System actor write (ReasonStatus SystemOperation).
         if (entry.Entity is InvitationDelivery delivery)

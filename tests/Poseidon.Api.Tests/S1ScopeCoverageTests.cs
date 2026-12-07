@@ -110,9 +110,10 @@ public sealed partial class DirectoryWorkspaceTests
         // UAT2-DEFS-T02 adds 1 (risk method draft correction); UAT3-PTW adds 1 (SIMOPS overlap review).
         // UAT4-SIMOPS replaces that one with the six SIMOPS review record commands (create/draft/submit/review/revise/withdraw): +5.
         // UAT4-NOTIFY adds 1 (own notice mark-read).
-        Assert.Equal(554, observed.Count);
-        Assert.Equal(539, observed.Count(x => x.IsCritical));
-        Assert.Equal(564, S1SecurityContract.CriticalOperationIds.Count);
+        // UAT5-ACCESS adds 7: tenant role create/draft save/revise/publish/discard and role assignment/removal on a membership.
+        Assert.Equal(561, observed.Count);
+        Assert.Equal(546, observed.Count(x => x.IsCritical));
+        Assert.Equal(571, S1SecurityContract.CriticalOperationIds.Count);
         Assert.Equal(15, observed.Count(x => !x.IsCritical));
         var extra = new RouteEndpoint(_ => Task.CompletedTask, RoutePatternFactory.Parse("/api/v1/unclassified-write"), 0,
             new EndpointMetadataCollection(new HttpMethodMetadata(["POST"]), new AuthorizeAttribute("DirectoryRead")), "unclassified");
