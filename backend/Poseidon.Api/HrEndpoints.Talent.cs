@@ -211,8 +211,10 @@ public static partial class HrEndpoints
     {
         public HrPositionLinkDto Dto() => new(CrewPositionId, VesselId, VesselName, Code, Rank, DefinitionId, Revision ?? 0, Version ?? 0u);
     }
-    private static IQueryable<VesselPositionRow> VesselPositions(PoseidonDbContext db) =>
+    // Filter before the constructor projection: EF cannot translate a Where over a positional record's members.
+    private static IQueryable<VesselPositionRow> VesselPositions(PoseidonDbContext db, Guid? crewPositionId = null) =>
         from p in db.CrewPositions.AsNoTracking()
+        where crewPositionId == null || p.Id == crewPositionId
         join v in db.Vessels.AsNoTracking() on new { p.TenantId, Id = p.VesselId } equals new { v.TenantId, v.Id }
         join l in db.HrPositionLinks.AsNoTracking() on new { p.TenantId, Id = p.Id } equals new { l.TenantId, Id = l.CrewPositionId } into links
         from l in links.DefaultIfEmpty()
@@ -220,7 +222,7 @@ public static partial class HrEndpoints
         select new VesselPositionRow(p.Id, p.VesselId, v.Name, p.Code, p.Rank, l == null ? null : l.DefinitionId, l == null ? null : l.Revision, l == null ? null : l.Version);
 
     private static async Task<object?> PositionLinkRepresentation(Ctx c, Guid crewPositionId) =>
-        (await VesselPositions(c.Db).Where(x => x.CrewPositionId == crewPositionId).SingleOrDefaultAsync(c.Ct))?.Dto();
+        (await VesselPositions(c.Db, crewPositionId).SingleOrDefaultAsync(c.Ct))?.Dto();
 
     private static async Task<IResult> ListPositionDefinitions(HttpContext h)
     {

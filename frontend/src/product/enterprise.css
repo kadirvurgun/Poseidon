@@ -244,7 +244,8 @@
   .enterprise-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .enterprise-shell .enterprise-topbar { gap: 0 9px; padding-inline: 12px; }
   .enterprise-breadcrumb strong { font-size: 11px; }
-  .enterprise-topbar-actions { gap: 8px; }
+  /* UAT4 added the notice bell: at narrow widths the actions wrap instead of pushing sign-out off screen (axe target-size, 320 px reflow). */
+  .enterprise-topbar-actions { gap: 8px; flex-wrap: wrap; justify-content: flex-end; min-width: 0; max-width: 100%; }
   .enterprise-shell .enterprise-search-trigger[data-slot="button"] { width:var(--button-height); min-width:var(--button-height); padding:0; }
   .enterprise-topbar .workspace-global-context { flex-direction:row; align-items:center; gap:8px 12px; font-size:11px; }
   .enterprise-topbar .workspace-global-context .context-role { flex-basis:100%; }
