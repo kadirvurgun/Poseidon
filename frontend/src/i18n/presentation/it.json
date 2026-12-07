@@ -144,7 +144,22 @@
   "COMPONENT": "Componente",
   "SYNTHETIC_UNVERIFIED": "Fittizio, non verificato",
   "USER_DECLARED_UNVERIFIED": "Dichiarato dall’utente, non verificato",
-  "LEGACY_MEASUREMENT_UNVERIFIED": "Misura pregressa, non verificata"
+  "LEGACY_MEASUREMENT_UNVERIFIED": "Misura pregressa, non verificata",
+  "CONTROL_MISSING": "Controllo mancante",
+  "UNSAFE_ACT": "Atto non sicuro",
+  "UNSAFE_CONDITION": "Condizione non sicura",
+  "UNDERWAY": "In navigazione",
+  "MOORED": "Ormeggiata",
+  "SEVERITY_POLICY_UNCONFIGURED": "Politica di gravità non configurata",
+  "DAILY_DECK_REVIEW": "Revisione giornale di coperta",
+  "DAILY_ENGINE_REVIEW": "Revisione giornale di macchina",
+  "DAILY_NOON_REVIEW": "Revisione rapporto di mezzogiorno",
+  "TUG_MASTER": "Comandante del rimorchiatore",
+  "DPA_HSEQ": "DPA / HSEQ",
+  "CRITICALITY_NOT_ASSESSED": "Criticità non valutata",
+  "REQUIRED_EVIDENCE_MISSING": "Evidenza obbligatoria mancante",
+  "METHOD_UNCONFIGURED": "Metodo di rischio non configurato",
+  "NOT_ASSESSED": "Non valutato"
  },
  "pattern": {
   "undo": "Annulla",
@@ -227,6 +242,34 @@
   },
   "details": "Dati del record",
   "status": "Stato",
-  "recordList": "Elenco dei record"
+  "recordList": "Elenco dei record",
+  "grid": {
+   "search": "Cerca",
+   "searchPlaceholder": "Cerca per nome o codice",
+   "all": "Tutti",
+   "noMatch": "Nessun record corrisponde alla ricerca o ai filtri.",
+   "count": "{{shown}} di {{total}} record",
+   "rowHint": "Seleziona una riga per aprire il dettaglio a destra.",
+   "categories": "Categorie"
+  },
+  "panel": {
+   "close": "Chiudi pannello",
+   "actions": "Azioni"
+  },
+  "fourEyes": "Non puoi approvare la tua proposta. La approva un’altra persona autorizzata.",
+  "confirm": {
+   "cancel": "Annulla",
+   "title": "Operazione irreversibile",
+   "body": "Se confermi, l’azione viene registrata e non può essere annullata."
+  },
+  "field": {
+   "required": "obbligatorio"
+  }
+ },
+ "person": {
+  "unnamed": "Persona senza nome registrato",
+  "hidden": "Persona con nome nascosto",
+  "self": "Tu",
+  "system": "Sistema"
  }
 }

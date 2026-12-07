@@ -144,7 +144,22 @@
   "COMPONENT": "元件",
   "SYNTHETIC_UNVERIFIED": "虛構，未驗證",
   "USER_DECLARED_UNVERIFIED": "使用者聲明，未驗證",
-  "LEGACY_MEASUREMENT_UNVERIFIED": "歷史量測，未驗證"
+  "LEGACY_MEASUREMENT_UNVERIFIED": "歷史量測，未驗證",
+  "CONTROL_MISSING": "缺少控制措施",
+  "UNSAFE_ACT": "不安全行為",
+  "UNSAFE_CONDITION": "不安全狀況",
+  "UNDERWAY": "航行中",
+  "MOORED": "已繫泊",
+  "SEVERITY_POLICY_UNCONFIGURED": "未設定嚴重程度政策",
+  "DAILY_DECK_REVIEW": "甲板日誌審核",
+  "DAILY_ENGINE_REVIEW": "輪機日誌審核",
+  "DAILY_NOON_REVIEW": "正午報告審核",
+  "TUG_MASTER": "拖船船長",
+  "DPA_HSEQ": "DPA / HSEQ",
+  "CRITICALITY_NOT_ASSESSED": "未評估關鍵性",
+  "REQUIRED_EVIDENCE_MISSING": "缺少必要證據",
+  "METHOD_UNCONFIGURED": "未設定風險方法",
+  "NOT_ASSESSED": "未評估"
  },
  "pattern": {
   "undo": "復原",
@@ -227,6 +242,34 @@
   },
   "details": "記錄詳情",
   "status": "狀態",
-  "recordList": "記錄列表"
+  "recordList": "記錄列表",
+  "grid": {
+   "search": "搜尋",
+   "searchPlaceholder": "依名稱或代碼搜尋",
+   "all": "全部",
+   "noMatch": "沒有符合搜尋或篩選條件的記錄。",
+   "count": "{{shown}} / {{total}} 筆記錄",
+   "rowHint": "選擇一列即可在右側開啟詳情。",
+   "categories": "類別"
+  },
+  "panel": {
+   "close": "關閉面板",
+   "actions": "操作"
+  },
+  "fourEyes": "您不能核准自己的提議，須由另一位授權人員核准。",
+  "confirm": {
+   "cancel": "取消",
+   "title": "此操作無法復原",
+   "body": "確認後，該操作將被記錄且無法復原。"
+  },
+  "field": {
+   "required": "必填"
+  }
+ },
+ "person": {
+  "unnamed": "未登記姓名的人員",
+  "hidden": "姓名已隱藏的人員",
+  "self": "您",
+  "system": "系統"
  }
 }

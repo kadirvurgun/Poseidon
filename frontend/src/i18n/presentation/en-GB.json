@@ -144,7 +144,22 @@
   "COMPONENT": "Component",
   "SYNTHETIC_UNVERIFIED": "Fictional, unverified",
   "USER_DECLARED_UNVERIFIED": "User declared, unverified",
-  "LEGACY_MEASUREMENT_UNVERIFIED": "Legacy measurement, unverified"
+  "LEGACY_MEASUREMENT_UNVERIFIED": "Legacy measurement, unverified",
+  "CONTROL_MISSING": "Control missing",
+  "UNSAFE_ACT": "Unsafe act",
+  "UNSAFE_CONDITION": "Unsafe condition",
+  "UNDERWAY": "Underway",
+  "MOORED": "Moored",
+  "SEVERITY_POLICY_UNCONFIGURED": "Severity policy not configured",
+  "DAILY_DECK_REVIEW": "Deck log review",
+  "DAILY_ENGINE_REVIEW": "Engine log review",
+  "DAILY_NOON_REVIEW": "Noon report review",
+  "TUG_MASTER": "Tug master",
+  "DPA_HSEQ": "DPA / HSEQ",
+  "CRITICALITY_NOT_ASSESSED": "Criticality not assessed",
+  "REQUIRED_EVIDENCE_MISSING": "Required evidence missing",
+  "METHOD_UNCONFIGURED": "Risk method not configured",
+  "NOT_ASSESSED": "Not assessed"
  },
  "pattern": {
   "undo": "Undo",
@@ -227,6 +242,34 @@
   },
   "details": "Record details",
   "status": "Status",
-  "recordList": "Record list"
+  "recordList": "Record list",
+  "grid": {
+   "search": "Search",
+   "searchPlaceholder": "Search by name or code",
+   "all": "All",
+   "noMatch": "No records match the search or filters.",
+   "count": "{{shown}} of {{total}} records",
+   "rowHint": "Select a row to open its details on the right.",
+   "categories": "Categories"
+  },
+  "panel": {
+   "close": "Close panel",
+   "actions": "Actions"
+  },
+  "fourEyes": "You cannot approve your own proposal. A different authorised person approves it.",
+  "confirm": {
+   "cancel": "Cancel",
+   "title": "This cannot be undone",
+   "body": "If you confirm, the action is recorded and cannot be undone."
+  },
+  "field": {
+   "required": "required"
+  }
+ },
+ "person": {
+  "unnamed": "Person without a recorded name",
+  "hidden": "Person with hidden name",
+  "self": "You",
+  "system": "System"
  }
 }

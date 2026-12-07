@@ -138,3 +138,42 @@
 }
 .data-table__view > button.segmented-control__option:is(button, #d2) { border: 1px solid var(--border); background: var(--card); color: var(--card-foreground); }
 .step-progress__item[data-selected="true"] { outline: 2px solid var(--primary); outline-offset: 1px; }
+
+/* ---- DefinitionGrid (UAT2-DEFS-20261207: PO 022 / 030 "Ayar ve tanım" / 004 "Kayıt listesi ve detay") ------------- */
+:is(.definition-grid__chip, .definition-grid__open):is(button, #d2) { margin: 0; box-shadow: none; }
+.definition-grid { display: flex; flex-direction: column; gap: 12px; min-inline-size: 0; }
+.definition-grid__chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.definition-grid__chip:is(button, #d2) { display: inline-flex; align-items: center; gap: 8px; min-block-size: 36px; padding: 0 14px; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--card); color: var(--foreground); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer; }
+.definition-grid__chip:is(button, #d2)[aria-pressed="true"] { border-color: var(--primary); background: var(--primary); color: var(--primary-foreground); font-weight: 600; }
+.definition-grid__chip:is(button, #d2):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.definition-grid__chip-count { font-family: var(--font-mono); font-size: 11px; opacity: .8; }
+.definition-grid__search { display: inline-flex; flex: 1 1 240px; min-inline-size: 0; }
+.definition-grid__search input { inline-size: 100%; min-block-size: 40px; box-sizing: border-box; padding: 0 14px; border: 1px solid var(--input); border-radius: var(--radius-tile); background: var(--card); color: var(--foreground); font: inherit; font-size: 14px; }
+.definition-grid__search input:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+.definition-grid__table > tbody > tr { cursor: pointer; }
+.definition-grid__name { min-inline-size: 180px; }
+.definition-grid__open:is(button, #d2) { display: block; padding: 0; border: 0; background: none; color: var(--foreground); font: inherit; font-weight: 600; text-align: start; cursor: pointer; }
+.definition-grid__open:is(button, #d2):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-tag); }
+.definition-grid__meta { display: block; margin-block-start: 2px; font-family: var(--font-mono); font-size: 11px; color: var(--muted-foreground); overflow-wrap: anywhere; }
+.definition-grid__empty { padding: 24px 20px; font-size: 14px; color: var(--muted-foreground); }
+.definition-panel { display: flex; flex-direction: column; gap: 14px; min-inline-size: 0; }
+.definition-panel__code { margin: 0; font-family: var(--font-mono); font-size: 12px; color: var(--muted-foreground); overflow-wrap: anywhere; }
+.definition-panel__note { margin: 0; padding: 10px 12px; border-radius: var(--radius-tile); background: var(--muted); color: var(--secondary-foreground); font-size: 13px; }
+.definition-panel__actions { display: flex; flex-wrap: wrap; gap: 8px; padding-block-start: 12px; border-block-start: 1px solid var(--border); }
+.definition-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 0; }
+.definition-facts > div { padding: 10px 12px; border-radius: var(--radius-tile); background: var(--muted); }
+.definition-facts dt { font-size: 12px; color: var(--muted-foreground); }
+.definition-facts dd { margin: 2px 0 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.form-field { display: flex; flex-direction: column; gap: 4px; min-inline-size: 0; }
+.form-field > label { font-size: 13px; font-weight: 500; }
+.form-field__required { font-weight: 400; color: var(--muted-foreground); }
+.form-field__hint { margin: 0; font-size: 12px; color: var(--muted-foreground); }
+.form-field :is(input, select, textarea) { min-block-size: 40px; box-sizing: border-box; padding: 6px 10px; border: 1px solid var(--input); border-radius: var(--radius-tile); background: var(--card); color: var(--foreground); font: inherit; }
+.form-field textarea { min-block-size: 72px; }
+.form-field :is(input, select, textarea)[aria-invalid="true"] { border-color: var(--danger-text); box-shadow: 0 0 0 1px var(--danger-text); }
+.confirm-action { position: relative; display: inline-flex; }
+.confirm-action__dialog { position: absolute; inset-block-end: calc(100% + 8px); inset-inline-end: 0; z-index: 40; inline-size: min(320px, 80vw); box-sizing: border-box; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius-panel); background: var(--popover, var(--card)); color: var(--popover-foreground, var(--card-foreground)); box-shadow: var(--shadow-popover); }
+.confirm-action__title { margin: 0 0 4px; font-size: 14px; font-weight: 600; }
+.confirm-action__body { margin: 0 0 12px; font-size: 13px; color: var(--muted-foreground); }
+.confirm-action__buttons { display: flex; justify-content: flex-end; gap: 8px; }
+@media (forced-colors: active) { .definition-grid__chip, .confirm-action__dialog { border: 1px solid CanvasText; } }

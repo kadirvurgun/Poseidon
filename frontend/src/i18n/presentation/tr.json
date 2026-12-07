@@ -144,7 +144,22 @@
   "COMPONENT": "Bileşen",
   "SYNTHETIC_UNVERIFIED": "Kurgusal, doğrulanmamış",
   "USER_DECLARED_UNVERIFIED": "Kullanıcı beyanı, doğrulanmamış",
-  "LEGACY_MEASUREMENT_UNVERIFIED": "Eski ölçüm, doğrulanmamış"
+  "LEGACY_MEASUREMENT_UNVERIFIED": "Eski ölçüm, doğrulanmamış",
+  "CONTROL_MISSING": "Kontrol eksik",
+  "UNSAFE_ACT": "Emniyetsiz davranış",
+  "UNSAFE_CONDITION": "Emniyetsiz durum",
+  "UNDERWAY": "Seyirde",
+  "MOORED": "Bağlı (rıhtımda)",
+  "SEVERITY_POLICY_UNCONFIGURED": "Şiddet politikası tanımlanmamış",
+  "DAILY_DECK_REVIEW": "Güverte günlüğü incelemesi",
+  "DAILY_ENGINE_REVIEW": "Makine günlüğü incelemesi",
+  "DAILY_NOON_REVIEW": "Öğle raporu incelemesi",
+  "TUG_MASTER": "Römorkör kaptanı",
+  "DPA_HSEQ": "DPA / HSEQ",
+  "CRITICALITY_NOT_ASSESSED": "Kritiklik değerlendirilmedi",
+  "REQUIRED_EVIDENCE_MISSING": "Zorunlu kanıt eksik",
+  "METHOD_UNCONFIGURED": "Risk yöntemi tanımlanmamış",
+  "NOT_ASSESSED": "Değerlendirilmedi"
  },
  "pattern": {
   "undo": "Geri al",
@@ -227,6 +242,34 @@
   },
   "details": "Kayıt bilgileri",
   "status": "Durum",
-  "recordList": "Kayıt listesi"
+  "recordList": "Kayıt listesi",
+  "grid": {
+   "search": "Ara",
+   "searchPlaceholder": "Ad veya kod ile ara",
+   "all": "Tümü",
+   "noMatch": "Aramaya veya filtreye uyan kayıt yok.",
+   "count": "{{shown}} / {{total}} kayıt",
+   "rowHint": "Satıra tıklayınca ayrıntı sağda açılır.",
+   "categories": "Kategoriler"
+  },
+  "panel": {
+   "close": "Paneli kapat",
+   "actions": "İşlemler"
+  },
+  "fourEyes": "Kendi önerinizi onaylayamazsınız. Onayı hazırlayandan farklı bir yetkili verir.",
+  "confirm": {
+   "cancel": "Vazgeç",
+   "title": "Bu işlem geri alınamaz",
+   "body": "Onaylarsanız işlem kayda geçer ve geri alınamaz."
+  },
+  "field": {
+   "required": "zorunlu"
+  }
+ },
+ "person": {
+  "unnamed": "Adı tanımsız kişi",
+  "hidden": "Adı gizli kişi",
+  "self": "Siz",
+  "system": "Sistem"
  }
 }

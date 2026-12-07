@@ -144,7 +144,22 @@
   "COMPONENT": "Componente",
   "SYNTHETIC_UNVERIFIED": "Fictício, não verificado",
   "USER_DECLARED_UNVERIFIED": "Declarado pelo usuário, não verificado",
-  "LEGACY_MEASUREMENT_UNVERIFIED": "Medição legada, não verificada"
+  "LEGACY_MEASUREMENT_UNVERIFIED": "Medição legada, não verificada",
+  "CONTROL_MISSING": "Controle ausente",
+  "UNSAFE_ACT": "Ato inseguro",
+  "UNSAFE_CONDITION": "Condição insegura",
+  "UNDERWAY": "Em navegação",
+  "MOORED": "Atracado",
+  "SEVERITY_POLICY_UNCONFIGURED": "Política de severidade não configurada",
+  "DAILY_DECK_REVIEW": "Revisão do diário de passadiço",
+  "DAILY_ENGINE_REVIEW": "Revisão do diário de máquinas",
+  "DAILY_NOON_REVIEW": "Revisão do relatório do meio-dia",
+  "TUG_MASTER": "Comandante do rebocador",
+  "DPA_HSEQ": "DPA / HSEQ",
+  "CRITICALITY_NOT_ASSESSED": "Criticidade não avaliada",
+  "REQUIRED_EVIDENCE_MISSING": "Evidência obrigatória ausente",
+  "METHOD_UNCONFIGURED": "Método de risco não configurado",
+  "NOT_ASSESSED": "Não avaliado"
  },
  "pattern": {
   "undo": "Desfazer",
@@ -227,6 +242,34 @@
   },
   "details": "Dados do registro",
   "status": "Situação",
-  "recordList": "Lista de registros"
+  "recordList": "Lista de registros",
+  "grid": {
+   "search": "Pesquisar",
+   "searchPlaceholder": "Pesquisar por nome ou código",
+   "all": "Todos",
+   "noMatch": "Nenhum registro corresponde à pesquisa ou aos filtros.",
+   "count": "{{shown}} de {{total}} registros",
+   "rowHint": "Selecione uma linha para abrir o detalhe à direita.",
+   "categories": "Categorias"
+  },
+  "panel": {
+   "close": "Fechar painel",
+   "actions": "Ações"
+  },
+  "fourEyes": "Você não pode aprovar sua própria proposta. Outra pessoa autorizada a aprova.",
+  "confirm": {
+   "cancel": "Cancelar",
+   "title": "Esta ação não pode ser desfeita",
+   "body": "Se confirmar, a ação é registrada e não pode ser desfeita."
+  },
+  "field": {
+   "required": "obrigatório"
+  }
+ },
+ "person": {
+  "unnamed": "Pessoa sem nome registrado",
+  "hidden": "Pessoa com nome oculto",
+  "self": "Você",
+  "system": "Sistema"
  }
 }

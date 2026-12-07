@@ -144,7 +144,22 @@
   "COMPONENT": "مكوّن",
   "SYNTHETIC_UNVERIFIED": "افتراضي، غير متحقق منه",
   "USER_DECLARED_UNVERIFIED": "مُصرَّح به من المستخدم، غير متحقق منه",
-  "LEGACY_MEASUREMENT_UNVERIFIED": "قياس قديم، غير متحقق منه"
+  "LEGACY_MEASUREMENT_UNVERIFIED": "قياس قديم، غير متحقق منه",
+  "CONTROL_MISSING": "ضابط مفقود",
+  "UNSAFE_ACT": "تصرف غير آمن",
+  "UNSAFE_CONDITION": "حالة غير آمنة",
+  "UNDERWAY": "في الإبحار",
+  "MOORED": "راسية على الرصيف",
+  "SEVERITY_POLICY_UNCONFIGURED": "سياسة الخطورة غير مهيأة",
+  "DAILY_DECK_REVIEW": "مراجعة سجل السطح",
+  "DAILY_ENGINE_REVIEW": "مراجعة سجل المحركات",
+  "DAILY_NOON_REVIEW": "مراجعة تقرير الظهيرة",
+  "TUG_MASTER": "ربان القاطرة",
+  "DPA_HSEQ": "DPA / HSEQ",
+  "CRITICALITY_NOT_ASSESSED": "لم تُقيَّم الأهمية الحرجة",
+  "REQUIRED_EVIDENCE_MISSING": "الدليل المطلوب مفقود",
+  "METHOD_UNCONFIGURED": "طريقة المخاطر غير مهيأة",
+  "NOT_ASSESSED": "لم يُقيَّم"
  },
  "pattern": {
   "undo": "تراجع",
@@ -227,6 +242,34 @@
   },
   "details": "بيانات السجل",
   "status": "الحالة",
-  "recordList": "قائمة السجلات"
+  "recordList": "قائمة السجلات",
+  "grid": {
+   "search": "بحث",
+   "searchPlaceholder": "البحث بالاسم أو الرمز",
+   "all": "الكل",
+   "noMatch": "لا توجد سجلات مطابقة للبحث أو عوامل التصفية.",
+   "count": "{{shown}} من {{total}} سجل",
+   "rowHint": "اختر صفاً لفتح التفاصيل على اليمين.",
+   "categories": "الفئات"
+  },
+  "panel": {
+   "close": "إغلاق اللوحة",
+   "actions": "الإجراءات"
+  },
+  "fourEyes": "لا يمكنك اعتماد اقتراحك. يعتمده شخص مخول آخر.",
+  "confirm": {
+   "cancel": "إلغاء",
+   "title": "لا يمكن التراجع عن هذا الإجراء",
+   "body": "عند التأكيد يُسجَّل الإجراء ولا يمكن التراجع عنه."
+  },
+  "field": {
+   "required": "إلزامي"
+  }
+ },
+ "person": {
+  "unnamed": "شخص بلا اسم مسجل",
+  "hidden": "شخص باسم مخفي",
+  "self": "أنت",
+  "system": "النظام"
  }
 }

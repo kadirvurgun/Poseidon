@@ -7,3 +7,5 @@ export { RecordTypeTile, type RecordKind, type RecordTileTone } from './RecordTy
 export { SegmentedControl, type SegmentedOption } from './SegmentedControl'
 export { UndoToast, useUndoToast, undoDurationMs } from './UndoToast'
 export { patternText, usePatternText } from './text'
+export { DefinitionGrid, DefinitionPanel, DefinitionFacts, FourEyesNote, FormField, fieldProps, ConfirmAction, useSuccessToast, matchesSearch,
+  type DefinitionColumn, type DefinitionCategory } from './DefinitionGrid'

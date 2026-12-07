@@ -144,7 +144,22 @@
   "COMPONENT": "Alkatrész",
   "SYNTHETIC_UNVERIFIED": "Fiktív, nem ellenőrzött",
   "USER_DECLARED_UNVERIFIED": "Felhasználói nyilatkozat, nem ellenőrzött",
-  "LEGACY_MEASUREMENT_UNVERIFIED": "Korábbi mérés, nem ellenőrzött"
+  "LEGACY_MEASUREMENT_UNVERIFIED": "Korábbi mérés, nem ellenőrzött",
+  "CONTROL_MISSING": "Hiányzó ellenőrzés",
+  "UNSAFE_ACT": "Nem biztonságos cselekedet",
+  "UNSAFE_CONDITION": "Nem biztonságos állapot",
+  "UNDERWAY": "Úton",
+  "MOORED": "Kikötve",
+  "SEVERITY_POLICY_UNCONFIGURED": "Súlyossági szabályzat nincs beállítva",
+  "DAILY_DECK_REVIEW": "Fedélzeti napló ellenőrzése",
+  "DAILY_ENGINE_REVIEW": "Gépnapló ellenőrzése",
+  "DAILY_NOON_REVIEW": "Déli jelentés ellenőrzése",
+  "TUG_MASTER": "Vontatóhajó-kapitány",
+  "DPA_HSEQ": "DPA / HSEQ",
+  "CRITICALITY_NOT_ASSESSED": "Kritikusság nincs értékelve",
+  "REQUIRED_EVIDENCE_MISSING": "Hiányzik a kötelező bizonyíték",
+  "METHOD_UNCONFIGURED": "Kockázati módszer nincs beállítva",
+  "NOT_ASSESSED": "Nincs értékelve"
  },
  "pattern": {
   "undo": "Visszavonás",
@@ -227,6 +242,34 @@
   },
   "details": "Rekord adatai",
   "status": "Állapot",
-  "recordList": "Rekordlista"
+  "recordList": "Rekordlista",
+  "grid": {
+   "search": "Keresés",
+   "searchPlaceholder": "Keresés név vagy kód alapján",
+   "all": "Összes",
+   "noMatch": "Nincs a keresésnek vagy szűrőknek megfelelő rekord.",
+   "count": "{{shown}} / {{total}} rekord",
+   "rowHint": "Válasszon egy sort a részletek jobb oldali megnyitásához.",
+   "categories": "Kategóriák"
+  },
+  "panel": {
+   "close": "Panel bezárása",
+   "actions": "Műveletek"
+  },
+  "fourEyes": "Saját javaslatát nem hagyhatja jóvá. Egy másik jogosult személy hagyja jóvá.",
+  "confirm": {
+   "cancel": "Mégse",
+   "title": "Ez a művelet nem vonható vissza",
+   "body": "Megerősítés után a művelet rögzítésre kerül, és nem vonható vissza."
+  },
+  "field": {
+   "required": "kötelező"
+  }
+ },
+ "person": {
+  "unnamed": "Rögzített név nélküli személy",
+  "hidden": "Rejtett nevű személy",
+  "self": "Ön",
+  "system": "Rendszer"
  }
 }

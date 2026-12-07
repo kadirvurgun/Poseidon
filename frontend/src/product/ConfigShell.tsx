@@ -8,6 +8,7 @@ import { EnterprisePageHeader } from './EnterprisePatterns'
 import { ApiError, session as readSession, type Session } from './api'
 import './config-reports.css'
 import { navigateTo } from './app-navigation';
+import { formatDay, formatInstant } from '../lib/datetime'
 
 // v6 configuration screens (Parametreler, Ayarlar, Raporlar, Kullanicilar designs): one frame with a header block, the tab row of the
 // screen family and the shared loading / error / offline / denied states.
@@ -16,11 +17,9 @@ export type ConfigCopy = (typeof configCopy)['en']
 export const word = (t: ConfigCopy, prefix: string, code: string) => (t as Record<string, string>)[prefix + code.replace(/[^A-Za-z0-9]/g, '_')] ?? code
 export const fill = (template: string, values: Record<string, string | number>) =>
   Object.entries(values).reduce((s, [key, value]) => s.replace(`{{${key}}}`, () => String(value)), template)
-/** Day, month, year and minute in the reader's own language and time zone; never the raw ISO text. */
-export const when = (value: string | null, language: Locale) => value === null ? null
-  : new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
-export const day = (value: string | null, language: Locale) => value === null ? null
-  : new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(value + (value.length === 10 ? 'T00:00:00Z' : '')))
+/** UAT2-DEFS-20261207: the shared U-04 formatter (local time with its zone, e.g. "05.12.2026 20:36 TSİ"); never the raw ISO text. */
+export const when = (value: string | null, language: Locale) => value === null ? null : formatInstant(value, { locale: language })
+export const day = (value: string | null, language: Locale) => value === null ? null : formatDay(value.length === 10 ? value : value.slice(0, 10), { locale: language })
 
 export function useConfigLocation(prefixes: readonly string[]): [string, (href: string) => void] {
   const [href, setHref] = useState(() => window.location.pathname + window.location.search)

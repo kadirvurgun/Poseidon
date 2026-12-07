@@ -144,7 +144,22 @@
   "COMPONENT": "Komponentti",
   "SYNTHETIC_UNVERIFIED": "Kuviteltu, varmentamaton",
   "USER_DECLARED_UNVERIFIED": "Käyttäjän ilmoittama, varmentamaton",
-  "LEGACY_MEASUREMENT_UNVERIFIED": "Aiempi mittaus, varmentamaton"
+  "LEGACY_MEASUREMENT_UNVERIFIED": "Aiempi mittaus, varmentamaton",
+  "CONTROL_MISSING": "Valvonta puuttuu",
+  "UNSAFE_ACT": "Vaarallinen toiminta",
+  "UNSAFE_CONDITION": "Vaarallinen olosuhde",
+  "UNDERWAY": "Matkalla",
+  "MOORED": "Kiinnitetty",
+  "SEVERITY_POLICY_UNCONFIGURED": "Vakavuuskäytäntöä ei ole määritetty",
+  "DAILY_DECK_REVIEW": "Kansipäiväkirjan tarkastus",
+  "DAILY_ENGINE_REVIEW": "Konepäiväkirjan tarkastus",
+  "DAILY_NOON_REVIEW": "Keskipäiväraportin tarkastus",
+  "TUG_MASTER": "Hinaajan päällikkö",
+  "DPA_HSEQ": "DPA / HSEQ",
+  "CRITICALITY_NOT_ASSESSED": "Kriittisyyttä ei arvioitu",
+  "REQUIRED_EVIDENCE_MISSING": "Pakollinen näyttö puuttuu",
+  "METHOD_UNCONFIGURED": "Riskimenetelmää ei ole määritetty",
+  "NOT_ASSESSED": "Ei arvioitu"
  },
  "pattern": {
   "undo": "Kumoa",
@@ -227,6 +242,34 @@
   },
   "details": "Tietueen tiedot",
   "status": "Tila",
-  "recordList": "Tietueluettelo"
+  "recordList": "Tietueluettelo",
+  "grid": {
+   "search": "Hae",
+   "searchPlaceholder": "Hae nimellä tai koodilla",
+   "all": "Kaikki",
+   "noMatch": "Haku tai suodattimet eivät vastaa yhtään tietuetta.",
+   "count": "{{shown}} / {{total}} tietuetta",
+   "rowHint": "Valitse rivi avataksesi tiedot oikealle.",
+   "categories": "Luokat"
+  },
+  "panel": {
+   "close": "Sulje paneeli",
+   "actions": "Toiminnot"
+  },
+  "fourEyes": "Et voi hyväksyä omaa ehdotustasi. Sen hyväksyy toinen valtuutettu henkilö.",
+  "confirm": {
+   "cancel": "Peruuta",
+   "title": "Toimintoa ei voi perua",
+   "body": "Vahvistuksen jälkeen toiminto kirjataan eikä sitä voi perua."
+  },
+  "field": {
+   "required": "pakollinen"
+  }
+ },
+ "person": {
+  "unnamed": "Henkilö ilman kirjattua nimeä",
+  "hidden": "Henkilö, jonka nimi on piilotettu",
+  "self": "Sinä",
+  "system": "Järjestelmä"
  }
 }

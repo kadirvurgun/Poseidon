@@ -86,15 +86,20 @@ describe('system-lookups', () => {
     replies = { 'tenant-definitions': () => json(lists([definition(), draft])) }
     render(<TenantDefinitionsWorkspace/>)
     expect(await screen.findByRole('heading', { name: 'FICTIONAL priority' })).toBeInTheDocument()
-    expect(screen.getByText('In force · version 1')).toBeInTheDocument()
-    expect(screen.getByText('Draft open')).toBeInTheDocument()
+    // UAT2-DEFS: one grid row per list (name + mono code), the side panel holds the editor.
+    const row = document.querySelector('tr[data-row-key="FIC_PRIORITY"]') as HTMLElement
+    expect(within(row).getByText('In force · version 1')).toBeInTheDocument()
+    expect(within(row).getByText('Draft open')).toBeInTheDocument()
+    expect(within(row).getByText('FIC_PRIORITY')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Draft open/ })).toHaveAttribute('aria-pressed', 'false')
     // HIGH is used: no remove button on its row, only the in-use mark.
     const high = document.querySelector('tr[data-code="HIGH"]') as HTMLElement
     expect(within(high).queryByRole('button', { name: 'Remove' })).toBeNull()
     expect(within(high).getByText('In use')).toBeInTheDocument()
     expect(within(document.querySelector('tr[data-code="LOW"]') as HTMLElement).getByRole('button', { name: 'Remove' })).toBeInTheDocument()
     // The author of the draft sees why there is no publish button.
-    expect(screen.getByText('You prepared this draft; another authorised person must publish it.')).toBeInTheDocument()
+    expect(screen.getByRole('note')).toHaveTextContent('You prepared this draft; another authorised person must publish it.')
+    expect(screen.queryByRole('button', { name: 'Publish' })).toBeNull()
     expect(screen.getByText('Change types')).toBeInTheDocument()
     expect(screen.getByText('Equipment · Software')).toBeInTheDocument()
     expect(document.body.textContent).not.toContain('SYS_MOC_TYPES')
@@ -108,6 +113,35 @@ describe('system-lookups', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Save draft' }))
     expect(await screen.findByText('Text is empty or too long')).toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: 'Display name 1' })).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('explains a rejected list code next to the field before anything is sent', async () => {
+    history.replaceState(null, '', '/app/system-lookups')
+    replies = { 'tenant-definitions': () => json(lists([definition()])) }
+    render(<TenantDefinitionsWorkspace/>)
+    await userEvent.click(await screen.findByRole('button', { name: 'New list' }))
+    const input = screen.getByRole('textbox', { name: /List code/ })
+    await userEvent.type(input, 'fic_priority')
+    expect(input).toHaveAttribute('aria-invalid', 'true')
+    expect(document.getElementById('new-list-code-error')).toHaveTextContent('The same code is used twice')
+    await userEvent.clear(input); await userEvent.type(input, '1x')
+    expect(document.getElementById('new-list-code-error')).toHaveTextContent('Capital letters, digits and underscore')
+    expect(screen.getByRole('button', { name: 'Continue' })).toBeDisabled()
+  })
+
+  it('asks for confirmation before publishing and confirms success with a message', async () => {
+    history.replaceState(null, '', '/app/system-lookups')
+    const draft = definition({ id: report, revision: 2, version: 9, state: 'DRAFT', inForce: false, approvedAt: null, effectiveFrom: null, canPublish: true, canWithdraw: true })
+    let posted = 0
+    replies = { 'tenant-definitions': init => { if (init?.method === 'POST') { posted++; return json(definition()) } return json(lists([definition(), draft])) } }
+    render(<TenantDefinitionsWorkspace/>)
+    await userEvent.type(await screen.findByLabelText('Reason (required, at least 10 characters)'), 'FICTIONAL reviewed list')
+    await userEvent.click(screen.getByRole('button', { name: 'Publish' }))
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument()
+    expect(posted).toBe(0)
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Publish' }))
+    expect(await screen.findByText('Published.')).toBeInTheDocument()
+    expect(posted).toBe(1)
   })
 
   it('groups revisions by code: in force, scheduled and draft', () => {
