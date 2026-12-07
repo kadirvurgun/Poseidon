@@ -19,6 +19,7 @@ import { enterpriseFocusTargets } from './enterprise-focus';
 import { EnterpriseSidebarNav, MenuPageBar } from './EnterpriseSidebarNav';
 import { menuGroup, menuPlace, menuViews, screenMenuKey, visibleMenu, type MenuPlacement, type VesselKind } from './menu-v2';
 import { menuOwner, readFavorites, rememberRecentPage, toggleFavorite } from './menu-prefs';
+import { useWorkspaceBadges } from './workspace-badges';
 import { menuSynonyms } from './route-aliases';
 import type { PaletteScreen } from './WorkspaceSearch';
 import { rememberRecentScreen } from './recent-screens';
@@ -465,6 +466,8 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
         .find(item => { const target = item.href.split('?')[0]; return path === target || path.startsWith(target + '/'); })?.key
         ?? screenMenuKey(/^\/app\/([a-z0-9-]+)/.exec(path)?.[1] ?? '') ?? undefined;
     const authorizedKey = currentKey && menuItems.some(item => item.key === currentKey) ? currentKey : undefined;
+    // UAT4: pending-work badges, read apart from the session and the menu; a failed read leaves the menu unchanged.
+    const badges = useWorkspaceBadges(session, currentKey);
     // Only an authorized page is remembered as recently opened.
     const currentPage = authorizedKey ? menuPlace(authorizedKey)?.page.id : undefined;
     // DESIGN-D4 (Arama "Son kullanılanlar"): remember only the menu screen key of an opened page, on this device.
@@ -503,7 +506,7 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
       <div className="enterprise-brand-row"><a className="enterprise-brand" href="/app" onClick={event => { event.preventDefault(); move('/app'); }}><span className="enterprise-brand-mark"><PoseidonMark/></span><span>POSEIDON{' '}<small>{presentationLabel(language, 'maritimeOperations')}</small></span>{branding?.configured && <span className="enterprise-tenant-mark" title={branding.displayName ?? undefined} data-palette={branding.palette}>{branding.shortName}</span>}</a>{drawer && <Button variant="ghost" size="icon" aria-label={localizedText(en, "pairs.m_99627faa6a096fa8")} onClick={() => setDrawer(false)}><X /></Button>}</div>
       <div className="enterprise-nav-scroll">
         <EnterpriseSidebarNav key={`${session?.tenantId}:${session?.actorId}:${vessel}`} items={menuItems} currentKey={currentKey} language={language} onNavigate={href => move(href)}
-          vesselKind={vesselKind} favorites={favorites} owner={owner} onSearch={openSearch}
+          vesselKind={vesselKind} favorites={favorites} owner={owner} onSearch={openSearch} badges={badges}
           // HELP-CENTER-01: the help center is not a server navigation destination; it grants nothing and lists only granted pages' guides; shown to a signed-in reader.
           railEnd={session?.authenticated && session.canRead ? <a className="enterprise-rail-item enterprise-help-center-link" href="/app/help" aria-current={/^\/app\/help\/?$/.test(path) ? 'page' : undefined} onClick={event => { event.preventDefault(); move('/app/help'); }}><BookOpen aria-hidden="true"/><span className="enterprise-rail-label">{helpCenterCopy[language].title}</span></a> : undefined}
           panelEnd={<>

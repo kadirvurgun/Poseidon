@@ -113,3 +113,8 @@
 .workspace-search.command-palette[open] { margin: max(40px, 8vh) auto auto; }
 .workspace-search .command-palette-body > [aria-live] > p { margin: 8px 22px; }
 .workspace-search .command-palette-body > [aria-live] > .form-actions { padding-inline: 18px; }
+/* UAT4 pending-work badges: a count on the rail icon and beside the page name; "?" (neutral) when the count could not be read. */
+.product-shell.enterprise-shell .enterprise-count-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; font-size: 10px; font-weight: 700; line-height: 1; background: var(--sidebar-primary); color: var(--sidebar-primary-foreground); }
+.product-shell.enterprise-shell .enterprise-count-badge[data-state="UNKNOWN"] { background: var(--sidebar-accent); color: var(--sidebar-foreground); border: 1px dashed var(--sidebar-muted-foreground); }
+.product-shell.enterprise-shell .enterprise-rail .enterprise-rail-item > .enterprise-count-badge { position: absolute; top: 4px; inset-inline-end: 6px; }
+.product-shell.enterprise-shell .enterprise-nav-item > .enterprise-count-badge { margin-inline-start: auto; }

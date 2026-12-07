@@ -9607,7 +9607,9 @@
       "kindAction": "Action",
       "kindRole": "Role view",
       "mainMenu": "Main menu",
-      "pageMenu": "{{section}} pages"
+      "pageMenu": "{{section}} pages",
+      "badgeCount": "{{count}} open items",
+      "badgeUnknown": "Number of open items could not be read"
     },
     "DesignManage_tsx_copy": {
       "drawerClose": "पैनल बंद करें",

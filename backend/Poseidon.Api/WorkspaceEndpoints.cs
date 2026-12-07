@@ -166,6 +166,7 @@ public static class WorkspaceEndpoints
     {
         app.MapWorkspaceContext();
         app.MapWorkspaceLenses();
+        app.MapWorkspaceBadges();
         app.MapGet("/api/v1/workspace", async (HttpContext http, ActorResolver actors, SecurityAudit audit) =>
         {
             var actor = actors.Resolve(http.User)!;
