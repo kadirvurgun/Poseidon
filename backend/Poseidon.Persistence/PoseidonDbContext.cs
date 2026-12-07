@@ -98,6 +98,15 @@ public sealed class PoseidonDbContext(
     public DbSet<RecognitionRecord> RecognitionRecords => Set<RecognitionRecord>();
     public DbSet<RecognitionEvent> RecognitionEvents => Set<RecognitionEvent>();
     public DbSet<RecognitionDecision> RecognitionDecisions => Set<RecognitionDecision>();
+    public DbSet<RewardDefinition> RewardDefinitions => Set<RewardDefinition>();
+    public DbSet<RewardProgramSetting> RewardProgramSettings => Set<RewardProgramSetting>();
+    public DbSet<RewardReview> RewardReviews => Set<RewardReview>();
+    public DbSet<RewardLedgerEntry> RewardLedgerEntries => Set<RewardLedgerEntry>();
+    public DbSet<RewardBudget> RewardBudgets => Set<RewardBudget>();
+    public DbSet<RewardStock> RewardStocks => Set<RewardStock>();
+    public DbSet<RewardAward> RewardAwards => Set<RewardAward>();
+    public DbSet<RewardAppeal> RewardAppeals => Set<RewardAppeal>();
+    public DbSet<RewardEvent> RewardEvents => Set<RewardEvent>();
     public DbSet<IdeaRecord> Ideas => Set<IdeaRecord>();
     public DbSet<IdeaEvent> IdeaEvents => Set<IdeaEvent>();
     public DbSet<IdeaEvaluation> IdeaEvaluations => Set<IdeaEvaluation>();
@@ -813,6 +822,7 @@ public sealed class PoseidonDbContext(
         IntegrationStorage.Configure(model);
         RecommendationStorage.Configure(model);
         RecognitionStorage.Configure(model);
+        RewardStorage.Configure(model);
         IdeaStorage.Configure(model);
         RiskReviewStorage.Configure(model);
         WorkflowStorage.Configure(model);
@@ -832,6 +842,15 @@ public sealed class PoseidonDbContext(
         model.Entity<RecognitionRecord>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<RecognitionEvent>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<RecognitionDecision>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<RewardDefinition>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<RewardProgramSetting>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<RewardReview>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<RewardLedgerEntry>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<RewardBudget>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<RewardStock>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<RewardAward>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<RewardAppeal>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<RewardEvent>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<IdeaRecord>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<IdeaEvent>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<IdeaEvaluation>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
@@ -1296,6 +1315,7 @@ public sealed class PoseidonDbContext(
         IntegrationStorage.Guard(changes);
         RecommendationStorage.Guard(changes);
         RecognitionStorage.Guard(changes);
+        RewardStorage.Guard(changes);
         IdeaStorage.Guard(changes);
         RiskReviewStorage.Guard(changes);
         WorkflowStorage.Guard(changes);

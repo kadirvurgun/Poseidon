@@ -34,7 +34,7 @@ public static class SecurityEventCodes
         "SafetyEventRead", "SafetyEventCommand", "SafetyEventOfflineRead", "SafetyEventOfflineRequest",
         "TowageExecutionRead", "TowageExecutionCommand", "TugDailyLogRead", "TugDailyLogCommand", "DrydockRead", "DrydockCommand",
         "TugOperationHistoryRead", "TugDirectoryRead", "TugJobRecordRead", "TugClosureCommand", "TugOperationsOfflineRead", "TugOperationsOfflineCommand",
-        "ParameterRead", "ParameterCommand", "HrRead", "HrCommand", "MembershipRead", "MembershipCommand", "SessionRevalidation", "MembershipInvitation",
+        "ParameterRead", "ParameterCommand", "HrRead", "HrCommand", "RewardRead", "RewardCommand", "MembershipRead", "MembershipCommand", "SessionRevalidation", "MembershipInvitation",
         "ControlledDocument", "ControlledDocumentRead", "ControlledDocumentCommand", "ControlledDocumentReplay",
         "SyncOperationRead", "SyncConflictList",
         "ApplicabilityOverrideRead", "ApplicabilityOverrideCommand", "ApplicabilityOverrideReplay", "ComplianceControlCandidateCommand", "ComplianceControlCandidateReplay",
@@ -171,7 +171,7 @@ public static class SecurityEventCodes
         // 63.04 management review.
         "management_review_incomplete", "fact_clock_invalid", "person_unavailable", "company_unavailable", "record_limit_reached",
         // 17.01 s34 recommendation follow-up and 57.01 recognition.
-        "invalid_due_date", "source_changed", "recommendation_exists", "recommendation_owner_only", "recognition_incomplete", "recognition_conflict_declared", "idea_incomplete", "idea_method_unconfigured", "idea_unit_changed", "review_interval_unset",
+        "invalid_due_date", "source_changed", "recommendation_exists", "recommendation_owner_only", "recognition_incomplete", "recognition_conflict_declared", "reward_review_required", "rw_forbidden_criterion", "rw_review_conflict", "rw_score_invalid", "rw_score_evidence_missing", "rw_score_unknown", "rw_score_out_of_range", "rw_duplicate_review", "rw_evidence_unverified", "rw_reversal_limit", "rw_budget_exceeded", "rw_stock_exhausted", "rw_currency_mismatch", "rw_mode_not_allowed", "rw_catalog_not_effective", "rw_rubric_not_effective", "rw_monetary_policy_unverified", "rw_fulfillment_adapter_not_registered", "rw_working_revision_exists", "rw_settings_locked", "rw_criteria_from_rubric", "rw_appeal_open", "rw_late_reason_required", "rw_award_exists", "rw_review_exists", "rw_nomination_not_in_review", "idea_incomplete", "idea_method_unconfigured", "idea_unit_changed", "review_interval_unset",
         // 63.02 integration definitions.
         "protocol_unsupported", "endpoint_not_allowed", "secret_material_not_allowed", "target_schema_unsupported", "protected_target_field", "default_not_allowed",
         "source_path_invalid", "identity_source_invalid", "integration_definition_incomplete", "definition_in_use",
