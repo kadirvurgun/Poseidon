@@ -148,7 +148,16 @@ Ekranlar önceki turda kullandığınız İK ekranlarıdır. Hazırlayan kişi o
   - Kaynak etiketi "KURGUSAL UAT bildirim kuralı; şirket kararı değildir"; sürüm `UAT-NOTIFY-v1`.
 - **Alıcı:** ilgili bakım planının sorumlu rolü. Planda sorumlu rol yoksa bildirim oluşmaz. Bildirimi görmek için bakım planına bir sorumlu rol atayın.
 - **Kanal:** yalnız uygulama içi (e-posta yok; UAT'de SMTP kurulu değil).
-- **Henüz olmayan:** ürünün bildirim motoru yalnız bakım planı durumlarını bildirir. "Kaydınız iade edildi / onaylandı" gibi hazırlayana giden bildirimler üründe yoktur; bu ayrı bir geliştirme işidir.
+- **Hazırlayana giden bildirimler (UAT4-NOTIFY, 07.12.2026'dan itibaren):** üst çubuktaki **zil** simgesi kişinin kendi bildirim kutusudur.
+  - Onay bekleyen bir kayıt başka biri tarafından iade edilince, onaylanınca veya reddedilince kaydı hazırlayanlara "Kaydınız iade edildi / onaylandı / reddedildi" bildirimi gelir. Kapsam: risk değerlendirmesi, risk şablonu ve yöntemi, iş izni, MOC, emniyet olayı (yalnız adı açık bildiren kişiye iade), olay incelemesi, kod listesi ve ek alan tanımları, iş akışı tanımları, entegrasyon tanımları, İK izin, sözleşme, yerleştirme, ayrılış, transfer ve vardiya çizelgesi kararları.
+  - Size atanan bir onay görevi de zile "Görev atandı" olarak düşer.
+  - Bildirimde gerekçe metni, kişi adı ve kayıt içeriği yoktur; yalnız kayıt türü, durum ve kayda giden bağlantı vardır. Bildirimi açmak onu okundu yapar; okundu bilgisi onay değildir.
+  - Kaydı hazırlayan kişi kendi kaydını geri çektiğinde veya yeniden gönderdiğinde kimseye bildirim gitmez. Gizli bildirimde bildiren kişiye bildirim gitmez.
+- **Kısa notlar (UAT4 sonrası deploy):**
+  - **SIMOPS değerlendirme kaydı:** çakışan iş izinleri için ayrı bir SIMOPS değerlendirmesi hazırlanır ve ayrı bir hak (`hse.simops.review.*`) ile onaylanır, iade edilir veya reddedilir. Değerlendirmeyi yazan veya çakışan işlerde görevli kişi karar veremez. Kayıt ve geçmişi iş izni onay ekranındadır.
+  - **Olay şiddeti politikası:** emniyet olayı şiddetinin (DÜŞÜK…KRİTİK) hangi sonucu doğurduğu (engellemez / inceleme gerekir / engeller) artık kiracı tanımıdır (kod listeleri ekranı, tür "Şiddet politikası"). Dört göz ile yayımlanmadan şiddet "değerlendirilmedi" kalır; sistem varsayılan değer koymaz.
+  - **Mürettebat politikaları:** UAT'de KURGUSAL ayar olarak tanımlıdır (bkz. bölüm 3, adım 5).
+- **Merkezi işlem geçmişi (UAT5):** iş izni ve SIMOPS değerlendirmesi, risk, emniyet olayı, MOC, iş emri, römorkör hazırlık kararı, fikir, kayıtlı rapor, kiracı tanımları ve İK kayıtlarının değişiklikleri İşlem geçmişi sekmesinde (Ayarlar › Sistem durumu) görünür. Her satırı yalnız o modülün kaydını okuyabilen kişi görür; emniyet olayını bildiren ve anonim fikir gönderen kişi gösterilmez.
 
 ## 5. Üçüncü test kullanıcısı (T40 — olay incelemesinin onayı)
 

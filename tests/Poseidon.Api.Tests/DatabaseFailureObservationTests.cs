@@ -81,14 +81,38 @@ public sealed class DatabaseFailureObservationTests
         Assert.Equal("UnknownUser", AuditHistoryEndpoints.ActorDisplay(Row("not-a-guid"), me, accounts));
         Assert.Equal("System", AuditHistoryEndpoints.ActorDisplay(Row("system:seed-import", "System"), me, accounts));
         // UAT2 T37: + defect lifecycle (4), safety review and decision (4), identity read (1), workflow approvals (4), connection decision (1).
-        Assert.Equal(31, AuditHistoryEndpoints.EntityCodes.Count);
+        // UAT5 B-02: + permits/SIMOPS (6), risk (5), risk templates/method (5), safety event (2), MOC (6), work orders (4),
+        // tug readiness (1), ideas (3), saved reports (3), tenant definitions (1), HR (15).
+        Assert.Equal(82, AuditHistoryEndpoints.EntityCodes.Count);
+        Assert.Equal(AuditHistoryEndpoints.Types.Order(), AuditHistoryEndpoints.EntityCodes.Keys.Order());
+        Assert.Equal(AuditHistoryEndpoints.EntityCodes.Count, AuditHistoryEndpoints.EntityCodes.Values.Distinct().Count());
         Assert.Equal("defect_lifecycle_record", AuditHistoryEndpoints.EntityCodes["DefectLifecycleRecord"]);
         Assert.Equal("safety_identity_access", AuditHistoryEndpoints.EntityCodes["SafetyEventIdentityAccess"]);
-        // The reporter's own safety-event rows never enter the feed, so a confidential reporter cannot be named by the actor column.
-        foreach (var reporterRow in new[] { "SafetyEvent", "SafetyEventRevision", "SafetyEventIdentity", "SafetyEventMessage" })
+        Assert.Equal("work_permit", AuditHistoryEndpoints.EntityCodes["WorkPermit"]);
+        Assert.Equal("tug_readiness_decision", AuditHistoryEndpoints.EntityCodes["TugReadinessDecision"]);
+        // The identity vault and reporter follow-up messages never enter the feed.
+        foreach (var reporterRow in new[] { "SafetyEventIdentity", "SafetyEventMessage", "HrStateChange", "CommandReceipt" })
             Assert.False(AuditHistoryEndpoints.EntityCodes.ContainsKey(reporterRow), reporterRow);
         Assert.All(AuditHistoryEndpoints.EntityCodes.Values, code => Assert.Matches("^[a-z]+(_[a-z]+)*$", code));
         Assert.Equal("tug_job", AuditHistoryEndpoints.EntityCodes["TugJob"]);
+    }
+
+    [Fact]
+    public void Safety_event_reporters_and_anonymous_idea_senders_are_withheld_unless_the_reader_is_that_person()
+    {
+        var me = Guid.NewGuid(); var reporter = Guid.NewGuid(); var anonymous = Guid.NewGuid(); var named = Guid.NewGuid();
+        AuditEvent Row(string type, Guid actor, Guid? resource = null, string actorType = "User") =>
+            new() { ActorId = actor.ToString(), ActorType = actorType, Action = "Added", EntityType = type, EntityId = "1", CorrelationId = "c", ResourceId = resource };
+        var ideas = new HashSet<Guid> { anonymous };
+        Assert.True(AuditHistoryEndpoints.WithholdActor(Row("SafetyEvent", reporter), me, ideas));
+        Assert.True(AuditHistoryEndpoints.WithholdActor(Row("SafetyEventRevision", reporter), me, ideas));
+        Assert.False(AuditHistoryEndpoints.WithholdActor(Row("SafetyEvent", me), me, ideas));
+        Assert.True(AuditHistoryEndpoints.WithholdActor(Row("IdeaRecord", reporter, anonymous), me, ideas));
+        Assert.True(AuditHistoryEndpoints.WithholdActor(Row("IdeaEvent", reporter, anonymous), me, ideas));
+        Assert.False(AuditHistoryEndpoints.WithholdActor(Row("IdeaRecord", reporter, named), me, ideas));
+        Assert.False(AuditHistoryEndpoints.WithholdActor(Row("IdeaEvaluation", reporter, anonymous), me, ideas));
+        Assert.False(AuditHistoryEndpoints.WithholdActor(Row("SafetyEventTriage", reporter), me, ideas));
+        Assert.False(AuditHistoryEndpoints.WithholdActor(Row("WorkPermit", reporter), me, ideas));
     }
 
     [Fact]

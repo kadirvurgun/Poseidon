@@ -55,7 +55,7 @@ public static class ReportDesignEndpoints
     }
     private static string[] Shared(ReportDefinition d) => JsonSerializer.Deserialize<string[]>(d.SharedRolesJson, Json) ?? [];
     private static ReportDesign Design(ReportDefinition d) => JsonSerializer.Deserialize<ReportDesign>(d.DesignJson, Json) ?? throw new InvalidDataException("report_design_unavailable");
-    private static bool Visible(TrustedActor a, ReportDefinition d) => d.OwnerId == a.Id || d.State == ReportDesignPolicy.Active && Shared(d).Intersect(RoleCodes(a)).Any();
+    internal static bool Visible(TrustedActor a, ReportDefinition d) => d.OwnerId == a.Id || d.State == ReportDesignPolicy.Active && Shared(d).Intersect(RoleCodes(a)).Any();
 
     public static void MapReportDesigns(this IEndpointRouteBuilder app)
     {

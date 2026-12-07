@@ -20,24 +20,41 @@ const destinations: Record<string, string> = { 'regulatory-library': '/app/regul
   'technical-workspace': '/app/technical-workspace', 'asset-reliability': '/app/asset-reliability', 'job-pool': '/app/job-pool', 'maintenance-history': '/app/maintenance-history', 'running-hours-meter': '/app/running-hours-meter', 'condition-monitoring': '/app/condition-monitoring', 'reliability-analytics': '/app/reliability-analytics', 'spare-parts-catalog': '/app/spare-parts-catalog', 'inventory-stock': '/app/inventory-stock', 'supplier-order-tracking': '/app/supplier-order-tracking', 'competency-pool': '/app/competency-pool', 'competency-management': '/app/competency-management', 'watchkeeping': '/app/watchkeeping', 'emergency-role-readiness': '/app/emergency-role-readiness', 'crew-eligibility': '/app/crew-eligibility', 'crew-rotation-planner': '/app/crew-rotation-planner', 'ocimf-crew-matrix': '/app/ocimf-crew-matrix', 'fatigue-intelligence': '/app/fatigue-intelligence', 'people-workspace': '/app/people-workspace', 'position-definitions': '/app/position-definitions', 'training-plan': '/app/training-plan', 'crew-qualification-review': '/app/crew-qualification-review', 'crew-hr-dashboard': '/app/crew-hr-dashboard', 'crew-assignments': '/app/crew-assignments', 'executive-dashboard': '/app/executive-dashboard', 'analytics-reports': '/app/analytics-reports', 'metric-catalog': '/app/metric-catalog', 'operational-downtime': '/app/operational-downtime', 'risk-assessment': '/app/risk-assessment', 'pms-command-center': '/app/pms-command-center', 'role-uat': '/app/role-uat', 'pilot-gate': '/app/pilot-gate', 'pilot-program': '/app/pilot-program', 'user-admin': '/app/user-admin', 'tenant-configuration': '/app/tenant-configuration', 'system-lookups': '/app/system-lookups', 'system-branding': '/app/system-branding', 'report-builder': '/app/report-builder', 'permission-matrix': '/app/permission-matrix', 'departure-signoff': '/app/departure-signoff', 'regulatory-review': '/app/regulatory-review', 'service-engineer-report': '/app/service-engineer-report', 'voice-event-draft': '/app/voice-event-draft', 'document-compare': '/app/document-compare', 'risk-template-library': '/app/risk-template-library', 'critical-spares': '/app/critical-spares', 'high-risk-work': '/app/high-risk-work', 'safety-events': '/app/safety-events', 'data-trust-center': '/app/data-trust-center', 'industry-assurance': '/app/industry-assurance', 'towage-plan': '/app/towage-plan', 'towage-risk-briefing': '/app/towage-risk-briefing', 'towage-execution': '/app/towage-execution', 'tug-daily-log': '/app/tug-daily-log', 'tug-operation-history': '/app/tug-operation-history', 'tug-operations-offline': '/app/tug-operations-offline', 'tug-demo-journey': '/app/tug-demo-journey', 'drydock-planning': '/app/drydock-planning', 'work-order-center': '/app/work-order-center', defects: '/app/defects', 'fuel-bunker-log': '/app/fuel-bunker-log', 'port-activity-sof': '/app/port-activity-sof', 'certificate-command-center': '/app/certificate-command-center', 'renewal-workflow': '/app/renewal-workflow', 'pre-survey-checklist': '/app/pre-survey-checklist', 'survey-planner': '/app/survey-planner', 'noon-report': '/app/noon-report', 'deck-daily-log': '/app/deck-daily-log', 'engine-daily-log': '/app/engine-daily-log', today: '/app/today', fleet: '/app/fleet', companies: '/app/companies',
   sources: '/app/sources', requirements: '/app/requirements', audit: '/app/audit', 'audit-ready': '/app/audit-ready',
   'tug-command': '/app/tug-command', 'tug-job-board': '/app/tug-job-board', 'tug-job-intake': '/app/tug-job-intake', 'tug-assignment': '/app/tug-assignment', 'tug-readiness': '/app/tug-readiness', 'tug-equipment-readiness': '/app/tug-equipment-readiness', 'tug-crew-readiness': '/app/tug-crew-readiness', 'system-health': '/app/system-health', 'notification-escalation': '/app/notification-escalation', 'offline-conflict-center': '/app/offline-conflict-center' }
-export function decodeEnterpriseNavigation(value: unknown): { destinations: EnterpriseDestination[]; canSearch: boolean } {
+export function decodeEnterpriseNavigation(value: unknown): { destinations: EnterpriseDestination[]; canSearch: boolean; landing: string | null } {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new ApiError(502, 'invalid_navigation')
   const v = value as Record<string, unknown>
   // DEV-022: closed shape. An extra member (for example a hidden count) is a contract breach, not ignored.
-  if (Object.keys(v).length !== 3 || !Array.isArray(v.destinations) || v.destinations.length > Object.keys(destinations).length || typeof v.canSearch !== 'boolean' || typeof v.canWriteRegulatory !== 'boolean') throw new ApiError(502, 'invalid_navigation')
+  // UAT5: `landing` (the role default page) is the only optional member; any other extra member still breaks the contract.
+  const size = Object.hasOwn(v, 'landing') ? 4 : 3
+  if (Object.keys(v).length !== size || !Array.isArray(v.destinations) || v.destinations.length > Object.keys(destinations).length || typeof v.canSearch !== 'boolean' || typeof v.canWriteRegulatory !== 'boolean') throw new ApiError(502, 'invalid_navigation')
   const result: EnterpriseDestination[] = []
   for (const item of v.destinations) {
     if (!item || typeof item !== 'object' || Array.isArray(item) || Object.keys(item).length !== 2 || typeof item.key !== 'string' ||
       !Object.hasOwn(destinations, item.key) || item.href !== destinations[item.key] || result.some(d => d.key === item.key)) throw new ApiError(502, 'invalid_navigation')
     result.push({ key: item.key, href: item.href })
   }
-  return { destinations: result, canSearch: v.canSearch }
+  // The landing key must be one of the destinations of this same answer; the client turns it into that destination's address.
+  const landing = v.landing ?? null
+  if (landing !== null && (typeof landing !== 'string' || !result.some(d => d.key === landing))) throw new ApiError(502, 'invalid_navigation')
+  return { destinations: result, canSearch: v.canSearch, landing: landing === null ? null : result.find(d => d.key === landing)!.href }
+}
+
+// UAT5 role landing: true while this page load started at the bare /app address and the user has not moved on. The default
+// redirect of /app (companies or fleet list) may run first, so those two list addresses still count as "at the root".
+let rootEntry = typeof window !== 'undefined' && /^\/app\/?$/.test(window.location.pathname)
+/** Test hook: set whether this page load started at /app. */
+export function setRootEntry(value: boolean) { rootEntry = value }
+/** Consumes the root-entry flag: true once, only while the address is still /app or its default list redirect. */
+export function takeRootEntry(): boolean {
+  if (!rootEntry) return false
+  rootEntry = false
+  return /^\/app(?:\/(?:companies|fleet))?\/?$/.test(window.location.pathname)
 }
 
 // PO 06.12: the last menu this tab received, by owner, so a page opened in place shows the same menu at once instead of
 // an empty rail that fills again. Display only: links grant nothing (every API still authorizes), the live projection
 // replaces it as soon as it answers, and search stays 'pending' until then.
-let remembered: { owner: string; destinations: EnterpriseDestination[]; canSearch: boolean } | null = null
+let remembered: { owner: string; destinations: EnterpriseDestination[]; canSearch: boolean; landing: string | null } | null = null
 const ownerOf = (session: Session) => `${session.tenantId ?? ''}:${session.actorId ?? ''}`
 /** Test hook: forget the remembered menu. */
 export function forgetRememberedNavigation() { remembered = null }
@@ -45,19 +62,21 @@ export function forgetRememberedNavigation() { remembered = null }
 export function useEnterpriseNavigation(session: Session | null) {
   const epoch = useWorkspaceRevalidation()
   const [attempt, retry] = useState(0)
-  const [state, setState] = useState<{ owner: Session; epoch: number; attempt: number; destinations: EnterpriseDestination[]; canSearch: boolean; failed?: boolean } | null>(null)
+  const [state, setState] = useState<{ owner: Session; epoch: number; attempt: number; destinations: EnterpriseDestination[]; canSearch: boolean; landing: string | null; failed?: boolean } | null>(null)
   useEffect(() => {
     if (!session?.authenticated || !session.canRead) return
     const controller = new AbortController(); let active = true
     const timer = setTimeout(() => controller.abort(), 10000)
     request<unknown>('workspace', controller.signal).then(decodeEnterpriseNavigation).then(value => {
       if (active) { remembered = { owner: ownerOf(session), ...value }; setState({ owner: session, epoch, attempt, ...value }) }
-    }).catch(() => { if (active) setState({ owner: session, epoch, attempt, destinations: [], canSearch: false, failed: true }) })
+    }).catch(() => { if (active) setState({ owner: session, epoch, attempt, destinations: [], canSearch: false, landing: null, failed: true }) })
     return () => { active = false; controller.abort(); clearTimeout(timer) }
   }, [session, epoch, attempt])
   const current = state?.owner === session && state.epoch === epoch && state.attempt === attempt ? state : null
   const stale = !current && remembered && (session === null || (session.authenticated && session.canRead && ownerOf(session) === remembered.owner)) ? remembered : null
   return { destinations: current?.destinations ?? stale?.destinations ?? [], canSearch: current?.canSearch ?? stale?.canSearch ?? false, stale: !!stale,
+    /** Address of the role default page from the live answer only (never from a remembered menu). */
+    landing: current && !current.failed ? current.landing : null,
     searchGrant: current?.canSearch && !current.failed ? current : null,
     epoch, loading: !!session?.authenticated && session.canRead && !current, failed: current?.failed ?? false, retry: () => retry(n => n + 1) }
 }

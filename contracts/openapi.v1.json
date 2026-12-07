@@ -128250,6 +128250,12 @@
           "canWriteRegulatory": {
             "type": "boolean",
             "default": false
+          },
+          "landing": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

@@ -75,7 +75,7 @@ public static class IdeaEndpoints
     }
     // A submitter sees the ideas they sent; an evaluator or a measurer sees every sent idea of their companies. Nobody sees another person's draft.
     // Never AsNoTracking here: inside Visible it would apply to the whole query and a change would be lost.
-    private static IQueryable<IdeaRecord> Visible(PoseidonDbContext db, TrustedActor a)
+    internal static IQueryable<IdeaRecord> Visible(PoseidonDbContext db, TrustedActor a)
     {
         var companies = Companies(db, a).Select(c => c.Id); var id = a.Id; var wide = Has(a, IdeaPolicy.DecidePermission) || Has(a, IdeaPolicy.BenefitPermission);
         return db.Ideas.Where(r => companies.Contains(r.CompanyId) && (r.CreatedBy == id || wide && r.SubmittedAt != null));

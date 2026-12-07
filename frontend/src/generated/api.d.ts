@@ -35329,6 +35329,7 @@ export interface components {
             canSearch: boolean;
             /** @default false */
             canWriteRegulatory: boolean;
+            landing?: null | string;
         };
         WorkspaceLens: {
             /** Format: uuid */

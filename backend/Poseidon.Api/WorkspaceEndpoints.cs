@@ -5,7 +5,8 @@ using Poseidon.Persistence;
 namespace Poseidon.Api;
 
 public sealed record NavigationDto(string Key, string Href);
-public sealed record WorkspaceDto(NavigationDto[] Destinations, bool CanSearch, bool CanWriteRegulatory = false);
+// UAT5: Landing is the route key of the caller's role default page (a key of Destinations), or null when no role view applies.
+public sealed record WorkspaceDto(NavigationDto[] Destinations, bool CanSearch, bool CanWriteRegulatory = false, string? Landing = null);
 public sealed record SearchItemDto(string Key, string Href, string Label, string Kind);
 
 // NAV-01/02: projections contain implemented routes only, with the same scope as their endpoints.
@@ -153,6 +154,28 @@ public static class WorkspaceEndpoints
         }
         return actor.CanReadRegulatory ? [.. destinations, new("sources", "/app/sources"), new("requirements", "/app/requirements")] : destinations;
     }
+    // UAT5 role landing (PO menu v2 sheet: "Rol panoları ... Bugün ekranının rol görünümü; kişi kendi panosuna doğrudan iner").
+    // Role bundle (13.03 role sections) -> its role views of menu v2, in preference order. Bundles are tried in catalog order
+    // (MembershipRoleBundles.All); the first view the caller's own projection grants wins. Presentation only: it grants nothing.
+    internal static readonly IReadOnlyDictionary<string, string[]> RoleLandings = new Dictionary<string, string[]>(StringComparer.Ordinal)
+    {
+        ["master"] = ["master-dashboard", "masters-command"],
+        ["tug-master"] = ["tug-job-board", "tug-command"],
+        ["dpa-hseq"] = ["dpa-dashboard", "safety-command", "safety-events"],
+        ["chief-engineer"] = ["chief-engineer-dashboard", "technical-workspace"],
+        ["crew-oow"] = ["crew-dashboard"],
+        ["shore-ops"] = ["fleet-dashboard", "production-home"],
+        ["regulatory-assurance"] = ["auditor-dashboard", "compliance-workspace"],
+        ["tenant-admin"] = ["admin-dashboard"],
+        ["read-only"] = [],
+    };
+    public static string? Landing(TrustedActor actor, NavigationDto[] destinations)
+    {
+        var roles = ReportDesignEndpoints.RoleCodes(actor).ToHashSet(StringComparer.Ordinal);
+        var granted = destinations.Select(d => d.Key).ToHashSet(StringComparer.Ordinal);
+        return MembershipRoleBundles.Codes.Where(roles.Contains).SelectMany(code => RoleLandings.GetValueOrDefault(code, [])).FirstOrDefault(granted.Contains);
+    }
+
     private static NavigationDto[] BaseDestinations(TrustedActor actor) =>
         actor.TenantWideRead || actor.TenantWideManage
             ? [new("today", "/app/today"), new("companies", "/app/companies"), new("fleet", "/app/fleet")]
@@ -178,7 +201,8 @@ public static class WorkspaceEndpoints
                 return Results.BadRequest(new { code = "invalid_request" });
             }
             await audit.WriteAsync(http, "WorkspaceRead", "Success");
-            return Results.Ok(new WorkspaceDto(Destinations(actor), actor.CanSearch, actor.CanWriteRegulatory));
+            var destinations = Destinations(actor);
+            return Results.Ok(new WorkspaceDto(destinations, actor.CanSearch, actor.CanWriteRegulatory, Landing(actor, destinations)));
         }).RequireAuthorization("DirectoryRead").WithName("GetWorkspace").Produces<WorkspaceDto>().Produces(400).Produces(401).Produces(403).Produces(503);
 
         app.MapGet("/api/v1/workspace/search", async (HttpContext http, ActorResolver actors, PoseidonDbContext db, SecurityAudit audit, string? q, int? offset, int? limit) =>
