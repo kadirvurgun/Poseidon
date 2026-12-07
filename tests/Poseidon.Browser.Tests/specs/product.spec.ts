@@ -38,23 +38,15 @@ test('product navigation is keyboard accessible and direct technical route is pr
         await expect(drawer).toHaveAttribute('aria-modal', 'true');
         const brand = drawer.getByRole('link', { name: /^POSEIDON\b/ });
         await expect(brand).toBeFocused();
-        const workView = drawer.locator('summary').filter({ hasText: /^Çalışma görünümü$/ });
-        const workViewDisclosure = drawer.locator('details').filter({ has: page.locator('summary').filter({ hasText: /^Çalışma görünümü$/ }) });
-        // Work-view settings start collapsed while the current module stays visible.
-        await expect(workViewDisclosure).toHaveJSProperty('open', false);
-        // A real pointer must reach the summary above the mobile navigation overlay.
-        await workView.click();
-        await expect(workViewDisclosure).toHaveJSProperty('open', true);
-        await workView.click();
-        await expect(workViewDisclosure).toHaveJSProperty('open', false);
-        // Start the separate keyboard boundary check from its original first target.
+        // UAT2-MENU-V2: the work-view (role) selector moved to the top bar; the drawer holds the brand, the section rail and its panel.
+        await expect(drawer.locator('summary').filter({ hasText: /^Çalışma görünümü$/ })).toHaveCount(0);
+        // HELP-CENTER-01: this smoke runs without a signed-in session, so the Help center link
+        // (signed-in readers only; covered by EnterpriseChrome/Workspace component tests) must be absent.
+        await expect(drawer.getByRole('link', { name: 'Yardım merkezi', exact: true })).toHaveCount(0);
+        // The modal drawer keeps keyboard focus inside it in both directions.
         await brand.focus();
         await page.keyboard.press('Shift+Tab');
-        // HELP-CENTER-01: this smoke runs without a signed-in session, so the Help center link
-        // (signed-in readers only; covered by EnterpriseChrome/Workspace component tests) must be
-        // absent and the drawer still ends with the work-view summary.
-        await expect(drawer.getByRole('link', { name: 'Yardım merkezi', exact: true })).toHaveCount(0);
-        await expect(workView).toBeFocused();
+        await expect(drawer.locator(':focus')).toHaveCount(1);
         await page.keyboard.press('Tab');
         await expect(brand).toBeFocused();
         await page.keyboard.press('Escape');

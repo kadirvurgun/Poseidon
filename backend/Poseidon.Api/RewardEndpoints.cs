@@ -444,7 +444,8 @@ public static class RewardEndpoints
     // Everyone who acted on the first decision: they never decide the appeal (RW-13, RW-30).
     private static async Task<Guid?[]> FirstActors(PoseidonDbContext db, RewardReview review, CancellationToken ct) =>
         [review.NomineeId, review.NominatorId, review.ReviewerId, review.DecidedBy, review.EvidenceVerifiedBy, review.CreatedBy,
-            .. await db.RewardAwards.AsNoTracking().Where(a => a.ReviewId == review.Id).SelectMany(a => new[] { a.ReservedBy, a.ApprovedBy }).ToArrayAsync(ct)];
+            .. (await db.RewardAwards.AsNoTracking().Where(a => a.ReviewId == review.Id).Select(a => new { a.ReservedBy, a.ApprovedBy }).ToArrayAsync(ct))
+                .SelectMany(a => new[] { a.ReservedBy, a.ApprovedBy })];
 
     private static async Task<RiskOutcome> StepAppeal(RiskContext<RewardAppealCommand> c, HttpContext h, string action)
     {
