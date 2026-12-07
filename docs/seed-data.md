@@ -450,7 +450,8 @@ tests, authorisations and approvals get no seed rows: each of them is a record o
 
 `TenantDefinitionFixtures` (v6 system-lookups / dynamic-fields) is loaded only with `--demo-fixtures`. Per tenant it adds one FICTIONAL **DRAFT** code
 list `KURGUSAL_ONCELIK` (three KURGUSAL values) and one FICTIONAL **DRAFT** set of added fields for the management of change form (`MOC`: a required
-choice from that list, a cost number and a target date), both `SyntheticUnverified` with no author. Nothing is published: a second account with
+choice from that list, a cost number, a target date and a conditional text `kurgusal_gerekce` shown and required only when the priority is `HIGH`
+— UAT3-DYNFIELD-CONDITIONS-20261207), both `SyntheticUnverified` with no author. Nothing is published: a second account with
 `config.approve` publishes the list and then the fields. A tenant definition of the same kind and code (any revision) always wins over the example.
 No saved report, schedule, report run or tenant branding is seeded: they belong to a person or are a tenant decision.
 

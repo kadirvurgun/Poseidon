@@ -21,11 +21,12 @@ const definition = (patch: Record<string, unknown> = {}) => ({ id: def, kind: 'L
   canEdit: false, canPublish: false, canWithdraw: false, ...patch })
 const lists = (items: unknown[], patch: Record<string, unknown> = {}) => ({ kind: 'LOOKUP_LIST', items, systemLists: [{ code: 'SYS_MOC_TYPES', codes: ['EQUIPMENT', 'SOFTWARE'] }],
   recordTypes: ['MOC'], fieldTypes: ['TEXT', 'NUMBER', 'DATE', 'LOOKUP', 'BOOLEAN'], canDraft: true, canApprove: true, ...patch })
+const shownState = (required: boolean) => ({ visibleWhen: null, requiredWhen: null, state: { visible: true, required, review: false, hiddenValue: false } })
 const values = (patch: Record<string, unknown> = {}) => ({ recordType: 'MOC', recordId: record, vesselId: vessel, fieldSetRevision: 2,
-  fields: [{ key: 'fic_cost', label: 'FICTIONAL cost', type: 'NUMBER', required: true, active: true, help: null, order: 1, listCode: null, systemList: false, options: [] },
+  fields: [{ key: 'fic_cost', label: 'FICTIONAL cost', type: 'NUMBER', required: true, active: true, help: null, order: 1, listCode: null, systemList: false, options: [], ...shownState(true) },
     { key: 'fic_priority', label: 'FICTIONAL priority', type: 'LOOKUP', required: false, active: true, help: null, order: 2, listCode: 'FIC_PRIORITY', systemList: false,
-      options: [{ code: 'LOW', label: 'FICTIONAL low', active: true }, { code: 'OLD', label: 'FICTIONAL old', active: false }] },
-    { key: 'fic_ok', label: 'FICTIONAL checked', type: 'BOOLEAN', required: false, active: true, help: null, order: 3, listCode: null, systemList: false, options: [] }],
+      options: [{ code: 'LOW', label: 'FICTIONAL low', active: true }, { code: 'OLD', label: 'FICTIONAL old', active: false }], ...shownState(false) },
+    { key: 'fic_ok', label: 'FICTIONAL checked', type: 'BOOLEAN', required: false, active: true, help: null, order: 3, listCode: null, systemList: false, options: [], ...shownState(false) }],
   values: { fic_priority: 'OLD' }, missing: ['extra_field:fic_cost'], version: 3, revision: 1, editable: true, ...patch })
 const center = (patch: Record<string, unknown> = {}) => ({ sources: [{ id: 'STD-02', columns: ['vesselCode', 'expiryDate', 'dateState'], periodField: 'expiryDate' }],
   definitions: [{ id: report, name: 'FICTIONAL expiry', sourceReportId: 'STD-02', design: { columns: ['vesselCode', 'expiryDate'], vesselId: null, periodDays: 30, groupBy: null },
@@ -171,6 +172,30 @@ describe('dynamic-fields on the change form', () => {
     expect(screen.getByRole('status')).toHaveTextContent('Added fields saved.')
   })
 
+  // UAT3-DYNFIELD-CONDITIONS-20261207: the shared evaluator drives show/hide and the required mark live (cases in contracts/dynamic-field-conditions.cases.v1.json).
+  it('shows a conditional field live, keeps it required while its condition is unknown and keeps a hidden value', async () => {
+    const reasonField = { key: 'fic_reason', label: 'FICTIONAL reason', type: 'TEXT', required: true, active: true, help: null, order: 4, listCode: null, systemList: false, options: [],
+      visibleWhen: { match: 'ALL', clauses: [{ field: 'fic_ok', operator: 'EQUALS', values: ['true'] }] }, requiredWhen: null,
+      state: { visible: true, required: true, review: true, hiddenValue: false } }
+    const base = values()
+    replies = { 'dynamic-field-values': () => json({ ...base, fields: [...base.fields, reasonField], values: { fic_cost: '1' }, missing: ['extra_field:fic_reason'] }) }
+    render(<DynamicFieldsSection recordType="MOC" recordId={record} vessel={vessel} csrf="c" language="en" offline={false}/>)
+    // Yes/no unanswered: UNKNOWN, never "no" - the field stays visible, required and marked for review.
+    const reason = await screen.findByRole('textbox', { name: /FICTIONAL reason/ })
+    expect(reason).toBeRequired()
+    expect(screen.getByText('Review required')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('radio', { name: 'No' }))
+    expect(screen.queryByRole('textbox', { name: /FICTIONAL reason/ })).toBeNull()
+    await userEvent.click(screen.getByRole('radio', { name: 'Yes' }))
+    const shown = screen.getByRole('textbox', { name: /FICTIONAL reason/ })
+    expect(shown).toBeRequired(); expect(screen.queryByText('Review required')).toBeNull()
+    await userEvent.type(shown, 'why')
+    // Hidden again: the typed value is kept (read-only, flagged), not silently dropped.
+    await userEvent.click(screen.getByRole('radio', { name: 'No' }))
+    expect(screen.getByRole('textbox', { name: /FICTIONAL reason/ })).toBeDisabled()
+    expect(screen.getByText('Hidden by condition')).toBeInTheDocument()
+  })
+
   it('renders nothing without a published field set and stays read-only after submission', async () => {
     replies = { 'dynamic-field-values': () => json(values({ fields: [], values: {}, missing: [], fieldSetRevision: null })) }
     const { container, unmount } = render(<DynamicFieldsSection recordType="MOC" recordId={record} vessel={vessel} csrf="c" language="en" offline={false}/>)
@@ -181,6 +206,50 @@ describe('dynamic-fields on the change form', () => {
     render(<DynamicFieldsSection recordType="MOC" recordId={record} vessel={vessel} csrf="c" language="en" offline={false}/>)
     expect(await screen.findByText('The record was submitted, so the added fields can no longer change.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Save added fields' })).toBeNull()
+  })
+})
+
+describe('dynamic-fields condition builder', () => {
+  it('builds a condition from the other fields of the form and sends it with the draft', async () => {
+    history.replaceState(null, '', '/app/dynamic-fields')
+    const fieldSet = definition({ kind: 'FIELD_SET', code: 'MOC', state: 'DRAFT', inForce: false, approvedAt: null, effectiveFrom: null, canEdit: true, inUse: [],
+      content: { name: null, items: [], fields: [
+        { key: 'fic_priority', label: 'FICTIONAL priority', type: 'LOOKUP', required: false, listCode: 'SYS_MOC_TYPES', order: 1, active: true, help: null },
+        { key: 'fic_reason', label: 'FICTIONAL reason', type: 'TEXT', required: true, listCode: null, order: 2, active: true, help: null, visibleWhen: null, requiredWhen: null }] } })
+    let sent: { content: { fields: { visibleWhen: unknown; requiredWhen: unknown }[] } } | null = null
+    replies = { 'tenant-definitions?kind=LOOKUP_LIST': () => json(lists([definition()])),
+      'tenant-definitions?kind=FIELD_SET': () => json(lists([fieldSet], { kind: 'FIELD_SET' })),
+      'tenant-definitions': init => { sent = JSON.parse(String(init?.body)); return json(fieldSet) } }
+    render(<TenantDefinitionsWorkspace/>)
+    const row = await waitFor(() => { const found = document.querySelector('tr[data-key="fic_reason"]'); if (!found) throw new Error('row not yet rendered'); return found as HTMLElement })
+    await userEvent.click(within(row).getByRole('button', { name: 'Conditions' }))
+    const editor = screen.getByTestId('conditions-1')
+    // An always required field takes no requirement condition; only the other field is offered.
+    expect(within(editor).getByText('A field that is always required needs no requirement condition.')).toBeInTheDocument()
+    await userEvent.click(within(editor).getByRole('checkbox', { name: 'Show only when' }))
+    expect(within(editor).getByRole('combobox', { name: 'Field 1' })).toHaveDisplayValue('FICTIONAL priority')
+    await userEvent.selectOptions(within(editor).getByRole('combobox', { name: 'Comparison 1' }), 'EQUALS')
+    await userEvent.selectOptions(within(editor).getByRole('combobox', { name: 'Value 1' }), 'SOFTWARE')
+    expect(within(row).getByRole('button', { name: 'Conditions (1)' })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Save draft' }))
+    await waitFor(() => expect(sent).not.toBeNull())
+    expect(sent!.content.fields[1].visibleWhen).toEqual({ match: 'ALL', clauses: [{ field: 'fic_priority', operator: 'EQUALS', values: ['SOFTWARE'] }] })
+    expect(sent!.content.fields[1].requiredWhen).toBeNull()
+  })
+
+  it('shows server condition errors next to the condition', async () => {
+    history.replaceState(null, '', '/app/dynamic-fields')
+    const fieldSet = definition({ kind: 'FIELD_SET', code: 'MOC', state: 'DRAFT', inForce: false, approvedAt: null, effectiveFrom: null, canEdit: true, inUse: [],
+      content: { name: null, items: [], fields: [
+        { key: 'fic_a', label: 'FICTIONAL a', type: 'TEXT', required: false, listCode: null, order: 1, active: true, help: null, visibleWhen: null, requiredWhen: null },
+        { key: 'fic_b', label: 'FICTIONAL b', type: 'TEXT', required: false, listCode: null, order: 2, active: true, help: null,
+          visibleWhen: { match: 'ALL', clauses: [{ field: 'fic_a', operator: 'IN', values: [] }] }, requiredWhen: null }] } })
+    replies = { 'tenant-definitions?kind=LOOKUP_LIST': () => json(lists([])),
+      'tenant-definitions?kind=FIELD_SET': () => json(lists([fieldSet], { kind: 'FIELD_SET' })),
+      'tenant-definitions': () => json({ code: 'validation_failed', errors: { 'fields[1].visibleWhen.clauses[0].values': ['invalid_count'] } }, 400) }
+    render(<TenantDefinitionsWorkspace/>)
+    await userEvent.click(await screen.findByRole('button', { name: 'Save draft' }))
+    expect(await screen.findByText('Wrong number of values for this comparison')).toBeInTheDocument()
   })
 })
 

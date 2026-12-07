@@ -67866,6 +67866,51 @@
           }
         }
       },
+      "DynamicFieldClause": {
+        "required": [
+          "field",
+          "operator",
+          "values"
+        ],
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "operator": {
+            "type": "string"
+          },
+          "values": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "DynamicFieldCondition": {
+        "required": [
+          "match",
+          "clauses"
+        ],
+        "type": "object",
+        "properties": {
+          "match": {
+            "type": "string"
+          },
+          "clauses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DynamicFieldClause"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
       "DynamicFieldDefinition": {
         "required": [
           "key",
@@ -67909,6 +67954,26 @@
               "null",
               "string"
             ]
+          },
+          "visibleWhen": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DynamicFieldCondition"
+              }
+            ]
+          },
+          "requiredWhen": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DynamicFieldCondition"
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -67924,7 +67989,10 @@
           "order",
           "listCode",
           "systemList",
-          "options"
+          "options",
+          "visibleWhen",
+          "requiredWhen",
+          "state"
         ],
         "type": "object",
         "properties": {
@@ -67967,6 +68035,29 @@
             "items": {
               "$ref": "#/components/schemas/DynamicFieldOptionDto"
             }
+          },
+          "visibleWhen": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DynamicFieldCondition"
+              }
+            ]
+          },
+          "requiredWhen": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DynamicFieldCondition"
+              }
+            ]
+          },
+          "state": {
+            "$ref": "#/components/schemas/DynamicFieldState"
           }
         }
       },
@@ -67988,6 +68079,29 @@
             ]
           },
           "active": {
+            "type": "boolean"
+          }
+        }
+      },
+      "DynamicFieldState": {
+        "required": [
+          "visible",
+          "required",
+          "review",
+          "hiddenValue"
+        ],
+        "type": "object",
+        "properties": {
+          "visible": {
+            "type": "boolean"
+          },
+          "required": {
+            "type": "boolean"
+          },
+          "review": {
+            "type": "boolean"
+          },
+          "hiddenValue": {
             "type": "boolean"
           }
         }
