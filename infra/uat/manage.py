@@ -427,16 +427,6 @@ def copilot_model(args) -> None:
     restart_api()
 
 
-def restart_api() -> None:
-    tag = (HOME / 'deployed-tag').read_text(encoding='utf-8').strip() if (HOME / 'deployed-tag').exists() else ''
-    if not tag:
-        print('no deployed tag: the next deploy.sh run applies it')
-        return
-    subprocess.run(['docker', 'compose', '-f', str(HOME / 'compose.uat.yaml'), 'up', '-d', '--no-deps', 'api'], cwd=HOME,
-                   env={**os.environ, 'POSEIDON_TAG': tag}, check=True, stdout=subprocess.DEVNULL)
-    print(f'api recreated with {tag}')
-
-
 def files_secrets(_args=None) -> None:
     """Once per host: the MinIO root credentials and the same pair for the API. Existing files are never rewritten."""
     if (SECRETS / 's3.env').exists() and (SECRETS / 'files.env').exists():
