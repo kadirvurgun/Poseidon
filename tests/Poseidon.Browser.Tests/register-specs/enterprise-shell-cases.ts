@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { openEnterpriseMenu } from './enterprise-shell-navigation.ts';
+import { expectMenuPanels, openEnterpriseMenu, shellMenuItems } from './enterprise-shell-navigation.ts';
 // Genuine signed-host sources. These require a dense server-provisioned menu
 // (at least 12 actual destinations across 5 groups), not a mocked navigation
 // payload. Missing authority/configuration fails the later bundle gate.
@@ -15,32 +15,28 @@ async function signedMenu(page: Page) {
     expect(lensResponse.status()).toBe(200);
     const lenses = await lensResponse.json();
     expect(lenses.actorId === user.actorId && lenses.tenantId === user.tenantId && lenses.vesselId === null).toBe(true);
-    const utilities = workspace.destinations.filter((item: {
+    // Menu v2: the rail is built from the first role view's items plus the separately granted utilities (EnterpriseChrome).
+    const items = (lenses.state === 'Configured' && lenses.lenses.length ? shellMenuItems(lenses.lenses[0].items, workspace.destinations) : workspace.destinations) as {
         key: string;
-    }) => ['system-health', 'notification-escalation'].includes(item.key));
-    const items = lenses.state === 'Configured' && lenses.lenses.length ? [...lenses.lenses[0].items, ...utilities.filter((item: {
-            key: string;
-        }) => !lenses.lenses[0].items.some((candidate: {
-            key: string;
-        }) => candidate.key === item.key))] : workspace.destinations;
+        href: string;
+    }[];
     expect(items.length >= 12).toBe(true);
-    return items.map((item: {
-        key: string;
-    }) => item.key).sort() as string[];
+    return items;
 }
 async function singleNavigationScroll(page: Page) {
-    const expectedKeys = await signedMenu(page), previous = page.viewportSize();
+    const expectedItems = await signedMenu(page), previous = page.viewportSize();
     try {
         for (const viewport of [{ width: 1280, height: 900 }, { width: 1280, height: 720 }, { width: 390, height: 844 }, { width: 844, height: 390 }]) {
             await page.setViewportSize(viewport);
             await page.goto('/app/fleet');
             await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
-            const nav = await openEnterpriseMenu(page), items = nav.locator('.enterprise-nav-item');
-            await expect(items).toHaveCount(expectedKeys.length);
-            expect((await items.evaluateAll(nodes => nodes.map(node => node.getAttribute('data-navigation-key')!).sort()))).toEqual(expectedKeys);
-            const groups = nav.locator('.enterprise-nav-group-trigger');
+            // Menu v2: one panel at a time; each rail section's panel lists that section's pages (no vessel selected here).
+            await expectMenuPanels(page, expectedItems, null);
+            const nav = await openEnterpriseMenu(page), groups = nav.locator('.enterprise-rail-list .enterprise-nav-group-trigger');
             expect(await groups.count()).toBeGreaterThanOrEqual(5);
-            await expect(nav.locator('.enterprise-role-settings')).not.toHaveAttribute('open');
+            // The role view disclosure is in the top bar, closed by default, never inside the navigation.
+            await expect(nav.locator('.enterprise-role-settings')).toHaveCount(0);
+            await expect(page.locator('.enterprise-topbar .enterprise-role-settings')).not.toHaveAttribute('open');
             for (const trigger of await groups.all()) {
                 if (await trigger.getAttribute('aria-expanded') !== 'true')
                     await trigger.click();

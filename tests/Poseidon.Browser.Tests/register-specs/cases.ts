@@ -30,11 +30,16 @@ import { fileCases } from './file-cases.ts';
 import { auditCases } from './audit-cases.ts';
 import { auditReadyCases } from './audit-ready-cases.ts';
 import { expect, type Page } from '@playwright/test';
+import { revealEnterpriseKey } from './enterprise-shell-navigation.ts';
+// UAT2 menu v2: "Requirements" is a view of the "Requirements and controls" page (Compliance section panel). The rail opens
+// the page's first authorized view; when that is another view (e.g. requirement master), the page bar link opens Requirements.
+// With an unsaved draft the first click raises the discard dialog, which the caller answers.
 async function openRequirements(page: Page) {
-    const menu = page.getByRole('button', { name: 'Menu', exact: true });
-    if (await menu.isVisible())
-        await menu.click();
-    await page.getByRole('button', { name: 'Requirements', exact: true }).click();
+    await (await revealEnterpriseKey(page, 'requirements')).click();
+    if (await page.getByRole('dialog').isVisible() || /\/app\/requirements(?:[/?]|$)/.test(new URL(page.url()).pathname))
+        return;
+    await page.locator('.menu-v2-page-bar a[data-navigation-key="requirements"]').click();
+    await expect(page).toHaveURL(/\/app\/requirements(?:[/?]|$)/);
 }
 export async function draftCitation(page: Page) {
     await page.goto('/app/sources');

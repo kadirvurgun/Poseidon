@@ -1,43 +1,24 @@
-import { openWorkView, revealEnterpriseDestination } from './enterprise-shell-navigation.ts';
+import { expectedLandingHref, expectMenuPanels, openEnterpriseMenu, openWorkView, revealEnterpriseKey, shellMenuItems, vesselKindOfMode } from './enterprise-shell-navigation.ts';
 import { expect, type Page } from '@playwright/test';
 // Genuine signed HTTPS host cases; no route fulfillment, invented login, provider
 // execution or implicit fixture provisioning. Missing explicit role config fails.
+// UAT2 menu v2: the rail lists sections and a section's panel lists its pages; a lens
+// item is a view (page, tab, filter, role view) of one page, so the assertions compare
+// the pages per rail section with menu-v2.ts, never a flat count of every item.
 async function english(page: Page) { await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en"); }
-async function menu(page: Page) {
-    const drawer = page.getByRole('button', { name: 'Menu', exact: true });
-    if (await drawer.isVisible() && await drawer.getAttribute('aria-expanded') === 'false')
-        await drawer.click();
-    return page.locator('#workspace-navigation');
-}
-const labels: Record<string, string> = {
-    'operational-downtime': 'Operational downtime',
-    defects: 'Defects and safeguards', 'work-order-center': 'Work orders', 'fuel-bunker-log': 'Fuel, bunker and ROB', 'port-activity-sof': 'Port activity and SOF',
-    'certificate-command-center': 'Certificate center', 'renewal-workflow': 'Certificate renewal', 'noon-report': 'Noon report', 'deck-daily-log': 'Deck daily log', 'engine-daily-log': 'Engine daily log',
-    'system-health': 'System health', 'notification-escalation': 'Notifications',
-    today: 'Today', fleet: 'Fleet', companies: 'Companies', crew: 'Crew', equipment: 'Equipment',
-    maintenance: 'Maintenance plans', import: 'Controlled import', audit: 'Action history',
-    sources: 'Sources', requirements: 'Requirements', 'tug-command': 'Tug command',
-    'tug-job-board': 'Job board', 'tug-job-intake': 'Job intake',
-};
-async function expectPrimaryMenu(page: Page, items: {
-    key: string;
-    href: string;
-}[]) {
-    const primary = page.locator('#workspace-navigation');
+async function destinations(page: Page) {
     const response = await page.request.get('/api/v1/workspace');
     expect(response.status()).toBe(200);
-    const utilities = (await response.json()).destinations.filter((item: {
-        key: string;
-    }) => ['system-health', 'notification-escalation'].includes(item.key)) as {
+    return (await response.json()).destinations as {
         key: string;
         href: string;
     }[];
-    const expected = [...items, ...utilities.filter(item => !items.some(candidate => candidate.key === item.key))];
-    await expect(primary.locator('.enterprise-nav-item')).toHaveCount(expected.length);
-    for (const item of expected) {
-        expect(labels[item.key], `No controlled menu label for ${item.key}`).toBeTruthy();
-        await expect(await revealEnterpriseDestination(page, labels[item.key])).toBeVisible();
-    }
+}
+async function expectPrimaryMenu(page: Page, items: {
+    key: string;
+    href: string;
+}[], mode: string) {
+    await expectMenuPanels(page, shellMenuItems(items, await destinations(page)), vesselKindOfMode(mode));
 }
 async function projection(page: Page, vessel: string) {
     const response = await page.request.get(`/api/v1/workspace/lenses/${vessel}`);
@@ -81,11 +62,11 @@ async function sharedFamilies(page: Page) {
         await english(page);
         const region = await openWorkView(page), select = region.getByRole('combobox', { name: 'Menu lens', exact: true });
         await expect(select).toHaveValue(current.lenses[0].reference);
-        await expectPrimaryMenu(page, current.lenses[0].items);
+        await expectPrimaryMenu(page, current.lenses[0].items, current.mode);
         if (current.mode === 'Ship')
             expect(current.lenses.every(l => l.items.every(i => !i.key.startsWith('tug-')))).toBe(true);
         await select.selectOption(current.lenses[1].reference);
-        await expectPrimaryMenu(page, current.lenses[1].items);
+        await expectPrimaryMenu(page, current.lenses[1].items, current.mode);
         await select.focus();
         await expect(select).toBeFocused();
         await page.keyboard.press('ArrowUp');
@@ -98,23 +79,25 @@ async function realDirtyGuard(page: Page) {
     const { ship } = await vessels(page), data = await projection(page, ship.id);
     const daily = data.lenses.find(l => l.items.some(i => i.key === 'crew'));
     expect(!!daily).toBe(true);
+    // Menu v2: the "crew" lens item is a view of the "Crew" page (People section); the rail opens that page's landing view.
+    const crewHref = expectedLandingHref(shellMenuItems(daily!.items, await destinations(page)), vesselKindOfMode(data.mode), 'crew');
+    expect(crewHref, 'The crew lens item must give the Crew page a landing view').toBeTruthy();
     await page.goto(`/app/fleet/${ship.id}`);
     await english(page);
     await page.getByRole('button', { name: 'Edit', exact: true }).click();
     const draft = 'FICTIONAL-UNSAVED-' + crypto.randomUUID();
     await page.getByLabel('Name *', { exact: true }).fill(draft);
-    let region = await openWorkView(page);
+    const region = await openWorkView(page);
     await region.getByRole('combobox', { name: 'Menu lens', exact: true }).selectOption(daily!.reference);
-    await (await revealEnterpriseDestination(page, 'Crew')).click();
+    await (await revealEnterpriseKey(page, 'crew')).click();
     const dialog = page.getByRole('dialog', { name: 'Discard the unsaved draft?', exact: true });
     await expect(dialog).toBeVisible();
     await dialog.getByRole('button', { name: 'Keep editing', exact: true }).click();
     await expect(page.getByLabel('Name *', { exact: true })).toHaveValue(draft);
     expect(new URL(page.url()).pathname === `/app/fleet/${ship.id}`).toBe(true);
-    region = await menu(page);
-    await (await revealEnterpriseDestination(page, 'Crew')).click();
+    await (await revealEnterpriseKey(page, 'crew')).click();
     await dialog.getByRole('button', { name: 'Discard draft', exact: true }).click();
-    await expect(page).toHaveURL(new RegExp(`/app/crew-roster/${ship.id}$`));
+    await expect(page).toHaveURL(url => url.pathname + url.search === crewHref);
     expect((await (await page.request.get(`/api/v1/vessels/${ship.id}`)).json()).name === draft).toBe(false);
 }
 async function restrictedContext(page: Page) {
@@ -125,10 +108,12 @@ async function restrictedContext(page: Page) {
     expect((await page.request.get('/api/v1/workspace/lenses?role=admin')).status()).toBe(400);
     await page.goto(`/app/fleet/${unknown}`);
     await english(page);
-    const region = await menu(page);
+    // The role view selector and its refusal moved to the top bar ("Work view"); the rail shows no lens selector.
+    const region = (await openWorkView(page)).getByRole('region', { name: 'Role navigation', exact: true });
     await expect(region.getByText('Navigation unavailable.', { exact: true })).toBeVisible();
     await expect(region.getByRole('combobox')).toHaveCount(0);
     await expect(region.getByRole('button', { name: 'Search workspace', exact: true })).toHaveCount(0);
+    await expect((await openEnterpriseMenu(page)).getByRole('combobox', { name: 'Menu lens', exact: true })).toHaveCount(0);
 }
 async function contextTargets(page: Page) {
     const response = await page.request.get('/api/v1/vessels?offset=0&limit=25');

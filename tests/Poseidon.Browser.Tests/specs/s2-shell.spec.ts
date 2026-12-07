@@ -255,10 +255,12 @@ test('DEV-022 menu search and authorized search never name, count or match hidde
         await trigger.click();
     const navigation = page.getByRole('navigation', { name: 'POSEIDON', exact: true })
         .or(page.getByRole('dialog', { name: 'POSEIDON', exact: true }));
-    // UAT2 menu v2: the rail shows only sections holding a projected page and never counts hidden entries.
+    // UAT2 menu v2: the rail shows only sections holding a projected page and never counts hidden entries. UAT4: the only
+    // numbers on the rail are the server's pending-work badges (workspace/badges, not mocked here: a failed read shows none).
     await expect(navigation.getByRole('button', { name: 'Fleet area', exact: true })).toBeVisible();
     await expect(navigation.getByRole('button', { name: 'Compliance area', exact: true })).toHaveCount(0);
-    await expect(navigation.locator('.enterprise-rail')).not.toContainText(/\d/);
+    for (const label of await navigation.locator('.enterprise-rail .enterprise-rail-label').allTextContents()) expect(label).not.toMatch(/\d/);
+    await expect(navigation.locator('.enterprise-rail .enterprise-count-badge')).toHaveCount(0);
     if (await trigger.isVisible()) {
         await page.keyboard.press('Escape');
         await expect(trigger).toBeFocused();
