@@ -58,3 +58,13 @@
 		file_server
 	}
 }
+
+# PO-UAT2 (07.12.2026): evidence-file storage for the API. The API accepts S3 only over HTTPS on a non-loopback host, so
+# Caddy serves the same certificate of UAT_DOMAIN on port 9443 and passes the S3 requests to MinIO unchanged (the signed
+# Host header stays "UAT_DOMAIN:9443"). Port 9443 is NOT published on the host: only containers of the compose networks
+# (the API through its UAT_DOMAIN alias) reach it. No compression or extra handling: S3 checks the bytes and their checksum.
+{$UAT_DOMAIN}:9443 {
+	reverse_proxy s3:9000 {
+		flush_interval -1
+	}
+}

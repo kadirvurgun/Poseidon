@@ -107,7 +107,7 @@ class HostTest(unittest.TestCase):
     def files(self, base: Path, mark: str):
         for name in ('deploy.sh', 'backup.sh', 'restore.sh'):
             self.write(base / name, (UAT / name).read_text(encoding='utf-8') + f'# {mark}\n')
-        for name in ('compose.uat.yaml', 'manage.py', 'capabilities.json', 'postgres-init/10-keycloak.sh',
+        for name in ('compose.uat.yaml', 'manage.py', 'capabilities.json', 'postgres-init/10-keycloak.sh', 'clamav/clamd.conf',
                      'keycloak/themes/poseidon/login/theme.properties', f'keycloak/themes/poseidon/login/only-{mark}.css'):
             self.write(base / name, mark)
 
@@ -201,12 +201,25 @@ class DeployTests(HostTest):
         self.assertTrue((self.home / 'state/seeded').exists())
         self.assertIn('--demo-fixtures', self.text('stub/calls'))
 
+    def test_evidence_file_storage_is_prepared_in_order_and_clamd_follows_the_api(self):
+        # PO-UAT2: secrets before any compose command, the bucket once s3 runs, clamd joined to the current API container.
+        self.deployed()
+        self.assertEqual(self.deploy().returncode, 0)
+        manage_calls = self.text('stub/manage').split(chr(10))
+        steps = [c.split()[1] for c in manage_calls if c.strip()]
+        self.assertLess(steps.index('files-secrets'), steps.index('render'))
+        self.assertLess(steps.index('render'), steps.index('storage'))
+        calls = self.text('stub/calls')
+        self.assertIn('pull web api migrator s3 clamav', calls)
+        self.assertLess(calls.index('up -d s3'), calls.index('up -d --remove-orphans web api keycloak postgres s3 clamav'))
+        self.assertIn('--force-recreate --no-deps clamav', calls)
+
     def test_a_new_seed_set_is_loaded_once_on_an_already_seeded_host(self):
         self.deployed()
         self.assertEqual(self.deploy().returncode, 0)
         calls = self.text('stub/calls')
         self.assertIn('synthetic-fleet.json', calls)
-        self.assertEqual(self.text('state/seed-set'), 'fleet-v1')
+        self.assertEqual(self.text('state/seed-set'), 'fleet-v2')
         before = calls.count('synthetic-fleet.json')
         self.files(self.home / 'incoming', 'new')
         self.assertEqual(self.deploy().returncode, 0)

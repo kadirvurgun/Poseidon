@@ -15,7 +15,7 @@ Dosyalar: [infra/uat/](../../infra/uat/) · Workflow: [uat-deploy.yml](../../.gi
 
 | Konu | Durum |
 |---|---|
-| Dosya yükleme/indirme (belge, fotoğraf, sertifika PDF) | Kapalı: API `Development` dışında HTTPS + versioning'li S3 ve ClamAV ister; bu ortamda yok → `file_storage_unavailable`. Sonraki paket: MinIO + clamd. |
+| Dosya yükleme/indirme (belge, fotoğraf, sertifika PDF) | PO-UAT2 (07.12.2026) ile açıldı: MinIO (S3, versioning açık) + ClamAV 1.5.4. Ayrıntı: "Kanıt dosyaları (S3 + ClamAV)" bölümü. |
 | Excel içe aktarma onayı (commit) | API `Development/Test` dışında 503 döner (kod kuralı). |
 | Mürettebat kişisel alanları (kimlik/iletişim/sağlık) | `CrewProfilePolicy` anahtarı tanımlanmadı → 503. Sonraki paket. |
 | Römorkör (Tug) | *Synthetic Tug A* (DEMO-TUG) UAT kullanıcılarının kiracısındadır (03.12.2026'da veritabanında doğrulandı). Veri demo düzeyindedir. |
@@ -128,6 +128,28 @@ Bu profiller *Synthetic Ship A* ve *Synthetic Tug A* için `KURGUSAL UAT gorevle
 | Başarısız deploy ayrıntısı | `logs/deploy-<zaman>-<tag>.log` (600, 30 gün); Actions günlüğü herkese açık olduğundan oraya yalnız dosya yolu ve konteyner durumları yazılır |
 | Deploy geçmişi | `cat deploy-history.log` |
 
+### Kanıt dosyaları (S3 + ClamAV) — PO-UAT2, 07.12.2026
+
+API dosyayı yalnız şu koşullarla kabul eder (`SecureFileSettings.Ready`): `Development` dışında HTTPS ve loopback olmayan bir S3 uç noktası, versioning'i açık kova, ve aynı konteynerde `127.0.0.1` üzerinden erişilen clamd. UAT bunu şöyle sağlar:
+
+| Parça | Nasıl |
+|---|---|
+| S3 | `s3` servisi: CI dosya kapısının kaynaktan derlenen MinIO'su (`infra/s3-gate/Dockerfile`, sabit kaynak revizyonu + sha256). İmaj `ghcr.io/kadirvurgun/poseidon-s3:minio-9e49d5e7a648`; UAT iş akışı yoksa bir kez derleyip yükler. Veri `s3-data` biriminde. 384 MB bellek sınırı. |
+| TLS | Caddy aynı `UAT_DOMAIN` sertifikasını iç ağda `:9443` portunda sunar ve isteği değiştirmeden `s3:9000`'e iletir. 9443 sunucuda **yayımlanmaz**: yalnız compose ağlarındaki API erişir. API ayarı `SecureFiles:S3:Endpoint = https://UAT_DOMAIN:9443`. |
+| Kova | `poseidon-uat-files`, versioning açık. `python3 manage.py storage` (idempotent) oluşturur; deploy her seferinde çalıştırır. Yalnız sunucunun loopback'inde `127.0.0.1:9000` açıktır. |
+| Sırlar | `python3 manage.py files-secrets` bir kez üretir, asla döndürmez: `secrets/s3.env` (MinIO kök çifti), `secrets/files.env` (API için aynı çift, `POSEIDON_FILES_S3_ACCESS_KEY/SECRET_KEY`). Yapılandırmaya yalnız referans adları yazılır. UAT basitleştirmesi: API MinIO kök çiftini kullanır (kova düzeyinde ayrı kullanıcı yok). |
+| Tarayıcı | `clamav` servisi `clamav/clamav:1.5.4@sha256:bda3…` (CI kapısıyla aynı sabit imaj), `network_mode: service:api`: API `127.0.0.1:3310`'a bağlanır. `infra/uat/clamav/clamd.conf`: `ConcurrentDatabaseReload no` (imza yenilemesinde bellek iki katına çıkmaz; yenileme sırasında onlarca saniye tarama beklenir/başarısız olur), akış sınırı 6 MB. 1792 MB bellek sınırı; ilk açılışta imzaların inmesi ve yüklenmesi birkaç dakika sürer, bu sürede yükleme `scanner_unavailable` benzeri hatayla reddedilir. Yeni bir API konteyneri oluşunca deploy clamav'ı yeniden oluşturur (eski ağ ad alanı ölür). |
+| Spool | API'nin özel geçici alanı `/var/lib/poseidon/files` (`file-spool` birimi); kalıcı depo değildir. |
+| Sınırlar | En çok 5 MiB; PNG, JPEG, PDF. Saklama referansı `uat-synthetic-v1`. |
+
+Bellek toplamı (sınırlar): api 1536 + postgres 1536 + keycloak 1024 + clamav 1792 + s3 384 + web 256 ≈ 6,5 GB (m7i-flex.large: 8 GB). Disk: clamav imajı ~0,4 GB + imzalar ~0,4 GB, MinIO imajı ~0,1 GB, dosyalar en çok 5 MiB/dosya.
+
+Kontrol (sunucuda): `POSEIDON_TAG=$(cat deployed-tag) docker compose -f compose.uat.yaml ps s3 clamav` ve `... logs --tail 50 clamav` (`clamd started` / `Database correctly reloaded`). Kova: `python3 manage.py storage` → `storage ready: bucket poseidon-uat-files, versioning enabled`.
+
+Yedek: `backup.sh` yalnız PostgreSQL'i yedekler; MinIO verisi (`s3-data`) yedeklenmez. UAT'de dosyalar sentetik test kanıtıdır; geri yüklenen bir veritabanı yedeğindeki dosya kayıtları MinIO'da yoksa indirme `file_bytes_unavailable` verir.
+
+Bildirimler: `manage.py render` her sentetik gemi/römorkör için iki KURGUSAL uygulama içi bildirim yolu yazar (`Notifications:Rules`, bakım planı `Due` → Warning, `ReviewRequired` → Info; sürüm `UAT-NOTIFY-v1`). Bu, bildirim ekranındaki "Bildirim politikası kullanılamıyor" durumunu kaldırır; şirket kararı değildir. Ürünün bu motoru yalnız bakım planı durumlarını bildirir; "iade edildi/onaylandı → hazırlayana bildirim" ayrı bir ürün işidir.
+
 ### Deploy nasıl çalışır ve başarısız olursa ne olur
 İş akışı dosyaları canlı dosyaların üzerine değil, o koşuya ait `incoming-<koşu>-<deneme>/` dizinine yükler. O dizindeki `deploy.sh` önce kilidi alır (`state/lock`; en çok 10 dakika bekler), sonra canlı seti (`compose`, betikler, `capabilities.json`, tema, üretilmiş yapılandırma, `profiles.json`) `previous/` dizinine kopyalar, sonra yenisini kurar. Herhangi bir adım başarısız olursa eski dosyalar ve önceki imajlar geri gelir, sağlık yeniden denetlenir.
 
@@ -215,6 +237,7 @@ Hiçbiri otomatik uygulanmaz.
 | İçe aktarılmış üyelerin kayıtlı rol bağlamı (aşağıdaki sorgu) | Sunucu | Yalnız okur |
 | Geri yükleme provası (§3 "Geri yükleme", 1. adım) | Sunucu | Yalnız disk alanı; canlı veritabanına dokunmaz |
 | Eski yarım yedekler: 0 baytlık `backups/*.dump` dosyalarını silin (`find backups -size 0`) | Sunucu | Eski betik hata anında yarım dosya bırakabiliyordu; sonucu silmeden önce listeyi okuyun |
+| PO-UAT2: ilk deploy sonrası `python3 manage.py storage` çıktısını ve `clamav` günlüğünü kontrol edin; seed seti `fleet-v2` bir kez çalışır (DEMO-OP Etkin, KURGUSAL ana veri) | Sunucu | Yok; her adım idempotent |
 | Caddy önüne bir yük dengeleyici/CDN koyarsanız `trusted_proxies`'i yalnız onun adresleriyle geri ekleyin | Kod | Eklenmezse hız sınırı bütün kullanıcıları tek adres görür; geniş eklenirse istemci adresi sahtelenebilir |
 
 **Kayıtlı rol bağlamı denetimi.** Ürün, yapılandırmadan içe aktarılan üyeliğin rol bağlamını o günkü değeriyle saklar. Menü rolleri sonradan tek role indirildiği için (`UAT-NAVIGATION-v2`) daha önce içe aktarılmış bir üyede eski değer kalmış olabilir. O kişi girer ve okur, fakat **bütün yazma işlemleri reddedilir** ve yönetici sayılmaz. Salt okunur sorgu:

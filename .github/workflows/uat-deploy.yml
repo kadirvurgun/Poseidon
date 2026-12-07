@@ -97,6 +97,12 @@ jobs:
             --cache-from "type=registry,ref=$reg/poseidon-web:buildcache" \
             --cache-to "type=registry,ref=$reg/poseidon-web:buildcache,mode=max" \
             -t "$reg/poseidon-web:$TAG" --push .
+          # PO-UAT2: the evidence-file S3 server is the source-built MinIO of the CI file gate (infra/s3-gate/Dockerfile: pinned
+          # source revision + checksum). Its tag names that revision, so it is built once and kept across deploys and rollbacks.
+          s3="$reg/poseidon-s3:minio-9e49d5e7a648"
+          if ! docker manifest inspect "$s3" >/dev/null 2>&1; then
+            docker buildx build -f infra/s3-gate/Dockerfile -t "$s3" --push infra/s3-gate
+          fi
       - name: Log out of GHCR
         if: always()
         run: docker logout ghcr.io
@@ -149,7 +155,7 @@ jobs:
           ssh -i ~/.ssh/uat -o BatchMode=yes "deploy@$HOST" "mkdir -p $dir/keycloak/themes"
           scp -i ~/.ssh/uat -o BatchMode=yes -r \
             infra/uat/compose.uat.yaml infra/uat/deploy.sh infra/uat/backup.sh infra/uat/restore.sh infra/uat/manage.py \
-            infra/uat/postgres-init capabilities.json "deploy@$HOST:$dir/"
+            infra/uat/postgres-init infra/uat/clamav capabilities.json "deploy@$HOST:$dir/"
           scp -i ~/.ssh/uat -o BatchMode=yes -r infra/uat/keycloak/themes/poseidon "deploy@$HOST:$dir/keycloak/themes/"
       - name: Deploy
         id: deploy

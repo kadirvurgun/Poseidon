@@ -7,6 +7,8 @@
   python3 manage.py set-profile ayse.po --profile onay  # change an existing account's profile
   python3 manage.py reset-password ayse.po               # prints a new one-time temporary password
   python3 manage.py list-users
+  python3 manage.py files-secrets                        # S3 secrets for evidence files (once; never rotated; deploy.sh runs it)
+  python3 manage.py storage                              # S3 bucket + versioning (idempotent; deploy.sh runs it)
 
 SYNTHETIC UAT ONLY. The admin/po/viewer profiles never include human-authority permissions
 (verify/approve/decide/attest/sign...) and never create appointments. The admin-onay and onay
@@ -14,6 +16,9 @@ profiles add them, with FICTIONAL appointments, only for accounts an operator pu
 (set-profile / add-user). Nothing recorded with them is a pilot, safety or regulatory sign-off. No secret is printed except a new user's one-time temporary password.
 """
 import argparse
+import datetime
+import hashlib
+import hmac
 import json
 import os
 import re
@@ -21,6 +26,8 @@ import secrets
 import subprocess
 import sys
 import time
+import urllib.error
+import urllib.request
 import uuid
 from pathlib import Path
 
@@ -229,6 +236,108 @@ def update_profiles(caps: dict) -> dict:
     return result
 
 
+# PO-UAT2 (07.12.2026): evidence files. MinIO (compose service s3) behind Caddy on https://UAT_DOMAIN:9443, ClamAV in the API's
+# network namespace on 127.0.0.1:3310. Only references to secrets go into the rendered config; the values stay in secrets/*.env.
+S3_BUCKET = 'poseidon-uat-files'
+S3_ADMIN = 'http://127.0.0.1:9000'
+S3_REGION = 'us-east-1'
+FILE_ACCESS_REF, FILE_SECRET_REF = 'POSEIDON_FILES_S3_ACCESS_KEY', 'POSEIDON_FILES_S3_SECRET_KEY'
+# FICTIONAL in-app notification routes for the maintenance due/review states. A UAT operator setting, not a company decision.
+NOTIFY_VERSION = 'UAT-NOTIFY-v1'
+NOTIFY_SOURCE = 'KURGUSAL UAT bildirim kurali; sirket karari degildir'
+
+
+def files_settings() -> dict:
+    return {'Adapter': 'S3', 'Root': '/var/lib/poseidon/files', 'MaxBytes': 5242880, 'MaxPixels': 40000000,
+            'ScanSeconds': 60, 'ClamdPort': 3310, 'CapabilitySeconds': 30,
+            'RetentionReference': 'uat-synthetic-v1', 'ScannerReference': 'clamav-1.5.4',
+            'AllowedTypes': ['image/png', 'image/jpeg', 'application/pdf'],
+            'S3': {'Endpoint': f'https://{domain()}:9443', 'Bucket': S3_BUCKET, 'Region': S3_REGION,
+                   'AccessKeyReference': FILE_ACCESS_REF, 'SecretKeyReference': FILE_SECRET_REF}}
+
+
+def notification_rules() -> list:
+    rules = []
+    for vessel in (*SHIPS, *TUGS):
+        rules.append({'TenantId': TENANT, 'VesselId': vessel, 'Key': 'uat-maintenance-due', 'Version': NOTIFY_VERSION,
+                      'SourceReference': NOTIFY_SOURCE, 'TriggerState': 'Due', 'Severity': 'Warning', 'Mandatory': False})
+        rules.append({'TenantId': TENANT, 'VesselId': vessel, 'Key': 'uat-maintenance-review', 'Version': NOTIFY_VERSION,
+                      'SourceReference': NOTIFY_SOURCE, 'TriggerState': 'ReviewRequired', 'Severity': 'Info', 'Mandatory': False})
+    return rules
+
+
+def files_secrets(_args=None) -> None:
+    """Once per host: the MinIO root credentials and the same pair for the API. Existing files are never rewritten."""
+    if (SECRETS / 's3.env').exists() and (SECRETS / 'files.env').exists():
+        print('file secrets present')
+        return
+    if (SECRETS / 's3.env').exists() or (SECRETS / 'files.env').exists():
+        fail('file_secrets_partial: compare secrets/s3.env and secrets/files.env by hand')
+    user = 'poseidon' + secrets.token_hex(8)
+    credential = secrets.token_urlsafe(32)
+    root_pair = {'MINIO_ROOT_USER': user, 'MINIO_ROOT_PASSWORD': credential}
+    write_private(SECRETS / 's3.env', ''.join(f'{name}={value}\n' for name, value in root_pair.items()))
+    write_private(SECRETS / 'files.env', f'{FILE_ACCESS_REF}={user}\n{FILE_SECRET_REF}={credential}\n')
+    close_directories()
+    print('file secrets created')
+
+
+def _sign(key: bytes, text: str) -> bytes:
+    return hmac.new(key, text.encode('utf-8'), hashlib.sha256).digest()
+
+
+def signing_key(secret: str, day: str, region: str, service: str = 's3') -> bytes:
+    return _sign(_sign(_sign(_sign(('AWS4' + secret).encode('utf-8'), day), region), service), 'aws4_request')
+
+
+def s3_request(method: str, path: str, query: str, body: bytes, access: str, secret: str, endpoint: str = S3_ADMIN,
+               now: datetime.datetime | None = None) -> urllib.request.Request:
+    """AWS Signature Version 4 for a path-style request. query is already canonical ('versioning=' or '')."""
+    now = now or datetime.datetime.now(datetime.timezone.utc)
+    stamp, day = now.strftime('%Y%m%dT%H%M%SZ'), now.strftime('%Y%m%d')
+    host = endpoint.split('://', 1)[1]
+    payload = hashlib.sha256(body).hexdigest()
+    headers = {'host': host, 'x-amz-content-sha256': payload, 'x-amz-date': stamp}
+    signed = ';'.join(sorted(headers))
+    canonical = '\n'.join([method, path, query, *(f'{k}:{headers[k]}' for k in sorted(headers)), '', signed, payload])
+    scope = f'{day}/{S3_REGION}/s3/aws4_request'
+    to_sign = '\n'.join(['AWS4-HMAC-SHA256', stamp, scope, hashlib.sha256(canonical.encode('utf-8')).hexdigest()])
+    signature = hmac.new(signing_key(secret, day, S3_REGION), to_sign.encode('utf-8'), hashlib.sha256).hexdigest()
+    request = urllib.request.Request(endpoint + path + ('?' + query if query else ''), data=body if method == 'PUT' else None, method=method)
+    request.add_header('x-amz-content-sha256', payload)
+    request.add_header('x-amz-date', stamp)
+    request.add_header('Authorization', f'AWS4-HMAC-SHA256 Credential={access}/{scope}, SignedHeaders={signed}, Signature={signature}')
+    return request
+
+
+VERSIONING_ON = b'<VersioningConfiguration xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><Status>Enabled</Status></VersioningConfiguration>'
+
+
+def storage(_args=None, wait: float = 120) -> None:
+    """Idempotent: the evidence bucket exists and has versioning Enabled (the API refuses an unversioned bucket)."""
+    env = read_env(SECRETS / 's3.env')
+    access, secret = env['MINIO_ROOT_USER'], env['MINIO_ROOT_PASSWORD']
+    until = time.monotonic() + wait
+    while True:
+        try:
+            with urllib.request.urlopen(S3_ADMIN + '/minio/health/ready', timeout=5):
+                break
+        except (urllib.error.URLError, OSError):
+            if time.monotonic() > until:
+                fail('storage_not_ready')
+            time.sleep(2)
+    try:
+        urllib.request.urlopen(s3_request('PUT', '/' + S3_BUCKET, '', b'', access, secret), timeout=30).close()
+    except urllib.error.HTTPError as error:
+        if error.code != 409:   # 409 BucketAlreadyOwnedByYou: created by an earlier run
+            fail(f'storage_bucket_failed_{error.code}')
+    urllib.request.urlopen(s3_request('PUT', '/' + S3_BUCKET, 'versioning=', VERSIONING_ON, access, secret), timeout=30).close()
+    with urllib.request.urlopen(s3_request('GET', '/' + S3_BUCKET, 'versioning=', b'', access, secret), timeout=30) as response:
+        if b'<Status>Enabled</Status>' not in response.read():
+            fail('storage_versioning_not_enabled')
+    print(f'storage ready: bucket {S3_BUCKET}, versioning enabled')
+
+
 def close_directories() -> None:
     """Only 'deploy' may enter these. Some files inside must stay readable for another container user (see init)."""
     for path in (SECRETS, STATE, CONFIG, HOME / 'keycloak', HOME / 'backups', HOME / 'logs'):
@@ -262,6 +371,8 @@ def render() -> None:
         'InvitationDelivery': {'Mode': 'Disabled'},
         'WorkspaceContext': {'RoleCatalog': role_catalog},
         'WorkspaceNavigation': nav,
+        'SecureFiles': files_settings(),
+        'Notifications': {'Rules': notification_rules()},
     }
     write_private(CONFIG / 'appsettings.Staging.json', json.dumps(config, indent=1), overwrite=True)
     os.chmod(CONFIG / 'appsettings.Staging.json', 0o644)  # read by the non-root container user; holds no secret
@@ -467,6 +578,8 @@ def main() -> None:
     sub.add_parser('render').set_defaults(fn=lambda _a: render())
     sub.add_parser('list-users').set_defaults(fn=list_users)
     sub.add_parser('branding').set_defaults(fn=branding)
+    sub.add_parser('files-secrets').set_defaults(fn=files_secrets)
+    sub.add_parser('storage').set_defaults(fn=storage)
     args = parser.parse_args()
     if args.cmd != 'list-users':
         take_lock()
