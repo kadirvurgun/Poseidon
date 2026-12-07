@@ -171,6 +171,7 @@
    "review_scope_mismatch": "The review scope does not match the vessel type (tug / other).",
    "risk_acknowledgement_exists": "This risk has already been acknowledged.",
    "rw_appeal_open": "An appeal is open for this award.",
+   "role_synthetic": "A fictional sample role cannot be published; only a real company role can.",
    "rw_nomination_not_in_review": "The nomination is not in review.",
    "rw_review_conflict": "You cannot decide on a nomination you made or that names you.",
    "rw_review_exists": "A review already exists for this nomination.",

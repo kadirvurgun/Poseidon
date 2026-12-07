@@ -30,7 +30,7 @@ const rule = (patch: object = {}) => ({ id, seriesId: id, revisionNo: 1, legalEn
     tiers: [{ fromYears: 0, minutes: 4800 }, { fromYears: 5, minutes: 7200 }] }, workTime: null, checklist: null, state: 'Draft', approvedAt: null, revision: 1, version: 8, allowedActions: ['Edit', 'Cancel'], stateChanges: [], ...patch })
 const absence = (patch: object = {}) => ({ id, employmentId, personId, legalEntityId: companyId, leaveRequestId: null, actualFrom: from, actualTo: null, zoneId: 'UTC', reasonCategory: 'NotProvided',
   sourceKind: 'Document', sourceRef: 'REG-1', state: 'Verified', returnAt: null, recordedAt: from, verifiedAt: from, revision: 2, version: 4, allowedActions: ['RecordReturn'], person, stateChanges: [], ...patch })
-const employment = { id: employmentId, personId, legalEntityId: companyId, employeeNo: 'SYN-1', employmentType: 'Employee', startAt: '2026-01-01T00:00:00Z', endAt: null, state: 'Active', activatedAt: from,
+const employment = { id: employmentId, personId, legalEntityId: companyId, employeeNo: 'SYN-1', employmentType: 'Employee', canApprove: false, startAt: '2026-01-01T00:00:00Z', endAt: null, state: 'Active', activatedAt: from,
   revision: 2, version: 3, stateChanges: null, person }
 const leaveType = { id: typeId, legalEntityId: companyId, code: 'SYN', name: 'FICTIONAL leave', balanceMode: 'CompanyLedger', state: 'Active', approvedAt: from, revision: 2, version: 5, allowedActions: ['Retired'], stateChanges: [] }
 const caps = { legalEntityRead: false, legalEntityWrite: false, personRead: true, personWrite: false, personVerify: false, identityWrite: false, employmentRead: true, employmentWrite: false,
