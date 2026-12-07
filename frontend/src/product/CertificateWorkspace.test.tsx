@@ -2,11 +2,11 @@ import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CertificateWorkspace } from './CertificateWorkspace'
-import { certificateActor, certificateAssignment, certificateCapsFixture, certificateFixture, certificatePageFixture, certificateVessel } from './certificate-test-fixtures'
+import { certificateActor, certificateAssignment, certificateCapsFixture, certificateFixture, certificatePageFixture, certificateVessel, renewalCapsFixture } from './certificate-test-fixtures'
 import type { CertificateDto } from './certificates-api'
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status })
 function transport() {
-  const state = { actor: certificateActor, writable: true, writeStatus: 200, crew: false, readBarrier: null as Promise<void> | null, loseReceiptSession: false, sessionDenied: false }
+  const state = { actor: certificateActor, writable: true, writeStatus: 200, crew: false, readBarrier: null as Promise<void> | null, loseReceiptSession: false, sessionDenied: false, renewal: false }
   const records = new Map<string, CertificateDto>([[certificateFixture().id, certificateFixture()]])
   const fetch = vi.fn(async (url: string, init?: RequestInit) => {
     if (url.endsWith('/auth/session')) return state.sessionDenied ? json({}, 403) : json({ authenticated: true, canRead: true, canReadCompanies: false, canCreate: false, canSearch: false, actorId: state.actor, tenantId: certificateVessel, csrfToken: 'synthetic-certificate-csrf' })
@@ -17,6 +17,7 @@ function transport() {
       if (state.loseReceiptSession) state.sessionDenied = true
       return json({ ...actual, currentRevision: false, canEdit: false })
     }
+    if (url.includes('renewal-workflow/capabilities?')) return state.renewal ? json(renewalCapsFixture()) : json({}, 403)
     if (url.includes('/certificate-command-center/capabilities?')) return json({ ...certificateCapsFixture(), canWriteVessel: state.writable, canReadCrew: state.crew, crewPurpose: state.crew ? 'synthetic-certificate-purpose' : null, scopes: state.crew ? ['Vessel', 'Crew', 'All'] : ['Vessel'] })
     if (url.includes('/certificate-command-center?')) {
       const query = new URL(url, 'https://synthetic.invalid').searchParams
@@ -116,5 +117,18 @@ describe('T-S6-001 source-owned center interactions (authored; not executed)', (
     expect(fetch.mock.calls.some(([url]) => url.includes('scope=Crew') && url.includes('purpose=synthetic-certificate-purpose'))).toBe(true)
     expect(fetch.mock.calls.some(([url]) => /\/people|\/persons|personId=/.test(url))).toBe(false)
     expect(screen.queryByText('10000000-0000-4000-8000-000000000077')).not.toBeInTheDocument()
+  })
+  // UAT2 T19: "Prepare renewal" opens a renewal draft for the certificate (regression guard; the UAT report was not reproduced here).
+  it('opens a renewal draft from the certificate with Prepare renewal', async () => {
+    const { state } = transport(); state.renewal = true
+    history.replaceState(null, '', '/app/certificate-command-center/' + certificateVessel + '?id=' + certificateFixture().id)
+    const user = userEvent.setup(); render(<CertificateWorkspace />); await english()
+    const prepare = await screen.findByRole('button', { name: 'Prepare renewal' })
+    await waitFor(() => expect(prepare).toBeEnabled())
+    await user.click(prepare)
+    await waitFor(() => expect(window.location.pathname).toBe('/app/renewal-workflow/' + certificateVessel))
+    expect(window.location.search).toBe('?certificateId=' + certificateFixture().id)
+    expect(await screen.findByText('Renewal preparation draft')).toBeInTheDocument()
+    expect(screen.getByText('Declared renewal due date')).toBeInTheDocument()
   })
 })

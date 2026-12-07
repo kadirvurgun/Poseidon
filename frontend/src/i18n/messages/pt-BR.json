@@ -1753,7 +1753,15 @@
       "cu_STALE": "alterado desde o vínculo",
       "cu_UNAVAILABLE": "indisponível",
       "dc_VERIFY": "Verificado",
-      "dc_RETURN": "Devolvido"
+      "dc_RETURN": "Devolvido",
+      "equipmentPick": "Choose equipment (optional)",
+      "equipmentNone": "No equipment is registered for this vessel. The link can stay empty; equipment can be chosen once it is added in the equipment hierarchy.",
+      "equipmentUnavailable": "The equipment list could not be read; the link can stay empty for now.",
+      "cannotSave": "To save, correct the following:",
+      "needReportNo": "Enter a report number.",
+      "badReference": "A link field holds a value that is not a valid record ID.",
+      "needPartDescription": "Describe every part line or remove it.",
+      "needMeasurementName": "Name every measurement line or remove it."
     },
     "WorkOrderExecution_tsx_copy": {
       "title": "Execução e evidências",
@@ -2355,7 +2363,10 @@
       "grp_OBSERVATION": "Observações",
       "blameFree": "Relato sem culpabilização: um ato ou condição insegura é registrado para aprender, nunca para culpar uma pessoa. A opção confidencial se aplica sem alterações.",
       "cat_UNSAFE_ACT": "Ato inseguro",
-      "cat_UNSAFE_CONDITION": "Condição insegura"
+      "cat_UNSAFE_CONDITION": "Condição insegura",
+      "investigationReadOnly": "This investigation is read only now; nothing can be changed here.",
+      "reviewByOther": "The investigation is waiting for review. The approve, return or reject decision is made by a person with review permission who neither reported the event nor wrote the investigation.",
+      "reviewNotReporter": "You reported this event, so you cannot review its investigation."
     },
     "DepartureReadiness_tsx_copy": {
       "eyebrow": "Operações e prontidão",
@@ -4235,7 +4246,8 @@
       "code_identity_boundary_changed": "Sua sessão mudou. Recarregue a página.",
       "tab_rules": "Regras da empresa",
       "ownerApplied": "Valores aplicados no registro proprietário",
-      "ownerAppliedNote": "Esses valores não ficam no registro; são informados no registro da tela proprietária e aplicados pela função que usa esse registro (por exemplo, o aviso prévio de um tipo de contrato, no alerta \"termina em breve\" da lista de contratos). A versão deles é a revisão desse registro."
+      "ownerAppliedNote": "Esses valores não ficam no registro; são informados no registro da tela proprietária e aplicados pela função que usa esse registro (por exemplo, o aviso prévio de um tipo de contrato, no alerta \"termina em breve\" da lista de contratos). A versão deles é a revisão desse registro.",
+      "unreadable": "Algumas definições não puderam ser lidas nesta versão; não são exibidas nem podem ser editadas. É necessária uma revisão técnica. Definições ilegíveis:"
     },
     "Analytics_tsx_copy": {
       "dashboardDescription": "Indicadores calculados no servidor a partir dos registros operacionais que você pode ler. Não são uma decisão de prontidão, conformidade ou desempenho e não contêm meta.",
@@ -4386,7 +4398,25 @@
       "val_PREVENTIVE": "Preventiva",
       "val_OVERDUE": "Atrasada",
       "val_OPEN": "Aberto",
-      "noData": "Sem dados (nenhum registro neste módulo)"
+      "noData": "Sem dados (nenhum registro neste módulo)",
+      "metricOwner_onboarding": "Compliance and vessel onboarding",
+      "metricOwner_crew": "Crew and human resources",
+      "metricOwner_pilot": "Pilot programme management",
+      "metricOwner_technical": "Technical management",
+      "metricOwner_certificates": "Compliance and certificates",
+      "metricOwner_safety": "Safety and quality (HSEQ)",
+      "metricOwner_tug": "Tug operations",
+      "metricRecord_onboarding": "Vessel onboarding records",
+      "metricRecord_crew": "Crew assignment declarations",
+      "metricRecord_pilot": "Pilot measurements",
+      "metricRecord_technical_defects": "Defect records",
+      "metricRecord_technical_work_orders": "Work orders",
+      "metricRecord_technical_spares": "Critical spare part records",
+      "metricRecord_certificates": "Vessel certificates",
+      "metricRecord_safety_events": "Safety events",
+      "metricRecord_safety_actions": "Safety actions",
+      "metricRecord_tug": "Tug jobs",
+      "metricAreaUnknown": "Not stated"
     },
     "Hr_tsx_copy": {
       "eyebrow": "Pessoal e tripulação",
@@ -8350,7 +8380,22 @@
       "entity_register_revision": "Versão do registro",
       "entity_file_stage": "Etapa de envio de arquivo",
       "entity_stored_file": "Arquivo armazenado",
-      "entity_unknown": "Outro registro"
+      "entity_unknown": "Outro registro",
+      "withheld": "{{count}} records on this page arrived in a form this screen does not recognise; they are withheld pending a technical review. The other records are listed below.",
+      "entity_defect": "Defect",
+      "entity_defect_revision": "Defect revision",
+      "entity_defect_lifecycle": "Defect lifecycle",
+      "entity_defect_lifecycle_record": "Defect lifecycle step",
+      "entity_safety_event_triage": "Safety event triage",
+      "entity_safety_investigation": "Incident investigation",
+      "entity_safety_investigation_revision": "Incident investigation revision",
+      "entity_safety_investigation_decision": "Incident investigation decision (approve, return, reject)",
+      "entity_safety_identity_access": "Confidential report identity read",
+      "entity_workflow_task": "Approval task",
+      "entity_workflow_event": "Workflow step",
+      "entity_workflow_definition_decision": "Workflow definition decision",
+      "entity_workflow_setting_decision": "Approver setting decision",
+      "entity_integration_definition_decision": "Connection definition decision"
     },
     "RouteStates_copy": {
       "notFoundTitle": "Página não encontrada",
@@ -8715,7 +8760,10 @@
       "e_permission_denied": "Você não tem o direito para esta etapa.",
       "e_invalid_request": "A solicitação não é válida.",
       "previous": "Anterior",
-      "next": "Próximo"
+      "next": "Próximo",
+      "hazardsBeforeSubmit": "Hazards and controls are added before submission, while the permit is a draft. Submission opens once that step is complete.",
+      "goHazards": "Add hazards and controls",
+      "saveFirstForHazards": "Save the application as a draft first to add hazards and controls."
     },
     "IdeasRisk_tsx_copy": {
       "ideasEyebrow": "Segurança › Ideias",
@@ -9342,7 +9390,9 @@
       "mod_voice": "Rascunhos de voz",
       "mod_workflow": "Fluxos de trabalho",
       "mod_workorder": "Ordens de serviço",
-      "mod_workspace": "Busca no espaço de trabalho"
+      "mod_workspace": "Busca no espaço de trabalho",
+      "storedWhere": "The stored report appears in the ready reports list on the Schedules and ready reports tab.",
+      "openReady": "Open ready reports"
     },
     "DesignCards_tsx_copy": {
       "unknown": "Desconhecido",
@@ -13317,6 +13367,10 @@
     "m_7a1e000000000002": "Training plan",
     "m_7a1e000000000003": "Qualification review",
     "m_7a1e000000000004": "HR manager dashboard",
-    "m_7a1e000000000005": "Reward and incentive"
+    "m_7a1e000000000005": "Reward and incentive",
+    "m_74b07100cc802c67": "What is missing: an approved notification rule for this vessel. Notification rules are set per vessel in the installation settings by the system administrator and raise notices for maintenance observations that are due or need review. Returns and approvals of records do not appear in this list; records returned to you or waiting for your approval are shown in My inbox and the approval queue.",
+    "m_89c5b80bce8a8205": "This record was returned for correction.",
+    "m_3263fac4f3178ee0": "Reason for return",
+    "m_f15859b65bdb4cde": "This defect is closed. The closure is a recorded human decision; the declaration can no longer be changed."
   }
 }

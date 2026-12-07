@@ -146,10 +146,11 @@ function Saved({ center, id, view, onNavigate }: { center: ReportCenter; id: str
       .catch(error => { if (!controller.signal.aborted) { setResult(null); setFailure(failureText(t, error)) } })
     return () => controller.abort()
   }, [selected, offset, t])
-  const act = async (action: () => Promise<unknown>, done: string) => {
+  // A stored run changes nothing on this tab; reloading would unmount it and drop the receipt message (UAT2 T20).
+  const act = async (action: () => Promise<unknown>, done: string, reload = true) => {
     if (!user.csrfToken) return
     setBusy(true); setMessage(null)
-    try { await action(); setMessage(done); view.reload() } catch (error) { setMessage(failureText(t, error)) } finally { setBusy(false) }
+    try { await action(); setMessage(done); if (reload) view.reload() } catch (error) { setMessage(failureText(t, error)) } finally { setBusy(false) }
   }
   const active = center.definitions.filter(d => d.state === 'ACTIVE')
   return <div className="config-layout">
@@ -165,10 +166,12 @@ function Saved({ center, id, view, onNavigate }: { center: ReportCenter; id: str
     {selected && <section className="config-panel" aria-labelledby="saved-title">
       <h2 id="saved-title">{selected.name}</h2>
       {message && <p role="status">{message}</p>}
+      {/* UAT2 T20: a stored report lands in the ready reports list of another tab; say where and open it. */}
+      {message === t.storedToBox && <p data-state="stored-where">{t.storedWhere} <Button variant="link" onClick={() => onNavigate('/app/scheduled-reports')}>{t.openReady}</Button></p>}
       <EnterpriseActions>
         {center.canExport && <><a className="config-link-button" href={configApi.exportHref(selected.id, 'csv')} download>{t.exportCsv}</a>
           <a className="config-link-button" href={configApi.exportHref(selected.id, 'xlsx')} download>{t.exportXlsx}</a></>}
-        <Button variant="outline" disabled={busy || view.offline} onClick={() => void act(() => configApi.produce(selected.id, user.csrfToken!, crypto.randomUUID()), t.storedToBox)}>{t.storeToBox}</Button>
+        <Button variant="outline" disabled={busy || view.offline} onClick={() => void act(() => configApi.produce(selected.id, user.csrfToken!, crypto.randomUUID()), t.storedToBox, false)}>{t.storeToBox}</Button>
         {selected.mine && <Button variant="outline" onClick={() => onNavigate(`/app/report-builder?id=${selected.id}`)}>{t.edit}</Button>}
         {selected.mine && <Button variant="outline" disabled={busy || view.offline} onClick={() => void act(() => configApi.archiveReport(selected.id, selected.version, user.csrfToken!, crypto.randomUUID()), t.archived)}>{t.archive}</Button>}
       </EnterpriseActions>

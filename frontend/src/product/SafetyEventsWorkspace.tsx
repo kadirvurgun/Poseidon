@@ -386,6 +386,9 @@ function InvestigationPanel({ t, vessel, event, people, busy, run }: { t: Copy; 
       <label htmlFor="si-fleet">{x.fleetChange}</label><textarea id="si-fleet" value={content.fleetChange ?? ''} maxLength={4000} onChange={e => remark('fleetChange', e.target.value)}/><small>{x.fleetChangeHint}</small>
       <label htmlFor="si-notes">{x.notes}</label><textarea id="si-notes" value={content.notes ?? ''} maxLength={4000} onChange={e => remark('notes', e.target.value)}/>
     </fieldset>
+    {inv && !editable && <p role="note" data-state="read-only">{t.investigationReadOnly}</p>}
+    {/* UAT2 T40: a submitted investigation names who may decide on it instead of leaving the reader without an action. */}
+    {inv?.state === 'SUBMITTED' && !inv.canReview && <p role="note" data-state="review-by-other">{t.reviewByOther}{event.reporter.isCurrentActor && <> {t.reviewNotReporter}</>}</p>}
     {inv && <p><small>{x.writtenBy}: {inv.authors.map(a => personText(a, people, lang)).join(' · ')}</small></p>}
     {inv && inv.decisions.length > 0 && <ul aria-label={t.reviewHeading}>{inv.decisions.map(d => <li key={d.id}>{label(t, 'rd_' + d.decision)} · {d.reason} · {personText(d.actorId, people, lang)} · <DateTimeText value={d.decidedAt}/></li>)}</ul>}
     {inv && inv.missing.length > 0 && <p role="note">{t.draftIncomplete}: {inv.missing.map(m => label(t, 'f_' + m)).join(', ')}</p>}

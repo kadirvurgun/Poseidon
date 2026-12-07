@@ -80,7 +80,13 @@ public sealed class DatabaseFailureObservationTests
         Assert.Equal("UnknownUser", AuditHistoryEndpoints.ActorDisplay(Row(Guid.NewGuid().ToString()), me, accounts));
         Assert.Equal("UnknownUser", AuditHistoryEndpoints.ActorDisplay(Row("not-a-guid"), me, accounts));
         Assert.Equal("System", AuditHistoryEndpoints.ActorDisplay(Row("system:seed-import", "System"), me, accounts));
-        Assert.Equal(17, AuditHistoryEndpoints.EntityCodes.Count);
+        // UAT2 T37: + defect lifecycle (4), safety review and decision (4), identity read (1), workflow approvals (4), connection decision (1).
+        Assert.Equal(31, AuditHistoryEndpoints.EntityCodes.Count);
+        Assert.Equal("defect_lifecycle_record", AuditHistoryEndpoints.EntityCodes["DefectLifecycleRecord"]);
+        Assert.Equal("safety_identity_access", AuditHistoryEndpoints.EntityCodes["SafetyEventIdentityAccess"]);
+        // The reporter's own safety-event rows never enter the feed, so a confidential reporter cannot be named by the actor column.
+        foreach (var reporterRow in new[] { "SafetyEvent", "SafetyEventRevision", "SafetyEventIdentity", "SafetyEventMessage" })
+            Assert.False(AuditHistoryEndpoints.EntityCodes.ContainsKey(reporterRow), reporterRow);
         Assert.All(AuditHistoryEndpoints.EntityCodes.Values, code => Assert.Matches("^[a-z]+(_[a-z]+)*$", code));
         Assert.Equal("tug_job", AuditHistoryEndpoints.EntityCodes["TugJob"]);
     }

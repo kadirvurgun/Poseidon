@@ -37,17 +37,24 @@ it('opens exact audit history and immutable revision with current operational ca
   expect(screen.getByText('21 → 22')).toBeVisible()
 })
 
-it('withholds the complete audit page and detail when a known operational context includes an unknown token', async () => {
+// UAT2 T37: an unknown token withholds that one record (never shown, never opened), not the whole history.
+it('withholds only the record whose operational context includes an unknown token', async () => {
   const invalid = { ...record, id: vessel, capabilityContext: `${operationalCapabilities},notification.external-admin`, revisionHref: null }
-  const fetch = vi.fn(async (url: string) => response(url.includes('?') ? { ...page, total: 2, items: [record, invalid] } : record))
+  const fetch = vi.fn(async (url: string) => response(url.includes('?') ? { ...page, total: 2, items: [record, invalid] } : invalid))
   vi.stubGlobal('fetch', fetch)
-  render(<AuditWorkspace language="en" selected={id} allowed onNavigate={vi.fn()} />)
+  render(<AuditWorkspace language="en" selected={null} allowed onNavigate={vi.fn()} />)
+  expect(await screen.findByText(/1 records on this page arrived in a form this screen does not recognise/)).toBeVisible()
+  expect(screen.getAllByRole('row')).toHaveLength(2)
+  expect(screen.queryByText(invalid.capabilityContext)).not.toBeInTheDocument()
+  expect(fetch.mock.calls.some(([url]) => url === `/api/v1/audit/${vessel}`)).toBe(false)
+})
+
+it('still refuses to open the detail of a record outside the closed vocabulary', async () => {
+  const invalid = { ...record, id: vessel, capabilityContext: `${operationalCapabilities},notification.external-admin`, revisionHref: null }
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => response(url.includes('?') ? { ...page, items: [record] } : invalid)))
+  render(<AuditWorkspace language="en" selected={vessel} allowed onNavigate={vi.fn()} />)
   expect(await screen.findByRole('alert')).toHaveTextContent('History is unavailable.')
   expect(screen.queryByRole('heading', { name: 'Record details' })).not.toBeInTheDocument()
-  expect(screen.queryByRole('table')).not.toBeInTheDocument()
-  expect(screen.queryByText(record.capabilityContext)).not.toBeInTheDocument()
-  expect(screen.queryByRole('link', { name: 'Open exact immutable revision' })).not.toBeInTheDocument()
-  expect(fetch.mock.calls.some(([url]) => url === `/api/v1/audit/${id}`)).toBe(false)
 })
 
 it('renders honest TR/EN details, withheld values, resource versions and exact authorized revision link', async () => {

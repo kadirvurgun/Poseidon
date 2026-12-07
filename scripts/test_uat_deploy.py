@@ -99,6 +99,14 @@ class CapabilityTests(unittest.TestCase):
             self.assertIn(permission, profiles['proje'])
         self.assertFalse([p for p in profiles['proje'] if manage.AUTHORITY.search(p)])
 
+    def test_full_menu_profiles_read_the_measured_value_comparison_but_never_record_it(self):
+        # PO-UAT2 navigation finding 3: the customer-value screen is in every lens; its comparison needs value.dashboard.read.
+        profiles = manage.default_profiles(capabilities())
+        for name in ('admin', 'po', 'viewer', 'proje', *manage.APPROVAL_PROFILES):
+            self.assertIn('value.dashboard.read', profiles[name], name)
+        for name in ('admin', 'po', 'viewer', *manage.APPROVAL_PROFILES):
+            self.assertNotIn('value.measurement.write', profiles[name], name)
+
     def test_approval_profiles_open_approvals_but_never_release_gates(self):
         profiles = manage.default_profiles(capabilities())
         for name in manage.APPROVAL_PROFILES:

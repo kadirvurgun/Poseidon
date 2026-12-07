@@ -21,8 +21,16 @@ public sealed record AuditPageDto(AuditRecordDto[] Items, int Total, int Limit, 
 // AUDIT-TRACE-01 / T-S1-004. Security events and internal receipt rows are deliberately not a log viewer.
 public static class AuditHistoryEndpoints
 {
+    // UAT2 T37 (07.12.2026): defect lifecycle steps, review decisions and returns, and confidential identity reads were already
+    // written by the audited SaveChanges path (AuditMetadata closed projections) but never offered here. Only rows whose actor
+    // is a reviewing team member are added: the reporter's own safety-event rows (SafetyEvent, its revisions, identity
+    // vault and follow-up messages) stay out, so the feed cannot name a confidential reporter.
+    private static readonly string[] DefectTypes = [nameof(Defect), nameof(DefectRevision), nameof(DefectLifecycle), nameof(DefectLifecycleRecord)];
+    private static readonly string[] SafetyReviewTypes = [nameof(SafetyEventTriage), nameof(SafetyInvestigation), nameof(SafetyInvestigationRevision), nameof(SafetyInvestigationDecision)];
+    private static readonly string[] WorkflowTypes = [nameof(WorkflowTask), nameof(WorkflowInstanceEvent), nameof(WorkflowDefinitionDecision), nameof(WorkflowSettingDecision)];
     private static readonly string[] Types = [nameof(Tenant), nameof(Company), nameof(Vessel), nameof(VesselProfile),
-        nameof(TugJob), nameof(TugJobRevision), nameof(TugAssignment), nameof(TugDraftPlan), nameof(TugDraftPlanRevision), nameof(TugDraftPlanTug), nameof(TugProfile), nameof(RegulatoryDraft), nameof(RegulatoryDraftRevision), nameof(RegisterDraft), nameof(RegisterRevision), nameof(FileStage), nameof(StoredFile)];
+        nameof(TugJob), nameof(TugJobRevision), nameof(TugAssignment), nameof(TugDraftPlan), nameof(TugDraftPlanRevision), nameof(TugDraftPlanTug), nameof(TugProfile), nameof(RegulatoryDraft), nameof(RegulatoryDraftRevision), nameof(RegisterDraft), nameof(RegisterRevision), nameof(FileStage), nameof(StoredFile),
+        .. DefectTypes, .. SafetyReviewTypes, nameof(SafetyEventIdentityAccess), .. WorkflowTypes, nameof(IntegrationDefinitionDecision)];
     public static void MapAuditHistory(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/api/v1/audit").RequireAuthorization("AuditRead");
@@ -47,6 +55,12 @@ public static class AuditHistoryEndpoints
         if (!actor.Permissions.Contains("file.read")) rows = rows.Where(x => x.EntityType != nameof(FileStage) && x.EntityType != nameof(StoredFile));
         var modeIds = actor.Scope(db.Vessels).Select(v => v.Id);
         rows = rows.Where(x => x.VesselId == null || modeIds.Contains(x.VesselId.Value));
+        // Each module's rows need that module's own read permission, exactly as the record itself.
+        if (!actor.Permissions.Contains("defect.read")) rows = rows.Where(x => !DefectTypes.Contains(x.EntityType));
+        if (!actor.Permissions.Contains("hse.safety_event.read")) rows = rows.Where(x => !SafetyReviewTypes.Contains(x.EntityType) && x.EntityType != nameof(SafetyEventIdentityAccess));
+        if (!actor.Permissions.Contains("hse.safety_event.identity.read")) rows = rows.Where(x => x.EntityType != nameof(SafetyEventIdentityAccess));
+        if (!actor.Permissions.Contains("workflow.read")) rows = rows.Where(x => !WorkflowTypes.Contains(x.EntityType));
+        if (!actor.Permissions.Contains("integration.connector.read")) rows = rows.Where(x => x.EntityType != nameof(IntegrationDefinitionDecision));
         if (!actor.CanReadTug) rows = rows.Where(x => x.EntityType != nameof(TugJob) && x.EntityType != nameof(TugJobRevision) && x.EntityType != nameof(TugAssignment) && x.EntityType != nameof(TugDraftPlan) && x.EntityType != nameof(TugDraftPlanRevision) && x.EntityType != nameof(TugDraftPlanTug));
         return rows;
     }
@@ -59,6 +73,11 @@ public static class AuditHistoryEndpoints
         [nameof(TugDraftPlan)] = "tug_draft_plan", [nameof(TugDraftPlanRevision)] = "tug_draft_plan_revision", [nameof(TugDraftPlanTug)] = "tug_draft_plan_tug",
         [nameof(TugProfile)] = "tug_profile", [nameof(RegulatoryDraft)] = "regulatory_draft", [nameof(RegulatoryDraftRevision)] = "regulatory_draft_revision",
         [nameof(RegisterDraft)] = "register_draft", [nameof(RegisterRevision)] = "register_revision", [nameof(FileStage)] = "file_stage", [nameof(StoredFile)] = "stored_file",
+        [nameof(Defect)] = "defect", [nameof(DefectRevision)] = "defect_revision", [nameof(DefectLifecycle)] = "defect_lifecycle", [nameof(DefectLifecycleRecord)] = "defect_lifecycle_record",
+        [nameof(SafetyEventTriage)] = "safety_event_triage", [nameof(SafetyInvestigation)] = "safety_investigation", [nameof(SafetyInvestigationRevision)] = "safety_investigation_revision",
+        [nameof(SafetyInvestigationDecision)] = "safety_investigation_decision", [nameof(SafetyEventIdentityAccess)] = "safety_identity_access",
+        [nameof(WorkflowTask)] = "workflow_task", [nameof(WorkflowInstanceEvent)] = "workflow_event", [nameof(WorkflowDefinitionDecision)] = "workflow_definition_decision",
+        [nameof(WorkflowSettingDecision)] = "workflow_setting_decision", [nameof(IntegrationDefinitionDecision)] = "integration_definition_decision",
     };
     internal static string ActorDisplay(AuditEvent e, Guid requester, IReadOnlySet<Guid> tenantAccounts) =>
         e.ActorType == "System" || e.ActorId.StartsWith("system:", StringComparison.Ordinal) ? "System" :

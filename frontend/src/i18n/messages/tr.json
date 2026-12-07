@@ -1753,7 +1753,15 @@
       "cu_STALE": "bağlandıktan sonra değişti",
       "cu_UNAVAILABLE": "kullanılamıyor",
       "dc_VERIFY": "Doğrulandı",
-      "dc_RETURN": "İade edildi"
+      "dc_RETURN": "İade edildi",
+      "equipmentPick": "Ekipman seçin (isteğe bağlı)",
+      "equipmentNone": "Bu gemide kayıtlı ekipman yok. Bağlantı boş bırakılabilir; ekipman, Ekipman ağacında eklendikten sonra seçilebilir.",
+      "equipmentUnavailable": "Ekipman listesi okunamadı; bağlantı şimdilik boş bırakılabilir.",
+      "cannotSave": "Kaydetmek için şunları düzeltin:",
+      "needReportNo": "Rapor numarası girin.",
+      "badReference": "Bağlantı alanlarındaki kimlik geçerli bir kayıt kimliği değil.",
+      "needPartDescription": "Her parça satırına açıklama yazın veya satırı kaldırın.",
+      "needMeasurementName": "Her ölçüm satırına ad yazın veya satırı kaldırın."
     },
     "WorkOrderExecution_tsx_copy": {
       "title": "Uygulama ve kanıt",
@@ -2355,7 +2363,10 @@
       "grp_OBSERVATION": "Gözlem",
       "blameFree": "Suçlamasız raporlama: emniyetsiz bir davranış ya da durum, kişiyi suçlamak için değil öğrenmek için kaydedilir. Gizli bildirim seçeneği aynen geçerlidir.",
       "cat_UNSAFE_ACT": "Emniyetsiz davranış",
-      "cat_UNSAFE_CONDITION": "Emniyetsiz durum"
+      "cat_UNSAFE_CONDITION": "Emniyetsiz durum",
+      "investigationReadOnly": "Bu inceleme şu anda salt okunurdur; burada yapılan bir değişiklik kaydedilmez.",
+      "reviewByOther": "İnceleme onay bekliyor. Onaylama, iade veya reddetme kararını; olayı bildiren ve incelemeyi yazanlardan farklı, inceleme onay yetkisi olan bir kişi verir.",
+      "reviewNotReporter": "Olayı siz bildirdiniz; bu olayın incelemesini onaylayamazsınız."
     },
     "DepartureReadiness_tsx_copy": {
       "eyebrow": "Operasyon ve hazırlık",
@@ -4235,7 +4246,8 @@
       "code_identity_boundary_changed": "Oturumunuz değişti. Sayfayı yenileyin.",
       "tab_rules": "Şirket kuralları",
       "ownerApplied": "Sahip kayıtta uygulanan değerler",
-      "ownerAppliedNote": "Bu değerler kayıt defterinde tutulmaz; sahibi olan ekrandaki kayıtta girilir ve o kaydı kullanan işlev tarafından uygulanır (ör. sözleşme türündeki ihbar süresi, sözleşme listesindeki \"yakında bitiyor\" uyarısında). Sürümü o kaydın sürümüdür."
+      "ownerAppliedNote": "Bu değerler kayıt defterinde tutulmaz; sahibi olan ekrandaki kayıtta girilir ve o kaydı kullanan işlev tarafından uygulanır (ör. sözleşme türündeki ihbar süresi, sözleşme listesindeki \"yakında bitiyor\" uyarısında). Sürümü o kaydın sürümüdür.",
+      "unreadable": "Bazı tanımlar bu sürümde okunamadı; gösterilmiyor ve düzenlenemiyor. Teknik inceleme gerekli. Okunamayan tanım sayısı:"
     },
     "Analytics_tsx_copy": {
       "dashboardDescription": "Okuma yetkiniz olan operasyon kayıtlarından sunucuda hesaplanan göstergeler. Hazırlık, uygunluk veya performans kararı değildir ve hedef değer içermez.",
@@ -4386,7 +4398,25 @@
       "val_PREVENTIVE": "Önleyici",
       "val_OVERDUE": "Gecikmiş",
       "val_OPEN": "Açık",
-      "noData": "Veri yok (bu modülde kayıt yok)"
+      "noData": "Veri yok (bu modülde kayıt yok)",
+      "metricOwner_onboarding": "Uyum ve gemi kabul ekibi",
+      "metricOwner_crew": "Personel ve insan kaynakları",
+      "metricOwner_pilot": "Pilot programı yönetimi",
+      "metricOwner_technical": "Teknik müdürlük",
+      "metricOwner_certificates": "Uyum ve sertifika yönetimi",
+      "metricOwner_safety": "Emniyet ve kalite (HSEQ)",
+      "metricOwner_tug": "Römorkör operasyonları",
+      "metricRecord_onboarding": "Gemi kabul kayıtları",
+      "metricRecord_crew": "Mürettebat görevlendirme beyanları",
+      "metricRecord_pilot": "Pilot ölçümleri",
+      "metricRecord_technical_defects": "Arıza kayıtları",
+      "metricRecord_technical_work_orders": "İş emirleri",
+      "metricRecord_technical_spares": "Kritik yedek parça kayıtları",
+      "metricRecord_certificates": "Gemi sertifikaları",
+      "metricRecord_safety_events": "Emniyet olayları",
+      "metricRecord_safety_actions": "Emniyet aksiyonları",
+      "metricRecord_tug": "Römorkör işleri",
+      "metricAreaUnknown": "Belirtilmemiş"
     },
     "Hr_tsx_copy": {
       "eyebrow": "Personel ve mürettebat",
@@ -8350,7 +8380,22 @@
       "entity_register_revision": "Kayıt sürümü",
       "entity_file_stage": "Dosya yükleme aşaması",
       "entity_stored_file": "Saklanan dosya",
-      "entity_unknown": "Diğer kayıt"
+      "entity_unknown": "Diğer kayıt",
+      "withheld": "Bu sayfadaki {{count}} kayıt ekranın tanımadığı bir biçimde geldi; gösterilmiyor ve teknik inceleme bekliyor. Diğer kayıtlar aşağıda.",
+      "entity_defect": "Arıza",
+      "entity_defect_revision": "Arıza sürümü",
+      "entity_defect_lifecycle": "Arıza yaşam döngüsü",
+      "entity_defect_lifecycle_record": "Arıza yaşam döngüsü adımı",
+      "entity_safety_event_triage": "Emniyet olayı ön değerlendirmesi",
+      "entity_safety_investigation": "Olay incelemesi",
+      "entity_safety_investigation_revision": "Olay incelemesi sürümü",
+      "entity_safety_investigation_decision": "Olay incelemesi kararı (onay, iade, ret)",
+      "entity_safety_identity_access": "Gizli bildirimde kimlik okuma",
+      "entity_workflow_task": "Onay görevi",
+      "entity_workflow_event": "İş akışı adımı",
+      "entity_workflow_definition_decision": "İş akışı tanımı kararı",
+      "entity_workflow_setting_decision": "Onaylayan ayarı kararı",
+      "entity_integration_definition_decision": "Bağlantı tanımı kararı"
     },
     "RouteStates_copy": {
       "notFoundTitle": "Sayfa bulunamadı",
@@ -8715,7 +8760,10 @@
       "e_permission_denied": "Bu adım için yetkiniz yok.",
       "e_invalid_request": "İstek geçerli değil.",
       "previous": "Önceki",
-      "next": "Sonraki"
+      "next": "Sonraki",
+      "hazardsBeforeSubmit": "Tehlikeler ve kontroller gönderimden önce, taslak hâlindeyken eklenir. Gönderim, bu adım tamamlanınca açılır.",
+      "goHazards": "Tehlike ve kontrolleri ekle",
+      "saveFirstForHazards": "Tehlike ve kontrolleri eklemek için önce başvuruyu taslak olarak kaydedin."
     },
     "IdeasRisk_tsx_copy": {
       "ideasEyebrow": "Emniyet › Öneriler",
@@ -9342,7 +9390,9 @@
       "mod_voice": "Sesli kayıt taslakları",
       "mod_workflow": "İş akışları",
       "mod_workorder": "İş emirleri",
-      "mod_workspace": "Çalışma alanı araması"
+      "mod_workspace": "Çalışma alanı araması",
+      "storedWhere": "Kaydedilen rapor, Zamanlama ve hazır raporlar sekmesindeki Hazır raporlar listesinde görünür.",
+      "openReady": "Hazır raporları aç"
     },
     "DesignCards_tsx_copy": {
       "unknown": "Bilinmiyor",
@@ -13317,6 +13367,10 @@
     "m_7a1e000000000002": "Eğitim planı",
     "m_7a1e000000000003": "Yeterlilik incelemesi",
     "m_7a1e000000000004": "İK yönetici panosu",
-    "m_7a1e000000000005": "Ödül, takdir ve teşvik"
+    "m_7a1e000000000005": "Ödül, takdir ve teşvik",
+    "m_74b07100cc802c67": "Eksik olan: bu gemi için onaylı bir bildirim kuralı. Bildirim kuralları kurulum ayarlarında gemi bazında, sistem yöneticisi tarafından tanımlanır ve bakım gözlemlerinin \"süresi geldi\" ve \"inceleme gerekli\" durumları için uyarı üretir. Kayıt iadeleri ve onaylar bu listeye düşmez; size iade edilen veya onayınızı bekleyen kayıtlar Gelen kutum ve onay kuyruğunda görünür.",
+    "m_89c5b80bce8a8205": "Bu kayıt düzeltilmek üzere iade edildi.",
+    "m_3263fac4f3178ee0": "İade gerekçesi",
+    "m_f15859b65bdb4cde": "Bu arıza kapatıldı. Kapanış kayıtlı bir insan kararıdır; beyan artık değiştirilemez."
   }
 }

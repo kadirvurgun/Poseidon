@@ -153,4 +153,14 @@ describe('design patterns (D2)', () => {
     expect(items[4]).toHaveAttribute('aria-current', 'step')
     expect(within(items[3]).getByRole('button')).toHaveAttribute('aria-current', 'page')
   })
+  // UAT2 T06: a draft that lacks hazards names where they are entered, before submission.
+  it('points a draft with no hazards to the hazard step instead of leaving submission circular', async () => {
+    open(`/app/ptw-application?vessel=${techVessel}&permit=${permitId}`, permit({ state: 'DRAFT', stage: 'HAZARDS', canEdit: true, actions: ['SUBMIT'], events: [],
+      missing: ['hazards'], content: { ...content, hazards: [] } }))
+    const go = await screen.findByRole('button', { name: 'Add hazards and controls' })
+    expect(screen.getByText(/added before submission, while the permit is a draft/)).toBeInTheDocument()
+    await userEvent.setup().click(go)
+    expect(window.location.pathname).toBe('/app/ptw-hazard-controls')
+    expect(await screen.findByRole('button', { name: 'Add hazard' })).toBeEnabled()
+  })
 })

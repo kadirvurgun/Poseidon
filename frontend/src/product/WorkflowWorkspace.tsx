@@ -20,6 +20,7 @@ import { blockerText, conditionText, missingText, nodeById, nodeName, refusalTex
 import './risk-workspace.css'
 import { SystemValue } from '../components/CodeLabel'
 import { navigateTo } from './app-navigation';
+import { ReturnedNotice } from '../components/ReturnedNotice'
 
 // workflow-engine; 13.02 paragraph:111 and 54.03 Rev4. The decisions that the modules take today, the records that wait for them, and written
 // definitions with the life draft, review by another person, publication, new version, retirement. The settings, the runs and the tasks are in
@@ -167,6 +168,7 @@ function Detail({ record: d, user, x, busy, command, go, onEdit }: { record: Def
     {d.missing.length > 0 && <><h3>{t.blockers}</h3><ul>{d.missing.map(code => <li key={code} data-missing={code}>{missingText(code, content.nodes, x)}</li>)}</ul></>}
     <EnterpriseActions>{d.canEdit && <Button variant="outline" disabled={busy} onClick={onEdit}>{t.edit}</Button>}
       {d.canSubmit && <Button disabled={busy} onClick={() => command('POST', `/${d.id}/submit`, { expectedVersion, contentHash })}>{t.submit}</Button>}</EnterpriseActions>
+    <ReturnedNotice state={d.state} history={d.history} person={id => personName(id, d.people, x)}/>
     {d.state === 'IN_REVIEW' && <p className="risk-note">{i.independent}</p>}
     {(d.canPublish || d.canUnpublish) && <p className="risk-note">{w.publishNote}</p>}
     {(d.canDecide || d.canRevise || d.canRetire || d.canPublish || d.canUnpublish) && <div className="risk-decision"><RiskReason value={reason} onChange={setReason} t={t}/><EnterpriseActions>

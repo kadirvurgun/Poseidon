@@ -201,6 +201,9 @@ function InventoryList({ t, lang, inventory, query, move, selected, compact = fa
     <section aria-label={t.tab_inventory}>
       <h2>{t.tab_inventory} <small>· {t.total}: <span data-count="matches">{matches.length}</span> / {inventory.items.length}</small></h2>
       {!inventory.canResolve && <p data-state="cannot-resolve">{t.cannotResolve}</p>}
+      {!compact && inventory.unreadable.length > 0 && <div role="alert" data-state="unreadable">
+        <p>{t.unreadable} <span data-count="unreadable">{inventory.unreadable.length}</span></p>
+        <TechnicalDetails language={lang}><bdi dir="ltr">{inventory.unreadable.join(', ')}</bdi></TechnicalDetails></div>}
       {shown.length === 0 ? <p data-state="empty">{t.empty}</p> : <DataTable id="parameter-inventory" label={t.tab_inventory} language={lang}><div className="parameter-table"><table data-compact={compact || undefined}>
         <thead><tr><th scope="col">{t.parameter}</th>{!compact && <><th scope="col">{t.owner}</th><th scope="col">{t.kind}</th><th scope="col">{t.risk}</th><th scope="col">{t.scope}</th></>}
           <th scope="col">{t.status}</th>{!compact && <th scope="col">{t.effective}</th>}</tr></thead>

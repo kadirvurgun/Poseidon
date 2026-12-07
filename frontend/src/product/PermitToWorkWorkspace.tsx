@@ -264,7 +264,7 @@ function Field({ id, label, errors, t, children, hint }: { id: string; label: st
 }
 
 const applicationFields = ['permit_no', 'work_type', 'title', 'location', 'equipment', 'work_scope', 'planned_from', 'planned_to', 'risk_assessment']
-function ApplicationForm({ t, options, record, disabled, issue, send }: { t: Copy; options: PermitOptions; record: Permit | null; disabled: boolean; issue: Issue; send: Send }) {
+function ApplicationForm({ t, options, record, disabled, issue, send, go }: { t: Copy; options: PermitOptions; record: Permit | null; disabled: boolean; issue: Issue; send: Send; go?: (h: string) => void }) {
   const [content, setContent] = useState<PermitContent>(() => record ? structuredClone(record.content) : emptyPermit())
   const [permitNo, setPermitNo] = useState(''), [reason, setReason] = useState('')
   const set = <K extends keyof PermitContent>(k: K, v: PermitContent[K]) => setContent(c => ({ ...c, [k]: v }))
@@ -324,11 +324,15 @@ function ApplicationForm({ t, options, record, disabled, issue, send }: { t: Cop
         <Answer id="isolation_required" label={t.isolationRequired} value={content.isolationRequired} t={t} disabled={ro} errors={errors('isolation_required')} onChange={v => set('isolationRequired', v)}/>
         <Answer id="gas_test_required" label={t.gasRequired} value={content.gasTestRequired} t={t} disabled={ro} errors={errors('gas_test_required')} onChange={v => set('gasTestRequired', v)}/>
       </div>
+      {!record && editable && <p className="risk-note" data-state="save-first">{t.saveFirstForHazards}</p>}
       {editable && <RecordFormActions draft={<Button type="submit" disabled={disabled || Object.keys(local).length > 0 || !record && permitNo.trim() === ''}>{t.saveDraft}</Button>}/>}
     </form>
     {record && editable && <div className="risk-decision">
       <h3>{t.submitTitle}</h3>
       {missing.length > 0 ? <><p>{t.submitBlocked}</p><ul className="ptw-reasons">{missing.map(m => <li key={m}>{say(t, 'r_' + m)}</li>)}</ul></> : <p className="risk-note">{t.submitReady}</p>}
+      {/* UAT2 T06: hazards are entered on the draft before submission; the way there is named, not implied. */}
+      {missing.some(m => m === 'hazards' || m === 'hazard_without_control') && <div data-state="hazards-before-submit"><p className="risk-note">{t.hazardsBeforeSubmit}</p>
+        {go && <Button variant="outline" onClick={() => go(permitHref('ptw-hazard-controls', record.vesselId, record.id))}>{t.goHazards}</Button>}</div>}
       <StepButton t={t} record={record} step="SUBMIT" reason={reason} setReason={setReason} disabled={disabled || missing.length > 0} send={send} next="ptw-hazard-controls"/>
     </div>}
   </section></RecordForm>

@@ -4,20 +4,30 @@ import { isGuid } from './identifiers'
 import { timestamp } from './date-validation'
 import { operationReasons as declaredOperationReasons, reasonCodes, scopeKinds } from './audit-command-vocabulary.json'
 
-export const auditTypes = ['Tenant', 'Company', 'Vessel', 'VesselProfile', 'TugProfile', 'TugJob', 'TugJobRevision', 'TugAssignment', 'TugDraftPlan', 'TugDraftPlanRevision', 'TugDraftPlanTug', 'RegulatoryDraft', 'RegulatoryDraftRevision', 'RegisterDraft', 'RegisterRevision', 'FileStage', 'StoredFile'] as const
+export const auditTypes = ['Tenant', 'Company', 'Vessel', 'VesselProfile', 'TugProfile', 'TugJob', 'TugJobRevision', 'TugAssignment', 'TugDraftPlan', 'TugDraftPlanRevision', 'TugDraftPlanTug', 'RegulatoryDraft', 'RegulatoryDraftRevision', 'RegisterDraft', 'RegisterRevision', 'FileStage', 'StoredFile',
+  // UAT2 T37: defect lifecycle, review decisions and returns, confidential identity reads (AuditHistoryEndpoints.Types).
+  'Defect', 'DefectRevision', 'DefectLifecycle', 'DefectLifecycleRecord', 'SafetyEventTriage', 'SafetyInvestigation', 'SafetyInvestigationRevision',
+  'SafetyInvestigationDecision', 'SafetyEventIdentityAccess', 'WorkflowTask', 'WorkflowInstanceEvent', 'WorkflowDefinitionDecision', 'WorkflowSettingDecision',
+  'IntegrationDefinitionDecision'] as const
 // U-15: the server's stable entity codes (AuditHistoryEndpoints.EntityCodes) and closed actor kinds; labels are localized here.
 export const auditEntityCodes: Record<typeof auditTypes[number], string> = {
   Tenant: 'tenant', Company: 'company', Vessel: 'vessel', VesselProfile: 'vessel_profile', TugProfile: 'tug_profile', TugJob: 'tug_job',
   TugJobRevision: 'tug_job_revision', TugAssignment: 'tug_assignment', TugDraftPlan: 'tug_draft_plan', TugDraftPlanRevision: 'tug_draft_plan_revision',
   TugDraftPlanTug: 'tug_draft_plan_tug', RegulatoryDraft: 'regulatory_draft', RegulatoryDraftRevision: 'regulatory_draft_revision',
   RegisterDraft: 'register_draft', RegisterRevision: 'register_revision', FileStage: 'file_stage', StoredFile: 'stored_file',
+  Defect: 'defect', DefectRevision: 'defect_revision', DefectLifecycle: 'defect_lifecycle', DefectLifecycleRecord: 'defect_lifecycle_record',
+  SafetyEventTriage: 'safety_event_triage', SafetyInvestigation: 'safety_investigation', SafetyInvestigationRevision: 'safety_investigation_revision',
+  SafetyInvestigationDecision: 'safety_investigation_decision', SafetyEventIdentityAccess: 'safety_identity_access', WorkflowTask: 'workflow_task',
+  WorkflowInstanceEvent: 'workflow_event', WorkflowDefinitionDecision: 'workflow_definition_decision', WorkflowSettingDecision: 'workflow_setting_decision',
+  IntegrationDefinitionDecision: 'integration_definition_decision',
 }
 export const auditActorDisplays = ['System', 'CurrentUser', 'TenantUser', 'UnknownUser'] as const
 export type AuditRecord = components['schemas']['AuditRecordDto'] & {
   beforeVersion: number | null; afterVersion: number | null; beforeRevision: number | null; afterRevision: number | null;
   entityCode: string; actorDisplay: typeof auditActorDisplays[number];
 }
-export type AuditPage = components['schemas']['AuditPageDto'] & { items: AuditRecord[]; total: number; limit: number }
+// `withheld`: records of this page that broke the client contract. They are not shown, but the rest of the history is (UAT2 T37).
+export type AuditPage = components['schemas']['AuditPageDto'] & { items: AuditRecord[]; total: number; limit: number; withheld: number }
 export type Change = { field: string; before: string | null; after: string | null; evidence: string }
 const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 const keys = (v: Record<string, unknown>, names: string[]) => Object.keys(v).length === names.length && names.every(k => Object.hasOwn(v, k))
@@ -28,22 +38,36 @@ const operationReasons = new Map<string, string>(Object.entries(declaredOperatio
 const contextFields = new Set(['CommandName', 'TechnicalReasonCode', 'ScopeKind'])
 const guidFields = new Set(['CompanyId', 'RequestOwner', 'AuthorityId', 'RuleId', 'AttestationId', 'UpstreamId'])
 const timeFields = new Set(['PlannedStart', 'PlannedEnd', 'RequestedStart', 'RequestedEnd'])
-const withheldFields = new Set(['Code', 'Name', 'Reason'])
+const withheldFields = new Set(['Code', 'Name', 'Reason', 'Text'])
 const numericFields = new Set(['RequiredBollardPull', 'RequiredTugCount', 'GrossTonnage', 'BollardPullTonnes', 'Revision',
-  'ActiveRevision', 'RuleRevision', 'QualificationRevision', 'ServerVersion'])
+  'ActiveRevision', 'RuleRevision', 'QualificationRevision', 'ServerVersion', 'DefectRevision'])
+const defectStages = ['DETECT', 'ASSESS', 'SAFEGUARD', 'ACTION', 'VERIFY', 'EFFECTIVENESS', 'CLOSED'] as const
 const enumFields: Record<string, readonly string[]> = {
   ScopeKind: scopeKinds,
   TechnicalReasonCode: reasonCodes,
   State: ['Draft', 'Uploaded', 'MappingDraft', 'Previewed', 'Committed', 'Pending', 'Receiving', 'CleanTransport', 'Abandoned',
     'SyntheticUnverified', 'Reviewed', 'Adopted', 'Withdrawn', 'DRAFT', 'IN_REVIEW', 'ADOPTED', 'AWAITING', 'FUTURE_EFFECTIVE',
-    'IN_FORCE', 'SUPERSEDED', 'PENDING', 'VERIFIED', 'REJECTED', 'EXPIRED', 'RECORDED'],
-  Kind: ['Ship', 'Tug', 'Source', 'Requirement', 'Control', 'Evidence', 'Verification', 'Decision', 'Meter', 'Condition'],
+    'IN_FORCE', 'SUPERSEDED', 'PENDING', 'VERIFIED', 'REJECTED', 'EXPIRED', 'RECORDED',
+    // SafetyInvestigationPolicy states and WorkflowRuntime.TaskStates.
+    'SUBMITTED', 'RETURNED', 'APPROVED', 'OPEN', 'DONE', 'REASSIGNED', 'CLOSED'],
+  Kind: ['Ship', 'Tug', 'Source', 'Requirement', 'Control', 'Evidence', 'Verification', 'Decision', 'Meter', 'Condition',
+    // DefectLifecyclePolicy.Kinds and WorkflowRuntime.EventKinds.
+    'START', 'ASSESS', 'SAFEGUARD', 'LIFT', 'ACTION', 'VERIFY', 'EFFECTIVENESS', 'CLOSE',
+    'STARTED', 'TASK_ASSIGNED', 'VOTED', 'MODULE_DECISION', 'TASK_REASSIGNED', 'BLOCKED', 'UNBLOCKED', 'FINISHED', 'CANCELLED'],
+  Stage: defectStages, StageAfter: defectStages,
+  Decision: ['TRIAGE', 'RETURN', 'APPROVE', 'REJECT'],
+  Severity: ['UNASSESSED', 'LOW', 'MEDIUM', 'HIGH', 'CRITICAL'],
+  Purpose: ['INVESTIGATION_FOLLOW_UP', 'WELFARE_SUPPORT', 'LEGAL_OBLIGATION'],
   SourceVersion: ['poseidon-v46.3-20261030/14.02/1914-1931/TUG-FOUNDATION-01', '14.02:2316:1932-1957:v46.3'],
   Lifecycle: ['DRAFT', 'SUBMITTED', 'COMPLETED', 'Enrolled', 'KeyEnrolled', 'Renewed', 'Revoked', 'KeyLost', 'CleanupAllowed'],
-  Outcome: ['Committed', 'MaterialConflict', 'PreviewRecorded', 'EvaluationRecorded', 'valid', 'rejected'],
+  Outcome: ['Committed', 'MaterialConflict', 'PreviewRecorded', 'EvaluationRecorded', 'valid', 'rejected',
+    // DefectLifecyclePolicy outcomes and WorkflowRuntime.Votes.
+    'VERIFIED', 'NOT_VERIFIED', 'EFFECTIVE', 'NOT_EFFECTIVE', 'RETURNED_TO_SERVICE', 'APPROVE', 'REJECT', 'RETURN'],
   Binding: ['ServerOwnedContext', 'OwnerReference', 'ProtectedStorage', 'LegacyStorage', 'CommittedResource', 'TenantPersonRecord', 'PositionReference', 'JobReference'],
   ReasonCode: ['INITIAL_AUTHORING', 'AUTHORING_CORRECTION', 'SYNTHETIC_INCOMPLETE_DRAFT', 'SUBMIT', 'COMPLETE',
-    'REQUEST_REVIEW', 'HUMAN_VERIFIED', 'HUMAN_REJECTED', 'VALIDITY_ELAPSED', 'INPUT_SUPERSEDED', 'HUMAN_DECIDED'],
+    'REQUEST_REVIEW', 'HUMAN_VERIFIED', 'HUMAN_REJECTED', 'VALIDITY_ELAPSED', 'INPUT_SUPERSEDED', 'HUMAN_DECIDED',
+    // SafetyEventStorage.InvestigationReasons.
+    'CREATE', 'EDIT', 'REVISE', 'SUBMIT', 'APPROVE', 'RETURN', 'REJECT'],
   ReviewStatus: ['NOT_REQUESTED', 'BLOCKED_SOURCE_ADMISSION'],
   Operation: ['LINK', 'UNLINK'],
   TargetKind: ['WorkOrder', 'Defect'],
@@ -95,6 +119,9 @@ const auditCapabilities = new Set([
   // U-02: the remaining codes of ActorResolver.KnownPermissions (FoundationIdentity.cs). A broad role records them all;
   // the list stays closed so a forged or unknown code still withholds the record.
   'ai.copilot.read', 'applicability.override.approve', 'applicability.override.author', 'applicability.override.revoke', 'assurance.evidence.write', 'assurance.finding.link', 'assurance.import.accept', 'assurance.inspection.import', 'assurance.inspection.read', 'assurance.mapping.write', 'cargo.case.read', 'cargo.case.write', 'cargo.classification.verify', 'cargo.detail.read', 'cargo.logistics.read', 'cargo.observation.record', 'cargo.observation.review', 'cargo.retraction.verify', 'competence.catalog.edit', 'competence.catalog.publish', 'control.approve', 'crew.competence.assess', 'crew.competence.read', 'crew.competence.write', 'crew.credential.verify', 'crew.eligibility.read', 'crew.emergency_role.read', 'crew.emergency_role.write', 'crew.rotation.read', 'crew.rotation.review', 'crew.rotation.write', 'crew.safe_manning.decide', 'crew.safe_manning.read', 'crew.work_rest.read', 'crew.work_rest.verify', 'crew.work_rest.write', 'cyber.asset.read', 'cyber.asset.write', 'cyber.control.approve', 'cyber.control.read', 'cyber.control.write', 'cyber.incident.decide', 'cyber.incident.read', 'cyber.incident.write', 'cyber.readiness.read', 'document.acknowledge', 'document.isps.read', 'document.publish', 'document.restricted.download', 'drydock.read', 'drydock.verify', 'drydock.write', 'emergency.dangerous_goods_response.read', 'evidence.verify', 'governance.attendance.read', 'governance.read', 'governance.review.approve', 'governance.review.write', 'hr.absence.capture', 'hr.absence.read', 'hr.absence.verify', 'hr.actual.record', 'hr.assignment.approve', 'hr.assignment.read', 'hr.assignment.write', 'hr.contract.activate', 'hr.contract.document.read', 'hr.contract.read', 'hr.contract.type.approve', 'hr.contract.type.write', 'hr.contract.verify', 'hr.contract.write', 'hr.employment.approve', 'hr.employment.read', 'hr.employment.write', 'hr.leave.approve', 'hr.leave.balance.approve', 'hr.leave.balance.write', 'hr.leave.calendar.read', 'hr.leave.cancel.approve', 'hr.leave.read', 'hr.leave.type.approve', 'hr.leave.type.write', 'hr.leave.write', 'hr.legal_entity.identifier.read', 'hr.legal_entity.read', 'hr.legal_entity.write', 'hr.organization.approve', 'hr.organization.read', 'hr.organization.write', 'hr.person.account.approve', 'hr.person.account.write', 'hr.person.read', 'hr.person.verify', 'hr.person.write', 'hr.rule.approve', 'hr.rule.read', 'hr.rule.write', 'hr.shift.attendance.capture', 'hr.shift.attendance.read', 'hr.shift.attendance.verify', 'hr.shift.roster.approve', 'hr.shift.roster.read', 'hr.shift.roster.write', 'hr.shift.self', 'hr.shift.template.approve', 'hr.shift.template.read', 'hr.shift.template.write', 'hr.transfer.approve', 'hr.transfer.read', 'hr.transfer.write', 'hse.high_risk_work.read', 'hse.moc.approve', 'hse.moc.implement', 'hse.moc.read', 'hse.moc.review', 'hse.moc.verify', 'hse.moc.write', 'hse.safety_action.effectiveness', 'hse.safety_action.verify', 'hse.safety_action.write', 'hse.safety_event.identity.read', 'hse.safety_event.investigate', 'hse.safety_event.read', 'hse.safety_event.report', 'hse.safety_event.review', 'hse.safety_event.triage', 'import.reconciliation.sign', 'incident.culture.read', 'incident.culture.refresh', 'incident.learning.approve', 'incident.learning.publish', 'incident.learning.read', 'incident.learning.update', 'incident.learning.verify', 'integration.connector.approve', 'integration.connector.read', 'integration.connector.write', 'integration.mapping.approve', 'integration.mapping.read', 'integration.mapping.write', 'integration.run.activate', 'integration.run.read', 'integration.run.review', 'integration.run.start', 'maintenance.job.approve', 'maintenance.measurement.write', 'maintenance.postponement.decide', 'maintenance.postponement.request', 'membership.manage', 'membership.read', 'membership.security.suspend', 'operations.arrival.assess', 'operations.arrival.decide', 'operations.arrival.read', 'operations.downtime.review', 'operations.port.finalize', 'operations.voyage.close', 'operations.voyage.read', 'operations.voyage.write', 'operations.watch.accept', 'operations.watch.prepare', 'operations.watch.read', 'pilot.metrics.contribute', 'pilot.metrics.read', 'recommendation.read', 'recommendation.write', 'record.hold', 'record.purge.approve', 'record.purge.request', 'record.retention.manage', 'reward.nomination.create', 'reward.program.manage', 'reward.program.publish', 'reward.review.decide', 'improvement.benefit.write', 'improvement.idea.decide', 'improvement.idea.submit', 'tug.execution.verify', 'value.dashboard.read', 'value.measurement.verify', 'value.measurement.write', 'voice.draft.read', 'voice.draft.write', 'workflow.approve', 'workflow.draft', 'workflow.operate', 'workflow.publish', 'workflow.read', 'workflow.start', 'workflow.task.decide',
+  // UAT2 T37: codes the server added later (crew welfare, PTW, emergency, operations records...). A full UAT role records
+  // them all, and one missing code made every record of that user unreadable. audit-capabilities-sync.test.ts keeps this in step.
+  'crew.rotation.apply', 'crew.welfare.read', 'crew.welfare.verify', 'crew.welfare.write', 'cyber.ot.authorize', 'departure.context.verify', 'departure.context.write', 'env.book.acceptance.verify', 'hse.emergency.approve', 'hse.emergency.dpa.acknowledge', 'hse.emergency.read', 'hse.emergency.support', 'hse.emergency.write', 'hse.ptw.approve', 'hse.ptw.close', 'hse.ptw.gas.record', 'hse.ptw.isolation.verify', 'hse.ptw.read', 'hse.ptw.write', 'operations.record.read', 'operations.record.verify', 'operations.record.write', 'tug.job.closure.verify',
 ])
 /** Closed server permission vocabulary (read-only view for tests and diagnostics). */
 export const knownAuditCapabilities: ReadonlySet<string> = auditCapabilities
@@ -151,16 +178,19 @@ export function decodeAuditPage(v: unknown, limit: number): AuditPage {
   if (!object(v) || !keys(v, ['items', 'total', 'limit', 'nextCursor']) || !Array.isArray(v.items) || v.items.length > limit ||
     !integer(v.total) || v.total < v.items.length || v.limit !== limit || v.nextCursor !== null && v.total <= v.items.length ||
     !(v.nextCursor === null || typeof v.nextCursor === 'string' && /^\d{18}~\d{18}~[0-9a-f-]{36}$/.test(v.nextCursor) && isGuid(v.nextCursor.split('~')[2]) && v.items.length === limit)) return invalid()
-  const items = v.items.map(decodeAuditRecord)
-  if (new Set(items.map(x => x.id)).size !== items.length) return invalid()
-  return { items, total: v.total, limit, nextCursor: v.nextCursor as string | null }
+  const ids = v.items.map(x => object(x) && isGuid(x.id) ? x.id : null)
+  if (ids.some(x => x === null) || new Set(ids).size !== ids.length) return invalid()
+  // One record outside the closed vocabulary is withheld for review; it never hides the whole history.
+  const items: AuditRecord[] = []
+  for (const raw of v.items) { try { items.push(decodeAuditRecord(raw)) } catch (e) { if (!(e instanceof ApiError)) throw e } }
+  return { items, total: v.total, limit, nextCursor: v.nextCursor as string | null, withheld: v.items.length - items.length }
 }
 export const auditPage = async (query: string, signal: AbortSignal) => {
   const filters = new URLSearchParams(query)
   const allowed = ['vesselId', 'resourceId', 'entityType', 'action', 'cursor']
   if (query.length > 1024 || Array.from(filters.keys()).some(k => !allowed.includes(k) || filters.getAll(k).length !== 1)) return invalid()
   const page = decodeAuditPage(await request<unknown>(`audit?limit=25${query ? `&${query}` : ''}`, signal), 25)
-  if (!filters.has('cursor') && page.items.length !== Math.min(25, page.total)) return invalid()
+  if (!filters.has('cursor') && page.items.length + page.withheld !== Math.min(25, page.total)) return invalid()
   if (page.items.some(row => ['vesselId', 'resourceId', 'entityType', 'action'].some(k => filters.has(k) && row[k as keyof AuditRecord] !== filters.get(k)))) return invalid()
   return page
 }

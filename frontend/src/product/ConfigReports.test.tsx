@@ -177,6 +177,22 @@ describe('report center', () => {
   })
 })
 
+describe('UAT2 T20 ready reports', () => {
+  it('says where a stored report appears and opens the ready reports list', async () => {
+    history.replaceState(null, '', `/app/saved-reports?id=${report}`)
+    replies = { 'reporting/definitions': () => json(center()), [`reporting/definitions/${report}/result`]: () => json({}, 503),
+      [`reporting/definitions/${report}/runs`]: () => json({ run: { id: def, definitionId: report, definitionName: 'FICTIONAL expiry', trigger: 'MANUAL', dueAt: null, producedAt: at, state: 'READY',
+        failureCode: null, rowCount: 0 }, result: null }),
+      'reporting/inbox': () => json({ items: [], dueRuns: 0, delivery: 'IN_APP_ONLY' }) }
+    render(<ReportCenterWorkspace/>)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('button', { name: 'Save to ready reports' }))
+    expect(await screen.findByText(/appears in the ready reports list on the Schedules and ready reports tab/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Open ready reports' }))
+    await waitFor(() => expect(window.location.pathname).toBe('/app/scheduled-reports'))
+  })
+})
+
 describe('access views', () => {
   it('derives one access level per bundle and module', () => {
     expect(moduleLevel(catalog, 'master', 'hse')).toBe('decide')

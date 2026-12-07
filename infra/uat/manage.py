@@ -43,7 +43,10 @@ AUTHORITY = re.compile(r'(\.(verify|approve|decide|attest|sign|verdict|assess|ef
 RELEASE_GATES = re.compile(r'^(uat\.|pilot\.)|^regulatory\.(review\.verdict|qualify|facts\.attest)$')
 # PO-UAT U-22 (05.12.2026): UAT records, pilot gate/program/overview and measured value are project screens. Product
 # profiles never see them; only the separate 'proje' profile does. Decision permissions keep their own rules above.
-PROJECT_SCREENS = re.compile(r'^(uat\.|pilot\.|value\.)')
+# PO-UAT2 navigation finding 3 (06.12.2026): the "Tüm menüler (UAT)" lens shows Ölçülen değer (customer-value), whose
+# Karşılaştırma section reads with value.dashboard.read, so product profiles said "Bu bölümü görme yetkiniz yok". Reading
+# the comparison is opened to them; recording and confirming measurements (value.measurement.*) stay project-only.
+PROJECT_SCREENS = re.compile(r'^(uat\.|pilot\.|value\.(?!dashboard\.read$))')
 PROFILE_FORMAT = 1
 APPROVAL_PROFILES = ('admin-onay', 'onay')
 MANAGE_PROFILES = ('admin', 'po', *APPROVAL_PROFILES)

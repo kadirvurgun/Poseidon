@@ -1753,7 +1753,15 @@
       "cu_STALE": "seit der Verknüpfung geändert",
       "cu_UNAVAILABLE": "nicht verfügbar",
       "dc_VERIFY": "Verifiziert",
-      "dc_RETURN": "Zurückgegeben"
+      "dc_RETURN": "Zurückgegeben",
+      "equipmentPick": "Ausrüstung wählen (optional)",
+      "equipmentNone": "Für dieses Schiff ist keine Ausrüstung erfasst. Die Verknüpfung kann leer bleiben; Ausrüstung kann gewählt werden, sobald sie in der Ausrüstungshierarchie angelegt ist.",
+      "equipmentUnavailable": "Die Ausrüstungsliste konnte nicht gelesen werden; die Verknüpfung kann vorerst leer bleiben.",
+      "cannotSave": "Zum Speichern bitte Folgendes korrigieren:",
+      "needReportNo": "Berichtsnummer eingeben.",
+      "badReference": "Ein Verknüpfungsfeld enthält keine gültige Datensatz-ID.",
+      "needPartDescription": "Jede Teilezeile beschreiben oder entfernen.",
+      "needMeasurementName": "Jede Messzeile benennen oder entfernen."
     },
     "WorkOrderExecution_tsx_copy": {
       "title": "Ausführung und Nachweise",
@@ -2355,7 +2363,10 @@
       "grp_OBSERVATION": "Beobachtungen",
       "blameFree": "Schuldfreie Meldung: Eine unsichere Handlung oder ein unsicherer Zustand wird zum Lernen erfasst, nie um eine Person zu beschuldigen. Die vertrauliche Option gilt unverändert.",
       "cat_UNSAFE_ACT": "Unsichere Handlung",
-      "cat_UNSAFE_CONDITION": "Unsicherer Zustand"
+      "cat_UNSAFE_CONDITION": "Unsicherer Zustand",
+      "investigationReadOnly": "Diese Untersuchung ist derzeit schreibgeschützt; hier kann nichts geändert werden.",
+      "reviewByOther": "Die Untersuchung wartet auf Prüfung. Über Freigabe, Rückgabe oder Ablehnung entscheidet eine prüfberechtigte Person, die das Ereignis weder gemeldet noch die Untersuchung geschrieben hat.",
+      "reviewNotReporter": "Sie haben dieses Ereignis gemeldet und können seine Untersuchung daher nicht prüfen."
     },
     "DepartureReadiness_tsx_copy": {
       "eyebrow": "Betrieb & Bereitschaft",
@@ -4235,7 +4246,8 @@
       "code_identity_boundary_changed": "Ihre Sitzung hat sich geändert. Laden Sie die Seite neu.",
       "tab_rules": "Unternehmensregeln",
       "ownerApplied": "Werte, die am eigenen Datensatz angewendet werden",
-      "ownerAppliedNote": "Diese Werte stehen nicht im Register; sie werden am Datensatz der zuständigen Seite erfasst und von der Funktion angewendet, die diesen Datensatz nutzt (z. B. die Kündigungsfrist eines Vertragstyps im Hinweis „endet bald“ der Vertragsliste). Ihre Version ist die Revision dieses Datensatzes."
+      "ownerAppliedNote": "Diese Werte stehen nicht im Register; sie werden am Datensatz der zuständigen Seite erfasst und von der Funktion angewendet, die diesen Datensatz nutzt (z. B. die Kündigungsfrist eines Vertragstyps im Hinweis „endet bald“ der Vertragsliste). Ihre Version ist die Revision dieses Datensatzes.",
+      "unreadable": "Einige Definitionen konnten in dieser Version nicht gelesen werden; sie werden nicht angezeigt und sind nicht bearbeitbar. Eine technische Prüfung ist nötig. Nicht lesbare Definitionen:"
     },
     "Analytics_tsx_copy": {
       "dashboardDescription": "Kennzahlen, die der Server aus den Betriebsdatensätzen berechnet, die Sie lesen dürfen. Sie sind keine Bereitschafts-, Konformitäts- oder Leistungsentscheidung und enthalten keinen Zielwert.",
@@ -4386,7 +4398,25 @@
       "val_PREVENTIVE": "Vorbeugemaßnahme",
       "val_OVERDUE": "Überfällig",
       "val_OPEN": "Offen",
-      "noData": "Keine Daten (kein Eintrag in diesem Modul)"
+      "noData": "Keine Daten (kein Eintrag in diesem Modul)",
+      "metricOwner_onboarding": "Compliance und Schiffsaufnahme",
+      "metricOwner_crew": "Besatzung und Personal",
+      "metricOwner_pilot": "Pilotprogramm-Leitung",
+      "metricOwner_technical": "Technische Leitung",
+      "metricOwner_certificates": "Compliance und Zertifikate",
+      "metricOwner_safety": "Sicherheit und Qualität (HSEQ)",
+      "metricOwner_tug": "Schlepperbetrieb",
+      "metricRecord_onboarding": "Schiffsaufnahme-Datensätze",
+      "metricRecord_crew": "Besatzungseinsatz-Erklärungen",
+      "metricRecord_pilot": "Pilotmessungen",
+      "metricRecord_technical_defects": "Mängelaufzeichnungen",
+      "metricRecord_technical_work_orders": "Arbeitsaufträge",
+      "metricRecord_technical_spares": "Kritische Ersatzteile",
+      "metricRecord_certificates": "Schiffszertifikate",
+      "metricRecord_safety_events": "Sicherheitsereignisse",
+      "metricRecord_safety_actions": "Sicherheitsmaßnahmen",
+      "metricRecord_tug": "Schlepperaufträge",
+      "metricAreaUnknown": "Nicht angegeben"
     },
     "Hr_tsx_copy": {
       "eyebrow": "Personal und Besatzung",
@@ -8350,7 +8380,22 @@
       "entity_register_revision": "Registerversion",
       "entity_file_stage": "Datei-Upload-Phase",
       "entity_stored_file": "Gespeicherte Datei",
-      "entity_unknown": "Anderer Datensatz"
+      "entity_unknown": "Anderer Datensatz",
+      "withheld": "{{count}} Einträge auf dieser Seite haben ein unbekanntes Format; sie werden bis zu einer technischen Prüfung zurückgehalten. Die übrigen Einträge stehen unten.",
+      "entity_defect": "Mangel",
+      "entity_defect_revision": "Mangelversion",
+      "entity_defect_lifecycle": "Mangel-Lebenszyklus",
+      "entity_defect_lifecycle_record": "Schritt im Mangel-Lebenszyklus",
+      "entity_safety_event_triage": "Ersteinstufung eines Sicherheitsereignisses",
+      "entity_safety_investigation": "Ereignisuntersuchung",
+      "entity_safety_investigation_revision": "Version der Ereignisuntersuchung",
+      "entity_safety_investigation_decision": "Entscheidung zur Ereignisuntersuchung (Freigabe, Rückgabe, Ablehnung)",
+      "entity_safety_identity_access": "Identitätsabruf bei vertraulicher Meldung",
+      "entity_workflow_task": "Freigabeaufgabe",
+      "entity_workflow_event": "Workflow-Schritt",
+      "entity_workflow_definition_decision": "Entscheidung zur Workflow-Definition",
+      "entity_workflow_setting_decision": "Entscheidung zur Freigeber-Einstellung",
+      "entity_integration_definition_decision": "Entscheidung zur Verbindungsdefinition"
     },
     "RouteStates_copy": {
       "notFoundTitle": "Seite nicht gefunden",
@@ -8715,7 +8760,10 @@
       "e_permission_denied": "Sie haben keine Berechtigung für diesen Schritt.",
       "e_invalid_request": "Die Anfrage ist ungültig.",
       "previous": "Zurück",
-      "next": "Weiter"
+      "next": "Weiter",
+      "hazardsBeforeSubmit": "Gefährdungen und Maßnahmen werden vor dem Einreichen im Entwurf erfasst. Das Einreichen ist möglich, sobald dieser Schritt vollständig ist.",
+      "goHazards": "Gefährdungen und Maßnahmen erfassen",
+      "saveFirstForHazards": "Antrag zuerst als Entwurf speichern, um Gefährdungen und Maßnahmen zu erfassen."
     },
     "IdeasRisk_tsx_copy": {
       "ideasEyebrow": "Sicherheit › Ideen",
@@ -9342,7 +9390,9 @@
       "mod_voice": "Sprachentwürfe",
       "mod_workflow": "Workflows",
       "mod_workorder": "Arbeitsaufträge",
-      "mod_workspace": "Arbeitsbereichssuche"
+      "mod_workspace": "Arbeitsbereichssuche",
+      "storedWhere": "Der gespeicherte Bericht erscheint in der Liste der fertigen Berichte auf der Registerkarte Zeitpläne und fertige Berichte.",
+      "openReady": "Fertige Berichte öffnen"
     },
     "DesignCards_tsx_copy": {
       "unknown": "Unbekannt",
@@ -13317,6 +13367,10 @@
     "m_7a1e000000000002": "Training plan",
     "m_7a1e000000000003": "Qualification review",
     "m_7a1e000000000004": "HR manager dashboard",
-    "m_7a1e000000000005": "Reward and incentive"
+    "m_7a1e000000000005": "Reward and incentive",
+    "m_74b07100cc802c67": "Es fehlt: eine freigegebene Benachrichtigungsregel für dieses Schiff. Benachrichtigungsregeln werden je Schiff in den Installationseinstellungen vom Systemadministrator festgelegt und melden fällige oder prüfpflichtige Wartungsbeobachtungen. Rückgaben und Freigaben von Datensätzen erscheinen nicht in dieser Liste; an Sie zurückgegebene oder auf Ihre Freigabe wartende Datensätze stehen in Meinem Eingang und in der Freigabewarteschlange.",
+    "m_89c5b80bce8a8205": "Dieser Datensatz wurde zur Korrektur zurückgegeben.",
+    "m_3263fac4f3178ee0": "Rückgabegrund",
+    "m_f15859b65bdb4cde": "Dieser Mangel ist geschlossen. Die Schließung ist eine erfasste menschliche Entscheidung; die Meldung kann nicht mehr geändert werden."
   }
 }
