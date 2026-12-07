@@ -20,7 +20,7 @@ public sealed partial class DirectoryWorkspaceTests
     // Master bundle (no daily.noon.write ...), so least-privilege refusals are observable.
     private static readonly string[] AdminExtra = ["workspace.search", "notification.read", "certificate.read", "equipment.read", "maintenance.read",
         "workorder.read", "defect.read", "daily.noon.read", "daily.deck.read", "daily.engine.read", "membership.read", "audit.read", "config.read",
-        "config.draft", "system.health.read", "crew.read"];
+        "config.draft", "system.health.read", "crew.read", "role.draft"];
 
     private WebApplicationFactory<Program> UserAdminHost() => MembershipHost().WithWebHostBuilder(b =>
         b.ConfigureAppConfiguration((_, c) => c.AddInMemoryCollection(AdminExtra.Select((p, i) =>

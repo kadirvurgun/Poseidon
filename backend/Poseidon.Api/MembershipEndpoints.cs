@@ -83,6 +83,7 @@ public static partial class MembershipEndpoints
             .Accepts<MembershipTransitionCommand>("application/json").Produces<DelegationDto>();
         MapMembershipAdministration(app); // USER-ADMIN-01
         MapMembershipInvitations(app); // USER-ADMIN-02
+        MapTenantRoles(app); // UAT5-ACCESS
     }
 
     private static RouteHandlerBuilder Command(RouteHandlerBuilder route, string name, string description) =>

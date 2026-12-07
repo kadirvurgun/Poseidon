@@ -487,3 +487,12 @@ criteria, weights 0.4/0.4/0.2, scores 0-5) and one FICTIONAL catalog **draft** `
 Nothing is submitted or published: a second person must approve. No program setting, review, verified evidence, decision, ledger entry,
 budget, award or appeal is seeded: each of them is a record of a person. Deterministic ids; add-missing only, operator edits are kept.
 Real-PostgreSQL execution of the fixture is DEFERRED to the bundle gate (CI).
+
+## UAT5-ACCESS — tenant role draft (`identity.TenantRoles`, `identity.TenantRoleRevisions`), opt-in
+
+`TenantRoleFixtures` is loaded only with `--demo-fixtures`. Per seeded tenant it adds one FICTIONAL tenant role `KURGUSAL_ORNEK_ROL`
+("KURGUSAL örnek rol (taslak)") with a single **Draft** revision (Today and Fleet: View). Provenance is `SyntheticUnverified`, so the role can never
+be published (CHECK `CK_TenantRoles_Closed`, the storage guard and the publish command refuse it), never assigned (assignment needs a published
+role) and never edited or revised by a person. No publication, assignment, approval or command receipt is seeded. Deterministic id
+(`TenantRoleFixtures.RoleId(tenant)`); add-missing only, an existing role with the same id or code is kept. Real-PostgreSQL execution of the fixture
+(`DirectoryWorkspaceTests.Tenant_role_fixture_is_add_missing_and_never_published`) runs in CI.

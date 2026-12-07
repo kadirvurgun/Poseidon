@@ -66,7 +66,9 @@ public static class MembershipRoleBundles
             "evidence.read", "evidence.write", "assurance.inspection.read", "certificate.read"),
         Bundle("tenant-admin", "13.03 §9 paragraph:102-106",
             "directory.read", "directory.write", "workspace.search", "membership.read", "membership.manage",
-            "audit.read", "config.read", "config.draft", "system.health.read", "notification.read"),
+            "audit.read", "config.read", "config.draft", "system.health.read", "notification.read",
+            // UAT5-ACCESS: preparing tenant role drafts; publication (role.publish) is a decision right and never bundled.
+            "role.draft"),
         Bundle("read-only", "13.03 paragraph:11-12 (least privilege)",
             "directory.read", "workspace.search", "notification.read", "certificate.read", "equipment.read", "maintenance.read",
             "workorder.read", "defect.read", "daily.noon.read", "daily.deck.read", "daily.engine.read"),
@@ -86,7 +88,7 @@ public static class MembershipRoleBundles
         permission is "membership.security.suspend" or "certificate.verify.record" or "regulatory.qualify" or "regulatory.facts.attest" or
             "crew.catalog.govern" or "uat.attest" or "import.reconciliation.sign" or "record.purge.approve" or "workorder.close" or
             "defect.close" or "hse.ptw.close" or "workorder.release" or "certificate.renewal.complete" or "document.publish" or "workflow.publish" or "integration.run.activate" or "integration.run.review" or "reward.program.publish" or "incident.learning.publish" or "hse.risk_template.publish" or "competence.catalog.publish" or "operations.watch.accept" or "operations.voyage.close" or "cargo.observation.review" or "cyber.ot.authorize" or "crew.rotation.review" or "crew.rotation.apply" or
-            "hse.risk_method.publish" or "hse.moc.review" or "hse.simops.review.return" or "hse.simops.review.reject" or "applicability.override.approve" or "applicability.override.revoke" or "rules.review" or "config.approve";
+            "hse.risk_method.publish" or "hse.moc.review" or "hse.simops.review.return" or "hse.simops.review.reject" or "applicability.override.approve" or "applicability.override.revoke" or "rules.review" or "config.approve" or "role.publish";
 
     // Module grouping for display: the segment before the first '.'.
     public static string Module(string permission) => permission.Split('.', 2)[0];

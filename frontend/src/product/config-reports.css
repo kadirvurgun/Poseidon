@@ -55,3 +55,16 @@
 .config-clauses { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
 .config-clauses > li { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 .config-field[data-state="hidden-value"] { opacity: 0.75; }
+
+/* UAT5-ACCESS: role × module editor (PO design 021). Grid on the left, role detail with level choices, difference and menu preview on the right. */
+.access-roles__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; }
+.access-roles .config-matrix th[scope="row"] { display: grid; gap: .25rem; justify-items: start; min-width: 12rem; }
+.access-roles__levels { display: grid; gap: .5rem; }
+.access-roles__levels legend { font-weight: 600; margin-block-end: .25rem; }
+.access-roles__level { display: grid; gap: .25rem; padding: .5rem .75rem; border: 1px solid var(--border); border-radius: var(--radius-tile); }
+.access-roles__level[aria-invalid="true"] { border-color: var(--danger-text); }
+.access-roles__module { font-weight: 500; }
+.access-roles__choices { display: flex; flex-wrap: wrap; }
+.access-roles__menu { display: grid; gap: .5rem; padding: .75rem 1rem; border-radius: var(--radius-tile); background: var(--muted); }
+.access-roles__menu h3 { font-size: .75rem; letter-spacing: .06em; text-transform: uppercase; color: var(--muted-foreground); }
+.access-roles__menu ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .25rem; }

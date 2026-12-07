@@ -456,12 +456,17 @@ describe('access views', () => {
     expect(screen.getByText('Unknown in this product')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Open your own account security in the identity provider' })).toHaveAttribute('href', 'https://idp.invalid/realms/fic/account')
   })
-  it('renders the matrix with plain module names and keeps codes as support detail', async () => {
+  // UAT5-ACCESS: the permission-matrix tab is the role × module editor (AccessRoleEditor.test.tsx covers its behaviour).
+  it('renders the role editor with plain module names and keeps codes as support detail', async () => {
     history.replaceState(null, '', '/app/permission-matrix')
-    replies = { 'memberships/catalog': () => json(catalog) }
+    const modules = ['today', 'fleet', 'operations', 'safety-permit', 'safety-risk', 'technical', 'personnel', 'compliance', 'dashboards', 'reports', 'settings']
+    replies = { 'memberships/catalog': () => json(catalog), 'access/roles': () => json({ modules: modules.map(key => ({ key, levels: [] })), levels: ['None', 'View', 'Create', 'Approve', 'Manage'],
+      roles: [], systemRoles: [{ code: 'master', roleId: me, levels: Object.fromEntries(modules.map(m => [m, m === 'safety-risk' ? 'Approve' : 'None'])), permissionCount: 3 }],
+      canDraft: false, canPublish: false, canAssign: false, actorId: me }) }
     render(<AccessMatrixWorkspace/>)
-    const table = await screen.findByTestId('permission-matrix')
-    expect(within(table).getByRole('rowheader', { name: 'Health, safety and environment' })).toBeInTheDocument()
+    const table = await screen.findByTestId('role-access-grid')
+    expect(within(table).getByRole('columnheader', { name: 'Safety – Risk and incidents' })).toBeInTheDocument()
+    expect(within(table).getByText('Approve')).toBeInTheDocument()
     expect(table.textContent).not.toContain('hse.moc')
   })
 })

@@ -59,7 +59,12 @@ internal static class DelegationAuthority
 }
 
 public sealed record MembershipSnapshot(Guid AccountId, Guid MembershipId, Guid TenantId, MembershipStatus Status, long AccessRevision,
-    string? RoleContext, Guid? ActiveCompanyId, VesselGrant[] VesselGrants, bool IdentityConflict, ProvisionedGrant? Grant = null, bool InvitationAccepted = false);
+    string? RoleContext, Guid? ActiveCompanyId, VesselGrant[] VesselGrants, bool IdentityConflict, ProvisionedGrant? Grant = null, bool InvitationAccepted = false)
+{
+    // UAT5-ACCESS: permissions of the PUBLISHED tenant roles assigned to this admin-provisioned membership, read in this request (never cached,
+    // never client supplied). They add to the grant inside the grant's own scope; they never widen scope or the operator configuration.
+    public string[] RolePermissions { get; init; } = [];
+}
 
 // USER-ADMIN-01: current (latest immutable revision) grant of an admin-provisioned membership. Permissions are the
 // effective snapshot stored at grant time (already bounded by the granting administrator); they still pass the
@@ -175,8 +180,9 @@ public sealed class MembershipStateReader(IConfiguration configuration, IHostEnv
             ? (await ProvisionedGrants.LoadAsync(db, [membership[0].Id], ct)).GetValueOrDefault(membership[0].Id) : null;
         // Proof for HumanMembership: accounts provisioned before USER-ADMIN-02 became active without an acceptance.
         var accepted = provisioned != null && await db.MembershipInvitations.AsNoTracking().AnyAsync(i => i.MembershipId == membership[0].Id && i.Status == "Accepted", ct);
+        var roles = provisioned != null ? await TenantRoleStorage.EffectivePermissionsAsync(db, membership[0].Id, ct) : [];
         return new(identity.ActorId, membership[0].Id, identity.TenantId, status, membership[0].AccessRevision,
-            membership[0].RoleContext, membership[0].ActiveCompanyId, grants, false, provisioned, accepted);
+            membership[0].RoleContext, membership[0].ActiveCompanyId, grants, false, provisioned, accepted) { RolePermissions = roles };
     }
 
     private static MembershipSnapshot Conflict(ConfiguredIdentity identity) =>

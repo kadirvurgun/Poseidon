@@ -68,6 +68,8 @@ public static class DemoFixtureCommand
         await HrTalentFixtures.AddMissingAsync(db, seed.Tenants, ct);
         // One FICTIONAL rubric draft and one FICTIONAL non-monetary catalog draft per tenant; nothing published, credited or awarded (RewardFixtures).
         await RewardFixtures.AddMissingAsync(db, seed.Tenants, ct);
+        // UAT5-ACCESS: one FICTIONAL tenant role DRAFT per tenant; synthetic, so it is never published or assigned (TenantRoleFixtures).
+        await TenantRoleFixtures.AddMissingAsync(db, seed.Tenants, ct);
         // PO-UAT2 blocker 4: tow equipment per tug (towline, winch, hook, emergency release, FiFi; condition Unknown, nothing verified) and
         // one FICTIONAL incomplete voyage and watch handover draft per ship, so the towage plan and the daily records have something to pick.
         await TowEquipmentFixtures.AddMissingAsync(db, seed.Vessels, ct);
