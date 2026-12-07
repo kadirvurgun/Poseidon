@@ -84,7 +84,8 @@ const mandate = rec<RuleMandate>({ role: nul(text), personId: nul(guid), approva
 export type RuleContent = { title: string | null; basis: string | null; items: RuleItem[]; acceptableAreas: string[]; validityMinutes: number | null; requireDeparture: boolean | null; minimumPresent: number | null
   requiredInputs: string[]; mandates: RuleMandate[]; chairMayApproveMinutes: boolean | null; participantMayDecide: boolean | null; verifierMayEvaluate: boolean | null; periodMonths: number | null; recoveryMinutes?: number | null; dataLossMinutes?: number | null }
 const period: Check<number> = (v): v is number => typeof v === 'number' && (periods as readonly number[]).includes(v)
-const covered = arr(one([...arrivalAreas, ...cargoForms, ...cultureReports, ...copilotGroups, ...severityLevels, ...crewSources]), 10)
+// Every kind's own choices (ruleShape covered); the idea criteria's ANONYMOUS_SUBMISSION was missing and broke the whole list.
+const covered = arr(one([...arrivalAreas, ...cargoForms, ...cultureReports, ...copilotGroups, ...severityLevels, ...crewSources, ...ideaCovered]), 10)
 const content = extra<RuleContent>(['recoveryMinutes', 'dataLossMinutes'], nul(int), { title: nul(text), basis: nul(long), items: arr(item, 500), acceptableAreas: covered, validityMinutes: nul(int), requireDeparture: nul(bool), minimumPresent: nul(int),
   requiredInputs: arr(one([...ruleInputs, ...cargoPapers, ...answerServices]), 20), mandates: arr(mandate, 200), chairMayApproveMinutes: nul(bool), participantMayDecide: nul(bool), verifierMayEvaluate: nul(bool), periodMonths: nul(period) } as never)
 // Nothing is preset: an unanswered field stays unanswered until a person answers it.

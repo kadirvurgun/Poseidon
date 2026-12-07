@@ -76,3 +76,8 @@ it('treats a writer-less rule that is not synthetic as a contract failure that r
   await list([example({ provenance: 'UserDeclaredUnverified' })])
   const alert = await screen.findByRole('alert'); expect(alert.querySelector('[data-error-kind="contract"]')).toHaveTextContent(/Trying again gives the same result/)
 })
+it('loads the idea criteria with the anonymous-submission choice together with the other examples (UAT d14 contract failure)', async () => {
+  await list([example(), example({ id: '66666666-6666-4666-8666-666666666666', kind: 'IDEA_EVALUATION_METHOD', content: { ...content, title: 'FICTIONAL idea evaluation criteria', acceptableAreas: ['ANONYMOUS_SUBMISSION'] } })])
+  expect(await screen.findByText('FICTIONAL port list', { exact: false })).toBeInTheDocument()
+  expect(screen.queryByRole('alert')).toBeNull()
+})
