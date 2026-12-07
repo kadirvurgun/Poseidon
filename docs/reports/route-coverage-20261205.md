@@ -9,7 +9,9 @@ Tablo, `frontend/src/product/route-registry.ts` + `App.tsx` rota tablosunun ger�
 
 Bu rapor kabul kaydı değildir: ekranın açılması alanların analizle tam uyumunu kanıtlamaz (PO testi ölçer).
 
-**Toplam 241: AÇILIYOR 216 · ALIAS 25 · EKSİK 0** (ALIAS içinde: ALIAS (ad değişikliği) 4, ALIAS (U-11) 5, ALIAS-PARTIAL 1, ALIAS-FULL 15)
+**Toplam 241: AÇILIYOR 217 · ALIAS 24 · EKSİK 0** (ALIAS içinde: ALIAS (ad değişikliği) 4, ALIAS (U-11) 5, ALIAS-PARTIAL 0, ALIAS-FULL 15)
+
+REWARD-INCENTIVE (07.12.2026, `feature/reward-incentive-20261207`): `reward-and-incentive` kendi ekranını açar (RewardWorkspace; sunucu: `GET /api/v1/reward-incentive` ve 14 komut). Kalan ALIAS-PARTIAL yok.
 
 HR-PARTIAL-SCREENS (07.12.2026, `feature/hr-partial-screens-20261207`): `position-definitions`, `training-plan`, `crew-qualification-review` ve `crew-hr-dashboard` kendi ekranlarını açar (HrTalentWorkspace; sunucu: `/api/v1/hr/position-definitions`, `/training-plan`, `/qualification-reviews`, `/dashboard`). `employment-history` tam karşılık oldu: kişi kartı tüm istihdamları dönem ve durumla, istihdam kartı yerleşim, sözleşme, transfer, ayrılış planı ve durum geçmişini gösterir; kişi kimliğiyle açılınca o kişinin kartı açılır. Kalan tek ALIAS-PARTIAL `reward-and-incentive`.
 
@@ -276,5 +278,5 @@ Her ekranın okuyucusu biçimi belirler: komuta/rol panoları, mevzuat, römork�
 | `training-plan` | İK | v6 kapsam matrisi (doc.txt U-01); 53.01 paragraph:102 | AÇILIYOR (07.12) | `/app/training-plan` (HrTalentWorkspace) | `/app/training-plan?vessel={v}` (HrTalentWorkspace) | query |
 | `crew-qualification-review` | İK | v6 kapsam matrisi (doc.txt U-01) | AÇILIYOR (07.12) | `/app/crew-qualification-review` (HrTalentWorkspace) | `/app/crew-qualification-review` (HrTalentWorkspace) | none |
 | `watch-rest-register` | İK | v6 kapsam matrisi (doc.txt U-01) | ALIAS-FULL | `/app/watchkeeping` (CrewPlanningWorkspace) | `/app/watchkeeping/{v}` (CrewPlanningWorkspace) | — |
-| `reward-and-incentive` | İK | v6 kapsam matrisi (doc.txt U-01) | ALIAS-PARTIAL | `/app/recognition-review` (RecognitionWorkspace) | `/app/recognition-review` (RecognitionWorkspace) | — |
+| `reward-and-incentive` | İK | v6 kapsam matrisi (doc.txt U-01) | AÇILIYOR | `/app/reward-and-incentive` (RewardWorkspace) | `/app/reward-and-incentive` (RewardWorkspace) | — |
 | `crew-hr-dashboard` | İK | v6 kapsam matrisi (doc.txt U-01) | AÇILIYOR (07.12) | `/app/crew-hr-dashboard` (HrTalentWorkspace) | `/app/crew-hr-dashboard` (HrTalentWorkspace) | fixed |

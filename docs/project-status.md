@@ -1,6 +1,11 @@
 # POSEIDON — PR16 ve yerelleştirme durumu
 
 
+## REWARD-INCENTIVE-20261207 — Ödül, takdir ve teşvik (57.01 Rev3) kendi ekranında; yerel alt paket, kabul edilmedi (07.12.2026)
+- `reward-and-incentive` kendi ekranını açar (RewardWorkspace): rubrik ve katalog, program ödül ayarları, bağımsız inceleme, puan defteri, kontrollü ödül, itiraz. 241 rota: AÇILIYOR 217 · ALIAS 24 (PARTIAL 0).
+- Kapalı bırakılanlar (YZ, dış gönderim, parasal ödül, ekip aday gösterme, defter düzeltmesi, duyuru, rapor dışa aktarımı) sayfada ve faz raporunda listelenir.
+- Dal `feature/reward-incentive-20261207`; PR/merge/deploy yok. Gerçek PostgreSQL entegrasyon testleri DEFERRED. Canonical sayım değişmez. Ayrıntı: `docs/phases/REWARD-INCENTIVE-20261207.md`.
+
 ## HR-PARTIAL-SCREENS-20261207 — dört kısmi İK rotası kendi ekranında; yerel alt paket, kabul edilmedi (07.12.2026)
 - `position-definitions`, `training-plan`, `crew-qualification-review`, `crew-hr-dashboard` kendi ekranını açar; `employment-history` tam karşılık (kişi kartı). 241 rota: AÇILIYOR 216 · ALIAS 25 (PARTIAL 1: `reward-and-incentive`).
 - Dal `feature/hr-partial-screens-20261207`; PR/merge/deploy yok. Gerçek PostgreSQL entegrasyon testleri DEFERRED. Canonical sayım değişmez. Ayrıntı: `docs/phases/HR-PARTIAL-SCREENS-20261207.md`.
