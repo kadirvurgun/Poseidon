@@ -16,7 +16,7 @@ export async function openNavigationTestWorkView(user: { click: (target: Element
   const summary = screen.getByText(/^(Work view|Çalışma görünümü)$/, { selector: 'summary' })
   if (!summary.closest('details')?.open) await user.click(summary)
 }
-// DESIGN-D4: the fleet list sits in the "Fleet" work area of the menu rail.
+// UAT2 menu v2: the fleet list is the "Fleet overview" page of the "Fleet" section; its panel opens from the rail.
 export async function openNavigationTestOverview(user: { click: (target: Element) => Promise<void> }) {
   const trigger = await screen.findByRole('button', { name: /^(Fleet area|Filo alanı)$/ })
   if (trigger.getAttribute('aria-expanded') !== 'true') await user.click(trigger)

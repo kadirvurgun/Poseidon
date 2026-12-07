@@ -31,13 +31,13 @@ If the context is wrong, change it first. A record saved in the wrong context is
 
 ## Find a page
 1. Use the menu rail on the left edge. On a narrow screen, open the menu with the menu button at the top.
-2. The rail shows the work areas: Today, Fleet, Operations, Safety, Technical, People, Compliance and audit, Dashboards, Reports, and Settings at the foot of the rail. Only areas with a page you are authorized to open are shown.
-3. Choose an area. The panel next to the rail lists the pages of that area in tab groups (for example Safety › Permits and risk). The area of the open page is marked with a bar in the rail.
-4. The other pages of the open page's tab group appear under the top bar as **area tabs**; pressing a tab opens that page.
-5. For more working space, use **Collapse menu** at the foot of the rail. In the collapsed rail the full area name appears when you point at an area or focus it with the keyboard; choosing an area opens the panel as a flyout, and `Escape` closes it. This choice is kept on this device only. **Expand menu** brings the panel back.
-6. Move between areas in the rail with the up/down arrow keys, `Home` and `End`.
-7. Type in **Filter menu** to filter the menu. All areas are searched; only pages you are authorized to open are searched; a page you cannot open is never shown, named or counted.
-8. Use **Search workspace** (or `Ctrl K`) to search records you may read. The **All**, **Screens** and **Ships and tugs** buttons narrow the results by kind. While the search box is empty, **Recently used** shows the screens you opened last on this device; only the screen is stored, never a record or a person. **Clear list** removes the list.
+2. The rail shows the sections: Today, Fleet, Operations, Tug, Safety, Technical, People, Compliance, Analysis, and Settings at the foot of the rail. Only sections with a page you are authorized to open are shown.
+3. Choose a section. A panel opens over the page and lists the pages of that section by group (for example Safety › Permits and risk). Choosing a page closes the panel; `Escape` or a click outside also closes it. The pin button keeps the panel open next to the rail; this choice is kept on this device only.
+4. Under the top bar, the **Location** row shows section › group › page. Next to it the page's tabs are shown; at most five are visible and the rest are under **More**. Some pages also show filter, role view and action buttons.
+5. The star next to the location adds the page to **Favorites** in the rail. Favorites and recently opened pages are kept on this device only, for your user.
+6. Move between sections in the rail with the up/down arrow keys, `Home` and `End`.
+7. The **Work view** button in the top bar chooses the role view of the menu. It only rearranges the pages you may already open; it never grants a page.
+8. Use **Search workspace** (or `Ctrl K`) to find pages, tabs and former screen names, and to search records you may read. A former screen name shows where it is now. The **All**, **Screens** and **Ships and tugs** buttons narrow the results by kind. While the search box is empty, **Recently used** shows the screens you opened last on this device; only the screen is stored, never a record or a person. **Clear list** removes the list.
 
 ## Open the help of a page
 1. On any page, press the **?** button next to the page title, or press `Shift` + `?` when you are not typing in a field.

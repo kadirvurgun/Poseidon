@@ -1,0 +1,321 @@
+## Özellik farkları None None
+Özellik | Eski menü | Yeni menü | Fark
+Ana menü bölümü | 11 bölüm: Bugün, Filo, Operasyon, Emniyet, Teknik, Personel, Uyum ve Denetim, Panolar, Raporlar, Ayarlar, Proje | 10 bölüm: Bugün, Filo, Operasyon, Römorkör, Emniyet, Teknik, Personel, Uyum, Analiz, Ayarlar | Panolar ve Raporlar Analiz'de birleşti; Proje Ayarlar'a girdi; Römorkör ayrı bölüm oldu
+Menüdeki öğe | 199 öğe, her biri ayrı menü satırı | 59 sayfa; diğer öğeler sayfa içinde sekme, filtre, işlem veya rol görünümü | Menü satırı %70 azaldı; hiçbir özellik silinmedi (Eşleme sayfası)
+Menü grubu | 38 grup | 14 grup; küçük bölümlerde grup yok | Grup başlığı 24 azaldı
+İkinci seviye (detay) paneli | İkon şeridinin yanında sabit açık panel; ekranda sürekli yer kaplıyor | İkona basınca içeriğin üstünde açılan panel; sayfa seçilince kapanır, raptiye ile sabitlenebilir | İçerik alanı yaklaşık 270 px genişler
+Rol bazlı menü | Rol bağlamı / menü merceği elle seçiliyor; UAT'de "Tüm menüler" | Menü role göre varsayılan olarak daralır (ör. Başmühendis 5 bölüm görür); "Tüm menüler" yalnız UAT ve yönetici | Kullanıcı yalnız kendi işiyle ilgili bölümleri görür
+Araç (gemi / römorkör) bağlamı | Üst çubukta "Araç seçilmedi"; yaklaşık 60 ekran açılınca ayrıca araç seçimi istiyor | Araç seçici üst çubukta, tüm ekranlarda geçerli; bölümler araç tipine göre görünür | Seçim bir kez yapılır; ilgisiz bölüm ve sayfalar gizlenir
+Gemi tipleri | 8 ayrı menü öğesi: Gemi tipleri, Tankerler, Petrol, Kimyasal, Gaz tankerleri, Dökme yük, Konteyner, Özel gemi profili | Gemi çalışma alanında Tip sekmesi; seçili geminin tipine göre otomatik | 8 öğe → 1 sayfa
+Ana sayfa ekranları | Bugün altında 5 öğe: Bugün, Operasyonel komuta ana sayfası, Komuta merkezi, Komuta köprüsü, Karar merkezi | Tek Bugün sayfası; Komuta, Köprü ve Kararlar sekmeleri | 5 öğe → 1 sayfa
+Rol panoları | Panolar bölümünde 12 ayrı rol panosu (Kaptan, DPA, Başmühendis…) | Bugün ekranının rol görünümü; kişi kendi panosuna doğrudan iner | 12 menü öğesi kalktı
+Römorkör işleri | Operasyon altında 14 öğe; gemi kullanıcısı da görüyor | Ayrı Römorkör bölümü, 5 sayfa; yalnız römorkör seçiliyken görünür | 14 öğe → 5 sayfa
+Uyum ve mevzuat | Uyum ve Denetim'de 59 öğe; ISM, SOLAS, STCW, MLC, MARPOL için ayrı ekranlar | 11 sayfa; sözleşme türü filtre; kural tasarımı, şema ve YZ sınırları Ayarlar › Mevzuat yönetimi'nde | 59 öğe → 11 sayfa; uzman araçları son kullanıcı menüsünden çıktı
+Arama | "Menüde ara": yalnız menü adlarında, yetkili ekranlarda | Ctrl+K: sayfa, eski ekran adı ve kayıt araması; eski adla aranınca yeni yeri gösterir | Geçiş döneminde kullanıcı eski adla da bulur
+Favoriler ve son açılanlar | Yok | Şeridin üstünde Favoriler; yıldızla eklenir, son açılanlar kendiliğinden listelenir | Sık kullanılan ekranlara tek tık
+Sayfa içi sekmeler | Uzun yatay sekme şeritleri; Römorkör grubunda 15'ten fazla sekme ve kaydırma çubuğu | En fazla 5 sekme; fazlası "Daha fazla" menüsünde | Yatay kaydırma kalkar
+Konum bilgisi | Sayfa başlığı | Bölüm › grup › sayfa yolu (breadcrumb) | Menü kapalıyken de konum belli
+Sayı rozetleri | Gezinme testinde menüde rozet görülmedi | Şerit ikonlarında bekleyen iş sayısı | Menüyü açmadan bekleyen iş görünür
+Copilot | Bugün altında menü öğesi | Üst çubukta, her ekrandan açılır | Menü öğesi olmaktan çıktı
+Proje ve UAT ekranları | Ürün menüsünde ayrı Proje bölümü (6 öğe) | Ayarlar › Proje ve pilot; yalnız proje ekibi görür | Ürün menüsü sadeleşti
+Mobil operasyon | Masaüstü menüsünde öğe | Yalnız mobil uygulamada ana ekran | Masaüstü menüsünden çıktı
+## Bölüm farkları None None
+ | Eski menü bölümleri nereye gitti
+ | Eski bölüm | Eski öğe | Eski grup | Gittiği yeni bölümler | Yeni sayfa | Sayfa olarak kalan | Bölüm değişen | Ana fark
+ | Bugün | 12 | 3 | Bugün | 3 | 3 | 0 | 5 ana sayfa ekranı tek Bugün sayfasında birleşti; Copilot üst çubuğa çıktı
+ | Filo | 11 | 2 | Filo | 2 | 2 | 0 | 8 gemi tipi ekranı Gemi çalışma alanında Tip sekmesi oldu
+ | Operasyon | 31 | 5 | Operasyon, Römorkör | 12 | 10 | 14 | 14 römorkör öğesi ayrı Römorkör bölümüne taşındı; günlükler tek sayfada sekme oldu
+ | Emniyet | 15 | 4 | Emniyet | 7 | 7 | 0 | Gizli bildirim ve sesli taslak, Olaylar sayfasındaki Yeni bildirim işlemine dönüştü
+ | Teknik | 17 | 3 | Teknik | 9 | 9 | 0 | Bakım iş havuzu, iş emirleri ve bakım geçmişi tek sayfada sekme oldu
+ | Personel | 12 | 4 | Personel, Emniyet | 6 | 5 | 1 | Acil durum rol hazırlığı Emniyet › Acil durum hazırlığı'na taşındı
+ | Uyum ve Denetim | 59 | 9 | Uyum, Ayarlar | 12 | 13 | 6 | Sözleşme kütüphaneleri (ISM, SOLAS, STCW, MLC, MARPOL) filtre oldu; uzman araçları Ayarlar'a taşındı
+ | Panolar | 18 | 2 | Bugün, Filo, Emniyet, Analiz, Uyum | 5 | 1 | 15 | 12 rol panosu Bugün'ün rol görünümü oldu; filo panoları ilgili bölümlere dağıldı
+ | Raporlar | 3 | 1 | Analiz | 2 | 2 | 0 | Panolarla birlikte Analiz bölümü oldu; rapor tasarımcısı Yeni rapor butonuna dönüştü
+ | Ayarlar | 15 | 4 | Ayarlar | 5 | 5 | 0 | 15 öğe 5 sayfada sekme olarak toplandı; Mevzuat yönetimi ile Proje ve pilot buraya geldi
+ | Proje | 6 | 1 | Ayarlar | 1 | 1 | 6 | Ürün menüsünden çıktı; Ayarlar › Proje ve pilot altında, yalnız proje ekibi görür
+ | Toplam | 199 | 38 | 10 yeni bölüm | 59 | 58 | 42 | 
+ | Değişiklik türleri
+ | Değişiklik | Öğe | Pay | Ne demek
+ | Aynı kaldı | 14 | 0.07035175879396985 | Menüde aynı adla ayrı sayfa olarak duruyor
+ | Adı değişti | 44 | 0.22110552763819097 | Ayrı sayfa olarak kalıyor ama yeni adla; çoğu zaman benzer ekranların birleştiği sayfanın ana görünümü
+ | Sekmeye dönüştü | 106 | 0.5326633165829145 | Menüden çıktı; ilgili sayfanın içinde sekme oldu
+ | Filtreye dönüştü | 12 | 0.06030150753768844 | Ayrı ekran yerine listede filtre oldu (ör. ISM, SOLAS, MLC)
+ | İşleme dönüştü | 8 | 0.04020100502512563 | Menüden çıktı; sayfada buton veya satır işlemi oldu (ör. Yeni talep, Yenile)
+ | Rol görünümüne dönüştü | 13 | 0.06532663316582915 | Ayrı pano yerine, kullanıcının rolüne göre Bugün ekranının varsayılan görünümü
+ | Üst çubuğa taşındı | 1 | 0.005025125628140704 | Her ekrandan erişilir (Copilot)
+ | Mobile taşındı | 1 | 0.005025125628140704 | Yalnız mobil uygulamada (Mobil operasyon)
+ | Toplam | 199 | 1 | 
+## Yeni menü None None
+Eski menü öğesi | 199
+Yeni menü sayfası | 59
+Ana menü bölümü | 10
+Bölüm | Grup | Sayfa | Kapsadığı eski öğe | Görünürlük | İçerik
+Bugün |  | Bugün | 17 | Herkes (rol görünümüyle) | Rol bazlı ana sayfa: komuta, köprü ve karar görünümleri ile rol panoları tek ekranda
+Bugün |  | Gelen kutum | 5 | Herkes | Görevler, emniyet bildirimleri, öneriler ve emniyet katkım tek kutuda
+Bugün |  | Senkron çakışmaları | 1 | Çakışma varsa | Çevrimdışı kayıt çakışmaları; yalnız çakışma olduğunda rozetle görünür
+Filo |  | Filo genel bakış | 3 | Ofis rolleri | Filo listesi, filo panosu ve kontrol kulesi
+Filo |  | Gemi çalışma alanı | 10 | Herkes | Seçili geminin profili; tip sekmesi gemi tipine göre otomatik gelir
+Operasyon | Sefer | Sefer merkezi | 2 | Gemi seçiliyken | Aktif sefer ve operasyon özeti
+Operasyon | Sefer | Varış, kalkış ve liman | 3 | Gemi seçiliyken | Varışa hazırlık, kalkış/Kaptan kararı, liman faaliyeti ve SOF
+Operasyon | Kayıtlar | Gemi günlükleri | 5 | Gemi seçiliyken | Güverte, makine, seyir/COLREG ve vardiya devri sekmeleri
+Operasyon | Kayıtlar | Öğle raporu | 1 | Gemi seçiliyken | Günlük öğle raporu
+Operasyon | Kayıtlar | Yakıt ve ROB | 1 | Gemi seçiliyken | Yakıt, ikmal ve ROB
+Operasyon | Kayıtlar | Çevre ve duruşlar | 2 | Gemi seçiliyken | Çevre operasyonları ve operasyonel duruşlar
+Operasyon | Yük | Yük hazırlığı | 3 | Yük gemisi seçiliyken | Uygulanabilirlik, IMDG ve dökme yük sekmeleri; gemi tipine göre
+Römorkör |  | Römorkör merkezi | 2 | Römorkör seçiliyken | Römorkör çalışma alanı ve komuta görünümü
+Römorkör |  | İşler | 3 | Römorkör seçiliyken | İş panosu; yeni talep ve atama panodan yapılır
+Römorkör |  | Hazırlık | 3 | Römorkör seçiliyken | Hazırlık kapısı, çekme ekipmanı ve mürettebat yetkinliği sekmeleri
+Römorkör |  | Römorkaj operasyonu | 3 | Römorkör seçiliyken | Plan → risk ve brifing → yürütme adımları
+Römorkör |  | Günlük ve geçmiş | 3 | Römorkör seçiliyken | Günlük defter, operasyon geçmişi, çevrimdışı operasyonlar
+Emniyet |  | Emniyet genel bakış | 3 | Herkes | Emniyet çalışma alanı ve kayıtlı emniyet durumu
+Emniyet |  | Olaylar ve bildirimler | 3 | Herkes | Olay/ramak kala listesi; Yeni bildirim butonunda sesli ve gizli seçenekleri
+Emniyet | İş izni ve risk | İş izinleri | 2 | Herkes | İş izinleri ve yüksek riskli işler
+Emniyet | İş izni ve risk | Risk değerlendirmesi | 2 | Herkes | Risk değerlendirmeleri ve şablon kütüphanesi sekmesi
+Emniyet | İş izni ve risk | Değişiklik yönetimi | 1 | Herkes | MoC kayıtları
+Emniyet | Kültür ve hazırlık | Bariyerler ve kültür | 3 | Herkes | Emniyet bariyerleri, kültür ölçümleri, takdir önerileri
+Emniyet | Kültür ve hazırlık | Acil durum hazırlığı | 3 | Herkes | Acil durum hazırlığı, tehlikeli yük müdahalesi, acil durum rolleri
+Teknik |  | Teknik genel bakış | 2 | Teknik roller | Teknik hazırlık ve PMS komuta görünümü
+Teknik | Bakım | Bakım işleri | 3 | Teknik roller | İş havuzu, iş emirleri ve bakım geçmişi sekmeleri
+Teknik | Bakım | Arızalar ve önlemler | 1 | Teknik roller | Arıza kayıtları
+Teknik | Bakım | Servis raporları | 1 | Teknik roller | Servis ve mühendis raporları
+Teknik | Bakım | Havuzlama | 1 | Teknik roller | Havuzlama planlaması
+Teknik | Ekipman | Ekipman ve sayaçlar | 2 | Teknik roller | Ekipman listesi, çalışma saati/sayaç; ekipman kodu tarama butonu
+Teknik | Ekipman | Güvenilirlik | 3 | Teknik roller | Varlık güvenilirliği, durum izleme, güvenilirlik analitiği
+Teknik | Tedarik | Yedek parça ve stok | 3 | Teknik roller | Kritik yedekler, katalog, envanter
+Teknik | Tedarik | Satın alma | 1 | Teknik ve ofis rolleri | Tedarikçi ve sipariş takibi
+Personel |  | Mürettebat | 3 | Personel ve ofis rolleri | Personel/organizasyon, atama ve giriş/çıkış, rotasyon planı
+Personel |  | Yetkinlik ve eğitim | 4 | Personel ve ofis rolleri | Yetkinlik havuzu, yönetimi, yeterlilik özeti, OCIMF matrisi
+Personel |  | Göreve uygunluk | 1 | Herkes | Göreve uygunluk kontrolleri
+Personel |  | Vardiya ve dinlenme | 2 | Herkes | Vardiya, çalışma/dinlenme ve yorgunluk
+Personel |  | Refah ve MLC | 1 | Herkes | Denizci refahı ve MLC kayıtları
+Uyum | Sertifika ve sörvey | Sertifikalar | 7 | Herkes | Tüm sertifikalar; ISM/MLC/ISPS/kanuni filtreleri, yenileme işlemi
+Uyum | Sertifika ve sörvey | Sörvey ve PSC | 3 | Herkes | Sörvey planlayıcı, sörvey öncesi kontrol listesi, PSC hazırlığı
+Uyum | Sertifika ve sörvey | Kanuni kayıtlar | 3 | Gemi seçiliyken | Balast suyu, yükleme sınırı, MARPOL/çevre kayıtları sekmeleri
+Uyum | Mevzuat | Mevzuat merkezi | 7 | Uyum rolleri | Uyum merkezi, mevzuat kontrolü, kapsama matrisi, külliyat ve kaynaklar
+Uyum | Mevzuat | Gereksinimler ve kontroller | 12 | Uyum rolleri | Gereksinim kaydı ve kontrol kütüphaneleri; ISM/SOLAS/STCW/MLC/MARPOL filtresi
+Uyum | Mevzuat | Uygulanabilirlik | 3 | Uyum rolleri | Uygulanabilirlik, gerekçeler ve doğrulama adımları
+Uyum | Mevzuat | Mevzuat değişiklikleri | 5 | Uyum rolleri | Değişiklik sicili, versiyonlar, etki, radar ve kural denemesi
+Uyum | Denetim | Denetim ve kanıt | 6 | Herkes | Denetime hazır iz, denetim geçmişi, bulgu inceleme, SIRE 2.0, kanıt kalitesi
+Uyum | Denetim | Kontrollü dokümanlar | 2 | Herkes | Kontrollü bilgi merkezi ve revizyon karşılaştırma
+Uyum | Denetim | Siber güvenlik | 4 | Herkes | Siber hazırlık, kontroller, olaylar
+Uyum | Denetim | Yönetim gözden geçirmesi | 2 | Yönetim ve DPA | Gözden geçirme toplantıları, kararlar ve takip
+Analiz |  | Filo emniyet analizi | 3 | Ofis rolleri | Emniyet performansı, risk örüntüleri, filo öğrenme
+Analiz |  | Raporlar | 2 | Herkes | Rapor kütüphanesi; rapor tasarımcısı butonu
+Analiz |  | Gösterge kataloğu | 1 | Ofis rolleri | Gösterge tanımları
+Ayarlar | Organizasyon | Şirketler ve kullanıcılar | 3 | Yönetici | Şirketler, kullanıcılar ve yetkiler, yetki matrisi sekmeleri
+Ayarlar | Organizasyon | Sistem tanımları | 3 | Yönetici | Parametreler, kod listeleri ve ek alanlar, marka ve görünüm
+Ayarlar | Sistem | Entegrasyonlar | 4 | Yönetici | Merkez, bağlantılar, alan eşlemeleri, veri alışverişi kayıtları
+Ayarlar | Sistem | İş akışı ve bildirimler | 2 | Yönetici | İş akışı/onay kuralları ve bildirim-eskalasyon kuralları
+Ayarlar | Sistem | Sistem durumu | 3 | Yönetici | Sistem sağlığı, canlıya geçiş kontrolü, işlem geçmişi
+Ayarlar | Sistem | Mevzuat yönetimi | 6 | Yönetici ve uyum uzmanı | Kaynak yönetişimi, kural tasarımı, şema, uzman incelemesi, YZ sınırları, veri güveni
+Ayarlar | Proje | Proje ve pilot | 6 | Yalnız proje ekibi | Rol UAT, pilot kapısı, pilot haftaları, ölçülen değer, demo yolculuğu
+## Eşleme None None
+Eski bölüm | Eski sayfa | Yeni bölüm | Yeni sayfa | Yerleşim | Değişiklik | Bölüm değişti | Yeni görünürlük | Not | Eski grup | Anahtar
+Bugün | Bugün | Bugün | Bugün | Sayfa | Aynı kaldı | Hayır | Herkes (rol görünümüyle) |  | Ana sayfa ve kararlar | today
+Bugün | Operasyonel komuta ana sayfası | Bugün | Bugün | Rol görünümü | Rol görünümüne dönüştü | Hayır | Herkes (rol görünümüyle) | Operasyon rolleri için varsayılan görünüm | Ana sayfa ve kararlar | production-home
+Bugün | Komuta merkezi | Bugün | Bugün | Sekme | Sekmeye dönüştü | Hayır | Herkes (rol görünümüyle) | Komuta sekmesi | Ana sayfa ve kararlar | command-center
+Bugün | Komuta köprüsü | Bugün | Bugün | Sekme | Sekmeye dönüştü | Hayır | Herkes (rol görünümüyle) | Köprü sekmesi | Ana sayfa ve kararlar | command-bridge
+Bugün | Karar merkezi | Bugün | Bugün | Sekme | Sekmeye dönüştü | Hayır | Herkes (rol görünümüyle) | Kararlar sekmesi | Ana sayfa ve kararlar | decision-center
+Bugün | Emniyet gelen kutum | Bugün | Gelen kutum | Sekme | Sekmeye dönüştü | Hayır | Herkes | Emniyet sekmesi | İşlerim | safety-inbox
+Bugün | Mobil görevlerim | Bugün | Gelen kutum | Sayfa | Adı değişti | Hayır | Herkes | Görevler sekmesi; mobil ve masaüstü aynı liste | İşlerim | mobile-task-center
+Bugün | Mobil operasyon | Bugün | Gelen kutum | Yalnız mobil | Mobile taşındı | Hayır | Herkes | Mobil uygulamada ana ekran; masaüstü menüsünde yok | İşlerim | mobile-operations
+Bugün | Önemli çakışma merkezi | Bugün | Senkron çakışmaları | Sayfa | Adı değişti | Hayır | Çakışma varsa | Yalnız çakışma varken rozetle görünür | İşlerim | offline-conflict-center
+Bugün | Emniyet katkım | Bugün | Gelen kutum | Sekme | Sekmeye dönüştü | Hayır | Herkes | Katkım sekmesi | İşlerim | my-safety-impact
+Bugün | Öneri takibi | Bugün | Gelen kutum | Sekme | Sekmeye dönüştü | Hayır | Herkes | Öneriler sekmesi | Asistan ve öneriler | recommendation-inbox
+Bugün | POSEIDON Copilot | Bugün | Bugün | Üst çubuk | Üst çubuğa taşındı | Hayır | Herkes (rol görünümüyle) | Üst çubukta her ekrandan açılan Copilot paneli | Asistan ve öneriler | poseidon-copilot
+Filo | Filo | Filo | Filo genel bakış | Sayfa | Adı değişti | Hayır | Ofis rolleri |  | Filo ve gemiler | fleet
+Filo | Gemim | Filo | Gemi çalışma alanı | Sayfa | Adı değişti | Hayır | Herkes | Seçili gemi; üst çubuktaki araç seçiciyle | Filo ve gemiler | my-vessel
+Filo | Gemi genel bakış | Filo | Gemi çalışma alanı | Sekme | Sekmeye dönüştü | Hayır | Herkes | Genel bakış sekmesi | Filo ve gemiler | vessel-dashboard
+Filo | Gemi tipleri | Filo | Gemi çalışma alanı | Sekme | Sekmeye dönüştü | Hayır | Herkes | Tip sekmesi | Gemi tipleri | vessel-type-hub
+Filo | Tankerler | Filo | Gemi çalışma alanı | Sekme | Sekmeye dönüştü | Hayır | Herkes | Tip sekmesi: tanker gemilerde görünür | Gemi tipleri | tanker-workspace
+Filo | Petrol tankerleri | Filo | Gemi çalışma alanı | Sekme | Sekmeye dönüştü | Hayır | Herkes | Tip sekmesi: petrol tankerinde | Gemi tipleri | oil-tanker-workspace
+Filo | Kimyasal tankerler | Filo | Gemi çalışma alanı | Sekme | Sekmeye dönüştü | Hayır | Herkes | Tip sekmesi: kimyasal tankerde | Gemi tipleri | chemical-tanker-workspace
+Filo | Gaz tankerleri | Filo | Gemi çalışma alanı | Sekme | Sekmeye dönüştü | Hayır | Herkes | Tip sekmesi: gaz tankerinde | Gemi tipleri | gas-tanker-workspace
+Filo | Dökme yük gemileri | Filo | Gemi çalışma alanı | Sekme | Sekmeye dönüştü | Hayır | Herkes | Tip sekmesi: dökme yük gemisinde | Gemi tipleri | bulk-workspace
+Filo | Konteyner gemileri | Filo | Gemi çalışma alanı | Sekme | Sekmeye dönüştü | Hayır | Herkes | Tip sekmesi: konteyner gemisinde | Gemi tipleri | container-workspace
+Filo | Özel gemi profili | Filo | Gemi çalışma alanı | Sekme | Sekmeye dönüştü | Hayır | Herkes | Profil sekmesi | Gemi tipleri | special-ship-profile
+Operasyon | Operasyon çalışma alanı | Operasyon | Sefer merkezi | Sayfa | Adı değişti | Hayır | Gemi seçiliyken | Operasyon özeti sefer merkezinin üst bölümü olur | Sefer ve kalkış | operations-workspace
+Operasyon | Sefer merkezi | Operasyon | Sefer merkezi | Sayfa | Aynı kaldı | Hayır | Gemi seçiliyken |  | Sefer ve kalkış | voyage-live
+Operasyon | Varışa hazırlık | Operasyon | Varış, kalkış ve liman | Sekme | Sekmeye dönüştü | Hayır | Gemi seçiliyken | Varış sekmesi | Sefer ve kalkış | arrival-readiness
+Operasyon | Kalkış hazırlığı ve Kaptan kararı | Operasyon | Varış, kalkış ve liman | Sekme | Sekmeye dönüştü | Hayır | Gemi seçiliyken | Kalkış ve Kaptan kararı sekmesi | Sefer ve kalkış | departure-signoff
+Operasyon | Gemi operasyon kayıtları | Operasyon | Gemi günlükleri | Sayfa | Adı değişti | Hayır | Gemi seçiliyken | Tüm günlüklerin ortak listesi | Günlük kayıtlar | ship-operations
+Operasyon | Öğle raporu | Operasyon | Öğle raporu | Sayfa | Aynı kaldı | Hayır | Gemi seçiliyken |  | Günlük kayıtlar | noon-report
+Operasyon | Güverte günlük kaydı | Operasyon | Gemi günlükleri | Sekme | Sekmeye dönüştü | Hayır | Gemi seçiliyken | Güverte sekmesi | Günlük kayıtlar | deck-daily-log
+Operasyon | Makine günlük kaydı | Operasyon | Gemi günlükleri | Sekme | Sekmeye dönüştü | Hayır | Gemi seçiliyken | Makine sekmesi | Günlük kayıtlar | engine-daily-log
+Operasyon | COLREG ve seyir kayıtları | Operasyon | Gemi günlükleri | Sekme | Sekmeye dönüştü | Hayır | Gemi seçiliyken | Seyir/COLREG sekmesi | Günlük kayıtlar | colreg-navigation
+Operasyon | Vardiya devri | Operasyon | Gemi günlükleri | Sekme | Sekmeye dönüştü | Hayır | Gemi seçiliyken | Vardiya devri sekmesi | Günlük kayıtlar | watch-handover
+Operasyon | Yakıt, ikmal ve ROB | Operasyon | Yakıt ve ROB | Sayfa | Adı değişti | Hayır | Gemi seçiliyken |  | Yakıt, liman ve çevre | fuel-bunker-log
+Operasyon | Liman faaliyeti ve SOF | Operasyon | Varış, kalkış ve liman | Sekme | Sekmeye dönüştü | Hayır | Gemi seçiliyken | Liman ve SOF sekmesi | Yakıt, liman ve çevre | port-activity-sof
+Operasyon | Çevre operasyonları | Operasyon | Çevre ve duruşlar | Sekme | Sekmeye dönüştü | Hayır | Gemi seçiliyken | Çevre sekmesi | Yakıt, liman ve çevre | environmental-ops
+Operasyon | Operasyonel duruşlar | Operasyon | Çevre ve duruşlar | Sekme | Sekmeye dönüştü | Hayır | Gemi seçiliyken | Duruşlar sekmesi | Yakıt, liman ve çevre | operational-downtime
+Operasyon | Yük uygulanabilirliği | Operasyon | Yük hazırlığı | Sayfa | Adı değişti | Hayır | Yük gemisi seçiliyken |  | Yük | cargo-applicability
+Operasyon | IMDG yük kontrolü | Operasyon | Yük hazırlığı | Sekme | Sekmeye dönüştü | Hayır | Yük gemisi seçiliyken | IMDG sekmesi; tehlikeli yük taşıyan gemide | Yük | imdg-control
+Operasyon | Dökme yük hazırlığı | Operasyon | Yük hazırlığı | Sekme | Sekmeye dönüştü | Hayır | Yük gemisi seçiliyken | Dökme yük sekmesi; dökme yük gemisinde | Yük | bulk-cargo-readiness
+Operasyon | Römorkör çalışma alanı | Römorkör | Römorkör merkezi | Sayfa | Adı değişti | Evet | Römorkör seçiliyken |  | Römorkör işleri | tug-workspace
+Operasyon | Römorkör merkezi | Römorkör | Römorkör merkezi | Sekme | Sekmeye dönüştü | Evet | Römorkör seçiliyken | Komuta sekmesi | Römorkör işleri | tug-command
+Operasyon | İş panosu | Römorkör | İşler | Sayfa | Adı değişti | Evet | Römorkör seçiliyken |  | Römorkör işleri | tug-job-board
+Operasyon | İş talebi | Römorkör | İşler | Buton | İşleme dönüştü | Evet | Römorkör seçiliyken | Yeni talep butonu | Römorkör işleri | tug-job-intake
+Operasyon | Römorkör atama | Römorkör | İşler | Buton | İşleme dönüştü | Evet | Römorkör seçiliyken | Panodaki iş kartından Ata işlemi | Römorkör işleri | tug-assignment
+Operasyon | Römorkör hazırlık kapısı | Römorkör | Hazırlık | Sayfa | Adı değişti | Evet | Römorkör seçiliyken | Hazırlık kapısı | Römorkör işleri | tug-readiness
+Operasyon | Çekme ekipmanı hazırlığı | Römorkör | Hazırlık | Sekme | Sekmeye dönüştü | Evet | Römorkör seçiliyken | Ekipman sekmesi | Römorkör işleri | tug-equipment-readiness
+Operasyon | Römorkör mürettebat yetkinliği | Römorkör | Hazırlık | Sekme | Sekmeye dönüştü | Evet | Römorkör seçiliyken | Mürettebat sekmesi | Römorkör işleri | tug-crew-readiness
+Operasyon | Römorkaj operasyon planı | Römorkör | Römorkaj operasyonu | Sekme | Sekmeye dönüştü | Evet | Römorkör seçiliyken | Adım 1: Plan | Römorkör işleri | towage-plan
+Operasyon | Römorkaj risk ve brifing | Römorkör | Römorkaj operasyonu | Sekme | Sekmeye dönüştü | Evet | Römorkör seçiliyken | Adım 2: Risk ve brifing | Römorkör işleri | towage-risk-briefing
+Operasyon | Römorkaj operasyon yürütme | Römorkör | Römorkaj operasyonu | Sekme | Sekmeye dönüştü | Evet | Römorkör seçiliyken | Adım 3: Yürütme | Römorkör işleri | towage-execution
+Operasyon | Römorkör günlük defteri | Römorkör | Günlük ve geçmiş | Sayfa | Adı değişti | Evet | Römorkör seçiliyken |  | Römorkör işleri | tug-daily-log
+Operasyon | Römorkör operasyon geçmişi | Römorkör | Günlük ve geçmiş | Sekme | Sekmeye dönüştü | Evet | Römorkör seçiliyken | Geçmiş sekmesi | Römorkör işleri | tug-operation-history
+Operasyon | Römorkör çevrimdışı operasyonlar | Römorkör | Günlük ve geçmiş | Sekme | Sekmeye dönüştü | Evet | Römorkör seçiliyken | Çevrimdışı sekmesi | Römorkör işleri | tug-operations-offline
+Emniyet | Emniyet çalışma alanı | Emniyet | Emniyet genel bakış | Sayfa | Adı değişti | Hayır | Herkes |  | Emniyet kayıtları | safety-workspace
+Emniyet | Olaylar ve ramak kala | Emniyet | Olaylar ve bildirimler | Sayfa | Adı değişti | Hayır | Herkes |  | Emniyet kayıtları | safety-events
+Emniyet | Gizli bildirim | Emniyet | Olaylar ve bildirimler | Buton | İşleme dönüştü | Hayır | Herkes | Yeni bildirim > Gizli bildirim | Emniyet kayıtları | confidential-reporting
+Emniyet | Sesli olay taslağı | Emniyet | Olaylar ve bildirimler | Buton | İşleme dönüştü | Hayır | Herkes | Yeni bildirim > Sesli taslak | Emniyet kayıtları | voice-event-draft
+Emniyet | Kayıtlı emniyet durumu | Emniyet | Emniyet genel bakış | Sekme | Sekmeye dönüştü | Hayır | Herkes | Kayıtlı durum sekmesi | Emniyet kayıtları | safety-digital-twin
+Emniyet | İş izinleri | Emniyet | İş izinleri | Sayfa | Aynı kaldı | Hayır | Herkes |  | İş izni ve risk | ptw-center
+Emniyet | Yüksek riskli işler | Emniyet | İş izinleri | Sekme | Sekmeye dönüştü | Hayır | Herkes | Yüksek riskli işler sekmesi | İş izni ve risk | high-risk-work
+Emniyet | Risk değerlendirmesi | Emniyet | Risk değerlendirmesi | Sayfa | Aynı kaldı | Hayır | Herkes |  | İş izni ve risk | risk-assessment
+Emniyet | Risk şablon kütüphanesi | Emniyet | Risk değerlendirmesi | Sekme | Sekmeye dönüştü | Hayır | Herkes | Şablonlar sekmesi | İş izni ve risk | risk-template-library
+Emniyet | Değişiklik yönetimi | Emniyet | Değişiklik yönetimi | Sayfa | Aynı kaldı | Hayır | Herkes |  | Değişiklik ve öneri | management-of-change
+Emniyet | Takdir önerileri | Emniyet | Bariyerler ve kültür | Sekme | Sekmeye dönüştü | Hayır | Herkes | Takdir sekmesi | Değişiklik ve öneri | recognition-review
+Emniyet | Emniyet bariyerleri | Emniyet | Bariyerler ve kültür | Sayfa | Adı değişti | Hayır | Herkes |  | Bariyer, kültür ve acil durum | safety-barrier-health
+Emniyet | Emniyet kültürü ölçümleri | Emniyet | Bariyerler ve kültür | Sekme | Sekmeye dönüştü | Hayır | Herkes | Kültür sekmesi | Bariyer, kültür ve acil durum | safety-culture-pulse
+Emniyet | Acil durum hazırlığı | Emniyet | Acil durum hazırlığı | Sayfa | Aynı kaldı | Hayır | Herkes |  | Bariyer, kültür ve acil durum | emergency-readiness
+Emniyet | Tehlikeli yük müdahalesi | Emniyet | Acil durum hazırlığı | Sekme | Sekmeye dönüştü | Hayır | Herkes | Tehlikeli yük sekmesi | Bariyer, kültür ve acil durum | dangerous-goods-response
+Teknik | Teknik hazırlık | Teknik | Teknik genel bakış | Sayfa | Adı değişti | Hayır | Teknik roller |  | Bakım | technical-workspace
+Teknik | PMS komuta merkezi | Teknik | Teknik genel bakış | Sekme | Sekmeye dönüştü | Hayır | Teknik roller | PMS sekmesi | Bakım | pms-command-center
+Teknik | Bakım iş havuzu | Teknik | Bakım işleri | Sayfa | Adı değişti | Hayır | Teknik roller | İş havuzu | Bakım | job-pool
+Teknik | Bakım geçmişi | Teknik | Bakım işleri | Sekme | Sekmeye dönüştü | Hayır | Teknik roller | Geçmiş sekmesi | Bakım | maintenance-history
+Teknik | İş emirleri | Teknik | Bakım işleri | Sekme | Sekmeye dönüştü | Hayır | Teknik roller | İş emirleri sekmesi | Bakım | work-order-center
+Teknik | Arızalar ve önlemler | Teknik | Arızalar ve önlemler | Sayfa | Aynı kaldı | Hayır | Teknik roller |  | Bakım | defects
+Teknik | Servis ve mühendis raporları | Teknik | Servis raporları | Sayfa | Adı değişti | Hayır | Teknik roller |  | Bakım | service-engineer-report
+Teknik | Havuzlama planlaması | Teknik | Havuzlama | Sayfa | Adı değişti | Hayır | Teknik roller |  | Bakım | drydock-planning
+Teknik | Varlık güvenilirliği | Teknik | Güvenilirlik | Sayfa | Adı değişti | Hayır | Teknik roller |  | Ekipman ve ölçüm | asset-reliability
+Teknik | Ekipman kodu tara | Teknik | Ekipman ve sayaçlar | Buton | İşleme dönüştü | Hayır | Teknik roller | Kod tara butonu (mobilde kamera) | Ekipman ve ölçüm | qr-asset-scan
+Teknik | Çalışma saati ve sayaç kayıtları | Teknik | Ekipman ve sayaçlar | Sayfa | Adı değişti | Hayır | Teknik roller |  | Ekipman ve ölçüm | running-hours-meter
+Teknik | Durum izleme | Teknik | Güvenilirlik | Sekme | Sekmeye dönüştü | Hayır | Teknik roller | Durum izleme sekmesi | Ekipman ve ölçüm | condition-monitoring
+Teknik | Güvenilirlik analitiği | Teknik | Güvenilirlik | Sekme | Sekmeye dönüştü | Hayır | Teknik roller | Analitik sekmesi | Ekipman ve ölçüm | reliability-analytics
+Teknik | Kritik yedekler ve talepler | Teknik | Yedek parça ve stok | Sekme | Sekmeye dönüştü | Hayır | Teknik roller | Kritik yedekler sekmesi | Stok ve satın alma | critical-spares
+Teknik | Yedek parça kataloğu | Teknik | Yedek parça ve stok | Sekme | Sekmeye dönüştü | Hayır | Teknik roller | Katalog sekmesi | Stok ve satın alma | spare-parts-catalog
+Teknik | Envanter ve stok | Teknik | Yedek parça ve stok | Sayfa | Adı değişti | Hayır | Teknik roller |  | Stok ve satın alma | inventory-stock
+Teknik | Tedarikçi ve sipariş takibi | Teknik | Satın alma | Sayfa | Adı değişti | Hayır | Teknik ve ofis rolleri |  | Stok ve satın alma | supplier-order-tracking
+Personel | Personel ve organizasyon | Personel | Mürettebat | Sayfa | Adı değişti | Hayır | Personel ve ofis rolleri |  | Kişiler ve atama | people-workspace
+Personel | Atama ve giriş/çıkış | Personel | Mürettebat | Sekme | Sekmeye dönüştü | Hayır | Personel ve ofis rolleri | Atama sekmesi | Kişiler ve atama | crew-assignments
+Personel | Mürettebat rotasyon planı | Personel | Mürettebat | Sekme | Sekmeye dönüştü | Hayır | Personel ve ofis rolleri | Rotasyon sekmesi | Kişiler ve atama | crew-rotation-planner
+Personel | Personel yetkinlik havuzu | Personel | Yetkinlik ve eğitim | Sayfa | Adı değişti | Hayır | Personel ve ofis rolleri |  | Yetkinlik ve eğitim | competency-pool
+Personel | Yetkinlik yönetimi | Personel | Yetkinlik ve eğitim | Sekme | Sekmeye dönüştü | Hayır | Personel ve ofis rolleri | Yönetim sekmesi | Yetkinlik ve eğitim | competency-management
+Personel | Mürettebat yeterlilik özeti | Personel | Yetkinlik ve eğitim | Sekme | Sekmeye dönüştü | Hayır | Personel ve ofis rolleri | Özet sekmesi | Yetkinlik ve eğitim | crew-competence
+Personel | OCIMF mürettebat matrisi | Personel | Yetkinlik ve eğitim | Sekme | Sekmeye dönüştü | Hayır | Personel ve ofis rolleri | OCIMF sekmesi; tanker filosunda | Yetkinlik ve eğitim | ocimf-crew-matrix
+Personel | Göreve uygunluk | Personel | Göreve uygunluk | Sayfa | Aynı kaldı | Hayır | Herkes |  | Göreve uygunluk | crew-eligibility
+Personel | Acil durum rol hazırlığı | Emniyet | Acil durum hazırlığı | Sekme | Sekmeye dönüştü | Evet | Herkes | Acil durum rolleri sekmesi (Emniyet'e taşındı) | Göreve uygunluk | emergency-role-readiness
+Personel | Vardiya ve dinlenme | Personel | Vardiya ve dinlenme | Sayfa | Aynı kaldı | Hayır | Herkes |  | Vardiya, dinlenme ve refah | watchkeeping
+Personel | Yorgunluk ve çalışma/dinlenme | Personel | Vardiya ve dinlenme | Sekme | Sekmeye dönüştü | Hayır | Herkes | Yorgunluk sekmesi | Vardiya, dinlenme ve refah | fatigue-intelligence
+Personel | Denizci refahı ve MLC kayıtları | Personel | Refah ve MLC | Sayfa | Adı değişti | Hayır | Herkes |  | Vardiya, dinlenme ve refah | seafarer-welfare
+Uyum ve Denetim | Sertifika merkezi | Uyum | Sertifikalar | Sayfa | Adı değişti | Hayır | Herkes |  | Sertifika ve sörvey | certificate-command-center
+Uyum ve Denetim | Sertifika yenileme | Uyum | Sertifikalar | Buton | İşleme dönüştü | Hayır | Herkes | Sertifika satırından Yenile işlemi | Sertifika ve sörvey | renewal-workflow
+Uyum ve Denetim | Sörvey öncesi kontrol listesi | Uyum | Sörvey ve PSC | Sekme | Sekmeye dönüştü | Hayır | Herkes | Kontrol listesi sekmesi | Sertifika ve sörvey | pre-survey-checklist
+Uyum ve Denetim | Sörvey planlayıcı | Uyum | Sörvey ve PSC | Sayfa | Adı değişti | Hayır | Herkes |  | Sertifika ve sörvey | survey-planner
+Uyum ve Denetim | Sertifika ve belge kaydı | Uyum | Sertifikalar | Sekme | Sekmeye dönüştü | Hayır | Herkes | Belge kaydı sekmesi | Sertifika ve sörvey | cert-document-register
+Uyum ve Denetim | Sörvey ve kanuni sertifikalar | Uyum | Sertifikalar | Filtre | Filtreye dönüştü | Hayır | Herkes | Filtre: kanuni sertifikalar | Sertifika ve sörvey | statutory-readiness
+Uyum ve Denetim | PSC hazırlık kayıtları | Uyum | Sörvey ve PSC | Sekme | Sekmeye dönüştü | Hayır | Herkes | PSC sekmesi | Sertifika ve sörvey | psc-readiness-2026
+Uyum ve Denetim | ISM sertifikaları | Uyum | Sertifikalar | Filtre | Filtreye dönüştü | Hayır | Herkes | Filtre: ISM | Sertifika ve sörvey | ism-certification
+Uyum ve Denetim | MLC sertifikaları | Uyum | Sertifikalar | Filtre | Filtreye dönüştü | Hayır | Herkes | Filtre: MLC | Sertifika ve sörvey | mlc-certification
+Uyum ve Denetim | ISPS sertifikaları | Uyum | Sertifikalar | Filtre | Filtreye dönüştü | Hayır | Herkes | Filtre: ISPS | Sertifika ve sörvey | isps-security
+Uyum ve Denetim | Balast suyu kayıtları | Uyum | Kanuni kayıtlar | Sekme | Sekmeye dönüştü | Hayır | Gemi seçiliyken | Balast suyu sekmesi | Kanuni kayıtlar | bwm-compliance
+Uyum ve Denetim | Yükleme sınırı kayıtları | Uyum | Kanuni kayıtlar | Sekme | Sekmeye dönüştü | Hayır | Gemi seçiliyken | Yükleme sınırı sekmesi | Kanuni kayıtlar | loadline-control
+Uyum ve Denetim | MARPOL ve çevre kayıtları | Uyum | Kanuni kayıtlar | Sayfa | Adı değişti | Hayır | Gemi seçiliyken | MARPOL ve çevre | Kanuni kayıtlar | environmental-records
+Uyum ve Denetim | Uyum merkezi | Uyum | Mevzuat merkezi | Sayfa | Adı değişti | Hayır | Uyum rolleri |  | Mevzuat | regulatory-library
+Uyum ve Denetim | Uyum çalışma alanı | Uyum | Mevzuat merkezi | Sekme | Sekmeye dönüştü | Hayır | Uyum rolleri | Çalışma alanı sekmesi | Mevzuat | compliance-workspace
+Uyum ve Denetim | Mevzuat kontrol merkezi | Uyum | Mevzuat merkezi | Sekme | Sekmeye dönüştü | Hayır | Uyum rolleri | Kontrol sekmesi | Mevzuat | regulatory-control
+Uyum ve Denetim | Birleşik mevzuat kontrol merkezi | Uyum | Mevzuat merkezi | Sekme | Sekmeye dönüştü | Hayır | Uyum rolleri | Kontrol sekmesi ile birleşir | Mevzuat | unified-regulatory
+Uyum ve Denetim | Mevzuat kapsama matrisi | Uyum | Mevzuat merkezi | Sekme | Sekmeye dönüştü | Hayır | Uyum rolleri | Kapsama sekmesi | Mevzuat | regulatory-coverage-matrix
+Uyum ve Denetim | Gereksinim ana kaydı | Uyum | Gereksinimler ve kontroller | Sayfa | Adı değişti | Hayır | Uyum rolleri |  | Mevzuat | requirement-master
+Uyum ve Denetim | Mevzuat izlenebilirliği | Uyum | Gereksinimler ve kontroller | Sekme | Sekmeye dönüştü | Hayır | Uyum rolleri | İzlenebilirlik sekmesi | Mevzuat | regulatory-trace
+Uyum ve Denetim | Kaynaklar | Uyum | Mevzuat merkezi | Sekme | Sekmeye dönüştü | Hayır | Uyum rolleri | Kaynaklar sekmesi | Mevzuat | sources
+Uyum ve Denetim | Gereksinimler | Uyum | Gereksinimler ve kontroller | Sayfa | Adı değişti | Hayır | Uyum rolleri | Gereksinim ana kaydı ile birleşir | Mevzuat | requirements
+Uyum ve Denetim | Regülasyon uzman incelemesi | Ayarlar | Mevzuat yönetimi | Sekme | Sekmeye dönüştü | Evet | Yönetici ve uyum uzmanı | Uzman incelemesi sekmesi | Mevzuat | regulatory-review
+Uyum ve Denetim | Mevzuat kaynak yönetişimi | Ayarlar | Mevzuat yönetimi | Sayfa | Adı değişti | Evet | Yönetici ve uyum uzmanı |  | Mevzuat | regulatory-source-governance
+Uyum ve Denetim | Gelecekteki kural denemesi | Uyum | Mevzuat değişiklikleri | Sekme | Sekmeye dönüştü | Hayır | Uyum rolleri | Kural denemesi sekmesi | Mevzuat | future-regulation-sandbox
+Uyum ve Denetim | Uygulanabilirlik | Uyum | Uygulanabilirlik | Sayfa | Aynı kaldı | Hayır | Uyum rolleri |  | Uygulanabilirlik ve kurallar | applicability
+Uyum ve Denetim | Uygulanabilirlik gerekçeleri | Uyum | Uygulanabilirlik | Sekme | Sekmeye dönüştü | Hayır | Uyum rolleri | Gerekçeler sekmesi | Uygulanabilirlik ve kurallar | why-engine
+Uyum ve Denetim | Doğrulama adımları | Uyum | Uygulanabilirlik | Sekme | Sekmeye dönüştü | Hayır | Uyum rolleri | Doğrulama sekmesi | Uygulanabilirlik ve kurallar | verification-gates
+Uyum ve Denetim | Uygulanabilirlik kuralları | Ayarlar | Mevzuat yönetimi | Sekme | Sekmeye dönüştü | Evet | Yönetici ve uyum uzmanı | Kural tasarımı sekmesi | Uygulanabilirlik ve kurallar | applicability-rule-builder
+Uyum ve Denetim | Ortak mevzuat şeması | Ayarlar | Mevzuat yönetimi | Sekme | Sekmeye dönüştü | Evet | Yönetici ve uyum uzmanı | Şema sekmesi | Uygulanabilirlik ve kurallar | regulatory-schema
+Uyum ve Denetim | Mevzuatta yapay zekâ sınırları | Ayarlar | Mevzuat yönetimi | Sekme | Sekmeye dönüştü | Evet | Yönetici ve uyum uzmanı | YZ sınırları sekmesi | Uygulanabilirlik ve kurallar | regulatory-ai-governance
+Uyum ve Denetim | Operasyonel kontroller | Uyum | Gereksinimler ve kontroller | Sekme | Sekmeye dönüştü | Hayır | Uyum rolleri | Kontroller sekmesi | Kontrol kütüphanesi | operational-control-library
+Uyum ve Denetim | ISM gereksinim kütüphanesi | Uyum | Gereksinimler ve kontroller | Filtre | Filtreye dönüştü | Hayır | Uyum rolleri | Filtre: ISM | Kontrol kütüphanesi | ism-requirements
+Uyum ve Denetim | ISM atomik kontrolleri | Uyum | Gereksinimler ve kontroller | Filtre | Filtreye dönüştü | Hayır | Uyum rolleri | Filtre: ISM, atomik görünüm | Kontrol kütüphanesi | ism-atomic
+Uyum ve Denetim | ISM tam ürün haritası | Uyum | Gereksinimler ve kontroller | Filtre | Filtreye dönüştü | Hayır | Uyum rolleri | Filtre: ISM, harita görünümü | Kontrol kütüphanesi | ism-complete-map
+Uyum ve Denetim | SOLAS kontrol kütüphanesi | Uyum | Gereksinimler ve kontroller | Filtre | Filtreye dönüştü | Hayır | Uyum rolleri | Filtre: SOLAS | Kontrol kütüphanesi | solas-control
+Uyum ve Denetim | SOLAS bölüm haritası | Uyum | Gereksinimler ve kontroller | Filtre | Filtreye dönüştü | Hayır | Uyum rolleri | Filtre: SOLAS, bölüm görünümü | Kontrol kütüphanesi | solas-chapters
+Uyum ve Denetim | STCW kontrol kütüphanesi | Uyum | Gereksinimler ve kontroller | Filtre | Filtreye dönüştü | Hayır | Uyum rolleri | Filtre: STCW | Kontrol kütüphanesi | stcw-control
+Uyum ve Denetim | MLC kontrol kütüphanesi | Uyum | Gereksinimler ve kontroller | Filtre | Filtreye dönüştü | Hayır | Uyum rolleri | Filtre: MLC | Kontrol kütüphanesi | mlc-control
+Uyum ve Denetim | MARPOL kontrol kütüphanesi | Uyum | Gereksinimler ve kontroller | Filtre | Filtreye dönüştü | Hayır | Uyum rolleri | Filtre: MARPOL | Kontrol kütüphanesi | marpol-control
+Uyum ve Denetim | Denizcilik mevzuat külliyatı | Uyum | Mevzuat merkezi | Sekme | Sekmeye dönüştü | Hayır | Uyum rolleri | Külliyat sekmesi | Mevzuat değişikliği | regulatory-corpus
+Uyum ve Denetim | Mevzuat değişiklik sicili | Uyum | Mevzuat değişiklikleri | Sayfa | Adı değişti | Hayır | Uyum rolleri |  | Mevzuat değişikliği | regulatory-change-register
+Uyum ve Denetim | Mevzuat versiyonları | Uyum | Mevzuat değişiklikleri | Sekme | Sekmeye dönüştü | Hayır | Uyum rolleri | Versiyonlar sekmesi | Mevzuat değişikliği | regulatory-versioning
+Uyum ve Denetim | Mevzuat değişiklik etkisi | Uyum | Mevzuat değişiklikleri | Sekme | Sekmeye dönüştü | Hayır | Uyum rolleri | Etki sekmesi | Mevzuat değişikliği | regulatory-impact
+Uyum ve Denetim | Mevzuat değişiklik radarı | Uyum | Mevzuat değişiklikleri | Sekme | Sekmeye dönüştü | Hayır | Uyum rolleri | Radar sekmesi | Mevzuat değişikliği | regulatory-change-radar
+Uyum ve Denetim | Denetime hazır iz | Uyum | Denetim ve kanıt | Sayfa | Adı değişti | Hayır | Herkes |  | Denetim ve kanıt | audit-ready
+Uyum ve Denetim | Denetim geçmişi | Uyum | Denetim ve kanıt | Sekme | Sekmeye dönüştü | Hayır | Herkes | Geçmiş sekmesi | Denetim ve kanıt | inspection-memory
+Uyum ve Denetim | Denetim ve bulgu inceleme | Uyum | Denetim ve kanıt | Sekme | Sekmeye dönüştü | Hayır | Herkes | Bulgular sekmesi | Denetim ve kanıt | assurance-review
+Uyum ve Denetim | Denetçi görünümü | Uyum | Denetim ve kanıt | Rol görünümü | Rol görünümüne dönüştü | Hayır | Herkes | Denetçi rolünde varsayılan görünüm | Denetim ve kanıt | auditor-mode
+Uyum ve Denetim | Endüstri güvencesi (SIRE 2.0) | Uyum | Denetim ve kanıt | Sekme | Sekmeye dönüştü | Hayır | Herkes | SIRE 2.0 sekmesi; tanker filosunda | Denetim ve kanıt | industry-assurance
+Uyum ve Denetim | Kontrollü bilgi merkezi | Uyum | Kontrollü dokümanlar | Sayfa | Adı değişti | Hayır | Herkes |  | Denetim ve kanıt | controlled-knowledge
+Uyum ve Denetim | Kanıt kalitesi | Uyum | Denetim ve kanıt | Sekme | Sekmeye dönüştü | Hayır | Herkes | Kanıt kalitesi sekmesi | Denetim ve kanıt | evidence-quality
+Uyum ve Denetim | Veri güven merkezi | Ayarlar | Mevzuat yönetimi | Sekme | Sekmeye dönüştü | Evet | Yönetici ve uyum uzmanı | Veri güveni sekmesi | Denetim ve kanıt | data-trust-center
+Uyum ve Denetim | Doküman revizyon karşılaştırma | Uyum | Kontrollü dokümanlar | Buton | İşleme dönüştü | Hayır | Herkes | Doküman satırından Karşılaştır işlemi | Denetim ve kanıt | document-compare
+Uyum ve Denetim | Siber hazırlık | Uyum | Siber güvenlik | Sayfa | Adı değişti | Hayır | Herkes |  | Siber güvenlik | cyber-readiness
+Uyum ve Denetim | Siber kontroller | Uyum | Siber güvenlik | Sekme | Sekmeye dönüştü | Hayır | Herkes | Kontroller sekmesi | Siber güvenlik | cyber-control
+Uyum ve Denetim | Siber olaylar | Uyum | Siber güvenlik | Sekme | Sekmeye dönüştü | Hayır | Herkes | Olaylar sekmesi | Siber güvenlik | cyber-incident
+Uyum ve Denetim | Yönetim gözden geçirmesi | Uyum | Yönetim gözden geçirmesi | Sayfa | Aynı kaldı | Hayır | Yönetim ve DPA |  | Yönetim ve gözden geçirme | management-review
+Uyum ve Denetim | Yönetim kararları ve takip | Uyum | Yönetim gözden geçirmesi | Sekme | Sekmeye dönüştü | Hayır | Yönetim ve DPA | Kararlar ve takip sekmesi | Yönetim ve gözden geçirme | management-governance
+Panolar | Yönetim panosu | Bugün | Bugün | Rol görünümü | Rol görünümüne dönüştü | Evet | Herkes (rol görünümüyle) | Yönetim rolünde Bugün ekranı | Rol panoları | executive-dashboard
+Panolar | Filo genel bakış | Filo | Filo genel bakış | Sekme | Sekmeye dönüştü | Evet | Ofis rolleri | Pano sekmesi | Rol panoları | fleet-dashboard
+Panolar | Kaptan panosu | Bugün | Bugün | Rol görünümü | Rol görünümüne dönüştü | Evet | Herkes (rol görünümüyle) | Kaptan rolünde Bugün ekranı | Rol panoları | master-dashboard
+Panolar | DPA panosu | Bugün | Bugün | Rol görünümü | Rol görünümüne dönüştü | Evet | Herkes (rol görünümüyle) | DPA rolünde Bugün ekranı | Rol panoları | dpa-dashboard
+Panolar | Başmühendis panosu | Bugün | Bugün | Rol görünümü | Rol görünümüne dönüştü | Evet | Herkes (rol görünümüyle) | Başmühendis rolünde Bugün ekranı | Rol panoları | chief-engineer-dashboard
+Panolar | Birinci zabit panosu | Bugün | Bugün | Rol görünümü | Rol görünümüne dönüştü | Evet | Herkes (rol görünümüyle) | Birinci zabit rolünde Bugün ekranı | Rol panoları | chief-officer-dashboard
+Panolar | Mürettebat panosu | Bugün | Bugün | Rol görünümü | Rol görünümüne dönüştü | Evet | Herkes (rol görünümüyle) | Mürettebat rolünde Bugün ekranı | Rol panoları | crew-dashboard
+Panolar | Denetçi panosu | Bugün | Bugün | Rol görünümü | Rol görünümüne dönüştü | Evet | Herkes (rol görünümüyle) | Denetçi rolünde Bugün ekranı | Rol panoları | auditor-dashboard
+Panolar | Sistem yöneticisi panosu | Bugün | Bugün | Rol görünümü | Rol görünümüne dönüştü | Evet | Herkes (rol görünümüyle) | Sistem yöneticisi rolünde Bugün ekranı | Rol panoları | admin-dashboard
+Panolar | Emniyet komuta | Bugün | Bugün | Rol görünümü | Rol görünümüne dönüştü | Evet | Herkes (rol görünümüyle) | Emniyet sorumlusu rolünde Bugün ekranı | Rol panoları | safety-command
+Panolar | DPA köprüsü | Bugün | Bugün | Rol görünümü | Rol görünümüne dönüştü | Evet | Herkes (rol görünümüyle) | DPA rolünde Köprü sekmesi | Rol panoları | dpa-bridge
+Panolar | Kaptan komuta ekranı | Bugün | Bugün | Rol görünümü | Rol görünümüne dönüştü | Evet | Herkes (rol görünümüyle) | Kaptan rolünde Komuta sekmesi | Rol panoları | masters-command
+Panolar | Emniyet kontrol durumu | Emniyet | Emniyet genel bakış | Sekme | Sekmeye dönüştü | Evet | Herkes | Kontrol durumu sekmesi | Filo emniyet zekâsı | safety-intelligence
+Panolar | Emniyet performansı | Analiz | Filo emniyet analizi | Sayfa | Adı değişti | Hayır | Ofis rolleri |  | Filo emniyet zekâsı | safety-performance
+Panolar | Filo kontrol kulesi | Filo | Filo genel bakış | Sekme | Sekmeye dönüştü | Evet | Ofis rolleri | Kontrol kulesi sekmesi | Filo emniyet zekâsı | fleet-control-tower
+Panolar | Filo risk örüntüleri | Analiz | Filo emniyet analizi | Sekme | Sekmeye dönüştü | Hayır | Ofis rolleri | Risk örüntüleri sekmesi | Filo emniyet zekâsı | fleet-risk-clusters
+Panolar | Filo öğrenme | Analiz | Filo emniyet analizi | Sekme | Sekmeye dönüştü | Hayır | Ofis rolleri | Filo öğrenme sekmesi | Filo emniyet zekâsı | fleet-learning
+Panolar | Filo siber hazırlığı | Uyum | Siber güvenlik | Sekme | Sekmeye dönüştü | Evet | Herkes | Filo görünümü sekmesi | Filo emniyet zekâsı | cyber-readiness-dashboard
+Raporlar | Raporlar | Analiz | Raporlar | Sayfa | Aynı kaldı | Hayır | Herkes |  | Rapor kütüphanesi | analytics-reports
+Raporlar | Rapor tasarımcısı | Analiz | Raporlar | Buton | İşleme dönüştü | Hayır | Herkes | Yeni rapor butonu | Rapor kütüphanesi | report-builder
+Raporlar | Gösterge kataloğu | Analiz | Gösterge kataloğu | Sayfa | Aynı kaldı | Hayır | Ofis rolleri |  | Rapor kütüphanesi | metric-catalog
+Ayarlar | Şirketler | Ayarlar | Şirketler ve kullanıcılar | Sekme | Sekmeye dönüştü | Hayır | Yönetici | Şirketler sekmesi | Organizasyon ve erişim | companies
+Ayarlar | Kullanıcılar ve yetkiler | Ayarlar | Şirketler ve kullanıcılar | Sayfa | Adı değişti | Hayır | Yönetici | Kullanıcılar sekmesi | Organizasyon ve erişim | user-admin
+Ayarlar | Yetki matrisi ve gruplar | Ayarlar | Şirketler ve kullanıcılar | Sekme | Sekmeye dönüştü | Hayır | Yönetici | Yetki matrisi sekmesi | Organizasyon ve erişim | permission-matrix
+Ayarlar | Parametreler ve sistem tanımları | Ayarlar | Sistem tanımları | Sayfa | Adı değişti | Hayır | Yönetici |  | Parametreler ve tanımlar | tenant-configuration
+Ayarlar | Kod listeleri ve ek alanlar | Ayarlar | Sistem tanımları | Sekme | Sekmeye dönüştü | Hayır | Yönetici | Kod listeleri sekmesi | Parametreler ve tanımlar | system-lookups
+Ayarlar | Marka ve görünüm | Ayarlar | Sistem tanımları | Sekme | Sekmeye dönüştü | Hayır | Yönetici | Marka ve görünüm sekmesi | Parametreler ve tanımlar | system-branding
+Ayarlar | Entegrasyon merkezi | Ayarlar | Entegrasyonlar | Sayfa | Adı değişti | Hayır | Yönetici |  | Entegrasyon ve veri | integration-hub
+Ayarlar | Bağlantı tanımları | Ayarlar | Entegrasyonlar | Sekme | Sekmeye dönüştü | Hayır | Yönetici | Bağlantılar sekmesi | Entegrasyon ve veri | connector-catalog
+Ayarlar | Alan eşlemeleri | Ayarlar | Entegrasyonlar | Sekme | Sekmeye dönüştü | Hayır | Yönetici | Alan eşlemeleri sekmesi | Entegrasyon ve veri | integration-mapping
+Ayarlar | Veri alışverişi kayıtları | Ayarlar | Entegrasyonlar | Sekme | Sekmeye dönüştü | Hayır | Yönetici | Kayıtlar sekmesi | Entegrasyon ve veri | integration-events
+Ayarlar | İş akışı ve onaylar | Ayarlar | İş akışı ve bildirimler | Sayfa | Adı değişti | Hayır | Yönetici |  | Süreç ve sistem | workflow-engine
+Ayarlar | Bildirimler | Ayarlar | İş akışı ve bildirimler | Sekme | Sekmeye dönüştü | Hayır | Yönetici | Bildirimler sekmesi | Süreç ve sistem | notification-escalation
+Ayarlar | Sistem sağlığı | Ayarlar | Sistem durumu | Sayfa | Adı değişti | Hayır | Yönetici |  | Süreç ve sistem | system-health
+Ayarlar | Canlı kullanıma geçiş kontrolü | Ayarlar | Sistem durumu | Sekme | Sekmeye dönüştü | Hayır | Yönetici | Canlıya geçiş sekmesi | Süreç ve sistem | production-readiness
+Ayarlar | İşlem geçmişi | Ayarlar | Sistem durumu | Sekme | Sekmeye dönüştü | Hayır | Yönetici | İşlem geçmişi sekmesi | Süreç ve sistem | audit
+Proje | Rol UAT kayıtları | Ayarlar | Proje ve pilot | Sekme | Sekmeye dönüştü | Evet | Yalnız proje ekibi | Rol UAT sekmesi | Proje alanı | role-uat
+Proje | Pilot go/no-go incelemesi | Ayarlar | Proje ve pilot | Sekme | Sekmeye dönüştü | Evet | Yalnız proje ekibi | Go/no-go sekmesi | Proje alanı | pilot-gate
+Proje | Pilot program haftaları ve değer raporu | Ayarlar | Proje ve pilot | Sekme | Sekmeye dönüştü | Evet | Yalnız proje ekibi | Pilot haftaları sekmesi | Proje alanı | pilot-program
+Proje | Pilot genel görünümü | Ayarlar | Proje ve pilot | Sayfa | Adı değişti | Evet | Yalnız proje ekibi |  | Proje alanı | pilot-mode
+Proje | Ölçülen değer | Ayarlar | Proje ve pilot | Sekme | Sekmeye dönüştü | Evet | Yalnız proje ekibi | Ölçülen değer sekmesi | Proje alanı | customer-value
+Proje | Römorkör demo yolculuğu | Ayarlar | Proje ve pilot | Sekme | Sekmeye dönüştü | Evet | Yalnız proje ekibi | Demo yolculuğu sekmesi | Proje alanı | tug-demo-journey
+## Açılır liste seçenekleri None None
+Evet | Sayfa | Aynı kaldı
+Hayır | Sekme | Adı değişti
+ | Filtre | Sekmeye dönüştü
+ | Buton | Filtreye dönüştü
+ | Rol görünümü | İşleme dönüştü
+ | Üst çubuk | Rol görünümüne dönüştü
+ | Yalnız mobil | Üst çubuğa taşındı
+ |  | Mobile taşındı

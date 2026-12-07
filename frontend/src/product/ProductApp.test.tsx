@@ -92,7 +92,7 @@ describe('FOUNDATION-APP-01 product states (mocked HTTP, not backend acceptance)
         await openNavigationTestWorkView(user);
         await user.selectOptions(await screen.findByLabelText('Menü merceği'), navigationTestRole);
         await openNavigationTestOverview(user);
-        await user.click(within(screen.getByRole('navigation', { name: 'POSEIDON' })).getByRole('button', { name: 'Filo' }));
+        await user.click(within(screen.getByRole('navigation', { name: 'POSEIDON' })).getByRole('button', { name: 'Filo genel bakış' }));
         await user.selectOptions(screen.getByLabelText('Araç türü'), 'Tug');
         expect(await screen.findByRole('button', { name: 'Synthetic Tug' })).toBeVisible();
         await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/v1/vessels?offset=0&limit=25&kind=Tug', expect.objectContaining({ credentials: 'same-origin' })));
@@ -120,7 +120,7 @@ describe('FOUNDATION-APP-01 product states (mocked HTTP, not backend acceptance)
             await openNavigationTestWorkView(user);
             await user.selectOptions(await screen.findByLabelText('Menü merceği'), navigationTestRole);
             await openNavigationTestOverview(user);
-            await user.click(within(screen.getByRole('navigation', { name: 'POSEIDON' })).getByRole('button', { name: tab }));
+            await user.click(within(screen.getByRole('navigation', { name: 'POSEIDON' })).getByRole('button', { name: 'Filo genel bakış' }));
         }
         const row = await screen.findByRole('button', { name: rowName });
         await user.click(row);

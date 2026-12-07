@@ -176,9 +176,11 @@ test('L17-AC-RTL: Arabic navigation indents from the inline start while retainin
     await expect(page.getByLabel('الاسم *', { exact: true })).toHaveValue('SYNTHETIC retained RTL draft');
     const trigger = page.locator('.workspace-menu');
     if (await trigger.isVisible()) await trigger.click();
+    // UAT2 menu v2: the current section's rail button opens the panel holding the fleet page.
+    await page.locator('.enterprise-rail-list .enterprise-nav-group-trigger[data-current="true"]').click();
     const group = page.locator('.enterprise-nav-group-content').filter({ has: page.locator('[data-navigation-key="fleet"]') });
     await expect(group).toBeVisible();
-    await expect(group).toHaveCSS('padding-right', '8px');
+    await expect(group).toHaveCSS('padding-right', '4px');
     await expect(group).toHaveCSS('padding-left', '0px');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     if (await trigger.isVisible()) await page.keyboard.press('Escape');
@@ -186,7 +188,7 @@ test('L17-AC-RTL: Arabic navigation indents from the inline start while retainin
     await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
     await expect(name).toHaveValue('SYNTHETIC retained RTL draft');
     const current = page.locator('.enterprise-nav-group-content').filter({ has: page.locator('[data-navigation-key="fleet"]') });
-    await expect(current).toHaveCSS('padding-left', '8px');
+    await expect(current).toHaveCSS('padding-left', '4px');
     await expect(current).toHaveCSS('padding-right', '0px');
     expect(control.writes).toBe(0);
 });
@@ -194,17 +196,18 @@ test('S2 primary menu follows the selected role lens without granting full produ
     await mockShell(page);
     await page.goto(`/app/today/${vessels[0].id}`);
     await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    // UAT2 menu v2: the role view selector sits in the top bar; the rail lists sections and a section panel lists its pages.
+    await page.locator('summary').filter({ hasText: /^Work view$/ }).click();
+    await page.getByRole('combobox', { name: 'Menu lens', exact: true }).selectOption(engineerRole);
+    await expect(page.getByRole('button', { name: 'Search workspace', exact: true })).toHaveCount(0);
     const trigger = page.getByRole('button', { name: 'Menu', exact: true });
     if (await trigger.isVisible())
         await trigger.click();
     const navigation = page.getByRole('navigation', { name: 'POSEIDON', exact: true })
         .or(page.getByRole('dialog', { name: 'POSEIDON', exact: true }));
-    await expect(navigation.getByRole('button', { name: 'Today', exact: true })).toBeVisible();
-    await navigation.locator('summary').filter({ hasText: /^Work view$/ }).click();
-    await navigation.getByRole('combobox', { name: 'Menu lens', exact: true }).selectOption(engineerRole);
-    await expect(navigation.getByRole('button', { name: 'Maintenance plans', exact: true })).toBeVisible();
-    await expect(navigation.getByRole('button', { name: 'Today', exact: true })).toHaveCount(0);
-    await expect(page.getByRole('button', { name: 'Search workspace', exact: true })).toHaveCount(0);
+    await navigation.getByRole('button', { name: 'Technical area', exact: true }).click();
+    await expect(navigation.getByRole('button', { name: 'Maintenance jobs', exact: true })).toBeVisible();
+    await expect(navigation.getByRole('button', { name: 'Today area', exact: true })).toHaveCount(0);
     if (await trigger.isVisible()) {
         await page.keyboard.press('Escape');
         await expect(trigger).toBeFocused();
@@ -243,7 +246,7 @@ test('existing vessel form actions align and remain keyboard accessible without 
     // inspection at the bundle gate without capturing IdP or real-person data.
     await page.screenshot({ path: testInfo.outputPath('vessel-form-actions.png'), fullPage: true });
 });
-test('DEV-022 role menu filter and authorized search never name, count or match hidden entries', async ({ page }) => {
+test('DEV-022 menu search and authorized search never name, count or match hidden entries', async ({ page }) => {
     const control = await mockShell(page, { search: true });
     await page.goto(`/app/today/${vessels[0].id}`);
     await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
@@ -252,25 +255,22 @@ test('DEV-022 role menu filter and authorized search never name, count or match 
         await trigger.click();
     const navigation = page.getByRole('navigation', { name: 'POSEIDON', exact: true })
         .or(page.getByRole('dialog', { name: 'POSEIDON', exact: true }));
-    const filter = navigation.getByRole('searchbox', { name: 'Filter menu', exact: true });
-    await expect(filter).toBeVisible();
-    await filter.fill('fle');
-    await expect(navigation.getByRole('button', { name: 'Fleet', exact: true })).toBeVisible();
-    await expect(navigation.getByRole('button', { name: 'Today', exact: true })).toHaveCount(0);
-    // A destination the server did not project (audit) cannot be found by label or key.
-    await filter.fill('audit');
-    await expect(navigation.getByRole('status').filter({ hasText: 'No authorized menu item matches this filter.' })).toBeVisible();
-    await expect(navigation.locator('.enterprise-sidebar-nav')).not.toContainText(/\d/);
-    await filter.press('Escape');
-    await expect(filter).toHaveValue('');
-    await expect(navigation.getByRole('button', { name: 'Today', exact: true })).toBeVisible();
+    // UAT2 menu v2: the rail shows only sections holding a projected page and never counts hidden entries.
+    await expect(navigation.getByRole('button', { name: 'Fleet area', exact: true })).toBeVisible();
+    await expect(navigation.getByRole('button', { name: 'Compliance area', exact: true })).toHaveCount(0);
+    await expect(navigation.locator('.enterprise-rail')).not.toContainText(/\d/);
     if (await trigger.isVisible()) {
         await page.keyboard.press('Escape');
         await expect(trigger).toBeFocused();
     }
+    // Ctrl+K replaces the old in-panel menu filter: authorized pages match, a hidden destination (audit) does not.
     await page.getByRole('button', { name: 'Search workspace', exact: true }).first().click();
     const dialog = page.getByRole('dialog', { name: 'Search workspace', exact: true });
     await expect(dialog).toBeVisible();
+    await dialog.getByRole('searchbox').fill('fle');
+    await expect(dialog.getByRole('option', { name: /^Fleet overview/ })).toBeVisible();
+    await dialog.getByRole('searchbox').fill('Action history');
+    await expect(dialog.getByRole('option')).toHaveCount(0);
     await dialog.getByRole('searchbox').fill('audit');
     await dialog.getByRole('button', { name: 'Search', exact: true }).click();
     await expect(dialog.getByText('No records found.')).toBeVisible();

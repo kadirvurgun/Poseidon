@@ -22,7 +22,9 @@ it('guards the actual Tug workspace link and retains a cancelled unsaved vessel 
   await user.type(screen.getByLabelText('Ad *'), ' retained')
   await openNavigationTestWorkView(user)
   await user.selectOptions(await screen.findByLabelText('Menü merceği'), id)
-  await user.click(await within(screen.getByRole('navigation', { name: 'POSEIDON' })).findByRole('button', { name: 'Römorkör merkezi' }))
+  // UAT2 menu v2: the tug command screen is a tab of the "Tug centre" page of the Römorkör section.
+  await user.click(await within(screen.getByRole('navigation', { name: 'POSEIDON' })).findByRole('button', { name: 'Römorkör alanı' }))
+  await user.click(within(screen.getByRole('navigation', { name: 'POSEIDON' })).getByRole('button', { name: 'Römorkör merkezi' }))
   expect(await screen.findByRole('dialog')).toBeVisible()
   expect(window.location.pathname).toBe(`/app/fleet/${id}`)
   await user.click(screen.getByRole('button', { name: 'Düzenlemeye devam et' }))
