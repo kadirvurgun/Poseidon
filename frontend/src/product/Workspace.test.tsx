@@ -104,7 +104,7 @@ describe('NAV-WORKSPACE-01 mocked component journeys, separate from real API/bro
         await openNavigationTestWorkView(user);
         await user.selectOptions(await screen.findByLabelText('Menü merceği'), navigationTestRole);
         await openNavigationTestOverview(user);
-        await user.click(await within(screen.getByRole('navigation', { name: 'POSEIDON' })).findByRole('button', { name: 'Filo' }));
+        await user.click(await within(screen.getByRole('navigation', { name: 'POSEIDON' })).findByRole('button', { name: 'Filo genel bakış' }));
         await user.click(await screen.findByRole('button', { name: vessel.name }));
         await user.click(await screen.findByRole('button', { name: 'Mevzuat profili' }));
         await user.selectOptions(await screen.findByLabelText('GT — Bilgi durumu'), 'Known');
@@ -185,11 +185,8 @@ describe('NAV-WORKSPACE-01 mocked component journeys, separate from real API/bro
         const drawer = screen.getByRole('dialog', { name: 'POSEIDON' });
         const url = window.location.pathname;
         expect(within(drawer).getByRole('link', { name: /^POSEIDON\b/ })).toHaveFocus();
-        const workView = within(drawer).getByText('Çalışma görünümü', { selector: 'summary' });
-        expect(workView.closest('details')).not.toHaveAttribute('open');
-        await user.click(workView);
-        expect(workView.closest('details')).toHaveAttribute('open');
-        expect(within(drawer).getByRole('combobox', { name: 'Menü merceği' })).toBeVisible();
+        // UAT2 menu v2: the role view selector lives in the top bar, not in the drawer.
+        expect(within(drawer).queryByText('Çalışma görünümü', { selector: 'summary' })).not.toBeInTheDocument();
         within(drawer).getByRole('link', { name: /^POSEIDON\b/ }).focus();
         await user.tab({ shift: true });
         // HELP-CENTER-01: the static Help center link follows the granted destinations
@@ -228,7 +225,7 @@ describe('NAV-WORKSPACE-01 mocked component journeys, separate from real API/bro
         await openNavigationTestWorkView(user);
         await user.selectOptions(await screen.findByLabelText('Menü merceği'), navigationTestRole);
         await openNavigationTestOverview(user);
-        await user.click(within(screen.getByRole('navigation', { name: 'POSEIDON' })).getByRole('button', { name: 'Filo' }));
+        await user.click(within(screen.getByRole('navigation', { name: 'POSEIDON' })).getByRole('button', { name: 'Filo genel bakış' }));
         act(() => history.back());
         await new Promise(resolve => setTimeout(resolve, 60));
         await waitFor(() => expect(window.location.pathname).toBe(url));

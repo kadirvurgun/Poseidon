@@ -16,7 +16,8 @@ const menuCopy = localizedCopy('DesignMenu_tsx_copy');
 export type SearchScope = 'all' | 'screens' | 'vessels';
 const scopes: readonly SearchScope[] = ['all', 'screens', 'vessels'];
 /** An authorized menu destination the palette may offer (already projected by the server; never widened here). */
-export type PaletteScreen = { key: string; label: string; href: string };
+/** UAT2 menu v2: `terms` also find the screen (former menu names, analysis names); `hint` says where it lives now. */
+export type PaletteScreen = { key: string; label: string; href: string; hint?: string; terms?: readonly string[] };
 const maxScreenMatches = 8;
 type Props = {
     language: AppLocale;
@@ -96,7 +97,7 @@ export function WorkspaceSearch({ language, onNavigate, onClose, authorization, 
     // Local, presentation-only screen filter over the authorized menu (same folding as the sidebar filter).
     const needle = allowed ? foldMenuText(query, language) : '';
     const recent = allowed && !needle && scope !== 'vessels' ? recentKeys.flatMap(key => screens.filter(screen => screen.key === key)) : [];
-    const matches = needle && scope !== 'vessels' ? screens.filter(screen => foldMenuText(screen.label, language).includes(needle)).slice(0, maxScreenMatches)
+    const matches = needle && scope !== 'vessels' ? screens.filter(screen => [screen.label, ...(screen.terms ?? [])].some(term => foldMenuText(term, language).includes(needle))).slice(0, maxScreenMatches)
         : recent;
     const listedRecords = state ? state.items.filter(item => scope === 'all' || (scope === 'screens' ? item.kind === 'Destination' : item.kind !== 'Destination')) : [];
     const current = active < matches.length ? active : -1;
@@ -146,7 +147,7 @@ export function WorkspaceSearch({ language, onNavigate, onClose, authorization, 
       <p className="command-palette-group" id={`${listId}-label`}>{p.screensGroup}</p>
       {matches.length ? <ul id={listId} role="listbox" aria-labelledby={`${listId}-label`} className="command-palette-options">{matches.map((screen, index) => <li key={screen.key} id={optionId(index)} role="option" aria-selected={index === current} className="command-palette-option" data-navigation-key={screen.key}
         onMouseDown={event => event.preventDefault()} onMouseEnter={() => setActive(index)} onClick={() => onNavigate(screen.href)}>
-        <span className="command-palette-tile" aria-hidden="true"><LayoutGrid/></span><span>{screen.label}</span>{index === current && <kbd aria-hidden="true"><CornerDownLeft size={12}/></kbd>}
+        <span className="command-palette-tile" aria-hidden="true"><LayoutGrid/></span><span className="command-palette-label"><span>{screen.label}</span>{screen.hint && <small className="command-palette-hint">{screen.hint}</small>}</span>{index === current && <kbd aria-hidden="true"><CornerDownLeft size={12}/></kbd>}
       </li>)}</ul> : <p className="command-palette-empty">{p.noScreens}</p>}
       <p className="command-palette-group">{p.recordsGroup}</p>
     </>}

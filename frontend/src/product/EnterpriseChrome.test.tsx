@@ -41,11 +41,17 @@ it('translates the brand caption without replacing the tenant, navigation grant 
 
 it('renders grouped server-authorized navigation with a current-page marker and no invented module entries', async () => {
   history.replaceState(null, '', '/app/fleet'); vi.stubGlobal('fetch', vi.fn(async () => response(menu)))
-  render(view())
+  const user = userEvent.setup(); render(view())
   const nav = screen.getByRole('navigation', { name: 'POSEIDON' })
-  expect(await within(nav).findByRole('button', { name: 'Fleet' })).toHaveAttribute('aria-current', 'page')
-  expect(within(nav).queryByRole('button', { name: 'Companies' })).not.toBeInTheDocument()
-  expect(within(nav).queryByRole('button', { name: 'Job board' })).not.toBeInTheDocument()
+  // UAT2 menu v2: the section panel opens over the content on demand; the fleet list is the "Fleet overview" page.
+  const area = await within(nav).findByRole('button', { name: 'Fleet area' })
+  expect(area).toHaveAttribute('data-current', 'true')
+  await user.click(area)
+  expect(within(nav).getByRole('button', { name: 'Fleet overview' })).toHaveAttribute('aria-current', 'page')
+  expect(within(nav).queryByRole('button', { name: 'Settings area' })).not.toBeInTheDocument()
+  expect(within(nav).queryByRole('button', { name: 'Tug area' })).not.toBeInTheDocument()
+  // The location row names section and page.
+  expect(within(screen.getByRole('navigation', { name: 'Location' })).getAllByRole('listitem').map(item => item.textContent)).toEqual(['Fleet', 'Fleet overview'])
   expect(screen.getByRole('link', { name: 'Skip to main content' })).toHaveAttribute('href', '#test-main')
 })
 
@@ -84,16 +90,10 @@ it('supports mobile menu focus containment, Escape dismissal and focus restorati
   expect(document.getElementById('test-main')?.inert).toBe(true)
   expect(document.body.style.overflow).toBe('hidden')
   const brand = within(dialog).getByRole('link', { name: /^POSEIDON\b/ })
-  const workView = within(dialog).getByText('Work view', { selector: 'summary' })
   expect(brand).toHaveFocus()
-  expect(workView.closest('details')).not.toHaveAttribute('open')
-  // Settings start compact. Opening and closing them must not add hidden
-  // controls to the drawer's keyboard loop.
-  await user.click(workView)
-  expect(workView.closest('details')).toHaveAttribute('open')
-  await user.click(workView)
-  const hiddenAction = within(dialog).getByText('Hidden work-view action').closest('button')!
-  expect(hiddenAction.closest('details')).not.toHaveAttribute('open')
+  // UAT2 menu v2: the role view selector is in the top bar (inert while the drawer is open), never in the drawer loop.
+  expect(within(dialog).queryByText('Work view', { selector: 'summary' })).not.toBeInTheDocument()
+  const hiddenAction = screen.getByText('Hidden work-view action').closest('button')!
   brand.focus()
   // HELP-CENTER-01: the help center link is the drawer's last stop, after the granted destinations.
   await user.tab({ shift: true }); expect(within(dialog).getByRole('link', { name: 'Help center' })).toHaveFocus()

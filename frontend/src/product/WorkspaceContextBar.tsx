@@ -1,7 +1,7 @@
 import { localizedLabel, localizedText } from "../i18n/messages";
 import { type Locale as AppLocale } from "../i18n";
 import { Button } from '../components/ui/button';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowLeftRight, Building2, ChevronDown, Compass, Wifi, WifiOff } from 'lucide-react';
 import { ApiError } from './api';
@@ -30,6 +30,8 @@ type Props = {
     vessel?: string | null;
     language: AppLocale;
     onNavigate?: (href: string, committed?: () => void) => void;
+    /** UAT2 menu v2: kind of the verified selected vehicle (null: none selected), for the menu's vehicle-type filter. */
+    onVesselKind?: (kind: 'Ship' | 'Tug' | null) => void;
 };
 export function WorkspaceContextBar(props: Props) {
     const identity = props.session;
@@ -38,7 +40,9 @@ export function WorkspaceContextBar(props: Props) {
     // Logout destroys the old cache, even if a later login uses the same IDs.
     return <ScopedWorkspaceContextBar key={`${identity.tenantId}:${identity.actorId}:${props.vessel ?? ''}`} {...props}/>;
 }
-function ScopedWorkspaceContextBar({ session, vessel = null, language, onNavigate }: Props) {
+function ScopedWorkspaceContextBar({ session, vessel = null, language, onNavigate, onVesselKind }: Props) {
+    const reportKind = useRef(onVesselKind);
+    useEffect(() => { reportKind.current = onVesselKind; });
     const epoch = useWorkspaceRevalidation();
     const tenant = session?.tenantId, actor = session?.actorId;
     const allowed = session?.authenticated === true && session.canRead === true && !!tenant && !!actor;
@@ -73,8 +77,10 @@ function ScopedWorkspaceContextBar({ session, vessel = null, language, onNavigat
         const c = new AbortController();
         let active = true;
         const timer = setTimeout(() => c.abort(), 10000);
-        loadWorkspaceContext(tenant, actor, vessel, c.signal).then(data => { if (active)
-            setResult({ scope, owner: session, data }); })
+        loadWorkspaceContext(tenant, actor, vessel, c.signal).then(data => { if (active) {
+            setResult({ scope, owner: session, data });
+            reportKind.current?.(data.vessel?.kind ?? null);
+        } })
             .catch(error => { if (active)
             setResult({ scope, owner: session, error: error instanceof ApiError ? error.status : 0 }); });
         return () => { active = false; clearTimeout(timer); c.abort(); };

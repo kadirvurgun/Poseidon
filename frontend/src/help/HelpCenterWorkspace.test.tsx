@@ -38,8 +38,8 @@ describe('help center', () => {
     const list = await screen.findByRole('region', { name: 'Page guides' }, guideLoad)
     expect(await within(list).findByRole('link', { name: 'Today' }, guideLoad)).toBeVisible()
     const headings = within(list).getAllByRole('heading', { level: 3 }).map(item => item.textContent)
-    // DESIGN-D4 menu areas in rail order: Today, Fleet, Operations (tug work), Compliance and audit (regulations).
-    expect(headings).toEqual(['Today', 'Fleet', 'Operations', 'Compliance and audit'])
+    // UAT2 menu v2 sections in rail order: Today, Fleet, Tug (tug work), Compliance (regulations).
+    expect(headings).toEqual(['Today', 'Fleet', 'Tug', 'Compliance'])
     const [today, fleet] = within(list).getAllByRole('region')
     expect(within(today).getAllByRole('link').map(link => link.textContent)).toEqual(['Today'])
     expect(within(fleet).getAllByRole('link').map(link => link.textContent)).toEqual(['Fleet'])

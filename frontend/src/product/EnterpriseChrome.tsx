@@ -6,7 +6,7 @@ import { type Locale as AppLocale } from "../i18n";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { PoseidonMark } from './PoseidonMark';
-import { Anchor, ArrowLeft, BookOpen, ArrowUpRight, Building2, ChevronRight, CircleHelp, ClipboardList, FileCheck2, FolderCheck, Gauge, LayoutDashboard, LogOut, Menu, Search, ShieldCheck, Ship, SlidersHorizontal, UserCog, Users, Wrench, Upload, Waves, X } from 'lucide-react';
+import { Sparkles, Anchor, ArrowLeft, BookOpen, ArrowUpRight, Building2, CircleHelp, ClipboardList, FileCheck2, FolderCheck, Gauge, LayoutDashboard, LogOut, Menu, Search, ShieldCheck, Ship, SlidersHorizontal, UserCog, Users, Wrench, Upload, Waves, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import type { Session } from './directory-contract';
@@ -16,7 +16,11 @@ import type { RoleLensProjection } from './WorkspaceRoleNavigation';
 import { WorkspaceSearch } from './WorkspaceSearch';
 import { useEnterpriseNavigation } from './enterprise-navigation';
 import { enterpriseFocusTargets } from './enterprise-focus';
-import { EnterpriseAreaTabs, EnterpriseSidebarNav } from './EnterpriseSidebarNav';
+import { EnterpriseSidebarNav, MenuPageBar } from './EnterpriseSidebarNav';
+import { menuGroup, menuPlace, menuViews, screenMenuKey, visibleMenu, type MenuPlacement, type VesselKind } from './menu-v2';
+import { menuOwner, readFavorites, rememberRecentPage, toggleFavorite } from './menu-prefs';
+import { menuSynonyms } from './route-aliases';
+import type { PaletteScreen } from './WorkspaceSearch';
 import { rememberRecentScreen } from './recent-screens';
 import { AppearanceControls } from '../theme/AppearanceControls';
 import { submitSignOut } from './sign-out';
@@ -267,6 +271,34 @@ function isHelpShortcut(event: KeyboardEvent): boolean {
     return !document.querySelector('[aria-modal="true"], dialog[open]');
 }
 const signOutCopy = localizedCopy('SignIn_tsx_copy');
+const v2Copy = localizedCopy('MenuV2_tsx_copy');
+// UAT2 menu v2: "Tüm menüler" is offered only to callers the server already gave an administration or project page.
+const allMenuKeys = ['user-admin', 'permission-matrix', 'tenant-configuration', 'role-uat', 'pilot-gate', 'pilot-program', 'pilot-mode'];
+const kindWords: Record<MenuPlacement, 'kindPage' | 'kindTab' | 'kindFilter' | 'kindAction' | 'kindRole' | 'topBar' | 'mobileOnly'> = { page: 'kindPage', tab: 'kindTab', filter: 'kindFilter', action: 'kindAction', role: 'kindRole', topbar: 'topBar', mobile: 'mobileOnly' };
+/**
+ * Ctrl+K entries of menu v2 over the caller's authorized views only: the 59 pages, every tab, filter, role view and action,
+ * and the former screen names (an old name shows the new place). Search terms never widen the menu.
+ */
+export function menuPaletteScreens(items: ReadonlyArray<{ key: string; href: string }>, language: AppLocale, kind: VesselKind = null): PaletteScreen[] {
+    const v2 = v2Copy[language], labelOf = (key: string) => screenLabel(key, language);
+    const screens: PaletteScreen[] = [];
+    for (const { section, pages } of visibleMenu(items, kind)) for (const page of pages) {
+        const group = menuGroup(page.page.group), pageLabel = localizedText(language, page.page.label);
+        const path = [localizedText(language, section.label), group ? localizedText(language, group.label) : null, pageLabel].filter(Boolean).join(' › ');
+        screens.push({ key: `page:${page.page.id}`, label: pageLabel, href: page.href, hint: path });
+        for (const view of page.views) {
+            const label = labelOf(view.view.key);
+            if (label) screens.push({ key: view.view.key, label, href: view.href, hint: v2.movedTo.replace('{{place}}', `${path} · ${v2[kindWords[view.view.placement]]}`),
+                terms: [...(view.view.formerName ? [view.view.formerName] : []), ...(menuSynonyms[view.view.key] ?? [])] });
+        }
+    }
+    // Top-bar and mobile-only keys are not menu pages; an old name still finds them and says where they went.
+    for (const view of menuViews.filter(entry => entry.placement === 'topbar' || entry.placement === 'mobile')) {
+        const item = items.find(entry => entry.key === view.key), label = labelOf(view.key);
+        if (item && label) screens.push({ key: view.key, label, href: item.href, hint: v2[kindWords[view.placement]], terms: view.formerName ? [view.formerName] : [] });
+    }
+    return screens;
+}
 // PO-UAT U-10/U-17: localized page name of a screen ID (picker title, document title). Pages delivered under a menu key
 // of another name (crew roster = 'crew', ...) use that key's label.
 const labelKeys: Record<string, string> = { 'crew-roster': 'crew', 'equipment-hierarchy': 'equipment', 'maintenance-plan': 'maintenance', 'excel-migration': 'import', 'crew-profile': 'crew', 'vessel-compliance-passport': 'fleet' };
@@ -291,6 +323,13 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
     const [signOutFailed, setSignOutFailed] = useState(false);
     const en = language === 'en';
     const navigation = useEnterpriseNavigation(session);
+    const owner = menuOwner(session?.authenticated ? session : null);
+    // UAT2 menu v2: kind of the verified selected vehicle (reported by the context bar) and the user's favorite pages.
+    const [vehicle, setVehicle] = useState<{ vessel: string | null; kind: VesselKind }>({ vessel: null, kind: null });
+    const vesselKind: VesselKind = vessel && vehicle.vessel === vessel ? vehicle.kind : null;
+    const reportKind = useCallback((kind: VesselKind) => setVehicle({ vessel, kind }), [vessel]);
+    const [favoriteState, setFavoriteState] = useState<{ owner: string | null; pages: string[] } | null>(null);
+    const favorites = favoriteState && favoriteState.owner === owner ? favoriteState.pages : readFavorites(owner);
     // PO-UAT U-10: every page under the chrome has its own localized tab title (index.html only says "POSEIDON").
     // A page that sets a more specific title in its own effect runs after this one and keeps it.
     useEffect(() => { if (title) document.title = `POSEIDON · ${title}`; }, [title]);
@@ -423,39 +462,51 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
     }, [navigation.canSearch, navigation.epoch, session, onDrawerChange]);
     const path = window.location.pathname;
     const currentKey = path === '/app' || path === '/app/' ? (session?.canReadCompanies ? 'companies' : 'fleet') : path.startsWith('/app/tug-job-detail') ? 'tug-job-board' : menuItems
-        .find(item => { const target = item.href.split('?')[0]; return path === target || path.startsWith(target + '/'); })?.key;
+        .find(item => { const target = item.href.split('?')[0]; return path === target || path.startsWith(target + '/'); })?.key
+        ?? screenMenuKey(/^\/app\/([a-z0-9-]+)/.exec(path)?.[1] ?? '') ?? undefined;
+    const authorizedKey = currentKey && menuItems.some(item => item.key === currentKey) ? currentKey : undefined;
+    // Only an authorized page is remembered as recently opened.
+    const currentPage = authorizedKey ? menuPlace(authorizedKey)?.page.id : undefined;
     // DESIGN-D4 (Arama "Son kullanılanlar"): remember only the menu screen key of an opened page, on this device.
-    useEffect(() => { if (currentKey && session?.authenticated) rememberRecentScreen(currentKey); }, [currentKey, session?.authenticated]);
-    // Authorized menu items with their localized label (rail panel, area tabs).
-    const sidebarItems = menuItems.flatMap(item => {
-        const label = labels[item.key];
-        return label ? [{ ...item, label: localizedLabel(label, en), icon: label.icon }] : [];
-    });
+    useEffect(() => { if (authorizedKey && session?.authenticated) rememberRecentScreen(authorizedKey); }, [authorizedKey, session?.authenticated]);
+    // UAT2 menu v2: recently opened pages for the signed-in user (page IDs only, this device).
+    useEffect(() => { if (currentPage) rememberRecentPage(owner, currentPage); }, [currentPage, owner]);
+    const labelOf = (key: string) => screenLabel(key, language);
+    const copilot = navigation.destinations.find(item => item.key === 'poseidon-copilot');
+    const allowAll = navigation.destinations.some(item => allMenuKeys.includes(item.key));
+    const openSearch = navigation.canSearch && session ? () => { setDrawer(false); setSearchOwner({ owner: session }); } : undefined;
+    const v2 = v2Copy[language];
+    const helpTrigger = <Button ref={helpButton} variant="ghost" size="icon-sm" className="help-trigger" aria-label={helpCopy[language].open} aria-keyshortcuts="Shift+?" aria-haspopup="dialog" aria-expanded={helpOpen} onClick={() => setHelpOpen(true)}><CircleHelp aria-hidden="true"/></Button>;
     return <>
     <a className="skip-link" href={`#${mainId}`}>{localizedText(en, "pairs.m_c5380d7bc08b74cb")}</a>
     <header ref={header} className="product-header enterprise-topbar" inert={drawer}>
       <Button ref={menuButton} variant="ghost" size="icon" className="workspace-menu" aria-expanded={drawer} aria-controls="workspace-navigation" aria-label={localizedText(en, "pairs.m_489a9d5d52c1f266")} onClick={() => setDrawer(!drawer)}><Menu /></Button>
-      <div className="enterprise-breadcrumb">{vessel && <Button variant="ghost" size="icon-sm" asChild><a href={`/app/fleet/${vessel}`} aria-label={localizedText(en, "pairs.m_09d51047be4de855")} onClick={event => { event.preventDefault(); move(`/app/fleet/${vessel}`); }}><ArrowLeft aria-hidden="true"/></a></Button>}<span>POSEIDON</span><ChevronRight aria-hidden="true"/><strong>{title}</strong><Button ref={helpButton} variant="ghost" size="icon-sm" className="help-trigger" aria-label={helpCopy[language].open} aria-keyshortcuts="Shift+?" aria-haspopup="dialog" aria-expanded={helpOpen} onClick={() => setHelpOpen(true)}><CircleHelp aria-hidden="true"/></Button></div>
-      <div className="enterprise-topbar-actions">
-        <AppearanceControls language={language} />
-        {navigation.canSearch && <Button variant="outline" className="enterprise-search-trigger" aria-keyshortcuts="Control+K Meta+K" aria-label={localizedText(en, "pairs.m_a959c1a640f4b9b6")} onClick={() => { if (session)
+      {vessel && <Button variant="ghost" size="icon-sm" className="menu-v2-back" asChild><a href={`/app/fleet/${vessel}`} aria-label={localizedText(en, "pairs.m_09d51047be4de855")} onClick={event => { event.preventDefault(); move(`/app/fleet/${vessel}`); }}><ArrowLeft aria-hidden="true"/></a></Button>}
+      <WorkspaceContextBar session={session} vessel={vessel} language={language} onNavigate={move} onVesselKind={reportKind}/>
+      {navigation.canSearch && <Button variant="outline" className="enterprise-search-trigger" aria-keyshortcuts="Control+K Meta+K" aria-label={localizedText(en, "pairs.m_a959c1a640f4b9b6")} title={v2.search} onClick={() => { if (session)
         setSearchOwner({ owner: session }); }}><Search /><span>{localizedText(en, "pairs.m_a959c1a640f4b9b6")}</span><kbd aria-hidden="true" data-shortcut="⌘ / Ctrl K" /></Button>}
+      <div className="enterprise-topbar-actions">
+        <details className="enterprise-role-settings menu-v2-role"><summary>{localizedText(en, "pairs.m_10b48db6980a8159")}</summary><WorkspaceRoleNavigation session={session} vessel={vessel} language={language} onNavigate={move} embedded primary scopeEpoch={navigation.epoch} onProjection={projectLens} allowAll={allowAll} choiceOwner={owner}/></details>
+        {copilot && <Button variant="outline" className="menu-v2-copilot" asChild><a href={copilot.href} onClick={event => { event.preventDefault(); move(copilot.href); }}><Sparkles aria-hidden="true"/><span>{v2.copilot}</span></a></Button>}
+        <AppearanceControls language={language} />
         <LanguageSelector locale={language} onChange={onLanguageChange} />
         {session?.authenticated && <Button variant="ghost" className="enterprise-signout" title={signOutCopy[language].signout} onClick={() => { if (!submitSignOut(session.csrfToken)) setSignOutFailed(true); }}><LogOut aria-hidden="true"/><span>{signOutCopy[language].signout}</span></Button>}
         {signOutFailed && <span role="alert" className="sr-only">{signOutCopy[language].signoutFailed}</span>}
       </div>
-      <WorkspaceContextBar session={session} vessel={vessel} language={language} onNavigate={move}/>
-      <EnterpriseAreaTabs items={sidebarItems} currentKey={currentKey} language={language} onNavigate={href => move(href)}/>
+      <div className="menu-v2-page-bar">
+        <MenuPageBar items={menuItems} currentKey={currentKey} language={language} onNavigate={href => move(href)} labelOf={labelOf} title={title} trailing={helpTrigger}
+          favorite={!!currentPage && favorites.includes(currentPage)} onToggleFavorite={owner ? page => setFavoriteState({ owner, pages: toggleFavorite(owner, page) }) : undefined}/>
+      </div>
     </header>
     {drawer && <button type="button" className="enterprise-nav-overlay" aria-label={localizedText(en, "pairs.m_7cf3ab76311a388d")} onClick={() => setDrawer(false)}/>}
     <nav id="workspace-navigation" className={`product-nav enterprise-sidebar ${drawer ? 'is-open' : ''}`} aria-label="POSEIDON" role={drawer ? 'dialog' : undefined} aria-modal={drawer ? true : undefined}>
       <div className="enterprise-brand-row"><a className="enterprise-brand" href="/app" onClick={event => { event.preventDefault(); move('/app'); }}><span className="enterprise-brand-mark"><PoseidonMark/></span><span>POSEIDON{' '}<small>{presentationLabel(language, 'maritimeOperations')}</small></span>{branding?.configured && <span className="enterprise-tenant-mark" title={branding.displayName ?? undefined} data-palette={branding.palette}>{branding.shortName}</span>}</a>{drawer && <Button variant="ghost" size="icon" aria-label={localizedText(en, "pairs.m_99627faa6a096fa8")} onClick={() => setDrawer(false)}><X /></Button>}</div>
       <div className="enterprise-nav-scroll">
-        <EnterpriseSidebarNav key={`${session?.tenantId}:${session?.actorId}:${vessel}`} items={sidebarItems} currentKey={currentKey} language={language} onNavigate={href => move(href)}
-          panelStart={<details className="enterprise-role-settings"><summary>{localizedText(en, "pairs.m_10b48db6980a8159")}</summary><WorkspaceRoleNavigation session={session} vessel={vessel} language={language} onNavigate={move} embedded primary scopeEpoch={navigation.epoch} onProjection={projectLens}/></details>}
+        <EnterpriseSidebarNav key={`${session?.tenantId}:${session?.actorId}:${vessel}`} items={menuItems} currentKey={currentKey} language={language} onNavigate={href => move(href)}
+          vesselKind={vesselKind} favorites={favorites} owner={owner} onSearch={openSearch}
+          // HELP-CENTER-01: the help center is not a server navigation destination; it grants nothing and lists only granted pages' guides; shown to a signed-in reader.
+          railEnd={session?.authenticated && session.canRead ? <a className="enterprise-rail-item enterprise-help-center-link" href="/app/help" aria-current={/^\/app\/help\/?$/.test(path) ? 'page' : undefined} onClick={event => { event.preventDefault(); move('/app/help'); }}><BookOpen aria-hidden="true"/><span className="enterprise-rail-label">{helpCenterCopy[language].title}</span></a> : undefined}
           panelEnd={<>
-        {/* HELP-CENTER-01: the help center is not a server navigation destination; it grants nothing and lists only granted pages' guides; shown to a signed-in reader. */}
-        {session?.authenticated && session.canRead && <a className="enterprise-help-center-link" href="/app/help" aria-current={/^\/app\/help\/?$/.test(path) ? 'page' : undefined} onClick={event => { event.preventDefault(); move('/app/help'); }}><BookOpen aria-hidden="true"/><span>{helpCenterCopy[language].title}</span></a>}
         {navigation.loading && !navigation.stale && <div className="enterprise-nav-loading" role="status">{localizedText(en, "pairs.m_e6da24e466eb33e9")}</div>}
         {navigation.failed && <div className="enterprise-nav-loading" role="status"><p>{localizedText(en, "pairs.m_5f4cc449dea3b70e")}</p><Button variant="ghost" onClick={navigation.retry}>{localizedText(en, "pairs.m_80a0813ed59604de")}</Button></div>}
         {currentLens && menuItems.length === 0 && <p className="enterprise-nav-loading" role="status">{localizedText(en, "pairs.m_aa0ed8645844937f")}</p>}
@@ -464,6 +515,6 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
       <div className="enterprise-sidebar-footer"><span className="enterprise-workspace-avatar">{session?.tenantName?.slice(0, 2).toLocaleUpperCase(language) ?? 'PO'}</span><div><strong>{session?.tenantName ?? (localizedText(en, "pairs.m_bdd972f1b143ec8b"))}</strong><span>{session?.authenticated ? (localizedText(en, "pairs.m_a8beb04804867ae3")) : (localizedText(en, "pairs.m_3a6354178aac6256"))}</span></div><ArrowUpRight aria-hidden="true"/></div>
     </nav>
     {helpOpen && createPortal(<HelpPanel pageKey={currentKey} title={title} language={language} destinations={navigation.destinations.flatMap(item => { const label = labels[item.key]; return label ? [{ ...item, label: localizedLabel(label, en) }] : []; })} onNavigate={href => { setHelpOpen(false); move(href); }} onClose={() => setHelpOpen(false)}/>, document.querySelector('.product-shell') ?? document.body)}
-    {searchOpen && createPortal(<WorkspaceSearch language={language} screens={menuItems.flatMap(item => { const label = labels[item.key]; return label ? [{ key: item.key, href: item.href, label: localizedLabel(label, en) }] : []; })} authorization={navigation.loading ? 'pending' : navigation.failed ? 'unavailable' : navigation.canSearch ? 'allowed' : 'denied'} grant={navigation.searchGrant} onRetryAuthorization={navigation.retry} onClose={() => setSearchOwner(null)} onNavigate={href => move(href, () => setSearchOwner(null))}/>, document.querySelector('.product-shell') ?? document.body)}
+    {searchOpen && createPortal(<WorkspaceSearch language={language} screens={menuPaletteScreens(menuItems, language, vesselKind)} authorization={navigation.loading ? 'pending' : navigation.failed ? 'unavailable' : navigation.canSearch ? 'allowed' : 'denied'} grant={navigation.searchGrant} onRetryAuthorization={navigation.retry} onClose={() => setSearchOwner(null)} onNavigate={href => move(href, () => setSearchOwner(null))}/>, document.querySelector('.product-shell') ?? document.body)}
   </>;
 }

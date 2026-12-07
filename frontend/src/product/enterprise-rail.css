@@ -1,70 +1,101 @@
-/* DESIGN-D4 (Claude Design 05.12.2026, Main + EkranEslemesi): menu rail of work areas, the panel of the chosen area with
-   its tab groups, the folded (collapsed) rail with tooltips, and the area tabs under the top bar. Presentation only; every
-   colour is a theme token (light/dark/palette aware). Loaded after enterprise.css and design-shell.css. */
-.product-shell.enterprise-shell { --rail-width: 88px; --area-panel-width: 256px; --sidebar-width: calc(var(--rail-width) + var(--area-panel-width)); }
-@media (max-width: 1100px) { .product-shell.enterprise-shell { --area-panel-width: 228px; } }
+/* UAT2 menu v2 (PO 07.12.2026, "Menü v2 · açılır panel"): a narrow icon rail of the ten sections, the second-level panel of the
+   chosen section opening OVER the content (it closes after a page is chosen; pinned, it stays and the content makes room), the
+   location row and the page views (at most five tabs, the rest under "Daha fazla"; filters, role views and actions). Presentation
+   only; every colour is a theme token (light/dark/palette aware). Loaded after enterprise.css and design-shell.css. */
+.product-shell.enterprise-shell { --rail-width: 80px; --area-panel-width: 264px; --sidebar-width: var(--rail-width); }
+.product-shell.enterprise-shell:has(.enterprise-rail-nav[data-pinned]) { --sidebar-width: calc(var(--rail-width) + var(--area-panel-width)); }
+@media (max-width: 1100px) { .product-shell.enterprise-shell { --area-panel-width: 236px; } }
 
-.product-shell.enterprise-shell .enterprise-nav-scroll { position: relative; display: flex; padding: 0; overflow: hidden; }
-.enterprise-rail-nav { display: grid; grid-template-columns: var(--rail-width) minmax(0, 1fr); flex: 1 1 auto; min-height: 0; min-width: 0; gap: 0; }
+.product-shell.enterprise-shell .enterprise-nav-scroll { position: relative; display: flex; padding: 0; overflow: visible; }
+.product-shell.enterprise-shell .enterprise-sidebar { overflow: visible; }
+.enterprise-rail-nav { display: grid; grid-template-columns: var(--rail-width); flex: 1 1 auto; min-height: 0; min-width: 0; gap: 0; }
+.enterprise-rail-nav[data-pinned] { grid-template-columns: var(--rail-width) minmax(0, 1fr); }
 
-/* ---- Rail: icon + short name, one button per area that has an authorized screen ---- */
-.enterprise-rail { display: flex; flex-direction: column; justify-content: space-between; gap: 12px; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; padding: 10px 8px; border-inline-end: 1px solid var(--sidebar-border); }
+/* ---- Rail: icon + short name; Ara and Favoriler first, Ayarlar at the foot ---- */
+.enterprise-rail { display: flex; flex-direction: column; justify-content: space-between; gap: 12px; min-height: 0; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; padding: 10px 6px; border-inline-end: 1px solid var(--sidebar-border); }
 .enterprise-rail-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .enterprise-rail-foot { padding-top: 10px; border-top: 1px solid var(--sidebar-border); }
-.product-shell.enterprise-shell .enterprise-rail .enterprise-rail-item[data-slot="button"] { position: relative; flex-direction: column; justify-content: center; align-items: center; gap: 5px; width: 100%; height: auto; min-height: 52px; padding: 6px 4px; border-radius: var(--radius-tile); font-size: 11px; font-weight: 600; line-height: 1.2; text-align: center; white-space: normal; color: var(--sidebar-foreground); }
+.product-shell.enterprise-shell .enterprise-rail .enterprise-rail-item[data-slot="button"] { position: relative; flex-direction: column; justify-content: center; align-items: center; gap: 4px; width: 100%; height: auto; min-height: 50px; padding: 6px 2px; border-radius: var(--radius-tile); font-size: 11px; font-weight: 600; line-height: 1.2; text-align: center; white-space: normal; color: var(--sidebar-foreground); }
 .product-shell.enterprise-shell .enterprise-rail .enterprise-rail-item > svg:first-child { width: 20px; height: 20px; color: var(--sidebar-muted-foreground); }
 .product-shell.enterprise-shell .enterprise-rail .enterprise-rail-item > .enterprise-rail-label { flex: none; max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; white-space: normal; text-align: center; overflow-wrap: anywhere; }
+.product-shell.enterprise-shell .enterprise-rail a.enterprise-rail-item { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; min-height: 50px; padding: 6px 2px; border-radius: var(--radius-tile); font-size: 11px; font-weight: 600; line-height: 1.2; text-align: center; text-decoration: none; color: var(--sidebar-foreground); }
+.product-shell.enterprise-shell .enterprise-rail a.enterprise-rail-item:hover, .product-shell.enterprise-shell .enterprise-rail a.enterprise-rail-item[aria-current="page"] { background: var(--sidebar-accent); }
+.product-shell.enterprise-shell .enterprise-rail a.enterprise-rail-item > svg { width: 20px; height: 20px; color: var(--sidebar-muted-foreground); }
 .product-shell.enterprise-shell .enterprise-rail .enterprise-rail-item[aria-expanded="true"] { background: var(--sidebar-accent); color: var(--sidebar-accent-foreground); }
 .product-shell.enterprise-shell .enterprise-rail .enterprise-rail-item:is([aria-expanded="true"], [data-current="true"]) > svg:first-child { color: var(--sidebar-primary); }
-/* The area of the open page keeps an inset bar, also while another area is being browsed. */
 .product-shell.enterprise-shell .enterprise-rail .enterprise-rail-item[data-current="true"] { box-shadow: inset 3px 0 0 var(--sidebar-primary); }
 :root[dir="rtl"] .product-shell.enterprise-shell .enterprise-rail .enterprise-rail-item[data-current="true"] { box-shadow: inset -3px 0 0 var(--sidebar-primary); }
-.product-shell.enterprise-shell .enterprise-rail .enterprise-rail-toggle[data-slot="button"] { position: relative; width: 100%; height: 40px; padding: 0; justify-content: center; border-radius: var(--radius-tile); color: var(--sidebar-muted-foreground); background: transparent; }
-.product-shell.enterprise-shell .enterprise-rail .enterprise-rail-toggle[data-slot="button"]:hover { background: var(--sidebar-accent); color: var(--sidebar-accent-foreground); }
-.enterprise-rail-toggle svg { width: 20px; height: 20px; }
-.enterprise-rail-tooltip { display: none; }
 
-/* ---- Area panel: area name, tab group captions and the screens as plain lists ---- */
-.enterprise-area-panel { display: flex; flex-direction: column; gap: 6px; min-width: 0; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--sidebar-border) transparent; padding: 10px 10px 14px; }
-.enterprise-area-panel[hidden] { display: none; }
-.enterprise-area-panel > .enterprise-role-settings { margin-bottom: 2px; }
-.enterprise-area-title { margin: 6px 6px 2px; font-size: 15px; font-weight: 600; letter-spacing: -.1px; color: var(--sidebar-foreground); }
-.enterprise-nav-subgroup { display: grid; gap: 2px; margin-top: 6px; }
-.enterprise-nav-subgroup-title { margin: 4px 8px 2px; font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: .6px; text-transform: uppercase; color: var(--sidebar-muted-foreground); }
-.product-shell.enterprise-shell ul.enterprise-nav-group-content { list-style: none; margin: 0; padding-block: 0; padding-inline: 8px 0; } /* L17-AC-RTL: items indent from the inline start in every direction */
-.enterprise-nav-group[hidden] { display: none; }
-
-/* ---- Folded rail (desktop only; the narrow-screen drawer always shows the panel) ---- */
+/* ---- Brand and footer follow the narrow rail while the panel is not pinned ---- */
 @media (min-width: 901px) {
-  .product-shell.enterprise-shell:has(.enterprise-rail-nav[data-collapsed]) { --sidebar-width: var(--rail-width); }
-  .product-shell.enterprise-shell .enterprise-sidebar:has(.enterprise-rail-nav[data-collapsed]),
-  .product-shell.enterprise-shell .enterprise-sidebar:has(.enterprise-rail-nav[data-collapsed]) .enterprise-nav-scroll { overflow: visible; }
-  .enterprise-sidebar:has(.enterprise-rail-nav[data-collapsed]) .enterprise-brand-row { justify-content: center; padding: 0; }
-  /* The folded brand mark sits centred over the rail (design-shell.css row padding has the same specificity and loads later). */
-  .product-shell.enterprise-shell .enterprise-sidebar:has(.enterprise-rail-nav[data-collapsed]) .enterprise-brand-row { justify-content: center; padding: 0; }
-  .product-shell.enterprise-shell .enterprise-sidebar:has(.enterprise-rail-nav[data-collapsed]) .enterprise-brand { flex: 0 0 auto; gap: 0; justify-content: center; }
-  .enterprise-sidebar:has(.enterprise-rail-nav[data-collapsed]) .enterprise-brand > span:not(.enterprise-brand-mark),
-  .enterprise-sidebar:has(.enterprise-rail-nav[data-collapsed]) .enterprise-sidebar-footer > div { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .enterprise-sidebar:has(.enterprise-rail-nav[data-collapsed]) .enterprise-sidebar-footer { justify-content: center; padding-inline: 0; }
-  .enterprise-rail-nav[data-collapsed] { grid-template-columns: var(--rail-width); }
-  .enterprise-rail-nav[data-collapsed] .enterprise-rail { overflow: visible; }
-  .product-shell.enterprise-shell .enterprise-rail-nav[data-collapsed] .enterprise-rail-item[data-slot="button"] { min-height: 48px; }
-  .enterprise-rail-nav[data-collapsed] .enterprise-rail-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  /* Tooltip with the full area name on pointer hover and keyboard focus. */
-  .enterprise-rail-nav[data-collapsed] :is(.enterprise-rail-item, .enterprise-rail-toggle):is(:hover, :focus-visible) > .enterprise-rail-tooltip { display: block; position: absolute; z-index: 45; inset-inline-start: calc(100% + 10px); top: 50%; transform: translateY(-50%); padding: 6px 10px; border: 1px solid var(--border); border-radius: var(--radius-field); background: var(--popover); color: var(--popover-foreground); font-size: 12px; font-weight: 600; line-height: 1.3; white-space: nowrap; pointer-events: none; }
-  .enterprise-rail-nav[data-flyout] .enterprise-rail-item > .enterprise-rail-tooltip { display: none !important; }
-  /* The chosen area opens as a flyout next to the folded rail. */
-  .enterprise-rail-nav[data-collapsed] .enterprise-area-panel { position: absolute; z-index: 40; inset-block: 0; inset-inline-start: var(--rail-width); width: 272px; background: var(--sidebar); border-inline-end: 1px solid var(--sidebar-border); box-shadow: var(--shadow-popover); }
+  .product-shell.enterprise-shell .enterprise-sidebar:has(.enterprise-rail-nav:not([data-pinned])) .enterprise-brand-row { justify-content: center; padding: 0; }
+  .product-shell.enterprise-shell .enterprise-sidebar:has(.enterprise-rail-nav:not([data-pinned])) .enterprise-brand { flex: 0 0 auto; gap: 0; justify-content: center; }
+  .enterprise-sidebar:has(.enterprise-rail-nav:not([data-pinned])) .enterprise-brand > span:not(.enterprise-brand-mark),
+  .enterprise-sidebar:has(.enterprise-rail-nav:not([data-pinned])) .enterprise-sidebar-footer > div { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .enterprise-sidebar:has(.enterprise-rail-nav:not([data-pinned])) .enterprise-sidebar-footer { justify-content: center; padding-inline: 0; }
+  .enterprise-sidebar:has(.enterprise-rail-nav:not([data-pinned])) .enterprise-sidebar-footer > svg { display: none; }
+  /* The open panel floats over the content next to the rail. */
+  .enterprise-rail-nav[data-flyout] .enterprise-area-panel { position: absolute; z-index: 40; inset-block: 0; inset-inline-start: var(--rail-width); width: var(--area-panel-width); background: var(--sidebar); border-inline-end: 1px solid var(--sidebar-border); box-shadow: var(--shadow-popover); }
 }
 @media (max-width: 900px) {
   .product-shell.enterprise-shell .enterprise-sidebar.is-open { width: min(344px, 92vw); }
-  .enterprise-rail-toggle { display: none; }
+  .enterprise-rail-nav { grid-template-columns: var(--rail-width) minmax(0, 1fr); }
   .product-shell.enterprise-shell .enterprise-rail .enterprise-rail-item[data-slot="button"] { min-height: 56px; }
 }
 
+/* ---- Second-level panel: section name, pin and close, group captions and the pages ---- */
+.enterprise-area-panel { display: flex; flex-direction: column; gap: 6px; min-width: 0; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--sidebar-border) transparent; padding: 10px 10px 14px; }
+.enterprise-area-panel[hidden] { display: none; }
+.enterprise-panel-head { display: flex; align-items: center; gap: 4px; }
+.enterprise-panel-head > .enterprise-area-title { flex: 1 1 auto; }
+.product-shell.enterprise-shell .enterprise-panel-head [data-slot="button"] { color: var(--sidebar-muted-foreground); }
+.product-shell.enterprise-shell .enterprise-panel-head [data-slot="button"]:hover,
+.product-shell.enterprise-shell .enterprise-panel-head [aria-pressed="true"] { color: var(--sidebar-primary); background: var(--sidebar-accent); }
+.enterprise-area-title { margin: 6px 6px 2px; font-size: 15px; font-weight: 600; letter-spacing: -.1px; color: var(--sidebar-foreground); }
+.enterprise-nav-subgroup { display: grid; gap: 2px; margin-top: 6px; }
+.enterprise-nav-subgroup-title { margin: 4px 8px 2px; font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: .6px; text-transform: uppercase; color: var(--sidebar-muted-foreground); }
+.product-shell.enterprise-shell ul.enterprise-nav-group-content { list-style: none; margin: 0; padding-block: 0; padding-inline: 4px 0; }
+.enterprise-area-panel .enterprise-nav-filter-hint { margin: 8px; font-size: 11px; color: var(--sidebar-muted-foreground); }
+
+/* ---- Top bar: vehicle context, search pill, role view, Copilot ---- */
+.enterprise-shell .enterprise-topbar { row-gap: 0; }
+.enterprise-shell .enterprise-topbar .enterprise-search-trigger { flex: 0 1 380px; }
+.menu-v2-role { position: relative; }
+.menu-v2-role:not(:has(.workspace-role-navigation)) { display: none; }
+.menu-v2-role > summary { display: inline-flex; align-items: center; min-height: 42px; padding: 0 14px; border: 1px solid var(--border); border-radius: var(--radius-pill); background: var(--card); color: var(--foreground); font-size: 13px; font-weight: 600; cursor: pointer; list-style: none; }
+.menu-v2-role > summary::-webkit-details-marker { display: none; }
+.menu-v2-role[open] > .workspace-role-navigation { position: absolute; z-index: 50; inset-inline-end: 0; top: calc(100% + 6px); min-width: 280px; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--popover); color: var(--popover-foreground); box-shadow: var(--shadow-popover); }
+.enterprise-shell .menu-v2-copilot[data-slot="button"] { height: 42px; border-color: transparent; background: var(--accent); color: var(--accent-foreground); }
+
+/* ---- Location row and page views ---- */
+.menu-v2-page-bar { flex: 1 0 100%; order: 20; min-width: 0; display: grid; gap: 2px; padding-block: 6px 0; border-top: 1px solid var(--border); }
+.menu-v2-page-bar > .enterprise-breadcrumb { display: flex; align-items: center; gap: 6px; min-height: 36px; }
+.menu-v2-location ol { list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; padding: 0; font-size: 13px; color: var(--muted-foreground); }
+.menu-v2-location li + li::before { content: "›"; margin-inline-end: 6px; color: var(--muted-foreground); }
+:root[dir="rtl"] .menu-v2-location li + li::before { content: "‹"; }
+.menu-v2-location a { color: var(--foreground); text-decoration: none; }
+.menu-v2-location a:hover { text-decoration: underline; }
+.enterprise-shell .menu-v2-favorite[data-slot="button"] { color: var(--muted-foreground); }
+.enterprise-shell .menu-v2-favorite[data-favorite] svg { fill: currentColor; color: var(--warning-border); }
+.menu-v2-views { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.menu-v2-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding-block: 4px; font-size: 12px; }
+.menu-v2-chips > span { color: var(--muted-foreground); font-weight: 600; }
+.enterprise-shell .menu-v2-chips a { display: inline-flex; align-items: center; min-height: 28px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--radius-pill); color: var(--foreground); font-weight: 600; text-decoration: none; }
+.enterprise-shell .menu-v2-chips a[aria-current="page"] { border-color: var(--primary); background: var(--accent); color: var(--accent-foreground); }
+.enterprise-shell .menu-v2-actions a.menu-v2-action { border-color: var(--primary); color: var(--primary); }
+.menu-v2-more { position: relative; }
+.enterprise-shell .menu-v2-more > button:not([data-slot="button"]) { display: inline-flex; align-items: center; gap: 6px; min-height: 42px; padding: 0 12px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: var(--muted-foreground); font-size: 13px; font-weight: 500; }
+.menu-v2-more > button svg { width: 16px; height: 16px; }
+.menu-v2-more > ul { position: absolute; z-index: 45; inset-inline-start: 0; top: 100%; display: grid; min-width: 220px; margin: 0; padding: 6px; list-style: none; border: 1px solid var(--border); border-radius: var(--radius-field); background: var(--popover); box-shadow: var(--shadow-popover); }
+.menu-v2-more > ul[hidden] { display: none; }
+.enterprise-shell .menu-v2-more > ul a { display: flex; min-height: 36px; padding: 0 10px; border-bottom: 0; border-radius: var(--radius-field); }
+.enterprise-shell .menu-v2-more > ul a:hover { background: var(--muted); }
+.workspace-search .command-palette-label { display: grid; gap: 2px; min-width: 0; }
+.workspace-search .command-palette-hint { font-size: 12px; color: var(--muted-foreground); }
+
 /* ---- Area tabs under the top bar: sibling screens of the current tab group (page links, aria-current) ---- */
-.enterprise-shell .enterprise-area-tabs { flex: 1 0 100%; order: 20; min-width: 0; margin: 0; overflow-x: auto; scrollbar-width: thin; border-top: 1px solid var(--border); }
-.enterprise-area-tabs > ul { list-style: none; display: flex; gap: 2px; margin: 0; padding: 0; }
+.enterprise-shell .enterprise-area-tabs { min-width: 0; margin: 0; overflow: visible; }
+.enterprise-area-tabs > ul { list-style: none; display: flex; flex-wrap: wrap; gap: 2px; margin: 0; padding: 0; }
 .enterprise-shell .enterprise-area-tabs a { display: inline-flex; align-items: center; min-height: 42px; padding: 0 12px; border-bottom: 2px solid transparent; color: var(--muted-foreground); font-size: 13px; font-weight: 500; text-decoration: none; white-space: nowrap; }
 .enterprise-shell .enterprise-area-tabs a:hover { color: var(--foreground); }
 .enterprise-shell .enterprise-area-tabs a[aria-current="page"] { color: var(--foreground); font-weight: 600; border-bottom-color: var(--primary); }
