@@ -15506,6 +15506,58 @@
         "x-poseidon-profile": "NATIVE-COMMAND-1"
       }
     },
+    "/api/v1/hse/permits/{id}/simops-reviews": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "PermitSimopsReview",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PermitSimopsReviewCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermitDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
     "/api/v1/vessels/{vessel}/arrival-assessments": {
       "get": {
         "tags": [
@@ -90005,6 +90057,7 @@
           "gasReadings",
           "gasLimits",
           "gate",
+          "simops",
           "missing",
           "handback",
           "submittedByYou",
@@ -90115,6 +90168,9 @@
             "items": {
               "$ref": "#/components/schemas/PermitCheck"
             }
+          },
+          "simops": {
+            "$ref": "#/components/schemas/PermitSimopsDto"
           },
           "missing": {
             "type": "array",
@@ -90586,7 +90642,9 @@
           "stage",
           "authorization",
           "expired",
-          "savedAt"
+          "savedAt",
+          "simopsConflicts",
+          "simopsState"
         ],
         "type": "object",
         "properties": {
@@ -90654,6 +90712,13 @@
           "savedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "simopsConflicts": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "simopsState": {
+            "type": "string"
           }
         }
       },
@@ -90932,6 +90997,120 @@
             }
           }
         }
+      },
+      "PermitSimopsConflictDto": {
+        "required": [
+          "permitId",
+          "permitNo",
+          "workType",
+          "state",
+          "plannedFrom",
+          "plannedTo",
+          "location",
+          "matches"
+        ],
+        "type": "object",
+        "properties": {
+          "permitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "permitNo": {
+            "type": "string"
+          },
+          "workType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "state": {
+            "type": "string"
+          },
+          "plannedFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "plannedTo": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "location": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "matches": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "PermitSimopsDto": {
+        "required": [
+          "conflicts",
+          "hash",
+          "reviewed",
+          "stale",
+          "reviewedByYou",
+          "reviewedAt",
+          "canReview"
+        ],
+        "type": "object",
+        "properties": {
+          "conflicts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PermitSimopsConflictDto"
+            }
+          },
+          "hash": {
+            "type": "string"
+          },
+          "reviewed": {
+            "type": "boolean"
+          },
+          "stale": {
+            "type": "boolean"
+          },
+          "reviewedByYou": {
+            "type": "boolean"
+          },
+          "reviewedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "canReview": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PermitSimopsReviewCommand": {
+        "required": [
+          "expectedVersion",
+          "simopsHash",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "simopsHash": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
       },
       "PermitStepCommand": {
         "required": [

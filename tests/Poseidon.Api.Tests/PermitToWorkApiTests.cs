@@ -32,11 +32,18 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal(("DRAFT", "APPLICATION", "UNCONFIRMED"), (draft.State, draft.Stage, draft.Authorization));
         await AssertCode(await Step(draft, "SUBMIT"), HttpStatusCode.UnprocessableEntity, "required_fields_missing");
         var now = DateTimeOffset.UtcNow;
-        var content = new PermitContent("HOT_WORK", "FICTIONAL welding", "FICTIONAL engine room", null, "FICTIONAL weld a bracket", now.AddMinutes(-30), now.AddHours(6), risk.Id,
+        // B-04: without an approved work type list no code is stored; the field stays missing and the gate row UNKNOWN.
+        var content = new PermitContent(null, "FICTIONAL welding", "FICTIONAL engine room", null, "FICTIONAL weld a bracket", now.AddMinutes(-30), now.AddHours(6), risk.Id,
             [new(author, "PERFORMER"), new(author, "SUPERVISOR")], "YES", "YES", [new(Guid.NewGuid(), "FICTIONAL fire", null, [new(Guid.NewGuid(), "FICTIONAL fire watch", true, "YES")])]);
+        await AssertCode(await Send(c, PtwPath($"/{draft.Id}/draft"), new PermitUpdateCommand(draft.Version, content with { WorkType = "HOT_WORK_FAKE" }), update: true),
+            HttpStatusCode.UnprocessableEntity, "work_type_not_in_lookup");
+        await AssertCode(await Send(c, PtwPath($"/{draft.Id}/draft"), new PermitUpdateCommand(draft.Version, content with { WorkType = "HOT_WORK" }), update: true),
+            HttpStatusCode.UnprocessableEntity, "work_type_not_in_lookup");
         var filled = await RiskOk<PermitDto>(await Send(c, PtwPath($"/{draft.Id}/draft"), new PermitUpdateCommand(draft.Version, content), update: true));
-        Assert.Empty(filled.Missing);
+        Assert.Equal(["work_type"], filled.Missing);
+        Assert.Equal(["work_type_rule_missing"], filled.Gate.Single(g => g.Key == "work_type").Reasons);
         Assert.Equal("UNKNOWN", filled.Gate.Single(g => g.Key == "work_type").State);
+        Assert.DoesNotContain("SUBMIT", filled.Actions);
         Assert.Equal(["gas_limits_rule_missing"], filled.Gate.Single(g => g.Key == "gas").Reasons);
 
         // Isolation: added and applied by the author; verification by the same person is refused.
@@ -52,7 +59,15 @@ public sealed partial class DirectoryWorkspaceTests
         // Company rules approved by two other people; then an outside reading blocks and a good one opens the gas row.
         await OpenRule(c, host.Services, CompanyRulePolicy.PtwWorkTypes); await OpenRule(c, host.Services, CompanyRulePolicy.PtwGasLimits);
         await As(author, PtwPermissions);
-        var outside = await RiskOk<PermitDto>(await Send(c, PtwPath($"/{draft.Id}/gas-readings"), new PermitGasCommand(verified.Version, Guid.NewGuid(), now.AddMinutes(-5), "FICTIONAL tank top",
+        // With the approved list a code outside it is refused (422, field work_type); a listed code fills the field.
+        using var refused = await Send(c, PtwPath($"/{draft.Id}/draft"), new PermitUpdateCommand(verified.Version, content with { WorkType = "HOT_WORK_FAKE" }), update: true);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, refused.StatusCode);
+        var failure = (await refused.Content.ReadFromJsonAsync<RiskFailure>(Ct))!;
+        Assert.Equal("work_type_not_in_lookup", failure.Code); Assert.Equal(["work_type"], failure.Missing);
+        var typed = await RiskOk<PermitDto>(await Send(c, PtwPath($"/{draft.Id}/draft"), new PermitUpdateCommand(verified.Version, content with { WorkType = "HOT_WORK" }), update: true));
+        Assert.Empty(typed.Missing);
+        Assert.Equal("OK", typed.Gate.Single(g => g.Key == "work_type").State);
+        var outside = await RiskOk<PermitDto>(await Send(c, PtwPath($"/{draft.Id}/gas-readings"), new PermitGasCommand(typed.Version, Guid.NewGuid(), now.AddMinutes(-5), "FICTIONAL tank top",
             17.5m, 0m, 0m, 0m, "FICTIONAL meter", DateOnly.FromDateTime(now.UtcDateTime).AddDays(30))));
         Assert.Equal("BLOCKED", outside.Gate.Single(g => g.Key == "gas").State);
         var within = await RiskOk<PermitDto>(await Send(c, PtwPath($"/{draft.Id}/gas-readings"), new PermitGasCommand(outside.Version, Guid.NewGuid(), now.AddMinutes(-1), "FICTIONAL tank top",
@@ -103,7 +118,9 @@ public sealed partial class DirectoryWorkspaceTests
         var page = (await c.GetFromJsonAsync<PermitPageDto>("/api/v1/hse/permits", Ct))!;
         Assert.Contains("WorkTypeRuleNotApproved", page.Coverage);
         Assert.Equal(HttpStatusCode.BadRequest, (await c.GetAsync("/api/v1/hse/permits?stage=READY", Ct)).StatusCode);
-        Assert.Empty((await c.GetFromJsonAsync<PermitPageDto>($"/api/v1/hse/permits?vesselId={Guid.NewGuid()}", Ct))!.Items);
+        // B-14: a foreign or unknown vessel filter is 404 like the other permit endpoints, with the same body for both.
+        await AssertCode(await c.GetAsync($"/api/v1/hse/permits?vesselId={Guid.NewGuid()}", Ct), HttpStatusCode.NotFound, "resource_not_found");
+        Assert.Equal(HttpStatusCode.OK, (await c.GetAsync($"/api/v1/hse/permits?vesselId={SeedVessel.Id}", Ct)).StatusCode);
         await AssertCode(await Send(c, PtwPath(), new PermitCreateCommand(Guid.NewGuid(), "FICTIONAL-PTW-RO", PermitContent.Empty)), HttpStatusCode.Forbidden, "permission_denied");
     }
 }

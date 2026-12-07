@@ -6278,6 +6278,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/hse/permits/{id}/simops-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PermitSimopsReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vessels/{vessel}/arrival-assessments": {
         parameters: {
             query?: never;
@@ -25583,6 +25599,7 @@ export interface components {
             gasReadings: components["schemas"]["PermitGasReadingDto"][];
             gasLimits: null | components["schemas"]["PermitGasLimitsDto"];
             gate: components["schemas"]["PermitCheck"][];
+            simops: components["schemas"]["PermitSimopsDto"];
             missing: string[];
             handback: null | components["schemas"]["PermitHandback"];
             submittedByYou: boolean;
@@ -25730,6 +25747,9 @@ export interface components {
             expired: boolean;
             /** Format: date-time */
             savedAt: string;
+            /** Format: int32 */
+            simopsConflicts: number;
+            simopsState: string;
         };
         PermitOptionsDto: {
             /** Format: uuid */
@@ -25796,6 +25816,35 @@ export interface components {
             title: null | string;
             state: string;
             hazards: components["schemas"]["PermitRiskHazardDto"][];
+        };
+        PermitSimopsConflictDto: {
+            /** Format: uuid */
+            permitId: string;
+            permitNo: string;
+            workType: null | string;
+            state: string;
+            /** Format: date-time */
+            plannedFrom: string;
+            /** Format: date-time */
+            plannedTo: string;
+            location: null | string;
+            matches: string[];
+        };
+        PermitSimopsDto: {
+            conflicts: components["schemas"]["PermitSimopsConflictDto"][];
+            hash: string;
+            reviewed: boolean;
+            stale: boolean;
+            reviewedByYou: boolean;
+            /** Format: date-time */
+            reviewedAt: null | string;
+            canReview: boolean;
+        };
+        PermitSimopsReviewCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            simopsHash: string;
+            reason: string;
         };
         PermitStepCommand: {
             /** Format: uint32 */
@@ -45275,6 +45324,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PermitGasCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermitDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    PermitSimopsReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PermitSimopsReviewCommand"];
             };
         };
         responses: {

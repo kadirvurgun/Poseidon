@@ -10,31 +10,33 @@ import { techActor, techTenant, techVessel } from './technical-records-test-fixt
 const id = (n: number) => `66666666-6666-4666-8666-${String(n).padStart(12, '0')}`
 const permitId = id(1), at = '2026-12-05T08:00:00Z', hash = 'B'.repeat(64)
 const ok = (key: string) => ({ key, state: 'OK', reasons: [] })
-const gateOpen = ['application', 'work_type', 'risk_assessment', 'hazards', 'isolation', 'gas', 'window', 'independence'].map(ok)
+const gateOpen = ['application', 'work_type', 'risk_assessment', 'hazards', 'isolation', 'gas', 'window', 'simops', 'independence'].map(ok)
+const noSimops = { conflicts: [], hash: 'C'.repeat(64), reviewed: false, stale: false, reviewedByYou: false, reviewedAt: null, canReview: false }
 const content = { ...emptyPermit(), workType: 'HOT_WORK', title: 'FICTIONAL welding', location: 'FICTIONAL engine room', workScope: 'FICTIONAL bracket', plannedFrom: '2026-12-05T07:00:00Z',
   plannedTo: '2026-12-05T18:00:00Z', riskAssessmentId: id(50), team: [{ actorId: id(60), role: 'PERFORMER' }, { actorId: id(61), role: 'SUPERVISOR' }], isolationRequired: 'YES', gasTestRequired: 'YES',
   hazards: [{ id: id(70), description: 'FICTIONAL fire', sourceHazardId: null, controls: [{ id: id(71), description: 'FICTIONAL fire watch', required: true, confirmation: 'YES' }] }] }
 const permit = (over: Record<string, unknown> = {}) => ({ id: permitId, vesselId: techVessel, vesselCode: 'FICTIONAL-V1', vesselName: 'Synthetic Ship', permitNo: 'FICTIONAL-PTW-1', revision: 4, version: 9,
   state: 'SUBMITTED', stage: 'APPROVAL', authorization: 'UNCONFIRMED', authorizationReasons: ['permit_not_issued'], expired: false, content, hash, team: [], risk: null, isolations: [], gasReadings: [],
-  gasLimits: { o2Min: 19.5, o2Max: 23.5, lelMax: 1, h2sMax: 1, coMax: 25, retestMinutes: 120, ruleRevision: 2 }, gate: gateOpen, missing: [], handback: null, submittedByYou: false, approvedByYou: false,
+  gasLimits: { o2Min: 19.5, o2Max: 23.5, lelMax: 1, h2sMax: 1, coMax: 25, retestMinutes: 120, ruleRevision: 2 }, gate: gateOpen, simops: noSimops, missing: [], handback: null, submittedByYou: false, approvedByYou: false,
   handbackByYou: false, events: [{ revision: 4, action: 'SUBMIT', state: 'SUBMITTED', reason: null, actorIsYou: false, recordedAt: at }], canEdit: false, canIsolate: false, canVerifyIsolation: false,
   canRecordGas: true, actions: ['APPROVE', 'RETURN', 'REJECT'], provenance: 'UserDeclaredUnverified', savedAt: at, evaluatedAt: at, sourceVersion: '50.01-Rev3', ...over })
 const options = { vesselId: techVessel, canWrite: true, canApprove: true, canVerifyIsolation: true, canRecordGas: true, canClose: true, workTypeRule: 'APPROVED',
   workTypes: [{ code: 'HOT_WORK', label: 'FICTIONAL hot work' }], riskAssessments: [{ id: id(50), assessmentNo: 'FICTIONAL-RA-1', title: 'FICTIONAL RA', state: 'APPROVED',
     hazards: [{ id: id(80), description: 'FICTIONAL sparks', controls: [{ id: id(81), description: 'FICTIONAL screen', required: true }] }] }], people: [], gasLimits: null, sourceVersion: '50.01-Rev3' }
 const page = { items: [{ id: permitId, vesselId: techVessel, vesselCode: 'FICTIONAL-V1', vesselName: 'Synthetic Ship', permitNo: 'FICTIONAL-PTW-1', title: 'FICTIONAL welding', workType: 'HOT_WORK',
-  location: 'FICTIONAL engine room', plannedFrom: at, plannedTo: at, state: 'SUBMITTED', stage: 'APPROVAL', authorization: 'UNCONFIRMED', expired: false, savedAt: at }],
+  location: 'FICTIONAL engine room', plannedFrom: at, plannedTo: at, state: 'SUBMITTED', stage: 'APPROVAL', authorization: 'UNCONFIRMED', expired: false, savedAt: at,
+  simopsConflicts: 0, simopsState: 'OK' }],
   offset: 0, limit: 25, hasMore: false, stages: ['APPLICATION', 'APPROVAL'], workTypes: [{ code: 'HOT_WORK', label: 'FICTIONAL hot work' }], vessels: [{ id: techVessel, code: 'FICTIONAL-V1', name: 'Synthetic Ship', canWrite: true }],
   coverage: ['GasLimitsRuleNotApproved'], evaluatedAt: at }
 
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status })
-function open(path: string, record: unknown, write: (body: Record<string, unknown>) => Response = () => json(record)) {
+function open(path: string, record: unknown, write: (body: Record<string, unknown>) => Response = () => json(record), register: unknown = page) {
   window.history.replaceState(null, '', path)
   const fetch = vi.fn(async (url: string, init?: RequestInit) => {
     const route = new URL(url, 'https://synthetic.invalid').pathname.replace('/api/v1/', '')
     if (route === 'auth/session') return json({ authenticated: true, canRead: true, actorId: techActor, tenantId: techTenant, csrfToken: 'synthetic-csrf' })
     if (init?.method === 'POST' || init?.method === 'PUT') return write(JSON.parse(String(init.body)) as Record<string, unknown>)
-    return route === 'hse/permits' ? json(page) : route === 'hse/permits/options' ? json(options) : route === 'hse/permits/' + permitId ? json(record) : json({ code: 'permission_denied' }, 403)
+    return route === 'hse/permits' ? json(register) : route === 'hse/permits/options' ? json(options) : route === 'hse/permits/' + permitId ? json(record) : json({ code: 'permission_denied' }, 403)
   })
   vi.stubGlobal('fetch', fetch)
   render(<PermitToWorkWorkspace/>)
@@ -162,5 +164,72 @@ describe('design patterns (D2)', () => {
     await userEvent.setup().click(go)
     expect(window.location.pathname).toBe('/app/ptw-hazard-controls')
     expect(await screen.findByRole('button', { name: 'Add hazard' })).toBeEnabled()
+  })
+})
+
+// UAT3 B-03 (SIMOPS) and B-04 (work type only from the approved list). Synthetic FICTIONAL data only.
+describe('overlapping permits and the work type lookup (UAT3)', () => {
+  const conflict = { permitId: id(2), permitNo: 'FICTIONAL-PTW-2', workType: 'HOT_WORK', state: 'ACTIVE', plannedFrom: '2026-12-05T09:00:00Z', plannedTo: '2026-12-05T12:00:00Z',
+    location: 'FICTIONAL engine room', matches: ['SAME_LOCATION'] }
+  const pending = { ...noSimops, conflicts: [conflict], canReview: true }
+  const unknownSimops = gateOpen.map(g => g.key === 'simops' ? { key: 'simops', state: 'UNKNOWN', reasons: ['simops_review_required'] } : g)
+  it('decodes the SIMOPS block closed and never accepts a review next to an empty set', () => {
+    expect(decodePermit(permit({ simops: pending, gate: unknownSimops }), techVessel).simops.conflicts).toHaveLength(1)
+    expect(() => decodePermit(permit({ simops: undefined }), techVessel)).toThrow()
+    expect(() => decodePermit(permit({ simops: { ...pending, conflicts: [{ ...conflict, matches: ['SAFE'] }] } }), techVessel)).toThrow()
+    expect(() => decodePermit(permit({ simops: { ...noSimops, reviewed: true } }), techVessel)).toThrow()
+    expect(() => decodePermitPage({ ...page, items: [{ ...page.items[0], simopsState: 'READY' }] })).toThrow()
+  })
+  it('lists the overlapping permits, keeps the approval closed and sends the human SIMOPS review with its reason', async () => {
+    const writes = open(`/app/ptw-approval?vessel=${techVessel}&permit=${permitId}`, permit({ simops: pending, gate: unknownSimops })), user = userEvent.setup()
+    const table = await screen.findByTestId('simops-conflicts')
+    expect(within(table).getByRole('button', { name: 'FICTIONAL-PTW-2' })).toBeInTheDocument()
+    expect(within(table).getByText('Same location')).toBeInTheDocument()
+    expect(screen.getByText('1 overlapping permit(s) on this vessel')).toBeInTheDocument()
+    expect(document.querySelector('[data-check="simops"][data-state="UNKNOWN"]')).toHaveTextContent('Overlapping permits need a SIMOPS review by an authorised person')
+    await user.type(screen.getByLabelText('Reason and measures *', { selector: '#ptw-reason' }), 'FICTIONAL all checks seen on site')
+    expect(screen.getByRole('button', { name: 'Approve the permit' })).toBeDisabled()
+    const review = screen.getByRole('button', { name: 'Record SIMOPS review' })
+    expect(review).toBeDisabled()
+    await user.type(document.querySelector('#ptw-simops-reason')!, 'FICTIONAL hot work stopped while the tank is entered')
+    await user.click(review)
+    expect(writes()[0].url).toContain(`hse/permits/${permitId}/simops-reviews?vesselId=${techVessel}`)
+    expect(writes()[0].body).toEqual({ expectedVersion: 9, simopsHash: 'C'.repeat(64), reason: 'FICTIONAL hot work stopped while the tank is entered' })
+  })
+  it('shows a stale review as a warning and offers no review without the right', async () => {
+    open(`/app/ptw-approval?vessel=${techVessel}&permit=${permitId}`, permit({ simops: { ...pending, canReview: false, stale: true },
+      gate: gateOpen.map(g => g.key === 'simops' ? { key: 'simops', state: 'UNKNOWN', reasons: ['simops_review_stale'] } : g) }))
+    expect(await screen.findByText('The overlapping permits changed after the last SIMOPS review. Review them again.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Record SIMOPS review' })).toBeNull()
+    expect(document.querySelector('[data-state="simops-no-right"]')).not.toBeNull()
+  })
+  it('warns on the other record screens and in the register', async () => {
+    open(`/app/ptw-gas-check?vessel=${techVessel}&permit=${permitId}`, permit({ simops: pending, gate: unknownSimops, actions: [] }))
+    expect(await screen.findByTestId('simops-head')).toHaveTextContent('1 overlapping permit(s) on this vessel')
+  })
+  it('marks overlaps in the register row and the side panel', async () => {
+    const register = { ...page, items: [{ ...page.items[0], simopsConflicts: 2, simopsState: 'UNKNOWN' }] }
+    open(`/app/ptw-center?vessel=${techVessel}&permit=${permitId}`, permit(), undefined, register)
+    await screen.findByRole('button', { name: 'FICTIONAL-PTW-1' })
+    expect(document.querySelector('[data-simops="UNKNOWN"]')).toHaveTextContent('2 overlapping permit(s) on this vessel')
+    expect(screen.getByRole('button', { name: 'Review overlaps' })).toBeInTheDocument()
+  })
+  it('shows no overlap mark for a permit without overlaps', async () => {
+    open('/app/ptw-center', permit())
+    await screen.findByRole('button', { name: 'FICTIONAL-PTW-1' })
+    expect(document.querySelector('[data-simops]')).toBeNull()
+  })
+  it('names a work type refused by the lookup on its field and shows a stored invalid code as invalid', async () => {
+    open(`/app/ptw-application?vessel=${techVessel}&permit=${permitId}`, permit({ state: 'DRAFT', stage: 'APPLICATION', canEdit: true, actions: ['CANCEL'],
+      missing: ['work_type_invalid'], content: { ...content, workType: 'HOT_WORK_FAKE' } }))
+    expect(await screen.findByText('Choose a work type from the approved company list')).toBeInTheDocument()
+    expect(screen.getByText('The work type is not in the approved company list')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Submit' })).toBeDisabled()
+  })
+  it('translates the lookup refusal in Turkish', async () => {
+    await changeAppLanguage('tr', false)
+    open(`/app/ptw-application?vessel=${techVessel}&permit=${permitId}`, permit({ state: 'DRAFT', stage: 'APPLICATION', canEdit: true, actions: ['CANCEL'],
+      missing: ['work_type_invalid'], content: { ...content, workType: 'HOT_WORK_FAKE' } }))
+    expect(await screen.findByText('Onaylı şirket listesinden bir iş türü seçin')).toBeInTheDocument()
   })
 })

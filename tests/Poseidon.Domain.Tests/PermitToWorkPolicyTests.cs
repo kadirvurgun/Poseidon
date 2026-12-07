@@ -17,8 +17,8 @@ public sealed class PermitToWorkPolicyTests
         new(o2, lel, h2s, co, DateOnly.FromDateTime(Now.UtcDateTime).AddDays(calibrationDays), Now.AddMinutes(-minutesAgo));
     private static PermitIsolationState[] Verified => [new(Guid.NewGuid(), PermitToWorkPolicy.Verified, Performer)];
     private static PermitCheck[] Gate(PermitContent c, PermitIsolationState[]? points = null, PermitGasLimits? limits = null, PermitGasValues? reading = null, bool? listed = true,
-        string? risk = "APPROVED_CURRENT", Guid? decider = null) =>
-        PermitToWorkPolicy.Gate(c, listed, risk, points ?? Verified, limits ?? Limits, reading ?? Reading(), Now, decider ?? Approver, [Author]);
+        string? risk = "APPROVED_CURRENT", Guid? decider = null, PermitSimops? simops = null) =>
+        PermitToWorkPolicy.Gate(c, listed, risk, points ?? Verified, limits ?? Limits, reading ?? Reading(), Now, decider ?? Approver, [Author], simops ?? PermitSimops.None);
 
     [Fact]
     public void A_complete_permit_with_current_evidence_opens_the_gate()
@@ -180,5 +180,114 @@ public sealed class PermitToWorkPolicyTests
         Assert.Equal("CRITICAL", HighRiskWorkPolicy.Level("EXPIRED"));
         Assert.Equal("REVIEW", HighRiskWorkPolicy.Level("UNCONFIRMED"));
         Assert.Equal("OK", HighRiskWorkPolicy.Level("VALID"));
+    }
+
+    // ---- B-04 (GAP-DATA-03 / AUD-06): work type only from the approved list ------------------------------------------------------
+    [Fact]
+    [Trait("Requirement", "UAT3-B-04")]
+    public void A_work_type_outside_the_approved_list_is_missing_and_without_a_list_the_row_stays_unknown()
+    {
+        var c = Complete() with { WorkType = "HOT_WORK_FAKE" };
+        Assert.Contains("work_type_invalid", PermitToWorkPolicy.SubmitMissing(c, false));
+        Assert.Contains("work_type_invalid", PermitToWorkPolicy.SubmitMissing(c, null));
+        Assert.DoesNotContain("work_type_invalid", PermitToWorkPolicy.SubmitMissing(Complete(), true));
+        Assert.Equal("MISSING", Gate(c, listed: false).Single(g => g.Key == "application").State);
+        Assert.Equal(["work_type_rule_missing"], Gate(Complete() with { WorkType = null }, listed: null).Single(g => g.Key == "work_type").Reasons);
+        Assert.Equal("UNKNOWN", Gate(Complete() with { WorkType = null }, listed: null).Single(g => g.Key == "work_type").State);
+        Assert.Contains("work_type", PermitToWorkPolicy.SubmitMissing(Complete() with { WorkType = null }, null));
+    }
+
+    // ---- B-03 (UAT-PTW-07 / GAP-V6-PTW-01): SIMOPS / overlapping permits --------------------------------------------------------
+    private static readonly Guid Self = Guid.NewGuid();
+    private static PermitSimopsCandidate Other(string? location = "FICTIONAL engine room", int fromHours = 1, int toHours = 3, string? equipment = null, string[]? points = null,
+        string state = PermitToWorkPolicy.Active, Guid? id = null) =>
+        new(id ?? Guid.NewGuid(), "FICTIONAL-PTW-OTHER", "ENCLOSED_SPACE", state, Now.AddHours(fromHours), Now.AddHours(toHours), location, equipment, points ?? []);
+    private static PermitSimops Simops(PermitContent c, PermitSimopsCandidate[] others, string? reviewed = null, string[]? points = null)
+    {
+        var conflicts = PermitToWorkPolicy.SimopsConflicts(Self, c, points ?? [], others);
+        return new(conflicts, PermitToWorkPolicy.SimopsHash(c, conflicts), reviewed);
+    }
+
+    [Fact]
+    [Trait("Requirement", "UAT3-B-03")]
+    public void An_overlapping_permit_on_the_same_place_keeps_the_gate_closed_until_a_person_reviews_it()
+    {
+        var c = Complete();
+        var s = Simops(c, [Other(location: "  fictional   ENGINE room ")]);
+        var conflict = Assert.Single(s.Conflicts);
+        Assert.Equal(["SAME_LOCATION"], conflict.Matches);
+        var row = Gate(c, simops: s).Single(g => g.Key == "simops");
+        Assert.Equal("UNKNOWN", row.State); Assert.Equal(["simops_review_required"], row.Reasons);
+        Assert.False(PermitToWorkPolicy.Open(Gate(c, simops: s)));
+        // An active permit with an unreviewed overlap is not VALID.
+        Assert.Equal("REVIEW_REQUIRED", PermitToWorkPolicy.Authorization(PermitToWorkPolicy.Active, c, Now, Gate(c, simops: s)).State);
+        var reviewed = s with { ReviewedHash = s.Hash };
+        var ok = Gate(c, simops: reviewed).Single(g => g.Key == "simops");
+        Assert.Equal("OK", ok.State); Assert.Equal(["simops_reviewed"], ok.Reasons);
+        Assert.True(PermitToWorkPolicy.Open(Gate(c, simops: reviewed)));
+    }
+
+    [Fact]
+    [Trait("Requirement", "UAT3-B-03")]
+    public void A_different_place_is_no_proof_of_separation_and_equipment_and_isolation_points_are_matched()
+    {
+        var c = Complete() with { Equipment = "FICTIONAL pump 2" };
+        var s = Simops(c, [Other(location: "FICTIONAL bridge", equipment: "fictional PUMP 2"), Other(location: "FICTIONAL deck", points: ["FICTIONAL breaker 3"]), Other(location: "FICTIONAL galley"), Other(location: null)],
+            points: ["fictional breaker 3"]);
+        Assert.Equal(4, s.Conflicts.Length);
+        Assert.Contains(s.Conflicts, x => x.Matches.SequenceEqual(["SAME_EQUIPMENT"]));
+        Assert.Contains(s.Conflicts, x => x.Matches.SequenceEqual(["SAME_ISOLATION_POINT"]));
+        Assert.Contains(s.Conflicts, x => x.Matches.SequenceEqual(["SAME_VESSEL_WINDOW"]));
+        Assert.Contains(s.Conflicts, x => x.Matches.SequenceEqual(["LOCATION_UNKNOWN"]));
+        Assert.Equal("UNKNOWN", PermitToWorkPolicy.SimopsCheck(c, s).State);
+    }
+
+    [Fact]
+    [Trait("Requirement", "UAT3-B-03")]
+    public void Ended_or_non_overlapping_permits_and_the_permit_itself_are_no_conflict()
+    {
+        var c = Complete(); // Now-1h .. Now+6h
+        var s = Simops(c, [Other(fromHours: 6, toHours: 8), Other(fromHours: -5, toHours: -1), Other(state: PermitToWorkPolicy.Closed), Other(state: PermitToWorkPolicy.Cancelled),
+            Other(state: PermitToWorkPolicy.Rejected), Other(id: Self), new(Guid.NewGuid(), "FICTIONAL-PTW-NO-WINDOW", null, PermitToWorkPolicy.Draft, null, null, "FICTIONAL engine room", null, [])]);
+        Assert.Empty(s.Conflicts);
+        Assert.Equal("OK", PermitToWorkPolicy.SimopsCheck(c, s).State); Assert.Empty(PermitToWorkPolicy.SimopsCheck(c, s).Reasons);
+        // Drafts and handed-back permits still count while they are not ended.
+        Assert.Single(Simops(c, [Other(state: PermitToWorkPolicy.Draft)]).Conflicts);
+        Assert.Single(Simops(c, [Other(state: PermitToWorkPolicy.HandbackPending)]).Conflicts);
+    }
+
+    [Fact]
+    [Trait("Requirement", "UAT3-B-03")]
+    public void A_missing_window_or_place_or_an_incomplete_read_is_unknown_never_ok()
+    {
+        Assert.Equal(["simops_window_unknown"], PermitToWorkPolicy.SimopsCheck(Complete() with { PlannedTo = null }, PermitSimops.None).Reasons);
+        Assert.Equal(["simops_location_unknown"], PermitToWorkPolicy.SimopsCheck(Complete() with { Location = null }, PermitSimops.None).Reasons);
+        Assert.Equal(["simops_source_incomplete"], PermitToWorkPolicy.SimopsCheck(Complete(), PermitSimops.None with { Incomplete = true }).Reasons);
+        Assert.All(new[] { Complete() with { PlannedFrom = null }, Complete() with { Location = " " } }, c => Assert.Equal("UNKNOWN", PermitToWorkPolicy.SimopsCheck(c, PermitSimops.None).State));
+        Assert.Equal("simops_scope_unknown", PermitToWorkPolicy.SimopsReviewFailure(PermitToWorkPolicy.Submitted, Complete() with { Location = null }, PermitSimops.None, ""));
+    }
+
+    [Fact]
+    [Trait("Requirement", "UAT3-B-03")]
+    public void A_review_counts_only_for_the_exact_overlap_set_it_was_given_for()
+    {
+        var c = Complete(); var other = Other();
+        var first = Simops(c, [other]);
+        // SIM-01: a new overlapping permit, a moved window or another place changes the set; the earlier review is stale.
+        var added = Simops(c, [other, Other(location: "FICTIONAL deck")], reviewed: first.Hash);
+        Assert.Equal(["simops_review_stale"], PermitToWorkPolicy.SimopsCheck(c, added).Reasons);
+        var moved = Simops(c, [other with { PlannedTo = other.PlannedTo!.Value.AddHours(1) }], reviewed: first.Hash);
+        Assert.Equal(["simops_review_stale"], PermitToWorkPolicy.SimopsCheck(c, moved).Reasons);
+        var own = c with { Location = "FICTIONAL pump room" };
+        Assert.NotEqual(first.Hash, Simops(own, [other]).Hash);
+        // The state of the other permit (issued -> active) is no change of the reviewed scope.
+        Assert.Equal(first.Hash, Simops(c, [other with { State = PermitToWorkPolicy.Suspended }]).Hash);
+        Assert.Equal(64, first.Hash.Length);
+        Assert.Equal("simops_changed", PermitToWorkPolicy.SimopsReviewFailure(PermitToWorkPolicy.Submitted, c, added, first.Hash));
+        Assert.Null(PermitToWorkPolicy.SimopsReviewFailure(PermitToWorkPolicy.Submitted, c, first, first.Hash));
+        Assert.Equal("simops_no_overlap", PermitToWorkPolicy.SimopsReviewFailure(PermitToWorkPolicy.Submitted, c, Simops(c, []), first.Hash));
+        Assert.Equal("invalid_state", PermitToWorkPolicy.SimopsReviewFailure(PermitToWorkPolicy.Closed, c, first, first.Hash));
+        Assert.True(PermitToWorkPolicy.Overlaps(Now, Now.AddHours(1), Now.AddMinutes(59), Now.AddHours(2)));
+        Assert.False(PermitToWorkPolicy.Overlaps(Now, Now.AddHours(1), Now.AddHours(1), Now.AddHours(2)));
     }
 }

@@ -24846,6 +24846,16 @@ namespace Poseidon.Persistence.Migrations
                     b.Property<DateTimeOffset>("SavedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("SimopsReviewHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset?>("SimopsReviewedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("SimopsReviewedBy")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("State")
                         .IsRequired()
                         .HasMaxLength(24)
@@ -24874,7 +24884,7 @@ namespace Poseidon.Persistence.Migrations
 
                     b.ToTable("WorkPermits", "hse", t =>
                         {
-                            t.HasCheckConstraint("CK_WorkPermit_State", "\"Revision\">0 AND length(\"Hash\")=64 AND \"State\" IN ('DRAFT','SUBMITTED','RETURNED','REJECTED','ISSUED','ACTIVE','SUSPENDED','HANDBACK_PENDING','CLOSED','CANCELLED') AND \"Provenance\" IN ('UserDeclaredUnverified','SyntheticUnverified') AND (\"State\" IN ('DRAFT','CANCELLED') OR \"SubmittedBy\" IS NOT NULL) AND (\"State\" NOT IN ('ISSUED','ACTIVE','SUSPENDED','HANDBACK_PENDING','CLOSED') OR \"ApprovedBy\" IS NOT NULL AND \"RiskRevision\" IS NOT NULL AND \"ApprovedBy\"<>\"SubmittedBy\") AND (\"State\" NOT IN ('HANDBACK_PENDING','CLOSED') OR \"HandbackJson\" IS NOT NULL AND \"HandbackBy\" IS NOT NULL) AND (\"Provenance\"<>'SyntheticUnverified' OR \"State\" IN ('DRAFT','CANCELLED') AND \"ApprovedBy\" IS NULL AND \"SubmittedBy\" IS NULL)");
+                            t.HasCheckConstraint("CK_WorkPermit_State", "\"Revision\">0 AND length(\"Hash\")=64 AND \"State\" IN ('DRAFT','SUBMITTED','RETURNED','REJECTED','ISSUED','ACTIVE','SUSPENDED','HANDBACK_PENDING','CLOSED','CANCELLED') AND \"Provenance\" IN ('UserDeclaredUnverified','SyntheticUnverified') AND (\"State\" IN ('DRAFT','CANCELLED') OR \"SubmittedBy\" IS NOT NULL) AND (\"State\" NOT IN ('ISSUED','ACTIVE','SUSPENDED','HANDBACK_PENDING','CLOSED') OR \"ApprovedBy\" IS NOT NULL AND \"RiskRevision\" IS NOT NULL AND \"ApprovedBy\"<>\"SubmittedBy\") AND (\"State\" NOT IN ('HANDBACK_PENDING','CLOSED') OR \"HandbackJson\" IS NOT NULL AND \"HandbackBy\" IS NOT NULL) AND (\"Provenance\"<>'SyntheticUnverified' OR \"State\" IN ('DRAFT','CANCELLED') AND \"ApprovedBy\" IS NULL AND \"SubmittedBy\" IS NULL AND \"SimopsReviewHash\" IS NULL) AND (\"SimopsReviewHash\" IS NULL AND \"SimopsReviewedBy\" IS NULL AND \"SimopsReviewedAt\" IS NULL OR length(\"SimopsReviewHash\")=64 AND \"SimopsReviewedBy\" IS NOT NULL AND \"SimopsReviewedAt\" IS NOT NULL)");
                         });
                 });
 
@@ -24927,7 +24937,7 @@ namespace Poseidon.Persistence.Migrations
 
                     b.ToTable("WorkPermitEvents", "hse", t =>
                         {
-                            t.HasCheckConstraint("CK_WorkPermitEvent_Values", "\"Revision\">0 AND length(\"Hash\")=64 AND \"State\" IN ('DRAFT','SUBMITTED','RETURNED','REJECTED','ISSUED','ACTIVE','SUSPENDED','HANDBACK_PENDING','CLOSED','CANCELLED') AND \"Action\" IN ('CREATE','EDIT','SUBMIT','RETURN','REJECT','APPROVE','ACTIVATE','SUSPEND','RESUME','HANDBACK','CLOSE','CANCEL','ISOLATION_ADD','ISOLATION_APPLY','ISOLATION_VERIFY','ISOLATION_REMOVE','GAS_RECORD') AND (\"Action\" NOT IN ('RETURN','REJECT','APPROVE','SUSPEND','RESUME','CLOSE','CANCEL') OR \"Reason\" IS NOT NULL)");
+                            t.HasCheckConstraint("CK_WorkPermitEvent_Values", "\"Revision\">0 AND length(\"Hash\")=64 AND \"State\" IN ('DRAFT','SUBMITTED','RETURNED','REJECTED','ISSUED','ACTIVE','SUSPENDED','HANDBACK_PENDING','CLOSED','CANCELLED') AND \"Action\" IN ('CREATE','EDIT','SUBMIT','RETURN','REJECT','APPROVE','ACTIVATE','SUSPEND','RESUME','HANDBACK','CLOSE','CANCEL','ISOLATION_ADD','ISOLATION_APPLY','ISOLATION_VERIFY','ISOLATION_REMOVE','GAS_RECORD','SIMOPS_REVIEW') AND (\"Action\" NOT IN ('RETURN','REJECT','APPROVE','SUSPEND','RESUME','CLOSE','CANCEL','SIMOPS_REVIEW') OR \"Reason\" IS NOT NULL)");
                         });
                 });
 

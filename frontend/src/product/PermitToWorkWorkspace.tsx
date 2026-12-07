@@ -197,7 +197,7 @@ function Register({ t, language, route, page, selected, go, offset, setOffset }:
             <tbody>{page.items.map(i => <tr key={i.id} aria-selected={i.id === selected} data-permit={i.id}>
               <td><span className="record-cell"><RecordTypeTile kind="permit"/><span className="record-cell__text"><Button variant="link" onClick={() => go(permitHref('ptw-center', i.vesselId, i.id, { workType: route.workType, stage: route.stage }))}>{i.permitNo}</Button><span className="risk-note">{i.title ?? t.notSet}</span></span></span></td>
               <td>{i.vesselCode}</td><td>{workTypeName(i.workType)}</td><td>{when(language, i.plannedFrom, t)} – {when(language, i.plannedTo, t)}</td>
-              <td><StateBadges t={t} state={i.state} stage={i.stage} authorization={i.authorization} expired={i.expired}/></td></tr>)}</tbody></table>
+              <td><StateBadges t={t} state={i.state} stage={i.stage} authorization={i.authorization} expired={i.expired}/><SimopsBadge t={t} count={i.simopsConflicts} state={i.simopsState}/></td></tr>)}</tbody></table>
           </DataTable>}
         {(offset > 0 || page.hasMore) && <EnterpriseActions><Button variant="outline" disabled={offset === 0} onClick={() => setOffset(Math.max(0, offset - page.limit))}>{t.previous}</Button>
           <Button variant="outline" disabled={!page.hasMore} onClick={() => setOffset(offset + page.limit)}>{t.next}</Button></EnterpriseActions>}
@@ -207,6 +207,8 @@ function Register({ t, language, route, page, selected, go, offset, setOffset }:
         <StateBadges t={t} state={current.state} stage={current.stage} authorization={current.authorization} expired={current.expired}/>
         <dl className="risk-facts"><dt>{t.vessel}</dt><dd>{current.vesselCode} · {current.vesselName}</dd><dt>{t.location}</dt><dd>{current.location ?? t.notSet}</dd>
           <dt>{t.window}</dt><dd>{when(language, current.plannedFrom, t)} – {when(language, current.plannedTo, t)}</dd></dl>
+        {current.simopsConflicts > 0 && <StateMessage kind="warning" title={t.simopsWarning.replace('{{count}}', String(current.simopsConflicts))}
+          actions={<Button variant="outline" onClick={() => go(permitHref('ptw-approval', current.vesselId, current.id))}>{t.simopsOpen}</Button>}>{t.simopsHint}</StateMessage>}
         <EnterpriseActions align="start"><Button onClick={() => go(permitHref(stageScreen[current.stage] ?? 'ptw-application', current.vesselId, current.id))}>{t.openStage}</Button>
           <Button variant="outline" onClick={() => go(permitHref('ptw-application', current.vesselId, current.id))}>{t.tab_ptw_application}</Button></EnterpriseActions>
       </aside>}
@@ -237,6 +239,9 @@ function PermitScreenView(props: ViewProps & { screen: PermitScreen }) {
       <StateBadges t={t} state={record.state} stage={record.stage} authorization={record.authorization} expired={record.expired}/>
       {record.authorizationReasons.length > 0 && <p className="risk-note">{t.authorizationWhy}: {record.authorizationReasons.map(r => say(t, 'r_' + r)).join(' · ')}</p>}
       <p className="risk-note">{record.vesselCode} · {record.vesselName} · {t.revision} {record.revision} · {when(language, record.savedAt, t)}{record.provenance === 'SyntheticUnverified' && <> · {t.fictional}</>}</p>
+      {screen !== 'ptw-approval' && record.simops.conflicts.length > 0 && !record.simops.reviewed && <StateMessage kind="warning" data-testid="simops-head"
+        title={record.simops.stale ? t.simopsStale : t.simopsWarning.replace('{{count}}', String(record.simops.conflicts.length))}
+        actions={<Button variant="outline" onClick={() => props.go(permitHref('ptw-approval', record.vesselId, record.id))}>{t.simopsOpen}</Button>}/>}
     </section>
     {screen === 'ptw-application' && <ApplicationForm key={`${record.id}:${record.version}`} {...props} record={record}/>}
     {screen === 'ptw-hazard-controls' && <HazardEditor key={`${record.id}:${record.version}`} {...props}/>}
@@ -271,7 +276,10 @@ function ApplicationForm({ t, options, record, disabled, issue, send, go }: { t:
   const editable = record === null ? options.canWrite : record.canEdit
   const local = permitFieldErrors(content)
   // Field errors: the client mirror plus what the server named in its refusal (submission or link).
-  const errors = (field: string) => [...(local[field] ?? []), ...(issue.missing.includes(field) ? [issue.code === 'linked_resource_unavailable' ? 'unavailable' : 'required'] : [])]
+  const refusal = (field: string) => issue.code === 'linked_resource_unavailable' ? 'unavailable' : issue.code === 'work_type_not_in_lookup' && field === 'work_type' ? 'not_in_lookup' : 'required'
+  // B-04: a stored code outside the approved list is shown as invalid, never as a filled field.
+  const errors = (field: string) => [...(local[field] ?? []), ...(issue.missing.includes(field) ? [refusal(field)] : []),
+    ...(field === 'work_type' && record?.missing.includes('work_type_invalid') && !issue.missing.includes(field) ? ['not_in_lookup'] : [])]
   const missing = record ? record.missing : []
   const team = (role: string) => content.team.filter(x => x.role === role).map(x => x.actorId)
   const toggle = (role: string, actor: string) => set('team', content.team.some(x => x.role === role && x.actorId === actor)
@@ -281,7 +289,7 @@ function ApplicationForm({ t, options, record, disabled, issue, send, go }: { t:
   const ro = disabled || !editable
   const risk = options.riskAssessments.find(r => r.id === content.riskAssessmentId)
   // Field errors from the server refusal, summarised on top with links to the fields (U-14 errors:{path:[code]}).
-  const summary = fieldErrorItems(Object.fromEntries(issue.missing.filter(m => applicationFields.includes(m)).map(m => [m, [issue.code === 'linked_resource_unavailable' ? 'invalid' : 'required']])),
+  const summary = fieldErrorItems(Object.fromEntries(issue.missing.filter(m => applicationFields.includes(m)).map(m => [m, [issue.code === 'linked_resource_unavailable' || issue.code === 'work_type_not_in_lookup' ? 'invalid' : 'required']])),
     m => say(t, 'f_' + m, say(t, 'r_' + m)), m => `ptw-${m}`)
   const checks = [
     { key: 'rule', text: options.workTypeRule === 'APPROVED' ? t.workType : t.workTypeRuleMissing, tone: options.workTypeRule === 'APPROVED' ? 'info' as const : 'unknown' as const },
@@ -460,7 +468,7 @@ function GateRow({ t, check }: { t: Copy; check: PermitCheck }) {
     {check.reasons.length > 0 && <span className="risk-note">{check.reasons.map(r => say(t, 'r_' + r)).join(' · ')}</span>}
   </div>
 }
-function ApprovalGate({ t, record, options, disabled, send }: ViewProps) {
+function ApprovalGate({ t, language, record, options, disabled, send, go }: ViewProps) {
   const [reason, setReason] = useState('')
   const open = record.gate.every(g => g.state === 'OK'), blockers = record.gate.filter(g => g.state !== 'OK')
   const decide = (['APPROVE', 'RETURN', 'REJECT', 'ACTIVATE', 'RESUME'] as PermitStep[]).filter(s => record.actions.includes(s))
@@ -470,6 +478,7 @@ function ApprovalGate({ t, record, options, disabled, send }: ViewProps) {
     <p className="risk-note">{t.gateHint}</p>
     <div className="ptw-gate-list" role="list">{record.gate.map(g => <div role="listitem" key={g.key}><GateRow t={t} check={g}/></div>)}</div>
     {!approverKnown && <p className="risk-note">{options.canApprove ? t.approverNotHuman : t.noApproveRight}</p>}
+    <SimopsPanel t={t} language={language} record={record} options={options} disabled={disabled} send={send} go={go}/>
     {record.state === 'SUBMITTED' && !open && <StateMessage kind="warning" title={t.approveBlocked} data-testid="approve-blocked">
       <ul className="ptw-reasons">{blockers.map(b => <li key={b.key}>{say(t, 'c_' + b.key)}: {b.reasons.map(r => say(t, 'r_' + r)).join(' · ') || say(t, 'cs_' + b.state)}</li>)}</ul></StateMessage>}
     <div className="risk-decision">
@@ -482,6 +491,43 @@ function ApprovalGate({ t, record, options, disabled, send }: ViewProps) {
     </div>
   </section>
 }
+// ---- SIMOPS / overlapping permits (B-03, 50.01 Rev3 paragraphs 175-177, N29, SIM-01) ---------------------------------------------
+// The overlapping permits are listed with why they are listed. The product never says the combination is safe: an independent person with
+// the approval right records a review with a reason, for exactly this set; a later change of the set makes the review stale.
+export function SimopsBadge({ t, count, state }: { t: Copy; count: number; state: string }) {
+  if (count === 0 && state === 'OK') return null
+  return <Badge tone={state === 'OK' ? 'neutral' : 'warning'} data-simops={state}>{count > 0 ? t.simopsWarning.replace('{{count}}', String(count)) : say(t, 'c_simops')}</Badge>
+}
+function SimopsPanel({ t, language, record, options, disabled, send, go }: Omit<ViewProps, 'issue'>) {
+  const [reason, setReason] = useState('')
+  const s = record.simops, check = record.gate.find(g => g.key === 'simops')
+  const workType = (code: string | null) => code === null ? t.notSet : options.workTypes.find(w => w.code === code)?.label ?? code
+  const short = reason.trim().length > 0 && reason.trim().length < 10
+  return <section className="risk-decision ptw-simops" aria-label={t.simopsTitle} data-testid="simops">
+    <h3>{t.simopsTitle}</h3>
+    {check && <GateRow t={t} check={check}/>}
+    <p className="risk-note">{t.simopsHint}</p>
+    {s.conflicts.length === 0 ? check?.state === 'OK' && <p className="risk-note">{t.simopsNone}</p> :
+      <StateMessage kind="warning" title={t.simopsWarning.replace('{{count}}', String(s.conflicts.length))}>
+        <table className="ptw-table" data-testid="simops-conflicts"><thead><tr><th>{t.colPermit}</th><th>{t.workType}</th><th>{t.window}</th><th>{t.location}</th><th>{t.simopsMatch}</th><th>{t.colStatus}</th></tr></thead>
+          <tbody>{s.conflicts.map(c => <tr key={c.permitId} data-conflict={c.permitId}>
+            <td><Button variant="link" onClick={() => go(permitHref('ptw-approval', record.vesselId, c.permitId))}>{c.permitNo}</Button></td><td>{workType(c.workType)}</td>
+            <td>{when(language, c.plannedFrom, t)} – {when(language, c.plannedTo, t)}</td><td>{c.location ?? t.notSet}</td>
+            <td>{c.matches.map(m => say(t, 'sm_' + m)).join(' · ')}</td><td>{say(t, 'st_' + c.state)}</td></tr>)}</tbody></table>
+      </StateMessage>}
+    {s.reviewed && <p className="risk-note" data-state="simops-reviewed">{t.simopsReviewed} · {when(language, s.reviewedAt, t)}{s.reviewedByYou ? ' · ' + t.you : ''}</p>}
+    {s.stale && <StateMessage kind="warning" title={t.simopsStale}/>}
+    {s.canReview ? <div className="risk-field">
+      <h4>{t.simopsReviewTitle}</h4><p className="risk-note">{t.simopsReviewHint}</p>
+      <label htmlFor="ptw-simops-reason">{t.reason} *</label>
+      <textarea id="ptw-simops-reason" rows={3} maxLength={1000} value={reason} disabled={disabled} onChange={e => setReason(e.target.value)}/>
+      {short && <small role="alert" className="ptw-error">{t.reasonShort}</small>}
+      <EnterpriseActions align="start"><Button data-action="simops-review" disabled={disabled || reason.trim().length < 10}
+        onClick={() => void send('POST', `/${record.id}/simops-reviews`, { expectedVersion: record.version, simopsHash: s.hash, reason: reason.trim() }, 'ptw-approval')}>{t.simopsReviewButton}</Button></EnterpriseActions>
+    </div> : s.conflicts.length > 0 && !s.reviewed && <p className="risk-note" data-state="simops-no-right">{t.simopsNoRight}</p>}
+  </section>
+}
+
 // Activation re-reads the current evidence; the approver's own independence row is not asked here.
 const activationOpen = (gate: PermitCheck[]) => gate.filter(g => g.key !== 'independence').every(g => g.state === 'OK')
 
