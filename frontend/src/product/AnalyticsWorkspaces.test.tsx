@@ -133,6 +133,12 @@ it('metric catalog shows definition and live computability; one failed metric st
   expect(screen.getByText('Defects not closed')).toBeInTheDocument()
   expect(screen.getByText(/Calculated only for a pilot period/)).toBeInTheDocument()
   expect(fetcher.mock.calls.filter(([url]) => String(url).includes('metrics/scalar'))).toHaveLength(1)
+  // PO navigation finding 2: owner unit and record type in the user's language; key and locators only under technical details.
+  const card = document.querySelector('[data-report="technical.defects.open"]') as HTMLElement
+  expect(within(card).getByText('Technical management')).toBeVisible()
+  expect(within(card).getByText('Defect records')).toBeVisible()
+  expect(within(card).getByText(/technical\.defects\.open · v1/).closest('details')).not.toBeNull()
+  expect(within(card).getByText('FICTIONAL owner').closest('details')).not.toBeNull()
 })
 
 // U-18: "no data" (no record in the module), "unknown" (a record that could not be read) and zero are three different answers,
