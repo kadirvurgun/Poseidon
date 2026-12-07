@@ -1,7 +1,7 @@
 ---
 key: position-definitions
 title: Position definitions
-roles: [HR manager, Crew manager]
+roles: [Shore Operations]
 permissions: [hr.position.read, hr.position.write]
 related: [people-workspace, training-plan, crew-qualification-review, crew-hr-dashboard]
 screenshots: []

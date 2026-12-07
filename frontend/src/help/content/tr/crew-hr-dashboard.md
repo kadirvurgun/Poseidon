@@ -1,7 +1,7 @@
 ---
 key: crew-hr-dashboard
 title: İK yönetici panosu
-roles: [HR manager]
+roles: [Shore Operations]
 permissions: [hr.dashboard.read]
 related: [people-workspace, training-plan, crew-qualification-review, crew-assignments]
 screenshots: []

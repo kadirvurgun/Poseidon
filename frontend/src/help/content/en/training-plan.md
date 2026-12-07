@@ -1,7 +1,7 @@
 ---
 key: training-plan
 title: Training plan
-roles: [HR manager, Training coordinator, Master]
+roles: [Shore Operations, Master]
 permissions: [training.read, training.plan, training.record, training.verify]
 related: [competency-management, crew-qualification-review, position-definitions, crew-hr-dashboard]
 screenshots: []

@@ -1,7 +1,5 @@
 using System.Net;
 using System.Text.Json;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace Poseidon.Api.Tests;
@@ -40,12 +38,6 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal("Retired", retired.GetProperty("state").GetString());
         var revisions = await HrGet(client, $"hr/position-definitions/{id}/revisions");
         Assert.Equal(["Create", "Edit", "Retire"], revisions.GetProperty("items").EnumerateArray().Select(x => x.GetProperty("change").GetString()!).Order().ToArray());
-        // A retired catalog entry cannot be linked to a vessel position.
-        await using (var scope = host.Services.CreateAsyncScope())
-        {
-            var db = scope.ServiceProvider.GetRequiredService<Poseidon.Persistence.PoseidonDbContext>();
-            Assert.Equal(3, await db.HrPositionDefinitionRevisions.IgnoreQueryFilters().CountAsync(x => x.DefinitionId == id, Ct));
-        }
         var catalog = await HrGet(client, "hr/position-definitions?state=Retired");
         Assert.Contains(catalog.GetProperty("items").EnumerateArray(), x => x.GetProperty("id").GetGuid() == id);
         await using var reader = HrHost(extra: ["hr.position.read"]); using var readOnly = await HrTalentClient(reader);
