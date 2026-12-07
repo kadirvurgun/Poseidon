@@ -23,7 +23,9 @@ export type Outcome = typeof outcomes[number]
 export type ModuleStep = { code: string; permission: string | null; appointment: boolean; humanOnly: boolean; excluded: string[]; after: string[]; outcomes: string[]; held: boolean }
 export type WaitingRow = { id: string; reference: string | null; title: string | null; state: string; at: string | null; href: string }
 export type Waiting = { state: 'AVAILABLE' | 'NOT_COLLECTED' | 'OWNER_SCREEN' | 'UNAVAILABLE'; total: number | null; partial: boolean; rows: WaitingRow[] }
-export type Subject = { code: string; group: typeof subjectGroups[number]; href: string | null; waitingStates: string[]; steps: ModuleStep[]; waiting: Waiting }
+// AUD-11 (13.06 "Süreç Master"): the source processes a record type belongs to. Always a REVIEW_REQUIRED proposal, never an approved mapping.
+export type ProcessLink = { processId: string; title: string; sourceStatus: 'SOURCE' | 'PROPOSED'; state: 'REVIEW_REQUIRED'; sourceRef: string }
+export type Subject = { code: string; group: typeof subjectGroups[number]; href: string | null; waitingStates: string[]; steps: ModuleStep[]; waiting: Waiting; processes: ProcessLink[] }
 export type StepView = { asOf: string; subjects: Subject[]; settings: { key: typeof settingKeys[number]; state: string; href: string | null }[]; canReadDefinitions: boolean; sourceVersion: string }
 export type Test = { field: string; op: string; values: string[] }
 export type Condition = { match: 'ALL' | 'ANY'; tests: Test[] }
@@ -32,7 +34,7 @@ export type Edge = { from: string; to: string; outcome: Outcome; priority: numbe
 export type Content = { name: string | null; risk: string | null; ownerId: string | null; notes: string | null; nodes: Node[]; edges: Edge[] }
 export type Field = { key: string; type: keyof typeof operators; values: string[] }
 export type Definition = { id: string; company: Company; subjectType: string; code: string; versionNo: number; revision: number; version: number; state: DefinitionState; contentHash: string; approvedVersionNo: number | null; publishedVersionNo: number | null; runtimeState: 'PUBLISHED' | 'NOT_PUBLISHED'; openRuns: number
-  missing: string[]; activationBlockers: string[]; content: Content; moduleSteps: ModuleStep[]; fields: Field[]; history: DefinitionEvent[]; people: Person[]; otherVersions: { versionNo: number; state: DefinitionState; savedAt: string; content: Content }[]
+  missing: string[]; activationBlockers: string[]; content: Content; moduleSteps: ModuleStep[]; fields: Field[]; processes: ProcessLink[]; history: DefinitionEvent[]; people: Person[]; otherVersions: { versionNo: number; state: DefinitionState; savedAt: string; content: Content }[]
   canEdit: boolean; canSubmit: boolean; canDecide: boolean; canApprove: boolean; canRevise: boolean; canRetire: boolean; canSimulate: boolean; canPublish: boolean; canUnpublish: boolean; provenance: string; savedAt: string; sourceVersion: string }
 export type Row = { id: string; company: Company; subjectType: string; code: string; name: string | null; risk: string | null; versionNo: number; approvedVersionNo: number | null; publishedVersionNo: number | null; state: DefinitionState; runtimeState: string; savedAt: string }
 export type Page = { items: Row[]; offset: number; limit: number; hasMore: boolean; canWrite: boolean }
@@ -42,20 +44,21 @@ export type Run = { outcome: typeof runOutcomes[number]; code: string | null; tr
 
 export const href = (v: unknown) => text(v) && /^\/app\/[A-Za-z0-9/_?=&-]+$/.test(v), runtimeState = one(['PUBLISHED', 'NOT_PUBLISHED']), nothing = (v: unknown) => v === null
 export const subject = one(subjectTypes)
+export const processes = list(shape({ processId: v => text(v) && /^P-\d\d$/.test(v), title: filled, sourceStatus: one(['SOURCE', 'PROPOSED']), state: one(['REVIEW_REQUIRED']), sourceRef: filled }))
 // A published text always names the version that new runs use.
 const inUse = (v: unknown) => (v as Definition).runtimeState === 'PUBLISHED' === ((v as Definition).publishedVersionNo !== null)
 export const moduleStep = shape({ code: filled, permission: maybe(filled), appointment: flag, humanOnly: flag, excluded: v => list(one(excluded))(v) && (v as unknown[]).length > 0, after: list(filled), outcomes: list(one(outcomes)), held: flag })
 const rows = list(shape({ id: guid, reference: maybe(filled), title: maybe(filled), state: filled, at: maybe(timestamp), href }))
 // A list that was not read carries no number and no row, so it can never look like an empty and healthy one.
 const waiting = (v: unknown) => shape({ state: one(['AVAILABLE']), total: whole(0), partial: flag, rows })(v) || shape({ state: one(['NOT_COLLECTED', 'OWNER_SCREEN', 'UNAVAILABLE']), total: nothing, partial: flag, rows: l => Array.isArray(l) && l.length === 0 })(v)
-const stepView = shape({ asOf: timestamp, subjects: list(shape({ code: subject, group: one(subjectGroups), href: maybe(href), waitingStates: list(filled), steps: list(moduleStep), waiting })),
+const stepView = shape({ asOf: timestamp, subjects: list(shape({ code: subject, group: one(subjectGroups), href: maybe(href), waitingStates: list(filled), steps: list(moduleStep), waiting, processes })),
   settings: list(shape({ key: one(settingKeys), state: one(['OTHER_SCREEN', 'THIS_SCREEN']), href: maybe(href) })), canReadDefinitions: flag, sourceVersion: filled })
 const condition = shape({ match: one(['ALL', 'ANY']), tests: list(shape({ field: filled, op: one(Object.values(operators).flat()), values: list(filled) })) })
 export const content = shape({ name: maybe(filled), risk: maybe(one(risks)), ownerId: maybe(guid), notes: maybe(filled),
   nodes: list(shape({ id: filled, kind: one(nodeKinds), label: maybe(filled), step: maybe(filled), people: maybe(version), named: list(guid), voteMode: maybe(one(['ALL', 'QUORUM'])), quorum: maybe(version), result: maybe(one(['APPROVED', 'REJECTED'])) })),
   edges: list(shape({ from: filled, to: filled, outcome: one(outcomes), priority: maybe(version), condition: maybe(condition) })) })
 const definition = shape({ id: guid, company, subjectType: subject, code: filled, versionNo: version, revision: version, version: whole(0), state, contentHash: filled, approvedVersionNo: maybe(version), publishedVersionNo: maybe(version), runtimeState, openRuns: whole(0), missing: list(filled),
-  activationBlockers: list(filled), content, moduleSteps: list(moduleStep), fields: list(shape({ key: filled, type: one(Object.keys(operators)), values: list(filled) })), history, people: list(person),
+  activationBlockers: list(filled), content, moduleSteps: list(moduleStep), fields: list(shape({ key: filled, type: one(Object.keys(operators)), values: list(filled) })), processes, history, people: list(person),
   otherVersions: list(shape({ versionNo: version, state, savedAt: timestamp, content })), canEdit: flag, canSubmit: flag, canDecide: flag, canApprove: flag, canRevise: flag, canRetire: flag, canSimulate: flag, canPublish: flag, canUnpublish: flag, provenance: filled, savedAt: timestamp, sourceVersion: filled })
 const page = shape({ items: list(shape({ id: guid, company, subjectType: subject, code: filled, name: maybe(filled), risk: maybe(one(risks)), versionNo: version, approvedVersionNo: maybe(version), publishedVersionNo: maybe(version), state, runtimeState, savedAt: timestamp })), offset: whole(0), limit: version, hasMore: flag, canWrite: flag })
 const options = shape({ companies: list(company), people: list(person), subjectTypes: list(subject) })

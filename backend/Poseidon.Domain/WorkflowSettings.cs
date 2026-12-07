@@ -18,9 +18,14 @@ public sealed record WorkflowCalendarContent(string? Name, string? TimeZone, [pr
 // The people who get the task of one module step. The module still decides who may really take the decision.
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record WorkflowStepPeople([property: JsonRequired] string Step, [property: JsonRequired] Guid[] People, int? DurationMinutes);
+// UAT-WF-02 deputy (54.03 §8 W03-010 paragraphs 194 and 311): while the principal is away the deputy may give the principal's additional decision
+// in the principal's slot, inside [From, Until). The rule is part of the approved mapping (four eyes); it never changes the task owner.
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record WorkflowDeputy([property: JsonRequired] Guid PrincipalId, [property: JsonRequired] Guid DeputyId, [property: JsonRequired] DateTimeOffset From, [property: JsonRequired] DateTimeOffset Until);
 // Every duration is in working minutes of the approved calendar. Reminder: before the due time. Escalation: after it.
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record WorkflowApproversContent(string? Name, [property: JsonRequired] WorkflowStepPeople[] Steps, int? AdditionalMinutes, int? ReminderMinutes, int? EscalationMinutes, Guid? EscalationId, string? Notes)
+public sealed record WorkflowApproversContent(string? Name, [property: JsonRequired] WorkflowStepPeople[] Steps, int? AdditionalMinutes, int? ReminderMinutes, int? EscalationMinutes, Guid? EscalationId, string? Notes,
+    WorkflowDeputy[]? Deputies = null)
 { public override string ToString() => nameof(WorkflowApproversContent); }
 
 // 54.03 §9 W03-011 and the approver mapping: what a company has to enter before one of its definitions can run. The product proposes no
@@ -28,7 +33,9 @@ public sealed record WorkflowApproversContent(string? Name, [property: JsonRequi
 public static class WorkflowSettingPolicy
 {
     public const string Calendar = "CALENDAR", Approvers = "APPROVERS";
-    public const int MaxMinutes = 525600, MaxReminder = 43200, MaxHolidays = 400, MaxSpans = 6, MaxPeople = 16, MaxHorizonDays = 1830;
+    public const int MaxMinutes = 525600, MaxReminder = 43200, MaxHolidays = 400, MaxSpans = 6, MaxPeople = 16, MaxHorizonDays = 1830, MaxDeputies = 32;
+    // The same technical ceiling as a 52.02 delegation (DelegationPolicy.MaximumWindow); not an approved policy value.
+    public static readonly TimeSpan MaxDeputyWindow = DelegationPolicy.MaximumWindow;
     public static readonly string[] Kinds = [Calendar, Approvers];
 
     private static int? Minute(string? text, bool end) => end && text == "24:00" ? 1440 :
@@ -50,8 +57,12 @@ public static class WorkflowSettingPolicy
         static bool Minutes(int? value, int max) => value is null || value >= 1 && value <= max;
         return c is { Steps: not null } && (c.Name == null || RiskPolicy.TextShort(c.Name)) && (c.Notes == null || RiskPolicy.TextLong(c.Notes)) && Minutes(c.AdditionalMinutes, MaxMinutes) && Minutes(c.ReminderMinutes, MaxReminder) &&
             Minutes(c.EscalationMinutes, MaxReminder) && c.EscalationId != Guid.Empty && c.Steps.All(s => s is { Step: not null, People: { Length: <= MaxPeople } } && subject.Steps.Any(x => x.Code == s.Step) && Minutes(s.DurationMinutes, MaxMinutes) &&
-                !s.People.Contains(Guid.Empty) && s.People.Distinct().Count() == s.People.Length) && c.Steps.Select(s => s.Step).Distinct().Count() == c.Steps.Length ? null : "invalid_request";
+                !s.People.Contains(Guid.Empty) && s.People.Distinct().Count() == s.People.Length) && c.Steps.Select(s => s.Step).Distinct().Count() == c.Steps.Length && Deputies(c.Deputies) ? null : "invalid_request";
     }
+    // No self-deputy, no deputy of a deputy (54.03 paragraph 311: "alt vekâlet yoktur"), a closed window of at most the delegation ceiling.
+    private static bool Deputies(WorkflowDeputy[]? rows) => rows == null || rows.Length <= MaxDeputies && rows.All(d => d != null && d.PrincipalId != Guid.Empty && d.DeputyId != Guid.Empty &&
+        d.PrincipalId != d.DeputyId && d.Until > d.From && d.Until - d.From <= MaxDeputyWindow) && rows.Select(d => (d.PrincipalId, d.DeputyId, d.From)).Distinct().Count() == rows.Length &&
+        !rows.Any(d => rows.Any(x => x.PrincipalId == d.DeputyId));
     public static string[] Missing(WorkflowCalendarContent c) => [.. new[] { c.Name == null ? "name" : null, c.TimeZone == null ? "time_zone" : null, c.Days.Length == 0 ? "working_days" : null }.OfType<string>()];
     public static string[] Missing(WorkflowApproversContent c, WorkflowSubject subject)
     {
@@ -66,7 +77,18 @@ public static class WorkflowSettingPolicy
         if ((c.EscalationMinutes == null) != (c.EscalationId == null)) missing.Add("escalation");
         return [.. missing];
     }
-    public static IEnumerable<Guid> PeopleIn(WorkflowApproversContent c) => c.Steps.SelectMany(s => s.People).Concat(c.EscalationId is { } e ? [e] : []);
+    public static IEnumerable<Guid> PeopleIn(WorkflowApproversContent c) => c.Steps.SelectMany(s => s.People).Concat(c.EscalationId is { } e ? [e] : []).Concat((c.Deputies ?? []).SelectMany(d => new[] { d.PrincipalId, d.DeputyId }));
+
+    // 54.03 paragraphs 194 and 311. null: the deputy may decide now in the principal's slot. A deputy never decides on a record the deputy or the
+    // principal wrote or sent, never gives a second vote in one run, and acts only inside an approved, current window for exactly this principal.
+    public static string? DeputyFailure(WorkflowApproversContent approvers, Guid principal, Guid deputy, IReadOnlyCollection<Guid> writers, bool deputyDecidedInRun, DateTimeOffset now)
+    {
+        if (principal == deputy) return "deputy_self";
+        if (writers.Contains(deputy) || writers.Contains(principal) || deputyDecidedInRun) return "separation_of_duties";
+        return ActiveDeputy(approvers, principal, deputy, now) ? null : "deputy_not_effective";
+    }
+    public static bool ActiveDeputy(WorkflowApproversContent approvers, Guid principal, Guid deputy, DateTimeOffset now) =>
+        (approvers.Deputies ?? []).Any(d => d.PrincipalId == principal && d.DeputyId == deputy && d.From <= now && now < d.Until);
 
     // A start that the clock change leaves out moves to the first valid minute. A repeated start is the first one, a repeated end the last one.
     private static DateTimeOffset Instant(TimeZoneInfo zone, DateOnly day, int minute, bool end)

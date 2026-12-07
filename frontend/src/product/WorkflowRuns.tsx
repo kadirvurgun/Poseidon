@@ -11,7 +11,7 @@ import { RiskField, RiskReason, reasonValid } from './RiskWorkspaceParts'
 import { utc } from './safety-screens-view'
 import { name, word } from './technical-screens-view'
 import type { Person } from './management-review-api'
-import { parseSpans, runPath, settingPath, spansText, type Approvers, type Calendar, type MyTasks, type RunPage, type RunRow, type Setting, type SettingList, type StartOption, type Task, type WorkflowRun } from './workflow-run-api'
+import { parseSpans, runPath, settingPath, spansText, type Approvers, type Calendar, type Deputy, type MyTasks, type RunPage, type RunRow, type Setting, type SettingList, type StartOption, type Task, type WorkflowRun } from './workflow-run-api'
 import { blockerText, missingText, nodeById, nodeName, resultName, stepName, subjectName, wayName, type WorkflowCopy } from './workflow-view'
 import { SystemValue } from '../components/CodeLabel'
 import { presentTitle } from '../lib/synthetic-text'
@@ -86,7 +86,23 @@ function CalendarView({ calendar: c, record, x }: { calendar: Calendar; record: 
 function ApproversView({ approvers: a, people, x }: { approvers: Approvers; people: Person[]; x: WorkflowCopy }) {
   const { w } = x, none = x.t.notSet, minutes = (v: number | null) => v === null ? none : `${v} ${w.minutes}`
   return <><dl className="risk-facts"><dt>{x.i.name}</dt><dd>{presentTitle(a.name) ?? none}</dd>{a.steps.map(s => <div key={s.step} style={{ display: 'contents' }}><dt>{w.moduleStep}: {stepName(s.step, x)}</dt><dd data-step={s.step}>{s.people.map(p => personName(p, people, x)).join('; ') || none} · {minutes(s.durationMinutes)}</dd></div>)}
-    <dt>{w.additional}</dt><dd>{minutes(a.additionalMinutes)}</dd><dt>{w.reminder}</dt><dd>{minutes(a.reminderMinutes)}</dd><dt>{w.escalation}</dt><dd>{minutes(a.escalationMinutes)}</dd><dt>{w.escalationTo}</dt><dd>{a.escalationId ? personName(a.escalationId, people, x) : none}</dd><dt>{x.notes}</dt><dd>{a.notes ?? none}</dd></dl></>
+    <dt>{w.additional}</dt><dd>{minutes(a.additionalMinutes)}</dd><dt>{w.reminder}</dt><dd>{minutes(a.reminderMinutes)}</dd><dt>{w.escalation}</dt><dd>{minutes(a.escalationMinutes)}</dd><dt>{w.escalationTo}</dt><dd>{a.escalationId ? personName(a.escalationId, people, x) : none}</dd><dt>{x.notes}</dt><dd>{a.notes ?? none}</dd>
+    <dt>{w.deputies}</dt><dd data-testid="workflow-deputies">{a.deputies?.length ? <ul>{a.deputies.map(d => <li key={d.principalId + d.deputyId + d.from}>{personName(d.principalId, people, x)} → {personName(d.deputyId, people, x)} · {utc(d.from)} – {utc(d.until)}</li>)}</ul> : none}</dd></dl></>
+}
+// UAT-WF-02 (54.03 paragraph 311): a deputy window is bounded (at most 90 days), never the approver themself and never a deputy of a deputy.
+export const deputyDays = 90
+const localInput = (iso: string) => { const d = new Date(iso); return Number.isNaN(d.getTime()) ? '' : new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16) }
+const instant = (local: string) => { const d = new Date(local); return local === '' || Number.isNaN(d.getTime()) ? null : d.toISOString() }
+export function deputyProblem(rows: readonly Deputy[]): string | null {
+  const principals = new Set(rows.map(r => r.principalId))
+  for (const r of rows) {
+    const from = Date.parse(r.from), until = Date.parse(r.until)
+    if (!r.principalId || !r.deputyId || Number.isNaN(from) || Number.isNaN(until)) return 'deputy_incomplete'
+    if (r.principalId === r.deputyId) return 'deputy_self'
+    if (principals.has(r.deputyId)) return 'deputy_chain'
+    if (until <= from || until - from > deputyDays * 86400000) return 'deputy_window'
+  }
+  return new Set(rows.map(r => `${r.principalId} ${r.deputyId} ${r.from}`)).size === rows.length ? null : 'deputy_duplicate'
 }
 
 export function SettingEditor({ record: s, x, busy, send, onCancel }: Props & { record: Setting; onCancel: () => void }) {
@@ -119,17 +135,27 @@ function Minutes({ label, value, max, onChange, x }: { label: string; value: num
 function ApproversForm({ record, approvers, x, busy, onCancel, onSave }: Form<Approvers> & { record: Setting; approvers: Approvers }) {
   const { w } = x, [a, setValue] = useState(approvers), set = (patch: Partial<Approvers>) => setValue(v => ({ ...v, ...patch })), known = [...record.people]
   // A stored person who is no longer offered stays visible, so that saving another field does not remove that person.
-  for (const id of [...approvers.steps.flatMap(s => s.people), approvers.escalationId]) if (id !== null && !known.some(p => p.id === id)) known.push({ id, roles: [] })
+  for (const id of [...approvers.steps.flatMap(s => s.people), approvers.escalationId, ...(approvers.deputies ?? []).flatMap(d => [d.principalId, d.deputyId])]) if (id !== null && !known.some(p => p.id === id)) known.push({ id, roles: [] })
   const rows = record.moduleSteps.map(m => a.steps.find(s => s.step === m.code) ?? { step: m.code, people: [], durationMinutes: null }), step = (code: string, patch: Partial<typeof rows[number]>) => set({ steps: rows.map(s => s.step === code ? { ...s, ...patch } : s) })
-  const ready = rows.every(s => valid(s.durationMinutes, 525600)) && valid(a.additionalMinutes, 525600) && valid(a.reminderMinutes, 43200) && valid(a.escalationMinutes, 43200)
+  const deputies = a.deputies ?? [], deputy = (at: number, patch: Partial<Deputy>) => set({ deputies: deputies.map((d, k) => k === at ? { ...d, ...patch } : d) }), problem = deputyProblem(deputies)
+  const ready = rows.every(s => valid(s.durationMinutes, 525600)) && valid(a.additionalMinutes, 525600) && valid(a.reminderMinutes, 43200) && valid(a.escalationMinutes, 43200) && problem === null
   return <><p className="risk-note">{x.m.personNote}</p><p className="risk-note">{w.peopleNote}</p><RiskField label={x.i.name}><input value={a.name ?? ''} maxLength={200} onChange={e => set({ name: textOrNull(e.target.value) })}/></RiskField>
     {rows.map(s => <fieldset key={s.step} className="risk-rating"><legend>{w.moduleStep}: {stepName(s.step, x)}</legend><p className="risk-note">{w.permission}: {record.moduleSteps.find(m => m.code === s.step)?.permission ?? w.appointment}</p>
       {known.map(p => <label key={p.id} className="risk-check"><input type="checkbox" checked={s.people.includes(p.id)} disabled={!s.people.includes(p.id) && s.people.length >= 16} onChange={e => step(s.step, { people: e.target.checked ? [...s.people, p.id] : s.people.filter(v => v !== p.id) })}/>{personName(p.id, known, x)}</label>)}
       <Minutes label={w.duration} value={s.durationMinutes} max={525600} x={x} onChange={durationMinutes => step(s.step, { durationMinutes })}/></fieldset>)}
     <Minutes label={w.additional} value={a.additionalMinutes} max={525600} x={x} onChange={additionalMinutes => set({ additionalMinutes })}/><Minutes label={w.reminder} value={a.reminderMinutes} max={43200} x={x} onChange={reminderMinutes => set({ reminderMinutes })}/>
     <Minutes label={w.escalation} value={a.escalationMinutes} max={43200} x={x} onChange={escalationMinutes => set({ escalationMinutes })}/><Choice label={w.escalationTo} value={a.escalationId} x={x} options={known.map(p => [p.id, personName(p.id, known, x)])} onChange={escalationId => set({ escalationId })}/>
+    <fieldset className="risk-rating" data-testid="workflow-deputy-form"><legend>{w.deputies}</legend><p className="risk-note">{w.deputyNote}</p>
+      {deputies.map((d, at) => <div key={at} className="risk-link-edit" role="group" aria-label={`${w.deputies} ${at + 1}`}>
+        <Choice label={w.principal} value={d.principalId || null} x={x} options={known.map(p => [p.id, personName(p.id, known, x)])} onChange={principalId => deputy(at, { principalId: principalId ?? '' })}/>
+        <Choice label={w.deputy} value={d.deputyId || null} x={x} options={known.filter(p => p.id !== d.principalId).map(p => [p.id, personName(p.id, known, x)])} onChange={deputyId => deputy(at, { deputyId: deputyId ?? '' })}/>
+        <RiskField label={w.deputyFrom}><input type="datetime-local" value={localInput(d.from)} onChange={e => deputy(at, { from: instant(e.target.value) ?? '' })}/></RiskField>
+        <RiskField label={w.deputyUntil}><input type="datetime-local" value={localInput(d.until)} onChange={e => deputy(at, { until: instant(e.target.value) ?? '' })}/></RiskField>
+        <Button variant="outline" size="sm" onClick={() => set({ deputies: deputies.filter((_, k) => k !== at) })}>{x.r.remove}</Button></div>)}
+      {problem !== null && <p role="alert" className="risk-note">{word(w, 'dp_', problem)}</p>}
+      {deputies.length < 32 && <Button variant="outline" size="sm" onClick={() => set({ deputies: [...deputies, { principalId: '', deputyId: '', from: '', until: '' }] })}>{w.addDeputy}</Button>}</fieldset>
     <RiskField label={x.notes}><textarea rows={3} value={a.notes ?? ''} maxLength={4000} onChange={e => set({ notes: textOrNull(e.target.value) })}/></RiskField>
-    <Save x={x} busy={busy} ready={ready} onCancel={onCancel} onSave={() => onSave({ ...a, name: tidy(a.name), notes: tidy(a.notes), steps: rows })}/></>
+    <Save x={x} busy={busy} ready={ready} onCancel={onCancel} onSave={() => onSave({ ...a, name: tidy(a.name), notes: tidy(a.notes), steps: rows, deputies })}/></>
 }
 
 // ---- Runs ---------------------------------------------------------------------------
@@ -164,9 +190,10 @@ export function RunDetail({ record: d, x, busy, send, go }: Props & { record: Wo
     <h3>{w.steps}</h3><ol>{d.trace.map((s, at) => <li key={at} data-node={s.nodeId}>{node(s.nodeId)}: {resultName(s.result, x)}</li>)}</ol>
     {acts && <RiskReason value={reason} onChange={setReason} t={t}/>}
     <h3>{w.tasks}</h3>{!d.tasks.length ? <p role="status">{x.r.empty}</p> : <ul className="risk-list">{d.tasks.map(v => <li key={v.id} data-task={v.state}><strong>{node(v.nodeId)}</strong> · {personName(v.assigneeId, d.people, x)} · {taskState(v, x)}<br/><small>{w.dueAt}: {inZone(v.dueAt, d.timeZone, x)}
-        {v.escalationId && v.escalateAt && <> · {w.escalationTo}: {personName(v.escalationId, d.people, x)}, {inZone(v.escalateAt, d.timeZone, x)}</>}{v.decidedAt && <> · {personName(v.decidedBy ?? v.assigneeId, d.people, x)} · {utc(v.decidedAt)}</>}{v.reason && <> · {v.reason}</>}</small>
+        {v.escalationId && v.escalateAt && <> · {w.escalationTo}: {personName(v.escalationId, d.people, x)}, {inZone(v.escalateAt, d.timeZone, x)}</>}{v.decidedAt && <> · {personName(v.decidedBy ?? v.assigneeId, d.people, x)}{v.decidedAsDeputy && <> ({w.decidedAsDeputy}: {personName(v.assigneeId, d.people, x)})</>} · {utc(v.decidedAt)}</>}{v.reason && <> · {v.reason}</>}</small>
       {v.state === 'OPEN' && v.step !== null && <p className="risk-note">{w.decideInModule}</p>}
-      {v.votes.length > 0 && <EnterpriseActions>{v.votes.map(o => <Button key={o} variant={o === 'APPROVE' ? undefined : 'outline'} disabled={!ready} onClick={() => post(`/tasks/${v.id}/vote`, { vote: o, reason: reason.trim() })}>{wayName(o, x)}</Button>)}</EnterpriseActions>}
+      {v.asDeputy && v.votes.length > 0 && <p className="risk-note" data-testid="workflow-as-deputy">{w.asDeputy}: {personName(v.assigneeId, d.people, x)}</p>}
+      {v.votes.length > 0 && <EnterpriseActions>{v.votes.map(o => <Button key={o} variant={o === 'APPROVE' ? undefined : 'outline'} disabled={!ready} onClick={() => post(`/tasks/${v.id}/vote`, { vote: o, reason: reason.trim(), ...(v.asDeputy ? { asDeputy: true } : {}) })}>{wayName(o, x)}</Button>)}</EnterpriseActions>}
       {v.canReassign && <div className="risk-rating" role="group" aria-label={`${w.handOver}: ${node(v.nodeId)}`}><Choice label={w.newPerson} value={person[v.id] ?? null} x={x} options={people(v.nodeId)} onChange={p => setPerson(c => ({ ...c, [v.id]: p }))}/>
         <EnterpriseActions><Button variant="outline" disabled={!ready || !person[v.id]} onClick={() => post(`/tasks/${v.id}/reassign`, { personId: person[v.id], reason: reason.trim() })}>{w.handOver}</Button></EnterpriseActions></div>}</li>)}</ul>}
     {d.canAssign && d.assignable.filter(a => a.additional.length > 0).map(a => <div key={a.nodeId} className="risk-rating" role="group" aria-label={`${w.assign}: ${node(a.nodeId)}`}><Choice label={`${w.assign}: ${node(a.nodeId)}`} value={person[a.nodeId] ?? null} x={x} options={named(a.additional)} onChange={p => setPerson(c => ({ ...c, [a.nodeId]: p }))}/>
@@ -181,7 +208,7 @@ const taskState = (v: Task, x: WorkflowCopy) => v.state === 'OPEN' ? word(x.w, '
 export function Tasks({ view, x, go }: Pick<Props, 'x' | 'go'> & { view: MyTasks }) {
   const { w } = x
   return <section className="risk-panel" aria-label={w.tasksTab}><h2>{w.tasksTab}</h2><p className="risk-note">{w.tasksNote}</p><p><small>{utc(view.asOf)}</small></p>{!view.items.length ? <p role="status">{w.noTasks}</p> : <ul className="risk-list">{view.items.map(v => <li key={v.id} data-phase={v.phase}>
-      <strong>{name(subjectName(v.subjectType, x), v.reference)}</strong> · {v.label ?? (v.step !== null ? stepName(v.step, x) : w.k_APPROVAL)} · {word(w, 'ph_', v.phase)}{v.role === 'ESCALATION' && <> · {w.escalatedToYou}</>}<br/><small>{w.dueAt}: {utc(v.dueAt)}</small>
+      <strong>{name(subjectName(v.subjectType, x), v.reference)}</strong> · {v.label ?? (v.step !== null ? stepName(v.step, x) : w.k_APPROVAL)} · {word(w, 'ph_', v.phase)}{v.role === 'ESCALATION' && <> · {w.escalatedToYou}</>}{v.role === 'DEPUTY' && <> · {w.deputyForYou}</>}<br/><small>{w.dueAt}: {utc(v.dueAt)}</small>
       {v.readable ? <EnterpriseActions><Button variant="outline" size="sm" onClick={() => go(runHref(v.instanceId))}>{w.openRun}</Button>{v.href && <Button variant="outline" size="sm" onClick={() => go(v.href!)}>{w.openRecord}</Button>}</EnterpriseActions> : <p className="risk-note">{w.hiddenRecord}</p>}</li>)}</ul>}
     {view.total > view.items.length && <p className="risk-note">{w.firstRows}</p>}</section>
 }

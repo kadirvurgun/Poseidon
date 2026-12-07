@@ -50,10 +50,19 @@ function result(v: unknown): v is RiskResult {
   // Only an exact published-method lookup carries a result; otherwise it must stay empty.
   return v.state === 'ASSESSED' ? typeof v.result === 'string' && typeof v.rank === 'number' : v.result === null && v.rank === null
 }
+// UAT-RISK-02/03 (50.01 Rev3 paragraphs 38, 102, 431): barrier types and the stated effectiveness scale; a blank effectiveness is UNKNOWN.
+export const riskBarrierTypes = ['PREVENTIVE', 'MITIGATIVE'] as const
+export const riskEffectiveness = ['PASS', 'FAIL', 'UNKNOWN'] as const
+export const riskResidualBases = ['METHOD_UNCONFIGURED', 'NOT_ASSESSED', 'NO_CONTROLS', 'CONTROL_NOT_EFFECTIVE', 'CONTROL_EFFECTIVENESS_UNKNOWN', 'CONTROL_EVIDENCE_MISSING', 'CONTROLS_EVIDENCED'] as const
+// The server computes the residual basis; only an assessed residual resting on evidenced PASS controls may leave review.
+function hazardResult(r: unknown) {
+  return object(r) && result(r.initial) && result(r.residual) && oneOf(r.residualBasis, riskResidualBases) && typeof r.residualReviewRequired === 'boolean' &&
+    (r.residualReviewRequired || r.residualBasis === 'CONTROLS_EVIDENCED' && (r.residual as RiskResult).state === 'ASSESSED')
+}
 export function decodeRiskAssessment(value: unknown, vessel: string, id?: string): RiskAssessment {
   if (!isGuid(vessel) || !object(value) || !isGuid(value.id) || id !== undefined && value.id !== id || value.vesselId !== vessel ||
     !oneOf(value.state, riskAssessmentStates) || !positive(value.revision) || !positive(value.version) || !hash(value.hash) ||
-    !object(value.content) || !Array.isArray(value.results) || !value.results.every(r => object(r) && result(r.initial) && result(r.residual)) ||
+    !object(value.content) || !Array.isArray(value.results) || !value.results.every(hazardResult) ||
     !oneOf(value.acknowledgementState, riskAckStates) || !Array.isArray(value.decisions) || !Array.isArray(value.acknowledgements) ||
     !Array.isArray(value.blockers) || !Array.isArray(value.links) || !Array.isArray(value.revisions) ||
     value.state === 'APPROVED' && value.approvedRevision !== value.revision ||
@@ -110,7 +119,7 @@ export const emptyAssessment = (): RiskAssessmentContent => ({ title: null, oper
   hazards: [], stopWorkRequired: null, stopWorkConditions: [], participants: [] })
 export const emptyHazard = (): RiskHazard => ({ id: crypto.randomUUID(), step: null, description: '', consequences: [], initial: { likelihood: null, severity: null, reason: null },
   controls: [], barrierRefs: [], residual: { likelihood: null, severity: null, reason: null } })
-export const emptyControl = (): RiskControl => ({ id: crypto.randomUUID(), description: '', kind: 'PROPOSED', owner: null, required: false, barrierRefs: [] })
+export const emptyControl = (): RiskControl => ({ id: crypto.randomUUID(), description: '', kind: 'PROPOSED', owner: null, required: false, barrierRefs: [], barrierType: null, effectiveness: null, evidenceRefs: [] })
 export const emptyTemplate = (): RiskTemplateContent => ({ title: null, workType: null, vesselKinds: [], requiredBarriers: [], hazards: [], sourceRefs: [], approvalOwner: null, changeReason: null })
 // Text helpers: blank optional text is null (UNKNOWN/missing), never an empty string.
 export const textOrNull = (value: string) => value.trim() === '' ? null : value

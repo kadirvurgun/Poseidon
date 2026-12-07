@@ -20,7 +20,7 @@ export function workflowCopyOf(language: Locale) {
   const steps: Words = { DECISION: decision, TECHNICAL: x.o.rt_TECHNICAL, SAFETY: x.o.rt_SAFETY, OPERATIONS: x.o.rt_OPERATIONS, VERIFY: v.st_VERIFY, EFFECTIVENESS: v.k_EFFECTIVENESS, CLOSE: w.close, COMPLETE: w.complete, EVIDENCE: w.evidenceCheck,
     SOURCE_SIDE: h.r_SourceSide, TARGET_SIDE: h.r_TargetSide }
   const fields: Words = { work_type: x.r.workType, stop_work_required: x.r.stopWork, change_type: w.changeType, temporary: x.o.temporary, criticality: x.i.criticality, extension_days: x.p.extension, likelihood: x.r.likelihood, exposure: c.f_exposure,
-    safety_impact: c.f_safetyImpact, declared_minutes: l.f_declaredMinutes, direction: x.i.direction, target_schema: x.i.target }
+    safety_impact: c.f_safetyImpact, declared_minutes: l.f_declaredMinutes, direction: x.i.direction, target_schema: x.i.target, residual_risk_rank: w.residualRank }
   const values: Readonly<Record<string, Words>> = {
     work_type: { MAINTENANCE: x.e.ctx_MAINTENANCE, HOT_WORK: k.type_HOT_WORK, ENCLOSED_SPACE: k.type_ENCLOSED_SPACE, BUNKERING: k.type_BUNKERING, CARGO: x.e.ctx_CARGO, NAVIGATION: w.navigation, TOWAGE: k.type_TOWAGE, OTHER: k.type_OTHER },
     change_type: { EQUIPMENT: x.e.fc_EQUIPMENT, PROCEDURE: x.e.fc_PROCEDURE, REGULATION: x.o.ty_REGULATION, SOFTWARE: x.o.ty_SOFTWARE, CREW_ORGANIZATION: x.o.ty_CREW_ORGANIZATION },
@@ -68,6 +68,6 @@ export const blockerText = (code: string, nodes: readonly Node[], x: WorkflowCop
 export const refusalText = (code: string | null, x: WorkflowCopy) => {
   const names: Words = { workflow_incomplete: x.i.re_incomplete, workflow_node_unsupported: x.w.re_node, workflow_condition_invalid: x.w.re_condition, company_unavailable: x.r.linkUnavailable, separation_of_duties: x.i.independent, workflow_setting_exists: x.w.re_exists, workflow_source_not_waiting: x.w.src_MOVED_ON,
     source_changed: x.w.bc_SOURCE_CHANGED, workflow_running: x.w.re_running, workflow_already_finished: x.w.re_finished, workflow_cancelled_after_vote: x.w.re_cancelledVote, workflow_person_not_missing: x.w.re_notMissing, workflow_not_published: x.w.re_notPublished, workflow_module_decision: x.w.decideInModule, workflow_task_closed: x.w.re_taskClosed,
-    workflow_already_assigned: x.w.re_assigned, workflow_due_unresolved: x.w.bc_DUE_UNRESOLVED }
+    workflow_already_assigned: x.w.re_assigned, deputy_not_effective: x.w.re_deputy, deputy_self: x.w.re_deputy, workflow_due_unresolved: x.w.bc_DUE_UNRESOLVED }
   return code !== null && Object.hasOwn(names, code) ? names[code] : definitionRefusal(code, x)
 }

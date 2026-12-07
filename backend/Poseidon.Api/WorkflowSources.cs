@@ -32,6 +32,13 @@ internal static class WorkflowSources
     private static string? Flag(bool? value) => value switch { true => "true", false => "false", null => null };
     private static T? Read<T>(string json, JsonSerializerOptions? options = null) where T : class { try { return JsonSerializer.Deserialize<T>(json, options ?? RiskCommands.Json); } catch (JsonException) { return null; } }
 
+    private static string? Rank(int? rank) => rank is { } n ? Number(n) : null;
+    // The residual rank of the risk assessment a change links to; UNKNOWN (null) without a link, a readable assessment or a published method.
+    private static async Task<string?> LinkedRank(PoseidonDbContext db, Guid? assessment, CancellationToken ct)
+    {
+        if (assessment == null || await db.RiskAssessments.AsNoTracking().Where(x => x.Id == assessment).Select(x => new { x.ContentJson, x.MethodId }).SingleOrDefaultAsync(ct) is not { } r) return null;
+        return Rank(RiskPolicy.ResidualRank(await RiskAssessmentEndpoints.PublishedMethod(db, r.MethodId, ct), Read<RiskAssessmentContent>(r.ContentJson)));
+    }
     // cycle null: the current submission. Otherwise the submission a run was started for.
     internal static async Task<WorkflowSource?> Load(PoseidonDbContext db, string code, Guid id, string? cycle, CancellationToken ct)
     {
@@ -44,7 +51,8 @@ internal static class WorkflowSources
                 if (await db.RiskAssessments.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct) is not { } r) return null;
                 var current = r.State == RiskPolicy.InReview ? Number(r.Revision) : None; var pinned = Parse(cycle ?? current); var c = Read<RiskAssessmentContent>(r.ContentJson);
                 var d = await db.RiskAssessmentDecisions.AsNoTracking().SingleOrDefaultAsync(x => x.AssessmentId == id && x.Revision == pinned, ct);
-                return Build(r.VesselId, null, r.AssessmentNo, current, r.State == RiskPolicy.InReview, With(Ids(r.AuthorsJson), r.SubmittedBy), new() { ["work_type"] = Known(c?.WorkType), ["stop_work_required"] = Flag(c?.StopWorkRequired) },
+                return Build(r.VesselId, null, r.AssessmentNo, current, r.State == RiskPolicy.InReview, With(Ids(r.AuthorsJson), r.SubmittedBy), new() { ["work_type"] = Known(c?.WorkType), ["stop_work_required"] = Flag(c?.StopWorkRequired),
+                    [WorkflowCatalog.ResidualRiskRank] = Rank(RiskPolicy.ResidualRank(await RiskAssessmentEndpoints.PublishedMethod(db, r.MethodId, ct), c)) },
                     d == null ? [] : One("DECISION", d.Decision, d.ActorId, d.DecidedAt), $"/app/risk-assessment/{r.VesselId}?id={id}");
             }
             case "RISK_TEMPLATE":
@@ -62,7 +70,7 @@ internal static class WorkflowSources
                 if (await db.MocRecords.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct) is not { } r) return null;
                 var current = r is { State: MocPolicy.InReview, SubmittedRevision: { } s } ? Number(s) : None; var pinned = Parse(cycle ?? current); var c = Read<MocContent>(r.ContentJson);
                 var decisions = await db.MocDecisions.AsNoTracking().Where(x => x.MocId == id && x.SubmittedRevision == pinned).ToArrayAsync(ct);
-                return Build(r.VesselId, null, r.MocNo, current, r.State == MocPolicy.InReview, With(Ids(r.AuthorsJson), r.SubmittedBy), new() { ["change_type"] = Known(c?.Type), ["temporary"] = Flag(c?.Temporary) },
+                return Build(r.VesselId, null, r.MocNo, current, r.State == MocPolicy.InReview, With(Ids(r.AuthorsJson), r.SubmittedBy), new() { ["change_type"] = Known(c?.Type), ["temporary"] = Flag(c?.Temporary), [WorkflowCatalog.ResidualRiskRank] = await LinkedRank(db, c?.RiskAssessmentId, ct) },
                     [.. decisions.SelectMany(d => One(d.ReviewType == "APPROVAL" ? "DECISION" : d.ReviewType, d.Decision, d.ActorId, d.DecidedAt))], $"/app/management-of-change/{r.VesselId}?id={id}");
             }
             case "TOWAGE_PLAN":

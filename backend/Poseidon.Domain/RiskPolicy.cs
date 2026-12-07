@@ -29,9 +29,13 @@ public sealed record RiskMethodContent([property: JsonRequired] string Code, [pr
 public sealed record RiskRating(string? Likelihood, string? Severity, string? Reason)
 { public override string ToString() => nameof(RiskRating); }
 
+// UAT5-RISK-02/03 (50.01 Rev3 §7 paragraphs 101-102 and 117; §5 paragraphs 38, 71, 73 and 431). BarrierType PREVENTIVE|MITIGATIVE, null = not
+// stated. Effectiveness is the assessor's stated criterion result PASS|FAIL|UNKNOWN (null = UNKNOWN, never effective); it is a claim of the
+// assessment, not a barrier verification. EvidenceRefs name Evidence links of the same assessment (versioned EvidenceRef list, paragraph 431).
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record RiskControl([property: JsonRequired] Guid Id, [property: JsonRequired] string Description,
-    [property: JsonRequired] string Kind, string? Owner, [property: JsonRequired] bool Required, [property: JsonRequired] string[] BarrierRefs)
+    [property: JsonRequired] string Kind, string? Owner, [property: JsonRequired] bool Required, [property: JsonRequired] string[] BarrierRefs,
+    string? BarrierType = null, string? Effectiveness = null, Guid[]? EvidenceRefs = null)
 { public override string ToString() => nameof(RiskControl); }
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -75,6 +79,8 @@ public sealed record RiskTemplateContent(string? Title, string? WorkType, [prope
 { public override string ToString() => nameof(RiskTemplateContent); }
 
 public sealed record RiskResult(string State, string? Result, int? Rank);
+// Basis: why a computed residual result may or may not be relied on (RiskPolicy.ResidualBases). Anything but CONTROLS_EVIDENCED is REVIEW_REQUIRED.
+public sealed record RiskResidualView(RiskResult Result, string Basis, bool ReviewRequired);
 public sealed record RiskTransition(string? ToState, string? Failure, string[] Blockers);
 
 public static class RiskPolicy
@@ -88,6 +94,11 @@ public static class RiskPolicy
     public static readonly string[] WorkTypes = ["MAINTENANCE", "HOT_WORK", "ENCLOSED_SPACE", "BUNKERING", "CARGO", "NAVIGATION", "TOWAGE", "OTHER"];
     public static readonly string[] VesselKinds = ["SHIP", "TUG"];
     public static readonly string[] ControlKinds = ["EXISTING", "PROPOSED"];
+    // 50.01 §7 paragraph 102 (BarrierDefinitionDraft.type) and the CriterionResult scale. Unknown is a value, never a default of PASS.
+    public const string Unknown = "UNKNOWN", Pass = "PASS", Fail = "FAIL", Evidenced = "CONTROLS_EVIDENCED";
+    public static readonly string[] BarrierTypes = ["PREVENTIVE", "MITIGATIVE"];
+    public static readonly string[] EffectivenessResults = [Pass, Fail, Unknown];
+    public static readonly string[] ResidualBases = ["METHOD_UNCONFIGURED", "NOT_ASSESSED", "NO_CONTROLS", "CONTROL_NOT_EFFECTIVE", "CONTROL_EFFECTIVENESS_UNKNOWN", "CONTROL_EVIDENCE_MISSING", Evidenced];
     public static readonly string[] ParticipantRoles = ["PREPARER", "ASSESSOR", "CONTROL_OWNER", "PARTICIPANT"];
     public static readonly string[] AssessmentDecisions = ["APPROVE", "RETURN"];
     public static readonly string[] TemplateDecisions = ["PUBLISH", "RETURN"];
@@ -122,7 +133,9 @@ public static class RiskPolicy
                 !Refs(h.BarrierRefs) || !Rating(h.Initial) || !Rating(h.Residual) || h.Controls == null || h.Controls.Length > MaxControls) return false;
             foreach (var control in h.Controls)
                 if (control == null || control.Id == Guid.Empty || !ids.Add(control.Id) || !TextLong(control.Description) ||
-                    !ControlKinds.Contains(control.Kind) || !OptionalShort(control.Owner) || !Refs(control.BarrierRefs)) return false;
+                    !ControlKinds.Contains(control.Kind) || !OptionalShort(control.Owner) || !Refs(control.BarrierRefs) ||
+                    control.BarrierType != null && !BarrierTypes.Contains(control.BarrierType) || control.Effectiveness != null && !EffectivenessResults.Contains(control.Effectiveness) ||
+                    control.EvidenceRefs is { } evidence && (evidence.Length > MaxRefs || evidence.Contains(Guid.Empty) || evidence.Distinct().Count() != evidence.Length)) return false;
         }
         foreach (var s in c.StopWorkConditions) if (s == null || s.Id == Guid.Empty || !ids.Add(s.Id) || !TextLong(s.Description)) return false;
         if (c.StopWorkRequired == false && c.StopWorkConditions.Length > 0) return false;
@@ -155,6 +168,33 @@ public static class RiskPolicy
         return cell == null ? new("NOT_ASSESSED", null, null) : new("ASSESSED", cell.Result, cell.Rank);
     }
 
+    public static string EffectivenessOf(RiskControl c) => c.Effectiveness ?? Unknown;
+    public static Guid[] EvidenceOf(RiskControl c) => c.EvidenceRefs ?? [];
+    // Every evidence reference of a control names an Evidence link of the same assessment; nothing else is accepted as evidence.
+    public static bool EvidenceLinked(RiskAssessmentContent c, IReadOnlyCollection<Guid> evidenceLinks) =>
+        c.Hazards.SelectMany(h => h.Controls).SelectMany(EvidenceOf).All(evidenceLinks.Contains);
+
+    // 50.01 paragraph 38: the residual score is a lookup and never proves that a control is in place. The computed residual result is therefore
+    // shown with the basis it rests on; only controls that are all stated PASS with evidence leave it without REVIEW_REQUIRED. The method lookup
+    // stays the only source of the result itself (no multiplication, no default matrix).
+    public static RiskResidualView Residual(RiskMethodContent? publishedMethod, RiskHazard h)
+    {
+        var result = Rate(publishedMethod, h.Residual);
+        var basis = result.State == "METHOD_UNCONFIGURED" ? "METHOD_UNCONFIGURED" : result.State != "ASSESSED" ? "NOT_ASSESSED" : h.Controls.Length == 0 ? "NO_CONTROLS" :
+            h.Controls.Any(x => EffectivenessOf(x) == Fail) ? "CONTROL_NOT_EFFECTIVE" : h.Controls.Any(x => EffectivenessOf(x) == Unknown) ? "CONTROL_EFFECTIVENESS_UNKNOWN" :
+            h.Controls.Any(x => EvidenceOf(x).Length == 0) ? "CONTROL_EVIDENCE_MISSING" : Evidenced;
+        return new(result, basis, basis != Evidenced);
+    }
+
+    // The highest residual rank of the assessment, for a workflow condition (54.03 §4). null = UNKNOWN: no published method, no hazard or any
+    // hazard without an assessed residual. An unknown value is never compared, so a routing condition on it stops the run.
+    public static int? ResidualRank(RiskMethodContent? publishedMethod, RiskAssessmentContent? c)
+    {
+        if (publishedMethod == null || c == null || c.Hazards.Length == 0) return null;
+        var ranks = c.Hazards.Select(h => Rate(publishedMethod, h.Residual)).ToArray();
+        return ranks.All(r => r.State == "ASSESSED") ? ranks.Max(r => r.Rank) : null;
+    }
+
     // 50.01 paragraph 74 (submit completeness). Codes only, never content.
     public static string[] SubmitBlockers(RiskAssessmentContent c, RiskMethodContent? publishedMethod, int linkCount)
     {
@@ -175,6 +215,8 @@ public static class RiskPolicy
             if (publishedMethod != null && Rate(publishedMethod, h.Residual).State != "ASSESSED") blockers.Add("residual_risk_not_assessed");
             if (h.Controls.Length == 0) blockers.Add("control_missing");
             if (h.Controls.Any(x => x.Owner == null)) blockers.Add("control_owner_missing");
+            // A stated PASS without evidence is an unsupported claim; UNKNOWN stays allowed and keeps the residual REVIEW_REQUIRED.
+            if (h.Controls.Any(x => EffectivenessOf(x) == Pass && EvidenceOf(x).Length == 0)) blockers.Add("control_effectiveness_evidence_missing");
         }
         return [.. blockers.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
     }

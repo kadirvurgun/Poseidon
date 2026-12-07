@@ -29193,6 +29193,9 @@ export interface components {
             owner: null | string;
             required: boolean;
             barrierRefs: string[];
+            barrierType?: null | string;
+            effectiveness?: null | string;
+            evidenceRefs?: null | string[];
         };
         RiskDecisionDto: {
             /** Format: uuid */
@@ -29229,6 +29232,8 @@ export interface components {
             hazardId: string;
             initial: components["schemas"]["RiskResult"];
             residual: components["schemas"]["RiskResult"];
+            residualBasis: string;
+            residualReviewRequired: boolean;
         };
         RiskLinkDto: {
             kind: string;
@@ -34509,6 +34514,7 @@ export interface components {
             /** Format: uuid */
             escalationId: null | string;
             notes: null | string;
+            deputies?: null | components["schemas"]["WorkflowDeputy"][];
         };
         WorkflowAssignableDto: {
             nodeId: string;
@@ -34641,6 +34647,7 @@ export interface components {
             content: components["schemas"]["WorkflowContent"];
             moduleSteps: components["schemas"]["WorkflowStepDto"][];
             fields: components["schemas"]["WorkflowField"][];
+            processes: components["schemas"]["WorkflowProcessLink"][];
             history: components["schemas"]["DefinitionEventDto"][];
             people: components["schemas"]["ReviewPersonDto"][];
             otherVersions: components["schemas"]["WorkflowVersionDto"][];
@@ -34657,6 +34664,16 @@ export interface components {
             /** Format: date-time */
             savedAt: string;
             sourceVersion: string;
+        };
+        WorkflowDeputy: {
+            /** Format: uuid */
+            principalId: string;
+            /** Format: uuid */
+            deputyId: string;
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            until: string;
         };
         WorkflowDraftCommand: {
             /** Format: uint32 */
@@ -34741,6 +34758,13 @@ export interface components {
             limit: number;
             hasMore: boolean;
             canWrite: boolean;
+        };
+        WorkflowProcessLink: {
+            processId: string;
+            title: string;
+            sourceStatus: string;
+            state: string;
+            sourceRef: string;
         };
         WorkflowReassignCommand: {
             /** Format: uint32 */
@@ -34958,6 +34982,7 @@ export interface components {
             waitingStates: string[];
             steps: components["schemas"]["WorkflowStepDto"][];
             waiting: components["schemas"]["WorkflowWaitingDto"];
+            processes: components["schemas"]["WorkflowProcessLink"][];
         };
         WorkflowTaskDto: {
             /** Format: uuid */
@@ -34983,7 +35008,9 @@ export interface components {
             decidedBy: null | string;
             /** Format: date-time */
             decidedAt: null | string;
+            decidedAsDeputy: boolean;
             votes: string[];
+            asDeputy: boolean;
             canReassign: boolean;
         };
         WorkflowTest: {
@@ -35009,6 +35036,8 @@ export interface components {
             expectedVersion: number;
             vote: string;
             reason: string;
+            /** @default false */
+            asDeputy: boolean;
         };
         WorkflowWaitingDto: {
             state: string;

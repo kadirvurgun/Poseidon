@@ -9,7 +9,8 @@ namespace Poseidon.Api;
 
 public sealed record RiskTemplatePin(Guid TemplateId, long Revision, string Hash);
 public sealed record RiskMethodSummaryDto(Guid Id, string Code, long Revision, string Status, string Title);
-public sealed record RiskHazardResultDto(Guid HazardId, RiskResult Initial, RiskResult Residual);
+// ResidualBasis (RiskPolicy.ResidualBases): what the computed residual rests on; ResidualReviewRequired unless every control is stated PASS with evidence.
+public sealed record RiskHazardResultDto(Guid HazardId, RiskResult Initial, RiskResult Residual, string ResidualBasis, bool ResidualReviewRequired);
 public sealed record RiskDecisionDto(Guid Id, long Revision, long ResultRevision, string Decision, Guid ActorId, string Reason, DateTimeOffset DecidedAt);
 public sealed record RiskAcknowledgementDto(Guid ActorId, long Revision, string Choice, string? Reason, DateTimeOffset RecordedAt);
 public sealed record RiskRevisionSummaryDto(long Revision, string State, string ReasonCode, string Hash, Guid ActorId, DateTimeOffset SavedAt);
@@ -87,6 +88,8 @@ public static class RiskAssessmentEndpoints
 
     private static RiskAssessmentContent Content(string json) => JsonSerializer.Deserialize<RiskAssessmentContent>(json, RiskCommands.Json) ?? throw new InvalidDataException("risk_content_unavailable");
     private static RiskLinkPin[] Links(string json) => JsonSerializer.Deserialize<RiskLinkPin[]>(json, RiskCommands.Json) ?? [];
+    // UAT-RISK-02: a control's evidence reference must be one of the assessment's own pinned Evidence links (the shared evidence register).
+    private static Guid[] EvidenceIds(RiskLinkPin[] links) => [.. links.Where(l => l.Kind == "Evidence").Select(l => l.Id)];
     // Evidence is no job: it does not replace the linked work or the scope.
     private static int Jobs(RiskLinkPin[] links) => links.Count(l => l.Kind != "Evidence");
     private static RiskTemplatePin? Template(string? json) => json == null ? null : JsonSerializer.Deserialize<RiskTemplatePin>(json, RiskCommands.Json);
@@ -141,6 +144,7 @@ public static class RiskAssessmentEndpoints
         if (!await MethodVisible(db, content.MethodId, c.Ct)) return RiskOutcome.Fail(400, "linked_resource_unavailable");
         var (links, refused) = await RiskLinkReader.Pin(db, c.Actor, vessel, cmd.Links, [], c.Ct);
         if (links == null) return RiskOutcome.Fail(400, "linked_resource_unavailable", refused);
+        if (!RiskPolicy.EvidenceLinked(content, EvidenceIds(links))) return RiskOutcome.Fail(400, "linked_resource_unavailable", ["evidence_ref"]);
         if (!await Reachable(h, c.Actor, db, vessel, content, null, c.Ct)) return RiskOutcome.Fail(400, "linked_resource_unavailable", ["participants"]);
         var row = new RiskAssessment { TenantId = c.Actor.TenantId, VesselId = vessel, Id = cmd.Id, AssessmentNo = cmd.AssessmentNo, Revision = 1, State = RiskPolicy.Draft,
             ContentJson = JsonSerializer.Serialize(content, RiskCommands.Json), LinksJson = JsonSerializer.Serialize(links, RiskCommands.Json),
@@ -169,6 +173,7 @@ public static class RiskAssessmentEndpoints
         if (!await MethodVisible(c.Db, c.Command.Content.MethodId, c.Ct)) return RiskOutcome.Fail(400, "linked_resource_unavailable");
         var (links, refused) = await RiskLinkReader.Pin(c.Db, c.Actor, vessel, c.Command.Links, Links(row.LinksJson), c.Ct);
         if (links == null) return RiskOutcome.Fail(400, "linked_resource_unavailable", refused);
+        if (!RiskPolicy.EvidenceLinked(c.Command.Content, EvidenceIds(links))) return RiskOutcome.Fail(400, "linked_resource_unavailable", ["evidence_ref"]);
         if (!await Reachable(h, c.Actor, c.Db, vessel, c.Command.Content, Content(row.ContentJson), c.Ct)) return RiskOutcome.Fail(400, "linked_resource_unavailable", ["participants"]);
         row.Revision++; row.State = RiskPolicy.Draft; row.ContentJson = JsonSerializer.Serialize(c.Command.Content, RiskCommands.Json);
         row.LinksJson = JsonSerializer.Serialize(links, RiskCommands.Json); row.MethodId = c.Command.Content.MethodId;
@@ -315,7 +320,7 @@ public static class RiskAssessmentEndpoints
             .Select(m => new { m.Id, m.Code, m.Revision, m.Status, m.ContentJson }).SingleOrDefaultAsync(ct);
         var methodContent = methodRow == null ? null : JsonSerializer.Deserialize<RiskMethodContent>(methodRow.ContentJson, RiskCommands.Json);
         var published = methodRow?.Status == RiskPolicy.Published ? methodContent : null;
-        var results = content.Hazards.Select(x => new RiskHazardResultDto(x.Id, RiskPolicy.Rate(published, x.Initial), RiskPolicy.Rate(published, x.Residual))).ToArray();
+        var results = content.Hazards.Select(x => { var residual = RiskPolicy.Residual(published, x); return new RiskHazardResultDto(x.Id, RiskPolicy.Rate(published, x.Initial), residual.Result, residual.Basis, residual.ReviewRequired); }).ToArray();
         var pins = Links(r.LinksJson);
         var decisions = await db.RiskAssessmentDecisions.AsNoTracking().Where(d => d.AssessmentId == id).OrderBy(d => d.Revision)
             .Select(d => new RiskDecisionDto(d.Id, d.Revision, d.ResultRevision, d.Decision, d.ActorId, d.Reason, d.DecidedAt)).ToArrayAsync(ct);

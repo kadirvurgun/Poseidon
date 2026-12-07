@@ -105074,6 +105074,28 @@
             "items": {
               "type": "string"
             }
+          },
+          "barrierType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "effectiveness": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "evidenceRefs": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         },
         "additionalProperties": false
@@ -105197,7 +105219,9 @@
         "required": [
           "hazardId",
           "initial",
-          "residual"
+          "residual",
+          "residualBasis",
+          "residualReviewRequired"
         ],
         "type": "object",
         "properties": {
@@ -105210,6 +105234,12 @@
           },
           "residual": {
             "$ref": "#/components/schemas/RiskResult"
+          },
+          "residualBasis": {
+            "type": "string"
+          },
+          "residualReviewRequired": {
+            "type": "boolean"
           }
         }
       },
@@ -125820,6 +125850,15 @@
               "null",
               "string"
             ]
+          },
+          "deputies": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/WorkflowDeputy"
+            }
           }
         },
         "additionalProperties": false
@@ -126311,6 +126350,7 @@
           "content",
           "moduleSteps",
           "fields",
+          "processes",
           "history",
           "people",
           "otherVersions",
@@ -126408,6 +126448,12 @@
               "$ref": "#/components/schemas/WorkflowField"
             }
           },
+          "processes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkflowProcessLink"
+            }
+          },
           "history": {
             "type": "array",
             "items": {
@@ -126464,6 +126510,34 @@
             "type": "string"
           }
         }
+      },
+      "WorkflowDeputy": {
+        "required": [
+          "principalId",
+          "deputyId",
+          "from",
+          "until"
+        ],
+        "type": "object",
+        "properties": {
+          "principalId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deputyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "until": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "additionalProperties": false
       },
       "WorkflowDraftCommand": {
         "required": [
@@ -126815,6 +126889,33 @@
           },
           "canWrite": {
             "type": "boolean"
+          }
+        }
+      },
+      "WorkflowProcessLink": {
+        "required": [
+          "processId",
+          "title",
+          "sourceStatus",
+          "state",
+          "sourceRef"
+        ],
+        "type": "object",
+        "properties": {
+          "processId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "sourceStatus": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "sourceRef": {
+            "type": "string"
           }
         }
       },
@@ -127660,7 +127761,8 @@
           "href",
           "waitingStates",
           "steps",
-          "waiting"
+          "waiting",
+          "processes"
         ],
         "type": "object",
         "properties": {
@@ -127690,6 +127792,12 @@
           },
           "waiting": {
             "$ref": "#/components/schemas/WorkflowWaitingDto"
+          },
+          "processes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkflowProcessLink"
+            }
           }
         }
       },
@@ -127710,7 +127818,9 @@
           "reason",
           "decidedBy",
           "decidedAt",
+          "decidedAsDeputy",
           "votes",
+          "asDeputy",
           "canReassign"
         ],
         "type": "object",
@@ -127795,11 +127905,17 @@
             ],
             "format": "date-time"
           },
+          "decidedAsDeputy": {
+            "type": "boolean"
+          },
           "votes": {
             "type": "array",
             "items": {
               "type": "string"
             }
+          },
+          "asDeputy": {
+            "type": "boolean"
           },
           "canReassign": {
             "type": "boolean"
@@ -127890,6 +128006,10 @@
           },
           "reason": {
             "type": "string"
+          },
+          "asDeputy": {
+            "type": "boolean",
+            "default": false
           }
         },
         "additionalProperties": false

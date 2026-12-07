@@ -177,7 +177,7 @@ public static class SecurityEventCodes
         "source_path_invalid", "identity_source_invalid", "integration_definition_incomplete", "definition_in_use",
         // 54.03 workflow definitions.
         "workflow_incomplete", "workflow_node_unsupported", "workflow_condition_invalid", "workflow_setting_exists", "workflow_source_not_waiting", "workflow_running", "workflow_already_finished",
-        "workflow_not_published", "workflow_module_decision", "workflow_task_closed", "workflow_already_assigned", "workflow_due_unresolved", "workflow_cancelled_after_vote", "workflow_person_not_missing", "integration_not_ready", "integration_already_active", "integration_run_open", "integration_export_empty", "integration_export_too_large",
+        "workflow_not_published", "workflow_module_decision", "workflow_task_closed", "workflow_already_assigned", "workflow_due_unresolved", "workflow_cancelled_after_vote", "workflow_person_not_missing", "deputy_self", "deputy_not_effective", "integration_not_ready", "integration_already_active", "integration_run_open", "integration_export_empty", "integration_export_too_large",
         // 50.01 Rev3 §14-15 management of change.
         "moc_incomplete", "moc_reviews_incomplete", "review_exists", "risk_assessment_changed", "temporary_change_expired", "scope_incomplete",
         // QA S9/S10 notes hardening (N7 late voice hand-off).

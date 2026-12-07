@@ -12,8 +12,9 @@ public sealed record WorkflowStartCommand([property: JsonRequired] Guid Id, [pro
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record WorkflowAdvanceCommand([property: JsonRequired] uint ExpectedVersion);
 // ExpectedVersion is always the version of the run, so a decision on an older picture of the run is refused.
+// AsDeputy: the person decides in the assignee's slot under an approved deputy rule of the pinned approver mapping (54.03 paragraph 311).
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record WorkflowVoteCommand([property: JsonRequired] uint ExpectedVersion, [property: JsonRequired] string Vote, [property: JsonRequired] string Reason)
+public sealed record WorkflowVoteCommand([property: JsonRequired] uint ExpectedVersion, [property: JsonRequired] string Vote, [property: JsonRequired] string Reason, bool AsDeputy = false)
 { public override string ToString() => nameof(WorkflowVoteCommand); }
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record WorkflowReassignCommand([property: JsonRequired] uint ExpectedVersion, [property: JsonRequired] Guid PersonId, [property: JsonRequired] string Reason)
@@ -27,15 +28,16 @@ public sealed record WorkflowStartOptionDto(string SubjectType, ReviewCompanyDto
 public sealed record WorkflowRunRowDto(Guid Id, ReviewCompanyDto Company, string SubjectType, string? Reference, int VersionNo, string State, string? BlockCode, int OpenTasks, int OverdueTasks, DateTimeOffset StartedAt, DateTimeOffset? EndedAt);
 public sealed record WorkflowRunPageDto(WorkflowRunRowDto[] Items, int Offset, int Limit, bool HasMore, bool CanStart);
 // Phase is calculated from the stored times at every read: ON_TIME, REMINDER, OVERDUE or ESCALATED; null when the task is no longer open.
+// DecidedAsDeputy: DecidedBy gave the decision in the assignee's slot. AsDeputy: the reader may give Votes only as the assignee's deputy.
 public sealed record WorkflowTaskDto(Guid Id, string NodeId, string? Label, string? Step, Guid AssigneeId, string State, string? Phase, DateTimeOffset OpenedAt, DateTimeOffset DueAt, DateTimeOffset? EscalateAt, Guid? EscalationId, string? Outcome, string? Reason,
-    Guid? DecidedBy, DateTimeOffset? DecidedAt, string[] Votes, bool CanReassign);
+    Guid? DecidedBy, DateTimeOffset? DecidedAt, bool DecidedAsDeputy, string[] Votes, bool AsDeputy, bool CanReassign);
 public sealed record WorkflowRunEventDto(long Revision, int Ordinal, string Kind, string? NodeId, string? Code, string? Reason, Guid? PersonId, Guid? ActorId, DateTimeOffset At);
 // People: who may take a task over. Additional: who may get a further task, only while a person is missing.
 public sealed record WorkflowAssignableDto(string NodeId, Guid[] People, Guid[] Additional);
 public sealed record WorkflowRunDto(Guid Id, ReviewCompanyDto Company, string SubjectType, Guid SubjectId, string? Reference, string? Href, string SourceState, Guid DefinitionId, string DefinitionCode, int VersionNo, int CalendarVersionNo, int ApproversVersionNo, string? TimeZone,
     string State, string? BlockCode, long Revision, uint Version, WorkflowContent Content, WorkflowTrace[] Trace, WorkflowTaskDto[] Tasks, WorkflowRunEventDto[] Events, WorkflowAssignableDto[] Assignable, ReviewPersonDto[] People,
     Guid StartedBy, DateTimeOffset StartedAt, DateTimeOffset? EndedAt, DateTimeOffset AsOf, bool CanAdvance, bool CanAssign, bool CanCancel);
-// Role: ASSIGNEE or ESCALATION. A person without the module's reading right sees that a task exists, but no number and no link of the record.
+// Role: ASSIGNEE, ESCALATION or DEPUTY (an approved, current deputy of the assignee). A person without the module's reading right sees that a task exists, but no number and no link of the record.
 public sealed record WorkflowMyTaskDto(Guid Id, Guid InstanceId, string SubjectType, string? Reference, string? Href, string? Label, string? Step, string Role, string Phase, DateTimeOffset OpenedAt, DateTimeOffset DueAt, Guid AssigneeId, bool Readable);
 public sealed record WorkflowMyTasksDto(DateTimeOffset AsOf, WorkflowMyTaskDto[] Items, int Total);
 
@@ -155,13 +157,16 @@ public static partial class WorkflowEndpoints
         var s = await WorkflowRunEngine.Load(c.Db, i!, c.Ct); var task = s.Tasks.SingleOrDefault(t => t.Id == c.SubId); if (task == null) return RiskOutcome.Fail(404, "resource_not_found");
         // A step of the module is decided on the module's screen with the module's own command; the workflow has no way to give that decision.
         if (task.Step != null) return RiskOutcome.Fail(409, "workflow_module_decision");
-        if (task.AssigneeId != c.Actor.Id) return RiskOutcome.Fail(403, "permission_denied");
+        // The assignee decides for themselves; only an approved, current deputy of the assignee decides in that slot, and says so.
+        if (cmd.AsDeputy == (task.AssigneeId == c.Actor.Id)) return RiskOutcome.Fail(403, "permission_denied");
         if (s.Authors.Contains(c.Actor.Id)) return RiskOutcome.Fail(403, "separation_of_duties");
         if (task.State != WorkflowRuntime.Open || !s.Position.Active.Contains(task.NodeId)) return RiskOutcome.Fail(409, s.Source?.Waiting == true ? "workflow_task_closed" : "source_changed");
+        if (cmd.AsDeputy && s.DeputyRefusal(Accounts(h), task, c.Actor.Id, c.Now) is { } refused) return RiskOutcome.Fail(refused == "deputy_not_effective" ? 403 : refused == "workflow_module_decision" ? 409 : 403, refused);
         if (!s.Eligible(Accounts(h), s.Node(task.NodeId), c.Actor.Id)) return RiskOutcome.Fail(403, "separation_of_duties");
         if (!s.Content.Edges.Any(e => e.From == task.NodeId && e.Outcome == cmd.Vote)) return RiskOutcome.Fail(400, "invalid_request");
-        (task.State, task.Outcome, task.Reason, task.DecidedBy, task.DecidedAt) = (WorkflowRuntime.Done, cmd.Vote, cmd.Reason, c.Actor.Id, c.Now);
-        await WorkflowRunEngine.Advance(c.Db, Accounts(h), i!, c.Actor.Id, c.Now, [new() { Kind = "VOTED", NodeId = task.NodeId, Code = cmd.Vote, Reason = cmd.Reason, PersonId = c.Actor.Id }], c.Ct);
+        (task.State, task.Outcome, task.Reason, task.DecidedBy, task.DecidedAt, task.DecidedAsDeputy) = (WorkflowRuntime.Done, cmd.Vote, cmd.Reason, c.Actor.Id, c.Now, cmd.AsDeputy);
+        // The event is about the owner of the slot; its actor is the person who decided (principal and actual actor both stay in the history).
+        await WorkflowRunEngine.Advance(c.Db, Accounts(h), i!, c.Actor.Id, c.Now, [new() { Kind = "VOTED", NodeId = task.NodeId, Code = cmd.Vote, Reason = cmd.Reason, PersonId = task.AssigneeId }], c.Ct);
         return RiskOutcome.Ok(i!.Id, i.Revision);
     }
     // The person changes; the node, the opening and all times stay. Both the assigned person and an operator may hand a task over.
@@ -212,7 +217,8 @@ public static partial class WorkflowEndpoints
     {
         var (found, failure) = await ReadGate(h, db, CanRead); if (failure != null) return failure;
         var a = found!; var now = RiskCommands.Now(h); var ct = h.RequestAborted; var own = OwnTasks(db, a.Id, now).AsNoTracking();
-        var rows = await own.OrderBy(t => t.DueAt).ThenBy(t => t.Id).Take(TaskRows).ToArrayAsync(ct); var ids = rows.Select(t => t.InstanceId).Distinct().ToArray();
+        var mine = await own.OrderBy(t => t.DueAt).ThenBy(t => t.Id).Take(TaskRows).ToArrayAsync(ct); var covered = await DeputyTasks(db, a.Id, now, ct);
+        var rows = mine.Concat(covered.Where(t => mine.All(m => m.Id != t.Id))).OrderBy(t => t.DueAt).ThenBy(t => t.Id).Take(TaskRows).ToArray(); var ids = rows.Select(t => t.InstanceId).Distinct().ToArray();
         var runs = await db.WorkflowInstances.AsNoTracking().Where(i => ids.Contains(i.Id)).ToDictionaryAsync(i => i.Id, ct); var readable = await VisibleRuns(db, a).Where(i => ids.Contains(i.Id)).Select(i => i.Id).ToArrayAsync(ct);
         var texts = new Dictionary<(Guid, long), WorkflowContent>(); var hrefs = new Dictionary<Guid, string?>();
         foreach (var i in runs.Values)
@@ -224,10 +230,28 @@ public static partial class WorkflowEndpoints
         var items = rows.Select(t =>
         {
             var i = runs[t.InstanceId]; var open = readable.Contains(i.Id); var label = texts[(i.DefinitionId, i.DefinitionRevision)].Nodes.Single(n => n.Id == t.NodeId).Label;
-            return new WorkflowMyTaskDto(t.Id, i.Id, i.SubjectType, open ? i.Reference : null, open ? hrefs[i.Id] : null, open ? label : null, t.Step, t.AssigneeId == a.Id ? "ASSIGNEE" : "ESCALATION", Phase(t, now), t.OpenedAt, t.DueAt, t.AssigneeId, open);
+            return new WorkflowMyTaskDto(t.Id, i.Id, i.SubjectType, open ? i.Reference : null, open ? hrefs[i.Id] : null, open ? label : null, t.Step, t.AssigneeId == a.Id ? "ASSIGNEE" : covered.Contains(t) && !(t.EscalationId == a.Id && t.EscalateAt <= now) ? "DEPUTY" : "ESCALATION", Phase(t, now), t.OpenedAt, t.DueAt, t.AssigneeId, open);
         }).ToArray();
-        var total = await own.CountAsync(ct); await RiskCommands.Audit(h, RunRead, "Success");
+        var total = await own.CountAsync(ct) + covered.Count(t => mine.All(m => m.Id != t.Id)); await RiskCommands.Audit(h, RunRead, "Success");
         return Results.Json(new WorkflowMyTasksDto(now, items, total), RiskCommands.Json);
+    }
+    // Open additional decisions of people whose approved, current deputy the reader is, under the approver mapping each run pinned (54.03 paragraph 311).
+    // Listing gives no right: the vote is checked again against the rule, the record's authors and the reader's own membership.
+    private static async Task<WorkflowTask[]> DeputyTasks(PoseidonDbContext db, Guid person, DateTimeOffset now, CancellationToken ct)
+    {
+        var pins = await db.WorkflowInstances.AsNoTracking().Where(i => i.EndedAt == null).Select(i => new { i.ApproversId, i.ApproversRevision }).Distinct().Take(200).ToArrayAsync(ct);
+        var covered = new List<(Guid Setting, long Revision, Guid Principal)>();
+        foreach (var pin in pins)
+        {
+            var json = await db.WorkflowSettingRevisions.AsNoTracking().Where(r => r.SettingId == pin.ApproversId && r.Revision == pin.ApproversRevision).Select(r => r.ContentJson).SingleAsync(ct);
+            if (JsonSerializer.Deserialize<WorkflowApproversContent>(json, RiskCommands.Json) is not { Deputies: { Length: > 0 } rules } content) continue;
+            covered.AddRange(rules.Where(d => d.DeputyId == person && WorkflowSettingPolicy.ActiveDeputy(content, d.PrincipalId, person, now)).Select(d => (pin.ApproversId, pin.ApproversRevision, d.PrincipalId)).Distinct());
+        }
+        if (covered.Count == 0) return [];
+        var principals = covered.Select(x => x.Principal).Distinct().ToArray();
+        var rows = await db.WorkflowTasks.AsNoTracking().Where(t => t.State == WorkflowRuntime.Open && t.Step == null && principals.Contains(t.AssigneeId) && t.AssigneeId != person)
+            .Join(db.WorkflowInstances.AsNoTracking().Where(i => i.EndedAt == null), t => t.InstanceId, i => i.Id, (t, i) => new { t, i.ApproversId, i.ApproversRevision }).OrderBy(x => x.t.DueAt).Take(TaskRows).ToArrayAsync(ct);
+        return [.. rows.Where(x => covered.Contains((x.ApproversId, x.ApproversRevision, x.t.AssigneeId))).Select(x => x.t)];
     }
     private static async Task<IResult> StartOptions(HttpContext h, PoseidonDbContext db)
     {
@@ -292,8 +316,9 @@ public static partial class WorkflowEndpoints
         var tasks = s.Tasks.Select(t =>
         {
             var live = open && t.State == WorkflowRuntime.Open; var active = live && s.Position.Active.Contains(t.NodeId); var node = s.Node(t.NodeId); var decides = active && votes && t.Step == null && t.AssigneeId == a.Id && s.Eligible(accounts, node, a.Id);
-            return new WorkflowTaskDto(t.Id, t.NodeId, node.Label, t.Step, t.AssigneeId, t.State, live ? Phase(t, now) : null, t.OpenedAt, t.DueAt, t.EscalateAt, t.EscalationId, t.Outcome, t.Reason, t.DecidedBy, t.DecidedAt,
-                decides ? [.. WorkflowRuntime.Votes.Where(v => s.Content.Edges.Any(e => e.From == t.NodeId && e.Outcome == v))] : [], active && (operates || votes && t.AssigneeId == a.Id));
+            var deputy = !decides && active && votes && t.Step == null && t.AssigneeId != a.Id && !s.Authors.Contains(a.Id) && s.DeputyRefusal(accounts, t, a.Id, now) == null;
+            return new WorkflowTaskDto(t.Id, t.NodeId, node.Label, t.Step, t.AssigneeId, t.State, live ? Phase(t, now) : null, t.OpenedAt, t.DueAt, t.EscalateAt, t.EscalationId, t.Outcome, t.Reason, t.DecidedBy, t.DecidedAt, t.DecidedAsDeputy,
+                decides || deputy ? [.. WorkflowRuntime.Votes.Where(v => s.Content.Edges.Any(e => e.From == t.NodeId && e.Outcome == v))] : [], deputy, active && (operates || votes && t.AssigneeId == a.Id));
         }).ToArray();
         var named = tasks.SelectMany(t => new[] { t.AssigneeId, t.DecidedBy ?? Guid.Empty, t.EscalationId ?? Guid.Empty }).Concat(events.SelectMany(e => new[] { e.ActorId ?? Guid.Empty, e.PersonId ?? Guid.Empty })).Concat(assignable.SelectMany(x => x.People)).Append(i.StartedBy).ToHashSet();
         // While a run is open the live position is shown; the stored one is the last word of a finished run.
