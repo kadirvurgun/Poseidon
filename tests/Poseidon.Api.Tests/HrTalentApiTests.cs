@@ -82,6 +82,81 @@ public sealed partial class DirectoryWorkspaceTests
     [Fact]
     [Trait("Category", "Integration")]
     [Trait("Requirement", "HR-PARTIAL-SCREENS-20261207")]
+    public async Task Hr_vessel_position_refers_to_one_active_catalog_position_and_a_relink_needs_its_current_version()
+    {
+        await using var host = HrHost(extra: HrTalent); using var client = await HrTalentClient(host);
+        async Task<JsonElement> Definition(string title) => await HrJson(await HrSend(client, "hr/position-definitions", new { expectedVersion = (uint?)null,
+            code = "FIC-" + Guid.NewGuid().ToString("N")[..8].ToUpperInvariant(), title, department = "Deck", rankLevel = "Officer",
+            requiredCertificates = Array.Empty<string>(), requiredCompetences = Array.Empty<string>(), reason = (string?)null }));
+        var master = await Definition("FICTIONAL master"); var chief = await Definition("FICTIONAL chief officer");
+        Guid masterId = master.GetProperty("id").GetGuid(), chiefId = chief.GetProperty("id").GetGuid();
+        // The seeded synthetic vessel position, not yet linked to any catalog position.
+        var position = (await HrGet(client, "hr/position-definitions")).GetProperty("vesselPositions").EnumerateArray()
+            .First(x => x.GetProperty("definitionId").ValueKind == JsonValueKind.Null);
+        var crewPositionId = position.GetProperty("crewPositionId").GetGuid();
+        Assert.Equal(0, position.GetProperty("revision").GetInt64());
+        Assert.Equal("version_conflict", await HrRefused(client, $"position-links/{crewPositionId}", new { expectedVersion = (uint?)1, definitionId = (Guid?)masterId }, HttpStatusCode.Conflict));
+        var linked = await HrJson(await HrSend(client, $"hr/position-links/{crewPositionId}", new { expectedVersion = (uint?)null, definitionId = (Guid?)masterId }));
+        Assert.Equal(masterId, linked.GetProperty("definitionId").GetGuid());
+        Assert.Equal(1, linked.GetProperty("revision").GetInt64());
+        // A relink needs the current version; the same target again is no change.
+        Assert.Equal("validation_failed", await HrRefused(client, $"position-links/{crewPositionId}", new { expectedVersion = (uint?)null, definitionId = (Guid?)chiefId }, HttpStatusCode.BadRequest));
+        Assert.Equal("invalid_transition", await HrRefused(client, $"position-links/{crewPositionId}", new { expectedVersion = (uint?)HrVersion(linked), definitionId = (Guid?)masterId }, HttpStatusCode.Conflict));
+        var relinked = await HrJson(await HrSend(client, $"hr/position-links/{crewPositionId}", new { expectedVersion = (uint?)HrVersion(linked), definitionId = (Guid?)chiefId }));
+        Assert.Equal(chiefId, relinked.GetProperty("definitionId").GetGuid());
+        Assert.Equal(2, relinked.GetProperty("revision").GetInt64());
+        Assert.Equal("version_conflict", await HrRefused(client, $"position-links/{crewPositionId}", new { expectedVersion = (uint?)HrVersion(linked), definitionId = (Guid?)masterId }, HttpStatusCode.Conflict));
+        var catalog = (await HrGet(client, "hr/position-definitions")).GetProperty("items").EnumerateArray().ToArray();
+        Assert.Contains(crewPositionId, catalog.Single(x => x.GetProperty("id").GetGuid() == chiefId).GetProperty("linkedPositionIds").EnumerateArray().Select(x => x.GetGuid()));
+        Assert.DoesNotContain(crewPositionId, catalog.Single(x => x.GetProperty("id").GetGuid() == masterId).GetProperty("linkedPositionIds").EnumerateArray().Select(x => x.GetGuid()));
+        // A retired catalog position takes no new link; the vessel position keeps its current one.
+        await HrJson(await HrSend(client, $"hr/position-definitions/{masterId}/status", new { expectedVersion = HrVersion(master), action = "Retire", reason = "FICTIONAL no longer used" }));
+        Assert.Equal("hr_position_definition_inactive", await HrRefused(client, $"position-links/{crewPositionId}",
+            new { expectedVersion = (uint?)HrVersion(relinked), definitionId = (Guid?)masterId }, HttpStatusCode.Conflict));
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    [Trait("Requirement", "HR-PARTIAL-SCREENS-20261207")]
+    public async Task Hr_training_item_is_edited_scheduled_with_date_and_provider_and_cancelled_only_with_a_reason()
+    {
+        await using var host = HrHost(extra: HrTalent); using var planner = await HrTalentClient(host);
+        var person = await HrJson(await HrSend(planner, "hr/people", new { personType = "Shore", displayName = (string?)null, sourceKind = "UserDeclared", sourceRef = (string?)null }));
+        var personId = person.GetProperty("id").GetGuid();
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var item = await HrJson(await HrSend(planner, "hr/training-plan", new { personId, vesselId = (Guid?)null, requirementId = (Guid?)null, requirementCode = "FIC-FF",
+            title = "FICTIONAL fire fighting refresher", dueDate = today.AddDays(60), plannedDate = (DateOnly?)null, provider = (string?)null }));
+        var id = item.GetProperty("id").GetGuid();
+        object Edit(JsonElement row, DateOnly? planned, string? provider) => new { expectedVersion = (uint?)HrVersion(row), requirementCode = "FIC-FF",
+            title = "FICTIONAL fire fighting refresher (shore course)", dueDate = today.AddDays(60), plannedDate = planned, provider };
+        // An edit names the current version; the dates and the provider are planned before scheduling.
+        Assert.Equal("validation_failed", HrCode(await HrJson(await HrSend(planner, $"hr/training-plan/{id}",
+            new { expectedVersion = (uint?)null, requirementCode = "FIC-FF", title = "FICTIONAL", dueDate = today.AddDays(60), plannedDate = (DateOnly?)null, provider = (string?)null }, put: true), HttpStatusCode.BadRequest)));
+        var edited = await HrJson(await HrSend(planner, $"hr/training-plan/{id}", Edit(item, today.AddDays(30), "FICTIONAL training centre"), put: true));
+        Assert.Equal("Planned", edited.GetProperty("state").GetString());
+        Assert.Equal(2, edited.GetProperty("revision").GetInt64());
+        Assert.Equal("FICTIONAL training centre", edited.GetProperty("provider").GetString());
+        Assert.Equal("version_conflict", HrCode(await HrJson(await HrSend(planner, $"hr/training-plan/{id}", Edit(item, today.AddDays(31), "FICTIONAL training centre"), put: true), HttpStatusCode.Conflict)));
+        var scheduled = await HrJson(await HrSend(planner, $"hr/training-plan/{id}/status",
+            new { expectedVersion = HrVersion(edited), action = "Schedule", completedOn = (DateOnly?)null, reason = (string?)null }));
+        Assert.Equal("Scheduled", scheduled.GetProperty("state").GetString());
+        Assert.Equal(3, scheduled.GetProperty("revision").GetInt64());
+        // A scheduled item keeps its date and provider; clearing them is refused.
+        Assert.Equal("training_schedule_incomplete", HrCode(await HrJson(await HrSend(planner, $"hr/training-plan/{id}", Edit(scheduled, null, null), put: true), HttpStatusCode.Conflict)));
+        Assert.Equal("validation_failed", await HrRefused(planner, $"training-plan/{id}/status",
+            new { expectedVersion = HrVersion(scheduled), action = "Cancel", completedOn = (DateOnly?)null, reason = (string?)null }, HttpStatusCode.BadRequest));
+        var cancelled = await HrJson(await HrSend(planner, $"hr/training-plan/{id}/status",
+            new { expectedVersion = HrVersion(scheduled), action = "Cancel", completedOn = (DateOnly?)null, reason = "FICTIONAL course withdrawn by the provider" }));
+        Assert.Equal("Cancelled", cancelled.GetProperty("state").GetString());
+        Assert.Equal("NotDecidedHere", cancelled.GetProperty("fitnessForDuty").GetString());
+        var listed = await HrGet(planner, $"hr/training-plan?personId={personId}");
+        var history = listed.GetProperty("items").EnumerateArray().Single(x => x.GetProperty("id").GetGuid() == id).GetProperty("history");
+        Assert.Equal(["Cancel", "Create", "Edit", "Schedule"], history.EnumerateArray().Select(x => x.GetProperty("action").GetString()!).Order().ToArray());
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    [Trait("Requirement", "HR-PARTIAL-SCREENS-20261207")]
     public async Task Hr_qualification_review_is_decided_by_a_named_human_other_than_the_opener_with_evidence_for_acceptance()
     {
         await using var authorHost = HrHost(extra: HrTalent); await using var approverHost = HrHost(approver: true, extra: HrTalent);

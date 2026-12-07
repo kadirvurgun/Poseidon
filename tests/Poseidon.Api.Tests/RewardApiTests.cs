@@ -143,6 +143,13 @@ public sealed partial class DirectoryWorkspaceTests
         var bad = await RiskOk<RewardResultDto>(await Send(c, "reward-rubrics", new RewardDefinitionCreateCommand("FIC-BAD-" + other.ToString("N")[..6].ToUpperInvariant(),
             RewardRubricText with { Criteria = [RewardRubricText.Criteria[0] with { Label = "Zero accident bonus", Weight = 1 }] }, null)));
         await AssertCode(await Send(c, $"reward-rubrics/{bad.Id}/commands/submit", new RewardDefinitionCommand(bad.Version, null)), HttpStatusCode.UnprocessableEntity, "validation_failed");
+        // The author corrects the draft under its current version; a stale version or content of the other kind is refused, the corrected draft is submitted.
+        var corrected = await RiskOk<RewardResultDto>(await Send(c, $"reward-rubrics/{bad.Id}/draft", new RewardDefinitionDraftCommand(bad.Version, RewardRubricText, null), update: true));
+        Assert.Equal((RewardPolicy.Rubric, RewardPolicy.Draft), (corrected.Kind, corrected.State)); Assert.NotEqual(bad.Version, corrected.Version);
+        await AssertCode(await Send(c, $"reward-rubrics/{bad.Id}/draft", new RewardDefinitionDraftCommand(bad.Version, RewardRubricText, null), update: true), HttpStatusCode.Conflict, "version_conflict");
+        await AssertCode(await Send(c, $"reward-rubrics/{bad.Id}/draft", new RewardDefinitionDraftCommand(corrected.Version, null, new("FICTIONAL plaque", "NON_MONETARY", 10, "EUR", "UNLIMITED", null, null)), update: true),
+            HttpStatusCode.BadRequest, "invalid_request");
+        Assert.Equal(RewardPolicy.InReview, (await RiskOk<RewardResultDto>(await Send(c, $"reward-rubrics/{bad.Id}/commands/submit", new RewardDefinitionCommand(corrected.Version, null)))).State);
         var made = await RiskOk<RewardResultDto>(await Send(c, "reward-rubrics", new RewardDefinitionCreateCommand("FIC-RUBRIC-" + other.ToString("N")[..6].ToUpperInvariant(), RewardRubricText, null)));
         var sent = await RiskOk<RewardResultDto>(await Send(c, $"reward-rubrics/{made.Id}/commands/submit", new RewardDefinitionCommand(made.Version, null)));
         // RW-33: the author and a second account of the author receive 403; nothing changes.
@@ -158,6 +165,29 @@ public sealed partial class DirectoryWorkspaceTests
         await using var db = Db(); var row = await db.RewardDefinitions.SingleAsync(d => d.Id == made.Id, Ct);
         Assert.Equal(other, row.PublishedBy); Assert.NotNull(row.RetiredAt);
         row.ContentJson = "{}"; await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync(Ct));
+    }
+
+    [Fact]
+    [Trait("Requirement", "REWARD-INCENTIVE-20261207")]
+    public async Task An_incomplete_catalog_draft_is_kept_and_is_submitted_only_after_its_stock_quantity_is_saved()
+    {
+        await using var host = Host(); using var c = Client(host); await RewardActor(host.Services, c, Guid.NewGuid());
+        RewardCatalogContent Item(int? quantity) => new("FICTIONAL plaque", "NON_MONETARY", 10, "EUR", "FINITE", quantity, null);
+        // POL-DEFAULT-01: a finite item without a quantity is saved as a draft; only submission is blocked.
+        var draft = await RiskOk<RewardResultDto>(await Send(c, "reward-catalog-items", new RewardDefinitionCreateCommand("FIC-CAT-" + Guid.NewGuid().ToString("N")[..6].ToUpperInvariant(), null, Item(null))));
+        await AssertCode(await Send(c, $"reward-catalog-items/{draft.Id}/commands/submit", new RewardDefinitionCommand(draft.Version, null)), HttpStatusCode.UnprocessableEntity, "validation_failed");
+        var saved = await RiskOk<RewardResultDto>(await Send(c, $"reward-catalog-items/{draft.Id}/draft", new RewardDefinitionDraftCommand(draft.Version, null, Item(2)), update: true));
+        Assert.Equal((RewardPolicy.Catalog, RewardPolicy.Draft), (saved.Kind, saved.State)); Assert.NotEqual(draft.Version, saved.Version);
+        await AssertCode(await Send(c, $"reward-catalog-items/{draft.Id}/draft", new RewardDefinitionDraftCommand(draft.Version, null, Item(3)), update: true), HttpStatusCode.Conflict, "version_conflict");
+        await AssertCode(await Send(c, $"reward-catalog-items/{draft.Id}/draft", new RewardDefinitionDraftCommand(saved.Version, RewardRubricText, null), update: true), HttpStatusCode.BadRequest, "invalid_request");
+        var sent = await RiskOk<RewardResultDto>(await Send(c, $"reward-catalog-items/{draft.Id}/commands/submit", new RewardDefinitionCommand(saved.Version, null)));
+        Assert.Equal(RewardPolicy.InReview, sent.State);
+        // A submitted revision is no longer a draft: its content does not change.
+        await AssertCode(await Send(c, $"reward-catalog-items/{draft.Id}/draft", new RewardDefinitionDraftCommand(sent.Version, null, Item(5)), update: true), HttpStatusCode.Conflict, "invalid_state");
+        await RewardActor(host.Services, c, Guid.NewGuid());
+        Assert.Equal(RewardPolicy.Published, (await RiskOk<RewardResultDto>(await Send(c, $"reward-catalog-items/{draft.Id}/commands/approve", new RewardDefinitionCommand(sent.Version, FollowWhy)))).State);
+        await using var db = Db();
+        Assert.Equal(2, (await db.RewardStocks.AsNoTracking().SingleAsync(s => s.CatalogRevisionId == draft.Id, Ct)).Quantity);
     }
 
     [Fact]
