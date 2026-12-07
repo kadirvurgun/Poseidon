@@ -79,7 +79,7 @@ describe('connector definitions', () => {
   it('says what blocks activation and offers no control of a connection before it is in use', async () => {
     open('connector-catalog', connector({}, { state: 'APPROVED', missing: [], canEdit: false, canRevise: true, canRetire: true }))
     expect(await screen.findByText(/An address cannot be chosen and activation is blocked/)).toBeInTheDocument()
-    const detail = within(screen.getByRole('region', { name: 'FICTIONAL-ERP' })); expect(detail.getByText('Text approved')).toBeInTheDocument(); expect(detail.getByText('Health').nextSibling).toHaveTextContent('Unknown')
+    const detail = within(screen.getByRole('complementary', { name: 'FICTIONAL-ERP' })); expect(detail.getByText('Text approved')).toBeInTheDocument(); expect(detail.getByText('Health').nextSibling).toHaveTextContent('Unknown')
     expect([...document.querySelectorAll('[data-blocker]')].map(e => e.getAttribute('data-blocker'))).toEqual(['endpoint_allow_list', 'secret_broker', 'worker'])
     expect(screen.queryByRole('button', { name: /activate|connect$|test|pause|start the connection/i })).toBeNull()
   })
@@ -102,6 +102,8 @@ describe('connector definitions', () => {
   it('offers a decision only when the server allows it, with a reason and the reviewed text', async () => {
     const writes = open('connector-catalog', connector({}, { state: 'IN_REVIEW', missing: [], canEdit: false, canDecide: true })), user = userEvent.setup()
     const approve = await screen.findByRole('button', { name: 'Approve the text' }); expect(approve).toBeDisabled(); await user.type(screen.getByLabelText('Reason (at least 10 characters)'), 'FICTIONAL review done'); await user.click(approve)
+    // UAT2-DEFS: an approval is irreversible, so it is confirmed in place first.
+    expect(writes()).toHaveLength(0); await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Approve the text' }))
     expect(writes()[0].body).toEqual({ expectedVersion: 9, contentHash: hash, decision: 'APPROVE', reason: 'FICTIONAL review done' })
   })
   it('shows a reader the definition without the address, the store entry and any action', async () => {

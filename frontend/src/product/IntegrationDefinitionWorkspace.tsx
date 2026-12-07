@@ -20,6 +20,7 @@ import './risk-workspace.css'
 import { SystemValue } from '../components/CodeLabel'
 import { presentTitle } from '../lib/synthetic-text'
 import { navigateTo } from './app-navigation';
+import { ConfirmAction, DefinitionGrid, DefinitionPanel, FourEyesNote, matchesSearch, patternText } from '../components/patterns'
 
 // connector-catalog and integration-mapping; 63.02 §3-7. Two lists of definitions with the same life: draft, review by another person, new
 // version, retirement. Approval covers the text. The
@@ -54,7 +55,7 @@ function Surface({ route, language, onLanguage, go }: { route: DefinitionRoute; 
   const { screen, id, run, runs, invalid } = route, x = integrationCopyOf(language), { r: t, i } = x, title = x.titles[screen], catalog = screen === 'connector-catalog'
   const [loaded, setLoaded] = useState<Loaded | null>(null), [failed, setFailed] = useState<ApiError | null>(null), [attempt, setAttempt] = useState(0), [offset, setOffset] = useState(0), [useOffset, setUseOffset] = useState(0)
   const [form, setForm] = useState<Form>(null), [issue, setIssue] = useState<{ kind: RiskIssue; code: string | null }>({ kind: null, code: null }), [busy, setBusy] = useState(false)
-  const [pending, setPending] = useState<{ frozen: RiskAttempt; back?: string } | null>(null), [offline, setOffline] = useState(() => navigator.onLine === false)
+  const [pending, setPending] = useState<{ frozen: RiskAttempt; back?: string } | null>(null), [offline, setOffline] = useState(() => navigator.onLine === false), [query, setQuery] = useState('')
   useEffect(() => { const on = () => setOffline(false), off = () => setOffline(true); window.addEventListener('online', on); window.addEventListener('offline', off)
     return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off) } }, [])
   useEffect(() => { document.title = `POSEIDON · ${title}` }, [title])
@@ -101,6 +102,12 @@ function Surface({ route, language, onLanguage, go }: { route: DefinitionRoute; 
   const head = [connectors?.record, mappings?.record].find(r => r?.head.id === id)?.head, options = connectors?.options ?? mappings?.options
   const save = (content: ConnectorContent | MappingContent) => { if (head) command('PUT', `/${head.id}/draft`, { expectedVersion: head.version, content }) }
   const create = { x, busy: locked, onCancel: close, onSave: (body: Record<string, unknown>) => command('POST', '', body) }, edit = { x, busy: locked, onCancel: close, onSave: save }
+  // UAT2-DEFS-20261207: one compact grid row per definition (name + mono code); the record opens in the side panel.
+  const rows: GridRow[] = [...(connectors?.page.items.map(v => ({ id: v.id, code: v.code, title: v.name ?? v.code, state: v.state, versionNo: v.versionNo,
+      detail: `${v.company.code} · ${v.connectorType ? word(i, 'ct_', v.connectorType) : x.t.notSet}`, runtime: runtimeText(v.runtimeState, x) + (v.healthState !== 'UNKNOWN' ? ` · ${healthText(v.healthState, x)}` : '') })) ?? []),
+    ...(mappings?.page.items.map(v => ({ id: v.id, code: v.code, title: v.code, state: v.state, versionNo: v.versionNo,
+      detail: `${v.connector.code} · ${schemaName(v.targetSchema, x)} · ${i.entries}: ${v.entries}`, runtime: runtimeText(v.runtimeState, x) })) ?? [])]
+    .filter(v => matchesSearch(query, v.code, v.title, v.detail))
 
   // DESIGN-D4: the shared shell wrapper (layout, rail and U-12 table rules apply only inside .product-shell/.enterprise-shell).
   return <div className="product-shell enterprise-shell">
@@ -112,7 +119,7 @@ function Surface({ route, language, onLanguage, go }: { route: DefinitionRoute; 
       {connectors?.page.allowList === 'NOT_CONFIGURED' && <p className="risk-banner" role="note" data-state="ALLOW_LIST_NOT_CONFIGURED">{i.allowListMissing}</p>}
       {offline && <RiskBanner issue="offline" t={t}/>}
       {pending && issue.kind === 'offline' && <Button variant="outline" disabled={locked} onClick={() => void execute(pending.frozen, pending.back)}>{t.retry}</Button>}
-      {why ? <div role="alert" className="risk-banner risk-banner-incomplete" data-code={issue.code}><p>{why}</p></div> : <RiskBanner issue={issue.kind === 'offline' ? null : issue.kind} t={t} onReload={reload}/>}
+      {why && (!head || form !== null) ? <div role="alert" className="risk-banner risk-banner-incomplete" data-code={issue.code}><p>{why}</p></div> : <RiskBanner issue={issue.kind === 'offline' ? null : issue.kind} t={t} onReload={reload}/>}
       {invalid ? <p role="alert">{x.t.invalidRoute}</p>
         : failed ? <div role="alert" className="risk-banner risk-banner-error"><p>{failed.status === 403 ? x.t.forbidden : failed.status === 0 ? t.offline : i.readFailed}</p><Button variant="outline" onClick={reload}>{t.retry}</Button></div>
         : loaded?.runs ? <div className="risk-layout"><RunList page={loaded.runs.page} current={run} x={x} go={go} setOffset={setOffset}/>
@@ -122,17 +129,17 @@ function Surface({ route, language, onLanguage, go }: { route: DefinitionRoute; 
         : form === 'create' && mappings?.options ? <MappingCreate options={mappings.options} {...create}/>
         : form === 'edit' && head ? <section className="risk-panel risk-editor" aria-label={head.code}><h2>{head.code} · {i.versionNo} {head.versionNo}</h2>
             {connectors?.record ? <ConnectorEditor record={connectors.record} options={connectors.options} {...edit}/> : mappings?.record && <MappingEditor content={mappings.record.content} target={mappings.record.target} {...edit}/>}</section>
-        : <div className="risk-layout">
-            <section className="risk-panel" aria-label={x.s.list}>{!page.items.length ? <p role="status">{t.empty}</p> : <ul className="risk-list">
-              {connectors?.page.items.map(v => <li key={v.id} aria-current={v.id === id ? 'true' : undefined}><Button variant="link" onClick={() => go(`/app/${screen}?id=${v.id}`)}>{name(v.code, v.name)}</Button> <State state={v.state} x={x}/><br/>
-                <small>{i.versionNo} {v.versionNo} · {v.company.code} · {v.connectorType ? word(i, 'ct_', v.connectorType) : x.t.notSet} · {runtimeText(v.runtimeState, x)}{v.healthState !== 'UNKNOWN' && <> · {healthText(v.healthState, x)}</>}</small></li>)}
-              {mappings?.page.items.map(v => <li key={v.id} aria-current={v.id === id ? 'true' : undefined}><Button variant="link" onClick={() => go(`/app/${screen}?id=${v.id}`)}>{v.code}</Button> <State state={v.state} x={x}/><br/>
-                <small>{i.versionNo} {v.versionNo} · {i.connector}: {v.connector.code} · {schemaName(v.targetSchema, x)} · {i.entries}: {v.entries} · {runtimeText(v.runtimeState, x)}</small></li>)}</ul>}
-              {(offset > 0 || page.hasMore) && <EnterpriseActions><Button variant="outline" disabled={offset === 0} onClick={() => setOffset(n => Math.max(0, n - page.limit))}>{x.c.previous}</Button>
-                <Button variant="outline" disabled={!page.hasMore} onClick={() => setOffset(n => n + page.limit)}>{x.c.next}</Button></EnterpriseActions>}</section>
-            {head && <Detail key={`${head.id}:${head.version}`} head={head} x={x} busy={locked} command={command} onEdit={() => setForm('edit')}>
-              {connectors?.record ? <><ConnectorDetail record={connectors.record} x={x}/>{connectors.uses && <ConnectorUses key={connectors.uses.page.items.map(a => a.id).join()} {...connectors.uses} x={x} busy={locked} send={send} go={go} setOffset={setUseOffset}/>}</> : mappings?.record && <MappingDetail record={mappings.record} user={loaded.user} x={x} busy={locked} go={go}/>}</Detail>}
-          </div>}
+        : <DefinitionGrid<GridRow> id={`definitions-${screen}`} label={x.s.list} language={language} rows={rows} rowKey={v => v.id} selected={id}
+            onSelect={key => go(`/app/${screen}?id=${key}`)} titleHeader={i.definitions} rowTitle={v => v.title} rowMeta={v => v.code}
+            search={query} onSearch={setQuery} empty={!page.items.length ? t.empty : undefined}
+            columns={[{ key: 'state', header: patternText('status', undefined, language), cell: v => <State state={v.state} x={x}/> },
+              { key: 'version', header: i.versionNo, cell: v => v.versionNo },
+              { key: 'detail', header: catalog ? i.connectorType : i.connector, cell: v => v.detail },
+              { key: 'runtime', header: i.runtime, cell: v => v.runtime }]}
+            toolbar={(offset > 0 || page.hasMore) ? <><Button variant="outline" disabled={offset === 0} onClick={() => setOffset(n => Math.max(0, n - page.limit))}>{x.c.previous}</Button>
+              <Button variant="outline" disabled={!page.hasMore} onClick={() => setOffset(n => n + page.limit)}>{x.c.next}</Button></> : undefined}
+            panel={head && <Detail key={`${head.id}:${head.version}`} head={head} x={x} busy={locked} command={command} onEdit={() => setForm('edit')} onClose={() => go(`/app/${screen}`)} problem={why}>
+              {connectors?.record ? <><ConnectorDetail record={connectors.record} x={x}/>{connectors.uses && <ConnectorUses key={connectors.uses.page.items.map(a => a.id).join()} {...connectors.uses} x={x} busy={locked} send={send} go={go} setOffset={setUseOffset}/>}</> : mappings?.record && <MappingDetail record={mappings.record} user={loaded.user} x={x} busy={locked} go={go}/>}</Detail>}/>}
     </main>
   </div>
 }
@@ -140,12 +147,16 @@ function Surface({ route, language, onLanguage, go }: { route: DefinitionRoute; 
 // Neutral by design: an approved text is not a working connection, and an approved workflow text runs nothing.
 export const State = ({ state, x }: { state: Head['state']; x: IntegrationCopy }) => <span className={`risk-badge risk-badge-${state === 'RETIRED' || state === 'REJECTED' || state === 'RETURNED' ? 'muted' : 'open'}`} data-state={state}>{definitionState(state, x)}</span>
 
-function Detail({ head, x, busy, command, onEdit, children }: { head: Head; x: IntegrationCopy; busy: boolean; command: Command; onEdit: () => void; children: ReactNode }) {
+type GridRow = { id: string; code: string; title: string; state: Head['state']; versionNo: number; detail: string; runtime: string }
+
+function Detail({ head, x, busy, command, onEdit, onClose, problem, children }: { head: Head; x: IntegrationCopy; busy: boolean; command: Command; onEdit: () => void; onClose: () => void; problem: string | null; children: ReactNode }) {
   const { i, r: t } = x, [reason, setReason] = useState(''), ready = !busy && reasonValid(reason), { version: expectedVersion, contentHash } = head
   const decide = (decision: string) => command('POST', `/${head.id}/decision`, { expectedVersion, contentHash, decision, reason: reason.trim() })
   const step = (suffix: 'revise' | 'retire') => command('POST', `/${head.id}/${suffix}`, { expectedVersion, reason: reason.trim() })
-  return <section className="risk-panel risk-detail" aria-labelledby="definition-title">
-    <h2 id="definition-title">{head.code}</h2>
+  const stage = head.state === 'DRAFT' || head.state === 'RETURNED' ? 'draft' as const : head.state === 'IN_REVIEW' ? 'review' as const : head.state === 'APPROVED' ? 'published' as const : 'unknown' as const
+  return <DefinitionPanel title={head.code} code={`${i.versionNo} ${head.versionNo}`} stage={stage} onClose={onClose} testId="definition-detail">
+    {/* A refusal is shown here, next to the actions, not at the top of the page. */}
+    {problem && <div role="alert" className="risk-banner risk-banner-incomplete"><p>{problem}</p></div>}
     <p><State state={head.state} x={x}/> {i.versionNo} {head.versionNo}{head.provenance === 'SyntheticUnverified' && <> · <SystemValue value={head.provenance}/></>}</p>
     <dl className="risk-facts"><dt>{x.m.company}</dt><dd>{name(head.company.code, head.company.name)}</dd><dt>{i.approvedVersion}</dt><dd>{head.approvedVersionNo ?? x.t.notSet}</dd>
       <dt>{i.runtime}</dt><dd data-state={head.runtimeState}>{runtimeText(head.runtimeState, x)}</dd><dt>{i.health}</dt><dd data-state={head.healthState}>{healthText(head.healthState, x)}</dd></dl>
@@ -154,15 +165,15 @@ function Detail({ head, x, busy, command, onEdit, children }: { head: Head; x: I
     {head.missing.length > 0 && <><h3>{t.blockers}</h3><ul>{head.missing.map(code => <li key={code} data-missing={code}>{missingText(code, x)}</li>)}</ul></>}
     <EnterpriseActions>{head.canEdit && <Button variant="outline" disabled={busy} onClick={onEdit}>{t.edit}</Button>}
       {head.canSubmit && <Button disabled={busy} onClick={() => command('POST', `/${head.id}/submit`, { expectedVersion, contentHash })}>{t.submit}</Button>}</EnterpriseActions>
-    {head.state === 'IN_REVIEW' && <p className="risk-note">{i.independent}</p>}
+    {head.state === 'IN_REVIEW' && <FourEyesNote>{i.independent}</FourEyesNote>}
     {(head.canDecide || head.canRevise || head.canRetire) && <div className="risk-decision"><RiskReason value={reason} onChange={setReason} t={t}/><EnterpriseActions>
-      {head.canDecide && <><Button disabled={!ready} onClick={() => decide('APPROVE')}>{i.approveText}</Button><Button variant="outline" disabled={!ready} onClick={() => decide('RETURN')}>{t.returnAction}</Button>
-        <Button variant="outline" disabled={!ready} onClick={() => decide('REJECT')}>{t.reject}</Button></>}
+      {head.canDecide && <><ConfirmAction label={i.approveText} disabled={!ready} onConfirm={() => decide('APPROVE')}/><Button variant="outline" disabled={!ready} onClick={() => decide('RETURN')}>{t.returnAction}</Button>
+        <ConfirmAction variant="outline" label={t.reject} disabled={!ready} onConfirm={() => decide('REJECT')}/></>}
       {head.canRevise && <Button variant="outline" disabled={!ready} onClick={() => step('revise')}>{i.revise}</Button>}
-      {head.canRetire && <Button variant="outline" disabled={!ready} onClick={() => step('retire')}>{i.retire}</Button>}</EnterpriseActions></div>}
+      {head.canRetire && <ConfirmAction variant="outline" label={i.retire} disabled={!ready} onConfirm={() => step('retire')}/>}</EnterpriseActions></div>}
     <details><summary>{t.revisions}</summary><ul>{head.history.map(e => <li key={e.revision}>{e.revision} · {i.versionNo} {e.versionNo} · {eventName(e.reasonCode, x)} · {definitionState(e.state, x)} · {personName(e.actorId, head.people, x)} · {utc(e.savedAt)}
       {e.reason && <> · {e.reason}</>}</li>)}</ul></details>
-  </section>
+  </DefinitionPanel>
 }
 type Version<T> = { versionNo: number; state: Head['state']; savedAt: string; content: T }
 const Others = <T,>({ versions, x, children }: { versions: Version<T>[]; x: IntegrationCopy; children: (content: T) => ReactNode }) => versions.length === 0 ? null :

@@ -110,19 +110,20 @@ describe('steps that exist today', () => {
 
 describe('workflow definitions', () => {
   it('never shows an approved definition as published and says what is missing', async () => {
-    open({ record: definition({ state: 'APPROVED', canEdit: false, canRevise: true, canRetire: true, canSimulate: false }) }); const detail = within(await screen.findByRole('region', { name: 'FICTIONAL_RISK' }))
+    open({ record: definition({ state: 'APPROVED', canEdit: false, canRevise: true, canRetire: true, canSimulate: false }) }); const detail = within(await screen.findByRole('complementary', { name: 'FICTIONAL_RISK' }))
     expect(screen.getByText(/^A workflow assigns people/)).toBeInTheDocument(); expect(detail.getByText('Text approved')).toHaveClass('risk-badge-open'); expect(detail.getByText('Use').nextSibling).toHaveTextContent('Not published')
     expect([...document.querySelectorAll('[data-blocker]')].map(e => e.getAttribute('data-blocker'))).toEqual(blockers); expect(screen.queryByRole('button', { name: /^publish/i })).toBeNull(); expect(document.querySelector('[data-blocker="business_calendar"]')).toHaveTextContent('No approved working calendar')
   })
   it('DESIGN-D6 draws the definition as a read-only diagram in its declared order', async () => {
-    open({ record: definition({ state: 'APPROVED', canEdit: false, canRevise: true, canRetire: true, canSimulate: false }) }); await screen.findByRole('region', { name: 'FICTIONAL_RISK' })
+    open({ record: definition({ state: 'APPROVED', canEdit: false, canRevise: true, canRetire: true, canSimulate: false }) }); await screen.findByRole('complementary', { name: 'FICTIONAL_RISK' })
     const diagram = screen.getAllByTestId('workflow-diagram')[0]
     expect([...diagram.querySelectorAll('[data-flow-node]')].map(e => e.getAttribute('data-flow-node'))).toEqual(content.nodes.map(n => n.id))
     expect(within(diagram).queryByRole('button')).toBeNull(); expect(within(diagram).queryByRole('textbox')).toBeNull()
   })
   it('publishes an approved version only with a reason and shows the version in use', async () => {
     const { writes } = open({ record: definition({ state: 'APPROVED', canEdit: false, canSimulate: false, activationBlockers: [], canPublish: true, canUnpublish: true, publishedVersionNo: 1, runtimeState: 'PUBLISHED', openRuns: 3 }) }), user = userEvent.setup(), publish = await screen.findByRole('button', { name: 'Publish the approved version' })
-    expect(publish).toBeDisabled(); expect(screen.getByText('Use').nextSibling).toHaveTextContent('Published: Version 1'); expect(screen.getByText('Open runs').nextSibling).toHaveTextContent('3'); await user.type(screen.getByLabelText('Reason (at least 10 characters)'), 'FICTIONAL put into use'); await user.click(publish)
+    expect(publish).toBeDisabled(); const panel = within(screen.getByTestId('workflow-detail')); expect(panel.getByText('Use').nextSibling).toHaveTextContent('Published: Version 1'); expect(screen.getByText('Open runs').nextSibling).toHaveTextContent('3'); await user.type(screen.getByLabelText('Reason (at least 10 characters)'), 'FICTIONAL put into use'); await user.click(publish)
+    expect(writes()).toHaveLength(0); await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Publish the approved version' }))
     expect(writes()[0].url).toMatch(/\/publish$/); expect(writes()[0].body).toEqual({ expectedVersion: 9, reason: 'FICTIONAL put into use' })
   })
   it('creates a definition with the closed code form and lets the server fill the steps', async () => {
@@ -148,12 +149,13 @@ describe('workflow definitions', () => {
     expect(writes()[0].body.content.edges.at(-1)).toEqual({ from: 'route_1', to: 'approved', outcome: 'IF', priority: 1, condition: { match: 'ANY', tests: [{ field: 'work_type', op: 'IN', values: ['HOT_WORK'] }, { field: 'stop_work_required', op: 'IS_TRUE', values: [] }] } })
   })
   it('says in words which control of the module is missing', async () => {
-    open({ record: definition({ missing: ['step_bypassed:DECISION', 'named_people:check', 'risk'] }) }); await screen.findByRole('region', { name: 'FICTIONAL_RISK' })
+    open({ record: definition({ missing: ['step_bypassed:DECISION', 'named_people:check', 'risk'] }) }); await screen.findByRole('complementary', { name: 'FICTIONAL_RISK' })
     expect(document.querySelector('[data-missing="step_bypassed:DECISION"]')).toHaveTextContent('A way to approval goes past a step of the module: Decision'); expect(document.querySelector('[data-missing="named_people:check"]')).toHaveTextContent('Too few named people: Check of the record (check)')
   })
   it('sends a decision with a reason and the reviewed text, and only when the server offers it', async () => {
     const { writes } = open({ record: definition({ state: 'IN_REVIEW', canEdit: false, canDecide: true, canSimulate: false }) }), user = userEvent.setup(), approve = await screen.findByRole('button', { name: 'Approve the text' }); expect(approve).toBeDisabled()
-    await user.type(screen.getByLabelText('Reason (at least 10 characters)'), 'FICTIONAL review done'); await user.click(approve); expect(writes()[0].body).toEqual({ expectedVersion: 9, contentHash: hash, decision: 'APPROVE', reason: 'FICTIONAL review done' })
+    await user.type(screen.getByLabelText('Reason (at least 10 characters)'), 'FICTIONAL review done'); await user.click(approve)
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Approve the text' })); expect(writes()[0].body).toEqual({ expectedVersion: 9, contentHash: hash, decision: 'APPROVE', reason: 'FICTIONAL review done' })
   })
   it('shows a reader no action and says that an author cannot decide', async () => {
     open({ record: definition({ state: 'IN_REVIEW', canEdit: false, canSimulate: false }), canWrite: false }); expect(await screen.findByText('A person who wrote any version cannot decide.')).toBeInTheDocument()

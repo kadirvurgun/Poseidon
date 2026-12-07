@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react'
+import { DefinitionGrid, DefinitionPanel, matchesSearch, patternText } from '../components/patterns'
 import { localizedCopy } from '../i18n/messages'
 import { Button } from '../components/ui/button'
 import { EnterpriseActions } from './EnterprisePatterns'
@@ -202,17 +203,30 @@ function ContractCard({ ctx, id }: { ctx: ContractCtx; id: string }) {
   </article>
 }
 
+// UAT2-DEFS-20261207 (PO 030 "Ayar ve tanım"): contract types as a definition grid; a type opens in the side panel with only the
+// state changes the server allows (allowedActions). Approval stays with an independent person (four eyes).
 function Types({ ctx }: { ctx: ContractCtx }) {
   const { t, ws, reload, refresh, disabled, run, language } = ctx, [company, setCompany] = useState(''), names = { Active: t.approve, Cancelled: t.cancelRecord, Retired: t.retire }
+  const [selected, setSelected] = useState<string | null>(null), [query, setQuery] = useState('')
   const { data, error, loading } = useHrData(`contract-types:${reload}:${company}`, signal => contractApi.types(company, signal))
+  const chosen = data?.items.find(x => x.id === selected) ?? null
+  const rows = data?.items.filter(x => matchesSearch(query, x.code, x.name)) ?? []
   return <section aria-label={t.contractTypes}><h2>{t.contractTypes}</h2><p>{t.contractTypeHint}</p>
-    <div className="hr-filters"><CompanySelect ctx={ctx} id="contract-type-company" selected={company} onChange={setCompany} all={t.all}/></div>
     <HrState t={t} loading={loading} error={error} retry={refresh}/>
-    {data && <Rows t={t} data={data} row={x => <><strong><bdi>{x.code}</bdi> · <bdi>{x.name}</bdi></strong> <LeaveBadge t={t} state={x.state}/>
-      <p>{companyName(ws, x.legalEntityId)} · {x.noticeDays === null ? <span data-state="unconfigured">{t.noticeNone}</span> : `${t.f_noticeDays}: ${new Intl.NumberFormat(language).format(x.noticeDays)}`}</p>
-      {x.allowedActions.map(target => <HrForm key={target} t={t} id={`contract-type-${target}-${x.id}`} label={names[target]} submit={names[target]} disabled={disabled} fields={[reasonField(t)]}
-        onSubmit={v => void run(hrCommand('POST', `contract-types/${x.id}/status`, { expectedVersion: x.version, targetState: target, reason: v.reason }))}>{target === 'Active' && <p>{t.independent}</p>}</HrForm>)}
-      {x.stateChanges && <details><summary>{t.stateHistory}</summary><Changes t={t} language={language} changes={x.stateChanges}/></details>}</>}/>}
+    {data && <DefinitionGrid id="contract-types" label={t.contractTypes} language={language} rows={rows} total={data.items.length} rowKey={x => x.id} selected={selected} onSelect={setSelected}
+      titleHeader={t.contractTypes} rowTitle={x => <bdi>{x.name}</bdi>} rowMeta={x => x.code} search={query} onSearch={setQuery} empty={data.items.length === 0 ? t.empty : undefined}
+      filters={<div className="hr-filters"><CompanySelect ctx={ctx} id="contract-type-company" selected={company} onChange={setCompany} all={t.all}/></div>}
+      columns={[{ key: 'state', header: patternText('status', undefined, language), cell: x => <LeaveBadge t={t} state={x.state}/> },
+        { key: 'company', header: t.f_legalEntityId ?? '', cell: x => companyName(ws, x.legalEntityId) },
+        { key: 'notice', header: t.f_noticeDays, cell: x => x.noticeDays === null ? <span data-state="unconfigured">{t.noticeNone}</span> : new Intl.NumberFormat(language).format(x.noticeDays) }]}
+      panel={chosen && <DefinitionPanel key={`${chosen.id}:${chosen.version}`} title={<bdi>{chosen.name}</bdi>} code={chosen.code} onClose={() => setSelected(null)} language={language} testId="contract-type-detail"
+          stage={chosen.state === 'Draft' ? 'review' : chosen.state === 'Active' ? 'published' : 'unknown'} fourEyes={chosen.allowedActions.includes('Active')}>
+        <p><LeaveBadge t={t} state={chosen.state}/> · {companyName(ws, chosen.legalEntityId)}</p>
+        {chosen.allowedActions.map(target => <HrForm key={target} t={t} id={`contract-type-${target}-${chosen.id}`} label={names[target]} submit={names[target]} disabled={disabled} fields={[reasonField(t)]}
+          onSubmit={v => void run(hrCommand('POST', `contract-types/${chosen.id}/status`, { expectedVersion: chosen.version, targetState: target, reason: v.reason }))}>{target === 'Active' && <p>{t.independent}</p>}</HrForm>)}
+        {chosen.stateChanges && <details><summary>{t.stateHistory}</summary><Changes t={t} language={language} changes={chosen.stateChanges}/></details>}
+      </DefinitionPanel>}/>}
+    {data?.truncated && <p role="status" data-state="truncated">{t.truncated}</p>}
     {ws.contracts.typeWrite && <HrForm t={t} id="contract-type" label={t.addContractType} submit={t.saveDraft} disabled={disabled} fields={[
       { name: 'legalEntityId', kind: 'select', required: true, options: ws.legalEntities.map(c => [c.id, `${c.code} · ${c.name}`] as const) }, { name: 'code', required: true, max: 64, hint: t.typeCodeHint },
       { name: 'name', required: true, max: 200, hint: t.contractNameHint }, { name: 'noticeDays', kind: 'number', min: 1, max: 365, hint: t.noticeHint }]}

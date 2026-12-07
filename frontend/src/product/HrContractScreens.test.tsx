@@ -323,3 +323,13 @@ it('points to those contracts from the people page and stays silent when nothing
   await userEvent.click(await screen.findByRole('button', { name: 'Contracts that need action: 1' }))
   expect(window.location.pathname).toBe('/app/people-workspace/contracts')
 })
+
+it('UAT2-DEFS lists contract types in a grid and opens only the allowed state changes in the side panel', async () => {
+  const user = userEvent.setup(); open('contracts/types')
+  await user.click(await screen.findByRole('button', { name: 'FICTIONAL type' }))
+  const panel = within(screen.getByTestId('contract-type-detail'))
+  expect(panel.getByText('SYN')).toBeTruthy()
+  // allowedActions: ['Retired'] only; no approve form is rendered for an active type.
+  expect(panel.queryByRole('form', { name: 'Approve', hidden: true })).toBeNull()
+  expect(panel.getAllByRole('form', { hidden: true })).toHaveLength(1)
+})
