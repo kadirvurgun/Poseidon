@@ -199,6 +199,7 @@
     "ReportDueRunsProduce": "PREPARATION_COMMAND",
     "TenantBrandingSave": "PREPARATION_COMMAND",
     "RiskMethodCreate": "PREPARATION_COMMAND",
+    "RiskMethodUpdate": "PREPARATION_COMMAND",
     "RiskMethodPublish": "HUMAN_REVIEW_WORKFLOW",
     "MembershipImport": "PREPARATION_COMMAND",
     "MembershipSuspend": "PREPARATION_COMMAND",
