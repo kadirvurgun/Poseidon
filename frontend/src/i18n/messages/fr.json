@@ -4235,7 +4235,8 @@
       "code_identity_boundary_changed": "Votre session a changé. Rechargez la page.",
       "tab_rules": "Règles de l’entreprise",
       "ownerApplied": "Valeurs appliquées sur leur enregistrement propriétaire",
-      "ownerAppliedNote": "Ces valeurs ne sont pas tenues dans le registre ; elles sont saisies sur l'enregistrement de l'écran propriétaire et appliquées par la fonction qui l'utilise (par exemple le préavis d'un type de contrat, dans l'alerte « se termine bientôt » de la liste des contrats). Leur version est la révision de cet enregistrement."
+      "ownerAppliedNote": "Ces valeurs ne sont pas tenues dans le registre ; elles sont saisies sur l'enregistrement de l'écran propriétaire et appliquées par la fonction qui l'utilise (par exemple le préavis d'un type de contrat, dans l'alerte « se termine bientôt » de la liste des contrats). Leur version est la révision de cet enregistrement.",
+      "unreadable": "Certaines définitions n’ont pas pu être lues dans cette version ; elles ne sont ni affichées ni modifiables. Un examen technique est nécessaire. Définitions illisibles :"
     },
     "Analytics_tsx_copy": {
       "dashboardDescription": "Indicateurs calculés par le serveur à partir des enregistrements d’exploitation que vous pouvez lire. Ils ne constituent pas une décision d’aptitude, de conformité ou de performance et ne comportent aucun objectif.",

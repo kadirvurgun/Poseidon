@@ -4235,7 +4235,8 @@
       "code_identity_boundary_changed": "Oturumunuz değişti. Sayfayı yenileyin.",
       "tab_rules": "Şirket kuralları",
       "ownerApplied": "Sahip kayıtta uygulanan değerler",
-      "ownerAppliedNote": "Bu değerler kayıt defterinde tutulmaz; sahibi olan ekrandaki kayıtta girilir ve o kaydı kullanan işlev tarafından uygulanır (ör. sözleşme türündeki ihbar süresi, sözleşme listesindeki \"yakında bitiyor\" uyarısında). Sürümü o kaydın sürümüdür."
+      "ownerAppliedNote": "Bu değerler kayıt defterinde tutulmaz; sahibi olan ekrandaki kayıtta girilir ve o kaydı kullanan işlev tarafından uygulanır (ör. sözleşme türündeki ihbar süresi, sözleşme listesindeki \"yakında bitiyor\" uyarısında). Sürümü o kaydın sürümüdür.",
+      "unreadable": "Bazı tanımlar bu sürümde okunamadı; gösterilmiyor ve düzenlenemiyor. Teknik inceleme gerekli. Okunamayan tanım sayısı:"
     },
     "Analytics_tsx_copy": {
       "dashboardDescription": "Okuma yetkiniz olan operasyon kayıtlarından sunucuda hesaplanan göstergeler. Hazırlık, uygunluk veya performans kararı değildir ve hedef değer içermez.",

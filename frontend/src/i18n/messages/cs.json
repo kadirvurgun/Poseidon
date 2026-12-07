@@ -4235,7 +4235,8 @@
       "code_identity_boundary_changed": "Vaše relace se změnila. Načtěte stránku znovu.",
       "tab_rules": "Pravidla společnosti",
       "ownerApplied": "Hodnoty uplatněné ve vlastním záznamu",
-      "ownerAppliedNote": "Tyto hodnoty nejsou v registru; zadávají se v záznamu vlastnické obrazovky a uplatňuje je funkce, která tento záznam používá (např. výpovědní lhůta typu smlouvy v upozornění „brzy končí“ v seznamu smluv). Jejich verzí je revize tohoto záznamu."
+      "ownerAppliedNote": "Tyto hodnoty nejsou v registru; zadávají se v záznamu vlastnické obrazovky a uplatňuje je funkce, která tento záznam používá (např. výpovědní lhůta typu smlouvy v upozornění „brzy končí“ v seznamu smluv). Jejich verzí je revize tohoto záznamu.",
+      "unreadable": "Some definitions could not be read in this version; they are not shown and cannot be edited. A technical review is needed. Unreadable definitions:"
     },
     "Analytics_tsx_copy": {
       "dashboardDescription": "Ukazatele, které server počítá z provozních záznamů, jež smíte číst. Nejsou rozhodnutím o připravenosti, shodě ani výkonu a neobsahují cílovou hodnotu.",

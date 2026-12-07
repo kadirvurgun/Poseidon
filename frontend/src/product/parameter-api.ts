@@ -22,7 +22,10 @@ export type InventoryItem = { ordinal: number; key: string; classification: type
   sourceLocator: string; risk: typeof risks[number] | null; valueType: string | null; unit: string | null; minimum: string | null; maximum: string | null
   allowedScopes: Scope[]; requiredSelectors: string[]; fallback: string; sourceDefault: string | null; status: typeof inventoryStatuses[number]; writable: boolean
   managedAt: string | null; effectiveState: typeof effectiveStates[number]; effective: EffectiveSummary | null }
-export type Inventory = { items: InventoryItem[]; source: { path: string; sha256: string }; canResolve: boolean; canDraft: boolean; canApprove: boolean; canReject: boolean }
+// `unreadable` holds the definitions whose server record broke the contract (an unknown enum value, a new field): they are
+// never shown or edited, but the rest of the inventory stays usable and the page asks for a technical review (UAT2 T04).
+export type Inventory = { items: InventoryItem[]; unreadable: string[]; source: { path: string; sha256: string }; canResolve: boolean; canDraft: boolean; canApprove: boolean
+  canReject: boolean }
 export type Decision = { id: string; outcome: 'APPROVED' | 'REJECTED'; deciderId: string; decidedAt: string; selectedFrom: string | null; reason: string }
 export type Revision = { id: string; sequence: number; definitionVersion: number; valueMode: ValueMode; value: ParameterValue; effectiveFrom: string; effectiveTo: string | null
   reason: string; authorId: string; authoredAt: string; provenance: string; contentHash: string; state: typeof revisionStates[number]; decision: Decision | null }
@@ -72,13 +75,16 @@ function summaryOf(v: Record<string, unknown>): EffectiveSummary {
     positiveUseAllowed: v.positiveUseAllowed, reasonCodes: strings(v.reasonCodes) }
 }
 
+// The owning domain screen of an OWNER_SCREEN definition: only an in-app /app address, never an external or script URL.
+// UAT2 T04: a closed list of two addresses rejected the contract-type screen the server added, and the whole page failed.
+export const ownerScreen = (v: unknown): v is string => typeof v === 'string' && v.length <= 200 && /^\/app(?:\/[a-z0-9][a-z0-9-]*)+$/.test(v)
 const itemKeys = ['ordinal', 'key', 'classification', 'ownerDomain', 'ownerDocument', 'sourceLocator', 'risk', 'valueType', 'unit', 'minimum', 'maximum', 'allowedScopes',
   'requiredSelectors', 'fallback', 'sourceDefault', 'status', 'writable', 'managedAt', 'effectiveState', 'effective'] as const
 function item(v: unknown): InventoryItem {
   if (!exact(v, itemKeys) || !int(v.ordinal, 1) || !parameterKey(v.key) || !oneOf(v.classification, classifications) || !short(v.ownerDomain) || !orNull(v.ownerDocument, short) ||
     !short(v.sourceLocator) || !orNull(v.risk, (x): x is typeof risks[number] => oneOf(x, risks)) || !orNull(v.valueType, short) || !orNull(v.unit, short) ||
     !orNull(v.minimum, short) || !orNull(v.maximum, short) || !short(v.fallback) || !orNull(v.sourceDefault, short) || !oneOf(v.status, inventoryStatuses) || !bool(v.writable) ||
-    !orNull(v.managedAt, (x): x is string => x === '/app/user-admin' || x === '/app/tenant-configuration/rules') || !oneOf(v.effectiveState, effectiveStates)) fail()
+    !orNull(v.managedAt, ownerScreen) || !oneOf(v.effectiveState, effectiveStates)) fail()
   const effective = v.effective === null ? null : exact(v.effective, ['status', 'value', 'sourceScope', 'sourceVersion', 'selectedFrom', 'fallbackUsed', 'positiveUseAllowed', 'reasonCodes'])
     ? summaryOf(v.effective) : fail()
   // A definition without an implementation is never writable and never shows a value.
@@ -92,9 +98,18 @@ function item(v: unknown): InventoryItem {
 export function decodeInventory(v: unknown): Inventory {
   if (!exact(v, ['items', 'source', 'canResolve', 'canDraft', 'canApprove', 'canReject']) || !exact(v.source, ['path', 'sha256']) || !text(v.source.path) || !hash(v.source.sha256) ||
     !bool(v.canResolve) || !bool(v.canDraft) || !bool(v.canApprove) || !bool(v.canReject)) fail()
-  const items = list(v.items, item, 2000)
-  if (items.length === 0 || new Set(items.map(x => x.key)).size !== items.length) fail()
-  return { items, source: { path: v.source.path, sha256: v.source.sha256 }, canResolve: v.canResolve, canDraft: v.canDraft, canApprove: v.canApprove, canReject: v.canReject }
+  if (!Array.isArray(v.items) || v.items.length === 0 || v.items.length > 2000) fail()
+  // One definition that breaks the contract is set aside for review; it never takes the other definitions down with it.
+  const items: InventoryItem[] = [], unreadable: string[] = []
+  for (const [index, raw] of v.items.entries()) {
+    try { items.push(item(raw)) } catch (e) {
+      if (!(e instanceof ApiError)) throw e
+      const key = object(raw) && parameterKey(raw.key) ? raw.key : `#${index + 1}`
+      unreadable.push(key)
+    }
+  }
+  if (items.length === 0 || new Set([...items.map(x => x.key), ...unreadable]).size !== items.length + unreadable.length) fail()
+  return { items, unreadable, source: { path: v.source.path, sha256: v.source.sha256 }, canResolve: v.canResolve, canDraft: v.canDraft, canApprove: v.canApprove, canReject: v.canReject }
 }
 
 function revision(v: unknown): Revision {

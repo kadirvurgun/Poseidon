@@ -4235,7 +4235,8 @@
       "code_identity_boundary_changed": "Your session changed. Reload the page.",
       "tab_rules": "Company rules",
       "ownerApplied": "Values applied on their owner record",
-      "ownerAppliedNote": "These values are not kept in the register; they are entered on the record of the owner screen and applied by the function that uses that record (for example the notice period of a contract type, in the \"ending soon\" hint of the contract list). Their version is the revision of that record."
+      "ownerAppliedNote": "These values are not kept in the register; they are entered on the record of the owner screen and applied by the function that uses that record (for example the notice period of a contract type, in the \"ending soon\" hint of the contract list). Their version is the revision of that record.",
+      "unreadable": "Some definitions could not be read in this version; they are not shown and cannot be edited. A technical review is needed. Unreadable definitions:"
     },
     "Analytics_tsx_copy": {
       "dashboardDescription": "Indicators calculated on the server from the operational records you may read. They are not a readiness, compliance or performance decision, and they carry no target.",

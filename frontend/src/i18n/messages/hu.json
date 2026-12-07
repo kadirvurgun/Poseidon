@@ -4235,7 +4235,8 @@
       "code_identity_boundary_changed": "A munkamenete megváltozott. Töltse újra az oldalt.",
       "tab_rules": "Vállalati szabályok",
       "ownerApplied": "A saját rekordjukon alkalmazott értékek",
-      "ownerAppliedNote": "Ezek az értékek nincsenek a nyilvántartásban; a tulajdonos képernyő rekordján rögzítik őket, és az a funkció alkalmazza, amely a rekordot használja (pl. egy szerződéstípus felmondási ideje a szerződéslista „hamarosan lejár” jelzésében). Változatuk a rekord revíziója."
+      "ownerAppliedNote": "Ezek az értékek nincsenek a nyilvántartásban; a tulajdonos képernyő rekordján rögzítik őket, és az a funkció alkalmazza, amely a rekordot használja (pl. egy szerződéstípus felmondási ideje a szerződéslista „hamarosan lejár” jelzésében). Változatuk a rekord revíziója.",
+      "unreadable": "Some definitions could not be read in this version; they are not shown and cannot be edited. A technical review is needed. Unreadable definitions:"
     },
     "Analytics_tsx_copy": {
       "dashboardDescription": "A kiszolgáló által az Ön számára olvasható üzemeltetési rekordokból számított mutatók. Nem jelentenek készenléti, megfelelőségi vagy teljesítménydöntést, és nem tartalmaznak célértéket.",

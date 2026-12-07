@@ -4235,7 +4235,8 @@
       "code_identity_boundary_changed": "您的会话已变更。请重新加载页面。",
       "tab_rules": "公司规则",
       "ownerApplied": "在所属记录上应用的值",
-      "ownerAppliedNote": "这些值不保存在登记册中；它们在所属界面的记录上录入，并由使用该记录的功能应用（例如合同类型的通知期，用于合同列表中的“即将到期”提示）。其版本即该记录的修订。"
+      "ownerAppliedNote": "这些值不保存在登记册中；它们在所属界面的记录上录入，并由使用该记录的功能应用（例如合同类型的通知期，用于合同列表中的“即将到期”提示）。其版本即该记录的修订。",
+      "unreadable": "Some definitions could not be read in this version; they are not shown and cannot be edited. A technical review is needed. Unreadable definitions:"
     },
     "Analytics_tsx_copy": {
       "dashboardDescription": "服务器根据您有权读取的运营记录计算的指标。它们不是就绪、合规或绩效决定，也不包含目标值。",

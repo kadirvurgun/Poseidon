@@ -4235,7 +4235,8 @@
       "code_identity_boundary_changed": "Su sesión ha cambiado. Recargue la página.",
       "tab_rules": "Reglas de la empresa",
       "ownerApplied": "Valores aplicados en su registro propietario",
-      "ownerAppliedNote": "Estos valores no se guardan en el registro; se introducen en el registro de la pantalla propietaria y los aplica la función que usa ese registro (por ejemplo, el preaviso de un tipo de contrato, en el aviso «termina pronto» de la lista de contratos). Su versión es la revisión de ese registro."
+      "ownerAppliedNote": "Estos valores no se guardan en el registro; se introducen en el registro de la pantalla propietaria y los aplica la función que usa ese registro (por ejemplo, el preaviso de un tipo de contrato, en el aviso «termina pronto» de la lista de contratos). Su versión es la revisión de ese registro.",
+      "unreadable": "Algunas definiciones no se pudieron leer en esta versión; no se muestran ni se pueden editar. Se necesita una revisión técnica. Definiciones ilegibles:"
     },
     "Analytics_tsx_copy": {
       "dashboardDescription": "Indicadores que el servidor calcula a partir de los registros operativos que usted puede leer. No son una decisión de preparación, cumplimiento o rendimiento y no incluyen ningún objetivo.",

@@ -4235,7 +4235,8 @@
       "code_identity_boundary_changed": "Ihre Sitzung hat sich geändert. Laden Sie die Seite neu.",
       "tab_rules": "Unternehmensregeln",
       "ownerApplied": "Werte, die am eigenen Datensatz angewendet werden",
-      "ownerAppliedNote": "Diese Werte stehen nicht im Register; sie werden am Datensatz der zuständigen Seite erfasst und von der Funktion angewendet, die diesen Datensatz nutzt (z. B. die Kündigungsfrist eines Vertragstyps im Hinweis „endet bald“ der Vertragsliste). Ihre Version ist die Revision dieses Datensatzes."
+      "ownerAppliedNote": "Diese Werte stehen nicht im Register; sie werden am Datensatz der zuständigen Seite erfasst und von der Funktion angewendet, die diesen Datensatz nutzt (z. B. die Kündigungsfrist eines Vertragstyps im Hinweis „endet bald“ der Vertragsliste). Ihre Version ist die Revision dieses Datensatzes.",
+      "unreadable": "Einige Definitionen konnten in dieser Version nicht gelesen werden; sie werden nicht angezeigt und sind nicht bearbeitbar. Eine technische Prüfung ist nötig. Nicht lesbare Definitionen:"
     },
     "Analytics_tsx_copy": {
       "dashboardDescription": "Kennzahlen, die der Server aus den Betriebsdatensätzen berechnet, die Sie lesen dürfen. Sie sind keine Bereitschafts-, Konformitäts- oder Leistungsentscheidung und enthalten keinen Zielwert.",

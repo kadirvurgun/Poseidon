@@ -4235,7 +4235,8 @@
       "code_identity_boundary_changed": "La Sua sessione è cambiata. Ricarichi la pagina.",
       "tab_rules": "Regole aziendali",
       "ownerApplied": "Valori applicati sul record proprietario",
-      "ownerAppliedNote": "Questi valori non sono tenuti nel registro; si inseriscono nel record della schermata proprietaria e li applica la funzione che usa quel record (per esempio il preavviso di un tipo di contratto, nell’avviso «in scadenza» dell’elenco contratti). La loro versione è la revisione di quel record."
+      "ownerAppliedNote": "Questi valori non sono tenuti nel registro; si inseriscono nel record della schermata proprietaria e li applica la funzione che usa quel record (per esempio il preavviso di un tipo di contratto, nell’avviso «in scadenza» dell’elenco contratti). La loro versione è la revisione di quel record.",
+      "unreadable": "Alcune definizioni non sono leggibili in questa versione; non sono mostrate né modificabili. Serve una revisione tecnica. Definizioni illeggibili:"
     },
     "Analytics_tsx_copy": {
       "dashboardDescription": "Indicatori calcolati dal server sui record operativi che puoi leggere. Non sono una decisione di prontezza, conformità o prestazione e non contengono alcun obiettivo.",

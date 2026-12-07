@@ -4235,7 +4235,8 @@
       "code_identity_boundary_changed": "تغيّرت جلستك. أعد تحميل الصفحة.",
       "tab_rules": "قواعد الشركة",
       "ownerApplied": "قيم تُطبَّق في سجلها المالك",
-      "ownerAppliedNote": "لا تُحفظ هذه القيم في السجل؛ تُدخل في سجل الشاشة المالكة وتطبّقها الوظيفة التي تستخدم ذلك السجل (مثل مدة الإشعار لنوع العقد في تنبيه «ينتهي قريبًا» بقائمة العقود). إصدارها هو مراجعة ذلك السجل."
+      "ownerAppliedNote": "لا تُحفظ هذه القيم في السجل؛ تُدخل في سجل الشاشة المالكة وتطبّقها الوظيفة التي تستخدم ذلك السجل (مثل مدة الإشعار لنوع العقد في تنبيه «ينتهي قريبًا» بقائمة العقود). إصدارها هو مراجعة ذلك السجل.",
+      "unreadable": "Some definitions could not be read in this version; they are not shown and cannot be edited. A technical review is needed. Unreadable definitions:"
     },
     "Analytics_tsx_copy": {
       "dashboardDescription": "مؤشرات يحسبها الخادم من السجلات التشغيلية المسموح لك بقراءتها. وهي ليست قرار جاهزية أو امتثال أو أداء، ولا تتضمن أي قيمة مستهدفة.",

@@ -4235,7 +4235,8 @@
       "code_identity_boundary_changed": "您的工作階段已變更。請重新載入頁面。",
       "tab_rules": "公司規則",
       "ownerApplied": "在所屬紀錄上套用的值",
-      "ownerAppliedNote": "這些值不保存在登記冊中；它們在所屬畫面的紀錄上輸入，並由使用該紀錄的功能套用（例如合約類型的通知期，用於合約清單中的「即將到期」提示）。其版本即該紀錄的修訂。"
+      "ownerAppliedNote": "這些值不保存在登記冊中；它們在所屬畫面的紀錄上輸入，並由使用該紀錄的功能套用（例如合約類型的通知期，用於合約清單中的「即將到期」提示）。其版本即該紀錄的修訂。",
+      "unreadable": "Some definitions could not be read in this version; they are not shown and cannot be edited. A technical review is needed. Unreadable definitions:"
     },
     "Analytics_tsx_copy": {
       "dashboardDescription": "伺服器根據您有權讀取的營運記錄計算的指標。它們不是就緒、合規或績效決定，也不包含目標值。",
