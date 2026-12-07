@@ -22,7 +22,9 @@ public sealed record WorkOrderExecutionDto(Guid WorkOrderId,Guid VesselId,long R
     bool ExecutedByCurrentActor,string SourceVersion,string Hash,string Provenance,DateTimeOffset SavedAt,bool CurrentRevision,string Qualification);
 public sealed record WorkOrderExecutionCapabilitiesDto(bool CanRelease,bool CanExecute,bool CanVerify,bool CanClose,string[] EvidenceKinds,string[] FileKinds,string[] ReturnReasons,
     WorkOrderOfflineDto Offline,string SourceVersion,string Qualification);
-public sealed record WorkOrderExecutionViewDto(Guid WorkOrderId,Guid VesselId,long WorkOrderRevision,uint WorkOrderVersion,WorkOrderExecutionCapabilitiesDto Capabilities,WorkOrderExecutionDto? Current,WorkOrderContextDto Context);
+// PreparedByCurrentActor: the reader wrote a revision of the work order, so the reader may not release it (UAT5 T13, makerâ‰ checker).
+public sealed record WorkOrderExecutionViewDto(Guid WorkOrderId,Guid VesselId,long WorkOrderRevision,uint WorkOrderVersion,WorkOrderExecutionCapabilitiesDto Capabilities,WorkOrderExecutionDto? Current,WorkOrderContextDto Context,
+    bool PreparedByCurrentActor);
 // Accounts hold no name: a person is shown by the roles of the membership. Null: nobody yet.
 public sealed record WorkOrderRiskDto(Guid Id,string AssessmentNo,string State);
 // PermitState: the product holds no permit to work, so it is unknown. RiskState: AVAILABLE | ACCESS_REQUIRED; no linked assessment is an empty list, never "not needed".
@@ -73,6 +75,10 @@ public static class WorkOrderExecutionEndpoints
         "RELEASE" or "REQUIREMENTS"=>Release(h,a,vessel), "START" or "SUBMIT"=>Execute(a,vessel), "VERIFY" or "RETURN"=>Verify(h,a,vessel), "CLOSE"=>Close(h,a,vessel), _=>false };
     internal static string Rights(TrustedActor a)=>RegisterStorage.Hash(JsonSerializer.Serialize(new{a.Id,a.TenantId,a.RoleContext,a.TenantWideRead,a.TenantWideManage,
         permissions=a.Permissions.Order(StringComparer.Ordinal),vessels=a.VesselGrants.OrderBy(v=>v.VesselId).ThenBy(v=>v.CanEdit)},Json));
+    // UAT5 T13 (59.04 paragraph:116 PLANNEDâ†’RELEASED; 63.01 paragraph:2059 makerâ‰ checker): whoever wrote any revision of the work order
+    // never releases it. A different human with workorder.release does; the refusal is 403 separation_of_duties.
+    internal static Task<bool> PreparedBy(PoseidonDbContext db,Guid vessel,Guid workOrder,Guid actor,CancellationToken ct)=>
+        db.WorkOrderRevisions.AsNoTracking().AnyAsync(r=>r.VesselId==vessel && r.WorkOrderId==workOrder && r.ActorId==actor,ct);
     internal static Task<IResult> ReadFail(HttpContext h,int status,string code)=>Fail(h,"WorkOrderExecutionRead",status,code);
     internal static Task<IResult> CommandFail(HttpContext h,int status,string code)=>Fail(h,"WorkOrderExecutionCommand",status,code);
     private static async Task<IResult> Fail(HttpContext h,string action,int status,string code) {
@@ -135,7 +141,7 @@ public static class WorkOrderExecutionEndpoints
         if(!await Fence(h,vessel,rights,records))return await ReadFail(h,403,"permission_denied");
         if(history)return Results.Ok(new WorkOrderExecutionHistoryDto(records,offset,25,rows.Length>25));
         return Results.Ok(new WorkOrderExecutionViewDto(id,vessel,order.Revision,order.Version,Capabilities(h,a,vessel,id,head?.State),records.FirstOrDefault(),
-            await Context(h,db,a,vessel,id,records.Length==0?null:Content(rows[0]))));
+            await Context(h,db,a,vessel,id,records.Length==0?null:Content(rows[0])),await PreparedBy(db,vessel,id,a.Id,h.RequestAborted)));
     }
 
     internal static string[] Roles(HttpContext h,Guid tenant,Guid actor)=>[..h.RequestServices.GetRequiredService<FederationSettings>().Memberships.Where(m=>m.TenantId==tenant && m.ActorId==actor)
@@ -259,6 +265,7 @@ public static class WorkOrderExecutionEndpoints
                     r.RecordVersion==command.WorkOrderVersion && r.SourceVersion==WorkOrderPolicy.SourceVersion &&
                     db.WorkOrders.Any(w=>w.Id==id && w.VesselId==e.Vessel && w.Revision==r.Revision && w.Version==command.WorkOrderVersion),h.RequestAborted);
                 if(revision==null)return (null,0,0,"",await CommandFail(h,409,"source_revision_changed"));
+                if(await PreparedBy(db,e.Vessel,id,e.Actor.Id,h.RequestAborted))return (null,0,0,"",await CommandFail(h,403,"separation_of_duties"));
                 return (WorkOrderExecutionPolicy.Released(e.Actor.Id,now,revision.Hash,command.RequiredEvidence),revision.Revision,revision.RecordVersion,revision.Hash,null);
             }
             var (next,problem)=WorkOrderExecutionPolicy.Apply(Content(current!),command.Action,e.Actor.Id,now,command.RequiredEvidence,command.ExpectedEvidenceHash,command.ReasonCode);

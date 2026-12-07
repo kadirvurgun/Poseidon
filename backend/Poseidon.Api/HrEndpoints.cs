@@ -27,13 +27,13 @@ public sealed record HrLegalEntityDto(Guid Id, string Code, string Name, string?
 public sealed record HrPersonDto(Guid Id, string PersonType, string MasterState, long Revision, uint Version, bool CanEdit, bool CanVerify,
     string? DisplayName = null, string? NameState = null, HrCrewRecordDto[]? CrewRecords = null);
 public sealed record HrEmploymentDto(Guid Id, Guid PersonId, Guid LegalEntityId, string EmployeeNo, string EmploymentType, DateTimeOffset StartAt,
-    DateTimeOffset? EndAt, string State, DateTimeOffset? ActivatedAt, long Revision, uint Version, HrStateChangeDto[]? StateChanges = null, HrPersonLabelDto? Person = null);
+    DateTimeOffset? EndAt, string State, DateTimeOffset? ActivatedAt, long Revision, uint Version, bool CanApprove, HrStateChangeDto[]? StateChanges = null, HrPersonLabelDto? Person = null);
 public sealed record HrAssignmentPlanDto(DateTimeOffset PlannedFrom, DateTimeOffset PlannedTo, string PlannedZoneId, string State, DateTimeOffset PlannedAt, DateTimeOffset? ApprovedAt);
 public sealed record HrActualEventDto(Guid Id, string Kind, DateTimeOffset OccurredAt, string OriginZoneId, string Origin, string Quality, string Disposition, DateTimeOffset RecordedAt);
 public sealed record HrActualSessionDto(DateTimeOffset ActualFrom, DateTimeOffset? ActualTo);
 public sealed record HrAssignmentActualDto(string Status, DateTimeOffset? ActualFrom, DateTimeOffset? ActualTo, int PendingReconciliation, HrActualSessionDto[] Sessions, HrActualEventDto[] Events);
 public sealed record HrAssignmentDto(Guid Id, Guid EmploymentId, Guid PersonId, Guid LegalEntityId, string Kind, Guid? VesselId, Guid? PositionId,
-    HrAssignmentPlanDto Plan, HrAssignmentActualDto Actual, long Revision, uint Version, HrStateChangeDto[]? StateChanges = null, HrPersonLabelDto? Person = null);
+    HrAssignmentPlanDto Plan, HrAssignmentActualDto Actual, long Revision, uint Version, bool CanApprove, HrStateChangeDto[]? StateChanges = null, HrPersonLabelDto? Person = null);
 public sealed record HrListDto<T>(T[] Items, bool Truncated);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -722,22 +722,28 @@ public static partial class HrEndpoints
         await db.Persons.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct) is { } p
             ? new(p.Id, p.PersonType, p.MasterState, p.MasterRevision, p.Version, a.HasWriteAttribution && Allowed(a, "hr.person.write"),
                 Decides(h, a, "hr.person.verify")) : null;
-    private static HrEmploymentDto EmploymentDto(Employment x) => new(x.Id, x.PersonId, x.LegalEntityId, x.EmployeeNo, x.EmploymentType, x.StartAt, x.EndAt, x.State, x.ActivatedAt, x.Revision, x.Version);
+    // UAT5 T18: the approve action is offered only to a person the server would let decide: the approval right and not the
+    // preparer (the same separation_of_duties rule EmploymentStatus enforces). The button is never shown and then refused.
+    private static HrEmploymentDto EmploymentDto(HttpContext h, TrustedActor a, Employment x) => new(x.Id, x.PersonId, x.LegalEntityId, x.EmployeeNo, x.EmploymentType,
+        x.StartAt, x.EndAt, x.State, x.ActivatedAt, x.Revision, x.Version,
+        x.State == "Draft" && Writes(a, "hr.employment.write") && Decides(h, a, "hr.employment.approve") && x.CreatedBy != a.Id.ToString());
     private static async Task<object?> EmploymentRepresentation(Ctx c, Guid id) =>
-        await c.Db.Employments.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, c.Ct) is { } row ? EmploymentDto(row) : null;
-    private static async Task<object?> AssignmentRepresentation(Ctx c, Guid id) => await Assignment(c.Db, c.Actor, id, c.Ct);
+        await c.Db.Employments.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, c.Ct) is { } row ? EmploymentDto(c.Http, c.Actor, row) : null;
+    private static async Task<object?> AssignmentRepresentation(Ctx c, Guid id) => await Assignment(c.Http, c.Db, c.Actor, id, c.Ct);
     private static async Task<object?> ActualRepresentation(Ctx c, Guid eventId) =>
         await c.Db.HrActualEvents.AsNoTracking().Where(x => x.Id == eventId).Select(x => (Guid?)x.AssignmentId).SingleOrDefaultAsync(c.Ct) is { } assignment
-            ? await Assignment(c.Db, c.Actor, assignment, c.Ct) : null;
+            ? await Assignment(c.Http, c.Db, c.Actor, assignment, c.Ct) : null;
 
-    private static async Task<HrAssignmentDto?> Assignment(PoseidonDbContext db, TrustedActor a, Guid id, CancellationToken ct)
+    private static async Task<HrAssignmentDto?> Assignment(HttpContext h, PoseidonDbContext db, TrustedActor a, Guid id, CancellationToken ct)
     {
         var row = await db.HrAssignments.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct);
         if (row == null || row.VesselId is { } vessel && !await a.Scope(db.Vessels).AnyAsync(x => x.Id == vessel, ct)) return null;
-        return (await Assignments(db, [row], ct))[0];
+        return (await Assignments(h, db, a, [row], ct))[0];
     }
-    private static async Task<HrAssignmentDto[]> Assignments(PoseidonDbContext db, HrAssignment[] rows, CancellationToken ct)
+    private static async Task<HrAssignmentDto[]> Assignments(HttpContext h, PoseidonDbContext db, TrustedActor a, HrAssignment[] rows, CancellationToken ct)
     {
+        // UAT5 T18: the planner never approves the own plan (HrAssignmentPolicy.ApprovalRejection); the flag follows the same rule.
+        var decides = Writes(a, "hr.assignment.write") && Decides(h, a, "hr.assignment.approve");
         var ids = rows.Select(x => x.Id).ToArray();
         var events = await db.HrActualEvents.AsNoTracking().Where(x => ids.Contains(x.AssignmentId)).OrderBy(x => x.OccurredAt).ThenBy(x => x.RecordedAt).ToArrayAsync(ct);
         return rows.Select(row =>
@@ -748,7 +754,7 @@ public static partial class HrEndpoints
                 new(row.PlannedFrom, row.PlannedTo, row.PlannedZoneId, row.State, row.PlannedAt, row.ApprovedAt),
                 new(actual.Status, actual.ActualFrom, actual.ActualTo, actual.PendingReconciliation, actual.Sessions.Select(s => new HrActualSessionDto(s.ActualFrom, s.ActualTo)).ToArray(),
                     own.Select(x => new HrActualEventDto(x.Id, x.Kind, x.OccurredAt, x.OriginZoneId, x.Origin, x.Quality, x.Disposition, x.RecordedAt)).ToArray()),
-                row.Revision, row.Version);
+                row.Revision, row.Version, decides && row.State == "Planned" && row.PlannedBy != a.Id.ToString());
         }).ToArray();
     }
 
@@ -822,14 +828,14 @@ public static partial class HrEndpoints
         var rows = await query.OrderBy(x => x.StartAt).ThenBy(x => x.Id).Take(201).ToArrayAsync(h.RequestAborted);
         await h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h, ReadAction, "Success");
         var people = await Labels(h, a!, rows.Select(x => x.PersonId));
-        return Results.Ok(new HrListDto<HrEmploymentDto>(rows.Take(200).Select(x => EmploymentDto(x) with { Person = people.GetValueOrDefault(x.PersonId) }).ToArray(), rows.Length > 200));
+        return Results.Ok(new HrListDto<HrEmploymentDto>(rows.Take(200).Select(x => EmploymentDto(h, a!, x) with { Person = people.GetValueOrDefault(x.PersonId) }).ToArray(), rows.Length > 200));
     }
     private static async Task<IResult> GetEmployment(Guid id, HttpContext h)
     {
         var (a, denied) = await Reader(h, "hr.employment.read", id); if (denied != null) return denied;
         var db = h.RequestServices.GetRequiredService<PoseidonDbContext>();
         return await Found(h, await db.Employments.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, h.RequestAborted) is { } row
-            ? EmploymentDto(row) with { StateChanges = await StateChanges(db, ["Employment"], [row.Id], h.RequestAborted),
+            ? EmploymentDto(h, a!, row) with { StateChanges = await StateChanges(db, ["Employment"], [row.Id], h.RequestAborted),
                 Person = (await Labels(h, a!, [row.PersonId])).GetValueOrDefault(row.PersonId) } : null, id);
     }
     private static async Task<IResult> ListAssignments(HttpContext h)
@@ -845,14 +851,14 @@ public static partial class HrEndpoints
         var rows = await query.OrderBy(x => x.PlannedFrom).ThenBy(x => x.Id).Take(201).ToArrayAsync(h.RequestAborted);
         await h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h, ReadAction, "Success");
         var people = await Labels(h, a, rows.Select(x => x.PersonId));
-        var items = await Assignments(db, rows.Take(200).ToArray(), h.RequestAborted);
+        var items = await Assignments(h, db, a!, rows.Take(200).ToArray(), h.RequestAborted);
         return Results.Ok(new HrListDto<HrAssignmentDto>(items.Select(x => x with { Person = people.GetValueOrDefault(x.PersonId) }).ToArray(), rows.Length > 200));
     }
     private static async Task<IResult> GetAssignment(Guid id, HttpContext h)
     {
         var (a, denied) = await Reader(h, "hr.assignment.read", id); if (denied != null) return denied;
         var db = h.RequestServices.GetRequiredService<PoseidonDbContext>();
-        return await Found(h, await Assignment(db, a!, id, h.RequestAborted) is { } row
+        return await Found(h, await Assignment(h, db, a!, id, h.RequestAborted) is { } row
             ? row with { StateChanges = await StateChanges(db, ["PlannedAssignment"], [row.Id], h.RequestAborted),
                 Person = (await Labels(h, a!, [row.PersonId])).GetValueOrDefault(row.PersonId) } : null, id);
     }

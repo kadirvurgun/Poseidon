@@ -203,7 +203,8 @@
    "workflow_person_not_missing": "Bu adım için atanacak kişi zaten belli.",
    "workflow_running": "İş akışı çalışıyor; tanım değiştirilemez.",
    "workflow_source_not_waiting": "Kaynak kayıt bu adımı beklemiyor.",
-   "workflow_task_closed": "İş adımı kapanmış."
+   "workflow_task_closed": "İş adımı kapanmış.",
+   "self_authorization": "Sizi adıyla anan ve böylece size yetki veren bir metni onaylayamazsınız. Onayı yetkili başka bir kişi vermelidir."
   }
  },
  "code": {
@@ -529,5 +530,27 @@
   "hidden": "Adı gizli kişi",
   "self": "Siz",
   "system": "Sistem"
+ },
+ "fourEyes": {
+  "preparerCannotRelease": "Bu iş emrini siz hazırladınız; bu nedenle yayımlayamazsınız. Yayımlamayı yetkili başka bir kişi yapmalıdır.",
+  "namedCannotApprove": "Bu metinde adınız geçiyor; bu nedenle onaylayamazsınız: onay kendi yetkinizi onaylamak olur. İade edebilir veya reddedebilirsiniz; onayı yetkili başka bir kişi vermelidir.",
+  "approverIndependent": "Kaydı hazırlayan kişi dışında biri onaylamalıdır."
+ },
+ "returned": {
+  "editedPending": "İade edildi · düzenlendi, henüz yeniden gönderilmedi",
+  "editedHint": "Kayıt iade edildikten sonra değiştirildi. Düzeltmeler tamamlanınca yeniden gönderin."
+ },
+ "copy": {
+  "copy": "Kopyala",
+  "copied": "Kopyalandı",
+  "failed": "Kopyalanamadı. Kodu seçip elle kopyalayın."
+ },
+ "address": {
+  "backToList": "Listeye dön",
+  "invalidRecord": "Bu kayıt adresi geçerli değil veya kayıt gösterilemiyor."
+ },
+ "followUp": {
+  "close": "Bildirimi kapat",
+  "cleared": "Gizliliğiniz için kod alanı temizlendi. Bildirim siz kapatana kadar açık kalır."
  }
 }

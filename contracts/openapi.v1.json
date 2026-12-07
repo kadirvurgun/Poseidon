@@ -71552,7 +71552,8 @@
           "plan",
           "actual",
           "revision",
-          "version"
+          "version",
+          "canApprove"
         ],
         "type": "object",
         "properties": {
@@ -71602,6 +71603,9 @@
           "version": {
             "type": "integer",
             "format": "uint32"
+          },
+          "canApprove": {
+            "type": "boolean"
           },
           "stateChanges": {
             "type": [
@@ -73016,7 +73020,8 @@
           "effectiveTo",
           "approvedAt",
           "revision",
-          "version"
+          "version",
+          "canApprove"
         ],
         "type": "object",
         "properties": {
@@ -73072,6 +73077,9 @@
           "version": {
             "type": "integer",
             "format": "uint32"
+          },
+          "canApprove": {
+            "type": "boolean"
           },
           "stateChanges": {
             "type": [
@@ -73229,7 +73237,8 @@
           "state",
           "activatedAt",
           "revision",
-          "version"
+          "version",
+          "canApprove"
         ],
         "type": "object",
         "properties": {
@@ -73279,6 +73288,9 @@
           "version": {
             "type": "integer",
             "format": "uint32"
+          },
+          "canApprove": {
+            "type": "boolean"
           },
           "stateChanges": {
             "type": [
@@ -124733,6 +124745,7 @@
           "canEdit",
           "canSubmit",
           "canDecide",
+          "canApprove",
           "canRevise",
           "canRetire",
           "provenance",
@@ -124842,6 +124855,9 @@
             "type": "boolean"
           },
           "canDecide": {
+            "type": "boolean"
+          },
+          "canApprove": {
             "type": "boolean"
           },
           "canRevise": {
@@ -125076,6 +125092,7 @@
           "canEdit",
           "canSubmit",
           "canDecide",
+          "canApprove",
           "canRevise",
           "canRetire",
           "canSimulate",
@@ -125191,6 +125208,9 @@
             "type": "boolean"
           },
           "canDecide": {
+            "type": "boolean"
+          },
+          "canApprove": {
             "type": "boolean"
           },
           "canRevise": {
@@ -127362,7 +127382,8 @@
           "workOrderVersion",
           "capabilities",
           "current",
-          "context"
+          "context",
+          "preparedByCurrentActor"
         ],
         "type": "object",
         "properties": {
@@ -127397,6 +127418,9 @@
           },
           "context": {
             "$ref": "#/components/schemas/WorkOrderContextDto"
+          },
+          "preparedByCurrentActor": {
+            "type": "boolean"
           }
         }
       },

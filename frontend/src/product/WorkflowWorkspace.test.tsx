@@ -19,7 +19,7 @@ const fields = [{ key: 'work_type', type: 'ENUM', values: ['HOT_WORK', 'OTHER'] 
 const blockers = ['business_calendar', 'approver_mapping']
 const definition = (over = {}) => ({ id: definitionId, company, subjectType: 'RISK_ASSESSMENT', code: 'FICTIONAL_RISK', versionNo: 2, revision: 5, version: 9, state: 'DRAFT', contentHash: hash, approvedVersionNo: 1, publishedVersionNo: null, runtimeState: 'NOT_PUBLISHED', openRuns: 0, missing: [],
   activationBlockers: blockers, content, moduleSteps: [decision], fields, history: [{ revision: 1, versionNo: 1, state: 'DRAFT', reasonCode: 'CREATE', reason: null, savedAt: at, actorId: owner }], people: [{ id: owner, roles: ['master'] }],
-  otherVersions: [{ versionNo: 1, state: 'APPROVED', savedAt: at, content }], canEdit: true, canSubmit: false, canDecide: false, canRevise: false, canRetire: false, canSimulate: true, canPublish: false, canUnpublish: false, provenance: 'UserDeclaredUnverified', savedAt: at, sourceVersion: '54.03-rev4:s2-s11', ...over })
+  otherVersions: [{ versionNo: 1, state: 'APPROVED', savedAt: at, content }], canEdit: true, canSubmit: false, canDecide: false, canApprove: false, canRevise: false, canRetire: false, canSimulate: true, canPublish: false, canUnpublish: false, provenance: 'UserDeclaredUnverified', savedAt: at, sourceVersion: '54.03-rev4:s2-s11', ...over })
 const row = { id: definitionId, company, subjectType: 'RISK_ASSESSMENT', code: 'FICTIONAL_RISK', name: 'FICTIONAL risk steps', risk: 'HIGH', versionNo: 2, approvedVersionNo: 1, publishedVersionNo: null, state: 'APPROVED', runtimeState: 'NOT_PUBLISHED', savedAt: at }
 const page = (over = {}) => ({ items: [row], offset: 0, limit: 25, hasMore: false, canWrite: true, ...over })
 const none = (state: string) => ({ state, total: null, partial: false, rows: [] as unknown[] })
@@ -153,13 +153,20 @@ describe('workflow definitions', () => {
     expect(document.querySelector('[data-missing="step_bypassed:DECISION"]')).toHaveTextContent('A way to approval goes past a step of the module: Decision'); expect(document.querySelector('[data-missing="named_people:check"]')).toHaveTextContent('Too few named people: Check of the record (check)')
   })
   it('sends a decision with a reason and the reviewed text, and only when the server offers it', async () => {
-    const { writes } = open({ record: definition({ state: 'IN_REVIEW', canEdit: false, canDecide: true, canSimulate: false }) }), user = userEvent.setup(), approve = await screen.findByRole('button', { name: 'Approve the text' }); expect(approve).toBeDisabled()
+    const { writes } = open({ record: definition({ state: 'IN_REVIEW', canEdit: false, canDecide: true, canApprove: true, canSimulate: false }) }), user = userEvent.setup(), approve = await screen.findByRole('button', { name: 'Approve the text' }); expect(approve).toBeDisabled()
     await user.type(screen.getByLabelText('Reason (at least 10 characters)'), 'FICTIONAL review done'); await user.click(approve)
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Approve the text' })); expect(writes()[0].body).toEqual({ expectedVersion: 9, contentHash: hash, decision: 'APPROVE', reason: 'FICTIONAL review done' })
   })
   it('shows a reader no action and says that an author cannot decide', async () => {
     open({ record: definition({ state: 'IN_REVIEW', canEdit: false, canSimulate: false }), canWrite: false }); expect(await screen.findByText('A person who wrote any version cannot decide.')).toBeInTheDocument()
     for (const label of ['Edit draft', 'New workflow definition', 'Approve the text', 'Retire', 'Submit for review', 'Check']) expect(screen.queryByRole('button', { name: label })).toBeNull()
+  })
+  // UAT5 T26: a person named in the text may return or reject it but is never offered the approval.
+  it('offers a named person no approval of the text that names them, only return and reject', async () => {
+    open({ record: definition({ state: 'IN_REVIEW', canEdit: false, canDecide: true, canApprove: false, canSimulate: false }) })
+    expect(await screen.findByText(/You are named in this text, so you cannot approve it/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Approve the text' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Return' })).toBeInTheDocument()
   })
   it('says in words that the text holds a step that is not supported', async () => {
     open({ record: definition(), write: () => json({ code: 'workflow_node_unsupported' }, 422) }); const user = userEvent.setup(); await user.click(await screen.findByRole('button', { name: 'Edit draft' })); await user.click(screen.getByRole('button', { name: 'Save draft' }))

@@ -21,6 +21,7 @@ import { SystemValue } from '../components/CodeLabel'
 import { presentTitle } from '../lib/synthetic-text'
 import { navigateTo } from './app-navigation';
 import { ReturnedNotice } from '../components/ReturnedNotice'
+import { BackToList } from '../components/BackToList'
 import { ConfirmAction, DefinitionGrid, DefinitionPanel, FourEyesNote, matchesSearch, patternText } from '../components/patterns'
 
 // connector-catalog and integration-mapping; 63.02 §3-7. Two lists of definitions with the same life: draft, review by another person, new
@@ -121,7 +122,7 @@ function Surface({ route, language, onLanguage, go }: { route: DefinitionRoute; 
       {offline && <RiskBanner issue="offline" t={t}/>}
       {pending && issue.kind === 'offline' && <Button variant="outline" disabled={locked} onClick={() => void execute(pending.frozen, pending.back)}>{t.retry}</Button>}
       {why && (!head || form !== null) ? <div role="alert" className="risk-banner risk-banner-incomplete" data-code={issue.code}><p>{why}</p></div> : <RiskBanner issue={issue.kind === 'offline' ? null : issue.kind} t={t} onReload={reload}/>}
-      {invalid ? <p role="alert">{x.t.invalidRoute}</p>
+      {invalid ? <div role="alert"><p>{x.t.invalidRoute}</p><BackToList href={`/app/${screen}`} go={go}/></div>
         : failed ? <div role="alert" className="risk-banner risk-banner-error"><p>{failed.status === 403 ? x.t.forbidden : failed.status === 0 ? t.offline : i.readFailed}</p><Button variant="outline" onClick={reload}>{t.retry}</Button></div>
         : loaded?.runs ? <div className="risk-layout"><RunList page={loaded.runs.page} current={run} x={x} go={go} setOffset={setOffset}/>
             {loaded.runs.record && <RunDetail key={`${run}:${loaded.runs.record.version}`} record={loaded.runs.record} x={x} busy={locked} send={send} go={go} reload={reload}/>}</div>

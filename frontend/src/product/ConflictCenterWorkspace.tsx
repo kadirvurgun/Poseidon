@@ -1,4 +1,5 @@
 import { localizedCopy } from '../i18n/messages'
+import { formatInstant } from '../lib/datetime';
 import { pilotForVessel, pilotSyncConflict } from './pilot-telemetry'
 import { useAppLanguage, type Locale } from '../i18n'
 import { useEffect, useId, useRef, useState } from 'react'
@@ -97,7 +98,7 @@ export function ConflictCenterWorkspace() {
 function when(value: string | null, t: Copy, language: Locale) {
   if (value === null) return t.unknownTime
   const parsed = Date.parse(value)
-  return Number.isFinite(parsed) ? <time dateTime={value}>{new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' }).format(parsed)} UTC</time> : t.unknownTime
+  return Number.isFinite(parsed) ? <time dateTime={value}>{formatInstant(value, { locale: language })}</time> : t.unknownTime
 }
 
 function ConflictList({ vessel, language, refresh, online }: { vessel: string; language: Locale; refresh: number; online: boolean }) {

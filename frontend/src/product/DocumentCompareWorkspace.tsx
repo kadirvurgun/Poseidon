@@ -1,4 +1,5 @@
 import { localizedText } from '../i18n/messages'
+import { formatInstant } from '../lib/datetime';
 import { useAppLanguage, type Locale as AppLocale } from '../i18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Badge } from '../components/ui/badge'
@@ -150,7 +151,7 @@ function ComparePanel({ document, vessel, csrf, t, offline, onReload }: { docume
               : <img src={p.url} alt={'r' + revision.revision} style={{ maxWidth: '100%' }}/>}
           </div>
         : <Button variant="outline" disabled={offline || p.state === 'LOADING'} onClick={() => load(side, revision)}>{p.state === 'LOADING' ? t.loading : t.dcLoad}</Button>}
-      {revision.acknowledgedByMeAt ? <p role="status">{t.dcAcknowledged.replace('{at}', revision.acknowledgedByMeAt.slice(0, 16).replace('T', ' '))}</p>
+      {revision.acknowledgedByMeAt ? <p role="status">{t.dcAcknowledged.replace('{at}', formatInstant(revision.acknowledgedByMeAt))}</p>
         : revision.canAcknowledge && <div><label><input type="checkbox" checked={statement} onChange={e => setStatement(e.target.checked)}/> {t.dcAckStatement}</label>
             <Button disabled={busy || offline || !statement} onClick={() => acknowledge(revision)}>{t.dcAcknowledge}</Button></div>}
     </section>

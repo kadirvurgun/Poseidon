@@ -173,9 +173,18 @@ public static class IntegrationDefinitionEndpoints
         c.Db.IntegrationDefinitionRevisions.Add(Entry(row, "CREATE", null)); await c.Db.SaveChangesAsync(c.Ct);
         return RiskOutcome.Ok(id, 1);
     }
+    // UAT5 T25: whoever decided (returned or rejected) the current version reviewed it. Editing or resubmitting it would make the
+    // reviewer an author of the text they judged; the correction belongs to the authors and a later review stays independent
+    // (53.01 paragraph:249 "iade eski inceleme izini silmez"; 63.01 paragraph:2059 makerâ‰ checker).
+    internal static async Task<bool> ReviewedCurrentVersion(PoseidonDbContext db, IntegrationDefinition d, Guid actor, CancellationToken ct)
+    {
+        var start = await db.IntegrationDefinitionRevisions.AsNoTracking().Where(r => r.DefinitionId == d.Id && r.VersionNo == d.VersionNo).MinAsync(r => (long?)r.Revision, ct);
+        return start != null && await db.IntegrationDefinitionDecisions.AsNoTracking().AnyAsync(x => x.DefinitionId == d.Id && x.ActorId == actor && x.Revision >= start, ct);
+    }
     private static async Task<RiskOutcome> Edit<T>(RiskContext<T> c, IntegrationDefinition d, string json, string? pin)
     {
         var step = IntegrationPolicy.Edit(d.State); if (step.ToState == null) return Failed(step);
+        if (await ReviewedCurrentVersion(c.Db, d, c.Actor.Id, c.Ct)) return RiskOutcome.Fail(403, "separation_of_duties");
         d.ContentJson = json; d.Pin = pin; d.Hash = Hash(d.Id, d.VersionNo, json, pin); d.AuthorsJson = RiskCommands.WithAuthor(d.AuthorsJson, c.Actor.Id);
         return await Save(c, d, step.ToState, "EDIT", null);
     }
@@ -241,6 +250,7 @@ public static class IntegrationDefinitionEndpoints
     {
         var (d, failure) = await Tracked(c, kind, c.Command.ExpectedVersion, c.Command.ContentHash ?? ""); if (failure != null) return failure;
         var step = IntegrationPolicy.Submit(d!.State, await Missing(h, c.Db, d, c.Ct)); if (step.ToState == null) return Failed(step);
+        if (await ReviewedCurrentVersion(c.Db, d, c.Actor.Id, c.Ct)) return RiskOutcome.Fail(403, "separation_of_duties");
         d.SubmittedBy = c.Actor.Id; d.AuthorsJson = RiskCommands.WithAuthor(d.AuthorsJson, c.Actor.Id);
         return await Save(c, d, step.ToState, "SUBMIT", null);
     }
@@ -389,8 +399,10 @@ public static class IntegrationDefinitionEndpoints
         var source = Content<ConnectorContent>(connector.ContentJson); var configured = AllowList(h, d.TenantId, [d.CompanyId]); var listed = Listed(h, connector, source);
         var (use, blockers) = await Use(h, db, d, connector, ct); var missing = await Missing(h, db, d, ct); var write = Writer(h, a, kind); var why = new string('x', 10);
         var named = history.Select(e => e.ActorId).ToHashSet(); if (kind == Connector && source.OwnerId is { } owner) named.Add(owner);
+        // UAT5 T25: the reviewer of the current version sees no edit or submit action (the commands refuse it too).
+        var reviewer = write && d.State == IntegrationPolicy.Returned && await ReviewedCurrentVersion(db, d, a.Id, ct);
         var head = new DefinitionHeadDto(d.Id, company, d.Code, d.VersionNo, d.Revision, d.Version, d.State, d.Hash, d.ApprovedVersionNo, use.State, use.Health, missing, blockers, history,
-            [.. ManagementReviewEndpoints.People(h, a.TenantId).Where(p => named.Contains(p.Id))], write && IntegrationPolicy.Edit(d.State).ToState != null, write && IntegrationPolicy.Submit(d.State, missing).ToState != null,
+            [.. ManagementReviewEndpoints.People(h, a.TenantId).Where(p => named.Contains(p.Id))], write && !reviewer && IntegrationPolicy.Edit(d.State).ToState != null, write && !reviewer && IntegrationPolicy.Submit(d.State, missing).ToState != null,
             Approver(h, a, kind) && IntegrationPolicy.Decide(d.State, "RETURN", why, a.Id, RiskCommands.AuthorIds(d.AuthorsJson), d.SubmittedBy).ToState != null, write && IntegrationPolicy.Revise(d.State, why).ToState != null,
             write && IntegrationPolicy.Retire(d.State, why, await InUse(db, d, ct)).ToState != null, d.Provenance, d.SavedAt, IntegrationPolicy.SourceVersion);
         if (kind == Mapping)

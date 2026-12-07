@@ -16,6 +16,7 @@ import { riskCopy } from './RiskWorkspaceParts'
 import { WorkOrderOfflinePanel } from './WorkOrderOfflinePanel'
 import { SystemValue } from '../components/CodeLabel'
 import { businessProblemMessage, isVersionConflict } from './request-problem'
+import { presentationText } from '../i18n/presentation'
 
 // DEV-054 / T-S8-003 work-order-detail execution and evidence. The server decides every gate (state,
 // required evidence, verifier/closer != executor, Human-only, version and evidence-hash fences).
@@ -167,7 +168,8 @@ export function WorkOrderExecutionPanel({ vessel, workOrder, language }: { vesse
     </dl>
     {!current ? <>
       <p role="status">{t.notReleased}</p>
-      {caps.canRelease ? <>{requirementPicker}<EnterpriseActions align="start" aria-label={t.release}>{act('RELEASE', t.release, { requiredEvidence: configured ? required : null }, configured && required.length === 0)}</EnterpriseActions></>
+      {caps.canRelease && view.preparedByCurrentActor ? <p role="note" data-state="separation">{presentationText('fourEyes.preparerCannotRelease', undefined, language)}</p>
+        : caps.canRelease ? <>{requirementPicker}<EnterpriseActions align="start" aria-label={t.release}>{act('RELEASE', t.release, { requiredEvidence: configured ? required : null }, configured && required.length === 0)}</EnterpriseActions></>
         : <p>{t.releaseNotPermitted}</p>}
     </> : <>
       <dl className="work-order-summary-grid">

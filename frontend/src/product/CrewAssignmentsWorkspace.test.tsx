@@ -12,14 +12,14 @@ const all = { legalEntityRead: true, legalEntityWrite: true, personRead: true, p
   employmentApprove: true, organizationRead: true, organizationWrite: true, organizationApprove: true, assignmentRead: true, assignmentWrite: true, assignmentApprove: true, actualRecord: true }
 const row = (patch: object = {}) => ({ id, employmentId: ref, personId: ref, legalEntityId: ref, kind: 'Vessel', vesselId, positionId: null,
   plan: { plannedFrom: '2026-12-01T08:00:00Z', plannedTo: '2026-12-31T08:00:00Z', plannedZoneId: 'Europe/Istanbul', state: 'Approved', plannedAt: '2026-11-20T08:00:00Z', approvedAt: '2026-11-21T08:00:00Z' },
-  actual: { status: 'NotStarted', actualFrom: null, actualTo: null, pendingReconciliation: 0, sessions: [], events: [] }, revision: 2, version: 9, stateChanges: null,
+  actual: { status: 'NotStarted', actualFrom: null, actualTo: null, pendingReconciliation: 0, sessions: [], events: [] }, revision: 2, version: 9, canApprove: false, stateChanges: null,
   person: { id: ref, displayName: null, nameState: 'Restricted' }, ...patch })
 const fetcher = vi.fn()
-let can = all, items: unknown[] = [], writes: { url: string; init: RequestInit }[] = []
+let can = all, items: unknown[] = [], writes: { url: string; init: RequestInit }[] = [], detail: object = {}
 beforeEach(async () => {
   await changeAppLanguage('en', false)
   Object.defineProperty(navigator, 'onLine', { value: true, configurable: true })
-  can = all; items = [row()]; writes = []
+  can = all; items = [row()]; writes = []; detail = {}
   fetcher.mockReset()
   fetcher.mockImplementation(async (url: string, init?: RequestInit) => {
     if (url.endsWith('auth/session')) return json({ authenticated: true, canRead: true, actorId, tenantId, csrfToken: 'synthetic-only' })
@@ -31,7 +31,7 @@ beforeEach(async () => {
       shifts: { templateRead: false, templateWrite: false, templateApprove: false, rosterRead: false, rosterWrite: false, rosterApprove: false,
         attendanceRead: false, attendanceCapture: false, attendanceVerify: false, self: false, accountWrite: false, accountApprove: false }, rules: { read: false, write: false, approve: false } })
     if (url.includes('hr/assignments?')) return json({ items, truncated: false })
-    if (url.endsWith(`hr/assignments/${id}`)) return json(row())
+    if (url.endsWith(`hr/assignments/${id}`)) return json(row(detail))
     if (url.includes('/workspace')) return json({ destinations: [], canSearch: false, canWriteRegulatory: false })
     return json({}, 404)
   })
@@ -78,4 +78,19 @@ it('shows no data and no command without assignment permission', async () => {
   expect(await screen.findByText('You are not authorized to see this section.')).toBeTruthy()
   expect(screen.queryByLabelText('Vessel')).toBeNull()
   expect(fetcher.mock.calls.some(([url]) => String(url).includes('hr/assignments'))).toBe(false)
+})
+
+// UAT5 T18: the approve form follows the server's per-record flag; the planner who holds the right sees why, not a button that fails.
+it('offers the approval of a plan only when the server says this person may decide', async () => {
+  const planned = { plan: { plannedFrom: '2026-12-01T08:00:00Z', plannedTo: '2026-12-31T08:00:00Z', plannedZoneId: 'Europe/Istanbul', state: 'Planned', plannedAt: '2026-11-20T08:00:00Z', approvedAt: null } }
+  detail = { ...planned, canApprove: false }
+  history.replaceState(null, '', `/app/crew-assignments/${id}`)
+  const { unmount } = render(<CrewAssignmentsWorkspace/>)
+  expect(await screen.findByText('Someone other than the person who prepared the record must do this.', { selector: '[data-state="separation"]' })).toBeTruthy()
+  expect(screen.queryByRole('form', { name: 'Approve', hidden: true })).toBeNull()
+  unmount()
+  detail = { ...planned, canApprove: true }
+  render(<CrewAssignmentsWorkspace/>)
+  expect(await screen.findByRole('form', { name: 'Approve', hidden: true })).toBeTruthy()
+  expect(document.querySelector('[data-state="separation"]')).toBeNull()
 })

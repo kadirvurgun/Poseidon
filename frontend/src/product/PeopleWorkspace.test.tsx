@@ -15,7 +15,7 @@ const item = (patch: object = {}) => ({ id: personId, displayName: 'FICTIONAL Pe
 const person = (patch: object = {}) => ({ id: personId, personType: 'Shore', masterState: 'Draft', revision: 1, version: 7, canEdit: true, canVerify: true, displayName: 'FICTIONAL Person',
   nameState: 'Visible', crewRecords: [], ...patch })
 const department = { id: departmentId, legalEntityId: companyId, code: 'SYN-OPS', name: 'FICTIONAL Operations', parentId: null, state: 'Draft', effectiveFrom: null, effectiveTo: null, approvedAt: null,
-  revision: 1, version: 3, stateChanges: null }
+  revision: 1, version: 3, canApprove: false, stateChanges: null }
 const fetcher = vi.fn()
 let can = all, items: unknown[] = [item()], detail = person(), status = 200, reply: () => Response | Promise<Response> = () => json({ id: personId })
 let writes: { url: string; init: RequestInit }[] = []

@@ -111,6 +111,10 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal("hr_department_cycle", HrCode(await HrJson(await HrSend(author, $"hr/departments/{rootId}",
             new { expectedVersion = root.GetProperty("version").GetUInt32(), name = "FICTIONAL ops", parentId = childId, effectiveFrom = from }, put: true), HttpStatusCode.Conflict)));
 
+        // UAT5 T18: the author sees no approve action; a writer without the approval right neither; the independent approver does.
+        Assert.False(root.GetProperty("canApprove").GetBoolean());
+        Assert.False((await HrGet(writer, $"hr/departments/{rootId}")).GetProperty("canApprove").GetBoolean());
+        Assert.True((await HrGet(approver, $"hr/departments/{rootId}")).GetProperty("canApprove").GetBoolean());
         Assert.Equal("separation_of_duties", HrCode(await HrJson(await Status(author, root, "Active"), HttpStatusCode.Forbidden)));
         Assert.Equal("permission_denied", HrCode(await HrJson(await Status(writer, root, "Active"), HttpStatusCode.Forbidden)));
         Assert.Equal("hr_department_parent_inactive", HrCode(await HrJson(await Status(approver, child, "Active"), HttpStatusCode.Conflict)));

@@ -18,6 +18,9 @@ import { fieldsCopy, personText, SafetyEventEvidence } from './SafetyEventEviden
 import { evidenceApi, type SafetyPerson } from './safety-event-files-api';
 import './tug.css';
 import { DateTimeText } from '../components/DateTimeText';
+import { CopyButton } from '../components/CopyButton';
+import { BackToList } from '../components/BackToList';
+import { presentationText } from '../i18n/presentation';
 import { SystemValue } from '../components/CodeLabel';
 import { presentTitle } from '../lib/synthetic-text';
 import { DataTable, RecordForm, RecordFormActions, RecordFormSection, RecordSummaryPanel, RecordTypeTile, StepProgress, linearSteps, patternText, type RecordKind } from '../components/patterns';
@@ -30,10 +33,13 @@ export type Copy = (typeof safetyCopy)[AppLocale];
 export const label = (t: Copy, key: string) => (t as Record<string, string>)[key] ?? key;
 
 // /app/safety-events?vessel=<id>[&event=<id> | &new=1]. Unknown or malformed parameters are refused.
+// UAT5 T39: the record pages of the other modules address a record with `id` (risk, change, defect, workflow). `id` is accepted here as
+// the same record parameter as `event` (never both); the page then writes the canonical `event` address.
 export function safetyRoute(href: string) {
-  const url = new URL(href, 'http://local'), p = url.searchParams, value = (k: string) => p.get(k) ?? '';
+  const url = new URL(href, 'http://local'), p = url.searchParams, value = (k: string) => k === 'event' ? p.get('event') ?? p.get('id') ?? '' : p.get(k) ?? '';
   // group = a register tab (near-miss-register, incident-register, unsafe-act); category = the preset of a new report (unsafe-act).
-  const invalid = !/^\/app\/safety-events\/?$/.test(url.pathname) || [...p.keys()].some(k => !['vessel', 'event', 'new', 'group', 'category'].includes(k) || p.getAll(k).length !== 1) ||
+  const invalid = !/^\/app\/safety-events\/?$/.test(url.pathname) || [...p.keys()].some(k => !['vessel', 'event', 'id', 'new', 'group', 'category'].includes(k) || p.getAll(k).length !== 1) ||
+    p.has('event') && p.has('id') ||
     ['vessel', 'event'].some(k => value(k) !== '' && !isGuid(value(k))) || value('new') !== '' && value('new') !== '1' || value('event') !== '' && value('new') !== '' ||
     value('group') !== '' && !isCategoryGroup(value('group')) || value('category') !== '' && (value('new') !== '1' || !(categories as readonly string[]).includes(value('category')));
   return { vessel: value('vessel'), event: value('event'), creating: value('new') === '1', group: isCategoryGroup(value('group')) ? value('group') as CategoryGroup : null,
@@ -89,6 +95,8 @@ export function SafetyEventsWorkspace() {
       await Promise.resolve(); if (c.signal.aborted) return;
       setLoading(true); setError(0);
       if (route.invalid) throw new ApiError(400, 'invalid_route');
+      // UAT5 T39: an `id` address is rewritten to the canonical `event` address of this page (no new history entry).
+      if (new URL(window.location.href).searchParams.has('id')) history.replaceState(null, '', routeHref({ vessel: route.vessel, event: route.event, group: route.group }));
       setUser(await session(c.signal));
       if (!route.vessel) { setVesselOptions((await listVessels(0, '', c.signal)).items); setPage(null); setEvent(null); return; }
       setPage(await safetyApi.list(route.vessel, { mine, group: route.group }, c.signal));
@@ -129,7 +137,8 @@ export function SafetyEventsWorkspace() {
       {stale && !loading && <p role="status">{t.stale} <Button type="button" variant="outline" onClick={() => setReload(n => n + 1)}>{t.reload}</Button></p>}
       {loading && <p role="status">{t.loading}</p>}
       {!loading && error > 0 && <div role="alert"><p>{[401, 403].includes(error) ? t.denied : error === 404 ? t.notFound : error === 400 ? t.invalidRoute : t.unavailable}</p>
-        <Button type="button" variant="outline" onClick={() => setReload(n => n + 1)}>{t.retry}</Button></div>}
+        <Button type="button" variant="outline" onClick={() => setReload(n => n + 1)}>{t.retry}</Button>
+        {[400, 404].includes(error) && <BackToList href={isGuid(route.vessel) ? `/app/safety-events?vessel=${route.vessel}` : '/app/safety-events'} go={h => { history.pushState(null, '', h); setRoute(safetyRoute(window.location.href)); }}/>}</div>}
       {failure && <div role="alert" data-code={failure.code}>
         {/* UAT4 item 1: only a version conflict says "reload"; a business 409 reads its own sentence, never the raw code. */}
         {failure.status === 409 && !isVersionConflict(409, failure.code) ? <p>{businessProblemMessage(failure.code, lang)}</p>
@@ -146,7 +155,7 @@ export function SafetyEventsWorkspace() {
       </section>}
       {!loading && !error && page && can && <>
         <BlockerSummary page={page} t={t}/>
-        {secret && <section role="alert" aria-label={t.secretHeading} className="safety-secret"><h2>{t.secretHeading}</h2><p>{t.secretBody}</p><code data-testid="follow-up-secret">{secret}</code>
+        {secret && <section role="alert" aria-label={t.secretHeading} className="safety-secret"><h2>{t.secretHeading}</h2><p>{t.secretBody}</p><code data-testid="follow-up-secret">{secret}</code> <CopyButton value={secret}/>
           <Button type="button" variant="outline" onClick={() => setSecret(null)}>{t.secretSaved}</Button></section>}
         {route.creating ? <CaptureChooser t={t} busy={busy || offline} category={route.category} onCreate={(mode, fields, contact) => void run(safetyApi.create(route.vessel, crypto.randomUUID(), mode, fields, contact))}/>
           : event ? <EventDetail key={`${event.id}:${event.version}:${event.investigation?.version ?? 0}:${event.actions.map(a => a.revision).join('.')}`} t={t} vessel={route.vessel} event={event} busy={busy || offline} run={run} back={() => go({ vessel: route.vessel })}/>
@@ -475,17 +484,26 @@ function MessagesPanel({ t, vessel, event, busy, run }: { t: Copy; vessel: strin
 }
 
 // The reporter keeps the token themselves; it is held only in component memory here, never stored or put in the URL.
+// UAT5 T41: the code field is cleared as soon as the report opens; the code of the open report is kept in memory only for its messages
+// and dropped when the person closes the report.
 export function FollowUpPanel({ t, csrf, busy }: { t: Copy; csrf: string | null; busy: boolean }) {
-  const [token, setToken] = useState(''), [view, setView] = useState<FollowUp | null>(null), [body, setBody] = useState(''), [state, setState] = useState<'idle' | 'error' | 'loading'>('idle');
-  const act = async (f: () => Promise<FollowUp>) => { setState('loading'); try { setView(await f()); setState('idle'); } catch { setView(null); setState('error'); } };
+  const [language] = useAppLanguage();
+  const [token, setToken] = useState(''), [opened, setOpened] = useState<string | null>(null), [view, setView] = useState<FollowUp | null>(null), [body, setBody] = useState(''), [state, setState] = useState<'idle' | 'error' | 'loading'>('idle');
+  const act = async (f: () => Promise<FollowUp>, code: string) => {
+    setState('loading');
+    try { setView(await f()); setOpened(code); setToken(''); setState('idle'); } catch { setView(null); setOpened(null); setState('error'); }
+  };
+  const close = () => { setView(null); setOpened(null); setBody(''); setState('idle'); };
   return <section aria-label={t.followUpHeading}><h3>{t.followUpHeading}</h3><p><small>{t.followUpHint}</small></p>
     <label htmlFor="se-token">{t.followUpToken}</label><input id="se-token" type="password" autoComplete="off" value={token} onChange={e => setToken(e.target.value.trim())}/>
-    <Button type="button" variant="outline" disabled={busy || token.length < 24 || state === 'loading'} onClick={() => void act(() => safetyApi.followUp(token, new AbortController().signal))}>{t.followUpOpen}</Button>
+    <Button type="button" variant="outline" disabled={busy || token.length < 24 || state === 'loading'} onClick={() => { const code = token; void act(() => safetyApi.followUp(code, new AbortController().signal), code); }}>{t.followUpOpen}</Button>
     {state === 'error' && <p role="alert">{t.followUpUnavailable}</p>}
-    {view && <div><p>{view.eventNo} · {label(t, 's_' + view.state)}</p>
+    {view && opened && <div><p>{view.eventNo} · {label(t, 's_' + view.state)}</p>
+      <p role="status" data-testid="follow-up-cleared"><small>{presentationText('followUp.cleared', undefined, language)}</small></p>
       {view.messages.length === 0 ? <p role="status">{t.noMessages}</p> : <ul>{view.messages.map(m => <li key={m.id}>{m.authorKind === 'REPORTER' ? t.fromYou : t.fromTeam}: {m.body}</li>)}</ul>}
       <label htmlFor="se-fu-msg">{t.message}</label><textarea id="se-fu-msg" value={body} maxLength={4000} onChange={e => setBody(e.target.value)}/>
-      <Button type="button" disabled={busy || !csrf || !body.trim() || state === 'loading'} onClick={() => void act(async () => { const v = await safetyApi.followUpMessage(token, body, csrf!, new AbortController().signal); setBody(''); return v; })}>{t.send}</Button></div>}
+      <Button type="button" disabled={busy || !csrf || !body.trim() || state === 'loading'} onClick={() => void act(async () => { const v = await safetyApi.followUpMessage(opened, body, csrf!, new AbortController().signal); setBody(''); return v; }, opened)}>{t.send}</Button>{' '}
+      <Button type="button" variant="ghost" onClick={close}>{presentationText('followUp.close', undefined, language)}</Button></div>}
   </section>;
 }
 

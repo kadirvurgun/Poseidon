@@ -30,7 +30,7 @@ public sealed record HrWorkspaceDto(HrCapabilitiesDto Capabilities, HrCompanyOpt
     HrLeaveCapabilitiesDto Leave, HrContractCapabilitiesDto Contracts, HrShiftCapabilitiesDto Shifts, HrRuleCapabilitiesDto Rules);
 
 public sealed record HrDepartmentDto(Guid Id, Guid LegalEntityId, string Code, string Name, Guid? ParentId, string State, DateTimeOffset? EffectiveFrom,
-    DateTimeOffset? EffectiveTo, DateTimeOffset? ApprovedAt, long Revision, uint Version, HrStateChangeDto[]? StateChanges = null);
+    DateTimeOffset? EffectiveTo, DateTimeOffset? ApprovedAt, long Revision, uint Version, bool CanApprove, HrStateChangeDto[]? StateChanges = null);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record HrPersonCreateCommand(string? PersonType, string? DisplayName, string? SourceKind, string? SourceRef);
@@ -206,26 +206,28 @@ public static partial class HrEndpoints
         return dto with { DisplayName = label.DisplayName, NameState = label.NameState, CrewRecords = crew };
     }
 
-    private static HrDepartmentDto DepartmentDto(HrDepartment x) => new(x.Id, x.LegalEntityId, x.Code, x.Name, x.ParentId, x.State, x.EffectiveFrom, x.EffectiveTo,
-        x.ApprovedAt, x.Revision, x.Version);
+    // UAT5 T18: approval is offered only to an independent decider: the approval right and no author of the draft (HrDepartmentPolicy.ActivationRejection).
+    private static HrDepartmentDto DepartmentDto(HttpContext h, TrustedActor a, HrDepartment x) => new(x.Id, x.LegalEntityId, x.Code, x.Name, x.ParentId, x.State, x.EffectiveFrom, x.EffectiveTo,
+        x.ApprovedAt, x.Revision, x.Version,
+        x.State == "Draft" && Writes(a, "hr.organization.write") && Decides(h, a, "hr.organization.approve") && HrAuthorship.Independent(x.Authors, a.Id.ToString()));
     private static async Task<object?> DepartmentRepresentation(Ctx c, Guid id) =>
-        await c.Db.HrDepartments.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, c.Ct) is { } row ? DepartmentDto(row) : null;
+        await c.Db.HrDepartments.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, c.Ct) is { } row ? DepartmentDto(c.Http, c.Actor, row) : null;
 
     private static async Task<IResult> ListDepartments(HttpContext h)
     {
-        var (_, denied) = await Reader(h, "hr.organization.read"); if (denied != null) return denied;
+        var (a, denied) = await Reader(h, "hr.organization.read"); if (denied != null) return denied;
         if (!Filters(h, ["legalEntityId"], out var f) || !f.TryGetValue("legalEntityId", out var entity)) return await Fail(h, ReadAction, 400, "invalid_query");
         var db = h.RequestServices.GetRequiredService<PoseidonDbContext>();
         var rows = await db.HrDepartments.AsNoTracking().Where(x => x.LegalEntityId == entity).OrderBy(x => x.Code).Take(501).ToArrayAsync(h.RequestAborted);
         await h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h, ReadAction, "Success");
-        return Results.Ok(new HrListDto<HrDepartmentDto>(rows.Take(500).Select(DepartmentDto).ToArray(), rows.Length > 500));
+        return Results.Ok(new HrListDto<HrDepartmentDto>(rows.Take(500).Select(x => DepartmentDto(h, a!, x)).ToArray(), rows.Length > 500));
     }
     private static async Task<IResult> GetDepartment(Guid id, HttpContext h)
     {
-        var (_, denied) = await Reader(h, "hr.organization.read", id); if (denied != null) return denied;
+        var (a, denied) = await Reader(h, "hr.organization.read", id); if (denied != null) return denied;
         var db = h.RequestServices.GetRequiredService<PoseidonDbContext>();
         return await Found(h, await db.HrDepartments.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, h.RequestAborted) is { } row
-            ? DepartmentDto(row) with { StateChanges = await StateChanges(db, ["Department"], [row.Id], h.RequestAborted) } : null, id);
+            ? DepartmentDto(h, a!, row) with { StateChanges = await StateChanges(db, ["Department"], [row.Id], h.RequestAborted) } : null, id);
     }
 
     // ---------- Person create (HR04: shore staff have no vessel roster to be created from) ----------

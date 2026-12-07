@@ -28,7 +28,9 @@ export type Execution = { workOrderId: string; vesselId: string; revision: numbe
   releasedByCurrentActor: boolean; executedByCurrentActor: boolean; sourceVersion: string; hash: string; provenance: string; savedAt: string; currentRevision: boolean; qualification: 'HUMAN_RECORDED_NOT_RETURN_TO_SERVICE' }
 export type ExecutionCapabilities = { canRelease: boolean; canExecute: boolean; canVerify: boolean; canClose: boolean; evidenceKinds: EvidenceKind[]; fileKinds: ('PHOTO' | 'DOCUMENT')[]; returnReasons: ReturnReason[]
   offline: { supported: boolean; state: 'UNAVAILABLE_POLICY' | 'CONFIGURED_UNVERIFIED' | 'CONFIGURED_REQUIRES_IN_PROGRESS' }; sourceVersion: string; qualification: 'HUMAN_RECORDED_NOT_RETURN_TO_SERVICE' }
-export type ExecutionView = { workOrderId: string; vesselId: string; workOrderRevision: number; workOrderVersion: number; capabilities: ExecutionCapabilities; current: Execution | null; context: ExecutionContext }
+export type ExecutionView = { workOrderId: string; vesselId: string; workOrderRevision: number; workOrderVersion: number; capabilities: ExecutionCapabilities; current: Execution | null; context: ExecutionContext
+  /** UAT5 T13: the reader wrote a revision of this work order and may not release it. */
+  preparedByCurrentActor: boolean }
 // People are shown by their roles. The product holds no permit to work, so its state is unknown; no linked risk assessment never means that none is needed.
 export type ExecutionContext = { executedBy: string[][]; verifiedBy: string[] | null; permitState: 'UNKNOWN'; riskState: 'AVAILABLE' | 'ACCESS_REQUIRED'; risks: { id: string; assessmentNo: string; state: string }[] }
 export type ExecutionHistory = { items: Execution[]; offset: number; limit: 25; hasMore: boolean }
@@ -83,7 +85,8 @@ const validContext = (v: unknown) => exact(v, ['executedBy', 'verifiedBy', 'perm
   v.permitState === 'UNKNOWN' && one(v.riskState, ['AVAILABLE', 'ACCESS_REQUIRED'] as const) && Array.isArray(v.risks) && (v.riskState === 'AVAILABLE' || v.risks.length === 0) &&
   v.risks.every(r => exact(r, ['id', 'assessmentNo', 'state']) && isGuid(r.id) && typeof r.assessmentNo === 'string' && typeof r.state === 'string')
 export function decodeExecutionView(v: unknown, vessel: string, workOrder: string): ExecutionView {
-  if (!exact(v, ['workOrderId', 'vesselId', 'workOrderRevision', 'workOrderVersion', 'capabilities', 'current', 'context']) || !validContext(v.context) || v.workOrderId !== workOrder || v.vesselId !== vessel ||
+  if (!exact(v, ['workOrderId', 'vesselId', 'workOrderRevision', 'workOrderVersion', 'capabilities', 'current', 'context', 'preparedByCurrentActor']) || !validContext(v.context) || v.workOrderId !== workOrder || v.vesselId !== vessel ||
+    typeof v.preparedByCurrentActor !== 'boolean' ||
     !int(v.workOrderRevision) || !int(v.workOrderVersion, 1, 4294967295)) fail()
   const c = v.capabilities
   if (!exact(c, ['canRelease', 'canExecute', 'canVerify', 'canClose', 'evidenceKinds', 'fileKinds', 'returnReasons', 'offline', 'sourceVersion', 'qualification']) ||

@@ -110,4 +110,16 @@ describe('DEV-054 work order execution panel', () => {
     renderPanel()
     expect(screen.getByText('Offline. No execution data is loaded on this device.')).toBeVisible()
   })
+
+  // UAT5 T13: the author of the work order holds the release right but is told why another person releases it; no release button.
+  it('never offers the release to the person who prepared the work order', async () => {
+    const value = { ...executionViewFixture(null, { canRelease: true }), preparedByCurrentActor: true }
+    vi.spyOn(workOrderExecutionApi, 'view').mockResolvedValue(value)
+    renderPanel()
+    expect(await screen.findByText('You prepared this work order, so you cannot release it. Another authorised person must release it.')).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Release work order' })).toBeNull()
+    expect(decodeExecutionView(value, executionVessel, executionWorkOrder).preparedByCurrentActor).toBe(true)
+    const missing: Record<string, unknown> = { ...value }; delete missing.preparedByCurrentActor
+    expect(() => decodeExecutionView(missing, executionVessel, executionWorkOrder)).toThrow()
+  })
 })

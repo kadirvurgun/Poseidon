@@ -16,7 +16,7 @@ export const executionFixture = (patch: Partial<Execution> = {}): Execution => (
   releasedByCurrentActor: false, executedByCurrentActor: true, sourceVersion: 'synthetic', hash: 'b'.repeat(64), provenance: 'UserDeclaredUnverified', savedAt: '2026-11-20T09:00:00Z',
   currentRevision: true, qualification: 'HUMAN_RECORDED_NOT_RETURN_TO_SERVICE', ...patch })
 export const executionViewFixture = (current: Execution | null = executionFixture(), caps: Partial<ExecutionView['capabilities']> = {}): ExecutionView => ({
-  workOrderId: executionWorkOrder, vesselId: executionVessel, workOrderRevision: 1, workOrderVersion: 5, current,
+  workOrderId: executionWorkOrder, vesselId: executionVessel, workOrderRevision: 1, workOrderVersion: 5, current, preparedByCurrentActor: false,
   context: { executedBy: [['chief-engineer']], verifiedBy: null, permitState: 'UNKNOWN', riskState: 'AVAILABLE', risks: [] },
   capabilities: { canRelease: false, canExecute: true, canVerify: false, canClose: false, evidenceKinds: ['READING', 'SPARES_RECORD', 'PHOTO', 'DOCUMENT', 'WORK_DONE'], fileKinds: ['PHOTO', 'DOCUMENT'],
     returnReasons: ['EVIDENCE_INSUFFICIENT', 'READING_NOT_ACCEPTED', 'WORK_INCOMPLETE', 'OTHER_SEE_FINDINGS'], offline: { supported: false, state: 'UNAVAILABLE_POLICY' }, sourceVersion: 'synthetic',

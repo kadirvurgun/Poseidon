@@ -28,7 +28,7 @@ const transfer = (patch: object = {}) => ({ id, personId, sourceEmploymentId: em
   impact: impact({ items: [] }), person, stateChanges: [], ...patch })
 const contractType = (patch: object = {}) => ({ id: typeId, legalEntityId: companyId, code: 'SYN', name: 'FICTIONAL type', noticeDays: null, state: 'Active', approvedAt: at, revision: 2, version: 5, allowedActions: ['Retired'], stateChanges: [], ...patch })
 const employment = (patch: object = {}) => ({ id: employmentId, personId, legalEntityId: companyId, employeeNo: 'SYN-1', employmentType: 'Employee', startAt: '2026-01-01T00:00:00Z', endAt: null, state: 'Active', activatedAt: at,
-  revision: 2, version: 3, stateChanges: null, person, ...patch })
+  revision: 2, version: 3, canApprove: false, stateChanges: null, person, ...patch })
 const caps = { legalEntityRead: false, legalEntityWrite: false, personRead: true, personWrite: false, personVerify: false, identityWrite: false, employmentRead: true, employmentWrite: true,
   employmentApprove: true, organizationRead: false, organizationWrite: false, organizationApprove: false, assignmentRead: false, assignmentWrite: false, assignmentApprove: false, actualRecord: false }
 const noLeave = { read: false, write: false, approve: false, cancelApprove: false, typeWrite: false, balanceWrite: false, balanceApprove: false, calendarRead: false, absenceRead: false, absenceCapture: false, absenceVerify: false }
@@ -70,7 +70,7 @@ beforeEach(async () => {
     if (url.includes('hr/checklists?')) return json(steps)
     if (url.includes('hr/contract-attention')) return json({ items: due, truncated: false })
     if (url.includes('hr/departments?')) return json({ items: [{ id: departmentId, legalEntityId: companyId, code: 'OPS', name: 'FICTIONAL Operations', parentId: null, state: 'Active', effectiveFrom: at, effectiveTo: null,
-      approvedAt: at, revision: 2, version: 2, stateChanges: null }], truncated: false })
+      approvedAt: at, revision: 2, version: 2, canApprove: false, stateChanges: null }], truncated: false })
     if (/hr\/contracts(?:\?|$)/.test(url)) return list(row, { allowedActions: [] })
     if (/hr\/contracts\/[^/]+\/files$/.test(url)) return json(files)
     if (url.includes('hr/contracts/')) return json(row)

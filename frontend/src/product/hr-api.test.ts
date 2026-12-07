@@ -9,7 +9,7 @@ const item = { id, displayName: 'FICTIONAL Person', nameState: 'Visible', person
 const page = (patch: object = {}) => ({ items: [{ ...item, ...patch }], offset: 0, hasMore: false, windowTruncated: false, searchAvailable: true })
 const plan = { plannedFrom: at, plannedTo: '2026-12-31T08:00:00Z', plannedZoneId: 'UTC', state: 'Planned', plannedAt: at, approvedAt: null }
 const actual = { status: 'NotStarted', actualFrom: null, actualTo: null, pendingReconciliation: 0, sessions: [], events: [] }
-const assignment = { id, employmentId: other, personId: other, legalEntityId: other, kind: 'Shore', vesselId: null, positionId: null, plan, actual, revision: 1, version: 2, stateChanges: null, person: null }
+const assignment = { id, employmentId: other, personId: other, legalEntityId: other, kind: 'Shore', vesselId: null, positionId: null, plan, actual, revision: 1, version: 2, canApprove: false, stateChanges: null, person: null }
 
 it('accepts only the closed server shapes', () => {
   expect(decodeHr(personPageShape, page()).items[0].employments).toBeNull()
