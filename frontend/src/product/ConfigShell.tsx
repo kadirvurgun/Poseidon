@@ -9,12 +9,16 @@ import { ApiError, session as readSession, type Session } from './api'
 import './config-reports.css'
 import { navigateTo } from './app-navigation';
 import { formatDay, formatInstant } from '../lib/datetime'
+import { knownCodeOr } from '../lib/code-label'
+import { businessProblemMessage, isVersionConflict } from './request-problem'
 
 // v6 configuration screens (Parametreler, Ayarlar, Raporlar, Kullanicilar designs): one frame with a header block, the tab row of the
 // screen family and the shared loading / error / offline / denied states.
 export const configCopy = localizedCopy('ConfigReports_tsx_copy')
 export type ConfigCopy = (typeof configCopy)['en']
-export const word = (t: ConfigCopy, prefix: string, code: string) => (t as Record<string, string>)[prefix + code.replace(/[^A-Za-z0-9]/g, '_')] ?? code
+// UAT3 B-09: the exact key first ("bundle_dpa-hseq"), then the key with separators folded, then the shared code dictionary
+// (UNSAFE_ACT → "Emniyetsiz davranış"); only a code nobody knows stays as it is.
+export const word = (t: ConfigCopy, prefix: string, code: string) => (t as Record<string, string>)[prefix + code] ?? (t as Record<string, string>)[prefix + code.replace(/[^A-Za-z0-9]/g, '_')] ?? knownCodeOr(code)
 export const fill = (template: string, values: Record<string, string | number>) =>
   Object.entries(values).reduce((s, [key, value]) => s.replace(`{{${key}}}`, () => String(value)), template)
 /** UAT2-DEFS-20261207: the shared U-04 formatter (local time with its zone, e.g. "05.12.2026 20:36 TSİ"); never the raw ISO text. */
@@ -98,6 +102,7 @@ export function failureText(t: ConfigCopy, error: unknown): string {
   if (!(error instanceof ApiError)) return t.error
   if (error.status === 0) return t.offline
   if (error.status === 403) return error.code === 'separation_of_duties' ? t.err_separation_of_duties : t.denied
-  if (error.status === 409 && error.code === 'version_conflict') return t.err_version_conflict
-  return word(t, 'err_', error.code)
+  if (isVersionConflict(error.status, error.code)) return t.err_version_conflict
+  // A refusal code without its own sentence reads as the shared business sentence, never as the raw code (UAT3 B-08/B-09).
+  return (t as Record<string, string>)['err_' + error.code] ?? (t as Record<string, string>)['err_' + error.code.replace(/[^A-Za-z0-9]/g, '_')] ?? businessProblemMessage(error.code)
 }

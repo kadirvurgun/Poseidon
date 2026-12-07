@@ -9392,7 +9392,9 @@
       "mod_workorder": "İş emirleri",
       "mod_workspace": "Çalışma alanı araması",
       "storedWhere": "Kaydedilen rapor, Zamanlama ve hazır raporlar sekmesindeki Hazır raporlar listesinde görünür.",
-      "openReady": "Hazır raporları aç"
+      "openReady": "Hazır raporları aç",
+      "sysv_UNSAFE_ACT": "Emniyetsiz davranış",
+      "sysv_UNSAFE_CONDITION": "Emniyetsiz durum"
     },
     "DesignCards_tsx_copy": {
       "unknown": "Bilinmiyor",

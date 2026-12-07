@@ -3,7 +3,7 @@
 // a "load latest and reapply" choice, 422 a business rule, 502/503/504 a temporary service problem — never
 // "not available with your access". 0 is the network. The server's errors map (field path → codes) is kept as is.
 import type { Locale } from '../i18n'
-import { currentLocale, presentationText } from '../i18n/presentation'
+import { currentLocale, hasPresentationText, presentationText } from '../i18n/presentation'
 import { ApiError } from './api'
 
 export type ProblemKind = 'validation' | 'session' | 'forbidden' | 'notFound' | 'conflict' | 'rule' | 'unavailable' | 'network' | 'unknown'
@@ -21,6 +21,22 @@ export function problemKind(status: number): ProblemKind {
   if (status === 0) return 'network'
   return 'unknown'
 }
+/**
+ * UAT3 B-08 (PO UAT 07.12.2026): a 409 is a version conflict ("the record changed, reload") only when the server says the
+ * record or its basis changed (version_conflict, *_changed, *_stale, 412). Any other 409 code is a business rule
+ * ("an active assignment already exists") and gets its own sentence, never the reload text.
+ */
+export function isVersionConflict(status: number, code: string | null | undefined): boolean {
+  if (status === 412) return true
+  if (status !== 409) return false
+  const c = (code ?? '').trim()
+  return c === '' || c === 'request_failed' || /version|conflict_changed|(?:^|_)changed$|(?:^|_)stale$|^stale_/.test(c)
+}
+/** The sentence for a business 409 (or any refused code): its own words when the code is known, else the general rule text. Never the raw code. */
+export function businessProblemMessage(code: string | null | undefined, locale: Locale = currentLocale()): string {
+  const key = 'problem.codes.' + (code ?? '').trim()
+  return /^problem\.codes\.[a-z][a-z0-9_]*$/.test(key) && hasPresentationText(key, locale) ? presentationText(key, undefined, locale) : presentationText('problem.business', undefined, locale)
+}
 const kindMessage: Record<ProblemKind, string> = {
   validation: 'problem.validation', session: 'problem.session', forbidden: 'problem.forbidden', notFound: 'problem.notFound', conflict: 'problem.conflict',
   rule: 'problem.rule', unavailable: 'problem.unavailable', network: 'problem.network', unknown: 'problem.unknown',
@@ -28,7 +44,8 @@ const kindMessage: Record<ProblemKind, string> = {
 /** Words for one server field code. The code stays available to the caller; unknown codes read "Invalid value". */
 export function fieldCodeMessage(code: string, locale: Locale = currentLocale()): string {
   const c = code.toLowerCase()
-  const key = /required|missing|empty/.test(c) ? 'required'
+  // "utc_offset_required" is a wrong time format, not an empty field.
+  const key = /offset|utc/.test(c) ? 'invalid' : /required|missing|empty/.test(c) ? 'required'
     : /order|before|after|end_before|start_after|sequence/.test(c) ? 'order'
     : /negative/.test(c) ? 'negative'
     : /range|minimum|maximum|limit|bound|greater|less|min_|max_/.test(c) ? 'range'
@@ -39,13 +56,14 @@ export function readProblem(error: unknown, locale: Locale = currentLocale()): R
   const api = error instanceof ApiError ? error : new ApiError(error instanceof TypeError ? 0 : -1, 'unexpected')
   // The page's own decoders raise 502 with a code (invalid_contract, invalid_hr_contract, …) for a response they could not
   // read; that is not a service outage. A real gateway 502 has no readable body (code request_failed).
-  const kind = api.status === 502 && api.code !== 'request_failed' ? 'unknown' : problemKind(api.status)
+  const kind = api.status === 502 && api.code !== 'request_failed' ? 'unknown' : api.status === 409 && !isVersionConflict(api.status, api.code) ? 'rule' : problemKind(api.status)
   const fields = Object.entries(api.errors ?? {}).filter(([, codes]) => Array.isArray(codes)).map(([path, codes]) => ({
     path, codes: codes.map(String), message: codes.length ? Array.from(new Set(codes.map(code => fieldCodeMessage(String(code), locale)))).join(' ') : fieldCodeMessage('invalid', locale),
   }))
   return {
     kind: fields.length && kind === 'rule' ? 'validation' : kind, status: api.status, code: api.code, correlationId: api.correlationId, fields,
-    message: presentationText(kindMessage[fields.length && kind === 'rule' ? 'validation' : kind], undefined, locale),
+    message: fields.length && kind === 'rule' ? presentationText(kindMessage.validation, undefined, locale)
+      : api.status === 409 && kind === 'rule' ? businessProblemMessage(api.code, locale) : presentationText(kindMessage[kind], undefined, locale),
     retryable: kind !== 'forbidden' && kind !== 'notFound' && kind !== 'session',
   }
 }

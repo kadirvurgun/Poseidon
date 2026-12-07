@@ -8,11 +8,12 @@ import { ApiError, session as readSession, type Session } from './api'
 import './technical-records.css'
 import './analytics.css'
 import { navigateTo } from './app-navigation';
+import { knownCodeOr } from '../lib/code-label'
 
 // SCREENS-REPORTS: shared frame of the executive dashboard, report library and metric catalog (all read-only).
 export const analyticsCopy = localizedCopy('Analytics_tsx_copy')
 export type AnalyticsCopy = (typeof analyticsCopy)['en']
-export const word = (t: AnalyticsCopy, prefix: string, code: string) => (t as Record<string, string>)[prefix + code.replace(/[^A-Za-z0-9]/g, '_')] ?? code
+export const word = (t: AnalyticsCopy, prefix: string, code: string) => (t as Record<string, string>)[prefix + code] ?? (t as Record<string, string>)[prefix + code.replace(/[^A-Za-z0-9]/g, '_')] ?? knownCodeOr(code)
 export const fill = (template: string, values: Record<string, string | number>) =>
   Object.entries(values).reduce((s, [key, value]) => s.replace(`{{${key}}}`, () => String(value)), template)
 // U-18: "no data" (no vessel has any record in the owning module) is not "unknown" (a record exists but could not be read,

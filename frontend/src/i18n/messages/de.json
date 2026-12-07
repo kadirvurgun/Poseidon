@@ -9392,7 +9392,9 @@
       "mod_workorder": "Arbeitsaufträge",
       "mod_workspace": "Arbeitsbereichssuche",
       "storedWhere": "Der gespeicherte Bericht erscheint in der Liste der fertigen Berichte auf der Registerkarte Zeitpläne und fertige Berichte.",
-      "openReady": "Fertige Berichte öffnen"
+      "openReady": "Fertige Berichte öffnen",
+      "sysv_UNSAFE_ACT": "Unsafe act",
+      "sysv_UNSAFE_CONDITION": "Unsafe condition"
     },
     "DesignCards_tsx_copy": {
       "unknown": "Unbekannt",

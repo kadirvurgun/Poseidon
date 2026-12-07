@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import { ApiError } from './api'
-import { fieldErrorsByName, problemText, readProblem } from './request-problem'
+import { businessProblemMessage, fieldErrorsByName, isVersionConflict, problemText, readProblem } from './request-problem'
 import { RequestProblemNotice } from './RequestProblemNotice'
 
 // U-14 (PO UAT 05.12.2026, B-16): one message per status; 503 is temporary, never "not available with your access".
@@ -36,5 +36,25 @@ describe('request problems', () => {
   it('links each field error to its field', () => {
     render(<RequestProblemNotice error={new ApiError(400, 'validation_failed', { endAt: ['order'] })} language="tr" fieldLabel={() => 'Bitiş'} fieldId={() => 'end-field'}/>)
     expect(screen.getByRole('link', { name: /Bitiş: Bitiş zamanı başlangıçtan önce olamaz/ })).toHaveAttribute('href', '#end-field')
+  })
+  // UAT3 B-08 (PO UAT 07.12.2026): "an active assignment exists" is a business refusal, not "the record changed, reload".
+  it('keeps the reload text for real version conflicts only and words a business 409 by its code', () => {
+    expect(isVersionConflict(409, 'version_conflict')).toBe(true)
+    expect(isVersionConflict(409, 'assessment_stale')).toBe(true)
+    expect(isVersionConflict(409, 'rule_changed')).toBe(true)
+    expect(isVersionConflict(412, 'anything')).toBe(true)
+    expect(isVersionConflict(409, 'tug_assignment_active_exists')).toBe(false)
+    expect(isVersionConflict(409, 'invalid_state')).toBe(false)
+    const business = readProblem(new ApiError(409, 'tug_assignment_active_exists'), 'tr')
+    expect(business.kind).toBe('rule')
+    expect(business.message).toMatch(/zaten etkin bir römorkör atama önerisi var/)
+    expect(business.message).not.toMatch(/Kayıt .*değişti|tug_assignment_active_exists/)
+    expect(readProblem(new ApiError(409, 'version_conflict'), 'tr').kind).toBe('conflict')
+    expect(businessProblemMessage('some_new_rule', 'tr')).toBe('Bu işlem kaydın şu anki durumunda yapılamaz.')
+    expect(businessProblemMessage('tug_assignment_active_exists', 'en')).toMatch(/already has an active tug assignment proposal/)
+  })
+  it('words a time-zone refusal as an invalid value, not as an empty field', () => {
+    const problem = readProblem(new ApiError(400, 'validation_failed', { 'inputs.requestedStart': ['utc_offset_required'] }), 'tr')
+    expect(problem.fields[0].message).toBe('Geçersiz değer.')
   })
 })

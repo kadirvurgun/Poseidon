@@ -111,10 +111,17 @@ export function HrTalentWorkspace() {
   // Data loaded for an earlier route or attempt is never shown: it is dropped here instead of being reset inside the effect.
   const data = loaded && loaded.route === route && loaded.attempt === attempt ? loaded.value : null
   useEffect(() => { document.title = `POSEIDON · ${title}` }, [title])
+  // UAT3 B-13: the session is read on its own, so the top context bar (fleet, company, role, sign out) is shown like on the other
+  // HR pages even while the list loads or when it fails; before, a failed list also withheld the session from the chrome.
+  useEffect(() => {
+    const controller = new AbortController()
+    readSession(controller.signal).then(who => { if (!controller.signal.aborted) setUser(who) }).catch(() => { /* The chrome stays signed-out; the page shows the read failure. */ })
+    return () => controller.abort()
+  }, [attempt])
   useEffect(() => {
     if (route.invalid) return
     const controller = new AbortController(), signal = controller.signal
-    Promise.all([readSession(signal), load(route, signal)]).then(([who, value]) => { if (!signal.aborted) { setFailed(null); setUser(who); setLoaded({ route, attempt, value }) } })
+    load(route, signal).then(value => { if (!signal.aborted) { setFailed(null); setLoaded({ route, attempt, value }) } })
       .catch(error => { if (!signal.aborted) setFailed(error instanceof ApiError ? error : new ApiError(0, 'network')) })
     return () => controller.abort()
   }, [route, attempt])

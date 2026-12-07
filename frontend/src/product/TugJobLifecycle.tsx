@@ -8,6 +8,7 @@ import { EnterpriseActions } from './EnterprisePatterns';
 import { ApiError, session } from './api';
 import { finalJobState, TugLifecycleError, tugApi, type TugJobState, type TugLifecycleAttempt, type TugRequest } from './tug-api';
 import { tugLabel } from './tug-labels';
+import { businessProblemMessage, isVersionConflict } from './request-problem';
 
 const base = localizedCopy('TugJobLifecycle_tsx_copy'), record = localizedCopy('TugRecord_tsx_copy'), safety = localizedCopy('SafetyEvents_tsx_copy');
 // The word for a closed job is shared with the other closed records.
@@ -41,7 +42,7 @@ type Props = {
 export function TugJobLifecycle({ record, vessel, canWrite, offline, language, owner, onChanged, onReload, onPending }: Props) {
     const t = tugLifecycleCopy(language);
     const [attempt, setAttempt] = useState<TugLifecycleAttempt | null>(null), [busy, setBusy] = useState(false);
-    const [notice, setNotice] = useState<'' | 'submitted' | 'cancelled' | 'uncertain' | 'conflict' | 'denied' | 'incomplete' | 'failed'>('');
+    const [notice, setNotice] = useState<'' | 'submitted' | 'cancelled' | 'uncertain' | 'conflict' | 'business' | 'denied' | 'incomplete' | 'failed'>(''), [refusal, setRefusal] = useState<string | null>(null);
     const [missing, setMissing] = useState<string[]>([]), [confirming, setConfirming] = useState(false), [reason, setReason] = useState('');
     const lock = useRef(false), mounted = useRef(true), writer = useRef<AbortController | null>(null);
     useEffect(() => { mounted.current = true; return () => { mounted.current = false; writer.current?.abort(); }; }, []);
@@ -69,6 +70,7 @@ export function TugJobLifecycle({ record, vessel, canWrite, offline, language, o
             if (!sent || definite) setAttempt(null);
             if (sent && !definite) setNotice('uncertain');
             else if (e instanceof TugLifecycleError && e.status === 422) { setMissing(e.missing); setNotice('incomplete'); }
+            else if (e instanceof ApiError && e.status === 409 && !isVersionConflict(e.status, e.code)) { setRefusal(e.code); setNotice('business'); }
             else if (e instanceof ApiError && e.status === 409) setNotice('conflict');
             else if (e instanceof ApiError && [401, 403, 404].includes(e.status)) setNotice('denied');
             else setNotice('failed');
@@ -82,6 +84,7 @@ export function TugJobLifecycle({ record, vessel, canWrite, offline, language, o
     const draft = record.state === 'Draft', active = !finalJobState(record.state);
     const disabled = busy || offline || !owner;
     const message = notice === 'submitted' ? t.submitted : notice === 'cancelled' ? t.cancelled : notice === 'uncertain' ? t.uncertain : notice === 'conflict' ? t.conflict
+        : notice === 'business' ? businessProblemMessage(refusal, language)
         : notice === 'denied' ? t.denied : notice === 'incomplete' ? t.incomplete : notice === 'failed' ? t.failed : '';
     return <section className="tug-job-lifecycle" aria-label={t.lifecycle} aria-busy={busy}>
       <h2>{t.lifecycle}</h2>

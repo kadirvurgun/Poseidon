@@ -144,6 +144,43 @@ describe('system-lookups', () => {
     expect(posted).toBe(1)
   })
 
+  // UAT3 B-05 (PO UAT 07.12.2026): with two lists in review, "Publish" must send the decision of the list open in the panel.
+  it('publishes the record shown in the open panel, also after switching rows', async () => {
+    history.replaceState(null, '', '/app/system-lookups')
+    const draftA = '77777777-7777-4777-8777-777777777777', draftB = '88888888-8888-4888-8888-888888888888'
+    const a = definition({ id: draftA, code: 'FIC_ALPHA', revision: 1, version: 3, state: 'DRAFT', inForce: false, approvedAt: null, effectiveFrom: null, canPublish: true, hash: 'a'.repeat(64),
+      content: { name: 'FICTIONAL alpha', items: [{ code: 'A1', label: 'FICTIONAL a1', active: true, order: 1 }], fields: [] }, inUse: [] })
+    const b = definition({ id: draftB, code: 'FIC_BRAVO', revision: 1, version: 5, state: 'DRAFT', inForce: false, approvedAt: null, effectiveFrom: null, canPublish: true, hash: 'b'.repeat(64),
+      content: { name: 'FICTIONAL bravo', items: [{ code: 'B1', label: 'FICTIONAL b1', active: true, order: 1 }], fields: [] }, inUse: [] })
+    const decisions: { url: string; body: { expectedVersion: number; contentHash: string } }[] = []
+    fetcher.mockImplementation(async (input: string, init?: RequestInit) => {
+      const path = String(input)
+      if (path.endsWith('auth/session')) return json({ authenticated: true, canRead: true, actorId: me, tenantId: tenant, csrfToken: 'synthetic-only' })
+      if (path.endsWith('/workspace')) return json({ destinations: [], canSearch: false, canWriteRegulatory: false })
+      if (path.includes('/decision')) { decisions.push({ url: path, body: JSON.parse(String(init!.body)) }); return json(definition({ id: path.includes(draftA) ? draftA : draftB })) }
+      if (path.includes('tenant-definitions')) return json(lists([a, b]))
+      return json({}, 404)
+    })
+    const publish = async () => {
+      const panel = await screen.findByTestId('definition-editor')
+      await userEvent.type(within(panel).getByLabelText('Reason (required, at least 10 characters)'), 'FICTIONAL reviewed list')
+      await userEvent.click(within(panel).getByRole('button', { name: 'Publish' }))
+      await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Publish' }))
+    }
+    render(<TenantDefinitionsWorkspace/>)
+    await screen.findByTestId('definition-editor')
+    await userEvent.click(document.querySelector('tr[data-row-key="FIC_BRAVO"] button') as HTMLElement)
+    expect(await screen.findByRole('heading', { name: 'FICTIONAL bravo' })).toBeInTheDocument()
+    await publish()
+    await waitFor(() => expect(decisions).toHaveLength(1))
+    expect(decisions[0].url).toContain(draftB); expect(decisions[0].body).toMatchObject({ expectedVersion: 5, contentHash: 'b'.repeat(64) })
+    await userEvent.click(document.querySelector('tr[data-row-key="FIC_ALPHA"] button') as HTMLElement)
+    expect(await screen.findByRole('heading', { name: 'FICTIONAL alpha' })).toBeInTheDocument()
+    await publish()
+    await waitFor(() => expect(decisions).toHaveLength(2))
+    expect(decisions[1].url).toContain(draftA); expect(decisions[1].body).toMatchObject({ expectedVersion: 3, contentHash: 'a'.repeat(64) })
+  })
+
   it('groups revisions by code: in force, scheduled and draft', () => {
     const later = definition({ id: report, revision: 2, inForce: false, effectiveFrom: '2027-01-01T00:00:00Z' })
     const [group] = groupDefinitions([definition({ state: 'SUPERSEDED', effectiveTo: '2027-01-01T00:00:00Z' }), later].map(decodeDefinition))
@@ -224,6 +261,26 @@ describe('UAT2 T20 ready reports', () => {
     expect(await screen.findByText(/appears in the ready reports list on the Schedules and ready reports tab/)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Open ready reports' }))
     await waitFor(() => expect(window.location.pathname).toBe('/app/scheduled-reports'))
+  })
+})
+
+describe('UAT3 B-12 CSV export', () => {
+  it('exports the CSV with the column names shown on screen', async () => {
+    history.replaceState(null, '', `/app/saved-reports?id=${report}`)
+    replies = { 'reporting/definitions': () => json(center()), [`reporting/definitions/${report}/result`]: () => json({}, 503),
+      [`reporting/definitions/${report}/export`]: () => new Response(String.fromCharCode(0xfeff) + '"vesselCode","expiryDate"' + String.fromCharCode(13, 10) + '"FIC-1","2026-12-31"' + String.fromCharCode(13, 10), { status: 200, headers: { 'Content-Type': 'text/csv; charset=utf-8' } }) }
+    let saved: Blob | null = null
+    const create = vi.fn((blob: Blob) => { saved = blob; return 'blob:synthetic' })
+    Object.assign(URL, { createObjectURL: create, revokeObjectURL: vi.fn() })
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    render(<ReportCenterWorkspace/>)
+    await userEvent.click(await screen.findByRole('button', { name: 'Download CSV' }))
+    await waitFor(() => expect(click).toHaveBeenCalled())
+    const text = await saved!.text()
+    expect(text).toContain('"Vessel code"')
+    expect(text).not.toContain('"vesselCode"')
+    expect(text).toContain('"FIC-1","2026-12-31"')
+    expect(fetcher.mock.calls.some(([url]) => String(url).includes(`reporting/definitions/${report}/export?format=csv`))).toBe(true)
   })
 })
 

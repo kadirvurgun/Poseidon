@@ -38,6 +38,13 @@ const dashboard = (over: Record<string, unknown> = {}) => ({ asOf: '2026-12-07',
   vesselHeadcountState: 'Value', vessels: [{ id: id(30), code: 'FV1', name: 'FICTIONAL Vessel', count: 12 }], capabilities: caps(), ...over })
 
 describe('HR talent screens', () => {
+  // UAT3 B-13 (PO UAT 07.12.2026): position-definitions shows the normal top context bar even when its list cannot be read.
+  it('keeps the signed-in context bar on position definitions when the list read fails', async () => {
+    serve('/app/position-definitions', () => undefined)
+    render(<HrTalentWorkspace/>)
+    expect(await screen.findByRole('button', { name: 'Sign out' })).toBeInTheDocument()
+  })
+
   it('reads only its own addresses', () => {
     expect(readTalentRoute({ pathname: '/app/training-plan', search: `?vessel=${id(30)}&state=Planned` })).toMatchObject({ view: 'training-plan', vessel: id(30), state: 'Planned', invalid: false })
     for (const [pathname, search] of [['/app/training-plan', '?state=Verified'], ['/app/crew-hr-dashboard', '?vessel=' + id(30)], ['/app/position-definitions', '?id=x'],

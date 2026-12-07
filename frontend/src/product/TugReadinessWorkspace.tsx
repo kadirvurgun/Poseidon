@@ -16,13 +16,14 @@ import './tug.css';
 import { DateTimeText } from '../components/DateTimeText';
 import { SystemValue } from '../components/CodeLabel';
 import { navigateTo } from './app-navigation';
+import { businessProblemMessage, isVersionConflict } from './request-problem';
 
 const base = localizedCopy('TugReadiness_tsx_copy'), parameter = localizedCopy('Parameter_tsx_copy'), fieldOps = localizedCopy('FieldOps_tsx_copy');
 const copyOf = (language: AppLocale) => ({ ...base[language], ...tugRecordCopy(language), proposedBy: parameter[language].author, certificate: fieldOps[language].link_CERTIFICATE });
 type Copy = ReturnType<typeof copyOf>;
 export const tugReadinessScreens = ['tug-assignment', 'tug-readiness', 'tug-equipment-readiness', 'tug-crew-readiness'] as const;
 type Screen = typeof tugReadinessScreens[number];
-type Notice = '' | 'done' | 'uncertain' | 'conflict' | 'stale' | 'goBlocked' | 'denied' | 'failed';
+type Notice = '' | 'done' | 'uncertain' | 'conflict' | 'stale' | 'goBlocked' | 'denied' | 'failed' | 'business';
 
 export function tugReadinessRoute(href: string) {
   const url = new URL(href, 'http://local'), params = url.searchParams;
@@ -65,7 +66,7 @@ export function TugReadinessWorkspace() {
   const [loading, setLoading] = useState(true), [error, setError] = useState(0), [offline, setOffline] = useState(!navigator.onLine);
   const [board, setBoard] = useState<TugBoard | null>(null), [assignments, setAssignments] = useState<AssignmentList | null>(null);
   const [readiness, setReadiness] = useState<Readiness | null>(null), [crew, setCrew] = useState<CrewReadiness | null>(null), [equipment, setEquipment] = useState<TowEquipment | null>(null);
-  const [notice, setNotice] = useState<Notice>(''), [busy, setBusy] = useState(false), [retained, setRetained] = useState<Command | null>(null);
+  const [notice, setNotice] = useState<Notice>(''), [busy, setBusy] = useState(false), [retained, setRetained] = useState<Command | null>(null), [refusal, setRefusal] = useState<string | null>(null);
   const lock = useRef(false), mounted = useRef(true);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
   useEffect(() => {
@@ -112,14 +113,16 @@ export function TugReadinessWorkspace() {
       if (!sent || definite) setRetained(null);
       if (definite && e.status === 422) setRefused(e.code === 'assignment_owner_required' ? ['ownerRole'] : Object.keys(e.errors));
       setNotice(sent && !definite ? 'uncertain' : e instanceof ApiError && e.code === 'assessment_stale' ? 'stale' : e instanceof ApiError && e.code === 'tug_go_not_permitted' ? 'goBlocked'
-        : e instanceof ApiError && e.status === 409 ? 'conflict' : e instanceof ApiError && [401, 403, 404].includes(e.status) ? 'denied' : 'failed');
+        // UAT3 B-08: only a version conflict asks for a reload; a business refusal (tug_assignment_active_exists) says what is wrong.
+        : e instanceof ApiError && e.status === 409 ? (isVersionConflict(e.status, e.code) ? 'conflict' : 'business') : e instanceof ApiError && [401, 403, 404].includes(e.status) ? 'denied' : 'failed');
+      setRefusal(e instanceof ApiError && e.status === 409 && !isVersionConflict(e.status, e.code) ? e.code : null);
       return false;
     } finally { clearTimeout(timeout); lock.current = false; if (mounted.current) setBusy(false); }
   }, [offline, user]);
 
   const disabled = busy || offline || !!retained && notice !== 'uncertain';
   const titles: Record<Screen, string> = { 'tug-assignment': t.screenAssignment, 'tug-readiness': t.screenReadiness, 'tug-equipment-readiness': t.screenEquipment, 'tug-crew-readiness': t.screenCrew };
-  const message = notice ? (t as Record<string, string>)['notice_' + notice] : '';
+  const message = notice === 'business' ? businessProblemMessage(refusal, lang) : notice ? (t as Record<string, string>)['notice_' + notice] : '';
   return <TugNamesProvider vessel={user ? route.vessel : ''} language={lang}><div className="product-shell enterprise-shell tug-workspace">
     <EnterpriseChrome session={user} vessel={route.vessel || null} language={lang} onLanguageChange={language} onNavigate={href => { if (!retained && !busy) navigateTo(href); }} title={titles[route.screen]} mainId="tug-readiness-main"/>
     <main id="tug-readiness-main" tabIndex={-1} aria-busy={loading || busy}>

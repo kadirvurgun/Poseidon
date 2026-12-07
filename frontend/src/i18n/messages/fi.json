@@ -9392,7 +9392,9 @@
       "mod_workorder": "Työtilaukset",
       "mod_workspace": "Työtilan haku",
       "storedWhere": "The stored report appears in the ready reports list on the Schedules and ready reports tab.",
-      "openReady": "Open ready reports"
+      "openReady": "Open ready reports",
+      "sysv_UNSAFE_ACT": "Unsafe act",
+      "sysv_UNSAFE_CONDITION": "Unsafe condition"
     },
     "DesignCards_tsx_copy": {
       "unknown": "Tuntematon",
