@@ -188,6 +188,8 @@ quiet python3 manage.py files-secrets < /dev/null || failed "file secrets"
 # UAT4: the crew identity/profile key (AES-256, base64) in secrets/crew.env. Created once, never rotated or printed: crew names
 # and personal fields written with it cannot be read without it. compose reads the file, so it must exist before compose runs.
 quiet python3 manage.py crew-secrets < /dev/null || failed "crew key"
+# Copilot provider settings (secrets/copilot.env): created with the test provider; an operator's stored key is kept.
+quiet python3 manage.py copilot-secrets < /dev/null || failed "copilot settings"
 # SKIP_PULL=1: images were built locally on this host (first bring-up before the workflow is on main).
 if [[ "${SKIP_PULL:-0}" != 1 ]]; then
   quiet dc "$TAG" --profile ops pull web api migrator s3 clamav || failed "pull"

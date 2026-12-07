@@ -41,6 +41,8 @@ services:
       - secrets/api.env
       - secrets/files.env
       - secrets/crew.env
+      # Copilot provider: TEST_EXTRACT by default; 'manage.py copilot-key' switches it to ANTHROPIC with the operator's key.
+      - secrets/copilot.env
     environment:
       ASPNETCORE_ENVIRONMENT: Staging
       ASPNETCORE_FORWARDEDHEADERS_ENABLED: "true"
@@ -49,10 +51,9 @@ services:
       # UAT only: the FICTIONAL in-process partner and the trial import with invented data. Never in Production.
       Integration__TestPartner__Enabled: "true"
       Import__TrialCommitEnabled: "true"
-      # UAT only: the assistant answers with the built-in TEST_EXTRACT provider (no external model, no key). Answers
-      # still need an approved assistant company rule; they are suggestions, never decisions.
+      # The provider comes from secrets/copilot.env (TEST_EXTRACT until an operator stores a key). Answers still need an
+      # approved assistant company rule; they are suggestions, never decisions.
       Copilot__Enabled: "true"
-      Copilot__Provider: TEST_EXTRACT
     volumes:
       - ./config/appsettings.Staging.json:/app/appsettings.Staging.json:ro
       - dataprotection-keys:/var/lib/poseidon/keys

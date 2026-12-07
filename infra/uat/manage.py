@@ -10,6 +10,9 @@
   python3 manage.py files-secrets                        # S3 secrets for evidence files (once; never rotated; deploy.sh runs it)
   python3 manage.py storage                              # S3 bucket + versioning (idempotent; deploy.sh runs it)
   python3 manage.py crew-secrets                         # crew identity/profile key (once; never rotated; deploy.sh runs it)
+  python3 manage.py copilot-secrets                      # secrets/copilot.env with the built-in test provider (deploy.sh runs it)
+  python3 manage.py copilot-key                          # the operator types the Anthropic API key (hidden); restarts the API
+  python3 manage.py copilot-key --remove                 # back to the built-in test provider; restarts the API
 
 SYNTHETIC UAT ONLY. The admin/po/viewer profiles never include human-authority permissions
 (verify/approve/decide/attest/sign...) and never create appointments. The admin-onay and onay
@@ -369,6 +372,48 @@ def crew_secrets(_args=None) -> None:
     print('crew key created')
 
 
+COPILOT_KEY_REF = 'POSEIDON_COPILOT_API_KEY'
+COPILOT_TEST = 'Copilot__Provider=TEST_EXTRACT\n'
+
+
+def copilot_secrets(_args=None) -> None:
+    """secrets/copilot.env must exist before compose runs. Created with the built-in TEST_EXTRACT provider (no external
+    model, no key); an existing file (possibly holding an operator's key) is never rewritten here."""
+    path = SECRETS / 'copilot.env'
+    if path.exists():
+        os.chmod(path, 0o600)
+        print('copilot settings present')
+        return
+    write_private(path, COPILOT_TEST)
+    close_directories()
+    print('copilot settings created (test provider)')
+
+
+def copilot_key(args) -> None:
+    """The operator (a person, never an agent) types the Anthropic API key at a hidden prompt. It is written only to
+    secrets/copilot.env (mode 600) under an environment name the API reads through Copilot:ApiKeyReference; it is never
+    printed, logged or passed on a command line. The API container is then recreated with the current tag."""
+    import getpass
+    path = SECRETS / 'copilot.env'
+    if args.remove:
+        write_private(path, COPILOT_TEST, overwrite=True)
+        print('copilot set to the built-in test provider')
+    else:
+        key = getpass.getpass('Anthropic API key (hidden): ').strip()
+        if not re.fullmatch(r'sk-ant-[A-Za-z0-9_\-]{20,250}', key):
+            fail('copilot_key_invalid: expected an Anthropic API key (sk-ant-...); nothing was written')
+        write_private(path, f'Copilot__Provider=ANTHROPIC\nCopilot__ApiKeyReference={COPILOT_KEY_REF}\n{COPILOT_KEY_REF}={key}\n', overwrite=True)
+        del key
+        print('copilot key stored in secrets/copilot.env (Anthropic provider)')
+    tag = (HOME / 'deployed-tag').read_text(encoding='utf-8').strip() if (HOME / 'deployed-tag').exists() else ''
+    if not tag:
+        print('no deployed tag: the next deploy.sh run applies it')
+        return
+    subprocess.run(['docker', 'compose', '-f', str(HOME / 'compose.uat.yaml'), 'up', '-d', '--no-deps', 'api'], cwd=HOME,
+                   env={**os.environ, 'POSEIDON_TAG': tag}, check=True, stdout=subprocess.DEVNULL)
+    print(f'api recreated with {tag}')
+
+
 def files_secrets(_args=None) -> None:
     """Once per host: the MinIO root credentials and the same pair for the API. Existing files are never rewritten."""
     if (SECRETS / 's3.env').exists() and (SECRETS / 'files.env').exists():
@@ -692,6 +737,10 @@ def main() -> None:
     sub.add_parser('files-secrets').set_defaults(fn=files_secrets)
     sub.add_parser('storage').set_defaults(fn=storage)
     sub.add_parser('crew-secrets').set_defaults(fn=crew_secrets)
+    sub.add_parser('copilot-secrets').set_defaults(fn=copilot_secrets)
+    p_copilot = sub.add_parser('copilot-key')
+    p_copilot.add_argument('--remove', action='store_true')
+    p_copilot.set_defaults(fn=copilot_key)
     args = parser.parse_args()
     if args.cmd != 'list-users':
         take_lock()
