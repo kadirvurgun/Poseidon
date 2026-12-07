@@ -139,6 +139,7 @@ const labels: Record<string, {
     'future-regulation-sandbox': { tr: sourceText("tr", "pairs.m_13b0000000000003"), en: sourceText("en", "pairs.m_13b0000000000003"), icon: FileCheck2, group: 'assurance' },
     'regulatory-ai-governance': { tr: sourceText("tr", "pairs.m_13b0000000000004"), en: sourceText("en", "pairs.m_13b0000000000004"), icon: FileCheck2, group: 'assurance' },
     'recognition-review': { tr: sourceText("tr", "pairs.m_13b0000000000005"), en: sourceText("en", "pairs.m_13b0000000000005"), icon: Users, group: 'assurance' },
+    'reward-and-incentive': { tr: sourceText("tr", "pairs.m_7a1e000000000005"), en: sourceText("en", "pairs.m_7a1e000000000005"), icon: Users, group: 'assurance' },
     'idea-inbox': { tr: sourceText("tr", "pairs.m_1de0000000000001"), en: sourceText("en", "pairs.m_1de0000000000001"), icon: ClipboardList, group: 'assurance' },
     'idea-new': { tr: sourceText("tr", "pairs.m_1de0000000000002"), en: sourceText("en", "pairs.m_1de0000000000002"), icon: ClipboardList, group: 'assurance' },
     'idea-evaluation': { tr: sourceText("tr", "pairs.m_1de0000000000003"), en: sourceText("en", "pairs.m_1de0000000000003"), icon: ClipboardList, group: 'assurance' },

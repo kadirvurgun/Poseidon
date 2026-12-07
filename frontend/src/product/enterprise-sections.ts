@@ -27,7 +27,7 @@ const areas: Area[] = [
   { key: 'safety', label: 'pairs.m_d4a0000000000004', groups: [
     ['safety-records', 'pairs.m_d4a0000000000111', ['safety-workspace', 'safety-events', 'confidential-reporting', 'voice-event-draft', 'action-plan', 'safety-digital-twin']],
     ['safety-risk', 'pairs.m_d4a0000000000112', ['ptw-center', 'high-risk-work', 'risk-assessment', 'risk-template-library', 'risk-register', 'risk-periodic-review', 'risk-control-matrix']],
-    ['safety-change', 'pairs.m_d4a0000000000113', ['management-of-change', 'idea-inbox', 'idea-new', 'idea-evaluation', 'idea-benefit', 'idea-history', 'recognition-review']],
+    ['safety-change', 'pairs.m_d4a0000000000113', ['management-of-change', 'idea-inbox', 'idea-new', 'idea-evaluation', 'idea-benefit', 'idea-history', 'recognition-review', 'reward-and-incentive']],
     ['safety-barriers', 'pairs.m_d4a0000000000114', ['safety-barrier-health', 'safety-culture-pulse', 'emergency-readiness', 'dangerous-goods-response']],
   ] },
   { key: 'technical', label: 'pairs.m_3c3c7be095bfceaa', groups: [

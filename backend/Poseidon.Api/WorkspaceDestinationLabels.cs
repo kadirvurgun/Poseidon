@@ -81,6 +81,7 @@ internal static class WorkspaceDestinationLabels
         ["future-regulation-sandbox"] = ["Gelecekteki kural denemesi", "Future rule trial"],
         ["regulatory-ai-governance"] = ["Mevzuatta yapay zekâ sınırları", "AI limits in regulatory work"],
         ["recognition-review"] = ["Takdir önerileri", "Recognition"],
+        ["reward-and-incentive"] = ["Ödül, takdir ve teşvik", "Reward and incentive"],
         ["idea-inbox"] = ["Öneri kutusu", "Idea inbox"],
         ["idea-new"] = ["Yeni öneri", "New idea"],
         ["idea-evaluation"] = ["Öneri değerlendirme", "Idea evaluation"],

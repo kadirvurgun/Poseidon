@@ -105,9 +105,11 @@ public sealed partial class DirectoryWorkspaceTests
         // CONFIG-REPORTS adds 9: tenant definition save/decide, added-field values, saved report save/archive/schedule/run/due runs, tenant branding.
         // HR-PARTIAL-SCREENS-20261207 adds 11: catalog position create/edit/status and position link; training item create/edit/status/completion/verification;
         // qualification review open and decision.
-        Assert.Equal(532, observed.Count);
-        Assert.Equal(517, observed.Count(x => x.IsCritical));
-        Assert.Equal(542, S1SecurityContract.CriticalOperationIds.Count);
+        // REWARD-INCENTIVE-20261207 adds 14: rubric and catalog create/draft/command (6), program reward settings, rubric review open/command,
+        // ledger reversal, award create/command and appeal create/command.
+        Assert.Equal(546, observed.Count);
+        Assert.Equal(531, observed.Count(x => x.IsCritical));
+        Assert.Equal(556, S1SecurityContract.CriticalOperationIds.Count);
         Assert.Equal(15, observed.Count(x => !x.IsCritical));
         var extra = new RouteEndpoint(_ => Task.CompletedTask, RoutePatternFactory.Parse("/api/v1/unclassified-write"), 0,
             new EndpointMetadataCollection(new HttpMethodMetadata(["POST"]), new AuthorizeAttribute("DirectoryRead")), "unclassified");

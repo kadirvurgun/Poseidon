@@ -30,7 +30,7 @@ describe('PO-UAT 241 screen IDs (U-01, U-16, U-17)', () => {
     expect(new Set(ids).size).toBe(241)
     // The 45 v6 IDs: still missing, opened by another page (alias), or given a page of their own in wave 10 (PTW 7, IDEAS-RISK 9, CONFIG-REPORTS 9).
     for (const id of Object.keys(builtRoutes)) { expect(routeEntries[id], id).toBeDefined(); expect(Object.hasOwn(missingRoutes, id) || Object.hasOwn(aliasRoutes, id), id).toBe(false) }
-    expect(Object.keys(builtRoutes)).toHaveLength(29)
+    expect(Object.keys(builtRoutes)).toHaveLength(30)
     expect(Object.keys(missingRoutes).length + Object.keys(aliasRoutes).length + Object.keys(builtRoutes).length).toBe(45)
     expect(Object.keys(aliasCoverage).sort()).toEqual(Object.keys(aliasRoutes).sort())
   })
@@ -186,7 +186,14 @@ describe('U-17 / U-09 / U-11 / U-26', () => {
     expect(settle(`/app/employment-history/${v}`).href).toBe(`/app/people-workspace/${v}`)
     expect(settle(`/app/employment-history?person=${v}`).href).toBe(`/app/people-workspace/${v}`)
     expect(aliasCoverage['employment-history']).toBe('FULL')
-    expect(aliasCoverage['reward-and-incentive']).toBe('PARTIAL')
+  })
+
+  it('opens reward and incentive on its own page (REWARD-INCENTIVE-20261207)', () => {
+    expect(opens('/app/reward-and-incentive').page).toBe('RewardWorkspace')
+    expect(Object.hasOwn(aliasRoutes, 'reward-and-incentive')).toBe(false)
+    expect(Object.hasOwn(aliasCoverage, 'reward-and-incentive')).toBe(false)
+    expect(builtRoutes['reward-and-incentive']).toBe('Takdir')
+    expect(opens('/app/reward-and-incentive?tab=ledger')).toMatchObject({ page: 'RewardWorkspace' })
   })
 
   it('opens the four HR screens built on 07.12.2026 on their own page', () => {

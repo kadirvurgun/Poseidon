@@ -66,6 +66,8 @@ public static class DemoFixtureCommand
         await IdeaFixtures.AddMissingAsync(db, seed.Companies, ct);
         // One FICTIONAL catalog position per tenant; with a seeded person one Planned training item and one Open qualification review, never a decision (HrTalentFixtures).
         await HrTalentFixtures.AddMissingAsync(db, seed.Tenants, ct);
+        // One FICTIONAL rubric draft and one FICTIONAL non-monetary catalog draft per tenant; nothing published, credited or awarded (RewardFixtures).
+        await RewardFixtures.AddMissingAsync(db, seed.Tenants, ct);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
     }

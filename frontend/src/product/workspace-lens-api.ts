@@ -132,6 +132,7 @@ export const lensLabels: Record<string, readonly [
     'future-regulation-sandbox': [sourceText("tr", "pairs.m_13b0000000000003"), sourceText("en", "pairs.m_13b0000000000003")],
     'regulatory-ai-governance': [sourceText("tr", "pairs.m_13b0000000000004"), sourceText("en", "pairs.m_13b0000000000004")],
     'recognition-review': [sourceText("tr", "pairs.m_13b0000000000005"), sourceText("en", "pairs.m_13b0000000000005")],
+    'reward-and-incentive': [sourceText("tr", "pairs.m_7a1e000000000005"), sourceText("en", "pairs.m_7a1e000000000005")],
     'idea-inbox': [sourceText("tr", "pairs.m_1de0000000000001"), sourceText("en", "pairs.m_1de0000000000001")],
     'idea-new': [sourceText("tr", "pairs.m_1de0000000000002"), sourceText("en", "pairs.m_1de0000000000002")],
     'idea-evaluation': [sourceText("tr", "pairs.m_1de0000000000003"), sourceText("en", "pairs.m_1de0000000000003")],
@@ -254,7 +255,7 @@ const lensesKeys = ['tenantId', 'actorId', 'vesselId', 'mode', 'state', 'version
 export const reviewKeys: readonly string[] = ['management-of-change', 'safety-barrier-health', 'safety-intelligence', 'safety-performance', 'fleet-control-tower', 'fleet-risk-clusters', 'fleet-learning',
     'audit', 'audit-ready', 'sources', 'requirements', 'import', 'data-reconciliation', 'certificate-command-center', 'renewal-workflow',
     'risk-template-library', 'high-risk-work', 'ptw-center', 'crew-certificates', 'pre-survey-checklist', 'crew-competence', 'training-position-matrix', 'survey-planner', 'safe-manning', 'data-trust-center',
-    'industry-assurance', 'regulatory-review', 'analytics-reports', 'metric-catalog', 'management-review', 'management-governance', 'connector-catalog', 'integration-mapping', 'recommendation-inbox', 'recognition-review', 'future-regulation-sandbox', 'workflow-engine', 'auditor-dashboard', 'competency-pool', 'competency-management', 'crew-eligibility',
+    'industry-assurance', 'regulatory-review', 'analytics-reports', 'metric-catalog', 'management-review', 'management-governance', 'connector-catalog', 'integration-mapping', 'recommendation-inbox', 'recognition-review', 'reward-and-incentive', 'future-regulation-sandbox', 'workflow-engine', 'auditor-dashboard', 'competency-pool', 'competency-management', 'crew-eligibility',
     'ocimf-crew-matrix', 'fatigue-intelligence', ...regulatoryScreenKeys];
 const closed = (v: Record<string, unknown>, keys: string[]) => Object.keys(v).length === keys.length && keys.every(k => Object.hasOwn(v, k));
 export function decodeLenses(value: unknown, tenant: string, actor: string, vessel: string | null): Lenses {

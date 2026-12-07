@@ -58,7 +58,8 @@ const screens: Record<string, RouteEntry> = {
   'safety-performance': fixed, 'fleet-control-tower': fixed, 'fleet-risk-clusters': fixed, 'fleet-learning': fixed, 'my-safety-impact': fixed,
   'survey-planner': fixed, 'risk-template-library': fixed, 'analytics-reports': none, 'metric-catalog': fixed,
   'management-review': none, 'management-governance': none, 'connector-catalog': none, 'integration-mapping': none, 'workflow-engine': none,
-  'recognition-review': none, 'competency-pool': none, 'people-workspace': none, 'crew-assignments': none, 'user-admin': none,
+  // REWARD-INCENTIVE-20261207: the reward page owns its address (?tab= and ?id=).
+  'reward-and-incentive': none, 'recognition-review': none, 'competency-pool': none, 'people-workspace': none, 'crew-assignments': none, 'user-admin': none,
   'tenant-configuration': none, 'role-uat': none, 'pilot-gate': none, 'pilot-program': none,
   // IDEAS-RISK (05.12.2026, U-01): employee ideas (company scope, record in ?id=), the fleet risk register and periodic review,
   // the hazard x control matrix of one vessel and the action register of one vessel.

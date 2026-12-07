@@ -18916,5 +18916,37 @@
     ],
     "phase_report": "docs/phases/HR-PARTIAL-SCREENS-20261207.md",
     "canonical_counts_changed": false
+  },
+  "reward_incentive_20261207": {
+    "status": "LOCAL_SUBPACKAGE_NOT_ACCEPTED",
+    "branch": "feature/reward-incentive-20261207",
+    "source": "57.01 Rev3 Ödül, Takdir ve Teşvik (RW-01..RW-33)",
+    "routes_built": [
+      "reward-and-incentive"
+    ],
+    "routes_still_partial": [],
+    "route_counts": {
+      "opens": 217,
+      "alias": 24,
+      "alias_partial": 0,
+      "missing": 0
+    },
+    "disabled": [
+      "AI_ASSIST",
+      "EXTERNAL_DISPATCH",
+      "MONETARY_FULFILLMENT",
+      "TEAM_NOMINATION",
+      "ADJUST",
+      "INTERNAL_ANNOUNCEMENT",
+      "REPORT_EXPORT"
+    ],
+    "deferred": [
+      "RewardApiTests DirectoryWorkspaceTests part (real PostgreSQL)",
+      "S1ScopeCoverageTests (real PostgreSQL)",
+      "DemoFixtureCommand RewardFixtures (real PostgreSQL)",
+      "full frontend/backend regression at bundle gate"
+    ],
+    "phase_report": "docs/phases/REWARD-INCENTIVE-20261207.md",
+    "canonical_counts_changed": false
   }
 }

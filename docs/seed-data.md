@@ -451,3 +451,11 @@ FICTIONAL training plan item in **Planned** (no due date, no planned date, no pr
 qualification review in **Open** (no decision). No completion, verification, fitness-for-duty statement, review decision, evidence reference or
 vessel position link is seeded: each of them is a record of a person. Deterministic ids; add-missing only, operator edits are kept. Real-PostgreSQL
 execution of the fixture is DEFERRED to the bundle gate (CI).
+
+## REWARD-INCENTIVE — rubric and catalog drafts (`reward.RewardDefinitions`), opt-in
+
+`RewardFixtures` is loaded only with `--demo-fixtures`. Per seeded tenant it adds one FICTIONAL rubric **draft** `FIC-RUBRIC-STARTER` (three
+criteria, weights 0.4/0.4/0.2, scores 0-5) and one FICTIONAL catalog **draft** `FIC-CATALOG-CERTIFICATE` (NON_MONETARY, 0 EUR, FINITE stock 10).
+Nothing is submitted or published: a second person must approve. No program setting, review, verified evidence, decision, ledger entry,
+budget, award or appeal is seeded: each of them is a record of a person. Deterministic ids; add-missing only, operator edits are kept.
+Real-PostgreSQL execution of the fixture is DEFERRED to the bundle gate (CI).

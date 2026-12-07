@@ -55,7 +55,6 @@ export const aliasRoutes: Record<string, Alias> = {
   'employment-history': (rest, params) => { const value = rest[0] ?? params.get('person') ?? ''; return isGuid(value) ? `/app/people-workspace/${value.toLowerCase()}` : '/app/people-workspace' },
   'onboard-offboard': (rest, params) => { const vessel = vesselOf(rest, params); return vessel ? `/app/crew-assignments?vesselId=${vessel}` : '/app/crew-assignments' },
   'watch-rest-register': pathVessel('/app/watchkeeping'),
-  'reward-and-incentive': fixedPage('/app/recognition-review'),
   // Öneri → Takdir önerileri: an accepted idea opens the nomination form there with the idea as its evidence reference.
   'idea-recognition': (_rest, params) => { const idea = params.get('idea'); return idea && /^IDEA-[0-9A-F]{8}$/.test(idea) ? `/app/recognition-review?idea=${idea}` : '/app/recognition-review' },
 }
@@ -67,7 +66,7 @@ export const aliasCoverage: Record<string, AliasCoverage> = {
   'parameter-registry': 'FULL', 'workflow-designer': 'FULL', 'workflow-versions': 'FULL',
   'audit-log': 'FULL', 'personnel-register': 'FULL',
   'employment-history': 'FULL', 'onboard-offboard': 'FULL',
-  'watch-rest-register': 'FULL', 'reward-and-incentive': 'PARTIAL', 'idea-recognition': 'FULL',
+  'watch-rest-register': 'FULL', 'idea-recognition': 'FULL',
 }
 
 /** Route IDs with no page that delivers their function: "Sayfa bulunamadı" until their screens are built. */
@@ -83,6 +82,8 @@ export const builtRoutes: Record<string, string> = {
   'scheduled-reports': 'Yapılandırma', 'system-branding': 'Yapılandırma', 'permission-matrix': 'Yapılandırma', 'user-groups': 'Yapılandırma', 'users-mfa': 'Yapılandırma',
   // HR-PARTIAL-SCREENS-20261207: the four HR IDs that only opened a page delivering part of their function.
   'position-definitions': 'İK', 'training-plan': 'İK', 'crew-qualification-review': 'İK', 'crew-hr-dashboard': 'İK',
+  // REWARD-INCENTIVE-20261207: the last PARTIAL alias; 57.01 Rev3 rubrics, catalog, reviews, points ledger, awards and appeals.
+  'reward-and-incentive': 'Takdir',
 }
 
 /**
@@ -105,6 +106,6 @@ export const menuSynonyms: Readonly<Record<string, readonly string[]>> = Object.
   'crew-assignments': ['Gemiye katılış ve ayrılış', 'Onboard and offboard'],
   'crew-qualification-review': ['Mürettebat yeterlilik incelemesi', 'Crew qualification review'],
   watchkeeping: ['Vardiya ve dinlenme kaydı', 'Watch and rest register'],
-  'recognition-review': ['Ödül ve teşvik', 'Öneri takdiri', 'Reward and incentive', 'Idea recognition'],
+  'recognition-review': ['Öneri takdiri', 'Idea recognition'],
   'crew-hr-dashboard': ['Mürettebat İK panosu', 'Crew HR dashboard'],
 })
