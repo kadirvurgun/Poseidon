@@ -184,8 +184,8 @@ public static partial class SafetyEventPolicy
         state != Draft ? SafetyDecision.Fail(409, "invalid_state") : !reporter ? SafetyDecision.Fail(403, "permission_denied") : SafetyDecision.Allowed;
 
     // Triage (SUBMITTED, or a re-triage while TRIAGED) and RETURN (SUBMITTED only). The reporter never triages
-    // their own report. Severity is a human classification; no severity policy source exists, so the read model
-    // marks it SeverityPolicyUnconfigured and nothing derives a severity automatically.
+    // their own report. Severity is a human classification and nothing derives it automatically. Which severity blocks is the tenant's
+    // published SEVERITY_POLICY (UAT4-SEVERITY-POLICY-20261207); without one the read model reports SeverityPolicyUnconfigured.
     public static SafetyDecision Triage(string state, string decision, string? severity, string? investigationRequired, bool reporter)
     {
         if (!In(decision, TriageDecisions)) return SafetyDecision.Fail(400, "invalid_request");
@@ -303,15 +303,23 @@ public static partial class SafetyEventPolicy
         return "EFFECTIVE";
     }
 
-    // Read contract for other packages (ISafetyEventBlockerSource): an open HIGH/CRITICAL event is a blocker
-    // candidate; an untriaged/returned report or an UNASSESSED triage is REVIEW_REQUIRED; nothing is ever READY.
-    public static string? BlockerReason(string state, string? severity) => state switch
+    // Read contract for other packages (ISafetyEventBlockerSource): an untriaged/returned report or an UNASSESSED triage is REVIEW_REQUIRED;
+    // nothing is ever READY. UAT4-SEVERITY-POLICY-20261207: `policy` is the tenant's published severity → outcome mapping
+    // (SafetyEventSeverityPolicy). Without it an open HIGH/CRITICAL event stays a blocker candidate and any other triaged severity is
+    // SEVERITY_POLICY_UNCONFIGURED (review): an unmapped severity is never treated as harmless.
+    public static string? BlockerReason(string state, string? severity, IReadOnlyDictionary<string, string>? policy = null) => state switch
     {
         Submitted or Returned => "UNTRIAGED_EVENT",
         _ when !Open(state) => null,
-        _ when severity is "HIGH" or "CRITICAL" => "HIGH_SEVERITY_OPEN",
         _ when severity is null or "UNASSESSED" => "SEVERITY_UNASSESSED",
-        _ => null
+        _ when policy == null => severity is "HIGH" or "CRITICAL" ? "HIGH_SEVERITY_OPEN" : SafetyEventSeverityPolicy.UnconfiguredReason,
+        _ => policy.GetValueOrDefault(severity!) switch
+        {
+            SafetyEventSeverityPolicy.Blocking => SafetyEventSeverityPolicy.BlockingReason,
+            SafetyEventSeverityPolicy.Review => SafetyEventSeverityPolicy.ReviewReason,
+            SafetyEventSeverityPolicy.NotBlocking => null,
+            _ => SafetyEventSeverityPolicy.UnconfiguredReason,
+        },
     };
-    public static bool Blocking(string reason) => reason == "HIGH_SEVERITY_OPEN";
+    public static bool Blocking(string reason) => reason is "HIGH_SEVERITY_OPEN" or SafetyEventSeverityPolicy.BlockingReason;
 }

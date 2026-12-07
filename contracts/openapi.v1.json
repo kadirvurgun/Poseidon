@@ -68192,7 +68192,8 @@
           "missing",
           "version",
           "revision",
-          "editable"
+          "editable",
+          "attributes"
         ],
         "type": "object",
         "properties": {
@@ -68245,6 +68246,12 @@
           },
           "editable": {
             "type": "boolean"
+          },
+          "attributes": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/RecordAttributeValue"
+            }
           }
         }
       },
@@ -97198,6 +97205,46 @@
           }
         }
       },
+      "RecordAttribute": {
+        "required": [
+          "key",
+          "type",
+          "listCode"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "listCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "RecordAttributeValue": {
+        "required": [
+          "type",
+          "value"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "value": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "RecordedDecision": {
         "required": [
           "content",
@@ -110254,6 +110301,22 @@
           }
         }
       },
+      "SeverityRule": {
+        "required": [
+          "severity",
+          "outcome"
+        ],
+        "type": "object",
+        "properties": {
+          "severity": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "ShipAmount": {
         "required": [
           "tankId",
@@ -113008,6 +113071,15 @@
             "items": {
               "$ref": "#/components/schemas/DynamicFieldDefinition"
             }
+          },
+          "severities": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/SeverityRule"
+            }
           }
         },
         "additionalProperties": false
@@ -113158,7 +113230,10 @@
           "recordTypes",
           "fieldTypes",
           "canDraft",
-          "canApprove"
+          "canApprove",
+          "recordAttributes",
+          "severities",
+          "severityOutcomes"
         ],
         "type": "object",
         "properties": {
@@ -113194,6 +113269,27 @@
           },
           "canApprove": {
             "type": "boolean"
+          },
+          "recordAttributes": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/RecordAttribute"
+              }
+            }
+          },
+          "severities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "severityOutcomes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },

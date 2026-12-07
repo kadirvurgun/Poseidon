@@ -287,9 +287,10 @@ public static class ReportDesignEndpoints
 
     private static async Task<IResult> ExportFile(Guid id, HttpContext h, PoseidonDbContext db)
     {
-        var (a, failure) = await Gate(h, db, Export, ["format"]); if (failure != null) return failure;
-        var format = h.Request.Query["format"].ToString();
-        if (format is not ("csv" or "xlsx")) return await RiskCommands.Fail(h, Export, 400, "invalid_query");
+        var (a, failure) = await Gate(h, db, Export, ["format", "lang"]); if (failure != null) return failure;
+        var format = h.Request.Query["format"].ToString(); var lang = h.Request.Query["lang"].ToString();
+        if (format is not ("csv" or "xlsx") || lang.Length > 0 && (lang.Length > 10 || !lang.All(c => char.IsAsciiLetter(c) || c == '-')))
+            return await RiskCommands.Fail(h, Export, 400, "invalid_query");
         if (!StandardReportEndpoints.CanExport(a)) return await RiskCommands.Fail(h, Export, 403, "permission_denied", id);
         var d = await db.ReportDefinitions.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, h.RequestAborted);
         if (d == null || !Visible(a!, d)) return await RiskCommands.Fail(h, Export, 404, "resource_not_found", id);
@@ -299,8 +300,15 @@ public static class ReportDesignEndpoints
         await RiskCommands.Audit(h, Export, "Success", id);
         return format == "csv"
             ? Results.File(Encoding.UTF8.GetBytes("﻿" + StandardReports.Csv(stored.Columns, rows)), "text/csv; charset=utf-8", "poseidon-report.csv")
-            : Results.File(ImportWorkbook.Workbook(stored.Columns, rows.Select(r => (IReadOnlyList<string?>)r.Select(c => c != null && c.Length > 0 && c[0] is '=' or '+' or '-' or '@' ? "'" + c : c).ToArray())),
+            : Results.File(ImportWorkbook.Workbook(Headers(h, stored.Columns, lang), rows.Select(r => (IReadOnlyList<string?>)r.Select(ImportWorkbook.SafeCell).ToArray())),
                 "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "poseidon-report.xlsx");
+    }
+
+    // UAT4-XLSX-HEADERS-20261207: localized header row (TR/EN) from ?lang= or Accept-Language; the CSV keeps its keys (the client relabels it).
+    internal static string[] Headers(HttpContext h, IEnumerable<string> columns, string? lang)
+    {
+        var language = ReportColumnLabels.Language(lang, h.Request.GetTypedHeaders().AcceptLanguage.Select(x => (x.Value.Value ?? "", x.Quality ?? 1d)));
+        return [.. columns.Select(c => ImportWorkbook.SafeCell(ReportColumnLabels.Label(c, language))!)];
     }
 
     private static ReportRunDto RunDto(ReportRun r, string? name) => new(r.Id, r.DefinitionId, name, r.Trigger, r.DueAt, r.ProducedAt, r.State, r.FailureCode, r.RowCount);

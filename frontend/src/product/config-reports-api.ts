@@ -1,14 +1,18 @@
 import { ApiError, request } from './api'
 import { isGuid } from './identifiers'
 import { timestamp } from './date-validation'
-import { conditionMatches, conditionOperators, type FieldCondition, type FieldState } from './dynamic-field-conditions'
+import { conditionMatches, conditionOperators, type FieldCondition, type FieldState, type RecordAttribute } from './dynamic-field-conditions'
 
 // v6 system-lookups, dynamic-fields, report-builder/saved-reports/scheduled-reports and system-branding client contract.
 // Closed server shapes: an unknown enum value or a missing member is a contract failure (502), never coerced.
-export const definitionKinds = ['LOOKUP_LIST', 'FIELD_SET'] as const
+export const definitionKinds = ['LOOKUP_LIST', 'FIELD_SET', 'SEVERITY_POLICY'] as const
 export type DefinitionKind = typeof definitionKinds[number]
 export const definitionStates = ['DRAFT', 'PUBLISHED', 'SUPERSEDED', 'WITHDRAWN'] as const
 export const fieldTypes = ['TEXT', 'NUMBER', 'DATE', 'LOOKUP', 'BOOLEAN'] as const
+// UAT4-SEVERITY-POLICY-20261207: a tenant's safety-event severity → outcome mapping (UNASSESSED is not configurable: always review).
+export const policySeverities = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] as const
+export const severityOutcomes = ['NOT_BLOCKING', 'REVIEW_REQUIRED', 'BLOCKING'] as const
+export type SeverityRule = { severity: typeof policySeverities[number]; outcome: typeof severityOutcomes[number] }
 export type FieldType = typeof fieldTypes[number]
 export const cadences = ['DAILY', 'WEEKLY', 'MONTHLY'] as const
 export type Cadence = typeof cadences[number]
@@ -18,17 +22,17 @@ export const modes = ['system', 'light', 'dark'] as const
 export type LookupItem = { code: string; label: string; active: boolean; order: number }
 export type FieldDefinition = { key: string; label: string; type: FieldType; required: boolean; listCode: string | null; order: number; active: boolean; help: string | null
   visibleWhen: FieldCondition | null; requiredWhen: FieldCondition | null }
-export type DefinitionContent = { name: string | null; items: LookupItem[]; fields: FieldDefinition[] }
+export type DefinitionContent = { name: string | null; items: LookupItem[]; fields: FieldDefinition[]; severities?: SeverityRule[] | null }
 export type Definition = { id: string; kind: DefinitionKind; code: string; revision: number; version: number; state: typeof definitionStates[number]; content: DefinitionContent
   hash: string; missing: string[]; savedAt: string; provenance: string; approvedAt: string | null; effectiveFrom: string | null; effectiveTo: string | null; inForce: boolean
   inUse: string[]; canEdit: boolean; canPublish: boolean; canWithdraw: boolean }
 export type DefinitionList = { kind: DefinitionKind; items: Definition[]; systemLists: { code: string; codes: string[] }[]; recordTypes: string[]; fieldTypes: FieldType[]
-  canDraft: boolean; canApprove: boolean }
+  canDraft: boolean; canApprove: boolean; recordAttributes: Record<string, RecordAttribute[]> }
 export type FieldOption = { code: string; label: string | null; active: boolean }
 export type DynamicField = { key: string; label: string; type: FieldType; required: boolean; active: boolean; help: string | null; order: number; listCode: string | null
   systemList: boolean; options: FieldOption[]; visibleWhen: FieldCondition | null; requiredWhen: FieldCondition | null; state: FieldState }
 export type DynamicValues = { recordType: string; recordId: string; vesselId: string; fieldSetRevision: number | null; fields: DynamicField[]; values: Record<string, string | null>
-  missing: string[]; version: number | null; revision: number; editable: boolean }
+  missing: string[]; version: number | null; revision: number; editable: boolean; attributes: Record<string, { type: string; value: string | null }> }
 
 export type ReportDesign = { columns: string[]; vesselId: string | null; periodDays: number | null; groupBy: string | null }
 export type ReportSchedule = { id: string; cadence: Cadence; minuteOfDay: number; weekday: number | null; monthDay: number | null; active: boolean; nextRunAt: string
@@ -80,7 +84,18 @@ function content(v: unknown): DefinitionContent {
     items: list(v.items, i => { if (!has(i, ['code', 'label', 'active', 'order']) || !str(i.code, 40) || !str(i.label, 200) || !bool(i.active) || !int(i.order)) fail(); return i as unknown as LookupItem }),
     fields: list(v.fields, f => { if (!has(f, ['key', 'label', 'type', 'required', 'listCode', 'order', 'active', 'help']) || !str(f.key, 40) || !str(f.label, 200) || !oneOf(f.type, fieldTypes) ||
       !bool(f.required) || !nstr(f.listCode, 40) || !int(f.order) || !bool(f.active) || !nstr(f.help, 400)) fail()
-      return { ...(f as unknown as FieldDefinition), visibleWhen: condition(f.visibleWhen), requiredWhen: condition(f.requiredWhen) } }) }
+      return { ...(f as unknown as FieldDefinition), visibleWhen: condition(f.visibleWhen), requiredWhen: condition(f.requiredWhen) } }),
+    severities: v.severities === undefined || v.severities === null ? null : list(v.severities, r => {
+      if (!has(r, ['severity', 'outcome']) || !oneOf(r.severity, policySeverities) || !oneOf(r.outcome, severityOutcomes)) fail()
+      return { severity: r.severity, outcome: r.outcome } }, 10) }
+}
+// UAT4-FIELDS-ATTR-20261207: the per-host attribute registry; absent from older servers (read as none).
+function recordAttributes(v: unknown): Record<string, RecordAttribute[]> {
+  if (v === undefined || v === null) return {}
+  if (!object(v)) fail()
+  return Object.fromEntries(Object.entries(v).map(([type, attributes]) => [type, list(attributes, a => {
+    if (!has(a, ['key', 'type', 'listCode']) || !str(a.key, 40) || !oneOf(a.type, fieldTypes) || !nstr(a.listCode, 40)) fail()
+    return { key: a.key, type: a.type, listCode: a.listCode as string | null } }, 20)]))
 }
 export function decodeDefinition(v: unknown): Definition {
   if (!has(v, ['id', 'kind', 'code', 'revision', 'version', 'state', 'content', 'hash', 'missing', 'savedAt', 'provenance', 'approvedAt', 'effectiveFrom', 'effectiveTo', 'inForce', 'inUse',
@@ -95,7 +110,8 @@ export function decodeDefinitionList(v: unknown): DefinitionList {
   if (!has(v, ['kind', 'items', 'systemLists', 'recordTypes', 'fieldTypes', 'canDraft', 'canApprove']) || !oneOf(v.kind, definitionKinds) || !bool(v.canDraft) || !bool(v.canApprove)) fail()
   return { kind: v.kind, items: list(v.items, decodeDefinition, 300),
     systemLists: list(v.systemLists, s => { if (!has(s, ['code', 'codes']) || !str(s.code, 40)) fail(); return { code: s.code, codes: strings(s.codes) } }, 20),
-    recordTypes: strings(v.recordTypes, 20), fieldTypes: strings(v.fieldTypes, 10).map(t => oneOf(t, fieldTypes) ? t : fail()), canDraft: v.canDraft, canApprove: v.canApprove }
+    recordTypes: strings(v.recordTypes, 20), fieldTypes: strings(v.fieldTypes, 10).map(t => oneOf(t, fieldTypes) ? t : fail()), canDraft: v.canDraft, canApprove: v.canApprove,
+    recordAttributes: recordAttributes(v.recordAttributes) }
 }
 export function decodeValues(v: unknown): DynamicValues {
   if (!has(v, ['recordType', 'recordId', 'vesselId', 'fieldSetRevision', 'fields', 'values', 'missing', 'version', 'revision', 'editable']) || !str(v.recordType, 40) || !isGuid(v.recordId) ||
@@ -109,7 +125,14 @@ export function decodeValues(v: unknown): DynamicValues {
   const values: Record<string, string | null> = {}
   for (const [key, value] of Object.entries(v.values)) { if (!nstr(value, 1000) || !fields.some(f => f.key === key)) fail(); values[key] = value as string | null }
   return { recordType: v.recordType, recordId: v.recordId, vesselId: v.vesselId, fieldSetRevision: v.fieldSetRevision as number | null, fields, values, missing: strings(v.missing),
-    version: v.version as number | null, revision: v.revision, editable: v.editable }
+    version: v.version as number | null, revision: v.revision, editable: v.editable, attributes: attributeValues(v.attributes) }
+}
+function attributeValues(v: unknown): Record<string, { type: string; value: string | null }> {
+  if (v === undefined || v === null) return {}
+  if (!object(v)) fail()
+  return Object.fromEntries(Object.entries(v).map(([key, a]) => {
+    if (!has(a, ['type', 'value']) || !oneOf(a.type, fieldTypes) || !nstr(a.value, 1000)) fail()
+    return [key, { type: a.type, value: a.value as string | null }] }))
 }
 function schedule(v: unknown): ReportSchedule {
   if (!has(v, ['id', 'cadence', 'minuteOfDay', 'weekday', 'monthDay', 'active', 'nextRunAt', 'lastRunAt', 'revision', 'version']) || !isGuid(v.id) || !oneOf(v.cadence, cadences) ||
@@ -201,7 +224,9 @@ export const configApi = {
     csrf: string, key: string) => command('reporting/definitions/schedules', 'POST', body, csrf, key, decodeReportDefinition),
   produce: (id: string, csrf: string, key: string) => command(`reporting/definitions/${guid(id)}/runs`, 'POST', { id: crypto.randomUUID() }, csrf, key, decodeRunDetail),
   produceDue: (csrf: string, key: string) => command('reporting/inbox/due', 'POST', { id: crypto.randomUUID() }, csrf, key, decodeInbox),
-  exportHref: (id: string, format: 'csv' | 'xlsx') => `/api/v1/reporting/definitions/${guid(id)}/export?format=${format}`,
+  // UAT4-XLSX-HEADERS-20261207: the server writes the XLSX header row in the request language (TR or EN; other locales read English).
+  exportHref: (id: string, format: 'csv' | 'xlsx', language?: string) =>
+    `/api/v1/reporting/definitions/${guid(id)}/export?format=${format}${language ? `&lang=${language === 'tr' ? 'tr' : 'en'}` : ''}`,
   branding: async (signal: AbortSignal) => decodeBranding(await request<unknown>('tenant-branding', signal)),
   saveBranding: (body: { expectedVersion: number | null; displayName: string; shortName: string; palette: string; mode: string }, csrf: string, key: string) =>
     command('tenant-branding', 'POST', body, csrf, key, decodeBranding),

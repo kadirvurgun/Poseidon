@@ -21,6 +21,28 @@ public sealed record DynamicFieldCondition([property: JsonRequired] string Match
 
 public enum Tri { False, True, Unknown }
 
+// UAT4-FIELDS-ATTR-20261207: a built-in attribute of the host record that a condition may test ("record.<key>"). Closed per host: only the
+// attributes registered here, with their type and product list. The value comes from the stored host record (server) or the host form (client).
+public sealed record RecordAttribute(string Key, string Type, string? ListCode);
+/// <summary>Value of one host attribute for the evaluation. A null value is an unanswered attribute of the record (UNKNOWN for a comparison).</summary>
+public sealed record RecordAttributeValue(string Type, string? Value);
+
+public static class DynamicFieldHostAttributes
+{
+    public const string Prefix = "record.";
+    // Only hosts that render added fields today (TenantDefinitionPolicy.RecordTypes). MOC: 50.01 Rev3 §14 MocDraft type and temporary.
+    public static readonly IReadOnlyDictionary<string, RecordAttribute[]> ByRecordType = new Dictionary<string, RecordAttribute[]>(StringComparer.Ordinal)
+    {
+        [TenantDefinitionPolicy.Moc] = [new("type", TenantDefinitionPolicy.Lookup, "SYS_MOC_TYPES"), new("temporary", TenantDefinitionPolicy.YesNo, null)],
+    };
+    public static bool IsAttribute(string? reference) => reference != null && reference.StartsWith(Prefix, StringComparison.Ordinal);
+    public static RecordAttribute? Find(string? recordType, string? reference) =>
+        IsAttribute(reference) && recordType != null && ByRecordType.TryGetValue(recordType, out var all) ? all.FirstOrDefault(a => Prefix + a.Key == reference) : null;
+    // The evaluation input of a host record: every registered attribute with its text value (null when the record leaves it unanswered).
+    public static Dictionary<string, RecordAttributeValue> Values(string recordType, IReadOnlyDictionary<string, string?> values) =>
+        (ByRecordType.GetValueOrDefault(recordType) ?? []).ToDictionary(a => a.Key, a => new RecordAttributeValue(a.Type, values.GetValueOrDefault(a.Key)), StringComparer.Ordinal);
+}
+
 /// <summary>Evaluated state of one field for the values at hand.</summary>
 /// <param name="Visible">Shown on the form (a hidden field is neither shown nor required).</param>
 /// <param name="Required">A value is needed before the host record is submitted.</param>
@@ -41,7 +63,7 @@ public static class DynamicFieldConditions
 
     // Structural errors of the conditions of a field set (draft-time). `codes` returns the known codes of a list (published tenant list or
     // product list), or null when the list is not published yet; publication checks it again (see ValueErrors).
-    public static void Validate(DynamicFieldDefinition[] fields, Action<string, string> add)
+    public static void Validate(DynamicFieldDefinition[] fields, Action<string, string> add, string? recordType = null)
     {
         var byKey = new Dictionary<string, DynamicFieldDefinition>(StringComparer.Ordinal);
         foreach (var f in fields) if (f?.Key != null) byKey.TryAdd(f.Key, f);
@@ -67,16 +89,26 @@ public static class DynamicFieldConditions
                 if (clause == null) { add(at, "invalid_body"); continue; }
                 if (!Operators.Contains(clause.Operator)) { add(at + ".operator", "unknown_code"); continue; }
                 if (clause.Field == owner.Key) { add(at + ".field", "self_reference"); continue; }
-                if (clause.Field == null || !byKey.TryGetValue(clause.Field, out var target)) { add(at + ".field", "unknown_field"); continue; }
+                DynamicFieldDefinition? found;
+                if (DynamicFieldHostAttributes.IsAttribute(clause.Field))
+                {
+                    // UAT4-FIELDS-ATTR-20261207: an attribute of the host record; only the attributes registered for this record type.
+                    if (DynamicFieldHostAttributes.Find(recordType, clause.Field) is not { } attribute) { add(at + ".field", "unknown_attribute"); continue; }
+                    found = new(clause.Field, attribute.Key, attribute.Type, false, attribute.ListCode, 0, true, null);
+                }
+                else if (clause.Field == null || !byKey.TryGetValue(clause.Field, out found)) { add(at + ".field", "unknown_field"); continue; }
+                var target = found!;
                 if (!target.Active) { add(at + ".field", "field_inactive"); continue; }
                 var values = clause.Values ?? [];
                 var expected = clause.Operator switch { EqualsOp or NotEquals => values.Length == 1, In => values.Length is >= 1 and <= MaxInValues, _ => values.Length == 0 };
                 if (!expected) { add(at + ".values", clause.Operator is Filled or Empty ? "not_allowed" : "invalid_count"); continue; }
                 if (values.Distinct(StringComparer.Ordinal).Count() != values.Length) { add(at + ".values", "duplicate_code"); continue; }
                 // Type compatibility: every compared value is a valid value of the referenced field. List membership is checked with the list (ValueErrors).
-                foreach (var v in values)
-                    if (target.Type == TenantDefinitionPolicy.Lookup ? v == null || v.Length is 0 or > 40 : TenantDefinitionPolicy.ValueError(target, v, null, null) != null || v == null)
-                    { add(at + ".values", "invalid_value"); break; }
+                if (values.Any(v => target.Type == TenantDefinitionPolicy.Lookup ? v == null || v.Length is 0 or > 40 : v == null || TenantDefinitionPolicy.ValueError(target, v, null, null) != null))
+                { add(at + ".values", "invalid_value"); continue; }
+                // A host attribute compares with a product list: the codes are known at draft time.
+                if (DynamicFieldHostAttributes.IsAttribute(clause.Field) && target.ListCode != null && TenantDefinitionPolicy.SystemLists.TryGetValue(target.ListCode, out var system) &&
+                    values.Any(v => !system.Contains(v, StringComparer.Ordinal))) add(at + ".values", "unknown_code");
             }
         }
     }
@@ -121,7 +153,9 @@ public static class DynamicFieldConditions
     }
 
     // The state of every field for the values at hand. Missing keys of `values` count as not answered.
-    public static Dictionary<string, DynamicFieldState> Evaluate(IEnumerable<DynamicFieldDefinition> definitions, IReadOnlyDictionary<string, string?> values)
+    // `attributes` holds the host record's attributes (UAT4-FIELDS-ATTR-20261207); an attribute the host did not supply is UNKNOWN.
+    public static Dictionary<string, DynamicFieldState> Evaluate(IEnumerable<DynamicFieldDefinition> definitions, IReadOnlyDictionary<string, string?> values,
+        IReadOnlyDictionary<string, RecordAttributeValue>? attributes = null)
     {
         var fields = definitions.Where(f => f?.Key != null).GroupBy(f => f.Key, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
         var visibility = new Dictionary<string, Tri>(StringComparer.Ordinal);
@@ -144,6 +178,7 @@ public static class DynamicFieldConditions
 
         Tri Clause(DynamicFieldClause c)
         {
+            if (DynamicFieldHostAttributes.IsAttribute(c?.Field)) return Attribute(c!);
             if (c?.Field == null || !fields.TryGetValue(c.Field, out var target) || !target.Active || !Operators.Contains(c.Operator)) return Tri.Unknown;
             // A referenced field hidden by its own condition does not apply: it reads as definitely empty.
             var v = Visible(c.Field) == Tri.False ? null : Value(c.Field);
@@ -156,6 +191,23 @@ public static class DynamicFieldConditions
                 EqualsOp => vals.Length == 1 && Same(target.Type, v, vals[0]) ? Tri.True : Tri.False,
                 NotEquals => vals.Length == 1 && Same(target.Type, v, vals[0]) ? Tri.False : Tri.True,
                 In => vals.Any(x => Same(target.Type, v, x)) ? Tri.True : Tri.False,
+                _ => Tri.Unknown,
+            };
+        }
+
+        // The stored host record is authoritative for FILLED/EMPTY; a comparison with an unanswered attribute is UNKNOWN (09.01 §7).
+        Tri Attribute(DynamicFieldClause c)
+        {
+            if (attributes == null || !attributes.TryGetValue(c.Field[DynamicFieldHostAttributes.Prefix.Length..], out var a) || a == null || !Operators.Contains(c.Operator)) return Tri.Unknown;
+            var v = a.Value; var vals = c.Values ?? [];
+            return c.Operator switch
+            {
+                Filled => v != null ? Tri.True : Tri.False,
+                Empty => v == null ? Tri.True : Tri.False,
+                _ when v == null => Tri.Unknown,
+                EqualsOp => vals.Length == 1 && Same(a.Type, v, vals[0]) ? Tri.True : Tri.False,
+                NotEquals => vals.Length == 1 && Same(a.Type, v, vals[0]) ? Tri.False : Tri.True,
+                In => vals.Any(x => Same(a.Type, v, x)) ? Tri.True : Tri.False,
                 _ => Tri.Unknown,
             };
         }

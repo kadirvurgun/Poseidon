@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Button } from '../components/ui/button'
 import type { FieldDefinition } from './config-reports-api'
 import { fieldError, fill, word, type ConfigCopy } from './ConfigShell'
-import { conditionOperators, referableFields, type ConditionClause, type ConditionOperator, type FieldCondition } from './dynamic-field-conditions'
+import { attributePrefix, conditionOperators, isAttribute, referableFields, type ConditionClause, type ConditionOperator, type FieldCondition, type RecordAttribute } from './dynamic-field-conditions'
 
 // UAT3-DYNFIELD-CONDITIONS-20261207 (PO UAT-DYN-02 / AUD-04): a closed condition builder for one added field: pick another field of the same form,
 // a comparison and value(s), combined with "all"/"any". No expression text (54.04: no formula or executable code). The server validates again
@@ -10,12 +10,18 @@ import { conditionOperators, referableFields, type ConditionClause, type Conditi
 type Rule = 'visibleWhen' | 'requiredWhen'
 export type ListOption = { code: string; label: string }
 
-export function DynamicFieldConditionEditor({ t, index, fields, optionsOf, errors, onChange }: {
-  t: ConfigCopy; index: number; fields: FieldDefinition[]; optionsOf: (listCode: string | null) => ListOption[]
+// UAT4-FIELDS-ATTR-20261207: besides other added fields, a clause may test a built-in attribute of the host record ("record.<key>", e.g. the change type),
+// from the per-host registry the server sends. Its label is product copy (attr_<recordType>_<key>).
+export function DynamicFieldConditionEditor({ t, index, fields, recordType, attributes = [], optionsOf, errors, onChange }: {
+  t: ConfigCopy; index: number; fields: FieldDefinition[]; recordType?: string; attributes?: readonly RecordAttribute[]; optionsOf: (listCode: string | null) => ListOption[]
   errors: Record<string, string[]>; onChange: (patch: Partial<FieldDefinition>) => void
 }) {
   const field = fields[index]
-  const candidates = referableFields(fields, field.key)
+  const fieldCandidates = referableFields(fields, field.key)
+  const attributeLabel = (key: string) => word(t, 'attr_', `${recordType ?? ''}_${key}`)
+  const candidates = [...fieldCandidates.map(f => ({ key: f.key, label: f.label || f.key, type: f.type as string, listCode: f.listCode })),
+    ...attributes.map(a => ({ key: attributePrefix + a.key, label: attributeLabel(a.key), type: a.type, listCode: a.listCode }))]
+  const targetOf = (key: string) => candidates.find(c => c.key === key) ?? (isAttribute(key) ? undefined : fields.find(f => f.key === key))
   const err = (path: string) => fieldError(t, errors, `fields[${index}].${path}`)
   const start = (): FieldCondition => ({ match: 'ALL', clauses: [{ field: candidates[0]?.key ?? '', operator: 'FILLED', values: null }] })
   const rule = (name: Rule, label: string, blocked: string | null) => {
@@ -33,12 +39,13 @@ export function DynamicFieldConditionEditor({ t, index, fields, optionsOf, error
         {err(`${name}.match`) && <span className="config-error">{err(`${name}.match`)}</span>}
         {err(`${name}.clauses`) && <p className="config-error">{err(`${name}.clauses`)}</p>}
         <ul className="config-clauses">{condition.clauses.map((clause, j) => {
-          const target = fields.find(f => f.key === clause.field), at = `${name}.clauses[${j}]`
+          const target = targetOf(clause.field), at = `${name}.clauses[${j}]`
           return <li key={j} data-clause={j}>
             <select aria-label={`${t.conditionField} ${j + 1}`} value={clause.field} aria-invalid={!!err(`${at}.field`) || undefined}
               onChange={e => setClause(j, { field: e.target.value, values: clause.operator === 'FILLED' || clause.operator === 'EMPTY' ? null : [] })}>
               {!candidates.some(c => c.key === clause.field) && <option value={clause.field}>{target?.label || clause.field || t.choose}</option>}
-              {candidates.map(c => <option key={c.key} value={c.key}>{c.label || c.key}</option>)}</select>
+              {fieldCandidates.length > 0 && <optgroup label={t.conditionGroupFields}>{fieldCandidates.map(c => <option key={c.key} value={c.key}>{c.label || c.key}</option>)}</optgroup>}
+              {attributes.length > 0 && <optgroup label={t.conditionGroupRecord}>{attributes.map(a => <option key={a.key} value={attributePrefix + a.key}>{attributeLabel(a.key)}</option>)}</optgroup>}</select>
             <select aria-label={`${t.conditionOperator} ${j + 1}`} value={clause.operator} aria-invalid={!!err(`${at}.operator`) || undefined}
               onChange={e => { const operator = e.target.value as ConditionOperator
                 setClause(j, { operator, values: operator === 'FILLED' || operator === 'EMPTY' ? null : operator === 'IN' ? clause.values ?? [] : (clause.values ?? []).slice(0, 1) }) }}>
@@ -56,6 +63,7 @@ export function DynamicFieldConditionEditor({ t, index, fields, optionsOf, error
   }
   return <div className="config-conditions" role="group" aria-label={fill(t.conditionsEdit, { field: field.label || field.key })} data-testid={`conditions-${index}`}>
     {!candidates.length && <p className="config-hint">{t.conditionNoFields}</p>}
+    {attributes.length > 0 && <p className="config-hint">{t.conditionRecordHint}</p>}
     {rule('visibleWhen', t.visibleWhen, null)}
     {rule('requiredWhen', t.requiredWhen, field.required ? t.requiredWhenConflict : null)}
     <p className="config-hint">{t.conditionUnknownHint}</p>

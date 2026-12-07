@@ -20157,6 +20157,9 @@ export interface components {
             /** Format: int64 */
             revision: number;
             editable: boolean;
+            attributes: {
+                [key: string]: components["schemas"]["RecordAttributeValue"];
+            };
         };
         EffectiveDelegation: {
             /** Format: uuid */
@@ -27404,6 +27407,15 @@ export interface components {
             /** Format: uuid */
             targetId: string;
         };
+        RecordAttribute: {
+            key: string;
+            type: string;
+            listCode: null | string;
+        };
+        RecordAttributeValue: {
+            type: string;
+            value: null | string;
+        };
         RecordedDecision: {
             content: components["schemas"]["DecisionRecording"];
             policy: components["schemas"]["HumanRecordingPolicy"];
@@ -30692,6 +30704,10 @@ export interface components {
             /** @default false */
             invitationSession: boolean;
         };
+        SeverityRule: {
+            severity: string;
+            outcome: string;
+        };
         ShipAmount: {
             tankId: null | string;
             name: null | string;
@@ -31392,6 +31408,7 @@ export interface components {
             name: null | string;
             items: components["schemas"]["LookupItem"][];
             fields: components["schemas"]["DynamicFieldDefinition"][];
+            severities?: null | components["schemas"]["SeverityRule"][];
         };
         TenantDefinitionDecisionCommand: {
             /** Format: uint32 */
@@ -31438,6 +31455,11 @@ export interface components {
             fieldTypes: string[];
             canDraft: boolean;
             canApprove: boolean;
+            recordAttributes: {
+                [key: string]: components["schemas"]["RecordAttribute"][];
+            };
+            severities: string[];
+            severityOutcomes: string[];
         };
         TextInput: {
             /** @default Missing */

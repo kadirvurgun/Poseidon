@@ -82,7 +82,8 @@ public sealed class SafetyEventPolicyTests
         Assert.Equal("UNTRIAGED_EVENT", SafetyEventPolicy.BlockerReason(SafetyEventPolicy.Submitted, null));
         Assert.Equal("HIGH_SEVERITY_OPEN", SafetyEventPolicy.BlockerReason(SafetyEventPolicy.ActionTracking, "CRITICAL"));
         Assert.Equal("SEVERITY_UNASSESSED", SafetyEventPolicy.BlockerReason(SafetyEventPolicy.Triaged, "UNASSESSED"));
-        Assert.Null(SafetyEventPolicy.BlockerReason(SafetyEventPolicy.Triaged, "LOW"));
+        // UAT4-SEVERITY-POLICY-20261207: without a published policy a lower severity is a review item, never silently harmless.
+        Assert.Equal("SEVERITY_POLICY_UNCONFIGURED", SafetyEventPolicy.BlockerReason(SafetyEventPolicy.Triaged, "LOW"));
         Assert.Null(SafetyEventPolicy.BlockerReason(SafetyEventPolicy.Closed, "CRITICAL"));
         Assert.Null(SafetyEventPolicy.BlockerReason(SafetyEventPolicy.Draft, "HIGH"));
         Assert.True(SafetyEventPolicy.Blocking("HIGH_SEVERITY_OPEN")); Assert.False(SafetyEventPolicy.Blocking("UNTRIAGED_EVENT"));

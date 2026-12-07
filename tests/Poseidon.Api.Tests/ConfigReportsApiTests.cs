@@ -143,6 +143,11 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal(HttpStatusCode.OK, csv.StatusCode);
         var xlsx = await c.GetAsync($"/api/v1/reporting/definitions/{saved.Id}/export?format=xlsx", Ct);
         Assert.Equal("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", xlsx.Content.Headers.ContentType!.MediaType);
+        // UAT4-XLSX-HEADERS-20261207: the workbook header row carries the screen's column names in the request language, not the technical keys.
+        var turkish = ImportWorkbook.Parse(await (await c.GetAsync($"/api/v1/reporting/definitions/{saved.Id}/export?format=xlsx&lang=tr", Ct)).Content.ReadAsByteArrayAsync(Ct));
+        Assert.Equal(["Gemi kodu", "Kayıt sayısı"], turkish.Headers);
+        Assert.Equal(["Vessel code", "Number of records"], ImportWorkbook.Parse(await xlsx.Content.ReadAsByteArrayAsync(Ct)).Headers);
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.GetAsync($"/api/v1/reporting/definitions/{saved.Id}/export?format=xlsx&lang=t%3Dr", Ct)).StatusCode);
 
         // Another person without the certificate right does not see the private definition, nor the source.
         await As(other);

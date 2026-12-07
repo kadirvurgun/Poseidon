@@ -2366,7 +2366,10 @@
       "cat_UNSAFE_CONDITION": "Condição insegura",
       "investigationReadOnly": "This investigation is read only now; nothing can be changed here.",
       "reviewByOther": "The investigation is waiting for review. The approve, return or reject decision is made by a person with review permission who neither reported the event nor wrote the investigation.",
-      "reviewNotReporter": "You reported this event, so you cannot review its investigation."
+      "reviewNotReporter": "You reported this event, so you cannot review its investigation.",
+      "r_SEVERITY_POLICY_BLOCKING": "Blocks under the company severity policy",
+      "r_SEVERITY_POLICY_REVIEW": "Review required by the company severity policy",
+      "r_SEVERITY_POLICY_UNCONFIGURED": "No severity policy – review required"
     },
     "DepartureReadiness_tsx_copy": {
       "eyebrow": "Operações e prontidão",
@@ -9457,7 +9460,29 @@
       "err_invalid_count": "Wrong number of values for this comparison",
       "err_field_hidden": "This field is hidden by its condition and takes no new value",
       "sysv_UNSAFE_ACT": "Unsafe act",
-      "sysv_UNSAFE_CONDITION": "Unsafe condition"
+      "sysv_UNSAFE_CONDITION": "Unsafe condition",
+      "attr_MOC_type": "Change type",
+      "attr_MOC_temporary": "Temporary change",
+      "conditionGroupFields": "Added fields",
+      "conditionGroupRecord": "Record attributes",
+      "conditionRecordHint": "A record attribute is read from the record itself: the saved record on the server, the form on screen. An unanswered attribute keeps the field visible and required for review.",
+      "err_unknown_attribute": "This record attribute cannot be used on this form.",
+      "severityTitle": "Safety event severity policy",
+      "severityDescription": "Which triaged severity of an open safety event blocks (departure readiness, high-risk work), needs review or does not block. One person prepares the policy, another person publishes it.",
+      "severityNone": "No severity policy is published. Open high and critical events block; every other triaged severity is listed for review. Nothing is treated as low by default.",
+      "severityUnassessed": "An unassessed event always needs review; this is not configurable.",
+      "severityLevel": "Severity",
+      "severityOutcome": "Outcome",
+      "sevp_LOW": "Low",
+      "sevp_MEDIUM": "Medium",
+      "sevp_HIGH": "High",
+      "sevp_CRITICAL": "Critical",
+      "outcome_NOT_BLOCKING": "Does not block",
+      "outcome_REVIEW_REQUIRED": "Review required",
+      "outcome_BLOCKING": "Blocks",
+      "outcomeUnset": "Not set",
+      "err_not_monotonic": "A higher severity cannot have a weaker outcome than a lower one.",
+      "missingSeverity": "No outcome for: {{severity}}"
     },
     "DesignCards_tsx_copy": {
       "unknown": "Desconhecido",
