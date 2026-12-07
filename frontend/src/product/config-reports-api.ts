@@ -1,6 +1,7 @@
 import { ApiError, request } from './api'
 import { isGuid } from './identifiers'
 import { timestamp } from './date-validation'
+import { conditionMatches, conditionOperators, type FieldCondition, type FieldState } from './dynamic-field-conditions'
 
 // v6 system-lookups, dynamic-fields, report-builder/saved-reports/scheduled-reports and system-branding client contract.
 // Closed server shapes: an unknown enum value or a missing member is a contract failure (502), never coerced.
@@ -15,7 +16,8 @@ export const palettes = ['harbor', 'emerald', 'ocean', 'graphite'] as const
 export const modes = ['system', 'light', 'dark'] as const
 
 export type LookupItem = { code: string; label: string; active: boolean; order: number }
-export type FieldDefinition = { key: string; label: string; type: FieldType; required: boolean; listCode: string | null; order: number; active: boolean; help: string | null }
+export type FieldDefinition = { key: string; label: string; type: FieldType; required: boolean; listCode: string | null; order: number; active: boolean; help: string | null
+  visibleWhen: FieldCondition | null; requiredWhen: FieldCondition | null }
 export type DefinitionContent = { name: string | null; items: LookupItem[]; fields: FieldDefinition[] }
 export type Definition = { id: string; kind: DefinitionKind; code: string; revision: number; version: number; state: typeof definitionStates[number]; content: DefinitionContent
   hash: string; missing: string[]; savedAt: string; provenance: string; approvedAt: string | null; effectiveFrom: string | null; effectiveTo: string | null; inForce: boolean
@@ -24,7 +26,7 @@ export type DefinitionList = { kind: DefinitionKind; items: Definition[]; system
   canDraft: boolean; canApprove: boolean }
 export type FieldOption = { code: string; label: string | null; active: boolean }
 export type DynamicField = { key: string; label: string; type: FieldType; required: boolean; active: boolean; help: string | null; order: number; listCode: string | null
-  systemList: boolean; options: FieldOption[] }
+  systemList: boolean; options: FieldOption[]; visibleWhen: FieldCondition | null; requiredWhen: FieldCondition | null; state: FieldState }
 export type DynamicValues = { recordType: string; recordId: string; vesselId: string; fieldSetRevision: number | null; fields: DynamicField[]; values: Record<string, string | null>
   missing: string[]; version: number | null; revision: number; editable: boolean }
 
@@ -58,12 +60,27 @@ const oneOf = <T extends readonly string[]>(v: unknown, values: T): v is T[numbe
 const strings = (v: unknown, max = 500): string[] => { if (!Array.isArray(v) || v.length > max || v.some(x => !str(x, 200))) fail(); return v as string[] }
 const list = <T,>(v: unknown, item: (x: unknown) => T, max = 2000): T[] => { if (!Array.isArray(v) || v.length > max) fail(); return v.map(item) }
 
+// UAT3-DYNFIELD-CONDITIONS-20261207: a closed condition; revisions stored before conditions existed carry no member (read as none).
+function condition(v: unknown): FieldCondition | null {
+  if (v === undefined || v === null) return null
+  if (!has(v, ['match', 'clauses']) || !oneOf(v.match, conditionMatches)) fail()
+  return { match: v.match, clauses: list(v.clauses, c => {
+    if (!has(c, ['field', 'operator']) || !str(c.field, 40) || !oneOf(c.operator, conditionOperators)) fail()
+    return { field: c.field, operator: c.operator, values: c.values === undefined || c.values === null ? null : strings(c.values, 50) }
+  }, 10) }
+}
+function state(v: unknown): FieldState {
+  if (!has(v, ['visible', 'required', 'review', 'hiddenValue']) || !bool(v.visible) || !bool(v.required) || !bool(v.review) || !bool(v.hiddenValue)) fail()
+  return { visible: v.visible, required: v.required, review: v.review, hiddenValue: v.hiddenValue }
+}
+
 function content(v: unknown): DefinitionContent {
   if (!has(v, ['name', 'items', 'fields']) || !nstr(v.name, 200)) fail()
   return { name: v.name as string | null,
     items: list(v.items, i => { if (!has(i, ['code', 'label', 'active', 'order']) || !str(i.code, 40) || !str(i.label, 200) || !bool(i.active) || !int(i.order)) fail(); return i as unknown as LookupItem }),
     fields: list(v.fields, f => { if (!has(f, ['key', 'label', 'type', 'required', 'listCode', 'order', 'active', 'help']) || !str(f.key, 40) || !str(f.label, 200) || !oneOf(f.type, fieldTypes) ||
-      !bool(f.required) || !nstr(f.listCode, 40) || !int(f.order) || !bool(f.active) || !nstr(f.help, 400)) fail(); return f as unknown as FieldDefinition }) }
+      !bool(f.required) || !nstr(f.listCode, 40) || !int(f.order) || !bool(f.active) || !nstr(f.help, 400)) fail()
+      return { ...(f as unknown as FieldDefinition), visibleWhen: condition(f.visibleWhen), requiredWhen: condition(f.requiredWhen) } }) }
 }
 export function decodeDefinition(v: unknown): Definition {
   if (!has(v, ['id', 'kind', 'code', 'revision', 'version', 'state', 'content', 'hash', 'missing', 'savedAt', 'provenance', 'approvedAt', 'effectiveFrom', 'effectiveTo', 'inForce', 'inUse',
@@ -86,7 +103,8 @@ export function decodeValues(v: unknown): DynamicValues {
   const fields = list(v.fields, f => {
     if (!has(f, ['key', 'label', 'type', 'required', 'active', 'help', 'order', 'listCode', 'systemList', 'options']) || !str(f.key, 40) || !str(f.label, 200) || !oneOf(f.type, fieldTypes) ||
       !bool(f.required) || !bool(f.active) || !nstr(f.help, 400) || !int(f.order) || !nstr(f.listCode, 40) || !bool(f.systemList)) fail()
-    return { ...(f as unknown as DynamicField), options: list(f.options, o => { if (!has(o, ['code', 'label', 'active']) || !str(o.code, 40) || !nstr(o.label, 200) || !bool(o.active)) fail(); return o as unknown as FieldOption }, 500) }
+    return { ...(f as unknown as DynamicField), options: list(f.options, o => { if (!has(o, ['code', 'label', 'active']) || !str(o.code, 40) || !nstr(o.label, 200) || !bool(o.active)) fail(); return o as unknown as FieldOption }, 500),
+      visibleWhen: condition(f.visibleWhen), requiredWhen: condition(f.requiredWhen), state: state(f.state) }
   }, 40)
   const values: Record<string, string | null> = {}
   for (const [key, value] of Object.entries(v.values)) { if (!nstr(value, 1000) || !fields.some(f => f.key === key)) fail(); values[key] = value as string | null }

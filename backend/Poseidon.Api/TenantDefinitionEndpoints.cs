@@ -23,7 +23,10 @@ public sealed record TenantDefinitionDto(Guid Id, string Kind, string Code, long
 public sealed record SystemListDto(string Code, string[] Codes);
 public sealed record TenantDefinitionListDto(string Kind, TenantDefinitionDto[] Items, SystemListDto[] SystemLists, string[] RecordTypes, string[] FieldTypes, bool CanDraft, bool CanApprove);
 public sealed record DynamicFieldOptionDto(string Code, string? Label, bool Active);
-public sealed record DynamicFieldDto(string Key, string Label, string Type, bool Required, bool Active, string? Help, int Order, string? ListCode, bool SystemList, DynamicFieldOptionDto[] Options);
+// Required is the declared (unconditional) flag; VisibleWhen/RequiredWhen are the declared conditions; State is the server evaluation of the stored values
+// (UAT3-DYNFIELD-CONDITIONS-20261207). The client re-evaluates the same conditions live while the user types.
+public sealed record DynamicFieldDto(string Key, string Label, string Type, bool Required, bool Active, string? Help, int Order, string? ListCode, bool SystemList, DynamicFieldOptionDto[] Options,
+    DynamicFieldCondition? VisibleWhen, DynamicFieldCondition? RequiredWhen, DynamicFieldState State);
 public sealed record DynamicFieldValuesDto(string RecordType, Guid RecordId, Guid VesselId, long? FieldSetRevision, DynamicFieldDto[] Fields, Dictionary<string, string?> Values,
     string[] Missing, uint? Version, long Revision, bool Editable);
 
@@ -62,6 +65,20 @@ internal static class DynamicFieldGate
         if (TenantDefinitionPolicy.SystemLists.TryGetValue(f.ListCode, out var system)) return [.. system.Select(c => new DynamicFieldOptionDto(c, null, true))];
         return await InForce(db, TenantDefinitionPolicy.LookupList, f.ListCode, at, ct) is { } list
             ? [.. Content(list).Items.OrderBy(i => i.Order).ThenBy(i => i.Code, StringComparer.Ordinal).Select(i => new DynamicFieldOptionDto(i.Code, i.Label, i.Active))] : [];
+    }
+
+    // Known codes (active or not) of the lists that lookup fields of a field set use: a product list or the published tenant list. An unpublished list is absent.
+    internal static async Task<Dictionary<string, IReadOnlyCollection<string>>> ListCodes(PoseidonDbContext db, TenantDefinitionContent c, CancellationToken ct)
+    {
+        var codes = new Dictionary<string, IReadOnlyCollection<string>>(StringComparer.Ordinal);
+        foreach (var list in c.Fields.Where(f => f?.Type == TenantDefinitionPolicy.Lookup && f.ListCode != null).Select(f => f.ListCode!).Distinct(StringComparer.Ordinal))
+        {
+            if (TenantDefinitionPolicy.SystemLists.TryGetValue(list, out var system)) { codes[list] = system; continue; }
+            var published = await db.TenantDefinitions.AsNoTracking().Where(d => d.Kind == TenantDefinitionPolicy.LookupList && d.Code == list && d.State == TenantDefinitionPolicy.Published)
+                .Select(d => d.ContentJson).SingleOrDefaultAsync(ct);
+            if (published != null) codes[list] = (JsonSerializer.Deserialize<TenantDefinitionContent>(published, RiskCommands.Json)?.Items ?? []).Select(i => i.Code).ToHashSet(StringComparer.Ordinal);
+        }
+        return codes;
     }
 }
 
@@ -111,7 +128,14 @@ public static class TenantDefinitionEndpoints
             foreach (var list in c.Fields.Where(f => f.Active && f.ListCode != null && !TenantDefinitionPolicy.SystemLists.ContainsKey(f.ListCode)).Select(f => f.ListCode!).Distinct())
                 if (!await db.TenantDefinitions.AsNoTracking().AnyAsync(d => d.Kind == TenantDefinitionPolicy.LookupList && d.Code == list && d.State == TenantDefinitionPolicy.Published, ct))
                     missing.Add("list:" + list);
-        return [.. missing];
+        if (r.Kind == TenantDefinitionPolicy.FieldSet)
+        {
+            // A condition compares lookup codes that the published list must hold at publication (UAT3-DYNFIELD-CONDITIONS-20261207).
+            var codes = await DynamicFieldGate.ListCodes(db, c, ct);
+            foreach (var path in DynamicFieldConditions.ValueErrors(c.Fields, l => codes.GetValueOrDefault(l), true).Keys)
+                missing.Add("condition:" + c.Fields[int.Parse(path[7..path.IndexOf(']')], System.Globalization.CultureInfo.InvariantCulture)].Key);
+        }
+        return [.. missing.Distinct(StringComparer.Ordinal)];
     }
 
     private static async Task<RiskOutcome> Save(RiskContext<TenantDefinitionCommand> c)
@@ -120,6 +144,8 @@ public static class TenantDefinitionEndpoints
         if (cmd.Id == Guid.Empty || !TenantDefinitionPolicy.Kinds.Contains(cmd.Kind)) return RiskOutcome.Fail(400, "invalid_request");
         if (!TenantDefinitionPolicy.ValidCode(cmd.Kind, cmd.Code)) return RiskOutcome.Invalid(new() { ["code"] = ["invalid_code"] });
         if (TenantDefinitionPolicy.DraftErrors(cmd.Kind, cmd.Content) is { Count: > 0 } errors) return RiskOutcome.Invalid(errors);
+        if (cmd.Kind == TenantDefinitionPolicy.FieldSet && await DynamicFieldGate.ListCodes(c.Db, cmd.Content, c.Ct) is var listCodes &&
+            DynamicFieldConditions.ValueErrors(cmd.Content.Fields, l => listCodes.GetValueOrDefault(l), false) is { Count: > 0 } valueErrors) return RiskOutcome.Invalid(valueErrors);
         var published = await Published(c.Db, cmd.Kind, cmd.Code, c.Ct);
         var used = await Used(c.Db, cmd.Kind, cmd.Code, c.Ct);
         if (TenantDefinitionPolicy.ChangeErrors(cmd.Kind, cmd.Content, published == null ? null : DynamicFieldGate.Content(published), used.Contains) is { Count: > 0 } changes)
@@ -217,11 +243,12 @@ public static class TenantDefinitionEndpoints
         var row = await db.DynamicFieldValues.AsNoTracking().SingleOrDefaultAsync(v => v.RecordType == recordType && v.RecordId == id && v.VesselId == vessel, ct);
         var values = row == null ? new Dictionary<string, string?>() : DynamicFieldGate.Values(row.ValuesJson);
         var definitions = set == null ? [] : DynamicFieldGate.Content(set).Fields.OrderBy(f => f.Order).ThenBy(f => f.Key, StringComparer.Ordinal).ToArray();
-        var fields = new List<DynamicFieldDto>();
-        // An inactive field stays visible only on a record that already holds a value for it.
+        var fields = new List<DynamicFieldDto>(); var states = DynamicFieldConditions.Evaluate(definitions, values);
+        // An inactive field stays visible only on a record that already holds a value for it. A field hidden by its condition is still described (the client
+        // shows it as soon as its condition holds) and a value it holds is kept and flagged (State.HiddenValue), never silently dropped.
         foreach (var f in definitions.Where(f => f.Active || values.GetValueOrDefault(f.Key) != null))
             fields.Add(new(f.Key, f.Label, f.Type, f.Required, f.Active, f.Help, f.Order, f.ListCode, f.ListCode != null && TenantDefinitionPolicy.SystemLists.ContainsKey(f.ListCode),
-                await DynamicFieldGate.Options(db, f, now, ct)));
+                await DynamicFieldGate.Options(db, f, now, ct), f.VisibleWhen, f.RequiredWhen, states[f.Key]));
         return new(recordType, id, vessel, set?.Revision, [.. fields], values.Where(v => fields.Any(f => f.Key == v.Key)).ToDictionary(v => v.Key, v => v.Value),
             TenantDefinitionPolicy.MissingValues(definitions, values), row?.Version, row?.Revision ?? 0, host.Editable(state) && host.CanWrite(a, vessel) && set != null);
     }
@@ -267,6 +294,10 @@ public static class TenantDefinitionEndpoints
         }
         // A field that the command leaves out keeps its stored value.
         foreach (var (key, value) in stored) if (!c.Command.Values.ContainsKey(key) && value != null && fields.ContainsKey(key)) next[key] = value;
+        // A field hidden by its condition (for the values after this save) takes no new value; its stored value is kept or explicitly cleared.
+        var states = DynamicFieldConditions.Evaluate(fields.Values, next);
+        foreach (var key in c.Command.Values.Keys.Where(k => !errors.ContainsKey($"values.{k}") && fields.ContainsKey(k)))
+            if (!states[key].Visible && next.GetValueOrDefault(key) is { } value && value != stored.GetValueOrDefault(key)) errors[$"values.{key}"] = ["field_hidden"];
         if (errors.Count > 0) return RiskOutcome.Invalid(errors);
         if (row == null)
         {

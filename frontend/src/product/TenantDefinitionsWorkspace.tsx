@@ -1,9 +1,10 @@
-import { useCallback, useMemo, useState } from 'react'
+import { Fragment, useCallback, useMemo, useState } from 'react'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { EnterpriseActions } from './EnterprisePatterns'
 import { ConfirmAction, DefinitionGrid, DefinitionPanel, FormField, FourEyesNote, fieldProps, matchesSearch, patternText, useSuccessToast } from '../components/patterns'
 import { configApi, type Definition, type DefinitionContent, type DefinitionKind, type DefinitionList, type FieldDefinition, type LookupItem } from './config-reports-api'
+import { DynamicFieldConditionEditor, type ListOption } from './DynamicFieldConditionEditor'
 import { ConfigShell, failureText, fieldError, fill, when, word, useConfigLocation, type ConfigCopy, type ConfigView } from './ConfigShell'
 
 // v6 system-lookups and dynamic-fields (Parametreler design, "sistem tanımları" and "Formlara kod yazmadan alan ekleyin"). One person prepares a
@@ -119,12 +120,18 @@ function DefinitionEditor({ kind, group, list, lookups, view, onClose, notify }:
   const base = group.draft?.content ?? group.published?.content ?? emptyContent(kind)
   const [content, setContent] = useState<DefinitionContent>(() => structuredClone(base))
   const [errors, setErrors] = useState<Record<string, string[]>>({}), [problem, setProblem] = useState<string | null>(null), [busy, setBusy] = useState(false)
-  const [reason, setReason] = useState(''), [from, setFrom] = useState('')
+  const [reason, setReason] = useState(''), [from, setFrom] = useState(''), [conditionRow, setConditionRow] = useState<number | null>(null)
   const used = new Set([...(group.published?.inUse ?? []), ...(group.draft?.inUse ?? [])])
   const published = new Set(kind === 'LOOKUP_LIST' ? (group.published?.content.items.map(i => i.code) ?? []) : (group.published?.content.fields.map(f => f.key) ?? []))
   const editable = list.canDraft && (!group.draft || group.draft.canEdit) && !view.offline
   const listOptions = [...groupDefinitions(lookups.items).filter(g => g.published).map(g => ({ code: g.code, label: g.published!.content.name ?? g.code })),
     ...lookups.systemLists.map(s => ({ code: s.code, label: word(t, 'sys_', s.code) }))]
+  // UAT3-DYNFIELD-CONDITIONS-20261207: the values a condition may compare a lookup field with (published tenant list or product list).
+  const optionsOf = (code: string | null): ListOption[] => {
+    const system = lookups.systemLists.find(s => s.code === code)
+    if (system) return system.codes.map(c => ({ code: c, label: word(t, 'sysv_', c) }))
+    return groupDefinitions(lookups.items).find(g => g.code === code)?.published?.content.items.map(i => ({ code: i.code, label: i.label })) ?? []
+  }
   const run = async (action: () => Promise<unknown>, done: string) => {
     if (!user.csrfToken) return
     setBusy(true); setErrors({}); setProblem(null)
@@ -157,7 +164,7 @@ function DefinitionEditor({ kind, group, list, lookups, view, onClose, notify }:
       <table className="config-table config-rows">
         <thead><tr>{kind === 'LOOKUP_LIST'
           ? <><th scope="col">{t.code}</th><th scope="col">{t.label}</th><th scope="col">{t.order}</th><th scope="col">{t.active}</th><th scope="col"><span className="sr-only">{t.actions}</span></th></>
-          : <><th scope="col">{t.fieldKey}</th><th scope="col">{t.label}</th><th scope="col">{t.type}</th><th scope="col">{t.list}</th><th scope="col">{t.required}</th><th scope="col">{t.order}</th><th scope="col">{t.active}</th><th scope="col"><span className="sr-only">{t.actions}</span></th></>}</tr></thead>
+          : <><th scope="col">{t.fieldKey}</th><th scope="col">{t.label}</th><th scope="col">{t.type}</th><th scope="col">{t.list}</th><th scope="col">{t.required}</th><th scope="col">{t.conditions}</th><th scope="col">{t.order}</th><th scope="col">{t.active}</th><th scope="col"><span className="sr-only">{t.actions}</span></th></>}</tr></thead>
         <tbody>{kind === 'LOOKUP_LIST' ? content.items.map((item, i) => { const locked = published.has(item.code); const inUse = used.has(item.code)
           return <tr key={i} data-code={item.code}>
             <td><input aria-label={`${t.code} ${i + 1}`} value={item.code} readOnly={locked} maxLength={40} aria-invalid={!!err(`items[${i}].code`) || undefined} onChange={e => setItem(i, { code: e.target.value.toUpperCase() })}/>
@@ -170,7 +177,8 @@ function DefinitionEditor({ kind, group, list, lookups, view, onClose, notify }:
               : <Button type="button" variant="outline" size="sm" onClick={() => setContent(c => ({ ...c, items: c.items.filter((_, j) => j !== i) }))}>{t.remove}</Button>}
               {err(`items.${item.code}`) && <span className="config-error">{err(`items.${item.code}`)}</span>}</td></tr> })
           : content.fields.map((f, i) => { const locked = published.has(f.key); const inUse = used.has(f.key)
-            return <tr key={i} data-key={f.key}>
+            const count = (f.visibleWhen ? 1 : 0) + (f.requiredWhen ? 1 : 0), conditionErrors = Object.keys(errors).some(k => k.startsWith(`fields[${i}].visibleWhen`) || k.startsWith(`fields[${i}].requiredWhen`))
+            return <Fragment key={i}><tr data-key={f.key}>
               <td><input aria-label={`${t.fieldKey} ${i + 1}`} value={f.key} readOnly={locked} maxLength={40} aria-invalid={!!err(`fields[${i}].key`) || undefined} onChange={e => setField(i, { key: e.target.value.toLowerCase() })}/>
                 {err(`fields[${i}].key`) && <span className="config-error">{err(`fields[${i}].key`)}</span>}</td>
               <td><input aria-label={`${t.label} ${i + 1}`} value={f.label} maxLength={120} aria-invalid={!!err(`fields[${i}].label`) || undefined} onChange={e => setField(i, { label: e.target.value })}/>
@@ -180,24 +188,28 @@ function DefinitionEditor({ kind, group, list, lookups, view, onClose, notify }:
               <td>{f.type === 'LOOKUP' ? <select aria-label={`${t.list} ${i + 1}`} value={f.listCode ?? ''} disabled={locked} aria-invalid={!!err(`fields[${i}].listCode`) || undefined}
                   onChange={e => setField(i, { listCode: e.target.value || null })}><option value="">{t.choose}</option>{listOptions.map(o => <option key={o.code} value={o.code}>{o.label}</option>)}</select> : '—'}
                 {err(`fields[${i}].listCode`) && <span className="config-error">{err(`fields[${i}].listCode`)}</span>}</td>
-              <td><input aria-label={`${t.required} ${i + 1}`} type="checkbox" checked={f.required} onChange={e => setField(i, { required: e.target.checked })}/></td>
+              <td><input aria-label={`${t.required} ${i + 1}`} type="checkbox" checked={f.required} onChange={e => setField(i, { required: e.target.checked, requiredWhen: e.target.checked ? null : f.requiredWhen })}/></td>
+              <td><Button type="button" variant="outline" size="sm" aria-expanded={conditionRow === i} aria-controls={`conditions-row-${i}`} aria-invalid={conditionErrors || undefined}
+                onClick={() => setConditionRow(r => r === i ? null : i)}>{count ? fill(t.conditionsCount, { count }) : t.conditions}</Button></td>
               <td><input aria-label={`${t.order} ${i + 1}`} type="number" min={0} max={9999} value={f.order} onChange={e => setField(i, { order: Number(e.target.value) || 0 })}/></td>
               <td><input aria-label={`${t.active} ${i + 1}`} type="checkbox" checked={f.active} onChange={e => setField(i, { active: e.target.checked })}/></td>
               <td>{inUse ? <Badge tone="info" title={t.inUseHint}>{t.inUse}</Badge>
                 : <Button type="button" variant="outline" size="sm" onClick={() => setContent(c => ({ ...c, fields: c.fields.filter((_, j) => j !== i) }))}>{t.remove}</Button>}
-                {err(`fields.${f.key}`) && <span className="config-error">{err(`fields.${f.key}`)}</span>}</td></tr> })}</tbody>
+                {err(`fields.${f.key}`) && <span className="config-error">{err(`fields.${f.key}`)}</span>}</td></tr>
+              {(conditionRow === i || conditionErrors) && <tr id={`conditions-row-${i}`} className="config-condition-row"><td colSpan={9}>
+                <DynamicFieldConditionEditor t={t} index={i} fields={content.fields} optionsOf={optionsOf} errors={errors} onChange={patch => setField(i, patch)}/></td></tr>}</Fragment> })}</tbody>
       </table>
       {err('items') && <p className="config-error">{err('items')}</p>}{err('fields') && <p className="config-error">{err('fields')}</p>}
       <p className="config-hint">{kind === 'LOOKUP_LIST' ? t.removeHint : t.fieldHint}</p>
       <EnterpriseActions align="between">
         <Button type="button" variant="outline" onClick={() => setContent(c => kind === 'LOOKUP_LIST'
           ? { ...c, items: [...c.items, { code: '', label: '', active: true, order: (c.items.length + 1) * 10 }] }
-          : { ...c, fields: [...c.fields, { key: '', label: '', type: 'TEXT', required: false, listCode: null, order: (c.fields.length + 1) * 10, active: true, help: null }] })}>{kind === 'LOOKUP_LIST' ? t.addValue : t.addField}</Button>
+          : { ...c, fields: [...c.fields, { key: '', label: '', type: 'TEXT', required: false, listCode: null, order: (c.fields.length + 1) * 10, active: true, help: null, visibleWhen: null, requiredWhen: null }] })}>{kind === 'LOOKUP_LIST' ? t.addValue : t.addField}</Button>
         <Button type="button" onClick={() => void save()}>{t.saveDraft}</Button>
       </EnterpriseActions>
     </fieldset>
     {group.draft && group.draft.missing.length > 0 && <><h3>{t.missingTitle}</h3><ul>{group.draft.missing.map(m => <li key={m} data-missing={m}>
-      {m.startsWith('list:') ? fill(t.missingList, { code: m.slice(5) }) : word(t, 'missing_', m)}</li>)}</ul></>}
+      {m.startsWith('list:') ? fill(t.missingList, { code: m.slice(5) }) : m.startsWith('condition:') ? fill(t.missingCondition, { field: m.slice(10) }) : word(t, 'missing_', m)}</li>)}</ul></>}
     {group.draft && (group.draft.canPublish || group.draft.canWithdraw) && <fieldset className="config-form config-decision" disabled={busy || view.offline}>
       <legend>{t.decision}</legend>
       <label htmlFor="decision-reason">{t.reason}</label>
@@ -211,6 +223,8 @@ function DefinitionEditor({ kind, group, list, lookups, view, onClose, notify }:
     </fieldset>}
     {ownDraft && <FourEyesNote language={language}>{t.ownDraftHint}</FourEyesNote>}
     {group.history.length > 0 && <details><summary>{t.history}</summary><ul>{group.history.map(r => <li key={r.id}>
-      {fill(t.revisionLine, { revision: r.revision, state: word(t, 'state_', r.state) })}{r.effectiveFrom && <> · {when(r.effectiveFrom, language)}</>}{r.effectiveTo && <> → {when(r.effectiveTo, language)}</>}</li>)}</ul></details>}
+      {fill(t.revisionLine, { revision: r.revision, state: word(t, 'state_', r.state) })}{r.effectiveFrom && <> · {when(r.effectiveFrom, language)}</>}{r.effectiveTo && <> → {when(r.effectiveTo, language)}</>}
+      {/* UAT-DYN-04 rollback: an earlier version (with its conditions) becomes the editor content; saving makes a new draft that another person publishes. */}
+      {r.state === 'SUPERSEDED' && !group.draft && editable && <> <Button type="button" variant="outline" size="sm" onClick={() => { setContent(structuredClone(r.content)); setErrors({}) }}>{t.useRevision}</Button></>}</li>)}</ul></details>}
   </DefinitionPanel>
 }

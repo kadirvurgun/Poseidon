@@ -20083,6 +20083,15 @@ export interface components {
             classification: string;
             workCategory?: null | string;
         };
+        DynamicFieldClause: {
+            field: string;
+            operator: string;
+            values: null | string[];
+        };
+        DynamicFieldCondition: {
+            match: string;
+            clauses: components["schemas"]["DynamicFieldClause"][];
+        };
         DynamicFieldDefinition: {
             key: string;
             label: string;
@@ -20093,6 +20102,8 @@ export interface components {
             order: number;
             active: boolean;
             help: null | string;
+            visibleWhen?: null | components["schemas"]["DynamicFieldCondition"];
+            requiredWhen?: null | components["schemas"]["DynamicFieldCondition"];
         };
         DynamicFieldDto: {
             key: string;
@@ -20106,11 +20117,20 @@ export interface components {
             listCode: null | string;
             systemList: boolean;
             options: components["schemas"]["DynamicFieldOptionDto"][];
+            visibleWhen: null | components["schemas"]["DynamicFieldCondition"];
+            requiredWhen: null | components["schemas"]["DynamicFieldCondition"];
+            state: components["schemas"]["DynamicFieldState"];
         };
         DynamicFieldOptionDto: {
             code: string;
             label: null | string;
             active: boolean;
+        };
+        DynamicFieldState: {
+            visible: boolean;
+            required: boolean;
+            review: boolean;
+            hiddenValue: boolean;
         };
         DynamicFieldValuesCommand: {
             /** Format: uint32 */

@@ -4,7 +4,8 @@ import { Button } from '../components/ui/button'
 import type { Locale } from '../i18n'
 import { ApiError } from './api'
 import { configApi, type DynamicField, type DynamicValues } from './config-reports-api'
-import { configCopy, failureText, fieldError, word, type ConfigCopy } from './ConfigShell'
+import { configCopy, failureText, fieldError, fill, word, type ConfigCopy } from './ConfigShell'
+import { evaluateFields, missingValues, type FieldState } from './dynamic-field-conditions'
 
 // v6 dynamic-fields on a host form. The tenant's published added fields of one record type, stored with the record and editable while the
 // host's draft is open. A required field without a value stops the host's submission (the server adds "extra_field:<key>" to its missing
@@ -38,34 +39,43 @@ export function DynamicFieldsSection({ recordType, recordId, vessel, csrf, langu
     finally { setBusy(false) }
   }
   const editable = data.editable && !offline && !!csrf
+  // UAT3-DYNFIELD-CONDITIONS-20261207: show/hide and the required mark follow the conditions live, with the server's evaluation table. A hidden
+  // field that still holds a value is not dropped: it stays listed, read-only, with a note (the server keeps the value and no longer counts it).
+  const states = evaluateFields(data.fields, draft), missing = missingValues(data.fields, draft)
+  const labelOf = (key: string) => data.fields.find(f => f.key === key)?.label ?? key
   return <section className="config-dynamic" aria-labelledby="dynamic-fields-title" data-testid="dynamic-fields">
     <h3 id="dynamic-fields-title">{t.extraFields}</h3>
     <p className="config-hint">{editable ? t.extraFieldsHint : t.extraFieldsClosed}</p>
     {message && <p role={Object.keys(errors).length || message !== t.valuesSaved ? 'alert' : 'status'}>{message}</p>}
-    <div className="config-form">{data.fields.map(f => <FieldInput key={f.key} field={f} t={t} value={draft[f.key] ?? null} disabled={!editable || busy || !f.active}
-      error={fieldError(t, errors, `values.${f.key}`)} missing={data.missing.includes('extra_field:' + f.key)} onChange={value => setDraft(d => ({ ...d, [f.key]: value }))}/>)}</div>
+    <div className="config-form">{data.fields.filter(f => states[f.key]?.visible || states[f.key]?.hiddenValue).map(f => <FieldInput key={f.key} field={f} t={t} value={draft[f.key] ?? null}
+      state={states[f.key]} disabled={!editable || busy || !f.active || !states[f.key].visible} error={fieldError(t, errors, `values.${f.key}`)} missing={missing.includes('extra_field:' + f.key)}
+      dependsOn={[...(f.visibleWhen?.clauses ?? []), ...(f.requiredWhen?.clauses ?? [])].map(c => labelOf(c.field)).filter((x, i, all) => all.indexOf(x) === i).join(', ')}
+      onChange={value => setDraft(d => ({ ...d, [f.key]: value }))}/>)}</div>
     {editable && <Button disabled={busy} onClick={() => void save()}>{t.saveValues}</Button>}
   </section>
 }
 
-function FieldInput({ field: f, t, value, disabled, error, missing, onChange }: { field: DynamicField; t: ConfigCopy; value: string | null; disabled: boolean; error: string | null
-  missing: boolean; onChange: (value: string | null) => void }) {
+function FieldInput({ field: f, t, value, state, disabled, error, missing, dependsOn, onChange }: { field: DynamicField; t: ConfigCopy; value: string | null; state: FieldState
+  disabled: boolean; error: string | null; missing: boolean; dependsOn: string; onChange: (value: string | null) => void }) {
   const id = `dynamic-${f.key}`, hint = `${id}-hint`
+  const required = state.required
   const set = (v: string) => onChange(v === '' ? null : v)
   const label = (o: { code: string; label: string | null }) => o.label ?? word(t, 'sysv_', o.code)
-  return <div className="config-field" data-field={f.key}>
+  return <div className="config-field" data-field={f.key} data-state={state.hiddenValue ? 'hidden-value' : state.review ? 'review' : undefined}>
     {f.type === 'BOOLEAN'
-      ? <fieldset disabled={disabled} aria-describedby={hint}><legend>{f.label}{f.required && <span aria-hidden="true"> *</span>}</legend>
+      ? <fieldset disabled={disabled} aria-describedby={hint}><legend>{f.label}{required && <span aria-hidden="true"> *</span>}</legend>
           {/* Three states: not answered stays unknown, never "no". */}
           {(['true', 'false', ''] as const).map(v => <label key={v}><input type="radio" name={id} checked={(value ?? '') === v} onChange={() => set(v)}/>{v === 'true' ? t.yes : v === 'false' ? t.no : t.notAnswered}</label>)}
         </fieldset>
-      : <><label htmlFor={id}>{f.label}{f.required && <span aria-hidden="true"> *</span>}</label>
-        {f.type === 'LOOKUP' ? <select id={id} value={value ?? ''} disabled={disabled} required={f.required} aria-invalid={!!error || missing || undefined} aria-describedby={hint} onChange={e => set(e.target.value)}>
+      : <><label htmlFor={id}>{f.label}{required && <span aria-hidden="true"> *</span>}</label>
+        {f.type === 'LOOKUP' ? <select id={id} value={value ?? ''} disabled={disabled} required={required} aria-invalid={!!error || missing || undefined} aria-describedby={hint} onChange={e => set(e.target.value)}>
             <option value="">{t.notAnswered}</option>
             {f.options.filter(o => o.active || o.code === value).map(o => <option key={o.code} value={o.code}>{label(o)}{!o.active ? ` (${t.inactive})` : ''}</option>)}</select>
           : <input id={id} type={f.type === 'NUMBER' ? 'text' : f.type === 'DATE' ? 'date' : 'text'} inputMode={f.type === 'NUMBER' ? 'decimal' : undefined} value={value ?? ''}
-              maxLength={f.type === 'TEXT' ? 1000 : 32} disabled={disabled} required={f.required} aria-invalid={!!error || missing || undefined} aria-describedby={hint} onChange={e => set(e.target.value)}/>}</>}
-    <p id={hint} className="config-hint">{f.help}{f.required && <> {t.requiredForSubmit}</>}{f.type === 'NUMBER' && <> {t.numberHint}</>}{!f.active && <> <Badge tone="neutral">{t.inactive}</Badge></>}</p>
+              maxLength={f.type === 'TEXT' ? 1000 : 32} disabled={disabled} required={required} aria-invalid={!!error || missing || undefined} aria-describedby={hint} onChange={e => set(e.target.value)}/>}</>}
+    <p id={hint} className="config-hint">{f.help}{required && <> {t.requiredForSubmit}</>}
+      {state.review && <> <Badge tone="warning">{t.conditionReview}</Badge> {fill(t.conditionReviewHint, { fields: dependsOn })}</>}
+      {state.hiddenValue && <> <Badge tone="neutral">{t.conditionHiddenValue}</Badge> {t.conditionHiddenValueHint}</>}{f.type === 'NUMBER' && <> {t.numberHint}</>}{!f.active && <> <Badge tone="neutral">{t.inactive}</Badge></>}</p>
     {missing && !error && <p className="config-error">{t.missingValue}</p>}
     {error && <p className="config-error">{error}</p>}
   </div>

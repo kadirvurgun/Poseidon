@@ -7,7 +7,7 @@ using Poseidon.Domain;
 namespace Poseidon.Persistence.Seeding;
 
 // Opt-in FICTIONAL tenant definitions for a test environment, loaded with the demo fixtures: per tenant one code list draft and one draft of added
-// fields for the change (MOC) form that uses it. Nothing is published: a second account with config.approve publishes the list and then the fields.
+// fields for the change (MOC) form that uses it (one of them conditional). Nothing is published: a second account with config.approve publishes the list and then the fields.
 // Add-missing; a definition of the tenant itself (any revision) always wins over the example.
 public static class TenantDefinitionFixtures
 {
@@ -23,6 +23,9 @@ public static class TenantDefinitionFixtures
         new("kurgusal_oncelik", "KURGUSAL öncelik", TenantDefinitionPolicy.Lookup, true, ListCode, 10, true, "KURGUSAL örnek alan; şirket kuralı değildir."),
         new("kurgusal_maliyet", "KURGUSAL tahmini maliyet (EUR)", TenantDefinitionPolicy.Number, false, null, 20, true, null),
         new("kurgusal_tarih", "KURGUSAL hedef tarih", TenantDefinitionPolicy.Date, false, null, 30, true, null),
+        // UAT3-DYNFIELD-CONDITIONS-20261207: a conditional example. Shown and required only when the fictional priority is HIGH.
+        new("kurgusal_gerekce", "KURGUSAL yüksek öncelik gerekçesi", TenantDefinitionPolicy.Text, true, null, 40, true, "KURGUSAL koşullu alan örneği; şirket kuralı değildir.",
+            VisibleWhen: new(DynamicFieldConditions.All, [new("kurgusal_oncelik", DynamicFieldConditions.EqualsOp, ["HIGH"])])),
     ]);
 
     public static async Task AddMissingAsync(PoseidonDbContext db, IEnumerable<Tenant> tenants, CancellationToken ct = default)

@@ -14,7 +14,8 @@ public sealed record LookupItem([property: JsonRequired] string Code, [property:
 { public override string ToString() => nameof(LookupItem); }
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record DynamicFieldDefinition([property: JsonRequired] string Key, [property: JsonRequired] string Label, [property: JsonRequired] string Type,
-    [property: JsonRequired] bool Required, string? ListCode, [property: JsonRequired] int Order, [property: JsonRequired] bool Active, string? Help)
+    [property: JsonRequired] bool Required, string? ListCode, [property: JsonRequired] int Order, [property: JsonRequired] bool Active, string? Help,
+    DynamicFieldCondition? VisibleWhen = null, DynamicFieldCondition? RequiredWhen = null)
 { public override string ToString() => nameof(DynamicFieldDefinition); }
 // One shape for both kinds; the field the kind does not use stays empty.
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -89,6 +90,8 @@ public static class TenantDefinitionPolicy
                 if (f.Order is < 0 or > 9999) Add($"fields[{i}].order", "out_of_range");
             }
             if (c.Fields.All(f => f != null) && !Unique(c.Fields.Select(f => f.Key))) Add("fields", "duplicate_code");
+            // UAT3-DYNFIELD-CONDITIONS-20261207: conditional visibility / requirement (closed predicate, same field set only).
+            DynamicFieldConditions.Validate(c.Fields, Add);
         }
         return Done();
         Dictionary<string, string[]> Done() => errors.ToDictionary(e => e.Key, e => e.Value.ToArray(), StringComparer.Ordinal);
@@ -145,7 +148,12 @@ public static class TenantDefinitionPolicy
         };
     }
 
-    // Required, active fields without a value: the host record's submission is refused with these keys (draft saving stays free).
-    public static string[] MissingValues(IEnumerable<DynamicFieldDefinition> fields, IReadOnlyDictionary<string, string?> values) =>
-        [.. fields.Where(f => f.Active && f.Required && (!values.TryGetValue(f.Key, out var v) || v == null)).OrderBy(f => f.Order).ThenBy(f => f.Key, StringComparer.Ordinal).Select(f => "extra_field:" + f.Key)];
+    // Required, active, visible fields without a value: the host record's submission is refused with these keys (draft saving stays free).
+    // A conditional field counts only while its condition holds; an undecidable (UNKNOWN) condition keeps it visible and required.
+    public static string[] MissingValues(IEnumerable<DynamicFieldDefinition> fields, IReadOnlyDictionary<string, string?> values)
+    {
+        var all = fields.ToArray(); var states = DynamicFieldConditions.Evaluate(all, values);
+        return [.. all.Where(f => states.TryGetValue(f.Key, out var s) && s.Required && (!values.TryGetValue(f.Key, out var v) || v == null))
+            .OrderBy(f => f.Order).ThenBy(f => f.Key, StringComparer.Ordinal).Select(f => "extra_field:" + f.Key)];
+    }
 }

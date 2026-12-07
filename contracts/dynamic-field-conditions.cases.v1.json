@@ -1,0 +1,1383 @@
+{
+  "$comment": "UAT3-DYNFIELD-CONDITIONS-20261207: shared evaluation cases of dynamic-field conditions. Run by tests/Poseidon.Domain.Tests/DynamicFieldConditionTests.cs and frontend/src/product/dynamic-field-conditions.test.ts; both evaluators must give the same states and missing list.",
+  "version": 1,
+  "cases": [
+    {
+      "id": "C01",
+      "description": "No condition: a required field without a value is missing",
+      "fields": [
+        {
+          "key": "fa",
+          "label": "FA",
+          "type": "TEXT",
+          "required": true,
+          "listCode": null,
+          "order": 10,
+          "active": true,
+          "help": null,
+          "visibleWhen": null,
+          "requiredWhen": null
+        }
+      ],
+      "values": {},
+      "expected": {
+        "fa": {
+          "visible": true,
+          "required": true,
+          "review": false,
+          "hiddenValue": false
+        }
+      },
+      "missing": [
+        "extra_field:fa"
+      ]
+    },
+    {
+      "id": "C02",
+      "description": "Shown and required when A equals X; A is X",
+      "fields": [
+        {
+          "key": "fa",
+          "label": "FA",
+          "type": "TEXT",
+          "required": false,
+          "listCode": null,
+          "order": 10,
+          "active": true,
+          "help": null,
+          "visibleWhen": null,
+          "requiredWhen": null
+        },
+        {
+          "key": "fb",
+          "label": "FB",
+          "type": "TEXT",
+          "required": true,
+          "listCode": null,
+          "order": 20,
+          "active": true,
+          "help": null,
+          "visibleWhen": {
+            "match": "ALL",
+            "clauses": [
+              {
+                "field": "fa",
+                "operator": "EQUALS",
+                "values": [
+                  "X"
+                ]
+              }
+            ]
+          },
+          "requiredWhen": null
+        }
+      ],
+      "values": {
+        "fa": "X"
+      },
+      "expected": {
+        "fa": {
+          "visible": true,
+          "required": false,
+          "review": false,
+          "hiddenValue": false
+        },
+        "fb": {
+          "visible": true,
+          "required": true,
+          "review": false,
+          "hiddenValue": false
+        }
+      },
+      "missing": [
+        "extra_field:fb"
+      ]
+    },
+    {
+      "id": "C03",
+      "description": "A is Y: B hidden and not required",
+      "fields": [
+        {
+          "key": "fa",
+          "label": "FA",
+          "type": "TEXT",
+          "required": false,
+          "listCode": null,
+          "order": 10,
+          "active": true,
+          "help": null,
+          "visibleWhen": null,
+          "requiredWhen": null
+        },
+        {
+          "key": "fb",
+          "label": "FB",
+          "type": "TEXT",
+          "required": true,
+          "listCode": null,
+          "order": 20,
+          "active": true,
+          "help": null,
+          "visibleWhen": {
+            "match": "ALL",
+            "clauses": [
+              {
+                "field": "fa",
+                "operator": "EQUALS",
+                "values": [
+                  "X"
+                ]
+              }
+            ]
+          },
+          "requiredWhen": null
+        }
+      ],
+      "values": {
+        "fa": "Y"
+      },
+      "expected": {
+        "fa": {
+          "visible": true,
+          "required": false,
+          "review": false,
+          "hiddenValue": false
+        },
+        "fb": {
+          "visible": false,
+          "required": false,
+          "review": false,
+          "hiddenValue": false
+        }
+      },
+      "missing": []
+    },
+    {
+      "id": "C04",
+      "description": "A unanswered: EQUALS is UNKNOWN, B stays visible and required, marked for review",
+      "fields": [
+        {
+          "key": "fa",
+          "label": "FA",
+          "type": "TEXT",
+          "required": false,
+          "listCode": null,
+          "order": 10,
+          "active": true,
+          "help": null,
+          "visibleWhen": null,
+          "requiredWhen": null
+        },
+        {
+          "key": "fb",
+          "label": "FB",
+          "type": "TEXT",
+          "required": true,
+          "listCode": null,
+          "order": 20,
+          "active": true,
+          "help": null,
+          "visibleWhen": {
+            "match": "ALL",
+            "clauses": [
+              {
+                "field": "fa",
+                "operator": "EQUALS",
+                "values": [
+                  "X"
+                ]
+              }
+            ]
+          },
+          "requiredWhen": null
+        }
+      ],
+      "values": {},
+      "expected": {
+        "fa": {
+          "visible": true,
+          "required": false,
+          "review": false,
+          "hiddenValue": false
+        },
+        "fb": {
+          "visible": true,
+          "required": true,
+          "review": true,
+          "hiddenValue": false
+        }
+      },
+      "missing": [
+        "extra_field:fb"
+      ]
+    },
+    {
+      "id": "C05",
+      "description": "Hidden field keeps its stale value and is flagged, not counted",
+      "fields": [
+        {
+          "key": "fa",
+          "label": "FA",
+          "type": "TEXT",
+          "required": false,
+          "listCode": null,
+          "order": 10,
+          "active": true,
+          "help": null,
+          "visibleWhen": null,
+          "requiredWhen": null
+        },
+        {
+          "key": "fb",
+          "label": "FB",
+          "type": "TEXT",
+          "required": true,
+          "listCode": null,
+          "order": 20,
+          "active": true,
+          "help": null,
+          "visibleWhen": {
+            "match": "ALL",
+            "clauses": [
+              {
+                "field": "fa",
+                "operator": "EQUALS",
+                "values": [
+                  "X"
+                ]
+              }
+            ]
+          },
+          "requiredWhen": null
+        }
+      ],
+      "values": {
+        "fa": "Y",
+        "fb": "old"
+      },
+      "expected": {
+        "fa": {
+          "visible": true,
+          "required": false,
+          "review": false,
+          "hiddenValue": false
+        },
+        "fb": {
+          "visible": false,
+          "required": false,
+          "review": false,
+          "hiddenValue": true
+        }
+      },
+      "missing": []
+    },
+    {
+      "id": "C06",
+      "description": "FILLED is decided by the form: A empty hides B without review",
+      "fields": [
+        {
+          "key": "fa",
+          "label": "FA",
+          "type": "TEXT",
+          "required": false,
+          "listCode": null,
+          "order": 10,
+          "active": true,
+          "help": null,
+          "visibleWhen": null,
+          "requiredWhen": null
+        },
+        {
+          "key": "fb",
+          "label": "FB",
+          "type": "TEXT",
+          "required": false,
+          "listCode": null,
+          "order": 20,
+          "active": true,
+          "help": null,
+          "visibleWhen": {
+            "match": "ALL",
+            "clauses": [
+              {
+                "field": "fa",
+                "operator": "FILLED",
+                "values": null
+              }
+            ]
+          },
+          "requiredWhen": null
+        }
+      ],
+      "values": {},
+      "expected": {
+        "fa": {
+          "visible": true,
+          "required": false,
+          "review": false,
+          "hiddenValue": false
+        },
+        "fb": {
+          "visible": false,
+          "required": false,
+          "review": false,
+          "hiddenValue": false
+        }
+      },
+      "missing": []
+    },
+    {
+      "id": "C07",
+      "description": "EMPTY: A empty shows B",
+      "fields": [
+        {
+          "key": "fa",
+          "label": "FA",
+          "type": "TEXT",
+          "required": false,
+          "listCode": null,
+          "order": 10,
+          "active": true,
+          "help": null,
+          "visibleWhen": null,
+          "requiredWhen": null
+        },
+        {
+          "key": "fb",
+          "label": "FB",
+          "type": "TEXT",
+          "required": true,
+          "listCode": null,
+          "order": 20,
+          "active": true,
+          "help": null,
+          "visibleWhen": {
+            "match": "ALL",
+            "clauses": [
+              {
+                "field": "fa",
+                "operator": "EMPTY",
+                "values": []
+              }
+            ]
+          },
+          "requiredWhen": null
+        }
+      ],
+      "values": {},
+      "expected": {
+        "fa": {
+          "visible": true,
+          "required": false,
+          "review": false,
+          "hiddenValue": false
+        },
+        "fb": {
+          "visible": true,
+          "required": true,
+          "review": false,
+          "hiddenValue": false
+        }
+      },
+      "missing": [
+        "extra_field:fb"
+      ]
+    },
+    {
+      "id": "C08",
+      "description": "IN list on a lookup field",
+      "fields": [
+        {
+          "key": "fa",
+          "label": "FA",
+          "type": "LOOKUP",
+          "required": false,
+          "listCode": "PRIO",
+          "order": 10,
+          "active": true,
+          "help": null,
+          "visibleWhen": null,
+          "requiredWhen": null
+        },
+        {
+          "key": "fb",
+          "label": "FB",
+          "type": "TEXT",
+          "required": true,
+          "listCode": null,
+          "order": 20,
+          "active": true,
+          "help": null,
+          "visibleWhen": {
+            "match": "ALL",
+            "clauses": [
+              {
+                "field": "fa",
+                "operator": "IN",
+                "values": [
+                  "HIGH",
+                  "MEDIUM"
+                ]
+              }
+            ]
+          },
+          "requiredWhen": null
+        }
+      ],
+      "values": {
+        "fa": "MEDIUM",
+        "fb": "why"
+      },
+      "expected": {
+        "fa": {
+          "visible": true,
+          "required": false,
+          "review": false,
+          "hiddenValue": false
+        },
+        "fb": {
+          "visible": true,
+          "required": true,
+          "review": false,
+          "hiddenValue": false
+        }
+      },
+      "missing": []
+    },
+    {
+      "id": "C09",
+      "description": "NOT_EQUALS with A unanswered is UNKNOWN",
+      "fields": [
+        {
+          "key": "fa",
+          "label": "FA",
+          "type": "TEXT",
+          "required": false,
+          "listCode": null,
+          "order": 10,
+          "active": true,
+          "help": null,
+          "visibleWhen": null,
+          "requiredWhen": null
+        },
+        {
+          "key": "fb",
+          "label": "FB",
+          "type": "TEXT",
+          "required": false,
+          "listCode": null,
+          "order": 20,
+          "active": true,
+          "help": null,
+          "visibleWhen": {
+            "match": "ALL",
+            "clauses": [
+              {
+                "field": "fa",
+                "operator": "NOT_EQUALS",
+                "values": [
+                  "X"
+                ]
+              }
+            ]
+          },
+          "requiredWhen": null
+        }
+      ],
+      "values": {},
+      "expected": {
+        "fa": {
+          "visible": true,
+          "required": false,
+          "review": false,
+          "hiddenValue": false
+        },
+        "fb": {
+          "visible": true,
+          "required": false,
+          "review": true,
+          "hiddenValue": false
+        }
+      },
+      "missing": []
+    },
+    {
+      "id": "C10",
+      "description": "ALL: one FALSE and one UNKNOWN is FALSE",
+      "fields": [
+        {
+          "key": "fa",
+          "label": "FA",
+          "type": "TEXT",
+          "required": false,
+          "listCode": null,
+          "order": 10,
+          "active": true,
+          "help": null,
+          "visibleWhen": null,
+          "requiredWhen": null
+        },
+        {
+          "key": "fc",
+          "label": "FC",
+          "type": "TEXT",
+          "required": false,
+          "listCode": null,
+          "order": 20,
+          "active": true,
+          "help": null,
+          "visibleWhen": null,
+          "requiredWhen": null
+        },
+        {
+          "key": "fb",
+          "label": "FB",
+          "type": "TEXT",
+          "required": true,
+          "listCode": null,
+          "order": 30,
+          "active": true,
+          "help": null,
+          "visibleWhen": {
+            "match": "ALL",
+            "clauses": [
+              {
+                "field": "fa",
+                "operator": "EQUALS",
+                "values": [
+                  "X"
+                ]
+              },
+              {
+                "field": "fc",
+                "operator": "EQUALS",
+                "values": [
+                  "Z"
+                ]
+              }
+            ]
+          },
+          "requiredWhen": null
+        }
+      ],
+      "values": {
+        "fa": "Y"
+      },
+      "expected": {
+        "fa": {
+          "visible": true,
+          "required": false,
+          "review": false,
+          "hiddenValue": false
+        },
+        "fc": {
+          "visible": true,
+          "required": false,
+          "review": false,
+          "hiddenValue": false
+        },
+        "fb": {
+          "visible": false,
+          "required": false,
+          "review": false,
+          "hiddenValue": false
+        }
+      },
+      "missing": []
+    },
+    {
+      "id": "C11",
+      "description": "ANY: one TRUE and one UNKNOWN is TRUE",
+      "fields": [
+        {
+          "key": "fa",
+          "label": "FA",
+          "type": "TEXT",
+          "required": false,
+          "listCode": null,
+          "order": 10,
+          "active": true,
+          "help": null,
+          "visibleWhen": null,
+          "requiredWhen": null
+        },
+        {
+          "key": "fc",
+          "label": "FC",
+          "type": "TEXT",
+          "required": false,
+          "listCode": null,
+          "order": 20,
+          "active": true,
+          "help": null,
+          "visibleWhen": null,
+          "requiredWhen": null
+        },
+        {
+          "key": "fb",
+          "label": "FB",
+          "type": "TEXT",
+          "required": true,
+          "listCode": null,
+          "order": 30,
+          "active": true,
+          "help": null,
+          "visibleWhen": {
+            "match": "ANY",
+            "clauses": [
+              {
+                "field": "fa",
+                "operator": "EQUALS",
+                "values": [
+                  "X"
+                ]
+              },
+              {
+                "field": "fc",
+                "operator": "EQUALS",
+                "values": [
+                  "Z"
+                ]
+              }
+            ]
+          },
+          "requiredWhen": null
+        }
+      ],
+      "values": {
+        "fa": "X"
+      },
+      "expected": {
+        "fa": {
+          "visible": true,
+          "required": false,
+          "review": false,
+          "hiddenValue": false
+        },
+        "fc": {
+          "visible": true,
+          "required": false,
+          "review": false,
+          "hiddenValue": false
+        },
+        "fb": {
+          "visible": true,
+          "required": true,
+          "review": false,
+          "hiddenValue": false
+        }
+      },
+      "missing": [
+        "extra_field:fb"
+      ]
+    },
+    {
+      "id": "C12",
+      "description": "ANY: one FALSE and one UNKNOWN is UNKNOWN",
+      "fields": [
+        {
+          "key": "fa",
+          "label": "FA",
+          "type": "TEXT",
+          "required": false,
+          "listCode": null,
+          "order": 10,
+          "active": true,
+          "help": null,
+          "visibleWhen": null,
+          "requiredWhen": null
+        },
+        {
+          "key": "fc",
+          "label": "FC",
+          "type": "TEXT",
+          "required": false,
+          "listCode": null,
+          "order": 20,
+          "active": true,
+          "help": null,
+          "visibleWhen": null,
+          "requiredWhen": null
+        },
+        {
+          "key": "fb",
+          "label": "FB",
+          "type": "TEXT",
+          "required": true,
+          "listCode": null,
+          "order": 30,
+          "active": true,
+          "help": null,
+          "visibleWhen": {
+            "match": "ANY",
+            "clauses": [
+              {
+                "field": "fa",
+                "operator": "EQUALS",
+                "values": [
+                  "X"
+                ]
+              },
+              {
+                "field": "fc",
+                "operator": "EQUALS",
+                "values": [
+                  "Z"
+                ]
+              }
+            ]
+          },
+          "requiredWhen": null
+        }
+      ],
+      "values": {
+        "fa": "Y"
+      },
+      "expected": {
+        "fa": {
+          "visible": true,
+          "required": false,
+          "review": false,
+          "hiddenValue": false
+        },
+        "fc": {
+          "visible": true,
+          "required": false,
+          "review": false,
+          "hiddenValue": false
+        },
+        "fb": {
+          "visible": true,
+          "required": true,
+          "review": true,
+          "hiddenValue": false
+        }
+      },
+      "missing": [
+        "extra_field:fb"
+      ]
+    },
+    {
+      "id": "C13",
+      "description": "Required only when A is yes; A is no: visible, optional",
+      "fields": [
+        {
+          "key": "fa",
+          "label": "FA",
+          "type": "BOOLEAN",
+          "required": false,
+          "listCode": null,
+          "order": 10,
+          "active": true,
+          "help": null,
+          "visibleWhen": null,
+          "requiredWhen": null
+        },
+        {
+          "key": "fb",
+          "label": "FB",
+          "type": "TEXT",
+          "required": false,
+          "listCode": null,
+          "order": 20,
+          "active": true,
+          "help": null,
+          "visibleWhen": null,
+          "requiredWhen": {
+            "match": "ALL",
+            "clauses": [
+              {
+                "field": "fa",
+                "operator": "EQUALS",
+                "values": [
+                  "true"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "values": {
+        "fa": "false"
+      },
+      "expected": {
+        "fa": {
+          "visible": true,
+          "required": false,
+          "review": false,
+          "hiddenValue": false
+        },
+        "fb": {
+          "visible": true,
+          "required": false,
+          "review": false,
+          "hiddenValue": false
+        }
+      },
+      "missing": []
+    },
+    {
+      "id": "C14",
+      "description": "Required only when A is yes; A unanswered: required and marked for review",
+      "fields": [
+        {
+          "key": "fa",
+          "label": "FA",
+          "type": "BOOLEAN",
+          "required": false,
+          "listCode": null,
+          "order": 10,
+          "active": true,
+          "help": null,
+          "visibleWhen": null,
+          "requiredWhen": null
+        },
+        {
+          "key": "fb",
+          "label": "FB",
+          "type": "TEXT",
+          "required": false,
+          "listCode": null,
+          "order": 20,
+          "active": true,
+          "help": null,
+          "visibleWhen": null,
+          "requiredWhen": {
+            "match": "ALL",
+            "clauses": [
+              {
+                "field": "fa",
+                "operator": "EQUALS",
+                "values": [
+                  "true"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "values": {},
+      "expected": {
+        "fa": {
+          "visible": true,
+          "required": false,
+          "review": false,
+          "hiddenValue": false
+        },
+        "fb": {
+          "visible": true,
+          "required": true,
+          "review": true,
+          "hiddenValue": false
+        }
+      },
+      "missing": [
+        "extra_field:fb"
+      ]
+    },
+    {
+      "id": "C15",
+      "description": "Chain: a hidden referenced field reads as empty",
+      "fields": [
+        {
+          "key": "fa",
+          "label": "FA",
+          "type": "TEXT",
+          "required": false,
+          "listCode": null,
+          "order": 10,
+          "active": true,
+          "help": null,
+          "visibleWhen": null,
+          "requiredWhen": null
+        },
+        {
+          "key": "fb",
+          "label": "FB",
+          "type": "TEXT",
+          "required": false,
+          "listCode": null,
+          "order": 20,
+          "active": true,
+          "help": null,
+          "visibleWhen": {
+            "match": "ALL",
+            "clauses": [
+              {
+                "field": "fa",
+                "operator": "EQUALS",
+                "values": [
+                  "X"
+                ]
+              }
+            ]
+          },
+          "requiredWhen": null
+        },
+        {
+          "key": "fc",
+          "label": "FC",
+          "type": "TEXT",
+          "required": true,
+          "listCode": null,
+          "order": 30,
+          "active": true,
+          "help": null,
+          "visibleWhen": {
+            "match": "ALL",
+            "clauses": [
+              {
+                "field": "fb",
+                "operator": "FILLED",
+                "values": null
+              }
+            ]
+          },
+          "requiredWhen": null
+        }
+      ],
+      "values": {
+        "fa": "Y",
+        "fb": "v"
+      },
+      "expected": {
+        "fa": {
+          "visible": true,
+          "required": false,
+          "review": false,
+          "hiddenValue": false
+        },
+        "fb": {
+          "visible": false,
+          "required": false,
+          "review": false,
+          "hiddenValue": true
+        },
+        "fc": {
+          "visible": false,
+          "required": false,
+          "review": false,
+          "hiddenValue": false
+        }
+      },
+      "missing": []
+    },
+    {
+      "id": "C16",
+      "description": "Chain: EQUALS on a hidden field is FALSE, NOT_EQUALS is TRUE",
+      "fields": [
+        {
+          "key": "fa",
+          "label": "FA",
+          "type": "TEXT",
+          "required": false,
+          "listCode": null,
+          "order": 10,
+          "active": true,
+          "help": null,
+          "visibleWhen": null,
+          "requiredWhen": null
+        },
+        {
+          "key": "fb",
+          "label": "FB",
+          "type": "TEXT",
+          "required": false,
+          "listCode": null,
+          "order": 20,
+          "active": true,
+          "help": null,
+          "visibleWhen": {
+            "match": "ALL",
+            "clauses": [
+              {
+                "field": "fa",
+                "operator": "EQUALS",
+                "values": [
+                  "X"
+                ]
+              }
+            ]
+          },
+          "requiredWhen": null
+        },
+        {
+          "key": "fc",
+          "label": "FC",
+          "type": "TEXT",
+          "required": false,
+          "listCode": null,
+          "order": 30,
+          "active": true,
+          "help": null,
+          "visibleWhen": {
+            "match": "ALL",
+            "clauses": [
+              {
+                "field": "fb",
+                "operator": "EQUALS",
+                "values": [
+                  "v"
+                ]
+              }
+            ]
+          },
+          "requiredWhen": null
+        },
+        {
+          "key": "fd",
+          "label": "FD",
+          "type": "TEXT",
+          "required": false,
+          "listCode": null,
+          "order": 40,
+          "active": true,
+          "help": null,
+          "visibleWhen": {
+            "match": "ALL",
+            "clauses": [
+              {
+                "field": "fb",
+                "operator": "NOT_EQUALS",
+                "values": [
+                  "v"
+                ]
+              }
+            ]
+          },
+          "requiredWhen": null
+        }
+      ],
+      "values": {
+        "fa": "Y",
+        "fb": "v"
+      },
+      "expected": {
+        "fa": {
+          "visible": true,
+          "required": false,
+          "review": false,
+          "hiddenValue": false
+        },
+        "fb": {
+          "visible": false,
+          "required": false,
+          "review": false,
+          "hiddenValue": true
+        },
+        "fc": {
+          "visible": false,
+          "required": false,
+          "review": false,
+          "hiddenValue": false
+        },
+        "fd": {
+          "visible": true,
+          "required": false,
+          "review": false,
+          "hiddenValue": false
+        }
+      },
+      "missing": []
+    },
+    {
+      "id": "C17",
+      "description": "Numbers compare by value",
+      "fields": [
+        {
+          "key": "fa",
+          "label": "FA",
+          "type": "NUMBER",
+          "required": false,
+          "listCode": null,
+          "order": 10,
+          "active": true,
+          "help": null,
+          "visibleWhen": null,
+          "requiredWhen": null
+        },
+        {
+          "key": "fb",
+          "label": "FB",
+          "type": "TEXT",
+          "required": true,
+          "listCode": null,
+          "order": 20,
+          "active": true,
+          "help": null,
+          "visibleWhen": {
+            "match": "ALL",
+            "clauses": [
+              {
+                "field": "fa",
+                "operator": "EQUALS",
+                "values": [
+                  "1.5"
+                ]
+              }
+            ]
+          },
+          "requiredWhen": null
+        }
+      ],
+      "values": {
+        "fa": "+01.50"
+      },
+      "expected": {
+        "fa": {
+          "visible": true,
+          "required": false,
+          "review": false,
+          "hiddenValue": false
+        },
+        "fb": {
+          "visible": true,
+          "required": true,
+          "review": false,
+          "hiddenValue": false
+        }
+      },
+      "missing": [
+        "extra_field:fb"
+      ]
+    },
+    {
+      "id": "C18",
+      "description": "A reference to an inactive field is UNKNOWN",
+      "fields": [
+        {
+          "key": "fa",
+          "label": "FA",
+          "type": "TEXT",
+          "required": false,
+          "listCode": null,
+          "order": 10,
+          "active": false,
+          "help": null,
+          "visibleWhen": null,
+          "requiredWhen": null
+        },
+        {
+          "key": "fb",
+          "label": "FB",
+          "type": "TEXT",
+          "required": true,
+          "listCode": null,
+          "order": 20,
+          "active": true,
+          "help": null,
+          "visibleWhen": {
+            "match": "ALL",
+            "clauses": [
+              {
+                "field": "fa",
+                "operator": "EQUALS",
+                "values": [
+                  "X"
+                ]
+              }
+            ]
+          },
+          "requiredWhen": null
+        }
+      ],
+      "values": {},
+      "expected": {
+        "fa": {
+          "visible": false,
+          "required": false,
+          "review": false,
+          "hiddenValue": false
+        },
+        "fb": {
+          "visible": true,
+          "required": true,
+          "review": true,
+          "hiddenValue": false
+        }
+      },
+      "missing": [
+        "extra_field:fb"
+      ]
+    },
+    {
+      "id": "C19",
+      "description": "Inactive field with a value: shown read-only, never required",
+      "fields": [
+        {
+          "key": "fa",
+          "label": "FA",
+          "type": "TEXT",
+          "required": true,
+          "listCode": null,
+          "order": 10,
+          "active": false,
+          "help": null,
+          "visibleWhen": null,
+          "requiredWhen": null
+        }
+      ],
+      "values": {
+        "fa": "kept"
+      },
+      "expected": {
+        "fa": {
+          "visible": true,
+          "required": false,
+          "review": false,
+          "hiddenValue": false
+        }
+      },
+      "missing": []
+    },
+    {
+      "id": "C20",
+      "description": "Unanswered yes/no is never read as no",
+      "fields": [
+        {
+          "key": "fa",
+          "label": "FA",
+          "type": "BOOLEAN",
+          "required": false,
+          "listCode": null,
+          "order": 10,
+          "active": true,
+          "help": null,
+          "visibleWhen": null,
+          "requiredWhen": null
+        },
+        {
+          "key": "fb",
+          "label": "FB",
+          "type": "TEXT",
+          "required": true,
+          "listCode": null,
+          "order": 20,
+          "active": true,
+          "help": null,
+          "visibleWhen": {
+            "match": "ALL",
+            "clauses": [
+              {
+                "field": "fa",
+                "operator": "EQUALS",
+                "values": [
+                  "false"
+                ]
+              }
+            ]
+          },
+          "requiredWhen": null
+        }
+      ],
+      "values": {},
+      "expected": {
+        "fa": {
+          "visible": true,
+          "required": false,
+          "review": false,
+          "hiddenValue": false
+        },
+        "fb": {
+          "visible": true,
+          "required": true,
+          "review": true,
+          "hiddenValue": false
+        }
+      },
+      "missing": [
+        "extra_field:fb"
+      ]
+    },
+    {
+      "id": "C21",
+      "description": "Upstream UNKNOWN visibility with a value still compares the value",
+      "fields": [
+        {
+          "key": "fa",
+          "label": "FA",
+          "type": "TEXT",
+          "required": false,
+          "listCode": null,
+          "order": 10,
+          "active": true,
+          "help": null,
+          "visibleWhen": null,
+          "requiredWhen": null
+        },
+        {
+          "key": "fb",
+          "label": "FB",
+          "type": "TEXT",
+          "required": false,
+          "listCode": null,
+          "order": 20,
+          "active": true,
+          "help": null,
+          "visibleWhen": {
+            "match": "ALL",
+            "clauses": [
+              {
+                "field": "fa",
+                "operator": "EQUALS",
+                "values": [
+                  "X"
+                ]
+              }
+            ]
+          },
+          "requiredWhen": null
+        },
+        {
+          "key": "fc",
+          "label": "FC",
+          "type": "TEXT",
+          "required": true,
+          "listCode": null,
+          "order": 30,
+          "active": true,
+          "help": null,
+          "visibleWhen": {
+            "match": "ALL",
+            "clauses": [
+              {
+                "field": "fb",
+                "operator": "EQUALS",
+                "values": [
+                  "v"
+                ]
+              }
+            ]
+          },
+          "requiredWhen": null
+        }
+      ],
+      "values": {
+        "fb": "v"
+      },
+      "expected": {
+        "fa": {
+          "visible": true,
+          "required": false,
+          "review": false,
+          "hiddenValue": false
+        },
+        "fb": {
+          "visible": true,
+          "required": false,
+          "review": true,
+          "hiddenValue": false
+        },
+        "fc": {
+          "visible": true,
+          "required": true,
+          "review": false,
+          "hiddenValue": false
+        }
+      },
+      "missing": [
+        "extra_field:fc"
+      ]
+    }
+  ]
+}
