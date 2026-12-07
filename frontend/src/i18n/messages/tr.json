@@ -8351,7 +8351,22 @@
       "entity_register_revision": "Kayıt sürümü",
       "entity_file_stage": "Dosya yükleme aşaması",
       "entity_stored_file": "Saklanan dosya",
-      "entity_unknown": "Diğer kayıt"
+      "entity_unknown": "Diğer kayıt",
+      "withheld": "Bu sayfadaki {{count}} kayıt ekranın tanımadığı bir biçimde geldi; gösterilmiyor ve teknik inceleme bekliyor. Diğer kayıtlar aşağıda.",
+      "entity_defect": "Arıza",
+      "entity_defect_revision": "Arıza sürümü",
+      "entity_defect_lifecycle": "Arıza yaşam döngüsü",
+      "entity_defect_lifecycle_record": "Arıza yaşam döngüsü adımı",
+      "entity_safety_event_triage": "Emniyet olayı ön değerlendirmesi",
+      "entity_safety_investigation": "Olay incelemesi",
+      "entity_safety_investigation_revision": "Olay incelemesi sürümü",
+      "entity_safety_investigation_decision": "Olay incelemesi kararı (onay, iade, ret)",
+      "entity_safety_identity_access": "Gizli bildirimde kimlik okuma",
+      "entity_workflow_task": "Onay görevi",
+      "entity_workflow_event": "İş akışı adımı",
+      "entity_workflow_definition_decision": "İş akışı tanımı kararı",
+      "entity_workflow_setting_decision": "Onaylayan ayarı kararı",
+      "entity_integration_definition_decision": "Bağlantı tanımı kararı"
     },
     "RouteStates_copy": {
       "notFoundTitle": "Sayfa bulunamadı",
@@ -13318,6 +13333,7 @@
     "m_7a1e000000000002": "Eğitim planı",
     "m_7a1e000000000003": "Yeterlilik incelemesi",
     "m_7a1e000000000004": "İK yönetici panosu",
-    "m_7a1e000000000005": "Ödül, takdir ve teşvik"
+    "m_7a1e000000000005": "Ödül, takdir ve teşvik",
+    "m_74b07100cc802c67": "Eksik olan: bu gemi için onaylı bir bildirim kuralı. Bildirim kuralları kurulum ayarlarında gemi bazında, sistem yöneticisi tarafından tanımlanır ve bakım gözlemlerinin \"süresi geldi\" ve \"inceleme gerekli\" durumları için uyarı üretir. Kayıt iadeleri ve onaylar bu listeye düşmez; size iade edilen veya onayınızı bekleyen kayıtlar Gelen kutum ve onay kuyruğunda görünür."
   }
 }

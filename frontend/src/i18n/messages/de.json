@@ -8351,7 +8351,22 @@
       "entity_register_revision": "Registerversion",
       "entity_file_stage": "Datei-Upload-Phase",
       "entity_stored_file": "Gespeicherte Datei",
-      "entity_unknown": "Anderer Datensatz"
+      "entity_unknown": "Anderer Datensatz",
+      "withheld": "{{count}} Einträge auf dieser Seite haben ein unbekanntes Format; sie werden bis zu einer technischen Prüfung zurückgehalten. Die übrigen Einträge stehen unten.",
+      "entity_defect": "Mangel",
+      "entity_defect_revision": "Mangelversion",
+      "entity_defect_lifecycle": "Mangel-Lebenszyklus",
+      "entity_defect_lifecycle_record": "Schritt im Mangel-Lebenszyklus",
+      "entity_safety_event_triage": "Ersteinstufung eines Sicherheitsereignisses",
+      "entity_safety_investigation": "Ereignisuntersuchung",
+      "entity_safety_investigation_revision": "Version der Ereignisuntersuchung",
+      "entity_safety_investigation_decision": "Entscheidung zur Ereignisuntersuchung (Freigabe, Rückgabe, Ablehnung)",
+      "entity_safety_identity_access": "Identitätsabruf bei vertraulicher Meldung",
+      "entity_workflow_task": "Freigabeaufgabe",
+      "entity_workflow_event": "Workflow-Schritt",
+      "entity_workflow_definition_decision": "Entscheidung zur Workflow-Definition",
+      "entity_workflow_setting_decision": "Entscheidung zur Freigeber-Einstellung",
+      "entity_integration_definition_decision": "Entscheidung zur Verbindungsdefinition"
     },
     "RouteStates_copy": {
       "notFoundTitle": "Seite nicht gefunden",
@@ -13318,6 +13333,7 @@
     "m_7a1e000000000002": "Training plan",
     "m_7a1e000000000003": "Qualification review",
     "m_7a1e000000000004": "HR manager dashboard",
-    "m_7a1e000000000005": "Reward and incentive"
+    "m_7a1e000000000005": "Reward and incentive",
+    "m_74b07100cc802c67": "Es fehlt: eine freigegebene Benachrichtigungsregel für dieses Schiff. Benachrichtigungsregeln werden je Schiff in den Installationseinstellungen vom Systemadministrator festgelegt und melden fällige oder prüfpflichtige Wartungsbeobachtungen. Rückgaben und Freigaben von Datensätzen erscheinen nicht in dieser Liste; an Sie zurückgegebene oder auf Ihre Freigabe wartende Datensätze stehen in Meinem Eingang und in der Freigabewarteschlange."
   }
 }

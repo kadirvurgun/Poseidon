@@ -8351,7 +8351,22 @@
       "entity_register_revision": "Версия реестра",
       "entity_file_stage": "Этап загрузки файла",
       "entity_stored_file": "Сохранённый файл",
-      "entity_unknown": "Другая запись"
+      "entity_unknown": "Другая запись",
+      "withheld": "{{count}} records on this page arrived in a form this screen does not recognise; they are withheld pending a technical review. The other records are listed below.",
+      "entity_defect": "Defect",
+      "entity_defect_revision": "Defect revision",
+      "entity_defect_lifecycle": "Defect lifecycle",
+      "entity_defect_lifecycle_record": "Defect lifecycle step",
+      "entity_safety_event_triage": "Safety event triage",
+      "entity_safety_investigation": "Incident investigation",
+      "entity_safety_investigation_revision": "Incident investigation revision",
+      "entity_safety_investigation_decision": "Incident investigation decision (approve, return, reject)",
+      "entity_safety_identity_access": "Confidential report identity read",
+      "entity_workflow_task": "Approval task",
+      "entity_workflow_event": "Workflow step",
+      "entity_workflow_definition_decision": "Workflow definition decision",
+      "entity_workflow_setting_decision": "Approver setting decision",
+      "entity_integration_definition_decision": "Connection definition decision"
     },
     "RouteStates_copy": {
       "notFoundTitle": "Страница не найдена",
@@ -13318,6 +13333,7 @@
     "m_7a1e000000000002": "Training plan",
     "m_7a1e000000000003": "Qualification review",
     "m_7a1e000000000004": "HR manager dashboard",
-    "m_7a1e000000000005": "Reward and incentive"
+    "m_7a1e000000000005": "Reward and incentive",
+    "m_74b07100cc802c67": "What is missing: an approved notification rule for this vessel. Notification rules are set per vessel in the installation settings by the system administrator and raise notices for maintenance observations that are due or need review. Returns and approvals of records do not appear in this list; records returned to you or waiting for your approval are shown in My inbox and the approval queue."
   }
 }
