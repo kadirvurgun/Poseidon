@@ -18,6 +18,9 @@ export type PermitGasReading = S['PermitGasReadingDto']
 export type PermitIsolation = S['PermitIsolationDto']
 export type PermitSimops = S['PermitSimopsDto']
 export type PermitSimopsConflict = S['PermitSimopsConflictDto']
+export type SimopsReview = S['SimopsReviewDto']
+export type SimopsReviewContent = S['SimopsReviewContent']
+export type PermitEquipment = S['PermitEquipmentDto']
 
 export const permitStates = ['DRAFT', 'SUBMITTED', 'RETURNED', 'REJECTED', 'ISSUED', 'ACTIVE', 'SUSPENDED', 'HANDBACK_PENDING', 'CLOSED', 'CANCELLED'] as const
 export const permitStages = ['APPLICATION', 'HAZARDS', 'ISOLATION', 'GAS', 'APPROVAL', 'ISSUED', 'ACTIVE', 'SUSPENDED', 'HANDBACK', 'CLOSED', 'ENDED'] as const
@@ -29,7 +32,14 @@ export const answers = ['YES', 'NO', 'UNKNOWN'] as const
 export const teamRoles = ['PERFORMER', 'SUPERVISOR', 'STANDBY'] as const
 export const isolationStates = ['PLANNED', 'APPLIED', 'VERIFIED', 'REMOVED'] as const
 // SIMOPS (B-03): why another permit of the vessel is listed with this one. A different place is no proof of separation.
-export const simopsMatches = ['SAME_LOCATION', 'SAME_EQUIPMENT', 'SAME_ISOLATION_POINT', 'LOCATION_UNKNOWN', 'SAME_VESSEL_WINDOW'] as const
+// SAME_EQUIPMENT_REF / SAME_ISOLATION_ASSET are exact equipment register references (UAT4, N21): a stronger reason, still no verdict.
+export const simopsMatches = ['SAME_EQUIPMENT_REF', 'SAME_ISOLATION_ASSET', 'SAME_LOCATION', 'SAME_EQUIPMENT', 'SAME_ISOLATION_POINT', 'LOCATION_UNKNOWN', 'SAME_VESSEL_WINDOW'] as const
+export const exactSimopsMatches: readonly string[] = ['SAME_EQUIPMENT_REF', 'SAME_ISOLATION_ASSET']
+// SIMOPS review record (UAT4, 50.01 Rev3 paragraphs 176-177, 831-838): lifecycle, current use and the commands a reader may send.
+export const simopsReviewStates = ['DRAFT', 'IN_REVIEW', 'RETURNED', 'APPROVED', 'REJECTED', 'WITHDRAWN'] as const
+export const simopsReviewUses = ['NOT_APPROVED', 'CURRENT', 'REVIEW_REQUIRED', 'WITHDRAWN'] as const
+export const simopsReviewActions = ['CREATE', 'EDIT', 'SUBMIT', 'APPROVE', 'RETURN', 'REJECT', 'REVISE', 'WITHDRAW'] as const
+export const simopsDecisions = ['APPROVE', 'RETURN', 'REJECT'] as const
 export const gasResults = ['WITHIN', 'OUTSIDE', 'INCOMPLETE', 'NO_LIMITS', 'CALIBRATION_EXPIRED', 'CALIBRATION_UNKNOWN'] as const
 export type PermitStep = typeof permitSteps[number]
 
@@ -40,9 +50,17 @@ export type PermitScreen = typeof permitScreens[number]
 const object = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
 const one = (v: unknown, values: readonly string[]) => typeof v === 'string' && values.includes(v)
 const fail = (): never => { throw new ApiError(502, 'invalid_permit_contract') }
+const matches = (v: unknown) => Array.isArray(v) && v.length > 0 && v.every(m => one(m, simopsMatches))
+const review = (r: unknown) => object(r) && isGuid(r.id) && isGuid(r.permitId) && one(r.state, simopsReviewStates) && one(r.use, simopsReviewUses) && object(r.content) &&
+  Array.isArray((r.content as Record<string, unknown>).measures) && typeof r.contentHash === 'string' && typeof r.membershipFrozen === 'boolean' && Array.isArray(r.participants) &&
+  r.participants.every(p => object(p) && isGuid(p.permitId) && matches(p.matches)) && Array.isArray(r.actions) && r.actions.every(a => one(a, simopsReviewActions)) &&
+  Array.isArray(r.events) && r.events.every(e => object(e) && one(e.action, simopsReviewActions) && one(e.state, simopsReviewStates)) && Array.isArray(r.missing) &&
+  (r.decision === null || one(r.decision, simopsDecisions)) &&
+  // A current use belongs to an approved review only; a decision action belongs to a review in review only.
+  (r.use !== 'CURRENT' || r.state === 'APPROVED') && (!r.actions.some(a => one(a, simopsDecisions)) || r.state === 'IN_REVIEW')
 const simops = (v: unknown) => object(v) && Array.isArray(v.conflicts) && typeof v.hash === 'string' && typeof v.reviewed === 'boolean' && typeof v.stale === 'boolean' &&
-  typeof v.canReview === 'boolean' && v.conflicts.every(c => object(c) && isGuid(c.permitId) && typeof c.permitNo === 'string' && one(c.state, permitStates) &&
-    Array.isArray(c.matches) && c.matches.length > 0 && c.matches.every(m => one(m, simopsMatches)))
+  typeof v.canCreate === 'boolean' && v.conflicts.every(c => object(c) && isGuid(c.permitId) && typeof c.permitNo === 'string' && one(c.state, permitStates) && matches(c.matches)) &&
+  (v.review === null || review(v.review)) && Array.isArray(v.history) && v.history.every(review)
 const checks = (v: unknown) => Array.isArray(v) && v.every(c => object(c) && typeof c.key === 'string' && one(c.state, checkStates) && Array.isArray(c.reasons) && c.reasons.every(r => typeof r === 'string'))
 
 export function decodePermit(v: unknown, vessel: string, id?: string): Permit {
@@ -54,8 +72,9 @@ export function decodePermit(v: unknown, vessel: string, id?: string): Permit {
   if (p.authorization === 'VALID' && p.state !== 'ACTIVE') fail()
   if (p.isolations.some(i => !one(i.state, isolationStates)) || p.gasReadings.some(g => !one(g.result, gasResults) || !one(g.resultWhenRecorded, gasResults))) fail()
   if (p.actions.includes('APPROVE') && p.state !== 'SUBMITTED') fail()
-  // A reviewed SIMOPS set is never reported for an empty overlap list, and a review offer never sits next to a reviewed set.
-  if (p.simops.reviewed && (p.simops.conflicts.length === 0 || p.simops.canReview)) fail()
+  // A reviewed SIMOPS set is never reported for an empty overlap list or without an approved review of exactly that set; a live review is never WITHDRAWN.
+  if (p.simops.reviewed && (p.simops.conflicts.length === 0 || p.simops.review?.use !== 'CURRENT')) fail()
+  if (p.simops.review?.state === 'WITHDRAWN' || p.simops.review && p.simops.canCreate) fail()
   return p
 }
 export function decodePermitPage(v: unknown): PermitPage {
@@ -88,9 +107,15 @@ export const permitApi = {
   },
 }
 export const permitPath = base
+// SIMOPS review commands live on their own resource (/api/v1/hse/simops-reviews) and answer with the subject permit.
+export const simopsPath = (vessel: string, suffix = '') => {
+  if (!isGuid(vessel)) throw new ApiError(400, 'invalid_context')
+  return `hse/simops-reviews${suffix}?vesselId=${vessel}`
+}
+export const emptySimopsReview = (): SimopsReviewContent => ({ coordinator: null, communication: null, controls: null, measures: [] })
 
 export const emptyPermit = (): PermitContent => ({ workType: null, title: null, location: null, equipment: null, workScope: null, plannedFrom: null, plannedTo: null,
-  riskAssessmentId: null, team: [], isolationRequired: null, gasTestRequired: null, hazards: [] })
+  riskAssessmentId: null, team: [], isolationRequired: null, gasTestRequired: null, hazards: [], equipmentIds: null })
 export const emptyHazard = (): PermitHazard => ({ id: crypto.randomUUID(), description: '', sourceHazardId: null, controls: [] })
 export const emptyControl = (): PermitControl => ({ id: crypto.randomUUID(), description: '', required: true, confirmation: null })
 

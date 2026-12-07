@@ -8,8 +8,9 @@ import { EnterpriseActions, EnterprisePageHeader } from './EnterprisePatterns'
 import { EnterpriseChrome } from './EnterpriseChrome'
 import { ApiError, session as readSession, type Session } from './api'
 import { isGuid } from './identifiers'
-import { answers, emptyControl, emptyHazard, emptyPermit, hazardsFromRisk, parseReading, permitApi, permitFieldErrors, permitPath, permitScreens, reasonSteps, teamRoles,
-  decodePermit, type Permit, type PermitCheck, type PermitContent, type PermitOptions, type PermitPage, type PermitScreen, type PermitStep } from './permit-api'
+import { answers, emptyControl, emptyHazard, emptyPermit, emptySimopsReview, exactSimopsMatches, hazardsFromRisk, parseReading, permitApi, permitFieldErrors, permitPath, permitScreens, reasonSteps, simopsPath, teamRoles,
+  decodePermit, type Permit, type PermitCheck, type PermitContent, type PermitEquipment, type PermitOptions, type PermitPage, type PermitScreen, type PermitStep, type SimopsReview,
+  type SimopsReviewContent } from './permit-api'
 import { failureKind, freezeRiskCommand, sendAssessmentCommand } from './risk-api'
 import './risk-workspace.css'
 import './permit-to-work.css'
@@ -91,11 +92,13 @@ function Surface({ route, language, onLanguage, go }: { route: PermitRoute; lang
   const reload = () => { setFailed(null); setIssue(noIssue); setAttempt(n => n + 1) }
 
   // One command at a time; a new key per attempt. A refusal names its fields and gate rows; the outcome is read again from the server.
-  const send = async (method: 'POST' | 'PUT', suffix: string, body: unknown, next?: PermitScreen) => {
+  const send = async (method: 'POST' | 'PUT', suffix: string, body: unknown, next?: PermitScreen, resource: 'permit' | 'simops' = 'permit') => {
     if (!loaded?.user.csrfToken || !vessel || busy || offline) return
     setBusy(true); setIssue(noIssue)
     try {
-      const saved = decodePermit(await sendAssessmentCommand(freezeRiskCommand(method, permitPath(vessel, suffix), body, vessel), loaded.user.csrfToken, new AbortController().signal), vessel)
+      // SIMOPS review commands have their own resource and answer with the subject permit, like every permit command.
+      const path = resource === 'simops' ? simopsPath(vessel, suffix) : permitPath(vessel, suffix)
+      const saved = decodePermit(await sendAssessmentCommand(freezeRiskCommand(method, path, body, vessel), loaded.user.csrfToken, new AbortController().signal), vessel)
       setLoaded(current => current ? { ...current, permit: saved } : current)
       go(permitHref(next ?? (screen === 'ptw-center' ? 'ptw-application' : screen), vessel, saved.id)); setAttempt(n => n + 1)
     } catch (e) {
@@ -228,7 +231,7 @@ function PermitPick({ t, language, page, screen, vessel, go, canWrite }: { t: Co
   </section>
 }
 
-type Send = (method: 'POST' | 'PUT', suffix: string, body: unknown, next?: PermitScreen) => Promise<void>
+type Send = (method: 'POST' | 'PUT', suffix: string, body: unknown, next?: PermitScreen, resource?: 'permit' | 'simops') => Promise<void>
 type ViewProps = { t: Copy; language: Locale; record: Permit; options: PermitOptions; disabled: boolean; issue: Issue; send: Send; go: (h: string) => void }
 
 function PermitScreenView(props: ViewProps & { screen: PermitScreen }) {
@@ -242,6 +245,7 @@ function PermitScreenView(props: ViewProps & { screen: PermitScreen }) {
       {screen !== 'ptw-approval' && record.simops.conflicts.length > 0 && !record.simops.reviewed && <StateMessage kind="warning" data-testid="simops-head"
         title={record.simops.stale ? t.simopsStale : t.simopsWarning.replace('{{count}}', String(record.simops.conflicts.length))}
         actions={<Button variant="outline" onClick={() => props.go(permitHref('ptw-approval', record.vesselId, record.id))}>{t.simopsOpen}</Button>}/>}
+      {screen !== 'ptw-approval' && record.simops.review && <SimopsSummary t={t} language={language} review={record.simops.review}/>}
     </section>
     {screen === 'ptw-application' && <ApplicationForm key={`${record.id}:${record.version}`} {...props} record={record}/>}
     {screen === 'ptw-hazard-controls' && <HazardEditor key={`${record.id}:${record.version}`} {...props}/>}
@@ -268,7 +272,24 @@ function Field({ id, label, errors, t, children, hint }: { id: string; label: st
     {errors?.length ? <small role="alert" className="ptw-error" id={`ptw-${id}-error`}>{errors.map(e => say(t, 'fe_' + e, say(t, 'r_' + e))).join(' · ')}</small> : null}</div>
 }
 
-const applicationFields = ['permit_no', 'work_type', 'title', 'location', 'equipment', 'work_scope', 'planned_from', 'planned_to', 'risk_assessment']
+const applicationFields = ['permit_no', 'work_type', 'title', 'location', 'equipment', 'equipment_refs', 'work_scope', 'planned_from', 'planned_to', 'risk_assessment']
+// Equipment register references (UAT4, N21 equipment_ids[]): optional, from the vessel's register; only a reader with the equipment read right sees names.
+// The place stays free text: there is no structured vessel-space register yet.
+const equipmentLabel = (t: Copy, e: PermitEquipment) => !e.available ? t.equipmentGone : e.code || e.name ? [e.code, e.name].filter(Boolean).join(' · ') : t.equipmentHidden
+function EquipmentRefs({ t, options, record, value, disabled, errors, onChange }: { t: Copy; options: PermitOptions; record: Permit | null; value: string[]; disabled: boolean; errors: string[]; onChange: (ids: string[]) => void }) {
+  const known = (id: string) => options.equipment.find(e => e.id === id) ?? record?.equipment.find(e => e.id === id)
+  const free = options.equipment.filter(e => !value.includes(e.id))
+  return <div className="risk-field" data-field="equipment_refs">
+    <label htmlFor="ptw-equipment_refs">{t.equipmentRefs}</label>
+    {value.length > 0 && <ul className="risk-list" data-testid="equipment-refs">{value.map(id => { const e = known(id); return <li key={id}>{e ? equipmentLabel(t, e) : t.equipmentHidden}
+      {!disabled && <Button type="button" variant="ghost" size="sm" onClick={() => onChange(value.filter(x => x !== id))}>{t.remove}</Button>}</li> })}</ul>}
+    {!options.equipmentReadable ? <small>{t.equipmentNoRight}</small> : !disabled && <select id="ptw-equipment_refs" value="" onChange={e => { if (e.target.value) onChange([...value, e.target.value]) }}>
+      <option value="">{options.equipment.length === 0 ? t.equipmentNone : t.equipmentAdd}</option>
+      {free.map(e => <option key={e.id} value={e.id}>{equipmentLabel(t, e)}</option>)}</select>}
+    <small>{t.equipmentRefsHint}</small>
+    {errors.length > 0 && <small role="alert" className="ptw-error">{errors.map(e => say(t, 'fe_' + e)).join(' · ')}</small>}
+  </div>
+}
 function ApplicationForm({ t, options, record, disabled, issue, send, go }: { t: Copy; options: PermitOptions; record: Permit | null; disabled: boolean; issue: Issue; send: Send; go?: (h: string) => void }) {
   const [content, setContent] = useState<PermitContent>(() => record ? structuredClone(record.content) : emptyPermit())
   const [permitNo, setPermitNo] = useState(''), [reason, setReason] = useState('')
@@ -313,6 +334,8 @@ function ApplicationForm({ t, options, record, disabled, issue, send, go }: { t:
       <Field id="title" label={t.title} t={t} errors={errors('title')}><input id="ptw-title" maxLength={200} value={content.title ?? ''} disabled={ro} onChange={e => set('title', nullable(e.target.value))}/></Field>
       <Field id="location" label={t.location} t={t} errors={errors('location')}><input id="ptw-location" maxLength={200} value={content.location ?? ''} disabled={ro} onChange={e => set('location', nullable(e.target.value))}/></Field>
       <Field id="equipment" label={t.equipment} t={t} errors={errors('equipment')}><input id="ptw-equipment" maxLength={200} value={content.equipment ?? ''} disabled={ro} onChange={e => set('equipment', nullable(e.target.value))}/></Field>
+      <EquipmentRefs t={t} options={options} record={record} value={content.equipmentIds ?? []} disabled={ro} errors={issue.missing.includes('equipment_refs') ? ['unavailable'] : []}
+        onChange={ids => set('equipmentIds', ids.length ? ids : null)}/>
       <Field id="work_scope" label={t.workScope} t={t} errors={errors('work_scope')}><textarea id="ptw-work_scope" maxLength={4000} rows={3} value={content.workScope ?? ''} disabled={ro} onChange={e => set('workScope', nullable(e.target.value))}/></Field>
       <div className="ptw-pair">
         <Field id="planned_from" label={t.plannedFrom} t={t} errors={errors('planned_from')}><input id="ptw-planned_from" type="datetime-local" value={localInput(content.plannedFrom)} disabled={ro} onChange={e => set('plannedFrom', fromLocal(e.target.value))}/></Field>
@@ -388,8 +411,8 @@ function HazardEditor({ t, record, options, disabled, send }: ViewProps) {
 }
 
 // ---- ptw-isolation (LOTO) -------------------------------------------------------------------------
-function IsolationView({ t, language, record, disabled, send }: ViewProps) {
-  const [description, setDescription] = useState(''), [method, setMethod] = useState('')
+function IsolationView({ t, language, record, options, disabled, send }: ViewProps) {
+  const [description, setDescription] = useState(''), [method, setMethod] = useState(''), [asset, setAsset] = useState('')
   const check = record.gate.find(g => g.key === 'isolation'), add = ['DRAFT', 'RETURNED', 'SUBMITTED'].includes(record.state) && record.canIsolate
   const act = (pointId: string, action: string) => void send('POST', `/${record.id}/isolations`, { expectedVersion: record.version, pointId, action, description: null, method: null })
   return <section className="risk-panel" aria-label={t.tab_ptw_isolation}>
@@ -398,13 +421,16 @@ function IsolationView({ t, language, record, disabled, send }: ViewProps) {
     {record.isolations.length === 0 ? <StateMessage kind="empty" title={t.noIsolations}/> :
       <table className="ptw-table"><thead><tr><th>{t.isolationPoint}</th><th>{t.isolationMethod}</th><th>{t.colStatus}</th><th>{t.applied}</th><th>{t.verified}</th><th/></tr></thead>
         <tbody>{record.isolations.map(p => <tr key={p.id} data-point={p.id} data-state={p.state}>
-          <td>{p.description}</td><td>{p.method}</td><td><Badge tone={p.state === 'VERIFIED' ? 'success' : p.state === 'REMOVED' ? 'neutral' : 'warning'}>{say(t, 'is_' + p.state)}</Badge></td>
+          <td>{p.description}{p.asset && <div className="risk-note" data-asset={p.asset.id}>{equipmentLabel(t, p.asset)}</div>}</td><td>{p.method}</td><td><Badge tone={p.state === 'VERIFIED' ? 'success' : p.state === 'REMOVED' ? 'neutral' : 'warning'}>{say(t, 'is_' + p.state)}</Badge></td>
           <td>{p.appliedAt ? `${when(language, p.appliedAt, t)}${p.appliedByYou ? ' · ' + t.you : ''}` : t.notSet}</td>
           <td>{p.verifiedAt ? `${when(language, p.verifiedAt, t)}${p.verifiedByYou ? ' · ' + t.you : ''}` : p.state === 'APPLIED' && p.appliedByYou ? t.otherPersonVerifies : t.notSet}</td>
           <td>{p.actions.map(a => <Button key={a} size="sm" variant={a === 'VERIFY' ? 'default' : 'outline'} disabled={disabled} onClick={() => act(p.id, a)}>{say(t, 'ia_' + a)}</Button>)}</td></tr>)}</tbody></table>}
-    {add && <form className="ptw-pair" onSubmit={e => { e.preventDefault(); void send('POST', `/${record.id}/isolations`, { expectedVersion: record.version, pointId: crypto.randomUUID(), action: 'ADD', description: description.trim(), method: method.trim() }) }}>
+    {add && <form className="ptw-pair" onSubmit={e => { e.preventDefault(); void send('POST', `/${record.id}/isolations`, { expectedVersion: record.version, pointId: crypto.randomUUID(), action: 'ADD', description: description.trim(), method: method.trim(), assetId: asset || null }) }}>
       <Field id="isolation_point" label={t.isolationPoint} t={t}><input id="ptw-isolation_point" maxLength={200} value={description} disabled={disabled} onChange={e => setDescription(e.target.value)}/></Field>
       <Field id="isolation_method" label={t.isolationMethod} t={t} hint={t.isolationMethodHint}><input id="ptw-isolation_method" maxLength={200} value={method} disabled={disabled} onChange={e => setMethod(e.target.value)}/></Field>
+      {options.equipmentReadable && options.equipment.length > 0 && <Field id="isolation_asset" label={t.isolationAsset} t={t} hint={t.isolationAssetHint}>
+        <select id="ptw-isolation_asset" value={asset} disabled={disabled} onChange={e => setAsset(e.target.value)}><option value="">{t.notSet}</option>
+          {options.equipment.map(e => <option key={e.id} value={e.id}>{equipmentLabel(t, e)}</option>)}</select></Field>}
       <EnterpriseActions align="start"><Button type="submit" disabled={disabled || !description.trim() || !method.trim()}>{t.addPoint}</Button></EnterpriseActions>
     </form>}
   </section>
@@ -499,33 +525,105 @@ export function SimopsBadge({ t, count, state }: { t: Copy; count: number; state
   return <Badge tone={state === 'OK' ? 'neutral' : 'warning'} data-simops={state}>{count > 0 ? t.simopsWarning.replace('{{count}}', String(count)) : say(t, 'c_simops')}</Badge>
 }
 function SimopsPanel({ t, language, record, options, disabled, send, go }: Omit<ViewProps, 'issue'>) {
-  const [reason, setReason] = useState('')
   const s = record.simops, check = record.gate.find(g => g.key === 'simops')
   const workType = (code: string | null) => code === null ? t.notSet : options.workTypes.find(w => w.code === code)?.label ?? code
-  const short = reason.trim().length > 0 && reason.trim().length < 10
   return <section className="risk-decision ptw-simops" aria-label={t.simopsTitle} data-testid="simops">
     <h3>{t.simopsTitle}</h3>
     {check && <GateRow t={t} check={check}/>}
     <p className="risk-note">{t.simopsHint}</p>
     {s.conflicts.length === 0 ? check?.state === 'OK' && <p className="risk-note">{t.simopsNone}</p> :
       <StateMessage kind="warning" title={t.simopsWarning.replace('{{count}}', String(s.conflicts.length))}>
-        <table className="ptw-table" data-testid="simops-conflicts"><thead><tr><th>{t.colPermit}</th><th>{t.workType}</th><th>{t.window}</th><th>{t.location}</th><th>{t.simopsMatch}</th><th>{t.colStatus}</th></tr></thead>
-          <tbody>{s.conflicts.map(c => <tr key={c.permitId} data-conflict={c.permitId}>
-            <td><Button variant="link" onClick={() => go(permitHref('ptw-approval', record.vesselId, c.permitId))}>{c.permitNo}</Button></td><td>{workType(c.workType)}</td>
-            <td>{when(language, c.plannedFrom, t)} – {when(language, c.plannedTo, t)}</td><td>{c.location ?? t.notSet}</td>
-            <td>{c.matches.map(m => say(t, 'sm_' + m)).join(' · ')}</td><td>{say(t, 'st_' + c.state)}</td></tr>)}</tbody></table>
+        <SimopsTable t={t} language={language} rows={s.conflicts} workType={workType} open={id => go(permitHref('ptw-approval', record.vesselId, id))} testId="simops-conflicts"/>
       </StateMessage>}
-    {s.reviewed && <p className="risk-note" data-state="simops-reviewed">{t.simopsReviewed} · {when(language, s.reviewedAt, t)}{s.reviewedByYou ? ' · ' + t.you : ''}</p>}
     {s.stale && <StateMessage kind="warning" title={t.simopsStale}/>}
-    {s.canReview ? <div className="risk-field">
-      <h4>{t.simopsReviewTitle}</h4><p className="risk-note">{t.simopsReviewHint}</p>
+    {s.review ? <SimopsRecord key={`${s.review.id}:${s.review.version}`} t={t} language={language} record={record} review={s.review} workType={workType} disabled={disabled} send={send} go={go}/>
+      : s.canCreate ? s.conflicts.length > 0 && <div className="risk-field" data-state="simops-create">
+          <p className="risk-note">{t.simopsCreateHint}</p>
+          <EnterpriseActions align="start"><Button data-action="simops-create" disabled={disabled}
+            onClick={() => void send('POST', '', { id: crypto.randomUUID(), permitId: record.id, content: emptySimopsReview() }, 'ptw-approval', 'simops')}>{t.simopsCreate}</Button></EnterpriseActions></div>
+      : s.conflicts.length > 0 && <p className="risk-note" data-state="simops-no-right">{t.simopsNoRight}</p>}
+    {s.history.length > 0 && <details className="ptw-simops-history" data-testid="simops-history"><summary>{t.simopsHistory} ({s.history.length})</summary>
+      {s.history.map(h => <SimopsSummary key={h.id} t={t} language={language} review={h} events/>)}</details>}
+  </section>
+}
+
+function SimopsTable({ t, language, rows, workType, open, testId, measures }: { t: Copy; language: Locale; rows: Permit['simops']['conflicts']; workType: (c: string | null) => string; open: (id: string) => void;
+  testId: string; measures?: SimopsReviewContent['measures'] }) {
+  return <table className="ptw-table" data-testid={testId}><thead><tr><th>{t.colPermit}</th><th>{t.workType}</th><th>{t.window}</th><th>{t.location}</th><th>{t.simopsMatch}</th><th>{t.colStatus}</th>
+    {measures && <th>{t.simopsMeasure}</th>}</tr></thead>
+    <tbody>{rows.map(c => <tr key={c.permitId} data-conflict={c.permitId}>
+      <td><Button variant="link" onClick={() => open(c.permitId)}>{c.permitNo}</Button></td><td>{workType(c.workType)}</td>
+      <td>{when(language, c.plannedFrom, t)} – {when(language, c.plannedTo, t)}</td><td>{c.location ?? t.notSet}</td>
+      <td>{c.matches.map(m => <Badge key={m} tone={exactSimopsMatches.includes(m) ? 'danger' : 'warning'} data-match={m}>{say(t, 'sm_' + m)}</Badge>)}</td><td>{say(t, 'st_' + c.state)}</td>
+      {measures && <td>{measures.find(m => m.permitId === c.permitId)?.controls ?? t.notSet}</td>}</tr>)}</tbody></table>
+}
+
+const reviewTone = (r: SimopsReview) => r.use === 'CURRENT' ? 'success' as const : r.use === 'REVIEW_REQUIRED' || r.state === 'REJECTED' || r.state === 'RETURNED' ? 'warning' as const : r.state === 'WITHDRAWN' ? 'neutral' as const : 'unknown' as const
+// Compact record: state, current use, decision with its reason and time, and (optionally) the history of the record.
+function SimopsSummary({ t, language, review, events }: { t: Copy; language: Locale; review: SimopsReview; events?: boolean }) {
+  return <div className="ptw-simops-summary" data-review={review.id} data-review-state={review.state}>
+    <span className="ptw-badges"><Badge tone={reviewTone(review)} data-use={review.use}>{say(t, 'srs_' + review.state)}</Badge>
+      {review.state === 'APPROVED' && <Badge tone={review.use === 'CURRENT' ? 'success' : 'warning'}>{say(t, 'sru_' + review.use)}</Badge>} <span className="risk-note">r{review.revision}</span></span>
+    {review.decision && <p className="risk-note">{say(t, 'srd_' + review.decision)} · {when(language, review.decidedAt, t)}{review.decidedByYou ? ' · ' + t.you : ''}
+      {review.deciderRoles.length > 0 && <> · {review.deciderRoles.map(r => say(t, 'role_' + r, r)).join(', ')}</>}</p>}
+    {review.decisionReason && <p className="risk-note risk-text">{review.decisionReason}</p>}
+    {events && <SimopsEvents t={t} language={language} review={review}/>}
+  </div>
+}
+function SimopsEvents({ t, language, review }: { t: Copy; language: Locale; review: SimopsReview }) {
+  return <ol className="risk-list" data-testid="simops-events">{review.events.map(e => <li key={e.revision} data-action={e.action}>{when(language, e.recordedAt, t)} · {say(t, 'sre_' + e.action)} · {say(t, 'srs_' + e.state)}{e.actorIsYou ? ' · ' + t.you : ''}
+    {e.reason && <div className="risk-note risk-text">{e.reason}</div>}</li>)}</ol>
+}
+
+// The SIMOPS review record (50.01 Rev3 paragraphs 176-177): coordinator, communication, common controls and one measure per overlapping permit, the
+// frozen membership once submitted, the independent coordinator's decision with its reason, and the record's history. Commands follow the server's actions.
+function SimopsRecord({ t, language, record, review, workType, disabled, send, go }: { t: Copy; language: Locale; record: Permit; review: SimopsReview; workType: (c: string | null) => string;
+  disabled: boolean; send: Send; go: (h: string) => void }) {
+  const [content, setContent] = useState<SimopsReviewContent>(() => structuredClone(review.content)), [reason, setReason] = useState('')
+  const editable = review.actions.includes('EDIT') && !disabled
+  const rows = review.membershipFrozen ? review.participants : record.simops.conflicts
+  const measure = (id: string) => content.measures.find(m => m.permitId === id)?.controls ?? ''
+  const setMeasure = (id: string, text: string) => setContent(c => ({ ...c, measures: [...c.measures.filter(m => m.permitId !== id), ...(text.trim() ? [{ permitId: id, controls: text }] : [])] }))
+  const text = (v: string) => v.trim() === '' ? null : v
+  const ready = reason.trim().length >= 10, short = reason.trim().length > 0 && !ready
+  const act = (suffix: string, body: Record<string, unknown>) => void send('POST', `/${review.id}/${suffix}`, { expectedVersion: review.version, ...body, reason: reason.trim() }, 'ptw-approval', 'simops')
+  const commands = review.actions.filter(a => a !== 'EDIT' && a !== 'CREATE')
+  return <div className="ptw-simops-record" data-testid="simops-review" data-review-state={review.state}>
+    <h4>{t.simopsRecordTitle}</h4>
+    <SimopsSummary t={t} language={language} review={review}/>
+    {review.use === 'REVIEW_REQUIRED' && <StateMessage kind="warning" title={t.simopsUseReviewRequired}>{t.simopsReviseHint}</StateMessage>}
+    {review.state === 'IN_REVIEW' && review.independence && review.independence !== 'OK' && <p className="risk-note" data-state="simops-not-independent">{say(t, 'sri_' + review.independence)}</p>}
+    <p className="risk-note">{review.membershipFrozen ? t.simopsFrozen : t.simopsLive}</p>
+    <SimopsTable t={t} language={language} rows={rows} workType={workType} open={id => go(permitHref('ptw-approval', record.vesselId, id))} testId="simops-participants" measures={editable ? undefined : content.measures}/>
+    <form className="ptw-form" onSubmit={e => { e.preventDefault(); void send('PUT', `/${review.id}/draft`, { expectedVersion: review.version, content }, 'ptw-approval', 'simops') }} noValidate>
+      <fieldset disabled={!editable}>
+        <Field id="simops_coordinator" label={t.simopsCoordinator} t={t} hint={t.simopsCoordinatorHint} errors={review.missing.includes('simops_coordinator') ? ['required'] : []}>
+          <input id="ptw-simops_coordinator" maxLength={200} value={content.coordinator ?? ''} onChange={e => setContent(c => ({ ...c, coordinator: text(e.target.value) }))}/></Field>
+        <Field id="simops_communication" label={t.simopsCommunication} t={t} errors={review.missing.includes('simops_communication') ? ['required'] : []}>
+          <textarea id="ptw-simops_communication" rows={2} maxLength={4000} value={content.communication ?? ''} onChange={e => setContent(c => ({ ...c, communication: text(e.target.value) }))}/></Field>
+        <Field id="simops_controls" label={t.simopsControls} t={t} errors={review.missing.includes('simops_controls') ? ['required'] : []}>
+          <textarea id="ptw-simops_controls" rows={2} maxLength={4000} value={content.controls ?? ''} onChange={e => setContent(c => ({ ...c, controls: text(e.target.value) }))}/></Field>
+        {editable && rows.map(r => <Field key={r.permitId} id={`simops_measure_${r.permitId}`} label={`${t.simopsMeasure}: ${r.permitNo}`} t={t}
+          errors={review.missing.includes('simops_measures') && !measure(r.permitId).trim() ? ['required'] : []}>
+          <textarea id={`ptw-simops_measure_${r.permitId}`} rows={2} maxLength={4000} value={measure(r.permitId)} onChange={e => setMeasure(r.permitId, e.target.value)}/></Field>)}
+      </fieldset>
+      {editable && <EnterpriseActions align="start"><Button type="submit" variant="outline" data-action="simops-save">{t.saveDraft}</Button></EnterpriseActions>}
+    </form>
+    {review.missing.length > 0 && review.actions.includes('EDIT') && <p className="risk-note" data-state="simops-missing">{t.simopsSubmitBlocked}: {review.missing.map(m => say(t, 'r_' + m)).join(' · ')}</p>}
+    {commands.length > 0 && <div className="risk-field">
+      {commands.some(a => a === 'APPROVE' || a === 'RETURN' || a === 'REJECT') && <p className="risk-note">{t.simopsDecideHint}</p>}
       <label htmlFor="ptw-simops-reason">{t.reason} *</label>
       <textarea id="ptw-simops-reason" rows={3} maxLength={1000} value={reason} disabled={disabled} onChange={e => setReason(e.target.value)}/>
       {short && <small role="alert" className="ptw-error">{t.reasonShort}</small>}
-      <EnterpriseActions align="start"><Button data-action="simops-review" disabled={disabled || reason.trim().length < 10}
-        onClick={() => void send('POST', `/${record.id}/simops-reviews`, { expectedVersion: record.version, simopsHash: s.hash, reason: reason.trim() }, 'ptw-approval')}>{t.simopsReviewButton}</Button></EnterpriseActions>
-    </div> : s.conflicts.length > 0 && !s.reviewed && <p className="risk-note" data-state="simops-no-right">{t.simopsNoRight}</p>}
-  </section>
+      <EnterpriseActions align="start">{commands.map(a => <Button key={a} data-action={'simops-' + a.toLowerCase()} disabled={disabled || !ready}
+        variant={a === 'APPROVE' || a === 'SUBMIT' ? 'default' : 'outline'}
+        onClick={() => a === 'SUBMIT' ? act('submit', { contentHash: review.contentHash }) : a === 'REVISE' ? act('revise', {}) : a === 'WITHDRAW' ? act('withdraw', {})
+          : act('review', { decision: a, contentHash: review.contentHash })}>{say(t, 'sra_' + a)}</Button>)}</EnterpriseActions>
+    </div>}
+    {commands.length === 0 && review.state === 'IN_REVIEW' && <p className="risk-note" data-state="simops-no-decision">{t.simopsNoRight}</p>}
+    <h4>{t.history}</h4>
+    <SimopsEvents t={t} language={language} review={review}/>
+  </div>
 }
 
 // Activation re-reads the current evidence; the approver's own independence row is not asked here.
