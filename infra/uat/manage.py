@@ -13,6 +13,7 @@
   python3 manage.py copilot-secrets                      # secrets/copilot.env with the built-in test provider (deploy.sh runs it)
   python3 manage.py copilot-key                          # the operator types the Anthropic API key (hidden); restarts the API
   python3 manage.py copilot-key --remove                 # back to the built-in test provider; restarts the API
+  python3 manage.py copilot-model claude-haiku-5-5       # the Claude model of the assistant; restarts the API
 
 SYNTHETIC UAT ONLY. The admin/po/viewer profiles never include human-authority permissions
 (verify/approve/decide/attest/sign...) and never create appointments. The admin-onay and onay
@@ -395,16 +396,38 @@ def copilot_key(args) -> None:
     printed, logged or passed on a command line. The API container is then recreated with the current tag."""
     import getpass
     path = SECRETS / 'copilot.env'
+    # A chosen model (copilot-model) survives a key change or removal.
+    model = [line for line in (path.read_text(encoding='utf-8').splitlines() if path.exists() else []) if line.startswith('Copilot__Model=')]
     if args.remove:
-        write_private(path, COPILOT_TEST, overwrite=True)
+        write_private(path, COPILOT_TEST + ''.join(m + '\n' for m in model), overwrite=True)
         print('copilot set to the built-in test provider')
     else:
         key = getpass.getpass('Anthropic API key (hidden): ').strip()
         if not re.fullmatch(r'sk-ant-[A-Za-z0-9_\-]{20,250}', key):
             fail('copilot_key_invalid: expected an Anthropic API key (sk-ant-...); nothing was written')
-        write_private(path, f'Copilot__Provider=ANTHROPIC\nCopilot__ApiKeyReference={COPILOT_KEY_REF}\n{COPILOT_KEY_REF}={key}\n', overwrite=True)
+        write_private(path, f'Copilot__Provider=ANTHROPIC\nCopilot__ApiKeyReference={COPILOT_KEY_REF}\n{COPILOT_KEY_REF}={key}\n' + ''.join(m + '\n' for m in model), overwrite=True)
         del key
         print('copilot key stored in secrets/copilot.env (Anthropic provider)')
+    restart_api()
+
+
+COPILOT_MODELS = ('claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5')
+
+
+def copilot_model(args) -> None:
+    """Sets Copilot:Model in secrets/copilot.env (other lines, including a stored key, are kept as they are and never
+    printed), then recreates the API. Only the listed Claude models are accepted."""
+    if args.model not in COPILOT_MODELS:
+        fail('copilot_model_invalid: choose one of ' + ', '.join(COPILOT_MODELS))
+    path = SECRETS / 'copilot.env'
+    lines = path.read_text(encoding='utf-8').splitlines() if path.exists() else COPILOT_TEST.splitlines()
+    kept = [line for line in lines if not line.startswith('Copilot__Model=')]
+    write_private(path, '\n'.join([*kept, f'Copilot__Model={args.model}']) + '\n', overwrite=True)
+    print(f'copilot model set to {args.model}')
+    restart_api()
+
+
+def restart_api() -> None:
     tag = (HOME / 'deployed-tag').read_text(encoding='utf-8').strip() if (HOME / 'deployed-tag').exists() else ''
     if not tag:
         print('no deployed tag: the next deploy.sh run applies it')
@@ -741,6 +764,9 @@ def main() -> None:
     p_copilot = sub.add_parser('copilot-key')
     p_copilot.add_argument('--remove', action='store_true')
     p_copilot.set_defaults(fn=copilot_key)
+    p_model = sub.add_parser('copilot-model')
+    p_model.add_argument('model')
+    p_model.set_defaults(fn=copilot_model)
     args = parser.parse_args()
     if args.cmd != 'list-users':
         take_lock()
