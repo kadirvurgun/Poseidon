@@ -1,7 +1,7 @@
 ---
 key: crew-qualification-review
 title: Qualification review
-roles: [HR manager, Crew manager, DPA / HSEQ]
+roles: [Shore Operations, DPA / HSEQ]
 permissions: [hr.qualification.read, hr.qualification.write, hr.qualification.decide]
 related: [training-plan, position-definitions, crew-eligibility, crew-hr-dashboard]
 screenshots: []

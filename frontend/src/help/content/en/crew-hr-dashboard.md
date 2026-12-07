@@ -1,7 +1,7 @@
 ---
 key: crew-hr-dashboard
 title: HR manager dashboard
-roles: [HR manager]
+roles: [Shore Operations]
 permissions: [hr.dashboard.read]
 related: [people-workspace, training-plan, crew-qualification-review, crew-assignments]
 screenshots: []
