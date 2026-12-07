@@ -1,3 +1,30 @@
+## PO-UAT2 blockers 2 and 4 — active synthetic operator and FICTIONAL master data (`--demo-fixtures`, optional)
+
+`UatMasterDataFixtures` (called by `DemoFixtureCommand`, Development/Test and the documented UAT exception) adds, add-missing by deterministic ids:
+- **The synthetic operator company.** Only a **Draft** company is changed, and only its **null** core fields are filled. Values: legal name `KURGUSAL <name> Denizcilik A.S.`, TR, Europe/Istanbul, tr-TR, effective from 2020-01-01 UTC. The company is then set **Active** when complete.
+  - This follows the same steps as `HrEndpoints.UpdateLegalEntity`/`LegalEntityStatus`: one `LegalEntityFieldRevision` per field (source kind `Synthetic`, source reference `synthetic-demo/po-uat2-master-data-v1`), then a status revision with a reason.
+  - In the product, company activation is single-actor master data. It is not an approval, a verification or a safety decision.
+  - An operator value or an Active/Inactive state is never changed.
+- **People and crew, all unverified drafts.** Per ship: Master, Chief Officer, Chief Engineer, Second Engineer and Able Seafarer. Per tug: Tug Master, Tug Engineer and Deckhand. For each of them the fixture adds:
+  - a `Seafarer` person, Draft, without a name (protected identity is encrypted by the API only);
+  - a Draft employment on the operator;
+  - a Planned HR vessel assignment;
+  - a crew position;
+  - a Draft crew assignment from 2026-12-01.
+  - The declaring actor is the synthetic system actor, so a human tester can verify, activate or approve. Nothing is verified, activated or approved by the seed.
+- **Equipment.** One FICTIONAL System > Equipment > Component hierarchy per ship (main engine, generators, steering gear, lifeboat…) and per tug (engines, thrusters, towing winch, tow hook, FiFi…). Criticality stays null (UNKNOWN): designating critical equipment is a company decision.
+- **Voyage.** One Draft voyage `KURGUSAL-SFR-001` per ship, with declared port names.
+- **Port list.** The untouched FICTIONAL port-list **DRAFT** example becomes a draft of Turkish ports with UN/LOCODE codes. It is still unapproved. A saved, approved or ended list is never touched.
+
+`DemoFixtureCommand` now also runs the existing `TowEquipmentFixtures` (towline included, condition Unknown) and `VoyageRecordFixtures`.
+
+UAT:
+- `infra/uat/deploy.sh` seed set is `fleet-v2`. It runs `--seed` and `--demo-fixtures` again once, which upgrades the existing Draft DEMO-OP without duplicates.
+
+Tests:
+- Unit tests `UatMasterDataFixtureTests` were executed.
+- The real-PostgreSQL tests are extended in `DemoFixtureCommandPostgresTests`: activation, idempotency, kept operator value, no reactivation of an Inactive company. Their execution is DEFERRED (CI).
+
 ## UAT-PO-20261205 U-13/U-18 — richer fictional fleet and module records (optional)
 
 `backend/seed/synthetic-fleet.json` is a second manifest of the same `synthetic-demo` dataset: tenant DEMO-A gets four more FICTIONAL vessels (DEMO-CHEM chemical tanker GT 4200, DEMO-BULK bulk carrier GT 28500, DEMO-ROPAX ro-ro passenger GT 2950, DEMO-TUG2 harbour tug GT 290). `synthetic-demo.json` is unchanged, so the default seed counts stay exact. The `--demo-fixtures` command now also runs `VesselProfileFixtures`: an untouched synthetic profile (revision 1, provenance `Synthetic`) gets revision 2 with FICTIONAL particulars (made-up IMO 1000xxx with a valid check digit, flag, type, fictional class society, GT spread below 500 / 500-3000 / above 3000, build date, trading area, cargo context). Provenance stays `Synthetic`, the declaration and the source reference say FICTIONAL/KURGUSAL and the observation time stays Unknown, so applicability reads every field as Unverified; an operator-edited profile is never touched. It also runs the existing incomplete `DefectFixtures`, `WorkOrderFixtures`, `CriticalSpareFixtures` and `VesselCertificateFixtures` drafts, so dashboards read a module instead of "no record": nothing is released, closed, verified or given an expiry. UAT: `infra/uat/deploy.sh` loads both manifests with `--seed` and `--demo-fixtures` once per seed set name (`state/seed-set`, now `fleet-v1`), also on a database seeded by an older build; `manage.py` gives the approval profiles the same FICTIONAL duties on the new vessels (earlier appointment ids unchanged). Unit tests `VesselProfileFixtureTests` executed; real-PostgreSQL `DemoFixtureCommandPostgresTests` extended, execution DEFERRED (CI).

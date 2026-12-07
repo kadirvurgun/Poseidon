@@ -61,5 +61,62 @@ public sealed class DemoFixtureCommandPostgresTests : IAsyncLifetime
         Assert.All(memberships, m => Assert.Equal(0, m.AccessRevision));
         Assert.All(await first.UserAccounts.Where(a => a.Source == "SyntheticUnverified").ToArrayAsync(ct),
             a => Assert.Equal(AccountMembershipFixtures.SyntheticIssuer, a.Issuer));
+
+        // PO-UAT2 blocker 2: the synthetic operators are complete and Active, each step recorded as a field revision with a reason for the state.
+        var companies = await first.Companies.ToArrayAsync(ct);
+        Assert.All(companies, c => Assert.Equal(("Active", "TR", "Europe/Istanbul", "tr-TR", UatMasterDataFixtures.CompanyEffectiveFrom, 2L),
+            (c.LegalEntityStatus, c.CountryCode, c.HrTimeZone, c.BaseLocale, c.EffectiveFrom, c.LegalEntityRevision)));
+        Assert.All(companies, c => Assert.StartsWith("KURGUSAL ", c.LegalName, StringComparison.Ordinal));
+        var companyRevisions = await first.LegalEntityFieldRevisions.ToArrayAsync(ct);
+        Assert.Equal(companies.Length * 6, companyRevisions.Length);
+        Assert.All(companyRevisions, r => Assert.Equal(("Synthetic", "system:synthetic-demo-fixture"), (r.SourceKind, r.ActorId)));
+        Assert.All(companyRevisions.Where(r => r.Field == "LegalEntityStatus"), r => Assert.Equal(UatMasterDataFixtures.ActivationReason, r.Reason));
+        // PO-UAT2 blocker 4: people, employments and crew stay unverified drafts; nobody is activated, verified or approved.
+        var ships = seed.Vessels.Count(v => v.Kind == VesselKind.Ship); var tugCount = seed.Vessels.Count(v => v.Kind == VesselKind.Tug);
+        var people = ships * UatMasterDataFixtures.ShipCrew.Length + tugCount * UatMasterDataFixtures.TugCrew.Length;
+        var seeded = await first.Persons.Where(p => p.PersonType == "Seafarer").ToArrayAsync(ct);
+        Assert.Equal(people, seeded.Length);
+        Assert.All(seeded, p => Assert.Equal(("Draft", "SyntheticUnverified", (string?)null), (p.MasterState, p.Provenance, p.FullName)));
+        var employments = await first.Employments.Where(e => e.EmployeeNo.StartsWith("KRG-")).ToArrayAsync(ct);
+        Assert.Equal(people, employments.Length);
+        Assert.All(employments, e => Assert.Equal(("Draft", (string?)null), (e.State, e.ActivatedBy)));
+        var crew = await first.CrewAssignments.Where(a => a.From == UatMasterDataFixtures.CrewFrom).ToArrayAsync(ct);
+        Assert.Equal(people, crew.Length);
+        Assert.All(crew, a => Assert.Equal(("Draft", (string?)null), (a.Status, a.AssignmentPolicyVersion)));
+        Assert.Equal(seed.Vessels.Count(), await first.CrewPositions.CountAsync(p => p.Code == "MASTER" || p.Code == "TUG_MASTER", ct));
+        Assert.All(await first.HrAssignments.Where(a => a.PlannedZoneId == "Europe/Istanbul").ToArrayAsync(ct), a => Assert.Null(a.ApprovedBy));
+        var assets = ships * UatMasterDataFixtures.ShipAssets.Length + tugCount * UatMasterDataFixtures.TugAssets.Length;
+        var hierarchy = await first.Assets.Where(a => a.Code!.StartsWith("KRG-")).ToArrayAsync(ct);
+        Assert.Equal(assets, hierarchy.Length);
+        Assert.All(hierarchy, a => Assert.Equal(("SyntheticUnverified", (string?)null), (a.Provenance, a.Criticality)));
+        Assert.Equal(tugCount * Poseidon.Domain.TowEquipmentPolicy.Kinds.Length, await first.TowEquipmentItems.CountAsync(ct));
+        Assert.All(await first.Voyages.ToArrayAsync(ct), v => Assert.Equal(Poseidon.Domain.VoyagePolicy.Draft, v.State));
+        Assert.Equal(ships, await first.Voyages.CountAsync(v => v.Code == UatMasterDataFixtures.VoyageCode, ct));
+        var ports = await first.CompanyRules.Where(r => r.Kind == Poseidon.Domain.CompanyRulePolicy.Ports).ToArrayAsync(ct);
+        Assert.All(ports, r => { Assert.Equal("DRAFT", r.State); Assert.Null(r.ApprovedAt); Assert.Contains("TRMER", r.ContentJson, StringComparison.Ordinal); });
+    }
+
+    [Fact]
+    public async Task Master_data_keeps_an_operator_company_value_and_never_reactivates_an_inactive_company()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var seed = SeedValidationTests.Demo();
+        var connection = container.GetConnectionString();
+        await using (var setup = new PoseidonDbContext(SeedImporter.Options(connection, seed), Guid.Empty, ActorContext.SeedImport(), administrativeImport: true))
+            await setup.Database.MigrateAsync(ct);
+        var (kept, inactive) = (seed.Companies[0], seed.Companies[1]);
+        await using (var edit = new PoseidonDbContext(SeedImporter.Options(connection), Guid.Empty, ActorContext.SeedImport(), administrativeImport: true))
+        {
+            var a = await edit.Companies.SingleAsync(c => c.Id == kept.Id, ct); a.LegalName = "Operator recorded name";
+            var b = await edit.Companies.SingleAsync(c => c.Id == inactive.Id, ct); b.LegalEntityStatus = "Inactive";
+            await edit.SaveChangesAsync(ct);
+        }
+        await DemoFixtureCommand.RunAsync(connection, "Development", seed, ct);
+        await using var read = new PoseidonDbContext(SeedImporter.Options(connection), Guid.Empty, ActorContext.SeedImport(), administrativeImport: true);
+        var first = await read.Companies.SingleAsync(c => c.Id == kept.Id, ct);
+        Assert.Equal(("Operator recorded name", "Active", "TR"), (first.LegalName, first.LegalEntityStatus, first.CountryCode));
+        var second = await read.Companies.SingleAsync(c => c.Id == inactive.Id, ct);
+        Assert.Equal(("Inactive", (string?)null), (second.LegalEntityStatus, second.LegalName));
+        Assert.DoesNotContain(await read.LegalEntityFieldRevisions.ToArrayAsync(ct), r => r.LegalEntityId == kept.Id && r.Field == "LegalName");
     }
 }
