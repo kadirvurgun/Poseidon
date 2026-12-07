@@ -31,13 +31,13 @@ Bağlam yanlışsa önce onu değiştirin. Yanlış bağlamda kaydedilen kayıt,
 
 ## Sayfa bulma
 1. Sol kenardaki menü şeridini kullanın. Dar ekranda menü, üstteki menü düğmesiyle açılır.
-2. Şerit çalışma alanlarını gösterir: Bugün, Filo, Operasyon, Emniyet, Teknik, Personel, Uyum ve Denetim, Panolar, Raporlar; şeridin altında Ayarlar. Yalnız açmaya yetkili olduğunuz bir sayfası bulunan alanlar görünür.
-3. Bir alanı seçin. Şeridin yanındaki panel o alanın sayfalarını sekme gruplarıyla listeler (örneğin Emniyet › İş izni ve risk). Açık sayfanın alanı şeritte bir çizgiyle işaretlidir.
-4. Açık sayfanın sekme grubundaki diğer sayfalar üst çubuğun altında **alan sekmeleri** olarak görünür; bir sekmeye basmak o sayfayı açar.
-5. Daha geniş çalışma alanı için şeridin altındaki **Menüyü daralt** düğmesini kullanın. Daraltılmış şeritte bir alanın üzerine gelince veya klavyeyle odaklanınca alanın tam adı görünür; alanı seçmek paneli açılır pencere olarak açar, `Escape` kapatır. Bu seçim yalnız bu cihazda saklanır. **Menüyü genişlet** paneli geri getirir.
-6. Şeritte alanlar arasında yukarı/aşağı ok tuşlarıyla, `Home` ve `End` ile geçebilirsiniz.
-7. Menüyü süzmek için **Menüde ara** alanına yazın. Bütün alanlarda aranır; yalnız açmaya yetkili olduğunuz sayfalar aranır; açamadığınız bir sayfa asla gösterilmez, adı veya sayısı söylenmez.
-8. Okuyabildiğiniz kayıtları aramak için **Çalışma alanında ara** (veya `Ctrl K`) kullanın. **Tümü**, **Ekranlar** ve **Gemi ve römorkörler** düğmeleri sonuçları türe göre daraltır. Arama kutusu boşken **Son kullanılanlar** bu cihazda son açtığınız ekranları gösterir; yalnız ekran saklanır, kayıt veya kişi bilgisi saklanmaz. **Listeyi temizle** listeyi siler.
+2. Şerit bölümleri gösterir: Bugün, Filo, Operasyon, Römorkör, Emniyet, Teknik, Personel, Uyum, Analiz; şeridin altında Ayarlar. Yalnız açmaya yetkili olduğunuz bir sayfası bulunan bölümler görünür.
+3. Bir bölüm seçin. Sayfanın üzerinde bir panel açılır ve o bölümün sayfalarını gruplarıyla listeler (örneğin Emniyet › İş izni ve risk). Bir sayfa seçince panel kapanır; `Escape` veya dışarıya tıklamak da kapatır. Raptiye düğmesi paneli şeridin yanında açık tutar; bu seçim yalnız bu cihazda saklanır.
+4. Üst çubuğun altındaki **Konum** satırı bölüm › grup › sayfa yolunu gösterir. Yanında sayfanın sekmeleri yer alır; en çok beşi görünür, kalanlar **Daha fazla** altındadır. Bazı sayfalar filtre, rol görünümü ve işlem düğmeleri de gösterir.
+5. Konumun yanındaki yıldız sayfayı şeritteki **Favoriler**e ekler. Favoriler ve son açılan sayfalar yalnız bu cihazda, kullanıcınıza özel saklanır.
+6. Şeritte bölümler arasında yukarı/aşağı ok tuşlarıyla, `Home` ve `End` ile geçebilirsiniz.
+7. Üst çubuktaki **Çalışma görünümü** düğmesi menünün rol görünümünü seçer. Yalnız zaten açabildiğiniz sayfaları düzenler; hiçbir sayfaya yetki vermez.
+8. Sayfaları, sekmeleri ve eski ekran adlarını bulmak ve okuyabildiğiniz kayıtları aramak için **Çalışma alanında ara** (veya `Ctrl K`) kullanın. Eski bir ekran adı, ekranın yeni yerini gösterir. **Tümü**, **Ekranlar** ve **Gemi ve römorkörler** düğmeleri sonuçları türe göre daraltır. Arama kutusu boşken **Son kullanılanlar** bu cihazda son açtığınız ekranları gösterir; yalnız ekran saklanır, kayıt veya kişi bilgisi saklanmaz. **Listeyi temizle** listeyi siler.
 
 ## Sayfa yardımını açma
 1. Herhangi bir sayfada başlığın yanındaki **?** düğmesine basın ya da bir alana yazmıyorken `Shift` + `?` tuşlarına basın.
