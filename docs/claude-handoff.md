@@ -566,3 +566,11 @@ STATUS: IN_PROGRESS
 - SIRADAKİ (değişmedi, kullanıcı onayı gerekli): 45fe2d64 + dbbdd134 + 2eb9fefb tek push → `failure_assertion_values`'tan red kodu → hedefli düzeltme → CI yeşil → UAT; M2 ürün kararı. Docker açılırsa yerelde `--filter-method "*A_tenant_role_is_published_by_another_person*"`.
 
 STATUS: IN_PROGRESS
+
+## 08.12.2026 21:41 — zamanlanmış oturum (claude-loop)
+- Kota %2. Docker pipe yok (`dockerDesktopLinuxEngine` bulunamadı) → PG yerelde DEFERRED; API testleri yalnız Testcontainers ile çalışıyor, yerel PG kurulumu yok.
+- Uzakta değişiklik yok: `integration/po-uat2-20261207` = 9fc2d52b; son koşu 47985435426 kırmızı, 47899526988 hâlâ `queued`; 08.12 10:00'dan beri PR yorumu yok → **kullanıcı onayı yok, durma sınırı sürüyor, push YAPILMADI.**
+- Ek statik eleme (`TenantRoleGovernanceTests.cs:125`, `TenantRoleEndpoints.cs:408-455`): tavan (`CheckRoleContent` ve atama aynı `actor.Permissions` + `WithinAuthorCeiling`; yayınlanan izinler `ModuleView(X)` olarak doğrulandı) ✗; `CurrentGrantor` (yapılandırılmış kimlik → null değil) ✗; FK `(TenantId, MembershipId)` → `identity.Memberships(TenantId, Id)` ✗; audit kapsam/projeksiyonu TenantRoleRevision ile simetrik ✗; `Run` komut-anı fence'i oluşturma/yayında geçti ✗. Kalan adaylar: `AssignBlocked` (p satırı için `row.Grant == null`/`Shadowed`/`Source` → 409 configuration_managed) veya `AccessRows` 404. Ayırt etmek için 2eb9fefb tanısı ya da yerel PG gerekli.
+- SIRADAKİ (değişmedi, kullanıcı onayı gerekli): 45fe2d64 + dbbdd134 + 2eb9fefb tek push → `failure_assertion_values`'tan red kodu → hedefli düzeltme → CI yeşil → UAT; M2 ürün kararı.
+
+STATUS: IN_PROGRESS
