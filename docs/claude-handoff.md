@@ -548,3 +548,12 @@ STATUS: IN_PROGRESS
 - SIRADAKİ: kullanıcı onayı → (1) API hatasını PG ile yerelde üret (Docker gerekli) ya da kodu yazdıran tanı; (2) 45fe2d64+dbbdd134+tanı düzeltmesi tek push; (3) CI yeşil → UAT kurulumu; (4) M2 kararı.
 
 STATUS: IN_PROGRESS
+
+## 08.12.2026 11:41 — zamanlanmış oturum (claude-loop)
+- Kota %0; Docker `docker info` 20 sn timeout → PG yerelde DEFERRED. Uzak durumda değişiklik yok; kullanıcı onayı gelmedi → **`integration/po-uat2-20261207`'ye push YAPILMADI** (durma sınırı sürüyor).
+- `TenantRoleGovernanceTests.cs:125` statik teşhis (9fc2d52b): (a) elendi — "synthetic" yapılandırılmış kimlik, `ProvisionedIdentityFor` null döner (`FoundationIdentity.cs:153`), grantor = actor izinleri; (b) olası değil — oluşturma aynı `actor.Permissions` ile tavanı geçti, yayın izin anlık görüntüsünü değiştirmedi; `TenantRolePolicy.Parse` tüm modülleri içerir, audit projeksiyonu (`AuditMetadata.cs:596`) ve kalıcılık guard'ı (`TenantRoles.cs:177`) eklemeyi reddetmiyor. Kök neden statik olarak BULUNAMADI.
+- CI kanıt boşluğu: kapı yalnız kapalı Expected/Actual değerlerini saklıyor; `Ok<T>` `Assert.True(…, body)` kullandığı için durum/kod kaydedilmiyordu. Yerel commit **2eb9fefb** (screens-hr-leave): `Ok<T>` önce alan hatası/problem kodunu (`Assert.Equal("success", code)`), sonra durumu raporluyor. API test projesi Release build 0/0. PUSH YOK.
+- Yerel push edilmemiş uç: 45fe2d64 + dbbdd134 + 2eb9fefb.
+- SIRADAKİ (kullanıcı onayı gerekli): tek push (3 commit) → kapı kanıtı `failure_assertion_values`'tan red kodunu okur → hedefli düzeltme. Docker açılırsa: `--filter-method "*A_tenant_role_is_published_by_another_person*"` ile yerelde üret.
+
+STATUS: IN_PROGRESS
