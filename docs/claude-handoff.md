@@ -2,7 +2,7 @@
 
 STATUS: ACTIVE
 Güncelleme: 2026-12-03 ~23:50 (etkileşimli koordinatör)
-in_progress: 2026-12-03 23:50 etkileşimli koordinatör (kilit PID 5688)
+in_progress: 2026-12-08 06:41 zamanlanmış oturum (claude-loop)
 
 ## KOTA KURALI (zorunlu)
 Her büyük adımdan önce `C:\Users\avurgun\.claude-poseidon\statusline\cache\usage.json` oku (`fiveHourPct`, `resetsAt`). `fiveHourPct >= 97` ise yeni iş başlatma, durumu bu dosyaya yaz, commit et ve çık. `>= 90` ise yeni alt-ajan başlatma, yalnız mevcut işi bitir. Alt-ajanları aynı anda en fazla 3 tut.
@@ -532,3 +532,9 @@ Kullanıcı: (1) PO UAT raporu `test-po/POSEIDON_UAT_Birlestirilmis_Test_Raporu_
 - 06.12 10:30: CI ÖZET — #69 a629d9d2, #70 119e6133, #71 2983bfdf: push + pull_request koşularında TEK KIRMIZI adım gizli tarama (insan pini). Diğer tüm adımlar yeşil. #71 son uç 918fca42 (durum belgeleri: docs/phases/PO-UAT-FIXES-20261205.md, project-status). UAT = uat-20261206-3227851.
 - SIRADA: (1) kullanıcı pini sonrası CI yeniden koşusu ve PR zinciri #68→#71 birleşmesi (birleştirmeden önce bağımsız QA); (2) PO yeniden test geri bildirimi; (3) açık ürün kararları: IdP ad claim, başarısız denemeler ekranı, U-20 parametre etkinleştirme modeli, Copilot asistan kuralı; (4) ~28 uç noktada DbUpdateException→409 temizliği; ~50 ekranın belirsiz sonuç metni → UncertainOutcomePanel.
 STATUS: IN_PROGRESS
+
+## 08.12.2026 06:41 — zamanlanmış oturum (claude-loop)
+- 07.12 etkileşimli oturum(lar)ı bu dosyaya yazmamıştı; kayıt: dal **`integration/po-uat2-20261207`** (worktree `screens-hr-leave`) = PO UAT 2–5 düzeltmeleri (menü v2, UAT3 dinamik alan/PTW/SIMOPS, UAT4 bildirim/alan koşulları/ops-config/kapsam, UAT5 denetim/emniyet listesi/dört göz/ekranlar/erişim editörü/risk-iş akışı, Copilot Anthropic anahtarı + model seçimi `manage.py copilot-key|copilot-model`). PO raporları `.runtime/po-uat-20261207/`. 07.12'den kalan 4 claude süreci açık ama boşta (CPU ~0).
+- CI geçmişi: 89a26e04 kırmızı, 6c54ea2d kırmızı (API kapısı 5 test: `UserAdministrationTests.cs:398,429,456`, `WorkspaceMenuAuthorizationTests.cs:207`, `FourEyesUat5ApiTests.cs:53,58`, `TenantRoleGovernanceTests.cs:64` + `manual.test.ts` UG-4 + gizli tarama pini). Düzeltmeler 74475419 + 52622178; 52622178 koşusu 47899526988 **9 saat kuyrukta takıldı** (iptal izin sınıflandırıcısınca reddedildi).
+- Bu oturum: yerel push edilmemiş birleşim 9fc2d52b (Copilot model seçimi 806272a4) doğrulandı ve PUSH edildi → koşu **47985435426**. Yerel: Release build 0/0; Domain 2410/2410, Persistence unit 302/302, Api unit 730/730; frontend typecheck+lint temiz; vitest CompanyRules/Knowledge/Parameter 42/42; `manual.test.ts` 14/14 (node 22 `--experimental-strip-types`); `test_uat_deploy.py` 39/39. `test_uat_host_scripts.py` yerelde 10 dk'da bitmedi (Windows'ta asılı; CI'ya bırakıldı). PG entegrasyon DEFERRED (Docker Desktop kapalı, pipe yok). `.tools/dotnet` yine boştu → 10.0.403 yeniden kuruldu.
+- DURMA KURALI: bu dalda 89a26e04 + 6c54ea2d kırmızı, 47899526988 iptal/takılı. 47985435426 aynı adımda kırmızı olursa **push yok**, kullanıcıya rapor.
