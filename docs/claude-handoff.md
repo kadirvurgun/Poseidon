@@ -574,3 +574,11 @@ STATUS: IN_PROGRESS
 - SIRADAKİ (değişmedi, kullanıcı onayı gerekli): 45fe2d64 + dbbdd134 + 2eb9fefb tek push → `failure_assertion_values`'tan red kodu → hedefli düzeltme → CI yeşil → UAT; M2 ürün kararı.
 
 STATUS: IN_PROGRESS
+
+## 09.12.2026 02:41 — zamanlanmış oturum (claude-loop)
+- Kota %2 (usage.json 08.12 21:39'dan bayat → temkinli). Docker pipe yok → PG yerelde DEFERRED. C: 85,9 GB boş.
+- Uzakta değişiklik yok: `integration/po-uat2-20261207` = 9fc2d52b, 47985435426 kırmızı, 47899526988 hâlâ `queued`; yeni PR/issue yorumu yok → **kullanıcı onayı yok, durma sınırı sürüyor, push YAPILMADI.**
+- Ek statik eleme (`TenantRoleGovernanceTests.cs:125`, 9fc2d52b): `AssignBlocked` için P satırı — Config/Shadowed yok (P'nin subject'i `role-member-p`, RoleHost yapılandırması yalnız 0/2 üyelikleri), Grant var (Created), Source provisioned → ✗ (zayıf: yalnız kod okuması); receipt Action CHECK (`TenantRoleGovernance` migration :124, `AccountMemberships.cs:302`) `TenantRoleAssign` içeriyor, sonraki migration ezmiyor ✗; audit eylem kaydı (`AccountMemberships.cs:174`, `AuditMetadata.cs:610`) ✗; assignment guard (`TenantRoles.cs:177-183`) Added+Active için ✗. Kalan adaylar: `SaveChanges` sonrası `MemberRolesView`/`EffectivePermissionsAsync` istisnası (→ `Run` 409/503) ya da `Begin(h, id, …)` hedef üyelik fence'i. Kanıt için yine 2eb9fefb tanısı veya yerel PG gerekli.
+- SIRADAKİ (değişmedi, kullanıcı onayı gerekli): 45fe2d64 + dbbdd134 + 2eb9fefb tek push → `failure_assertion_values`'tan red kodu → hedefli düzeltme → CI yeşil → UAT; M2 ürün kararı.
+
+STATUS: IN_PROGRESS
