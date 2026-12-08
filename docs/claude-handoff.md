@@ -557,3 +557,12 @@ STATUS: IN_PROGRESS
 - SIRADAKİ (kullanıcı onayı gerekli): tek push (3 commit) → kapı kanıtı `failure_assertion_values`'tan red kodunu okur → hedefli düzeltme. Docker açılırsa: `--filter-method "*A_tenant_role_is_published_by_another_person*"` ile yerelde üret.
 
 STATUS: IN_PROGRESS
+
+## 08.12.2026 16:41 — zamanlanmış oturum (claude-loop)
+- usage.json bayat (04:49, %0) → temkinli. Docker pipe yok → PG yerelde DEFERRED. C: 87,8 GB boş.
+- Uzakta değişiklik yok (`integration/po-uat2-20261207` = 9fc2d52b; açık PR'lar #60–#71 güncellenmemiş, 08.12'de yorum yok) → **kullanıcı onayı yok, durma sınırı sürüyor, push YAPILMADI.**
+- Ek statik inceleme (`TenantRoleEndpoints.cs:408-455`, `TenantRoles.cs:128-215`): yayın guard'ı aynı değerli `Permissions` atamasında IsModified üretmediği için 9fc2d52b'de yayını engellemiyor (CI'da yayın geçti, tutarlı); `EffectivePermissionsAsync` `Parse` tüm modülleri içerdiğinden KeyNotFound atmıyor; `AssignBlocked`/`CurrentGrantor`/tavan dalları için kanıt yok. Kök neden hâlâ BİLİNMİYOR — 2eb9fefb tanısı ya da yerel PG gerekli.
+- QA L3 (`AccountPersonLabels.cs:26` `Resolve(h.User)!`): kod tabanında 45 yerde aynı kalıp, `RequireAuthorization` aktörü garanti ediyor → tek başına değiştirilmedi (düşük, kalıp temizliği ayrı iş).
+- SIRADAKİ (değişmedi, kullanıcı onayı gerekli): 45fe2d64 + dbbdd134 + 2eb9fefb tek push → `failure_assertion_values`'tan red kodu → hedefli düzeltme → CI yeşil → UAT; M2 ürün kararı. Docker açılırsa yerelde `--filter-method "*A_tenant_role_is_published_by_another_person*"`.
+
+STATUS: IN_PROGRESS
