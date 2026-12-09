@@ -3,10 +3,14 @@
 
   python3 manage.py init --domain uat.example.com
   python3 manage.py add-user ayse.po --profile po        # prints a one-time temporary password
+  python3 manage.py add-user ayse.po --profile po --email ayse@example.invalid --display-name "Ayse PO"
   python3 manage.py render                               # re-render config after capabilities change
   python3 manage.py set-profile ayse.po --profile onay  # change an existing account's profile
   python3 manage.py reset-password ayse.po               # prints a new one-time temporary password
   python3 manage.py list-users
+  python3 manage.py migrate-local                        # once after the Keycloak removal: a temporary password per account
+  python3 manage.py mail-secrets                         # Mailpit mailbox login (once; deploy.sh runs it)
+  python3 manage.py mail-secrets --rotate                # a new mailbox password; recreates mailpit
   python3 manage.py files-secrets                        # S3 secrets for evidence files (once; never rotated; deploy.sh runs it)
   python3 manage.py storage                              # S3 bucket + versioning (idempotent; deploy.sh runs it)
   python3 manage.py crew-secrets                         # crew identity/profile key (once; never rotated; deploy.sh runs it)
@@ -18,7 +22,11 @@
 SYNTHETIC UAT ONLY. The admin/po/viewer profiles never include human-authority permissions
 (verify/approve/decide/attest/sign...) and never create appointments. The admin-onay and onay
 profiles add them, with FICTIONAL appointments, only for accounts an operator puts there by name
-(set-profile / add-user). Nothing recorded with them is a pilot, safety or regulatory sign-off. No secret is printed except a new user's one-time temporary password.
+(set-profile / add-user). Nothing recorded with them is a pilot, safety or regulatory sign-off. No secret is printed except a
+new user's one-time temporary password and a newly created Mailpit mailbox password (on a terminal only).
+
+IDENTITY-LOCAL-01: POSEIDON is its own identity provider. Accounts and password hashes live in the POSEIDON database; this
+tool sets passwords through the migrator image ('identity set-password', password on stdin only). There is no Keycloak.
 """
 import argparse
 import base64
@@ -43,9 +51,14 @@ except ImportError:  # not a POSIX system: tests only, the tool runs on the VPS
     fcntl = None
 
 HOME = Path(__file__).resolve().parent
-SECRETS, STATE, CONFIG, REALM = HOME / 'secrets', HOME / 'state', HOME / 'config', HOME / 'keycloak/realm'
-REALM_NAME, CLIENT_ID = 'poseidon', 'poseidon-uat'
+SECRETS, STATE, CONFIG = HOME / 'secrets', HOME / 'state', HOME / 'config'
 TENANT = '10000000-0000-0000-0000-000000000001'   # backend/seed/synthetic-demo.json
+TENANT_CODE = 'DEMO-A'                            # its code in the same file
+# IDENTITY-LOCAL-01: the issuer of every local session (LocalIdentityPolicy.LocalIssuer); a user's subject is its actor id.
+LOCAL_ISSUER = 'urn:poseidon:local'
+# Mailpit (compose service mailpit) in the API's network namespace: SMTP on loopback, so Security=None is allowed.
+SMTP_HOST, SMTP_PORT = '127.0.0.1', 1025
+MAIL_UI_USER = 'uat'
 COMPANY = '20000000-0000-0000-0000-000000000001'
 ROLE_NAMESPACE = 'poseidon-uat/navigation-role/'
 # Human-authority capabilities: never granted by default (AGENTS.md: no manufactured sign-offs).
@@ -105,7 +118,7 @@ def domain() -> str:
 
 
 def issuer() -> str:
-    return f'https://{domain()}/auth/realms/{REALM_NAME}'
+    return LOCAL_ISSUER
 
 
 def capabilities() -> dict:
@@ -176,6 +189,29 @@ def appointments(actor: str, role: str) -> dict:
 def load_users() -> list:
     path = STATE / 'users.json'
     return json.loads(path.read_text(encoding='utf-8')) if path.exists() else []
+
+
+def save_users(users: list) -> None:
+    write_private(STATE / 'users.json', json.dumps(users, indent=1), overwrite=True)
+
+
+def default_email(username: str) -> str:
+    return f'{username}@uat.invalid'   # .invalid never resolves; Mailpit catches every UAT mail anyway
+
+
+def localize_users() -> list:
+    """IDENTITY-LOCAL-01, once and idempotent: entries written in the Keycloak era carry a Keycloak subject. A local
+    account's subject is its actor id; the actor id (and with it every recorded act) stays the same."""
+    users = load_users()
+    changed = False
+    for user in users:
+        local = {'subject': user['actorId'], 'identity': 'local'}
+        if any(user.get(k) != v for k, v in local.items()):
+            user.update(local)
+            changed = True
+    if changed:
+        save_users(users)
+    return users
 
 
 def profile_lists(profiles: dict) -> dict:
@@ -501,6 +537,7 @@ def storage(_args=None, wait: float = 120) -> None:
 
 def close_directories() -> None:
     """Only 'deploy' may enter these. Some files inside must stay readable for another container user (see init)."""
+    # keycloak/: left on hosts from before IDENTITY-LOCAL-01 (its realm file holds a client secret); still kept closed.
     for path in (SECRETS, STATE, CONFIG, HOME / 'keycloak', HOME / 'backups', HOME / 'logs'):
         if path.exists():
             try:
@@ -515,7 +552,7 @@ def render() -> None:
     known = set(caps['permissions'])
     roles, role_catalog, nav = navigation(caps)
     memberships = []
-    for user in load_users():
+    for user in localize_users():
         perms = [p for p in profiles[user['profile']] if p in known and not never_opened(p)]
         memberships.append({
             'Issuer': issuer(), 'Subject': user['subject'], 'ActorId': user['actorId'], 'TenantId': TENANT,
@@ -524,12 +561,17 @@ def render() -> None:
             **(appointments(user['actorId'], roles[0]) if user['profile'] in APPROVAL_PROFILES else {})})
     config = {
         'Logging': {'LogLevel': {'Default': 'Information', 'Microsoft.AspNetCore': 'Warning'}},
-        'Authentication': {'Oidc': {'Authority': issuer(), 'Issuer': issuer(), 'ClientId': CLIENT_ID,
-                                    'ClientSecretReference': 'POSEIDON_OIDC_CLIENT_SECRET', 'Memberships': memberships}},
+        # IDENTITY-LOCAL-01: no external authority. Operator memberships bind local accounts (issuer urn:poseidon:local).
+        'Authentication': {'Oidc': {'Memberships': memberships}},
+        # UAT runs like an on-prem installation: one tenant, sign-in without an organisation code. MultiTenant is a
+        # platform setting (Platform:TenancyMode), changed by the platform operator, not here.
+        'Platform': {'TenancyMode': 'SingleTenant', 'DefaultTenantCode': TENANT_CODE},
         'DataProtection': {'KeyDirectory': '/var/lib/poseidon/keys'},
         'RateLimiting': {'Store': 'Postgres', 'PartitionKeyReference': 'POSEIDON_RATE_LIMIT_KEY'},
-        # No SMTP in UAT: queued invitation e-mail is finalized as NOT_CONFIGURED; admins share links by hand.
-        'InvitationDelivery': {'Mode': 'Disabled'},
+        # SYNTHETIC UAT: invitations and the identity mails (verification, password reset) go to Mailpit on loopback;
+        # nothing leaves the host. Security=None is accepted for a loopback host only (InvitationDeliverySettings).
+        'InvitationDelivery': {'Enabled': True, 'PublicBaseUrl': f'https://{domain()}', 'SmtpHost': SMTP_HOST,
+                               'SmtpPort': SMTP_PORT, 'Security': 'None', 'From': f'poseidon-uat@{domain()}'},
         'WorkspaceContext': {'RoleCatalog': role_catalog},
         'WorkspaceNavigation': nav,
         'SecureFiles': files_settings(),
@@ -542,49 +584,23 @@ def render() -> None:
     print(f'rendered: {len(memberships)} membership(s), {len(roles)} navigation role(s)')
 
 
-def realm(client_secret: str) -> dict:
-    app = f'https://{domain()}'
-    return {
-        'realm': REALM_NAME, 'enabled': True, 'sslRequired': 'external',
-        'displayName': 'POSEIDON', 'displayNameHtml': 'POSEIDON', 'loginTheme': 'poseidon',
-        'registrationAllowed': False, 'resetPasswordAllowed': False, 'rememberMe': False,
-        'bruteForceProtected': True, 'failureFactor': 10, 'passwordPolicy': 'length(12) and notUsername',
-        # U-03: tokens stay short (5 min); they only prove the sign-in. The application session is the API cookie
-        # (30 min sliding idle, 10 h cap; FoundationIdentity). The IdP SSO session matches it, so a return to /login
-        # inside these windows does not ask for the password again and never outlives the application's cap.
-        'accessTokenLifespan': 300, 'ssoSessionIdleTimeout': 1800, 'ssoSessionMaxLifespan': 36000,
-        'internationalizationEnabled': True, 'supportedLocales': ['tr', 'en'], 'defaultLocale': 'tr',
-        'clients': [{'clientId': CLIENT_ID, 'enabled': True, 'protocol': 'openid-connect', 'publicClient': False,
-                     'secret': client_secret, 'standardFlowEnabled': True, 'directAccessGrantsEnabled': False,
-                     'serviceAccountsEnabled': False, 'redirectUris': [app + '/signin-oidc'], 'webOrigins': [app],
-                     'attributes': {'pkce.code.challenge.method': 'S256',
-                                    'post.logout.redirect.uris': app + '/signout-callback-oidc'}}],
-    }
-
-
 def init(args) -> None:
     if not re.fullmatch(r'[a-z0-9.-]+\.[a-z]{2,}', args.domain):
         fail('domain_invalid')
     if (STATE / 'initialized').exists():
         fail('already_initialized: secrets are never rotated by init')
     write_private(HOME / '.env', f'UAT_DOMAIN={args.domain}\n')
-    pg, kc_db = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
-    client = secrets.token_urlsafe(48)
+    pg = secrets.token_urlsafe(32)
     write_private(SECRETS / 'postgres-password', pg)
-    write_private(SECRETS / 'keycloak-db-password', kc_db)
     write_private(SECRETS / 'db.env', f'POSEIDON_DATABASE=Host=postgres;Port=5432;Database=poseidon;Username=poseidon;Password={pg};Include Error Detail=false\n')
-    write_private(SECRETS / 'api.env', f'POSEIDON_OIDC_CLIENT_SECRET={client}\nPOSEIDON_RATE_LIMIT_KEY={secrets.token_urlsafe(48)}\n')
-    write_private(SECRETS / 'keycloak.env', f'KC_DB_PASSWORD={kc_db}\nKC_BOOTSTRAP_ADMIN_USERNAME=uat-bootstrap\nKC_BOOTSTRAP_ADMIN_PASSWORD={secrets.token_urlsafe(32)}\n')
-    write_private(REALM / f'{REALM_NAME}-realm.json', json.dumps(realm(client), indent=1))
-    # These three hold secrets and are read by other container users (keycloak, postgres), so they cannot be 0600.
-    # Their parent directories are 0700 (close_directories): no other user of the host can reach them.
-    os.chmod(REALM / f'{REALM_NAME}-realm.json', 0o644)
+    write_private(SECRETS / 'api.env', f'POSEIDON_RATE_LIMIT_KEY={secrets.token_urlsafe(48)}\n')
+    # Read by the postgres container user, so it cannot be 0600. Its parent directory is 0700 (close_directories):
+    # no other user of the host can reach it.
     os.chmod(SECRETS / 'postgres-password', 0o644)
-    os.chmod(SECRETS / 'keycloak-db-password', 0o644)
     write_private(STATE / 'users.json', '[]')
     close_directories()
     write_private(STATE / 'initialized', 'ok\n')
-    print('initialized. Next: first deploy (GitHub Actions), then: python3 manage.py add-user <name> --profile admin')
+    print('initialized. Next: first deploy (GitHub Actions), then: python3 manage.py add-user <name> --profile admin --email <address>')
 
 
 def compose(*cmd: str, stdin: str | None = None, capture: bool = False) -> str:
@@ -598,35 +614,14 @@ def compose(*cmd: str, stdin: str | None = None, capture: bool = False) -> str:
     return result.stdout if capture else ''
 
 
-KCADM = '/opt/keycloak/bin/kcadm.sh'
-
-
-def kcadm(script: str, stdin: str = '', capture: bool = False) -> str:
-    # kcadm reads KC_CLI_PASSWORD itself, so the administrator password is no argument either.
-    login = (f'KC_CLI_PASSWORD=$KC_BOOTSTRAP_ADMIN_PASSWORD {KCADM} config credentials --server http://localhost:8080/auth '
-             '--realm master --user "$KC_BOOTSTRAP_ADMIN_USERNAME" >/dev/null </dev/null && ')
-    return compose('exec', '-T', 'keycloak', 'bash', '-c', login + script, stdin=stdin, capture=capture)
-
-
-def keycloak_id(username: str) -> str | None:
-    found = json.loads(kcadm(f'{KCADM} get users -r {REALM_NAME} -q exact=true -q username={username} --fields id,username', capture=True))
-    found = [u for u in found if u['username'] == username]
-    if len(found) > 1:
-        fail('keycloak_user_lookup_failed')
-    if found and not re.fullmatch(r'[0-9a-f-]{36}', found[0]['id']):
-        fail('keycloak_user_id_unexpected')
-    return found[0]['id'] if found else None
-
-
-def has_password(subject: str) -> bool:
-    return any(c.get('type') == 'password' for c in json.loads(kcadm(f'{KCADM} get users/{subject}/credentials -r {REALM_NAME}', capture=True)))
-
-
-def new_temporary_password(username: str, subject: str) -> None:
+def new_temporary_password(user: dict) -> None:
+    """Sets a one-time temporary password (change on first sign-in) through the migrator's operator CLI. The password is
+    passed on stdin only, never as an argument (arguments are visible to every process of the host), and printed once."""
     one_time = secrets.token_urlsafe(12)  # temporary sign-in credential, shown once
-    kcadm(f'{KCADM} update users/{subject}/reset-password -r {REALM_NAME} -n -f -',
-          stdin=json.dumps({'type': 'password', 'temporary': True, 'value': one_time}))
-    print(f'One-time temporary password of {username} (change on first login): {one_time}')
+    compose('run', '--rm', '-T', 'migrator', 'identity', 'set-password', '--tenant-code', TENANT_CODE,
+            '--account', user['actorId'], '--email', user.get('email') or default_email(user['username']),
+            '--display-name', user.get('displayName') or user['username'], '--must-change', stdin=one_time + '\n')
+    print(f"One-time temporary password of {user['username']} (change on first login): {one_time}")
 
 
 def take_lock(wait: float = 10) -> int | None:
@@ -656,48 +651,99 @@ def take_lock(wait: float = 10) -> int | None:
 
 
 def restart_api() -> None:
-    """A new API container reads the new memberships. clamd lives in the API's network namespace (the API scans on
-    127.0.0.1), so it follows the new container."""
+    """A new API container reads the new memberships. clamd and Mailpit live in the API's network namespace (the API scans
+    on 127.0.0.1:3310 and sends mail to 127.0.0.1:1025), so they follow the new container."""
     compose('up', '-d', '--force-recreate', '--no-deps', 'api')
     compose('up', '-d', '--force-recreate', '--no-deps', 'clamav')
+    compose('up', '-d', '--force-recreate', '--no-deps', 'mailpit')
+
+
+EMAIL = re.compile(r'[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,190}\.[A-Za-z]{2,24}')
 
 
 def add_user(args) -> None:
     """Can be repeated after an interruption: every step that is already done is kept, the password comes last."""
     if not re.fullmatch(r'[a-z][a-z0-9._-]{2,40}', args.username):
         fail('username_invalid')
-    users = load_users()
+    email = args.email or default_email(args.username)
+    if not EMAIL.fullmatch(email):
+        fail('email_invalid')
+    name = (args.display_name or args.username).strip()
+    if not 0 < len(name) <= 100 or any(not c.isprintable() for c in name):
+        fail('display_name_invalid')
+    users = localize_users()
     user = next((u for u in users if u['username'] == args.username), None)
     if user and user['profile'] != args.profile:
         fail('user_exists: use set-profile to change the profile')
-    subject = keycloak_id(args.username)
-    if user and user['subject'] != subject:
-        fail('keycloak_account_differs: the recorded account is missing in Keycloak or was replaced')
-    if subject is None:
-        kcadm(f'{KCADM} create users -r {REALM_NAME} -f -', stdin=json.dumps({
-            'username': args.username, 'enabled': True, 'firstName': args.first_name or args.username,
-            'lastName': args.last_name or 'UAT', 'email': f'{args.username}@example.invalid', 'emailVerified': True}))
-        subject = keycloak_id(args.username) or fail('keycloak_user_lookup_failed')
-    complete = user is not None and has_password(subject)
     if user is None:
-        users.append({'username': args.username, 'profile': args.profile, 'subject': subject, 'actorId': str(uuid.uuid4())})
-        write_private(STATE / 'users.json', json.dumps(users, indent=1), overwrite=True)
+        actor = str(uuid.uuid4())
+        user = {'username': args.username, 'profile': args.profile, 'subject': actor, 'actorId': actor, 'identity': 'local',
+                'email': email, 'displayName': name}
+        users.append(user)
+        save_users(users)
     render()
     restart_api()
-    if complete:
+    if user.get('passwordIssued'):
         print(f'user {args.username} ({args.profile}) already exists and keeps its password; use reset-password for a new one')
         return
     print(f'user {args.username} ({args.profile}) created')
-    new_temporary_password(args.username, subject)
+    issue_password(users, user)
+
+
+def issue_password(users: list, user: dict) -> None:
+    """A new temporary password, then the record that one was issued (an interrupted run issues it again)."""
+    user.setdefault('email', default_email(user['username']))
+    user.setdefault('displayName', user['username'])
+    new_temporary_password(user)
+    user['passwordIssued'] = True
+    save_users(users)
 
 
 def reset_password(args) -> None:
-    user = next((u for u in load_users() if u['username'] == args.username), None)
+    users = localize_users()
+    user = next((u for u in users if u['username'] == args.username), None)
     if user is None:
         fail('user_not_found')
-    if keycloak_id(args.username) != user['subject']:
-        fail('keycloak_account_differs: the recorded account is missing in Keycloak or was replaced')
-    new_temporary_password(args.username, user['subject'])
+    issue_password(users, user)
+
+
+def migrate_local(_args=None) -> None:
+    """Once after the deploy that removed Keycloak: every account recorded before has no local password yet. Each gets a
+    temporary one (printed once). Accounts that already got one here are skipped, so a repeated run changes nothing."""
+    users = localize_users()
+    pending = [u for u in users if not u.get('passwordIssued')]
+    if not pending:
+        print('every account already has a local password; use reset-password for a new one')
+        return
+    render()
+    restart_api()
+    for user in pending:
+        issue_password(users, user)
+
+
+MAIL_ENV = 'mail.env'
+
+
+def mail_secrets(args=None) -> None:
+    """secrets/mail.env holds the Mailpit UI login (MP_UI_AUTH=uat:<password>); compose reads it, so it must exist before
+    compose runs (deploy.sh runs this). Created once; --rotate makes a new password and recreates mailpit. The password
+    is printed only when it is new and only to a terminal; otherwise read it on the host from secrets/mail.env."""
+    path = SECRETS / MAIL_ENV
+    rotate = bool(getattr(args, 'rotate', False))
+    if path.exists() and not rotate:
+        os.chmod(path, 0o600)
+        print('mail login present')
+        return
+    password = secrets.token_urlsafe(18)
+    write_private(path, f'MP_UI_AUTH={MAIL_UI_USER}:{password}\n', overwrite=rotate)
+    close_directories()
+    if rotate:
+        compose('up', '-d', '--force-recreate', '--no-deps', 'mailpit')
+    print(f'mailbox (SYNTHETIC UAT, every mail is caught here): https://{domain()}/mail/ user {MAIL_UI_USER}')
+    if sys.stdout.isatty():
+        print(f'mailbox password (shown once): {password}')
+    else:
+        print('mailbox password: not shown in a log; read it on the host from secrets/mail.env')
 
 
 def set_profile(args) -> None:
@@ -710,14 +756,6 @@ def set_profile(args) -> None:
     render()
     restart_api()
     print(f'user {args.username} is now {args.profile}')
-
-
-def branding(_args=None) -> None:
-    # Idempotent: applies the POSEIDON login theme and Turkish/English locales to an existing realm.
-    kcadm(f"{KCADM} update realms/{REALM_NAME} -s loginTheme=poseidon -s displayName=POSEIDON "
-          "-s displayNameHtml=POSEIDON -s internationalizationEnabled=true -s defaultLocale=tr "
-          "-s 'supportedLocales=[\"tr\",\"en\"]'")
-    print('branding applied')
 
 
 def list_users(_args) -> None:
@@ -734,8 +772,8 @@ def main() -> None:
     p = sub.add_parser('add-user')
     p.add_argument('username')
     p.add_argument('--profile', choices=['admin', 'po', 'viewer', 'proje', *APPROVAL_PROFILES], required=True)
-    p.add_argument('--first-name')
-    p.add_argument('--last-name')
+    p.add_argument('--email')
+    p.add_argument('--display-name')
     p.set_defaults(fn=add_user)
     p = sub.add_parser('set-profile')
     p.add_argument('username')
@@ -746,7 +784,10 @@ def main() -> None:
     p.set_defaults(fn=reset_password)
     sub.add_parser('render').set_defaults(fn=lambda _a: render())
     sub.add_parser('list-users').set_defaults(fn=list_users)
-    sub.add_parser('branding').set_defaults(fn=branding)
+    sub.add_parser('migrate-local').set_defaults(fn=migrate_local)
+    p_mail = sub.add_parser('mail-secrets')
+    p_mail.add_argument('--rotate', action='store_true')
+    p_mail.set_defaults(fn=mail_secrets)
     sub.add_parser('files-secrets').set_defaults(fn=files_secrets)
     sub.add_parser('storage').set_defaults(fn=storage)
     sub.add_parser('crew-secrets').set_defaults(fn=crew_secrets)
