@@ -104,8 +104,13 @@ export const accountApi = {
   revokeOtherSessions: (signal: AbortSignal) => identityCall('account/sessions/revoke-others', { body: {}, signal }),
   externalLogins: async (signal: AbortSignal) => decodeExternalLogins(await identityCall('account/external-logins', at(signal))),
   signInProviders: async (signal: AbortSignal) => decodeProviders(await identityCall('auth/sign-in-options', at(signal))),
-  /** Linking an external account is a full-page navigation (the server answers with a redirect to the provider). */
-  startLinkHref: (providerId: string) => `/api/v1/account/external-logins/${encodeURIComponent(providerId)}/start?returnUrl=${encodeURIComponent('/app/account?tab=linked')}`,
+  /** Linking an external account: POST (CSRF) returns the provider URL; the browser then navigates there. */
+  startLink: async (providerId: string, signal: AbortSignal): Promise<string> => {
+    const value = await identityCall<{ redirectUrl?: unknown }>(`account/external-logins/${encodeURIComponent(providerId)}/start`,
+      { body: { returnUrl: '/app/account?tab=linked' }, signal })
+    if (typeof value?.redirectUrl !== 'string' || !/^https:\/\//.test(value.redirectUrl)) throw new Error('invalid_redirect')
+    return value.redirectUrl
+  },
   linkLdap: (providerId: string, username: string, password: string, signal: AbortSignal) =>
     identityCall(`account/external-logins/${encodeURIComponent(providerId)}/ldap`, { body: { username, password }, signal }),
   unlink: (linkId: string, signal: AbortSignal) => identityCall(`account/external-logins/${encodeURIComponent(linkId)}/unlink`, { body: {}, signal }),

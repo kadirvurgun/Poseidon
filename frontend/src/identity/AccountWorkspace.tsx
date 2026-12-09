@@ -401,8 +401,10 @@ function LinkedTab({ t, shared, language, initial }: { t: Copy; shared: SharedCo
   const start = async (p: SignInProvider) => {
     setNotice(null)
     if (p.kind === 'Ldap') { setLdap({ providerId: p.id, username: '', password: '' }); return }
-    // Full-page navigation: success returns to ?external=linked, a refusal to ?error=<code> (handled on load).
-    accountNavigation.go(accountApi.startLinkHref(p.id))
+    // The server returns the provider URL; success comes back to ?external=linked, a refusal to ?error=<code> (handled on load).
+    const result = await cmd.run(signal => accountApi.startLink(p.id, signal))
+    if (result.ok) accountNavigation.go(result.value as string)
+    else setNotice({ tone: 'error', text: problemMessage(result.error, shared, t) })
   }
   const linkLdap = async () => {
     if (!ldap || !ldap.username.trim() || !ldap.password) { setNotice({ tone: 'error', text: t.ldapRequired }); return }
