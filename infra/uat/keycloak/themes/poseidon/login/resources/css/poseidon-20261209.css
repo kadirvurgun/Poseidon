@@ -237,3 +237,20 @@ body[data-page-id="login-login"] #kc-page-title::after {
   -webkit-text-fill-color: #0f1b2a; caret-color: #0f1b2a; transition: background-color 9999s ease-out 0s;
 }
 .pf-v5-c-login__main-body .pf-v5-c-form-control input:autofill { box-shadow: 0 0 0 100px #ffffff inset !important; }
+
+/* PO idea 09.12 - animated harbour scene in the hero, between the brand and the headline: ship arrival, tug
+   assist, berthing, document/certificate check, departure (26 s loop). Decorative SVG image (no real vessel,
+   document or approval); it shows a static berthed scene under prefers-reduced-motion. Hidden when the hero is
+   too short to hold it next to the headline. */
+@media (min-width: 901px) and (min-height: 700px) {
+  body#keycloak-bg::before {
+    content: "";
+    position: fixed;
+    left: 52px;
+    top: 112px;
+    width: calc(48vw - 104px);
+    height: calc(100vh - 112px - 392px);
+    background: url("../img/harbor-20261209.svg") left center / contain no-repeat;
+    pointer-events: none;
+  }
+}
