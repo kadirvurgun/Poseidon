@@ -297,9 +297,6 @@ const sheetRows: [key: string, page: string, placement: MenuPlacement, formerNam
   ['companies', 'companies-users', 'tab', "Şirketler"],
   ['user-admin', 'companies-users', 'page', "Kullanıcılar ve yetkiler"],
   ['permission-matrix', 'companies-users', 'tab', "Yetki matrisi ve gruplar"],
-  ['identity-admin', 'companies-users', 'tab', "Kimlik yönetimi"],
-  ['platform-admin', 'companies-users', 'tab', "Kiracı ve platform yönetimi"],
-  ['account', 'companies-users', 'tab', "Hesabım"],
   ['tenant-configuration', 'system-definitions', 'page', "Parametreler ve sistem tanımları"],
   ['system-lookups', 'system-definitions', 'tab', "Kod listeleri ve ek alanlar"],
   ['system-branding', 'system-definitions', 'tab', "Marka ve görünüm"],
@@ -332,6 +329,8 @@ const extraRows: [key: string, page: string, placement: MenuPlacement][] = [
   ['safe-manning', 'fitness', 'tab'],
   ['maintenance', 'maintenance-jobs', 'tab'], ['equipment', 'equipment-meters', 'tab'],
   ['import', 'integrations', 'tab'], ['data-reconciliation', 'integrations', 'tab'],
+  // IDENTITY-LOCAL-01: built-in identity administration, tenancy/platform and the user's own account.
+  ['identity-admin', 'companies-users', 'tab'], ['platform-admin', 'companies-users', 'tab'], ['account', 'companies-users', 'tab'],
 ]
 
 const placementOrder: Record<MenuPlacement, number> = { page: 0, tab: 1, filter: 2, role: 3, action: 4, topbar: 5, mobile: 6 }

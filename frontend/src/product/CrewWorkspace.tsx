@@ -1,4 +1,5 @@
 import { localizedCopy, localizedText } from "../i18n/messages";
+import { signInPath } from '../identity/identity-http';
 import { useAppLanguage } from "../i18n";
 import { EnterpriseChrome } from './EnterpriseChrome';
 import { CrewEnterpriseRoster, crewPresenceLabel } from './CrewEnterpriseRoster';
@@ -228,7 +229,7 @@ export function CrewWorkspace({ vessel, assignment }: {
       {assignment && <OfflineApplicationPanel key={`offline:${vessel}:${assignment}`} vessel={vessel} assignment={assignment} language={language} onDirty={setOfflineDirty}/>}
       {!online && <p role="alert">{t.offline}</p>}
       {loading && <p role="status">{t.loading}</p>}
-      {error > 0 && <div role="alert"><p>{error === 401 ? t.expired : error === 403 || error === 404 ? t.denied : t.error}</p><button onClick={() => setGeneration(v => v + 1)}>{t.retry}</button>{error === 401 && <a href={`/api/v1/auth/login?returnUrl=${encodeURIComponent(window.location.pathname)}`}>{t.expired}</a>}</div>}
+      {error > 0 && <div role="alert"><p>{error === 401 ? t.expired : error === 403 || error === 404 ? t.denied : t.error}</p><button onClick={() => setGeneration(v => v + 1)}>{t.retry}</button>{error === 401 && <a href={signInPath(window.location.pathname)}>{t.expired}</a>}</div>}
       {result !== 'idle' && <p role={result === 'saved' ? 'status' : 'alert'}>{result === 'business' ? businessProblemMessage(refusal, language) : t[result]}</p>}
       {page && online && !paused && !assignment && <CrewEnterpriseRoster key={`${vessel}:${user?.tenantId}:${user?.actorId}:${generation}:${offset}`} page={page} language={language} locked={!!editor || childDirty} rosterHref={rosterHref} onNavigate={navigate} onPage={setOffset} filter={rosterFilter} onFilter={value => { setOffset(0); setRosterFilter(value); setGeneration(v => v + 1); }}/>}
       {current && !paused && <section aria-label={localizedText(language, "pairs.m_0f4369dd1009441f")}><h2>{localizedText(language, "pairs.m_0f4369dd1009441f")}</h2><p>{current.state === 'ConfiguredEffectiveDeclaration' ? (localizedText(language, "pairs.m_66f7d6ac21cc4bba")) : current.state === 'PolicyUnavailable' ? (localizedText(language, "pairs.m_f2ecfae2aa6ca3d3")) : current.state === 'PolicyStale' ? (localizedText(language, "pairs.m_dd561645c38feea1")) : current.state === 'Ambiguous' ? (localizedText(language, "pairs.m_ae6748989fdd2ee8")) : (localizedText(language, "pairs.m_f16b2cd47e0621fc"))}</p>{current.assignmentId && <><p>{current.position?.rank ?? t.unknown} · {current.position?.department ?? t.unknown}</p><a href={`/app/crew-roster/${current.vesselId}/crew-profile/${current.assignmentId}`} onClick={e => { e.preventDefault(); navigate(`/app/crew-roster/${current.vesselId}/crew-profile/${current.assignmentId}`); }}>{localizedText(language, "pairs.m_0134cdcac5756c3c")}</a></>}</section>}

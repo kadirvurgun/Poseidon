@@ -29,7 +29,7 @@ describe('FOUNDATION-APP-01 product states (mocked HTTP, not backend acceptance)
         vi.stubGlobal('fetch', vi.fn().mockResolvedValue(reply(anonymous)));
         const user = userEvent.setup();
         render(<ProductApp />);
-        expect(await screen.findByRole('link', { name: 'Oturum aç' })).toHaveAttribute('href', '/api/v1/auth/login?returnUrl=%2Fapp');
+        expect(await screen.findByRole('link', { name: 'Oturum aç' })).toHaveAttribute('href', '/app/sign-in');
         await user.selectOptions(screen.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }), "en");
         expect(screen.getByRole('heading', { name: 'Workspace' })).toBeVisible();
         expect(document.documentElement.lang).toBe('en');

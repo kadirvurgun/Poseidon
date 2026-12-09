@@ -26,6 +26,9 @@ import type { PaletteScreen } from './WorkspaceSearch';
 import { rememberRecentScreen } from './recent-screens';
 import { AppearanceControls } from '../theme/AppearanceControls';
 import { submitSignOut } from './sign-out';
+import type { IdentitySession } from '../identity/identity-http';
+import { AccountAvatar } from '../identity/AccountAvatar';
+import '../identity/identity.css';
 import './sign-in.css';
 import { HelpPanel } from '../help/HelpPanel';
 import { preloadHelp } from '../help/help-content';
@@ -527,7 +530,13 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
         {currentLens && menuItems.length === 0 && <p className="enterprise-nav-loading" role="status">{localizedText(en, "pairs.m_aa0ed8645844937f")}</p>}
         </>}/>
       </div>
-      <div className="enterprise-sidebar-footer"><span className="enterprise-workspace-avatar">{session?.tenantName?.slice(0, 2).toLocaleUpperCase(language) ?? 'PO'}</span><div><strong>{session?.tenantName ?? (localizedText(en, "pairs.m_bdd972f1b143ec8b"))}</strong><span>{session?.authenticated ? (localizedText(en, "pairs.m_a8beb04804867ae3")) : (localizedText(en, "pairs.m_3a6354178aac6256"))}</span></div><ArrowUpRight aria-hidden="true"/></div>
+      {/* IDENTITY-LOCAL-01: the signed-in person (avatar + name) opens My account; signed out it stays the workspace label. */}
+      {session?.authenticated ? <a className="enterprise-sidebar-footer enterprise-account-link" href="/app/account" data-testid="enterprise-account-link"
+        aria-label={[localizedText(language, "pairs.m_1d0c1a0000000001"), (session as IdentitySession).displayName].filter(Boolean).join(': ')}
+        onClick={event => { if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); move('/app/account'); }}>
+        <AccountAvatar session={session as IdentitySession} language={language}/>
+        <div><strong>{(session as IdentitySession).displayName ?? session.tenantName ?? (localizedText(en, "pairs.m_bdd972f1b143ec8b"))}</strong><span>{(session as IdentitySession).displayName && session.tenantName ? session.tenantName : localizedText(language, "pairs.m_1d0c1a0000000001")}</span></div><ArrowUpRight aria-hidden="true"/></a>
+      : <div className="enterprise-sidebar-footer"><span className="enterprise-workspace-avatar">{session?.tenantName?.slice(0, 2).toLocaleUpperCase(language) ?? 'PO'}</span><div><strong>{session?.tenantName ?? (localizedText(en, "pairs.m_bdd972f1b143ec8b"))}</strong><span>{localizedText(en, "pairs.m_3a6354178aac6256")}</span></div><ArrowUpRight aria-hidden="true"/></div>}
     </nav>
     {helpOpen && createPortal(<HelpPanel pageKey={currentKey} title={title} language={language} destinations={navigation.destinations.flatMap(item => { const label = labels[item.key]; return label ? [{ ...item, label: localizedLabel(label, en) }] : []; })} onNavigate={href => { setHelpOpen(false); move(href); }} onClose={() => setHelpOpen(false)}/>, document.querySelector('.product-shell') ?? document.body)}
     {searchOpen && createPortal(<WorkspaceSearch language={language} screens={menuPaletteScreens(menuItems, language, vesselKind)} authorization={navigation.loading ? 'pending' : navigation.failed ? 'unavailable' : navigation.canSearch ? 'allowed' : 'denied'} grant={navigation.searchGrant} onRetryAuthorization={navigation.retry} onClose={() => setSearchOwner(null)} onNavigate={href => move(href, () => setSearchOwner(null))}/>, document.querySelector('.product-shell') ?? document.body)}

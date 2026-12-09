@@ -1,4 +1,5 @@
 import { linearSteps, StepProgress } from '../components/patterns/StepProgress';
+import { signInPath } from '../identity/identity-http';
 import { useManageCopy } from '../components/manage';
 import { localizedText } from "../i18n/messages";
 import { useAppLanguage, type Locale as AppLocale } from "../i18n";
@@ -96,7 +97,7 @@ export function ImportWorkspace({ vessel }: {
     <main id="import-main" tabIndex={-1}><h1>{localizedText(en, "pairs.m_f1779f35acec39d7")}</h1>
       <p>{localizedText(en, "pairs.m_d8a853fd0ec0a8bf")}</p>
       {error ? <div role="alert"><p>{error === 401 ? (localizedText(en, "pairs.m_48c324493374e672")) : (localizedText(en, "pairs.m_08b20099663c7a89"))}</p>
-        <button onClick={() => setGeneration(g => g + 1)}>{localizedText(en, "pairs.m_044bf27da41fda96")}</button>{error === 401 && <a href={`/api/v1/auth/login?returnUrl=${encodeURIComponent(window.location.pathname)}`}>{localizedText(en, "pairs.m_16505c0ee5e527ad")}</a>}</div>
+        <button onClick={() => setGeneration(g => g + 1)}>{localizedText(en, "pairs.m_044bf27da41fda96")}</button>{error === 401 && <a href={signInPath(window.location.pathname)}>{localizedText(en, "pairs.m_16505c0ee5e527ad")}</a>}</div>
             : !identity ? <p role="status">{localizedText(en, "pairs.m_a603212553b98958")}</p>
                 : <Importer key={`${generation}:${identity.tenantId}:${identity.actorId}:${identity.csrfToken}:${vessel}:${href}`} vessel={vessel} language={language} user={identity} href={href} navigate={navigate} savedNavigate={next => { setDirty(false); dirtyRef.current = false; history.pushState(null, '', next); location.current = window.location.href; setHref(window.location.href); }} onDirty={reportDirty}/>}
     </main>

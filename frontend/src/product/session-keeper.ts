@@ -10,6 +10,7 @@
 //    create a second record). If the session is gone, every subscriber is told once ("session ended").
 // 3. draft keeping: before sign-in, the visible form fields of this page are copied to sessionStorage (this tab only,
 //    30 minutes, never passwords, files or hidden fields) and written back after the user returns to the same address.
+import { signInPath } from '../identity/identity-http'
 
 export const SESSION_EXPIRED_EVENT = 'poseidon:session-expired'
 const draftKey = 'poseidon.session-draft.v1'
@@ -33,7 +34,8 @@ function apiPath(input: RequestInfo | URL): string | null {
     return url.origin === window.location.origin && url.pathname.startsWith('/api/v1/') ? url.pathname : null
   } catch { return null }
 }
-const exempt = (path: string) => /^\/api\/v1\/auth\/(session|login|logout)\b/.test(path) || path.startsWith('/api/v1/invitations/')
+// IDENTITY-LOCAL-01: every auth/* route (sign-in steps answer 401 sign_in_failed/mfa_failed by design) and the anonymous invitation routes.
+const exempt = (path: string) => /^\/api\/v1\/auth\//.test(path) || path.startsWith('/api/v1/invitations/')
 
 function resendable(input: RequestInfo | URL, init?: RequestInit): boolean {
   const method = (init?.method ?? (input instanceof Request ? input.method : 'GET')).toUpperCase()
@@ -111,7 +113,7 @@ function wasSignedIn() { try { return sessionStorage.getItem('poseidon.signin-ga
 export function reauthenticateHref(): string {
   const here = window.location.pathname + window.location.search
   const target = here === '/app' || here.startsWith('/app/') || here.startsWith('/app?') ? here : '/app'
-  return `/api/v1/auth/login?returnUrl=${encodeURIComponent(target.length <= 500 && !target.includes('%') ? target : window.location.pathname)}`
+  return signInPath(target.length <= 500 && !target.includes('%') ? target : window.location.pathname)
 }
 
 // ---- draft keeping

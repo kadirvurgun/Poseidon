@@ -85,7 +85,7 @@ describe('NAV-WORKSPACE-01 mocked component journeys, separate from real API/bro
         history.replaceState(null, '', path);
         mock({ authenticated: false, canRead: false });
         render(<ProductApp />);
-        expect(await screen.findByRole('link', { name: 'Oturum aç' })).toHaveAttribute('href', `/api/v1/auth/login?returnUrl=${encodeURIComponent(path)}`);
+        expect(await screen.findByRole('link', { name: 'Oturum aç' })).toHaveAttribute('href', path === '/app' ? '/app/sign-in' : `/app/sign-in?returnUrl=${encodeURIComponent(path)}`);
     });
     it('does not discover company or search destinations for restricted readers', async () => {
         const fetch = mock({ canReadCompanies: false, canCreate: false });
@@ -191,7 +191,11 @@ describe('NAV-WORKSPACE-01 mocked component journeys, separate from real API/bro
         await user.tab({ shift: true });
         // HELP-CENTER-01: the static Help center link follows the granted destinations
         // and the visible role controls, so it is the drawer's final tabbable stop.
+        // IDENTITY-LOCAL-01: the signed-in person's footer (opens Hesabım) now follows it as the final stop.
+        expect(within(drawer).getByRole('link', { name: /^Hesabım/ })).toHaveFocus();
+        await user.tab({ shift: true });
         expect(within(drawer).getByRole('link', { name: 'Yardım merkezi' })).toHaveFocus();
+        await user.tab();
         await user.tab();
         expect(within(drawer).getByRole('link', { name: /^POSEIDON\b/ })).toHaveFocus();
         await user.keyboard('{Escape}');

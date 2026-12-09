@@ -124,3 +124,24 @@
 /* The POSEIDON mark carries its own navy tile. */
 .signin-mark { background: transparent; border: 0; padding: 0; box-shadow: none; }
 .signin-mark svg { width: 100%; height: 100%; }
+
+/* IDENTITY-LOCAL-01 (PO 09.12 "live sea chart"): the whole navy hero is the animated dot-matrix chart (decorative SVG with
+   SMIL motion, still under prefers-reduced-motion). Brand and headline sit above it; the chart fades under them. */
+.signin-map { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; object-position: left top; pointer-events: none; user-select: none; }
+.signin-hero { background: #0f1b2a; }
+@media (max-width: 900px) { .signin-map { object-position: center 35%; opacity: .7; } }
+
+/* Built-in sign-in form steps. */
+.signin-step { display: flex; flex-direction: column; gap: 14px; }
+.signin-step-title { font-family: var(--font-heading); font-size: 30px; font-weight: 600; letter-spacing: -.4px; margin: 0; outline: none; }
+.signin-step .signin-lead { margin: 0 0 6px; }
+.signin-step .signin-alert { margin: 0; }
+.signin-step .signin-card-mark { margin-bottom: 6px; }
+.signin-row { display: flex; justify-content: flex-end; margin-top: -6px; }
+.signin-link[data-slot="button"] { padding: 0; height: auto; font-size: 13px; }
+.signin-divider { display: flex; align-items: center; gap: 12px; margin: 4px 0; color: var(--muted-foreground); font-size: 13px; }
+.signin-divider::before, .signin-divider::after { content: ""; flex: 1; border-top: 1px solid var(--border); }
+.signin-providers { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.signin-provider[data-slot="button"] { inline-size: 100%; block-size: 48px; justify-content: center; gap: 10px; border-radius: var(--radius-tile); font-weight: 600; }
+.signin-provider-mark { inline-size: 18px !important; block-size: 18px !important; flex: none; }
+.signin-methods { display: flex; flex-wrap: wrap; gap: 8px; }
