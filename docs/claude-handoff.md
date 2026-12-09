@@ -590,3 +590,11 @@ STATUS: IN_PROGRESS
 - SIRADAKİ (değişmedi, kullanıcı onayı gerekli): 45fe2d64 + dbbdd134 + 2eb9fefb tek push → `failure_assertion_values`'tan red kodu → hedefli düzeltme → CI yeşil → UAT; M2 ürün kararı. Docker açılırsa yerelde `--filter-method "*A_tenant_role_is_published_by_another_person*"`.
 
 STATUS: IN_PROGRESS
+
+## 09.12.2026 12:41 — zamanlanmış oturum (claude-loop)
+- Kota %2. Docker `docker info` 20 sn timeout → PG yerelde DEFERRED.
+- Uzakta değişiklik yok: `integration/po-uat2-20261207` = 9fc2d52b; açık PR'lar #60–#71 07.12'den beri güncellenmemiş → **kullanıcı onayı yok, durma sınırı sürüyor, push YAPILMADI.**
+- `claude/loop` CI 48230446713 (8b9181f6, yalnız handoff) KIRMIZI: API kapısı shard 3, `Defect_concurrent_same_key_and_competing_versions_have_one_effect_and_recover_the_exact_committed_facts` (`DefectTests.cs:67`). Önceki 5 koşu aynı kodla yeşil → yarış. Teşhis: `claude/loop` tabanı e5628df öncesi eski kod; `DefectEndpoints.cs:144` işlem öncesi çit rakip commit sonrası 403 `linked_resource_unavailable` veriyor. Bu kusur e5628df (`Superseded()` → 409) ile main ve po-uat2'de düzeltilmiş → ürün aksiyonu yok; `claude/loop` yalnız handoff taşıyıcısı, CI sonucu ürün kapısı değil.
+- SIRADAKİ (değişmedi, kullanıcı onayı gerekli): 45fe2d64 + dbbdd134 + 2eb9fefb tek push → `failure_assertion_values`'tan red kodu → hedefli düzeltme → CI yeşil → UAT; M2 ürün kararı. Docker açılırsa yerelde `--filter-method "*A_tenant_role_is_published_by_another_person*"`.
+
+STATUS: IN_PROGRESS
