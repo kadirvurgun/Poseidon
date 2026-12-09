@@ -97,7 +97,10 @@ it('supports mobile menu focus containment, Escape dismissal and focus restorati
   const hiddenAction = screen.getByText('Hidden work-view action').closest('button')!
   brand.focus()
   // HELP-CENTER-01: the help center link is the drawer's last stop, after the granted destinations.
+  // IDENTITY-LOCAL-01: the signed-in person's footer (opens My account) is the drawer's final tabbable stop, after Help center.
+  await user.tab({ shift: true }); expect(within(dialog).getByRole('link', { name: /^My account/ })).toHaveFocus()
   await user.tab({ shift: true }); expect(within(dialog).getByRole('link', { name: 'Help center' })).toHaveFocus()
+  await user.tab()
   expect(hiddenAction).not.toHaveFocus()
   await user.tab(); expect(brand).toHaveFocus()
   await user.keyboard('{Escape}')

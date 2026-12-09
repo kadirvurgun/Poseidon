@@ -20,6 +20,7 @@ import { DateTimeText } from '../components/DateTimeText'
 import { SystemValue } from '../components/CodeLabel'
 import { businessProblemMessage, isVersionConflict, problemText } from './request-problem'
 import { navigateTo } from './app-navigation';
+import { AccountIdentityPanel } from '../identity/AccountIdentityPanel';
 
 // USER-ADMIN-01 "Kullanıcılar ve yetkiler" (13.03 §9 paragraph:102-106). Server authority only: the page renders
 // nothing about permissions until the membership catalog read succeeds, never grants in the browser, and keeps the
@@ -487,6 +488,9 @@ function MemberDetail({ t, language, catalog, access, delegations, active, known
       <p><a href={`/app/audit?resourceId=${m.id}`}>{t.auditLink}</a></p>
     </section>
     <InvitationPanel t={t} m={m} issued={issued} canManage={catalog.canManage} disabled={disabled} run={run} deliveryConfigured={deliveryConfigured}/>
+    {/* IDENTITY-LOCAL-01: the login, profile, access-by-source and login-as side of this member's account (collapsed until opened). */}
+    <AccountIdentityPanel key={m.accountId} accountId={m.accountId} displayName={memberName(t, m, language)} self={m.self} canManage={catalog.canManage}
+      companies={catalog.companies} language={language}/>
     <Section label={t.vesselGrants}>
       {access.vesselGrants.length === 0 ? <p data-state="empty">{t.none}</p> : <ul>{access.vesselGrants.map(g => { const v = vessel(g.vesselId)
         return <li key={g.vesselId} data-vessel={g.vesselId}>{v ? `${v.code} · ${v.name}` : <SystemValue value={g.vesselId}/>} · {g.canEdit ? t.canEdit : t.readOnly}</li> })}</ul>}

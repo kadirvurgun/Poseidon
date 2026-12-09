@@ -1,5 +1,5 @@
 import { purgeQualificationRecovery } from './use-qualification-recovery';
-import { rememberSessionHint } from './SignInGate';
+import { rememberSessionHint } from './session-hint';
 
 // Ends the BFF session: a normal form POST (CSRF token in the body) so the browser follows the
 // API's redirect to the identity provider's end-session endpoint and back to /app.

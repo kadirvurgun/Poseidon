@@ -1,4 +1,5 @@
 import { localizedText } from "../i18n/messages";
+import { signInPath } from '../identity/identity-http';
 import { type Locale as AppLocale } from "../i18n";
 import { Button } from '../components/ui/button';
 import { EnterpriseActions, EnterprisePagination, EnterpriseToolbar } from './EnterprisePatterns';
@@ -271,7 +272,7 @@ export function OfflineApplicationPanel({ vessel, assignment, language, onDirty 
                 : status === 'keyLost' ? (localizedText(en, "pairs.m_628a5203868d75fb"))
                     : status === 'failed' ? (localizedText(en, "pairs.m_1bdf5c0cb043fd87"))
                         : (localizedText(en, "pairs.m_88faf19f28e48ece"))}</p>
-    <a href={`/api/v1/auth/login?returnUrl=${encodeURIComponent(`/app/crew-roster/${vessel}/crew-profile/${assignment}`)}`}>{localizedText(en, "pairs.m_e3f876bc9c438b22")}</a>
+    <a href={signInPath(`/app/crew-roster/${vessel}/crew-profile/${assignment}`)}>{localizedText(en, "pairs.m_e3f876bc9c438b22")}</a>
     <Button variant="outline" disabled={!online || busy || dirty} onClick={() => void refresh()}>{localizedText(en, "pairs.m_9b91db9e2565d151")}</Button>
     <EnterpriseToolbar><label>{localizedText(en, "pairs.m_06191e7d9dfa7125")}<select value={selected} disabled={busy || dirty} onChange={e => { withdraw(); setSelected(e.target.value); }}>
       <option value="">{localizedText(en, "pairs.m_778e6d0b21b4dfe7")}</option>

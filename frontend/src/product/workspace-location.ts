@@ -1,10 +1,11 @@
+import { signInPath } from '../identity/identity-http'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 export type WorkspaceLocation = { tab: 'companies' | 'fleet' | 'today' | 'sources' | 'requirements' | 'audit'; query?: string; selected: string | null; profile: boolean; onboarding?: boolean; passport?: boolean; invalid?: boolean }
 const idPattern = /^[a-zA-Z0-9-]{1,64}$/
 export function loginHref() {
   const path = window.location.pathname
-  return `/api/v1/auth/login?returnUrl=${encodeURIComponent(readLocation(path).invalid ? '/app' : path)}`
+  return signInPath(readLocation(path).invalid ? '/app' : path)
 }
 export function readLocation(path = window.location.pathname + window.location.search): WorkspaceLocation {
   const boundary = path.indexOf('?')

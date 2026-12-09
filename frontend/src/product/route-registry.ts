@@ -60,6 +60,8 @@ const screens: Record<string, RouteEntry> = {
   'management-review': none, 'management-governance': none, 'connector-catalog': none, 'integration-mapping': none, 'workflow-engine': none,
   // REWARD-INCENTIVE-20261207: the reward page owns its address (?tab= and ?id=).
   'reward-and-incentive': none, 'recognition-review': none, 'competency-pool': none, 'people-workspace': none, 'crew-assignments': none, 'user-admin': none,
+  // IDENTITY-LOCAL-01: own account, identity administration, tenancy/platform; sign-in and e-mailed token pages are public.
+  account: none, 'identity-admin': none, 'platform-admin': none, 'sign-in': none, 'reset-password': none, 'verify-email': none,
   'tenant-configuration': none, 'role-uat': none, 'pilot-gate': none, 'pilot-program': none,
   // IDEAS-RISK (05.12.2026, U-01): employee ideas (company scope, record in ?id=), the fleet risk register and periodic review,
   // the hazard x control matrix of one vessel and the action register of one vessel.
