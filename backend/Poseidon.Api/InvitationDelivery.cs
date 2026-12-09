@@ -196,10 +196,10 @@ public sealed class SmtpInvitationMailer(InvitationDeliverySettings settings, IL
         var name = OneLine(m.TenantName);
         var organisation = name.Length == 0 ? "" : $" ({name})";
         return $"You have been invited to POSEIDON{organisation}.\r\n" +
-            $"Open the link below, sign in with your organisation account and accept the invitation. The link works once and expires on {expires}.\r\n\r\n" +
+            $"Open the link below, accept the invitation and set your password. The link works once and expires on {expires}.\r\n\r\n" +
             $"{m.Link}\r\n\r\n" +
             "If you did not expect this invitation, ignore this message.\r\n\r\n" +
-            $"POSEIDON'a davet edildiniz{organisation}. Bağlantıyı açın, kurum hesabınızla oturum açın ve daveti kabul edin. " +
+            $"POSEIDON'a davet edildiniz{organisation}. Bağlantıyı açın, daveti kabul edin ve parolanızı belirleyin. " +
             $"Bağlantı bir kez kullanılabilir ve {expires} tarihinde sona erer. Bu daveti beklemiyorsanız bu iletiyi dikkate almayın.\r\n";
     }
 }

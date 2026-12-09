@@ -68,7 +68,7 @@ public static partial class MembershipEndpoints
             .WithSummary("Effective grant, scope and immutable grant revision history of one membership.")
             .Produces<MembershipAccessDto>().Produces(401).ProducesProblem(403).ProducesProblem(404).Produces(503);
         Command(app.MapPost("/api/v1/memberships", (HttpContext h, [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey, [FromHeader(Name = "X-CSRF-TOKEN")] string? csrfToken) =>
-            CreateMembership(h)), "CreateMembership", "Invites an IdP identity to a database membership (USER-ADMIN-02). The membership starts Invited and grants nothing; it binds an identity only when the identity holder, signed in through the trusted issuer, accepts the single-use invitation token returned once in this response (expiry: the tenant's 54.01 account.invite_hours value, 1-168 hours, default 24). deliveryEmail is optional and queues the invitation e-mail in the same transaction (delivery state QUEUED, or NOT_CONFIGURED without a mail transport); the address is never returned, logged or audited. Invitation create and reissue share a technical limit per administrator (60 per 15 minutes); beyond it 429 request_limit with Retry-After. subject is optional and, when given, is the only identity allowed to accept; it reserves nothing. Role bundles and individual permissions are limited to the trusted allow-list and to the caller's own permissions (400 exceeds_grantor_authority). A subject present in the operator configuration, already bound in this tenant or with a pending invitation here returns 409 identity_unavailable.")
+            CreateMembership(h)), "CreateMembership", "Invites a person to a database membership (USER-ADMIN-02, IDENTITY-LOCAL-01). The account belongs to the built-in issuer urn:poseidon:local (issuer may be omitted; subject is not supported). The membership starts Invited and grants nothing; it binds only when the holder accepts the single-use invitation token by setting a password (POST /api/v1/auth/invitation/accept) returned once in this response (expiry: the tenant's 54.01 account.invite_hours value, 1-168 hours, default 24). deliveryEmail is optional and queues the invitation e-mail in the same transaction (delivery state QUEUED, or NOT_CONFIGURED without a mail transport); the address is never returned, logged or audited. Invitation create and reissue share a technical limit per administrator (60 per 15 minutes); beyond it 429 request_limit with Retry-After. subject is optional and, when given, is the only identity allowed to accept; it reserves nothing. Role bundles and individual permissions are limited to the trusted allow-list and to the caller's own permissions (400 exceeds_grantor_authority). A subject present in the operator configuration, already bound in this tenant or with a pending invitation here returns 409 identity_unavailable.")
             .Accepts<MembershipCreateCommand>("application/json").Produces<MembershipInvitationIssueDto>().ProducesProblem(429);
         Command(app.MapPost("/api/v1/memberships/{id:guid}/grant", (Guid id, HttpContext h, [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey, [FromHeader(Name = "X-CSRF-TOKEN")] string? csrfToken) =>
             UpdateGrant(h, id)), "UpdateMembershipGrant", "Appends a new immutable grant revision to an admin-provisioned membership. expectedVersion is the current grant revision (stale ⇒ 409 version_conflict). Own membership ⇒ 403 self_modification; configuration-managed ⇒ 409 configuration_managed; removing the last active administrator ⇒ 409 last_admin. Takes effect on the member's next request.")
@@ -178,7 +178,7 @@ public static partial class MembershipEndpoints
             .Select(c => new CompanyOptionDto(c.Id, c.Code, c.Name)).ToArrayAsync(h.RequestAborted);
         await audit.WriteAsync(h, "MembershipRead", "Success");
         return Results.Ok(new MembershipCatalogDto(bundles, permissions, CanManageMemberships(actor), CanSecuritySuspend(actor), actor.TenantWideRead,
-            actor.TenantWideManage, vessels, companies, DelegationPolicy.ReasonCodes, string.IsNullOrWhiteSpace(settings.Issuer) ? null : settings.Issuer, actor.Id));
+            actor.TenantWideManage, vessels, companies, DelegationPolicy.ReasonCodes, Poseidon.Domain.LocalIdentityPolicy.LocalIssuer, actor.Id));
     }
 
     private static async Task<IResult> AccessList(HttpContext h, PoseidonDbContext db, FederationSettings settings, SecurityAudit audit,
@@ -287,9 +287,9 @@ public static partial class MembershipEndpoints
     private static string Scope(IEnumerable<MembershipVesselGrantCommand>? vessels) =>
         string.Join(',', (vessels ?? []).Select(v => v == null ? "null" : v.VesselId.ToString("D") + (v.CanEdit ? ":e" : ":r")).Order(StringComparer.Ordinal));
 
+    // IDENTITY-LOCAL-01: every new account belongs to the built-in issuer. issuer may be omitted or must be urn:poseidon:local.
     internal static bool ValidIssuer(string? issuer, FederationSettings settings) =>
-        issuer is { Length: > 0 and <= 1024 } && !issuer.Any(char.IsControl) && Uri.TryCreate(issuer, UriKind.Absolute, out var uri) && uri.Scheme == "https" &&
-        (string.IsNullOrWhiteSpace(settings.Issuer) || string.Equals(settings.Issuer, issuer, StringComparison.Ordinal));
+        issuer == null || string.Equals(issuer, Poseidon.Domain.LocalIdentityPolicy.LocalIssuer, StringComparison.Ordinal);
 
     internal static bool ValidSubject(string? subject) => subject is { Length: > 0 and <= 255 } && subject.Trim() == subject && !subject.Any(char.IsControl);
 
@@ -323,29 +323,24 @@ public static partial class MembershipEndpoints
                 return replay == null ? (Problem(h, 409, "conflict_changed"), "conflict_changed") : (Results.Ok(new MembershipInvitationIssueDto(replay, null, null)), "Success");
             }
             var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
-            if (!ValidIssuer(command.Issuer, settings)) errors["issuer"] = [command.Issuer is { Length: > 0 } ? "issuer_not_trusted" : "required"];
-            if (command.Subject != null && !MembershipInvitationPolicy.ValidExpectedSubject(command.Subject)) errors["subject"] = ["invalid"];
+            if (!ValidIssuer(command.Issuer, settings)) errors["issuer"] = ["issuer_not_trusted"];
+            // IDENTITY-LOCAL-01: the subject of a built-in account is its own id, assigned when the holder accepts; an expected
+            // external subject no longer applies.
+            if (command.Subject != null) errors["subject"] = ["not_supported"];
             if (command.DeliveryEmail != null && !InvitationDeliveryPolicy.ValidEmail(command.DeliveryEmail)) errors["deliveryEmail"] = ["invalid"];
             if (await CurrentGrantor(db, h, actor, h.RequestAborted) is not { } grantor) return (Problem(h, 409, "conflict_changed"), "conflict_changed");
             var (outcome, grantErrors) = await CheckGrant(db, grantor, command.Bundles, command.Permissions, read, manage, command.ActiveCompanyId, command.VesselGrants, h.RequestAborted);
             foreach (var (k, v) in grantErrors) errors[k] = v;
             if (errors.Count > 0) return (Problem(h, 400, "validation_failed", errors), "validation_failed");
-            // USER-ADMIN-02: only TENANT-LOCAL facts are checked (no global reservation, no cross-tenant query). The operator
-            // configuration stays the bootstrap/break-glass source for its identities; an expected subject already bound or
-            // already invited (pending, unexpired) in this tenant is a duplicate. One code, no detail.
-            if (command.Subject is { } expected && (settings.Memberships.Any(m => m.Issuer == command.Issuer && m.Subject == expected) ||
-                await db.UserAccounts.AsNoTracking().AnyAsync(a => a.Issuer == command.Issuer && a.Subject == expected, h.RequestAborted) ||
-                await db.MembershipInvitations.AsNoTracking().AnyAsync(i => i.ExpectedSubject == expected && i.Status == "Pending" && i.ExpiresAt > now, h.RequestAborted)))
-                return (Problem(h, 409, "identity_unavailable"), "identity_unavailable");
             var account = Guid.NewGuid();
             var membership = MembershipIdFor(actor.TenantId, account);
             // The account has no subject until its holder accepts: it reserves no identity in any tenant.
-            db.UserAccounts.Add(new UserAccount { TenantId = actor.TenantId, Id = account, Issuer = command.Issuer!, Subject = null,
+            db.UserAccounts.Add(new UserAccount { TenantId = actor.TenantId, Id = account, Issuer = Poseidon.Domain.LocalIdentityPolicy.LocalIssuer, Subject = null,
                 Source = ProvisionedGrants.Source, CreatedAt = now });
             db.AccountMemberships.Add(new AccountMembership { TenantId = actor.TenantId, Id = membership, AccountId = account, Status = "Invited",
                 StatusReason = "AdminInvitation", StatusChangedAt = now, AccessRevision = 0, Source = ProvisionedGrants.Source, CreatedAt = now });
             AddRevision(db, actor, membership, 1, outcome, read, manage, command.ActiveCompanyId, now);
-            var invitation = NewInvitation(actor.TenantId, membership, command.Subject, actor.Id.ToString("D"), now,
+            var invitation = NewInvitation(actor.TenantId, membership, null, actor.Id.ToString("D"), now,
                 await InvitationLifetime(db, h.RequestAborted), out var token);
             db.MembershipInvitations.Add(invitation);
             // Outbox row in the same audited transaction as the invitation.
