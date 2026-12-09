@@ -582,3 +582,11 @@ STATUS: IN_PROGRESS
 - SIRADAKİ (değişmedi, kullanıcı onayı gerekli): 45fe2d64 + dbbdd134 + 2eb9fefb tek push → `failure_assertion_values`'tan red kodu → hedefli düzeltme → CI yeşil → UAT; M2 ürün kararı.
 
 STATUS: IN_PROGRESS
+
+## 09.12.2026 07:41 — zamanlanmış oturum (claude-loop)
+- Kota %2. Docker `docker info` 20 sn timeout → PG yerelde DEFERRED.
+- Uzakta değişiklik yok: `integration/po-uat2-20261207` = 9fc2d52b, 47985435426 kırmızı, 47899526988 hâlâ `queued`; 08.12 20:00'dan beri PR/issue yorumu yok, açık PR'lar 07.12'den beri güncellenmemiş → **kullanıcı onayı yok, durma sınırı sürüyor, push YAPILMADI.**
+- Statik eleme önceki oturumlarda tükendi (kalan adaylar kanıtsız ayırt edilemiyor); bu oturumda yeni kod değişikliği yapılmadı.
+- SIRADAKİ (değişmedi, kullanıcı onayı gerekli): 45fe2d64 + dbbdd134 + 2eb9fefb tek push → `failure_assertion_values`'tan red kodu → hedefli düzeltme → CI yeşil → UAT; M2 ürün kararı. Docker açılırsa yerelde `--filter-method "*A_tenant_role_is_published_by_another_person*"`.
+
+STATUS: IN_PROGRESS
