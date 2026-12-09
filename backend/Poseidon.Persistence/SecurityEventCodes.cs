@@ -212,6 +212,8 @@ public static class SecurityEventCodes
         "email_unverified", "token_invalid", "password_policy", "password_reused", "provider_disabled", "provider_unavailable", "external_unlinked",
         "impersonation_disabled", "impersonation_read_only", "impersonation_target_privileged", "impersonation_exceeds_authority", "session_revoked",
         "Started", "Ended",
+        // IDENTITY-LOCAL-01 WP-D: user groups never carry a decision authority; tenancy mode refusals.
+        "decision_authority_not_groupable", "single_tenant_mode", "tenancy_multiple_tenants",
     ]).ToFrozenSet(StringComparer.Ordinal);
     public static bool Allows(string action, string result) => Actions.Contains(action) && Results.Contains(result);
 }
