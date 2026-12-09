@@ -276,6 +276,9 @@
           "Poseidon.Domain": "[1.0.0, )"
         }
       },
+      "poseidon.security": {
+        "type": "Project"
+      },
       "Microsoft.EntityFrameworkCore": {
         "type": "CentralTransitive",
         "requested": "[10.0.14, )",
