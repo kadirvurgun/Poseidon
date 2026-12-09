@@ -216,7 +216,7 @@ public static partial class LocalIdentityEndpoints
         if (!await QueueReset(h, c.Db, c.Credential, Now(h)))
         { await Audit(h, AdminAction, "mail_not_configured", resource: accountId); return IdentityHttp.Problem(h, 409, "mail_not_configured"); }
         await Audit(h, "PasswordReset", "Attempted", resource: accountId);
-        return Results.StatusCode(202);
+        return Results.Accepted();
     }
 
     private static async Task<IResult> AdminSessions(Guid accountId, HttpContext h)

@@ -42,6 +42,7 @@ public static class ExternalIdentityEndpoints
             .WithSummary("OIDC redirect target. Validates state, exchanges the code, validates the ID token and either signs in the linked account or links the identity to the signed-in account (302).")
             .Produces(302);
         app.MapPost("/api/v1/auth/ldap", (HttpContext h, [FromHeader(Name = "X-CSRF-TOKEN")] string? csrfToken) => LdapSignIn(h)).AllowAnonymous().WithName("LdapSignIn")
+            .WithMetadata(new AnonymousIdentityOperation())
             .WithSummary("Directory (LDAP) sign-in for a linked account. Every credential failure returns the neutral 401 sign_in_failed.")
             .Accepts<LdapSignInCommand>("application/json").Produces<LdapSignInResultDto>().ProducesProblem(400).ProducesProblem(401).ProducesProblem(403).ProducesProblem(429).Produces(503);
 
@@ -296,10 +297,11 @@ public static class ExternalIdentityEndpoints
             : ExternalIdentityProtocol.WithQuery(flow.ReturnUrl, "error", result));
     }
 
-    // Links (provider, subject) to the actor's own account through the actor-attributed request context (EF write audit).
+    // Links (provider, subject) to the actor's own account through an actor-attributed identity context (EF write audit). Not the
+    // scoped WebCommand context: the OIDC callback is a GET with no S1 command provenance, and that context refuses such a write.
     private static async Task<string> AddLink(HttpContext h, TrustedActor actor, Guid providerId, string subject)
     {
-        var db = h.RequestServices.GetRequiredService<PoseidonDbContext>();
+        await using var db = h.RequestServices.GetRequiredService<IdentityDatabase>().As(actor.TenantId, IdentityHttp.UserActor(h, actor, "ExternalLink"));
         var audit = h.RequestServices.GetRequiredService<SecurityAudit>();
         var existing = await db.ExternalLogins.AsNoTracking().SingleOrDefaultAsync(l => l.ProviderId == providerId && l.Subject == subject, h.RequestAborted);
         string result;

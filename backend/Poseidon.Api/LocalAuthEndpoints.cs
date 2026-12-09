@@ -292,7 +292,7 @@ public static partial class LocalIdentityEndpoints
         await IssueEmailCode(h, pending.Db, pending.Credential, now);
         await pending.Db.SaveChangesAsync(h.RequestAborted);
         await Audit(h, "MfaChallenge", "Attempted", pending.Credential.TenantId, pending.Credential.AccountId);
-        return Results.StatusCode(202);
+        return Results.Accepted();
     }
 
     // A new code replaces every open one (single valid code per account).
@@ -453,18 +453,18 @@ public static partial class LocalIdentityEndpoints
         if (located == null || located.Status != "Active")
         {
             await Audit(h, "PasswordReset", "Attempted");
-            return Results.StatusCode(202);
+            return Results.Accepted();
         }
         await using var db = Service<IdentityDatabase>(h).ForTenant(located.TenantId, h.TraceIdentifier);
         if (command.Org is { Length: > 0 } org && !await db.Tenants.AnyAsync(t => t.Code == org, h.RequestAborted))
         {
             await Audit(h, "PasswordReset", "Attempted");
-            return Results.StatusCode(202);
+            return Results.Accepted();
         }
         var credential = await db.LocalCredentials.SingleAsync(c => c.AccountId == located.AccountId, h.RequestAborted);
         var issued = await QueueReset(h, db, credential, Now(h));
         await Audit(h, "PasswordReset", issued ? "Attempted" : "Unavailable", credential.TenantId, credential.AccountId);
-        return Results.StatusCode(202);
+        return Results.Accepted();
     }
 
     // Single valid reset token per account; the link is mailed, never returned or shown to anyone.

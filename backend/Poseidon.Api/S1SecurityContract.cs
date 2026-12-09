@@ -112,8 +112,11 @@ public static class S1SecurityContract
             foreach (var method in endpoint.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods ?? [])
             {
                 if (method is not ("POST" or "PUT" or "PATCH" or "DELETE")) continue;
+                // IDENTITY-LOCAL-01: sign-in, recovery and invitation commands are anonymous by design; they must say so
+                // explicitly (AnonymousIdentityOperation) and are never a CriticalWrite that needs an actor's attribution.
                 if (!ByRoute.TryGetValue((method, Normalize(route)), out var operation) ||
-                    endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>().Count == 0)
+                    (endpoint.Metadata.GetOrderedMetadata<IAuthorizeData>().Count == 0 &&
+                        endpoint.Metadata.GetMetadata<AnonymousIdentityOperation>() == null))
                     throw new InvalidOperationException("An HTTP command has no classified authorization/audit contract.");
                 observed.Add(operation);
             }

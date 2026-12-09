@@ -238,7 +238,7 @@ public static partial class LocalIdentityEndpoints
             if (queued) await c.Db.SaveChangesAsync(h.RequestAborted);
             await Audit(h, "EmailVerification", queued ? "Attempted" : "Unavailable");
         }
-        return Results.StatusCode(202);
+        return Results.Accepted();
     }
 
     internal static UserSessionDto SessionView(UserSession s, Guid? current) =>

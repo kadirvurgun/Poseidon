@@ -293,7 +293,7 @@ public static class IdentityHttp
     }
 
     public static ActorContext UserActor(HttpContext h, TrustedActor actor, string source) =>
-        new(actor.Id.ToString("D"), "User", h.TraceIdentifier, actor.AuditCapabilities, source, actor.RoleContext);
+        new(actor.Id.ToString("D"), "User", h.TraceIdentifier, actor.AuditCapabilities, source, actor.RoleContext, S1SecurityContract.Command(h));
 
     // Link origin for mails: the operator-configured https origin (InvitationDelivery:PublicBaseUrl), never the request Host.
     public static string? Link(HttpContext h, string path, string token)
