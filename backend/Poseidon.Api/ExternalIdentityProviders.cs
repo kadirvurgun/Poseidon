@@ -32,6 +32,13 @@ public sealed class RefusingPendingSecondFactor : IPendingSecondFactor
                 { ["code"] = "mfa_required", ["errors"] = new Dictionary<string, string[]>(), ["correlationId"] = http.TraceIdentifier }));
 }
 
+// IDENTITY-LOCAL-01 integration: the WP-B pending second-factor step (LocalIdentityEndpoints.BeginExternalSecondFactor).
+public sealed class LocalPendingSecondFactor : IPendingSecondFactor
+{
+    public Task<IResult> BeginAsync(HttpContext http, Guid tenantId, Guid accountId, string method, Guid? providerId) =>
+        LocalIdentityEndpoints.BeginExternalSecondFactor(http, tenantId, accountId, method, providerId);
+}
+
 public sealed class ExternalIdentitySettings
 {
     // Origin registered at the IdPs (https://host[:port]); the redirect URI is <origin>/api/v1/auth/external/callback.
@@ -273,40 +280,6 @@ public sealed class LdapSignInRateLimiter(SharedRateLimiter limiter)
 // ---- Tenancy for the public sign-in page ------------------------------------------------------------------------------
 public sealed record SignInTenant(string TenancyMode, Guid? TenantId, string? TenantName);
 
-public sealed class PlatformTenancy(IdentityDatabase databases, IConfiguration configuration)
-{
-    // Row first (operator-managed), then Platform:TenancyMode (default SingleTenant). SingleTenant: the row's default tenant,
-    // else Platform:DefaultTenantCode, else the only tenant. MultiTenant: org (Tenant.Code, case-insensitive) only.
-    public async Task<SignInTenant> ResolveAsync(string? org, string correlationId, CancellationToken ct)
-    {
-        await using var db = databases.Locator(correlationId);
-        var row = await db.PlatformSettings.IgnoreQueryFilters().AsNoTracking().SingleOrDefaultAsync(ct);
-        var mode = row?.TenancyMode ?? configuration["Platform:TenancyMode"] switch
-        {
-            null or "" => LocalIdentityStorage.SingleTenant,
-            var v when LocalIdentityStorage.TenancyModes.Contains(v) => v,
-            _ => throw new InvalidOperationException("Platform:TenancyMode is outside its closed contract.")
-        };
-        Tenant? tenant;
-        if (mode == LocalIdentityStorage.SingleTenant)
-        {
-            var code = configuration["Platform:DefaultTenantCode"];
-            tenant = row != null ? await db.Tenants.IgnoreQueryFilters().AsNoTracking().SingleOrDefaultAsync(t => t.Id == row.DefaultTenantId, ct)
-                : !string.IsNullOrWhiteSpace(code) ? await ByCode(db, code, ct)
-                : (await db.Tenants.IgnoreQueryFilters().AsNoTracking().Take(2).ToArrayAsync(ct)) is [var only] ? only : null;
-        }
-        else tenant = ValidOrg(org) ? await ByCode(db, org!, ct) : null;
-        return new SignInTenant(mode, tenant?.Id, tenant?.Name);
-    }
-
-    public static bool ValidOrg(string? org) => org is { Length: >= 1 and <= 64 } && org.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' or '.');
-
-    private static Task<Tenant?> ByCode(PoseidonDbContext db, string code, CancellationToken ct)
-    {
-        var normalized = code.Trim().ToLowerInvariant();
-        return db.Tenants.IgnoreQueryFilters().AsNoTracking().Where(t => t.Code.ToLower() == normalized).SingleOrDefaultAsync(ct);
-    }
-}
 
 public static class ExternalIdentityRegistration
 {
@@ -325,7 +298,6 @@ public static class ExternalIdentityRegistration
         services.AddSingleton<ExternalOidcClient>();
         services.AddSingleton<ILdapDirectory, LdapDirectory>();
         services.AddSingleton<LdapSignInRateLimiter>();
-        services.AddSingleton<PlatformTenancy>();
-        services.AddScoped<IPendingSecondFactor, RefusingPendingSecondFactor>();
+        services.AddScoped<IPendingSecondFactor, LocalPendingSecondFactor>();
     }
 }

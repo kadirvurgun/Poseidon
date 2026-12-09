@@ -212,9 +212,10 @@ public static partial class LocalIdentityEndpoints
         }
     }
 
-    private static async Task<IResult> Issue(HttpContext h, LocalCredential credential, string? mfaMethod, string[]? recoveryCodes = null)
+    private static async Task<IResult> Issue(HttpContext h, LocalCredential credential, string? mfaMethod, string[]? recoveryCodes = null,
+        string method = "Password", Guid? providerId = null)
     {
-        var outcome = await Service<SessionIssuer>(h).IssueAsync(h, new SignInGrant(credential.TenantId, credential.AccountId, "Password", mfaMethod));
+        var outcome = await Service<SessionIssuer>(h).IssueAsync(h, new SignInGrant(credential.TenantId, credential.AccountId, method, mfaMethod, providerId));
         PendingSignInCookie.Clear(h);
         if (outcome != SignInOutcome.SignedIn)
         {
@@ -222,6 +223,32 @@ public static partial class LocalIdentityEndpoints
             return Failed(h);
         }
         return Results.Ok(new SignInStepDto(LocalSignInFlow.Done, RecoveryCodes: recoveryCodes));
+    }
+
+    // External sign-in (OIDC/LDAP) whose IdP did not assert MFA while the policy requires it: the same pending second-factor
+    // step as a password sign-in, remembering the sign-in method and provider for the session that follows. Never issues a
+    // session unless the policy turns out not to require a second factor for this account.
+    internal static async Task<IResult> BeginExternalSecondFactor(HttpContext h, Guid tenantId, Guid accountId, string method, Guid? providerId)
+    {
+        var browser = HttpMethods.IsGet(h.Request.Method);
+        IResult Refuse() => browser ? Results.Redirect("/app/sign-in?error=mfa_required") : IdentityHttp.Problem(h, 401, "mfa_required");
+        await using var db = Service<IdentityDatabase>(h).ForTenant(tenantId, h.TraceIdentifier);
+        var credential = await db.LocalCredentials.SingleOrDefaultAsync(c => c.AccountId == accountId, h.RequestAborted);
+        if (credential == null || !Usable(credential, Now(h))) return Refuse();
+        var policy = await IdentityPolicyReader.ReadAsync(db, h.RequestAborted);
+        var authority = await Service<LocalAccountAuthority>(h).ResolveAsync(tenantId, accountId, h.TraceIdentifier, h.RequestAborted);
+        if (authority == null) return Refuse();
+        var facts = new LocalSignInFlow.Facts(false, credential.PasswordChangedAt, credential.TotpEnabledAt != null, credential.EmailOtpEnabled,
+            credential.EmailVerifiedAt != null, await db.RecoveryCodes.AnyAsync(r => r.AccountId == accountId && r.UsedAt == null, h.RequestAborted),
+            LocalIdentityPolicy.IsAdministrator(authority.Permissions));
+        var step = LocalSignInFlow.SecondFactor(policy, facts);
+        if (step.Next is not (PendingSignInCookie.StageMfa or PendingSignInCookie.StageEnroll)) return Refuse();
+        PendingSignInCookie.Write(h, Service<IdentitySecrets>(h),
+            new PendingSignIn(accountId, tenantId, step.Next, step.Methods, 0, Method: method, ProviderId: providerId));
+        await Audit(h, "ExternalSignIn", step.Next == PendingSignInCookie.StageEnroll ? "mfa_enrollment_required" : "mfa_required", tenantId, accountId);
+        return browser
+            ? Results.Redirect($"/app/sign-in?step={step.Next}&methods={string.Join(',', step.Methods)}")
+            : Results.Ok(new SignInStepDto(step.Next, step.Methods));
     }
 
     private sealed record PendingContext(PendingSignIn State, PoseidonDbContext Db, LocalCredential Credential, IdentityPolicySettings Policy) : IAsyncDisposable
@@ -325,7 +352,7 @@ public static partial class LocalIdentityEndpoints
         try { await pending.Db.SaveChangesAsync(h.RequestAborted); }
         catch (DbUpdateConcurrencyException) { return IdentityHttp.Problem(h, 401, "mfa_failed"); } // The same code used concurrently: one wins.
         await Audit(h, "MfaChallenge", "Success", credential.TenantId, credential.AccountId);
-        return await Issue(h, credential, command.Method);
+        return await Issue(h, credential, command.Method, method: pending.State.Method, providerId: pending.State.ProviderId);
     }
 
     private static async Task<IResult> EnrollTotp(HttpContext h)
@@ -383,7 +410,7 @@ public static partial class LocalIdentityEndpoints
         pending.Credential.FailedAttempts = 0;
         await pending.Db.SaveChangesAsync(h.RequestAborted);
         await Audit(h, "MfaEnrollment", "Success", pending.Credential.TenantId, pending.Credential.AccountId);
-        return await Issue(h, pending.Credential, "Totp", codes);
+        return await Issue(h, pending.Credential, "Totp", codes, pending.State.Method, pending.State.ProviderId);
     }
 
     private static async Task<IResult> ChangeRequiredPassword(HttpContext h)

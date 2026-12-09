@@ -49,6 +49,39 @@ public sealed class PlatformTenancy(IdentityDatabase databases, IConfiguration c
         }
         catch (Exception ex) when (MembershipSessionGate.StateUnavailable(ex)) { return Configured(); }
     }
+    // WP-C: tenant of the public sign-in page.
+    // Row first (operator-managed), then Platform:TenancyMode (default SingleTenant). SingleTenant: the row's default tenant,
+    // else Platform:DefaultTenantCode, else the only tenant. MultiTenant: org (Tenant.Code, case-insensitive) only.
+    public async Task<SignInTenant> ResolveAsync(string? org, string correlationId, CancellationToken ct)
+    {
+        await using var db = databases.Locator(correlationId);
+        var row = await db.PlatformSettings.IgnoreQueryFilters().AsNoTracking().SingleOrDefaultAsync(ct);
+        var mode = row?.TenancyMode ?? configuration["Platform:TenancyMode"] switch
+        {
+            null or "" => LocalIdentityStorage.SingleTenant,
+            var v when LocalIdentityStorage.TenancyModes.Contains(v) => v,
+            _ => throw new InvalidOperationException("Platform:TenancyMode is outside its closed contract.")
+        };
+        Tenant? tenant;
+        if (mode == LocalIdentityStorage.SingleTenant)
+        {
+            var code = configuration["Platform:DefaultTenantCode"];
+            tenant = row != null ? await db.Tenants.IgnoreQueryFilters().AsNoTracking().SingleOrDefaultAsync(t => t.Id == row.DefaultTenantId, ct)
+                : !string.IsNullOrWhiteSpace(code) ? await ByCode(db, code, ct)
+                : (await db.Tenants.IgnoreQueryFilters().AsNoTracking().Take(2).ToArrayAsync(ct)) is [var only] ? only : null;
+        }
+        else tenant = ValidOrg(org) ? await ByCode(db, org!, ct) : null;
+        return new SignInTenant(mode, tenant?.Id, tenant?.Name);
+    }
+
+    public static bool ValidOrg(string? org) => org is { Length: >= 1 and <= 64 } && org.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' or '.');
+
+    private static Task<Tenant?> ByCode(PoseidonDbContext db, string code, CancellationToken ct)
+    {
+        var normalized = code.Trim().ToLowerInvariant();
+        return db.Tenants.IgnoreQueryFilters().AsNoTracking().Where(t => t.Code.ToLower() == normalized).SingleOrDefaultAsync(ct);
+    }
+
 }
 
 // Current authority of an account for a sign-in decision (MFA "RequiredForAdmins", impersonation bounds, administration
@@ -108,7 +141,8 @@ public sealed class IdentityRateLimiter(SharedRateLimiter limiter)
 // Password accepted, something still outstanding: the second factor ("mfa"), an authenticator enrolment the policy requires
 // ("mfa_enroll") or a forced password change ("change_password"). Protected and time-limited (5 minutes) with the identity
 // Data Protection purpose; the cookie is HttpOnly, Secure, SameSite=Strict, host-only.
-public sealed record PendingSignIn(Guid AccountId, Guid TenantId, string Stage, string[] Methods, int Attempts, bool EmailChecked = true);
+public sealed record PendingSignIn(Guid AccountId, Guid TenantId, string Stage, string[] Methods, int Attempts, bool EmailChecked = true,
+    string Method = "Password", Guid? ProviderId = null);
 
 public static class PendingSignInCookie
 {
