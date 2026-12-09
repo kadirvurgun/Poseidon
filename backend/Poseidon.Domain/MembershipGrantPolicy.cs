@@ -68,7 +68,10 @@ public static class MembershipRoleBundles
             "directory.read", "directory.write", "workspace.search", "membership.read", "membership.manage",
             "audit.read", "config.read", "config.draft", "system.health.read", "notification.read",
             // UAT5-ACCESS: preparing tenant role drafts; publication (role.publish) is a decision right and never bundled.
-            "role.draft"),
+            "role.draft",
+            // IDENTITY-LOCAL-01: identity administration. Policy approval and impersonation are assigned individually.
+            "identity.account.read", "identity.account.manage", "identity.session.manage", "identity.policy.read", "identity.policy.manage",
+            "identity.provider.manage", "identity.group.read", "identity.group.manage", "identity.title.manage"),
         Bundle("read-only", "13.03 paragraph:11-12 (least privilege)",
             "directory.read", "workspace.search", "notification.read", "certificate.read", "equipment.read", "maintenance.read",
             "workorder.read", "defect.read", "daily.noon.read", "daily.deck.read", "daily.engine.read"),

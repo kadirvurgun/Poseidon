@@ -72,6 +72,10 @@ public static class SecurityEventCodes
         "UatRead", "UatCommand", "PilotGateRead", "PilotGateCommand",
         // Pilot program kit DEV-076/077/078/079/095/096/121.
         "PilotProgramRead", "PilotProgramCommand",
+        // IDENTITY-LOCAL-01 built-in identity provider.
+        "PasswordSignIn", "ExternalSignIn", "MfaChallenge", "MfaEnrollment", "PasswordChange", "PasswordReset", "EmailVerification",
+        "AccountLockout", "SessionRevoke", "Impersonation", "IdentityAdministration", "IdentityPolicy", "IdentityProviderAdministration",
+        "AccountProfile", "UserGroupAdministration", "TenantAdministration",
     }.ToFrozenSet(StringComparer.Ordinal);
     public static IReadOnlySet<string> Results { get; } = ((string[])
     [
@@ -203,6 +207,11 @@ public static class SecurityEventCodes
         .. Poseidon.Domain.CopilotPolicy.SentCodes,
         // CopilotModel: which model a question went to.
         .. Poseidon.Domain.CopilotPolicy.ModelCodes,
+        // IDENTITY-LOCAL-01 closed refusal codes (never the submitted login, password, code or token).
+        "sign_in_failed", "account_locked", "account_disabled", "password_expired", "mfa_required", "mfa_failed", "mfa_enrollment_required",
+        "email_unverified", "token_invalid", "password_policy", "password_reused", "provider_disabled", "provider_unavailable", "external_unlinked",
+        "impersonation_disabled", "impersonation_read_only", "impersonation_target_privileged", "impersonation_exceeds_authority", "session_revoked",
+        "Started", "Ended",
     ]).ToFrozenSet(StringComparer.Ordinal);
     public static bool Allows(string action, string result) => Actions.Contains(action) && Results.Contains(result);
 }

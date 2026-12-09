@@ -46,6 +46,9 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             UserAccount or AccountMembership or AccountMembershipVesselGrant or MembershipDelegation or DelegationVesselScope or TenantAccessRecovery or MembershipCommandReceipt => "Tenant",
             MembershipGrantRevision or MembershipGrantVessel or MembershipInvitation or InvitationDelivery or TenantInvitationSettings => "Tenant",
             TenantRole or TenantRoleRevision or TenantRoleAssignment => "Tenant",
+            // IDENTITY-LOCAL-01 built-in identity provider state.
+            LocalCredential or PasswordHistoryEntry or RecoveryCode or IdentityToken or UserSession or ImpersonationRecord or IdentityProvider or ExternalLogin or
+                IdentityPolicyRevision or AccountProfile or JobTitle or UserGroup or UserGroupMember or UserGroupRole or UserGroupPermission or IdentityMail or PlatformSetting => "Tenant",
             Tenant or Company or RegisterDraft or RegisterRevision or RuleDraft or RuleRevision or FleetCatalogDraft or FleetCatalogDraftRevision or
                 RegulatoryQualificationHead or RegulatoryQualificationEvent or RegulatoryQualificationReceipt or
                 ParameterRoot or ParameterRevision or ParameterDecision or ParameterCommandReceipt => "Tenant",
@@ -90,8 +93,69 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
     private static string Fields(params object[] fields) => JsonSerializer.Serialize(fields);
     private static string Number(long value) => value.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
+    // IDENTITY-LOCAL-01: identity rows expose closed states, counts and owner ids only. Password hashes, TOTP secrets, token and
+    // recovery hashes, login names, e-mail addresses, provider secrets/endpoints, avatars and mail payloads are always withheld.
+    private static AuditMetadata? LocalIdentityProjection(EntityEntry entry)
+    {
+        string? Before(string name) => entry.State == EntityState.Added ? null : entry.Property(name).OriginalValue?.ToString();
+        static string Flag(bool value) => value ? "true" : "false";
+        return entry.Entity switch
+        {
+            LocalCredential c => new(null, c.AccountId, "LocalCredential", null, null, Fields(
+                Field("Status", Before(nameof(LocalCredential.Status)), Closed(c.Status, LocalIdentityStorage.CredentialStatuses)),
+                Field("LoginName", null, null, "ValuesWithheld"), Field("Email", null, null, "ValuesWithheld"),
+                Field("PasswordHash", null, null, "ValuesWithheld"), Field("TotpSecret", null, null, "ValuesWithheld"),
+                Field("PasswordSet", null, Flag(c.PasswordHash != null)),
+                Field("PasswordChanged", null, entry.State == EntityState.Modified && entry.Property(nameof(LocalCredential.PasswordHash)).IsModified ? "true" : null),
+                Field("EmailVerified", null, Flag(c.EmailVerifiedAt != null)), Field("MustChangePassword", null, Flag(c.MustChangePassword)),
+                Field("FailedAttempts", Before(nameof(LocalCredential.FailedAttempts)), Number(c.FailedAttempts)),
+                Field("LockedOut", null, Flag(c.LockoutEndsAt != null)), Field("TotpEnabled", null, Flag(c.TotpEnabledAt != null)),
+                Field("EmailOtpEnabled", null, Flag(c.EmailOtpEnabled)), Field("Binding", null, "OwnerReference"))),
+            PasswordHistoryEntry h => new(null, h.AccountId, "PasswordHistory", null, null, Fields(Field("PasswordHash", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
+            RecoveryCode r => new(null, r.AccountId, "RecoveryCode", null, null, Fields(Field("CodeHash", null, null, "ValuesWithheld"), Field("Used", null, Flag(r.UsedAt != null)), Field("Binding", null, "OwnerReference"))),
+            IdentityToken t => new(null, t.AccountId, "IdentityToken", null, null, Fields(Field("Purpose", null, Closed(t.Purpose, LocalIdentityPolicy.TokenPurposes)),
+                Field("TokenHash", null, null, "ValuesWithheld"), Field("Consumed", null, Flag(t.ConsumedAt != null)), Field("Attempts", null, Number(t.Attempts)), Field("Binding", null, "OwnerReference"))),
+            UserSession s => new(null, s.AccountId, "UserSession", null, null, Fields(Field("SessionId", null, s.Id.ToString("D")),
+                Field("Method", null, Closed(s.Method, LocalIdentityPolicy.SignInMethods)), Field("MfaMethod", null, s.MfaMethod is { } m ? Closed(m, LocalIdentityPolicy.MfaMethods) : null),
+                Field("Revoked", null, Flag(s.RevokedAt != null)), Field("RevocationReason", null, s.RevocationReason is { } rr ? Closed(rr, LocalIdentityPolicy.SessionRevocationReasons) : null),
+                Field("ImpersonationId", null, s.ImpersonationId?.ToString("D")), Field("ClientLabel", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
+            ImpersonationRecord i => new(null, i.TargetAccountId, "Impersonation", null, null, Fields(Field("ImpersonationId", null, i.Id.ToString("D")),
+                Field("ImpersonatorAccountId", null, i.ImpersonatorAccountId.ToString("D")), Field("TargetAccountId", null, i.TargetAccountId.ToString("D")),
+                Field("ReasonCode", null, Closed(i.ReasonCode, LocalIdentityPolicy.ImpersonationReasons)), Field("Reference", null, null, "ValuesWithheld"),
+                Field("Ended", null, Flag(i.EndedAt != null)), Field("EndReason", null, i.EndReason is { } er ? Closed(er, LocalIdentityStorage.ImpersonationEndReasons) : null))),
+            IdentityProvider p => new(null, p.Id, "IdentityProvider", null, null, Fields(Field("Kind", null, Closed(p.Kind, LocalIdentityPolicy.ProviderKinds)),
+                Field("Enabled", Before(nameof(IdentityProvider.Enabled)), Flag(p.Enabled)), Field("Endpoint", null, null, "ValuesWithheld"),
+                Field("ClientId", null, null, "ValuesWithheld"), Field("Secret", null, null, "ValuesWithheld"), Field("SecretSet", null, Flag(p.ProtectedSecret != null)))),
+            ExternalLogin l => new(null, l.AccountId, "ExternalLogin", null, null, Fields(Field("ProviderId", null, l.ProviderId.ToString("D")),
+                Field("Subject", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
+            IdentityPolicyRevision r => new(null, null, "IdentityPolicy", null, r.Revision, Fields(Field("Revision", null, Number(r.Revision)),
+                Field("State", Before(nameof(IdentityPolicyRevision.State)), Closed(r.State, LocalIdentityStorage.PolicyStates)),
+                Field("MfaMode", null, Closed(r.MfaMode, LocalIdentityPolicy.MfaModes)), Field("PasswordMinLength", null, Number(r.PasswordMinLength)),
+                Field("LockoutThreshold", null, Number(r.LockoutThreshold)), Field("ImpersonationEnabled", null, Flag(r.ImpersonationEnabled)),
+                Field("Reason", null, null, "ValuesWithheld"))),
+            AccountProfile a => new(null, a.AccountId, "AccountProfile", null, null, Fields(Field("DisplayName", null, null, "ValuesWithheld"),
+                Field("Language", null, a.Language is { } lang ? Closed(lang, LocalIdentityPolicy.Languages) : null), Field("TimeZone", null, null, "ValuesWithheld"),
+                Field("PositionId", null, a.PositionId?.ToString("D")), Field("JobTitleId", null, a.JobTitleId?.ToString("D")), Field("CompanyId", null, a.CompanyId?.ToString("D")),
+                Field("Avatar", null, null, "ValuesWithheld"), Field("AvatarSet", null, Flag(a.Avatar != null)), Field("Binding", null, "OwnerReference"))),
+            JobTitle j => new(null, j.Id, "JobTitle", null, null, Fields(Field("Status", Before(nameof(JobTitle.Status)), Closed(j.Status, LocalIdentityStorage.CatalogStatuses)), Field("Name", null, null, "ValuesWithheld"))),
+            UserGroup g => new(null, g.Id, "UserGroup", null, null, Fields(Field("Status", Before(nameof(UserGroup.Status)), Closed(g.Status, LocalIdentityStorage.CatalogStatuses)),
+                Field("Name", null, null, "ValuesWithheld"), Field("Description", null, null, "ValuesWithheld"))),
+            UserGroupMember m => new(null, m.GroupId, "UserGroupMember", null, null, Fields(Field("MembershipId", null, m.MembershipId.ToString("D")), Field("Binding", null, "OwnerReference"))),
+            UserGroupRole gr => new(null, gr.GroupId, "UserGroupRole", null, null, Fields(Field("RoleId", null, gr.RoleId.ToString("D")), Field("Binding", null, "OwnerReference"))),
+            UserGroupPermission gp => new(null, gp.GroupId, "UserGroupPermission", null, null, Fields(Field("Permission", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
+            IdentityMail mail => new(null, mail.AccountId, "IdentityMail", null, null, Fields(Field("Kind", null, Closed(mail.Kind, LocalIdentityStorage.MailKinds)),
+                Field("State", Before(nameof(IdentityMail.State)), Closed(mail.State, LocalIdentityStorage.MailStates)), Field("Attempts", null, Number(mail.Attempts)),
+                Field("Payload", null, null, "ValuesWithheld"))),
+            PlatformSetting ps => new(null, ps.DefaultTenantId, "PlatformSetting", null, null, Fields(
+                Field("TenancyMode", Before(nameof(PlatformSetting.TenancyMode)), Closed(ps.TenancyMode, LocalIdentityStorage.TenancyModes)),
+                Field("DefaultTenantId", Before(nameof(PlatformSetting.DefaultTenantId)), ps.DefaultTenantId.ToString("D")))),
+            _ => null
+        };
+    }
+
     private static AuditMetadata Project(EntityEntry entry, Guid? parentVessel)
     {
+        if (LocalIdentityProjection(entry) is { } localIdentity) return localIdentity;
         if (TenantConfigurationProjection(entry) is { } tenantConfiguration) return tenantConfiguration;
         if (RiskProjection(entry) is { } risk) return risk;
         if (PmsProjection(entry) is { } pms) return pms;

@@ -218,6 +218,10 @@ public sealed class ActorResolver(FederationSettings settings, IHttpContextAcces
         "membership.manage", "membership.security.suspend", "reporting.run.export",
         // UAT5-ACCESS: tenant role drafting and the independent four-eyes publication (54.02 Rev4 paragraph 167-169).
         "role.draft", "role.publish",
+        // IDENTITY-LOCAL-01: built-in identity administration. identity.policy.approve and identity.impersonate are never bundled.
+        "identity.account.read", "identity.account.manage", "identity.session.manage", "identity.policy.read", "identity.policy.manage",
+        "identity.policy.approve", "identity.provider.manage", "identity.impersonate", "identity.group.read", "identity.group.manage",
+        "identity.title.manage", "platform.tenant.read", "platform.tenant.manage",
     ];
     private static readonly HashSet<string> Known = new(KnownPermissions, StringComparer.Ordinal);
     public static string[] TrustedPermissions(string[]? permissions) => (permissions ?? []).Where(x => x != null && Known.Contains(x)).Distinct().ToArray();
@@ -320,6 +324,10 @@ public static class FoundationIdentity
         services.AddSingleton(new InvitationIdentityReference(settings.ClientSecret));
         services.AddSingleton(new InvitationAddressFingerprint(settings.ClientSecret));
         services.AddScoped<ICurrentMembershipResolver, CurrentMembershipResolver>();
+        // IDENTITY-LOCAL-01 shared core.
+        services.AddSingleton<IdentityDatabase>();
+        services.AddSingleton<IdentitySecrets>();
+        services.AddScoped<SessionIssuer>();
         services.AddAntiforgery(o =>
         {
             o.HeaderName = "X-CSRF-TOKEN";
