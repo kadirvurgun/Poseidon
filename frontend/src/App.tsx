@@ -87,6 +87,11 @@ import { MetricCatalogWorkspace } from './product/MetricCatalogWorkspace';
 import { DataReconciliationWorkspace } from './product/DataReconciliationWorkspace';
 import { AppearanceControls } from './theme/AppearanceControls';
 import { HelpCenterWorkspace } from './help/HelpCenterWorkspace';
+import { SignInPage } from './identity/SignInPage';
+import { ResetPasswordPage, VerifyEmailPage } from './identity/TokenPages';
+import { AccountWorkspace } from './identity/AccountWorkspace';
+import { IdentityAdminWorkspace } from './identity/IdentityAdminWorkspace';
+import { PlatformAdminWorkspace } from './identity/PlatformAdminWorkspace';
 type Connection = 'loading' | 'available' | 'error';
 const content = localizedCopy("App_tsx_content");
 export function App() {
@@ -174,6 +179,13 @@ const appRoutes: readonly AppRouteRule[] = [
     ['UatWorkspace', path => /^\/app\/role-uat(?:\/|$)/.test(path), () => <UatWorkspace />],
     ['PilotGateWorkspace', path => /^\/app\/pilot-gate(?:\/|$)/.test(path), () => <PilotGateWorkspace />],
     ['PilotProgramWorkspace', path => /^\/app\/pilot-program(?:\/|$)/.test(path), () => <PilotProgramWorkspace />],
+    // IDENTITY-LOCAL-01: built-in sign-in and the pages opened from e-mailed links (token in the fragment).
+    ['SignInPage', path => /^\/app\/sign-in\/?$/.test(path), () => <SignInPage />],
+    ['ResetPasswordPage', path => /^\/app\/reset-password\/?$/.test(path), () => <ResetPasswordPage />],
+    ['VerifyEmailPage', path => /^\/app\/verify-email\/?$/.test(path), () => <VerifyEmailPage />],
+    ['AccountWorkspace', path => /^\/app\/account(?:\/|$)/.test(path), () => <AccountWorkspace />],
+    ['IdentityAdminWorkspace', path => /^\/app\/identity-admin(?:\/|$)/.test(path), () => <IdentityAdminWorkspace />],
+    ['PlatformAdminWorkspace', path => /^\/app\/platform-admin(?:\/|$)/.test(path), () => <PlatformAdminWorkspace />],
     // USER-ADMIN-02: invitation acceptance; reached only through an invitation link, never a navigation destination.
     ['AcceptInvitationPage', path => /^\/app\/accept-invitation\/?$/.test(path), () => <AcceptInvitationPage />],
     ['PeopleWorkspace', path => /^\/app\/people-workspace(?:\/|$)/.test(path), () => <PeopleWorkspace />],

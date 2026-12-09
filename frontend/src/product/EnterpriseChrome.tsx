@@ -194,6 +194,9 @@ const labels: Record<string, {
     'role-uat': { tr: sourceText("tr", "pairs.m_5b1e7c9d3a2f4e60"), en: sourceText("en", "pairs.m_5b1e7c9d3a2f4e60"), icon: FolderCheck, group: 'assurance' },
     'pilot-gate': { tr: sourceText("tr", "pairs.m_5b1e7c9d3a2f4e61"), en: sourceText("en", "pairs.m_5b1e7c9d3a2f4e61"), icon: FolderCheck, group: 'assurance' },
     'pilot-program': { tr: sourceText("tr", "pairs.m_5b1e7c9d3a2f4e62"), en: sourceText("en", "pairs.m_5b1e7c9d3a2f4e62"), icon: FolderCheck, group: 'assurance' },
+    'account': { tr: sourceText("tr", "pairs.m_1d0c1a0000000001"), en: sourceText("en", "pairs.m_1d0c1a0000000001"), icon: UserCog, group: 'workspace' },
+    'identity-admin': { tr: sourceText("tr", "pairs.m_1d0c1a0000000002"), en: sourceText("en", "pairs.m_1d0c1a0000000002"), icon: ShieldCheck, group: 'workspace' },
+    'platform-admin': { tr: sourceText("tr", "pairs.m_1d0c1a0000000003"), en: sourceText("en", "pairs.m_1d0c1a0000000003"), icon: Building2, group: 'workspace' },
     'user-admin': { tr: sourceText("tr", "pairs.m_7c3d9a1e5b2f4a68"), en: sourceText("en", "pairs.m_7c3d9a1e5b2f4a68"), icon: UserCog, group: 'workspace' },
     'tenant-configuration': { tr: sourceText("tr", "pairs.m_54010c24e7a1b301"), en: sourceText("en", "pairs.m_54010c24e7a1b301"), icon: SlidersHorizontal, group: 'workspace' },
     'system-lookups': { tr: sourceText("tr", "pairs.m_c0f1a2b3c4d5e601"), en: sourceText("en", "pairs.m_c0f1a2b3c4d5e601"), icon: SlidersHorizontal, group: 'workspace' },
@@ -276,7 +279,7 @@ function isHelpShortcut(event: KeyboardEvent): boolean {
 const signOutCopy = localizedCopy('SignIn_tsx_copy');
 const v2Copy = localizedCopy('MenuV2_tsx_copy');
 // UAT2 menu v2: "Tüm menüler" is offered only to callers the server already gave an administration or project page.
-const allMenuKeys = ['user-admin', 'permission-matrix', 'tenant-configuration', 'role-uat', 'pilot-gate', 'pilot-program', 'pilot-mode'];
+const allMenuKeys = ['user-admin', 'identity-admin', 'platform-admin', 'permission-matrix', 'tenant-configuration', 'role-uat', 'pilot-gate', 'pilot-program', 'pilot-mode'];
 const kindWords: Record<MenuPlacement, 'kindPage' | 'kindTab' | 'kindFilter' | 'kindAction' | 'kindRole' | 'topBar' | 'mobileOnly'> = { page: 'kindPage', tab: 'kindTab', filter: 'kindFilter', action: 'kindAction', role: 'kindRole', topbar: 'topBar', mobile: 'mobileOnly' };
 /**
  * Ctrl+K entries of menu v2 over the caller's authorized views only: the 59 pages, every tab, filter, role view and action,
@@ -361,7 +364,7 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
     const currentLens = roleLens?.owner === session && roleLens.vessel === vessel && roleLens.epoch === navigation.epoch ? roleLens : null;
     // A service-observation utility remains separately granted by the server;
     // selecting a role lens never grants it or hides it from an assigned operator.
-    const menuItems = currentLens ? [...currentLens.items, ...navigation.destinations.filter(item => ['system-health', 'notification-escalation', 'offline-conflict-center', 'user-admin', 'permission-matrix', 'tenant-configuration', 'system-lookups', 'system-branding', 'role-uat', 'pilot-gate', 'pilot-program'].includes(item.key) && !currentLens.items.some(lens => lens.key === item.key))] : navigation.destinations;
+    const menuItems = currentLens ? [...currentLens.items, ...navigation.destinations.filter(item => ['system-health', 'notification-escalation', 'offline-conflict-center', 'user-admin', 'identity-admin', 'platform-admin', 'permission-matrix', 'tenant-configuration', 'system-lookups', 'system-branding', 'role-uat', 'pilot-gate', 'pilot-program'].includes(item.key) && !currentLens.items.some(lens => lens.key === item.key))] : navigation.destinations;
     const menuButton = useRef<HTMLButtonElement>(null);
     // USER-GUIDE-01 UG-1: page guide panel. Opening it issues no API request, command or AI call.
     const helpButton = useRef<HTMLButtonElement>(null);
