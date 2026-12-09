@@ -9,6 +9,8 @@
     <PackageReference Include="AWSSDK.S3" />
     <ProjectReference Include="../Poseidon.Domain/Poseidon.Domain.csproj" />
     <ProjectReference Include="../Poseidon.Persistence/Poseidon.Persistence.csproj" />
+    <ProjectReference Include="../Poseidon.Security/Poseidon.Security.csproj" />
+    <ProjectReference Include="../Poseidon.Security/Poseidon.Security.csproj" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
   </ItemGroup>
