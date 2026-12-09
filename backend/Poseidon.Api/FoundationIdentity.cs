@@ -1,12 +1,14 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
-using Microsoft.AspNetCore.Authentication.OpenIdConnect;
-using Microsoft.IdentityModel.Protocols.OpenIdConnect;
-using Microsoft.IdentityModel.Tokens;
 
 namespace Poseidon.Api;
 
+// IDENTITY-LOCAL-01: POSEIDON is its own identity provider; no external OIDC handler is registered any more. The section
+// keeps its name ("Authentication:Oidc") so existing operator configuration binds unchanged. Memberships[] are the operator
+// bootstrap/break-glass grants; a local sign-in matches them by Issuer "urn:poseidon:local" and Subject = actor id.
+// Authority/Issuer/ClientId are legacy keys accepted for configuration compatibility and ignored. ClientSecret(Reference)
+// is still read only as server key material for pseudonymous audit references and invitation address fingerprints.
 public sealed class FederationSettings
 {
     public string? Authority { get; set; }
@@ -15,8 +17,6 @@ public sealed class FederationSettings
     public string? ClientSecret { get; set; }
     public string? ClientSecretReference { get; set; }
     public Membership[] Memberships { get; set; } = [];
-    public bool Configured => Uri.TryCreate(Authority, UriKind.Absolute, out var uri) && uri.Scheme == "https" &&
-        !string.IsNullOrWhiteSpace(Issuer) && !string.IsNullOrWhiteSpace(ClientId);
 }
 
 // Provisioned by the server operator, never populated from request binding or IdP role claims.
@@ -65,6 +65,9 @@ public sealed record TrustedActor(Guid Id, Guid TenantId, string[] Permissions, 
 {
     public string? RoleContext { get; init; }
     public Guid? ActiveCompanyId { get; init; }
+    // IDENTITY-LOCAL-01: the account that started this impersonated (login-as) session; null for a normal session. The
+    // impersonated session is read-only (UserSessionGate); audits and the session DTO show who acts behind it.
+    public Guid? ImpersonatorId { get; init; }
     public bool CanReadTug => CanRead && Permissions.Contains("mode.tug") && Permissions.Contains("tug.read");
     public bool CanSeeShip => !Permissions.Contains("mode.tug") || Permissions.Contains("mode.cross");
     public bool CanSeeTug => Permissions.Contains("mode.tug");
@@ -113,11 +116,6 @@ public sealed class ActorResolver(FederationSettings settings, IHttpContextAcces
     public const string ProvisionedTenantClaim = "poseidon:tid";
     public const string SessionSourceClaim = "poseidon:src";
     public const string ProvisionedSource = "provisioned";
-    // USER-ADMIN-02: a short session for an IdP-validated identity WITHOUT any membership, issued only when the login
-    // was started for the invitation acceptance page. It resolves to no actor (every policy denies it); it can only
-    // preview/accept an invitation with its own validated issuer+subject.
-    public const string InvitationSource = "invitation";
-
     // Exactly one validated issuer and subject of any authenticated session (configured, provisioned or invitation).
     public static (string Issuer, string Subject)? AuthenticatedIdentity(ClaimsPrincipal principal)
     {
@@ -126,15 +124,6 @@ public sealed class ActorResolver(FederationSettings settings, IHttpContextAcces
         var issuers = principal.FindAll("iss").ToArray();
         return subjects.Length == 1 && issuers.Length == 1 && subjects[0].Value.Length is > 0 and <= 255 && issuers[0].Value.Length is > 0 and <= 1024
             ? (issuers[0].Value, subjects[0].Value) : null;
-    }
-
-    // An invitation session: the server-stamped source claim, no operator entry and no provisioned binding.
-    public (string Issuer, string Subject)? InvitationIdentityFor(ClaimsPrincipal principal)
-    {
-        if (AuthenticatedIdentity(principal) is not { } identity) return null;
-        var sources = principal.FindAll(SessionSourceClaim).ToArray();
-        if (sources.Length != 1 || sources[0].Value != InvitationSource || principal.FindAll(ProvisionedTenantClaim).Any()) return null;
-        return settings.Memberships.Any(x => x.Issuer == identity.Issuer && x.Subject == identity.Subject) ? null : identity;
     }
 
     // USER-ADMIN-01: an identity without any operator entry whose server-issued session carries the provisioned
@@ -166,7 +155,8 @@ public sealed class ActorResolver(FederationSettings settings, IHttpContextAcces
             snapshot.AccountId != id.ActorId || snapshot.TenantId != id.TenantId) return null;
         // UAT5-ACCESS: configured grant ∪ published tenant role grants of the assigned roles (server-read snapshot, trusted allow-list).
         return new TrustedActor(id.ActorId, id.TenantId, TrustedPermissions([.. grant.Permissions, .. snapshot.RolePermissions]), grant.TenantWideRead, grant.TenantWideManage,
-            grant.VesselGrants.Where(g => g.VesselId != Guid.Empty).ToArray()) { RoleContext = grant.RoleContext, ActiveCompanyId = grant.ActiveCompanyId };
+            grant.VesselGrants.Where(g => g.VesselId != Guid.Empty).ToArray()) { RoleContext = grant.RoleContext, ActiveCompanyId = grant.ActiveCompanyId,
+            ImpersonatorId = Impersonator(principal) };
     }
 
     // Persisted lifecycle state loaded by MembershipSessionGate for this request. It can only
@@ -244,8 +234,16 @@ public sealed class ActorResolver(FederationSettings settings, IHttpContextAcces
         return new TrustedActor(m.ActorId, m.TenantId, TrustedPermissions(m.Permissions),
             m.TenantWideRead, m.TenantWideManage, grants) {
                 RoleContext = roleContext,
-                ActiveCompanyId = company
+                ActiveCompanyId = company,
+                ImpersonatorId = Impersonator(principal)
             };
+    }
+
+    // Server-stamped impersonation claim (SessionIssuer); exactly one value or none.
+    public static Guid? Impersonator(ClaimsPrincipal principal)
+    {
+        var values = principal.FindAll(LocalIdentityClaims.Impersonator).ToArray();
+        return values.Length == 1 && Guid.TryParseExact(values[0].Value, "D", out var id) && id != Guid.Empty ? id : null;
     }
 }
 
@@ -254,18 +252,14 @@ public static class FoundationIdentity
     private static bool TrustedPermissionsContain(string[] permissions, string permission) => ActorResolver.TrustedPermissions(permissions).Contains(permission);
 
     public const string Cookie = "poseidon-session";
-    public const string Oidc = "oidc";
     public static string LocalReturn(string? value) => value != null && value.StartsWith("/app", StringComparison.Ordinal) &&
         (value.Length == 4 || value[4] is '/' or '?' or '#') && value.Length <= 512 &&
         !value.Contains('%') && !value.Contains('\\') && !value.Split('?', '#')[0].Split('/').Any(x => x is "." or "..") &&
         !value.Any(char.IsControl) ? value : "/app";
 
-    // USER-ADMIN-02: the login was started from the invitation acceptance page (local return path only).
+    // USER-ADMIN-02 acceptance page (the e-mailed link opens it); IDENTITY-LOCAL-01 accepts by setting a password there.
     public const string InvitationPage = "/app/accept-invitation";
-    public static bool IsInvitationReturn(string? redirect) => redirect != null && LocalReturn(redirect) == redirect &&
-        redirect.StartsWith(InvitationPage, StringComparison.Ordinal) && (redirect.Length == InvitationPage.Length || redirect[InvitationPage.Length] is '?' or '#');
-
-    public static readonly TimeSpan InvitationSessionLifetime = TimeSpan.FromMinutes(10);
+    public const string SignInPage = "/app/sign-in";
 
     // U-03 (PO UAT 05.12.2026, B-02/B-18): a working user was signed out every ~5 minutes because the session cookie
     // expired with the ID token (Keycloak access/ID token lifespan 300 s). The ID token only proves the sign-in moment;
@@ -282,7 +276,6 @@ public static class FoundationIdentity
     /// was issued before this rule and is treated as expired, so no session outlives the cap.</summary>
     public static bool SessionPastAbsoluteLifetime(ClaimsPrincipal principal, DateTimeOffset now)
     {
-        if (principal.FindFirst(ActorResolver.SessionSourceClaim)?.Value == ActorResolver.InvitationSource) return false; // own 10 minute non-sliding cap
         var values = principal.FindAll(SessionStartedClaim).ToArray();
         if (values.Length != 1 || !long.TryParse(values[0].Value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var seconds))
             return true;
@@ -290,33 +283,11 @@ public static class FoundationIdentity
         return started > now.AddMinutes(1) || now - started >= SessionAbsoluteLifetime;
     }
 
-    // USER-ADMIN-02 (QA N6): the decision OnTokenValidated applies to an IdP-validated identity that resolved to no
-    // membership. Only a login that returns to the invitation page, for an identity with exactly one issuer and subject and
-    // no operator entry, gets an invitation session: claims sub/iss/source only, lifetime min(ID token, 10 minutes).
-    public static (ClaimsPrincipal Principal, DateTimeOffset ExpiresUtc)? InvitationSession(ClaimsPrincipal validated, string? redirectUri,
-        FederationSettings settings, DateTimeOffset tokenValidTo, DateTimeOffset now)
-    {
-        if (!IsInvitationReturn(redirectUri) || ActorResolver.AuthenticatedIdentity(validated) is not { } invitee ||
-            settings.Memberships.Any(x => x.Issuer == invitee.Issuer && x.Subject == invitee.Subject) || tokenValidTo <= now) return null;
-        var principal = new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", invitee.Subject), new Claim("iss", invitee.Issuer),
-            new Claim(ActorResolver.SessionSourceClaim, ActorResolver.InvitationSource)], Oidc));
-        var limit = now + InvitationSessionLifetime;
-        return (principal, tokenValidTo < limit ? tokenValidTo : limit);
-    }
-
     public static void AddFoundationIdentity(this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
     {
         FictionalAppointments.Refuse(configuration, environment);
         var settings = configuration.GetSection("Authentication:Oidc").Get<FederationSettings>(o => o.ErrorOnUnknownConfiguration = true) ?? new();
         settings.ClientSecret = OperatorSecretReferences.Oidc(settings, environment);
-        var localCa = configuration["DevelopmentLab:OidcCaPath"];
-        var localPort = DevelopmentOidcTransport.ConfiguredPort(configuration);
-        var selectedLocalPort = configuration.GetSection("DevelopmentLab").GetChildren()
-            .Any(section => string.Equals(section.Key, "OidcPort", StringComparison.OrdinalIgnoreCase));
-        if (selectedLocalPort && (!environment.IsDevelopment() || string.IsNullOrEmpty(localCa)))
-            throw new InvalidOperationException("Local OIDC port selection requires explicit Development lab trust.");
-        if (!string.IsNullOrEmpty(localCa) && (!settings.Configured || !string.Equals(settings.Issuer, settings.Authority, StringComparison.Ordinal)))
-            throw new InvalidOperationException("Local OIDC trust requires a matching configured authority and issuer.");
         services.AddSingleton(settings);
         services.AddSingleton<ActorResolver>();
         services.AddSingleton<MembershipStateReader>();
@@ -328,6 +299,10 @@ public static class FoundationIdentity
         services.AddSingleton<IdentityDatabase>();
         services.AddSingleton<IdentitySecrets>();
         services.AddScoped<SessionIssuer>();
+        services.AddSingleton<PlatformTenancy>();
+        services.AddSingleton<Poseidon.Security.PasswordHashing>();
+        services.AddSingleton<LocalAccountAuthority>();
+        services.AddSingleton<LocalPasswords>();
         services.AddAntiforgery(o =>
         {
             o.HeaderName = "X-CSRF-TOKEN";
@@ -335,11 +310,11 @@ public static class FoundationIdentity
             o.Cookie.SecurePolicy = CookieSecurePolicy.Always;
             o.Cookie.SameSite = SameSiteMode.Strict;
         });
-        var auth = services.AddAuthentication(o =>
+        services.AddAuthentication(o =>
         {
             o.DefaultAuthenticateScheme = Cookie;
             o.DefaultSignInScheme = Cookie;
-            o.DefaultChallengeScheme = Cookie; // APIs return 401; only /login initiates federation.
+            o.DefaultChallengeScheme = Cookie; // APIs return 401; sign-in is the POSEIDON sign-in page (/app/sign-in).
         }).AddCookie(Cookie, o =>
         {
             o.Cookie.Name = "__Host-poseidon-session";
@@ -354,125 +329,12 @@ public static class FoundationIdentity
                 OnRedirectToAccessDenied = c => { c.Response.StatusCode = 403; return Task.CompletedTask; },
                 OnValidatePrincipal = c =>
                 {
-                    // A provisioned session is revalidated by MembershipSessionGate against the database on every request.
+                    // A provisioned session is revalidated by MembershipSessionGate against the database on every request and
+                    // its server session row by UserSessionGate (IDENTITY-LOCAL-01).
                     var actors = c.HttpContext.RequestServices.GetRequiredService<ActorResolver>();
-                    if (!settings.Configured || actors.Resolve(c.Principal!) == null && actors.ProvisionedIdentityFor(c.Principal!) == null &&
-                        actors.InvitationIdentityFor(c.Principal!) == null || SessionPastAbsoluteLifetime(c.Principal!, c.HttpContext.UtcNow()))
+                    if (actors.Resolve(c.Principal!) == null && actors.ProvisionedIdentityFor(c.Principal!) == null ||
+                        SessionPastAbsoluteLifetime(c.Principal!, c.HttpContext.UtcNow()))
                         c.RejectPrincipal();
-                    return Task.CompletedTask;
-                }
-            };
-        });
-        if (settings.Configured) auth.AddOpenIdConnect(Oidc, o =>
-        {
-            if (!string.IsNullOrEmpty(localCa))
-                o.BackchannelHttpHandler = DevelopmentOidcTransport.Create(
-                    environment, settings.Authority!, localCa, localPort);
-            o.Authority = settings.Authority;
-            o.ClientId = settings.ClientId;
-            o.ClientSecret = settings.ClientSecret;
-            o.ResponseType = OpenIdConnectResponseType.Code;
-            o.UsePkce = true;
-            o.RequireHttpsMetadata = true;
-            o.MapInboundClaims = false;
-            o.SaveTokens = false;
-            o.GetClaimsFromUserInfoEndpoint = false;
-            // Default claim actions run after token validation. Keep the validated
-            // issuer so the protected session still resolves its trusted membership.
-            o.ClaimActions.Remove("iss");
-            o.UseTokenLifetime = false;
-            o.Scope.Clear();
-            o.Scope.Add("openid");
-            o.CorrelationCookie.SecurePolicy = CookieSecurePolicy.Always;
-            o.CorrelationCookie.SameSite = SameSiteMode.None;
-            o.NonceCookie.SecurePolicy = CookieSecurePolicy.Always;
-            o.NonceCookie.SameSite = SameSiteMode.None;
-            o.TokenValidationParameters = new TokenValidationParameters
-            {
-                ValidateIssuer = true, ValidIssuer = settings.Issuer,
-                ValidateAudience = true, ValidAudience = settings.ClientId,
-                ValidateLifetime = true, RequireExpirationTime = true, RequireSignedTokens = true, ValidateIssuerSigningKey = true,
-                ClockSkew = TimeSpan.FromSeconds(30)
-            };
-            o.Events = new OpenIdConnectEvents
-            {
-                OnTokenValidated = async c =>
-                {
-                    var actors = c.HttpContext.RequestServices.GetRequiredService<ActorResolver>();
-                    var actor = actors.Resolve(c.Principal!);
-                    var identity = actors.ConfiguredIdentityFor(c.Principal!);
-                    if (identity == null && actor == null)
-                    {
-                        // USER-ADMIN-01: no operator entry ⇒ an admin-provisioned database membership may govern this
-                        // IdP-validated identity (lookup keyed only by the validated issuer+subject).
-                        var subjects = c.Principal!.FindAll("sub").ToArray();
-                        var issuers = c.Principal!.FindAll("iss").ToArray();
-                        if (subjects.Length == 1 && issuers.Length == 1 && !settings.Memberships.Any(x => x.Issuer == issuers[0].Value && x.Subject == subjects[0].Value))
-                            identity = await c.HttpContext.RequestServices.GetRequiredService<ProvisionedIdentityLocator>()
-                                .FindAsync(issuers[0].Value, subjects[0].Value, c.HttpContext.TraceIdentifier, c.HttpContext.RequestAborted);
-                    }
-                    if (identity == null && actor == null && InvitationSession(c.Principal!, c.Properties?.RedirectUri, settings,
-                            new DateTimeOffset(c.SecurityToken.ValidTo, TimeSpan.Zero), c.HttpContext.UtcNow()) is { } invitation)
-                    {
-                        c.Principal = invitation.Principal;
-                        c.Properties!.ExpiresUtc = invitation.ExpiresUtc;
-                        c.Properties.IsPersistent = false;
-                        c.Properties.AllowRefresh = false; // An invitation session never slides past its own cap.
-                        return;
-                    }
-                    if (identity == null || !identity.Provisioned && (actor == null || !actor.Permissions.Contains("directory.read")))
-                    {
-                        c.Fail("Membership unavailable.");
-                        return;
-                    }
-                    // PLAN-1511-5202: a persisted suspended/revoked membership or identity conflict
-                    // denies new sessions; the current access revision is stamped into the session.
-                    var persisted = await c.HttpContext.RequestServices.GetRequiredService<MembershipStateReader>()
-                        .ReadAsync(identity, c.HttpContext.TraceIdentifier, c.HttpContext.RequestAborted);
-                    if (persisted != null && (persisted.IdentityConflict || persisted.Status != Poseidon.Domain.MembershipStatus.Active) ||
-                        identity.Provisioned && (persisted?.Grant is not { } grant || !TrustedPermissionsContain(grant.Permissions, "directory.read")))
-                    {
-                        c.Fail("Membership unavailable.");
-                        return;
-                    }
-                    List<Claim> claims = [
-                        new Claim("sub", c.Principal!.FindFirst("sub")!.Value),
-                        new Claim("iss", c.Principal!.FindFirst("iss")!.Value),
-                        new Claim(ClaimTypes.NameIdentifier, identity.ActorId.ToString("D")),
-                        new Claim(MembershipSession.AccessRevisionClaim, (persisted?.AccessRevision ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture))
-                    ];
-                    if (identity.Provisioned)
-                    {
-                        claims.Add(new Claim(ActorResolver.ProvisionedTenantClaim, identity.TenantId.ToString("D")));
-                        claims.Add(new Claim(ActorResolver.SessionSourceClaim, ActorResolver.ProvisionedSource));
-                    }
-                    var now = c.HttpContext.UtcNow();
-                    claims.Add(SessionStarted(now));
-                    c.Principal = new ClaimsPrincipal(new ClaimsIdentity(claims, Oidc));
-                    // U-03: the session starts with one idle window and slides with use; the ID token's short lifetime
-                    // (validated above) is not the session lifetime. SessionAbsoluteLifetime caps the total.
-                    c.Properties!.IssuedUtc = now;
-                    c.Properties.ExpiresUtc = now + SessionIdleTimeout;
-                    c.Properties.AllowRefresh = true;
-                    c.Properties.IsPersistent = false;
-                },
-                OnTicketReceived = async c => await c.HttpContext.RequestServices.GetRequiredService<SecurityAudit>()
-                    .WriteAsync(c.HttpContext, "Login", "Success", c.Principal),
-                OnRemoteFailure = async c =>
-                {
-                    await c.HttpContext.RequestServices.GetRequiredService<SecurityAudit>().TryWriteAsync(c.HttpContext, "Login", "Failed");
-                    c.HandleResponse();
-                    c.Response.Redirect("/app?auth=failed");
-                },
-                OnAccessDenied = async c =>
-                {
-                    await c.HttpContext.RequestServices.GetRequiredService<SecurityAudit>().TryWriteAsync(c.HttpContext, "Login", "Denied");
-                    c.HandleResponse();
-                    c.Response.Redirect("/app?auth=denied");
-                },
-                OnRedirectToIdentityProviderForSignOut = c =>
-                {
-                    c.ProtocolMessage.ClientId = settings.ClientId;
                     return Task.CompletedTask;
                 }
             };
