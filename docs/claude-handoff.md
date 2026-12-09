@@ -598,3 +598,11 @@ STATUS: IN_PROGRESS
 - SIRADAKİ (değişmedi, kullanıcı onayı gerekli): 45fe2d64 + dbbdd134 + 2eb9fefb tek push → `failure_assertion_values`'tan red kodu → hedefli düzeltme → CI yeşil → UAT; M2 ürün kararı. Docker açılırsa yerelde `--filter-method "*A_tenant_role_is_published_by_another_person*"`.
 
 STATUS: IN_PROGRESS
+
+## 09.12.2026 22:41 — zamanlanmış oturum (claude-loop)
+- Kota %0. Docker `docker info` 20 sn timeout → PG yerelde DEFERRED.
+- Uzakta: kullanıcı 09.12 16:17'de `integration/po-uat2-20261207`'ye giriş ekranı işini push etti (eb03c7b6 = feature/login-harbor-anim-20261209: canlı deniz haritası hero, yuvarlak dil listesi, ortam etiketi yok; yalnız Keycloak teması). Bu push benim yerel düzeltmelerimi (45fe2d64, dbbdd134, 2eb9fefb) İÇERMİYOR; koşusu 48310711857 `cancelled`. 47899526988 hâlâ `queued`. Yeni PR/issue yorumu yok → açık onay yok, **durma sınırı sürüyor, push YAPILMADI.**
+- Hazırlık: screens-hr-leave yerelde uzak uç birleştirildi → **0c0ef6d7** (2eb9fefb + eb03c7b6, çakışmasız; yalnız tema dosyaları). Onay gelince fast-forward push hazır: `git push origin 0c0ef6d7:integration/po-uat2-20261207`.
+- SIRADAKİ (kullanıcı onayı gerekli): 0c0ef6d7 tek push → `failure_assertion_values`'tan `TenantRoleGovernanceTests.cs:125` red kodu → hedefli düzeltme → CI yeşil → UAT; M2 ürün kararı.
+
+STATUS: IN_PROGRESS
