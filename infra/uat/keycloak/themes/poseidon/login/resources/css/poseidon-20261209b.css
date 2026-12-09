@@ -238,19 +238,15 @@ body[data-page-id="login-login"] #kc-page-title::after {
 }
 .pf-v5-c-login__main-body .pf-v5-c-form-control input:autofill { box-shadow: 0 0 0 100px #ffffff inset !important; }
 
-/* PO idea 09.12 - animated harbour scene in the hero, between the brand and the headline: ship arrival, tug
-   assist, berthing, document/certificate check, departure (26 s loop). Decorative SVG image (no real vessel,
-   document or approval); it shows a static berthed scene under prefers-reduced-motion. Hidden when the hero is
-   too short to hold it next to the headline. */
-@media (min-width: 901px) and (min-height: 700px) {
-  body#keycloak-bg::before {
-    content: "";
-    position: fixed;
-    left: 52px;
-    top: 112px;
-    width: calc(48vw - 104px);
-    height: calc(100vh - 112px - 392px);
-    background: url("../img/harbor-20261209.svg") left center / contain no-repeat;
-    pointer-events: none;
+/* PO idea 09.12 - the whole navy hero is one live sea chart: a dot-matrix Mercator map from Atlantic Europe to
+   Singapore; ships sail out and back between ports (Istanbul-Rotterdam, Istanbul-Suez-Singapore, Mumbai-Jebel Ali,
+   Novorossiysk-Istanbul) and on arrival a card shows tug assist, berth and a document check. It replaces the
+   static chart drawing; the map fades under the brand and the headline so the copy stays readable. Decorative
+   SVG (no script, no real vessel/voyage/document data); still under prefers-reduced-motion. */
+@media (min-width: 901px) {
+  html.login-pf, body#keycloak-bg {
+    background:
+      url("../img/hero-map-20261209.svg") left top / 48vw 100vh no-repeat fixed,
+      linear-gradient(to right, #0f1b2a 0, #0f1b2a 48vw, #f5f6f8 48vw, #f5f6f8 100%) fixed !important;
   }
 }
