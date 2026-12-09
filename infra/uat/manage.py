@@ -618,9 +618,9 @@ def new_temporary_password(user: dict) -> None:
     """Sets a one-time temporary password (change on first sign-in) through the migrator's operator CLI. The password is
     passed on stdin only, never as an argument (arguments are visible to every process of the host), and printed once."""
     one_time = secrets.token_urlsafe(12)  # temporary sign-in credential, shown once
-    compose('run', '--rm', '-T', 'migrator', 'identity', 'set-password', '--tenant-code', TENANT_CODE,
-            '--account', user['actorId'], '--email', user.get('email') or default_email(user['username']),
-            '--display-name', user.get('displayName') or user['username'], '--must-change', stdin=one_time + '\n')
+    # Poseidon.DbMigrator IdentityCommand: identity set-password <tenant-code> <account-id> <login-email> [--must-change]
+    compose('run', '--rm', '-T', 'migrator', 'identity', 'set-password', TENANT_CODE, user['actorId'],
+            user.get('email') or default_email(user['username']), '--must-change', stdin=one_time + '\n')
     print(f"One-time temporary password of {user['username']} (change on first login): {one_time}")
 
 

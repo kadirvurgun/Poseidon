@@ -691,8 +691,8 @@ class AccountTests(HomeTest):
         self.assertNotIn(value, arguments)
         user = self.users()[0]
         tail = cmd[cmd.index('migrator'):]
-        self.assertEqual(tail, ['migrator', 'identity', 'set-password', '--tenant-code', 'DEMO-A', '--account', user['actorId'],
-                                '--email', 'po.one@example.invalid', '--display-name', 'PO One', '--must-change'])
+        self.assertEqual(tail, ['migrator', 'identity', 'set-password', 'DEMO-A', user['actorId'],
+                                'po.one@example.invalid', '--must-change'])
         self.assertEqual(cmd[cmd.index('run'):cmd.index('migrator')], ['run', '--rm', '-T'])
         self.assertEqual((user['subject'], user['identity'], user['email'], user['displayName']),
                          (user['actorId'], 'local', 'po.one@example.invalid', 'PO One'))
@@ -700,7 +700,7 @@ class AccountTests(HomeTest):
     def test_the_default_address_never_leaves_the_host(self):
         self.add()
         cmd, _ = self.passwords[0]
-        self.assertEqual(cmd[cmd.index('--email') + 1], 'po.one@uat.invalid')
+        self.assertEqual(cmd[cmd.index('set-password') + 3], 'po.one@uat.invalid')
         for bad in ('no-at-sign', 'a@b', 'x y@example.invalid'):
             with self.assertRaises(SystemExit), mock.patch('sys.stderr'):
                 manage.add_user(mock.Mock(username='po.two', profile='po', email=bad, display_name=None))
@@ -743,7 +743,7 @@ class AccountTests(HomeTest):
                {'username': 'po1', 'profile': 'po', 'subject': 'kc-2', 'actorId': '00000000-0000-0000-0000-0000000000b2'}]
         (self.home / 'state/users.json').write_text(json.dumps(era))
         manage.migrate_local()
-        self.assertEqual([c[c.index('--account') + 1] for c, _ in self.passwords], [u['actorId'] for u in era])
+        self.assertEqual([c[c.index('set-password') + 2] for c, _ in self.passwords], [u['actorId'] for u in era])
         for (cmd, stdin), user in zip(self.passwords, era):
             self.assertIn('--must-change', cmd)
             self.assertIn(f"One-time temporary password of {user['username']} (change on first login): {stdin.strip()}", self.output)
