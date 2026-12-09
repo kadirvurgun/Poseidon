@@ -174,7 +174,7 @@ public static class AccountProfileEndpoints
         await audit.WriteAsync(h, AuditAction, "Success", resourceId: target);
         h.Response.Headers.XContentTypeOptions = "nosniff";
         h.Response.Headers.ContentSecurityPolicy = "default-src 'none'";
-        h.Response.Headers.CacheControl = "private, max-age=300";
+        h.Response.Headers.CacheControl = "no-store"; // Every read is no-store (endpoint profile NATIVE-READ-1).
         return Results.Bytes(row.Avatar, row.AvatarContentType);
     }
 }
