@@ -250,3 +250,34 @@ body[data-page-id="login-login"] #kc-page-title::after {
       linear-gradient(to right, #0f1b2a 0, #0f1b2a 48vw, #f5f6f8 48vw, #f5f6f8 100%) fixed !important;
   }
 }
+
+/* PO 09.12: no environment label on the sign-in hero. */
+body#keycloak-bg::after { content: none !important; display: none !important; }
+
+/* PO 09.12: the language picker is a pill, so its open list is rounded too (it was the browser's square list),
+   and keyboard focus rings the whole pill instead of drawing a square outline inside it. Browsers without
+   customizable <select> keep their native list. */
+.pf-v5-c-login__main .pf-v5-c-login__main-header-utilities select:is(:focus, :focus-visible) { outline: none; }
+.pf-v5-c-login__main-header-utilities .pf-v5-c-form-control:focus-within {
+  border-color: #0b6e99; box-shadow: 0 0 0 3px rgba(11, 110, 153, .18);
+}
+@supports (appearance: base-select) {
+  .pf-v5-c-login__main-header-utilities select,
+  .pf-v5-c-login__main-header-utilities select::picker(select) { appearance: base-select; }
+  .pf-v5-c-login__main-header-utilities select {
+    width: 100%; min-height: 40px; padding-block: 0; padding-inline: 14px 34px; border: 0; background: transparent;
+    font-size: 14px; font-weight: 500; color: #0f1b2a; cursor: pointer;
+  }
+  .pf-v5-c-login__main-header-utilities select::picker-icon { display: none; }
+  .pf-v5-c-login__main-header-utilities select::picker(select) {
+    margin-block-start: 8px; padding: 6px; min-width: anchor-size(width);
+    border: 1px solid #e3e7ec; border-radius: 18px; background: #ffffff;
+    box-shadow: 0 16px 36px -14px rgba(15, 27, 42, .35);
+  }
+  .pf-v5-c-login__main-header-utilities option {
+    padding: 9px 14px; border-radius: 12px; font-size: 14px; font-weight: 500; color: #0f1b2a; cursor: pointer;
+  }
+  .pf-v5-c-login__main-header-utilities option:is(:hover, :focus-visible) { background: #eef4f8; outline: none; }
+  .pf-v5-c-login__main-header-utilities option:checked { background: #e1eef5; color: #0b6e99; font-weight: 600; }
+  .pf-v5-c-login__main-header-utilities option::checkmark { color: #0b6e99; }
+}
