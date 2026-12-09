@@ -281,3 +281,17 @@ body#keycloak-bg::after { content: none !important; display: none !important; }
   .pf-v5-c-login__main-header-utilities option:checked { background: #e1eef5; color: #0b6e99; font-weight: 600; }
   .pf-v5-c-login__main-header-utilities option::checkmark { color: #0b6e99; }
 }
+
+/* PO 09.12 follow-up: the select owns the whole pill (arrow drawn over its right end), the label is vertically
+   centred, and the open list lines up with the pill's right edge instead of overhanging it. */
+.pf-v5-c-login__main-header-utilities .pf-v5-c-form-control { position: relative; }
+.pf-v5-c-login__main-header-utilities .pf-v5-c-form-control__utilities {
+  position: absolute; inset-inline-end: 14px; top: 50%; transform: translateY(-50%); pointer-events: none;
+}
+.pf-v5-c-login__main-header-utilities select {
+  width: 100%; height: 40px; padding-block: 0; padding-inline: 16px 40px; line-height: 40px;
+}
+@supports (appearance: base-select) {
+  .pf-v5-c-login__main-header-utilities select { display: flex; align-items: center; line-height: normal; }
+  .pf-v5-c-login__main-header-utilities select::picker(select) { position-area: block-end span-inline-start; }
+}
