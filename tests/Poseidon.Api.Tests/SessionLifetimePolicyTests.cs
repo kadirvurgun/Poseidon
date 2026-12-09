@@ -44,11 +44,4 @@ public sealed class SessionLifetimePolicyTests
         Assert.True(FoundationIdentity.SessionPastAbsoluteLifetime(Principal(new Claim(FoundationIdentity.SessionStartedClaim, "x")), Now));
         Assert.True(FoundationIdentity.SessionPastAbsoluteLifetime(Principal(FoundationIdentity.SessionStarted(Now.AddHours(1))), Now));
     }
-
-    [Fact]
-    public void Invitation_session_keeps_its_own_cap()
-    {
-        var invitation = Principal(new Claim(ActorResolver.SessionSourceClaim, ActorResolver.InvitationSource));
-        Assert.False(FoundationIdentity.SessionPastAbsoluteLifetime(invitation, Now));
-    }
 }

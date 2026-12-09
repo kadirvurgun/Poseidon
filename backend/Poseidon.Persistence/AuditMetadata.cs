@@ -53,6 +53,8 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 RegulatoryQualificationHead or RegulatoryQualificationEvent or RegulatoryQualificationReceipt or
                 ParameterRoot or ParameterRevision or ParameterDecision or ParameterCommandReceipt => "Tenant",
             CommandReceipt r when r.Action is "CompanyCreate" or "CompanyUpdate" or "SourceDraftSave" or "RequirementDraftSave" => "Tenant",
+            // IDENTITY-LOCAL-01 WP-D: identity administration receipts (job titles, account profiles, user groups, identity policy, tenancy).
+            CommandReceipt r when IdentityReceiptActions.Contains(r.Action) => "Tenant",
             CompetenceDefinition or CompetenceDefinitionRevision => "Tenant",
             CyberAsset { VesselId: null } or CyberRevision { VesselId: null } => "Tenant",
             CommandReceipt r when r.Action is "CyberCompanyAssetSave" or "CyberCompanyAssetState" => "Tenant",
@@ -87,6 +89,11 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             throw new InvalidOperationException("Audit summary exceeds its controlled bounds.");
         return metadata with { Summary = summary };
     }
+
+    internal static readonly string[] IdentityReceiptActions = ["IdentityJobTitleCreate", "IdentityJobTitleUpdate", "IdentityAccountProfile",
+        "UserGroupCreate", "UserGroupUpdate", "UserGroupMemberAdd", "UserGroupMemberRemove", "UserGroupRoleAdd", "UserGroupRoleRemove",
+        "UserGroupPermissionAdd", "UserGroupPermissionRemove", "IdentityPolicyDraft", "IdentityPolicyApprove", "IdentityPolicyReject",
+        "PlatformSettingSave", "PlatformTenantCreate", "PlatformTenantUpdate"];
 
     private static object Field(string field, string? before, string? after, string evidence = "Allowlisted") =>
         new { field, before, after, evidence };

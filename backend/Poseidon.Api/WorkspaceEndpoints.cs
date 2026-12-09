@@ -53,6 +53,11 @@ public static class WorkspaceEndpoints
         if (ReportDesignEndpoints.CanUse(actor)) destinations = [.. destinations, new("report-builder", "/app/report-builder")];
         // Read-only role x permission matrix, groups and sign-in security: the same predicate as the user administration page.
         if (MembershipEndpoints.ShowsUserAdministration(actor)) destinations = [.. destinations, new("permission-matrix", "/app/permission-matrix")];
+        // IDENTITY-LOCAL-01 WP-D: own account page for every signed-in actor; identity administration for any identity.* read/manage holder;
+        // platform-admin (platform.tenant.read) is added or hidden by the tenancy mode in WithTenancy (hidden in SingleTenant unless manage).
+        destinations = [.. destinations, new("account", "/app/account")];
+        if (IdentityAdministrationEndpoints.ShowsIdentityAdministration(actor)) destinations = [.. destinations, new("identity-admin", "/app/identity-admin")];
+        if (PlatformTenancyEndpoints.CanReadPlatform(actor)) destinations = [.. destinations, new("platform-admin", "/app/platform-admin")];
         // 52.01 HR01/HR04/HR05 and 13.05 crew-assignments: the same tenant-wide predicates as GET /api/v1/hr/*.
         if (HrEndpoints.ShowsPeople(actor)) destinations = [.. destinations, new("people-workspace", "/app/people-workspace")];
         if (HrEndpoints.Allowed(actor, "hr.assignment.read")) destinations = [.. destinations, new("crew-assignments", "/app/crew-assignments")];
@@ -178,6 +183,12 @@ public static class WorkspaceEndpoints
         return MembershipRoleBundles.Codes.Where(roles.Contains).SelectMany(code => RoleLandings.GetValueOrDefault(code, [])).FirstOrDefault(granted.Contains);
     }
 
+    // IDENTITY-LOCAL-01 WP-D: the platform-admin entry also depends on the stored tenancy mode and operator tenant (one row read, only
+    // when the actor holds a platform read permission).
+    internal static async Task<NavigationDto[]> WithTenancy(HttpContext http, TrustedActor actor, NavigationDto[] destinations) =>
+        destinations.Any(d => d.Key == "platform-admin") && !await PlatformTenancyEndpoints.ShowsPlatformAdministrationAsync(http, actor)
+            ? [.. destinations.Where(d => d.Key != "platform-admin")] : destinations;
+
     private static NavigationDto[] BaseDestinations(TrustedActor actor) =>
         actor.TenantWideRead || actor.TenantWideManage
             ? [new("today", "/app/today"), new("companies", "/app/companies"), new("fleet", "/app/fleet")]
@@ -203,7 +214,7 @@ public static class WorkspaceEndpoints
                 return Results.BadRequest(new { code = "invalid_request" });
             }
             await audit.WriteAsync(http, "WorkspaceRead", "Success");
-            var destinations = Destinations(actor);
+            var destinations = await WithTenancy(http, actor, Destinations(actor));
             return Results.Ok(new WorkspaceDto(destinations, actor.CanSearch, actor.CanWriteRegulatory, Landing(actor, destinations)));
         }).RequireAuthorization("DirectoryRead").WithName("GetWorkspace").Produces<WorkspaceDto>().Produces(400).Produces(401).Produces(403).Produces(503);
 
@@ -231,7 +242,7 @@ public static class WorkspaceEndpoints
             // key or TR/EN display label with Turkish-aware folding; a hidden destination's label never
             // participates, so it is indistinguishable from no match.
             var needle = WorkspaceDestinationLabels.Fold(search);
-            var destinations = Destinations(actor).Where(x => search == "" || WorkspaceDestinationLabels.Matches(x.Key, needle))
+            var destinations = (await WithTenancy(http, actor, Destinations(actor))).Where(x => search == "" || WorkspaceDestinationLabels.Matches(x.Key, needle))
                 .Select(x => new SearchItemDto(x.Key, x.Href, x.Key, "Destination")).ToArray();
             var vesselSkip = Math.Max(0, skip - destinations.Length);
             // Scope is applied before matching and pagination, so hidden vessels never influence

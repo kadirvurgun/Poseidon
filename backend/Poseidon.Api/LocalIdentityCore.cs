@@ -34,6 +34,12 @@ public sealed class IdentityDatabase(IConfiguration configuration, IHostEnvironm
     // Cross-tenant lookup context (query filters must be ignored explicitly per query). Read-only by convention: callers
     // locate one row by a server-validated key (normalized login, token hash, provider id) and then switch to ForTenant.
     public PoseidonDbContext Locator(string correlationId) => ForTenant(Guid.Empty, correlationId);
+
+    // WP-B: a tenant context attributed to the signed-in user (account self-service) or an administrator (identity
+    // administration). The actor is the server-resolved TrustedActor, never request input; Source is not "WebCommand", so
+    // the S1 web-command provenance rule does not apply (the endpoint checks permission and write attribution itself).
+    public PoseidonDbContext As(Guid tenantId, ActorContext actor) =>
+        new(new DbContextOptionsBuilder<PoseidonDbContext>().UseNpgsql(Connection()).Options, tenantId, actor);
 }
 
 // Effective tenant identity policy: the latest Approved revision, otherwise the secure defaults.
@@ -103,8 +109,12 @@ public static class IdentityMailOutbox
     }
 }
 
+// SessionId (WP-B): a pre-allocated id for the new session row (the impersonation record names it before the session exists).
+// ResumeSessionId (WP-B): re-issue the cookie for an EXISTING, still valid session row of the same account (ending an
+// impersonation returns the impersonator to the origin session) instead of creating a new row.
 public sealed record SignInGrant(Guid TenantId, Guid AccountId, string Method, string? MfaMethod = null, Guid? ProviderId = null,
-    Guid? ImpersonationId = null, Guid? ImpersonatorAccountId = null, DateTimeOffset? NotAfter = null);
+    Guid? ImpersonationId = null, Guid? ImpersonatorAccountId = null, DateTimeOffset? NotAfter = null, Guid? SessionId = null,
+    Guid? ResumeSessionId = null);
 
 public enum SignInOutcome { SignedIn, MembershipUnavailable, Unavailable }
 
@@ -133,24 +143,41 @@ public sealed class SessionIssuer(ActorResolver actors, ProvisionedIdentityLocat
         var now = clock.GetUtcNow();
         await using var db = databases.ForTenant(grant.TenantId, http.TraceIdentifier);
         var policy = await IdentityPolicyReader.ReadAsync(db, http.RequestAborted);
-        var expires = now.AddMinutes(Math.Clamp(policy.SessionMinutes, 5, 720));
-        if (grant.NotAfter is { } notAfter && notAfter < expires) expires = notAfter;
-        var session = new UserSession
+        // WP-B: the cookie slides with use (idle window = policy session minutes, U-03); the server row carries the absolute
+        // end (FoundationIdentity.SessionAbsoluteLifetime, or the impersonation time box), enforced by UserSessionGate.
+        var idle = TimeSpan.FromMinutes(Math.Clamp(policy.SessionMinutes, 5, 720));
+        UserSession session;
+        if (grant.ResumeSessionId is { } resume)
         {
-            TenantId = grant.TenantId, Id = Guid.NewGuid(), AccountId = grant.AccountId, Method = grant.Method, MfaMethod = grant.MfaMethod,
-            ProviderId = grant.ProviderId, CreatedAt = now, LastSeenAt = now, ExpiresAt = expires, ImpersonationId = grant.ImpersonationId,
-            ClientLabel = ClientLabel(http.Request.Headers.UserAgent.ToString())
-        };
-        db.UserSessions.Add(session);
-        var credential = await db.LocalCredentials.SingleOrDefaultAsync(c => c.AccountId == grant.AccountId, http.RequestAborted);
-        if (credential != null && grant.ImpersonationId == null) credential.LastSignInAt = now;
-        await db.SaveChangesAsync(http.RequestAborted);
+            var existing = await db.UserSessions.AsNoTracking().SingleOrDefaultAsync(s => s.Id == resume, http.RequestAborted);
+            if (existing == null || existing.AccountId != grant.AccountId || existing.RevokedAt != null || existing.ExpiresAt <= now || existing.ImpersonationId != null)
+                return SignInOutcome.MembershipUnavailable;
+            session = existing;
+        }
+        else
+        {
+            var absolute = now + FoundationIdentity.SessionAbsoluteLifetime;
+            if (grant.NotAfter is { } notAfter && notAfter < absolute) absolute = notAfter;
+            if (absolute <= now) return SignInOutcome.MembershipUnavailable;
+            session = new UserSession
+            {
+                TenantId = grant.TenantId, Id = grant.SessionId ?? Guid.NewGuid(), AccountId = grant.AccountId, Method = grant.Method, MfaMethod = grant.MfaMethod,
+                ProviderId = grant.ProviderId, CreatedAt = now, LastSeenAt = now, ExpiresAt = absolute, ImpersonationId = grant.ImpersonationId,
+                ClientLabel = ClientLabel(http.Request.Headers.UserAgent.ToString())
+            };
+            db.UserSessions.Add(session);
+            var credential = await db.LocalCredentials.SingleOrDefaultAsync(c => c.AccountId == grant.AccountId, http.RequestAborted);
+            if (credential != null && grant.ImpersonationId == null) credential.LastSignInAt = now;
+            await db.SaveChangesAsync(http.RequestAborted);
+        }
+        var expires = now + idle < session.ExpiresAt ? now + idle : session.ExpiresAt;
 
         List<Claim> claims = [
             new("sub", grant.AccountId.ToString("D")), new("iss", LocalIdentityPolicy.LocalIssuer),
             new(ClaimTypes.NameIdentifier, identity.ActorId.ToString("D")),
             new(MembershipSession.AccessRevisionClaim, (persisted?.AccessRevision ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture)),
-            new(LocalIdentityClaims.SessionId, session.Id.ToString("D")), new(LocalIdentityClaims.Method, grant.Method)
+            new(LocalIdentityClaims.SessionId, session.Id.ToString("D")), new(LocalIdentityClaims.Method, session.Method),
+            FoundationIdentity.SessionStarted(session.CreatedAt)
         ];
         if (identity.Provisioned)
         {
@@ -163,7 +190,9 @@ public sealed class SessionIssuer(ActorResolver actors, ProvisionedIdentityLocat
             claims.Add(new Claim(LocalIdentityClaims.ImpersonationId, impersonation.ToString("D")));
         }
         var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, FoundationIdentity.Cookie));
-        await http.SignInAsync(FoundationIdentity.Cookie, principal, new AuthenticationProperties { ExpiresUtc = expires, IsPersistent = false, AllowRefresh = false });
+        // An impersonated session never slides past its time box; any other session slides within its row's absolute end.
+        await http.SignInAsync(FoundationIdentity.Cookie, principal, new AuthenticationProperties
+            { IssuedUtc = now, ExpiresUtc = expires, IsPersistent = false, AllowRefresh = grant.ImpersonationId == null });
         await audit.WriteAsync(http, grant.ImpersonationId != null ? "Impersonation" : "Login", grant.ImpersonationId != null ? "Started" : "Success", principal, session.Id);
         return SignInOutcome.SignedIn;
     }

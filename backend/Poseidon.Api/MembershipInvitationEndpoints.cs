@@ -42,6 +42,14 @@ public sealed class InvitationAttemptLimiter(SharedRateLimiter limiter)
 
     public Task<RateLimitDecision> AcquireAsync(string issuer, string subject, CancellationToken cancellationToken) =>
         limiter.AcquireAsync(Policy, [issuer, subject], cancellationToken);
+
+    // IDENTITY-LOCAL-01: preview/accept are anonymous; the guard is per client network (several invitees may share one
+    // office address, hence a wider window than the per-identity one).
+    public const int NetworkAttemptsPerWindow = 30;
+    public static readonly RateLimitPolicy NetworkPolicy = new("invitation.network", NetworkAttemptsPerWindow, TimeSpan.FromMinutes(15));
+
+    public Task<RateLimitDecision> AcquireNetworkAsync(string network, CancellationToken cancellationToken) =>
+        limiter.AcquireAsync(NetworkPolicy, ["network", network], cancellationToken);
 }
 
 // QA N3: pseudonymous reference to the authenticated identity of a not-yet-bound caller, for SecurityEvent attribution.
@@ -117,16 +125,17 @@ public static partial class MembershipEndpoints
         Command(app.MapPost("/api/v1/memberships/invitation-settings", (HttpContext h, [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey, [FromHeader(Name = "X-CSRF-TOKEN")] string? csrfToken) =>
             UpdateInvitationSettings(h)), "UpdateInvitationSettings", "Sets the tenant's invitation lifetime in hours (54.01 account.invite_hours: 1-168). Applies to invitations issued afterwards; existing invitations keep their expiry. expectedVersion is the settings version (0 while the source default applies); stale => 409 version_conflict; out of range => 400 validation_failed.")
             .Accepts<InvitationSettingsCommand>("application/json").Produces<InvitationSettingsDto>();
+        // IDENTITY-LOCAL-01: anonymous with the token only (the token is the credential); antiforgery from GET /api/v1/auth/session.
         app.MapPost("/api/v1/invitations/preview", (HttpContext h, [FromHeader(Name = "X-CSRF-TOKEN")] string? csrfToken) => PreviewInvitation(h))
-            .RequireAuthorization().WithName("PreviewMembershipInvitation").WithSummary("PreviewMembershipInvitation")
-            .WithDescription("Shows the signed-in identity what a pending invitation grants in its tenant. No change is made. Every refusal (unknown, expired, used, revoked, another identity, identity already bound or configured) returns the same 409 invitation_unavailable; repeated attempts return 429 request_limit.")
+            .WithName("PreviewMembershipInvitation").WithSummary("PreviewMembershipInvitation").WithMetadata(new AnonymousIdentityOperation())
+            .WithDescription("Shows what a pending invitation grants in its tenant (organisation name, bundles, counts, expiry). No change is made and no identity data is returned. Every refusal (unknown, expired, used, revoked) returns the same 409 invitation_unavailable; repeated attempts from one client network return 429 request_limit.")
             .Accepts<InvitationTokenCommand>("application/json").Produces<InvitationGrantDto>()
-            .ProducesProblem(400).Produces(401).ProducesProblem(403).ProducesProblem(409).ProducesProblem(429).Produces(503);
-        app.MapPost("/api/v1/invitations/accept", (HttpContext h, [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey, [FromHeader(Name = "X-CSRF-TOKEN")] string? csrfToken) => AcceptInvitation(h))
-            .RequireAuthorization().WithName("AcceptMembershipInvitation").WithSummary("AcceptMembershipInvitation")
-            .WithDescription("Binds the signed-in IdP identity (validated issuer+subject) to the invited membership and activates its grant. One identity holds at most one accepted membership. The invitation session ends; the grant applies at the next sign-in. Every refusal returns the same 409 invitation_unavailable; repeated attempts return 429 request_limit.")
-            .Accepts<InvitationTokenCommand>("application/json").Produces<InvitationAcceptedDto>()
-            .ProducesProblem(400).Produces(401).ProducesProblem(403).ProducesProblem(409).ProducesProblem(429).Produces(503);
+            .ProducesProblem(400).ProducesProblem(403).ProducesProblem(409).ProducesProblem(429).Produces(503);
+        app.MapPost("/api/v1/auth/invitation/accept", (HttpContext h, [FromHeader(Name = "X-CSRF-TOKEN")] string? csrfToken) => AcceptLocalInvitation(h))
+            .WithName("AcceptInvitationWithPassword").WithSummary("AcceptInvitationWithPassword").WithMetadata(new AnonymousIdentityOperation())
+            .WithDescription("Accepts a pending invitation by creating the account's password credential (login = e-mail; policy applies), binds the account to the built-in issuer (urn:poseidon:local, subject = account id), activates the membership and signs in (or returns the outstanding second-factor step). The e-mail starts unverified and a verification link is mailed. Every invitation refusal returns 409 invitation_unavailable; a login already in use returns 409 identity_unavailable; 400 password_policy; 429 request_limit.")
+            .Accepts<LocalInvitationAcceptCommand>("application/json").Produces<SignInStepDto>()
+            .ProducesProblem(400).ProducesProblem(401).ProducesProblem(403).ProducesProblem(409).ProducesProblem(429).Produces(503);
     }
 
     // USER-ADMIN-03: the tenant's 54.01 account.invite_hours value, or the 24 h source default.
@@ -273,55 +282,42 @@ public static partial class MembershipEndpoints
     }
 
     private sealed record InvitationTarget(MembershipInvitation Invitation, AccountMembership Membership, UserAccount Account);
-    private sealed record InvitationRequest((string Issuer, string Subject) Identity, string Reference, Guid Tenant, string Hash, string? Key, byte[] Body);
+    private sealed record InvitationRequest(Guid Tenant, string Hash, byte[] Body);
 
-    // Shared prelude of preview/accept: session check, rate limit (before any write), attempt audit, antiforgery, bounded
-    // body, optional key, strict token. Every outcome after the transport checks is the same neutral 409, so no caller can
-    // learn about other tenants. Pre-binding events carry the pseudonymous identity reference (QA N3) and, once the token's
-    // tenant segment parses, that claimed tenant as UnverifiedTenantId (TenantId is set only once the invitation is found).
-    private static async Task<(InvitationRequest? Value, IResult? Failure)> InvitationBegin(HttpContext h, bool keyRequired)
+    // Shared prelude of preview/accept (anonymous): rate limit per client network before any write, antiforgery, bounded body,
+    // strict token. Every outcome after the transport checks is the same neutral 409, so no caller learns about other tenants.
+    // Pre-binding events carry the token's claimed tenant as UnverifiedTenantId until the invitation is found.
+    private static async Task<(InvitationRequest? Value, IResult? Failure)> InvitationBegin(HttpContext h, int bodyLimit)
     {
         var audit = h.RequestServices.GetRequiredService<SecurityAudit>();
-        // Only an invitation session (an IdP-validated identity with no membership, no operator entry, no binding) may
-        // preview or accept: a member's session already holds its one membership (UA2-D04), so it is denied here.
-        if (h.RequestServices.GetRequiredService<ActorResolver>().InvitationIdentityFor(h.User) is not { } identity)
-        { await audit.WriteAsync(h, InvitationAction, "Denied"); return (null, Problem(h, 403, "permission_denied")); }
-        var reference = h.RequestServices.GetRequiredService<InvitationIdentityReference>().For(identity.Issuer, identity.Subject);
         Guid? claimedTenant = null;
         async Task<(InvitationRequest?, IResult?)> Fail(int status, string code, string? auditCode = null)
-        { await audit.WriteAsync(h, InvitationAction, auditCode ?? code, identityReference: reference, unverifiedTenant: claimedTenant); return (null, Problem(h, status, code)); }
-        // QA N4: the limiter runs before any SecurityEvent write; only the first refused attempt of a window is audited.
-        var limit = await h.RequestServices.GetRequiredService<InvitationAttemptLimiter>().AcquireAsync(identity.Issuer, identity.Subject, h.RequestAborted);
+        { await audit.WriteAsync(h, InvitationAction, auditCode ?? code, unverifiedTenant: claimedTenant); return (null, Problem(h, status, code)); }
+        var limit = await h.RequestServices.GetRequiredService<InvitationAttemptLimiter>().AcquireNetworkAsync(LoginRateLimiter.Network(h.Connection.RemoteIpAddress), h.RequestAborted);
         if (!limit.Allowed) RateLimitingRuntime.RetryAfter(h, limit);
         switch (limit.Outcome)
         {
             case RateLimitOutcome.Limited: return await Fail(429, "request_limit");
             case RateLimitOutcome.LimitedRepeat: return (null, Problem(h, 429, "request_limit"));
         }
-        await audit.WriteAsync(h, InvitationAction, "Attempted", identityReference: reference);
+        await audit.WriteAsync(h, InvitationAction, "Attempted");
         try { await h.RequestServices.GetRequiredService<IAntiforgery>().ValidateRequestAsync(h); }
         catch (AntiforgeryValidationException) { return await Fail(403, "csrf_invalid"); }
-        if (!h.Request.HasJsonContentType() || h.Request.ContentLength > 1024) return await Fail(400, "invalid_request");
+        if (!h.Request.HasJsonContentType() || h.Request.ContentLength > bodyLimit) return await Fail(400, "invalid_request");
         using var buffer = new MemoryStream();
         var bytes = new byte[512]; int read;
         while ((read = await h.Request.Body.ReadAsync(bytes, h.RequestAborted)) > 0)
         {
-            if (buffer.Length + read > 1024) return await Fail(400, "invalid_request");
+            if (buffer.Length + read > bodyLimit) return await Fail(400, "invalid_request");
             buffer.Write(bytes, 0, read);
         }
-        string? key = null;
-        if (keyRequired)
-        {
-            var keys = h.Request.Headers["Idempotency-Key"];
-            key = keys.Count == 1 ? keys[0] : null;
-            if (key is null || key.Length is < 16 or > 80 || key.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '-')) return await Fail(400, "invalid_idempotency_key");
-        }
-        var command = Parse<InvitationTokenCommand>(buffer.ToArray());
-        if (command == null) return await Fail(400, "invalid_request");
-        if (!MembershipInvitationPolicy.TryParse(command.Token, out var tenant, out var secret))
+        string? token;
+        try { token = System.Text.Json.JsonDocument.Parse(buffer.ToArray()).RootElement.TryGetProperty("token", out var t) && t.ValueKind == System.Text.Json.JsonValueKind.String ? t.GetString() : null; }
+        catch (System.Text.Json.JsonException) { return await Fail(400, "invalid_request"); }
+        if (!MembershipInvitationPolicy.TryParse(token, out var tenant, out var secret))
             return await Fail(409, MembershipInvitationPolicy.NeutralRefusal, "invitation_token_invalid");
         claimedTenant = tenant;
-        return (new InvitationRequest(identity, reference, tenant, MembershipInvitationPolicy.Hash(secret), key, buffer.ToArray()), null);
+        return (new InvitationRequest(tenant, MembershipInvitationPolicy.Hash(secret), buffer.ToArray()), null);
     }
 
     // A tenant-scoped context for the token's tenant: query filters stay on, so the token can only ever reach rows of
@@ -348,14 +344,16 @@ public static partial class MembershipEndpoints
         return account == null ? null : new InvitationTarget(invitation, membership, account);
     }
 
-    private static InvitationRefusal Evaluate(InvitationTarget target, (string Issuer, string Subject) identity, DateTimeOffset now)
+    // IDENTITY-LOCAL-01: the accepting identity is the built-in issuer with the invited account's own id as subject. An account
+    // created for an external issuer (before IDENTITY-LOCAL-01) or with an expected subject other than its id is refused.
+    private static InvitationRefusal Evaluate(InvitationTarget target, DateTimeOffset now)
     {
         if (MembershipInvitationPolicy.Parse(target.Invitation.Status) is not { } status ||
             MembershipLifecyclePolicy.Parse(target.Membership.Status) is not { } membership) return InvitationRefusal.Closed;
         // An account that is already bound (to anyone) can never be bound again.
         if (target.Account.Subject != null || target.Membership.Source != ProvisionedGrants.Source) return InvitationRefusal.Closed;
         return MembershipInvitationPolicy.Decide(new InvitationFacts(status, target.Invitation.ExpiresAt, target.Invitation.ExpectedSubject,
-            target.Account.Issuer, membership), identity.Issuer, identity.Subject, now);
+            target.Account.Issuer, membership), LocalIdentityPolicy.LocalIssuer, target.Account.Id.ToString("D"), now);
     }
 
     private static async Task<InvitationGrantDto> GrantView(PoseidonDbContext db, InvitationTarget target, CancellationToken ct)
@@ -365,13 +363,6 @@ public static partial class MembershipEndpoints
         return new InvitationGrantDto(tenantName, grant?.Bundles ?? [], ActorResolver.TrustedPermissions(grant?.Permissions).Length, grant?.TenantWideRead == true,
             grant?.TenantWideManage == true, grant?.VesselGrants.Length ?? 0, grant?.ActiveCompanyId != null, target.Invitation.ExpiresAt);
     }
-
-    // UA2-D04: an identity that already holds an accepted (bound) membership in ANY tenant accepts nothing more. This is the
-    // login lookup (ProvisionedIdentityLocator), keyed only by the IdP-validated issuer+subject of the caller's own session;
-    // its result is never returned, only folded into the neutral refusal. The unique accepted-binding index stays the
-    // authority under concurrency.
-    private static async Task<bool> IdentityBound(HttpContext h, (string Issuer, string Subject) identity) =>
-        await h.RequestServices.GetRequiredService<ProvisionedIdentityLocator>().FindAsync(identity.Issuer, identity.Subject, h.TraceIdentifier, h.RequestAborted) != null;
 
     private static ActorContext InvitationReader(HttpContext h) =>
         new("system:invitation-reader", "System", h.TraceIdentifier, Source: "MembershipInvitation");
@@ -384,33 +375,27 @@ public static partial class MembershipEndpoints
     }
 
     private static Task<IResult> PreviewInvitation(HttpContext h) => AuditGuarded(h, () => Preview(h));
-    private static Task<IResult> AcceptInvitation(HttpContext h) => AuditGuarded(h, () => Accept(h));
+    private static Task<IResult> AcceptLocalInvitation(HttpContext h) => AuditGuarded(h, () => AcceptLocal(h));
 
     private static async Task<IResult> Preview(HttpContext h)
     {
-        var (request, failure) = await InvitationBegin(h, keyRequired: false);
+        var (request, failure) = await InvitationBegin(h, 1024);
         if (request == null) return failure!;
         var audit = h.RequestServices.GetRequiredService<SecurityAudit>();
         var now = h.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow();
         try
         {
-            if (await IdentityBound(h, request.Identity))
-            {
-                await audit.WriteAsync(h, InvitationAction, "identity_unavailable", identityReference: request.Reference, unverifiedTenant: request.Tenant);
-                return Problem(h, 409, MembershipInvitationPolicy.NeutralRefusal);
-            }
             await using var db = InvitationContext(h, request.Tenant, InvitationReader(h));
             var target = await FindInvitation(db, request.Hash, tracked: false, h.RequestAborted);
-            var refusal = target == null ? InvitationRefusal.Closed : Evaluate(target, request.Identity, now);
+            var refusal = target == null ? InvitationRefusal.Closed : Evaluate(target, now);
             if (target == null || refusal != InvitationRefusal.None)
             {
                 await audit.WriteAsync(h, InvitationAction, target == null ? MembershipInvitationPolicy.NeutralRefusal : MembershipInvitationPolicy.AuditCode(refusal),
-                    resourceId: target?.Membership.Id, attributedTenant: target == null ? null : request.Tenant, identityReference: request.Reference,
-                    unverifiedTenant: target == null ? request.Tenant : null);
+                    resourceId: target?.Membership.Id, attributedTenant: target == null ? null : request.Tenant, unverifiedTenant: target == null ? request.Tenant : null);
                 return Problem(h, 409, MembershipInvitationPolicy.NeutralRefusal);
             }
             var view = await GrantView(db, target, h.RequestAborted);
-            await audit.WriteAsync(h, InvitationAction, "Authorized", resourceId: target.Membership.Id, attributedTenant: request.Tenant, identityReference: request.Reference);
+            await audit.WriteAsync(h, InvitationAction, "Authorized", resourceId: target.Membership.Id, attributedTenant: request.Tenant);
             return Results.Ok(view);
         }
         catch (Exception ex) when (PostgresFailure.IsDatabase(ex))
@@ -420,27 +405,39 @@ public static partial class MembershipEndpoints
         }
     }
 
-    private static async Task<IResult> Accept(HttpContext h)
+    // IDENTITY-LOCAL-01 WP-B (decision): the e-mail typed at acceptance starts UNVERIFIED even when the invitation link came by
+    // e-mail, because the outbox keeps no recipient to compare with (the address is never stored). A verification link is
+    // mailed; until it is used, a policy requiring a verified e-mail refuses later password sign-ins (403 email_unverified).
+    private static async Task<IResult> AcceptLocal(HttpContext h)
     {
-        var (request, failure) = await InvitationBegin(h, keyRequired: true);
+        var (request, failure) = await InvitationBegin(h, IdentityHttp.BodyLimit);
         if (request == null) return failure!;
         var audit = h.RequestServices.GetRequiredService<SecurityAudit>();
         var now = h.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow();
-        var fingerprint = Fingerprint(new { action = AcceptAction, hash = request.Hash });
-        async Task<IResult> Refuse(string code, Guid? membership = null)
+        LocalInvitationAcceptCommand? command;
+        try { command = System.Text.Json.JsonSerializer.Deserialize<LocalInvitationAcceptCommand>(request.Body, LocalInvitationAcceptCommand.Json); }
+        catch (System.Text.Json.JsonException) { command = null; }
+        if (command is not { Password.Length: > 0 and <= 512 } || !LocalIdentityPolicy.IsValidLogin(command.Email) ||
+            command.DisplayName is { } name && (name.Trim().Length is 0 or > 120 || name.Any(char.IsControl)))
         {
-            // Pre-binding refusal: the pseudonymous identity reference; the claimed tenant stays unverified (ResourceId) until found.
+            await audit.WriteAsync(h, InvitationAction, "validation_failed", unverifiedTenant: request.Tenant);
+            return Problem(h, 400, "validation_failed");
+        }
+        async Task<IResult> Refuse(string code, Guid? membership = null, int status = 409, string? wire = null)
+        {
             await audit.WriteAsync(h, InvitationAction, code, resourceId: membership, attributedTenant: membership == null ? null : request.Tenant,
-                identityReference: request.Reference, unverifiedTenant: membership == null ? request.Tenant : null);
-            return Problem(h, 409, MembershipInvitationPolicy.NeutralRefusal);
+                unverifiedTenant: membership == null ? request.Tenant : null);
+            return Problem(h, status, wire ?? MembershipInvitationPolicy.NeutralRefusal);
         }
         InvitationTarget? found;
         ProvisionedGrant? grant;
+        IdentityPolicySettings policy;
         try
         {
             await using var reader = InvitationContext(h, request.Tenant, InvitationReader(h));
             found = await FindInvitation(reader, request.Hash, tracked: false, h.RequestAborted);
             grant = found == null ? null : (await ProvisionedGrants.LoadAsync(reader, [found.Membership.Id], h.RequestAborted)).GetValueOrDefault(found.Membership.Id);
+            policy = await IdentityPolicyReader.ReadAsync(reader, h.RequestAborted);
         }
         catch (Exception ex) when (PostgresFailure.IsDatabase(ex))
         {
@@ -448,54 +445,60 @@ public static partial class MembershipEndpoints
             return Problem(h, 503, "service_unavailable");
         }
         if (found == null || grant?.RoleContext == null) return await Refuse(found == null ? MembershipInvitationPolicy.NeutralRefusal : "invitation_closed", found?.Membership.Id);
+        if (Evaluate(found, now) is var early and not InvitationRefusal.None) return await Refuse(MembershipInvitationPolicy.AuditCode(early), found.Membership.Id);
+        var login = LocalIdentityPolicy.NormalizeLogin(command.Email);
+        var displayName = command.DisplayName?.Trim();
+        var errors = LocalIdentityPolicy.ValidatePassword(command.Password, policy, login, displayName);
+        if (errors.Length > 0)
+        {
+            await audit.WriteAsync(h, InvitationAction, "password_policy", resourceId: found.Membership.Id, attributedTenant: request.Tenant);
+            return Problem(h, 400, "password_policy", new() { ["password"] = errors });
+        }
+        bool taken;
+        await using (var locator = h.RequestServices.GetRequiredService<IdentityDatabase>().Locator(h.TraceIdentifier))
+            taken = await locator.LocalCredentials.IgnoreQueryFilters().AnyAsync(c => c.LoginName == login, h.RequestAborted);
+        if (taken) return await Refuse("identity_unavailable", found.Membership.Id, wire: "identity_unavailable");
         var accountId = found.Account.Id;
         var membershipId = found.Membership.Id;
         // The write is attributed to the account being bound (server-derived from the matched invitation, never a request
         // value) with the invited grant's role context, inside the token's tenant only.
         var actorContext = new ActorContext(accountId.ToString(), "User", h.TraceIdentifier, string.Join(',', ActorResolver.TrustedPermissions(grant.Permissions).Order(StringComparer.Ordinal)),
-            "WebCommand", grant.RoleContext, S1SecurityContract.Command(h));
+            "InvitationAcceptance", grant.RoleContext);
+        var hashing = h.RequestServices.GetRequiredService<Poseidon.Security.PasswordHashing>();
         await using var db = InvitationContext(h, request.Tenant, actorContext);
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, h.RequestAborted);
-        InvitationGrantDto view;
+        LocalCredential credential;
         try
         {
-            var receipt = await db.MembershipCommandReceipts.AsNoTracking().SingleOrDefaultAsync(r => r.ActorId == accountId && r.Key == request.Key, h.RequestAborted);
             var target = await FindInvitation(db, request.Hash, tracked: true, h.RequestAborted);
-            if (receipt != null)
-            {
-                // Lost-reply retry by the same bound identity: same key and token ⇒ the committed outcome, no second effect.
-                await Rollback(transaction);
-                if (receipt.Action != AcceptAction || receipt.Fingerprint != fingerprint || target == null || target.Account.Subject != request.Identity.Subject ||
-                    target.Account.Issuer != request.Identity.Issuer)
-                    return await Refuse(MembershipInvitationPolicy.NeutralRefusal, membershipId);
-                h.Response.Headers["Idempotency-Replayed"] = "true";
-                return Results.Ok(new InvitationAcceptedDto(membershipId, await GrantView(db, target, h.RequestAborted), true));
-            }
             if (target == null || target.Membership.Id != membershipId) { await Rollback(transaction); return await Refuse("conflict_changed", membershipId); }
-            if (await IdentityBound(h, request.Identity)) { await Rollback(transaction); return await Refuse("identity_unavailable", membershipId); }
-            var refusal = Evaluate(target, request.Identity, now);
+            var refusal = Evaluate(target, now);
             if (refusal != InvitationRefusal.None) { await Rollback(transaction); return await Refuse(MembershipInvitationPolicy.AuditCode(refusal), membershipId); }
-            target.Account.Subject = request.Identity.Subject;
+            target.Account.Subject = accountId.ToString("D");
             target.Membership.Status = MembershipLifecyclePolicy.Wire(MembershipStatus.Active);
             target.Membership.StatusReason = "InvitationAccepted";
             target.Membership.StatusChangedAt = now;
             target.Membership.AccessRevision += 1;
             target.Invitation.Status = MembershipInvitationPolicy.Wire(InvitationStatus.Accepted);
             target.Invitation.ClosedAt = now;
-            // USER-ADMIN-03 (QA M2): an accepted invitation's queued e-mail is cancelled and its payload erased in this transaction.
             await CancelQueuedDeliveries(db, membershipId, now, h.RequestAborted);
+            credential = new LocalCredential { TenantId = request.Tenant, AccountId = accountId, LoginName = login, Email = command.Email!.Trim(),
+                PasswordHash = hashing.Hash(command.Password!, policy.PasswordMinLength), PasswordChangedAt = now, Status = "Active",
+                CreatedBy = accountId.ToString("D"), CreatedAt = now };
+            db.LocalCredentials.Add(credential);
+            db.PasswordHistory.Add(new PasswordHistoryEntry { TenantId = request.Tenant, AccountId = accountId, Id = Guid.NewGuid(), PasswordHash = credential.PasswordHash, CreatedAt = now });
+            if (displayName is { Length: > 0 } && !await db.AccountProfiles.AnyAsync(p => p.AccountId == accountId, h.RequestAborted))
+                db.AccountProfiles.Add(new AccountProfile { TenantId = request.Tenant, AccountId = accountId, DisplayName = displayName, UpdatedBy = accountId.ToString("D"), UpdatedAt = now });
             await db.SaveChangesAsync(h.RequestAborted);
-            db.MembershipCommandReceipts.Add(new MembershipCommandReceipt { TenantId = request.Tenant, ActorId = accountId, Key = request.Key!, Action = AcceptAction,
-                Fingerprint = fingerprint, ResourceId = membershipId, CommittedAt = now });
+            await LocalIdentityEndpoints.QueueVerification(h, db, credential, policy, now);
             await db.SaveChangesAsync(h.RequestAborted);
-            view = await GrantView(db, target, h.RequestAborted);
             await transaction.CommitAsync(h.RequestAborted);
         }
-        catch (DbUpdateException ex) when (PostgresFailure.Provider(ex) is { SqlState: PostgresErrorCodes.UniqueViolation } unique && unique.ConstraintName == "IX_Accounts_IssuerSubject")
+        catch (DbUpdateException ex) when (PostgresFailure.Provider(ex) is { SqlState: PostgresErrorCodes.UniqueViolation } unique &&
+            unique.ConstraintName is "IX_LocalCredentials_LoginName" or "IX_Accounts_IssuerSubject")
         {
-            // UA2-D04: the identity already holds an accepted membership (this or another tenant). No cross-tenant query.
             await Rollback(transaction);
-            return await Refuse("identity_unavailable", membershipId);
+            return await Refuse("identity_unavailable", membershipId, wire: "identity_unavailable");
         }
         catch (Exception ex) when (ex is DbUpdateConcurrencyException || PostgresFailure.IsSerialization(ex) ||
             ex is DbUpdateException && PostgresFailure.Provider(ex)?.SqlState == PostgresErrorCodes.UniqueViolation)
@@ -511,9 +514,15 @@ public static partial class MembershipEndpoints
             return Problem(h, 503, "service_unavailable");
         }
         await audit.WriteAsync(h, InvitationAction, "Success", resourceId: membershipId, attributedTenant: request.Tenant, attributedActor: accountId.ToString());
-        // The invitation session ends; the next sign-in stamps the accepted binding (UA-D07: a new membership applies at login).
-        if (h.RequestServices.GetRequiredService<ActorResolver>().InvitationIdentityFor(h.User) != null && !h.Response.HasStarted)
-            await h.SignOutAsync(FoundationIdentity.Cookie);
-        return Results.Ok(new InvitationAcceptedDto(membershipId, view, true));
+        // Sign in with the new credential (second factor / enrolment when the policy requires it; no e-mail check here).
+        await using var session = h.RequestServices.GetRequiredService<IdentityDatabase>().ForTenant(request.Tenant, h.TraceIdentifier);
+        var stored = await session.LocalCredentials.SingleAsync(c => c.AccountId == accountId, h.RequestAborted);
+        return await LocalIdentityEndpoints.Continue(h, session, stored, policy, passwordStage: false);
     }
+}
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record LocalInvitationAcceptCommand(string? Token, string? Email, string? Password, string? DisplayName = null)
+{
+    internal static readonly System.Text.Json.JsonSerializerOptions Json = new(System.Text.Json.JsonSerializerDefaults.Web);
 }

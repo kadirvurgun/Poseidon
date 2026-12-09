@@ -358,7 +358,8 @@
       "poseidon.dbmigrator": {
         "type": "Project",
         "dependencies": {
-          "Poseidon.Persistence": "[1.0.0, )"
+          "Poseidon.Persistence": "[1.0.0, )",
+          "Poseidon.Security": "[1.0.0, )"
         }
       },
       "poseidon.domain": {

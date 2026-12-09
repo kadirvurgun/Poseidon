@@ -107,9 +107,12 @@ public sealed class FoundationApiTests : IAsyncLifetime
         using var anonymous = await client.GetAsync("/api/v1/companies", TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
         var session = await client.GetFromJsonAsync<SessionDto>("/api/v1/auth/session", TestContext.Current.CancellationToken);
-        Assert.True(session!.SetupRequired); Assert.False(session.Authenticated);
+        // IDENTITY-LOCAL-01: the built-in sign-in needs no external setup; anonymous callers get an antiforgery token.
+        Assert.False(session!.SetupRequired); Assert.False(session.Authenticated); Assert.False(string.IsNullOrEmpty(session.CsrfToken));
+        Assert.Equal("SingleTenant", session.TenancyMode);
         using var login = await client.GetAsync("/api/v1/auth/login", TestContext.Current.CancellationToken);
-        Assert.Equal(HttpStatusCode.ServiceUnavailable, login.StatusCode);
+        Assert.Equal(HttpStatusCode.Redirect, login.StatusCode);
+        Assert.Equal("/app/sign-in", login.Headers.Location?.OriginalString);
         client.DefaultRequestHeaders.Add("X-Synthetic-Identity", "one");
         using var logout = await client.PostAsync("/api/v1/auth/logout", null, TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.Forbidden, logout.StatusCode);
@@ -117,44 +120,20 @@ public sealed class FoundationApiTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.Forbidden, write.StatusCode);
     }
 
-    // INVITE-RATELIMIT-FOLLOWUPS: sign-in starts are bounded per client network before any audit write; the first refusal
-    // of a window is audited once, every refusal carries Retry-After within the 5-minute window.
-    [Fact]
-    [Trait("Requirement", "INVITE-RATELIMIT-FOLLOWUPS")]
-    public async Task Sign_in_starts_are_rate_limited_per_client_network_with_retry_after_and_one_audited_refusal()
+    // IDENTITY-LOCAL-01 WP-B: the former OIDC start only redirects to the POSEIDON sign-in page (local return URL kept, open
+    // redirects dropped). The per-network login-start limit test was removed with the OIDC challenge; password attempts are
+    // limited by POST /api/v1/auth/password (LocalIdentityApiTests).
+    [Theory]
+    [InlineData("/app/crew?tab=1", "/app/sign-in?returnUrl=%2Fapp%2Fcrew%3Ftab%3D1")]
+    [InlineData("/app", "/app/sign-in")]
+    [InlineData("https://evil.example/app", "/app/sign-in")]
+    [InlineData("//evil.example/app", "/app/sign-in")]
+    public async Task Login_start_redirects_to_the_local_sign_in_page(string returnUrl, string expected)
     {
-        var ct = TestContext.Current.CancellationToken;
-        await using var host = Host().WithWebHostBuilder(b => b.ConfigureAppConfiguration((_, c) =>
-            c.AddInMemoryCollection(new Dictionary<string, string?> { ["RateLimiting:LoginPermitLimit"] = "10" })));
-        using var client = Client(host);
-        Assert.Equal(10, host.Services.GetRequiredService<LoginRateLimiter>().Policy.PermitLimit);
-        for (var i = 0; i < 10; i++)
-        {
-            using var allowed = await client.GetAsync("/api/v1/auth/login", ct);
-            Assert.Equal(HttpStatusCode.ServiceUnavailable, allowed.StatusCode); // identity setup required: not limited yet
-        }
-        for (var i = 0; i < 2; i++)
-        {
-            using var limited = await client.GetAsync("/api/v1/auth/login", ct);
-            Assert.Equal((HttpStatusCode)429, limited.StatusCode);
-            Assert.InRange(limited.Headers.RetryAfter?.Delta?.TotalSeconds ?? 0, 1, 300);
-            var body = await limited.Content.ReadFromJsonAsync<System.Text.Json.JsonElement>(ct);
-            Assert.Equal("request_limit", body.GetProperty("code").GetString());
-        }
-        // A browser navigation gets the same 429 with a fixed page that returns to the app's localized notice.
-        using (var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1/auth/login?returnUrl=%2Fapp"))
-        {
-            request.Headers.Accept.ParseAdd("text/html,application/xhtml+xml");
-            using var page = await client.SendAsync(request, ct);
-            Assert.Equal((HttpStatusCode)429, page.StatusCode);
-            Assert.NotNull(page.Headers.RetryAfter);
-            Assert.Equal("text/html", page.Content.Headers.ContentType?.MediaType);
-            Assert.Equal(FoundationEndpoints.LoginLimitedPage, await page.Content.ReadAsStringAsync(ct));
-        }
-        await using var connection = new Npgsql.NpgsqlConnection(postgres.GetConnectionString());
-        await connection.OpenAsync(ct);
-        await using var command = new Npgsql.NpgsqlCommand("SELECT count(*) FROM audit.\"SecurityEvents\" WHERE \"Action\"='Login' AND \"Result\"='request_limit'", connection);
-        Assert.Equal(1L, (long)(await command.ExecuteScalarAsync(ct))!);
+        await using var host = Host(); using var client = Client(host);
+        using var login = await client.GetAsync("/api/v1/auth/login?returnUrl=" + Uri.EscapeDataString(returnUrl), TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.Redirect, login.StatusCode);
+        Assert.Equal(expected, login.Headers.Location?.OriginalString);
     }
 
     private PoseidonDbContext TenantDb() => new(SeedImporter.Options(postgres.GetConnectionString()), seed.Tenants[0].Id, new("test", "User", "test"));
