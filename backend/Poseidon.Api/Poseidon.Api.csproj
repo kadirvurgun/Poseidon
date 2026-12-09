@@ -13,5 +13,8 @@
     <ProjectReference Include="../Poseidon.Security/Poseidon.Security.csproj" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.OpenIdConnect" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
+    <!-- IDENTITY-LOCAL-01 WP-C: external OIDC sign-in (discovery + JWKS validation) and LDAP bind. -->
+    <PackageReference Include="Microsoft.IdentityModel.Protocols.OpenIdConnect" />
+    <PackageReference Include="System.DirectoryServices.Protocols" />
   </ItemGroup>
 </Project>

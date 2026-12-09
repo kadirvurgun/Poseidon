@@ -110,6 +110,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
         Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<ISpeechTranscriptionProvider, UnavailableSpeechTranscriptionProvider>(services);
         services.AddSingleton<SpeechAttestations>();
         services.AddFoundationIdentity(configuration, hostEnvironment);
+        services.AddExternalIdentity(configuration); // IDENTITY-LOCAL-01 WP-C
         services.AddScoped<SecurityAudit>();
         // S7 WP-A: advisory crew eligibility (stable consumer contract ICrewEligibilityEvaluator).
         services.AddScoped<ICrewWorkRestSource, LedgerCrewWorkRestSource>();
@@ -234,6 +235,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
         {
             endpoints.MapFoundation();
             endpoints.MapLocalIdentity(); // IDENTITY-LOCAL-01 WP-B sign-in, MFA, recovery, sessions, impersonation
+            endpoints.MapExternalIdentity(); // IDENTITY-LOCAL-01 WP-C
             endpoints.MapRegulatoryDrafts();
             endpoints.MapVesselProfileFields();
             endpoints.MapCriticalStates();
