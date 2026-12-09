@@ -64,6 +64,10 @@ public sealed record MembershipSnapshot(Guid AccountId, Guid MembershipId, Guid 
     // UAT5-ACCESS: permissions of the PUBLISHED tenant roles assigned to this admin-provisioned membership, read in this request (never cached,
     // never client supplied). They add to the grant inside the grant's own scope; they never widen scope or the operator configuration.
     public string[] RolePermissions { get; init; } = [];
+    // IDENTITY-LOCAL-01 (IDN-08): the part of RolePermissions that comes from the membership's ACTIVE user groups (group roles'
+    // published permissions ∪ group permissions, never a decision authority). RolePermissions already contains it, so the actor
+    // (ActorResolver.Provisioned: grant ∪ RolePermissions) receives it on the same per-request path; this copy is for display.
+    public string[] GroupPermissions { get; init; } = [];
 }
 
 // USER-ADMIN-01: current (latest immutable revision) grant of an admin-provisioned membership. Permissions are the
@@ -181,8 +185,14 @@ public sealed class MembershipStateReader(IConfiguration configuration, IHostEnv
         // Proof for HumanMembership: accounts provisioned before USER-ADMIN-02 became active without an acceptance.
         var accepted = provisioned != null && await db.MembershipInvitations.AsNoTracking().AnyAsync(i => i.MembershipId == membership[0].Id && i.Status == "Accepted", ct);
         var roles = provisioned != null ? await TenantRoleStorage.EffectivePermissionsAsync(db, membership[0].Id, ct) : [];
+        // IDENTITY-LOCAL-01: user groups apply to admin-provisioned memberships only (operator configuration is never widened).
+        var groups = provisioned != null ? await UserGroupStorage.EffectivePermissionsAsync(db, membership[0].Id, ct) : [];
         return new(identity.ActorId, membership[0].Id, identity.TenantId, status, membership[0].AccessRevision,
-            membership[0].RoleContext, membership[0].ActiveCompanyId, grants, false, provisioned, accepted) { RolePermissions = roles };
+            membership[0].RoleContext, membership[0].ActiveCompanyId, grants, false, provisioned, accepted)
+        {
+            RolePermissions = [.. roles.Concat(groups).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)],
+            GroupPermissions = groups
+        };
     }
 
     private static MembershipSnapshot Conflict(ConfiguredIdentity identity) =>

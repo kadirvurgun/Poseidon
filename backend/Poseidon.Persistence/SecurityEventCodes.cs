@@ -219,6 +219,8 @@ public static class SecurityEventCodes
         "mail_not_configured",
         // IDENTITY-LOCAL-01 WP-C external sign-in and linking refusals.
         "external_already_linked", "external_link_exists", "external_domain_not_allowed", "last_sign_in_method",
+        // IDENTITY-LOCAL-01 WP-D: user groups never carry a decision authority; tenancy mode refusals.
+        "decision_authority_not_groupable", "single_tenant_mode", "tenancy_multiple_tenants",
     ]).ToFrozenSet(StringComparer.Ordinal);
     public static bool Allows(string action, string result) => Actions.Contains(action) && Results.Contains(result);
 }

@@ -198,13 +198,35 @@ public static class TenantRoleStorage
             .Take(64).ToArrayAsync(ct);
         var result = new SortedSet<string>(StringComparer.Ordinal);
         foreach (var row in rows.Where(r => r.PublishedRevision == r.Revision))
-        {
-            var grants = TenantRolePolicy.Parse(row.Grants);
-            foreach (var p in MembershipGrantPolicy.Split(row.Permissions))
-                if (TenantRolePolicy.Classify(p) is { } c && c.Level <= grants[c.Module] &&
-                    !(row.Automated && (grants[c.Module] > AccessLevel.Create || TenantRolePolicy.IsApproval(p))))
-                    result.Add(p);
-        }
+            result.UnionWith(Frozen(row.Automated, row.Grants, row.Permissions));
         return [.. result];
+    }
+
+    // The frozen published permissions of one revision, re-checked against the module mapping and the automated cap.
+    private static IEnumerable<string> Frozen(bool automated, string canonicalGrants, string permissions)
+    {
+        var grants = TenantRolePolicy.Parse(canonicalGrants);
+        foreach (var p in MembershipGrantPolicy.Split(permissions))
+            if (TenantRolePolicy.Classify(p) is { } c && c.Level <= grants[c.Module] &&
+                !(automated && (grants[c.Module] > AccessLevel.Create || TenantRolePolicy.IsApproval(p))))
+                yield return p;
+    }
+
+    /// <summary>
+    /// IDENTITY-LOCAL-01: published permissions per role (same frozen snapshot and checks as <see cref="EffectivePermissionsAsync"/>).
+    /// A role without a current published revision maps to an empty set. Used for user-group roles.
+    /// </summary>
+    public static async Task<Dictionary<Guid, string[]>> PublishedPermissionsAsync(PoseidonDbContext db, IReadOnlyCollection<Guid> roleIds, CancellationToken ct)
+    {
+        if (roleIds.Count == 0) return [];
+        var ids = roleIds.Distinct().Take(256).ToArray();
+        var rows = await db.TenantRoles.AsNoTracking().Where(r => ids.Contains(r.Id))
+            .Join(db.TenantRoleRevisions.AsNoTracking().Where(v => v.State == TenantRolePolicy.Published), r => r.Id, v => v.RoleId,
+                (r, v) => new { r.Id, r.Automated, r.PublishedRevision, r.Provenance, v.Revision, v.Grants, v.Permissions })
+            .ToArrayAsync(ct);
+        var result = ids.ToDictionary(id => id, _ => Array.Empty<string>());
+        foreach (var row in rows.Where(r => r.PublishedRevision == r.Revision && r.Provenance == "Operator"))
+            result[row.Id] = [.. Frozen(row.Automated, row.Grants, row.Permissions).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
+        return result;
     }
 }
