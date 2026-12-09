@@ -692,7 +692,8 @@
           "Microsoft.AspNetCore.Authentication.OpenIdConnect": "[10.0.14, )",
           "Microsoft.AspNetCore.OpenApi": "[10.0.14, )",
           "Poseidon.Domain": "[1.0.0, )",
-          "Poseidon.Persistence": "[1.0.0, )"
+          "Poseidon.Persistence": "[1.0.0, )",
+          "Poseidon.Security": "[1.0.0, )"
         }
       },
       "poseidon.domain": {
@@ -706,6 +707,9 @@
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.3, )",
           "Poseidon.Domain": "[1.0.0, )"
         }
+      },
+      "poseidon.security": {
+        "type": "Project"
       },
       "Anthropic": {
         "type": "CentralTransitive",

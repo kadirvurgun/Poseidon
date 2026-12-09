@@ -88,6 +88,20 @@ public sealed partial class DirectoryWorkspaceTests
         return await client.SendAsync(message, Ct);
     }
 
+    // IDENTITY-LOCAL-01: invitation acceptance by setting a password, anonymously (antiforgery from the session endpoint).
+    internal const string SyntheticPassword = "Synthetic-Only-Pass-2026";
+
+    private async Task<HttpResponseMessage> LocalAccept(WebApplicationFactory<Program> host, string? token, string? email = null, string password = SyntheticPassword)
+    {
+        var client = host.CreateClient(new() { BaseAddress = new("https://localhost"), AllowAutoRedirect = false });
+        var session = await client.GetFromJsonAsync<SessionDto>("/api/v1/auth/session", Ct);
+        Assert.False(session!.Authenticated);
+        using var message = new HttpRequestMessage(HttpMethod.Post, "/api/v1/auth/invitation/accept")
+        { Content = JsonContent.Create(new { token, email = email ?? $"invitee-{Guid.NewGuid():N}@example.invalid", password }) };
+        message.Headers.Add("X-CSRF-TOKEN", session.CsrfToken);
+        return await client.SendAsync(message, Ct);
+    }
+
     private async Task<MembershipDto> MembershipOf(HttpClient admin, Guid account) =>
         Assert.Single((await admin.GetFromJsonAsync<MembershipPageDto>("/api/v1/memberships?limit=100", Ct))!.Items, x => x.AccountId == account);
 
@@ -537,13 +551,13 @@ public sealed partial class DirectoryWorkspaceTests
         protected override Task<AuthenticateResult> HandleAuthenticateAsync()
         {
             if (!Request.Headers.TryGetValue("X-Membership-Subject", out var subject)) return Task.FromResult(AuthenticateResult.NoResult());
-            List<Claim> claims = [new("sub", subject.ToString()), new("iss", MemberIssuer)];
+            // IDENTITY-LOCAL-01: X-Membership-Issuer selects the issuer (urn:poseidon:local for an accepted local account).
+            var issuer = Request.Headers.TryGetValue("X-Membership-Issuer", out var i) ? i.ToString() : MemberIssuer;
+            List<Claim> claims = [new("sub", subject.ToString()), new("iss", issuer)];
             if (Request.Headers.TryGetValue("X-Membership-Arv", out var revision)) claims.Add(new(MembershipSession.AccessRevisionClaim, revision.ToString()));
             // USER-ADMIN-01: the binding the OIDC login stamps for an admin-provisioned identity ("tenant/actor").
             if (Request.Headers.TryGetValue("X-Membership-Provisioned", out var binding) && binding.ToString().Split('/') is [var tenant, var actor])
                 claims.AddRange([new(ActorResolver.ProvisionedTenantClaim, tenant), new(ClaimTypes.NameIdentifier, actor), new(ActorResolver.SessionSourceClaim, ActorResolver.ProvisionedSource)]);
-            // USER-ADMIN-02: the short invitation session the OIDC login issues for an identity without membership.
-            if (Request.Headers.ContainsKey("X-Membership-Invitee")) claims.Add(new(ActorResolver.SessionSourceClaim, ActorResolver.InvitationSource));
             return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(new ClaimsPrincipal(new ClaimsIdentity(claims, Scheme.Name)), Scheme.Name)));
         }
     }
