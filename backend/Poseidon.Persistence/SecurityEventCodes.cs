@@ -76,6 +76,8 @@ public static class SecurityEventCodes
         "PasswordSignIn", "ExternalSignIn", "MfaChallenge", "MfaEnrollment", "PasswordChange", "PasswordReset", "EmailVerification",
         "AccountLockout", "SessionRevoke", "Impersonation", "IdentityAdministration", "IdentityPolicy", "IdentityProviderAdministration",
         "AccountProfile", "UserGroupAdministration", "TenantAdministration",
+        // IDENTITY-LOCAL-01 WP-C: the signed-in user links / unlinks an external identity.
+        "ExternalLink",
     }.ToFrozenSet(StringComparer.Ordinal);
     public static IReadOnlySet<string> Results { get; } = ((string[])
     [
@@ -212,6 +214,8 @@ public static class SecurityEventCodes
         "email_unverified", "token_invalid", "password_policy", "password_reused", "provider_disabled", "provider_unavailable", "external_unlinked",
         "impersonation_disabled", "impersonation_read_only", "impersonation_target_privileged", "impersonation_exceeds_authority", "session_revoked",
         "Started", "Ended",
+        // IDENTITY-LOCAL-01 WP-C external sign-in and linking refusals.
+        "external_already_linked", "external_link_exists", "external_domain_not_allowed", "last_sign_in_method",
     ]).ToFrozenSet(StringComparer.Ordinal);
     public static bool Allows(string action, string result) => Actions.Contains(action) && Results.Contains(result);
 }
