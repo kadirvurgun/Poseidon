@@ -10,11 +10,14 @@ namespace Poseidon.Api.Tests;
 [Trait("Requirement", "UAT5-ACCESS")]
 public sealed class TenantRoleCatalogTests
 {
-    private static readonly string[] Excluded = ["audit.read", "import.reconciliation.sign", "membership.manage", "membership.read", "membership.security.suspend",
-        "mode.cross", "mode.tug", "pilot.gate.decide", "pilot.gate.read", "pilot.gate.support.record", "pilot.metrics.contribute", "pilot.metrics.read",
-        "pilot.program.decide", "pilot.program.manage", "pilot.program.read", "pilot.program.record", "pilot.program.triage", "record.purge.approve",
-        "regulatory.facts.attest", "regulatory.qualify", "regulatory.review.verdict", "role.draft", "role.publish", "uat.attest", "uat.read", "uat.record",
-        "uat.threshold.record"];
+    private static readonly string[] Excluded = ["audit.read", "identity.account.manage", "identity.account.read", "identity.group.manage",
+        "identity.group.read", "identity.impersonate", "identity.policy.approve", "identity.policy.manage", "identity.policy.read",
+        "identity.provider.manage", "identity.session.manage", "identity.title.manage", "import.reconciliation.sign", "membership.manage",
+        "membership.read", "membership.security.suspend", "mode.cross", "mode.tug", "pilot.gate.decide", "pilot.gate.read",
+        "pilot.gate.support.record", "pilot.metrics.contribute", "pilot.metrics.read", "pilot.program.decide", "pilot.program.manage",
+        "pilot.program.read", "pilot.program.record", "pilot.program.triage", "platform.tenant.manage", "platform.tenant.read",
+        "record.purge.approve", "regulatory.facts.attest", "regulatory.qualify", "regulatory.review.verdict", "role.draft", "role.publish",
+        "uat.attest", "uat.read", "uat.record", "uat.threshold.record"];
 
     [Fact]
     public void Every_trusted_permission_is_mapped_or_explicitly_excluded()

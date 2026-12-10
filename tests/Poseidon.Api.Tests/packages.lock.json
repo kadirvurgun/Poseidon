@@ -685,6 +685,7 @@
           "Microsoft.IdentityModel.Protocols.OpenIdConnect": "[8.19.2, )",
           "Poseidon.Domain": "[1.0.0, )",
           "Poseidon.Persistence": "[1.0.0, )",
+          "Poseidon.Security": "[1.0.0, )",
           "System.DirectoryServices.Protocols": "[10.0.14, )"
         }
       },
@@ -699,6 +700,9 @@
           "Npgsql.EntityFrameworkCore.PostgreSQL": "[10.0.3, )",
           "Poseidon.Domain": "[1.0.0, )"
         }
+      },
+      "poseidon.security": {
+        "type": "Project"
       },
       "Anthropic": {
         "type": "CentralTransitive",

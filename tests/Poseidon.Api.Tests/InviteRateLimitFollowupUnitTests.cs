@@ -349,7 +349,7 @@ public sealed class InviteRateLimitFollowupUnitTests
     [Theory]
     [InlineData("/api/v1/memberships", "post")]
     [InlineData("/api/v1/memberships/{id}/invitation", "post")]
-    [InlineData("/api/v1/auth/login", "get")]
+    [InlineData("/api/v1/auth/password", "post")]
     public void The_contract_documents_the_429_on_the_limited_operations(string path, string method)
     {
         var dir = new DirectoryInfo(AppContext.BaseDirectory);
