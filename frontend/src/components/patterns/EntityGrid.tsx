@@ -1,0 +1,365 @@
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import type { Locale } from '../../i18n'
+import { Button } from '../ui/button'
+import { DataTable } from './DataTable'
+import { usePatternText } from './text'
+import './patterns.css'
+
+/**
+ * UX-01 (docs/analysis/product-ux-gap-20261211.md §2.2): the standard record grid of every list page.
+ * A list page opens on this grid (never on a single record or a dashboard): global search, sortable column headers,
+ * per-column filters, paging, row selection, a toolbar of record commands (New · View · Edit · Delete/Retire · Export),
+ * double-click or Enter to view a row, CSV export and the query kept in the address (so "back to list" restores it).
+ *
+ * Two data modes:
+ *  - client: `rows` holds the whole list; the grid filters, sorts and pages it.
+ *  - server: `rows` holds the current page only; `total` is the server count and `onQueryChange` asks for another page.
+ * The grid is presentation only. Commands and their availability come from the screen, which takes them from the server
+ * (allowed actions / can* flags). A command the caller may not run is not rendered; a command that needs a selection is
+ * shown disabled with the reason until rows are selected.
+ */
+export type GridValue = string | number | boolean | Date | null | undefined
+export type GridFilter = Readonly<{ kind: 'text' }> | Readonly<{ kind: 'select'; options: readonly Readonly<{ value: string; label: string }>[] }>
+export type GridColumn<T> = Readonly<{
+  key: string
+  header: string
+  /** Display content; defaults to the formatted value. */
+  cell?: (row: T) => ReactNode
+  /** Plain value used for sorting, filtering, search and export. */
+  value?: (row: T) => GridValue
+  sortable?: boolean
+  filter?: GridFilter
+  /** Included in the global search (default true when the column has a value). */
+  searchable?: boolean
+  /** Included in CSV export (default true when the column has a value). */
+  exported?: boolean
+  align?: 'start' | 'end'
+  className?: string
+}>
+export type GridQuery = Readonly<{ q: string; sort: string | null; dir: 'asc' | 'desc'; page: number; pageSize: number; filters: Readonly<Record<string, string>> }>
+export const defaultGridQuery: GridQuery = Object.freeze({ q: '', sort: null, dir: 'asc', page: 1, pageSize: 25, filters: Object.freeze({}) })
+export const gridPageSizes = [10, 25, 50, 100] as const
+
+/** Built-in command kinds get their label and selection rule from the pattern catalog. */
+export type GridCommandKind = 'new' | 'view' | 'edit' | 'delete' | 'retire' | 'custom'
+export type GridCommand<T> = Readonly<{
+  key: string
+  kind: GridCommandKind
+  /** Required for 'custom'; optional label override for the built-in kinds. */
+  label?: string
+  /** none: always runnable; one: exactly one selected row; many: one or more. Defaults: new→none, view/edit→one, delete/retire→many. */
+  selection?: 'none' | 'one' | 'many'
+  /** Per-selection check; return a reason string to disable the command with that reason. */
+  disabledReason?: (rows: readonly T[]) => string | null
+  /** Text of an inline confirmation step shown before the command runs (delete and retire should always confirm). */
+  confirm?: (rows: readonly T[]) => string
+  run: (rows: readonly T[]) => void | Promise<void>
+}>
+
+function defaultSelection(kind: GridCommandKind): 'none' | 'one' | 'many' {
+  return kind === 'new' || kind === 'custom' ? 'none' : kind === 'view' || kind === 'edit' ? 'one' : 'many'
+}
+
+function comparable(value: GridValue): string | number {
+  if (value === null || value === undefined) return ''
+  if (value instanceof Date) return value.getTime()
+  if (typeof value === 'boolean') return value ? 1 : 0
+  return value
+}
+function textOf(value: GridValue): string {
+  if (value === null || value === undefined) return ''
+  if (value instanceof Date) return Number.isNaN(value.getTime()) ? '' : value.toISOString()
+  return String(value)
+}
+const fold = (value: string) => value.toLocaleLowerCase('tr').normalize('NFKD').replace(/[̀-ͯ]/g, '')
+
+/** Client-side query: search, column filters, sort. Paging is applied separately so the total stays known. */
+export function applyGridQuery<T>(rows: readonly T[], columns: readonly GridColumn<T>[], query: GridQuery): T[] {
+  const searchCols = columns.filter(c => c.value && c.searchable !== false)
+  const needle = fold(query.q.trim())
+  let out = rows.filter(row => {
+    if (needle && !searchCols.some(c => fold(textOf(c.value!(row))).includes(needle))) return false
+    for (const [key, wanted] of Object.entries(query.filters)) {
+      if (!wanted) continue
+      const column = columns.find(c => c.key === key)
+      if (!column?.value) continue
+      const actual = textOf(column.value(row))
+      if (column.filter?.kind === 'select' ? actual !== wanted : !fold(actual).includes(fold(wanted))) return false
+    }
+    return true
+  })
+  const sortColumn = query.sort ? columns.find(c => c.key === query.sort && c.value) : undefined
+  if (sortColumn) {
+    const factor = query.dir === 'desc' ? -1 : 1
+    const collator = new Intl.Collator('tr', { numeric: true, sensitivity: 'base' })
+    out = out.map((row, index) => ({ row, index })).sort((a, b) => {
+      const x = comparable(sortColumn.value!(a.row)), y = comparable(sortColumn.value!(b.row))
+      // Empty values always sort last, whatever the direction.
+      if (x === '' && y !== '') return 1
+      if (y === '' && x !== '') return -1
+      const order = typeof x === 'number' && typeof y === 'number' ? x - y : collator.compare(String(x), String(y))
+      return order * factor || a.index - b.index
+    }).map(item => item.row)
+  }
+  return out
+}
+
+/** CSV with a BOM (Excel opens UTF-8 correctly) and a guard against spreadsheet formula injection. */
+export function gridCsv<T>(rows: readonly T[], columns: readonly GridColumn<T>[]): string {
+  const cols = columns.filter(c => c.value && c.exported !== false)
+  const cell = (raw: string) => {
+    const guarded = /^[=+\-@\t\r]/.test(raw) ? "'" + raw : raw
+    return /[",;\r\n]/.test(guarded) ? '"' + guarded.replace(/"/g, '""') + '"' : guarded
+  }
+  const lines = [cols.map(c => cell(c.header)).join(';'), ...rows.map(row => cols.map(c => cell(textOf(c.value!(row)))).join(';'))]
+  return '﻿' + lines.join('\r\n')
+}
+
+function download(name: string, content: string) {
+  const blob = new Blob([content], { type: 'text/csv;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const anchor = document.createElement('a')
+  anchor.href = url; anchor.download = name; anchor.rel = 'noopener'
+  document.body.appendChild(anchor); anchor.click(); anchor.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 0)
+}
+
+// ---- query in the address ---------------------------------------------------------------------------------------
+const clampPage = (value: number) => Number.isFinite(value) && value >= 1 ? Math.floor(value) : 1
+export function readGridQuery(search: string, prefix = '', base: GridQuery = defaultGridQuery): GridQuery {
+  const params = new URLSearchParams(search), p = (k: string) => params.get(prefix + k)
+  const filters: Record<string, string> = {}
+  params.forEach((value, key) => { if (key.startsWith(prefix + 'f.') && value) filters[key.slice(prefix.length + 2)] = value.slice(0, 200) })
+  const size = Number(p('pageSize'))
+  return {
+    q: (p('q') ?? base.q).slice(0, 200),
+    sort: p('sort') || base.sort,
+    dir: p('dir') === 'desc' ? 'desc' : p('dir') === 'asc' ? 'asc' : base.dir,
+    page: clampPage(Number(p('page') ?? base.page)),
+    pageSize: (gridPageSizes as readonly number[]).includes(size) ? size : base.pageSize,
+    filters: Object.keys(filters).length ? filters : base.filters,
+  }
+}
+export function writeGridQuery(search: string, query: GridQuery, prefix = ''): string {
+  const params = new URLSearchParams(search)
+  for (const key of [...params.keys()]) if (key.startsWith(prefix) && (['q', 'sort', 'dir', 'page', 'pageSize'].includes(key.slice(prefix.length)) || key.startsWith(prefix + 'f.'))) params.delete(key)
+  if (query.q) params.set(prefix + 'q', query.q)
+  if (query.sort) { params.set(prefix + 'sort', query.sort); params.set(prefix + 'dir', query.dir) }
+  if (query.page > 1) params.set(prefix + 'page', String(query.page))
+  if (query.pageSize !== defaultGridQuery.pageSize) params.set(prefix + 'pageSize', String(query.pageSize))
+  for (const [key, value] of Object.entries(query.filters)) if (value) params.set(prefix + 'f.' + key, value)
+  const text = params.toString()
+  return text ? '?' + text : ''
+}
+/**
+ * Grid query kept in the address with history.replaceState (no new history entry per keystroke), so leaving to a
+ * record and coming back restores search, filters, sort and page. `prefix` separates two grids on one page.
+ */
+export function useGridQueryState(options: { prefix?: string; initial?: Partial<GridQuery>; url?: boolean } = {}): [GridQuery, (next: GridQuery) => void] {
+  const { prefix = '', url = true } = options
+  const base = useMemo(() => ({ ...defaultGridQuery, ...options.initial }), []) // eslint-disable-line react-hooks/exhaustive-deps
+  const [query, setQuery] = useState<GridQuery>(() => url ? readGridQuery(window.location.search, prefix, base) : base)
+  const change = useCallback((next: GridQuery) => {
+    setQuery(next)
+    if (url) {
+      const search = writeGridQuery(window.location.search, next, prefix)
+      window.history.replaceState(window.history.state, '', window.location.pathname + search + window.location.hash)
+    }
+  }, [prefix, url])
+  return [query, change]
+}
+
+// ---- component ----------------------------------------------------------------------------------------------------
+export function EntityGrid<T>({ id, label, columns, rows, rowKey, rowLabel, mode = 'client', total, query: controlled, onQueryChange,
+  commands = [], onOpen, selection = 'multi', loading = false, error, onRetry, emptyText, exportName, onExport, toolbar, offlineNote, language }: {
+  id: string
+  /** Accessible name of the list (also used in export file names). */
+  label: string
+  columns: readonly GridColumn<T>[]
+  rows: readonly T[]
+  rowKey: (row: T) => string
+  /** Short name of a row for screen readers ("select …"). */
+  rowLabel: (row: T) => string
+  mode?: 'client' | 'server'
+  /** Server mode: the full count on the server. */
+  total?: number
+  query?: GridQuery
+  onQueryChange?: (query: GridQuery) => void
+  commands?: readonly GridCommand<T>[]
+  /** Double-click / Enter on a row: normally the View command of the row. */
+  onOpen?: (row: T) => void
+  selection?: 'none' | 'single' | 'multi'
+  loading?: boolean
+  /** Load failure text; the last rows stay visible beneath it. */
+  error?: string | null
+  onRetry?: () => void
+  emptyText?: ReactNode
+  /** Export file base name; export is offered when set or when onExport is given. */
+  exportName?: string
+  /** Server mode: export all matching rows (the grid alone only knows the current page). */
+  onExport?: (query: GridQuery) => void
+  toolbar?: ReactNode
+  /** Shown when the list comes from the offline copy (e.g. last synchronized time). */
+  offlineNote?: ReactNode
+  language?: Locale
+}) {
+  const t = usePatternText(language)
+  const [internal, setInternal] = useState<GridQuery>(defaultGridQuery)
+  const query = controlled ?? internal
+  const [selected, setSelected] = useState<readonly string[]>([])
+  const setQuery = useCallback((next: GridQuery) => { setSelected([]); if (onQueryChange) onQueryChange(next); if (!controlled) setInternal(next) }, [controlled, onQueryChange])
+  const [pending, setPending] = useState<{ command: GridCommand<T>; rows: readonly T[]; text: string } | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [showFilters, setShowFilters] = useState(() => Object.values(query.filters).some(Boolean))
+  const searchId = useId(), sizeId = useId()
+
+  const filtered = useMemo(() => mode === 'client' ? applyGridQuery(rows, columns, query) : [...rows], [mode, rows, columns, query])
+  const count = mode === 'client' ? filtered.length : total ?? rows.length
+  const pages = Math.max(1, Math.ceil(count / query.pageSize))
+  const page = Math.min(query.page, pages)
+  const visible = mode === 'client' ? filtered.slice((page - 1) * query.pageSize, page * query.pageSize) : filtered
+
+  // Only rows still on screen count as selected; a query change (search, filter, sort, page) clears the selection.
+  const selectedRows = useMemo(() => visible.filter(row => selected.includes(rowKey(row))), [visible, selected, rowKey])
+
+  const update = (patch: Partial<GridQuery>) => setQuery({ ...query, page: 1, ...patch })
+  const toggleSort = (column: GridColumn<T>) => {
+    if (query.sort !== column.key) update({ sort: column.key, dir: 'asc' })
+    else if (query.dir === 'asc') update({ dir: 'desc' })
+    else update({ sort: null, dir: 'asc' })
+  }
+  const setFilter = (key: string, value: string) => {
+    const filters = { ...query.filters }
+    if (value) filters[key] = value; else delete filters[key]
+    update({ filters })
+  }
+  const activeFilters = Object.entries(query.filters).filter(([, v]) => v)
+  const chips = activeFilters.map(([key, value]) => {
+    const column = columns.find(c => c.key === key)
+    const shown = column?.filter?.kind === 'select' ? column.filter.options.find(o => o.value === value)?.label ?? value : value
+    return { key, label: (column?.header ?? key) + ': ' + shown, onRemove: () => setFilter(key, ''), onRestore: () => setFilter(key, value) }
+  })
+
+  const toggleRow = (key: string) => setSelected(s => selection === 'single' ? (s[0] === key ? [] : [key]) : s.includes(key) ? s.filter(k => k !== key) : [...s, key])
+  const allChecked = visible.length > 0 && visible.every(row => selected.includes(rowKey(row)))
+  const someChecked = !allChecked && visible.some(row => selected.includes(rowKey(row)))
+  const headCheck = useRef<HTMLInputElement>(null)
+  useEffect(() => { if (headCheck.current) headCheck.current.indeterminate = someChecked }, [someChecked])
+
+  const commandLabel = (c: GridCommand<T>) => c.label ?? t('entity.command.' + c.kind)
+  const commandState = (c: GridCommand<T>): string | null => {
+    const rule = c.selection ?? defaultSelection(c.kind)
+    if (rule === 'one' && selectedRows.length !== 1) return t(selectedRows.length === 0 ? 'entity.selectOne' : 'entity.onlyOne')
+    if (rule === 'many' && selectedRows.length === 0) return t('entity.selectOne')
+    return c.disabledReason?.(rule === 'none' ? [] : selectedRows) ?? null
+  }
+  const run = async (command: GridCommand<T>, target: readonly T[]) => {
+    setBusy(true)
+    try { await command.run(target) } finally { setBusy(false); setPending(null) }
+  }
+  const start = (command: GridCommand<T>) => {
+    const target = (command.selection ?? defaultSelection(command.kind)) === 'none' ? [] : selectedRows
+    if (command.confirm) setPending({ command, rows: target, text: command.confirm(target) })
+    else void run(command, target)
+  }
+
+  const open = (row: T) => { if (onOpen) onOpen(row) }
+  const ownControl = (target: EventTarget) => target instanceof Element && !!target.closest('a, button, input, select, textarea, label, [data-row-own]')
+  const rowClick = (event: MouseEvent, key: string) => { if (!ownControl(event.target) && selection !== 'none') toggleRow(key) }
+  const rowDouble = (event: MouseEvent, row: T) => { if (!ownControl(event.target)) open(row) }
+  const rowKeyDown = (event: KeyboardEvent<HTMLTableRowElement>, row: T, key: string) => {
+    if (ownControl(event.target) && event.target !== event.currentTarget) return
+    if (event.key === 'Enter') { event.preventDefault(); open(row) }
+    else if (event.key === ' ' && selection !== 'none') { event.preventDefault(); toggleRow(key) }
+    else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault()
+      const sibling = (event.key === 'ArrowDown' ? event.currentTarget.nextElementSibling : event.currentTarget.previousElementSibling) as HTMLElement | null
+      sibling?.focus()
+    }
+  }
+
+  const exportCsv = () => {
+    if (onExport) { onExport(query); return }
+    download((exportName ?? id) + '.csv', gridCsv(mode === 'client' ? filtered : visible, columns))
+  }
+  const exportable = !!onExport || !!exportName
+  const filterable = columns.some(c => c.filter && c.value)
+
+  const from = count === 0 ? 0 : (page - 1) * query.pageSize + 1, to = Math.min(count, page * query.pageSize)
+  const sortState = (c: GridColumn<T>) => query.sort === c.key ? (query.dir === 'asc' ? 'ascending' : 'descending') : 'none'
+
+  return <div className="entity-grid" data-slot="entity-grid" data-grid-id={id} aria-busy={loading || busy || undefined}>
+    {commands.length > 0 || exportable ? <div className="entity-grid__commands" role="toolbar" aria-label={t('entity.commands')}>
+      {commands.map(c => { const reason = commandState(c)
+        return <Button key={c.key} variant={c.kind === 'new' ? 'default' : c.kind === 'delete' ? 'destructive' : 'outline'} size="sm"
+          data-command={c.kind} disabled={!!reason || busy} title={reason ?? undefined} onClick={() => start(c)}>{commandLabel(c)}</Button> })}
+      <span className="data-table__toolbar-spacer"/>
+      {exportable && <Button variant="outline" size="sm" data-command="export" disabled={count === 0} onClick={exportCsv}>{t('entity.command.export')}</Button>}
+    </div> : null}
+    {pending && <div className="entity-grid__confirm" role="alertdialog" aria-label={commandLabel(pending.command)}>
+      <p>{pending.text}</p>
+      <Button size="sm" variant={pending.command.kind === 'delete' ? 'destructive' : 'default'} disabled={busy} onClick={() => void run(pending.command, pending.rows)}>{t('entity.confirm')}</Button>
+      <Button size="sm" variant="outline" disabled={busy} onClick={() => setPending(null)}>{t('entity.cancel')}</Button>
+    </div>}
+    {error && <div className="entity-grid__error" role="alert"><span>{error}</span>{onRetry && <Button size="sm" variant="outline" onClick={onRetry}>{t('entity.retry')}</Button>}</div>}
+    {offlineNote && <p className="entity-grid__offline" role="status">{offlineNote}</p>}
+    <DataTable id={id} label={label} language={language} chips={chips} filters={<>
+      <span className="definition-grid__search"><label htmlFor={searchId} className="sr-only">{t('entity.search')}</label>
+        <input id={searchId} type="search" value={query.q} placeholder={t('entity.searchPlaceholder')} onChange={e => update({ q: e.target.value })}/></span>
+      {filterable && <Button variant="outline" size="sm" aria-expanded={showFilters} onClick={() => setShowFilters(v => !v)}>{t('entity.columnFilters')}</Button>}
+      {activeFilters.length > 0 && <Button variant="ghost" size="sm" onClick={() => update({ filters: {} })}>{t('entity.clearFilters')}</Button>}
+      {toolbar}
+    </>}>
+      <table className="entity-grid__table">
+        <thead>
+          <tr>
+            {selection !== 'none' && <th scope="col" className="entity-grid__check">
+              {selection === 'multi' ? <input ref={headCheck} type="checkbox" aria-label={t('entity.selectAll')} checked={allChecked}
+                onChange={() => setSelected(allChecked ? [] : visible.map(rowKey))}/> : <span className="sr-only">{t('entity.select')}</span>}
+            </th>}
+            {columns.map(c => <th key={c.key} scope="col" className={c.className} data-align={c.align} aria-sort={c.sortable && c.value ? sortState(c) : undefined}>
+              {c.sortable && c.value ? <button type="button" className="entity-grid__sort" onClick={() => toggleSort(c)}>
+                {c.header}<span aria-hidden="true" className="entity-grid__sort-mark">{query.sort === c.key ? (query.dir === 'asc' ? '▲' : '▼') : '↕'}</span>
+              </button> : c.header}
+            </th>)}
+          </tr>
+          {showFilters && filterable && <tr className="entity-grid__filters">
+            {selection !== 'none' && <td/>}
+            {columns.map(c => <td key={c.key}>{c.filter && c.value ? c.filter.kind === 'select'
+              ? <select aria-label={t('entity.filterColumn', { label: c.header })} value={query.filters[c.key] ?? ''} onChange={e => setFilter(c.key, e.target.value)}>
+                <option value="">{t('entity.all')}</option>{c.filter.options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
+              : <input type="search" aria-label={t('entity.filterColumn', { label: c.header })} value={query.filters[c.key] ?? ''} onChange={e => setFilter(c.key, e.target.value)}/>
+              : null}</td>)}
+          </tr>}
+        </thead>
+        <tbody>
+          {visible.length === 0 ? <tr><td colSpan={columns.length + (selection !== 'none' ? 1 : 0)} className="entity-grid__empty">
+            <span role="status">{loading ? t('entity.loading') : query.q || activeFilters.length ? t('entity.noMatch') : emptyText ?? t('entity.empty')}</span>
+          </td></tr>
+          : visible.map(row => { const key = rowKey(row), isSelected = selected.includes(key)
+            return <tr key={key} data-row-key={key} tabIndex={0} data-selected={isSelected || undefined} aria-label={rowLabel(row)}
+              onClick={event => rowClick(event, key)} onDoubleClick={event => rowDouble(event, row)} onKeyDown={event => rowKeyDown(event, row, key)}>
+              {selection !== 'none' && <td className="entity-grid__check"><input type={selection === 'single' ? 'radio' : 'checkbox'} name={selection === 'single' ? id + '-pick' : undefined}
+                aria-label={t('entity.selectRow', { label: rowLabel(row) })} checked={isSelected} onChange={() => toggleRow(key)}/></td>}
+              {columns.map(c => <td key={c.key} className={c.className} data-align={c.align}>{c.cell ? c.cell(row) : textOf(c.value?.(row))}</td>)}
+            </tr> })}
+        </tbody>
+      </table>
+    </DataTable>
+    <div className="entity-grid__footer">
+      <span role="status">{loading ? t('entity.loading') : t('entity.range', { from: String(from), to: String(to), total: String(count) })}</span>
+      {selectedRows.length > 0 && <span>{t('selectedCount', { count: selectedRows.length })}</span>}
+      <span className="data-table__toolbar-spacer"/>
+      <label htmlFor={sizeId}>{t('entity.pageSize')}</label>
+      <select id={sizeId} value={query.pageSize} onChange={e => update({ pageSize: Number(e.target.value) })}>{gridPageSizes.map(s => <option key={s} value={s}>{s}</option>)}</select>
+      <nav className="entity-grid__pager" aria-label={t('entity.paging')}>
+        <Button variant="ghost" size="sm" disabled={page <= 1} onClick={() => setQuery({ ...query, page: 1 })}>{t('entity.first')}</Button>
+        <Button variant="ghost" size="sm" disabled={page <= 1} onClick={() => setQuery({ ...query, page: page - 1 })}>{t('entity.previous')}</Button>
+        <span>{t('entity.pageOf', { page: String(page), pages: String(pages) })}</span>
+        <Button variant="ghost" size="sm" disabled={page >= pages} onClick={() => setQuery({ ...query, page: page + 1 })}>{t('entity.next')}</Button>
+        <Button variant="ghost" size="sm" disabled={page >= pages} onClick={() => setQuery({ ...query, page: pages })}>{t('entity.last')}</Button>
+      </nav>
+    </div>
+    {onOpen && visible.length > 0 && <p className="entity-grid__hint">{t('entity.rowHint')}</p>}
+  </div>
+}

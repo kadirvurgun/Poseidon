@@ -529,6 +529,44 @@
   },
   "field": {
    "required": "povinné"
+  },
+  "entity": {
+   "commands": "Príkazy záznamu",
+   "command": {
+    "new": "Nový",
+    "view": "Zobraziť",
+    "edit": "Upraviť",
+    "delete": "Odstrániť",
+    "retire": "Vyradiť",
+    "custom": "Akcia",
+    "export": "Exportovať"
+   },
+   "selectOne": "Najprv vyberte záznam",
+   "onlyOne": "Vyberte iba jeden záznam",
+   "confirm": "Potvrdiť",
+   "cancel": "Zrušiť",
+   "retry": "Skúsiť znova",
+   "search": "Hľadať",
+   "searchPlaceholder": "Hľadať v zozname",
+   "columnFilters": "Filtre stĺpcov",
+   "clearFilters": "Vymazať filtre",
+   "loading": "Načítava sa…",
+   "range": "{{from}}–{{to}} z {{total}} záznamov",
+   "pageSize": "Na stránku",
+   "paging": "Stránky",
+   "first": "Prvá",
+   "previous": "Predchádzajúca",
+   "next": "Ďalšia",
+   "last": "Posledná",
+   "pageOf": "Strana {{page}} z {{pages}}",
+   "selectAll": "Vybrať všetky záznamy na stránke",
+   "select": "Vybrať",
+   "filterColumn": "Filter {{label}}",
+   "all": "Všetko",
+   "noMatch": "Hľadaniu ani filtru nezodpovedá žiadny záznam.",
+   "empty": "Zatiaľ žiadne záznamy.",
+   "selectRow": "Vybrať {{label}}",
+   "rowHint": "Záznam otvoríte dvojitým kliknutím na riadok alebo klávesom Enter."
   }
  },
  "person": {

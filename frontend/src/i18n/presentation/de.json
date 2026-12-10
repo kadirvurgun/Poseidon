@@ -529,6 +529,44 @@
   },
   "field": {
    "required": "Pflichtfeld"
+  },
+  "entity": {
+   "commands": "Datensatzbefehle",
+   "command": {
+    "new": "Neu",
+    "view": "Anzeigen",
+    "edit": "Bearbeiten",
+    "delete": "Löschen",
+    "retire": "Deaktivieren",
+    "custom": "Aktion",
+    "export": "Exportieren"
+   },
+   "selectOne": "Wählen Sie zuerst einen Datensatz",
+   "onlyOne": "Wählen Sie nur einen Datensatz",
+   "confirm": "Bestätigen",
+   "cancel": "Abbrechen",
+   "retry": "Erneut versuchen",
+   "search": "Suchen",
+   "searchPlaceholder": "In der Liste suchen",
+   "columnFilters": "Spaltenfilter",
+   "clearFilters": "Filter zurücksetzen",
+   "loading": "Wird geladen…",
+   "range": "{{from}}–{{to}} von {{total}} Datensätzen",
+   "pageSize": "Pro Seite",
+   "paging": "Seiten",
+   "first": "Erste",
+   "previous": "Zurück",
+   "next": "Weiter",
+   "last": "Letzte",
+   "pageOf": "Seite {{page}} von {{pages}}",
+   "selectAll": "Alle Datensätze dieser Seite auswählen",
+   "select": "Auswählen",
+   "filterColumn": "Filter {{label}}",
+   "all": "Alle",
+   "noMatch": "Kein Datensatz entspricht der Suche oder dem Filter.",
+   "empty": "Noch keine Datensätze.",
+   "selectRow": "{{label}} auswählen",
+   "rowHint": "Doppelklicken Sie auf eine Zeile oder drücken Sie die Eingabetaste, um den Datensatz zu öffnen."
   }
  },
  "person": {

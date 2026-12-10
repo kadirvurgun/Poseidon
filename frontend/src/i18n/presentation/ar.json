@@ -529,6 +529,44 @@
   },
   "field": {
    "required": "إلزامي"
+  },
+  "entity": {
+   "commands": "أوامر السجل",
+   "command": {
+    "new": "جديد",
+    "view": "عرض",
+    "edit": "تعديل",
+    "delete": "حذف",
+    "retire": "إيقاف",
+    "custom": "إجراء",
+    "export": "تصدير"
+   },
+   "selectOne": "اختر سجلًا أولًا",
+   "onlyOne": "اختر سجلًا واحدًا فقط",
+   "confirm": "تأكيد",
+   "cancel": "إلغاء",
+   "retry": "إعادة المحاولة",
+   "search": "بحث",
+   "searchPlaceholder": "البحث في القائمة",
+   "columnFilters": "عوامل تصفية الأعمدة",
+   "clearFilters": "مسح عوامل التصفية",
+   "loading": "جارٍ التحميل…",
+   "range": "{{from}}–{{to}} من {{total}} سجل",
+   "pageSize": "لكل صفحة",
+   "paging": "الصفحات",
+   "first": "الأولى",
+   "previous": "السابقة",
+   "next": "التالية",
+   "last": "الأخيرة",
+   "pageOf": "الصفحة {{page}} من {{pages}}",
+   "selectAll": "تحديد كل سجلات الصفحة",
+   "select": "تحديد",
+   "filterColumn": "تصفية {{label}}",
+   "all": "الكل",
+   "noMatch": "لا يوجد سجل يطابق البحث أو التصفية.",
+   "empty": "لا توجد سجلات بعد.",
+   "selectRow": "تحديد {{label}}",
+   "rowHint": "انقر نقرًا مزدوجًا على الصف أو اضغط Enter لفتح السجل."
   }
  },
  "person": {

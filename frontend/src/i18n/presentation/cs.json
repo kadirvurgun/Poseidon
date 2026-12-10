@@ -529,6 +529,44 @@
   },
   "field": {
    "required": "povinné"
+  },
+  "entity": {
+   "commands": "Příkazy záznamu",
+   "command": {
+    "new": "Nový",
+    "view": "Zobrazit",
+    "edit": "Upravit",
+    "delete": "Smazat",
+    "retire": "Vyřadit",
+    "custom": "Akce",
+    "export": "Exportovat"
+   },
+   "selectOne": "Nejprve vyberte záznam",
+   "onlyOne": "Vyberte jen jeden záznam",
+   "confirm": "Potvrdit",
+   "cancel": "Zrušit",
+   "retry": "Zkusit znovu",
+   "search": "Hledat",
+   "searchPlaceholder": "Hledat v seznamu",
+   "columnFilters": "Filtry sloupců",
+   "clearFilters": "Vymazat filtry",
+   "loading": "Načítání…",
+   "range": "{{from}}–{{to}} z {{total}} záznamů",
+   "pageSize": "Na stránku",
+   "paging": "Stránky",
+   "first": "První",
+   "previous": "Předchozí",
+   "next": "Další",
+   "last": "Poslední",
+   "pageOf": "Stránka {{page}} z {{pages}}",
+   "selectAll": "Vybrat všechny záznamy na stránce",
+   "select": "Vybrat",
+   "filterColumn": "Filtr {{label}}",
+   "all": "Vše",
+   "noMatch": "Hledání ani filtru neodpovídá žádný záznam.",
+   "empty": "Zatím žádné záznamy.",
+   "selectRow": "Vybrat {{label}}",
+   "rowHint": "Záznam otevřete dvojitým kliknutím na řádek nebo klávesou Enter."
   }
  },
  "person": {

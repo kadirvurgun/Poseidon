@@ -177,3 +177,26 @@
 .confirm-action__body { margin: 0 0 12px; font-size: 13px; color: var(--muted-foreground); }
 .confirm-action__buttons { display: flex; justify-content: flex-end; gap: 8px; }
 @media (forced-colors: active) { .definition-grid__chip, .confirm-action__dialog { border: 1px solid CanvasText; } }
+
+/* UX-01 EntityGrid: the standard list page grid (commands, sortable headers, column filters, pager). */
+.entity-grid { display: flex; flex-direction: column; gap: 12px; min-inline-size: 0; }
+.entity-grid__commands { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.entity-grid__confirm, .entity-grid__error { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; border: 1px solid var(--border); border-radius: var(--radius-tile); background: var(--card); font-size: 14px; }
+.entity-grid__confirm p { flex: 1 1 240px; margin: 0; }
+.entity-grid__error { border-color: var(--destructive); }
+.entity-grid__error > span { flex: 1 1 240px; }
+.entity-grid__offline { margin: 0; font-size: 13px; color: var(--muted-foreground); }
+.entity-grid__check { inline-size: 40px; }
+.entity-grid__sort:is(button, #d2) { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.entity-grid__sort:is(button, #d2):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.entity-grid__sort-mark { font-size: 10px; opacity: .7; }
+.entity-grid__filters td { padding: 4px 12px 8px; }
+.entity-grid__filters :is(input, select) { inline-size: 100%; min-block-size: 32px; box-sizing: border-box; padding: 0 8px; border: 1px solid var(--input); border-radius: var(--radius-tile); background: var(--card); color: var(--foreground); font: inherit; font-size: 13px; }
+.entity-grid__table [data-align="end"] { text-align: end; }
+.entity-grid__table > tbody > tr { cursor: default; }
+.entity-grid__table > tbody > tr:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.entity-grid__empty { padding: 32px 20px; text-align: center; color: var(--muted-foreground); }
+.entity-grid__footer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 13px; color: var(--muted-foreground); }
+.entity-grid__footer select { min-block-size: 32px; padding: 0 6px; border: 1px solid var(--input); border-radius: var(--radius-tile); background: var(--card); color: var(--foreground); font: inherit; }
+.entity-grid__pager { display: inline-flex; align-items: center; gap: 4px; }
+.entity-grid__hint { margin: 0; font-size: 12px; color: var(--muted-foreground); }

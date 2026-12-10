@@ -529,6 +529,44 @@
   },
   "field": {
    "required": "zorunlu"
+  },
+  "entity": {
+   "commands": "Kayıt işlemleri",
+   "command": {
+    "new": "Yeni",
+    "view": "Görüntüle",
+    "edit": "Düzenle",
+    "delete": "Sil",
+    "retire": "Pasife al",
+    "custom": "İşlem",
+    "export": "Dışa aktar"
+   },
+   "selectOne": "Önce bir kayıt seçin",
+   "onlyOne": "Yalnız bir kayıt seçin",
+   "confirm": "Onayla",
+   "cancel": "Vazgeç",
+   "retry": "Tekrar dene",
+   "search": "Ara",
+   "searchPlaceholder": "Listede ara",
+   "columnFilters": "Sütun filtreleri",
+   "clearFilters": "Filtreleri temizle",
+   "loading": "Yükleniyor…",
+   "range": "{{from}}–{{to}} / {{total}} kayıt",
+   "pageSize": "Sayfa başına",
+   "paging": "Sayfalar",
+   "first": "İlk",
+   "previous": "Önceki",
+   "next": "Sonraki",
+   "last": "Son",
+   "pageOf": "Sayfa {{page}} / {{pages}}",
+   "selectAll": "Sayfadaki tüm kayıtları seç",
+   "select": "Seç",
+   "filterColumn": "{{label}} filtresi",
+   "all": "Tümü",
+   "noMatch": "Aramaya veya filtreye uyan kayıt yok.",
+   "empty": "Henüz kayıt yok.",
+   "selectRow": "{{label}} kaydını seç",
+   "rowHint": "Kaydı açmak için satıra çift tıklayın veya Enter tuşuna basın."
   }
  },
  "person": {

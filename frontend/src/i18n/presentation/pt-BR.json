@@ -529,6 +529,44 @@
   },
   "field": {
    "required": "obrigatório"
+  },
+  "entity": {
+   "commands": "Comandos do registro",
+   "command": {
+    "new": "Novo",
+    "view": "Visualizar",
+    "edit": "Editar",
+    "delete": "Excluir",
+    "retire": "Desativar",
+    "custom": "Ação",
+    "export": "Exportar"
+   },
+   "selectOne": "Selecione primeiro um registro",
+   "onlyOne": "Selecione apenas um registro",
+   "confirm": "Confirmar",
+   "cancel": "Cancelar",
+   "retry": "Tentar novamente",
+   "search": "Pesquisar",
+   "searchPlaceholder": "Pesquisar na lista",
+   "columnFilters": "Filtros de coluna",
+   "clearFilters": "Limpar filtros",
+   "loading": "Carregando…",
+   "range": "{{from}}–{{to}} de {{total}} registros",
+   "pageSize": "Por página",
+   "paging": "Páginas",
+   "first": "Primeira",
+   "previous": "Anterior",
+   "next": "Próxima",
+   "last": "Última",
+   "pageOf": "Página {{page}} de {{pages}}",
+   "selectAll": "Selecionar todos os registros da página",
+   "select": "Selecionar",
+   "filterColumn": "Filtro {{label}}",
+   "all": "Todos",
+   "noMatch": "Nenhum registro corresponde à pesquisa ou ao filtro.",
+   "empty": "Ainda não há registros.",
+   "selectRow": "Selecionar {{label}}",
+   "rowHint": "Clique duas vezes em uma linha ou pressione Enter para abrir o registro."
   }
  },
  "person": {

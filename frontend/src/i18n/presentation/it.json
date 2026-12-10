@@ -529,6 +529,44 @@
   },
   "field": {
    "required": "obbligatorio"
+  },
+  "entity": {
+   "commands": "Comandi del record",
+   "command": {
+    "new": "Nuovo",
+    "view": "Visualizza",
+    "edit": "Modifica",
+    "delete": "Elimina",
+    "retire": "Disattiva",
+    "custom": "Azione",
+    "export": "Esporta"
+   },
+   "selectOne": "Seleziona prima un record",
+   "onlyOne": "Seleziona un solo record",
+   "confirm": "Conferma",
+   "cancel": "Annulla",
+   "retry": "Riprova",
+   "search": "Cerca",
+   "searchPlaceholder": "Cerca nell’elenco",
+   "columnFilters": "Filtri di colonna",
+   "clearFilters": "Cancella filtri",
+   "loading": "Caricamento…",
+   "range": "{{from}}–{{to}} di {{total}} record",
+   "pageSize": "Per pagina",
+   "paging": "Pagine",
+   "first": "Prima",
+   "previous": "Precedente",
+   "next": "Successiva",
+   "last": "Ultima",
+   "pageOf": "Pagina {{page}} di {{pages}}",
+   "selectAll": "Seleziona tutti i record della pagina",
+   "select": "Seleziona",
+   "filterColumn": "Filtro {{label}}",
+   "all": "Tutti",
+   "noMatch": "Nessun record corrisponde alla ricerca o al filtro.",
+   "empty": "Ancora nessun record.",
+   "selectRow": "Seleziona {{label}}",
+   "rowHint": "Fai doppio clic su una riga o premi Invio per aprire il record."
   }
  },
  "person": {

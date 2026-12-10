@@ -529,6 +529,44 @@
   },
   "field": {
    "required": "pakollinen"
+  },
+  "entity": {
+   "commands": "Tietueen komennot",
+   "command": {
+    "new": "Uusi",
+    "view": "Näytä",
+    "edit": "Muokkaa",
+    "delete": "Poista",
+    "retire": "Poista käytöstä",
+    "custom": "Toiminto",
+    "export": "Vie"
+   },
+   "selectOne": "Valitse ensin tietue",
+   "onlyOne": "Valitse vain yksi tietue",
+   "confirm": "Vahvista",
+   "cancel": "Peruuta",
+   "retry": "Yritä uudelleen",
+   "search": "Hae",
+   "searchPlaceholder": "Hae luettelosta",
+   "columnFilters": "Sarakesuodattimet",
+   "clearFilters": "Tyhjennä suodattimet",
+   "loading": "Ladataan…",
+   "range": "{{from}}–{{to}} / {{total}} tietuetta",
+   "pageSize": "Sivulla",
+   "paging": "Sivut",
+   "first": "Ensimmäinen",
+   "previous": "Edellinen",
+   "next": "Seuraava",
+   "last": "Viimeinen",
+   "pageOf": "Sivu {{page}} / {{pages}}",
+   "selectAll": "Valitse kaikki sivun tietueet",
+   "select": "Valitse",
+   "filterColumn": "Suodatin {{label}}",
+   "all": "Kaikki",
+   "noMatch": "Haku tai suodatin ei vastaa yhtään tietuetta.",
+   "empty": "Ei vielä tietueita.",
+   "selectRow": "Valitse {{label}}",
+   "rowHint": "Avaa tietue kaksoisnapsauttamalla riviä tai painamalla Enter."
   }
  },
  "person": {

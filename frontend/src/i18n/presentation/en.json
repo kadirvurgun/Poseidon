@@ -529,6 +529,44 @@
   },
   "field": {
    "required": "required"
+  },
+  "entity": {
+   "commands": "Record commands",
+   "command": {
+    "new": "New",
+    "view": "View",
+    "edit": "Edit",
+    "delete": "Delete",
+    "retire": "Retire",
+    "custom": "Action",
+    "export": "Export"
+   },
+   "selectOne": "Select a record first",
+   "onlyOne": "Select only one record",
+   "confirm": "Confirm",
+   "cancel": "Cancel",
+   "retry": "Try again",
+   "search": "Search",
+   "searchPlaceholder": "Search the list",
+   "columnFilters": "Column filters",
+   "clearFilters": "Clear filters",
+   "loading": "Loading…",
+   "range": "{{from}}–{{to}} of {{total}} records",
+   "pageSize": "Per page",
+   "paging": "Pages",
+   "first": "First",
+   "previous": "Previous",
+   "next": "Next",
+   "last": "Last",
+   "pageOf": "Page {{page}} of {{pages}}",
+   "selectAll": "Select all records on this page",
+   "select": "Select",
+   "filterColumn": "{{label}} filter",
+   "all": "All",
+   "noMatch": "No record matches the search or filter.",
+   "empty": "No records yet.",
+   "selectRow": "Select {{label}}",
+   "rowHint": "Double-click a row or press Enter to open the record."
   }
  },
  "person": {

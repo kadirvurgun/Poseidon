@@ -529,6 +529,44 @@
   },
   "field": {
    "required": "kötelező"
+  },
+  "entity": {
+   "commands": "Rekordparancsok",
+   "command": {
+    "new": "Új",
+    "view": "Megtekintés",
+    "edit": "Szerkesztés",
+    "delete": "Törlés",
+    "retire": "Kivonás",
+    "custom": "Művelet",
+    "export": "Exportálás"
+   },
+   "selectOne": "Először válasszon ki egy rekordot",
+   "onlyOne": "Csak egy rekordot válasszon",
+   "confirm": "Megerősítés",
+   "cancel": "Mégse",
+   "retry": "Újra",
+   "search": "Keresés",
+   "searchPlaceholder": "Keresés a listában",
+   "columnFilters": "Oszlopszűrők",
+   "clearFilters": "Szűrők törlése",
+   "loading": "Betöltés…",
+   "range": "{{from}}–{{to}} / {{total}} rekord",
+   "pageSize": "Oldalanként",
+   "paging": "Oldalak",
+   "first": "Első",
+   "previous": "Előző",
+   "next": "Következő",
+   "last": "Utolsó",
+   "pageOf": "{{page}}. oldal / {{pages}}",
+   "selectAll": "Az oldal összes rekordjának kijelölése",
+   "select": "Kijelölés",
+   "filterColumn": "{{label}} szűrő",
+   "all": "Összes",
+   "noMatch": "Nincs a keresésnek vagy szűrőnek megfelelő rekord.",
+   "empty": "Még nincs rekord.",
+   "selectRow": "{{label}} kijelölése",
+   "rowHint": "A rekord megnyitásához kattintson duplán a sorra, vagy nyomja meg az Entert."
   }
  },
  "person": {
