@@ -74,16 +74,16 @@ export function StepHeading({ children, lead }: { children: ReactNode; lead?: Re
 
 function GoogleMark() {
   return <svg viewBox="0 0 24 24" aria-hidden="true" className="signin-provider-mark">
-    <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/>
-    <path fill="#34A853" d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/>
-    <path fill="#FBBC05" d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8z"/>
-    <path fill="#EA4335" d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/>
+    <path style={{ fill: 'var(--brand-google-blue)' }} d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"/>
+    <path style={{ fill: 'var(--brand-google-green)' }} d="M12 24c3.2 0 6-1.1 8-2.9l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.1 0-5.8-2.1-6.7-5H1.3v3.1A12 12 0 0 0 12 24z"/>
+    <path style={{ fill: 'var(--brand-google-yellow)' }} d="M5.3 14.3a7.2 7.2 0 0 1 0-4.6V6.6h-4a12 12 0 0 0 0 10.8z"/>
+    <path style={{ fill: 'var(--brand-google-red)' }} d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 1.3 6.6l4 3.1c.9-2.9 3.6-4.9 6.7-4.9z"/>
   </svg>
 }
 function MicrosoftMark() {
   return <svg viewBox="0 0 24 24" aria-hidden="true" className="signin-provider-mark">
-    <rect x="1" y="1" width="10.5" height="10.5" fill="#F25022"/><rect x="12.5" y="1" width="10.5" height="10.5" fill="#7FBA00"/>
-    <rect x="1" y="12.5" width="10.5" height="10.5" fill="#00A4EF"/><rect x="12.5" y="12.5" width="10.5" height="10.5" fill="#FFB900"/>
+    <rect x="1" y="1" width="10.5" height="10.5" style={{ fill: 'var(--brand-microsoft-red)' }}/><rect x="12.5" y="1" width="10.5" height="10.5" style={{ fill: 'var(--brand-microsoft-green)' }}/>
+    <rect x="1" y="12.5" width="10.5" height="10.5" style={{ fill: 'var(--brand-microsoft-blue)' }}/><rect x="12.5" y="12.5" width="10.5" height="10.5" style={{ fill: 'var(--brand-microsoft-yellow)' }}/>
   </svg>
 }
 function ProviderMark({ kind }: { kind: SignInProvider['kind'] }) {

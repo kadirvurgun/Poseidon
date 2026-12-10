@@ -47,12 +47,12 @@
 /* App-wide impersonation banner and the read-only toast. */
 .impersonation-banner {
   position: sticky; top: 0; z-index: 60; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: center;
-  padding: 8px 16px; background: var(--warning-surface, #fff4d6); color: var(--warning-text, #4a3500); border-bottom: 1px solid var(--warning-border, #e6c36a); font-size: 14px;
+  padding: 8px 16px; background: var(--warning-surface); color: var(--warning-foreground); border-bottom: 1px solid var(--warning-border); font-size: 14px;
 }
 .impersonation-banner strong { font-weight: 600; }
 .impersonation-toast {
   position: fixed; inset-block-end: 20px; inset-inline-end: 20px; z-index: 80; max-inline-size: min(28rem, 92vw); display: flex; gap: 12px; align-items: flex-start;
-  padding: 12px 14px; border-radius: var(--radius-field); border: 1px solid var(--danger-border); background: var(--danger-surface); color: var(--danger-text); box-shadow: 0 16px 36px -14px rgba(15, 27, 42, .35);
+  padding: 12px 14px; border-radius: var(--radius-field); border: 1px solid var(--danger-border); background: var(--danger-surface); color: var(--danger-text); box-shadow: 0 16px 36px -14px color-mix(in srgb, var(--shadow-color) 35%, transparent);
 }
 
 /* Sidebar footer: the signed-in person opens My account. */
@@ -63,4 +63,4 @@ img.enterprise-account-avatar { object-fit: cover; padding: 0; }
 
 /* Authenticator enrolment (TotpEnrollment). */
 .identity-steps { display: grid; gap: 14px; margin: 0; padding-inline-start: 1.25rem; }
-.identity-qr { display: block; inline-size: 200px; block-size: 200px; max-inline-size: 100%; background: #ffffff; border: 1px solid var(--border); border-radius: var(--radius-field); }
+.identity-qr { display: block; inline-size: 200px; block-size: 200px; max-inline-size: 100%; background: var(--qr-light); border: 1px solid var(--border); border-radius: var(--radius-field); }

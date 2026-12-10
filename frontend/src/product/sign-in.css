@@ -128,7 +128,7 @@
 /* IDENTITY-LOCAL-01 (PO 09.12 "live sea chart"): the whole navy hero is the animated dot-matrix chart (decorative SVG with
    SMIL motion, still under prefers-reduced-motion). Brand and headline sit above it; the chart fades under them. */
 .signin-map { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; object-position: left top; pointer-events: none; user-select: none; }
-.signin-hero { background: #0f1b2a; }
+.signin-hero { background: var(--signin-hero-start); }
 @media (max-width: 900px) { .signin-map { object-position: center 35%; opacity: .7; } }
 
 /* Built-in sign-in form steps. */

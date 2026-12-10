@@ -22,8 +22,8 @@ export function QrCode({ value, label }: { value: string; label: string }) {
     return { size: count + 8, path: parts.join('') }
   }, [value])
   return <svg className="identity-qr" role="img" aria-label={label} viewBox={`0 0 ${cells.size} ${cells.size}`} width="200" height="200" shapeRendering="crispEdges" data-testid="totp-qr">
-    <rect width={cells.size} height={cells.size} fill="#ffffff"/>
-    <path d={cells.path} fill="#000000"/>
+    <rect width={cells.size} height={cells.size} style={{ fill: 'var(--qr-light)' }}/>
+    <path d={cells.path} style={{ fill: 'var(--qr-dark)' }}/>
   </svg>
 }
 
