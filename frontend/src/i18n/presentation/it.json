@@ -206,7 +206,11 @@
    "workflow_source_not_waiting": "The source record is not waiting for this step.",
    "workflow_task_closed": "The workflow task is closed.",
    "self_authorization": "You cannot approve a text that names you and so gives you authority. Another authorised person must approve it.",
-   "copilot_model_unavailable": "The chosen model is not offered by the answer service of this server. Choose one of the listed models or the server default."
+   "copilot_model_unavailable": "The chosen model is not offered by the answer service of this server. Choose one of the listed models or the server default.",
+   "last_sign_in_method": "This is the last way to sign in to the account. Add a password or another linked provider before removing it.",
+   "mfa_required": "The sign-in policy requires a second step. Turn on another verification method before turning this one off.",
+   "email_unverified": "Verify your e-mail address before using it for sign-in codes.",
+   "mail_not_configured": "E-mail delivery is not configured on this installation, so no link was sent. Contact the system administrator."
   }
  },
  "code": {
