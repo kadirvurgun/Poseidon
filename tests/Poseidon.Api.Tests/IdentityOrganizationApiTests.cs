@@ -16,7 +16,7 @@ public sealed partial class DirectoryWorkspaceTests
 {
     private static readonly string[] IdentityAdminRights = ["identity.account.read", "identity.account.manage", "identity.title.manage", "identity.group.read",
         "identity.group.manage", "identity.policy.read", "identity.policy.manage", "identity.policy.approve", "platform.tenant.read", "platform.tenant.manage",
-        "human.review.decide", "crew.read"];
+        "human.decide", "crew.read"];
 
     private WebApplicationFactory<Program> IdentityHost(string? tenancyMode = null)
     {
@@ -83,7 +83,7 @@ public sealed partial class DirectoryWorkspaceTests
         await Refused(await Post(admin, "identity/groups", new { code = "UAT_CREW_OFFICE", name = "Again" }), HttpStatusCode.Conflict, "duplicate_code");
 
         // Decision authority: refused even though the editor holds it; unknown permission is a field error; not held => exceeds.
-        await Refused(await Post(admin, $"identity/groups/{group.Id}/permissions", new { permission = "human.review.decide" }), HttpStatusCode.BadRequest, UserGroupPolicy.DecisionAuthority);
+        await Refused(await Post(admin, $"identity/groups/{group.Id}/permissions", new { permission = "human.decide" }), HttpStatusCode.BadRequest, UserGroupPolicy.DecisionAuthority);
         using (var unknown = await Post(admin, $"identity/groups/{group.Id}/permissions", new { permission = "crew.everything" }))
         { Assert.Equal(HttpStatusCode.BadRequest, unknown.StatusCode); Assert.Equal(UserGroupPolicy.UnknownPermission, await FieldError(unknown, "permission")); }
         await Refused(await Post(admin, $"identity/groups/{group.Id}/permissions", new { permission = "daily.noon.write" }), HttpStatusCode.Forbidden, UserGroupPolicy.ExceedsAuthority);

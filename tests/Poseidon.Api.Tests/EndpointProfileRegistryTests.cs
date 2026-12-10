@@ -216,6 +216,20 @@ public sealed partial class DirectoryWorkspaceTests
             failures.Add($"{label}: missing single correlation header.");
         var envelopeDeviation = entry.Deviations.Contains("NON_JSON_ERROR_ENVELOPE") ||
             entry.Deviations.Contains("BINDING_REJECTION_BEFORE_HANDLER_WITHOUT_ENVELOPE");
+        // IDENTITY-LOCAL-01: the browser-navigation session reads (GET auth/login, auth/external/{provider}/start and the OIDC
+        // callback) answer 302 for success and refusal alike (refusal: /app/sign-in?error=<code>). A redirect is not an error
+        // body, so it skips the envelope check, but only a SESSION_READ profile may redirect and only to a same-origin path:
+        // any other 3xx, or an absolute / protocol-relative Location (open redirect), still fails the probe.
+        if ((int)response.StatusCode is >= 300 and < 400)
+        {
+            var location = response.Headers.Location?.OriginalString;
+            if (profile.Kind != "SESSION_READ")
+                failures.Add($"{label}: redirect {(int)response.StatusCode} from a {profile.Kind} profile.");
+            else if (location is null || !location.StartsWith('/') || location.StartsWith("//", StringComparison.Ordinal) ||
+                     location.StartsWith("/\\", StringComparison.Ordinal))
+                failures.Add($"{label}: redirect Location '{location}' is not a same-origin path.");
+            return;
+        }
         if (!response.IsSuccessStatusCode && (int)response.StatusCode is not (401 or 405) && !envelopeDeviation &&
             response.Content.Headers.ContentLength == 0)
             failures.Add($"{label}: error has no profile envelope and no recorded deviation.");

@@ -77,15 +77,21 @@ public sealed partial class DirectoryWorkspaceTests
         var p = change(LocalIdentityPolicy.Defaults);
         await using var db = Db();
         var next = (await db.IdentityPolicyRevisions.AsNoTracking().Select(r => (int?)r.Revision).MaxAsync(Ct) ?? 0) + 1;
-        db.IdentityPolicyRevisions.Add(new IdentityPolicyRevision
+        // LocalIdentityStorage.Guard: a revision starts as a Draft and is decided by another person (DecidedBy <> AuthorId),
+        // exactly as the four-eyes policy endpoints do; the previously approved revision is superseded.
+        var revision = new IdentityPolicyRevision
         {
-            TenantId = seed.Tenants[0].Id, Revision = next, State = "Approved", PasswordMinLength = p.PasswordMinLength, PasswordMaxLength = p.PasswordMaxLength,
+            TenantId = seed.Tenants[0].Id, Revision = next, State = "Draft", PasswordMinLength = p.PasswordMinLength, PasswordMaxLength = p.PasswordMaxLength,
             PasswordHistory = p.PasswordHistory, LockoutThreshold = p.LockoutThreshold, LockoutMinutes = p.LockoutMinutes, ResetTokenMinutes = p.ResetTokenMinutes,
             VerificationTokenHours = p.VerificationTokenHours, RequireVerifiedEmail = p.RequireVerifiedEmail, MfaMode = p.MfaMode, AllowTotp = p.AllowTotp,
             AllowEmailOtp = p.AllowEmailOtp, SessionMinutes = p.SessionMinutes, ImpersonationEnabled = p.ImpersonationEnabled,
             ImpersonationMaxMinutes = p.ImpersonationMaxMinutes, AllowPasswordSignIn = p.AllowPasswordSignIn, Reason = "Synthetic test policy",
-            AuthorId = "synthetic-author", CreatedAt = DateTimeOffset.UtcNow, DecidedBy = "synthetic-approver", DecidedAt = DateTimeOffset.UtcNow
-        });
+            AuthorId = "synthetic-author", CreatedAt = DateTimeOffset.UtcNow
+        };
+        db.IdentityPolicyRevisions.Add(revision);
+        await db.SaveChangesAsync(Ct);
+        foreach (var previous in await db.IdentityPolicyRevisions.Where(r => r.State == "Approved").ToArrayAsync(Ct)) previous.State = "Superseded";
+        revision.State = "Approved"; revision.DecidedBy = "synthetic-approver"; revision.DecidedAt = DateTimeOffset.UtcNow;
         await db.SaveChangesAsync(Ct);
     }
 

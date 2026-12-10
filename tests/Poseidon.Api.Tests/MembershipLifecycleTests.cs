@@ -201,7 +201,9 @@ public sealed partial class DirectoryWorkspaceTests
             Assert.True(await db.Set<SecurityEvent>().AnyAsync(e => e.CorrelationId == correlation && e.Action == "SessionRevalidation" &&
                 e.Result == "membership_inactive" && e.ActorId == memberB.ToString(), Ct));
         var revokedSession = (await member.GetFromJsonAsync<SessionDto>("/api/v1/auth/session", Ct))!;
-        Assert.False(revokedSession.Authenticated); Assert.Null(revokedSession.ActorId); Assert.Equal("", revokedSession.CsrfToken);
+        // IDENTITY-LOCAL-01: an anonymous session now receives an antiforgery token for the built-in sign-in, so the revoked
+        // session reads as anonymous (no actor, no read right) rather than as an empty token.
+        Assert.False(revokedSession.Authenticated); Assert.Null(revokedSession.ActorId); Assert.Null(revokedSession.TenantId); Assert.False(revokedSession.CanRead);
 
         using var resumed = await Post(admin, $"memberships/{b.Id}/resume", new { expectedVersion = afterSuspend.Version });
         Assert.Equal(HttpStatusCode.OK, resumed.StatusCode);

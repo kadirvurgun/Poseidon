@@ -1,7 +1,7 @@
 ---
 key: account
 title: Hesabım
-roles: [Tüm kullanıcılar]
+roles: [Master, Tug Master, DPA / HSEQ, Chief Engineer, Crew / OOW, Shore Operations, Regulatory / Assurance, Tenant Admin]
 permissions: []
 related: [user-admin]
 screenshots: []

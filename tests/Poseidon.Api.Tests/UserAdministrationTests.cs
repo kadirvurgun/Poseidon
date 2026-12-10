@@ -182,7 +182,11 @@ public sealed partial class DirectoryWorkspaceTests
     [Trait("Requirement", "USER-ADMIN-01")]
     public async Task Self_modification_last_admin_configuration_source_and_tenant_isolation_are_enforced()
     {
-        await using var host = UserAdminHost();
+        // IDENTITY-LOCAL-01: the tenant-admin bundle now carries the identity administration permissions; the grantor must
+        // hold every one of them (least privilege), so administrator A is configured with the whole bundle here.
+        await using var host = UserAdminHost().WithWebHostBuilder(b => b.ConfigureAppConfiguration((_, c) => c.AddInMemoryCollection(
+            Poseidon.Domain.MembershipRoleBundles.Find("tenant-admin")!.Permissions.Select((permission, i) =>
+                new KeyValuePair<string, string?>($"Authentication:Oidc:Memberships:0:Permissions:{300 + i}", permission)))));
         using var admin = await Member(host, "synthetic");
         await Imported(admin);
         var tenant = seed.Tenants[0].Id;
@@ -315,7 +319,9 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal(HttpStatusCode.OK, (await member.GetAsync("/api/v1/vessels", Ct)).StatusCode);
         var settings = host.Services.GetRequiredService<FederationSettings>();
         var original = settings.Memberships[4]; // other-tenant-admin: different tenant and actor id.
-        settings.Memberships[4] = original with { Subject = "provisioned-shadow" };
+        // IDENTITY-LOCAL-01: an accepted local account is the identity (urn:poseidon:local, account id); an operator entry for it
+        // names that issuer and subject (LocalAccountAuthority), not the label the test gave the person.
+        settings.Memberships[4] = original with { Issuer = Poseidon.Domain.LocalIdentityPolicy.LocalIssuer, Subject = view.Membership.AccountId.ToString("D") };
         try
         {
             var shadowed = (await admin.GetFromJsonAsync<MembershipAccessDto>($"/api/v1/memberships/{view.Membership.Id}/access", Ct))!;
