@@ -210,7 +210,8 @@
    "last_sign_in_method": "Bu, hesaba girişin son yolu. Kaldırmadan önce bir şifre ya da bağlı başka bir sağlayıcı ekleyin.",
    "mfa_required": "Giriş politikası ikinci adımı zorunlu kılıyor. Bunu kapatmadan önce başka bir doğrulama yöntemini açın.",
    "email_unverified": "Giriş kodları için kullanmadan önce e-posta adresinizi doğrulayın.",
-   "mail_not_configured": "E-posta gönderimi bu kurulumda yapılandırılmamış; bağlantı gönderilmedi. Sistem yöneticisine başvurun."
+   "mail_not_configured": "E-posta gönderimi bu kurulumda yapılandırılmamış; bağlantı gönderilmedi. Sistem yöneticisine başvurun.",
+   "status_unchanged": "Gemi zaten bu durumda; değişiklik yapılmadı."
   }
  },
  "code": {

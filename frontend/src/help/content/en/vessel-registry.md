@@ -1,0 +1,43 @@
+---
+key: vessel-registry
+title: Vessels and tugs
+roles: [Tenant Admin, Fleet Manager]
+permissions: [directory.read, directory.write]
+related: [fleet, companies, tenant-configuration]
+screenshots: []
+reviewed: false
+---
+## What this page is for
+The master data page where you define your company's vessels and tugs. When you start using the product you add your fleet here; a vessel that leaves service is retired, never deleted.
+
+## Who uses it
+- **Tenant administrator / fleet manager:** adds vessels and tugs, edits the definition, retires them.
+- **Other users:** view the list and the vessel particulars.
+
+## Before you start
+- The company the vessel belongs to must exist on the **Companies** page.
+- Creating a record needs tenant-wide directory management; without it the **New** button is not shown.
+
+## Step by step
+1. The list shows the whole fleet. Search looks in code, name and IMO; **Column filters** select kind and status; click a column header to sort.
+2. Use **New**, enter code, name, kind (ship/tug) and company, and save.
+3. On the record, **Edit vessel particulars** opens the regulatory profile, where IMO, flag, type, class and tonnage are entered with their source.
+4. Double-click a row, or select it and press **View**, to open the record; **Edit** changes the code and name.
+5. Select a vessel that left service, press **Retire** and write a reason. **Reactivate** on the record page reverses it.
+6. **Export** downloads the list as CSV.
+
+## What the states mean
+- **Active:** the vessel is in service.
+- **Retired:** the vessel left service; its records and audit trail are kept.
+- **Withheld:** the particulars are tied to a construction file you may not read.
+- **—:** not entered yet or unknown; unknown never counts as "none".
+
+## What you cannot do / caution
+- A vessel record is never deleted, only retired.
+- The kind (ship/tug) cannot change after creation.
+
+## If something goes wrong
+- **Someone else changed this record:** refresh and try again.
+- **You are not allowed to do this:** contact your tenant administrator.
+
+## Related pages

@@ -210,7 +210,8 @@
    "last_sign_in_method": "This is the last way to sign in to the account. Add a password or another linked provider before removing it.",
    "mfa_required": "The sign-in policy requires a second step. Turn on another verification method before turning this one off.",
    "email_unverified": "Verify your e-mail address before using it for sign-in codes.",
-   "mail_not_configured": "E-mail delivery is not configured on this installation, so no link was sent. Contact the system administrator."
+   "mail_not_configured": "E-mail delivery is not configured on this installation, so no link was sent. Contact the system administrator.",
+   "status_unchanged": "A hajó már ebben az állapotban van; nem történt változás."
   }
  },
  "code": {

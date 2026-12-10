@@ -18,11 +18,11 @@ const props = { items, currentKey: 'defects', language: 'en' as const, onNavigat
 
 describe('sections (data for help and the manual)', () => {
   it('derives ten sections with one group per page and places every key once; Settings sits at the foot', () => {
-    expect(enterpriseSections.map(section => section.key)).toEqual(['today', 'fleet', 'operations', 'tug', 'safety', 'technical', 'people', 'compliance', 'analysis', 'settings'])
+    expect(enterpriseSections.map(section => section.key)).toEqual(['today', 'fleet', 'operations', 'tug', 'safety', 'technical', 'people', 'compliance', 'analysis', 'definitions', 'settings'])
     const placed = enterpriseSections.flatMap(section => section.keys)
     expect(new Set(placed).size).toBe(placed.length)
-    expect(enterpriseSections.flatMap(section => section.groups)).toHaveLength(59)
-    expect(footerSectionKeys).toEqual(['settings'])
+    expect(enterpriseSections.flatMap(section => section.groups)).toHaveLength(60)
+    expect(footerSectionKeys).toEqual(['definitions', 'settings'])
     expect(sectionOf('high-risk-work')?.group.key).toBe('permits')
     expect(sectionOf('role-uat')?.section.key).toBe('settings')
     expect(sectionOf('unknown-key')).toBeNull()
