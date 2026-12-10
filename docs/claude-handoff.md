@@ -606,3 +606,11 @@ STATUS: IN_PROGRESS
 - SIRADAKİ (kullanıcı onayı gerekli): 0c0ef6d7 tek push → `failure_assertion_values`'tan `TenantRoleGovernanceTests.cs:125` red kodu → hedefli düzeltme → CI yeşil → UAT; M2 ürün kararı.
 
 STATUS: IN_PROGRESS
+
+## 10.12.2026 03:41 — zamanlanmış oturum (claude-loop)
+- Kota %44. Docker `docker info` 20 sn timeout → PG yerelde DEFERRED.
+- Uzakta: `integration/po-uat2-20261207` hâlâ eb03c7b6 (yerel 0c0ef6d7 düzeltmeleri yok); 09.12 13:00'dan beri PR/issue yorumu yok → **açık onay yok, durma sınırı sürüyor, push YAPILMADI.**
+- Yeni: kullanıcının başka oturumu `feature/local-identity-20261209` (2079f176, po-uat2 üstüne "built-in identity core — entities, migration, policies, session issuer") push etti; CI 48403857177 kırmızı. Bu dal bu döngüye ait değil → dokunulmadı, teşhis/push yapılmadı (o oturumun sorumluluğu). po-uat2'ye birleşirse 0c0ef6d7 yeniden tabanlanmalı.
+- SIRADAKİ (değişmedi, kullanıcı onayı gerekli): 0c0ef6d7 tek push → `failure_assertion_values`'tan `TenantRoleGovernanceTests.cs:125` red kodu → hedefli düzeltme → CI yeşil → UAT; M2 ürün kararı.
+
+STATUS: IN_PROGRESS
