@@ -603,7 +603,8 @@
     "UserGroupPermissionRemove": "PREPARATION_COMMAND",
     "UserGroupRoleAdd": "PREPARATION_COMMAND",
     "UserGroupRoleRemove": "PREPARATION_COMMAND",
-    "UserGroupUpdate": "PREPARATION_COMMAND"
+    "UserGroupUpdate": "PREPARATION_COMMAND",
+    "ChangeVesselStatus": "PREPARATION_COMMAND"
   },
   "reasonCodes": [
     "PREPARATION_COMMAND",
