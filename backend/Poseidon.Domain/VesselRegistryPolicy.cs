@@ -1,0 +1,51 @@
+using System.Globalization;
+
+namespace Poseidon.Domain;
+
+// MD-01 "Gemiler ve römorkörler" registry. Structural rules only: retiring a vessel keeps it (history, audit and
+// references stay); it is not a safety, class or flag decision. Particulars are read from the regulatory profile draft
+// and are never inferred: anything not recorded as Known stays null (UNKNOWN is not converted to a value).
+public static class VesselRegistryPolicy
+{
+    public const string Active = "Active";
+    public const string Retired = "Retired";
+    public const int ReasonLimit = 500;
+    public static readonly string[] Statuses = [Active, Retired];
+    public static readonly string[] SortKeys = ["code", "name", "kind", "company", "status", "imo", "flag", "shipType", "gt"];
+    // Sorting/searching on profile particulars happens in memory after the scoped query; this bounds that path.
+    public const int InMemoryLimit = 2000;
+
+    public static bool IsStatus(string? value) => value is Active or Retired;
+    public static bool IsParticularSort(string sort) => sort is "imo" or "flag" or "shipType" or "gt";
+
+    public static Dictionary<string, string[]> ValidateStatusChange(string? status, string? reason, uint? expectedVersion)
+    {
+        var errors = new Dictionary<string, string[]>();
+        if (string.IsNullOrEmpty(status)) errors["status"] = ["required"];
+        else if (!IsStatus(status)) errors["status"] = ["unknown_status"];
+        if (expectedVersion is null or 0) errors["expectedVersion"] = ["required_version"];
+        var text = reason?.Trim();
+        if (reason != null && (reason.Length > ReasonLimit || reason.Any(char.IsControl))) errors["reason"] = ["invalid_length_or_control"];
+        else if (status == Retired && string.IsNullOrEmpty(text)) errors["reason"] = ["reason_required"];
+        return errors;
+    }
+
+    public static string? NormalizeReason(string? reason) => string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
+
+    // The registry grid search: bounded, no control characters.
+    public static bool IsSearch(string? q) => q is null || (q.Length <= 100 && !q.Any(char.IsControl));
+
+    public static VesselParticulars Particulars(RegulatoryDraftContent? content)
+    {
+        if (content == null) return VesselParticulars.None;
+        static string? Known(TextInput? input) => input is { State: "Known", Value: { Length: > 0 } value } ? value : null;
+        decimal? gt = content.Gt is { State: "Known", Value: { } raw } &&
+            decimal.TryParse(raw, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var parsed) && parsed >= 0 ? parsed : null;
+        return new(Known(content.Imo), Known(content.Flag), Known(content.ShipType), Known(content.ClassSociety), gt);
+    }
+}
+
+public sealed record VesselParticulars(string? Imo, string? Flag, string? ShipType, string? ClassSociety, decimal? GrossTonnage)
+{
+    public static readonly VesselParticulars None = new(null, null, null, null, null);
+}

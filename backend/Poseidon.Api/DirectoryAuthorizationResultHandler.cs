@@ -47,6 +47,7 @@ public sealed class DirectoryAuthorizationResultHandler : IAuthorizationMiddlewa
             "GetProfileFieldHistory" => "ProfileHistory",
             "ListCompanies" or "GetCompany" => "CompaniesRead",
             "ListVessels" or "GetVessel" => "VesselsRead",
+            "ListVesselRegistry" or "GetVesselRegistryRow" => "VesselRegistryRead",
             "GetWorkspace" => "WorkspaceRead",
             "SearchWorkspace" => "WorkspaceSearch",
             "GetAuditHistory" => "AuditQuery",

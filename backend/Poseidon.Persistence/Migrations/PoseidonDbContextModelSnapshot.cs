@@ -18,7 +18,7 @@ namespace Poseidon.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("core")
-                .HasAnnotation("ProductVersion", "10.0.14")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "btree_gist");
@@ -24589,6 +24589,20 @@ namespace Poseidon.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasDefaultValue("Active");
+
+                    b.Property<DateTimeOffset?>("StatusChangedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("StatusReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<uint>("Version")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAddOrUpdate()
@@ -24602,7 +24616,12 @@ namespace Poseidon.Persistence.Migrations
 
                     b.HasIndex("TenantId", "CompanyId");
 
-                    b.ToTable("Vessels", "core");
+                    b.ToTable("Vessels", "core", t =>
+                        {
+                            t.HasCheckConstraint("CK_Vessels_Retirement", "\"Status\" = 'Active' OR (\"StatusChangedAt\" IS NOT NULL AND \"StatusReason\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_Vessels_Status", "\"Status\" IN ('Active', 'Retired')");
+                        });
                 });
 
             modelBuilder.Entity("Poseidon.Persistence.VesselCertificate", b =>

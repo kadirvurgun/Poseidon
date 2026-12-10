@@ -27,7 +27,7 @@ public static class SecurityEventCodes
         "RegisterRead", "RegisterSave", "RegulatoryQualification", "RegulatoryQualificationRead",
         "RegulatorySourceBytesRead", "RuleCapabilities", "RulesRead", "Session",
         "TodayRead", "TodayWhyRead", "MetricCatalogRead", "MetricScalarRead", "ExecutiveDashboardRead", "CommandDashboardRead", "RegulatoryScreenRead", "StandardReportRead", "StandardReportExport", "TenantDefinitionRead", "TenantDefinitionCommand", "DynamicFieldValuesRead", "DynamicFieldValuesCommand", "ReportDefinitionRead", "ReportDefinitionCommand", "ReportDefinitionExport", "TenantBrandingRead", "TenantBrandingCommand", "TugRead", "TugSave",
-        "VesselCreate", "VesselUpdate", "VesselsRead", "WorkspaceRead",
+        "VesselCreate", "VesselUpdate", "VesselsRead", "VesselStatusChange", "VesselRegistryRead", "WorkspaceRead",
         "WorkspaceSearch", "SystemHealthRead", "NotificationRead", "NotificationCommand", "ComplianceWorkspaceRead", "CriticalStateRead", "DailyOfflineRead", "DailyOfflineRequest", "DailyOperationsRead", "DailyOperationsCommand", "DailyReviewRead", "DailyReviewCommand", "ShipOperationsRead", "ShipRecordRead", "ShipRecordCommand", "ShipRecordExport", "ShipOperationsCommand",
         "TugAssignmentRead", "TugAssignmentCommand", "TugReadinessRead", "TugReadinessDecision", "TugEquipmentRead", "TugEquipmentCommand", "TugCrewReadinessRead",
         "TowagePlanRead", "TowagePlanCommand", "TowageBriefingRead", "TowageBriefingCommand", "HighRiskWorkRead", "PermitRead", "PermitCommand",
@@ -221,6 +221,8 @@ public static class SecurityEventCodes
         "external_already_linked", "external_link_exists", "external_domain_not_allowed", "last_sign_in_method",
         // IDENTITY-LOCAL-01 WP-D: user groups never carry a decision authority; tenancy mode refusals.
         "decision_authority_not_groupable", "single_tenant_mode", "tenancy_multiple_tenants",
+        // MD-01 vessel registry: retire/reactivate asked for the status the vessel already has.
+        "status_unchanged",
     ]).ToFrozenSet(StringComparer.Ordinal);
     public static bool Allows(string action, string result) => Actions.Contains(action) && Results.Contains(result);
 }

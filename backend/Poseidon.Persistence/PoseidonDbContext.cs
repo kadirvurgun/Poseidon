@@ -1037,6 +1037,14 @@ public sealed class PoseidonDbContext(
             b.Property(x => x.Code).HasMaxLength(64);
             b.Property(x => x.Name).HasMaxLength(200);
             b.Property(x => x.Kind).HasConversion<string>().HasMaxLength(16);
+            b.Property(x => x.Status).HasMaxLength(16).HasDefaultValue("Active");
+            b.Property(x => x.StatusReason).HasMaxLength(500);
+            b.ToTable(t =>
+            {
+                t.HasCheckConstraint("CK_Vessels_Status", "\"Status\" IN ('Active', 'Retired')");
+                // A retirement always records when and why; reactivation keeps the time and may carry a reason.
+                t.HasCheckConstraint("CK_Vessels_Retirement", "\"Status\" = 'Active' OR (\"StatusChangedAt\" IS NOT NULL AND \"StatusReason\" IS NOT NULL)");
+            });
             b.Property(x => x.Version).IsRowVersion();
             b.HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         });
@@ -1238,7 +1246,7 @@ public sealed class PoseidonDbContext(
         "CrewProfileSave" or "CrewPhotoSave" => TenantResource(CrewPersonalProfiles, x => x.TenantId == r.TenantId && x.PersonId == r.ResourceId, asynchronous, ct),
         "SourceDraftSave" => TenantResource(RegisterDrafts, x => x.TenantId == r.TenantId && x.Kind == "Source" && x.Id == r.ResourceId, asynchronous, ct),
         "RequirementDraftSave" => TenantResource(RegisterDrafts, x => x.TenantId == r.TenantId && x.Kind == "Requirement" && x.Id == r.ResourceId, asynchronous, ct),
-        "VesselCreate" or "VesselUpdate" => OwnedVessel(Vessels, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.Id, asynchronous, ct),
+        "VesselCreate" or "VesselUpdate" or "VesselStatusChange" => OwnedVessel(Vessels, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.Id, asynchronous, ct),
         "ProfileSave" => OwnedVessel(RegulatoryDrafts, x => x.TenantId == r.TenantId && x.VesselId == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "CrewCatalogSave" => OwnedVessel(CrewCatalogHeads, x => x.TenantId == r.TenantId && x.VesselId == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "CrewSave" => OwnedVessel(CrewAssignments, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),

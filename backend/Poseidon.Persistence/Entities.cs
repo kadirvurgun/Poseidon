@@ -39,6 +39,11 @@ public sealed class Vessel : ITenantEntity
     public required string Code { get; set; }
     public required string Name { get; set; }
     public VesselKind Kind { get; set; }
+    // MD-01: registry lifecycle. A retired vessel is kept (history, audit and references stay intact), never deleted.
+    // Closed values: Poseidon.Domain.VesselRegistryPolicy.Statuses. Existing rows migrate as Active.
+    public string Status { get; set; } = "Active";
+    public DateTimeOffset? StatusChangedAt { get; set; }
+    public string? StatusReason { get; set; }
     public uint Version { get; set; }
 }
 

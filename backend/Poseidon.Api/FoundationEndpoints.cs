@@ -109,6 +109,7 @@ public static class FoundationEndpoints
         }).RequireAuthorization().WithName("Logout").Produces(302).Produces(401).Produces(403).Produces(503);
 
         app.MapDirectoryCommands();
+        app.MapVesselRegistry();
         app.MapWorkspace();
 
         var companies = app.MapGroup("/api/v1/companies").RequireAuthorization("DirectoryRead");

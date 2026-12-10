@@ -833,7 +833,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             FileStage f => f.VesselId, StoredFile f => f.VesselId,
             Vessel v => v.Id, VesselProfile p => p.VesselId, TugProfile p => p.VesselId,
             RegulatoryDraft d => d.VesselId, RegulatoryDraftRevision r => r.VesselId,
-            CommandReceipt r when r.Action is "ProfileSave" or "VesselCreate" or "VesselUpdate" => r.ResourceId,
+            CommandReceipt r when r.Action is "ProfileSave" or "VesselCreate" or "VesselUpdate" or "VesselStatusChange" => r.ResourceId,
             _ => parentVessel
         };
         Guid? resource = entry.Entity switch {
@@ -972,6 +972,12 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             // Do not copy declared Value/Source/Unit/PolicyVersion or imply verification.
             return new(observation.VesselId, observation.Id, "MaintenanceObservation", null, null,
                 Fields(Field("Kind", null, AuditValuePolicy.Value("Kind", observation.Kind)), Field("Binding", null, "OwnerReference")));
+        // MD-01 registry lifecycle: the closed status before/after only; the reason text is never copied.
+        if (entry.Entity is Vessel statusVessel && entry.State == EntityState.Modified && entry.Property(nameof(Vessel.Status)).IsModified)
+            return new(statusVessel.Id, statusVessel.Id, "Vessel", null, null, Fields(
+                Field("RegistryStatus", Closed((string)entry.Property(nameof(Vessel.Status)).OriginalValue!, Poseidon.Domain.VesselRegistryPolicy.Statuses),
+                    Closed(statusVessel.Status, Poseidon.Domain.VesselRegistryPolicy.Statuses)),
+                Field("StatusReason", null, null, "ValuesWithheld"), Field("Binding", "OwnerReference", "OwnerReference")));
         if (entry.Entity is Vessel fencedVessel && entry.State == EntityState.Modified &&
             entry.Property(nameof(Vessel.Name)).IsModified && entry.Properties.Count(p => p.IsModified) == 1 &&
             Equals(entry.Property(nameof(Vessel.Name)).OriginalValue, entry.Property(nameof(Vessel.Name)).CurrentValue))

@@ -118,9 +118,10 @@ public sealed partial class DirectoryWorkspaceTests
         // critical: own LDAP link and unlink, own profile and avatar save/delete, 7 identity administration (credential create/status,
         // unlock, MFA reset, reset mail, session revoke-all, login-as), 3 job title / account profile, 3 identity policy, 8 user group,
         // 3 identity provider (create, update, administrator unlink) and 3 platform tenancy commands.
-        Assert.Equal(615, observed.Count);
-        Assert.Equal(578, observed.Count(x => x.IsCritical));
-        Assert.Equal(603, S1SecurityContract.CriticalOperationIds.Count);
+        // MD-01 adds 1: vessel retire/reactivate (POST /api/v1/vessels/{id}/status).
+        Assert.Equal(616, observed.Count);
+        Assert.Equal(579, observed.Count(x => x.IsCritical));
+        Assert.Equal(604, S1SecurityContract.CriticalOperationIds.Count);
         Assert.Equal(37, observed.Count(x => !x.IsCritical));
         // Anonymous commands are exactly the explicit identity operations; the only critical one derives its tenant and attribution
         // from the server-located invitation row (Startup S1 gate exemption).

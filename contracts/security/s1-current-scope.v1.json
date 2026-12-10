@@ -30,9 +30,9 @@
     "TenantPerson",
     "Unresolved"
   ],
-  "mutationRouteTemplates": 615,
-  "criticalRouteTemplates": 578,
-  "criticalOperations": 603,
+  "mutationRouteTemplates": 616,
+  "criticalRouteTemplates": 579,
+  "criticalOperations": 604,
   "scopeMeaning": "Current exposed HTTP command surface, including aliases. Counts are authoring definitions until actual EndpointDataSource drift and real audit observations pass the phase gate. Technical codes describe accepted commands, never human justification or safety authority.",
   "operations": [
     {"operationId": "MeasurementPointSave", "method": "POST", "routePattern": "/api/v1/equipment-hierarchy/{vessel:guid}/measurement-points", "family": "Maintenance", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "MeasurementCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
@@ -1167,6 +1167,23 @@
       "operationId": "UpdateVessel",
       "method": "PUT",
       "routePattern": "/api/v1/vessels/{id:guid}",
+      "family": "Directory",
+      "scope": "Vessel",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "DirectoryWrite",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "ChangeVesselStatus",
+      "method": "POST",
+      "routePattern": "/api/v1/vessels/{id:guid}/status",
       "family": "Directory",
       "scope": "Vessel",
       "kind": "CriticalWrite",
