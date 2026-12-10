@@ -242,6 +242,8 @@ const labels: Record<string, {
     audit: { tr: sourceText("tr", "pairs.m_9f8662ba28b5b4fc"), en: sourceText("en", "pairs.m_9f8662ba28b5b4fc"), icon: Gauge, group: 'assurance' },
     'audit-ready': { tr: sourceText("tr", "pairs.m_372c48ba7e84c124"), en: sourceText("en", "pairs.m_372c48ba7e84c124"), icon: ShieldCheck, group: 'assurance' },
     companies: { tr: sourceText("tr", "pairs.m_3ff4996c5348b429"), en: sourceText("en", "pairs.m_3ff4996c5348b429"), icon: Building2, group: 'workspace' },
+    // MD-01: Tanımlamalar › Gemiler ve römorkörler.
+    'vessel-registry': { tr: sourceText("tr", "pairs.m_d3f1000000000001"), en: sourceText("en", "pairs.m_d3f1000000000001"), icon: Ship, group: 'workspace' },
     'system-health': { tr: sourceText("tr", "pairs.m_4e40e458d82d0a06"), en: sourceText("en", "pairs.m_4e40e458d82d0a06"), icon: Gauge, group: 'workspace' },
     'notification-escalation': { tr: sourceText("tr", "pairs.m_11fcfe7e5ea66ca5"), en: sourceText("en", "pairs.m_11fcfe7e5ea66ca5"), icon: ClipboardList, group: 'workspace' },
     'offline-conflict-center': { tr: sourceText("tr", "pairs.m_494839deca172186"), en: sourceText("en", "pairs.m_494839deca172186"), icon: ClipboardList, group: 'workspace' },

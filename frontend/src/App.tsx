@@ -91,6 +91,7 @@ import { SignInPage } from './identity/SignInPage';
 import { ResetPasswordPage, VerifyEmailPage } from './identity/TokenPages';
 import { AccountWorkspace } from './identity/AccountWorkspace';
 import { IdentityAdminWorkspace } from './identity/IdentityAdminWorkspace';
+import { VesselRegistryWorkspace } from './product/VesselRegistryWorkspace';
 import { PlatformAdminWorkspace } from './identity/PlatformAdminWorkspace';
 type Connection = 'loading' | 'available' | 'error';
 const content = localizedCopy("App_tsx_content");
@@ -185,6 +186,8 @@ const appRoutes: readonly AppRouteRule[] = [
     ['VerifyEmailPage', path => /^\/app\/verify-email\/?$/.test(path), () => <VerifyEmailPage />],
     ['AccountWorkspace', path => /^\/app\/account(?:\/|$)/.test(path), () => <AccountWorkspace />],
     ['IdentityAdminWorkspace', path => /^\/app\/identity-admin(?:\/|$)/.test(path), () => <IdentityAdminWorkspace />],
+    // MD-01: vessel and tug definitions (list, new, record, edit).
+    ['VesselRegistryWorkspace', path => /^\/app\/vessel-registry(?:\/|$)/.test(path), () => <VesselRegistryWorkspace />],
     ['PlatformAdminWorkspace', path => /^\/app\/platform-admin(?:\/|$)/.test(path), () => <PlatformAdminWorkspace />],
     // USER-ADMIN-02: invitation acceptance; reached only through an invitation link, never a navigation destination.
     ['AcceptInvitationPage', path => /^\/app\/accept-invitation\/?$/.test(path), () => <AcceptInvitationPage />],

@@ -14,7 +14,7 @@
 // are destinations added after the PO's export (ideas, risk register, reward, HR pages, vessel-only lens items); the tests
 // prove every sheet key is placed exactly once and every server destination key has a place.
 
-export type MenuSectionKey = 'today' | 'fleet' | 'operations' | 'tug' | 'safety' | 'technical' | 'people' | 'compliance' | 'analysis' | 'settings'
+export type MenuSectionKey = 'today' | 'fleet' | 'operations' | 'tug' | 'safety' | 'technical' | 'people' | 'compliance' | 'analysis' | 'definitions' | 'settings'
 /** Vehicle type a page needs ("Görünürlük"): shown for that kind or while no vehicle is selected; hidden for the other kind. */
 export type MenuVessel = 'ship' | 'cargo' | 'tug'
 /** Audience of the "Görünürlük" column. Documentation only: the server projection decides who sees a page, never this field. */
@@ -35,6 +35,8 @@ const sectionRows: [MenuSectionKey, string][] = [
   ['people', 'pairs.m_a2e0000000000007'], // Personel
   ['compliance', 'pairs.m_a2e0000000000008'], // Uyum
   ['analysis', 'pairs.m_a2e0000000000009'], // Analiz
+  // MD-01 / UX-03 (docs/analysis/product-ux-gap-20261211.md §2.1): the customer's own master data.
+  ['definitions', 'pairs.m_d3f1000000000002'], // Tanımlamalar
   ['settings', 'pairs.m_a2e000000000000a'], // Ayarlar
 ]
 const groupRows: [string, MenuSectionKey, string][] = [
@@ -113,6 +115,7 @@ const pageRows: [id: string, section: MenuSectionKey, group: string | null, labe
   ['system-status', 'settings', 'system', 'pairs.m_a2e0002000000039', null, 'admin'], // Sistem durumu
   ['regulatory-admin', 'settings', 'system', 'pairs.m_a2e000200000003a', null, 'admin-compliance'], // Mevzuat yönetimi
   ['project-pilot', 'settings', 'project', 'pairs.m_a2e000200000003b', null, 'project'], // Proje ve pilot
+  ['vessels-tugs', 'definitions', null, 'pairs.m_d3f1000000000001', null, 'admin'], // Gemiler ve römorkörler
 ]
 // Eşleme sheet: [route key, new page, placement, former menu name (TR)], in sheet order.
 const sheetRows: [key: string, page: string, placement: MenuPlacement, formerName: string][] = [
@@ -330,6 +333,8 @@ const extraRows: [key: string, page: string, placement: MenuPlacement][] = [
   ['maintenance', 'maintenance-jobs', 'tab'], ['equipment', 'equipment-meters', 'tab'],
   ['import', 'integrations', 'tab'], ['data-reconciliation', 'integrations', 'tab'],
   // IDENTITY-LOCAL-01: built-in identity administration, tenancy/platform and the user's own account.
+  // MD-01: vessel and tug definitions.
+  ['vessel-registry', 'vessels-tugs', 'page'],
   ['identity-admin', 'companies-users', 'tab'], ['platform-admin', 'companies-users', 'tab'], ['account', 'companies-users', 'tab'],
 ]
 
@@ -351,7 +356,7 @@ export const menuPages: readonly MenuPage[] = Object.freeze(pageRows.map(([id, s
 })))
 export const menuSections: readonly MenuSection[] = Object.freeze(sectionRows.map(([key, label]) => Object.freeze({ key, label, pages: Object.freeze(menuPages.filter(page => page.section === key)) })))
 /** Sections pinned to the foot of the rail: Ayarlar (it also holds Proje ve pilot). */
-export const footerSectionKeys: readonly MenuSectionKey[] = Object.freeze(['settings'])
+export const footerSectionKeys: readonly MenuSectionKey[] = Object.freeze(['definitions', 'settings'])
 
 const viewByKey = new Map(menuViews.map(view => [view.key, view]))
 const pageById = new Map(menuPages.map(page => [page.id, page]))
