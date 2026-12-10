@@ -1,6 +1,6 @@
 # IDENTITY-LOCAL-01 — Yerleşik kimlik yönetimi (Keycloak kaldırıldı)
 
-State: **AUTHORED, local non-Docker gate PASS (see table); PostgreSQL integration tests DEFERRED to CI; independent QA pending**
+State: **AUTHORED; CI PostgreSQL gate RED (3/1506 failing, 1 pre-existing on base) — CI stop limit reached, awaiting user; independent QA pending**
 (locally validated bundle, not a sprint or release gate; canonical count unchanged 114/121, 932/970 SP).
 Branch `feature/local-identity-20261209`. Task contract: [docs/tasks/IDENTITY-LOCAL-01.md](../tasks/IDENTITY-LOCAL-01.md).
 User decision 09.12.2026: no Keycloak (cost, complexity); POSEIDON is its own identity provider. Multi-tenancy is an installation
@@ -52,6 +52,14 @@ setting (SaaS = MultiTenant, on-prem = SingleTenant).
 | Frontend full vitest (local Node 22.15; repo requires ≥ 26.13) | 4788/4797; the 9 failures are all `scripts/offline-shell-build.test.ts` (`SubtleCrypto.digest` ArrayBuffer check under Node 22; file unchanged by this branch) — rerun in CI on Node 26.13 |
 | PostgreSQL integration (LocalIdentityApiTests, ExternalIdentityApiTests, IdentityOrganizationApiTests, migrated invitation/user-admin tests, S1 sweeps, profile enforcement, seed fixture) | **DEFERRED to CI** |
 | Browser/Playwright journeys | **DEFERRED** |
+
+## CI (PR #72, 10–11.12.2026)
+| Commit | PostgreSQL API gate | Other red steps |
+|---|---|---|
+| 756665d9 (migration no longer re-adds `DecidedAsDeputy`) | 9/1506 failed (schema now migrates) | offline manual generator (`manual_role_unmapped:platform-admin`), repository secret scan (human review pin) |
+| 3c9d22b1 (tests aligned with local identity rules; manual role mapping) | 3/1506 failed: `A_tenant_role_is_published_by_another_person_and_changes_only_its_assigned_member` (also red on base run 47985435426), `Sessions_are_revocable_and_an_impersonated_session_is_read_only_and_audited` (LocalIdentityApiTests.cs:265 → UserAdministrationInvitationTests.cs:27, invitation POST not 200), `Registered_command_and_read_profiles_are_enforced_by_the_actual_host` (EndpointProfileRegistryTests.cs:206) | repository + client bundle secret scan (`frontend/dist`: 201 findings; needs the human-reviewed exception pin), PG merge |
+
+Two consecutive fix pushes left the PostgreSQL step red → AGENTS.md stop limit; no further pushes until the user decides. Raw test output is not persisted by the gate, so the remaining causes are hypotheses: the impersonation test's admin (synthetic, with a re-pointed auth scheme) likely lacks a permission the read-only invitation now requires; the profile probe still has at least one new endpoint whose response does not match its profile.
 
 ## Known gaps and risks
 - `reviewed_secret_scan.py` needs the human-reviewed pin (`POSEIDON_SOURCE_REVIEW_SHA256`); the plain scan reports new
