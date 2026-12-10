@@ -3,7 +3,11 @@
 STATUS: IN_PROGRESS
 Güncelleme: 2026-11-18 (Claude Opus 5.5, Codex'ten devralma oturumu)
 
-## Aktif çalışma
+## Aktif çalışma (10.12.2026)
+- Dal: `feature/local-identity-20261209` (worktree `.runtime/worktrees/local-identity`) — IDENTITY-LOCAL-01, Keycloak kaldırıldı, yerleşik kimlik.
+- Yerel kapı geçti (bkz. `docs/phases/IDENTITY-LOCAL-01.md`); sıradaki: PR + CI (PostgreSQL) + bağımsız QA + UAT dağıtımı (`manage.py migrate-local` bir kez).
+
+## Önceki aktif çalışma (18.11.2026)
 - Dal: `foundation/s2-integration-20261118`
 - Worktree: `.runtime/worktrees/s2-integration-20261118`
 - İçerik: PR16 head `32ff1d0` + continuation dalı (141 commit: 17 dil i18n, 15.11 analiz kaynak importu, aktif şirket bağlamı, onboarding blocker) + tema/filo katalog/profil paketi (eski `1af08e5`, şimdi `387b5d4`) + entegrasyon düzeltmeleri.

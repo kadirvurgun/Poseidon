@@ -1,6 +1,10 @@
 # POSEIDON — PR16 ve yerelleştirme durumu
 
 
+
+## IDENTITY-LOCAL-01 — Yerleşik kimlik yönetimi, Keycloak kaldırıldı; yerel paket, kabul edilmedi (10.12.2026)
+- Kullanıcı kararı (09.12.2026): Keycloak yok. Şifre/MFA (uygulama + e-posta + kurtarma kodu), kilitleme, sıfırlama, e-posta doğrulama, oturumlar, Google/Microsoft/OIDC/LDAP, profil (dil, resim), ünvan, kullanıcı grupları + rol/yetki bağlantıları, kimlik politikası (yazan ≠ onaylayan), login-as (salt okunur), kiracılık modu (SaaS/on-prem).
+- Yerel kapı: Release derleme; Domain 2448/2448, Persistence 310/310, API 752/752; UAT betikleri 46/46; ön yüz tsc/lint temiz, vitest 4788/4797 (9 hata yerel Node 22 kaynaklı çevrimdışı kabuk testi). PostgreSQL testleri CI'ye ertelendi; bağımsız QA bekliyor. Ayrıntı: `docs/phases/IDENTITY-LOCAL-01.md`.
 ## REWARD-INCENTIVE-20261207 — Ödül, takdir ve teşvik (57.01 Rev3) kendi ekranında; yerel alt paket, kabul edilmedi (07.12.2026)
 - `reward-and-incentive` kendi ekranını açar (RewardWorkspace): rubrik ve katalog, program ödül ayarları, bağımsız inceleme, puan defteri, kontrollü ödül, itiraz. 241 rota: AÇILIYOR 217 · ALIAS 24 (PARTIAL 0).
 - Kapalı bırakılanlar (YZ, dış gönderim, parasal ödül, ekip aday gösterme, defter düzeltmesi, duyuru, rapor dışa aktarımı) sayfada ve faz raporunda listelenir.

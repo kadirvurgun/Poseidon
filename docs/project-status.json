@@ -18948,5 +18948,27 @@
     ],
     "phase_report": "docs/phases/REWARD-INCENTIVE-20261207.md",
     "canonical_counts_changed": false
+  },
+  "identity_local_01_20261209": {
+    "status": "LOCAL_BUNDLE_NOT_ACCEPTED",
+    "branch": "feature/local-identity-20261209",
+    "phase_report": "docs/phases/IDENTITY-LOCAL-01.md",
+    "task": "docs/tasks/IDENTITY-LOCAL-01.md",
+    "decision": "Keycloak removed by user decision 09.12.2026; built-in identity; tenancy mode SingleTenant|MultiTenant",
+    "local_checks": {
+      "build_release": "PASS",
+      "domain": "2448/2448",
+      "persistence_unit": "310/310",
+      "api_unit": "752/752",
+      "uat_scripts": "46/46",
+      "frontend_tsc_lint": "PASS",
+      "frontend_vitest": "4788/4797 (9 offline-shell tests fail under local Node 22; CI uses Node 26)"
+    },
+    "postgres_tests": "DEFERRED_TO_CI",
+    "independent_qa": "PENDING",
+    "required_ci": "NOT_RUN",
+    "secret_scan": "needs human review pin",
+    "uat_deploy": "NOT_DEPLOYED",
+    "canonical_counts_changed": false
   }
 }
