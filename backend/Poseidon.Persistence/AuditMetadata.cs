@@ -53,6 +53,9 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 RegulatoryQualificationHead or RegulatoryQualificationEvent or RegulatoryQualificationReceipt or
                 ParameterRoot or ParameterRevision or ParameterDecision or ParameterCommandReceipt => "Tenant",
             CommandReceipt r when r.Action is "CompanyCreate" or "CompanyUpdate" or "SourceDraftSave" or "RequirementDraftSave" => "Tenant",
+            // MD-02 tenant classification catalogs and their receipts (a delete receipt outlives its row).
+            FleetGroup or VesselType => "Tenant",
+            CommandReceipt r when FleetClassificationReceiptActions.Contains(r.Action) => "Tenant",
             // IDENTITY-LOCAL-01 WP-D: identity administration receipts (job titles, account profiles, user groups, identity policy, tenancy).
             CommandReceipt r when IdentityReceiptActions.Contains(r.Action) => "Tenant",
             CompetenceDefinition or CompetenceDefinitionRevision => "Tenant",
@@ -94,6 +97,9 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
         "UserGroupCreate", "UserGroupUpdate", "UserGroupMemberAdd", "UserGroupMemberRemove", "UserGroupRoleAdd", "UserGroupRoleRemove",
         "UserGroupPermissionAdd", "UserGroupPermissionRemove", "IdentityPolicyDraft", "IdentityPolicyApprove", "IdentityPolicyReject",
         "PlatformSettingSave", "PlatformTenantCreate", "PlatformTenantUpdate"];
+
+    internal static readonly string[] FleetClassificationReceiptActions = ["FleetGroupCreate", "FleetGroupUpdate", "FleetGroupStatusChange", "FleetGroupDelete",
+        "VesselTypeCreate", "VesselTypeUpdate", "VesselTypeStatusChange", "VesselTypeDelete"];
 
     private static object Field(string field, string? before, string? after, string evidence = "Allowlisted") =>
         new { field, before, after, evidence };
@@ -833,7 +839,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             FileStage f => f.VesselId, StoredFile f => f.VesselId,
             Vessel v => v.Id, VesselProfile p => p.VesselId, TugProfile p => p.VesselId,
             RegulatoryDraft d => d.VesselId, RegulatoryDraftRevision r => r.VesselId,
-            CommandReceipt r when r.Action is "ProfileSave" or "VesselCreate" or "VesselUpdate" or "VesselStatusChange" => r.ResourceId,
+            CommandReceipt r when r.Action is "ProfileSave" or "VesselCreate" or "VesselUpdate" or "VesselStatusChange" or "VesselClassificationChange" => r.ResourceId,
             _ => parentVessel
         };
         Guid? resource = entry.Entity switch {
@@ -972,6 +978,29 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             // Do not copy declared Value/Source/Unit/PolicyVersion or imply verification.
             return new(observation.VesselId, observation.Id, "MaintenanceObservation", null, null,
                 Fields(Field("Kind", null, AuditValuePolicy.Value("Kind", observation.Kind)), Field("Binding", null, "OwnerReference")));
+        // MD-02 tenant catalogs: closed status/kind and owner ids only; code, name, description and reason texts are withheld.
+        if (entry.Entity is FleetGroup or VesselType)
+        {
+            var definition = (IFleetClassification)entry.Entity;
+            string? BeforeStatus() => entry.State == EntityState.Added ? null : Closed((string)entry.Property(nameof(IFleetClassification.Status)).OriginalValue!, FleetClassificationStorage.Statuses);
+            var definitionFields = new List<object> {
+                Field("DefinitionStatus", BeforeStatus(), entry.State == EntityState.Deleted ? null : Closed(definition.Status, FleetClassificationStorage.Statuses)),
+                Field("Code", null, null, "ValuesWithheld"), Field("Name", null, null, "ValuesWithheld"),
+                Field("Binding", entry.State == EntityState.Added ? null : "OwnerReference", "OwnerReference") };
+            if (definition is VesselType typed) definitionFields.Add(Field("Kind", null, typed.Kind == VesselKind.Ship ? "Ship" : "Tug"));
+            if (definition.StatusReason != null || entry.State == EntityState.Modified && entry.Property(nameof(IFleetClassification.StatusReason)).IsModified)
+                definitionFields.Add(Field("StatusReason", null, null, "ValuesWithheld"));
+            return new(null, definition.Id, entry.Entity is FleetGroup ? "FleetGroup" : "VesselType", null, null, Fields([.. definitionFields]));
+        }
+        if (entry.Entity is Vessel classifiedVessel && entry.State == EntityState.Modified &&
+            (entry.Property(nameof(Vessel.FleetGroupId)).IsModified || entry.Property(nameof(Vessel.VesselTypeId)).IsModified))
+        {
+            static string? Id(object? value) => value is Guid id ? id.ToString("D") : null;
+            return new(classifiedVessel.Id, classifiedVessel.Id, "Vessel", null, null, Fields(
+                Field("FleetGroupId", Id(entry.Property(nameof(Vessel.FleetGroupId)).OriginalValue), Id(classifiedVessel.FleetGroupId)),
+                Field("VesselTypeId", Id(entry.Property(nameof(Vessel.VesselTypeId)).OriginalValue), Id(classifiedVessel.VesselTypeId)),
+                Field("Binding", "OwnerReference", "OwnerReference")));
+        }
         // MD-01 registry lifecycle: the closed status before/after only; the reason text is never copied.
         if (entry.Entity is Vessel statusVessel && entry.State == EntityState.Modified && entry.Property(nameof(Vessel.Status)).IsModified)
             return new(statusVessel.Id, statusVessel.Id, "Vessel", null, null, Fields(

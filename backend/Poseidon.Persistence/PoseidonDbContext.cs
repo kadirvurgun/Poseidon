@@ -178,6 +178,8 @@ public sealed class PoseidonDbContext(
     public DbSet<TechnicalRecordReceipt> TechnicalRecordReceipts => Set<TechnicalRecordReceipt>();
     public DbSet<Company> Companies => Set<Company>();
     public DbSet<Vessel> Vessels => Set<Vessel>();
+    public DbSet<FleetGroup> FleetGroups => Set<FleetGroup>();
+    public DbSet<VesselType> VesselTypes => Set<VesselType>();
     public DbSet<VesselProfile> VesselProfiles => Set<VesselProfile>();
     public DbSet<TugProfile> TugProfiles => Set<TugProfile>();
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
@@ -1048,6 +1050,9 @@ public sealed class PoseidonDbContext(
             b.Property(x => x.Version).IsRowVersion();
             b.HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         });
+        FleetClassificationStorage.Configure(model);
+        model.Entity<FleetGroup>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<VesselType>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<VesselProfile>(b =>
         {
             b.HasKey(x => new { x.TenantId, x.VesselId });
@@ -1180,6 +1185,8 @@ public sealed class PoseidonDbContext(
             HrQualificationReview qr => receipt.Action.StartsWith("HrQualificationReview", StringComparison.Ordinal) && qr.Id == receipt.ResourceId && qr.TenantId == receipt.TenantId,
             HrAssignment a => receipt.Action.StartsWith("HrAssignment", StringComparison.Ordinal) && a.Id == receipt.ResourceId && a.TenantId == receipt.TenantId,
             Vessel v => receipt.Action.StartsWith("Vessel", StringComparison.Ordinal) && v.Id == receipt.ResourceId && v.TenantId == receipt.TenantId,
+            FleetGroup g => receipt.Action is "FleetGroupCreate" or "FleetGroupUpdate" or "FleetGroupStatusChange" && g.Id == receipt.ResourceId && g.TenantId == receipt.TenantId,
+            VesselType t => receipt.Action is "VesselTypeCreate" or "VesselTypeUpdate" or "VesselTypeStatusChange" && t.Id == receipt.ResourceId && t.TenantId == receipt.TenantId,
             RegulatoryDraft d => receipt.Action == "ProfileSave" && d.VesselId == receipt.ResourceId && d.TenantId == receipt.TenantId,
             RegisterDraft d => receipt.Action == d.Kind + "DraftSave" && d.Id == receipt.ResourceId && d.TenantId == receipt.TenantId && d.Revision == receipt.RegisterRevision,
             _ => false
@@ -1246,7 +1253,10 @@ public sealed class PoseidonDbContext(
         "CrewProfileSave" or "CrewPhotoSave" => TenantResource(CrewPersonalProfiles, x => x.TenantId == r.TenantId && x.PersonId == r.ResourceId, asynchronous, ct),
         "SourceDraftSave" => TenantResource(RegisterDrafts, x => x.TenantId == r.TenantId && x.Kind == "Source" && x.Id == r.ResourceId, asynchronous, ct),
         "RequirementDraftSave" => TenantResource(RegisterDrafts, x => x.TenantId == r.TenantId && x.Kind == "Requirement" && x.Id == r.ResourceId, asynchronous, ct),
-        "VesselCreate" or "VesselUpdate" or "VesselStatusChange" => OwnedVessel(Vessels, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.Id, asynchronous, ct),
+        // MD-02: a deleted definition is gone when its receipt is written; ownership was checked under the tenant filter before delete.
+        "FleetGroupCreate" or "FleetGroupUpdate" or "FleetGroupStatusChange" => TenantResource(FleetGroups, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
+        "VesselTypeCreate" or "VesselTypeUpdate" or "VesselTypeStatusChange" => TenantResource(VesselTypes, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
+        "VesselCreate" or "VesselUpdate" or "VesselStatusChange" or "VesselClassificationChange" => OwnedVessel(Vessels, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.Id, asynchronous, ct),
         "ProfileSave" => OwnedVessel(RegulatoryDrafts, x => x.TenantId == r.TenantId && x.VesselId == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "CrewCatalogSave" => OwnedVessel(CrewCatalogHeads, x => x.TenantId == r.TenantId && x.VesselId == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "CrewSave" => OwnedVessel(CrewAssignments, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),

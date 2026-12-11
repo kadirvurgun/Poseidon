@@ -11,12 +11,23 @@ public static class VesselRegistryPolicy
     public const string Retired = "Retired";
     public const int ReasonLimit = 500;
     public static readonly string[] Statuses = [Active, Retired];
-    public static readonly string[] SortKeys = ["code", "name", "kind", "company", "status", "imo", "flag", "shipType", "gt"];
+    // MD-02 adds the tenant classification columns (fleet group and catalog vessel type, ordered by their code).
+    public static readonly string[] SortKeys = ["code", "name", "kind", "company", "status", "imo", "flag", "shipType", "gt", "fleetGroup", "vesselType"];
     // Sorting/searching on profile particulars happens in memory after the scoped query; this bounds that path.
     public const int InMemoryLimit = 2000;
 
     public static bool IsStatus(string? value) => value is Active or Retired;
     public static bool IsParticularSort(string sort) => sort is "imo" or "flag" or "shipType" or "gt";
+
+    // Classification filter: a definition id, or "none" for vessels without one.
+    public const string Unassigned = "none";
+    public static bool IsClassificationFilter(string? value, out Guid? id)
+    {
+        id = null;
+        if (value is null || value == Unassigned) return true;
+        if (Guid.TryParseExact(value, "D", out var parsed) && parsed != Guid.Empty) { id = parsed; return true; }
+        return false;
+    }
 
     public static Dictionary<string, string[]> ValidateStatusChange(string? status, string? reason, uint? expectedVersion)
     {
