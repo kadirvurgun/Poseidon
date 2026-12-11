@@ -203,6 +203,11 @@ public sealed partial class DirectoryWorkspaceTests
         var output = Environment.GetEnvironmentVariable("POSEIDON_ENDPOINT_PROFILE_PROBE_OUT");
         if (!string.IsNullOrEmpty(output))
             await File.WriteAllTextAsync(output, probe.ToJsonString(new JsonSerializerOptions { WriteIndented = true }), Ct);
+        // CI keeps no raw test output (value-free gate evidence), so the failure labels (method, path, probe variant and the
+        // transport rule broken; never a response body) are written where the gate uploads its evidence.
+        var failuresOut = Environment.GetEnvironmentVariable("POSEIDON_ENDPOINT_PROFILE_FAILURES_OUT");
+        if (!string.IsNullOrEmpty(failuresOut) && failures.Count > 0)
+            await File.WriteAllTextAsync(failuresOut, new JsonArray([.. failures.Select(f => (JsonNode?)JsonValue.Create(f))]).ToJsonString(), Ct);
         Assert.True(failures.Count == 0, string.Join("\n", failures));
         S1AssertSameBusinessSnapshot(before, await S1BusinessSnapshot());
     }

@@ -56,6 +56,10 @@ public sealed partial class DirectoryWorkspaceTests
                     ["InvitationDelivery:SmtpHost"] = "127.0.0.1", ["InvitationDelivery:SmtpPort"] = "1", ["InvitationDelivery:Security"] = "None",
                     ["InvitationDelivery:From"] = "noreply@example.invalid", ["InvitationDelivery:PollSeconds"] = "3600",
                 }));
+                // The inviting administrator must hold every permission of the bundle it grants (least privilege): the
+                // read-only bundle, used for the invited targets here.
+                b.ConfigureAppConfiguration((_, c) => c.AddInMemoryCollection(MembershipRoleBundles.Find("read-only")!.Permissions.Select((p, i) =>
+                    new KeyValuePair<string, string?>($"Authentication:Oidc:Memberships:0:Permissions:{50 + i}", p))));
                 b.ConfigureTestServices(s => s.AddAuthentication(o =>
                 {
                     o.DefaultAuthenticateScheme = FoundationIdentity.Cookie; o.DefaultChallengeScheme = FoundationIdentity.Cookie; o.DefaultForbidScheme = FoundationIdentity.Cookie;
