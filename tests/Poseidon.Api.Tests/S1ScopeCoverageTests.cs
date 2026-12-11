@@ -119,9 +119,10 @@ public sealed partial class DirectoryWorkspaceTests
         // unlock, MFA reset, reset mail, session revoke-all, login-as), 3 job title / account profile, 3 identity policy, 8 user group,
         // 3 identity provider (create, update, administrator unlink) and 3 platform tenancy commands.
         // MD-01 adds 1: vessel retire/reactivate (POST /api/v1/vessels/{id}/status).
-        Assert.Equal(616, observed.Count);
-        Assert.Equal(579, observed.Count(x => x.IsCritical));
-        Assert.Equal(604, S1SecurityContract.CriticalOperationIds.Count);
+        // MD-02 adds 9: fleet group and vessel type create/update/status/delete (8) and the vessel classification command.
+        Assert.Equal(625, observed.Count);
+        Assert.Equal(588, observed.Count(x => x.IsCritical));
+        Assert.Equal(613, S1SecurityContract.CriticalOperationIds.Count);
         Assert.Equal(37, observed.Count(x => !x.IsCritical));
         // Anonymous commands are exactly the explicit identity operations; the only critical one derives its tenant and attribution
         // from the server-located invitation row (Startup S1 gate exemption).

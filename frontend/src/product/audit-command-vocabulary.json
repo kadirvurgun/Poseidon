@@ -604,7 +604,16 @@
     "UserGroupRoleAdd": "PREPARATION_COMMAND",
     "UserGroupRoleRemove": "PREPARATION_COMMAND",
     "UserGroupUpdate": "PREPARATION_COMMAND",
-    "ChangeVesselStatus": "PREPARATION_COMMAND"
+    "ChangeVesselStatus": "PREPARATION_COMMAND",
+    "CreateFleetGroup": "PREPARATION_COMMAND",
+    "UpdateFleetGroup": "PREPARATION_COMMAND",
+    "ChangeFleetGroupStatus": "PREPARATION_COMMAND",
+    "DeleteFleetGroup": "PREPARATION_COMMAND",
+    "CreateVesselType": "PREPARATION_COMMAND",
+    "UpdateVesselType": "PREPARATION_COMMAND",
+    "ChangeVesselTypeStatus": "PREPARATION_COMMAND",
+    "DeleteVesselType": "PREPARATION_COMMAND",
+    "ChangeVesselClassification": "PREPARATION_COMMAND"
   },
   "reasonCodes": [
     "PREPARATION_COMMAND",

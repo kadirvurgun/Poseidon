@@ -1,3 +1,13 @@
+## MD-02 — fleet groups and a starter vessel type catalog (`core.FleetGroups`, `core.VesselTypes`), opt-in
+
+`FleetClassificationFixtures` is loaded only with `--demo-fixtures`, after the identity organization fixtures. Per seeded tenant it adds two
+FICTIONAL fleet groups (KURGUSAL-DOGU, KURGUSAL-LIMAN) and six Active vessel types (BULK, TANKER-OC, CONTAINER, GENERAL-CARGO for ships;
+HARBOUR-TUG, ASD-TUG for tugs). A type is the company's own classification for lists and filters, not a class, flag or survey fact:
+**no vessel is classified, no regulatory profile ShipType is written, and nothing is verified, approved or receipted.** Add-missing by
+deterministic id and code; an operator row with the same code (also a retired one) is kept. Default seed and audit totals are unchanged.
+Unit tests `FleetClassificationFixtureTests` were executed; the real-PostgreSQL API tests `FleetGroupAndVesselTypeTests` are AUTHORED,
+execution DEFERRED (CI).
+
 ## PO-UAT2 blockers 2 and 4 — active synthetic operator and FICTIONAL master data (`--demo-fixtures`, optional)
 
 `UatMasterDataFixtures` (called by `DemoFixtureCommand`, Development/Test and the documented UAT exception) adds, add-missing by deterministic ids:

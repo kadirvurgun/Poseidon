@@ -19,7 +19,10 @@ public sealed record VesselStatusCommand(string? Status, string? Reason, uint? E
 // Company code/name are null for an actor without tenant-wide directory read (the company list is not theirs to read).
 public sealed record VesselRegistryRowDto(Guid Id, string Code, string Name, string Kind, Guid CompanyId, string? CompanyCode, string? CompanyName,
     string Status, DateTimeOffset? StatusChangedAt, string? StatusReason, uint Version, bool CanEdit, bool CanManage,
-    string? Imo, string? Flag, string? ShipType, string? ClassSociety, decimal? GrossTonnage, bool ParticularsWithheld);
+    string? Imo, string? Flag, string? ShipType, string? ClassSociety, decimal? GrossTonnage, bool ParticularsWithheld,
+    FleetClassificationRefDto? FleetGroup, FleetClassificationRefDto? VesselType);
+// MD-02: the tenant classification the vessel carries (null when none). Status tells a retired definition apart.
+public sealed record FleetClassificationRefDto(Guid Id, string Code, string Name, string Status);
 public sealed record VesselRegistryPageDto(VesselRegistryRowDto[] Items, int Offset, int Limit, int Total);
 
 public static class VesselRegistryEndpoints
@@ -31,7 +34,7 @@ public static class VesselRegistryEndpoints
     {
         var registry = app.MapGroup("/api/v1/vessel-registry").RequireAuthorization("DirectoryRead");
         registry.MapGet("", List).WithName("ListVesselRegistry")
-            .WithDescription("Fleet registry grid: tenant/vessel-scoped ships and tugs with status and profile particulars. q searches code, name and readable IMO.")
+            .WithDescription("Fleet registry grid: tenant/vessel-scoped ships and tugs with status, profile particulars and the tenant classification (fleet group, catalog vessel type). q searches code, name and readable IMO; fleetGroup/vesselType take a definition id or \"none\".")
             .Produces<VesselRegistryPageDto>().Produces(400).Produces(401).Produces(403).Produces(503);
         registry.MapGet("/{id:guid}", Get).WithName("GetVesselRegistryRow")
             .Produces<VesselRegistryRowDto>().Produces(401).Produces(403).Produces(404).Produces(503);
@@ -59,6 +62,14 @@ public static class VesselRegistryEndpoints
         public DateTimeOffset? StatusChangedAt { get; init; }
         public string? StatusReason { get; init; }
         public uint Version { get; init; }
+        public Guid? FleetGroupId { get; init; }
+        public string? FleetGroupCode { get; init; }
+        public string? FleetGroupName { get; init; }
+        public string? FleetGroupStatus { get; init; }
+        public Guid? VesselTypeId { get; init; }
+        public string? VesselTypeCode { get; init; }
+        public string? VesselTypeName { get; init; }
+        public string? VesselTypeStatus { get; init; }
     }
 
     private static IQueryable<Head> Heads(TrustedActor actor, PoseidonDbContext db)
@@ -68,7 +79,16 @@ public static class VesselRegistryEndpoints
             Id = v.Id, Code = v.Code, Name = v.Name, Kind = v.Kind, CompanyId = v.CompanyId,
             CompanyCode = companies ? db.Companies.Where(c => c.Id == v.CompanyId).Select(c => c.Code).FirstOrDefault() : null,
             CompanyName = companies ? db.Companies.Where(c => c.Id == v.CompanyId).Select(c => c.Name).FirstOrDefault() : null,
-            Status = v.Status, StatusChangedAt = v.StatusChangedAt, StatusReason = v.StatusReason, Version = v.Version });
+            Status = v.Status, StatusChangedAt = v.StatusChangedAt, StatusReason = v.StatusReason, Version = v.Version,
+            // MD-02 tenant catalogs: same tenant (query filter + composite FK), readable by every directory reader.
+            FleetGroupId = v.FleetGroupId,
+            FleetGroupCode = db.FleetGroups.Where(g => g.Id == v.FleetGroupId).Select(g => g.Code).FirstOrDefault(),
+            FleetGroupName = db.FleetGroups.Where(g => g.Id == v.FleetGroupId).Select(g => g.Name).FirstOrDefault(),
+            FleetGroupStatus = db.FleetGroups.Where(g => g.Id == v.FleetGroupId).Select(g => g.Status).FirstOrDefault(),
+            VesselTypeId = v.VesselTypeId,
+            VesselTypeCode = db.VesselTypes.Where(t => t.Id == v.VesselTypeId).Select(t => t.Code).FirstOrDefault(),
+            VesselTypeName = db.VesselTypes.Where(t => t.Id == v.VesselTypeId).Select(t => t.Name).FirstOrDefault(),
+            VesselTypeStatus = db.VesselTypes.Where(t => t.Id == v.VesselTypeId).Select(t => t.Status).FirstOrDefault() });
     }
 
     // Same withholding rule as RegulatoryDraftEndpoints.ReadCurrent: a draft tied to a construction file is readable only
@@ -94,7 +114,9 @@ public static class VesselRegistryEndpoints
 
     private static VesselRegistryRowDto Row(TrustedActor actor, Head h, (VesselParticulars Values, bool Withheld) p) => new(h.Id, h.Code, h.Name,
         h.Kind.ToString(), h.CompanyId, h.CompanyCode, h.CompanyName, h.Status, h.StatusChangedAt, h.StatusReason, h.Version,
-        actor.CanEditVessel(h.Id), actor.CanManage, p.Values.Imo, p.Values.Flag, p.Values.ShipType, p.Values.ClassSociety, p.Values.GrossTonnage, p.Withheld);
+        actor.CanEditVessel(h.Id), actor.CanManage, p.Values.Imo, p.Values.Flag, p.Values.ShipType, p.Values.ClassSociety, p.Values.GrossTonnage, p.Withheld,
+        h.FleetGroupId is { } group && h.FleetGroupCode != null ? new(group, h.FleetGroupCode, h.FleetGroupName!, h.FleetGroupStatus!) : null,
+        h.VesselTypeId is { } type && h.VesselTypeCode != null ? new(type, h.VesselTypeCode, h.VesselTypeName!, h.VesselTypeStatus!) : null);
 
     private static (VesselParticulars, bool) Lookup(Dictionary<Guid, (VesselParticulars Values, bool Withheld)> map, Guid id) =>
         map.TryGetValue(id, out var value) ? value : (VesselParticulars.None, false);
@@ -114,13 +136,14 @@ public static class VesselRegistryEndpoints
     }
 
     private static async Task<IResult> List(HttpContext http, PoseidonDbContext db, SecurityAudit audit, int? offset, int? limit, string? q,
-        string? kind, string? status, Guid? companyId, string? sort, string? dir)
+        string? kind, string? status, Guid? companyId, string? sort, string? dir, string? fleetGroup, string? vesselType)
     {
         async Task<IResult> Invalid(string code) { await audit.WriteAsync(http, ReadAction, "Invalid"); return Results.BadRequest(new { code }); }
         if (!VesselRegistryPolicy.IsSearch(q)) return await Invalid("invalid_search");
         if (offset is < 0 or > 100000 || limit is < 1 or > 100) return await Invalid("invalid_pagination");
         if ((kind != null && kind is not ("Ship" or "Tug")) || (status != null && status != "all" && !VesselRegistryPolicy.IsStatus(status)) ||
-            (sort != null && !VesselRegistryPolicy.SortKeys.Contains(sort)) || (dir != null && dir is not ("asc" or "desc")))
+            (sort != null && !VesselRegistryPolicy.SortKeys.Contains(sort)) || (dir != null && dir is not ("asc" or "desc")) ||
+            !VesselRegistryPolicy.IsClassificationFilter(fleetGroup, out var fleetGroupId) || !VesselRegistryPolicy.IsClassificationFilter(vesselType, out var vesselTypeId))
             return await Invalid("invalid_filter");
         var (skip, take) = (offset ?? 0, limit ?? 25);
         var search = q?.Trim() ?? "";
@@ -130,6 +153,10 @@ public static class VesselRegistryEndpoints
         if (kind != null) query = query.Where(x => x.Kind == (kind == "Ship" ? VesselKind.Ship : VesselKind.Tug));
         if (status is VesselRegistryPolicy.Active or VesselRegistryPolicy.Retired) query = query.Where(x => x.Status == status);
         if (companyId is { } company) query = query.Where(x => x.CompanyId == company);
+        if (fleetGroup == VesselRegistryPolicy.Unassigned) query = query.Where(x => x.FleetGroupId == null);
+        else if (fleetGroupId is { } groupFilter) query = query.Where(x => x.FleetGroupId == groupFilter);
+        if (vesselType == VesselRegistryPolicy.Unassigned) query = query.Where(x => x.VesselTypeId == null);
+        else if (vesselTypeId is { } typeFilter) query = query.Where(x => x.VesselTypeId == typeFilter);
 
         VesselRegistryRowDto[] items; int total;
         if (search == "" && !VesselRegistryPolicy.IsParticularSort(key))
@@ -142,6 +169,8 @@ public static class VesselRegistryEndpoints
                 "kind" => descending ? query.OrderByDescending(x => x.Kind) : query.OrderBy(x => x.Kind),
                 "company" => descending ? query.OrderByDescending(x => x.CompanyCode) : query.OrderBy(x => x.CompanyCode),
                 "status" => descending ? query.OrderByDescending(x => x.Status) : query.OrderBy(x => x.Status),
+                "fleetGroup" => descending ? query.OrderByDescending(x => x.FleetGroupCode) : query.OrderBy(x => x.FleetGroupCode),
+                "vesselType" => descending ? query.OrderByDescending(x => x.VesselTypeCode) : query.OrderBy(x => x.VesselTypeCode),
                 _ => descending ? query.OrderByDescending(x => x.Code) : query.OrderBy(x => x.Code)
             };
             var page = await ordered.ThenBy(x => x.Code).ThenBy(x => x.Id).Skip(skip).Take(take).ToArrayAsync(http.RequestAborted);
@@ -175,6 +204,8 @@ public static class VesselRegistryEndpoints
                 "kind" => Order(r => r.Kind, StringComparer.Ordinal),
                 "company" => Order(r => r.CompanyCode, text),
                 "status" => Order(r => r.Status, StringComparer.Ordinal),
+                "fleetGroup" => Order(r => r.FleetGroup?.Code, StringComparer.Ordinal),
+                "vesselType" => Order(r => r.VesselType?.Code, StringComparer.Ordinal),
                 "imo" => Known(r => r.Imo, StringComparer.Ordinal),
                 "flag" => Known(r => r.Flag, text),
                 "shipType" => Known(r => r.ShipType, text),

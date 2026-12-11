@@ -44,6 +44,10 @@ public sealed class Vessel : ITenantEntity
     public string Status { get; set; } = "Active";
     public DateTimeOffset? StatusChangedAt { get; set; }
     public string? StatusReason { get; set; }
+    // MD-02: the tenant's own classification (one fleet group, one catalog vessel type; both optional). The type's kind
+    // equals the vessel kind (composite FK on TenantId, VesselTypeId, Kind). Not the regulatory ShipType particular.
+    public Guid? FleetGroupId { get; set; }
+    public Guid? VesselTypeId { get; set; }
     public uint Version { get; set; }
 }
 

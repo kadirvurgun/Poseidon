@@ -7698,6 +7698,64 @@ namespace Poseidon.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Poseidon.Persistence.FleetGroup", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasDefaultValue("Active");
+
+                    b.Property<DateTimeOffset?>("StatusChangedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("StatusReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("IX_FleetGroups_Code");
+
+                    b.ToTable("FleetGroups", "core", t =>
+                        {
+                            t.HasCheckConstraint("CK_FleetGroups_Retirement", "\"Status\" = 'Active' OR (\"StatusChangedAt\" IS NOT NULL AND \"StatusReason\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_FleetGroups_Status", "\"Status\" IN ('Active', 'Retired')");
+
+                            t.HasCheckConstraint("CK_FleetGroups_Text", "\"Code\" ~ '^[A-Z0-9][A-Z0-9_.-]{0,39}$' AND length(btrim(\"Name\")) BETWEEN 1 AND 120");
+                        });
+                });
+
             modelBuilder.Entity("Poseidon.Persistence.HrAbsence", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -24579,6 +24637,9 @@ namespace Poseidon.Persistence.Migrations
                     b.Property<Guid>("CompanyId")
                         .HasColumnType("uuid");
 
+                    b.Property<Guid?>("FleetGroupId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Kind")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -24609,12 +24670,21 @@ namespace Poseidon.Persistence.Migrations
                         .HasColumnType("xid")
                         .HasColumnName("xmin");
 
+                    b.Property<Guid?>("VesselTypeId")
+                        .HasColumnType("uuid");
+
                     b.HasKey("TenantId", "Id");
 
                     b.HasIndex("TenantId", "Code")
                         .IsUnique();
 
                     b.HasIndex("TenantId", "CompanyId");
+
+                    b.HasIndex("TenantId", "FleetGroupId")
+                        .HasDatabaseName("IX_Vessels_FleetGroup");
+
+                    b.HasIndex("TenantId", "VesselTypeId", "Kind")
+                        .HasDatabaseName("IX_Vessels_VesselType");
 
                     b.ToTable("Vessels", "core", t =>
                         {
@@ -24879,6 +24949,70 @@ namespace Poseidon.Persistence.Migrations
                     b.ToTable("VesselProfileFieldSourceReceipts", "core", t =>
                         {
                             t.HasCheckConstraint("CK_VesselProfileFieldSourceReceipts_Sequence", "\"Sequence\" > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.VesselType", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasDefaultValue("Active");
+
+                    b.Property<DateTimeOffset?>("StatusChangedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("StatusReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("TenantId", "Id");
+
+                    b.HasAlternateKey("TenantId", "Id", "Kind")
+                        .HasName("AK_VesselTypes_Kind");
+
+                    b.HasIndex("TenantId", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("IX_VesselTypes_Code");
+
+                    b.ToTable("VesselTypes", "core", t =>
+                        {
+                            t.HasCheckConstraint("CK_VesselTypes_Kind", "\"Kind\" IN ('Ship', 'Tug')");
+
+                            t.HasCheckConstraint("CK_VesselTypes_Retirement", "\"Status\" = 'Active' OR (\"StatusChangedAt\" IS NOT NULL AND \"StatusReason\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_VesselTypes_Status", "\"Status\" IN ('Active', 'Retired')");
+
+                            t.HasCheckConstraint("CK_VesselTypes_Text", "\"Code\" ~ '^[A-Z0-9][A-Z0-9_.-]{0,39}$' AND length(btrim(\"Name\")) BETWEEN 1 AND 120");
                         });
                 });
 
@@ -28989,6 +29123,16 @@ namespace Poseidon.Persistence.Migrations
                         .HasConstraintName("FK_FleetCatalogDraftRevision_Prior");
                 });
 
+            modelBuilder.Entity("Poseidon.Persistence.FleetGroup", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_FleetGroups_Tenant");
+                });
+
             modelBuilder.Entity("Poseidon.Persistence.HrAbsence", b =>
                 {
                     b.HasOne("Poseidon.Persistence.HrLeaveRequest", null)
@@ -32171,6 +32315,19 @@ namespace Poseidon.Persistence.Migrations
                         .HasForeignKey("TenantId", "CompanyId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Poseidon.Persistence.FleetGroup", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "FleetGroupId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_Vessels_FleetGroup");
+
+                    b.HasOne("Poseidon.Persistence.VesselType", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "VesselTypeId", "Kind")
+                        .HasPrincipalKey("TenantId", "Id", "Kind")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_Vessels_VesselType");
                 });
 
             modelBuilder.Entity("Poseidon.Persistence.VesselCertificate", b =>
@@ -32234,6 +32391,16 @@ namespace Poseidon.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("FK_VesselProfileFieldSourceReceipt_Declaration");
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.VesselType", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_VesselTypes_Tenant");
                 });
 
             modelBuilder.Entity("Poseidon.Persistence.VoiceEventDraft", b =>
