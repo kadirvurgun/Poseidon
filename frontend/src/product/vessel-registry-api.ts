@@ -14,12 +14,20 @@ export type RegistryRow = Readonly<{
   version: number; canEdit: boolean; canManage: boolean
   imo: string | null; flag: string | null; shipType: string | null; classSociety: string | null; grossTonnage: number | null
   particularsWithheld: boolean
+  /** MD-02 tenant classification; null = not assigned. A retired group or type stays on the vessels that carry it. */
+  fleetGroup: RegistryRef | null; vesselType: RegistryRef | null
 }>
+export type RegistryRef = Readonly<{ id: string; code: string; name: string; status: VesselStatus }>
 export type RegistryPage = Readonly<{ items: readonly RegistryRow[]; offset: number; limit: number; total: number }>
 
 const isObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 const str = (v: unknown) => typeof v === 'string'
 const optStr = (v: unknown) => v === null || v === undefined || typeof v === 'string'
+function decodeRef(v: unknown): RegistryRef | null {
+  if (v === null || v === undefined) return null
+  if (!isObject(v) || !str(v.id) || !str(v.code) || !str(v.name) || (v.status !== 'Active' && v.status !== 'Retired')) throw new ApiError(502, 'invalid_contract')
+  return { id: v.id as string, code: v.code as string, name: v.name as string, status: v.status }
+}
 const count = (v: unknown) => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0
 
 export function decodeRegistryRow(value: unknown): RegistryRow {
@@ -39,6 +47,7 @@ export function decodeRegistryRow(value: unknown): RegistryRow {
     imo: (v.imo as string | null) ?? null, flag: (v.flag as string | null) ?? null, shipType: (v.shipType as string | null) ?? null,
     classSociety: (v.classSociety as string | null) ?? null, grossTonnage: (v.grossTonnage as number | null) ?? null,
     particularsWithheld: v.particularsWithheld,
+    fleetGroup: decodeRef(v.fleetGroup), vesselType: decodeRef(v.vesselType),
   }
 }
 export function decodeRegistryPage(value: unknown): RegistryPage {
@@ -48,7 +57,7 @@ export function decodeRegistryPage(value: unknown): RegistryPage {
 }
 
 /** Grid column keys are the server sort keys; kind and status are the server filters. */
-export const registrySortKeys = ['code', 'name', 'kind', 'company', 'status', 'imo', 'flag', 'shipType', 'gt'] as const
+export const registrySortKeys = ['code', 'name', 'kind', 'company', 'status', 'imo', 'flag', 'shipType', 'gt', 'fleetGroup', 'vesselType'] as const
 export function registryPath(query: GridQuery): string {
   const params = new URLSearchParams()
   const q = query.q.trim()
@@ -56,6 +65,10 @@ export function registryPath(query: GridQuery): string {
   const kind = query.filters.kind, status = query.filters.status
   if (kind === 'Ship' || kind === 'Tug') params.set('kind', kind)
   if (status === 'Active' || status === 'Retired') params.set('status', status)
+  for (const key of ['fleetGroup', 'vesselType'] as const) {
+    const value = query.filters[key]
+    if (value && (value === 'none' || /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value))) params.set(key, value)
+  }
   if (query.sort && (registrySortKeys as readonly string[]).includes(query.sort)) { params.set('sort', query.sort); params.set('dir', query.dir) }
   params.set('offset', String((query.page - 1) * query.pageSize))
   params.set('limit', String(Math.min(100, query.pageSize)))
@@ -73,4 +86,11 @@ export type RegistryRoute = Readonly<{ view: 'list' } | { view: 'new' } | { view
 export function readRegistryRoute(pathname: string, search = ''): RegistryRoute | null {
   const route = readEntityRoute('/app/vessel-registry', pathname, search)
   return route?.view === 'record' ? { view: 'record', id: route.id, edit: route.edit, retire: route.action === 'retire' } : route
+}
+
+/** MD-02: sets the vessel's whole classification (null clears one); the server checks kind, retired records and version. */
+export async function setVesselClassification(id: string, body: { fleetGroupId: string | null; vesselTypeId: string | null; expectedVersion: number }, csrf: string, key: string, signal: AbortSignal) {
+  return decodeRegistryRow(await request<unknown>(`vessels/${encodeURIComponent(id)}/classification`, signal, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Idempotency-Key': key }, body: JSON.stringify(body),
+  }))
 }

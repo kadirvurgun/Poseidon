@@ -244,6 +244,8 @@ const labels: Record<string, {
     companies: { tr: sourceText("tr", "pairs.m_3ff4996c5348b429"), en: sourceText("en", "pairs.m_3ff4996c5348b429"), icon: Building2, group: 'workspace' },
     // MD-01: Tanımlamalar › Gemiler ve römorkörler.
     'vessel-registry': { tr: sourceText("tr", "pairs.m_d3f1000000000001"), en: sourceText("en", "pairs.m_d3f1000000000001"), icon: Ship, group: 'workspace' },
+    'fleet-groups': { tr: sourceText("tr", "pairs.m_d3f1000000000004"), en: sourceText("en", "pairs.m_d3f1000000000004"), icon: Ship, group: 'workspace' },
+    'vessel-types': { tr: sourceText("tr", "pairs.m_d3f1000000000005"), en: sourceText("en", "pairs.m_d3f1000000000005"), icon: Ship, group: 'workspace' },
     'system-health': { tr: sourceText("tr", "pairs.m_4e40e458d82d0a06"), en: sourceText("en", "pairs.m_4e40e458d82d0a06"), icon: Gauge, group: 'workspace' },
     'notification-escalation': { tr: sourceText("tr", "pairs.m_11fcfe7e5ea66ca5"), en: sourceText("en", "pairs.m_11fcfe7e5ea66ca5"), icon: ClipboardList, group: 'workspace' },
     'offline-conflict-center': { tr: sourceText("tr", "pairs.m_494839deca172186"), en: sourceText("en", "pairs.m_494839deca172186"), icon: ClipboardList, group: 'workspace' },

@@ -22,6 +22,7 @@ const item = (id: string, href: string, title: Title, requires = id): SettingsIt
 export const settingsCatalog: readonly SettingsCategory[] = [
   // UX-03 (docs/analysis/product-ux-gap-20261211.md §2): the customer's own master data comes first.
   { id: 'definitions', icon: Database, items: [item('vessel-registry', '/app/vessel-registry', { pair: 'pairs.m_d3f1000000000001' }),
+    item('fleet-groups', '/app/fleet-groups', { pair: 'pairs.m_d3f1000000000004' }), item('vessel-types', '/app/vessel-types', { pair: 'pairs.m_d3f1000000000005' }),
     item('companies', '/app/companies', { pair: 'pairs.m_3ff4996c5348b429' }), item('system-lookups', '/app/system-lookups', { pair: 'pairs.m_c0f1a2b3c4d5e601' })] },
   { id: 'access', icon: Users, items: [item('user-admin', '/app/user-admin', { pair: 'pairs.m_7c3d9a1e5b2f4a68' }), item('permission-matrix', '/app/permission-matrix', { pair: 'pairs.m_c0f1a2b3c4d5e604' }),
     item('user-groups', '/app/user-groups', { copy: 'itemGroups' }, 'permission-matrix'), item('users-mfa', '/app/users-mfa', { copy: 'itemMfa' }, 'permission-matrix'),

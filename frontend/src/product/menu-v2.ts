@@ -118,6 +118,9 @@ const pageRows: [id: string, section: MenuSectionKey, group: string | null, labe
   ['project-pilot', 'settings', 'project', 'pairs.m_a2e000200000003b', null, 'project'], // Proje ve pilot
   ['vessels-tugs', 'definitions', null, 'pairs.m_d3f1000000000001', null, 'admin'], // Gemiler ve römorkörler
   // UX-03: master data opens as its own list page instead of a tab of a settings page.
+  // MD-02: fleet groups and the tenant's vessel type catalog.
+  ['fleet-groups-page', 'definitions', null, 'pairs.m_d3f1000000000004', null, 'admin'], // Filo grupları
+  ['vessel-types-page', 'definitions', null, 'pairs.m_d3f1000000000005', null, 'admin'], // Gemi tipleri
   ['companies-page', 'definitions', null, 'pairs.m_3ff4996c5348b429', null, 'admin'], // Şirketler
   ['code-lists', 'definitions', null, 'pairs.m_c0f1a2b3c4d5e601', null, 'admin'], // Kod listeleri ve ek alanlar
 ]
@@ -338,7 +341,7 @@ const extraRows: [key: string, page: string, placement: MenuPlacement][] = [
   ['import', 'integrations', 'tab'], ['data-reconciliation', 'integrations', 'tab'],
   // IDENTITY-LOCAL-01: built-in identity administration, tenancy/platform and the user's own account.
   // MD-01: vessel and tug definitions.
-  ['vessel-registry', 'vessels-tugs', 'page'],
+  ['vessel-registry', 'vessels-tugs', 'page'], ['fleet-groups', 'fleet-groups-page', 'page'], ['vessel-types', 'vessel-types-page', 'page'],
   ['identity-admin', 'companies-users', 'tab'], ['platform-admin', 'companies-users', 'tab'], ['account', 'companies-users', 'tab'],
 ]
 

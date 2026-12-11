@@ -92,6 +92,7 @@ import { ResetPasswordPage, VerifyEmailPage } from './identity/TokenPages';
 import { AccountWorkspace } from './identity/AccountWorkspace';
 import { IdentityAdminWorkspace } from './identity/IdentityAdminWorkspace';
 import { VesselRegistryWorkspace } from './product/VesselRegistryWorkspace';
+import { ClassificationWorkspace } from './product/ClassificationWorkspace';
 import { PlatformAdminWorkspace } from './identity/PlatformAdminWorkspace';
 type Connection = 'loading' | 'available' | 'error';
 const content = localizedCopy("App_tsx_content");
@@ -188,6 +189,9 @@ const appRoutes: readonly AppRouteRule[] = [
     ['IdentityAdminWorkspace', path => /^\/app\/identity-admin(?:\/|$)/.test(path), () => <IdentityAdminWorkspace />],
     // MD-01: vessel and tug definitions (list, new, record, edit).
     ['VesselRegistryWorkspace', path => /^\/app\/vessel-registry(?:\/|$)/.test(path), () => <VesselRegistryWorkspace />],
+    // MD-02: fleet groups and the vessel type catalog (Tanımlamalar).
+    ['FleetGroupsWorkspace', path => /^\/app\/fleet-groups(?:\/|$)/.test(path), () => <ClassificationWorkspace resource="fleet-groups" />],
+    ['VesselTypesWorkspace', path => /^\/app\/vessel-types(?:\/|$)/.test(path), () => <ClassificationWorkspace resource="vessel-types" />],
     ['PlatformAdminWorkspace', path => /^\/app\/platform-admin(?:\/|$)/.test(path), () => <PlatformAdminWorkspace />],
     // USER-ADMIN-02: invitation acceptance; reached only through an invitation link, never a navigation destination.
     ['AcceptInvitationPage', path => /^\/app\/accept-invitation\/?$/.test(path), () => <AcceptInvitationPage />],

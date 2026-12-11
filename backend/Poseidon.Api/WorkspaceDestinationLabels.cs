@@ -16,6 +16,8 @@ internal static class WorkspaceDestinationLabels
         ["companies"] = ["Şirketler", "Companies"],
         ["fleet"] = ["Filo", "Fleet"],
         ["vessel-registry"] = ["Gemiler ve römorkörler", "Vessels and tugs"],
+        ["fleet-groups"] = ["Filo grupları", "Fleet groups"],
+        ["vessel-types"] = ["Gemi tipleri", "Vessel types"],
         ["audit"] = ["İşlem geçmişi", "Action history"],
         ["audit-ready"] = ["Denetime hazır iz", "Audit-ready trace"],
         ["executive-dashboard"] = ["Yönetim panosu", "Management dashboard"],

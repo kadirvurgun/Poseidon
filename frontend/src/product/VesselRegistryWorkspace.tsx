@@ -1,5 +1,5 @@
-import { useCallback, useMemo, useState } from 'react'
-import { EntityGrid, usePatternText, useGridQueryState, type GridColumn, type GridCommand } from '../components/patterns'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { defaultGridQuery, EntityGrid, usePatternText, useGridQueryState, type GridColumn, type GridCommand } from '../components/patterns'
 import { Button } from '../components/ui/button'
 import { useAppLanguage } from '../i18n'
 import { localizedCopy, localizedText } from '../i18n/messages'
@@ -7,7 +7,8 @@ import * as api from './api'
 import { DirectoryEditor } from './DirectoryEditor'
 import { EntityBackLink, EntityWorkspace, failureKind, useCommandKey, useRecord, useServerList } from './EntityWorkspace'
 import { EnterprisePageHeader } from './EnterprisePatterns'
-import { listRegistry, registryRow, setVesselStatus, type RegistryRow } from './vessel-registry-api'
+import { listClassification, type ClassificationResource, type ClassificationRow } from './classification-api'
+import { listRegistry, registryRow, setVesselClassification, setVesselStatus, type RegistryRef, type RegistryRow } from './vessel-registry-api'
 
 // MD-01 (docs/analysis/product-ux-gap-20261211.md): "Tanımlamalar › Gemiler ve römorkörler".
 // The customer defines its own fleet here: the page opens on the fleet-wide grid (search, column filters, sort, paging,
@@ -38,6 +39,19 @@ export function VesselRegistryWorkspace() {
   </EntityWorkspace>
 }
 
+/** MD-02 options: the tenant's fleet groups and vessel types (first 100 by code, every status), for filters and assignment. */
+function useClassificationOptions(resource: ClassificationResource) {
+  const [rows, setRows] = useState<readonly ClassificationRow[]>([])
+  useEffect(() => {
+    const controller = new AbortController()
+    listClassification(resource, { ...defaultGridQuery, sort: 'code', pageSize: 100 }, controller.signal)
+      .then(page => { if (!controller.signal.aborted) setRows(page.items) }).catch(() => { /* Without options the filter and the assignment stay empty; the server still decides. */ })
+    return () => controller.abort()
+  }, [resource])
+  return rows
+}
+const refLabel = (c: typeof registryCopy['tr'], ref: RegistryRef | null) => ref ? `${ref.code} · ${ref.name}${ref.status === 'Retired' ? ` (${c.statusRetired})` : ''}` : '—'
+
 function BackLink({ go }: { go: (href: string) => void }) {
   const [language] = useAppLanguage(), c = registryCopy[language]
   return <EntityBackLink href={base} label={c.backToList} go={go}/>
@@ -47,6 +61,7 @@ function RegistryList({ session, go }: { session: api.Session | null; go: (href:
   const [language] = useAppLanguage(), c = registryCopy[language]
   const [query, setQuery] = useGridQueryState({ initial: { sort: 'code' } })
   const list = useServerList(query, listRegistry)
+  const groups = useClassificationOptions('fleet-groups'), types = useClassificationOptions('vessel-types')
   const kindLabel = useCallback((kind: RegistryRow['kind']) => kind === 'Ship' ? c.kindShip : c.kindTug, [c])
   const statusLabel = useCallback((status: RegistryRow['status']) => status === 'Active' ? c.statusActive : c.statusRetired, [c])
   const particular = useCallback((row: RegistryRow, value: string | number | null) => row.particularsWithheld ? c.withheld : value ?? '—', [c])
@@ -60,9 +75,13 @@ function RegistryList({ session, go }: { session: api.Session | null; go: (href:
     { key: 'flag', header: c.colFlag, value: r => r.flag, cell: r => particular(r, r.flag), sortable: true },
     { key: 'shipType', header: c.colType, value: r => r.shipType, cell: r => particular(r, r.shipType), sortable: true },
     { key: 'gt', header: c.colGt, value: r => r.grossTonnage, cell: r => particular(r, r.grossTonnage), sortable: true, align: 'end' },
+    { key: 'fleetGroup', header: c.colFleetGroup, value: r => r.fleetGroup?.code ?? null, cell: r => refLabel(c, r.fleetGroup), sortable: true,
+      filter: { kind: 'select', options: [{ value: 'none', label: c.unassigned }, ...groups.map(g => ({ value: g.id, label: `${g.code} · ${g.name}` }))] } },
+    { key: 'vesselType', header: c.colVesselType, value: r => r.vesselType?.code ?? null, cell: r => refLabel(c, r.vesselType), sortable: true,
+      filter: { kind: 'select', options: [{ value: 'none', label: c.unassigned }, ...types.map(t => ({ value: t.id, label: `${t.code} · ${t.name}` }))] } },
     { key: 'status', header: c.colStatus, value: r => r.status, cell: r => <span data-slot="badge" data-tone={r.status === 'Active' ? 'success' : 'neutral'}>{statusLabel(r.status)}</span>,
       sortable: true, filter: { kind: 'select', options: [{ value: 'Active', label: c.statusActive }, { value: 'Retired', label: c.statusRetired }] } },
-  ], [c, go, kindLabel, statusLabel, particular])
+  ], [c, go, kindLabel, statusLabel, particular, groups, types])
   const commands: GridCommand<RegistryRow>[] = [
     ...(session?.canCreate ? [{ key: 'new', kind: 'new' as const, run: () => go(`${base}/new`) }] : []),
     { key: 'view', kind: 'view', run: rows => go(`${base}/${rows[0].id}`) },
@@ -145,6 +164,7 @@ function RegistryRecord({ id, edit, retire, session, go, onDirty }: { id: string
         {r.status === 'Retired' && r.statusReason && <div><dt>{c.retireReason}</dt><dd>{r.statusReason}</dd></div>}
       </dl>
     </section>
+    <ClassificationSection row={r} session={session} onSaved={updated => setRow({ state: 'ready', data: updated })} onDirty={onDirty}/>
     <section className="vessel-registry__section" aria-labelledby="vr-particulars">
       <h2 id="vr-particulars">{c.particularsTitle}</h2>
       <dl className="vessel-registry__facts">
@@ -166,4 +186,53 @@ function RegistryRecord({ id, edit, retire, session, go, onDirty }: { id: string
       </div>
     </section>}
   </>
+}
+
+/** MD-02: the vessel's fleet group and vessel type. Only active records of the vessel's kind are offered; a retired one it already carries stays listed. */
+function ClassificationSection({ row, session, onSaved, onDirty }: { row: RegistryRow; session: api.Session | null; onSaved: (row: RegistryRow) => void; onDirty: (dirty: boolean) => void }) {
+  const [language] = useAppLanguage(), c = registryCopy[language]
+  const groups = useClassificationOptions('fleet-groups'), types = useClassificationOptions('vessel-types')
+  const [group, setGroup] = useState(row.fleetGroup?.id ?? '')
+  const [type, setType] = useState(row.vesselType?.id ?? '')
+  const [busy, setBusy] = useState(false)
+  const [note, setNote] = useState<string | null>(null)
+  const [failure, setFailure] = useState<string | null>(null)
+  const command = useCommandKey()
+  const groupOptions = groups.filter(g => g.status === 'Active' || g.id === row.fleetGroup?.id)
+  const typeOptions = types.filter(t => t.kind === row.kind && (t.status === 'Active' || t.id === row.vesselType?.id))
+  const changed = group !== (row.fleetGroup?.id ?? '') || type !== (row.vesselType?.id ?? '')
+  const save = async () => {
+    if (!session) return
+    const body = { fleetGroupId: group || null, vesselTypeId: type || null, expectedVersion: row.version }
+    setBusy(true); setNote(null); setFailure(null)
+    try {
+      const updated = await setVesselClassification(row.id, body, session.csrfToken, command.keyFor(JSON.stringify(body)), new AbortController().signal)
+      command.done(); onDirty(false); onSaved(updated); setNote(c.classificationSaved)
+    } catch (error) { setFailure(failureText(c, error instanceof api.ApiError ? error : null)) } finally { setBusy(false) }
+  }
+  return <section className="vessel-registry__section" aria-labelledby="vr-classification">
+    <h2 id="vr-classification">{c.classificationTitle}</h2>
+    {!row.canEdit ? <dl className="vessel-registry__facts">
+        <div><dt>{c.colFleetGroup}</dt><dd>{refLabel(c, row.fleetGroup)}</dd></div>
+        <div><dt>{c.colVesselType}</dt><dd>{refLabel(c, row.vesselType)}</dd></div>
+      </dl>
+      : <>
+        <p className="vessel-registry__hint">{c.classificationHint}</p>
+        <div className="vessel-registry__facts">
+          <div><label htmlFor="vr-group">{c.colFleetGroup}</label>
+            <select id="vr-group" value={group} onChange={e => { setGroup(e.target.value); onDirty(true) }}>
+              <option value="">{c.unassigned}</option>
+              {groupOptions.map(g => <option key={g.id} value={g.id}>{g.code} · {g.name}{g.status === 'Retired' ? ` (${c.statusRetired})` : ''}</option>)}
+            </select></div>
+          <div><label htmlFor="vr-type">{c.colVesselType}</label>
+            <select id="vr-type" value={type} onChange={e => { setType(e.target.value); onDirty(true) }}>
+              <option value="">{c.unassigned}</option>
+              {typeOptions.map(t => <option key={t.id} value={t.id}>{t.code} · {t.name}{t.status === 'Retired' ? ` (${c.statusRetired})` : ''}</option>)}
+            </select></div>
+        </div>
+        <div className="vessel-registry__actions"><Button disabled={busy || !changed} onClick={() => void save()}>{c.saveClassification}</Button></div>
+      </>}
+    {note && <p role="status">{note}</p>}
+    {failure && <p role="alert">{failure}</p>}
+  </section>
 }

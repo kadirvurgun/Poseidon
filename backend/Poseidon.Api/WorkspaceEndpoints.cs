@@ -192,7 +192,8 @@ public static class WorkspaceEndpoints
     private static NavigationDto[] BaseDestinations(TrustedActor actor) =>
         actor.TenantWideRead || actor.TenantWideManage
             // MD-01: the vessel and tug definitions list (Tanımlamalar) sits with the company list: tenant-wide readers and managers.
-            ? [new("today", "/app/today"), new("companies", "/app/companies"), new("fleet", "/app/fleet"), new("vessel-registry", "/app/vessel-registry")]
+            ? [new("today", "/app/today"), new("companies", "/app/companies"), new("fleet", "/app/fleet"), new("vessel-registry", "/app/vessel-registry"),
+                new("fleet-groups", "/app/fleet-groups"), new("vessel-types", "/app/vessel-types")]
             : [new("today", "/app/today"), new("fleet", "/app/fleet")];
 
     private static readonly string[] SearchQueryKeys = ["q", "offset", "limit"];

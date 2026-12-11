@@ -29,7 +29,11 @@ export type EntityContext = Readonly<{
 
 export function useEntityRoute(base: string) {
   const [route, setRoute] = useState<EntityRoute | null>(() => readEntityRoute(base, window.location.pathname, window.location.search))
-  const [dirty, setDirty] = useState(false)
+  const [dirty, setDirtyState] = useState(false)
+  // The ref answers "dirty?" synchronously: a form that clears its dirty flag and moves on in the same handler
+  // (save → go to the record) must move inside the page, not through a guarded reload.
+  const dirtyRef = useRef(false)
+  const setDirty = useCallback((value: boolean) => { dirtyRef.current = value; setDirtyState(value) }, [])
   useEffect(() => {
     const pop = () => setRoute(readEntityRoute(base, window.location.pathname, window.location.search))
     addEventListener('popstate', pop); return () => removeEventListener('popstate', pop)
@@ -43,11 +47,11 @@ export function useEntityRoute(base: string) {
     const url = new URL(href, window.location.href)
     const next = readEntityRoute(base, url.pathname, url.search)
     if (!next) { navigateTo(href); return }
-    if (dirty) { window.location.assign(url.pathname + url.search); return }
+    if (dirtyRef.current) { window.location.assign(url.pathname + url.search); return }
     history.pushState(null, '', url.pathname + url.search)
     setRoute(next)
     window.scrollTo(0, 0)
-  }, [base, dirty])
+  }, [base])
   return { route, go, dirty, setDirty }
 }
 
