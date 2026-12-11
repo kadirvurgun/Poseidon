@@ -1,7 +1,7 @@
 ---
 key: vessel-registry
 title: Gemiler ve römorkörler
-roles: [Tenant Admin, Fleet Manager]
+roles: [Tenant Admin, Shore Operations]
 permissions: [directory.read, directory.write]
 related: [fleet, companies, tenant-configuration]
 screenshots: []
