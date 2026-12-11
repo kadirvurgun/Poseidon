@@ -38,7 +38,7 @@ export function ResetPasswordPage() {
         <StepHeading lead={t.resetLead}>{t.resetTitle}</StepHeading>
         <div aria-live="assertive">{error && <p role="alert" className="signin-alert">{error}</p>}</div>
         <form className="identity-form" noValidate onSubmit={e => { e.preventDefault(); void submit() }}>
-          <PasswordField id="reset-new" label={t.newPassword} value={next} onValueChange={setNext} shared={shared} autoComplete="new-password" required/>
+          <PasswordField id="reset-new" label={t.newPasswordLabel} value={next} onValueChange={setNext} shared={shared} autoComplete="new-password" required/>
           <PasswordField id="reset-confirm" label={t.confirm} value={confirm} onValueChange={setConfirm} shared={shared} autoComplete="new-password" required aria-invalid={mismatch || undefined}/>
           {mismatch && <p role="alert" className="identity-alert">{t.mismatch}</p>}
           <PasswordChecklist value={next} rules={defaultPasswordRules} shared={shared} refused={refused}/>

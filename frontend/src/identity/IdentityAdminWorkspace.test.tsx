@@ -164,7 +164,7 @@ function provider(patch: Partial<Provider> = {}): Provider {
 it('provider secret is write-only: never prefilled, kept when empty, removed only with clear', async () => {
   const saved = vi.fn()
   render(<ProviderForm provider={provider()} t={t} language="en" onClose={() => undefined} onSaved={saved}/>)
-  const secret = screen.getByLabelText(t.clientSecret) as HTMLInputElement
+  const secret = screen.getByLabelText(t.clientSecretLabel) as HTMLInputElement
   expect(secret.value).toBe('')
   expect(secret.type).toBe('password')
   expect(screen.getByText(new RegExp(t.secretStored))).toBeInTheDocument()
@@ -194,10 +194,10 @@ it('a new Google provider prefills the authority and sends the typed secret once
   expect(screen.getByLabelText(t.authority)).toHaveValue('https://login.microsoftonline.com/tenant-a/v2.0')
   await userEvent.type(screen.getByLabelText(t.code), 'ms')
   await userEvent.type(screen.getByLabelText(t.providerDisplayName), 'Microsoft')
-  await userEvent.type(screen.getByLabelText(t.clientSecret), 'synthetic-secret')
+  await userEvent.type(screen.getByLabelText(t.clientSecretLabel), 'synthetic-secret')
   await userEvent.click(screen.getByRole('button', { name: 'Save' }))
   await waitFor(() => expect(posts).toHaveLength(1))
   expect(posts[0].url).toBe('/api/v1/identity/providers')
   expect(posts[0].body).toMatchObject({ kind: 'Microsoft', code: 'MS', clientSecret: 'synthetic-secret', directoryTenant: 'tenant-a' })
-  expect(screen.getByLabelText(t.clientSecret)).toHaveValue('')
+  expect(screen.getByLabelText(t.clientSecretLabel)).toHaveValue('')
 })

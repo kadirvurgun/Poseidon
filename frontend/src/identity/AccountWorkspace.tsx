@@ -292,11 +292,11 @@ function SecurityTab({ t, shared, language }: { t: Copy; shared: SharedCopy; lan
       <h2 id="sec-password">{t.passwordTitle}</h2>
       <p className="identity-hint">{s.passwordChangedAt ? <>{t.passwordChangedAt} <DateTimeText value={s.passwordChangedAt} language={language}/></> : s.passwordSet ? t.passwordSet : t.passwordNotSet}</p>
       <form className="identity-form" aria-label={t.passwordTitle} onSubmit={e => { e.preventDefault(); void changePassword() }}>
-        {s.passwordSet && <PasswordField label={t.currentPassword} value={pw.current} onValueChange={v => setPw({ ...pw, current: v })} shared={shared} autoComplete="current-password"/>}
-        <PasswordField label={t.newPassword} value={pw.next} onValueChange={v => { setPw({ ...pw, next: v }); setRefused([]) }} shared={shared} autoComplete="new-password"/>
-        <PasswordField label={t.confirmPassword} value={pw.confirm} onValueChange={v => setPw({ ...pw, confirm: v })} shared={shared} autoComplete="new-password"/>
+        {s.passwordSet && <PasswordField label={t.currentPasswordLabel} value={pw.current} onValueChange={v => setPw({ ...pw, current: v })} shared={shared} autoComplete="current-password"/>}
+        <PasswordField label={t.newPasswordLabel} value={pw.next} onValueChange={v => { setPw({ ...pw, next: v }); setRefused([]) }} shared={shared} autoComplete="new-password"/>
+        <PasswordField label={t.confirmPasswordLabel} value={pw.confirm} onValueChange={v => setPw({ ...pw, confirm: v })} shared={shared} autoComplete="new-password"/>
         <PasswordChecklist value={pw.next} rules={rules} shared={shared} refused={refused}/>
-        <div className="identity-actions"><Button type="submit" disabled={disabled}>{t.changePassword}</Button></div>
+        <div className="identity-actions"><Button type="submit" disabled={disabled}>{t.changePasswordAction}</Button></div>
       </form>
     </section>
     <section className="identity-section" aria-labelledby="sec-email">
@@ -329,7 +329,7 @@ function SecurityTab({ t, shared, language }: { t: Copy; shared: SharedCopy; lan
       {(mode === 'disable' || mode === 'regenerate') && <form className="identity-form" aria-label={mode === 'disable' ? t.totpDisable : t.recoveryRegenerate}
         onSubmit={e => { e.preventDefault(); void withPassword() }}>
         <p className="identity-note">{mode === 'disable' ? t.totpDisableNote : t.recoveryRegenerateNote}</p>
-        <PasswordField label={t.currentPassword} value={confirmPassword} onValueChange={setConfirmPassword} shared={shared} autoComplete="current-password"/>
+        <PasswordField label={t.currentPasswordLabel} value={confirmPassword} onValueChange={setConfirmPassword} shared={shared} autoComplete="current-password"/>
         <div className="identity-actions"><Button type="submit" variant={mode === 'disable' ? 'destructive' : 'default'} disabled={disabled}>{mode === 'disable' ? t.totpDisable : t.recoveryRegenerate}</Button>
           <Button type="button" variant="outline" disabled={cmd.busy} onClick={() => { setMode(''); setConfirmPassword('') }}>{shared.cancel}</Button></div>
       </form>}
@@ -440,7 +440,7 @@ function LinkedTab({ t, shared, language, initial }: { t: Copy; shared: SharedCo
       <h3>{t.ldapTitle}</h3>
       <div className="identity-field"><label htmlFor="ldap-username">{t.ldapUsername}</label>
         <input id="ldap-username" autoComplete="username" value={ldap.username} onChange={e => setLdap({ ...ldap, username: e.target.value })}/></div>
-      <PasswordField label={t.ldapPassword} value={ldap.password} onValueChange={v => setLdap({ ...ldap, password: v })} shared={shared} autoComplete="current-password"/>
+      <PasswordField label={t.ldapPasswordLabel} value={ldap.password} onValueChange={v => setLdap({ ...ldap, password: v })} shared={shared} autoComplete="current-password"/>
       <div className="identity-actions"><Button type="submit" disabled={disabled}>{t.link}</Button>
         <Button type="button" variant="outline" disabled={cmd.busy} onClick={() => setLdap(null)}>{shared.cancel}</Button></div>
     </form>}

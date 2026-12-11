@@ -9,7 +9,7 @@ import { PoseidonMark } from '../product/PoseidonMark'
 import { ApiError } from '../product/api'
 import { rememberSessionHint } from '../product/session-hint'
 import { defaultPasswordRules, readIdentitySession, safeReturnUrl } from './identity-http'
-import { identitySharedCopy, PasswordChecklist, PasswordField, passwordProblemLines, type SharedCopy } from './identity-ui'
+import { identitySharedCopy, PasswordChecklist, PasswordField, passwordProblemLines, type SharedCopy, word } from './identity-ui'
 import { externalStartHref, signInApi, type MfaMethod, type SignInOptions, type SignInProvider } from './sign-in-api'
 import { TotpEnrollment } from './TotpEnrollment'
 import heroMap from './assets/hero-map-20261209.svg?url'
@@ -256,7 +256,7 @@ function PasswordStep({ t, shared, options, optionsState, retryOptions, organiza
         <input id="signin-login" name="username" type="email" inputMode="email" autoComplete="username" value={login} onChange={e => setLogin(e.target.value)}
           required maxLength={254} spellCheck={false} autoCapitalize="none"/>
       </div>
-      <PasswordField id="signin-password" name="password" label={t.password} value={password} onValueChange={setPassword} shared={shared} autoComplete="current-password" required maxLength={256}/>
+      <PasswordField id="signin-password" name="password" label={t.passwordLabel} value={password} onValueChange={setPassword} shared={shared} autoComplete="current-password" required maxLength={256}/>
       <div className="signin-row"><Button type="button" variant="link" className="signin-link" onClick={onForgot}>{t.forgot}</Button></div>
       <Button type="submit" size="lg" className="signin-button" disabled={busy || !login.trim() || !password}>{busy ? t.submitting : t.submit}</Button>
     </form> : options && <p className="identity-note">{t.passwordDisabled}</p>}
@@ -284,7 +284,7 @@ function LdapStep({ t, shared, provider, busy, error, onSubmit, onBack }: {
         <label htmlFor="signin-ldap-user">{t.username}</label>
         <input id="signin-ldap-user" autoComplete="username" value={username} onChange={e => setUsername(e.target.value)} maxLength={256} required spellCheck={false} autoCapitalize="none"/>
       </div>
-      <PasswordField id="signin-ldap-password" label={t.password} value={password} onValueChange={setPassword} shared={shared} autoComplete="current-password" required/>
+      <PasswordField id="signin-ldap-password" label={t.passwordLabel} value={password} onValueChange={setPassword} shared={shared} autoComplete="current-password" required/>
       <Button type="submit" size="lg" className="signin-button" disabled={busy || !username.trim() || !password}>{busy ? t.submitting : t.submit}</Button>
       <Button type="button" variant="ghost" onClick={onBack}><ArrowLeft aria-hidden="true"/>{t.back}</Button>
     </form>
@@ -320,7 +320,7 @@ function MfaStep({ t, shared, methods, busy, run, error, setError, onNext, onRes
     <div aria-live="assertive">{error && <p role="alert" className="signin-alert" data-testid="signin-error">{error}</p>}</div>
     {primary.length > 1 && <div role="radiogroup" aria-label={t.useOther} className="signin-methods">
       {primary.map(m => <Button key={m} type="button" role="radio" aria-checked={method === m} variant={method === m ? 'default' : 'outline'} onClick={() => choose(m)}>
-        {(t as Record<string, string>)[`method_${m}`]}</Button>)}
+        {word(t, `method_${m}`)}</Button>)}
     </div>}
     {method === 'EmailOtp' && <div className="identity-actions">
       <Button type="button" variant="outline" disabled={busy || cooldown > 0} onClick={send}>{sent ? t.resend : t.sendCode}</Button>
@@ -368,7 +368,7 @@ function ChangePasswordStep({ t, shared, busy, run, error, setError, onChanged }
       })
     }}>
       <PasswordField id="signin-current" label={t.current} value={current} onValueChange={setCurrent} shared={shared} autoComplete="current-password" required/>
-      <PasswordField id="signin-new" label={t.newPassword} value={next} onValueChange={setNext} shared={shared} autoComplete="new-password" required/>
+      <PasswordField id="signin-new" label={t.newPasswordLabel} value={next} onValueChange={setNext} shared={shared} autoComplete="new-password" required/>
       <PasswordField id="signin-confirm" label={t.confirm} value={confirm} onValueChange={setConfirm} shared={shared} autoComplete="new-password" required
         aria-invalid={mismatch || undefined}/>
       {mismatch && <p role="alert" className="identity-alert">{t.mismatch}</p>}
