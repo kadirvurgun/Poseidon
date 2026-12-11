@@ -60,6 +60,10 @@ public sealed partial class DirectoryWorkspaceTests
                 // read-only bundle, used for the invited targets here.
                 b.ConfigureAppConfiguration((_, c) => c.AddInMemoryCollection(MembershipRoleBundles.Find("read-only")!.Permissions.Select((p, i) =>
                     new KeyValuePair<string, string?>($"Authentication:Oidc:Memberships:0:Permissions:{50 + i}", p))));
+                // The local operator impersonates a read-only member: login-as never exceeds the impersonator's own authority
+                // (impersonation_exceeds_authority), so the operator also holds the read-only bundle.
+                b.ConfigureAppConfiguration((_, c) => c.AddInMemoryCollection(MembershipRoleBundles.Find("read-only")!.Permissions.Select((p, i) =>
+                    new KeyValuePair<string, string?>($"Authentication:Oidc:Memberships:5:Permissions:{10 + i}", p))));
                 b.ConfigureTestServices(s => s.AddAuthentication(o =>
                 {
                     o.DefaultAuthenticateScheme = FoundationIdentity.Cookie; o.DefaultChallengeScheme = FoundationIdentity.Cookie; o.DefaultForbidScheme = FoundationIdentity.Cookie;
