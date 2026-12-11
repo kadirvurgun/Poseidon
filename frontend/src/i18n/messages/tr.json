@@ -9993,6 +9993,8 @@
       "itemRules": "Şirket kuralları",
       "itemFields": "Parametrik alanlar",
       "itemImport": "Kontrollü içe aktarma (gemi seçerek)",
+      "cat_definitions": "Tanımlamalar",
+      "cat_definitions_d": "Gemiler ve römorkörler, şirketler, kod listeleri: müşterinin kendi ana verisi.",
       "cat_access": "Kullanıcılar ve erişim",
       "cat_access_d": "Kullanıcılar, rol paketleri, modül yetkileri, gruplar ve oturum güvenliği.",
       "cat_params": "Parametreler ve tanımlar",
@@ -14900,6 +14902,7 @@
     "m_1d0c1a0000000002": "Kimlik yönetimi",
     "m_1d0c1a0000000003": "Kiracı ve platform yönetimi",
     "m_d3f1000000000001": "Gemiler ve römorkörler",
-    "m_d3f1000000000002": "Tanımlamalar"
+    "m_d3f1000000000002": "Tanımlamalar",
+    "m_d3f1000000000003": "Altyapı"
   }
 }

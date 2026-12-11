@@ -49,7 +49,7 @@ it('renders grouped server-authorized navigation with a current-page marker and 
   expect(area).toHaveAttribute('data-current', 'true')
   await user.click(area)
   expect(within(nav).getByRole('button', { name: 'Fleet overview' })).toHaveAttribute('aria-current', 'page')
-  expect(within(nav).queryByRole('button', { name: 'Settings area' })).not.toBeInTheDocument()
+  expect(within(nav).queryByRole('button', { name: 'Infrastructure area' })).not.toBeInTheDocument()
   expect(within(nav).queryByRole('button', { name: 'Tug area' })).not.toBeInTheDocument()
   // The location row names section and page.
   expect(within(screen.getByRole('navigation', { name: 'Location' })).getAllByRole('listitem').map(item => item.textContent)).toEqual(['Fleet', 'Fleet overview'])

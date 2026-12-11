@@ -12,11 +12,11 @@ import { localizedText } from '../i18n/messages'
 const counts = (placement: string) => menuViews.filter(view => view.source === 'sheet' && view.placement === placement).length
 
 describe('menu v2 data (Yeni menü)', () => {
-  it('has 11 sections (PO order + MD-01 Tanımlamalar), 14 groups and 60 pages; Tanımlamalar and Ayarlar sit at the foot', () => {
+  it('has 11 sections (PO order + MD-01 Tanımlamalar), 14 groups and 62 pages; Tanımlamalar and Altyapı sit at the foot', () => {
     expect(menuSections.map(section => section.key)).toEqual(['today', 'fleet', 'operations', 'tug', 'safety', 'technical', 'people', 'compliance', 'analysis', 'definitions', 'settings'])
     expect(menuGroups).toHaveLength(14)
-    expect(menuPages).toHaveLength(60)
-    expect(menuSections.map(section => section.pages.length)).toEqual([3, 2, 7, 5, 7, 9, 5, 11, 3, 1, 7])
+    expect(menuPages).toHaveLength(62)
+    expect(menuSections.map(section => section.pages.length)).toEqual([3, 2, 7, 5, 7, 9, 5, 11, 3, 3, 7])
     expect(footerSectionKeys).toEqual(['definitions', 'settings'])
     for (const page of menuPages) if (page.group) expect(menuGroups.find(group => group.key === page.group)?.section, page.id).toBe(page.section)
     // Small sections have no group (Bugün, Filo, Römorkör, Personel, Analiz).
@@ -41,7 +41,7 @@ describe('Eşleme mapping (199 old menu items)', () => {
     const all = menuViews.map(view => view.key)
     expect(new Set(all).size).toBe(all.length)
     expect({ page: counts('page'), tab: counts('tab'), filter: counts('filter'), action: counts('action'), role: counts('role'), topbar: counts('topbar'), mobile: counts('mobile') })
-      .toEqual({ page: 58, tab: 106, filter: 12, action: 8, role: 13, topbar: 1, mobile: 1 })
+      .toEqual({ page: 60, tab: 104, filter: 12, action: 8, role: 13, topbar: 1, mobile: 1 })
     for (const view of menuViews) expect(menuPage(view.page), view.key).not.toBeNull()
     // Every page hosts at least one view that can land it.
     for (const page of menuPages) expect(page.views.some(view => ['page', 'tab', 'filter', 'role'].includes(view.placement)), page.id).toBe(true)
@@ -55,12 +55,21 @@ describe('Eşleme mapping (199 old menu items)', () => {
     const rows = lines.slice(start).filter(line => line && !line.startsWith('## ')).slice(0, 199).map(line => line.split(' | ').map(cell => cell.trim()))
     expect(rows).toHaveLength(199)
     const placement: Record<string, string> = { Sayfa: 'page', Sekme: 'tab', Filtre: 'filter', Buton: 'action', 'Rol görünümü': 'role', 'Üst çubuk': 'topbar', 'Yalnız mobil': 'mobile' }
+    // UX-03 (user decision 11.12.2026, docs/analysis/product-ux-gap-20261211.md §2): master data leaves the settings
+    // tabs for its own Tanımlamalar pages and Ayarlar becomes Altyapı. These are the only deliberate departures.
+    const ux03Section: Record<string, string> = { Ayarlar: 'Altyapı' }
+    const ux03Page: Record<string, string> = { 'Şirketler ve kullanıcılar': 'Kullanıcılar ve yetkiler', 'Sistem tanımları': 'Parametreler ve sistem tanımları' }
+    const ux03Moved: Record<string, [section: string, page: string, placement: string]> = {
+      companies: ['Tanımlamalar', 'Şirketler', 'page'],
+      'system-lookups': ['Tanımlamalar', 'Kod listeleri ve ek alanlar', 'page'],
+    }
     for (const row of rows) {
       const key = row[10], place = menuPlace(key)!
       expect(place, key).not.toBeNull()
-      expect(localizedText('tr', place.section.label), key).toBe(row[2])
-      expect(localizedText('tr', place.page.label), key).toBe(row[3])
-      expect(place.view.placement, key).toBe(placement[row[4]])
+      const moved = ux03Moved[key]
+      expect(localizedText('tr', place.section.label), key).toBe(moved?.[0] ?? ux03Section[row[2]] ?? row[2])
+      expect(localizedText('tr', place.page.label), key).toBe(moved?.[1] ?? ux03Page[row[3]] ?? row[3])
+      expect(place.view.placement, key).toBe(moved?.[2] ?? placement[row[4]])
       expect(place.view.formerName, key).toBe(row[1])
     }
   })

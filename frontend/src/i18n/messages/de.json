@@ -9993,6 +9993,8 @@
       "itemRules": "Unternehmensregeln",
       "itemFields": "Konfigurierbare Formularfelder",
       "itemImport": "Kontrollierter Import (Schiff wählen)",
+      "cat_definitions": "Stammdaten",
+      "cat_definitions_d": "Schiffe und Schlepper, Unternehmen, Codelisten: Ihre eigenen Stammdaten.",
       "cat_access": "Benutzer und Zugriff",
       "cat_access_d": "Benutzer, Rollenpakete, Modulrechte, Gruppen und Anmeldesicherheit.",
       "cat_params": "Parameter und Definitionen",
@@ -14900,6 +14902,7 @@
     "m_1d0c1a0000000002": "Identity administration",
     "m_1d0c1a0000000003": "Tenant and platform administration",
     "m_d3f1000000000001": "Schiffe und Schlepper",
-    "m_d3f1000000000002": "Stammdaten"
+    "m_d3f1000000000002": "Stammdaten",
+    "m_d3f1000000000003": "Infrastruktur"
   }
 }

@@ -37,7 +37,8 @@ const sectionRows: [MenuSectionKey, string][] = [
   ['analysis', 'pairs.m_a2e0000000000009'], // Analiz
   // MD-01 / UX-03 (docs/analysis/product-ux-gap-20261211.md §2.1): the customer's own master data.
   ['definitions', 'pairs.m_d3f1000000000002'], // Tanımlamalar
-  ['settings', 'pairs.m_a2e000000000000a'], // Ayarlar
+  // UX-03: the former Ayarlar holds infrastructure: users and access, parameters, integrations, workflow, system status.
+  ['settings', 'pairs.m_d3f1000000000003'], // Altyapı
 ]
 const groupRows: [string, MenuSectionKey, string][] = [
   ['voyage', 'operations', 'pairs.m_a2e0001000000001'], // Sefer
@@ -108,14 +109,17 @@ const pageRows: [id: string, section: MenuSectionKey, group: string | null, labe
   ['fleet-safety-analysis', 'analysis', null, 'pairs.m_a2e0002000000032', null, 'office'], // Filo emniyet analizi
   ['reports', 'analysis', null, 'pairs.m_a2e0002000000033', null, 'everyone'], // Raporlar
   ['metrics', 'analysis', null, 'pairs.m_a2e0002000000034', null, 'office'], // Gösterge kataloğu
-  ['companies-users', 'settings', 'organization', 'pairs.m_a2e0002000000035', null, 'admin'], // Şirketler ve kullanıcılar
-  ['system-definitions', 'settings', 'organization', 'pairs.m_a2e0002000000036', null, 'admin'], // Sistem tanımları
+  ['companies-users', 'settings', 'organization', 'pairs.m_7c3d9a1e5b2f4a68', null, 'admin'], // Kullanıcılar ve yetkiler (UX-03: Şirketler moved to Tanımlamalar)
+  ['system-definitions', 'settings', 'system', 'pairs.m_54010c24e7a1b301', null, 'admin'], // Parametreler ve sistem tanımları
   ['integrations', 'settings', 'system', 'pairs.m_a2e0002000000037', null, 'admin'], // Entegrasyonlar
   ['workflow-notifications', 'settings', 'system', 'pairs.m_a2e0002000000038', null, 'admin'], // İş akışı ve bildirimler
   ['system-status', 'settings', 'system', 'pairs.m_a2e0002000000039', null, 'admin'], // Sistem durumu
   ['regulatory-admin', 'settings', 'system', 'pairs.m_a2e000200000003a', null, 'admin-compliance'], // Mevzuat yönetimi
   ['project-pilot', 'settings', 'project', 'pairs.m_a2e000200000003b', null, 'project'], // Proje ve pilot
   ['vessels-tugs', 'definitions', null, 'pairs.m_d3f1000000000001', null, 'admin'], // Gemiler ve römorkörler
+  // UX-03: master data opens as its own list page instead of a tab of a settings page.
+  ['companies-page', 'definitions', null, 'pairs.m_3ff4996c5348b429', null, 'admin'], // Şirketler
+  ['code-lists', 'definitions', null, 'pairs.m_c0f1a2b3c4d5e601', null, 'admin'], // Kod listeleri ve ek alanlar
 ]
 // Eşleme sheet: [route key, new page, placement, former menu name (TR)], in sheet order.
 const sheetRows: [key: string, page: string, placement: MenuPlacement, formerName: string][] = [
@@ -297,11 +301,11 @@ const sheetRows: [key: string, page: string, placement: MenuPlacement, formerNam
   ['analytics-reports', 'reports', 'page', "Raporlar"],
   ['report-builder', 'reports', 'action', "Rapor tasarımcısı"],
   ['metric-catalog', 'metrics', 'page', "Gösterge kataloğu"],
-  ['companies', 'companies-users', 'tab', "Şirketler"],
+  ['companies', 'companies-page', 'page', "Şirketler"],
   ['user-admin', 'companies-users', 'page', "Kullanıcılar ve yetkiler"],
   ['permission-matrix', 'companies-users', 'tab', "Yetki matrisi ve gruplar"],
   ['tenant-configuration', 'system-definitions', 'page', "Parametreler ve sistem tanımları"],
-  ['system-lookups', 'system-definitions', 'tab', "Kod listeleri ve ek alanlar"],
+  ['system-lookups', 'code-lists', 'page', "Kod listeleri ve ek alanlar"],
   ['system-branding', 'system-definitions', 'tab', "Marka ve görünüm"],
   ['integration-hub', 'integrations', 'page', "Entegrasyon merkezi"],
   ['connector-catalog', 'integrations', 'tab', "Bağlantı tanımları"],

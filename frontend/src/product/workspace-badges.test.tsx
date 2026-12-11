@@ -47,7 +47,7 @@ describe('rail and panel badges', () => {
     render(<EnterpriseSidebarNav items={items} currentKey="defects" language="en" onNavigate={vi.fn()} badges={badges([['offline-conflict-center', known(3)], ['workflow-engine', { state: 'UNKNOWN' }]])}/>)
     const today = screen.getByRole('button', { name: 'Today area, 3 open items' })
     expect(today.querySelector('.enterprise-count-badge')?.textContent).toBe('3')
-    const settings = screen.getByRole('button', { name: 'Settings area, Number of open items could not be read' })
+    const settings = screen.getByRole('button', { name: 'Infrastructure area, Number of open items could not be read' })
     expect(settings.querySelector('.enterprise-count-badge')).toHaveAttribute('data-state', 'UNKNOWN')
     expect(settings.querySelector('.enterprise-count-badge')?.textContent).toBe('?')
     expect(screen.getByRole('button', { name: 'Technical area' }).querySelector('.enterprise-count-badge')).toBeNull()

@@ -9993,6 +9993,8 @@
       "itemRules": "Regole aziendali",
       "itemFields": "Campi modulo configurabili",
       "itemImport": "Importazione controllata (scegli una nave)",
+      "cat_definitions": "Definizioni",
+      "cat_definitions_d": "Navi e rimorchiatori, società, elenchi di codici: i vostri dati anagrafici.",
       "cat_access": "Utenti e accesso",
       "cat_access_d": "Utenti, pacchetti di ruoli, diritti per modulo, gruppi e sicurezza di accesso.",
       "cat_params": "Parametri e definizioni",
@@ -14900,6 +14902,7 @@
     "m_1d0c1a0000000002": "Identity administration",
     "m_1d0c1a0000000003": "Tenant and platform administration",
     "m_d3f1000000000001": "Navi e rimorchiatori",
-    "m_d3f1000000000002": "Anagrafiche"
+    "m_d3f1000000000002": "Anagrafiche",
+    "m_d3f1000000000003": "Infrastruttura"
   }
 }

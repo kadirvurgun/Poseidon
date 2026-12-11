@@ -9993,6 +9993,8 @@
       "itemRules": "公司规则",
       "itemFields": "可配置表单字段",
       "itemImport": "受控导入（选择船舶）",
+      "cat_definitions": "基础数据",
+      "cat_definitions_d": "船舶和拖轮、公司、代码表：您自己的主数据。",
       "cat_access": "用户和访问",
       "cat_access_d": "用户、角色包、模块权限、组和登录安全。",
       "cat_params": "参数和定义",
@@ -14900,6 +14902,7 @@
     "m_1d0c1a0000000002": "Identity administration",
     "m_1d0c1a0000000003": "Tenant and platform administration",
     "m_d3f1000000000001": "船舶和拖轮",
-    "m_d3f1000000000002": "基础定义"
+    "m_d3f1000000000002": "基础定义",
+    "m_d3f1000000000003": "基础设施"
   }
 }

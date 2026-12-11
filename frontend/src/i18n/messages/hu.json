@@ -9993,6 +9993,8 @@
       "itemRules": "Vállalati szabályok",
       "itemFields": "Konfigurálható űrlapmezők",
       "itemImport": "Ellenőrzött importálás (válasszon hajót)",
+      "cat_definitions": "Törzsadatok",
+      "cat_definitions_d": "Hajók és vontatók, cégek, kódlisták: saját törzsadatai.",
       "cat_access": "Felhasználók és hozzáférés",
       "cat_access_d": "Felhasználók, szerepkörcsomagok, moduljogok, csoportok és bejelentkezési biztonság.",
       "cat_params": "Paraméterek és definíciók",
@@ -14900,6 +14902,7 @@
     "m_1d0c1a0000000002": "Identity administration",
     "m_1d0c1a0000000003": "Tenant and platform administration",
     "m_d3f1000000000001": "Hajók és vontatók",
-    "m_d3f1000000000002": "Törzsadatok"
+    "m_d3f1000000000002": "Törzsadatok",
+    "m_d3f1000000000003": "Infrastruktúra"
   }
 }

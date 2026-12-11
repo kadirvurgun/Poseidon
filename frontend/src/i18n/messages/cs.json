@@ -9993,6 +9993,8 @@
       "itemRules": "Firemní pravidla",
       "itemFields": "Konfigurovatelná pole formulářů",
       "itemImport": "Řízený import (zvolte plavidlo)",
+      "cat_definitions": "Číselníky",
+      "cat_definitions_d": "Lodě a remorkéry, společnosti, číselníky: vaše vlastní kmenová data.",
       "cat_access": "Uživatelé a přístup",
       "cat_access_d": "Uživatelé, balíčky rolí, práva modulů, skupiny a zabezpečení přihlášení.",
       "cat_params": "Parametry a definice",
@@ -14900,6 +14902,7 @@
     "m_1d0c1a0000000002": "Identity administration",
     "m_1d0c1a0000000003": "Tenant and platform administration",
     "m_d3f1000000000001": "Lodě a remorkéry",
-    "m_d3f1000000000002": "Číselníky"
+    "m_d3f1000000000002": "Číselníky",
+    "m_d3f1000000000003": "Infrastruktura"
   }
 }

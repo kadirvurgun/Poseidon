@@ -9993,6 +9993,8 @@
       "itemRules": "Reglas de la empresa",
       "itemFields": "Campos de formulario configurables",
       "itemImport": "Importación controlada (elija un buque)",
+      "cat_definitions": "Definiciones",
+      "cat_definitions_d": "Buques y remolcadores, empresas, listas de códigos: sus propios datos maestros.",
       "cat_access": "Usuarios y acceso",
       "cat_access_d": "Usuarios, paquetes de roles, permisos de módulos, grupos y seguridad de acceso.",
       "cat_params": "Parámetros y definiciones",
@@ -14900,6 +14902,7 @@
     "m_1d0c1a0000000002": "Identity administration",
     "m_1d0c1a0000000003": "Tenant and platform administration",
     "m_d3f1000000000001": "Buques y remolcadores",
-    "m_d3f1000000000002": "Definiciones"
+    "m_d3f1000000000002": "Definiciones",
+    "m_d3f1000000000003": "Infraestructura"
   }
 }

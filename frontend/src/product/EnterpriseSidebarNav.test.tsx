@@ -17,11 +17,11 @@ const items = ['ptw-center', 'high-risk-work', 'safety-events', 'confidential-re
 const props = { items, currentKey: 'defects', language: 'en' as const, onNavigate: vi.fn() }
 
 describe('sections (data for help and the manual)', () => {
-  it('derives ten sections with one group per page and places every key once; Settings sits at the foot', () => {
+  it('derives ten sections with one group per page and places every key once; Definitions and Infrastructure sit at the foot', () => {
     expect(enterpriseSections.map(section => section.key)).toEqual(['today', 'fleet', 'operations', 'tug', 'safety', 'technical', 'people', 'compliance', 'analysis', 'definitions', 'settings'])
     const placed = enterpriseSections.flatMap(section => section.keys)
     expect(new Set(placed).size).toBe(placed.length)
-    expect(enterpriseSections.flatMap(section => section.groups)).toHaveLength(60)
+    expect(enterpriseSections.flatMap(section => section.groups)).toHaveLength(62)
     expect(footerSectionKeys).toEqual(['definitions', 'settings'])
     expect(sectionOf('high-risk-work')?.group.key).toBe('permits')
     expect(sectionOf('role-uat')?.section.key).toBe('settings')
@@ -35,7 +35,7 @@ describe('rail and panel', () => {
     const rail = screen.getByRole('list', { name: 'Work areas' })
     expect(within(rail).getAllByRole('button').map(button => button.getAttribute('aria-label') ?? button.textContent))
       .toEqual(['Favorites', 'Operations area', 'Tug area', 'Safety area', 'Technical area'])
-    expect(screen.getByRole('button', { name: 'Settings area' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Infrastructure area' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Today area' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Technical area' })).toHaveAttribute('data-current', 'true')
     expect(screen.getByRole('button', { name: 'Technical area' })).toHaveAttribute('aria-expanded', 'false')
@@ -101,7 +101,7 @@ describe('rail and panel', () => {
     render(<EnterpriseSidebarNav {...props} onNavigate={onNavigate} onSearch={vi.fn()} />)
     screen.getByRole('button', { name: 'Search pages, former screen names or records' }).focus()
     await user.keyboard('{ArrowDown}'); expect(screen.getByRole('button', { name: 'Favorites' })).toHaveFocus()
-    await user.keyboard('{End}'); expect(screen.getByRole('button', { name: 'Settings area' })).toHaveFocus()
+    await user.keyboard('{End}'); expect(screen.getByRole('button', { name: 'Infrastructure area' })).toHaveFocus()
     await user.keyboard('{Home}'); expect(screen.getByRole('button', { name: 'Search pages, former screen names or records' })).toHaveFocus()
     expect(onNavigate).not.toHaveBeenCalled()
   })

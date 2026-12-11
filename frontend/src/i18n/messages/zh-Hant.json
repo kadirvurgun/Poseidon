@@ -9993,6 +9993,8 @@
       "itemRules": "公司規則",
       "itemFields": "可設定表單欄位",
       "itemImport": "受控匯入（選擇船舶）",
+      "cat_definitions": "基礎資料",
+      "cat_definitions_d": "船舶和拖輪、公司、代碼表：您自己的主資料。",
       "cat_access": "使用者與存取",
       "cat_access_d": "使用者、角色包、模組權限、群組和登入安全。",
       "cat_params": "參數與定義",
@@ -14900,6 +14902,7 @@
     "m_1d0c1a0000000002": "Identity administration",
     "m_1d0c1a0000000003": "Tenant and platform administration",
     "m_d3f1000000000001": "船舶與拖船",
-    "m_d3f1000000000002": "基礎定義"
+    "m_d3f1000000000002": "基礎定義",
+    "m_d3f1000000000003": "基礎設施"
   }
 }

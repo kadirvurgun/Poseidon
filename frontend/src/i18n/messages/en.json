@@ -9993,6 +9993,8 @@
       "itemRules": "Company rules",
       "itemFields": "Configurable form fields",
       "itemImport": "Controlled import (choose a vessel)",
+      "cat_definitions": "Definitions",
+      "cat_definitions_d": "Vessels and tugs, companies, code lists: your own master data.",
       "cat_access": "Users and access",
       "cat_access_d": "Users, role bundles, module rights, groups and sign-in security.",
       "cat_params": "Parameters and definitions",
@@ -14900,6 +14902,7 @@
     "m_1d0c1a0000000002": "Identity administration",
     "m_1d0c1a0000000003": "Tenant and platform administration",
     "m_d3f1000000000001": "Vessels and tugs",
-    "m_d3f1000000000002": "Definitions"
+    "m_d3f1000000000002": "Definitions",
+    "m_d3f1000000000003": "Infrastructure"
   }
 }

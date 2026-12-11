@@ -9993,6 +9993,8 @@
       "itemRules": "Yrityksen säännöt",
       "itemFields": "Määritettävät lomakekentät",
       "itemImport": "Hallittu tuonti (valitse alus)",
+      "cat_definitions": "Perustiedot",
+      "cat_definitions_d": "Alukset ja hinaajat, yhtiöt, koodiluettelot: omat perustietonne.",
       "cat_access": "Käyttäjät ja oikeudet",
       "cat_access_d": "Käyttäjät, roolipaketit, moduulioikeudet, ryhmät ja kirjautumisen turva.",
       "cat_params": "Parametrit ja määritykset",
@@ -14900,6 +14902,7 @@
     "m_1d0c1a0000000002": "Identity administration",
     "m_1d0c1a0000000003": "Tenant and platform administration",
     "m_d3f1000000000001": "Alukset ja hinaajat",
-    "m_d3f1000000000002": "Perustiedot"
+    "m_d3f1000000000002": "Perustiedot",
+    "m_d3f1000000000003": "Infrastruktuuri"
   }
 }

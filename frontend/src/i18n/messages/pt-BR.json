@@ -9993,6 +9993,8 @@
       "itemRules": "Regras da empresa",
       "itemFields": "Campos de formulário configuráveis",
       "itemImport": "Importação controlada (escolha um navio)",
+      "cat_definitions": "Cadastros",
+      "cat_definitions_d": "Navios e rebocadores, empresas, listas de códigos: seus próprios dados mestres.",
       "cat_access": "Usuários e acesso",
       "cat_access_d": "Usuários, pacotes de funções, direitos por módulo, grupos e segurança de login.",
       "cat_params": "Parâmetros e definições",
@@ -14900,6 +14902,7 @@
     "m_1d0c1a0000000002": "Identity administration",
     "m_1d0c1a0000000003": "Tenant and platform administration",
     "m_d3f1000000000001": "Navios e rebocadores",
-    "m_d3f1000000000002": "Cadastros"
+    "m_d3f1000000000002": "Cadastros",
+    "m_d3f1000000000003": "Infraestrutura"
   }
 }

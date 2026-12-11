@@ -9993,6 +9993,8 @@
       "itemRules": "Règles de l’entreprise",
       "itemFields": "Champs de formulaire configurables",
       "itemImport": "Import contrôlé (choisir un navire)",
+      "cat_definitions": "Définitions",
+      "cat_definitions_d": "Navires et remorqueurs, sociétés, listes de codes : vos propres données de référence.",
       "cat_access": "Utilisateurs et accès",
       "cat_access_d": "Utilisateurs, paquets de rôles, droits par module, groupes et sécurité de connexion.",
       "cat_params": "Paramètres et définitions",
@@ -14900,6 +14902,7 @@
     "m_1d0c1a0000000002": "Identity administration",
     "m_1d0c1a0000000003": "Tenant and platform administration",
     "m_d3f1000000000001": "Navires et remorqueurs",
-    "m_d3f1000000000002": "Référentiels"
+    "m_d3f1000000000002": "Référentiels",
+    "m_d3f1000000000003": "Infrastructure"
   }
 }
