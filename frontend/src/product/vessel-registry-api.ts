@@ -1,5 +1,6 @@
 import type { GridQuery } from '../components/patterns'
 import { ApiError, request } from './api'
+import { readEntityRoute } from './entity-route'
 
 // MD-01 (docs/analysis/product-ux-gap-20261211.md §3): the fleet-wide vessel and tug definitions list
 // (GET /api/v1/vessel-registry), one row (GET /api/v1/vessel-registry/{id}) and retire / reactivate
@@ -69,12 +70,7 @@ export async function setVesselStatus(id: string, body: { status: VesselStatus; 
 }
 
 export type RegistryRoute = Readonly<{ view: 'list' } | { view: 'new' } | { view: 'record'; id: string; edit: boolean; retire: boolean }>
-const guid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 export function readRegistryRoute(pathname: string, search = ''): RegistryRoute | null {
-  const match = /^\/app\/vessel-registry(?:\/([^/]+)(?:\/(edit))?)?\/?$/.exec(pathname)
-  if (!match) return null
-  if (!match[1]) return { view: 'list' }
-  if (match[1] === 'new' && !match[2]) return { view: 'new' }
-  if (!guid.test(match[1])) return null
-  return { view: 'record', id: match[1].toLowerCase(), edit: match[2] === 'edit', retire: new URLSearchParams(search).get('action') === 'retire' }
+  const route = readEntityRoute('/app/vessel-registry', pathname, search)
+  return route?.view === 'record' ? { view: 'record', id: route.id, edit: route.edit, retire: route.action === 'retire' } : route
 }

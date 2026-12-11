@@ -1,0 +1,13 @@
+/* UX-02 list/record shell (EntityWorkspace.tsx): back link, record sections, fact grid, form actions. */
+.entity-workspace__back { margin: 0 0 12px; font-size: 14px; }
+.entity-workspace__back a { color: var(--primary); text-decoration: none; }
+.entity-workspace__back a:hover, .entity-workspace__back a:focus-visible { text-decoration: underline; }
+.entity-workspace main section + section, .vessel-registry__section { margin-top: 16px; }
+.vessel-registry__section { padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-tile); background: var(--card); }
+.vessel-registry__section h2 { margin: 0 0 12px; font-size: 16px; }
+.vessel-registry__facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px 24px; margin: 0; }
+.vessel-registry__facts dt { color: var(--muted-foreground); font-size: 12px; }
+.vessel-registry__facts dd { margin: 2px 0 0; font-weight: 500; overflow-wrap: anywhere; }
+.vessel-registry__hint { color: var(--muted-foreground); font-size: 13px; }
+.vessel-registry__section textarea { display: block; width: 100%; min-height: 80px; margin: 6px 0; padding: 8px; border: 1px solid var(--input); border-radius: var(--radius-control, 6px); background: var(--background); color: inherit; font: inherit; }
+.vessel-registry__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
