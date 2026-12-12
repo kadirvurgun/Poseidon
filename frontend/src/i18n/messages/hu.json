@@ -11646,6 +11646,16 @@
       "statusHint": "Az állapotváltás indokkal együtt bekerül a jogi személy előzményeibe. Inaktív vállalat új rekordokban nem választható; a meglévők megmaradnak.",
       "legalCard": "Jogi személy kártyájának megnyitása",
       "showVessels": "A vállalat hajóinak megjelenítése"
+    },
+    "OperationGrid_tsx_copy": {
+      "vessel": "Hajó",
+      "title": "Cím",
+      "savedAt": "Utoljára mentve",
+      "newFor": "Melyik hajóhoz tartozik az új rekord?",
+      "truncated": "Az első {{count}} rekord látható. Továbbiakhoz használja a hajószűrőt.",
+      "allVessels": "Összes hajó",
+      "backToAll": "Vissza az összes hajó listájához",
+      "noWritable": "Nincs olyan hajó, amelyhez rekordot nyithatna."
     }
   },
   "pairs": {

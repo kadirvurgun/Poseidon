@@ -11646,6 +11646,16 @@
       "statusHint": "Durum değişikliği gerekçesiyle tüzel kişilik geçmişine yazılır. Pasif şirket yeni kayıtlarda seçilemez; mevcut kayıtlar korunur.",
       "legalCard": "Tüzel kişilik kartını aç",
       "showVessels": "Bu şirketin gemilerini göster"
+    },
+    "OperationGrid_tsx_copy": {
+      "vessel": "Gemi",
+      "title": "Başlık",
+      "savedAt": "Son kayıt",
+      "newFor": "Yeni kayıt hangi gemi için?",
+      "truncated": "İlk {{count}} kayıt gösteriliyor. Daha fazlası için gemi filtresini kullanın.",
+      "allVessels": "Tüm gemiler",
+      "backToAll": "Tüm gemilerin listesine dön",
+      "noWritable": "Kayıt açabileceğiniz bir gemi yok."
     }
   },
   "pairs": {

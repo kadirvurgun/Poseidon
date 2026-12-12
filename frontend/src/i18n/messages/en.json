@@ -11646,6 +11646,16 @@
       "statusHint": "A status change is written to the legal entity history with its reason. An inactive company cannot be chosen on new records; existing records are kept.",
       "legalCard": "Open the legal entity card",
       "showVessels": "Show this company's vessels"
+    },
+    "OperationGrid_tsx_copy": {
+      "vessel": "Vessel",
+      "title": "Title",
+      "savedAt": "Last saved",
+      "newFor": "Which vessel is the new record for?",
+      "truncated": "Showing the first {{count}} records. Use the vessel filter to see more.",
+      "allVessels": "All vessels",
+      "backToAll": "Back to the list of all vessels",
+      "noWritable": "There is no vessel you can open a record for."
     }
   },
   "pairs": {

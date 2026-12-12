@@ -11646,6 +11646,16 @@
       "statusHint": "El cambio de estado se registra con su motivo en el historial de la entidad jurídica. Una empresa inactiva no se puede elegir en registros nuevos; los existentes se conservan.",
       "legalCard": "Abrir la ficha de la entidad jurídica",
       "showVessels": "Mostrar los buques de esta empresa"
+    },
+    "OperationGrid_tsx_copy": {
+      "vessel": "Buque",
+      "title": "Título",
+      "savedAt": "Último guardado",
+      "newFor": "¿Para qué buque es el nuevo registro?",
+      "truncated": "Se muestran los primeros {{count}} registros. Use el filtro de buque para ver más.",
+      "allVessels": "Todos los buques",
+      "backToAll": "Volver a la lista de todos los buques",
+      "noWritable": "No hay ningún buque para el que pueda abrir un registro."
     }
   },
   "pairs": {

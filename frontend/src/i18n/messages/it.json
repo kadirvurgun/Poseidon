@@ -11646,6 +11646,16 @@
       "statusHint": "Il cambio di stato viene scritto con il motivo nella cronologia dell’entità giuridica. Una società inattiva non può essere scelta nei nuovi record; quelli esistenti restano.",
       "legalCard": "Apri la scheda dell’entità giuridica",
       "showVessels": "Mostra le navi di questa società"
+    },
+    "OperationGrid_tsx_copy": {
+      "vessel": "Nave",
+      "title": "Titolo",
+      "savedAt": "Ultimo salvataggio",
+      "newFor": "Per quale nave è il nuovo record?",
+      "truncated": "Sono mostrati i primi {{count}} record. Usate il filtro nave per vederne altri.",
+      "allVessels": "Tutte le navi",
+      "backToAll": "Torna all’elenco di tutte le navi",
+      "noWritable": "Non c’è alcuna nave per cui potete aprire un record."
     }
   },
   "pairs": {

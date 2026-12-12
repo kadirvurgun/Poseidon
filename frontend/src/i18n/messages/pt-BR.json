@@ -11646,6 +11646,16 @@
       "statusHint": "A mudança de situação é gravada com o motivo no histórico da pessoa jurídica. Uma empresa inativa não pode ser escolhida em novos registros; os existentes são mantidos.",
       "legalCard": "Abrir o cartão da pessoa jurídica",
       "showVessels": "Mostrar os navios desta empresa"
+    },
+    "OperationGrid_tsx_copy": {
+      "vessel": "Navio",
+      "title": "Título",
+      "savedAt": "Último salvamento",
+      "newFor": "Para qual navio é o novo registro?",
+      "truncated": "Mostrando os primeiros {{count}} registros. Use o filtro de navio para ver mais.",
+      "allVessels": "Todos os navios",
+      "backToAll": "Voltar à lista de todos os navios",
+      "noWritable": "Não há navio para o qual você possa abrir um registro."
     }
   },
   "pairs": {

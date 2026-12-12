@@ -11646,6 +11646,16 @@
       "statusHint": "Tilamuutos kirjataan syineen oikeushenkilön historiaan. Ei-aktiivista yritystä ei voi valita uusiin tietueisiin; nykyiset säilyvät.",
       "legalCard": "Avaa oikeushenkilön kortti",
       "showVessels": "Näytä yrityksen alukset"
+    },
+    "OperationGrid_tsx_copy": {
+      "vessel": "Alus",
+      "title": "Otsikko",
+      "savedAt": "Viimeksi tallennettu",
+      "newFor": "Mille alukselle uusi tietue tehdään?",
+      "truncated": "Näytetään ensimmäiset {{count}} tietuetta. Käytä alussuodatinta nähdäksesi lisää.",
+      "allVessels": "Kaikki alukset",
+      "backToAll": "Takaisin kaikkien alusten luetteloon",
+      "noWritable": "Ei alusta, jolle voisit avata tietueen."
     }
   },
   "pairs": {

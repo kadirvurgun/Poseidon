@@ -11646,6 +11646,16 @@
       "statusHint": "Un changement de statut est inscrit avec son motif dans l’historique de l’entité juridique. Une société inactive ne peut pas être choisie sur de nouveaux enregistrements ; les existants sont conservés.",
       "legalCard": "Ouvrir la fiche de l’entité juridique",
       "showVessels": "Afficher les navires de cette société"
+    },
+    "OperationGrid_tsx_copy": {
+      "vessel": "Navire",
+      "title": "Titre",
+      "savedAt": "Dernier enregistrement",
+      "newFor": "Pour quel navire est le nouvel enregistrement ?",
+      "truncated": "Affichage des {{count}} premiers enregistrements. Utilisez le filtre navire pour en voir plus.",
+      "allVessels": "Tous les navires",
+      "backToAll": "Retour à la liste de tous les navires",
+      "noWritable": "Aucun navire pour lequel vous pouvez créer un enregistrement."
     }
   },
   "pairs": {

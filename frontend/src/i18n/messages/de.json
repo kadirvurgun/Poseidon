@@ -11646,6 +11646,16 @@
       "statusHint": "Eine Statusänderung wird mit Begründung in die Historie des Rechtsträgers geschrieben. Ein inaktives Unternehmen ist in neuen Datensätzen nicht wählbar; bestehende bleiben.",
       "legalCard": "Rechtsträgerkarte öffnen",
       "showVessels": "Schiffe dieses Unternehmens anzeigen"
+    },
+    "OperationGrid_tsx_copy": {
+      "vessel": "Schiff",
+      "title": "Titel",
+      "savedAt": "Zuletzt gespeichert",
+      "newFor": "Für welches Schiff ist der neue Datensatz?",
+      "truncated": "Die ersten {{count}} Datensätze werden angezeigt. Für mehr den Schiffsfilter verwenden.",
+      "allVessels": "Alle Schiffe",
+      "backToAll": "Zurück zur Liste aller Schiffe",
+      "noWritable": "Es gibt kein Schiff, für das Sie einen Datensatz anlegen können."
     }
   },
   "pairs": {

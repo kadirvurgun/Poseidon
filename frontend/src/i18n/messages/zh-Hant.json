@@ -11646,6 +11646,16 @@
       "statusHint": "狀態變更連同原因寫入法人實體歷程。停用的公司不能在新記錄中選擇；現有記錄保留。",
       "legalCard": "開啟法人實體卡片",
       "showVessels": "顯示此公司的船舶"
+    },
+    "OperationGrid_tsx_copy": {
+      "vessel": "船舶",
+      "title": "標題",
+      "savedAt": "最後儲存",
+      "newFor": "新記錄屬於哪艘船？",
+      "truncated": "僅顯示前 {{count}} 筆記錄。使用船舶篩選查看更多。",
+      "allVessels": "全部船舶",
+      "backToAll": "返回全部船舶清單",
+      "noWritable": "沒有您可以建立記錄的船舶。"
     }
   },
   "pairs": {

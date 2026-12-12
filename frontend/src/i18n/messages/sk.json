@@ -11646,6 +11646,16 @@
       "statusHint": "Zmena stavu sa zapíše s dôvodom do histórie právnickej osoby. Neaktívnu spoločnosť nemožno zvoliť v nových záznamoch; existujúce zostávajú.",
       "legalCard": "Otvoriť kartu právnickej osoby",
       "showVessels": "Zobraziť lode tejto spoločnosti"
+    },
+    "OperationGrid_tsx_copy": {
+      "vessel": "Loď",
+      "title": "Názov",
+      "savedAt": "Naposledy uložené",
+      "newFor": "Pre ktorú loď je nový záznam?",
+      "truncated": "Zobrazených je prvých {{count}} záznamov. Pre ďalšie použite filter lode.",
+      "allVessels": "Všetky lode",
+      "backToAll": "Späť na zoznam všetkých lodí",
+      "noWritable": "Nie je loď, pre ktorú môžete založiť záznam."
     }
   },
   "pairs": {

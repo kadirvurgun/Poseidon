@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Button } from '../components/ui/button'
 import { EnterpriseActions, EnterprisePageHeader } from './EnterprisePatterns'
 import { EnterpriseChrome } from './EnterpriseChrome'
-import { ApiError, session as readSession, vessels as readVessels, type Session, type Vessel } from './api'
+import { ApiError, session as readSession, type Session } from './api'
 import { isGuid } from './identifiers'
 import { assessmentPath, decodeRiskAssessment, emptyAssessment, emptyControl, emptyHazard, failureKind, freezeRiskCommand, riskApi, riskLinkField, riskLinkKinds, riskParticipantRoles, riskWorkTypes,
   sendAssessmentCommand, splitList, textOrNull, type RiskApplicableTemplates, type RiskAssessment, type RiskAssessmentContent, type RiskAssessmentPage, type RiskAttempt,
@@ -22,15 +22,18 @@ import { presentTitle } from '../lib/synthetic-text'
 import { problemText } from './request-problem'
 import { DataTable, RecordForm, RecordFormActions, RecordFormSection, RecordSummaryPanel, RecordTypeTile, StepProgress, linearSteps, patternText } from '../components/patterns'
 import { navigateTo } from './app-navigation';
+import { OperationGrid, operationCopy } from './OperationGrid'
+import type { GridColumn } from '../components/patterns'
 
 // DEV-105 / T-RISK2-001 risk-assessment screen (18.01 row 106; 50.01 Rev3 §5-6). Server state is
 // authoritative: approval, acknowledgement and rating badges come from the owning API only.
-export type RiskRoute = { vessel: string | null; id: string | null }
+export type RiskRoute = { vessel: string | null; id: string | null; create?: boolean }
 export function readRiskRoute(location: { pathname: string; search: string }): RiskRoute {
   const match = /^\/app\/risk-assessment(?:\/([0-9a-fA-F-]{36}))?\/?$/.exec(location.pathname)
   const id = new URLSearchParams(location.search).get('id')
   const vessel = match?.[1] && isGuid(match[1].toLowerCase()) ? match[1].toLowerCase() : null
-  return { vessel, id: vessel && id && isGuid(id.toLowerCase()) ? id.toLowerCase() : null }
+  // OP-01: ?new=1 on a vessel opens the empty form (the all-vessel list asks for the vessel first).
+  return { vessel, id: vessel && id && isGuid(id.toLowerCase()) ? id.toLowerCase() : null, create: !!vessel && !id && new URLSearchParams(location.search).get('new') === '1' }
 }
 // A link as the shared picker writes it: module:record@revision.
 const linkToken = (l: { kind: string; id: string; revision: number }) => `${riskLinkField[l.kind]?.source ?? 'unknown'}:${l.id}@${l.revision}`
@@ -44,7 +47,11 @@ const blockerText = (t: RiskCopy, code: string) => code.startsWith('link_') ? `$
 const href = (route: RiskRoute) => '/app/risk-assessment' + (route.vessel ? '/' + route.vessel + (route.id ? '?id=' + route.id : '') : '')
 
 type LinkDraft = { kind: string; token: string }
-type Loaded = { user: Session; people?: SafetyPerson[] | null; caps?: RiskCapabilities; page?: RiskAssessmentPage; record?: RiskAssessment; methods: RiskMethod[]; vessels?: Vessel[] }
+type FleetRow = RiskAssessmentPage['items'][number]
+// At most this many pages of 25 are read for the all-vessel list; past it the vessel filter narrows the list.
+const fleetPages = 8
+type Loaded = { user: Session; people?: SafetyPerson[] | null; caps?: RiskCapabilities; page?: RiskAssessmentPage; record?: RiskAssessment; methods: RiskMethod[]
+  fleet?: { items: FleetRow[]; vessels: RiskAssessmentPage['vessels']; truncated: boolean } }
 type Editor = { id: string; assessmentNo: string; content: RiskAssessmentContent; links: LinkDraft[]; record: RiskAssessment | null; template: { id: string; revision: number } | null }
 
 export function RiskAssessmentWorkspace() {
@@ -72,15 +79,22 @@ function RiskAssessmentSurface({ route, language, onLanguage, onNavigate }: { ro
     const controller = new AbortController()
     ;(async () => {
       const user = await readSession(controller.signal)
-      if (!route.vessel) { const list = await readVessels(0, '', controller.signal); return { user, methods: [], vessels: list.items } as Loaded }
+      if (!route.vessel) {
+        const items: FleetRow[] = []; let page = await riskApi.listAll(0, controller.signal), pages = 1
+        items.push(...page.items)
+        while (page.hasMore && pages < fleetPages) { page = await riskApi.listAll(items.length, controller.signal); items.push(...page.items); pages++ }
+        return { user, methods: [], fleet: { items, vessels: page.vessels, truncated: page.hasMore } } as Loaded
+      }
       const [caps, page, methods, people] = await Promise.all([riskApi.capabilities(route.vessel, controller.signal), riskApi.list(route.vessel, 0, controller.signal),
         riskApi.methods(controller.signal).then(m => m.items).catch(() => [] as RiskMethod[]), riskApi.people(route.vessel, controller.signal).catch(() => null)])
       const record = route.id ? await riskApi.read(route.vessel, route.id, controller.signal) : undefined
       return { user, caps, page, methods, record, people } as Loaded
-    })().then(value => { if (!controller.signal.aborted) { setFailed(null); setLoaded(value) } })
+    })().then(value => { if (!controller.signal.aborted) { setFailed(null); setLoaded(value)
+        // OP-01: the all-vessel list's New opens this vessel's empty form when the capabilities say the reader may write here.
+        if (route.create && value.caps?.canWrite) setEditor(current => current ?? { id: crypto.randomUUID(), assessmentNo: '', content: emptyAssessment(), links: [], record: null, template: null }) } })
       .catch(error => { if (!controller.signal.aborted) setFailed(error instanceof ApiError ? error : new ApiError(0, 'network')) })
     return () => controller.abort()
-  }, [route.vessel, route.id, attempt])
+  }, [route.vessel, route.id, route.create, attempt])
   const reload = () => { setFailed(null); setIssue(null); setRefused(null); setPending(null); setEditor(null); setAttempt(n => n + 1) }
 
   const execute = async (frozen: RiskAttempt) => {
@@ -109,12 +123,13 @@ function RiskAssessmentSurface({ route, language, onLanguage, onNavigate }: { ro
     <main id="risk-main" tabIndex={-1} className="risk-workspace">
       <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={description} actions={route.vessel && caps?.canWrite && !editor && !offline ?
         <Button onClick={() => setEditor({ id: crypto.randomUUID(), assessmentNo: '', content: emptyAssessment(), links: [], record: null, template: null })}>{t.newAssessment}</Button> : undefined}/>
+      {route.vessel && <p><Button variant="link" onClick={() => onNavigate('/app/risk-assessment')}>{operationCopy(language).backToAll}</Button></p>}
       {offline && <RiskBanner issue="offline" t={t}/>}
       {pending && issue === 'offline' && <Button variant="outline" disabled={busy || offline} onClick={() => execute(pending)}>{t.retry}</Button>}
       {refusal ? <div className="risk-banner risk-banner-error" role="alert"><p>{refusal}</p></div> : <RiskBanner issue={issue === 'offline' ? null : issue} t={t} onReload={reload} missing={issue === 'incomplete' ? missing?.map(b => blockerText(t, b)) : undefined}/>}
       {failed ? <div role="alert" className="risk-banner risk-banner-error"><p>{failed.status === 0 ? t.offline : problemText(failed, t.error)}</p><Button variant="outline" onClick={reload}>{t.retry}</Button></div>
         : !loaded ? <p role="status">{t.loading}</p>
-        : !route.vessel ? <VesselChooser vessels={loaded.vessels ?? []} t={t} onNavigate={onNavigate}/>
+        : !route.vessel ? <FleetAssessments loaded={loaded} language={language} t={t} onNavigate={onNavigate}/>
         : editor ? <AssessmentEditor editor={editor} caps={caps!} methods={loaded.methods} people={loaded.people ?? null} me={loaded.user.actorId ?? null} language={language} t={t} busy={busy || offline} vessel={route.vessel} templates={templates}
             onTemplates={workType => riskApi.applicable(route.vessel!, workType, new AbortController().signal).then(setTemplates).catch(() => setTemplates({ vesselId: route.vessel!, items: [] }))}
             onCancel={() => setEditor(null)} onSave={next => next.record
@@ -130,9 +145,20 @@ function RiskAssessmentSurface({ route, language, onLanguage, onNavigate }: { ro
   </div>
 }
 
-function VesselChooser({ vessels, t, onNavigate }: { vessels: Vessel[]; t: RiskCopy; onNavigate: (href: string) => void }) {
-  return <section className="risk-panel"><p>{t.chooseVessel}</p>{vessels.length === 0 ? <p role="status">{t.empty}</p> :
-    <ul className="risk-list">{vessels.map(v => <li key={v.id}><Button variant="link" onClick={() => onNavigate('/app/risk-assessment/' + v.id)}>{v.code} · {v.name}</Button></li>)}</ul>}</section>
+function FleetAssessments({ loaded, language, t, onNavigate }: { loaded: Loaded; language: AppLocale; t: RiskCopy; onNavigate: (href: string) => void }) {
+  const o = operationCopy(language), fleet = loaded.fleet ?? { items: [], vessels: [], truncated: false }
+  const columns: GridColumn<FleetRow>[] = [
+    { key: 'assessmentNo', header: t.assessmentNo, value: r => r.assessmentNo, sortable: true },
+    { key: 'title', header: o.title, value: r => r.title, cell: r => presentTitle(r.title) ?? t.unknown },
+    { key: 'state', header: patternText('status'), value: r => r.state, sortable: true, cell: r => <RiskState value={r.state} t={t}/>,
+      filter: { kind: 'select', options: [...new Set(fleet.items.map(r => r.state))].map(s => ({ value: s, label: word(t, 'st_', s) })) } },
+    { key: 'stopWork', header: t.stopWork, value: r => r.stopWorkRequired === null ? 'UNKNOWN' : String(r.stopWorkRequired),
+      cell: r => r.stopWorkRequired === null ? <span className="risk-badge risk-badge-unknown">{t.unknown}</span> : r.stopWorkRequired ? t.yes : t.no },
+    { key: 'savedAt', header: o.savedAt, value: r => r.savedAt, sortable: true, cell: r => <DateTimeText value={r.savedAt}/> },
+  ]
+  return <OperationGrid id="risk-assessment" label={patternText('recordList')} language={language} rows={fleet.items} vessels={fleet.vessels} columns={columns}
+    rowLabel={r => `${r.assessmentNo} ${r.vesselCode}`} truncated={fleet.truncated} emptyText={t.empty}
+    onOpen={r => onNavigate(href({ vessel: r.vesselId, id: r.id }))} onNew={vessel => onNavigate(`/app/risk-assessment/${vessel}?new=1`)}/>
 }
 
 function AssessmentList({ page, t, selected, onOpen }: { page?: RiskAssessmentPage; t: RiskCopy; selected: string | null; onOpen: (id: string) => void }) {

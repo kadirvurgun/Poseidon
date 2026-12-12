@@ -13,7 +13,8 @@ function transport(reviewStatus = 200) {
       methodConfigured: false, publishedMethods: [], linkKinds: [], workTypes: [], sourceVersion: 'synthetic' })
     if (path === '/api/v1/hse/risk-methods') return json({ items: [], canWrite: false, canPublish: false })
     if (path === '/api/v1/hse/risk-assessments' && !init?.method) return json({ items: [{ id: riskId, assessmentNo: 'FICTIONAL-RA-1', title: 'FICTIONAL mast work', state: 'IN_REVIEW',
-      revision: 2, stopWorkRequired: null, approvedRevision: null, savedAt: '2026-11-20T00:00:00Z', provenance: 'UserDeclaredUnverified' }], offset: 0, limit: 25, hasMore: false, canWrite: true })
+      revision: 2, stopWorkRequired: null, approvedRevision: null, savedAt: '2026-11-20T00:00:00Z', provenance: 'UserDeclaredUnverified', vesselId: riskVessel, vesselCode: 'FICTIONAL-T1', vesselName: 'Synthetic Tug' }], offset: 0, limit: 25, hasMore: false, canWrite: true,
+      vessels: [{ id: riskVessel, code: 'FICTIONAL-T1', name: 'Synthetic Tug', kind: 'Tug', canWrite: true }], coverage: [] })
     if (path === '/api/v1/hse/risk-assessments/' + riskId && !init?.method) return json(riskAssessmentFixture())
     if (path.endsWith('/review')) return reviewStatus === 200 ? json(riskAssessmentFixture({ state: 'RETURNED', canReview: false, revision: 3, version: 8 }))
       : json({ code: 'version_conflict', correlationId: 'x' }, reviewStatus)
@@ -33,8 +34,19 @@ async function open() {
 
 describe('DEV-105 risk assessment workspace', () => {
   it('keeps the canonical vessel/id route and rejects malformed identifiers', () => {
-    expect(readRiskRoute({ pathname: `/app/risk-assessment/${riskVessel}`, search: `?id=${riskId}` })).toEqual({ vessel: riskVessel, id: riskId })
-    expect(readRiskRoute({ pathname: '/app/risk-assessment/not-a-guid', search: '?id=x' })).toEqual({ vessel: null, id: null })
+    expect(readRiskRoute({ pathname: `/app/risk-assessment/${riskVessel}`, search: `?id=${riskId}` })).toEqual({ vessel: riskVessel, id: riskId, create: false })
+    expect(readRiskRoute({ pathname: '/app/risk-assessment/not-a-guid', search: '?id=x' })).toEqual({ vessel: null, id: null, create: false })
+    expect(readRiskRoute({ pathname: `/app/risk-assessment/${riskVessel}`, search: '?new=1' })).toEqual({ vessel: riskVessel, id: null, create: true })
+    expect(readRiskRoute({ pathname: '/app/risk-assessment', search: '?new=1' })).toEqual({ vessel: null, id: null, create: false })
+  })
+  it('opens on the records of all vessels with a vessel column; New opens the only writable vessel form (OP-01)', async () => {
+    history.replaceState(null, '', '/app/risk-assessment'); const fetch = transport()
+    render(<RiskAssessmentWorkspace />); const user = userEvent.setup()
+    const grid = await screen.findByRole('table')
+    expect(within(grid).getByText(/FICTIONAL-T1 · Synthetic Tug/)).toBeInTheDocument()
+    expect(fetch.mock.calls.some(([url]) => String(url).endsWith('/api/v1/hse/risk-assessments?offset=0'))).toBe(true)
+    await user.click(screen.getByRole('button', { name: /^(Yeni|New)$/ }))
+    await waitFor(() => expect(location.pathname + location.search).toBe(`/app/risk-assessment/${riskVessel}?new=1`))
   })
   it('shows an unconfigured method as not assessed, never as an approved or rated state', async () => {
     transport(); await open()
