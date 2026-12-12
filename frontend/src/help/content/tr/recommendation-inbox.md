@@ -8,7 +8,7 @@ screenshots: []
 reviewed: false
 ---
 ## Bu sayfa ne işe yarar
-Bir geminin yazılı önerilerini izlemek için kullanılır: kim ilgileniyor, ne zamana kadar ve nasıl sonuçlandı.
+Her geminin yazılı önerilerini izlemek için kullanılır: kim ilgileniyor, ne zamana kadar ve nasıl sonuçlandı.
 
 Öneriler iki yerden gelir: doğrulanmış servis raporları ve kişilerin yazdığı öneriler. Yapay zekâdan gelen öneri yoktur.
 
@@ -17,11 +17,12 @@ Bir geminin yazılı önerilerini izlemek için kullanılır: kim ilgileniyor, n
 - **Sorumlu:** öneriyi inceler, erteler veya kapatır.
 
 ## Başlamadan önce
-- Gemi seçmelisiniz.
+- Sayfa yetki kapsamınızdaki bütün gemilerin önerileriyle açılır. **Gemi** sütunuyla süzebilir veya bir satırı açıp o geminin kaydına gidebilirsiniz. **Yeni** önce önerinin hangi gemi için olduğunu sorar.
+- Doğrulanmış servis raporlarında bekleyen öneriler tek bir geminin sayfasında gösterilir.
 - Servis raporlarındaki önerileri görmek için servis raporu okuma yetkisi gerekir.
 
 ## Adım adım
-1. Gemiyi seçin.
+1. Bir satırı açın veya **Yeni** düğmesine basıp gemiyi seçin. **Tüm gemilerin listesine dön** bağlantısı tam listeye geri götürür.
 2. **Doğrulanmış servis raporlarında takibi açılmamış öneriler** altında **Takibe al** düğmesine basın veya **Öneri kaydet** ile yeni bir öneri yazın.
 3. Alanı ve önceliği seçip kaydedin.
 4. Öneriyi açın. **Sorumlu, öncelik ve tarih** bölümünde sorumluyu ve termini belirleyip gerekçe yazın.

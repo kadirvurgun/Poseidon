@@ -5,7 +5,10 @@ import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { EnterprisePageHeader } from './EnterprisePatterns'
 import { EnterpriseChrome } from './EnterpriseChrome'
-import { ApiError, session as readSession, vessels as readVessels, type Session, type Vessel } from './api'
+import { ApiError, session as readSession, type Session } from './api'
+import { OperationGrid, operationCopy } from './OperationGrid'
+import { patternText, type GridColumn } from '../components/patterns'
+import { DateTimeText } from '../components/DateTimeText'
 import { isGuid } from './identifiers'
 import { decodeVoiceDraft, freezeS9Command, s9Api, s9Failure, sendS9Command, textOrNull, voiceFieldKeys, voicePath,
   type S9Attempt, type S9Issue, type VoiceDraft, type VoiceDraftCapabilities, type VoiceDraftFields, type VoiceDraftMetrics, type VoiceDraftPage, type VoiceFieldKey } from './s9-wpc-api'
@@ -31,12 +34,14 @@ export type S9Copy = (typeof s9Copy)[AppLocale]
 export const s9Label = (t: S9Copy, prefix: string, code: string | null | undefined) =>
   code == null ? t.notSet : (t as Record<string, string>)[prefix + code] ?? code
 
-export type VoiceRoute = { vessel: string | null; id: string | null }
+// OP-06: without a vessel the page opens on the drafts of every vessel in the reader's scope; ?new=1 on a vessel opens the empty note.
+export type VoiceRoute = { vessel: string | null; id: string | null; create?: boolean }
 export function readVoiceRoute(location: { pathname: string; search: string }): VoiceRoute {
   const match = /^\/app\/voice-event-draft(?:\/([0-9a-fA-F-]{36}))?\/?$/.exec(location.pathname)
   const id = new URLSearchParams(location.search).get('id')
   const vessel = match?.[1] && isGuid(match[1].toLowerCase()) ? match[1].toLowerCase() : null
-  return { vessel, id: vessel && id && isGuid(id.toLowerCase()) ? id.toLowerCase() : null }
+  const create = !!vessel && !id && new URLSearchParams(location.search).get('new') === '1'
+  return { vessel, id: vessel && id && isGuid(id.toLowerCase()) ? id.toLowerCase() : null, ...(create ? { create } : {}) }
 }
 const href = (route: VoiceRoute) => '/app/voice-event-draft' + (route.vessel ? '/' + route.vessel + (route.id ? '?id=' + route.id : '') : '')
 const today = () => new Date().toISOString().slice(0, 10)
@@ -53,7 +58,10 @@ export function VoiceEventDraftWorkspace() {
   return <VoiceSurface key={route.vessel ?? 'fleet'} route={route} language={language} onLanguage={setLanguage} onNavigate={navigate}/>
 }
 
-type Loaded = { user: Session; caps?: VoiceDraftCapabilities; page?: VoiceDraftPage; metrics?: VoiceDraftMetrics; record?: VoiceDraft; vessels?: Vessel[] }
+type FleetRow = VoiceDraftPage['items'][number]
+type Fleet = { items: FleetRow[]; vessels: VoiceDraftPage['vessels']; truncated: boolean }
+// Capabilities and metrics are reads of one vessel: the all-vessel grid has neither.
+type Loaded = { user: Session; caps?: VoiceDraftCapabilities; page?: VoiceDraftPage; metrics?: VoiceDraftMetrics; record?: VoiceDraft; fleet?: Fleet }
 type NewNote = { id: string; transcript: string; referenceDate: string; attestation: string | null }
 
 function Banner({ issue, t, onReload, missing }: { issue: S9Issue; t: S9Copy; onReload?: () => void; missing?: string[] }) {
@@ -78,15 +86,21 @@ function VoiceSurface({ route, language, onLanguage, onNavigate }: { route: Voic
     const controller = new AbortController()
     ;(async () => {
       const user = await readSession(controller.signal)
-      if (!route.vessel) return { user, vessels: (await readVessels(0, '', controller.signal)).items } as Loaded
+      if (!route.vessel) {
+        // At most eight pages are read; past it the vessel filter narrows the list.
+        const items: FleetRow[] = []; let next = await s9Api.voiceListAll(0, controller.signal), pages = 1; items.push(...next.items)
+        while (next.hasMore && pages < 8) { next = await s9Api.voiceListAll(items.length, controller.signal); items.push(...next.items); pages++ }
+        return { user, fleet: { items, vessels: next.vessels, truncated: next.hasMore } } as Loaded
+      }
       const [caps, page, metrics] = await Promise.all([s9Api.voiceCapabilities(route.vessel, controller.signal), s9Api.voiceList(route.vessel, 0, controller.signal),
         s9Api.voiceMetrics(route.vessel, controller.signal)])
       const record = route.id ? await s9Api.voiceRead(route.vessel, route.id, controller.signal) : undefined
       return { user, caps, page, metrics, record } as Loaded
-    })().then(value => { if (!controller.signal.aborted) { setFailed(null); setLoaded(value) } })
+    })().then(value => { if (!controller.signal.aborted) { setFailed(null); setLoaded(value)
+      if (route.create && value.caps?.canWrite) setNote(current => current ?? { id: crypto.randomUUID(), transcript: '', referenceDate: today(), attestation: null }) } })
       .catch(error => { if (!controller.signal.aborted) setFailed(error instanceof ApiError ? error : new ApiError(0, 'network')) })
     return () => controller.abort()
-  }, [route.vessel, route.id, attempt])
+  }, [route.vessel, route.id, route.create, attempt])
   const reload = () => { setFailed(null); setIssue(null); setPending(null); setNote(null); setMissing([]); setAttempt(n => n + 1) }
 
   const execute = async (frozen: S9Attempt) => {
@@ -112,14 +126,14 @@ function VoiceSurface({ route, language, onLanguage, onNavigate }: { route: Voic
     <main id="voice-main" tabIndex={-1} data-testid="voice-event-draft">
       <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={<span className="technical-note">{t.vdNotice}</span>}
         actions={route.vessel && caps?.canWrite && !note && !offline ? <Button onClick={() => setNote({ id: crypto.randomUUID(), transcript: '', referenceDate: today(), attestation: null })}>{t.vdNew}</Button> : undefined}/>
+      {route.vessel && <p><Button variant="link" onClick={() => onNavigate('/app/voice-event-draft')}>{operationCopy(language).backToAll}</Button></p>}
       <p className="technical-note" data-testid="voice-privacy">{t.vdPrivacy}</p>
       {offline && <Banner issue="offline" t={t}/>}
       {pending && issue === 'offline' && <Button variant="outline" disabled={busy || offline} onClick={() => execute(pending)}>{t.retry}</Button>}
       <Banner issue={issue === 'offline' ? null : issue} t={t} onReload={reload} missing={issue === 'incomplete' ? missing : undefined}/>
       {failed ? <div role="alert" className="technical-banner"><p>{failed.status === 403 ? t.issue_forbidden : failed.status === 0 ? t.issue_offline : t.issue_error}</p><Button variant="outline" onClick={reload}>{t.reload}</Button></div>
         : !loaded ? <p role="status">{t.loading}</p>
-        : !route.vessel ? <section className="technical-panel"><p>{t.chooseVessel}</p>{!loaded.vessels?.length ? <p role="status">{t.noVessels}</p> :
-            <ul className="technical-list">{loaded.vessels.map(v => <li key={v.id}><Button variant="link" onClick={() => onNavigate('/app/voice-event-draft/' + v.id)}>{v.code} · {v.name}</Button></li>)}</ul>}</section>
+        : !route.vessel ? <FleetDrafts fleet={loaded.fleet ?? { items: [], vessels: [], truncated: false }} t={t} language={language} go={onNavigate}/>
         : <div className="technical-layout">
             <section className="technical-panel" aria-label={t.vdList}>
               {loaded.metrics && <VoiceMetrics metrics={loaded.metrics} t={t}/>}
@@ -134,6 +148,23 @@ function VoiceSurface({ route, language, onLanguage, onNavigate }: { route: Voic
           </div>}
     </main>
   </div>
+}
+
+function FleetDrafts({ fleet, t, language, go }: { fleet: Fleet; t: S9Copy; language: AppLocale; go: (href: string) => void }) {
+  const o = operationCopy(language)
+  const columns: GridColumn<FleetRow>[] = [
+    { key: 'eventType', header: t.f_eventType, value: r => r.eventType, cell: r => s9Label(t, 'et_', r.eventType),
+      filter: { kind: 'select', options: [...new Set(fleet.items.map(r => r.eventType).filter((e): e is string => e !== null))].map(e => ({ value: e, label: s9Label(t, 'et_', e) })) } },
+    { key: 'location', header: t.f_location, value: r => r.location, cell: r => s9Label(t, 'loc_', r.location) },
+    { key: 'occurredAt', header: t.f_occurredAt, value: r => r.occurredAt, sortable: true, cell: r => r.occurredAt ?? t.notSet },
+    { key: 'missing', header: t.vdMissing.replace(/[:：]\s*$/, ''), value: r => r.missingCount, sortable: true, cell: r => r.missingCount > 0 ? t.vdMissingCount.replace('{n}', String(r.missingCount)) : '0' },
+    { key: 'savedAt', header: o.savedAt, value: r => r.savedAt, sortable: true, cell: r => <DateTimeText value={r.savedAt}/> },
+    { key: 'state', header: patternText('status', undefined, language), value: r => r.state, cell: r => <Badge tone="neutral" data-state={r.state}>{s9Label(t, 'vs_', r.state)}</Badge>,
+      filter: { kind: 'select', options: [...new Set(fleet.items.map(r => r.state))].map(s => ({ value: s, label: s9Label(t, 'vs_', s) })) } },
+  ]
+  return <OperationGrid id="voice-event-draft" label={t.vdList} language={language} rows={fleet.items} vessels={fleet.vessels} columns={columns}
+    rowLabel={r => `${s9Label(t, 'et_', r.eventType)} ${r.vesselCode}`} truncated={fleet.truncated}
+    onOpen={r => go(href({ vessel: r.vesselId, id: r.id }))} onNew={v => go(`/app/voice-event-draft/${v}?new=1`)}/>
 }
 
 function VoiceMetrics({ metrics, t }: { metrics: VoiceDraftMetrics; t: S9Copy }) {

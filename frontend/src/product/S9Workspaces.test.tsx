@@ -1,11 +1,11 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { changeAppLanguage } from '../i18n'
 import { ApiError } from './api'
 import { DocumentCompareWorkspace, readCompareRoute } from './DocumentCompareWorkspace'
 import { VoiceEventDraftWorkspace, readVoiceRoute } from './VoiceEventDraftWorkspace'
-import { compareRevisions, decodeDocument, decodeVoiceDraft, freezeS9Command } from './s9-wpc-api'
+import { compareRevisions, decodeDocument, decodeVoiceDraft, decodeVoicePage, freezeS9Command } from './s9-wpc-api'
 import { documentFixture, documentListFixture, s9Actor, s9Document, s9Draft, s9Tenant, s9Vessel, voiceCapsFixture, voiceDraftFixture, voiceMetricsFixture,
   voicePageFixture } from './s9-wpc-test-fixtures'
 
@@ -60,7 +60,38 @@ describe('S9 WP-C wire decoding', () => {
   })
   it('reads canonical routes', () => {
     expect(readVoiceRoute({ pathname: `/app/voice-event-draft/${s9Vessel}`, search: `?id=${s9Draft}` })).toEqual({ vessel: s9Vessel, id: s9Draft })
+    expect(readVoiceRoute({ pathname: `/app/voice-event-draft/${s9Vessel}`, search: '?new=1' })).toEqual({ vessel: s9Vessel, id: null, create: true })
+    expect(readVoiceRoute({ pathname: '/app/voice-event-draft', search: '?new=1' })).toEqual({ vessel: null, id: null })
     expect(readCompareRoute({ pathname: '/app/document-compare/not-a-guid', search: '' })).toEqual({ vessel: null, document: null })
+  })
+})
+
+const otherVessel = '00000000-0000-4000-8000-000000000966'
+const fleetPage = () => { const page = voicePageFixture(), item = page.items[0]
+  return { ...page, vessels: [...page.vessels, { id: otherVessel, code: 'FIC-S9-2', name: 'FICTIONAL S9 tug', kind: 'Tug', canWrite: false }],
+    items: [item, { ...item, id: '00000000-0000-4000-8000-000000000967', eventType: 'INJURY', vesselId: otherVessel, vesselCode: 'FIC-S9-2', vesselName: 'FICTIONAL S9 tug' }] } }
+
+describe('OP-06 voice event drafts of every vessel', () => {
+  it('decodes the list exactly and refuses a row of a vessel the page does not name', () => {
+    expect(decodeVoicePage(voicePageFixture(), s9Vessel).items).toHaveLength(1)
+    expect(decodeVoicePage(fleetPage(), null).items.map(i => i.vesselId)).toEqual([s9Vessel, otherVessel])
+    expect(() => decodeVoicePage(fleetPage(), s9Vessel)).toThrow(ApiError)
+    expect(() => decodeVoicePage({ ...fleetPage(), vessels: voicePageFixture().vessels }, null)).toThrow(ApiError)
+    expect(() => decodeVoicePage({ ...voicePageFixture(), extra: 1 }, s9Vessel)).toThrow(ApiError)
+    const partial: Record<string, unknown> = { ...voicePageFixture().items[0] }; delete partial.vesselCode
+    expect(() => decodeVoicePage({ ...voicePageFixture(), items: [partial] }, s9Vessel)).toThrow(ApiError)
+  })
+
+  it('opens on a grid of every vessel with a vessel column, and a row opens its vessel record', async () => {
+    history.replaceState(null, '', '/app/voice-event-draft')
+    const fetch = transport((path, init) => path.endsWith('/voice-event-drafts') && !init?.method ? json(fleetPage()) : undefined)
+    render(<VoiceEventDraftWorkspace/>)
+    expect(await screen.findByText('FIC-S9-2 · FICTIONAL S9 tug')).toBeVisible(); expect(screen.getByText('FIC-S9 · FICTIONAL S9 ship')).toBeVisible()
+    expect(screen.getByRole('columnheader', { name: /Vessel/ })).toBeVisible()
+    expect(fetch.mock.calls.some(([url]) => String(url).includes('/capabilities') || String(url).includes('/metrics') || String(url).includes('/vessels'))).toBe(false)
+    expect(fetch.mock.calls.some(([url]) => String(url).includes('vesselId='))).toBe(false)
+    await userEvent.setup().dblClick(screen.getAllByText('FIC-S9-2 · FICTIONAL S9 tug')[0])
+    await waitFor(() => expect(location.pathname + location.search).toBe(`/app/voice-event-draft/${otherVessel}?id=00000000-0000-4000-8000-000000000967`))
   })
 })
 

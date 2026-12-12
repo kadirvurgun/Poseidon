@@ -29532,7 +29532,7 @@ export interface components {
         RecommendationInboxDto: {
             schemaVersion: string;
             /** Format: uuid */
-            vesselId: string;
+            vesselId: null | string;
             /** Format: date-time */
             asOf: string;
             items: components["schemas"]["RecommendationRowDto"][];
@@ -29546,6 +29546,8 @@ export interface components {
             reports: components["schemas"]["RecommendationReportDto"][];
             people: components["schemas"]["ReviewPersonDto"][];
             aiOrigin: string;
+            vessels: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
         };
         RecommendationPlanCommand: {
             /** Format: uint32 */
@@ -29585,6 +29587,10 @@ export interface components {
             overdue: boolean;
             /** Format: date-time */
             savedAt: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
         };
         RecommendationSourceDto: {
             kind: string;
@@ -36689,6 +36695,10 @@ export interface components {
             revision: number;
             /** Format: date-time */
             savedAt: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
         };
         VoiceDraftMetricsDto: {
             /** Format: uuid */
@@ -36723,6 +36733,8 @@ export interface components {
             limit: number;
             hasMore: boolean;
             canWrite: boolean;
+            vessels: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
         };
         VoiceDraftRejectCommand: {
             /** Format: uint32 */
