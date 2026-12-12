@@ -27,6 +27,7 @@ Teknik hazırlık, seçili geminin bakım istisnalarını ve ekipman listesini t
 ## Durumlar ne anlama gelir
 - **Erişim gerekli: gösterilmiyor:** bu kaynak için yetkiniz yok; sayı gösterilmez.
 - **İnceleme gerekli:** bakım vadesi hesaplanamadı; neden kodu yanında yazar.
+- **Ekipman durumu — Taslak / Aktif / Pasif:** ekipman hiyerarşisi sayfasında (Teknik › Ekipman) her ekipmanın yaşam döngüsü gösterilir. **Taslak** henüz kullanımda değildir ve hiçbir zaman yeşil/aktif gösterilmez; kodu ve adı girilince **Aktif et** ile aktif olur. **Pasife al** ve **Yeniden aktif et** 3–500 karakterlik gerekçe ister. Pasif ekipman silinmez; geçmişi, planları ve kayıtlarıyla listede kalır. Her değişiklik yeni bir revizyon ve işlem geçmişi kaydı oluşturur. **Ekipman durumu** filtresiyle ekipmanları duruma göre listeleyebilirsiniz.
 - **Bu üründe tutulmayanlar:** kaynak analizde geçen ama kaydı veya bağlı kaynağı olmayan alanlar. Değerleri bilinmiyor; boş veya sıfır değildir.
 
 ## Yapamazsınız / dikkat

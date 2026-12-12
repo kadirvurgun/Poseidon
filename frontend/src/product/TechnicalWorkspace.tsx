@@ -12,6 +12,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { ApiError, session } from './api';
 import type { Session } from './directory-contract';
 import { EquipmentHierarchyTree } from './EquipmentHierarchyTree';
+import { EquipmentLifecyclePanel, EquipmentStateBadge, equipmentStateLabel } from './EquipmentLifecyclePanel';
+import { localizedCopy } from '../i18n/messages';
 import { assetFields, planFields } from './technical-fields';
 import { AssetDetailsList, TechnicalOverview, TechnicalPlanList, TechnicalEmptyDetail, EquipmentSummary, MaintenancePlanSummary } from './TechnicalReadViews';
 import { Button } from '../components/ui/button';
@@ -35,6 +37,7 @@ type Route = {
     plan: boolean;
     id: string | null;
 };
+const lifecycleCopy = localizedCopy('EquipmentLifecyclePanel_tsx_copy');
 const guid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function read(): Route | null {
     const match = /^\/app\/(equipment-hierarchy|maintenance-plan)\/([0-9a-f-]{36})\/?$/i.exec(location.pathname);
@@ -70,6 +73,8 @@ export function TechnicalWorkspace() {
     const [history, setHistory] = useState<unknown[] | null>(null), [historyError, setHistoryError] = useState(false);
     const [dirty, setDirty] = useState(false), [busy, setBusy] = useState(false), [uncertain, setUncertain] = useState(false);
     const [notice, setNotice] = useState(''), [offline, setOffline] = useState(!navigator.onLine), [filter, setFilter] = useState('');
+    // MD-04: equipment state filter (all / Draft / Active / Inactive); inactive equipment stays listed with its state.
+    const [stateFilter, setStateFilter] = useState<'' | api.EquipmentState>('');
     const [pending, setPending] = useState<(() => void) | null>(null);
     const historyGeneration = useRef(0);
     const savedAttempt = useRef<TechnicalAttempt | null>(null);
@@ -174,6 +179,7 @@ export function TechnicalWorkspace() {
         setOwners([]);
         setError(0);
         setFilter('');
+        setStateFilter('');
         setHistory(null);
         setHistoryError(false);
         setPending(null);
@@ -398,14 +404,18 @@ export function TechnicalWorkspace() {
         <p className="technical-boundary">{localizedText(en, "pairs.m_4bef44fe990058ed")}</p>
         <TechnicalOverview assets={assets} plans={route.plan ? plans : null} en={en}/>
         <label className="technical-filter"><span>{localizedText(en, "pairs.m_53b2085feaa0cc74")}</span><div><Search aria-hidden="true"/><input type="search" value={filter} onChange={e => setFilter(e.target.value)}/></div></label>
+        {!route.plan && <label className="technical-filter"><span>{lifecycleCopy[language].stateFilter}</span><select value={stateFilter} onChange={e => setStateFilter(e.target.value as '' | api.EquipmentState)}>
+          <option value="">{lifecycleCopy[language].stateAll}</option>{api.equipmentStates.map(state => <option key={state} value={state}>{equipmentStateLabel(lifecycleCopy[language], state)}</option>)}</select></label>}
         <div className="technical-columns"><section className="technical-record-panel" aria-label={localizedText(en, "pairs.m_37307219f1c6d3ae")}><h2>{route.plan ? (localizedText(en, "pairs.m_fc89847cf2eb3c14")) : (localizedText(en, "pairs.m_61ce25c54dbc0a2f"))}</h2>
           {route.plan ? <TechnicalPlanList plans={plans!.items} assets={assets.items} references={refs} filter={filter} selectedId={route.id} en={en} onSelect={id => navigate({ ...route, id })}/>
-                : <><EquipmentHierarchyTree scopeKey={`${user?.tenantId}:${user?.actorId}:${route.vessel}`} language={language} nodes={assets!.items.map(a => ({ id: a.id, parentId: a.parentId, label: a.name || a.code, criticality: a.criticality }))} selectedId={route.id} onSelect={id => navigate({ ...route, id })}/>
-              {filter && <ul aria-label={localizedText(en, "pairs.m_56337645601df143")}>{assets!.items.filter(a => `${a.name ?? ''} ${a.code ?? ''}`.toLocaleLowerCase(language).includes(filter.toLocaleLowerCase(language))).map(a => <li key={a.id}><button onClick={() => navigate({ ...route, id: a.id })}>{a.name || a.code || a.id}</button></li>)}</ul>}</>}
+                : <><EquipmentHierarchyTree scopeKey={`${user?.tenantId}:${user?.actorId}:${route.vessel}`} language={language} nodes={assets!.items.map(a => ({ id: a.id, parentId: a.parentId, label: a.name || a.code, criticality: a.criticality, status: a.status }))} selectedId={route.id} onSelect={id => navigate({ ...route, id })}/>
+              {(filter || stateFilter) && <ul aria-label={localizedText(en, "pairs.m_56337645601df143")}>{assets!.items.filter(a => `${a.name ?? ''} ${a.code ?? ''}`.toLocaleLowerCase(language).includes(filter.toLocaleLowerCase(language)) && (!stateFilter || a.status === stateFilter)).map(a => <li key={a.id}><button onClick={() => navigate({ ...route, id: a.id })}>{a.name || a.code || a.id}</button> <EquipmentStateBadge status={a.status} language={language}/></li>)}</ul>}</>}
         </section><section aria-label={localizedText(en, "pairs.m_bf14f1c0eb80dc29")}>
           {route.id && !(route.plan ? plan : asset) && <p role="alert">{localizedText(en, "pairs.m_d3956072850197af")}</p>}
           {!route.id && !editor && <TechnicalEmptyDetail plan={route.plan} en={en}/>}
           {!editor && asset && !route.plan && <EquipmentSummary asset={asset} vessel={route.vessel} roles={assets.roles} language={language} en={en}/>}
+          {!editor && asset && !route.plan && canShowPrivate && <EquipmentLifecyclePanel key={`${owner}:${asset.id}:${asset.version}`} vessel={route.vessel} asset={asset} canWrite={!!canWrite} language={language}
+              disabled={dirty || observationDirty || busy || observationBusy || uncertain || observationUncertain || offline} onChanged={() => setAttempt(x => x + 1)}/>}
           {!editor && asset && !route.plan && <button onClick={() => guard(() => navigateTo(`/app/equipment-component-profile/${route.vessel}?id=${asset.id}`))}>{screensCopy[language].openCard}</button>}
           {!editor && asset && !route.plan && user && <DefectEquipmentLaunch session={user} vessel={route.vessel} assetId={asset.id} revision={asset.revision} language={language} disabled={dirty || observationDirty || busy || observationBusy || uncertain || observationUncertain || offline} onNavigate={href => guard(() => navigateTo(href))}/>}
           {!editor && plan && route.plan && <MaintenancePlanSummary plan={plan} asset={assets.items.find(asset => asset.id === plan.assetId)} references={refs} roles={assets.roles} language={language} en={en}/>}
