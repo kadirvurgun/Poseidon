@@ -11620,6 +11620,28 @@
       "deleteConfirm": "Odobrať {{code}} vo verzii konceptu? Zmena platí po schválení inou oprávnenou osobou.",
       "draftLocked": "Čaká koncept inej osoby; najprv musí byť schválený alebo stiahnutý.",
       "unavailable": "Teraz nedostupné (offline alebo prebieha príkaz)."
+    },
+    "CompaniesWorkspace_tsx_copy": {
+      "intro": "Spoločnosti (právnické osoby), ku ktorým patria lode, personál a zmluvy.",
+      "newCompany": "Nová spoločnosť",
+      "colLegalName": "Obchodné meno",
+      "colCountry": "Krajina",
+      "stDraft": "Koncept",
+      "stActive": "Aktívna",
+      "stInactive": "Neaktívna",
+      "fTimeZone": "Časové pásmo",
+      "fLocale": "Základný jazyk",
+      "fEffective": "Platnosť od",
+      "incomplete": "Na aktiváciu chýbajú údaje právnickej osoby: {{fields}}. Doplňte ich na karte právnickej osoby.",
+      "invalidTransition": "Túto zmenu stavu nemožno vykonať. Obnovte stránku.",
+      "notActive": "Deaktivovať možno len aktívnu spoločnosť.",
+      "noDelete": "Spoločnosti sa nemažú: naviazané záznamy zostávajú. Nepoužívanú spoločnosť deaktivujte.",
+      "draftHint": "Nová spoločnosť začína ako koncept. Na aktiváciu zadajte na karte právnickej osoby obchodné meno, krajinu, časové pásmo, jazyk a začiatok platnosti.",
+      "actActive": "Aktivovať",
+      "actInactive": "Deaktivovať",
+      "statusHint": "Zmena stavu sa zapíše s dôvodom do histórie právnickej osoby. Neaktívnu spoločnosť nemožno zvoliť v nových záznamoch; existujúce zostávajú.",
+      "legalCard": "Otvoriť kartu právnickej osoby",
+      "showVessels": "Zobraziť lode tejto spoločnosti"
     }
   },
   "pairs": {

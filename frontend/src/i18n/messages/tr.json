@@ -11620,6 +11620,28 @@
       "deleteConfirm": "{{code}} taslak sürümden çıkarılsın mı? Değişiklik başka bir yetkili onaylayınca kullanıma girer.",
       "draftLocked": "Başka bir kişinin taslağı bekliyor; önce o taslak onaylanmalı veya geri çekilmeli.",
       "unavailable": "Şu an kullanılamıyor (çevrimdışı veya işlem sürüyor)."
+    },
+    "CompaniesWorkspace_tsx_copy": {
+      "intro": "Gemilerin, personelin ve sözleşmelerin bağlı olduğu şirketler (tüzel kişilikler).",
+      "newCompany": "Yeni şirket",
+      "colLegalName": "Ticari unvan",
+      "colCountry": "Ülke",
+      "stDraft": "Taslak",
+      "stActive": "Aktif",
+      "stInactive": "Pasif",
+      "fTimeZone": "Saat dilimi",
+      "fLocale": "Temel dil",
+      "fEffective": "Geçerlilik başlangıcı",
+      "incomplete": "Aktifleştirmek için tüzel kişilik bilgileri eksik: {{fields}}. Tüzel kişilik kartında tamamlayın.",
+      "invalidTransition": "Bu durum değişikliği yapılamaz. Sayfayı yenileyin.",
+      "notActive": "Yalnız aktif şirket pasife alınabilir.",
+      "noDelete": "Şirketler silinmez: bağlı kayıtlar korunur. Kullanılmayacak şirketi pasife alın.",
+      "draftHint": "Yeni şirket taslak olarak açılır. Aktifleştirmek için tüzel kişilik kartında ticari unvan, ülke, saat dilimi, dil ve geçerlilik başlangıcını girin.",
+      "actActive": "Aktifleştir",
+      "actInactive": "Pasife al",
+      "statusHint": "Durum değişikliği gerekçesiyle tüzel kişilik geçmişine yazılır. Pasif şirket yeni kayıtlarda seçilemez; mevcut kayıtlar korunur.",
+      "legalCard": "Tüzel kişilik kartını aç",
+      "showVessels": "Bu şirketin gemilerini göster"
     }
   },
   "pairs": {

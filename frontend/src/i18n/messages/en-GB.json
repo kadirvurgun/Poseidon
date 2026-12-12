@@ -11620,6 +11620,28 @@
       "deleteConfirm": "Remove {{code}} in a draft version? The change takes effect when another authorised person approves it.",
       "draftLocked": "Another person's draft is waiting; it must be approved or withdrawn first.",
       "unavailable": "Not available now (offline or a command is running)."
+    },
+    "CompaniesWorkspace_tsx_copy": {
+      "intro": "The companies (legal entities) that vessels, people and contracts belong to.",
+      "newCompany": "New company",
+      "colLegalName": "Legal name",
+      "colCountry": "Country",
+      "stDraft": "Draft",
+      "stActive": "Active",
+      "stInactive": "Inactive",
+      "fTimeZone": "Time zone",
+      "fLocale": "Base language",
+      "fEffective": "Effective from",
+      "incomplete": "The legal entity is missing data for activation: {{fields}}. Complete it on the legal entity card.",
+      "invalidTransition": "This status change is not possible. Refresh the page.",
+      "notActive": "Only an active company can be deactivated.",
+      "noDelete": "Companies are never deleted: the records that name them are kept. Deactivate a company that is no longer used.",
+      "draftHint": "A new company starts as a draft. To activate it, enter the legal name, country, time zone, language and effective date on the legal entity card.",
+      "actActive": "Activate",
+      "actInactive": "Deactivate",
+      "statusHint": "A status change is written to the legal entity history with its reason. An inactive company cannot be chosen on new records; existing records are kept.",
+      "legalCard": "Open the legal entity card",
+      "showVessels": "Show this company's vessels"
     }
   },
   "pairs": {

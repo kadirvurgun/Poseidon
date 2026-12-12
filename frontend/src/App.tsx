@@ -94,6 +94,7 @@ import { IdentityAdminWorkspace } from './identity/IdentityAdminWorkspace';
 import { VesselRegistryWorkspace } from './product/VesselRegistryWorkspace';
 import { ClassificationWorkspace } from './product/ClassificationWorkspace';
 import { CompanyListWorkspace } from './product/CompanyListWorkspace';
+import { CompaniesWorkspace } from './product/CompaniesWorkspace';
 import { PlatformAdminWorkspace } from './identity/PlatformAdminWorkspace';
 type Connection = 'loading' | 'available' | 'error';
 const content = localizedCopy("App_tsx_content");
@@ -221,6 +222,8 @@ const appRoutes: readonly AppRouteRule[] = [
     // S7 WP-A: crew certificates (DEV-048), training-position matrix (DEV-049), Safe Manning (DEV-050).
     ['CrewComplianceWorkspace', path => compliancePattern.test(path), path => { const compliance = compliancePattern.exec(path)!; return <CrewComplianceWorkspace key={`${compliance[1]}:${compliance[2]}`} view={compliance[1] === 'crew-certificates' ? 'certificates' : compliance[1] === 'training-position-matrix' ? 'matrix' : 'safe-manning'} vessel={compliance[2]}/>; }],
     // ProductApp tabs: /app, companies, fleet, today, sources, requirements, audit.
+    // MD-03: Tanımlamalar › Şirketler is a grid-first page of its own (list, /new, /<id>, /<id>/edit).
+    ['CompaniesWorkspace', path => /^\/app\/companies(?:\/|$)/.test(path), () => <CompaniesWorkspace />],
     ['ProductApp', path => /^\/app(?:\/(?:companies|fleet|today|sources|requirements|audit)(?:\/.*)?)?\/?$/.test(path), () => <ProductApp />],
 ];
 /** Name of the page an /app address opens, or null when no page matches (exported for the route tests). */

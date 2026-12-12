@@ -11620,6 +11620,28 @@
       "deleteConfirm": "Remover {{code}} em uma versão rascunho? A mudança vale quando outra pessoa autorizada aprovar.",
       "draftLocked": "Há um rascunho de outra pessoa aguardando; ele deve ser aprovado ou retirado antes.",
       "unavailable": "Indisponível agora (offline ou comando em andamento)."
+    },
+    "CompaniesWorkspace_tsx_copy": {
+      "intro": "As empresas (pessoas jurídicas) a que pertencem navios, pessoal e contratos.",
+      "newCompany": "Nova empresa",
+      "colLegalName": "Razão social",
+      "colCountry": "País",
+      "stDraft": "Rascunho",
+      "stActive": "Ativa",
+      "stInactive": "Inativa",
+      "fTimeZone": "Fuso horário",
+      "fLocale": "Idioma base",
+      "fEffective": "Vigente desde",
+      "incomplete": "Faltam dados da pessoa jurídica para ativá-la: {{fields}}. Complete-os no cartão da pessoa jurídica.",
+      "invalidTransition": "Esta mudança de situação não é possível. Atualize a página.",
+      "notActive": "Somente uma empresa ativa pode ser desativada.",
+      "noDelete": "Empresas nunca são excluídas: os registros vinculados são mantidos. Desative uma empresa que não é mais usada.",
+      "draftHint": "Uma nova empresa começa como rascunho. Para ativá-la, informe razão social, país, fuso, idioma e início de vigência no cartão da pessoa jurídica.",
+      "actActive": "Ativar",
+      "actInactive": "Desativar",
+      "statusHint": "A mudança de situação é gravada com o motivo no histórico da pessoa jurídica. Uma empresa inativa não pode ser escolhida em novos registros; os existentes são mantidos.",
+      "legalCard": "Abrir o cartão da pessoa jurídica",
+      "showVessels": "Mostrar os navios desta empresa"
     }
   },
   "pairs": {

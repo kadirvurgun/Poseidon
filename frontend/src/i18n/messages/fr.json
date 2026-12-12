@@ -11620,6 +11620,28 @@
       "deleteConfirm": "Retirer {{code}} dans une version brouillon ? Le changement s’applique après approbation par une autre personne habilitée.",
       "draftLocked": "Le brouillon d’une autre personne est en attente ; il doit d’abord être approuvé ou retiré.",
       "unavailable": "Indisponible pour le moment (hors ligne ou commande en cours)."
+    },
+    "CompaniesWorkspace_tsx_copy": {
+      "intro": "Les sociétés (entités juridiques) auxquelles appartiennent navires, personnel et contrats.",
+      "newCompany": "Nouvelle société",
+      "colLegalName": "Raison sociale",
+      "colCountry": "Pays",
+      "stDraft": "Brouillon",
+      "stActive": "Active",
+      "stInactive": "Inactive",
+      "fTimeZone": "Fuseau horaire",
+      "fLocale": "Langue de base",
+      "fEffective": "En vigueur depuis",
+      "incomplete": "Données manquantes pour activer l’entité juridique : {{fields}}. Complétez-les sur la fiche de l’entité juridique.",
+      "invalidTransition": "Ce changement de statut est impossible. Actualisez la page.",
+      "notActive": "Seule une société active peut être désactivée.",
+      "noDelete": "Les sociétés ne sont jamais supprimées : les enregistrements liés sont conservés. Désactivez une société qui n’est plus utilisée.",
+      "draftHint": "Une nouvelle société commence en brouillon. Pour l’activer, saisissez raison sociale, pays, fuseau, langue et date d’effet sur la fiche de l’entité juridique.",
+      "actActive": "Activer",
+      "actInactive": "Désactiver",
+      "statusHint": "Un changement de statut est inscrit avec son motif dans l’historique de l’entité juridique. Une société inactive ne peut pas être choisie sur de nouveaux enregistrements ; les existants sont conservés.",
+      "legalCard": "Ouvrir la fiche de l’entité juridique",
+      "showVessels": "Afficher les navires de cette société"
     }
   },
   "pairs": {

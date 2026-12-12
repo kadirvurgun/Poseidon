@@ -11620,6 +11620,28 @@
       "deleteConfirm": "Eltávolítja: {{code}} egy piszkozatverzióban? A módosítás egy másik jogosult jóváhagyásával lép életbe.",
       "draftLocked": "Egy másik személy piszkozata vár; előbb jóvá kell hagyni vagy vissza kell vonni.",
       "unavailable": "Most nem érhető el (offline vagy parancs fut)."
+    },
+    "CompaniesWorkspace_tsx_copy": {
+      "intro": "A vállalatok (jogi személyek), amelyekhez hajók, személyzet és szerződések tartoznak.",
+      "newCompany": "Új vállalat",
+      "colLegalName": "Cégnév",
+      "colCountry": "Ország",
+      "stDraft": "Piszkozat",
+      "stActive": "Aktív",
+      "stInactive": "Inaktív",
+      "fTimeZone": "Időzóna",
+      "fLocale": "Alapnyelv",
+      "fEffective": "Hatályos ettől",
+      "incomplete": "Az aktiváláshoz hiányoznak a jogi személy adatai: {{fields}}. Egészítse ki a jogi személy kártyáján.",
+      "invalidTransition": "Ez az állapotváltás nem lehetséges. Frissítse az oldalt.",
+      "notActive": "Csak aktív vállalat inaktiválható.",
+      "noDelete": "A vállalatok nem törlődnek: a kapcsolódó rekordok megmaradnak. A már nem használt vállalatot inaktiválja.",
+      "draftHint": "Az új vállalat piszkozatként indul. Aktiváláshoz adja meg a jogi személy kártyáján a cégnevet, országot, időzónát, nyelvet és hatálykezdetet.",
+      "actActive": "Aktiválás",
+      "actInactive": "Inaktiválás",
+      "statusHint": "Az állapotváltás indokkal együtt bekerül a jogi személy előzményeibe. Inaktív vállalat új rekordokban nem választható; a meglévők megmaradnak.",
+      "legalCard": "Jogi személy kártyájának megnyitása",
+      "showVessels": "A vállalat hajóinak megjelenítése"
     }
   },
   "pairs": {

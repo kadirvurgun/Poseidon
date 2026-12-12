@@ -11620,6 +11620,28 @@
       "deleteConfirm": "在草稿版本中移除 {{code}}？更改经另一位授权人员批准后生效。",
       "draftLocked": "另一人的草稿正在等待；须先批准或撤回。",
       "unavailable": "当前不可用（离线或有命令正在执行）。"
+    },
+    "CompaniesWorkspace_tsx_copy": {
+      "intro": "船舶、人员和合同所属的公司（法人实体）。",
+      "newCompany": "新建公司",
+      "colLegalName": "法定名称",
+      "colCountry": "国家",
+      "stDraft": "草稿",
+      "stActive": "启用",
+      "stInactive": "停用",
+      "fTimeZone": "时区",
+      "fLocale": "基础语言",
+      "fEffective": "生效日期",
+      "incomplete": "启用前法人实体信息不完整：{{fields}}。请在法人实体卡片中补全。",
+      "invalidTransition": "无法进行此状态变更。请刷新页面。",
+      "notActive": "只有启用中的公司才能停用。",
+      "noDelete": "公司不会被删除：关联记录会保留。不再使用的公司请停用。",
+      "draftHint": "新公司以草稿开始。要启用，请在法人实体卡片中填写法定名称、国家、时区、语言和生效日期。",
+      "actActive": "启用",
+      "actInactive": "停用",
+      "statusHint": "状态变更连同原因写入法人实体历史。停用的公司不能在新记录中选择；现有记录保留。",
+      "legalCard": "打开法人实体卡片",
+      "showVessels": "显示该公司的船舶"
     }
   },
   "pairs": {

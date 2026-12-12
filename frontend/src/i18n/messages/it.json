@@ -11620,6 +11620,28 @@
       "deleteConfirm": "Rimuovere {{code}} in una versione bozza? La modifica entra in vigore dopo l’approvazione di un’altra persona autorizzata.",
       "draftLocked": "È in attesa la bozza di un’altra persona; va prima approvata o ritirata.",
       "unavailable": "Non disponibile ora (offline o comando in corso)."
+    },
+    "CompaniesWorkspace_tsx_copy": {
+      "intro": "Le società (entità giuridiche) a cui appartengono navi, personale e contratti.",
+      "newCompany": "Nuova società",
+      "colLegalName": "Ragione sociale",
+      "colCountry": "Paese",
+      "stDraft": "Bozza",
+      "stActive": "Attiva",
+      "stInactive": "Inattiva",
+      "fTimeZone": "Fuso orario",
+      "fLocale": "Lingua di base",
+      "fEffective": "In vigore dal",
+      "incomplete": "Mancano dati dell’entità giuridica per attivarla: {{fields}}. Completateli nella scheda dell’entità giuridica.",
+      "invalidTransition": "Questo cambio di stato non è possibile. Aggiornate la pagina.",
+      "notActive": "Solo una società attiva può essere disattivata.",
+      "noDelete": "Le società non vengono mai eliminate: i record collegati restano. Disattivate una società non più usata.",
+      "draftHint": "Una nuova società parte come bozza. Per attivarla inserite ragione sociale, paese, fuso, lingua e data di decorrenza nella scheda dell’entità giuridica.",
+      "actActive": "Attiva",
+      "actInactive": "Disattiva",
+      "statusHint": "Il cambio di stato viene scritto con il motivo nella cronologia dell’entità giuridica. Una società inattiva non può essere scelta nei nuovi record; quelli esistenti restano.",
+      "legalCard": "Apri la scheda dell’entità giuridica",
+      "showVessels": "Mostra le navi di questa società"
     }
   },
   "pairs": {

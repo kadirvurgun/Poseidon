@@ -11620,6 +11620,28 @@
       "deleteConfirm": "{{code}} in einer Entwurfsversion entfernen? Die Änderung gilt nach Freigabe durch eine andere berechtigte Person.",
       "draftLocked": "Der Entwurf einer anderen Person wartet; er muss zuerst freigegeben oder zurückgezogen werden.",
       "unavailable": "Derzeit nicht verfügbar (offline oder ein Befehl läuft)."
+    },
+    "CompaniesWorkspace_tsx_copy": {
+      "intro": "Die Unternehmen (Rechtsträger), zu denen Schiffe, Personal und Verträge gehören.",
+      "newCompany": "Neues Unternehmen",
+      "colLegalName": "Firmierung",
+      "colCountry": "Land",
+      "stDraft": "Entwurf",
+      "stActive": "Aktiv",
+      "stInactive": "Inaktiv",
+      "fTimeZone": "Zeitzone",
+      "fLocale": "Basissprache",
+      "fEffective": "Gültig ab",
+      "incomplete": "Für die Aktivierung fehlen Angaben zum Rechtsträger: {{fields}}. Ergänzen Sie sie in der Rechtsträgerkarte.",
+      "invalidTransition": "Diese Statusänderung ist nicht möglich. Aktualisieren Sie die Seite.",
+      "notActive": "Nur ein aktives Unternehmen kann deaktiviert werden.",
+      "noDelete": "Unternehmen werden nie gelöscht: verknüpfte Datensätze bleiben erhalten. Deaktivieren Sie ein nicht mehr genutztes Unternehmen.",
+      "draftHint": "Ein neues Unternehmen beginnt als Entwurf. Zur Aktivierung Firmierung, Land, Zeitzone, Sprache und Gültigkeitsbeginn in der Rechtsträgerkarte erfassen.",
+      "actActive": "Aktivieren",
+      "actInactive": "Deaktivieren",
+      "statusHint": "Eine Statusänderung wird mit Begründung in die Historie des Rechtsträgers geschrieben. Ein inaktives Unternehmen ist in neuen Datensätzen nicht wählbar; bestehende bleiben.",
+      "legalCard": "Rechtsträgerkarte öffnen",
+      "showVessels": "Schiffe dieses Unternehmens anzeigen"
     }
   },
   "pairs": {

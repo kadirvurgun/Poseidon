@@ -11620,6 +11620,28 @@
       "deleteConfirm": "¿Quitar {{code}} en una versión borrador? El cambio entra en vigor cuando otra persona autorizada lo aprueba.",
       "draftLocked": "Hay un borrador de otra persona pendiente; primero debe aprobarse o retirarse.",
       "unavailable": "No disponible ahora (sin conexión o hay un comando en curso)."
+    },
+    "CompaniesWorkspace_tsx_copy": {
+      "intro": "Las empresas (entidades jurídicas) a las que pertenecen buques, personal y contratos.",
+      "newCompany": "Nueva empresa",
+      "colLegalName": "Razón social",
+      "colCountry": "País",
+      "stDraft": "Borrador",
+      "stActive": "Activa",
+      "stInactive": "Inactiva",
+      "fTimeZone": "Zona horaria",
+      "fLocale": "Idioma base",
+      "fEffective": "Vigente desde",
+      "incomplete": "Faltan datos de la entidad jurídica para activarla: {{fields}}. Complételos en la ficha de la entidad jurídica.",
+      "invalidTransition": "Este cambio de estado no es posible. Actualice la página.",
+      "notActive": "Solo una empresa activa puede desactivarse.",
+      "noDelete": "Las empresas nunca se eliminan: los registros vinculados se conservan. Desactive una empresa que ya no se use.",
+      "draftHint": "Una empresa nueva empieza como borrador. Para activarla, introduzca razón social, país, zona horaria, idioma y fecha de vigencia en la ficha de la entidad jurídica.",
+      "actActive": "Activar",
+      "actInactive": "Desactivar",
+      "statusHint": "El cambio de estado se registra con su motivo en el historial de la entidad jurídica. Una empresa inactiva no se puede elegir en registros nuevos; los existentes se conservan.",
+      "legalCard": "Abrir la ficha de la entidad jurídica",
+      "showVessels": "Mostrar los buques de esta empresa"
     }
   },
   "pairs": {

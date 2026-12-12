@@ -11620,6 +11620,28 @@
       "deleteConfirm": "Poistetaanko {{code}} luonnosversiossa? Muutos tulee voimaan, kun toinen valtuutettu hyväksyy sen.",
       "draftLocked": "Toisen henkilön luonnos odottaa; se on ensin hyväksyttävä tai peruttava.",
       "unavailable": "Ei käytettävissä nyt (offline tai komento käynnissä)."
+    },
+    "CompaniesWorkspace_tsx_copy": {
+      "intro": "Yritykset (oikeushenkilöt), joihin alukset, henkilöstö ja sopimukset kuuluvat.",
+      "newCompany": "Uusi yritys",
+      "colLegalName": "Virallinen nimi",
+      "colCountry": "Maa",
+      "stDraft": "Luonnos",
+      "stActive": "Aktiivinen",
+      "stInactive": "Ei aktiivinen",
+      "fTimeZone": "Aikavyöhyke",
+      "fLocale": "Peruskieli",
+      "fEffective": "Voimassa alkaen",
+      "incomplete": "Aktivointiin puuttuu oikeushenkilön tietoja: {{fields}}. Täydennä ne oikeushenkilön kortilla.",
+      "invalidTransition": "Tätä tilamuutosta ei voi tehdä. Päivitä sivu.",
+      "notActive": "Vain aktiivisen yrityksen voi poistaa käytöstä.",
+      "noDelete": "Yrityksiä ei koskaan poisteta: liittyvät tietueet säilyvät. Poista käytöstä yritys, jota ei enää käytetä.",
+      "draftHint": "Uusi yritys alkaa luonnoksena. Aktivoi syöttämällä oikeushenkilön kortille virallinen nimi, maa, aikavyöhyke, kieli ja voimaantulopäivä.",
+      "actActive": "Aktivoi",
+      "actInactive": "Poista käytöstä",
+      "statusHint": "Tilamuutos kirjataan syineen oikeushenkilön historiaan. Ei-aktiivista yritystä ei voi valita uusiin tietueisiin; nykyiset säilyvät.",
+      "legalCard": "Avaa oikeushenkilön kortti",
+      "showVessels": "Näytä yrityksen alukset"
     }
   },
   "pairs": {
