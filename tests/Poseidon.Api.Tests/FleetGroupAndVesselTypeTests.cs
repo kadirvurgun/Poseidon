@@ -154,6 +154,22 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.DoesNotContain("FICTIONAL group merged", everything); Assert.DoesNotContain("FICTIONAL North", everything);
     }
 
+    // QA B5 (13.12.2026): the SQL name search folds Turkish dotted/dotless i on both sides (upper + replace İ/ı → I).
+    [Fact]
+    [Trait("Requirement", "MD-02")]
+    public async Task Catalog_name_search_matches_Turkish_dotted_and_dotless_i()
+    {
+        await using var host = Host(); using var client = Client(host); await Token(client);
+        var dotted = await CreateGroup(client, "md02-ist", "FICTIONAL İstanbul hattı");
+        var dotless = await CreateGroup(client, "md02-kiz", "FICTIONAL Kızıl Irmak");
+        async Task<Guid[]> Search(string q) => (await client.GetFromJsonAsync<FleetGroupPageDto>("/api/v1/fleet-groups?q=" + Uri.EscapeDataString(q) + "&sort=code", Ct))!.Items.Select(x => x.Id).ToArray();
+        Assert.Equal([dotted.Id], await Search("istanbul"));
+        Assert.Equal([dotted.Id], await Search("İSTANBUL"));
+        Assert.Equal([dotless.Id], await Search("kizil"));
+        Assert.Equal([dotless.Id], await Search("KIZIL"));
+        Assert.Empty(await Search("izmir"));
+    }
+
     [Fact]
     [Trait("Requirement", "MD-02")]
     public async Task Vessel_type_kind_must_match_the_vessel_and_the_registry_filters_by_classification()

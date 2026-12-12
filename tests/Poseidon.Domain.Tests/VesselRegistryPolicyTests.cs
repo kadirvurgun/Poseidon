@@ -69,4 +69,20 @@ public sealed class VesselRegistryPolicyTests
         Assert.Null(VesselRegistryPolicy.Particulars(content with { Gt = new("Unknown") }).GrossTonnage);
         Assert.Null(VesselRegistryPolicy.Particulars(content with { Gt = new("Known", "not-a-number") }).GrossTonnage);
     }
+
+    // QA B5: Turkish dotted/dotless i match in both directions; the fold is culture-independent.
+    [Theory]
+    [InlineData("İstanbul Römorkör", "istanbul")]
+    [InlineData("ISTANBUL", "İstanbul")]
+    [InlineData("Kızıl Irmak", "kizil")]
+    [InlineData("Sentetik Ege", "ege")]
+    public void Search_fold_matches_Turkish_case_forms(string text, string search) =>
+        Assert.True(VesselRegistryPolicy.SearchMatches(text, VesselRegistryPolicy.SearchFold(search)));
+
+    [Fact]
+    public void Search_fold_does_not_widen_unrelated_text()
+    {
+        Assert.False(VesselRegistryPolicy.SearchMatches("Sentetik Ege", VesselRegistryPolicy.SearchFold("izmir")));
+        Assert.False(VesselRegistryPolicy.SearchMatches(null, VesselRegistryPolicy.SearchFold("a")));
+    }
 }

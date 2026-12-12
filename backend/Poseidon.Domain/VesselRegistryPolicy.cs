@@ -9,6 +9,12 @@ public static class VesselRegistryPolicy
 {
     public const string Active = "Active";
     public const string Retired = "Retired";
+
+    // QA B5 (13.12.2026): search folds case the same way on both sides. Invariant upper-casing keeps İ and ı as they are, so
+    // "istanbul" would miss "İstanbul" and "kizil" would miss "Kızıl"; folding both Turkish forms to I makes them match.
+    // The SQL side mirrors it with replace(replace(upper(name),'İ','I'),'ı','I') (see FleetClassificationEndpoints).
+    public static string SearchFold(string value) => value.ToUpperInvariant().Replace('İ', 'I').Replace('ı', 'I');
+    public static bool SearchMatches(string? text, string foldedNeedle) => text != null && SearchFold(text).Contains(foldedNeedle, StringComparison.Ordinal);
     public const int ReasonLimit = 500;
     public static readonly string[] Statuses = [Active, Retired];
     // MD-02 adds the tenant classification columns (fleet group and catalog vessel type, ordered by their code).

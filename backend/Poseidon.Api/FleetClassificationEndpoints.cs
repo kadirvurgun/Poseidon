@@ -188,8 +188,8 @@ public static class FleetClassificationEndpoints
         var search = q?.Trim() ?? "";
         if (search != "")
         {
-            var upper = search.ToUpperInvariant();
-            query = query.Where(x => x.Code.Contains(upper) || x.Name.ToUpper().Contains(upper));
+            var upper = VesselRegistryPolicy.SearchFold(search);
+            query = query.Where(x => x.Code.Contains(upper) || x.Name.ToUpper().Replace("İ", "I").Replace("ı", "I").Contains(upper));
         }
         if (kind != null) query = query.Where(x => x.Kind == (kind == "Ship" ? VesselKind.Ship : VesselKind.Tug));
         if (status is VesselRegistryPolicy.Active or VesselRegistryPolicy.Retired) query = query.Where(x => x.Status == status);

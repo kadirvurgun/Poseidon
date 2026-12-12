@@ -188,8 +188,9 @@ public static class VesselRegistryEndpoints
             if (heads.Length > VesselRegistryPolicy.InMemoryLimit) return await Invalid("result_too_large");
             var particulars = await Particulars(actor, db, heads.Select(x => x.Id).ToArray(), http.RequestAborted);
             var rows = heads.Select(h => Row(actor, h, Lookup(particulars, h.Id)));
+            var needle = VesselRegistryPolicy.SearchFold(search);
             if (search != "")
-                rows = rows.Where(r => r.Code.Contains(search, StringComparison.OrdinalIgnoreCase) || r.Name.Contains(search, StringComparison.OrdinalIgnoreCase) ||
+                rows = rows.Where(r => VesselRegistryPolicy.SearchMatches(r.Code, needle) || VesselRegistryPolicy.SearchMatches(r.Name, needle) ||
                     (r.Imo?.Contains(search, StringComparison.Ordinal) ?? false));
             var all = rows.ToArray();
             IComparer<string?> text = StringComparer.OrdinalIgnoreCase;
