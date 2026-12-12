@@ -64,4 +64,30 @@ public sealed class OperationVesselListTests
         Assert.False(OperationVesselList.KnownKeys(Query(("assetId", ["x"])), "offset"));
         Assert.False(OperationVesselList.KnownKeys(Query(("vesselId", ["a", "b"]))));
     }
+
+    [Fact]
+    [Trait("Requirement", "OP-04")]
+    public void A_vessel_key_of_another_name_follows_the_same_rule_and_vesselId_is_then_unknown()
+    {
+        var id = Guid.NewGuid();
+        Assert.True(OperationVesselList.OptionalVessel(Query(("vessel", [id.ToString("D")])), out var vessel, "vessel"));
+        Assert.Equal(id, vessel);
+        Assert.True(OperationVesselList.OptionalVessel(Query(("scope", ["SHIP"])), out vessel, "vessel"));
+        Assert.Null(vessel);
+        Assert.False(OperationVesselList.OptionalVessel(Query(("vessel", [Guid.Empty.ToString("D")])), out _, "vessel"));
+        Assert.True(OperationVesselList.KnownKeysOf(Query(("vessel", ["x"]), ("scope", ["TUG"])), "vessel", "scope"));
+        Assert.False(OperationVesselList.KnownKeysOf(Query(("vesselId", [id.ToString("D")])), "vessel", "scope"));
+        Assert.False(OperationVesselList.KnownKeysOf(Query(("vessel", ["a", "b"])), "vessel", "scope"));
+    }
+
+    [Fact]
+    [Trait("Requirement", "OP-04")]
+    public void A_review_scope_reads_the_vessels_whose_kind_fits_it()
+    {
+        Assert.True(RegulatoryReviewEndpoints.Fits(Poseidon.Persistence.VesselKind.Ship, "SHIP"));
+        Assert.True(RegulatoryReviewEndpoints.Fits(Poseidon.Persistence.VesselKind.Tug, "TUG"));
+        Assert.False(RegulatoryReviewEndpoints.Fits(Poseidon.Persistence.VesselKind.Tug, "SHIP"));
+        Assert.False(RegulatoryReviewEndpoints.Fits(Poseidon.Persistence.VesselKind.Ship, "TUG"));
+        Assert.True(RegulatoryReviewEndpoints.Fits(Poseidon.Persistence.VesselKind.Tug, null));
+    }
 }

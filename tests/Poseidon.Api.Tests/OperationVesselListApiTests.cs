@@ -329,4 +329,91 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal(SeedVessel.Id, Assert.Single(narrow.Vessels).Id);
         await AssertCode(await c.GetAsync($"/api/v1/service-reports?vesselId={SecondVessel.Id}", Ct), HttpStatusCode.NotFound, "resource_not_found");
     }
+
+    [Fact]
+    [Trait("Requirement", "OP-04")]
+    public async Task Pre_survey_checklist_list_without_a_vessel_reads_the_checklists_of_every_vessel_in_scope()
+    {
+        await using var host = Host(); using var c = Client(host); CertificatePermissions(host.Services);
+        SurveyActor(host.Services, host.Services.GetRequiredService<FederationSettings>().Memberships[0].ActorId); await Token(c);
+        async Task<(PreSurveyChecklistDto Checklist, CertificateDto Certificate)> Checklist(Guid vessel)
+        {
+            using var saved = await Send(c, CertificatePath(vessel: vessel), new CertificateSaveCommand(Guid.NewGuid(), 0, new(new(new()), DocumentName: "FICTIONAL OP-04 survey source"), "INITIAL_AUTHORING"));
+            Assert.Equal(HttpStatusCode.OK, saved.StatusCode); var certificate = (await saved.Content.ReadFromJsonAsync<CertificateDto>(Ct))!;
+            using var created = await Send(c, SurveyPath(vessel: vessel), new PreSurveyCreateCommand(Guid.NewGuid(), 0, certificate.Id, certificate.Revision, certificate.Version, "STARTER-ANNUAL", new()));
+            Assert.Equal(HttpStatusCode.OK, created.StatusCode);
+            return ((await created.Content.ReadFromJsonAsync<PreSurveyChecklistDto>(Ct))!, certificate);
+        }
+        var (first, _) = await Checklist(SeedVessel.Id); var (second, secondCertificate) = await Checklist(SecondVessel.Id);
+
+        var all = (await c.GetFromJsonAsync<PreSurveyListPageDto>("/api/v1/pre-survey-checklists", Ct))!;
+        var a = Assert.Single(all.Items, i => i.Id == first.Id); var b = Assert.Single(all.Items, i => i.Id == second.Id);
+        Assert.Equal((SeedVessel.Id, SeedVessel.Code, SeedVessel.Name), (a.VesselId, a.VesselCode, a.VesselName));
+        Assert.Equal((SecondVessel.Id, SecondVessel.Code, SecondVessel.Name), (b.VesselId, b.VesselCode, b.VesselName));
+        Assert.Contains(all.Vessels, v => v.Id == SeedVessel.Id); Assert.Contains(all.Vessels, v => v.Id == SecondVessel.Id);
+        Assert.DoesNotContain(all.Vessels, v => v.Id == ForeignVessel.Id); Assert.All(all.Vessels, v => Assert.True(v.CanWrite)); Assert.Empty(all.Coverage);
+        Assert.Equal(all.Items.OrderByDescending(i => i.SavedAt).ThenBy(i => i.Id).Select(i => i.Id), all.Items.Select(i => i.Id));
+        // The certificate filter applies on every vessel.
+        var byCertificate = (await c.GetFromJsonAsync<PreSurveyListPageDto>($"/api/v1/pre-survey-checklists?certificateId={secondCertificate.Id}", Ct))!;
+        Assert.Equal(second.Id, Assert.Single(byCertificate.Items).Id);
+
+        // With a vessel the page is the vessel-scoped read of before; detail answers keep their shape (no vessel naming).
+        var one = (await c.GetFromJsonAsync<PreSurveyListPageDto>("/api/v1/" + SurveyPath(), Ct))!;
+        Assert.Contains(one.Items, i => i.Id == first.Id); Assert.DoesNotContain(one.Items, i => i.Id == second.Id);
+        Assert.All(one.Items, i => Assert.Equal(SeedVessel.Code, i.VesselCode));
+        Assert.DoesNotContain("vesselCode", await c.GetStringAsync("/api/v1/" + SurveyPath(first.Id), Ct));
+        await AssertCode(await c.GetAsync($"/api/v1/pre-survey-checklists?vesselId={ForeignVessel.Id}", Ct), HttpStatusCode.NotFound, "resource_not_found");
+        await AssertCode(await c.GetAsync($"/api/v1/pre-survey-checklists?vesselId={Guid.NewGuid()}", Ct), HttpStatusCode.NotFound, "resource_not_found");
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.GetAsync("/api/v1/pre-survey-checklists?vesselId=not-a-guid", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.GetAsync($"/api/v1/pre-survey-checklists?vessel={SeedVessel.Id}", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.GetAsync("/api/v1/pre-survey-checklists?certificateId=x", Ct)).StatusCode);
+
+        // A reader granted one vessel sees that vessel's checklists only.
+        OnlySeedVessel(host.Services); await Token(c);
+        var narrow = (await c.GetFromJsonAsync<PreSurveyListPageDto>("/api/v1/pre-survey-checklists", Ct))!;
+        Assert.Contains(narrow.Items, i => i.Id == first.Id); Assert.All(narrow.Items, i => Assert.Equal(SeedVessel.Id, i.VesselId));
+        Assert.Equal(SeedVessel.Id, Assert.Single(narrow.Vessels).Id);
+        await AssertCode(await c.GetAsync($"/api/v1/pre-survey-checklists?vesselId={SecondVessel.Id}", Ct), HttpStatusCode.NotFound, "resource_not_found");
+    }
+
+    [Fact]
+    [Trait("Requirement", "OP-04")]
+    public async Task Regulatory_review_list_without_a_vessel_reads_the_reviews_of_every_vessel_whose_kind_fits_the_scope()
+    {
+        using var host = ReviewHost(); using var c = Client(host); await Token(c);
+        var ship = (await ReviewOk<RegulatoryReviewDetailDto>(await Send(c, "regulatory-reviews", new RegulatoryReviewCreateCommand(ReviewShip.Id, "SHIP")))).Campaign;
+        var tug = (await ReviewOk<RegulatoryReviewDetailDto>(await Send(c, "regulatory-reviews", new RegulatoryReviewCreateCommand(Tug.Id, "TUG")))).Campaign;
+
+        var all = (await c.GetFromJsonAsync<RegulatoryReviewListDto>("/api/v1/regulatory-reviews", Ct))!;
+        var a = Assert.Single(all.Items, i => i.Id == ship.Id); var b = Assert.Single(all.Items, i => i.Id == tug.Id);
+        Assert.Equal((ReviewShip.Id, ReviewShip.Code, ReviewShip.Name), (a.VesselId, a.VesselCode, a.VesselName));
+        Assert.Equal((Tug.Id, Tug.Code, Tug.Name), (b.VesselId, b.VesselCode, b.VesselName));
+        Assert.Contains(all.Vessels, v => v.Id == ReviewShip.Id && v.CanWrite); Assert.Contains(all.Vessels, v => v.Id == Tug.Id && v.CanWrite);
+        Assert.DoesNotContain(all.Vessels, v => v.Id == ForeignVessel.Id);
+        Assert.True(all.CanManage); Assert.False(all.HasMore); Assert.Empty(all.Coverage);
+        Assert.Equal(all.Items.OrderByDescending(i => i.CreatedAt).ThenBy(i => i.Id).Select(i => i.Id), all.Items.Select(i => i.Id));
+
+        // A scope reads (and offers for New) only the vessels whose kind fits it.
+        var ships = (await c.GetFromJsonAsync<RegulatoryReviewListDto>("/api/v1/regulatory-reviews?scope=SHIP", Ct))!;
+        Assert.Contains(ships.Items, i => i.Id == ship.Id); Assert.DoesNotContain(ships.Items, i => i.Id == tug.Id);
+        Assert.All(ships.Vessels, v => Assert.Equal("Ship", v.Kind)); Assert.All(ships.Items, i => Assert.Equal("SHIP", i.Scope));
+
+        // With a vessel the list is the vessel-scoped read of before; the detail keeps its shape (no vessel naming).
+        var one = (await c.GetFromJsonAsync<RegulatoryReviewListDto>($"/api/v1/regulatory-reviews?vessel={ReviewShip.Id}&scope=SHIP", Ct))!;
+        Assert.Contains(one.Items, i => i.Id == ship.Id); Assert.DoesNotContain(one.Items, i => i.Id == tug.Id); Assert.True(one.CanManage);
+        Assert.DoesNotContain("vesselCode", await c.GetStringAsync($"/api/v1/regulatory-reviews/{ship.Id}", Ct));
+        await ReviewRefused(await c.GetAsync($"/api/v1/regulatory-reviews?vessel={ForeignVessel.Id}", Ct), HttpStatusCode.NotFound, "resource_not_found");
+        await ReviewRefused(await c.GetAsync($"/api/v1/regulatory-reviews?vessel={Guid.NewGuid()}", Ct), HttpStatusCode.NotFound, "resource_not_found");
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.GetAsync("/api/v1/regulatory-reviews?vessel=not-a-guid", Ct)).StatusCode);
+        // The public key stays "vessel": "vesselId" is an unknown key.
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.GetAsync($"/api/v1/regulatory-reviews?vesselId={ReviewShip.Id}", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.GetAsync("/api/v1/regulatory-reviews?scope=PLATFORM", Ct)).StatusCode);
+
+        // A reader granted one vessel sees that vessel's reviews only.
+        OnlySeedVessel(host.Services); await Token(c);
+        var narrow = (await c.GetFromJsonAsync<RegulatoryReviewListDto>("/api/v1/regulatory-reviews", Ct))!;
+        Assert.All(narrow.Items, i => Assert.Equal(SeedVessel.Id, i.VesselId)); Assert.Equal(SeedVessel.Id, Assert.Single(narrow.Vessels).Id);
+        if (Tug.Id != SeedVessel.Id) Assert.DoesNotContain(narrow.Items, i => i.Id == tug.Id);
+        if (ReviewShip.Id != SeedVessel.Id) Assert.DoesNotContain(narrow.Items, i => i.Id == ship.Id);
+    }
 }

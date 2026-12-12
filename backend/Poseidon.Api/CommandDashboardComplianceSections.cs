@@ -117,7 +117,7 @@ internal sealed partial class CommandDashboardReader
             foreach (var vessel in recorded.Select(r => r.Key))
             {
                 var source = await PreSurveyChecklistEndpoints.Visible(db, actor, vessel).OrderByDescending(r => r.SavedAt).ThenBy(r => r.ChecklistId).Take(MaxSurveyRows).ToArrayAsync(ct);
-                rows.AddRange((await PreSurveyChecklistEndpoints.Project(db, actor, vessel, source, _ => true, today, http)).Select(x => new CommandRow(d.Key, "PreSurveyChecklist", x.Id, x.VesselId,
+                rows.AddRange((await PreSurveyChecklistEndpoints.Project(db, actor, source, _ => true, today, http)).Select(x => new CommandRow(d.Key, "PreSurveyChecklist", x.Id, x.VesselId,
                     x.SurveyType, names.GetValueOrDefault(x.CertificateId), x.Readiness.State, null, null, x.SavedAt, x.Plan.PlannedStart == null ? [CommandDashboards.DateNotRecorded] : [],
                     $"/app/pre-survey-checklist/{x.VesselId}?id={x.Id}") { Facts = x.Plan.PlannedStart is { } start ? [new("planned_start", Day(start)!)] : [] }));
             }

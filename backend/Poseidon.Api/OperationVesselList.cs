@@ -14,17 +14,21 @@ internal static class OperationVesselList
     internal const string VesselLimitExceeded = "VesselScopeLimitExceeded";
 
     // An optional ?vesselId=: absent is "all vessels in scope"; present must be one canonical, non-empty GUID.
-    internal static bool OptionalVessel(IQueryCollection query, out Guid? vessel)
+    // OP-04: an endpoint whose public key is another name (regulatory reviews: ?vessel=) passes that name; the rule is the same.
+    internal static bool OptionalVessel(IQueryCollection query, out Guid? vessel, string key = "vesselId")
     {
         vessel = null;
-        if (!query.TryGetValue("vesselId", out var raw)) return true;
+        if (!query.TryGetValue(key, out var raw)) return true;
         if (raw.Count != 1 || !Guid.TryParseExact(raw[0], "D", out var id) || id == Guid.Empty) return false;
         vessel = id; return true;
     }
 
     // Every key is known and given once; the same rule as the vessel-scoped reads.
-    internal static bool KnownKeys(IQueryCollection query, params string[] allowed) =>
-        !query.Any(q => q.Value.Count != 1 || q.Key != "vesselId" && !allowed.Contains(q.Key));
+    internal static bool KnownKeys(IQueryCollection query, params string[] allowed) => KnownKeysOf(query, "vesselId", allowed);
+
+    // OP-04: KnownKeys for an endpoint whose vessel key is another name; "vesselId" is then an unknown key like any other.
+    internal static bool KnownKeysOf(IQueryCollection query, string vesselKey, params string[] allowed) =>
+        !query.Any(q => q.Value.Count != 1 || q.Key != vesselKey && !allowed.Contains(q.Key));
 
     // The reader's vessels (tenant and vessel scope of the actor), by code. Limited says that more vessels exist than were read.
     internal static async Task<(Vessel[] Vessels, bool Limited)> Scoped(PoseidonDbContext db, TrustedActor a, CancellationToken ct)
