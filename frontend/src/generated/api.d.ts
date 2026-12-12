@@ -368,6 +368,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/setup-checklist": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description First-time setup checklist (tenant-wide directory readers and managers): the 13 master-data steps in setup order with COMPLETE (count > 0), MISSING (count 0) or NOT_READABLE (the caller lacks the read right of the step's own list, or the source cannot be counted; count null). No query keys are accepted (⇒ 400). */
+        get: operations["GetSetupChecklist"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/workspace/context": {
         parameters: {
             query?: never;
@@ -33418,6 +33435,18 @@ export interface components {
             tenancyMode?: string;
             organizationRequired?: boolean;
         };
+        SetupChecklistDto: {
+            contractVersion: string;
+            /** Format: date-time */
+            asOf: string;
+            steps: components["schemas"]["SetupChecklistStepDto"][];
+        };
+        SetupChecklistStepDto: {
+            key: string;
+            state: string;
+            /** Format: int32 */
+            count: null | number;
+        };
         SeverityRule: {
             severity: string;
             outcome: string;
@@ -40304,6 +40333,54 @@ export interface operations {
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GetSetupChecklist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SetupChecklistDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Service Unavailable */
             503: {

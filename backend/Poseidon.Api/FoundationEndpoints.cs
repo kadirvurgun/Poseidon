@@ -113,6 +113,7 @@ public static class FoundationEndpoints
         app.MapCompanyRegistry();
         app.MapFleetClassification();
         app.MapPartCatalog();
+        app.MapSetupChecklist();
         app.MapWorkspace();
 
         var companies = app.MapGroup("/api/v1/companies").RequireAuthorization("DirectoryRead");
