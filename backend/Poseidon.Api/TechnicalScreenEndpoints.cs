@@ -9,9 +9,13 @@ public sealed record MaintenanceHistoryPart(Guid? SpareId, string Quantity, stri
 public sealed record MaintenanceHistoryEntry(Guid WorkOrderId, long WorkOrderRevision, string State, string? WorkOrderNo, Guid? AssetId, string? AssetCode, string? AssetName,
     Guid? JobId, string? JobCode, string? JobTitle, string? ActualFinish, string? MeterAfter, int ExecutorCount, string? WorkDone, string? Findings,
     MaintenanceHistoryPart[] PartsUsed, int EvidenceFiles, int ReadingCount, DateTimeOffset? VerifiedAt, DateTimeOffset? ClosedAt, string RepeatDefect,
+    Guid VesselId, string VesselCode, string VesselName,
     // Roles of the person who verified the work: accounts hold no name.
     string[]? VerifiedBy = null);
-public sealed record MaintenanceHistoryView(Guid VesselId, string State, string? Reason, DateTimeOffset AsOf, MaintenanceHistoryEntry[] Items);
+// OP-02: VesselId is the filter: null when the history of every vessel in scope is read. State is then UNKNOWN as a whole when the history of any
+// one vessel is (never a silently partial list). Vessels names the reader's vessels; CanWrite is false on each, because history is a projection of
+// verified work orders and nothing is created on it. Coverage says when the vessels were cut.
+public sealed record MaintenanceHistoryView(Guid? VesselId, string State, string? Reason, DateTimeOffset AsOf, MaintenanceHistoryEntry[] Items, OperationVesselDto[] Vessels, string[] Coverage);
 
 public sealed record AssetOpenDefect(Guid DefectId, string? DefectNo, string? FailureConsequence);
 public sealed record AssetNextDue(string State, string Reason, string? Date, string? Meter, Guid PlanId);
@@ -70,6 +74,7 @@ public static class TechnicalScreenEndpoints
             .Select(p => new { p.PlanId, p.Revision, p.AssetId, p.JobId }).ToArrayAsync(ct)).ToDictionary(p => (p.PlanId, p.Revision));
         var assets = (await db.Assets.AsNoTracking().Where(a => a.VesselId == vessel).Select(a => new { a.Id, a.Code, a.Name }).ToArrayAsync(ct)).ToDictionary(a => a.Id);
         var jobs = (await db.MaintenanceJobs.AsNoTracking().Where(j => j.VesselId == vessel).Select(j => new { j.Id, j.Code, j.Title }).ToArrayAsync(ct)).ToDictionary(j => j.Id);
+        var named = executions.Length == 0 ? null : await db.Vessels.AsNoTracking().Where(v => v.Id == vessel).Select(v => new { v.Code, v.Name }).SingleAsync(ct);
         var result = new List<MaintenanceHistoryEntry>();
         try
         {
@@ -84,22 +89,33 @@ public static class TechnicalScreenEndpoints
                 result.Add(new(e.WorkOrderId, e.WorkOrderRevision, e.State, Value(fields, "work_order_no"), asset?.Id, asset?.Code, asset?.Name, job?.Id, job?.Code, job?.Title,
                     Value(fields, "actual_finish"), Value(fields, "meter_after"), content.Executors.Length, content.Evidence.WorkDone ?? Value(fields, "work_done"),
                     content.Evidence.Findings ?? Value(fields, "findings"), content.Evidence.Spares.Select(s => new MaintenanceHistoryPart(s.SpareId, s.Quantity, s.Description)).ToArray(),
-                    content.Evidence.Files.Length, content.Evidence.Readings.Length, content.Verification?.RecordedAt, content.Closure?.RecordedAt, Unknown,
+                    content.Evidence.Files.Length, content.Evidence.Readings.Length, content.Verification?.RecordedAt, content.Closure?.RecordedAt, Unknown, vessel, named!.Code, named.Name,
                     content.Verification == null ? null : WorkOrderExecutionEndpoints.Roles(h, db.TenantId, content.Verification.ActorId)));
             }
         }
         catch (InvalidDataException) { return null; }
-        // Newest recorded finish first. A missing finish date is not replaced by the verification time.
-        return result.OrderByDescending(x => x.ActualFinish, StringComparer.Ordinal).ThenByDescending(x => x.VerifiedAt).ThenBy(x => x.WorkOrderId).ToArray();
+        return Newest(result);
     }
+    // Newest recorded finish first. A missing finish date is not replaced by the verification time.
+    private static MaintenanceHistoryEntry[] Newest(IEnumerable<MaintenanceHistoryEntry> rows) =>
+        [.. rows.OrderByDescending(x => x.ActualFinish, StringComparer.Ordinal).ThenByDescending(x => x.VerifiedAt).ThenBy(x => x.WorkOrderId)];
 
+    // OP-02: vesselId is optional. Given, the history of that vessel as before (400, 403, 404 in that order). Absent, the history of every
+    // vessel in the reader's scope, each read exactly as the history of that vessel alone (the same bound per vessel), merged newest first.
     private static async Task<IResult> History(HttpContext h, PoseidonDbContext db)
     {
-        var (_, vessel, failure) = await TechnicalRecordCommands.ReadGate(h, db, HistoryAction, CanReadHistory); if (failure != null) return failure;
-        var rows = await HistoryRows(h, db, vessel, h.RequestAborted);
-        await TechnicalRecordCommands.Audit(h, HistoryAction, "Success", vessel);
-        return Results.Json(new MaintenanceHistoryView(vessel, rows == null ? Unknown : Available, rows == null ? "HISTORY_PROJECTION_UNAVAILABLE" : null,
-            TechnicalRecordCommands.Now(h), rows ?? []), TechnicalRecordCommands.Json);
+        var (_, reach, failure) = await TechnicalRecordCommands.ListGate(h, db, HistoryAction, CanReadHistory); if (failure != null) return failure;
+        var all = new List<MaintenanceHistoryEntry>(); MaintenanceHistoryEntry[]? rows = [];
+        foreach (var vessel in reach!.Ids)
+        {
+            var one = await HistoryRows(h, db, vessel, h.RequestAborted);
+            if (one == null) { rows = null; break; }
+            all.AddRange(one);
+        }
+        if (rows != null) rows = Newest(all);
+        await TechnicalRecordCommands.Audit(h, HistoryAction, "Success", reach.Filter);
+        return Results.Json(new MaintenanceHistoryView(reach.Filter, rows == null ? Unknown : Available, rows == null ? "HISTORY_PROJECTION_UNAVAILABLE" : null,
+            TechnicalRecordCommands.Now(h), rows ?? [], OperationVesselList.Describe(reach.Scoped, _ => false), reach.Coverage), TechnicalRecordCommands.Json);
     }
 
     private static async Task<IResult> Assets(HttpContext h, PoseidonDbContext db)

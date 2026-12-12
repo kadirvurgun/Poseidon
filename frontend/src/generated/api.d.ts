@@ -20019,6 +20019,8 @@ export interface components {
             provenance: string;
             currentRevision: boolean;
             canEdit: boolean;
+            vesselCode: string;
+            vesselName: string;
         };
         CriticalSparePageDto: {
             items: components["schemas"]["CriticalSpareDto"][];
@@ -20032,13 +20034,15 @@ export interface components {
             /** Format: int32 */
             reviewRequired: number;
             canWrite: boolean;
-            canPropose: boolean;
-            canApprove: boolean;
+            canPropose: null | boolean;
+            canApprove: null | boolean;
             criticalities: string[];
             rejectReasons: string[];
             qualification: string;
             erpBoundary: string;
             sourceVersion: string;
+            vessels: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
         };
         CriticalSpareSaveCommand: {
             /** Format: uuid */
@@ -25858,6 +25862,10 @@ export interface components {
             /** Format: date-time */
             closedAt: null | string;
             repeatDefect: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
             verifiedBy?: null | string[];
         };
         MaintenanceHistoryPart: {
@@ -25887,12 +25895,14 @@ export interface components {
         };
         MaintenanceHistoryView: {
             /** Format: uuid */
-            vesselId: string;
+            vesselId: null | string;
             state: string;
             reason: null | string;
             /** Format: date-time */
             asOf: string;
             items: components["schemas"]["MaintenanceHistoryEntry"][];
+            vessels: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
         };
         MaintenanceInputs: {
             triggerType?: null | string;
@@ -25937,6 +25947,10 @@ export interface components {
             savedAt: null | string;
             canDecide: boolean;
             inForce: null | components["schemas"]["MaintenanceJobInForce"];
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
         };
         MaintenanceJobCommand: {
             /** Format: uuid */
@@ -26000,11 +26014,13 @@ export interface components {
         };
         MaintenanceJobPool: {
             /** Format: uuid */
-            vesselId: string;
+            vesselId: null | string;
             items: components["schemas"]["MaintenanceJobCard"][];
             canWrite: boolean;
             hasMore: boolean;
             canReadHistory: boolean;
+            vessels: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
         };
         MaintenanceJobRow: {
             /** Format: uuid */
@@ -33049,6 +33065,10 @@ export interface components {
             /** Format: date-time */
             savedAt: string;
             provenance: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
         };
         ServiceReportPageDto: {
             items: components["schemas"]["ServiceReportListItemDto"][];
@@ -33058,6 +33078,8 @@ export interface components {
             limit: number;
             hasMore: boolean;
             canWrite: boolean;
+            vessels: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
         };
         ServiceReportRevisionDto: {
             /** Format: uuid */
@@ -33902,6 +33924,8 @@ export interface components {
             currentRevision: boolean;
             canDecide: boolean;
             erpBoundary: string;
+            vesselCode: string;
+            vesselName: string;
         };
         TechnicalRequisitionErpReferenceDto: {
             kind: string;
@@ -33922,6 +33946,8 @@ export interface components {
             /** Format: int32 */
             limit: number;
             hasMore: boolean;
+            vessels: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
         };
         TechnicalRequisitionProposeCommand: {
             /** Format: uuid */

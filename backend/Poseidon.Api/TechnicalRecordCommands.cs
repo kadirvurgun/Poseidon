@@ -144,6 +144,21 @@ internal static class TechnicalRecordCommands
         return (actor, vessel, null);
     }
 
+    // OP-02: the list form of ReadGate. vesselId is optional; given, the answers are those of ReadGate in the same order (400, 403, 404),
+    // an unknown and a foreign vessel being the same 404. Absent, every vessel in the reader's tenant and vessel scope is read.
+    internal static async Task<(TrustedActor? Actor, OperationVesselReach? Reach, IResult? Failure)> ListGate(HttpContext h, PoseidonDbContext db, string action,
+        Func<TrustedActor?, bool> canRead, params string[] extra)
+    {
+        h.Response.Headers.CacheControl = "no-store";
+        if (!OperationVesselList.KnownKeys(h.Request.Query, extra) || !OperationVesselList.OptionalVessel(h.Request.Query, out var filter))
+            return (null, null, await Fail(h, action, 400, "invalid_query"));
+        var actor = Actor(h);
+        if (!canRead(actor) || db.TenantId != actor!.TenantId) return (null, null, await Fail(h, action, 403, "permission_denied"));
+        var reach = await OperationVesselList.Reach(db, actor, filter, h.RequestAborted);
+        if (reach == null) return (null, null, await Fail(h, action, 404, "resource_not_found"));
+        return (actor, reach, null);
+    }
+
     internal static Guid[] AuthorIds(string json) => JsonSerializer.Deserialize<Guid[]>(json, Json) ?? [];
     internal static string WithAuthor(string json, Guid actor) =>
         JsonSerializer.Serialize(AuthorIds(json).Append(actor).Distinct().Order().ToArray(), Json);

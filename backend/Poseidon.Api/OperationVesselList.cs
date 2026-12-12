@@ -35,4 +35,25 @@ internal static class OperationVesselList
 
     internal static OperationVesselDto[] Describe(IEnumerable<Vessel> vessels, Func<Guid, bool> canWrite) =>
         [.. vessels.Select(v => new OperationVesselDto(v.Id, v.Code, v.Name, v.Kind.ToString(), canWrite(v.Id)))];
+
+    // OP-02: the coverage of a page. Only a page without a vessel filter can be cut by the vessel bound.
+    internal static string[] Coverage(bool limited, Guid? filter) => limited && filter == null ? [VesselLimitExceeded] : [];
+
+    // OP-02: the vessels one list reads. A given filter is that vessel alone; null when it is unknown or outside the reader's scope,
+    // which the caller answers with its one generic 404. Without a filter every vessel of Scoped is read.
+    internal static async Task<OperationVesselReach?> Reach(PoseidonDbContext db, TrustedActor a, Guid? filter, CancellationToken ct)
+    {
+        var wanted = filter is { } f ? await a.Scope(db.Vessels.AsNoTracking()).Where(v => v.Id == f).SingleOrDefaultAsync(ct) : null;
+        if (filter != null && wanted == null) return null;
+        var (scoped, limited) = await Scoped(db, a, ct);
+        return new(filter, wanted != null ? [wanted] : scoped, scoped, limited);
+    }
+}
+
+// Read: the vessels whose rows the list holds. Scoped: the reader's vessels, for the filter and the New dialog. Limited: Scoped was cut.
+internal sealed record OperationVesselReach(Guid? Filter, Vessel[] Read, Vessel[] Scoped, bool Limited)
+{
+    internal Guid[] Ids => [.. Read.Select(v => v.Id)];
+    internal string[] Coverage => OperationVesselList.Coverage(Limited, Filter);
+    internal Vessel Named(Guid id) => Read.First(v => v.Id == id);
 }
