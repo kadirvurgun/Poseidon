@@ -39,7 +39,7 @@ it('retains only the same-session query shell offline and waits for a fresh gran
   online.mockReturnValue(false); act(() => window.dispatchEvent(new Event('offline')))
   expect(screen.getByRole('dialog', { name: 'Search workspace' })).toBeVisible()
   expect(within(search).getByRole('status')).toHaveTextContent('Offline')
-  expect(screen.queryByRole('link', { name: /FICTIONAL/ })).not.toBeInTheDocument()
+  expect(within(search).queryByRole('link', { name: /FICTIONAL/ })).not.toBeInTheDocument()
   expect(screen.getByRole('searchbox', { name: 'Destinations and vessels' })).toHaveValue('audit')
   expect(screen.getByRole('button', { name: 'Search' })).toBeDisabled()
   expect(searchReads).toBe(2)

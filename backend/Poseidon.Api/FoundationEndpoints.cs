@@ -42,7 +42,10 @@ public static class FoundationEndpoints
             if (http.User.Identity?.IsAuthenticated == true) await audit.WriteAsync(http, "Session", actor == null ? "Denied" : "Success");
             // IDENTITY-LOCAL-01: anonymous callers get a token too; the sign-in, recovery and invitation endpoints require it.
             // After a sign-in the SPA reads the session again (the token is bound to the signed-in identity).
-            var token = csrf.GetAndStoreTokens(http).RequestToken!;
+            // The session and antiforgery cookies are Secure (__Host-): without HTTPS no sign-in can work, so the installation
+            // reports setup required with no token instead of failing (the cookie policy is never relaxed).
+            var setupRequired = !http.Request.IsHttps;
+            var token = setupRequired ? "" : csrf.GetAndStoreTokens(http).RequestToken!;
             var mode = await tenancy.ReadAsync(http.TraceIdentifier, http.RequestAborted);
             var organizationRequired = mode.Mode == LocalIdentityStorage.MultiTenant && mode.DefaultTenantId == null &&
                 string.IsNullOrWhiteSpace(configuration["Identity:DefaultTenantCode"]) && string.IsNullOrWhiteSpace(configuration["Platform:DefaultTenantCode"]);
@@ -62,7 +65,7 @@ public static class FoundationEndpoints
                     impersonation = new ImpersonationSessionDto(impersonator, expires);
                 }
             }
-            return TypedResults.Ok(new SessionDto(http.User.Identity?.IsAuthenticated == true, false,
+            return TypedResults.Ok(new SessionDto(http.User.Identity?.IsAuthenticated == true, setupRequired,
                 actor?.Id.ToString(), actor?.TenantId, actor?.CanRead == true, token, tenantName, actor?.CanRead == true && (actor.TenantWideRead || actor.TenantWideManage),
                 actor?.CanManage == true, actor?.CanSearch == true, false)
             {

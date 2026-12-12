@@ -530,9 +530,9 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
         {currentLens && menuItems.length === 0 && <p className="enterprise-nav-loading" role="status">{localizedText(en, "pairs.m_aa0ed8645844937f")}</p>}
         </>}/>
       </div>
-      {/* IDENTITY-LOCAL-01: the signed-in person (avatar + name) opens My account; signed out it stays the workspace label. */}
+      {/* IDENTITY-LOCAL-01: the signed-in person (avatar + name) opens My account; signed out it stays the workspace label. The visible
+          text is the accessible name (no aria-label: WCAG 2.5.3 label in name). */}
       {session?.authenticated ? <a className="enterprise-sidebar-footer enterprise-account-link" href="/app/account" data-testid="enterprise-account-link"
-        aria-label={[localizedText(language, "pairs.m_1d0c1a0000000001"), (session as IdentitySession).displayName].filter(Boolean).join(': ')}
         onClick={event => { if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); move('/app/account'); }}>
         <AccountAvatar session={session as IdentitySession} language={language}/>
         <div><strong>{(session as IdentitySession).displayName ?? session.tenantName ?? (localizedText(en, "pairs.m_bdd972f1b143ec8b"))}</strong><span>{(session as IdentitySession).displayName && session.tenantName ? session.tenantName : localizedText(language, "pairs.m_1d0c1a0000000001")}</span></div><ArrowUpRight aria-hidden="true"/></a>
