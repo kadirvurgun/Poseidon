@@ -59,16 +59,19 @@ describe('companies page', () => {
     expect(document.querySelector('[data-state="no-delete"]')).not.toBeNull()
   })
 
-  it('creates a company as a draft and opens its record', async () => {
+  it('offers no New: the company is the tenant legal entity, and renaming keeps the version', async () => {
     const user = userEvent.setup()
-    history.replaceState(null, '', '/app/companies/new')
+    history.replaceState(null, '', '/app/companies')
     render(<CompaniesWorkspace/>)
-    await user.type(await screen.findByLabelText('Kod'), 'FIC-NEW')
-    await user.type(screen.getByLabelText('Ad'), 'FICTIONAL New')
+    await screen.findByRole('table')
+    expect(screen.queryByRole('button', { name: 'Yeni' })).toBeNull()
+    history.replaceState(null, '', `/app/companies/${activeId}/edit`)
+    dispatchEvent(new PopStateEvent('popstate'))
+    const name = await screen.findByLabelText('Ad')
+    await user.clear(name); await user.type(name, 'FICTIONAL Marine Renamed')
     await user.click(screen.getByRole('button', { name: 'Kaydet' }))
     await waitFor(() => expect(calls).toHaveLength(1))
-    expect(calls[0]).toMatchObject({ method: 'POST', body: { code: 'FIC-NEW', name: 'FICTIONAL New' } })
-    await waitFor(() => expect(location.pathname).toBe(`/app/companies/${draftId}`))
+    expect(calls[0]).toMatchObject({ method: 'PUT', body: { code: 'FIC-MAR', name: 'FICTIONAL Marine Renamed', expectedVersion: 5 } })
   })
 
   it('deactivates with a reason through the legal entity status command', async () => {

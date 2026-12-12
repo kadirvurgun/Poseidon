@@ -69,6 +69,9 @@ export function registryPath(query: GridQuery): string {
     const value = query.filters[key]
     if (value && (value === 'none' || /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value))) params.set(key, value)
   }
+  // MD-03: the companies page links "this company's vessels" with f.company=<id>.
+  const company = query.filters.company
+  if (company && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(company)) params.set('company', company)
   if (query.sort && (registrySortKeys as readonly string[]).includes(query.sort)) { params.set('sort', query.sort); params.set('dir', query.dir) }
   params.set('offset', String((query.page - 1) * query.pageSize))
   params.set('limit', String(Math.min(100, query.pageSize)))

@@ -12,8 +12,10 @@ import {
 } from './company-registry-api'
 
 // MD-03 (docs/analysis/product-ux-gap-20261211.md §3): "Tanımlamalar › Şirketler" on the UX-02 shell: grid (search, status filter,
-// sort, paging, New / View / Edit / Activate / Deactivate / Export) → record → form. A company is never deleted: the records that
+// sort, paging, View / Edit / Activate / Deactivate / Export) → record → form. A company is never deleted: the records that
 // name it keep it, so it is deactivated with a reason instead (the HR legal entity status command; another right than renaming).
+// The company is the tenant's legal entity (PoseidonDbContext filters Company.Id == TenantId): a tenant has exactly one, so the
+// page offers no New; a company of another tenant is created by the platform tenancy flow, not here.
 const copy = localizedCopy('CompaniesWorkspace_tsx_copy'), shared = localizedCopy('ClassificationWorkspace_tsx_copy')
 const base = '/app/companies'
 type Copy = typeof copy['tr'] & typeof shared['tr']
@@ -36,19 +38,14 @@ export function CompaniesWorkspace() {
   return <EntityWorkspace base={base} title={title} testId="companies-registry" className="companies-workspace" notFound={c.notFound}>
     {({ route, session, go, setDirty }) => route.view === 'list' ? <>
         <EnterprisePageHeader eyebrow={c.eyebrow} title={title} description={<span>{c.intro}</span>}/>
-        <CompanyList session={session} go={go}/>
+        <CompanyList go={go}/>
       </>
-      : route.view === 'new' ? <>
-        <EnterprisePageHeader eyebrow={c.eyebrow} title={c.newCompany}/>
-        <EntityBackLink href={base} label={c.backToList} go={go}/>
-        {session && <CompanyForm record={null} csrf={session.csrfToken} onDirty={setDirty}
-          onCancel={() => { setDirty(false); go(base) }} onSaved={id => { setDirty(false); go(`${base}/${id}`) }}/>}
-      </>
+      : route.view === 'new' ? <><EntityBackLink href={base} label={c.backToList} go={go}/><p role="alert">{c.notFound}</p></>
       : <CompanyRecord key={route.id + (route.edit ? ':edit' : '')} id={route.id} edit={route.edit} action={route.action} session={session} go={go} onDirty={setDirty}/>}
   </EntityWorkspace>
 }
 
-function CompanyList({ session, go }: { session: api.Session | null; go: (href: string) => void }) {
+function CompanyList({ go }: { go: (href: string) => void }) {
   const [language] = useAppLanguage(), c = copyOf(language)
   const [query, setQuery] = useGridQueryState({ initial: { sort: 'code' } })
   const load = useCallback((q: typeof query, signal: AbortSignal) => listCompanies(q, signal), [])
@@ -64,7 +61,6 @@ function CompanyList({ session, go }: { session: api.Session | null; go: (href: 
   ], [c, go])
   const rows = list.data?.items ?? []
   const commands: GridCommand<CompanyRow>[] = [
-    ...(session?.canCreate ? [{ key: 'new', kind: 'new' as const, run: () => go(`${base}/new`) }] : []),
     { key: 'view', kind: 'view', run: picked => go(`${base}/${picked[0].id}`) },
     ...(rows.some(r => r.canEdit) ? [{ key: 'edit', kind: 'edit' as const, disabledReason: (picked: readonly CompanyRow[]) => picked[0]?.canEdit ? null : c.forbidden,
       run: (picked: readonly CompanyRow[]) => go(`${base}/${picked[0].id}/edit`) }] : []),
