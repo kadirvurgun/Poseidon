@@ -8,17 +8,17 @@ screenshots: []
 reviewed: false
 ---
 ## What this page is for
-Shows the corrective and preventive actions of a vessel's events, with due date and state, in one list.
+Shows the corrective and preventive actions of safety events across your vessels, with due date and state, in one list.
 
 ## Who uses it
 - **DPA / HSEQ, Master:** read the actions (`hse.safety_event.read`).
 
 ## Before you start
 - The event read right (`hse.safety_event.read`) is needed.
-- A vessel must be chosen.
+- The list opens on every vessel in your scope; narrow it to one vessel with the **Vessel** select.
 
 ## Step by step
-1. Choose the vessel.
+1. Narrow to one vessel if needed.
 2. Use the state filter.
 3. Open the action's event with its event number.
 

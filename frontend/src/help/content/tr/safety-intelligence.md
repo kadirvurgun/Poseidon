@@ -15,10 +15,10 @@ Bir geminin emniyet kontrollerini, dayandığı gereksinimi, kanıt kuralını v
 
 ## Başlamadan önce
 - Kontrol, kanıt, dosya ve uygulanabilirlik okuma yetkilerinin tamamı gerekir.
-- Önce bir gemi seçin. Gemi seçmeden sayfa yalnız gemi listesini gösterir.
+- Sayfa yetki kapsamınızdaki bütün gemilerin kontrol durumuyla açılır; tek gemiyi görmek için gemiyi seçin.
 
 ## Adım adım
-1. Gemiyi seçin.
+1. Gerekirse tek gemiye daraltın.
 2. Kontrolü ve bağlı gereksinimi okuyun.
 3. **Eksik veri** sütunundaki kodları inceleyin.
 4. Düzeltme için **Filo** menüsünden gemiyi açıp kontrol kaydına gidin.

@@ -20,7 +20,7 @@ Bir değişikliği ilk taslaktan sonuna kadar yürütmek için kullanılır: eki
 - **Doğrulayan:** sonucu kontrol eder; hazırlayan, gönderen veya uygulayan olamaz (`hse.moc.verify`).
 
 ## Başlamadan önce
-- Önce bir gemi seçin. Gemi seçmeden sayfa yalnız gemi listesini gösterir.
+- Sayfa yetki kapsamınızdaki bütün gemilerin değişiklikleriyle açılır. **Yeni** değişikliğin öncü gemisini sorar.
 - Eksiksiz bir taslak için geminin onaylı bir risk değerlendirmesi de gerekir.
 - Etkilenen bütün gemiler yetki kapsamınızda olmalıdır.
 
