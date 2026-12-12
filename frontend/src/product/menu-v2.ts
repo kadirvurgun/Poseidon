@@ -121,6 +121,8 @@ const pageRows: [id: string, section: MenuSectionKey, group: string | null, labe
   // MD-02: fleet groups and the tenant's vessel type catalog.
   ['fleet-groups-page', 'definitions', null, 'pairs.m_d3f1000000000004', null, 'admin'], // Filo grupları
   ['vessel-types-page', 'definitions', null, 'pairs.m_d3f1000000000005', null, 'admin'], // Gemi tipleri
+  // MD-04: the tenant part catalog.
+  ['part-catalog-page', 'definitions', null, 'pairs.m_d3f100000000000a', null, 'admin'], // Parça kataloğu
   // MD-03: the company lists that other screens offer as a choice (versioned, approved by another person).
   ['ports-page', 'definitions', null, 'pairs.m_d3f1000000000006', null, 'admin'], // Limanlar
   ['suppliers-page', 'definitions', null, 'pairs.m_d3f1000000000007', null, 'admin'], // Tedarikçiler
@@ -346,7 +348,7 @@ const extraRows: [key: string, page: string, placement: MenuPlacement][] = [
   ['import', 'integrations', 'tab'], ['data-reconciliation', 'integrations', 'tab'],
   // IDENTITY-LOCAL-01: built-in identity administration, tenancy/platform and the user's own account.
   // MD-01: vessel and tug definitions.
-  ['vessel-registry', 'vessels-tugs', 'page'], ['fleet-groups', 'fleet-groups-page', 'page'], ['vessel-types', 'vessel-types-page', 'page'],
+  ['vessel-registry', 'vessels-tugs', 'page'], ['fleet-groups', 'fleet-groups-page', 'page'], ['vessel-types', 'vessel-types-page', 'page'], ['part-catalog', 'part-catalog-page', 'page'],
   ['ports', 'ports-page', 'page'], ['suppliers', 'suppliers-page', 'page'], ['ptw-work-types', 'ptw-work-types-page', 'page'], ['required-certificates', 'required-certificates-page', 'page'],
   ['identity-admin', 'companies-users', 'tab'], ['platform-admin', 'companies-users', 'tab'], ['account', 'companies-users', 'tab'],
 ]

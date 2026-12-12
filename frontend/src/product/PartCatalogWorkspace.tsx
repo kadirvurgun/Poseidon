@@ -1,0 +1,233 @@
+import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { EntityGrid, usePatternText, useGridQueryState, type GridColumn, type GridCommand } from '../components/patterns'
+import { Button } from '../components/ui/button'
+import { useAppLanguage } from '../i18n'
+import { localizedCopy } from '../i18n/messages'
+import * as api from './api'
+import { EntityBackLink, EntityWorkspace, failureKind, useCommandKey, useRecord, useServerList } from './EntityWorkspace'
+import { EnterprisePageHeader } from './EnterprisePatterns'
+import { deletePart, listParts, partBody, partRow, savePart, setPartStatus, type PartDraft, type PartRow } from './part-catalog-api'
+
+// MD-04 (docs/analysis/product-ux-gap-20261211.md §3): "Tanımlamalar › Parça kataloğu", the tenant's part master data on the
+// UX-02 shell, modelled on MD-02 ClassificationWorkspace: grid (search, status filter, sort, paging, New / View / Edit / Delete /
+// Deactivate / Export) → record → form. Delete is offered only while nothing uses the part (server canDelete, re-checked);
+// otherwise deactivate with a reason. Every command carries CSRF, an Idempotency-Key kept per payload and the record version.
+const copy = localizedCopy('PartCatalogWorkspace_tsx_copy')
+type Copy = typeof copy['tr']
+const base = '/app/part-catalog'
+const codePattern = /^[A-Z0-9][A-Z0-9_.-]{0,39}$/
+
+export function partFailureText(c: Copy, error: api.ApiError | null) {
+  if (error?.code === 'resource_in_use') return c.inUse
+  if (error?.code === 'duplicate_code') return c.duplicateCode
+  if (error?.code === 'status_unchanged') return c.statusUnchanged
+  if (error?.status === 400) return c.validation
+  return ({ conflict: c.versionConflict, forbidden: c.forbidden, notFound: c.notFound, error: c.loadError })[failureKind(error)]
+}
+const statusBadge = (c: Copy, r: PartRow) => <span data-slot="badge" data-tone={r.status === 'Active' ? 'success' : 'neutral'}>{r.status === 'Active' ? c.statusActive : c.statusInactive}</span>
+
+export function PartCatalogWorkspace() {
+  const [language] = useAppLanguage()
+  const c = copy[language]
+  return <EntityWorkspace base={base} title={c.title} testId="part-catalog" className="classification-workspace" notFound={c.notFound}>
+    {({ route, session, go, setDirty }) => route.view === 'list' ? <>
+        <EnterprisePageHeader eyebrow={c.eyebrow} title={c.title} description={<span>{c.intro}</span>}/>
+        <PartList session={session} go={go}/>
+      </>
+      : route.view === 'new' ? <>
+        <EnterprisePageHeader eyebrow={c.eyebrow} title={c.newPart}/>
+        <EntityBackLink href={base} label={c.backToList} go={go}/>
+        {session && <PartForm record={null} csrf={session.csrfToken} onDirty={setDirty}
+          onCancel={() => { setDirty(false); go(base) }} onSaved={row => { setDirty(false); go(`${base}/${row.id}`) }}/>}
+      </>
+      : <PartRecord key={route.id + (route.edit ? ':edit' : '')} id={route.id} edit={route.edit} action={route.action} session={session} go={go} onDirty={setDirty}/>}
+  </EntityWorkspace>
+}
+
+function PartList({ session, go }: { session: api.Session | null; go: (href: string) => void }) {
+  const [language] = useAppLanguage(), c = copy[language]
+  const [query, setQuery] = useGridQueryState({ initial: { sort: 'code' } })
+  const load = useCallback((q: typeof query, signal: AbortSignal) => listParts(q, signal), [])
+  const list = useServerList(query, load)
+  const [notice, setNotice] = useState<{ tone: 'status' | 'alert'; text: string } | null>(null)
+  const command = useCommandKey()
+  const columns = useMemo<GridColumn<PartRow>[]>(() => [
+    { key: 'code', header: c.colCode, value: r => r.code, sortable: true, cell: r => <a href={`${base}/${r.id}`} onClick={e => { e.preventDefault(); go(`${base}/${r.id}`) }}>{r.code}</a> },
+    { key: 'name', header: c.colName, value: r => r.name, sortable: true },
+    { key: 'maker', header: c.colMaker, value: r => r.maker, cell: r => r.maker ?? '—', sortable: true },
+    { key: 'makerPartNumber', header: c.colMakerPartNumber, value: r => r.makerPartNumber, cell: r => r.makerPartNumber ?? '—', sortable: true },
+    { key: 'unit', header: c.colUnit, value: r => r.unit, sortable: true },
+    { key: 'equipmentType', header: c.colEquipmentType, value: r => r.equipmentType, cell: r => r.equipmentType ?? '—' },
+    { key: 'status', header: c.colStatus, value: r => r.status, sortable: true, cell: r => statusBadge(c, r),
+      filter: { kind: 'select', options: [{ value: 'Active', label: c.statusActive }, { value: 'Inactive', label: c.statusInactive }] } },
+  ], [c, go])
+  const remove = async (row: PartRow) => {
+    if (!session) return
+    setNotice(null)
+    try {
+      await deletePart(row.id, row.version, session.csrfToken, command.keyFor(`${row.id}:${row.version}`), new AbortController().signal)
+      command.done(); setNotice({ tone: 'status', text: c.deleted.replace('{{code}}', row.code) }); list.retry()
+    } catch (error) { setNotice({ tone: 'alert', text: partFailureText(c, error instanceof api.ApiError ? error : null) }) }
+  }
+  const canCreate = session?.canCreate ?? false
+  const commands: GridCommand<PartRow>[] = [
+    ...(canCreate ? [{ key: 'new', kind: 'new' as const, run: () => go(`${base}/new`) }] : []),
+    { key: 'view', kind: 'view', run: rows => go(`${base}/${rows[0].id}`) },
+    ...(list.data?.items.some(r => r.canManage) ? [
+      { key: 'edit', kind: 'edit' as const, disabledReason: (rows: readonly PartRow[]) => rows[0]?.canManage ? null : c.forbidden, run: (rows: readonly PartRow[]) => go(`${base}/${rows[0].id}/edit`) },
+      { key: 'delete', kind: 'delete' as const, selection: 'one' as const,
+        disabledReason: (rows: readonly PartRow[]) => !rows[0]?.canManage ? c.forbidden : rows[0].canDelete ? null : c.inUse,
+        confirm: (rows: readonly PartRow[]) => c.deleteConfirm.replace('{{code}}', rows[0]?.code ?? ''), run: (rows: readonly PartRow[]) => remove(rows[0]) },
+      { key: 'retire', kind: 'retire' as const, selection: 'one' as const,
+        disabledReason: (rows: readonly PartRow[]) => !rows[0]?.canManage ? c.forbidden : rows[0].status === 'Inactive' ? c.statusInactive : null,
+        run: (rows: readonly PartRow[]) => go(`${base}/${rows[0].id}?action=retire`) },
+    ] : []),
+  ]
+  return <>
+    {notice && <p role={notice.tone}>{notice.text}</p>}
+    <EntityGrid id="part-catalog" label={c.title} mode="server" columns={columns} rows={list.data?.items ?? []} total={list.data?.total ?? 0}
+      rowKey={r => r.id} rowLabel={r => `${r.code} ${r.name}`} query={query} onQueryChange={setQuery} commands={commands} selection="single"
+      onOpen={r => go(`${base}/${r.id}`)} loading={list.loading} exportName="part-catalog"
+      error={list.failed ? partFailureText(c, list.error) : null} onRetry={list.retry} emptyText={c.empty} language={language}/>
+  </>
+}
+
+type DraftKey = keyof PartDraft
+function PartForm({ record, csrf, onDirty, onCancel, onSaved }: {
+  record: PartRow | null; csrf: string; onDirty: (dirty: boolean) => void; onCancel: () => void; onSaved: (row: PartRow) => void
+}) {
+  const [language] = useAppLanguage(), c = copy[language], pt = usePatternText(language)
+  const [draft, setDraft] = useState<PartDraft>({ code: record?.code ?? '', name: record?.name ?? '', maker: record?.maker ?? '', makerPartNumber: record?.makerPartNumber ?? '',
+    unit: record?.unit ?? '', equipmentType: record?.equipmentType ?? '', notes: record?.notes ?? '' })
+  const [errors, setErrors] = useState<Partial<Record<DraftKey, string>>>({})
+  const [busy, setBusy] = useState(false)
+  const [failure, setFailure] = useState<string | null>(null)
+  const command = useCommandKey()
+  const set = (field: DraftKey, value: string) => {
+    setDraft(d => ({ ...d, [field]: field === 'code' ? value.toUpperCase() : value })); setErrors(e => ({ ...e, [field]: undefined })); onDirty(true)
+  }
+  const submit = async () => {
+    const next: typeof errors = {}
+    if (!draft.code.trim()) next.code = c.required
+    else if (!codePattern.test(draft.code.trim())) next.code = c.invalidCode
+    if (!draft.name.trim()) next.name = c.required
+    if (!draft.unit.trim()) next.unit = c.required
+    setErrors(next)
+    if (Object.keys(next).length) return
+    const body = partBody(draft, record?.version ?? null)
+    setBusy(true); setFailure(null)
+    try {
+      const saved = await savePart(record?.id ?? null, body, csrf, command.keyFor(JSON.stringify(body)), new AbortController().signal)
+      command.done(); onDirty(false); onSaved(saved)
+    } catch (error) {
+      const apiError = error instanceof api.ApiError ? error : null
+      const fields = apiError?.errors ?? {}
+      setErrors(Object.fromEntries(Object.keys(fields).map(key => [key, key === 'code' ? (fields.code?.[0] === 'duplicate_code' ? c.duplicateCode : c.invalidCode) : c.validation])) as typeof errors)
+      setFailure(partFailureText(c, apiError))
+    } finally { setBusy(false) }
+  }
+  const described = (name: DraftKey, hint?: boolean) => [hint ? `pc-${name}-hint` : '', errors[name] ? `pc-${name}-error` : ''].filter(Boolean).join(' ') || undefined
+  const field = (name: DraftKey, label: string, input: ReactNode, hint?: string) => <div className="classification-form__field">
+    <label htmlFor={`pc-${name}`}>{label}</label>{input}
+    {hint && <p id={`pc-${name}-hint`} className="vessel-registry__hint">{hint}</p>}
+    {errors[name] && <p id={`pc-${name}-error`} role="alert">{errors[name]}</p>}
+  </div>
+  const input = (name: DraftKey, max: number, hint = false) => <input id={`pc-${name}`} value={draft[name]} maxLength={max} autoComplete="off"
+    aria-invalid={!!errors[name] || undefined} aria-describedby={described(name, hint)} onChange={e => set(name, e.target.value)}/>
+  return <form className="vessel-registry__section classification-form" noValidate onSubmit={e => { e.preventDefault(); void submit() }}>
+    {failure && <p role="alert">{failure}</p>}
+    {field('code', c.colCode, input('code', 40, true), c.codeHint)}
+    {field('name', c.colName, input('name', 200))}
+    {field('maker', c.colMaker, input('maker', 120))}
+    {field('makerPartNumber', c.colMakerPartNumber, input('makerPartNumber', 80))}
+    {field('unit', c.colUnit, input('unit', 16, true), c.unitHint)}
+    {field('equipmentType', c.colEquipmentType, input('equipmentType', 120))}
+    {field('notes', c.colNotes, <textarea id="pc-notes" value={draft.notes} maxLength={1000} onChange={e => set('notes', e.target.value)}/>)}
+    <div className="vessel-registry__actions">
+      <Button type="submit" disabled={busy}>{c.save}</Button>
+      <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>{pt('entity.cancel')}</Button>
+    </div>
+  </form>
+}
+
+function PartRecord({ id, edit, action, session, go, onDirty }: {
+  id: string; edit: boolean; action: string | null; session: api.Session | null; go: (href: string) => void; onDirty: (dirty: boolean) => void
+}) {
+  const [language] = useAppLanguage(), c = copy[language], pt = usePatternText(language)
+  const load = useCallback((recordId: string, signal: AbortSignal) => partRow(recordId, signal), [])
+  const { record, setRecord, reload } = useRecord(id, load)
+  const [reason, setReason] = useState('')
+  const [reasonError, setReasonError] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [note, setNote] = useState<string | null>(null)
+  const [failure, setFailure] = useState<string | null>(null)
+  const [confirmReactivate, setConfirmReactivate] = useState(false)
+  const command = useCommandKey()
+  const back = <EntityBackLink href={base} label={c.backToList} go={go}/>
+
+  const changeStatus = async (current: PartRow, status: PartRow['status']) => {
+    if (status === 'Inactive' && reason.trim().length < 3) { setReasonError(true); return }
+    if (!session) return
+    const body = { status, reason: status === 'Inactive' ? reason.trim() : null, expectedVersion: current.version }
+    setBusy(true); setFailure(null); setNote(null)
+    try {
+      const updated = await setPartStatus(current.id, body, session.csrfToken, command.keyFor(JSON.stringify(body)), new AbortController().signal)
+      command.done(); setRecord({ state: 'ready', data: updated }); setReason(''); onDirty(false); setNote(c.statusSaved)
+      if (action === 'retire') history.replaceState(null, '', `${base}/${current.id}`)
+    } catch (error) { setFailure(partFailureText(c, error instanceof api.ApiError ? error : null)) } finally { setBusy(false) }
+  }
+
+  if (record.state === 'loading') return <>{back}<p role="status">…</p></>
+  if (record.state === 'error') return <>{back}<div role="alert"><p>{partFailureText(c, record.error)}</p>
+    <Button variant="outline" size="sm" onClick={reload}>{pt('entity.retry')}</Button></div></>
+  const r = record.data
+  if (edit) return <>
+    <EnterprisePageHeader eyebrow={c.eyebrow} title={c.editTitle} description={<span>{r.code} · {r.name}</span>}/>
+    {back}
+    {session && r.canManage ? <PartForm record={r} csrf={session.csrfToken} onDirty={onDirty}
+      onCancel={() => { onDirty(false); go(`${base}/${r.id}`) }} onSaved={saved => { onDirty(false); go(`${base}/${saved.id}`) }}/> : <p role="alert">{c.forbidden}</p>}
+  </>
+  return <>
+    <EnterprisePageHeader eyebrow={c.eyebrow} title={`${r.code} · ${r.name}`}
+      description={<span>{statusBadge(c, r)}{r.statusChangedAt ? ' · ' + c.statusSince.replace('{{date}}', new Date(r.statusChangedAt).toLocaleDateString(language)) : ''}</span>}
+      actions={r.canManage ? <>
+        <Button variant="outline" onClick={() => go(`${base}/${r.id}/edit`)}>{pt('entity.command.edit')}</Button>
+        {r.status === 'Active' && <Button variant="outline" onClick={() => go(`${base}/${r.id}?action=retire`)}>{c.deactivate}</Button>}
+        {r.status === 'Inactive' && <Button variant="outline" disabled={busy} onClick={() => setConfirmReactivate(true)}>{c.reactivate}</Button>}
+      </> : undefined}/>
+    {back}
+    {note && <p role="status">{note}</p>}
+    {failure && <p role="alert">{failure}</p>}
+    {confirmReactivate && r.status === 'Inactive' && <div className="entity-grid__confirm" role="alertdialog" aria-label={c.reactivate}>
+      <p>{c.reactivateConfirm.replace('{{name}}', r.name)}</p>
+      <Button size="sm" disabled={busy} onClick={() => { setConfirmReactivate(false); void changeStatus(r, 'Active') }}>{pt('entity.confirm')}</Button>
+      <Button size="sm" variant="outline" disabled={busy} onClick={() => setConfirmReactivate(false)}>{pt('entity.cancel')}</Button>
+    </div>}
+    <section className="vessel-registry__section" aria-labelledby="pc-details">
+      <h2 id="pc-details">{c.detailsTitle}</h2>
+      <dl className="vessel-registry__facts">
+        <div><dt>{c.colCode}</dt><dd>{r.code}</dd></div>
+        <div><dt>{c.colName}</dt><dd>{r.name}</dd></div>
+        <div><dt>{c.colMaker}</dt><dd>{r.maker ?? '—'}</dd></div>
+        <div><dt>{c.colMakerPartNumber}</dt><dd>{r.makerPartNumber ?? '—'}</dd></div>
+        <div><dt>{c.colUnit}</dt><dd>{r.unit}</dd></div>
+        <div><dt>{c.colEquipmentType}</dt><dd>{r.equipmentType ?? '—'}</dd></div>
+        <div><dt>{c.colNotes}</dt><dd>{r.notes ?? '—'}</dd></div>
+        {r.status === 'Inactive' && r.statusReason && <div><dt>{c.reason}</dt><dd>{r.statusReason}</dd></div>}
+      </dl>
+      <p className="vessel-registry__hint">{c.boundary}</p>
+    </section>
+    {r.canManage && r.status === 'Active' && action === 'retire' && <section className="vessel-registry__section" aria-labelledby="pc-deactivate">
+      <h2 id="pc-deactivate">{c.deactivate}</h2>
+      <p>{c.deactivateHint}</p>
+      <label htmlFor="pc-reason">{c.reason}</label>
+      <textarea id="pc-reason" value={reason} maxLength={500} aria-invalid={reasonError || undefined} aria-describedby={reasonError ? 'pc-reason-error' : undefined}
+        onChange={e => { setReason(e.target.value); setReasonError(false); onDirty(e.target.value.trim() !== '') }}/>
+      {reasonError && <p id="pc-reason-error" role="alert">{c.reasonRequired}</p>}
+      <div className="vessel-registry__actions">
+        <Button variant="destructive" disabled={busy} onClick={() => void changeStatus(r, 'Inactive')}>{c.deactivate}</Button>
+        <Button variant="outline" disabled={busy} onClick={() => { onDirty(false); go(`${base}/${r.id}`) }}>{pt('entity.cancel')}</Button>
+      </div>
+    </section>}
+  </>
+}

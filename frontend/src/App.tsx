@@ -93,6 +93,7 @@ import { AccountWorkspace } from './identity/AccountWorkspace';
 import { IdentityAdminWorkspace } from './identity/IdentityAdminWorkspace';
 import { VesselRegistryWorkspace } from './product/VesselRegistryWorkspace';
 import { ClassificationWorkspace } from './product/ClassificationWorkspace';
+import { PartCatalogWorkspace } from './product/PartCatalogWorkspace';
 import { CompanyListWorkspace } from './product/CompanyListWorkspace';
 import { CompaniesWorkspace } from './product/CompaniesWorkspace';
 import { PlatformAdminWorkspace } from './identity/PlatformAdminWorkspace';
@@ -194,6 +195,8 @@ const appRoutes: readonly AppRouteRule[] = [
     // MD-02: fleet groups and the vessel type catalog (Tanımlamalar).
     ['FleetGroupsWorkspace', path => /^\/app\/fleet-groups(?:\/|$)/.test(path), () => <ClassificationWorkspace resource="fleet-groups" />],
     ['VesselTypesWorkspace', path => /^\/app\/vessel-types(?:\/|$)/.test(path), () => <ClassificationWorkspace resource="vessel-types" />],
+    // MD-04: the tenant part catalog (Tanımlamalar).
+    ['PartCatalogWorkspace', path => /^\/app\/part-catalog(?:\/|$)/.test(path), () => <PartCatalogWorkspace />],
     ['CompanyList:ports', path => /^\/app\/ports(?:\/|$)/.test(path), () => <CompanyListWorkspace page="ports" />],
     ['CompanyList:suppliers', path => /^\/app\/suppliers(?:\/|$)/.test(path), () => <CompanyListWorkspace page="suppliers" />],
     ['CompanyList:ptw-work-types', path => /^\/app\/ptw-work-types(?:\/|$)/.test(path), () => <CompanyListWorkspace page="ptw-work-types" />],

@@ -12,11 +12,11 @@ import { localizedText } from '../i18n/messages'
 const counts = (placement: string) => menuViews.filter(view => view.source === 'sheet' && view.placement === placement).length
 
 describe('menu v2 data (Yeni menü)', () => {
-  it('has 11 sections (PO order + MD-01 Tanımlamalar), 14 groups and 68 pages; Tanımlamalar and Altyapı sit at the foot', () => {
+  it('has 11 sections (PO order + MD-01 Tanımlamalar), 14 groups and 69 pages; Tanımlamalar and Altyapı sit at the foot', () => {
     expect(menuSections.map(section => section.key)).toEqual(['today', 'fleet', 'operations', 'tug', 'safety', 'technical', 'people', 'compliance', 'analysis', 'definitions', 'settings'])
     expect(menuGroups).toHaveLength(14)
-    expect(menuPages).toHaveLength(68)
-    expect(menuSections.map(section => section.pages.length)).toEqual([3, 2, 7, 5, 7, 9, 5, 11, 3, 9, 7])
+    expect(menuPages).toHaveLength(69)
+    expect(menuSections.map(section => section.pages.length)).toEqual([3, 2, 7, 5, 7, 9, 5, 11, 3, 10, 7])
     expect(footerSectionKeys).toEqual(['definitions', 'settings'])
     for (const page of menuPages) if (page.group) expect(menuGroups.find(group => group.key === page.group)?.section, page.id).toBe(page.section)
     // Small sections have no group (Bugün, Filo, Römorkör, Personel, Analiz).
