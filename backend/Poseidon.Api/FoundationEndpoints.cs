@@ -110,6 +110,7 @@ public static class FoundationEndpoints
 
         app.MapDirectoryCommands();
         app.MapVesselRegistry();
+        app.MapCompanyRegistry();
         app.MapFleetClassification();
         app.MapWorkspace();
 

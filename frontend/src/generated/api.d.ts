@@ -2491,7 +2491,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Fleet registry grid: tenant/vessel-scoped ships and tugs with status, profile particulars and the tenant classification (fleet group, catalog vessel type). q searches code, name and readable IMO; fleetGroup/vesselType take a definition id or "none". */
+        /** @description Fleet registry grid: tenant/vessel-scoped ships and tugs with status, profile particulars and the tenant classification (fleet group, catalog vessel type). q searches code, name and readable IMO; fleetGroup/vesselType take a definition id or "none"; company takes a company id. */
         get: operations["ListVesselRegistry"];
         put?: never;
         post?: never;
@@ -2509,6 +2509,39 @@ export interface paths {
             cookie?: never;
         };
         get: operations["GetVesselRegistryRow"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/company-registry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Company registry grid (tenant-wide directory readers and managers): q searches code, name and legal name; status Draft|Active|Inactive|all; sort code|name|status|vessels; dir asc|desc. Unknown or repeated query keys ⇒ 400. Status changes use POST /api/v1/hr/legal-entities/{id}/status. */
+        get: operations["ListCompanyRegistry"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/company-registry/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetCompanyRegistryRow"];
         put?: never;
         post?: never;
         delete?: never;
@@ -18228,6 +18261,34 @@ export interface components {
             id: string;
             code: string;
             name: string;
+        };
+        CompanyRegistryPageDto: {
+            items: components["schemas"]["CompanyRegistryRowDto"][];
+            /** Format: int32 */
+            offset: number;
+            /** Format: int32 */
+            limit: number;
+            /** Format: int32 */
+            total: number;
+        };
+        CompanyRegistryRowDto: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            legalName: null | string;
+            countryCode: null | string;
+            status: string;
+            /** Format: date-time */
+            effectiveFrom: null | string;
+            /** Format: date-time */
+            effectiveTo: null | string;
+            /** Format: int32 */
+            vesselCount: number;
+            /** Format: uint32 */
+            version: number;
+            canEdit: boolean;
+            canChangeStatus: boolean;
         };
         CompanyRuleCommand: {
             /** Format: uuid */
@@ -46352,6 +46413,7 @@ export interface operations {
                 dir?: string;
                 fleetGroup?: string;
                 vesselType?: string;
+                company?: string;
             };
             header?: never;
             path?: never;
@@ -46417,6 +46479,118 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["VesselRegistryRowDto"];
                 };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ListCompanyRegistry: {
+        parameters: {
+            query?: {
+                offset?: number;
+                limit?: number;
+                q?: string;
+                status?: string;
+                sort?: string;
+                dir?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyRegistryPageDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GetCompanyRegistryRow: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CompanyRegistryRowDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Unauthorized */
             401: {
