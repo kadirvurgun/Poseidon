@@ -49,5 +49,5 @@ Durum: **yerelde doğrulanmış alt paket, PUSH EDİLMEDİ.** Kimlik taban dalı
 
 ## Açık kalanlar
 - Push, CI ve bağımsız QA (RPT-01, SET-01) bekliyor.
-- MD-01/02 bağımsız QA bu oturumda başlatıldı; sonuç handoff'ta.
+- MD-01/02 bağımsız QA yapıldı (HEAD 8360ad11): kritik bulgu yok. B2 ve B3 düzeltildi (6b8ddadf). B1 (pasif gemi operasyonda engellenmiyor) ayrı pakette. B4–B6 ve test boşlukları handoff'ta.
 - Pasif gemi seed'i ve RAD-001/002/004/015 sırada.
