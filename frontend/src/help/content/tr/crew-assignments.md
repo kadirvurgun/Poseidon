@@ -21,7 +21,7 @@ Bu sayfada kimin hangi gemide veya karada görev alacağı planlanır, kişileri
 - Gemi atamasında şirketin İşletmeci rolü, gemi için ve sürenin tamamında kayıtlı olmalıdır.
 
 ## Adım adım
-1. Atamaları görmek için **Gemi** seçin. Kara atamaları kişi kartından açılır.
+1. Sayfa kapsamınızdaki bütün atamalarla (gemi ve kara) açılır. Tek gemiyi görmek için **Gemi** seçin; bir satırı açmak için çift tıklayın ya da **Görüntüle**'ye basın.
 2. **Atama planla**'ya basın. Şirketi ve istihdamı, ardından **Gemi** veya **Kara personeli** türünü seçin.
 3. Gemi atamasında gemiyi ve biliniyorsa pozisyonu seçin. Plan saat dilimini, planlanan başlangıcı ve bitişi girin. **Taslağı kaydet**'e basın.
 4. Yetkili başka bir kişi atamayı açar, kontrol eder, gerekçe yazar ve **Onayla**'ya basar.
