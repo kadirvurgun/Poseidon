@@ -11688,6 +11688,18 @@
       "vesselLimit": "Aluksia on enemmän kuin luettelo voi lukea; vain ensimmäisten alusten kirjaukset näytetään.",
       "withheld": "Joitakin kirjauksia ei näytetä, koska linkitetty lähde ei ole enää käytettävissäsi.",
       "empty": "Näkemilläsi aluksilla ei ole kirjauksia."
+    },
+    "DailyFleet_tsx_copy": {
+      "day": "Päivämäärä",
+      "revision": "Versio",
+      "review": "Tarkastus",
+      "reviewPending": "Tarkastusta ei kirjattu",
+      "reviewRecorded": "Tarkastus kirjattu (ei ole todentaminen)",
+      "notEntered": "Ei syötetty",
+      "unknown": "Tuntematon",
+      "declared": "Luettelo näyttää luonnokset sellaisina kuin ne on ilmoitettu aluksella. Kirjattu tarkastus ei ole todentaminen; tämä luettelo ei koskaan näytä raporttia hyväksyttynä tai valmiina.",
+      "vesselLimit": "Aluksia on enemmän kuin luettelo voi lukea; vain ensimmäisten alusten kirjaukset näytetään.",
+      "empty": "Näkemilläsi aluksilla ei ole tämän tyyppisiä kirjauksia."
     }
   },
   "pairs": {

@@ -11688,6 +11688,18 @@
       "vesselLimit": "Há mais navios do que a lista consegue ler; apenas os registros dos primeiros navios são mostrados.",
       "withheld": "Alguns registros não são mostrados porque uma fonte vinculada não está mais disponível para você.",
       "empty": "Não há registros nos navios que você pode ver."
+    },
+    "DailyFleet_tsx_copy": {
+      "day": "Data",
+      "revision": "Versão",
+      "review": "Revisão",
+      "reviewPending": "Revisão não registrada",
+      "reviewRecorded": "Revisão registrada (não é verificação)",
+      "notEntered": "Não informado",
+      "unknown": "Desconhecido",
+      "declared": "A lista mostra os rascunhos como declarados a bordo. Uma revisão registrada não é verificação; esta lista nunca mostra um relatório como aprovado ou pronto.",
+      "vesselLimit": "Há mais embarcações do que a lista consegue ler; apenas os registros das primeiras embarcações são exibidos.",
+      "empty": "Não há registros deste tipo nas embarcações que você pode ver."
     }
   },
   "pairs": {

@@ -11688,6 +11688,18 @@
       "vesselLimit": "船舶数量超出列表可读取的范围；仅显示前面船舶的记录。",
       "withheld": "部分记录未显示，因为某个关联来源已不再对您开放。",
       "empty": "您可见的船舶上没有记录。"
+    },
+    "DailyFleet_tsx_copy": {
+      "day": "日期",
+      "revision": "修订",
+      "review": "审核",
+      "reviewPending": "未记录审核",
+      "reviewRecorded": "已记录审核（非验证）",
+      "notEntered": "未填写",
+      "unknown": "未知",
+      "declared": "列表按船上申报的原样显示草稿。已记录的审核不是验证；此列表从不将报告显示为已批准或就绪。",
+      "vesselLimit": "船舶数量超过列表可读取的上限；仅显示前几艘船舶的记录。",
+      "empty": "您可见的船舶上没有此类记录。"
     }
   },
   "pairs": {

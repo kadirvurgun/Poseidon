@@ -11688,6 +11688,18 @@
       "vesselLimit": "More ships than the list can read; only the records of the first ships are shown.",
       "withheld": "Some records are not shown because a linked source is no longer available to you.",
       "empty": "There are no records on the ships you can see."
+    },
+    "DailyFleet_tsx_copy": {
+      "day": "Date",
+      "revision": "Revision",
+      "review": "Review",
+      "reviewPending": "Review not recorded",
+      "reviewRecorded": "Review recorded (not verification)",
+      "notEntered": "Not entered",
+      "unknown": "Unknown",
+      "declared": "The list shows drafts as declared on board. A recorded review is not verification; this list never shows a report as approved or ready.",
+      "vesselLimit": "More vessels than the list can read; only the records of the first vessels are shown.",
+      "empty": "There are no records of this kind on the vessels you can see."
     }
   },
   "pairs": {

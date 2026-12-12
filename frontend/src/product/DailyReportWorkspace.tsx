@@ -15,7 +15,9 @@ import { factValue, linkRefusal, ReferenceNames } from './RecordReferences';
 import { DailyEngineReferencePanel } from './DailyEngineReferencePanel';
 import { DailyReportFields } from './DailyReportFields';
 import { isGuid } from './identifiers';
-import { ApiError, session, vessels, type Session, type Vessel } from './api';
+import { ApiError, session, type Session } from './api';
+import { DailyReportGrid } from './DailyFleet';
+import { operationCopy } from './OperationGrid';
 import { dailyApi, dailyAttempt, type DailyAttempt, type DailyCapabilities, type DailyCollection, type DailyPage, type DailyRecord } from './daily-operations-api';
 import { dailyFields, dailyTitle, emptyDailyFields, type DailyFields } from './daily-report-fields';
 import { dailyLocationPath, readDailyLocation, useDailyLocation, type DailyLocation } from './daily-location';
@@ -38,8 +40,6 @@ type View = {
     row?: DailyRecord;
     page?: DailyCollection;
     history?: DailyPage;
-    vessels?: Vessel[];
-    moreVessels?: boolean;
     failed?: number;
 };
 export function DailyReportWorkspace() {
@@ -129,9 +129,9 @@ function DailySurface({ route, language, onLanguage, onNavigate, onDirty, onSavi
             if (!user.authenticated || !user.canRead || !isGuid(user.actorId) || !isGuid(user.tenantId))
                 throw new ApiError(403);
             if (!route.vessel) {
-                const page = await vessels(route.offset, 'Ship', c.signal);
+                // OP-05: without a vessel the page is the grid of every vessel in scope; the grid reads its own rows.
                 if (current)
-                    setView({ scope, user, vessels: page.items, moreVessels: page.hasMore });
+                    setView({ scope, user });
                 return;
             }
             const caps = await dailyApi.capabilities(route.kind, route.vessel, c.signal);
@@ -234,7 +234,8 @@ function DailySurface({ route, language, onLanguage, onNavigate, onDirty, onSavi
     const link = (id: string) => dailyLocationPath({ ...route, id, draft: undefined, offset: 0 });
     const named = [...(editor ? [editor.fields] : []), ...(current?.history?.items ?? []).map(row => row.fields)];
     return <ReferenceNames vessel={route.vessel} kind={route.kind} records={named}><div className="product-shell enterprise-shell daily-workspace"><EnterpriseChrome session={user ?? null} vessel={route.vessel} language={language} onLanguageChange={onLanguage} onNavigate={onNavigate} title={title} mainId="daily-main"/><main id="daily-main" tabIndex={-1}><EnterprisePageHeader eyebrow={localizedText(en, "pairs.m_26797930a628b217")} title={title} description={localizedText(en, "pairs.m_1e12cc437c24c67e")} actionsLabel={localizedText(en, "pairs.m_18eedcbac7ec94d9")} actions={editor ? <Button variant="outline" disabled={busy || !!frozen || panelState.reviewSaving || panelState.offlineSaving} onClick={() => onNavigate(rootHref)}>{localizedText(en, "pairs.m_5fca6c50f2b1ccc6")}</Button> : caps?.canWrite ? <Button onClick={onStartDraft}>{localizedText(en, "pairs.m_ced646267c9def5d")}</Button> : undefined}/>
-    {route.invalid ? <p role="alert">{localizedText(en, "pairs.m_03e90f107dc563d9")}</p> : !online || !visible ? <p role="status">{localizedText(en, "pairs.m_0e156d6bb5cf86f9")}</p> : !current ? <p role="status">{localizedText(en, "pairs.m_9031ce38ef38996d")}</p> : current.failed !== undefined ? <div role="alert"><p>{localizedText(en, "pairs.m_858b9c21c0889966")}</p><Button variant="outline" onClick={() => retry(n => n + 1)}>{localizedText(en, "pairs.m_efd357812eeb9551")}</Button></div> : !route.vessel ? <section aria-label={localizedText(en, "pairs.m_0b4807c1f18ad1eb")}><h2>{localizedText(en, "pairs.m_118d4b4dcafadb1e")}</h2>{current.vessels?.length ? <ul>{current.vessels.map(vessel => <li key={vessel.id}><Button variant="outline" onClick={() => onNavigate(dailyLocationPath({ ...route, vessel: vessel.id, offset: 0 }))}>{vessel.code} · {vessel.name}</Button></li>)}</ul> : <p>{localizedText(en, "pairs.m_91001af036515b5d")}</p>}<EnterprisePagination label={localizedText(en, "pairs.m_7b38dbce706d0227")} previous={localizedText(en, "pairs.m_7d3bb6f0b9a6734d")} next={localizedText(en, "pairs.m_a99bb90292c2965e")} previousDisabled={!route.offset} nextDisabled={!current.moreVessels} onPrevious={() => onNavigate(dailyLocationPath({ ...route, offset: Math.max(0, route.offset - 25) }))} onNext={() => onNavigate(dailyLocationPath({ ...route, offset: route.offset + 25 }))}/></section> : caps && <>
+    {route.invalid ? <p role="alert">{localizedText(en, "pairs.m_03e90f107dc563d9")}</p> : !online || !visible ? <p role="status">{localizedText(en, "pairs.m_0e156d6bb5cf86f9")}</p> : !current ? <p role="status">{localizedText(en, "pairs.m_9031ce38ef38996d")}</p> : current.failed !== undefined ? <div role="alert"><p>{localizedText(en, "pairs.m_858b9c21c0889966")}</p><Button variant="outline" onClick={() => retry(n => n + 1)}>{localizedText(en, "pairs.m_efd357812eeb9551")}</Button></div> : !route.vessel ? <DailyReportGrid kind={route.kind} label={title} language={language} onOpen={row => onNavigate(dailyLocationPath({ kind: route.kind, vessel: row.vesselId, id: row.id, offset: 0 }))} onNew={vessel => onNavigate(dailyLocationPath({ kind: route.kind, vessel, id: null, draft: crypto.randomUUID(), offset: 0 }))}/> : caps && <>
+      {!editor && <p><Button variant="link" onClick={() => onNavigate(dailyLocationPath({ kind: route.kind, vessel: null, id: null, offset: 0 }))}>{operationCopy(language).backToAll}</Button></p>}
       <aside className="daily-source-context" aria-label={localizedText(en, "pairs.m_1ab9187b92eafad0")}><Badge tone="warning">{localizedText(en, "pairs.m_8cd13ab22deeb528")}</Badge><details><summary>{localizedText(en, "pairs.m_2d6920533a6da322")}</summary><p>{localizedText(en, "pairs.m_96d4eca0cab041d2")}: {route.vessel}</p><SystemValue value={caps.sourceVersion}/></details><p>{localizedText(en, "pairs.m_53adfca49bb92a5f")}</p></aside>
       {(notice || savedNotice) && !editor?.dirty && !ownerChanged && <p role="status">{localizedText(en, "pairs.m_80ad60f37d64adc3")}</p>}
       {failure && <div role="alert"><p>{frozen ? (localizedText(en, "pairs.m_75fe8b68bb469597")) : versionConflict ? (localizedText(en, "pairs.m_2aa2a09c13c9dc31")) : linkRefusal(failure, key => { const info = dailyFields(route.kind).find(f => f.key === key); return info && localizedLabel(info, language); }, language) ?? (denied ? (localizedText(en, "pairs.m_4dfa357eae2f61f2")) : failure.status === 409 ? businessProblemMessage(failure.code, language) : (localizedText(en, "pairs.m_1ef354de7cdbb32b")))}</p></div>}

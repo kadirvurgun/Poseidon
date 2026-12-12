@@ -11688,6 +11688,18 @@
       "vesselLimit": "Mehr Schiffe, als die Liste lesen kann; nur die Einträge der ersten Schiffe werden angezeigt.",
       "withheld": "Einige Einträge werden nicht angezeigt, weil eine verknüpfte Quelle für Sie nicht mehr verfügbar ist.",
       "empty": "Auf den Schiffen, die Sie sehen können, gibt es keine Einträge."
+    },
+    "DailyFleet_tsx_copy": {
+      "day": "Datum",
+      "revision": "Revision",
+      "review": "Prüfung",
+      "reviewPending": "Prüfung nicht erfasst",
+      "reviewRecorded": "Prüfung erfasst (keine Verifizierung)",
+      "notEntered": "Nicht eingegeben",
+      "unknown": "Unbekannt",
+      "declared": "Die Liste zeigt Entwürfe so, wie sie an Bord erklärt wurden. Eine erfasste Prüfung ist keine Verifizierung; diese Liste zeigt keinen Bericht als genehmigt oder bereit.",
+      "vesselLimit": "Mehr Schiffe, als die Liste lesen kann; nur die Einträge der ersten Schiffe werden angezeigt.",
+      "empty": "Auf den Schiffen, die Sie sehen können, gibt es keine Einträge dieser Art."
     }
   },
   "pairs": {

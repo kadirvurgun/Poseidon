@@ -5406,6 +5406,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/noon-reports/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NoonDailyFleet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/noon-reports/capabilities": {
         parameters: {
             query?: never;
@@ -5470,6 +5486,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/deck-daily-logs/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DeckDailyFleet"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/deck-daily-logs/capabilities": {
         parameters: {
             query?: never;
@@ -5528,6 +5560,22 @@ export interface paths {
         get: operations["EngineDailyList"];
         put?: never;
         post: operations["EngineDailyCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/engine-daily-logs/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["EngineDailyFleet"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -20756,6 +20804,29 @@ export interface components {
             /** Format: int32 */
             sourceRow: number;
             unit?: null | string;
+        };
+        DailyFleetItemDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            kind: string;
+            /** Format: int64 */
+            revision: number;
+            day: components["schemas"]["DailyValue"];
+            reviewState: string;
+            provenance: string;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        DailyFleetPageDto: {
+            items: components["schemas"]["DailyFleetItemDto"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
         };
         DailyHistoryDto: {
             items: components["schemas"]["DailyRecordDto"][];
@@ -50240,6 +50311,26 @@ export interface operations {
             };
         };
     };
+    NoonDailyFleet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyFleetPageDto"];
+                };
+            };
+        };
+    };
     NoonDailyCapabilities: {
         parameters: {
             query?: never;
@@ -50374,6 +50465,26 @@ export interface operations {
             };
         };
     };
+    DeckDailyFleet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyFleetPageDto"];
+                };
+            };
+        };
+    };
     DeckDailyCapabilities: {
         parameters: {
             query?: never;
@@ -50504,6 +50615,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DailyRecordDto"];
+                };
+            };
+        };
+    };
+    EngineDailyFleet: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DailyFleetPageDto"];
                 };
             };
         };

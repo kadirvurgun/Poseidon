@@ -11688,6 +11688,18 @@
       "vesselLimit": "Più navi di quante l'elenco possa leggere; sono mostrate solo le registrazioni delle prime navi.",
       "withheld": "Alcune registrazioni non sono mostrate perché una fonte collegata non è più disponibile per lei.",
       "empty": "Non ci sono registrazioni sulle navi che può vedere."
+    },
+    "DailyFleet_tsx_copy": {
+      "day": "Data",
+      "revision": "Revisione",
+      "review": "Riesame",
+      "reviewPending": "Riesame non registrato",
+      "reviewRecorded": "Riesame registrato (non è una verifica)",
+      "notEntered": "Non inserito",
+      "unknown": "Sconosciuto",
+      "declared": "L'elenco mostra le bozze come dichiarate a bordo. Un riesame registrato non è una verifica; questo elenco non mostra mai un rapporto come approvato o pronto.",
+      "vesselLimit": "Più navi di quante l'elenco possa leggere; sono mostrati solo i record delle prime navi.",
+      "empty": "Non ci sono record di questo tipo sulle navi che puoi vedere."
     }
   },
   "pairs": {

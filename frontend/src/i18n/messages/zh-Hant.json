@@ -11688,6 +11688,18 @@
       "vesselLimit": "船舶數量超出列表可讀取的範圍；僅顯示前面船舶的記錄。",
       "withheld": "部分記錄未顯示，因為某個關聯來源已不再對您開放。",
       "empty": "您可見的船舶上沒有記錄。"
+    },
+    "DailyFleet_tsx_copy": {
+      "day": "日期",
+      "revision": "修訂",
+      "review": "審核",
+      "reviewPending": "未記錄審核",
+      "reviewRecorded": "已記錄審核（非驗證）",
+      "notEntered": "未填寫",
+      "unknown": "未知",
+      "declared": "清單按船上申報的原樣顯示草稿。已記錄的審核不是驗證；此清單從不將報告顯示為已核准或就緒。",
+      "vesselLimit": "船舶數量超過清單可讀取的上限；僅顯示前幾艘船舶的記錄。",
+      "empty": "您可見的船舶上沒有此類記錄。"
     }
   },
   "pairs": {

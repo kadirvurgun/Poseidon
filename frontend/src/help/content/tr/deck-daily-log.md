@@ -15,7 +15,8 @@ Güverte günlük kaydı, seçili geminin **güverte vardiya kayıtlarını** ka
 - **Kaptan veya Birinci Zabit:** kayıtlı jurnali incelemek ve bu incelemeyi insan eylemi olarak kaydetmek için (13.03 §2). Güverte kaydı incelemesini yalnız Kaptan veya Birinci Zabit görevli bir görevlendirme kaydedebilir.
 
 ## Başlamadan önce
-- Üst bağlam çubuğunda **doğru şirket ve gemiyi** seçin. Gemi seçili değilse sayfa "Gemi seçin" listesini gösterir.
+- Gemi seçmeden açtığınızda sayfa, görebildiğiniz tüm gemilerin güverte jurnali kayıtlarını gemi sütunu ve filtresiyle bir listede gösterir. Satırlar gemide beyan edilen taslaklardır; kaydedilen inceleme doğrulama değildir. Bir satırı açmak o geminin kaydını açar; **Yeni**, kayıt açabileceğiniz gemiyi sorar.
+- Tek gemi görünümü için üst bağlam çubuğunda **doğru şirket ve gemiyi** seçin.
 - Okumak için `daily.deck.read` gerekir. Oluşturup kaydetmek için `daily.deck.write` ve bu gemide düzenleme hakkı gerekir; yoksa "Salt okunur erişim. Düzenleme ve kayıt yetkisi verilmemiş." yazar.
 - İnceleme kaydetmek için bu gemide düzenleme hakkıyla `daily.deck.write`, `daily.deck.review` ve bu kesin kayıt için geçerli Kaptan veya Birinci Zabit görevlendirmesi gerekir.
 
