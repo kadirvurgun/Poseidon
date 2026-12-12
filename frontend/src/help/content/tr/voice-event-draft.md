@@ -15,7 +15,7 @@ Sesli olay taslağı sayfası, kısa bir sesli veya yazılı notu emniyet olayı
 - **DPA / HSEQ:** **Ölçülen kullanılabilirlik (bu gemi)** değerlerini izlemek için. Bu değerler operasyonel gözlemdir, doğruluk iddiası değildir.
 
 ## Başlamadan önce
-- Yetkili olduğunuz bir gemi seçin. Taslak oluşturmak için sesli taslak yazma yetkisi ve o gemide düzenleme kapsamı gerekir.
+- Sayfa yetki kapsamınızdaki bütün gemilerin taslaklarıyla açılır. **Gemi** sütunuyla süzebilir veya bir satırı açıp o geminin taslağına gidebilirsiniz; **Yeni** önce notun hangi gemi için olduğunu sorar. **Ölçülen kullanılabilirlik (bu gemi)** tek bir geminin sayfasında gösterilir. Taslak oluşturmak için sesli taslak yazma yetkisi ve o gemide düzenleme kapsamı gerekir.
 - Onaylanan taslağın emniyet olayı taslağına aktarılması için ayrıca emniyet olayı bildirme yetkisi gerekir.
 - Gizlilik: ses kaydı saklanmaz. Konuşma yalnızca bu kurulumdaki yerel motorla işlenir; yerel motor yoksa notu yazın veya yapıştırın. İsim ve kişisel sağlık bilgisi kullanmayın.
 - Çevrim dışıyken hiçbir komut gönderilmez.

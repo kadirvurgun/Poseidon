@@ -106746,7 +106746,9 @@
           "reportsReadable",
           "reports",
           "people",
-          "aiOrigin"
+          "aiOrigin",
+          "vessels",
+          "coverage"
         ],
         "type": "object",
         "properties": {
@@ -106754,7 +106756,10 @@
             "type": "string"
           },
           "vesselId": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "uuid"
           },
           "asOf": {
@@ -106798,6 +106803,18 @@
           },
           "aiOrigin": {
             "type": "string"
+          },
+          "vessels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationVesselDto"
+            }
+          },
+          "coverage": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -106884,7 +106901,10 @@
           "dueDate",
           "resumeOn",
           "overdue",
-          "savedAt"
+          "savedAt",
+          "vesselId",
+          "vesselCode",
+          "vesselName"
         ],
         "type": "object",
         "properties": {
@@ -106950,6 +106970,16 @@
           "savedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
           }
         }
       },
@@ -134897,7 +134927,10 @@
           "occurredAt",
           "missingCount",
           "revision",
-          "savedAt"
+          "savedAt",
+          "vesselId",
+          "vesselCode",
+          "vesselName"
         ],
         "type": "object",
         "properties": {
@@ -134940,6 +134973,16 @@
           "savedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
           }
         }
       },
@@ -135029,7 +135072,9 @@
           "offset",
           "limit",
           "hasMore",
-          "canWrite"
+          "canWrite",
+          "vessels",
+          "coverage"
         ],
         "type": "object",
         "properties": {
@@ -135052,6 +135097,18 @@
           },
           "canWrite": {
             "type": "boolean"
+          },
+          "vessels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationVesselDto"
+            }
+          },
+          "coverage": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },

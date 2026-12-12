@@ -21,11 +21,16 @@ public sealed record RecommendationStepCommand([property: JsonRequired] uint Exp
 // State CURRENT: the report still stands at the revision that was read. STALE: it changed, so its text is withheld.
 public sealed record RecommendationSourceDto(string Kind, Guid Id, long Revision, string Reference, string State);
 public sealed record RecommendationEventDto(long Revision, string State, string ReasonCode, string? Reason, string Disposition, string Priority, Guid? OwnerId, DateOnly? DueDate, DateOnly? ResumeOn, Guid ActorId, DateTimeOffset SavedAt);
-public sealed record RecommendationRowDto(Guid Id, string Origin, string? Title, RecommendationSourceDto? Source, string Domain, string Priority, string State, string Disposition, Guid? OwnerId, DateOnly? DueDate, DateOnly? ResumeOn, bool Overdue, DateTimeOffset SavedAt);
+public sealed record RecommendationRowDto(Guid Id, string Origin, string? Title, RecommendationSourceDto? Source, string Domain, string Priority, string State, string Disposition, Guid? OwnerId, DateOnly? DueDate, DateOnly? ResumeOn, bool Overdue, DateTimeOffset SavedAt,
+    Guid VesselId, string VesselCode, string VesselName);
 public sealed record RecommendationDto(Guid VesselId, RecommendationRowDto Row, string? Text, uint Version, long Revision, RecommendationEventDto[] History, ReviewPersonDto[] People, ReviewPersonDto[] Owners, string[] Steps, bool CanPlan, string SourceVersion);
 public sealed record RecommendationReportDto(Guid Id, long Revision, string Reference, string? ServiceProvider, string Text);
 // AiOrigin is always NOT_CONFIGURED: no approved model exists, so nothing in the list was generated.
-public sealed record RecommendationInboxDto(string SchemaVersion, Guid VesselId, DateTimeOffset AsOf, RecommendationRowDto[] Items, int Offset, int Limit, bool HasMore, bool CanWrite, bool ReportsReadable, RecommendationReportDto[] Reports, ReviewPersonDto[] People, string AiOrigin);
+// OP-06: VesselId is the ?vesselId= filter, null for the all-vessel inbox. Vessels names the reader's vessels with the create predicate
+// per vessel; Coverage says when that list was cut. Reports (verified service reports offered for a new follow-up) belong to the create
+// flow of one vessel and are empty without a filter.
+public sealed record RecommendationInboxDto(string SchemaVersion, Guid? VesselId, DateTimeOffset AsOf, RecommendationRowDto[] Items, int Offset, int Limit, bool HasMore, bool CanWrite, bool ReportsReadable,
+    RecommendationReportDto[] Reports, ReviewPersonDto[] People, string AiOrigin, OperationVesselDto[] Vessels, string[] Coverage);
 
 // 13.05 recommendation-inbox. One list per ship. Rows from a service report exist only for readers of service reports.
 public static class RecommendationEndpoints
@@ -51,11 +56,11 @@ public static class RecommendationEndpoints
     private static Func<PoseidonDbContext, TrustedActor, Guid?, Guid, CancellationToken, Task<object?>> Fresh(HttpContext h) => async (db, a, vessel, id, ct) => await Describe(h, db, a, vessel!.Value, id, ct);
 
     private static DateOnly Day(DateTimeOffset now) => DateOnly.FromDateTime(now.UtcDateTime);
-    private static IQueryable<RecommendationReview> Visible(PoseidonDbContext db, TrustedActor a, Guid vessel)
-    {
-        var rows = db.RecommendationReviews.Where(r => r.VesselId == vessel);
-        return ServiceReportEndpoints.CanRead(a) ? rows : rows.Where(r => r.Origin != RecommendationPolicy.ServiceReport);
-    }
+    private static IQueryable<RecommendationReview> Visible(PoseidonDbContext db, TrustedActor a, Guid vessel) => Readable(a, db.RecommendationReviews.Where(r => r.VesselId == vessel));
+    // OP-06: the rows of several vessels under the same per-row rule as one vessel.
+    private static IQueryable<RecommendationReview> Visible(PoseidonDbContext db, TrustedActor a, Guid[] vessels) => Readable(a, db.RecommendationReviews.Where(r => vessels.Contains(r.VesselId)));
+    private static IQueryable<RecommendationReview> Readable(TrustedActor a, IQueryable<RecommendationReview> rows) =>
+        ServiceReportEndpoints.CanRead(a) ? rows : rows.Where(r => r.Origin != RecommendationPolicy.ServiceReport);
     private static ServiceReportContent Content(string json) => JsonSerializer.Deserialize<ServiceReportContent>(json, RiskCommands.Json) ?? throw new InvalidDataException("service_report_content_unavailable");
     private static bool Current(ServiceReport? report, RecommendationReview r) => report is { State: ServiceReportPolicy.Verified } && report.Revision == r.SourceRevision;
 
@@ -151,30 +156,43 @@ public static class RecommendationEndpoints
         var vessel = await RiskCommands.Vessels(db, a, id).SingleOrDefaultAsync(h.RequestAborted);
         return vessel == null ? (null, null, await RiskCommands.Fail(h, Read, 404, "resource_not_found")) : (a, vessel, null);
     }
-    private static RecommendationRowDto Row(RecommendationReview r, ServiceReport? report, DateOnly today)
+    private static RecommendationRowDto Row(RecommendationReview r, ServiceReport? report, DateOnly today, Vessel vessel)
     {
         var source = r.SourceId == null ? null : new RecommendationSourceDto("ServiceReport", r.SourceId.Value, r.SourceRevision!.Value, report?.ReportNo ?? r.SourceId.Value.ToString("D"), Current(report, r) ? "CURRENT" : "STALE");
-        return new(r.Id, r.Origin, r.Title, source, r.Domain, r.Priority, r.State, r.Disposition, r.OwnerId, r.DueDate, r.ResumeOn, RecommendationPolicy.Overdue(r.State, r.DueDate, today), r.SavedAt);
+        return new(r.Id, r.Origin, r.Title, source, r.Domain, r.Priority, r.State, r.Disposition, r.OwnerId, r.DueDate, r.ResumeOn, RecommendationPolicy.Overdue(r.State, r.DueDate, today), r.SavedAt,
+            r.VesselId, vessel.Code, vessel.Name);
     }
+    // OP-06: vesselId is optional. Given, the read is the vessel-scoped inbox of before (400, 403, 404 in that order, one generic 404 for an
+    // unknown and a foreign vessel). Absent, the follow-ups of every vessel in the reader's scope under the same per-row rule
+    // (service-report rows only for readers of service reports); the reports offered for a new follow-up are then empty.
     private static async Task<IResult> Inbox(HttpContext h, PoseidonDbContext db)
     {
-        var (a, vessel, failure) = await Gate(h, db, ["offset"]); if (failure != null) return failure;
-        var offset = 0; var ct = h.RequestAborted;
+        h.Response.Headers.CacheControl = "no-store";
+        if (!OperationVesselList.KnownKeys(h.Request.Query, "offset") || !OperationVesselList.OptionalVessel(h.Request.Query, out var filter)) return await RiskCommands.Fail(h, Read, 400, "invalid_query");
+        var a = RiskCommands.Actor(h); var ct = h.RequestAborted;
+        if (!CanRead(a) || db.TenantId != a!.TenantId) return await RiskCommands.Fail(h, Read, 403, "permission_denied");
+        var reach = await OperationVesselList.Reach(db, a, filter, ct);
+        if (reach == null) return await RiskCommands.Fail(h, Read, 404, "resource_not_found");
+        var offset = 0;
         if (h.Request.Query.ContainsKey("offset") && (!int.TryParse(h.Request.Query["offset"], NumberStyles.None, CultureInfo.InvariantCulture, out offset) || offset > 100000)) return await RiskCommands.Fail(h, Read, 400, "invalid_query");
-        var now = RiskCommands.Now(h); var reports = ServiceReportEndpoints.CanRead(a); var write = Writer(h, a!); var id = vessel!.Id;
-        var rows = await Visible(db, a!, id).AsNoTracking().OrderBy(r => r.State == RecommendationPolicy.Closed || r.State == RecommendationPolicy.Cancelled).ThenBy(r => r.DueDate == null).ThenBy(r => r.DueDate)
+        var now = RiskCommands.Now(h); var reports = ServiceReportEndpoints.CanRead(a); var write = Writer(h, a); var ids = reach.Ids;
+        var rows = await Visible(db, a, ids).AsNoTracking().OrderBy(r => r.State == RecommendationPolicy.Closed || r.State == RecommendationPolicy.Cancelled).ThenBy(r => r.DueDate == null).ThenBy(r => r.DueDate)
             .ThenByDescending(r => r.CreatedAt).ThenBy(r => r.Id).Skip(offset).Take(Page + 1).ToArrayAsync(ct);
-        var ids = rows.Select(r => r.SourceId).OfType<Guid>().Distinct().ToArray();
-        var sources = await db.ServiceReports.AsNoTracking().Where(s => s.VesselId == id && ids.Contains(s.Id)).ToDictionaryAsync(s => s.Id, ct);
-        // Verified reports whose recommendation nobody follows up yet; the newest 50 are offered.
-        var open = write && reports ? await db.ServiceReports.AsNoTracking().Where(s => s.VesselId == id && s.State == ServiceReportPolicy.Verified &&
+        var linked = rows.Select(r => r.SourceId).OfType<Guid>().Distinct().ToArray();
+        // A source counts only on the vessel of its follow-up.
+        var sources = (await db.ServiceReports.AsNoTracking().Where(s => ids.Contains(s.VesselId) && linked.Contains(s.Id)).ToArrayAsync(ct)).ToDictionary(s => (s.VesselId, s.Id));
+        // Verified reports of the filtered vessel whose recommendation nobody follows up yet; the newest 50 are offered. None without a vessel.
+        var open = write && reports && reach.Filter is { } id ? await db.ServiceReports.AsNoTracking().Where(s => s.VesselId == id && s.State == ServiceReportPolicy.Verified &&
             !db.RecommendationReviews.Any(r => r.SourceId == s.Id && r.SourceRevision == s.Revision)).OrderByDescending(s => s.SavedAt).ThenBy(s => s.Id).Take(50).ToArrayAsync(ct) : [];
         var offered = open.Select(s => (Report: s, Content: Content(s.ContentJson))).Where(x => !string.IsNullOrWhiteSpace(x.Content.Recommendations))
             .Select(x => new RecommendationReportDto(x.Report.Id, x.Report.Revision, x.Report.ReportNo, x.Content.ServiceProvider, x.Content.Recommendations!)).ToArray();
         var named = rows.Select(r => r.OwnerId).OfType<Guid>().ToHashSet();
-        await RiskCommands.Audit(h, Read, "Success", id);
-        return Results.Json(new RecommendationInboxDto(Contract, id, now, [.. rows.Take(Page).Select(r => Row(r, r.SourceId is { } s ? sources.GetValueOrDefault(s) : null, Day(now)))], offset, Page, rows.Length > Page, write, reports, offered,
-            [.. ManagementReviewEndpoints.People(h, a!.TenantId).Where(p => named.Contains(p.Id))], "NOT_CONFIGURED"), RiskCommands.Json);
+        // The create predicate does not depend on the vessel beyond its scope: a writer may open a follow-up on each vessel read here.
+        var vessels = OperationVesselList.Describe(reach.Scoped, _ => write);
+        await RiskCommands.Audit(h, Read, "Success", reach.Filter);
+        return Results.Json(new RecommendationInboxDto(Contract, reach.Filter, now, [.. rows.Take(Page).Select(r => Row(r, r.SourceId is { } s ? sources.GetValueOrDefault((r.VesselId, s)) : null, Day(now), reach.Named(r.VesselId)))],
+            offset, Page, rows.Length > Page, reach.Filter != null ? write : vessels.Any(v => v.CanWrite), reports, offered,
+            [.. ManagementReviewEndpoints.People(h, a.TenantId).Where(p => named.Contains(p.Id))], "NOT_CONFIGURED", vessels, reach.Coverage), RiskCommands.Json);
     }
     private static async Task<IResult> Detail(Guid id, HttpContext h, PoseidonDbContext db)
     {
@@ -195,7 +213,7 @@ public static class RecommendationEndpoints
         string[] steps = !write ? [] : [.. RecommendationPolicy.Steps.Where(s => (current || !RecommendationPolicy.NeedsSource(s)) && (!RecommendationPolicy.OwnerStep(s) || r.OwnerId == a.Id && !authors.Contains(a.Id)) &&
             RecommendationPolicy.Move(r.State, s, RecommendationPolicy.NeedsReason(s) ? why : null, s == "CLOSE" ? RecommendationPolicy.Dispositions[0] : null, s == "DEFER" ? today.AddDays(1) : null, today).ToState != null)];
         var named = history.SelectMany(e => new[] { e.ActorId, e.OwnerId ?? Guid.Empty }).ToHashSet();
-        return new(vesselId, Row(r, report, today), r.SourceId == null ? r.Text : current ? Content(report!.ContentJson).Recommendations : null, r.Version, r.Revision, history,
+        return new(vesselId, Row(r, report, today, vessel), r.SourceId == null ? r.Text : current ? Content(report!.ContentJson).Recommendations : null, r.Version, r.Revision, history,
             [.. ManagementReviewEndpoints.People(h, a.TenantId).Where(p => named.Contains(p.Id))], plan ? Owners(h, a.TenantId, vessel, r.Origin == RecommendationPolicy.ServiceReport, authors) : [], steps, plan, RecommendationPolicy.SourceVersion);
     }
 }

@@ -8,7 +8,7 @@ screenshots: []
 reviewed: false
 ---
 ## What this page is for
-Use it to follow the written recommendations for one ship: who looks at each one, until when, and how it ended.
+Use it to follow the written recommendations for each ship: who looks at each one, until when, and how it ended.
 
 Recommendations come from two places: verified service reports and people who write one. There are no recommendations from AI.
 
@@ -17,11 +17,12 @@ Recommendations come from two places: verified service reports and people who wr
 - **Owner:** reviews, defers or closes the recommendation.
 
 ## Before you start
-- You must choose a vessel.
+- The page opens with the recommendations of every vessel in your scope. Filter by **Vessel** or open a row to go to that vessel's record. **New** first asks which vessel the recommendation is for.
+- Recommendations waiting in verified service reports are shown on the page of one vessel.
 - To see recommendations from service reports you need the permission to read service reports.
 
 ## Step by step
-1. Choose the vessel.
+1. Open a row, or press **New** and choose the vessel. **Back to the list of all vessels** returns to the full list.
 2. Press **Follow up** under **Recommendations in verified service reports without a follow-up**, or write a new one with **Record a recommendation**.
 3. Choose the area and the priority and save.
 4. Open the recommendation. Under **Owner, priority and date** set the owner and the due date and write a reason.

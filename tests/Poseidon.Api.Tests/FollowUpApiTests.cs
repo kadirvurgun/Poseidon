@@ -148,7 +148,7 @@ public sealed partial class DirectoryWorkspaceTests
         await AssertCode(await c.GetAsync(path + SeedVessel.Id, Ct), HttpStatusCode.Forbidden, "permission_denied");
         await FollowActor(host.Services, c, Guid.NewGuid(), [RecommendationPolicy.ReadPermission]); var read = await FollowInbox(c); Assert.False(read.CanWrite); Assert.Equal("NOT_CONFIGURED", read.AiOrigin);
         await AssertCode(await Send(c, FollowPath(), create), HttpStatusCode.Forbidden, "permission_denied");
-        await AssertCode(await c.GetAsync(path + Guid.NewGuid(), Ct), HttpStatusCode.NotFound, "resource_not_found"); await AssertCode(await c.GetAsync("/api/v1/recommendation-inbox", Ct), HttpStatusCode.BadRequest, "invalid_query");
+        await AssertCode(await c.GetAsync(path + Guid.NewGuid(), Ct), HttpStatusCode.NotFound, "resource_not_found"); await AssertCode(await c.GetAsync("/api/v1/recommendation-inbox?vesselId=not-a-guid", Ct), HttpStatusCode.BadRequest, "invalid_query");
         await FollowActor(host.Services, c, Guid.NewGuid(), FollowRights, "Agent"); Assert.False((await FollowInbox(c)).CanWrite); await AssertCode(await Send(c, FollowPath(), create), HttpStatusCode.Forbidden, "permission_denied");
     }
 

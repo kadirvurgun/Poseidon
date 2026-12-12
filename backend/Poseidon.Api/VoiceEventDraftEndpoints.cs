@@ -36,8 +36,11 @@ public sealed record VoiceDraftDto(Guid Id, Guid VesselId, long Revision, uint V
     Guid? ConfirmedBy, DateTimeOffset? ConfirmedAt, VoiceDraftRejectionDto? Rejection, VoiceDraftRevisionSummaryDto[] Revisions, Guid CreatedBy,
     bool CanEdit, bool CanConfirm, string Handoff, string AudioRetention, string Provenance, DateTimeOffset SavedAt, Guid? SafetyEventId = null, string? HandoffReason = null,
     bool CanLinkSafetyEvent = false);
-public sealed record VoiceDraftListItemDto(Guid Id, string State, string Origin, string? EventType, string? Location, string? OccurredAt, int MissingCount, long Revision, DateTimeOffset SavedAt);
-public sealed record VoiceDraftPageDto(VoiceDraftListItemDto[] Items, int Offset, int Limit, bool HasMore, bool CanWrite);
+public sealed record VoiceDraftListItemDto(Guid Id, string State, string Origin, string? EventType, string? Location, string? OccurredAt, int MissingCount, long Revision, DateTimeOffset SavedAt,
+    Guid VesselId, string VesselCode, string VesselName);
+// OP-06: Vessels names the reader's vessels with the create predicate per vessel (the all-vessel grid's New dialog); Coverage says when it was cut.
+// Capabilities and metrics stay the separate reads of one vessel.
+public sealed record VoiceDraftPageDto(VoiceDraftListItemDto[] Items, int Offset, int Limit, bool HasMore, bool CanWrite, OperationVesselDto[] Vessels, string[] Coverage);
 public sealed record VoiceDraftCapabilitiesDto(Guid VesselId, bool CanRead, bool CanWrite, bool CanConfirm, bool SpeechAvailable, string? SpeechUnavailableReason,
     string? SpeechEngineVersion, int MaxAudioBytes, string AudioRetention, string ExtractorVersion, string RuleSetVersion, string[] EventTypes, string[] Locations,
     string[] RejectionReasons, string[] RequiredFields, bool CanAttachEvidence);
@@ -230,19 +233,23 @@ public static class VoiceEventDraftEndpoints
             VoiceSafetyEventHandoff.State(d.State, d.SafetyEventId), d.AudioRetention, d.Provenance, d.SavedAt, d.SafetyEventId, d.HandoffReason, CanLink(d, actor, vessel, human));
     }
 
+    // OP-06: vesselId is optional. Given, the read is the vessel-scoped list of before (400, 403, 404 in that order, one generic 404 for an
+    // unknown and a foreign vessel). Absent, the drafts of every vessel in the reader's scope; a draft is readable by every reader of its
+    // vessel, so the per-row rule is the vessel scope alone, as on one vessel.
     private static async Task<IResult> List(HttpContext h, PoseidonDbContext db)
     {
-        var (actor, vessel, failure) = await TechnicalRecordCommands.ReadGate(h, db, ReadAction, CanRead, "offset", "state"); if (failure != null) return failure;
-        var offset = 0; string? state = null;
+        var (actor, reach, failure) = await TechnicalRecordCommands.ListGate(h, db, ReadAction, CanRead, "offset", "state"); if (failure != null) return failure;
+        var offset = 0; string? state = null; var ids = reach!.Ids;
         if (h.Request.Query.ContainsKey("offset") && (!int.TryParse(h.Request.Query["offset"], NumberStyles.None, CultureInfo.InvariantCulture, out offset) || offset > 100000))
             return await TechnicalRecordCommands.Fail(h, ReadAction, 400, "invalid_query");
         if (h.Request.Query.ContainsKey("state")) { state = h.Request.Query["state"]; if (!VoiceEventDraftPolicy.States.Contains(state, StringComparer.Ordinal)) return await TechnicalRecordCommands.Fail(h, ReadAction, 400, "invalid_query"); }
-        var rows = await db.VoiceEventDrafts.AsNoTracking().Where(d => d.VesselId == vessel && (state == null || d.State == state)).OrderByDescending(d => d.SavedAt).ThenBy(d => d.Id)
+        var rows = await db.VoiceEventDrafts.AsNoTracking().Where(d => ids.Contains(d.VesselId) && (state == null || d.State == state)).OrderByDescending(d => d.SavedAt).ThenBy(d => d.Id)
             .Skip(offset).Take(26).ToArrayAsync(h.RequestAborted);
-        var items = rows.Take(25).Select(d => { var f = Fields(d.FieldsJson);
-            return new VoiceDraftListItemDto(d.Id, d.State, d.TranscriptOrigin, f.EventType, f.Location, f.OccurredAt, VoiceEventDraftPolicy.Missing(f).Length, d.Revision, d.SavedAt); }).ToArray();
-        await TechnicalRecordCommands.Audit(h, ReadAction, "Success", vessel);
-        return Results.Json(new VoiceDraftPageDto(items, offset, 25, rows.Length > 25, CanWrite(actor, vessel)), Json);
+        var items = rows.Take(25).Select(d => { var f = Fields(d.FieldsJson); var v = reach.Named(d.VesselId);
+            return new VoiceDraftListItemDto(d.Id, d.State, d.TranscriptOrigin, f.EventType, f.Location, f.OccurredAt, VoiceEventDraftPolicy.Missing(f).Length, d.Revision, d.SavedAt, d.VesselId, v.Code, v.Name); }).ToArray();
+        var vessels = OperationVesselList.Describe(reach.Scoped, v => CanWrite(actor, v));
+        await TechnicalRecordCommands.Audit(h, ReadAction, "Success", reach.Filter);
+        return Results.Json(new VoiceDraftPageDto(items, offset, 25, rows.Length > 25, reach.Filter is { } f ? CanWrite(actor, f) : vessels.Any(v => v.CanWrite), vessels, reach.Coverage), Json);
     }
 
     private static (bool Available, string? Reason, string? Engine) Speech(HttpContext h)
