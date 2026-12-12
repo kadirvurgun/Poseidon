@@ -128,6 +128,32 @@ describe('VesselRegistryWorkspace', () => {
   })
 })
 
+// QA B2 (13.12.2026): the classification command needs a tenant-wide manager (server 403 otherwise); a per-vessel editor
+// sees the classification read-only instead of a form that is always refused.
+describe('vessel classification access', () => {
+  it('shows fleet group and vessel type read-only to a per-vessel editor and as a form to a manager', async () => {
+    let manage = false
+    fetcher.mockImplementation(async (url: string) => {
+      if (url.endsWith('auth/session')) return json(session)
+      if (url.includes('/workspace')) return json({ destinations: [], canSearch: false, canWriteRegulatory: false })
+      if (url.endsWith(`/vessel-registry/${shipId}`)) return json(row({ canEdit: true, canManage: manage }))
+      if (url.includes('fleet-groups') || url.includes('vessel-types')) return json({ items: [], offset: 0, limit: 100, total: 0 })
+      return json({}, 404)
+    })
+    history.replaceState(null, '', `/app/vessel-registry/${shipId}`)
+    const first = render(<VesselRegistryWorkspace/>)
+    const heading = await screen.findByRole('heading', { name: 'Sınıflandırma' })
+    const section = heading.closest('section') as HTMLElement
+    expect(section.querySelector('dl')).not.toBeNull()
+    expect(section.querySelector('select')).toBeNull()
+    first.unmount()
+    manage = true
+    render(<VesselRegistryWorkspace/>)
+    const managed = (await screen.findByRole('heading', { name: 'Sınıflandırma' })).closest('section') as HTMLElement
+    await waitFor(() => expect(managed.querySelector('select')).not.toBeNull())
+  })
+})
+
 // MD-02: the classification field codes say what is wrong with the choice instead of a generic load error.
 describe('vessel classification refusals', () => {
   const c = localizedCopy('VesselRegistryWorkspace_tsx_copy').tr

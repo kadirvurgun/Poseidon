@@ -269,6 +269,10 @@ public static class VesselRegistryEndpoints
         // Fresh object authorization precedes receipt reads, including retries after revocation.
         var target = await actor.Scope(db.Vessels).SingleOrDefaultAsync(x => x.Id == id, http.RequestAborted);
         if (target == null) return await Fail(404, "resource_not_found");
+        // QA B3 (13.12.2026): the same exact-action gate as PUT /vessels/{id} and the MD-02 classification command, re-checked before commit.
+        var access = new ExactAccessRequest(ExactActionCatalog.VesselDirectoryUpdate, ExactActionCatalog.PurposeDirectoryMaintenance, target.TenantId, id);
+        var decision = ExactActionAccess.Evaluate(actor, access);
+        if (!decision.Allowed) return await Fail(403, "permission_denied");
 
         async Task<IResult?> Replay()
         {
@@ -292,6 +296,12 @@ public static class VesselRegistryEndpoints
             db.CommandReceipts.Add(new CommandReceipt { TenantId = actor.TenantId, ActorId = actor.Id, Key = key, Action = CommandAction,
                 Fingerprint = fingerprint, ResourceId = id, CommittedAt = http.UtcNow() });
             await db.SaveChangesAsync(http.RequestAborted);
+            // Commit-time revalidation of the exact action and the live vessel scope: a right revoked mid-request changes nothing.
+            if (!await ExactActionAccess.VesselWriteHoldsBeforeCommit(http, db, decision, access, actor))
+            {
+                if (transaction != null) { await transaction.RollbackAsync(CancellationToken.None); db.ChangeTracker.Clear(); }
+                return await Fail(403, "permission_denied");
+            }
             if (transaction != null) await transaction.CommitAsync(http.RequestAborted);
         }
         catch (DbUpdateConcurrencyException)

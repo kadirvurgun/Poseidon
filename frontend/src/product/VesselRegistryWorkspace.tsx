@@ -218,7 +218,7 @@ function ClassificationSection({ row, session, onSaved, onDirty }: { row: Regist
   }
   return <section className="vessel-registry__section" aria-labelledby="vr-classification">
     <h2 id="vr-classification">{c.classificationTitle}</h2>
-    {!row.canEdit ? <dl className="vessel-registry__facts">
+    {!row.canManage ? <dl className="vessel-registry__facts">
         <div><dt>{c.colFleetGroup}</dt><dd>{refLabel(c, row.fleetGroup)}</dd></div>
         <div><dt>{c.colVesselType}</dt><dd>{refLabel(c, row.vesselType)}</dd></div>
       </dl>
