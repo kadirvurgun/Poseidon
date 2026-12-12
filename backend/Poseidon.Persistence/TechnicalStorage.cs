@@ -27,7 +27,11 @@ public sealed class Asset : ITenantEntity
     public string? Notes { get; set; }
     // Null on records from before these facts existed: nothing is known then.
     public AssetDetails? Details { get; set; }
+    // MD-04 lifecycle (Poseidon.Domain.EquipmentLifecyclePolicy): Draft → Active ⇄ Inactive. Changed only by the status
+    // command (when, why); the equipment save keeps it. Used equipment is deactivated, never deleted.
     public string Status { get; set; } = "Draft";
+    public DateTimeOffset? StatusChangedAt { get; set; }
+    public string? StatusReason { get; set; }
     public string Provenance { get; set; } = "UserDeclaredUnverified";
     public long Revision { get; set; } = 1;
     public uint Version { get; set; }
@@ -134,7 +138,10 @@ internal static class TechnicalStorage
             b.ToTable("Assets", "technical", t => {
                 t.HasCheckConstraint("CK_Asset_SelfParent", "\"ParentId\" IS NULL OR \"ParentId\" <> \"Id\"");
                 t.HasCheckConstraint("CK_Asset_Level", "\"Level\" IN ('System','Equipment','Component')");
-                t.HasCheckConstraint("CK_Asset_Draft", "\"Status\" = 'Draft'");
+                // MD-04: the closed lifecycle; a non-draft state records when it was set, an inactive one also why.
+                t.HasCheckConstraint("CK_Asset_Status", "\"Status\" IN ('Draft','Active','Inactive')");
+                t.HasCheckConstraint("CK_Asset_StatusChange", "\"Status\" = 'Draft' OR \"StatusChangedAt\" IS NOT NULL");
+                t.HasCheckConstraint("CK_Asset_Inactive", "\"Status\" <> 'Inactive' OR \"StatusReason\" IS NOT NULL");
             });
             b.HasKey(x => new { x.TenantId, x.Id }); b.HasAlternateKey(x => new { x.TenantId, x.VesselId, x.Id });
             b.HasIndex(x => new { x.TenantId, x.VesselId, x.Code }).IsUnique();
@@ -143,6 +150,7 @@ internal static class TechnicalStorage
                 .HasPrincipalKey(x => new { x.TenantId, x.VesselId, x.Id }).OnDelete(DeleteBehavior.Restrict);
             b.HasOne<TechnicalOwner>().WithMany().HasForeignKey(x => new { x.TenantId, x.VesselId, x.ResponsibleRoleId }).OnDelete(DeleteBehavior.Restrict);
             b.Property(x => x.Version).IsRowVersion();
+            b.Property(x => x.StatusReason).HasMaxLength(500);
             b.Property(x => x.Details).HasColumnName("DetailsJson").HasColumnType("text").HasConversion(d => JsonSerializer.Serialize(d, JsonSerializerOptions.Web), s => JsonSerializer.Deserialize<AssetDetails>(s, JsonSerializerOptions.Web)!,
                 new ValueComparer<AssetDetails?>((l, r) => JsonSerializer.Serialize(l, JsonSerializerOptions.Web) == JsonSerializer.Serialize(r, JsonSerializerOptions.Web), d => d == null ? 0 : d.GetHashCode(), d => d));
         });

@@ -59,6 +59,8 @@ public static class TechnicalEndpoints
         plans.MapPost("/jobs", AddJob).WithName("MaintenanceJobSave");
         plans.MapGet("/{id:guid}/history", PlanHistory).WithName("MaintenanceHistory").Produces<MaintenanceHistoryRow[]>();
         // DEV-109 postponement request/decision routes are owned by MaintenancePostponementEndpoints.
+        // MD-04: the equipment lifecycle command (Draft → Active ⇄ Inactive) is owned by EquipmentLifecycleEndpoints.
+        app.MapEquipmentLifecycle();
     }
     private static TrustedActor Actor(HttpContext h) => h.RequestServices.GetRequiredService<ActorResolver>().Resolve(h.User)!;
     private static bool Read(TrustedActor a, string module) => a.CanRead && a.Permissions.Contains(module + ".read") && (module != "maintenance" || a.Permissions.Contains("equipment.read"));
@@ -167,6 +169,9 @@ public static class TechnicalEndpoints
             var details = command.Details ?? asset.Details; var links = (details ?? new()).References();
             if (await DailyOperationsEndpoints.References(h).RefusedLink(new(db, Actor(h), vessel, "Asset", h.UtcNow(), links), links, (asset.Details ?? new()).References(), ct) is { } refused) return await Fail(h, 400, "linked_resource_unavailable", refused);
             await EnsureOwner(db, vessel, command.ResponsibleRoleId, ct);
+            // MD-04: the save never changes the lifecycle state; activated equipment keeps its identity fields (code, name).
+            if (asset.Status != EquipmentLifecyclePolicy.Draft && EquipmentLifecyclePolicy.MissingIdentity(command.Code, command.Name) is [var missing, ..])
+                return await Fail(h, 422, "required_fields_missing", missing);
             if (command.BaseVersion != null) asset.Revision = checked(asset.Revision + 1);
             asset.ParentId = command.ParentId; asset.Code = command.Code; asset.Name = command.Name; asset.Level = command.Level;
             asset.SystemFamily = command.SystemFamily; asset.EquipmentType = command.EquipmentType; asset.Criticality = command.Criticality;

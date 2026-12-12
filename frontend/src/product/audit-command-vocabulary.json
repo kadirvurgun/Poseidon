@@ -613,7 +613,8 @@
     "UpdateVesselType": "PREPARATION_COMMAND",
     "ChangeVesselTypeStatus": "PREPARATION_COMMAND",
     "DeleteVesselType": "PREPARATION_COMMAND",
-    "ChangeVesselClassification": "PREPARATION_COMMAND"
+    "ChangeVesselClassification": "PREPARATION_COMMAND",
+    "ChangeEquipmentStatus": "PREPARATION_COMMAND"
   },
   "reasonCodes": [
     "PREPARATION_COMMAND",

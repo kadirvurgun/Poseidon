@@ -671,6 +671,13 @@ namespace Poseidon.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<DateTimeOffset?>("StatusChangedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("StatusReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<string>("SystemFamily")
                         .HasColumnType("text");
 
@@ -696,11 +703,15 @@ namespace Poseidon.Persistence.Migrations
 
                     b.ToTable("Assets", "technical", t =>
                         {
-                            t.HasCheckConstraint("CK_Asset_Draft", "\"Status\" = 'Draft'");
+                            t.HasCheckConstraint("CK_Asset_Inactive", "\"Status\" <> 'Inactive' OR \"StatusReason\" IS NOT NULL");
 
                             t.HasCheckConstraint("CK_Asset_Level", "\"Level\" IN ('System','Equipment','Component')");
 
                             t.HasCheckConstraint("CK_Asset_SelfParent", "\"ParentId\" IS NULL OR \"ParentId\" <> \"Id\"");
+
+                            t.HasCheckConstraint("CK_Asset_Status", "\"Status\" IN ('Draft','Active','Inactive')");
+
+                            t.HasCheckConstraint("CK_Asset_StatusChange", "\"Status\" = 'Draft' OR \"StatusChangedAt\" IS NOT NULL");
                         });
                 });
 

@@ -1354,6 +1354,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/equipment-hierarchy/{vessel}/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * ChangeEquipmentStatus
+         * @description Activate a draft (code and name required ⇒ otherwise 422 required_fields_missing), deactivate an active record or reactivate an inactive one (reason of 3–500 characters). Equipment write right on the vessel; antiforgery, a 16–80 character Idempotency-Key and expectedVersion required (stale ⇒ 409 version_conflict; same state ⇒ 409 status_unchanged; a step outside Draft→Active, Active⇄Inactive ⇒ 409 transition_not_allowed). Equipment is never deleted; it is deactivated.
+         */
+        post: operations["ChangeEquipmentStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vessels/{vessel}/defect-asset-context/{id}": {
         parameters: {
             query?: never;
@@ -17050,6 +17070,9 @@ export interface components {
             notes?: null | string;
             details?: null | components["schemas"]["AssetDetails"];
             status?: string;
+            /** Format: date-time */
+            statusChangedAt?: null | string;
+            statusReason?: null | string;
             provenance?: string;
             /** Format: int64 */
             revision?: number;
@@ -22380,6 +22403,12 @@ export interface components {
             canWrite: boolean;
             canReadHistory: boolean;
             roles?: null | components["schemas"]["OwnerRoleName"][];
+        };
+        EquipmentStatusCommand: {
+            targetStatus: null | string;
+            reason: null | string;
+            /** Format: uint32 */
+            expectedVersion: null | number;
         };
         EvaluateCommand: {
             /** Format: uuid */
@@ -42379,6 +42408,95 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["TechnicalSaved"];
                 };
+            };
+        };
+    };
+    ChangeEquipmentStatus: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "X-CSRF-TOKEN"?: string;
+            };
+            path: {
+                vessel: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EquipmentStatusCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Asset"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

@@ -16,7 +16,7 @@ public static class SecurityEventCodes
         "CredentialSave", "CrewCatalog", "CrewCatalogRead", "CrewCurrentAssignmentRead",
         "CrewHistory", "CrewPositions", "CrewProfile", "CrewProfileHistory",
         "CrewProfileRead", "CrewProfileSave", "CrewRead", "CrewSave",
-        "DirectoryWrite", "EquipmentRead", "EquipmentSave", "FileAccessIssue",
+        "DirectoryWrite", "EquipmentRead", "EquipmentSave", "EquipmentStatusChange", "FileAccessIssue",
         "FileDetail", "FileDownload", "FileList", "FileRequest",
         "HumanReview", "HumanReviewCommand", "HumanReviewReplay", "HumanTraceRead",
         "ImportRead", "ImportReport", "ImportSave", "Login",

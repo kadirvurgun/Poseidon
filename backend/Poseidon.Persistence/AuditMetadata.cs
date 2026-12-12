@@ -1001,6 +1001,16 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 Field("VesselTypeId", Id(entry.Property(nameof(Vessel.VesselTypeId)).OriginalValue), Id(classifiedVessel.VesselTypeId)),
                 Field("Binding", "OwnerReference", "OwnerReference")));
         }
+        // MD-04 equipment lifecycle: the closed state and revision before/after; the reason text is never copied.
+        if (entry.Entity is Asset lifecycleAsset && entry.State == EntityState.Modified && entry.Property(nameof(Asset.Status)).IsModified)
+        {
+            var priorRevision = (long)entry.Property(nameof(Asset.Revision)).OriginalValue!;
+            return new(lifecycleAsset.VesselId, lifecycleAsset.Id, "Asset", priorRevision, lifecycleAsset.Revision, Fields(
+                Field("Revision", Number(priorRevision), Number(lifecycleAsset.Revision)),
+                Field("EquipmentStatus", Closed((string)entry.Property(nameof(Asset.Status)).OriginalValue!, Poseidon.Domain.EquipmentLifecyclePolicy.States),
+                    Closed(lifecycleAsset.Status, Poseidon.Domain.EquipmentLifecyclePolicy.States)),
+                Field("StatusReason", null, null, "ValuesWithheld"), Field("Binding", "OwnerReference", "OwnerReference")));
+        }
         // MD-01 registry lifecycle: the closed status before/after only; the reason text is never copied.
         if (entry.Entity is Vessel statusVessel && entry.State == EntityState.Modified && entry.Property(nameof(Vessel.Status)).IsModified)
             return new(statusVessel.Id, statusVessel.Id, "Vessel", null, null, Fields(
