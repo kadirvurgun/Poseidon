@@ -21,7 +21,7 @@ describe('sections (data for help and the manual)', () => {
     expect(enterpriseSections.map(section => section.key)).toEqual(['today', 'fleet', 'operations', 'tug', 'safety', 'technical', 'people', 'compliance', 'analysis', 'definitions', 'settings'])
     const placed = enterpriseSections.flatMap(section => section.keys)
     expect(new Set(placed).size).toBe(placed.length)
-    expect(enterpriseSections.flatMap(section => section.groups)).toHaveLength(69)
+    expect(enterpriseSections.flatMap(section => section.groups)).toHaveLength(70)
     expect(footerSectionKeys).toEqual(['definitions', 'settings'])
     expect(sectionOf('high-risk-work')?.group.key).toBe('permits')
     expect(sectionOf('role-uat')?.section.key).toBe('settings')

@@ -66,6 +66,7 @@ const screens: Record<string, RouteEntry> = {
   'fleet-groups': none,
   'vessel-types': none,
   'part-catalog': none,
+  'setup-checklist': none,
   // MD-03: company lists (ports, suppliers, permit work types, required certificates) as Definitions pages.
   ports: none, suppliers: none, 'ptw-work-types': none, 'required-certificates': none,
   account: none, 'identity-admin': none, 'platform-admin': none, 'sign-in': none, 'reset-password': none, 'verify-email': none,
