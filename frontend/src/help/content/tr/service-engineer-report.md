@@ -15,7 +15,7 @@ Bu sayfa, seçili gemide yapılan servis ve mühendis ziyaretlerinin **raporlar�
 - **Mühendis:** servis sonrası raporu taslak olarak girmek ve doğrulamaya göndermek için (13.03 §6).
 
 ## Başlamadan önce
-- Gemi seçili değilse sayfa **Bir gemi seçin.** der ve kapsamınızdaki gemileri listeler. Doğru gemiyi seçin.
+- Sayfa kapsamınızdaki bütün gemilerin raporlarıyla açılır; **Gemi** sütunu ve süzgeciyle daraltabilirsiniz. **Yeni** raporun gemisini sorar.
 - Raporları görmek için servis raporu ve ekipman okuma yetkisi gerekir. **Yeni rapor** düğmesi yalnız yazma yetkiniz varsa ve çevrimiçiyseniz görünür.
 - Bağlayacağınız ekipman, iş emri, arıza ve kanıt dosyası kimliklerini önceden hazırlayın. İş emri, arıza ve kanıt alanları yalnız bu kayıtları okuma yetkiniz varsa görünür.
 

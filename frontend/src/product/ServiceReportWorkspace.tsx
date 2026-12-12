@@ -5,7 +5,9 @@ import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { EnterprisePageHeader } from './EnterprisePatterns'
 import { EnterpriseChrome } from './EnterpriseChrome'
-import { ApiError, session as readSession, vessels as readVessels, type Session, type Vessel } from './api'
+import { ApiError, session as readSession, type Session } from './api'
+import { OperationGrid, operationCopy } from './OperationGrid'
+import { patternText, type GridColumn } from '../components/patterns'
 import { isGuid } from './identifiers'
 import { decodeServiceReport, emptyServiceContent, freezeTechnicalCommand, measurementResults, sendTechnicalCommand, servicePath, technicalApi, technicalFailure,
   textOrNull, type ServiceReport, type ServiceReportCapabilities, type ServiceReportContent, type ServiceReportPage, type TechnicalAttempt, type TechnicalIssue } from './technical-records-api'
@@ -22,12 +24,14 @@ import { PersonRef } from './person-directory'
 
 // DEV-103 / T-PMS2-001 Service & Engineer Report (18.01 row 104; 59.04 service-engineer-report).
 // Verification is a human record by a non-author; server state is authoritative and history is immutable.
-export type ServiceRoute = { vessel: string | null; id: string | null }
+export type ServiceRoute = { vessel: string | null; id: string | null; create?: boolean }
 export function readServiceRoute(location: { pathname: string; search: string }): ServiceRoute {
   const match = /^\/app\/service-engineer-report(?:\/([0-9a-fA-F-]{36}))?\/?$/.exec(location.pathname)
   const id = new URLSearchParams(location.search).get('id')
   const vessel = match?.[1] && isGuid(match[1].toLowerCase()) ? match[1].toLowerCase() : null
-  return { vessel, id: vessel && id && isGuid(id.toLowerCase()) ? id.toLowerCase() : null }
+  // OP-02: ?new=1 on a vessel opens the empty report form (the all-vessel list asks for the vessel first).
+  const create = !!vessel && !id && new URLSearchParams(location.search).get('new') === '1'
+  return { vessel, id: vessel && id && isGuid(id.toLowerCase()) ? id.toLowerCase() : null, ...(create ? { create } : {}) }
 }
 const href = (route: ServiceRoute) => '/app/service-engineer-report' + (route.vessel ? '/' + route.vessel + (route.id ? '?id=' + route.id : '') : '')
 export const guidLines = (value: string) => value.split(/\r?\n/).map(x => x.trim().toLowerCase()).filter(Boolean)
@@ -44,7 +48,9 @@ export function ServiceReportWorkspace() {
   return <ServiceSurface key={route.vessel ?? 'fleet'} route={route} language={language} onLanguage={setLanguage} onNavigate={navigate}/>
 }
 
-type Loaded = { user: Session; caps?: ServiceReportCapabilities; page?: ServiceReportPage; record?: ServiceReport; vessels?: Vessel[] }
+type FleetRow = ServiceReportPage['items'][number]
+type Loaded = { user: Session; caps?: ServiceReportCapabilities; page?: ServiceReportPage; record?: ServiceReport
+  fleet?: { items: FleetRow[]; vessels: ServiceReportPage['vessels']; truncated: boolean } }
 type Editor = { id: string; reportNo: string; content: ServiceReportContent; assetId: string; workOrderId: string; defects: string; evidence: string; record: ServiceReport | null }
 
 function ServiceSurface({ route, language, onLanguage, onNavigate }: { route: ServiceRoute; language: AppLocale; onLanguage: (value: AppLocale) => void; onNavigate: (href: string) => void }) {
@@ -59,14 +65,20 @@ function ServiceSurface({ route, language, onLanguage, onNavigate }: { route: Se
     const controller = new AbortController()
     ;(async () => {
       const user = await readSession(controller.signal)
-      if (!route.vessel) return { user, vessels: (await readVessels(0, '', controller.signal)).items } as Loaded
+      if (!route.vessel) {
+        // At most eight pages are read; past it the vessel filter narrows the list.
+        const items: FleetRow[] = []; let next = await technicalApi.serviceListAll(0, controller.signal), pages = 1; items.push(...next.items)
+        while (next.hasMore && pages < 8) { next = await technicalApi.serviceListAll(items.length, controller.signal); items.push(...next.items); pages++ }
+        return { user, fleet: { items, vessels: next.vessels, truncated: next.hasMore } } as Loaded
+      }
       const [caps, page] = await Promise.all([technicalApi.serviceCapabilities(route.vessel, controller.signal), technicalApi.serviceList(route.vessel, 0, controller.signal)])
       const record = route.id ? await technicalApi.serviceRead(route.vessel, route.id, controller.signal) : undefined
       return { user, caps, page, record } as Loaded
-    })().then(value => { if (!controller.signal.aborted) { setFailed(null); setLoaded(value) } })
+    })().then(value => { if (!controller.signal.aborted) { setFailed(null); setLoaded(value)
+      if (route.create && value.caps?.canWrite) setEditor(current => current ?? editFrom(null)) } })
       .catch(error => { if (!controller.signal.aborted) setFailed(error instanceof ApiError ? error : new ApiError(0, 'network')) })
     return () => controller.abort()
-  }, [route.vessel, route.id, attempt])
+  }, [route.vessel, route.id, route.create, attempt])
   const reload = () => { setFailed(null); setIssue(null); setPending(null); setEditor(null); setAttempt(n => n + 1) }
 
   const execute = async (frozen: TechnicalAttempt) => {
@@ -98,8 +110,7 @@ function ServiceSurface({ route, language, onLanguage, onNavigate }: { route: Se
       <TechnicalBanner issue={issue === 'offline' ? null : issue} t={t} onReload={reload} missing={issue === 'incomplete' ? record?.missing : undefined}/>
       {failed ? <div role="alert" className="technical-banner"><p>{failed.status === 403 ? t.forbidden : failed.status === 0 ? t.offline : problemText(failed, t.error)}</p><Button variant="outline" onClick={reload}>{t.reload}</Button></div>
         : !loaded ? <p role="status">{t.loading}</p>
-        : !route.vessel ? <section className="technical-panel"><p>{t.chooseVessel}</p>{!loaded.vessels?.length ? <p role="status">{t.noVessels}</p> :
-            <ul className="technical-list">{loaded.vessels.map(v => <li key={v.id}><Button variant="link" onClick={() => onNavigate('/app/service-engineer-report/' + v.id)}>{v.code} · {v.name}</Button></li>)}</ul>}</section>
+        : !route.vessel ? <FleetReports fleet={loaded.fleet ?? { items: [], vessels: [], truncated: false }} t={t} language={language} go={onNavigate}/>
         : editor ? <ServiceEditor vessel={route.vessel} editor={editor} t={t} busy={busy || offline} caps={caps!} onChange={setEditor} onCancel={() => setEditor(null)} onSave={next => {
             const links = { assetId: textOrNull(next.assetId), workOrderId: textOrNull(next.workOrderId), defectIds: guidLines(next.defects), evidenceFileIds: guidLines(next.evidence) }
             if (next.record) command('PUT', '/' + next.record.id, { expectedVersion: next.record.version, content: next.content, links })
@@ -114,6 +125,21 @@ function ServiceSurface({ route, language, onLanguage, onNavigate }: { route: Se
           </div>}
     </main>
   </div>
+}
+
+function FleetReports({ fleet, t, language, go }: { fleet: NonNullable<Loaded['fleet']>; t: TechnicalCopy; language: AppLocale; go: (href: string) => void }) {
+  const o = operationCopy(language)
+  const columns: GridColumn<FleetRow>[] = [
+    { key: 'reportNo', header: t.reportNo, value: r => r.reportNo, sortable: true },
+    { key: 'provider', header: t.provider, value: r => r.serviceProvider, cell: r => r.serviceProvider ?? t.notSet },
+    { key: 'date', header: t.serviceDate, value: r => r.serviceDate, sortable: true, cell: r => r.serviceDate ?? t.notSet },
+    { key: 'savedAt', header: o.savedAt, value: r => r.savedAt, sortable: true, cell: r => <DateTimeText value={r.savedAt}/> },
+    { key: 'state', header: patternText('status'), value: r => r.state, cell: r => <Badge tone="neutral" data-state={r.state}>{label(t, 'ss_', r.state)}</Badge>,
+      filter: { kind: 'select', options: [...new Set(fleet.items.map(r => r.state))].map(s => ({ value: s, label: label(t, 'ss_', s) })) } },
+  ]
+  return <OperationGrid id="service-engineer-report" label={t.srList} language={language} rows={fleet.items} vessels={fleet.vessels} columns={columns}
+    rowLabel={r => `${r.reportNo} ${r.vesselCode}`} truncated={fleet.truncated} emptyText={t.srEmpty}
+    onOpen={r => go(href({ vessel: r.vesselId, id: r.id }))} onNew={v => go(`/app/service-engineer-report/${v}?new=1`)}/>
 }
 
 function ServiceDetail({ record, t, busy, onEdit, onCommand }: { record: ServiceReport; t: TechnicalCopy; busy: boolean; onEdit: () => void;
