@@ -79,6 +79,10 @@ public static partial class HrEndpoints
     internal static bool Allowed(TrustedActor? a, string permission) =>
         // Own shifts are bound to the one linked person, so they need no tenant-wide reading right.
         a != null && a.CanRead && (a.TenantWideRead || a.TenantWideManage || permission == OwnShifts) && a.Permissions.Contains(permission);
+    // The exact gate Run applies to the legal-entity commands (hr.legal_entity.write is not a decision permission); shared with the
+    // HR legal-entity representation and the MD-03 company registry so CanEdit/canChangeStatus never drift from the command.
+    internal const string LegalEntityWrite = "hr.legal_entity.write";
+    internal static bool CanWriteLegalEntity(TrustedActor a) => a.HasWriteAttribution && Allowed(a, LegalEntityWrite);
 
     // An approval, a decision or an independent check is the act of one person: the caller's account has exactly one membership and it is
     // a human one. These permissions open a decision route of their own; DecisionDenied covers decisions inside a status route.
@@ -708,7 +712,7 @@ public static partial class HrEndpoints
         return new(e.Id, e.Code, e.Name, e.LegalName, e.CountryCode, e.HrTimeZone, e.BaseLocale, e.LegalEntityStatus, e.EffectiveFrom, e.EffectiveTo,
             e.LegalEntityRevision, e.Version, HrLegalEntityPolicy.MissingForActivation(e.LegalName, e.CountryCode, e.HrTimeZone, e.BaseLocale, e.EffectiveFrom),
             identifiers.Select(x => IdentifierDto(x, full)).ToArray(), shownRoles.Select(RoleDto).ToArray(),
-            a.HasWriteAttribution && Allowed(a, "hr.legal_entity.write"),
+            CanWriteLegalEntity(a),
             detail ? await StateChanges(db, ["LegalEntityIdentifier", "LegalEntityRole"], [.. identifiers.Select(x => x.Id), .. shownRoles.Select(x => x.Id)], ct) : null);
     }
     private static async Task<object?> IdentifierRepresentation(Ctx c, Guid id) =>

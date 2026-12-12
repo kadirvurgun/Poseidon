@@ -34,7 +34,7 @@ public static class VesselRegistryEndpoints
     {
         var registry = app.MapGroup("/api/v1/vessel-registry").RequireAuthorization("DirectoryRead");
         registry.MapGet("", List).WithName("ListVesselRegistry")
-            .WithDescription("Fleet registry grid: tenant/vessel-scoped ships and tugs with status, profile particulars and the tenant classification (fleet group, catalog vessel type). q searches code, name and readable IMO; fleetGroup/vesselType take a definition id or \"none\".")
+            .WithDescription("Fleet registry grid: tenant/vessel-scoped ships and tugs with status, profile particulars and the tenant classification (fleet group, catalog vessel type). q searches code, name and readable IMO; fleetGroup/vesselType take a definition id or \"none\"; company takes a company id.")
             .Produces<VesselRegistryPageDto>().Produces(400).Produces(401).Produces(403).Produces(503);
         registry.MapGet("/{id:guid}", Get).WithName("GetVesselRegistryRow")
             .Produces<VesselRegistryRowDto>().Produces(401).Produces(403).Produces(404).Produces(503);
@@ -136,14 +136,15 @@ public static class VesselRegistryEndpoints
     }
 
     private static async Task<IResult> List(HttpContext http, PoseidonDbContext db, SecurityAudit audit, int? offset, int? limit, string? q,
-        string? kind, string? status, Guid? companyId, string? sort, string? dir, string? fleetGroup, string? vesselType)
+        string? kind, string? status, Guid? companyId, string? sort, string? dir, string? fleetGroup, string? vesselType, string? company)
     {
         async Task<IResult> Invalid(string code) { await audit.WriteAsync(http, ReadAction, "Invalid"); return Results.BadRequest(new { code }); }
         if (!VesselRegistryPolicy.IsSearch(q)) return await Invalid("invalid_search");
         if (offset is < 0 or > 100000 || limit is < 1 or > 100) return await Invalid("invalid_pagination");
         if ((kind != null && kind is not ("Ship" or "Tug")) || (status != null && status != "all" && !VesselRegistryPolicy.IsStatus(status)) ||
             (sort != null && !VesselRegistryPolicy.SortKeys.Contains(sort)) || (dir != null && dir is not ("asc" or "desc")) ||
-            !VesselRegistryPolicy.IsClassificationFilter(fleetGroup, out var fleetGroupId) || !VesselRegistryPolicy.IsClassificationFilter(vesselType, out var vesselTypeId))
+            !VesselRegistryPolicy.IsClassificationFilter(fleetGroup, out var fleetGroupId) || !VesselRegistryPolicy.IsClassificationFilter(vesselType, out var vesselTypeId) ||
+            !CompanyRegistryPolicy.IsCompanyFilter(company, out var companyFilter))
             return await Invalid("invalid_filter");
         var (skip, take) = (offset ?? 0, limit ?? 25);
         var search = q?.Trim() ?? "";
@@ -152,7 +153,9 @@ public static class VesselRegistryEndpoints
         var query = Heads(actor, db);
         if (kind != null) query = query.Where(x => x.Kind == (kind == "Ship" ? VesselKind.Ship : VesselKind.Tug));
         if (status is VesselRegistryPolicy.Active or VesselRegistryPolicy.Retired) query = query.Where(x => x.Status == status);
-        if (companyId is { } company) query = query.Where(x => x.CompanyId == company);
+        if (companyId is { } owner) query = query.Where(x => x.CompanyId == owner);
+        // MD-03: the company registry links here with company=<id> (validated like the classification filters).
+        if (companyFilter is { } companyMatch) query = query.Where(x => x.CompanyId == companyMatch);
         if (fleetGroup == VesselRegistryPolicy.Unassigned) query = query.Where(x => x.FleetGroupId == null);
         else if (fleetGroupId is { } groupFilter) query = query.Where(x => x.FleetGroupId == groupFilter);
         if (vesselType == VesselRegistryPolicy.Unassigned) query = query.Where(x => x.VesselTypeId == null);
