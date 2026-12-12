@@ -16227,7 +16227,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PreSurveyPageDto"
+                  "$ref": "#/components/schemas/PreSurveyListPageDto"
                 }
               }
             }
@@ -104547,6 +104547,18 @@
           "voyageReference": {
             "type": "string",
             "default": "UNKNOWN_NO_VOYAGE_MODULE"
+          },
+          "vesselCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "vesselName": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -104753,6 +104765,48 @@
           }
         },
         "additionalProperties": false
+      },
+      "PreSurveyListPageDto": {
+        "required": [
+          "items",
+          "offset",
+          "limit",
+          "hasMore",
+          "vessels",
+          "coverage"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PreSurveyChecklistDto"
+            }
+          },
+          "offset": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "vessels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationVesselDto"
+            }
+          },
+          "coverage": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
       },
       "PreSurveyPageDto": {
         "required": [
@@ -109062,7 +109116,10 @@
       "RegulatoryReviewListDto": {
         "required": [
           "items",
-          "canManage"
+          "canManage",
+          "hasMore",
+          "vessels",
+          "coverage"
         ],
         "type": "object",
         "properties": {
@@ -109074,6 +109131,21 @@
           },
           "canManage": {
             "type": "boolean"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "vessels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationVesselDto"
+            }
+          },
+          "coverage": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -109235,6 +109307,18 @@
             "items": {
               "type": "string"
             }
+          },
+          "vesselCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "vesselName": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

@@ -3,7 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { businessProblemMessage } from './request-problem'
 import { RegulatoryReviewWorkspace, readReviewRoute } from './RegulatoryReviewWorkspace'
-import { decodeReviewDetail, decodeReviewItem } from './regulatory-review-api'
+import { decodeReviewDetail, decodeReviewItem, decodeReviewList } from './regulatory-review-api'
 import { changeAppLanguage } from '../i18n'
 
 // S11 WP-C DEV-073/093 UI. Synthetic identities and FICTIONAL codes only; no confirmation is seeded or simulated by the system.
@@ -28,6 +28,9 @@ const detail = (patch: Record<string, unknown> = {}, items = [item(), limit], qu
   canManage: false, canReview: true, reviewerAuthorities: [{ id: grant, scopes: ['SHIP', 'TUG'], sourceAuthorities: ['STATUTORY', 'MANUFACTURER'], qualificationVerified: qualified }],
   notices: ['NO_UNSOURCED_LIMIT_IS_A_LEGAL_DEFAULT', 'GUIDANCE_IS_NOT_STATUTORY_LAW', 'NO_CLASS_OR_TYPE_APPROVAL_CLAIM', 'REVIEW_NEVER_ACTIVATES_RULES'], replayed: false,
   policyVersion: 'regulatory-sme-review-v1', candidateSourcePlan: 'contracts/sources/pilot-ownership.v1.json', ...patch })
+// OP-04 list contract: rows name their vessel; the list names the reader's vessels and its coverage.
+const vessels = [{ id: vessel, code: 'FICT-TUG-1', name: 'Fictional Tug One', kind: 'Tug', canWrite: false }]
+const listOf = (items: unknown[], canManage: boolean) => ({ items: items.map(i => ({ ...(i as object), vesselCode: 'FICT-TUG-1', vesselName: 'Fictional Tug One' })), canManage, hasMore: false, vessels, coverage: [] })
 const fetcher = vi.fn()
 let commands: { url: string; init: RequestInit }[] = []
 let body: unknown = detail(), listBody: unknown = null, commandStatus = 200, commandBody: unknown = {}
@@ -40,7 +43,7 @@ beforeEach(async () => {
     if (url.endsWith('auth/session')) return json({ authenticated: true, canRead: true, actorId, tenantId, csrfToken: 'synthetic-only' })
     if (url.includes('/workspace')) return json({ destinations: [], canSearch: false, canWriteRegulatory: false })
     if (init?.method === 'POST') { commands.push({ url, init }); return json(commandBody, commandStatus) }
-    if (url.includes('regulatory-reviews?')) return typeof body === 'number' ? json({ code: 'permission_denied' }, body) : json(listBody ?? { items: [(body as { campaign: unknown }).campaign], canManage: false })
+    if (url.includes('regulatory-reviews?')) return typeof body === 'number' ? json({ code: 'permission_denied' }, body) : json(listBody ?? listOf([(body as { campaign: unknown }).campaign], false))
     if (url.includes(`regulatory-reviews/${campaignId}`)) return typeof body === 'number' ? json({ code: 'permission_denied' }, body) : json(body)
     return json({}, 404)
   })
@@ -109,7 +112,7 @@ it('never offers confirmation to an unverified reviewer and keeps the author rea
 })
 
 it('offers to open a campaign only to a manager and shows refusals with their code', async () => {
-  listBody = { items: [], canManage: true }
+  listBody = listOf([], true)
   commandStatus = 409; commandBody = { code: 'review_campaign_open', correlationId: 'x' }
   open('SHIP')
   const user = userEvent.setup()
@@ -131,4 +134,18 @@ it('shows the forbidden state without commands', async () => {
   render(<RegulatoryReviewWorkspace/>)
   expect(await screen.findByText('You do not have access to regulatory review for this vessel.')).toBeInTheDocument()
   expect(commands).toHaveLength(0)
+})
+
+it('OP-04: the list of every vessel accepts named rows of named vessels and refuses a row of a vessel it does not name', () => {
+  const other = '22222222-2222-4222-8222-222222222222'
+  const page = listOf([detail().campaign], true)
+  const all = decodeReviewList(page, null, 'TUG')
+  expect(all.items[0]).toMatchObject({ vesselId: vessel, vesselCode: 'FICT-TUG-1', vesselName: 'Fictional Tug One' })
+  expect(all.vessels).toEqual(vessels)
+  expect(decodeReviewList(page, vessel, 'TUG').items).toHaveLength(1)
+  expect(() => decodeReviewList({ ...page, vessels: [] }, null)).toThrow()
+  expect(() => decodeReviewList(page, other)).toThrow()
+  expect(() => decodeReviewList(page, null, 'SHIP')).toThrow()
+  expect(() => decodeReviewList({ ...page, items: [detail().campaign] }, null)).toThrow()
+  expect(() => decodeReviewList({ items: [], canManage: true }, null)).toThrow()
 })

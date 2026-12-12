@@ -42,6 +42,18 @@ internal static class CertificateReader
     }
     internal static bool CrewRead(TrustedActor a,Guid vessel,CrewFilePolicy p,string? purpose)=>Read(a) && CredentialEndpoints.Permitted(a,vessel,false) &&
         a.Permissions.Contains("file.read") && p.Allows(a,false) && p.Kinds.Contains("CertificateDocument") && purpose==p.Purpose;
+    // OP-04: the revisions of several vessels, each under exactly the rule Visible(vessel, currentOnly: false) applies to its own vessel
+    // (a revision is visible only while its certificate's current head is visible too).
+    internal static IQueryable<VesselCertificateRevision> VisibleIn(PoseidonDbContext db,TrustedActor a,Guid[] vessels) {
+        if(!Read(a))return db.VesselCertificateRevisions.Where(_=>false);
+        var authorized=a.Scope(db.Vessels).Where(v=>vessels.Contains(v.Id));
+        var files=a.Permissions.Contains("file.read");
+        var visible=db.VesselCertificateRevisions.AsNoTracking().Where(r=>vessels.Contains(r.VesselId) && authorized.Any(v=>v.Id==r.VesselId) && (r.FileId==null || files &&
+            db.StoredFiles.Any(f=>f.Id==r.FileId && f.VesselId==r.VesselId && f.Revision==r.FileRevision && f.Checksum==r.Checksum &&
+                db.FileStages.Any(s=>s.Id==f.Id && s.VesselId==r.VesselId && s.PersonId==null && s.DocumentId==null && s.State=="CleanTransport"))));
+        var heads=db.VesselCertificates.AsNoTracking().Where(c=>vessels.Contains(c.VesselId));
+        return visible.Where(r=>heads.Any(c=>c.VesselId==r.VesselId && c.Id==r.CertificateId && visible.Any(h=>h.VesselId==c.VesselId && h.CertificateId==c.Id && h.Revision==c.Revision)));
+    }
     internal static IQueryable<Credential> CrewVisible(PoseidonDbContext db,TrustedActor a,Guid vessel,CrewFilePolicy p,string? purpose) {
         if(!CrewRead(a,vessel,p,purpose))return db.Credentials.Where(_=>false);
         var authorized=a.Scope(db.Vessels).Where(v=>v.Id==vessel);

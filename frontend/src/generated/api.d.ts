@@ -29011,6 +29011,8 @@ export interface components {
             qualification: string;
             /** @default UNKNOWN_NO_VOYAGE_MODULE */
             voyageReference: string;
+            vesselCode?: null | string;
+            vesselName?: null | string;
         };
         PreSurveyCreateCommand: {
             /** Format: uuid */
@@ -29062,6 +29064,16 @@ export interface components {
             evidence: components["schemas"]["CertificateFilePin"][];
             finding?: null | string;
             comment?: null | string;
+        };
+        PreSurveyListPageDto: {
+            items: components["schemas"]["PreSurveyChecklistDto"][];
+            /** Format: int32 */
+            offset: number;
+            /** Format: int32 */
+            limit: number;
+            hasMore: boolean;
+            vessels: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
         };
         PreSurveyPageDto: {
             items: components["schemas"]["PreSurveyChecklistDto"][];
@@ -30145,6 +30157,9 @@ export interface components {
         RegulatoryReviewListDto: {
             items: components["schemas"]["RegulatoryReviewSummaryDto"][];
             canManage: boolean;
+            hasMore: boolean;
+            vessels: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
         };
         RegulatoryReviewOwnerRow: {
             authority: string;
@@ -30194,6 +30209,8 @@ export interface components {
             /** Format: uint32 */
             version: number;
             blockers: string[];
+            vesselCode?: null | string;
+            vesselName?: null | string;
         };
         RegulatoryReviewVerdictCommand: {
             /** Format: uint32 */
@@ -50827,7 +50844,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PreSurveyPageDto"];
+                    "application/json": components["schemas"]["PreSurveyListPageDto"];
                 };
             };
         };
