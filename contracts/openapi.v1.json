@@ -38468,6 +38468,25 @@
       }
     },
     "/api/v1/tug-jobs": {
+      "get": {
+        "tags": [
+          "TugEndpoints"
+        ],
+        "operationId": "TugFleetJobs",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TugFleetJobPageDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      },
       "post": {
         "tags": [
           "TugEndpoints"
@@ -130066,6 +130085,122 @@
           "observedAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "TugFleetJobDto": {
+        "required": [
+          "id",
+          "vesselId",
+          "vesselCode",
+          "vesselName",
+          "jobNumber",
+          "state",
+          "priority",
+          "jobType",
+          "assistedVessel",
+          "requestedStart",
+          "requestedEnd",
+          "missingCount",
+          "savedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "jobNumber": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "priority": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "jobType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "assistedVessel": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "requestedStart": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "requestedEnd": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "missingCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "TugFleetJobPageDto": {
+        "required": [
+          "items",
+          "truncated",
+          "canWrite",
+          "fleet",
+          "coverage"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TugFleetJobDto"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "canWrite": {
+            "type": "boolean"
+          },
+          "fleet": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationVesselDto"
+            }
+          },
+          "coverage": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },

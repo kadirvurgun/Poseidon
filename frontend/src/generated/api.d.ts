@@ -13456,7 +13456,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["TugFleetJobs"];
         put?: never;
         post: operations["TugSave"];
         delete?: never;
@@ -35435,6 +35435,34 @@ export interface components {
             lastSyncAt: null | string;
             /** Format: date-time */
             observedAt: string;
+        };
+        TugFleetJobDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            jobNumber: string;
+            state: string;
+            priority: null | string;
+            jobType: null | string;
+            assistedVessel: null | string;
+            /** Format: date-time */
+            requestedStart: null | string;
+            /** Format: date-time */
+            requestedEnd: null | string;
+            /** Format: int32 */
+            missingCount: number;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        TugFleetJobPageDto: {
+            items: components["schemas"]["TugFleetJobDto"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
         };
         TugFuelFactDto: {
             state: string;
@@ -65610,6 +65638,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TugRequestDto"];
+                };
+            };
+        };
+    };
+    TugFleetJobs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TugFleetJobPageDto"];
                 };
             };
         };

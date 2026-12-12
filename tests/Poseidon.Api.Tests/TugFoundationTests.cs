@@ -114,4 +114,32 @@ public sealed partial class DirectoryWorkspaceTests
         await using var security = new SecurityEventWriter(new DbContextOptionsBuilder<SecurityEventWriter>().UseNpgsql(postgres.GetConnectionString()).Options);
         Assert.Contains(await security.Set<SecurityEvent>().ToArrayAsync(Ct),e=>e.Action=="TugSave"&&e.Result=="Attempted");
     }
+    [Fact]
+    [Trait("Requirement", "OP-05")]
+    public async Task Fleet_tug_job_list_reads_every_tug_in_scope_with_entered_facts_only_and_closed_keys() {
+        using var host = Host(tugRead:true, tugWrite:true); using var c = Client(host); await Token(c);
+        var time = new DateTimeOffset(2026,11,2,8,0,0,TimeSpan.Zero);
+        var job = Draft() with { Inputs = new(AssistedVessel:"FICTIONAL OP05 assisted", RequestedStart:time, Priority:"High") };
+        Assert.Equal(HttpStatusCode.OK, (await Send(c,TugUrl,job)).StatusCode);
+        var all = (await c.GetFromJsonAsync<TugFleetJobPageDto>("/api/v1/tug-jobs", Ct))!;
+        var row = Assert.Single(all.Items, i => i.Id == job.ClientId);
+        Assert.Equal((Tug.Id, Tug.Code, Tug.Name, "Draft", "High"), (row.VesselId, row.VesselCode, row.VesselName, row.State, row.Priority));
+        Assert.Contains(all.Fleet, v => v.Id == Tug.Id && v.Kind == "Tug" && v.CanWrite);
+        Assert.All(all.Fleet, v => Assert.Equal("Tug", v.Kind)); Assert.DoesNotContain(all.Fleet, v => v.Id == SeedVessel.Id);
+        Assert.True(all.CanWrite); Assert.Empty(all.Coverage);
+        // A filter is the same rows of that tug; an unknown, a ship or another tenant's tug is one generic 404.
+        var one = (await c.GetFromJsonAsync<TugFleetJobPageDto>($"/api/v1/tug-jobs?vesselId={Tug.Id}&state=Draft&priority=High&q=OP05", Ct))!;
+        Assert.Equal(row, Assert.Single(one.Items, i => i.Id == job.ClientId)); Assert.All(one.Items, i => Assert.Equal(Tug.Id, i.VesselId));
+        var other = seed.Vessels.First(v => v.TenantId != Tug.TenantId);
+        foreach (var id in new[] { Guid.NewGuid(), SeedVessel.Id, other.Id })
+            Assert.Equal(HttpStatusCode.NotFound, (await c.GetAsync($"/api/v1/tug-jobs?vesselId={id}", Ct)).StatusCode);
+        foreach (var bad in new[] { "vessel=" + Tug.Id, "vesselId=x", "state=Ready", "priority=Top", "tenantId=" + Tug.TenantId })
+            Assert.Equal(HttpStatusCode.BadRequest, (await c.GetAsync("/api/v1/tug-jobs?" + bad, Ct)).StatusCode);
+        // A read-only tug reader lists the same rows and may create nowhere.
+        using var readOnly = Host(tugRead:true); using var r = Client(readOnly); await Token(r);
+        var read = (await r.GetFromJsonAsync<TugFleetJobPageDto>("/api/v1/tug-jobs", Ct))!;
+        Assert.Contains(read.Items, i => i.Id == job.ClientId); Assert.False(read.CanWrite); Assert.All(read.Fleet, v => Assert.False(v.CanWrite));
+        using var ship = Host(crossMode:false); using var s = Client(ship); await Token(s);
+        Assert.Equal(HttpStatusCode.Forbidden, (await s.GetAsync("/api/v1/tug-jobs", Ct)).StatusCode);
+    }
 }
