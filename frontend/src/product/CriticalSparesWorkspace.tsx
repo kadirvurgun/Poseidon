@@ -19,6 +19,8 @@ import './product.css'
 import { DateTimeText } from '../components/DateTimeText'
 import { SystemValue } from '../components/CodeLabel'
 import { presentTitle } from '../lib/synthetic-text'
+import { FleetOrders, FleetSpares } from './TechnicalFleetScreens'
+import { operationCopy } from './OperationGrid'
 import { navigateTo } from './app-navigation';
 import { businessProblemMessage, isVersionConflict } from './request-problem';
 
@@ -99,21 +101,30 @@ export function CriticalSparesWorkspace() {
             <p className="work-order-hint">{t.erpBoundary}</p>
             {route.tab === 'spares' ? <SparesView key={`${user.actorId}:${route.vessel}:${attempt}`} vessel={route.vessel} online={online} t={t}/>
               : <RequisitionsView key={`${user.actorId}:${route.vessel}:${attempt}`} vessel={route.vessel} online={online} t={t}/>}
-          </> : <p role="status">{t.chooseVessel}</p>}
+          </> : <>
+            {/* OP-02: without a vessel the register opens on every vessel in scope; a row opens its vessel's register. */}
+            <EnterpriseActions align="start" aria-label={t.tabs}>
+              <Button variant={route.tab === 'spares' ? 'default' : 'outline'} aria-pressed={route.tab === 'spares'} onClick={() => go(href(null, 'spares'))}>{t.sparesTab}</Button>
+              <Button variant={route.tab === 'requisitions' ? 'default' : 'outline'} aria-pressed={route.tab === 'requisitions'} onClick={() => go(href(null, 'requisitions'))}>{t.requisitionsTab}</Button>
+            </EnterpriseActions>
+            <p className="work-order-hint">{t.erpBoundary}</p>
+            {route.tab === 'spares' ? <FleetSpares key={attempt} id="critical-spares" x={copyOf(language)} go={go} target={v => href(v, 'spares')}/>
+              : <FleetOrders key={attempt} x={copyOf(language)} go={go} target={v => href(v, 'requisitions')}/>}
+          </>}
         </>}
     </main></div>
 }
 
-function VesselPicker({ vessel, online, t, onSelect }: { vessel: string | null; online: boolean; t: SparesCopy; onSelect: (id: string) => void }) {
-  const [rows, setRows] = useState<api.Vessel[] | null>(null), id = useId()
+function VesselPicker({ vessel, online, t, onSelect }: { vessel: string | null; online: boolean; t: SparesCopy; onSelect: (id: string | null) => void }) {
+  const [rows, setRows] = useState<api.Vessel[] | null>(null), id = useId(), [language] = useAppLanguage()
   useEffect(() => {
     if (!online) return
     const c = new AbortController(); let active = true
     api.vessels(0, '', c.signal).then(v => decodeTodayVessels(v, 0)).then(v => { if (active) setRows(v.items) }).catch(() => { if (active) setRows([]) })
     return () => { active = false; c.abort() }
   }, [online])
-  return <EnterpriseToolbar><label htmlFor={id}>{t.vessel}</label><select id={id} value={vessel ?? ''} disabled={!online} onChange={e => { if (e.target.value) onSelect(e.target.value) }}>
-    <option value="">{t.chooseVessel}</option>
+  return <EnterpriseToolbar><label htmlFor={id}>{t.vessel}</label><select id={id} value={vessel ?? ''} disabled={!online} onChange={e => onSelect(e.target.value || null)}>
+    <option value="">{operationCopy(language).allVessels}</option>
     {vessel && !rows?.some(r => r.id.toLowerCase() === vessel) && <option value={vessel}>{vessel}</option>}
     {rows?.map(r => <option key={r.id} value={r.id.toLowerCase()}>{r.code} · {presentTitle(r.name)}</option>)}
   </select></EnterpriseToolbar>

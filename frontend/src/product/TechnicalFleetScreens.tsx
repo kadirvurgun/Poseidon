@@ -25,7 +25,8 @@ async function allPages<I>(read: (offset: number, signal: AbortSignal) => Promis
 
 export function TechnicalFleet({ screen, x, go }: Props & { screen: TechnicalFleetScreen }) {
   return screen === 'job-pool' ? <FleetJobs x={x} go={go}/> : screen === 'maintenance-history' ? <FleetHistory x={x} go={go}/>
-    : screen === 'supplier-order-tracking' ? <FleetOrders x={x} go={go}/> : <FleetSpares x={x} go={go} screen={screen}/>
+    : screen === 'supplier-order-tracking' ? <FleetOrders x={x} go={go} target={v => `/app/supplier-order-tracking/${v}`}/>
+    : <FleetSpares x={x} go={go} id={screen} target={v => `/app/${screen}/${v}`}/>
 }
 
 function FleetJobs({ x, go }: Props) {
@@ -63,7 +64,8 @@ function FleetHistory({ x, go }: Props) {
       onOpen={r => go(`/app/maintenance-history/${r.vesselId}`)} onNew={null}/></>}</Panel>}</Read>
 }
 
-function FleetSpares({ x, go, screen }: Props & { screen: 'spare-parts-catalog' | 'inventory-stock' }) {
+// target: the page a row of a vessel opens (the 13.05 views or the critical-spares register itself).
+export function FleetSpares({ x, go, id, target }: Props & { id: string; target: (vessel: string) => string }) {
   const load = useCallback((signal: AbortSignal) => allPages(criticalSpareApi.listAll, signal), [])
   const columns: GridColumn<CriticalSpare>[] = [
     { key: 'partNumber', header: x.c.partNumber, value: s => s.definition.partNumber, sortable: true },
@@ -74,11 +76,11 @@ function FleetSpares({ x, go, screen }: Props & { screen: 'spare-parts-catalog' 
       cell: s => <Badge tone={s.stock.state === 'LOW_STOCK' ? 'danger' : s.stock.state === 'ABOVE_MINIMUM' ? 'neutral' : 'warning'} data-state={s.stock.state}>{word(x.c, 'stock', s.stock.state)}</Badge> },
   ]
   return <Read load={load} x={x}>{list => <Panel title={x.s.list}>
-    <OperationGrid id={screen} label={x.s.list} language={x.language} rows={list.items} vessels={list.vessels} columns={columns} rowLabel={s => `${s.definition.partNumber} ${s.vesselCode}`}
-      truncated={list.truncated} onOpen={s => go(`/app/${screen}/${s.vesselId}`)} onNew={vessel => go(`/app/critical-spares/${vessel}`)}/></Panel>}</Read>
+    <OperationGrid id={id} label={x.s.list} language={x.language} rows={list.items} vessels={list.vessels} columns={columns} rowLabel={s => `${s.definition.partNumber} ${s.vesselCode}`}
+      truncated={list.truncated} onOpen={s => go(target(s.vesselId))} onNew={vessel => go(`/app/critical-spares/${vessel}`)}/></Panel>}</Read>
 }
 
-function FleetOrders({ x, go }: Props) {
+export function FleetOrders({ x, go, target }: Props & { target: (vessel: string) => string }) {
   const load = useCallback((signal: AbortSignal) => allPages(criticalSpareApi.requisitionsAll, signal), [])
   const columns: GridColumn<Requisition>[] = [
     { key: 'partNumber', header: x.c.partNumber, value: r => r.partNumber, sortable: true },
@@ -93,5 +95,5 @@ function FleetOrders({ x, go }: Props) {
   return <><p className="technical-banner" role="note">{x.c.erpBoundary}</p>
     <Read load={load} x={x}>{list => <Panel title={x.s.list}>
       <OperationGrid id="supplier-order-tracking" label={x.s.list} language={x.language} rows={list.items} vessels={list.vessels} columns={columns} rowLabel={r => `${r.partNumber} ${r.vesselCode}`}
-        truncated={list.truncated} onOpen={r => go(`/app/supplier-order-tracking/${r.vesselId}`)} onNew={null}/></Panel>}</Read></>
+        truncated={list.truncated} onOpen={r => go(target(r.vesselId))} onNew={null}/></Panel>}</Read></>
 }
