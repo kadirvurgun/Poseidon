@@ -18970,5 +18970,38 @@
     "secret_scan": "needs human review pin",
     "uat_deploy": "NOT_DEPLOYED",
     "canonical_counts_changed": false
+  },
+  "product_ux_20261212": {
+    "status": "LOCAL_BUNDLE_NOT_ACCEPTED",
+    "branch": "feature/product-ux-20261211",
+    "phase_report": [
+      "docs/phases/PRODUCT-UX-01.md",
+      "docs/phases/PRODUCT-UX-02.md"
+    ],
+    "source": "docs/analysis/product-ux-gap-20261211.md",
+    "delivered": [
+      "UX-01",
+      "UX-02",
+      "UX-03",
+      "MD-01",
+      "MD-02",
+      "MD-03",
+      "OP-01",
+      "OP-02 (lists)",
+      "OP-03 (assignments, planning vessel step)"
+    ],
+    "local_checks": {
+      "build_release": "PASS",
+      "domain": "2476/2476",
+      "endpoint_profiles": "PASS",
+      "frontend_tsc_lint": "PASS",
+      "frontend_vitest_product_components": "3547/3548 (1 failure from a file edited during the run; passed twice on rerun)"
+    },
+    "postgres_tests": "DEFERRED_TO_CI",
+    "playwright": "NOT_RUN",
+    "independent_qa": "PENDING",
+    "required_ci": "NOT_RUN (push stopped: base identity branch CI red)",
+    "uat_deploy": "NOT_DEPLOYED",
+    "canonical_counts_changed": false
   }
 }

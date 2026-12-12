@@ -5,6 +5,10 @@
 ## IDENTITY-LOCAL-01 — Yerleşik kimlik yönetimi, Keycloak kaldırıldı; yerel paket, kabul edilmedi (10.12.2026)
 - Kullanıcı kararı (09.12.2026): Keycloak yok. Şifre/MFA (uygulama + e-posta + kurtarma kodu), kilitleme, sıfırlama, e-posta doğrulama, oturumlar, Google/Microsoft/OIDC/LDAP, profil (dil, resim), ünvan, kullanıcı grupları + rol/yetki bağlantıları, kimlik politikası (yazan ≠ onaylayan), login-as (salt okunur), kiracılık modu (SaaS/on-prem).
 - Yerel kapı: Release derleme; Domain 2448/2448, Persistence 310/310, API 752/752; UAT betikleri 46/46; ön yüz tsc/lint temiz, vitest 4788/4797 (9 hata yerel Node 22 kaynaklı çevrimdışı kabuk testi). PostgreSQL testleri CI'ye ertelendi; bağımsız QA bekliyor. Ayrıntı: `docs/phases/IDENTITY-LOCAL-01.md`.
+## PRODUCT-UX-01/02 — Satılabilir ürün düzeni: tanımlar ve tüm gemiler grid'i; yerel paket, push edilmedi, kabul edilmedi (12.12.2026)
+- Tanımlamalar menüsü; EntityGrid; gemiler/römorkörler, filo grupları, gemi tipleri, şirketler, limanlar, tedarikçiler, iş izni iş türleri, zorunlu sertifikalar. İşlem sayfaları (emniyet, teknik, personel) gemi seçtirmeden tüm gemiler grid'iyle açılır.
+- Yerel: backend build 0/0, Domain 2476/2476; vitest ilgili paketler geçti (ürün+bileşen 3547/3548, tek hata koşu sırasında düzenlenen dosya). PostgreSQL ve Playwright DEFERRED. Kimlik taban dalı CI kırmızı olduğu için push yok. Ayrıntı: `docs/phases/PRODUCT-UX-01.md`, `docs/phases/PRODUCT-UX-02.md`.
+
 ## REWARD-INCENTIVE-20261207 — Ödül, takdir ve teşvik (57.01 Rev3) kendi ekranında; yerel alt paket, kabul edilmedi (07.12.2026)
 - `reward-and-incentive` kendi ekranını açar (RewardWorkspace): rubrik ve katalog, program ödül ayarları, bağımsız inceleme, puan defteri, kontrollü ödül, itiraz. 241 rota: AÇILIYOR 217 · ALIAS 24 (PARTIAL 0).
 - Kapalı bırakılanlar (YZ, dış gönderim, parasal ödül, ekip aday gösterme, defter düzeltmesi, duyuru, rapor dışa aktarımı) sayfada ve faz raporunda listelenir.
