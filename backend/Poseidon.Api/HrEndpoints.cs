@@ -845,7 +845,9 @@ public static partial class HrEndpoints
     private static async Task<IResult> ListAssignments(HttpContext h)
     {
         var (a, denied) = await Reader(h, "hr.assignment.read"); if (denied != null) return denied;
-        if (!Filters(h, ["personId", "employmentId", "vesselId"], out var f) || f.Count == 0) return await Fail(h, ReadAction, 400, "invalid_query");
+        // OP-03: without a filter the list is every assignment in the reader's scope (shore assignments and visible vessels), the same rows
+        // as the union of the filtered reads; the 200-row cap and its truncated flag still apply.
+        if (!Filters(h, ["personId", "employmentId", "vesselId"], out var f)) return await Fail(h, ReadAction, 400, "invalid_query");
         var db = h.RequestServices.GetRequiredService<PoseidonDbContext>();
         var visible = await a!.Scope(db.Vessels.AsNoTracking()).Select(x => x.Id).ToArrayAsync(h.RequestAborted);
         var query = db.HrAssignments.AsNoTracking().Where(x => x.VesselId == null || visible.Contains(x.VesselId.Value));
