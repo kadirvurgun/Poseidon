@@ -34,7 +34,7 @@ const sectionRows: [MenuSectionKey, string][] = [
   ['technical', 'pairs.m_a2e0000000000006'], // Teknik
   ['people', 'pairs.m_a2e0000000000007'], // Personel
   ['compliance', 'pairs.m_a2e0000000000008'], // Uyum
-  ['analysis', 'pairs.m_a2e0000000000009'], // Analiz
+  ['analysis', 'pairs.m_a2e0000000000009'], // Raporlar (RPT-01: former Analiz; the four areas of docs/analysis/product-ux-gap-20261211.md §2.1)
   // MD-01 / UX-03 (docs/analysis/product-ux-gap-20261211.md §2.1): the customer's own master data.
   ['definitions', 'pairs.m_d3f1000000000002'], // Tanımlamalar
   // UX-03: the former Ayarlar holds infrastructure: users and access, parameters, integrations, workflow, system status.
@@ -107,7 +107,7 @@ const pageRows: [id: string, section: MenuSectionKey, group: string | null, labe
   ['cyber', 'compliance', 'audit', 'pairs.m_a2e0002000000030', null, 'everyone'], // Siber güvenlik
   ['management-review-page', 'compliance', 'audit', 'pairs.m_a2e0002000000031', null, 'management'], // Yönetim gözden geçirmesi
   ['fleet-safety-analysis', 'analysis', null, 'pairs.m_a2e0002000000032', null, 'office'], // Filo emniyet analizi
-  ['reports', 'analysis', null, 'pairs.m_a2e0002000000033', null, 'everyone'], // Raporlar
+  ['reports', 'analysis', null, 'pairs.m_a2e0002000000033', null, 'everyone'], // Rapor kütüphanesi (standard reports and the dashboard catalog)
   ['metrics', 'analysis', null, 'pairs.m_a2e0002000000034', null, 'office'], // Gösterge kataloğu
   ['companies-users', 'settings', 'organization', 'pairs.m_7c3d9a1e5b2f4a68', null, 'admin'], // Kullanıcılar ve yetkiler (UX-03: Şirketler moved to Tanımlamalar)
   ['system-definitions', 'settings', 'system', 'pairs.m_54010c24e7a1b301', null, 'admin'], // Parametreler ve sistem tanımları

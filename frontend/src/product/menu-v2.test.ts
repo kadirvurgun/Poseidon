@@ -19,7 +19,7 @@ describe('menu v2 data (Yeni menü)', () => {
     expect(menuSections.map(section => section.pages.length)).toEqual([3, 2, 7, 5, 7, 9, 5, 11, 3, 10, 7])
     expect(footerSectionKeys).toEqual(['definitions', 'settings'])
     for (const page of menuPages) if (page.group) expect(menuGroups.find(group => group.key === page.group)?.section, page.id).toBe(page.section)
-    // Small sections have no group (Bugün, Filo, Römorkör, Personel, Analiz).
+    // Small sections have no group (Bugün, Filo, Römorkör, Personel, Raporlar).
     for (const section of ['today', 'fleet', 'tug', 'people', 'analysis']) expect(menuPages.filter(page => page.section === section && page.group)).toEqual([])
   })
 
@@ -30,7 +30,7 @@ describe('menu v2 data (Yeni menü)', () => {
       expect(catalog.pairs[label.replace(/^pairs\./, '')]?.trim(), `${file}:${label}`).toBeTruthy()
     expect(localizedText('tr', menuSections[3].label)).toBe('Römorkör')
     expect(localizedText('tr', menuPage('project-pilot')!.label)).toBe('Proje ve pilot')
-    expect(localizedText('en', menuSections[8].label)).toBe('Analysis')
+    expect(localizedText('en', menuSections[8].label)).toBe('Reports') // RPT-01: former Analysis
   })
 })
 
@@ -57,8 +57,9 @@ describe('Eşleme mapping (199 old menu items)', () => {
     const placement: Record<string, string> = { Sayfa: 'page', Sekme: 'tab', Filtre: 'filter', Buton: 'action', 'Rol görünümü': 'role', 'Üst çubuk': 'topbar', 'Yalnız mobil': 'mobile' }
     // UX-03 (user decision 11.12.2026, docs/analysis/product-ux-gap-20261211.md §2): master data leaves the settings
     // tabs for its own Tanımlamalar pages and Ayarlar becomes Altyapı. These are the only deliberate departures.
-    const ux03Section: Record<string, string> = { Ayarlar: 'Altyapı' }
-    const ux03Page: Record<string, string> = { 'Şirketler ve kullanıcılar': 'Kullanıcılar ve yetkiler', 'Sistem tanımları': 'Parametreler ve sistem tanımları' }
+    // RPT-01: Analiz becomes the Raporlar area and its former Raporlar page is the report library.
+    const ux03Section: Record<string, string> = { Ayarlar: 'Altyapı', Analiz: 'Raporlar' }
+    const ux03Page: Record<string, string> = { Raporlar: 'Rapor kütüphanesi', 'Şirketler ve kullanıcılar': 'Kullanıcılar ve yetkiler', 'Sistem tanımları': 'Parametreler ve sistem tanımları' }
     const ux03Moved: Record<string, [section: string, page: string, placement: string]> = {
       companies: ['Tanımlamalar', 'Şirketler', 'page'],
       'system-lookups': ['Tanımlamalar', 'Kod listeleri ve ek alanlar', 'page'],

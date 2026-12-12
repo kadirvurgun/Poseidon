@@ -1,6 +1,6 @@
 ---
 key: analytics-reports
-title: Reports
+title: Report library
 roles: [Shore Operations, Technical Superintendent, DPA / HSEQ]
 permissions: [directory.read]
 related: [executive-dashboard, metric-catalog, certificate-command-center, safety-events]
@@ -8,7 +8,7 @@ screenshots: []
 reviewed: false
 ---
 ## What this page is for
-The reports page lists the standard reports and shows the table of the report you open. It answers: "What is the full list of these records for the vessels I may see?" The fleet inventory, certificate dates and open safety actions reports work. The dataset of the other standard reports is not active yet.
+The report library is the main page of the **Reports** area of the menu. It lists the standard reports, shows the table of the report you open and lists the dashboards you may open. It answers: "What is the full list of these records for the vessels I may see?" The fleet inventory, certificate dates and open safety actions reports work. The dataset of the other standard reports is not active yet.
 
 ## Who uses it
 - **Shore Operations / Technical Superintendent:** to follow the fleet inventory and certificate dates.
@@ -19,15 +19,17 @@ The reports page lists the standard reports and shows the table of the report yo
 - **Download CSV** needs a separate export permission (`reporting.run.export`).
 
 ## Step by step
-1. Press **Open report** on a report in the list. The certificate report opens with the 30 days that start today.
+1. In **Standard reports**, select a report and press **Open report**, or double-click the row. The certificate report opens with the 30 days that start today. The list has search, sorting from the column header and a **Dataset** filter; your choices stay in the address bar. **Export** gives the report list as CSV.
 2. If needed, set **Vessel**, **From** and **To**, then press **Apply**.
 3. Read the notices above the table. Vessels without records, or whose records could not be read, are named there.
 4. Press the vessel code of a row; the source record or source list opens.
 5. In long reports, change page with **Previous** and **Next**.
 6. Press **Download CSV** to get the same rows as a file. The file contains all rows for the filters on the page.
 
+**Dashboards:** The **Dashboards** view lists, in one grid, the role dashboards (the role views under Today) and the fleet analysis dashboards you may open. **Place in the menu** says where the dashboard sits in the menu. **Open dashboard** or a double-click opens it. The list neither grants nor removes access; a dashboard you may not open is not listed.
+
 ## What the states mean
-- **Dataset not active:** this report cannot be calculated yet. It is not an empty result.
+- **Dataset not active:** this report cannot be calculated yet. It is not an empty result. The row stays in the list, but **Open report** is disabled and the button says why.
 - **Unknown:** the field was not recorded. The file shows `UNKNOWN`.
 - **Access required:** the field exists, but you may not read it. The file shows `ACCESS_REQUIRED`.
 - **Review required (date state):** the dates of the certificate are missing or contradict each other.

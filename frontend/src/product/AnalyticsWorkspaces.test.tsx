@@ -2,7 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { changeAppLanguage } from '../i18n'
-import { AnalyticsReportsWorkspace, rowHref } from './AnalyticsReportsWorkspace'
+import { AnalyticsReportsWorkspace, dashboardKeys, dashboardRows, rowHref } from './AnalyticsReportsWorkspace'
 import { decodeExecutiveDashboard, decodeReportLibrary, decodeReportResult, defaultPeriod, readReportRoute, reportHref } from './analytics-api'
 import { ExecutiveDashboardWorkspace, indicatorHref, readDashboardRoute } from './ExecutiveDashboardWorkspace'
 import { MetricCatalogWorkspace } from './MetricCatalogWorkspace'
@@ -68,7 +68,7 @@ it('reads closed routes and builds source links', () => {
   expect(readDashboardRoute('/app/executive-dashboard?tenant=x').invalid).toBe(true)
   expect(readReportRoute('/app/analytics-reports/std-02?from=2026-02-01&to=2026-01-01').invalid).toBe(true)
   expect(readReportRoute('/app/analytics-reports/std-11').invalid).toBe(true)
-  expect(readReportRoute(reportHref('STD-02', { vessel: ship, from: '2026-01-01', offset: 50 }))).toEqual({ id: 'STD-02', invalid: false, filter: { vessel: ship, from: '2026-01-01', to: '', offset: 50 } })
+  expect(readReportRoute(reportHref('STD-02', { vessel: ship, from: '2026-01-01', offset: 50 }))).toEqual({ id: 'STD-02', view: 'library', invalid: false, filter: { vessel: ship, from: '2026-01-01', to: '', offset: 50 } })
   expect(defaultPeriod(decodeReportLibrary(reports()).items[0], new Date('2026-12-04T23:00:00Z'))).toEqual({ from: '2026-12-04', to: '2027-01-03' })
   expect(indicatorHref('tug.jobs.open', tug)).toBe(`/app/tug-job-board?vessel=${tug}`)
   expect(rowHref('STD-05', { vesselId: ship, sourceId: source, cells: [], withheld: [] })).toBe(`/app/safety-events?vessel=${ship}&event=${source}`)
@@ -101,8 +101,20 @@ it('dashboard keeps access denial separate from an error and from an empty resul
 it('library offers only active reports and never presents an inactive one as empty', async () => {
   history.replaceState(null, '', '/app/analytics-reports')
   render(<AnalyticsReportsWorkspace/>)
-  expect(await screen.findByText('Dataset not active')).toBeInTheDocument()
-  expect(screen.getAllByRole('button', { name: /^Open report/ })).toHaveLength(1)
+  const library = await screen.findByTestId('report-library')
+  const inactive = within(library).getByRole('row', { name: /STD-04/ })
+  expect(inactive).toHaveTextContent('Dataset not active')
+  // Selecting the inactive report keeps "Open report" disabled with the reason.
+  await userEvent.click(inactive)
+  const open = within(library).getByRole('button', { name: /^Open report/ })
+  expect(open).toBeDisabled()
+  expect(open).toHaveAttribute('title', 'A report whose dataset is not active cannot be opened.')
+  await userEvent.dblClick(inactive)
+  expect(window.location.pathname).toBe('/app/analytics-reports')
+  // Double-clicking the active report opens it with its default period.
+  await userEvent.dblClick(within(library).getByRole('row', { name: /STD-02/ }))
+  await waitFor(() => expect(window.location.pathname).toBe('/app/analytics-reports/std-02'))
+  expect(window.location.search).toMatch(/^\?from=\d{4}-\d{2}-\d{2}&to=/)
 })
 
 it('report table shows unknown cells and coverage, applies filters to the URL and exports with the same filters', async () => {
@@ -172,10 +184,49 @@ it('marks a partial figure with the warning tone, keeps no data apart from unkno
   expect(within(table).getByRole('row', { name: /FIC-1/ })).toHaveTextContent('3'); expect(within(table).getByRole('row', { name: /FIC-2/ })).toHaveTextContent('No data (no record in this module)')
 })
 
-it('shows the report library as cards and leaves an inactive report without an open button', async () => {
-  history.replaceState(null, '', '/app/analytics-reports')
+it('RPT-01: the report library is a grid whose search and state filter stay in the address', async () => {
+  history.replaceState(null, '', '/app/analytics-reports?f.state=Active')
   render(<AnalyticsReportsWorkspace/>)
   const library = await screen.findByTestId('report-library')
-  const cards = within(library).getAllByRole('listitem')
-  expect(cards.some(card => card.getAttribute('data-state') === 'DATASET_NOT_ACTIVE' && !within(card).queryByRole('button'))).toBe(true)
+  expect(within(library).getByRole('row', { name: /STD-02/ })).toBeInTheDocument()
+  expect(within(library).queryByRole('row', { name: /STD-04/ })).toBeNull()
+  expect(within(library).getByRole('columnheader', { name: /Dataset/ })).toBeInTheDocument()
+})
+
+it('RPT-01: report routes accept grid state on the library only', () => {
+  expect(readReportRoute('/app/analytics-reports?q=cert&sort=name&dir=desc&page=2&f.state=Active')).toMatchObject({ id: null, view: 'library', invalid: false })
+  expect(readReportRoute('/app/analytics-reports?view=dashboards&f.kind=Role%20dashboard')).toMatchObject({ view: 'dashboards', invalid: false })
+  expect(readReportRoute('/app/analytics-reports?view=other').invalid).toBe(true)
+  expect(readReportRoute('/app/analytics-reports?vessel=' + ship).invalid).toBe(true)
+  expect(readReportRoute('/app/analytics-reports?q=a&q=b').invalid).toBe(true)
+  expect(readReportRoute('/app/analytics-reports/std-02?q=cert').invalid).toBe(true)
+})
+
+it('RPT-01: the dashboard catalog lists only dashboards the server navigation projected', async () => {
+  fetcher.mockImplementation(async (input: string) => {
+    const path = String(input).split('?')[0]
+    if (path.endsWith('auth/session')) return json({ authenticated: true, canRead: true, actorId: ship, tenantId: tug, csrfToken: 'synthetic-only' })
+    if (path.endsWith('/workspace')) return json({ destinations: [{ key: 'executive-dashboard', href: '/app/executive-dashboard' }, { key: 'fleet-learning', href: '/app/fleet-learning' },
+      { key: 'vessel-registry', href: '/app/vessel-registry' }], canSearch: false, canWriteRegulatory: false })
+    if (path.endsWith('/standard-reports')) return json(reports())
+    return json({}, 404)
+  })
+  history.replaceState(null, '', '/app/analytics-reports')
+  render(<AnalyticsReportsWorkspace/>)
+  await screen.findByTestId('report-library')
+  await userEvent.click(screen.getByRole('radio', { name: 'Dashboards' }))
+  const catalog = await screen.findByTestId('dashboard-catalog')
+  expect(window.location.search).toBe('?view=dashboards')
+  const rows = within(catalog).getAllByRole('row').slice(1)
+  expect(rows).toHaveLength(2) // the vessel registry is a definition page, not a dashboard
+  expect(catalog).toHaveTextContent('Role dashboard'); expect(catalog).toHaveTextContent('Analysis dashboard')
+  expect(catalog).toHaveTextContent('Only dashboards you may open are listed.')
+})
+
+it('RPT-01: dashboard rows come from projected destinations only and keep their menu place', () => {
+  const rows = dashboardRows([{ key: 'fleet-learning', href: '/app/fleet-learning' }, { key: 'reports', href: '/app/reports' }], 'en')
+  expect(rows).toHaveLength(1)
+  expect(rows[0]).toMatchObject({ key: 'fleet-learning', href: '/app/fleet-learning', kind: 'analysis' })
+  expect(rows[0].place).toContain('Reports')
+  expect(dashboardKeys).toContain('master-dashboard')
 })
