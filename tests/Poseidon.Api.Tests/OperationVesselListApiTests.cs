@@ -416,4 +416,73 @@ public sealed partial class DirectoryWorkspaceTests
         if (Tug.Id != SeedVessel.Id) Assert.DoesNotContain(narrow.Items, i => i.Id == tug.Id);
         if (ReviewShip.Id != SeedVessel.Id) Assert.DoesNotContain(narrow.Items, i => i.Id == ship.Id);
     }
+
+    [Theory]
+    [Trait("Requirement", "OP-05")]
+    [InlineData("noon-reports", "Noon", "report_date", "deck-daily-logs")]
+    [InlineData("deck-daily-logs", "Deck", "log_date", "engine-daily-logs")]
+    [InlineData("engine-daily-logs", "Engine", "log_date", "noon-reports")]
+    public async Task Daily_report_fleet_list_reads_every_vessel_in_scope_with_the_one_vessel_rows_and_mode_fence(string route, string kind, string day, string otherRoute)
+    {
+        await using var host = Host(); using var c = Client(host); DailyPermissions(host.Services); await Token(c);
+        async Task<DailyRecordDto> Draft(Guid vessel, string date)
+        {
+            var command = new DailyDraftCommand(Guid.NewGuid(), 0, new() { [day] = new("Known", date) }, "INITIAL_AUTHORING");
+            using var saved = await DailySend(c, route, command, Guid.NewGuid().ToString("D"), vessel: vessel);
+            Assert.Equal(HttpStatusCode.OK, saved.StatusCode); return (await saved.Content.ReadFromJsonAsync<DailyRecordDto>(Ct))!;
+        }
+        // The tenant's ship and its tug (readable here through mode.cross); FICTIONAL dates only.
+        var first = await Draft(SeedVessel.Id, "2026-11-20"); var second = await Draft(SecondVessel.Id, "2026-11-21");
+        var path = $"/api/v1/{route}/fleet";
+
+        var all = (await c.GetFromJsonAsync<DailyFleetPageDto>(path, Ct))!;
+        var a = Assert.Single(all.Items, i => i.Id == first.Id); var b = Assert.Single(all.Items, i => i.Id == second.Id);
+        Assert.Equal((SeedVessel.Id, SeedVessel.Code, SeedVessel.Name), (a.VesselId, a.VesselCode, a.VesselName));
+        Assert.Equal((SecondVessel.Id, SecondVessel.Code, SecondVessel.Name), (b.VesselId, b.VesselCode, b.VesselName));
+        Assert.All(all.Items, i => { Assert.Equal(kind, i.Kind); Assert.Equal("PENDING", i.ReviewState); Assert.NotEqual("Verified", i.Provenance); });
+        Assert.Equal(new DailyValue("Known", "2026-11-20"), a.Day);
+        Assert.Contains(all.Fleet, v => v.Id == SeedVessel.Id && v.CanWrite); Assert.Contains(all.Fleet, v => v.Id == SecondVessel.Id && v.CanWrite);
+        Assert.DoesNotContain(all.Fleet, v => v.Id == ForeignVessel.Id);
+        Assert.True(all.CanWrite); Assert.False(all.Truncated); Assert.Empty(all.Coverage);
+        Assert.Equal(all.Items.OrderByDescending(i => i.SavedAt).ThenBy(i => i.Id).Select(i => i.Id), all.Items.Select(i => i.Id));
+        // Another kind's page never lists these drafts.
+        var other = (await c.GetFromJsonAsync<DailyFleetPageDto>($"/api/v1/{otherRoute}/fleet", Ct))!;
+        Assert.DoesNotContain(other.Items, i => i.Id == first.Id || i.Id == second.Id);
+
+        // The filtered page holds exactly the rows (and values) of the one-vessel list of that vessel.
+        var filtered = (await c.GetFromJsonAsync<DailyFleetPageDto>($"{path}?vesselId={SeedVessel.Id}", Ct))!;
+        var one = (await c.GetFromJsonAsync<DailyPageDto>(DailyPath(route), Ct))!;
+        Assert.Equal(one.Items.Select(i => (i.Id, i.Revision, i.SavedAt, i.ReviewState, i.Provenance, i.Fields[day])),
+            filtered.Items.Take(one.Items.Length).Select(i => (i.Id, i.Revision, i.SavedAt, i.ReviewState, i.Provenance, i.Day)));
+        Assert.All(filtered.Items, i => Assert.Equal(SeedVessel.Id, i.VesselId)); Assert.Equal(one.CanWrite, filtered.CanWrite);
+        Assert.Equal(all.Items.Where(i => i.VesselId == SeedVessel.Id).Select(i => i.Id), filtered.Items.Select(i => i.Id));
+
+        // Unknown and foreign vessels are one generic 404; malformed, repeated or extra keys are 400.
+        await AssertCode(await c.GetAsync($"{path}?vesselId={ForeignVessel.Id}", Ct), HttpStatusCode.NotFound, "resource_not_found");
+        await AssertCode(await c.GetAsync($"{path}?vesselId={Guid.NewGuid()}", Ct), HttpStatusCode.NotFound, "resource_not_found");
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.GetAsync($"{path}?vesselId=not-a-guid", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.GetAsync($"{path}?vesselId={SeedVessel.Id}&vesselId={SeedVessel.Id}", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.GetAsync($"{path}?offset=0", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.GetAsync($"{path}?tenantId={SeedVessel.TenantId}", Ct)).StatusCode);
+
+        // Without mode.cross the module reads ships only: the tug, its rows and its filter disappear as on the one-vessel read.
+        var settings = host.Services.GetRequiredService<FederationSettings>();
+        settings.Memberships[0] = settings.Memberships[0] with { Permissions = [.. settings.Memberships[0].Permissions.Where(p => p != "mode.cross")] }; await Token(c);
+        var ships = (await c.GetFromJsonAsync<DailyFleetPageDto>(path, Ct))!;
+        Assert.Contains(ships.Items, i => i.Id == first.Id); Assert.DoesNotContain(ships.Items, i => i.Id == second.Id);
+        Assert.All(ships.Fleet, v => Assert.Equal("Ship", v.Kind));
+        await AssertCode(await c.GetAsync($"{path}?vesselId={SecondVessel.Id}", Ct), HttpStatusCode.NotFound, "resource_not_found");
+        Assert.Equal(HttpStatusCode.NotFound, (await c.GetAsync(DailyPath(route, vessel: SecondVessel.Id), Ct)).StatusCode);
+
+        // A reader granted one vessel sees that vessel only; without the read permission the page is 403.
+        settings.Memberships[0] = settings.Memberships[0] with { Permissions = [.. settings.Memberships[0].Permissions, "mode.cross"] };
+        OnlySeedVessel(host.Services); await Token(c);
+        var narrow = (await c.GetFromJsonAsync<DailyFleetPageDto>(path, Ct))!;
+        Assert.Contains(narrow.Items, i => i.Id == first.Id); Assert.All(narrow.Items, i => Assert.Equal(SeedVessel.Id, i.VesselId));
+        Assert.Equal(SeedVessel.Id, Assert.Single(narrow.Fleet).Id);
+        await AssertCode(await c.GetAsync($"{path}?vesselId={SecondVessel.Id}", Ct), HttpStatusCode.NotFound, "resource_not_found");
+        var read = "daily." + kind.ToLowerInvariant() + ".read";
+        settings.Memberships[0] = settings.Memberships[0] with { Permissions = [.. settings.Memberships[0].Permissions.Where(p => p != read)] }; await Token(c);
+        await AssertCode(await c.GetAsync(path, Ct), HttpStatusCode.Forbidden, "permission_denied");
+    }
 }
