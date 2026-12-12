@@ -46,7 +46,7 @@ export function SafetyScreensWorkspace() {
 }
 
 function Surface({ route, language, onLanguage, go }: { route: SafetyScreenRoute; language: Locale; onLanguage: (value: Locale) => void; go: Go }) {
-  const { screen, vessel, invalid } = route, x = safetyCopyOf(language), title = localizedText(language, titles[screen]), fleet = fleetWide.includes(screen)
+  const { screen, vessel, invalid } = route, x = safetyCopyOf(language), title = localizedText(language, titles[screen]), fleet = fleetWide.includes(screen) || screen === 'safety-intelligence'
   const [loaded, setLoaded] = useState<{ user: Session; vessels?: Vessel[] } | null>(null), [failed, setFailed] = useState<ApiError | null>(null), [attempt, setAttempt] = useState(0)
   const [offline, setOffline] = useState(() => navigator.onLine === false)
   useEffect(() => { const on = () => setOffline(false), off = () => setOffline(true); window.addEventListener('online', on); window.addEventListener('offline', off)
@@ -65,6 +65,8 @@ function Surface({ route, language, onLanguage, go }: { route: SafetyScreenRoute
     if (screen === 'fleet-control-tower') return <ControlStatusScreen vessel={null} x={x} go={go}/>
     if (screen === 'my-safety-impact') return <MyImpactScreen x={x} go={go}/>
     if (screen === 'safety-performance' || screen === 'fleet-risk-clusters' || screen === 'fleet-learning') return <FleetSafetyScreen screen={screen} x={x} go={go}/>
+    // OP-01 (docs/analysis/product-ux-gap-20261211.md §2.2): the control status opens on all vessels in scope; a vessel in the address filters it.
+    if (screen === 'safety-intelligence' && !vessel) return <ControlStatusScreen vessel={null} x={x} go={go}/>
     if (!vessel) return <section className="technical-panel"><p>{x.t.chooseVessel}</p>{!loaded?.vessels?.length ? <p role="status">{x.t.noVessels}</p> :
       <ul className="technical-list">{loaded.vessels.map(v => <li key={v.id}><Button variant="link" onClick={() => go(`/app/${screen}/${v.id}`)}>{v.code} · {v.name}</Button></li>)}</ul>}</section>
     if (screen === 'emergency-readiness') return <EmergencyReadinessScreen vessel={vessel} x={x} go={go}/>
