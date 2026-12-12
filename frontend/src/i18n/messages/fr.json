@@ -11604,6 +11604,22 @@
       "reactivateConfirm": "Réactiver {{name}} ?",
       "statusSaved": "Statut enregistré.",
       "showVessels": "Afficher les navires de cet enregistrement"
+    },
+    "CompanyListWorkspace_tsx_copy": {
+      "eyebrow": "Définitions",
+      "notFound": "Enregistrement introuvable.",
+      "introPorts": "Ports choisis pour les voyages et les escales.",
+      "introSuppliers": "Fournisseurs choisis pour les achats, services et arrêts techniques.",
+      "introPtw": "Types de travaux choisis sur les permis de travail.",
+      "introCertificates": "Certificats que les navires doivent détenir et navires concernés.",
+      "governance": "La liste est versionnée : ajouter, corriger ou supprimer crée une nouvelle version brouillon. Le brouillon s’applique après approbation par une autre personne habilitée ; les enregistrements gardent leur version.",
+      "inUse": "Version en vigueur {{revision}} · approuvée le {{date}}",
+      "noneApproved": "Aucune version approuvée. Les autres écrans ne peuvent pas proposer cette liste ; saisissez une version et faites-la approuver.",
+      "draftWaiting": "Brouillon en attente d’approbation : version {{revision}}, {{count}} entrées.",
+      "empty": "La liste approuvée ne contient aucune entrée.",
+      "deleteConfirm": "Retirer {{code}} dans une version brouillon ? Le changement s’applique après approbation par une autre personne habilitée.",
+      "draftLocked": "Le brouillon d’une autre personne est en attente ; il doit d’abord être approuvé ou retiré.",
+      "unavailable": "Indisponible pour le moment (hors ligne ou commande en cours)."
     }
   },
   "pairs": {
@@ -14959,6 +14975,10 @@
     "m_d3f1000000000002": "Référentiels",
     "m_d3f1000000000003": "Infrastructure",
     "m_d3f1000000000004": "Groupes de flotte",
-    "m_d3f1000000000005": "Types de navire"
+    "m_d3f1000000000005": "Types de navire",
+    "m_d3f1000000000006": "Ports",
+    "m_d3f1000000000007": "Fournisseurs",
+    "m_d3f1000000000008": "Types de travaux du permis",
+    "m_d3f1000000000009": "Certificats requis"
   }
 }

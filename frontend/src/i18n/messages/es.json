@@ -11604,6 +11604,22 @@
       "reactivateConfirm": "¿Reactivar {{name}}?",
       "statusSaved": "Estado guardado.",
       "showVessels": "Mostrar los buques de este registro"
+    },
+    "CompanyListWorkspace_tsx_copy": {
+      "eyebrow": "Definiciones",
+      "notFound": "Registro no encontrado.",
+      "introPorts": "Puertos elegidos en viajes y escalas.",
+      "introSuppliers": "Proveedores elegidos en compras, servicios y varadas.",
+      "introPtw": "Tipos de trabajo elegidos en los permisos de trabajo.",
+      "introCertificates": "Certificados que deben tener los buques y a qué buques se aplican.",
+      "governance": "La lista tiene versiones: añadir, corregir y eliminar crean una nueva versión borrador. El borrador entra en vigor cuando otra persona autorizada lo aprueba; los registros guardan la versión que usaron.",
+      "inUse": "Versión en uso {{revision}} · aprobada {{date}}",
+      "noneApproved": "No hay versión aprobada. Otras pantallas no pueden ofrecer esta lista; introduzca una versión y hágala aprobar.",
+      "draftWaiting": "Borrador pendiente de aprobación: versión {{revision}}, {{count}} entradas.",
+      "empty": "La lista aprobada no tiene entradas.",
+      "deleteConfirm": "¿Quitar {{code}} en una versión borrador? El cambio entra en vigor cuando otra persona autorizada lo aprueba.",
+      "draftLocked": "Hay un borrador de otra persona pendiente; primero debe aprobarse o retirarse.",
+      "unavailable": "No disponible ahora (sin conexión o hay un comando en curso)."
     }
   },
   "pairs": {
@@ -14959,6 +14975,10 @@
     "m_d3f1000000000002": "Definiciones",
     "m_d3f1000000000003": "Infraestructura",
     "m_d3f1000000000004": "Grupos de flota",
-    "m_d3f1000000000005": "Tipos de buque"
+    "m_d3f1000000000005": "Tipos de buque",
+    "m_d3f1000000000006": "Puertos",
+    "m_d3f1000000000007": "Proveedores",
+    "m_d3f1000000000008": "Tipos de trabajo del permiso",
+    "m_d3f1000000000009": "Certificados obligatorios"
   }
 }

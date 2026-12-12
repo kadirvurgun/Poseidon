@@ -65,6 +65,8 @@ const screens: Record<string, RouteEntry> = {
   'vessel-registry': none,
   'fleet-groups': none,
   'vessel-types': none,
+  // MD-03: company lists (ports, suppliers, permit work types, required certificates) as Definitions pages.
+  ports: none, suppliers: none, 'ptw-work-types': none, 'required-certificates': none,
   account: none, 'identity-admin': none, 'platform-admin': none, 'sign-in': none, 'reset-password': none, 'verify-email': none,
   'tenant-configuration': none, 'role-uat': none, 'pilot-gate': none, 'pilot-program': none,
   // IDEAS-RISK (05.12.2026, U-01): employee ideas (company scope, record in ?id=), the fleet risk register and periodic review,

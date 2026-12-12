@@ -11604,6 +11604,22 @@
       "reactivateConfirm": "{{name}} yeniden aktifleştirilsin mi?",
       "statusSaved": "Durum kaydedildi.",
       "showVessels": "Bu kayda bağlı gemileri göster"
+    },
+    "CompanyListWorkspace_tsx_copy": {
+      "eyebrow": "Tanımlamalar",
+      "notFound": "Kayıt bulunamadı.",
+      "introPorts": "Seferlerde ve liman çağrılarında seçilen limanlar.",
+      "introSuppliers": "Satın alma, servis ve havuz kayıtlarında seçilen tedarikçiler.",
+      "introPtw": "İş izinlerinde seçilen iş türleri.",
+      "introCertificates": "Gemilerde bulunması gereken sertifikalar ve hangi gemilere uygulandıkları.",
+      "governance": "Liste sürümlüdür: ekleme, düzeltme ve silme yeni bir taslak sürüm oluşturur. Taslak, başka bir yetkili onaylayınca kullanıma girer; kayıtlı işlemler kullandıkları sürümü korur.",
+      "inUse": "Kullanımdaki sürüm {{revision}} · onay {{date}}",
+      "noneApproved": "Onaylı sürüm yok. Bu liste diğer ekranlarda seçilemez; önce bir sürüm girip onaylatın.",
+      "draftWaiting": "Onay bekleyen taslak: sürüm {{revision}}, {{count}} kayıt.",
+      "empty": "Onaylı listede kayıt yok.",
+      "deleteConfirm": "{{code}} taslak sürümden çıkarılsın mı? Değişiklik başka bir yetkili onaylayınca kullanıma girer.",
+      "draftLocked": "Başka bir kişinin taslağı bekliyor; önce o taslak onaylanmalı veya geri çekilmeli.",
+      "unavailable": "Şu an kullanılamıyor (çevrimdışı veya işlem sürüyor)."
     }
   },
   "pairs": {
@@ -14959,6 +14975,10 @@
     "m_d3f1000000000002": "Tanımlamalar",
     "m_d3f1000000000003": "Altyapı",
     "m_d3f1000000000004": "Filo grupları",
-    "m_d3f1000000000005": "Gemi tipleri"
+    "m_d3f1000000000005": "Gemi tipleri",
+    "m_d3f1000000000006": "Limanlar",
+    "m_d3f1000000000007": "Tedarikçiler",
+    "m_d3f1000000000008": "İş izni iş türleri",
+    "m_d3f1000000000009": "Zorunlu sertifikalar"
   }
 }

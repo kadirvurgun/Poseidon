@@ -47,6 +47,8 @@ public static class WorkspaceEndpoints
         if (MembershipEndpoints.ShowsUserAdministration(actor)) destinations = [.. destinations, new("user-admin", "/app/user-admin")];
         // 54.01 CFG-S01..S07 (module 24): the same server predicate as the parameter reads (config.read, tenant-wide).
         if (ParameterEndpoints.Can(actor, "config.read")) destinations = [.. destinations, new("tenant-configuration", "/app/tenant-configuration")];
+        // MD-03: the company lists as Definitions pages; the same predicate as GET /api/v1/company-rules (config.read, tenant-wide).
+        if (ParameterEndpoints.Can(actor, "config.read")) destinations = [.. destinations, new("ports", "/app/ports"), new("suppliers", "/app/suppliers"), new("ptw-work-types", "/app/ptw-work-types"), new("required-certificates", "/app/required-certificates")];
         // v6 system-lookups/dynamic-fields and system-branding: the same predicate as GET /api/v1/tenant-definitions (config.read, tenant-wide).
         if (TenantDefinitionEndpoints.CanRead(actor)) destinations = [.. destinations, new("system-lookups", "/app/system-lookups"), new("system-branding", "/app/system-branding")];
         // v6 report-builder/saved/scheduled reports: the same predicate as GET /api/v1/reporting/definitions; every result keeps the reader's own rights.

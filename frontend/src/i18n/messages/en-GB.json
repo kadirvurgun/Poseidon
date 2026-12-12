@@ -11604,6 +11604,22 @@
       "reactivateConfirm": "Reactivate {{name}}?",
       "statusSaved": "Status saved.",
       "showVessels": "Show the vessels using this record"
+    },
+    "CompanyListWorkspace_tsx_copy": {
+      "eyebrow": "Definitions",
+      "notFound": "Record not found.",
+      "introPorts": "Ports chosen on voyages and port calls.",
+      "introSuppliers": "Suppliers chosen on purchasing, service and drydock records.",
+      "introPtw": "Work types chosen on permits to work.",
+      "introCertificates": "Certificates vessels must hold and which vessels they apply to.",
+      "governance": "The list is versioned: adding, correcting and removing make a new draft version. The draft takes effect when another authorised person approves it; saved records keep the version they used.",
+      "inUse": "Version in use {{revision}} · approved {{date}}",
+      "noneApproved": "No approved version. Other screens cannot offer this list; enter a version and have it approved first.",
+      "draftWaiting": "Draft waiting for approval: version {{revision}}, {{count}} entries.",
+      "empty": "The approved list has no entries.",
+      "deleteConfirm": "Remove {{code}} in a draft version? The change takes effect when another authorised person approves it.",
+      "draftLocked": "Another person's draft is waiting; it must be approved or withdrawn first.",
+      "unavailable": "Not available now (offline or a command is running)."
     }
   },
   "pairs": {
@@ -14959,6 +14975,10 @@
     "m_d3f1000000000002": "Definitions",
     "m_d3f1000000000003": "Infrastructure",
     "m_d3f1000000000004": "Fleet groups",
-    "m_d3f1000000000005": "Vessel types"
+    "m_d3f1000000000005": "Vessel types",
+    "m_d3f1000000000006": "Ports",
+    "m_d3f1000000000007": "Suppliers",
+    "m_d3f1000000000008": "Permit work types",
+    "m_d3f1000000000009": "Required certificates"
   }
 }

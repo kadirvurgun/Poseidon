@@ -11604,6 +11604,22 @@
       "reactivateConfirm": "Riattivare {{name}}?",
       "statusSaved": "Stato salvato.",
       "showVessels": "Mostra le navi di questo record"
+    },
+    "CompanyListWorkspace_tsx_copy": {
+      "eyebrow": "Definizioni",
+      "notFound": "Record non trovato.",
+      "introPorts": "Porti scelti nei viaggi e negli scali.",
+      "introSuppliers": "Fornitori scelti in acquisti, servizi e soste in cantiere.",
+      "introPtw": "Tipi di lavoro scelti nei permessi di lavoro.",
+      "introCertificates": "Certificati che le navi devono avere e a quali navi si applicano.",
+      "governance": "L’elenco è versionato: aggiungere, correggere ed eliminare creano una nuova versione bozza. La bozza entra in vigore quando un’altra persona autorizzata la approva; i record mantengono la versione usata.",
+      "inUse": "Versione in uso {{revision}} · approvata {{date}}",
+      "noneApproved": "Nessuna versione approvata. Le altre schermate non possono proporre questo elenco; inserite una versione e fatela approvare.",
+      "draftWaiting": "Bozza in attesa di approvazione: versione {{revision}}, {{count}} voci.",
+      "empty": "L’elenco approvato non ha voci.",
+      "deleteConfirm": "Rimuovere {{code}} in una versione bozza? La modifica entra in vigore dopo l’approvazione di un’altra persona autorizzata.",
+      "draftLocked": "È in attesa la bozza di un’altra persona; va prima approvata o ritirata.",
+      "unavailable": "Non disponibile ora (offline o comando in corso)."
     }
   },
   "pairs": {
@@ -14959,6 +14975,10 @@
     "m_d3f1000000000002": "Anagrafiche",
     "m_d3f1000000000003": "Infrastruttura",
     "m_d3f1000000000004": "Gruppi di flotta",
-    "m_d3f1000000000005": "Tipi di nave"
+    "m_d3f1000000000005": "Tipi di nave",
+    "m_d3f1000000000006": "Porti",
+    "m_d3f1000000000007": "Fornitori",
+    "m_d3f1000000000008": "Tipi di lavoro del permesso",
+    "m_d3f1000000000009": "Certificati obbligatori"
   }
 }

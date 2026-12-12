@@ -11604,6 +11604,22 @@
       "reactivateConfirm": "{{name}} reaktivieren?",
       "statusSaved": "Status gespeichert.",
       "showVessels": "Schiffe mit diesem Datensatz anzeigen"
+    },
+    "CompanyListWorkspace_tsx_copy": {
+      "eyebrow": "Stammdaten",
+      "notFound": "Datensatz nicht gefunden.",
+      "introPorts": "Häfen, die bei Reisen und Hafenanläufen gewählt werden.",
+      "introSuppliers": "Lieferanten, die bei Einkauf, Service und Werftaufenthalt gewählt werden.",
+      "introPtw": "Arbeitsarten, die bei Arbeitserlaubnissen gewählt werden.",
+      "introCertificates": "Zertifikate, die Schiffe führen müssen, und für welche Schiffe sie gelten.",
+      "governance": "Die Liste ist versioniert: Hinzufügen, Korrigieren und Entfernen erzeugen eine neue Entwurfsversion. Der Entwurf gilt, wenn eine andere berechtigte Person ihn freigibt; gespeicherte Vorgänge behalten ihre Version.",
+      "inUse": "Gültige Version {{revision}} · freigegeben {{date}}",
+      "noneApproved": "Keine freigegebene Version. Andere Masken können diese Liste nicht anbieten; erst eine Version erfassen und freigeben lassen.",
+      "draftWaiting": "Entwurf wartet auf Freigabe: Version {{revision}}, {{count}} Einträge.",
+      "empty": "Die freigegebene Liste hat keine Einträge.",
+      "deleteConfirm": "{{code}} in einer Entwurfsversion entfernen? Die Änderung gilt nach Freigabe durch eine andere berechtigte Person.",
+      "draftLocked": "Der Entwurf einer anderen Person wartet; er muss zuerst freigegeben oder zurückgezogen werden.",
+      "unavailable": "Derzeit nicht verfügbar (offline oder ein Befehl läuft)."
     }
   },
   "pairs": {
@@ -14959,6 +14975,10 @@
     "m_d3f1000000000002": "Stammdaten",
     "m_d3f1000000000003": "Infrastruktur",
     "m_d3f1000000000004": "Flottengruppen",
-    "m_d3f1000000000005": "Schiffstypen"
+    "m_d3f1000000000005": "Schiffstypen",
+    "m_d3f1000000000006": "Häfen",
+    "m_d3f1000000000007": "Lieferanten",
+    "m_d3f1000000000008": "Arbeitsarten der Arbeitserlaubnis",
+    "m_d3f1000000000009": "Erforderliche Zertifikate"
   }
 }

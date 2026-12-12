@@ -11604,6 +11604,22 @@
       "reactivateConfirm": "Újraaktiválja: {{name}}?",
       "statusSaved": "Állapot mentve.",
       "showVessels": "A rekordot használó hajók megjelenítése"
+    },
+    "CompanyListWorkspace_tsx_copy": {
+      "eyebrow": "Törzsadatok",
+      "notFound": "A rekord nem található.",
+      "introPorts": "Az utaknál és kikötői hívásoknál választható kikötők.",
+      "introSuppliers": "A beszerzésnél, szerviznél és dokkolásnál választható szállítók.",
+      "introPtw": "A munkaengedélyeknél választható munkatípusok.",
+      "introCertificates": "A hajókon kötelező tanúsítványok és az érintett hajók.",
+      "governance": "A lista verziózott: a hozzáadás, javítás és törlés új piszkozatverziót hoz létre. A piszkozat egy másik jogosult jóváhagyásával lép életbe; a mentett rekordok megtartják a használt verziót.",
+      "inUse": "Érvényes verzió: {{revision}} · jóváhagyva {{date}}",
+      "noneApproved": "Nincs jóváhagyott verzió. Más képernyők nem kínálhatják ezt a listát; előbb rögzítsen és hagyasson jóvá egy verziót.",
+      "draftWaiting": "Jóváhagyásra váró piszkozat: {{revision}}. verzió, {{count}} tétel.",
+      "empty": "A jóváhagyott lista üres.",
+      "deleteConfirm": "Eltávolítja: {{code}} egy piszkozatverzióban? A módosítás egy másik jogosult jóváhagyásával lép életbe.",
+      "draftLocked": "Egy másik személy piszkozata vár; előbb jóvá kell hagyni vagy vissza kell vonni.",
+      "unavailable": "Most nem érhető el (offline vagy parancs fut)."
     }
   },
   "pairs": {
@@ -14959,6 +14975,10 @@
     "m_d3f1000000000002": "Törzsadatok",
     "m_d3f1000000000003": "Infrastruktúra",
     "m_d3f1000000000004": "Flottacsoportok",
-    "m_d3f1000000000005": "Hajótípusok"
+    "m_d3f1000000000005": "Hajótípusok",
+    "m_d3f1000000000006": "Kikötők",
+    "m_d3f1000000000007": "Szállítók",
+    "m_d3f1000000000008": "Munkaengedélyes munkatípusok",
+    "m_d3f1000000000009": "Kötelező tanúsítványok"
   }
 }

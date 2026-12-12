@@ -11604,6 +11604,22 @@
       "reactivateConfirm": "Reativar {{name}}?",
       "statusSaved": "Situação salva.",
       "showVessels": "Mostrar os navios deste registro"
+    },
+    "CompanyListWorkspace_tsx_copy": {
+      "eyebrow": "Cadastros",
+      "notFound": "Registro não encontrado.",
+      "introPorts": "Portos escolhidos em viagens e escalas.",
+      "introSuppliers": "Fornecedores escolhidos em compras, serviços e docagens.",
+      "introPtw": "Tipos de trabalho escolhidos nas permissões de trabalho.",
+      "introCertificates": "Certificados que os navios devem ter e a quais navios se aplicam.",
+      "governance": "A lista tem versões: incluir, corrigir e remover criam uma nova versão rascunho. O rascunho vale quando outra pessoa autorizada o aprova; os registros mantêm a versão usada.",
+      "inUse": "Versão em uso {{revision}} · aprovada {{date}}",
+      "noneApproved": "Nenhuma versão aprovada. Outras telas não podem oferecer esta lista; informe uma versão e peça a aprovação.",
+      "draftWaiting": "Rascunho aguardando aprovação: versão {{revision}}, {{count}} itens.",
+      "empty": "A lista aprovada não tem itens.",
+      "deleteConfirm": "Remover {{code}} em uma versão rascunho? A mudança vale quando outra pessoa autorizada aprovar.",
+      "draftLocked": "Há um rascunho de outra pessoa aguardando; ele deve ser aprovado ou retirado antes.",
+      "unavailable": "Indisponível agora (offline ou comando em andamento)."
     }
   },
   "pairs": {
@@ -14959,6 +14975,10 @@
     "m_d3f1000000000002": "Cadastros",
     "m_d3f1000000000003": "Infraestrutura",
     "m_d3f1000000000004": "Grupos de frota",
-    "m_d3f1000000000005": "Tipos de navio"
+    "m_d3f1000000000005": "Tipos de navio",
+    "m_d3f1000000000006": "Portos",
+    "m_d3f1000000000007": "Fornecedores",
+    "m_d3f1000000000008": "Tipos de trabalho da permissão",
+    "m_d3f1000000000009": "Certificados obrigatórios"
   }
 }

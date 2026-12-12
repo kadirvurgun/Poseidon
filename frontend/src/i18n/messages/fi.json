@@ -11604,6 +11604,22 @@
       "reactivateConfirm": "Palautetaanko {{name}} käyttöön?",
       "statusSaved": "Tila tallennettu.",
       "showVessels": "Näytä tätä tietuetta käyttävät alukset"
+    },
+    "CompanyListWorkspace_tsx_copy": {
+      "eyebrow": "Perustiedot",
+      "notFound": "Tietuetta ei löydy.",
+      "introPorts": "Matkoilla ja satamakäynneillä valittavat satamat.",
+      "introSuppliers": "Hankinnoissa, huolloissa ja telakoinneissa valittavat toimittajat.",
+      "introPtw": "Työluvissa valittavat työtyypit.",
+      "introCertificates": "Todistukset, jotka aluksilla on oltava, ja mihin aluksiin ne koskevat.",
+      "governance": "Luettelo on versioitu: lisäys, korjaus ja poisto luovat uuden luonnosversion. Luonnos tulee voimaan, kun toinen valtuutettu hyväksyy sen; tallennetut tietueet säilyttävät käyttämänsä version.",
+      "inUse": "Käytössä oleva versio {{revision}} · hyväksytty {{date}}",
+      "noneApproved": "Ei hyväksyttyä versiota. Muut näkymät eivät voi tarjota tätä luetteloa; syötä ensin versio ja hyväksytä se.",
+      "draftWaiting": "Luonnos odottaa hyväksyntää: versio {{revision}}, {{count}} merkintää.",
+      "empty": "Hyväksytyssä luettelossa ei ole merkintöjä.",
+      "deleteConfirm": "Poistetaanko {{code}} luonnosversiossa? Muutos tulee voimaan, kun toinen valtuutettu hyväksyy sen.",
+      "draftLocked": "Toisen henkilön luonnos odottaa; se on ensin hyväksyttävä tai peruttava.",
+      "unavailable": "Ei käytettävissä nyt (offline tai komento käynnissä)."
     }
   },
   "pairs": {
@@ -14959,6 +14975,10 @@
     "m_d3f1000000000002": "Perustiedot",
     "m_d3f1000000000003": "Infrastruktuuri",
     "m_d3f1000000000004": "Laivastoryhmät",
-    "m_d3f1000000000005": "Alustyypit"
+    "m_d3f1000000000005": "Alustyypit",
+    "m_d3f1000000000006": "Satamat",
+    "m_d3f1000000000007": "Toimittajat",
+    "m_d3f1000000000008": "Työluvan työtyypit",
+    "m_d3f1000000000009": "Pakolliset todistukset"
   }
 }

@@ -93,6 +93,7 @@ import { AccountWorkspace } from './identity/AccountWorkspace';
 import { IdentityAdminWorkspace } from './identity/IdentityAdminWorkspace';
 import { VesselRegistryWorkspace } from './product/VesselRegistryWorkspace';
 import { ClassificationWorkspace } from './product/ClassificationWorkspace';
+import { CompanyListWorkspace } from './product/CompanyListWorkspace';
 import { PlatformAdminWorkspace } from './identity/PlatformAdminWorkspace';
 type Connection = 'loading' | 'available' | 'error';
 const content = localizedCopy("App_tsx_content");
@@ -192,6 +193,10 @@ const appRoutes: readonly AppRouteRule[] = [
     // MD-02: fleet groups and the vessel type catalog (Tanımlamalar).
     ['FleetGroupsWorkspace', path => /^\/app\/fleet-groups(?:\/|$)/.test(path), () => <ClassificationWorkspace resource="fleet-groups" />],
     ['VesselTypesWorkspace', path => /^\/app\/vessel-types(?:\/|$)/.test(path), () => <ClassificationWorkspace resource="vessel-types" />],
+    ['CompanyList:ports', path => /^\/app\/ports(?:\/|$)/.test(path), () => <CompanyListWorkspace page="ports" />],
+    ['CompanyList:suppliers', path => /^\/app\/suppliers(?:\/|$)/.test(path), () => <CompanyListWorkspace page="suppliers" />],
+    ['CompanyList:ptw-work-types', path => /^\/app\/ptw-work-types(?:\/|$)/.test(path), () => <CompanyListWorkspace page="ptw-work-types" />],
+    ['CompanyList:required-certificates', path => /^\/app\/required-certificates(?:\/|$)/.test(path), () => <CompanyListWorkspace page="required-certificates" />],
     ['PlatformAdminWorkspace', path => /^\/app\/platform-admin(?:\/|$)/.test(path), () => <PlatformAdminWorkspace />],
     // USER-ADMIN-02: invitation acceptance; reached only through an invitation link, never a navigation destination.
     ['AcceptInvitationPage', path => /^\/app\/accept-invitation\/?$/.test(path), () => <AcceptInvitationPage />],

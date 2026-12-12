@@ -246,6 +246,11 @@ const labels: Record<string, {
     'vessel-registry': { tr: sourceText("tr", "pairs.m_d3f1000000000001"), en: sourceText("en", "pairs.m_d3f1000000000001"), icon: Ship, group: 'workspace' },
     'fleet-groups': { tr: sourceText("tr", "pairs.m_d3f1000000000004"), en: sourceText("en", "pairs.m_d3f1000000000004"), icon: Ship, group: 'workspace' },
     'vessel-types': { tr: sourceText("tr", "pairs.m_d3f1000000000005"), en: sourceText("en", "pairs.m_d3f1000000000005"), icon: Ship, group: 'workspace' },
+    // MD-03: company lists.
+    'ports': { tr: sourceText("tr", "pairs.m_d3f1000000000006"), en: sourceText("en", "pairs.m_d3f1000000000006"), icon: Anchor, group: 'workspace' },
+    'suppliers': { tr: sourceText("tr", "pairs.m_d3f1000000000007"), en: sourceText("en", "pairs.m_d3f1000000000007"), icon: Building2, group: 'workspace' },
+    'ptw-work-types': { tr: sourceText("tr", "pairs.m_d3f1000000000008"), en: sourceText("en", "pairs.m_d3f1000000000008"), icon: ClipboardList, group: 'workspace' },
+    'required-certificates': { tr: sourceText("tr", "pairs.m_d3f1000000000009"), en: sourceText("en", "pairs.m_d3f1000000000009"), icon: ClipboardList, group: 'workspace' },
     'system-health': { tr: sourceText("tr", "pairs.m_4e40e458d82d0a06"), en: sourceText("en", "pairs.m_4e40e458d82d0a06"), icon: Gauge, group: 'workspace' },
     'notification-escalation': { tr: sourceText("tr", "pairs.m_11fcfe7e5ea66ca5"), en: sourceText("en", "pairs.m_11fcfe7e5ea66ca5"), icon: ClipboardList, group: 'workspace' },
     'offline-conflict-center': { tr: sourceText("tr", "pairs.m_494839deca172186"), en: sourceText("en", "pairs.m_494839deca172186"), icon: ClipboardList, group: 'workspace' },

@@ -11604,6 +11604,22 @@
       "reactivateConfirm": "Znova aktivovať {{name}}?",
       "statusSaved": "Stav uložený.",
       "showVessels": "Zobraziť lode s týmto záznamom"
+    },
+    "CompanyListWorkspace_tsx_copy": {
+      "eyebrow": "Číselníky",
+      "notFound": "Záznam sa nenašiel.",
+      "introPorts": "Prístavy volené pri plavbách a zastávkach v prístavoch.",
+      "introSuppliers": "Dodávatelia volení pri nákupe, servise a dokovaní.",
+      "introPtw": "Druhy prác volené pri povoleniach na prácu.",
+      "introCertificates": "Certifikáty, ktoré musia mať lode, a na ktoré lode sa vzťahujú.",
+      "governance": "Zoznam je verzovaný: pridanie, oprava a odobratie vytvoria novú verziu konceptu. Koncept platí po schválení inou oprávnenou osobou; uložené záznamy si ponechajú svoju verziu.",
+      "inUse": "Platná verzia {{revision}} · schválené {{date}}",
+      "noneApproved": "Žiadna schválená verzia. Iné obrazovky nemôžu tento zoznam ponúknuť; najprv zadajte verziu a nechajte ju schváliť.",
+      "draftWaiting": "Koncept čaká na schválenie: verzia {{revision}}, položiek: {{count}}.",
+      "empty": "Schválený zoznam nemá položky.",
+      "deleteConfirm": "Odobrať {{code}} vo verzii konceptu? Zmena platí po schválení inou oprávnenou osobou.",
+      "draftLocked": "Čaká koncept inej osoby; najprv musí byť schválený alebo stiahnutý.",
+      "unavailable": "Teraz nedostupné (offline alebo prebieha príkaz)."
     }
   },
   "pairs": {
@@ -14959,6 +14975,10 @@
     "m_d3f1000000000002": "Číselníky",
     "m_d3f1000000000003": "Infraštruktúra",
     "m_d3f1000000000004": "Skupiny flotily",
-    "m_d3f1000000000005": "Typy lodí"
+    "m_d3f1000000000005": "Typy lodí",
+    "m_d3f1000000000006": "Prístavy",
+    "m_d3f1000000000007": "Dodávatelia",
+    "m_d3f1000000000008": "Druhy prác povolenia",
+    "m_d3f1000000000009": "Povinné certifikáty"
   }
 }

@@ -19,7 +19,7 @@ import { DefinitionGrid, DefinitionPanel, matchesSearch } from '../components/pa
 // 54.01 tenant configuration: the rules the sources leave to the company. config.draft enters a version, config.approve of another person approves it.
 // The page shows the approved version first; the server decides who may do what.
 type Run = ReturnType<typeof useHrCommand>['run']
-type Ctx = { c: RuleCopy; language: Locale; list: CompanyRules; disabled: boolean; run: Run }
+type Ctx = { c: RuleCopy; language: Locale; list: CompanyRules; disabled: boolean; run: Run; open?: boolean }
 type KindRow = { kind: RuleKind; name: string; approved: CompanyRule | undefined; draft: CompanyRule | undefined; past: CompanyRule[] }
 const kindRows = (list: CompanyRules, c: RuleCopy): KindRow[] => ruleKinds.map(kind => {
   const rows = list.items.filter(r => r.kind === kind), approved = rows.find(r => r.state === 'APPROVED'), draft = rows.find(r => r.state === 'DRAFT')
@@ -52,12 +52,30 @@ export function CompanyRulesPanel({ language, user, offline }: { language: Local
   </section>
 }
 
+// MD-03 (docs/analysis/product-ux-gap-20261211.md §3): a company list (ports, suppliers, permit work types, required certificates)
+// opens as its own Definitions page. The page shows the entries of the version in use in a grid; adding, correcting and removing
+// an entry still makes a draft version that another person approves (the same server rules as the panel above).
+export type CompanyRuleKindView = { c: RuleCopy; list: CompanyRules; approved: CompanyRule | undefined; draft: CompanyRule | undefined; disabled: boolean; run: Run; edit: () => void }
+export function CompanyRuleKindPanel({ kind, language, user, offline, title, children }: { kind: RuleKind; language: Locale; user: Session | null; offline: boolean; title: string; children: (view: CompanyRuleKindView) => ReactNode }) {
+  const c = ruleCopyOf(language), [reload, setReload] = useState(0), refresh = useCallback(() => setReload(n => n + 1), []), data = useHrData('rules:' + kind + ':' + reload, companyRuleApi.list), cmd = useHrCommand(user, offline, refresh)
+  const t = { ...c.p, code_rule_incomplete: c.p.code_required_fields_missing, code_person_unavailable: c.m.personUnavailable, code_invalid_state: c.p.code_invalid_transition }
+  const [open, setOpen] = useState(0), list = data.data, row = list ? kindRows(list, c).find(r => r.kind === kind) : undefined
+  const ctx = list ? { c, language, list, run: cmd.run, disabled: cmd.busy || offline || cmd.notice === 'uncertain', open: open > 0 } : null
+  const edit = useCallback(() => { setOpen(n => n + 1); requestAnimationFrame(() => document.getElementById('company-list-versions')?.scrollIntoView({ block: 'start' })) }, [])
+  return <section className="hr-workspace" aria-label={title} data-testid="company-list" data-kind={kind}>
+    <HrNotice t={t} cmd={cmd} offline={offline} reload={() => { cmd.clear(); refresh() }}/>
+    {!list || !ctx || !row ? <HrState t={c.p} loading={data.loading} error={data.error} retry={refresh}/>
+      : <>{children({ c, list, approved: row.approved, draft: row.draft, disabled: ctx.disabled, run: cmd.run, edit })}
+        <section id="company-list-versions" aria-label={c.p.stateHistory}><Kind key={open} row={row} ctx={ctx}/></section></>}
+  </section>
+}
+
 function Kind({ row: { kind, approved, draft, past, name }, ctx }: { row: KindRow; ctx: Ctx }) {
   const { c, list } = ctx
   return <section className="parameter-cards" aria-label={name} data-kind={kind}>
     {approved ? <Rule rule={approved} ctx={ctx}/> : <p role="status" data-state="not-configured"><Badge tone="warning">{c.noneApproved}</Badge></p>}
     {draft && <Rule key={draft.id + draft.version} rule={draft} ctx={ctx}/>}
-    {!draft && list.canDraft && <details className="hr-form"><summary>{c.newDraft}</summary><Editor key={approved?.id ?? 'new'} kind={kind} content={approved?.content ?? emptyRule()} rule={null} ctx={ctx}/></details>}
+    {!draft && list.canDraft && <details className="hr-form" open={ctx.open}><summary>{c.newDraft}</summary><Editor key={approved?.id ?? 'new'} kind={kind} content={approved?.content ?? emptyRule()} rule={null} ctx={ctx}/></details>}
     {past.length > 0 && <details><summary>{c.p.stateHistory}</summary>{past.map(r => <Rule key={r.id} rule={r} ctx={ctx}/>)}</details>}
   </section>
 }
@@ -73,7 +91,7 @@ function Rule({ rule: r, ctx }: { rule: CompanyRule; ctx: Ctx }) {
     <Content kind={r.kind} content={r.content} ctx={ctx}/>
     <p><small>{r.actorId ? who(r.actorId) : <span data-writer="example">{c.exampleWriter}</span>} · {when(r.savedAt)}{r.approvedBy && <> · {ruleWord(c, 'st_APPROVED')}: {who(r.approvedBy)} · {when(r.approvedAt!)} · <bdi>{r.approvalReason}</bdi></>}{r.endedAt && <> · {when(r.endedAt)} · <bdi>{r.endReason}</bdi></>}</small></p>
     {r.missing.length > 0 && <><h5>{c.r.blockers}</h5><ul>{r.missing.map(m => <li key={m} data-missing={m}>{missingName(m, r.kind, c)}</li>)}</ul></>}
-    {r.canEdit && <details className="hr-form"><summary>{c.r.edit}</summary><Editor kind={r.kind} content={r.content} rule={r} ctx={ctx}/></details>}
+    {r.canEdit && <details className="hr-form" open={ctx.open}><summary>{c.r.edit}</summary><Editor kind={r.kind} content={r.content} rule={r} ctx={ctx}/></details>}
     {r.state === 'DRAFT' && list.canApprove && r.missing.length === 0 && !r.canApprove && <p role="note" data-state="own-draft">{c.ownDraft}</p>}
     {(r.canApprove || r.canWithdraw) && <><EnterpriseField label={c.r.reason} htmlFor={field}><textarea id={field} rows={2} maxLength={1000} value={reason} onChange={e => setReason(e.target.value)}/></EnterpriseField>
       <EnterpriseActions>{r.canApprove && <Button type="button" disabled={!ready} onClick={() => decide('APPROVE')}>{c.approve}</Button>}{r.canWithdraw && <Button type="button" variant="outline" disabled={!ready} onClick={() => decide('WITHDRAW')}>{c.p.a_WITHDRAW}</Button>}</EnterpriseActions></>}
