@@ -1,0 +1,38 @@
+using Microsoft.EntityFrameworkCore;
+using Poseidon.Persistence;
+
+namespace Poseidon.Api;
+
+// OP-01 (docs/analysis/product-ux-gap-20261211.md §2.2): an operation list opens on every vessel the reader may see. The vessel filter
+// and the New dialog read this list; CanWrite is the create predicate of the module for that vessel, decided on the server.
+public sealed record OperationVesselDto(Guid Id, string Code, string Name, string Kind, bool CanWrite);
+
+internal static class OperationVesselList
+{
+    // Ships of one tenant are few; above this the list says so in its coverage instead of reading an unbounded set.
+    internal const int MaxVessels = 500;
+    internal const string VesselLimitExceeded = "VesselScopeLimitExceeded";
+
+    // An optional ?vesselId=: absent is "all vessels in scope"; present must be one canonical, non-empty GUID.
+    internal static bool OptionalVessel(IQueryCollection query, out Guid? vessel)
+    {
+        vessel = null;
+        if (!query.TryGetValue("vesselId", out var raw)) return true;
+        if (raw.Count != 1 || !Guid.TryParseExact(raw[0], "D", out var id) || id == Guid.Empty) return false;
+        vessel = id; return true;
+    }
+
+    // Every key is known and given once; the same rule as the vessel-scoped reads.
+    internal static bool KnownKeys(IQueryCollection query, params string[] allowed) =>
+        !query.Any(q => q.Value.Count != 1 || q.Key != "vesselId" && !allowed.Contains(q.Key));
+
+    // The reader's vessels (tenant and vessel scope of the actor), by code. Limited says that more vessels exist than were read.
+    internal static async Task<(Vessel[] Vessels, bool Limited)> Scoped(PoseidonDbContext db, TrustedActor a, CancellationToken ct)
+    {
+        var rows = await a.Scope(db.Vessels.AsNoTracking()).OrderBy(v => v.Code).ThenBy(v => v.Id).Take(MaxVessels + 1).ToArrayAsync(ct);
+        return rows.Length > MaxVessels ? (rows[..MaxVessels], true) : (rows, false);
+    }
+
+    internal static OperationVesselDto[] Describe(IEnumerable<Vessel> vessels, Func<Guid, bool> canWrite) =>
+        [.. vessels.Select(v => new OperationVesselDto(v.Id, v.Code, v.Name, v.Kind.ToString(), canWrite(v.Id)))];
+}

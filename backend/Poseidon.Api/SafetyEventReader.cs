@@ -25,13 +25,16 @@ public sealed record SafetyEventDto(Guid Id, Guid VesselId, string EventNo, long
     SafetyActionDto[] Actions, string Effectiveness, string[] ClosureBlockers, SafetyEventMessageDto[] Messages, SafetyEventPermissionsDto Can,
     string? FollowUpSecret, string Provenance, string SourceVersion);
 public sealed record SafetyEventListItemDto(Guid Id, string EventNo, string State, string ReportingMode, string? Category, string? Summary,
-    string? OccurrencePrecision, DateTimeOffset? OccurredAt, DateOnly? OccurrenceDate, string? Severity, bool Mine, string Origin, DateTimeOffset SavedAt);
+    string? OccurrencePrecision, DateTimeOffset? OccurredAt, DateOnly? OccurrenceDate, string? Severity, bool Mine, string Origin, DateTimeOffset SavedAt,
+    Guid VesselId, string VesselCode, string VesselName);
 public sealed record SafetyEventOfflineDto(bool Available, string State);
 public sealed record SafetyEventCapabilitiesDto(Guid VesselId, bool CanRead, bool CanReport, bool CanTriage, bool CanInvestigate, bool CanReview,
     bool CanWriteActions, bool CanVerifyActions, bool CanReviewEffectiveness, bool CanReadIdentity, string AnonymousChannel, SafetyEventOfflineDto Offline,
     string[] Categories, string[] ReportingModes, string[] OperationContexts, string[] Severities, string SourceVersion);
-public sealed record SafetyEventPageDto(SafetyEventListItemDto[] Items, int Offset, int Limit, bool HasMore, SafetyEventBlockerSnapshot Blockers,
-    SafetyEventCapabilitiesDto Capabilities);
+// OP-01: without vesselId the page holds the visible reports of every vessel in the reader's scope. Blockers and Capabilities belong to one
+// vessel: they are given with a vessel filter and are null without one (never an all-clear). Vessels.CanWrite is the report-create right.
+public sealed record SafetyEventPageDto(SafetyEventListItemDto[] Items, int Offset, int Limit, bool HasMore, SafetyEventBlockerSnapshot? Blockers,
+    SafetyEventCapabilitiesDto? Capabilities, OperationVesselDto[] Vessels, string[] Coverage);
 
 internal static class SafetyEventAccess
 {
