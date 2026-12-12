@@ -68642,7 +68642,9 @@
           "savedAt",
           "provenance",
           "currentRevision",
-          "canEdit"
+          "canEdit",
+          "vesselCode",
+          "vesselName"
         ],
         "type": "object",
         "properties": {
@@ -68713,6 +68715,12 @@
           },
           "canEdit": {
             "type": "boolean"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
           }
         }
       },
@@ -68731,7 +68739,9 @@
           "rejectReasons",
           "qualification",
           "erpBoundary",
-          "sourceVersion"
+          "sourceVersion",
+          "vessels",
+          "coverage"
         ],
         "type": "object",
         "properties": {
@@ -68764,10 +68774,16 @@
             "type": "boolean"
           },
           "canPropose": {
-            "type": "boolean"
+            "type": [
+              "null",
+              "boolean"
+            ]
           },
           "canApprove": {
-            "type": "boolean"
+            "type": [
+              "null",
+              "boolean"
+            ]
           },
           "criticalities": {
             "type": "array",
@@ -68789,6 +68805,18 @@
           },
           "sourceVersion": {
             "type": "string"
+          },
+          "vessels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationVesselDto"
+            }
+          },
+          "coverage": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -92001,7 +92029,10 @@
           "readingCount",
           "verifiedAt",
           "closedAt",
-          "repeatDefect"
+          "repeatDefect",
+          "vesselId",
+          "vesselCode",
+          "vesselName"
         ],
         "type": "object",
         "properties": {
@@ -92119,6 +92150,16 @@
           "repeatDefect": {
             "type": "string"
           },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
+          },
           "verifiedBy": {
             "type": [
               "null",
@@ -92222,12 +92263,17 @@
           "state",
           "reason",
           "asOf",
-          "items"
+          "items",
+          "vessels",
+          "coverage"
         ],
         "type": "object",
         "properties": {
           "vesselId": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "uuid"
           },
           "state": {
@@ -92247,6 +92293,18 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/MaintenanceHistoryEntry"
+            }
+          },
+          "vessels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationVesselDto"
+            }
+          },
+          "coverage": {
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           }
         }
@@ -92405,7 +92463,10 @@
           "provenance",
           "savedAt",
           "canDecide",
-          "inForce"
+          "inForce",
+          "vesselId",
+          "vesselCode",
+          "vesselName"
         ],
         "type": "object",
         "properties": {
@@ -92457,6 +92518,16 @@
                 "$ref": "#/components/schemas/MaintenanceJobInForce"
               }
             ]
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
           }
         }
       },
@@ -92731,12 +92802,17 @@
           "items",
           "canWrite",
           "hasMore",
-          "canReadHistory"
+          "canReadHistory",
+          "vessels",
+          "coverage"
         ],
         "type": "object",
         "properties": {
           "vesselId": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "uuid"
           },
           "items": {
@@ -92753,6 +92829,18 @@
           },
           "canReadHistory": {
             "type": "boolean"
+          },
+          "vessels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationVesselDto"
+            }
+          },
+          "coverage": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -120609,7 +120697,10 @@
           "workOrderId",
           "verifiedRevision",
           "savedAt",
-          "provenance"
+          "provenance",
+          "vesselId",
+          "vesselCode",
+          "vesselName"
         ],
         "type": "object",
         "properties": {
@@ -120666,6 +120757,16 @@
           },
           "provenance": {
             "type": "string"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
           }
         }
       },
@@ -120675,7 +120776,9 @@
           "offset",
           "limit",
           "hasMore",
-          "canWrite"
+          "canWrite",
+          "vessels",
+          "coverage"
         ],
         "type": "object",
         "properties": {
@@ -120698,6 +120801,18 @@
           },
           "canWrite": {
             "type": "boolean"
+          },
+          "vessels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationVesselDto"
+            }
+          },
+          "coverage": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -123871,7 +123986,9 @@
           "savedAt",
           "currentRevision",
           "canDecide",
-          "erpBoundary"
+          "erpBoundary",
+          "vesselCode",
+          "vesselName"
         ],
         "type": "object",
         "properties": {
@@ -124005,6 +124122,12 @@
           },
           "erpBoundary": {
             "type": "string"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
           }
         }
       },
@@ -124054,7 +124177,9 @@
           "items",
           "offset",
           "limit",
-          "hasMore"
+          "hasMore",
+          "vessels",
+          "coverage"
         ],
         "type": "object",
         "properties": {
@@ -124074,6 +124199,18 @@
           },
           "hasMore": {
             "type": "boolean"
+          },
+          "vessels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationVesselDto"
+            }
+          },
+          "coverage": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },

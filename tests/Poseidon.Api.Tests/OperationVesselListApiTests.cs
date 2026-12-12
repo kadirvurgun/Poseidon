@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Poseidon.Api;
 using Poseidon.Domain;
@@ -169,5 +170,163 @@ public sealed partial class DirectoryWorkspaceTests
         var narrow = (await c.GetFromJsonAsync<MocPageDto>("/api/v1/hse/mocs", Ct))!;
         Assert.Contains(narrow.Items, i => i.Id == first.Id); Assert.DoesNotContain(narrow.Items, i => i.Id == second.Id);
         Assert.Equal(SeedVessel.Id, Assert.Single(narrow.Fleet).Id);
+    }
+
+    // OP-02: the shared checks of an all-vessel technical list: a foreign and an unknown vessel are one generic 404, a malformed vessel and an
+    // unknown key are 400, and a reader granted one vessel sees only that vessel's rows and that vessel in the filter.
+    private async Task AssertTechnicalScope(HttpClient c, string path)
+    {
+        var join = path.Contains('?') ? "&" : "?";
+        await AssertCode(await c.GetAsync($"{path}{join}vesselId={ForeignVessel.Id}", Ct), HttpStatusCode.NotFound, "resource_not_found");
+        await AssertCode(await c.GetAsync($"{path}{join}vesselId={Guid.NewGuid()}", Ct), HttpStatusCode.NotFound, "resource_not_found");
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.GetAsync($"{path}{join}vesselId=not-a-guid", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.GetAsync($"{path}{join}tenantId={SeedVessel.TenantId}", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.GetAsync($"{path}{join}vesselId={SeedVessel.Id}&vesselId={SecondVessel.Id}", Ct)).StatusCode);
+    }
+
+    [Fact]
+    [Trait("Requirement", "OP-02")]
+    public async Task Job_pool_without_a_vessel_reads_the_jobs_of_every_vessel_in_scope()
+    {
+        await using var host = Host(); using var c = Client(host); Grant(host.Services, TechnicalFieldRights); await Token(c);
+        var first = await JobSaved(c, $"pms/jobs?vesselId={SeedVessel.Id}", new MaintenanceJobSaveCommand(Guid.NewGuid(), null, "FIC-OP02-J1", "FICTIONAL all-vessel job", new()));
+        var second = await JobSaved(c, $"pms/jobs?vesselId={SecondVessel.Id}", new MaintenanceJobSaveCommand(Guid.NewGuid(), null, "FIC-OP02-J2", "FICTIONAL all-vessel job", new()));
+        Assert.Equal((SecondVessel.Id, SecondVessel.Code, SecondVessel.Name), (second.VesselId, second.VesselCode, second.VesselName));
+
+        var all = (await c.GetFromJsonAsync<MaintenanceJobPool>("/api/v1/pms/jobs", Ct))!;
+        Assert.Null(all.VesselId); Assert.False(all.HasMore); Assert.Empty(all.Coverage);
+        var a = Assert.Single(all.Items, i => i.Id == first.Id); var b = Assert.Single(all.Items, i => i.Id == second.Id);
+        Assert.Equal((SeedVessel.Id, SeedVessel.Code, SeedVessel.Name), (a.VesselId, a.VesselCode, a.VesselName));
+        Assert.Equal((SecondVessel.Id, SecondVessel.Code, SecondVessel.Name), (b.VesselId, b.VesselCode, b.VesselName));
+        Assert.Equal([SeedVessel.Id, SecondVessel.Id], all.Vessels.Select(v => v.Id).Order());
+        Assert.All(all.Vessels, v => Assert.True(v.CanWrite)); Assert.True(all.CanWrite);
+
+        // The all-vessel pool is the union of the single-vessel pools of the same actor, card for card.
+        var each = new List<MaintenanceJobCard>();
+        foreach (var v in new[] { SeedVessel.Id, SecondVessel.Id })
+        {
+            var one = (await c.GetFromJsonAsync<MaintenanceJobPool>($"/api/v1/pms/jobs?vesselId={v}", Ct))!;
+            Assert.Equal(v, one.VesselId); Assert.All(one.Items, i => Assert.Equal(v, i.VesselId)); each.AddRange(one.Items);
+        }
+        Assert.Equal(each.Select(i => i.Id).Order(), all.Items.Select(i => i.Id).Order());
+        Assert.Equal(JsonSerializer.Serialize(each.OrderBy(i => i.Id)), JsonSerializer.Serialize(all.Items.OrderBy(i => i.Id)));
+
+        await AssertTechnicalScope(c, "/api/v1/pms/jobs");
+        OnlySeedVessel(host.Services); await Token(c);
+        var narrow = (await c.GetFromJsonAsync<MaintenanceJobPool>("/api/v1/pms/jobs", Ct))!;
+        Assert.Contains(narrow.Items, i => i.Id == first.Id); Assert.DoesNotContain(narrow.Items, i => i.VesselId != SeedVessel.Id);
+        Assert.Equal(SeedVessel.Id, Assert.Single(narrow.Vessels).Id);
+        await AssertCode(await c.GetAsync($"/api/v1/pms/jobs?vesselId={SecondVessel.Id}", Ct), HttpStatusCode.NotFound, "resource_not_found");
+        ScreenActor(host.Services, "equipment.read"); await Token(c);
+        Assert.Equal(HttpStatusCode.Forbidden, (await c.GetAsync("/api/v1/pms/jobs", Ct)).StatusCode);
+    }
+
+    [Fact]
+    [Trait("Requirement", "OP-02")]
+    public async Task Maintenance_history_without_a_vessel_merges_the_verified_work_of_every_vessel_in_scope()
+    {
+        await using var host = Host(); using var c = Client(host);
+        var (order, released) = await ReleasedWorkOrder(c, host.Services, Guid.NewGuid(), ["WORK_DONE"]);
+        ExecutionActor(host.Services, Guid.NewGuid(), "Human", "workorder.execute"); await Token(c);
+        var started = await ExecutionOk(await ExecutionTransition(c, released, "START"));
+        var evidence = new WorkOrderEvidence([], [], [], "FICTIONAL all-vessel overhaul", null);
+        var saved = await ExecutionOk(await Send(c, ExecutionPath(order.Id, "/evidence"), new WorkOrderExecutionEvidenceCommand(order.Id, started.Version, started.Revision, evidence), update: true));
+        var submitted = await ExecutionOk(await ExecutionTransition(c, saved, "SUBMIT", saved.EvidenceHash));
+        ExecutionActor(host.Services, Guid.NewGuid(), "Human", "workorder.verify"); await Token(c);
+        await ExecutionOk(await ExecutionTransition(c, submitted, "VERIFY", submitted.EvidenceHash));
+
+        var all = (await c.GetFromJsonAsync<MaintenanceHistoryView>("/api/v1/pms/maintenance-history", Ct))!;
+        Assert.Null(all.VesselId); Assert.Equal("AVAILABLE", all.State); Assert.Empty(all.Coverage);
+        var row = Assert.Single(all.Items, i => i.WorkOrderId == order.Id);
+        Assert.Equal((SeedVessel.Id, SeedVessel.Code, SeedVessel.Name), (row.VesselId, row.VesselCode, row.VesselName));
+        Assert.Equal([SeedVessel.Id, SecondVessel.Id], all.Vessels.Select(v => v.Id).Order());
+        // History is a projection: nothing is created on it, on any vessel.
+        Assert.All(all.Vessels, v => Assert.False(v.CanWrite));
+        var each = new List<MaintenanceHistoryEntry>();
+        foreach (var v in new[] { SeedVessel.Id, SecondVessel.Id }) each.AddRange((await c.GetFromJsonAsync<MaintenanceHistoryView>(PmsPath("maintenance-history", v), Ct))!.Items);
+        Assert.Equal(JsonSerializer.Serialize(each.OrderBy(i => i.WorkOrderId)), JsonSerializer.Serialize(all.Items.OrderBy(i => i.WorkOrderId)));
+        Assert.Equal(SeedVessel.Id, (await c.GetFromJsonAsync<MaintenanceHistoryView>(PmsPath("maintenance-history"), Ct))!.VesselId);
+
+        await AssertTechnicalScope(c, "/api/v1/pms/maintenance-history");
+        OnlySeedVessel(host.Services); await Token(c);
+        var narrow = (await c.GetFromJsonAsync<MaintenanceHistoryView>("/api/v1/pms/maintenance-history", Ct))!;
+        Assert.Contains(narrow.Items, i => i.WorkOrderId == order.Id); Assert.Equal(SeedVessel.Id, Assert.Single(narrow.Vessels).Id);
+        await AssertCode(await c.GetAsync(PmsPath("maintenance-history", SecondVessel.Id), Ct), HttpStatusCode.NotFound, "resource_not_found");
+    }
+
+    [Fact]
+    [Trait("Requirement", "OP-02")]
+    [Trait("Requirement", "DEV-110")]
+    public async Task Critical_spares_and_requisitions_without_a_vessel_read_every_vessel_in_scope_with_its_own_rights()
+    {
+        await using var host = Host(technicalRead: true); using var c = Client(host);
+        ExecutionActor(host.Services, Guid.NewGuid(), "Human", "spare.write", "requisition.propose"); await Token(c);
+        async Task<CriticalSpareDto> Spare(Guid vessel)
+        {
+            var command = new CriticalSpareSaveCommand(Guid.NewGuid(), 0, 0, new("FICTIONAL-OP02-" + Guid.NewGuid().ToString("N")[..6], "FICTIONAL seal kit", "pcs", "CRITICAL_DECLARED", null, "2", null),
+                new("1", DateTimeOffset.UtcNow.AddHours(-1)));
+            using var response = await Send(c, "critical-spares?vesselId=" + vessel, command); Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            return (await response.Content.ReadFromJsonAsync<CriticalSpareDto>(Ct))!;
+        }
+        var first = await Spare(SeedVessel.Id); var second = await Spare(SecondVessel.Id);
+        Assert.Equal((SecondVessel.Id, SecondVessel.Code, SecondVessel.Name), (second.VesselId, second.VesselCode, second.VesselName));
+        using (var proposed = await Send(c, "technical-requisitions?vesselId=" + SecondVessel.Id, new TechnicalRequisitionProposeCommand(Guid.NewGuid(), second.Id, second.Revision)))
+            Assert.Equal(HttpStatusCode.OK, proposed.StatusCode);
+
+        var spares = (await c.GetFromJsonAsync<CriticalSparePageDto>("/api/v1/critical-spares", Ct))!;
+        var a = Assert.Single(spares.Items, i => i.Id == first.Id); var b = Assert.Single(spares.Items, i => i.Id == second.Id);
+        Assert.Equal((SeedVessel.Id, SeedVessel.Code, SeedVessel.Name), (a.VesselId, a.VesselCode, a.VesselName));
+        Assert.Equal((SecondVessel.Id, SecondVessel.Code, SecondVessel.Name), (b.VesselId, b.VesselCode, b.VesselName));
+        Assert.NotNull(b.OpenRequisitionId); Assert.Null(a.OpenRequisitionId);
+        // Propose and approve are decided for one vessel: unknown (null) without one, never a blanket yes.
+        Assert.Null(spares.CanPropose); Assert.Null(spares.CanApprove); Assert.True(spares.CanWrite); Assert.Empty(spares.Coverage);
+        Assert.Equal([SeedVessel.Id, SecondVessel.Id], spares.Vessels.Select(v => v.Id).Order()); Assert.All(spares.Vessels, v => Assert.True(v.CanWrite));
+        var one = (await c.GetFromJsonAsync<CriticalSparePageDto>("/api/v1/critical-spares?vesselId=" + SeedVessel.Id, Ct))!;
+        Assert.Equal(JsonSerializer.Serialize(spares.Items.Where(i => i.VesselId == SeedVessel.Id)), JsonSerializer.Serialize(one.Items));
+        Assert.True(one.CanPropose); Assert.False(one.CanApprove);
+
+        var requisitions = (await c.GetFromJsonAsync<TechnicalRequisitionPageDto>("/api/v1/technical-requisitions", Ct))!;
+        var r = Assert.Single(requisitions.Items, i => i.SpareId == second.Id);
+        Assert.Equal((SecondVessel.Id, SecondVessel.Code, SecondVessel.Name), (r.VesselId, r.VesselCode, r.VesselName));
+        Assert.All(requisitions.Vessels, v => Assert.True(v.CanWrite)); Assert.Empty(requisitions.Coverage);
+        Assert.Equal(requisitions.Items.OrderByDescending(i => i.SavedAt).ThenBy(i => i.Id).Select(i => i.Id), requisitions.Items.Select(i => i.Id));
+        Assert.DoesNotContain((await c.GetFromJsonAsync<TechnicalRequisitionPageDto>("/api/v1/technical-requisitions?vesselId=" + SeedVessel.Id, Ct))!.Items, i => i.Id == r.Id);
+
+        await AssertTechnicalScope(c, "/api/v1/critical-spares");
+        await AssertTechnicalScope(c, "/api/v1/technical-requisitions");
+        OnlySeedVessel(host.Services); await Token(c);
+        var narrow = (await c.GetFromJsonAsync<CriticalSparePageDto>("/api/v1/critical-spares", Ct))!;
+        Assert.Contains(narrow.Items, i => i.Id == first.Id); Assert.DoesNotContain(narrow.Items, i => i.Id == second.Id);
+        Assert.Equal(SeedVessel.Id, Assert.Single(narrow.Vessels).Id);
+        Assert.DoesNotContain((await c.GetFromJsonAsync<TechnicalRequisitionPageDto>("/api/v1/technical-requisitions", Ct))!.Items, i => i.Id == r.Id);
+        await AssertCode(await c.GetAsync("/api/v1/technical-requisitions?vesselId=" + SecondVessel.Id, Ct), HttpStatusCode.NotFound, "resource_not_found");
+    }
+
+    [Fact]
+    [Trait("Requirement", "OP-02")]
+    public async Task Service_report_list_without_a_vessel_reads_the_reports_of_every_vessel_in_scope()
+    {
+        await using var host = Host(); using var c = Client(host); TechActor(host.Services, Guid.NewGuid(), TechnicalRecordPermissions); await Token(c);
+        async Task<ServiceReportDto> Report(Guid vessel) => await TechOk<ServiceReportDto>(await Send(c, $"service-reports?vesselId={vessel}",
+            new ServiceReportCreateCommand(Guid.NewGuid(), "FICTIONAL-OP02-" + Guid.NewGuid().ToString("N")[..6], FictionalService(), new(null, null, [], []))));
+        var first = await Report(SeedVessel.Id); var second = await Report(SecondVessel.Id);
+
+        var all = (await c.GetFromJsonAsync<ServiceReportPageDto>("/api/v1/service-reports", Ct))!;
+        var a = Assert.Single(all.Items, i => i.Id == first.Id); var b = Assert.Single(all.Items, i => i.Id == second.Id);
+        Assert.Equal((SeedVessel.Id, SeedVessel.Code, SeedVessel.Name), (a.VesselId, a.VesselCode, a.VesselName));
+        Assert.Equal((SecondVessel.Id, SecondVessel.Code, SecondVessel.Name), (b.VesselId, b.VesselCode, b.VesselName));
+        Assert.Equal([SeedVessel.Id, SecondVessel.Id], all.Vessels.Select(v => v.Id).Order());
+        Assert.All(all.Vessels, v => Assert.True(v.CanWrite)); Assert.True(all.CanWrite); Assert.Empty(all.Coverage);
+        Assert.Equal(all.Items.OrderByDescending(i => i.SavedAt).ThenBy(i => i.Id).Select(i => i.Id), all.Items.Select(i => i.Id));
+        var one = (await c.GetFromJsonAsync<ServiceReportPageDto>($"/api/v1/service-reports?vesselId={SeedVessel.Id}", Ct))!;
+        Assert.Equal(all.Items.Where(i => i.VesselId == SeedVessel.Id), one.Items);
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.GetAsync("/api/v1/service-reports?assetId=not-a-guid", Ct)).StatusCode);
+
+        await AssertTechnicalScope(c, "/api/v1/service-reports");
+        OnlySeedVessel(host.Services); await Token(c);
+        var narrow = (await c.GetFromJsonAsync<ServiceReportPageDto>("/api/v1/service-reports", Ct))!;
+        Assert.Contains(narrow.Items, i => i.Id == first.Id); Assert.DoesNotContain(narrow.Items, i => i.Id == second.Id);
+        Assert.Equal(SeedVessel.Id, Assert.Single(narrow.Vessels).Id);
+        await AssertCode(await c.GetAsync($"/api/v1/service-reports?vesselId={SecondVessel.Id}", Ct), HttpStatusCode.NotFound, "resource_not_found");
     }
 }

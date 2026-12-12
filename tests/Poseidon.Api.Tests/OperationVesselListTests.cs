@@ -43,4 +43,25 @@ public sealed class OperationVesselListTests
         Assert.False(OperationVesselList.KnownKeys(Query(("offset", ["1", "2"])), "offset"));
         Assert.False(OperationVesselList.KnownKeys(Query(("offset", ["1"]))));
     }
+
+    [Fact]
+    [Trait("Requirement", "OP-02")]
+    public void Only_a_page_without_a_vessel_filter_reports_the_vessel_bound()
+    {
+        Assert.Equal([OperationVesselList.VesselLimitExceeded], OperationVesselList.Coverage(true, null));
+        Assert.Empty(OperationVesselList.Coverage(true, Guid.NewGuid()));
+        Assert.Empty(OperationVesselList.Coverage(false, null));
+        var reach = new OperationVesselReach(null, [], [], true);
+        Assert.Equal([OperationVesselList.VesselLimitExceeded], reach.Coverage);
+        Assert.Empty((reach with { Filter = Guid.NewGuid() }).Coverage);
+    }
+
+    [Fact]
+    [Trait("Requirement", "OP-02")]
+    public void Technical_list_query_keys_stay_closed_with_an_optional_vessel()
+    {
+        Assert.True(OperationVesselList.KnownKeys(Query(("assetId", ["x"]), ("workOrderId", ["y"]), ("offset", ["0"])), "offset", "assetId", "workOrderId"));
+        Assert.False(OperationVesselList.KnownKeys(Query(("assetId", ["x"])), "offset"));
+        Assert.False(OperationVesselList.KnownKeys(Query(("vesselId", ["a", "b"]))));
+    }
 }

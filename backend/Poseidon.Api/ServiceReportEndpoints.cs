@@ -21,8 +21,10 @@ public sealed record ServiceReportRevisionDto(Guid ReportId, Guid VesselId, long
     ServiceReportLinkPin? Equipment, ServiceReportLinkPin? WorkOrder, ServiceReportLinkPin[] Defects, ServiceReportEvidencePin[] Evidence, string Hash,
     Guid ActorId, DateTimeOffset SavedAt, string Provenance);
 public sealed record ServiceReportListItemDto(Guid Id, string ReportNo, string? ServiceProvider, string? ServiceDate, string State, long Revision,
-    Guid? AssetId, Guid? WorkOrderId, long? VerifiedRevision, DateTimeOffset SavedAt, string Provenance);
-public sealed record ServiceReportPageDto(ServiceReportListItemDto[] Items, int Offset, int Limit, bool HasMore, bool CanWrite);
+    Guid? AssetId, Guid? WorkOrderId, long? VerifiedRevision, DateTimeOffset SavedAt, string Provenance, Guid VesselId, string VesselCode, string VesselName);
+// OP-02: without a vessel filter the page holds the reports of every vessel in scope. CanWrite is then "on some vessel"; Vessels carries the create
+// predicate per vessel. Coverage says when the vessels were cut. Capabilities stay a read of one vessel (/capabilities?vesselId=).
+public sealed record ServiceReportPageDto(ServiceReportListItemDto[] Items, int Offset, int Limit, bool HasMore, bool CanWrite, OperationVesselDto[] Vessels, string[] Coverage);
 public sealed record ServiceReportCapabilitiesDto(Guid VesselId, bool CanRead, bool CanWrite, bool CanVerify, bool CanLinkWorkOrder, bool CanLinkDefect,
     bool CanAttachEvidence, string[] MeasurementResults);
 
@@ -278,21 +280,24 @@ public static class ServiceReportEndpoints
             r.State == ServiceReportPolicy.Verified && CanWrite(actor, vessel), r.Provenance, r.SavedAt);
     }
 
+    // OP-02: vesselId is optional. Given, the page of that vessel as before (400, 403, 404, then the other keys). Absent, the reports of every
+    // vessel in the reader's scope, newest first, in the same page size; the equipment and work-order filters apply on every vessel.
     private static async Task<IResult> List(HttpContext h, PoseidonDbContext db)
     {
-        var (actor, vessel, failure) = await TechnicalRecordCommands.ReadGate(h, db, ReadAction, CanRead, "offset", "assetId", "workOrderId");
-        if (failure != null) return failure;
+        var (actor, reach, failure) = await TechnicalRecordCommands.ListGate(h, db, ReadAction, CanRead, "offset", "assetId", "workOrderId");
+        if (failure != null) return failure; var ids = reach!.Ids;
         var offset = 0; Guid? asset = null, workOrder = null;
         if (h.Request.Query.ContainsKey("offset") && (!int.TryParse(h.Request.Query["offset"], NumberStyles.None, CultureInfo.InvariantCulture, out offset) || offset > 100000))
             return await TechnicalRecordCommands.Fail(h, ReadAction, 400, "invalid_query");
         if (h.Request.Query.ContainsKey("assetId")) { if (!Guid.TryParseExact(h.Request.Query["assetId"], "D", out var a)) return await TechnicalRecordCommands.Fail(h, ReadAction, 400, "invalid_query"); asset = a; }
         if (h.Request.Query.ContainsKey("workOrderId")) { if (!Guid.TryParseExact(h.Request.Query["workOrderId"], "D", out var w)) return await TechnicalRecordCommands.Fail(h, ReadAction, 400, "invalid_query"); workOrder = w; }
-        var rows = await db.ServiceReports.AsNoTracking().Where(r => r.VesselId == vessel && (asset == null || r.AssetId == asset) && (workOrder == null || r.WorkOrderId == workOrder))
+        var rows = await db.ServiceReports.AsNoTracking().Where(r => ids.Contains(r.VesselId) && (asset == null || r.AssetId == asset) && (workOrder == null || r.WorkOrderId == workOrder))
             .OrderByDescending(r => r.SavedAt).ThenBy(r => r.Id).Skip(offset).Take(26).ToArrayAsync(h.RequestAborted);
         var items = rows.Take(25).Select(r => { var content = Content(r.ContentJson); return new ServiceReportListItemDto(r.Id, r.ReportNo, content.ServiceProvider,
-            content.ServiceDate, r.State, r.Revision, r.AssetId, r.WorkOrderId, r.VerifiedRevision, r.SavedAt, r.Provenance); }).ToArray();
-        await TechnicalRecordCommands.Audit(h, ReadAction, "Success", vessel);
-        return Results.Json(new ServiceReportPageDto(items, offset, 25, rows.Length > 25, CanWrite(actor, vessel)), Json);
+            content.ServiceDate, r.State, r.Revision, r.AssetId, r.WorkOrderId, r.VerifiedRevision, r.SavedAt, r.Provenance, r.VesselId, reach.Named(r.VesselId).Code, reach.Named(r.VesselId).Name); }).ToArray();
+        var vessels = OperationVesselList.Describe(reach.Scoped, v => CanWrite(actor, v));
+        await TechnicalRecordCommands.Audit(h, ReadAction, "Success", reach.Filter);
+        return Results.Json(new ServiceReportPageDto(items, offset, 25, rows.Length > 25, reach.Filter is { } f ? CanWrite(actor, f) : vessels.Any(v => v.CanWrite), vessels, reach.Coverage), Json);
     }
 
     private static async Task<IResult> Capabilities(HttpContext h, PoseidonDbContext db)
