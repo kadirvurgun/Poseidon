@@ -2443,6 +2443,40 @@
         "x-poseidon-profile": "NATIVE-COMMAND-1"
       }
     },
+    "/api/v1/setup-checklist": {
+      "get": {
+        "tags": [
+          "SetupChecklistEndpoints"
+        ],
+        "description": "First-time setup checklist (tenant-wide directory readers and managers): the 13 master-data steps in setup order with COMPLETE (count > 0), MISSING (count 0) or NOT_READABLE (the caller lacks the read right of the step's own list, or the source cannot be counted; count null). No query keys are accepted (⇒ 400).",
+        "operationId": "GetSetupChecklist",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SetupChecklistDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
     "/api/v1/workspace/context": {
       "get": {
         "tags": [
@@ -122391,6 +122425,52 @@
           }
         }
       },
+      "SetupChecklistDto": {
+        "required": [
+          "contractVersion",
+          "asOf",
+          "steps"
+        ],
+        "type": "object",
+        "properties": {
+          "contractVersion": {
+            "type": "string"
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SetupChecklistStepDto"
+            }
+          }
+        }
+      },
+      "SetupChecklistStepDto": {
+        "required": [
+          "key",
+          "state",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "count": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "SeverityRule": {
         "required": [
           "severity",
@@ -141537,6 +141617,9 @@
     },
     {
       "name": "PartCatalogEndpoints"
+    },
+    {
+      "name": "SetupChecklistEndpoints"
     },
     {
       "name": "WorkspaceBadgeEndpoints"
