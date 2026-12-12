@@ -11672,6 +11672,22 @@
       "vesselLimit": "Plus de remorqueurs que la liste ne peut lire ; seules les missions des premiers remorqueurs sont affichées.",
       "noJobs": "Aucune mission sur les remorqueurs visibles.",
       "noTugs": "Aucun remorqueur visible."
+    },
+    "ShipOpsFleet_tsx_copy": {
+      "records": "Enregistrements",
+      "type": "Type",
+      "recordDate": "Date d'enregistrement",
+      "eventStart": "Début de l'événement",
+      "sofState": "État du SOF",
+      "blockers": "Points ouverts",
+      "revision": "Révision",
+      "savedAt": "Dernier enregistrement",
+      "notEntered": "Non saisi",
+      "unknown": "Inconnu",
+      "entered": "La liste affiche les valeurs du brouillon telles que saisies. Rien ici n'est vérifié ni revu.",
+      "vesselLimit": "Plus de navires que la liste ne peut lire ; seuls les enregistrements des premiers navires sont affichés.",
+      "withheld": "Certains enregistrements ne sont pas affichés car une source liée ne vous est plus accessible.",
+      "empty": "Il n'y a aucun enregistrement sur les navires que vous pouvez voir."
     }
   },
   "pairs": {

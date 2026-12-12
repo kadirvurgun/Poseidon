@@ -18,12 +18,12 @@ Liman faaliyeti ve SOF sayfası, seçili geminin **liman olaylarını** kanıt r
 - **Başka bir kayda bağlanan alanlar** (sefer, liman, liman uğrağı, protesto mektubu, kanıt) listeden adıyla seçilir. O modülün okuma yetkisi gerekir; yoksa form bunu söyler ve alan Bilinmiyor kalabilir.
 - Liman, şirketin **Liman listesi** kaydından gelir (**Parametreler ve sistem tanımları**, **Şirket kuralları** sekmesi). Listeyi ikinci bir kişi onaylar.
 - Liman uğrağı **Sefer merkezi** sayfasında girilir. Önce seferi ve limanı seçin; yalnız onların uğrakları sunulur.
-- Üst bağlam çubuğunda **doğru şirket ve gemiyi** seçin. Gemi seçili değilse sayfa "Gemi seçin" listesini gösterir.
+- Gemi seçili değilse sayfa **görebildiğiniz tüm gemilerin** kayıtlarıyla, **Gemi** sütunu ve filtresiyle açılır; bir satırı açmak o geminin kaydına gider. **Yeni**, kaydın hangi gemi için olduğunu sorar (yalnız yazabildiğiniz gemiler). Liste beyan edilen değerleri girildiği gibi gösterir, asla doğrulanmış olarak göstermez.
 - Okumak için `operations.port.read`, taslak kaydetmek için `operations.port.write` ve bu gemide düzenleme hakkı gerekir.
 - Kesinleştirmek için `operations.port.write`, bu gemide düzenleme hakkı ve `operations.port.finalize` ile birlikte bu gemi için geçerli bir kesinleştirme ataması (Kaptan, Birinci Zabit veya Başmühendis) gerekir.
 
 ## Adım adım
-1. Gemiyi seçin. **Kayıtlı liman olay çizelgesi** dönen olayları sunucunun UTC sırasıyla listeler. **Dönen sayfayı filtrele** yalnız bu sayfayı daraltır.
+1. Tüm gemiler listesinde bir satır seçin veya **Gemi** ile filtreleyin. **Kayıtlı liman olay çizelgesi** dönen olayları sunucunun UTC sırasıyla listeler. **Dönen sayfayı filtrele** yalnız bu sayfayı daraltır.
 2. Listenin altındaki **Statement of Facts zaman çizelgesi** bölümünü okuyun: her olay **Kayıtlı aralık**, **Gecikme nedeni** ve **Açıklamalar** ile gösterilir.
 3. **Yeni taslak kaydı** düğmesine basın. **Liman uğrağı bağlamı**, **Kayıtlı faaliyet ve zaman**, **Yük ve su çekimi beyanları** ve **Destek, istisnalar ve kanıt** gruplarını doldurun. Olay zamanları Z veya açık UTC farkı içermelidir.
 4. **Doğrulanmamış taslağı kaydet** düğmesine basın. Her kayıt **Kayıtlı sürüm geçmişi** altına yeni sürüm ekler.

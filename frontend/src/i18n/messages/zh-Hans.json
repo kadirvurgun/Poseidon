@@ -11672,6 +11672,22 @@
       "vesselLimit": "拖轮数量超过列表可读取的上限；仅显示前面拖轮的作业。",
       "noJobs": "您可见的拖轮上没有作业。",
       "noTugs": "没有您可见的拖轮。"
+    },
+    "ShipOpsFleet_tsx_copy": {
+      "records": "记录",
+      "type": "类型",
+      "recordDate": "记录日期",
+      "eventStart": "事件开始",
+      "sofState": "SOF 状态",
+      "blockers": "未决事项",
+      "revision": "修订",
+      "savedAt": "上次保存",
+      "notEntered": "未填写",
+      "unknown": "未知",
+      "entered": "列表按填写内容显示草稿值。此处没有任何内容经过核实或审核。",
+      "vesselLimit": "船舶数量超出列表可读取的范围；仅显示前面船舶的记录。",
+      "withheld": "部分记录未显示，因为某个关联来源已不再对您开放。",
+      "empty": "您可见的船舶上没有记录。"
     }
   },
   "pairs": {

@@ -416,4 +416,56 @@ public sealed partial class DirectoryWorkspaceTests
         if (Tug.Id != SeedVessel.Id) Assert.DoesNotContain(narrow.Items, i => i.Id == tug.Id);
         if (ReviewShip.Id != SeedVessel.Id) Assert.DoesNotContain(narrow.Items, i => i.Id == ship.Id);
     }
+
+    [Theory]
+    [Trait("Requirement", "OP-05")]
+    [InlineData("Fuel", "bdn_no")][InlineData("Port", "remarks")]
+    public async Task Ship_operation_list_without_a_vessel_reads_every_ship_in_scope_with_the_one_vessel_fence(string kind, string field)
+    {
+        await using var host = Host(); using var c = Client(host); ShipOpsPermissions(host.Services); await Token(c);
+        var route = "/api/v1/" + (kind == "Fuel" ? "fuel-bunker-logs" : "port-activity-sof");
+        var second = seed.Vessels.FirstOrDefault(v => v.TenantId == SeedVessel.TenantId && v.Kind == Persistence.VesselKind.Ship && v.Id != SeedVessel.Id);
+        async Task<ShipOpsRecordDto> Draft(Guid vessel)
+        {
+            using var r = await ShipOpsSend(c, kind, new ShipOpsDraftCommand(Guid.NewGuid(), 0, new() { [field] = new("Known", "FICTIONAL OP-05 fleet row") }, "INITIAL_AUTHORING"), vessel: vessel);
+            Assert.Equal(HttpStatusCode.OK, r.StatusCode); return (await r.Content.ReadFromJsonAsync<ShipOpsRecordDto>(Ct))!;
+        }
+        var first = await Draft(SeedVessel.Id); var other = second == null ? null : await Draft(second.Id);
+
+        var all = (await c.GetFromJsonAsync<ShipOpsPageDto>(route, Ct))!;
+        Assert.Contains(all.Items, i => i.Id == first.Id && i.VesselId == SeedVessel.Id);
+        if (other != null) Assert.Contains(all.Items, i => i.Id == other.Id && i.VesselId == second!.Id);
+        Assert.All(all.Fleet, v => Assert.Equal("Ship", v.Kind)); Assert.DoesNotContain(all.Fleet, v => v.Id == ForeignVessel.Id);
+        Assert.Contains(all.Fleet, v => v.Id == SeedVessel.Id && v.Code == SeedVessel.Code && v.Name == SeedVessel.Name && v.CanWrite);
+        Assert.All(all.Items, i => Assert.Contains(all.Fleet, v => v.Id == i.VesselId));
+        Assert.True(all.CanWrite); Assert.Empty(all.Coverage); Assert.Equal(25, all.Limit);
+        Assert.All(all.Items, i => { Assert.Equal("DRAFT", i.State); Assert.Equal("UserDeclaredUnverified", i.Provenance); });
+
+        // With a vessel the page is the vessel-scoped read of before; the all-vessel rows of that vessel carry the same values.
+        var one = (await c.GetFromJsonAsync<ShipOpsPageDto>(ShipOpsPath(kind), Ct))!;
+        Assert.All(one.Items, i => Assert.Equal(SeedVessel.Id, i.VesselId));
+        var mine = all.Items.Where(i => i.VesselId == SeedVessel.Id).ToArray();
+        Assert.Equal(JsonSerializer.Serialize(mine), JsonSerializer.Serialize(one.Items.Where(i => mine.Any(m => m.Id == i.Id)).ToArray()));
+        Assert.True(one.CanWrite); Assert.Empty(one.Coverage);
+
+        // A foreign tenant's or an unknown vessel is one generic 404; malformed or extra keys are 400.
+        await AssertCode(await c.GetAsync($"{route}?vesselId={ForeignVessel.Id}", Ct), HttpStatusCode.NotFound, "resource_not_found");
+        await AssertCode(await c.GetAsync($"{route}?vesselId={Guid.NewGuid()}", Ct), HttpStatusCode.NotFound, "resource_not_found");
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.GetAsync($"{route}?vesselId=not-a-guid", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.GetAsync($"{route}?tenantId={SeedVessel.TenantId}", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.GetAsync($"{route}?offset=x", Ct)).StatusCode);
+
+        // A reader granted one vessel sees that vessel only; another Ship of the tenant is out of scope (404 as a filter).
+        OnlySeedVessel(host.Services); await Token(c);
+        var narrow = (await c.GetFromJsonAsync<ShipOpsPageDto>(route, Ct))!;
+        Assert.Contains(narrow.Items, i => i.Id == first.Id); Assert.All(narrow.Items, i => Assert.Equal(SeedVessel.Id, i.VesselId));
+        Assert.Equal(SeedVessel.Id, Assert.Single(narrow.Fleet).Id);
+        if (second != null) await AssertCode(await c.GetAsync($"{route}?vesselId={second.Id}", Ct), HttpStatusCode.NotFound, "resource_not_found");
+
+        // Without the module read permission the all-vessel list is refused like the one-vessel list.
+        var settings = host.Services.GetRequiredService<FederationSettings>();
+        settings.Memberships[0] = settings.Memberships[0] with { Permissions = [.. settings.Memberships[0].Permissions.Where(p => !p.StartsWith("operations.", StringComparison.Ordinal))] };
+        await Token(c);
+        Assert.Equal(HttpStatusCode.Forbidden, (await c.GetAsync(route, Ct)).StatusCode);
+    }
 }

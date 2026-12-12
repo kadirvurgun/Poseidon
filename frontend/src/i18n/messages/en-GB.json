@@ -11672,6 +11672,22 @@
       "vesselLimit": "More tugs than the list can read; only the jobs of the first tugs are shown.",
       "noJobs": "There are no jobs on the tugs you can see.",
       "noTugs": "There are no tugs you can see."
+    },
+    "ShipOpsFleet_tsx_copy": {
+      "records": "Records",
+      "type": "Type",
+      "recordDate": "Record date",
+      "eventStart": "Event start",
+      "sofState": "SOF state",
+      "blockers": "Open points",
+      "revision": "Revision",
+      "savedAt": "Last saved",
+      "notEntered": "Not entered",
+      "unknown": "Unknown",
+      "entered": "The list shows the draft values as entered. Nothing here is verified or reviewed.",
+      "vesselLimit": "More ships than the list can read; only the records of the first ships are shown.",
+      "withheld": "Some records are not shown because a linked source is no longer available to you.",
+      "empty": "There are no records on the ships you can see."
     }
   },
   "pairs": {

@@ -2,21 +2,25 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { isGuid } from './identifiers'
 import { shipOpsScreen, type ShipOpsKind } from './ship-operation-fields'
 import type { ShipOpsOriginSelector } from './ship-operation-origin'
-export type ShipOpsLocation = { kind: ShipOpsKind; vessel: string | null; id: string | null; offset: number; origin?: ShipOpsOriginSelector; invalid?: boolean }
+export type ShipOpsLocation = { kind: ShipOpsKind; vessel: string | null; id: string | null; offset: number; origin?: ShipOpsOriginSelector; create?: boolean; invalid?: boolean }
 export function readShipOpsLocation(path = window.location.pathname + window.location.search): ShipOpsLocation {
   const invalid: ShipOpsLocation = { kind: 'Fuel', vessel: null, id: null, offset: 0, invalid: true }
   const [pathname, query = '', extra] = path.split('?'), match = /^\/app\/(fuel-bunker-log|port-activity-sof)(?:\/([0-9a-f-]{36}))?\/?$/.exec(pathname)
   if (!match || extra !== undefined) return invalid
   const kind = match[1] === 'fuel-bunker-log' ? 'Fuel' : 'Port', vessel = match[2] ?? null, params = new URLSearchParams(query), id = params.get('id'), offset = params.get('offset') ?? '0'
   const originKind = params.get('originKind'), originId = params.get('originId'), revision = params.get('originRevision'), hasOrigin = originKind !== null || originId !== null || revision !== null
-  if (vessel !== null && !isGuid(vessel) || id !== null && (!vessel || !isGuid(id)) || !/^(?:0|[1-9][0-9]*)$/.test(offset) || Number(offset) > 100000 || id !== null && Number(offset) !== 0 || [...params.keys()].some(key => !['id', 'offset', 'originKind', 'originId', 'originRevision'].includes(key) || params.getAll(key).length !== 1)) return invalid
+  if (vessel !== null && !isGuid(vessel) || id !== null && (!vessel || !isGuid(id)) || !/^(?:0|[1-9][0-9]*)$/.test(offset) || Number(offset) > 100000 || id !== null && Number(offset) !== 0 || [...params.keys()].some(key => !['id', 'offset', 'originKind', 'originId', 'originRevision', 'new'].includes(key) || params.getAll(key).length !== 1)) return invalid
   if (hasOrigin && (!vessel || id !== null || Number(offset) !== 0 || !(originKind === 'Noon' || kind === 'Fuel' && originKind === 'Engine') || !isGuid(originId) || revision === null || !/^[1-9][0-9]*$/.test(revision) || !Number.isSafeInteger(Number(revision)))) return invalid
-  return { kind, vessel, id, offset: Number(offset), ...(hasOrigin ? { origin: { kind: originKind as 'Noon' | 'Engine', id: originId!, revision: Number(revision) } } : {}) }
+  // OP-05: ?new=1 on one Ship opens its empty form (the all-vessel grid asks for the Ship first).
+  const create = params.get('new')
+  if (create !== null && (create !== '1' || !vessel || id !== null || hasOrigin || Number(offset) !== 0)) return invalid
+  return { kind, vessel, id, offset: Number(offset), ...(create ? { create: true } : {}), ...(hasOrigin ? { origin: { kind: originKind as 'Noon' | 'Engine', id: originId!, revision: Number(revision) } } : {}) }
 }
 export function shipOpsLocationPath(route: ShipOpsLocation) {
   const params = new URLSearchParams()
   if (route.id) params.set('id', route.id)
   if (route.offset) params.set('offset', String(route.offset))
+  if (route.create) params.set('new', '1')
   if (route.origin) { params.set('originKind', route.origin.kind); params.set('originId', route.origin.id); params.set('originRevision', String(route.origin.revision)) }
   return '/app/' + shipOpsScreen(route.kind) + (route.vessel ? '/' + route.vessel : '') + (params.size ? '?' + params : '')
 }

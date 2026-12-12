@@ -11672,6 +11672,22 @@
       "vesselLimit": "Mehr Schlepper, als die Liste lesen kann; nur die Aufträge der ersten Schlepper werden gezeigt.",
       "noJobs": "Auf den sichtbaren Schleppern gibt es keine Aufträge.",
       "noTugs": "Sie sehen keine Schlepper."
+    },
+    "ShipOpsFleet_tsx_copy": {
+      "records": "Einträge",
+      "type": "Art",
+      "recordDate": "Eintragsdatum",
+      "eventStart": "Ereignisbeginn",
+      "sofState": "SOF-Status",
+      "blockers": "Offene Punkte",
+      "revision": "Revision",
+      "savedAt": "Zuletzt gespeichert",
+      "notEntered": "Nicht erfasst",
+      "unknown": "Unbekannt",
+      "entered": "Die Liste zeigt die Entwurfswerte wie erfasst. Nichts hier ist verifiziert oder geprüft.",
+      "vesselLimit": "Mehr Schiffe, als die Liste lesen kann; nur die Einträge der ersten Schiffe werden angezeigt.",
+      "withheld": "Einige Einträge werden nicht angezeigt, weil eine verknüpfte Quelle für Sie nicht mehr verfügbar ist.",
+      "empty": "Auf den Schiffen, die Sie sehen können, gibt es keine Einträge."
     }
   },
   "pairs": {

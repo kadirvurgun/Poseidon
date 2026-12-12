@@ -33305,6 +33305,8 @@ export interface components {
             canWrite: boolean;
             sourceVersion: string;
             offline: components["schemas"]["ShipOpsOfflineDto"];
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
         };
         ShipOpsRecordDto: {
             /** Format: uuid */

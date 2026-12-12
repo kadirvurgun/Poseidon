@@ -11672,6 +11672,22 @@
       "vesselLimit": "Hinaajia on enemmän kuin luettelo voi lukea; vain ensimmäisten hinaajien työt näytetään.",
       "noJobs": "Näkyvillä hinaajilla ei ole töitä.",
       "noTugs": "Sinulle ei näy hinaajia."
+    },
+    "ShipOpsFleet_tsx_copy": {
+      "records": "Kirjaukset",
+      "type": "Tyyppi",
+      "recordDate": "Kirjauspäivä",
+      "eventStart": "Tapahtuman alku",
+      "sofState": "SOF-tila",
+      "blockers": "Avoimet kohdat",
+      "revision": "Revisio",
+      "savedAt": "Viimeksi tallennettu",
+      "notEntered": "Ei syötetty",
+      "unknown": "Tuntematon",
+      "entered": "Luettelo näyttää luonnoksen arvot syötettyinä. Mitään tässä ei ole varmennettu tai tarkastettu.",
+      "vesselLimit": "Aluksia on enemmän kuin luettelo voi lukea; vain ensimmäisten alusten kirjaukset näytetään.",
+      "withheld": "Joitakin kirjauksia ei näytetä, koska linkitetty lähde ei ole enää käytettävissäsi.",
+      "empty": "Näkemilläsi aluksilla ei ole kirjauksia."
     }
   },
   "pairs": {

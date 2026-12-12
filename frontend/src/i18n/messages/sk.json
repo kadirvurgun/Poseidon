@@ -11672,6 +11672,22 @@
       "vesselLimit": "Remorkérov je viac, než zoznam dokáže načítať; zobrazené sú len práce prvých remorkérov.",
       "noJobs": "Na viditeľných remorkéroch nie sú žiadne práce.",
       "noTugs": "Nevidíte žiadne remorkéry."
+    },
+    "ShipOpsFleet_tsx_copy": {
+      "records": "Záznamy",
+      "type": "Typ",
+      "recordDate": "Dátum záznamu",
+      "eventStart": "Začiatok udalosti",
+      "sofState": "Stav SOF",
+      "blockers": "Otvorené body",
+      "revision": "Revízia",
+      "savedAt": "Naposledy uložené",
+      "notEntered": "Nezadané",
+      "unknown": "Neznáme",
+      "entered": "Zoznam ukazuje hodnoty konceptu tak, ako boli zadané. Nič tu nie je overené ani preskúmané.",
+      "vesselLimit": "Lodí je viac, než zoznam dokáže načítať; zobrazujú sa len záznamy prvých lodí.",
+      "withheld": "Niektoré záznamy sa nezobrazujú, pretože prepojený zdroj vám už nie je dostupný.",
+      "empty": "Na lodiach, ktoré vidíte, nie sú žiadne záznamy."
     }
   },
   "pairs": {

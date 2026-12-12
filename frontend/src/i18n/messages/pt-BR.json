@@ -11672,6 +11672,22 @@
       "vesselLimit": "Há mais rebocadores do que a lista consegue ler; só os serviços dos primeiros são mostrados.",
       "noJobs": "Não há serviços nos rebocadores que você vê.",
       "noTugs": "Não há rebocadores que você veja."
+    },
+    "ShipOpsFleet_tsx_copy": {
+      "records": "Registros",
+      "type": "Tipo",
+      "recordDate": "Data do registro",
+      "eventStart": "Início do evento",
+      "sofState": "Estado do SOF",
+      "blockers": "Pontos em aberto",
+      "revision": "Revisão",
+      "savedAt": "Último salvamento",
+      "notEntered": "Não informado",
+      "unknown": "Desconhecido",
+      "entered": "A lista mostra os valores do rascunho como informados. Nada aqui está verificado ou revisado.",
+      "vesselLimit": "Há mais navios do que a lista consegue ler; apenas os registros dos primeiros navios são mostrados.",
+      "withheld": "Alguns registros não são mostrados porque uma fonte vinculada não está mais disponível para você.",
+      "empty": "Não há registros nos navios que você pode ver."
     }
   },
   "pairs": {

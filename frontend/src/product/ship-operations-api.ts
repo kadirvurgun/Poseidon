@@ -7,7 +7,11 @@ export type ShipOpsOffline = { supported: false; state: 'UNAVAILABLE'; operation
 export type ShipOperationOriginPin = { kind: 'Noon' | 'Engine'; id: string; revision: number; version: number; hash: string; sourceVersion: string }
 export type ShipOpsRecord = { id: string; vesselId: string; kind: ShipOpsKind; revision: number; version: number; fields: ShipOpsFields; state: 'DRAFT'; provenance: 'UserDeclaredUnverified' | 'SyntheticUnverified'; savedAt: string; hash: string; sourceVersion: string; blockers: string[]; currentRevision: boolean; canEdit: boolean; origin: ShipOperationOriginPin | null }
 export type ShipOpsCapabilities = { vesselId: string; kind: ShipOpsKind; canRead: boolean; canWrite: boolean; canReview: false; canSubmit: false; schema: ShipOpsFieldDefinition[]; sourceVersion: string; offline: ShipOpsOffline }
-export type ShipOpsPage = { items: ShipOpsRecord[]; offset: number; limit: 25; hasMore: boolean; canWrite: boolean; sourceVersion: string; offline: ShipOpsOffline }
+// OP-05: fleet names the reader's Ships with the server's create predicate per Ship; coverage says when an all-vessel page was cut or withheld rows.
+export type ShipOpsVessel = { id: string; code: string; name: string; kind: 'Ship'; canWrite: boolean }
+export type ShipOpsPage = { items: ShipOpsRecord[]; offset: number; limit: 25; hasMore: boolean; canWrite: boolean; sourceVersion: string; offline: ShipOpsOffline; fleet: ShipOpsVessel[]; coverage: ShipOpsCoverage[] }
+export const shipOpsCoverageCodes = ['VesselScopeLimitExceeded', 'ShipOperationsWithheld'] as const
+export type ShipOpsCoverage = typeof shipOpsCoverageCodes[number]
 export type ShipOpsHistory = { items: ShipOpsRecord[]; offset: number; limit: 25; hasMore: boolean }
 export type ShipOpsAttempt = { owner: string; id: string; vessel: string; kind: ShipOpsKind; key: string; expectedVersion: number; body: string }
 export const shipOpsOriginSourceVersion = '14.02:3b30f8e779890b3d4291fa41d4d55502dbd2c876894bc5e7f6dee7fe2f3e4018:2128-2185:v46.3'
@@ -81,6 +85,25 @@ function page(value: unknown, vessel: string, kind: ShipOpsKind, offset: number,
   if (new Set(items.map(row => historyId ? row.revision : row.id)).size !== items.length) fail()
   return { items, offset, limit: 25, hasMore: value.hasMore }
 }
+function fleet(value: unknown): ShipOpsVessel[] {
+  if (!Array.isArray(value) || value.length > 500) fail()
+  for (const v of value) if (!exact(v, ['id', 'code', 'name', 'kind', 'canWrite']) || !isGuid(v.id) || !text(v.code, 200) || !text(v.name, 400) || v.kind !== 'Ship' || typeof v.canWrite !== 'boolean') fail()
+  if (new Set(value.map(v => (v as ShipOpsVessel).id)).size !== value.length) fail()
+  return value as ShipOpsVessel[]
+}
+function coverage(value: unknown): ShipOpsCoverage[] {
+  if (!Array.isArray(value) || value.length > shipOpsCoverageCodes.length || !value.every(code => shipOpsCoverageCodes.includes(code)) || new Set(value).size !== value.length) fail()
+  return value as ShipOpsCoverage[]
+}
+const pageKeys = ['items', 'offset', 'limit', 'hasMore', 'canWrite', 'sourceVersion', 'offline', 'fleet', 'coverage'] as const
+// OP-05: the all-vessel page. Each row decodes against its own Ship, which must be one of the page's fleet; canWrite is "some Ship".
+export function decodeShipOpsFleetPage(value: unknown, kind: ShipOpsKind, offset: number): ShipOpsPage {
+  if (!exact(value, pageKeys) || typeof value.canWrite !== 'boolean' || value.sourceVersion !== shipOpsSourceVersion || !Array.isArray(value.items) || value.items.length > 25 || value.offset !== offset || value.limit !== 25 || typeof value.hasMore !== 'boolean') fail()
+  const vessels = fleet(value.fleet), known = new Set(vessels.map(v => v.id))
+  const items = value.items.map(row => { const vessel = object(row) && typeof row.vesselId === 'string' && known.has(row.vesselId) ? row.vesselId : fail(); return decodeShipOpsRecord(row, vessel, kind) })
+  if (new Set(items.map(row => row.id)).size !== items.length || value.canWrite !== vessels.some(v => v.canWrite)) fail()
+  return { items, offset, limit: 25, hasMore: value.hasMore, canWrite: value.canWrite, sourceVersion: shipOpsSourceVersion, offline: offline(value.offline), fleet: vessels, coverage: coverage(value.coverage) }
+}
 const resource = (kind: ShipOpsKind, vessel: string, id?: string) => { if (!isGuid(vessel) || id !== undefined && !isGuid(id)) throw new ApiError(400, 'invalid_context'); return (kind === 'Fuel' ? 'fuel-bunker-logs' : 'port-activity-sof') + (id ? '/' + id : '') + '?vesselId=' + vessel }
 const offsetQuery = (offset: number) => { if (!integer(offset, 0, 100000)) throw new ApiError(400, 'invalid_context'); return String(offset) }
 export function freezeShipOpsCommand(kind: ShipOpsKind, vessel: string, id: string, owner: string, fields: ShipOpsFields, record: ShipOpsRecord | null, origin: ShipOperationOriginPin | null): ShipOpsAttempt {
@@ -91,7 +114,8 @@ export function freezeShipOpsCommand(kind: ShipOpsKind, vessel: string, id: stri
 }
 export const shipOperationsApi = {
   capabilities: async (kind: ShipOpsKind, vessel: string, signal: AbortSignal) => { resource(kind, vessel); return decodeShipOpsCapabilities(await request<unknown>((kind === 'Fuel' ? 'fuel-bunker-logs' : 'port-activity-sof') + '/capabilities?vesselId=' + vessel, signal), vessel, kind) },
-  list: async (kind: ShipOpsKind, vessel: string, offset: number, signal: AbortSignal): Promise<ShipOpsPage> => { const value = await request<unknown>(resource(kind, vessel) + '&offset=' + offsetQuery(offset), signal); if (!exact(value, ['items', 'offset', 'limit', 'hasMore', 'canWrite', 'sourceVersion', 'offline']) || typeof value.canWrite !== 'boolean' || value.sourceVersion !== shipOpsSourceVersion) fail(); return { ...page(value, vessel, kind, offset), canWrite: value.canWrite, sourceVersion: shipOpsSourceVersion, offline: offline(value.offline) } },
+  list: async (kind: ShipOpsKind, vessel: string, offset: number, signal: AbortSignal): Promise<ShipOpsPage> => { const value = await request<unknown>(resource(kind, vessel) + '&offset=' + offsetQuery(offset), signal); if (!exact(value, pageKeys) || typeof value.canWrite !== 'boolean' || value.sourceVersion !== shipOpsSourceVersion) fail(); return { ...page(value, vessel, kind, offset), canWrite: value.canWrite, sourceVersion: shipOpsSourceVersion, offline: offline(value.offline), fleet: fleet(value.fleet), coverage: coverage(value.coverage) } },
+  listAll: async (kind: ShipOpsKind, offset: number, signal: AbortSignal): Promise<ShipOpsPage> => decodeShipOpsFleetPage(await request<unknown>((kind === 'Fuel' ? 'fuel-bunker-logs' : 'port-activity-sof') + '?offset=' + offsetQuery(offset), signal), kind, offset),
   read: async (kind: ShipOpsKind, vessel: string, id: string, signal: AbortSignal) => decodeShipOpsRecord(await request<unknown>(resource(kind, vessel, id), signal), vessel, kind, id),
   history: async (kind: ShipOpsKind, vessel: string, id: string, offset: number, signal: AbortSignal) => { const base = resource(kind, vessel, id).replace('?vesselId=', '/history?vesselId='); const value = await request<unknown>(base + '&offset=' + offsetQuery(offset), signal); if (!exact(value, ['items', 'offset', 'limit', 'hasMore'])) fail(); return page(value, vessel, kind, offset, id) },
   save: async (attempt: ShipOpsAttempt, csrf: string, signal: AbortSignal) => { const value = await request<unknown>(resource(attempt.kind, attempt.vessel, attempt.expectedVersion ? attempt.id : undefined), signal, { method: attempt.expectedVersion ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Idempotency-Key': attempt.key }, body: attempt.body }); const receipt = decodeShipOpsRecord(value, attempt.vessel, attempt.kind, attempt.id); if (receipt.currentRevision || receipt.canEdit) fail(); return receipt },

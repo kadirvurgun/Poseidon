@@ -15,7 +15,7 @@ vi.mock('./ship-operations-api', async original => {
 })
 const vessel = '11111111-1111-4111-8111-111111111111', tenant = '10000000-0000-4000-8000-000000000002'
 const record = (origin: boolean) => ({ origin: origin ? { kind: 'Noon', id: '22222222-2222-4222-8222-222222222222', revision: 1, version: 1, hash: 'A'.repeat(64), sourceVersion: 'x' } : null }) as unknown as ShipOpsRecord
-const page = (items: ShipOpsRecord[]) => ({ items, offset: 0, limit: 25 as const, hasMore: false, canWrite: false, sourceVersion: 'x', offline: { supported: false as const, state: 'UNAVAILABLE' as const, operation: 'ShipOpsDraft' as const } })
+const page = (items: ShipOpsRecord[]) => ({ items, offset: 0, limit: 25 as const, hasMore: false, canWrite: false, sourceVersion: 'x', offline: { supported: false as const, state: 'UNAVAILABLE' as const, operation: 'ShipOpsDraft' as const }, fleet: [], coverage: [] })
 beforeEach(() => {
   history.replaceState(null, '', `/app/ship-demo/${vessel}`)
   vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true)

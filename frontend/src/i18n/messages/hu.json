@@ -11672,6 +11672,22 @@
       "vesselLimit": "Több vontatóhajó van, mint amennyit a lista beolvas; csak az első hajók munkái látszanak.",
       "noJobs": "A látható vontatóhajókon nincs munka.",
       "noTugs": "Nincs látható vontatóhajó."
+    },
+    "ShipOpsFleet_tsx_copy": {
+      "records": "Bejegyzések",
+      "type": "Típus",
+      "recordDate": "Bejegyzés dátuma",
+      "eventStart": "Esemény kezdete",
+      "sofState": "SOF állapot",
+      "blockers": "Nyitott pontok",
+      "revision": "Revízió",
+      "savedAt": "Utoljára mentve",
+      "notEntered": "Nincs megadva",
+      "unknown": "Ismeretlen",
+      "entered": "A lista a piszkozat értékeit a megadott formában mutatja. Itt semmi sincs ellenőrizve vagy felülvizsgálva.",
+      "vesselLimit": "Több hajó van, mint amennyit a lista be tud olvasni; csak az első hajók bejegyzései látszanak.",
+      "withheld": "Néhány bejegyzés nem látszik, mert egy kapcsolt forrás már nem érhető el Önnek.",
+      "empty": "A látható hajókon nincsenek bejegyzések."
     }
   },
   "pairs": {

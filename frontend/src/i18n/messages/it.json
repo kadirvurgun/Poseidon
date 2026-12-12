@@ -11672,6 +11672,22 @@
       "vesselLimit": "Più rimorchiatori di quanti l'elenco possa leggere; sono mostrati solo i lavori dei primi.",
       "noJobs": "Nessun lavoro sui rimorchiatori visibili.",
       "noTugs": "Nessun rimorchiatore visibile."
+    },
+    "ShipOpsFleet_tsx_copy": {
+      "records": "Registrazioni",
+      "type": "Tipo",
+      "recordDate": "Data di registrazione",
+      "eventStart": "Inizio evento",
+      "sofState": "Stato SOF",
+      "blockers": "Punti aperti",
+      "revision": "Revisione",
+      "savedAt": "Ultimo salvataggio",
+      "notEntered": "Non inserito",
+      "unknown": "Sconosciuto",
+      "entered": "L'elenco mostra i valori della bozza come inseriti. Nulla qui è verificato o revisionato.",
+      "vesselLimit": "Più navi di quante l'elenco possa leggere; sono mostrate solo le registrazioni delle prime navi.",
+      "withheld": "Alcune registrazioni non sono mostrate perché una fonte collegata non è più disponibile per lei.",
+      "empty": "Non ci sono registrazioni sulle navi che può vedere."
     }
   },
   "pairs": {

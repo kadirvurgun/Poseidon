@@ -11672,6 +11672,22 @@
       "vesselLimit": "Römorkör sayısı sınırı aşıldı; listede yalnız ilk römorkörlerin işleri var.",
       "noJobs": "Görebildiğiniz römorkörlerde iş yok.",
       "noTugs": "Görebildiğiniz römorkör yok."
+    },
+    "ShipOpsFleet_tsx_copy": {
+      "records": "Kayıtlar",
+      "type": "Tür",
+      "recordDate": "Kayıt tarihi",
+      "eventStart": "Olay başlangıcı",
+      "sofState": "SOF durumu",
+      "blockers": "Açık noktalar",
+      "revision": "Revizyon",
+      "savedAt": "Son kayıt",
+      "notEntered": "Girilmedi",
+      "unknown": "Bilinmiyor",
+      "entered": "Liste taslak değerleri girildiği gibi gösterir. Buradaki hiçbir şey doğrulanmış veya incelenmiş değildir.",
+      "vesselLimit": "Listenin okuyabileceğinden fazla gemi var; yalnız ilk gemilerin kayıtları gösteriliyor.",
+      "withheld": "Bağlı bir kaynak artık size açık olmadığı için bazı kayıtlar gösterilmiyor.",
+      "empty": "Görebildiğiniz gemilerde kayıt yok."
     }
   },
   "pairs": {

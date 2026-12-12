@@ -17,12 +17,12 @@ Yakıt, ikmal ve ROB sayfası, seçili geminin **yakıt ve ikmal beyanlarını**
 ## Başlamadan önce
 - **Başka bir kayda bağlanan alanlar** (sefer, tedarikçi, ikmal limanı, tank, kanıt) listeden adıyla seçilir. O modülün okuma yetkisi gerekir; yoksa form bunu söyler ve alan Bilinmiyor kalabilir.
 - Tedarikçi ve liman, şirketin **Tedarikçi listesi** ve **Liman listesi** kayıtlarından gelir (**Parametreler ve sistem tanımları**, **Şirket kuralları** sekmesi). Listeleri ikinci bir kişi onaylar. Tank, geminin ekipman kaydıdır.
-- Üst bağlam çubuğunda **doğru şirket ve gemiyi** seçin. Gemi seçili değilse sayfa "Gemi seçin" listesini gösterir.
+- Gemi seçili değilse sayfa **görebildiğiniz tüm gemilerin** kayıtlarıyla, **Gemi** sütunu ve filtresiyle açılır; bir satırı açmak o geminin kaydına gider. **Yeni**, kaydın hangi gemi için olduğunu sorar (yalnız yazabildiğiniz gemiler). Liste beyan edilen değerleri girildiği gibi gösterir, asla doğrulanmış olarak göstermez.
 - Okumak için `operations.fuel.read` gerekir. Oluşturup kaydetmek için `operations.fuel.write` ve bu gemide düzenleme hakkı gerekir.
 - Zamanlar tarih, saniye ve Z veya açık UTC farkı içermelidir; saat dilimsiz yerel saat kabul edilmez.
 
 ## Adım adım
-1. Gemiyi seçin. **Yakıt ve ROB kayıtları** dönen kayıtları listeler. **Dönen sayfayı filtrele** yalnız bu sayfayı daraltır.
+1. Tüm gemiler listesinde bir satır seçin veya **Gemi** ile filtreleyin. **Yakıt ve ROB kayıtları** dönen kayıtları listeler. **Dönen sayfayı filtrele** yalnız bu sayfayı daraltır.
 2. Listenin altındaki **ROB süreklilik incelemesi** bölümünü okuyun. Beyan edilen her yakıt türü için dengeyi (önce + alınan − tüketilen − sonra), **Önceki kayıtla süreklilik** ve **İnceleme işaretleri** bilgisini gösterir.
 3. **Kaptan incelemeli Noon yakıt ve ROB özetleri** bölümünü bağlam olarak okuyun. Beyan edilen metin olarak gösterilir, deftere kopyalanmaz.
 4. **Yeni taslak kaydı** düğmesine basın. **Kayıt ve ikmal bağlamı**, **Miktar ve ROB beyanları** ve **Yakıt özellikleri ve numune kaydı** gruplarını doldurun. Her alan için beyan edilen değeri, **Eksik** ya da **Bilinmiyor** durumunu kullanın.

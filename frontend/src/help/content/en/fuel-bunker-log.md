@@ -17,12 +17,12 @@ The fuel, bunker and ROB page keeps the selected ship's **fuel and bunker declar
 ## Before you start
 - **Fields that link to another record** (voyage, supplier, delivery port, tank, evidence) are chosen from a list by name. You need the read permission of that module; without it the form says so and the field can stay Unknown.
 - Supplier and port come from the **Supplier list** and the **Port list** of the company (**Parameters and system definitions**, tab **Company rules**). A second person approves them. A tank is equipment of the ship.
-- In the top context bar, select the **right company and ship**. If no ship is selected, the page shows "Select a ship".
+- Without a ship the page opens on the records of **every ship you can see**, with a **Vessel** column and filter; opening a row goes to that ship's record. **New** asks which ship the record is for (only ships you may write on). The list shows declared values as entered, never as verified.
 - Reading needs `operations.fuel.read`. Creating and saving needs `operations.fuel.write` and edit rights on this ship.
 - Times must include date, seconds and Z or an explicit UTC offset; a local time without a timezone is not accepted.
 
 ## Step by step
-1. Pick the ship. **Fuel and ROB records** lists the returned records. Use **Filter returned page** to narrow this page only.
+1. Pick a row in the all-ships list, or filter by **Vessel**. **Fuel and ROB records** lists the returned records. Use **Filter returned page** to narrow this page only.
 2. Read **ROB continuity review** below the list. It shows the balance (before + received − consumed − after), **Continuity with previous record** and **Review flags** per declared fuel type.
 3. Read **Master-reviewed Noon fuel and ROB summaries** as context. They are shown as declared text and are not copied into the ledger.
 4. Press **New draft record**. Fill in **Record and delivery context**, **Quantities and ROB declarations** and **Fuel properties and sample record**. For each field keep a declared value, **Missing** or **Unknown**.

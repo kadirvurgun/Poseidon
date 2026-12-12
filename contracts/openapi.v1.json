@@ -121686,7 +121686,9 @@
           "hasMore",
           "canWrite",
           "sourceVersion",
-          "offline"
+          "offline",
+          "fleet",
+          "coverage"
         ],
         "type": "object",
         "properties": {
@@ -121715,6 +121717,18 @@
           },
           "offline": {
             "$ref": "#/components/schemas/ShipOpsOfflineDto"
+          },
+          "fleet": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationVesselDto"
+            }
+          },
+          "coverage": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
