@@ -7,10 +7,11 @@ import { validAssetDetails, type AssetDetails } from './technical-details'
 // An unexpected shape is an error, never a partly rendered list: a wrong zero here would look like good condition.
 export type HistoryEntry = { workOrderId: string; workOrderRevision: number; state: 'VERIFIED' | 'CLOSED'; workOrderNo: string | null; assetId: string | null; assetCode: string | null; assetName: string | null
   jobId: string | null; jobCode: string | null; jobTitle: string | null; actualFinish: string | null; meterAfter: string | null; executorCount: number; workDone: string | null; findings: string | null
-  partsUsed: { spareId: string | null; quantity: string; description: string | null }[]; evidenceFiles: number; readingCount: number; verifiedAt: string | null; closedAt: string | null; repeatDefect: 'UNKNOWN'; verifiedBy: string[] | null }
+  partsUsed: { spareId: string | null; quantity: string; description: string | null }[]; evidenceFiles: number; readingCount: number; verifiedAt: string | null; closedAt: string | null; repeatDefect: 'UNKNOWN'; verifiedBy: string[] | null; vesselId: string; vesselCode: string; vesselName: string }
 export type SourceState = 'AVAILABLE' | 'UNKNOWN' | 'ACCESS_REQUIRED'
 type View<T> = { vesselId: string; state: 'AVAILABLE' | 'UNKNOWN'; reason: string | null; asOf: string; items: T[] }
-export type HistoryView = View<HistoryEntry>
+// OP-02: the history names the reader's vessels; coverage says when that list was cut.
+export type HistoryView = View<HistoryEntry> & { vessels: { id: string; code: string; name: string; kind: string; canWrite: boolean }[]; coverage: string[] }
 export type NextDue = { state: 'Due' | 'NotDue' | 'ReviewRequired'; reason: string; date: string | null; meter: string | null; planId: string }
 export type AssetEntry = { assetId: string; code: string | null; name: string | null; systemFamily: string | null; maker: string | null; model: string | null; serialNumber: string | null
   criticality: 'CRITICAL' | 'IMPORTANT' | 'STANDARD' | 'UNKNOWN'; status: string; responsibleRoleId: string | null; lastMaintenance: string | null; nextDue: NextDue | null
@@ -45,12 +46,18 @@ function view(v: unknown, vessel: string, extra: readonly string[], item: (row: 
   if (v.state === 'UNKNOWN' ? v.reason === null || v.items.length > 0 : v.reason !== null) fail()
   return v
 }
-export const decodeHistory = (value: unknown, vessel: string) => view(value, vessel, [], e =>
+function vesselsNamed<T extends Record<string, unknown>>(v: T): T {
+  if (!Array.isArray(v.vessels) || !v.vessels.every(x => exact(x, ['id', 'code', 'name', 'kind', 'canWrite']) && isGuid(x.id) && typeof x.code === 'string' && typeof x.name === 'string' &&
+    typeof x.kind === 'string' && typeof x.canWrite === 'boolean') || !Array.isArray(v.coverage) || !v.coverage.every(c => typeof c === 'string')) fail()
+  return v
+}
+export const decodeHistory = (value: unknown, vessel: string) => vesselsNamed(view(value, vessel, ['vessels', 'coverage'], e =>
   exact(e, ['workOrderId', 'workOrderRevision', 'state', 'workOrderNo', 'assetId', 'assetCode', 'assetName', 'jobId', 'jobCode', 'jobTitle', 'actualFinish', 'meterAfter', 'executorCount', 'workDone',
-    'findings', 'partsUsed', 'evidenceFiles', 'readingCount', 'verifiedAt', 'closedAt', 'repeatDefect', 'verifiedBy']) && roles(e.verifiedBy) && isGuid(e.workOrderId) && count(e.workOrderRevision) && one(e.state, ['VERIFIED', 'CLOSED']) &&
+    'findings', 'partsUsed', 'evidenceFiles', 'readingCount', 'verifiedAt', 'closedAt', 'repeatDefect', 'verifiedBy', 'vesselId', 'vesselCode', 'vesselName']) && roles(e.verifiedBy) &&
+  e.vesselId === vessel && typeof e.vesselCode === 'string' && typeof e.vesselName === 'string' && isGuid(e.workOrderId) && count(e.workOrderRevision) && one(e.state, ['VERIFIED', 'CLOSED']) &&
   [e.workOrderNo, e.assetCode, e.assetName, e.jobCode, e.jobTitle, e.meterAfter, e.workDone, e.findings].every(text) && guid(e.assetId) && guid(e.jobId) && day(e.actualFinish) &&
   [e.executorCount, e.evidenceFiles, e.readingCount].every(count) && instant(e.verifiedAt) && instant(e.closedAt) && e.repeatDefect === 'UNKNOWN' && Array.isArray(e.partsUsed) &&
-  e.partsUsed.every(p => exact(p, ['spareId', 'quantity', 'description']) && guid(p.spareId) && typeof p.quantity === 'string' && text(p.description))) as unknown as HistoryView
+  e.partsUsed.every(p => exact(p, ['spareId', 'quantity', 'description']) && guid(p.spareId) && typeof p.quantity === 'string' && text(p.description)))) as unknown as HistoryView
 
 export function decodeAssets(value: unknown, vessel: string): AssetView {
   const v = view(value, vessel, ['maintenanceState', 'historyState', 'defectState', 'conditionState'], a =>

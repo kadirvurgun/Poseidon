@@ -25,16 +25,19 @@ export type SpareCount = { quantity: string; countedAt: string; batchNo: string 
 export type StockProjection = { state: StockState; counted: string | null; countedAt: string | null; consumedSinceCount: string | null; projected: string | null; minimum: string | null; maximum: string | null
   proposedQuantity: string | null; reasons: string[]; qualification: 'DECLARED_COUNT_UNVERIFIED_ADVISORY'
   shortage: string | null; variance: string | null }
-export type CriticalSpare = { id: string; vesselId: string; revision: number; version: number; definition: SpareDefinition; count: SpareCount | null; stock: StockProjection; equipmentCriticality: string
+export type CriticalSpare = { id: string; vesselId: string; vesselCode: string; vesselName: string; revision: number; version: number; definition: SpareDefinition; count: SpareCount | null; stock: StockProjection; equipmentCriticality: string
   openWorkOrderDemand: number; openRequisitionId: string | null; transition: 'CREATE' | 'UPDATE'; sourceVersion: string; hash: string; savedAt: string; provenance: string; currentRevision: boolean; canEdit: boolean }
 export type CriticalSparePage = { items: CriticalSpare[]; offset: number; limit: 25; hasMore: boolean; lowStock: number; reviewRequired: number; canWrite: boolean; canPropose: boolean; canApprove: boolean
-  criticalities: Criticality[]; rejectReasons: RejectReason[]; qualification: string; erpBoundary: typeof erpBoundary; sourceVersion: string }
+  criticalities: Criticality[]; rejectReasons: RejectReason[]; qualification: string; erpBoundary: typeof erpBoundary; sourceVersion: string
+  vessels: SupplyVessel[]; coverage: string[] }
 export type ErpReference = { kind: 'TechnicalRequisition'; referenceId: string; vesselId: string; partNumber: string; unit: string; quantity: string; sourceVersion: string; boundary: typeof erpBoundary }
-export type Requisition = { id: string; vesselId: string; spareId: string; spareRevision: number; revision: number; version: number; state: RequisitionState; proposedQuantity: string | null; basisState: StockState
+export type Requisition = { id: string; vesselId: string; vesselCode: string; vesselName: string; spareId: string; spareRevision: number; revision: number; version: number; state: RequisitionState; proposedQuantity: string | null; basisState: StockState
   basisProjected: string | null; basisMinimum: string | null; basisMaximum: string | null; spareCriticality: Criticality; equipmentCriticality: string; openWorkOrderDemand: number; proposedAt: string
   approvedQuantity: string | null; decidedAt: string | null; reasonCode: RejectReason | null; proposedByCurrentActor: boolean; decidedByCurrentActor: boolean; partNumber: string; name: string; unit: string
   erpReference: ErpReference | null; transition: 'PROPOSE' | 'APPROVE' | 'REJECT'; hash: string; savedAt: string; currentRevision: boolean; canDecide: boolean; erpBoundary: typeof erpBoundary }
-export type RequisitionPage = { items: Requisition[]; offset: number; limit: 25; hasMore: boolean }
+// OP-02: vessels names the reader's vessels (canWrite = may propose there); coverage says when that list was cut.
+export type SupplyVessel = { id: string; code: string; name: string; kind: string; canWrite: boolean }
+export type RequisitionPage = { items: Requisition[]; offset: number; limit: 25; hasMore: boolean; vessels: SupplyVessel[]; coverage: string[] }
 export type SupplyCommand = { vessel: string; key: string; path: string; method: 'POST' | 'PUT'; body: string }
 
 const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
@@ -72,7 +75,7 @@ function decodeStock(v: unknown): StockProjection {
 }
 export function decodeSpare(v: unknown, vessel: string): CriticalSpare {
   if (!exact(v, ['id', 'vesselId', 'revision', 'version', 'definition', 'count', 'stock', 'equipmentCriticality', 'openWorkOrderDemand', 'openRequisitionId', 'transition', 'sourceVersion', 'hash',
-    'savedAt', 'provenance', 'currentRevision', 'canEdit']) || !isGuid(v.id) || v.vesselId !== vessel || !int(v.revision) || !int(v.version, 1, 4294967295) || !validDefinition(v.definition) ||
+    'savedAt', 'provenance', 'currentRevision', 'canEdit', 'vesselCode', 'vesselName']) || !isGuid(v.id) || v.vesselId !== vessel || !str(v.vesselCode, 64) || !str(v.vesselName, 200) || !int(v.revision) || !int(v.version, 1, 4294967295) || !validDefinition(v.definition) ||
     !(v.count === null || validCount(v.count)) || !str(v.equipmentCriticality, 64) ||
     !int(v.openWorkOrderDemand, 0, 100000) || !(v.openRequisitionId === null || isGuid(v.openRequisitionId)) || !one(v.transition, ['CREATE', 'UPDATE'] as const) || typeof v.sourceVersion !== 'string' ||
     !hash(v.hash) || !timestamp(v.savedAt) || typeof v.provenance !== 'string' || typeof v.currentRevision !== 'boolean' || typeof v.canEdit !== 'boolean' || v.canEdit && !v.currentRevision) fail()
@@ -81,7 +84,8 @@ export function decodeSpare(v: unknown, vessel: string): CriticalSpare {
 export function decodeRequisition(v: unknown, vessel: string): Requisition {
   if (!exact(v, ['id', 'vesselId', 'spareId', 'spareRevision', 'revision', 'version', 'state', 'proposedQuantity', 'basisState', 'basisProjected', 'basisMinimum', 'basisMaximum', 'spareCriticality',
     'equipmentCriticality', 'openWorkOrderDemand', 'proposedAt', 'approvedQuantity', 'decidedAt', 'reasonCode', 'proposedByCurrentActor', 'decidedByCurrentActor', 'partNumber', 'name', 'unit',
-    'erpReference', 'transition', 'hash', 'savedAt', 'currentRevision', 'canDecide', 'erpBoundary']) || !isGuid(v.id) || v.vesselId !== vessel || !isGuid(v.spareId) || !int(v.spareRevision) ||
+    'erpReference', 'transition', 'hash', 'savedAt', 'currentRevision', 'canDecide', 'erpBoundary', 'vesselCode', 'vesselName']) || !isGuid(v.id) || v.vesselId !== vessel ||
+    !str(v.vesselCode, 64) || !str(v.vesselName, 200) || !isGuid(v.spareId) || !int(v.spareRevision) ||
     !int(v.revision) || !int(v.version, 1, 4294967295) || !one(v.state, requisitionStates) || !(v.proposedQuantity === null || quantity(v.proposedQuantity)) || v.basisState !== 'LOW_STOCK' ||
     !signed(v.basisProjected) || !(v.basisMinimum === null || quantity(v.basisMinimum)) || !(v.basisMaximum === null || quantity(v.basisMaximum)) || !one(v.spareCriticality, criticalities) ||
     !str(v.equipmentCriticality, 64) || !int(v.openWorkOrderDemand, 0, 100000) || !timestamp(v.proposedAt) || !(v.approvedQuantity === null || quantity(v.approvedQuantity)) ||
@@ -95,6 +99,8 @@ export function decodeRequisition(v: unknown, vessel: string): Requisition {
     v.erpReference.referenceId !== v.id || v.erpReference.vesselId !== vessel || v.erpReference.quantity !== v.approvedQuantity || v.erpReference.boundary !== erpBoundary)) fail()
   return v as Requisition
 }
+const supplyVessels = (v: unknown) => Array.isArray(v) && v.length <= 1000 && v.every(x => exact(x, ['id', 'code', 'name', 'kind', 'canWrite']) && isGuid(x.id) && str(x.code, 64) && str(x.name, 200) &&
+  str(x.kind, 16) && typeof x.canWrite === 'boolean')
 const vesselQuery = (vessel: string) => { if (!isGuid(vessel)) throw new ApiError(400, 'invalid_context'); return 'vesselId=' + vessel }
 const offsetQuery = (offset: number) => { if (!int(offset, 0, 100000)) throw new ApiError(400, 'invalid_context'); return offset ? '&offset=' + offset : '' }
 export function freezeSpare(vessel: string, record: CriticalSpare | null, definition: SpareDefinition, count: SpareCount | null): SupplyCommand {
@@ -115,7 +121,7 @@ export function freezeDecision(vessel: string, requisition: Requisition, decisio
 export const criticalSpareApi = {
   list: async (vessel: string, offset: number, signal: AbortSignal): Promise<CriticalSparePage> => {
     const v = await request<unknown>(`critical-spares?${vesselQuery(vessel)}${offsetQuery(offset)}`, signal)
-    if (!exact(v, ['items', 'offset', 'limit', 'hasMore', 'lowStock', 'reviewRequired', 'canWrite', 'canPropose', 'canApprove', 'criticalities', 'rejectReasons', 'qualification', 'erpBoundary', 'sourceVersion']) ||
+    if (!exact(v, ['items', 'offset', 'limit', 'hasMore', 'lowStock', 'reviewRequired', 'canWrite', 'canPropose', 'canApprove', 'criticalities', 'rejectReasons', 'qualification', 'erpBoundary', 'sourceVersion', 'vessels', 'coverage']) || !supplyVessels(v.vessels) || !codes(v.coverage) ||
       !Array.isArray(v.items) || v.items.length > 25 || v.offset !== offset || v.limit !== 25 || typeof v.hasMore !== 'boolean' || !int(v.lowStock, 0, 25) || !int(v.reviewRequired, 0, 25) ||
       ![v.canWrite, v.canPropose, v.canApprove].every(b => typeof b === 'boolean') || v.erpBoundary !== erpBoundary || typeof v.qualification !== 'string' || typeof v.sourceVersion !== 'string') fail()
     const items = v.items.map(item => decodeSpare(item, vessel))
@@ -124,8 +130,8 @@ export const criticalSpareApi = {
   },
   requisitions: async (vessel: string, offset: number, signal: AbortSignal): Promise<RequisitionPage> => {
     const v = await request<unknown>(`technical-requisitions?${vesselQuery(vessel)}${offsetQuery(offset)}`, signal)
-    if (!exact(v, ['items', 'offset', 'limit', 'hasMore']) || !Array.isArray(v.items) || v.items.length > 25 || v.offset !== offset || v.limit !== 25 || typeof v.hasMore !== 'boolean') fail()
-    return { items: v.items.map(item => decodeRequisition(item, vessel)), offset, limit: 25, hasMore: v.hasMore }
+    if (!exact(v, ['items', 'offset', 'limit', 'hasMore', 'vessels', 'coverage']) || !supplyVessels(v.vessels) || !codes(v.coverage) || !Array.isArray(v.items) || v.items.length > 25 || v.offset !== offset || v.limit !== 25 || typeof v.hasMore !== 'boolean') fail()
+    return { items: v.items.map(item => decodeRequisition(item, vessel)), offset, limit: 25, hasMore: v.hasMore, vessels: v.vessels as SupplyVessel[], coverage: v.coverage as string[] }
   },
   send: async (command: SupplyCommand, csrf: string, signal: AbortSignal) => request<unknown>(command.path, signal,
     { method: command.method, headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Idempotency-Key': command.key }, body: command.body }),

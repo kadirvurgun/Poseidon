@@ -100,7 +100,7 @@ describe('DEV-110 critical spares and requisitions', () => {
   })
 
   it('lets only a different human decide and requires a reason for rejection', async () => {
-    vi.spyOn(criticalSpareApi, 'requisitions').mockResolvedValue({ items: [requisitionFixture(), requisitionFixture({ id: '55555555-5555-4555-8555-555555555556', proposedByCurrentActor: true })], offset: 0, limit: 25, hasMore: false })
+    vi.spyOn(criticalSpareApi, 'requisitions').mockResolvedValue({ items: [requisitionFixture(), requisitionFixture({ id: '55555555-5555-4555-8555-555555555556', proposedByCurrentActor: true })], offset: 0, limit: 25, hasMore: false, vessels: [], coverage: [] })
     const send = vi.spyOn(criticalSpareApi, 'send').mockResolvedValue({})
     render(<RequisitionsView vessel={executionVessel} online t={t}/>); const user = userEvent.setup()
     expect(await screen.findByText('You proposed this; another person must decide.')).toBeVisible()

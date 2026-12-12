@@ -26,8 +26,11 @@ export type JobDetails = { jobType: typeof jobTypes[number] | null; maintenanceS
 export const emptyJobDetails: JobDetails = { jobType: null, maintenanceStrategy: null, triggerType: null, calendarInterval: null, calendarUnit: null, meterInterval: null, meterUnit: null, estimatedMinutes: null, permitRequired: null,
   riskAssessmentRequired: null, criticalJob: null, instructions: null, checklistRef: null, equipmentScope: null, requiredRanks: null, requiredCompetences: null, requiredSpares: null, requiredTools: null }
 export type JobInForce = { revision: number; details: JobDetails; savedAt: string }
-export type Job = { id: string; code: string; title: string; revision: number; state: typeof jobStates[number]; details: JobDetails; missing: string[]; provenance: string; savedAt: string | null; canDecide: boolean; inForce: JobInForce | null }
-export type JobPool = { vesselId: string; items: Job[]; canWrite: boolean; hasMore: boolean; canReadHistory: boolean }
+export type Job = { id: string; code: string; title: string; revision: number; state: typeof jobStates[number]; details: JobDetails; missing: string[]; provenance: string; savedAt: string | null; canDecide: boolean; inForce: JobInForce | null
+  vesselId: string; vesselCode: string; vesselName: string }
+// OP-02: vesselId is null when the pool lists every vessel in scope; vessels names them with the create predicate per vessel.
+export type OperationVessel = { id: string; code: string; name: string; kind: string; canWrite: boolean }
+export type JobPool = { vesselId: string | null; items: Job[]; canWrite: boolean; hasMore: boolean; canReadHistory: boolean; vessels: OperationVessel[]; coverage: string[] }
 export type JobHistoryEntry = { revision: number; action: 'SAVE' | 'PUBLISH' | 'RETIRE'; state: typeof historyStates[number]; details: JobDetails; reason: string | null; by: string[]; savedAt: string }
 export type JobHistory = { vesselId: string; jobId: string; items: JobHistoryEntry[]; hasMore: boolean }
 
@@ -40,20 +43,26 @@ export const validAssetDetails = (v: unknown): v is AssetDetails | null | undefi
 const jobDetails = rec<JobDetails>({ jobType: nul(one(jobTypes)), maintenanceStrategy: nul(one(strategies)), triggerType: nul(one(triggers)), calendarInterval: nul(int), calendarUnit: nul(one(calendarUnits)), meterInterval: nul(text),
   meterUnit: nul(one(meterUnits)), estimatedMinutes: nul(int), permitRequired: nul(bool), riskAssessmentRequired: nul(bool), criticalJob: nul(bool), instructions: nul(longText), checklistRef: nul(pin), equipmentScope: nul(arr(pin, 100)),
   requiredRanks: nul(arr(pin, 20)), requiredCompetences: nul(arr(pin, 20)), requiredSpares: nul(arr(pin, 100)), requiredTools: nul(arr(text, 50)) })
-const job = rec<Job>({ id: guid, code: text, title: text, revision: int, state: one(jobStates), details: jobDetails, missing: arr(text, 20), provenance: text, savedAt: nul(time), canDecide: bool, inForce: nul(rec<JobInForce>({ revision: int, details: jobDetails, savedAt: time })) })
-const pool = rec<JobPool>({ vesselId: guid, items: arr(job, 2000), canWrite: bool, hasMore: bool, canReadHistory: bool })
+const job = rec<Job>({ id: guid, code: text, title: text, revision: int, state: one(jobStates), details: jobDetails, missing: arr(text, 20), provenance: text, savedAt: nul(time), canDecide: bool, inForce: nul(rec<JobInForce>({ revision: int, details: jobDetails, savedAt: time })),
+  vesselId: guid, vesselCode: text, vesselName: text })
+export const operationVessel = rec<OperationVessel>({ id: guid, code: text, name: text, kind: text, canWrite: bool })
+const pool = rec<JobPool>({ vesselId: nul(guid), items: arr(job, 2000), canWrite: bool, hasMore: bool, canReadHistory: bool, vessels: arr(operationVessel, 1000), coverage: arr(text, 10) })
 const history = rec<JobHistory>({ vesselId: guid, jobId: guid, items: arr(rec<JobHistoryEntry>({ revision: int, action: one(['SAVE', 'PUBLISH', 'RETIRE']), state: one(historyStates), details: jobDetails, reason: nul(longText), by: arr(text, 50), savedAt: time }), 200), hasMore: bool })
 
 export type JobSave = { id: string; expectedVersion: number | null; code: string | null; title: string | null; details: JobDetails }
 export type JobDecision = { expectedVersion: number; action: 'PUBLISH' | 'RETIRE'; reason: string }
 const fail = (): never => { throw new ApiError(502, 'invalid_maintenance_job_contract') }
-export function decodeJobPool(value: unknown, vessel: string): JobPool { return pool(value) && value.vesselId === vessel ? value : fail() }
+// A card of another vessel than the asked one, or of a vessel the pool does not name, is refused.
+export function decodeJobPool(value: unknown, vessel: string | null): JobPool {
+  return pool(value) && value.vesselId === vessel && value.items.every(j => (vessel === null || j.vesselId === vessel) && value.vessels.some(v => v.id === j.vesselId)) ? value : fail()
+}
 async function post(path: string, body: JobSave | JobDecision, id: string, csrf: string, key: string, signal: AbortSignal): Promise<Job> {
   const value = await request<unknown>(path, signal, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Idempotency-Key': key }, body: JSON.stringify(body) })
   return job(value) && value.id === id ? value : fail()
 }
 export const jobApi = {
   pool: async (vessel: string, signal: AbortSignal) => decodeJobPool(await request<unknown>(`pms/jobs?vesselId=${vessel}`, signal), vessel),
+  poolAll: async (signal: AbortSignal) => decodeJobPool(await request<unknown>('pms/jobs', signal), null),
   history: async (vessel: string, id: string, signal: AbortSignal) => { const value = await request<unknown>(`pms/jobs/${id}/history?vesselId=${vessel}`, signal); return history(value) && value.vesselId === vessel && value.jobId === id ? value : fail() },
   save: (vessel: string, body: JobSave, csrf: string, key: string, signal: AbortSignal) => post(`pms/jobs?vesselId=${vessel}`, body, body.id, csrf, key, signal),
   decide: (vessel: string, id: string, body: JobDecision, csrf: string, key: string, signal: AbortSignal) => post(`pms/jobs/${id}/decision?vesselId=${vessel}`, body, id, csrf, key, signal),
