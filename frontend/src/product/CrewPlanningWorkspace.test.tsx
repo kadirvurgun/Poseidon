@@ -248,3 +248,16 @@ it('shows assignments and plans on one time axis: an open assignment is open-end
   fireEvent.click(screen.getByRole('radio', { name: '6 months' }))
   expect(screen.getByRole('radio', { name: '6 months' })).toHaveAttribute('aria-checked', 'true')
 })
+
+it('offers the vessel step as a grid with the vessel kind, and a row opens that vessel (OP-03)', async () => {
+  // The vessels read carries a query string, so it is answered here rather than by an exact route suffix.
+  fetcher.mockImplementation(async (url: string) => url.endsWith('auth/session') ? json({ authenticated: true, canRead: true, actorId, tenantId, csrfToken: 'synthetic-only' })
+    : url.includes('/api/v1/vessels?') ? json({ items: [{ id: vessel, companyId: tenantId, code: 'DEMO-TUG', name: 'FICTIONAL tug', kind: 'Tug', version: 1, canEdit: false }], offset: 0, limit: 25, hasMore: false })
+    : json({}, 404))
+  open('crew-eligibility', '')
+  const grid = await screen.findByRole('table')
+  expect(within(grid).getByText('DEMO-TUG · FICTIONAL tug')).toBeTruthy()
+  expect(within(grid).getByText('Tug')).toBeTruthy()
+  await userEvent.setup().dblClick(within(grid).getByText('DEMO-TUG · FICTIONAL tug'))
+  await waitFor(() => expect(location.pathname).toBe(`/app/crew-eligibility/${vessel}`))
+})
