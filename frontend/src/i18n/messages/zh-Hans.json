@@ -11556,7 +11556,11 @@
       "classificationTitle": "分类",
       "classificationHint": "船队分组和船舶类型用作列表筛选和报表分类。只能选择启用的记录和与船舶类别相符的类型。",
       "saveClassification": "保存分类",
-      "classificationSaved": "分类已保存。"
+      "classificationSaved": "分类已保存。",
+      "classKindMismatch": "所选类型与该船的类别（船舶/拖轮）不符。",
+      "classRetired": "不能选择已停用的船队分组或船舶类型。",
+      "classUnknown": "所选记录已不存在；请刷新后重新选择。",
+      "classInvalid": "请检查您的选择。"
     },
     "ClassificationWorkspace_tsx_copy": {
       "eyebrow": "基础数据",

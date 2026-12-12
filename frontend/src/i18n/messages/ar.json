@@ -11556,7 +11556,11 @@
       "classificationTitle": "التصنيف",
       "classificationHint": "تُستخدم مجموعة الأسطول ونوع السفينة مرشِّحات للقوائم وتقسيمًا للتقارير. لا يمكن اختيار إلا السجلات النشطة والأنواع المطابقة لفئة السفينة.",
       "saveClassification": "حفظ التصنيف",
-      "classificationSaved": "تم حفظ التصنيف."
+      "classificationSaved": "تم حفظ التصنيف.",
+      "classKindMismatch": "النوع المختار لا يناسب فئة هذه الوحدة (سفينة/قاطرة).",
+      "classRetired": "لا يمكن اختيار مجموعة أسطول أو نوع موقوف.",
+      "classUnknown": "السجل المختار لم يعد موجودًا؛ حدّث الصفحة واختر مجددًا.",
+      "classInvalid": "تحقّق من اختيارك."
     },
     "ClassificationWorkspace_tsx_copy": {
       "eyebrow": "التعريفات",

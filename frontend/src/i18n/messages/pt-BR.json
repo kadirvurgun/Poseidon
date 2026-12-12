@@ -11556,7 +11556,11 @@
       "classificationTitle": "Classificação",
       "classificationHint": "Grupo de frota e tipo de navio são filtros de lista e quebras de relatório. Só registros ativos e tipos da categoria do navio podem ser escolhidos.",
       "saveClassification": "Salvar classificação",
-      "classificationSaved": "Classificação salva."
+      "classificationSaved": "Classificação salva.",
+      "classKindMismatch": "O tipo escolhido não corresponde à categoria desta embarcação (navio/rebocador).",
+      "classRetired": "Não é possível escolher um grupo de frota ou tipo desativado.",
+      "classUnknown": "O registro escolhido não existe mais; atualize e escolha de novo.",
+      "classInvalid": "Verifique sua escolha."
     },
     "ClassificationWorkspace_tsx_copy": {
       "eyebrow": "Cadastros",

@@ -17,6 +17,12 @@ import { listRegistry, registryRow, setVesselClassification, setVesselStatus, ty
 // re-checked by the server; a retired vessel is never deleted. The page frame and address rule are the UX-02 shell.
 const registryCopy = localizedCopy('VesselRegistryWorkspace_tsx_copy')
 const base = '/app/vessel-registry'
+// MD-02 field codes of POST /vessels/{id}/classification (FleetClassificationPolicy): say what is wrong with the choice.
+export const classificationFailure = (c: typeof registryCopy['tr'], error: api.ApiError | null) => {
+  if (error?.status !== 400) return failureText(c, error)
+  const codes = Object.values(error.errors ?? {}).flat()
+  return codes.includes('kind_mismatch') ? c.classKindMismatch : codes.includes('retired') ? c.classRetired : codes.includes('unknown_reference') ? c.classUnknown : c.classInvalid
+}
 const failureText = (c: typeof registryCopy['tr'], error: api.ApiError | null) =>
   ({ conflict: c.versionConflict, forbidden: c.forbidden, notFound: c.notFound, error: c.loadError })[failureKind(error)]
 
@@ -208,7 +214,7 @@ function ClassificationSection({ row, session, onSaved, onDirty }: { row: Regist
     try {
       const updated = await setVesselClassification(row.id, body, session.csrfToken, command.keyFor(JSON.stringify(body)), new AbortController().signal)
       command.done(); onDirty(false); onSaved(updated); setNote(c.classificationSaved)
-    } catch (error) { setFailure(failureText(c, error instanceof api.ApiError ? error : null)) } finally { setBusy(false) }
+    } catch (error) { setFailure(classificationFailure(c, error instanceof api.ApiError ? error : null)) } finally { setBusy(false) }
   }
   return <section className="vessel-registry__section" aria-labelledby="vr-classification">
     <h2 id="vr-classification">{c.classificationTitle}</h2>

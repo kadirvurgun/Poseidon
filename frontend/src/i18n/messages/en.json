@@ -11556,7 +11556,11 @@
       "classificationTitle": "Classification",
       "classificationHint": "Fleet group and vessel type are list filters and report breakdowns. Only active records and types of the vessel's kind can be chosen.",
       "saveClassification": "Save classification",
-      "classificationSaved": "Classification saved."
+      "classificationSaved": "Classification saved.",
+      "classKindMismatch": "The chosen vessel type does not fit this vessel’s kind (ship/tug).",
+      "classRetired": "A retired fleet group or vessel type cannot be chosen.",
+      "classUnknown": "The chosen record no longer exists; refresh and choose again.",
+      "classInvalid": "Check your choice."
     },
     "ClassificationWorkspace_tsx_copy": {
       "eyebrow": "Definitions",

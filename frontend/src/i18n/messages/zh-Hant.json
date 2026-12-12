@@ -11556,7 +11556,11 @@
       "classificationTitle": "分類",
       "classificationHint": "船隊分組與船舶類型用作清單篩選與報表分類。只能選擇啟用的記錄與符合船舶類別的類型。",
       "saveClassification": "儲存分類",
-      "classificationSaved": "分類已儲存。"
+      "classificationSaved": "分類已儲存。",
+      "classKindMismatch": "所選類型與此船的類別（船舶／拖輪）不符。",
+      "classRetired": "不能選擇已停用的船隊分組或船舶類型。",
+      "classUnknown": "所選記錄已不存在；請重新整理後再選擇。",
+      "classInvalid": "請檢查您的選擇。"
     },
     "ClassificationWorkspace_tsx_copy": {
       "eyebrow": "基礎資料",

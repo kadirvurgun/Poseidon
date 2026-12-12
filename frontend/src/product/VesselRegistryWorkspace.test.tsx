@@ -3,7 +3,9 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { changeAppLanguage } from '../i18n'
 import { defaultGridQuery } from '../components/patterns'
-import { VesselRegistryWorkspace } from './VesselRegistryWorkspace'
+import { classificationFailure, VesselRegistryWorkspace } from './VesselRegistryWorkspace'
+import { ApiError } from './api'
+import { localizedCopy } from '../i18n/messages'
 import { decodeRegistryPage, readRegistryRoute, registryPath } from './vessel-registry-api'
 import { menuPlace, visibleMenu } from './menu-v2'
 
@@ -123,5 +125,17 @@ describe('VesselRegistryWorkspace', () => {
     await userEvent.dblClick(within(tugRow).getByText('Sentetik Kartal'))
     expect(window.location.pathname).toBe(`/app/vessel-registry/${tugId}`)
     expect(await screen.findByText('Kayıt bulunamadı.')).toBeInTheDocument()
+  })
+})
+
+// MD-02: the classification field codes say what is wrong with the choice instead of a generic load error.
+describe('vessel classification refusals', () => {
+  const c = localizedCopy('VesselRegistryWorkspace_tsx_copy').tr
+  it('maps each field code of the classification command', () => {
+    expect(classificationFailure(c, new ApiError(400, 'validation_failed', { vesselTypeId: ['kind_mismatch'] }))).toBe(c.classKindMismatch)
+    expect(classificationFailure(c, new ApiError(400, 'validation_failed', { fleetGroupId: ['retired'] }))).toBe(c.classRetired)
+    expect(classificationFailure(c, new ApiError(400, 'validation_failed', { fleetGroupId: ['unknown_reference'] }))).toBe(c.classUnknown)
+    expect(classificationFailure(c, new ApiError(400, 'validation_failed', {}))).toBe(c.classInvalid)
+    expect(classificationFailure(c, new ApiError(409, 'version_conflict'))).toBe(c.versionConflict)
   })
 })

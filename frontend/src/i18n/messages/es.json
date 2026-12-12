@@ -11556,7 +11556,11 @@
       "classificationTitle": "Clasificación",
       "classificationHint": "El grupo de flota y el tipo de buque sirven como filtros y desglose de informes. Solo se ofrecen registros activos y tipos de la clase del buque.",
       "saveClassification": "Guardar clasificación",
-      "classificationSaved": "Clasificación guardada."
+      "classificationSaved": "Clasificación guardada.",
+      "classKindMismatch": "El tipo elegido no corresponde a la clase de este buque (buque/remolcador).",
+      "classRetired": "No se puede elegir un grupo de flota o tipo retirado.",
+      "classUnknown": "El registro elegido ya no existe; actualice y vuelva a elegir.",
+      "classInvalid": "Revise su elección."
     },
     "ClassificationWorkspace_tsx_copy": {
       "eyebrow": "Definiciones",

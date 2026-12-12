@@ -11556,7 +11556,11 @@
       "classificationTitle": "Classificazione",
       "classificationHint": "Gruppo di flotta e tipo di nave sono filtri degli elenchi e suddivisioni dei report. Si possono scegliere solo record attivi e tipi della categoria della nave.",
       "saveClassification": "Salva classificazione",
-      "classificationSaved": "Classificazione salvata."
+      "classificationSaved": "Classificazione salvata.",
+      "classKindMismatch": "Il tipo scelto non corrisponde alla categoria di questa nave (nave/rimorchiatore).",
+      "classRetired": "Non si può scegliere un gruppo di flotta o un tipo dismesso.",
+      "classUnknown": "Il record scelto non esiste più; aggiornate e scegliete di nuovo.",
+      "classInvalid": "Controllate la scelta."
     },
     "ClassificationWorkspace_tsx_copy": {
       "eyebrow": "Definizioni",

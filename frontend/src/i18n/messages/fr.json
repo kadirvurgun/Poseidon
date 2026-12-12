@@ -11556,7 +11556,11 @@
       "classificationTitle": "Classification",
       "classificationHint": "Le groupe de flotte et le type de navire servent de filtres et de ventilation des rapports. Seuls les enregistrements actifs et les types de la bonne catégorie sont proposés.",
       "saveClassification": "Enregistrer la classification",
-      "classificationSaved": "Classification enregistrée."
+      "classificationSaved": "Classification enregistrée.",
+      "classKindMismatch": "Le type choisi ne correspond pas à la catégorie de ce navire (navire/remorqueur).",
+      "classRetired": "Un groupe de flotte ou un type retiré ne peut pas être choisi.",
+      "classUnknown": "L’enregistrement choisi n’existe plus ; actualisez et choisissez à nouveau.",
+      "classInvalid": "Vérifiez votre choix."
     },
     "ClassificationWorkspace_tsx_copy": {
       "eyebrow": "Définitions",

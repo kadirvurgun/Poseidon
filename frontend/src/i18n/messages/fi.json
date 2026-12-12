@@ -11556,7 +11556,11 @@
       "classificationTitle": "Luokittelu",
       "classificationHint": "Laivastoryhmä ja alustyyppi ovat luettelosuodattimia ja raporttien jaotteluja. Valittavissa ovat vain aktiiviset tietueet ja aluksen lajiin sopivat tyypit.",
       "saveClassification": "Tallenna luokittelu",
-      "classificationSaved": "Luokittelu tallennettu."
+      "classificationSaved": "Luokittelu tallennettu.",
+      "classKindMismatch": "Valittu tyyppi ei sovi tämän aluksen lajiin (alus/hinaaja).",
+      "classRetired": "Käytöstä poistettua laivastoryhmää tai alustyyppiä ei voi valita.",
+      "classUnknown": "Valittua tietuetta ei enää ole; päivitä ja valitse uudelleen.",
+      "classInvalid": "Tarkista valinta."
     },
     "ClassificationWorkspace_tsx_copy": {
       "eyebrow": "Perustiedot",

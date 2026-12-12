@@ -11556,7 +11556,11 @@
       "classificationTitle": "Besorolás",
       "classificationHint": "A flottacsoport és a hajótípus listaszűrő és jelentésbontás. Csak aktív rekordok és a hajó fajtájának megfelelő típusok választhatók.",
       "saveClassification": "Besorolás mentése",
-      "classificationSaved": "Besorolás mentve."
+      "classificationSaved": "Besorolás mentve.",
+      "classKindMismatch": "A választott típus nem illik a jármű fajtájához (hajó/vontató).",
+      "classRetired": "Kivont flottacsoport vagy hajótípus nem választható.",
+      "classUnknown": "A választott rekord már nem létezik; frissítsen, és válasszon újra.",
+      "classInvalid": "Ellenőrizze a választást."
     },
     "ClassificationWorkspace_tsx_copy": {
       "eyebrow": "Törzsadatok",

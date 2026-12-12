@@ -11556,7 +11556,11 @@
       "classificationTitle": "Sınıflandırma",
       "classificationHint": "Filo grubu ve gemi tipi listelerde filtre ve raporlarda kırılım olarak kullanılır. Yalnız aktif kayıtlar ve geminin türüne uyan tipler seçilebilir.",
       "saveClassification": "Sınıflandırmayı kaydet",
-      "classificationSaved": "Sınıflandırma kaydedildi."
+      "classificationSaved": "Sınıflandırma kaydedildi.",
+      "classKindMismatch": "Seçilen gemi tipi bu geminin türüne (gemi/römorkör) uymuyor.",
+      "classRetired": "Pasif bir filo grubu veya gemi tipi seçilemez.",
+      "classUnknown": "Seçilen kayıt artık yok; sayfayı yenileyip yeniden seçin.",
+      "classInvalid": "Seçimi kontrol edin."
     },
     "ClassificationWorkspace_tsx_copy": {
       "eyebrow": "Tanımlamalar",

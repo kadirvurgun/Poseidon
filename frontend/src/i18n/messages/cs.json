@@ -11556,7 +11556,11 @@
       "classificationTitle": "Klasifikace",
       "classificationHint": "Skupina flotily a typ lodi slouží jako filtry seznamů a členění přehledů. Vybrat lze jen aktivní záznamy a typy odpovídajícího druhu.",
       "saveClassification": "Uložit klasifikaci",
-      "classificationSaved": "Klasifikace uložena."
+      "classificationSaved": "Klasifikace uložena.",
+      "classKindMismatch": "Zvolený typ neodpovídá druhu tohoto plavidla (loď/remorkér).",
+      "classRetired": "Vyřazenou skupinu flotily nebo typ lodi nelze zvolit.",
+      "classUnknown": "Zvolený záznam už neexistuje; obnovte stránku a zvolte znovu.",
+      "classInvalid": "Zkontrolujte výběr."
     },
     "ClassificationWorkspace_tsx_copy": {
       "eyebrow": "Číselníky",

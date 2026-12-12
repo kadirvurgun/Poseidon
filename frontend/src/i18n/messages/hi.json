@@ -11556,7 +11556,11 @@
       "classificationTitle": "वर्गीकरण",
       "classificationHint": "बेड़ा समूह और जहाज़ प्रकार सूची फ़िल्टर और रिपोर्ट विभाजन हैं। केवल सक्रिय रिकॉर्ड और जहाज़ की श्रेणी के प्रकार चुने जा सकते हैं।",
       "saveClassification": "वर्गीकरण सहेजें",
-      "classificationSaved": "वर्गीकरण सहेजा गया।"
+      "classificationSaved": "वर्गीकरण सहेजा गया।",
+      "classKindMismatch": "चुना गया प्रकार इस पोत की श्रेणी (जहाज़/टग) से मेल नहीं खाता।",
+      "classRetired": "सेवानिवृत्त बेड़ा समूह या जहाज़ प्रकार नहीं चुना जा सकता।",
+      "classUnknown": "चुना गया रिकॉर्ड अब मौजूद नहीं है; रीफ़्रेश करके फिर चुनें।",
+      "classInvalid": "अपना चयन जाँचें।"
     },
     "ClassificationWorkspace_tsx_copy": {
       "eyebrow": "परिभाषाएँ",

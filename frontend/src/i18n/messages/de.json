@@ -11556,7 +11556,11 @@
       "classificationTitle": "Klassifizierung",
       "classificationHint": "Flottengruppe und Schiffstyp dienen als Listenfilter und Berichtsaufschlüsselung. Nur aktive Datensätze und Typen der passenden Art sind wählbar.",
       "saveClassification": "Klassifizierung speichern",
-      "classificationSaved": "Klassifizierung gespeichert."
+      "classificationSaved": "Klassifizierung gespeichert.",
+      "classKindMismatch": "Der gewählte Schiffstyp passt nicht zur Art dieses Fahrzeugs (Schiff/Schlepper).",
+      "classRetired": "Eine stillgelegte Flottengruppe oder ein stillgelegter Schiffstyp kann nicht gewählt werden.",
+      "classUnknown": "Der gewählte Datensatz existiert nicht mehr; aktualisieren und neu wählen.",
+      "classInvalid": "Prüfen Sie Ihre Auswahl."
     },
     "ClassificationWorkspace_tsx_copy": {
       "eyebrow": "Stammdaten",
