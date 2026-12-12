@@ -96538,7 +96538,9 @@
           "temporary",
           "expiryAt",
           "currentUse",
-          "savedAt"
+          "savedAt",
+          "vesselCode",
+          "vesselName"
         ],
         "type": "object",
         "properties": {
@@ -96587,6 +96589,12 @@
           "savedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
           }
         }
       },
@@ -96599,7 +96607,9 @@
           "canWrite",
           "types",
           "approvedRisks",
-          "vessels"
+          "vessels",
+          "fleet",
+          "coverage"
         ],
         "type": "object",
         "properties": {
@@ -96639,6 +96649,18 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/MocVesselDto"
+            }
+          },
+          "fleet": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationVesselDto"
+            }
+          },
+          "coverage": {
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           }
         }

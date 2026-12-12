@@ -26966,6 +26966,8 @@ export interface components {
             currentUse: string;
             /** Format: date-time */
             savedAt: string;
+            vesselCode: string;
+            vesselName: string;
         };
         MocPageDto: {
             items: components["schemas"]["MocListItemDto"][];
@@ -26978,6 +26980,8 @@ export interface components {
             types: string[];
             approvedRisks: components["schemas"]["MocRiskDto"][];
             vessels: components["schemas"]["MocVesselDto"][];
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
         };
         MocReasonCommand: {
             /** Format: uint32 */

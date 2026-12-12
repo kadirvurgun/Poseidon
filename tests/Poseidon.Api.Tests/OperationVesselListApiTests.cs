@@ -136,4 +136,38 @@ public sealed partial class DirectoryWorkspaceTests
         SafetyActor(host.Services, reporter, SafetyEventPolicy.ReportPermission); await Token(c);
         Assert.Equal(HttpStatusCode.Forbidden, (await c.GetAsync("/api/v1/safety-events/actions", Ct)).StatusCode);
     }
+
+    [Fact]
+    [Trait("Requirement", "OP-01")]
+    public async Task Management_of_change_list_without_a_vessel_reads_the_changes_led_by_every_vessel_in_scope()
+    {
+        await using var host = MocHost(new()); using var c = Client(host);
+        HseActor(host.Services, Guid.NewGuid(), [.. RiskPermissions, .. MocPermissions]); await Token(c);
+        MocContent Draft(Guid lead) => new(null, null, null, null, null, [lead], [], [], null, null, null, null, [], [], null, null, [], null, []);
+        string Lead(Guid vessel, string suffix = "") => "hse/mocs" + suffix + "?vesselId=" + vessel;
+        var first = await RiskOk<MocDto>(await Send(c, Lead(SeedVessel.Id), new MocCreateCommand(Guid.NewGuid(), MocNumber(), Draft(SeedVessel.Id))));
+        var second = await RiskOk<MocDto>(await Send(c, Lead(SecondVessel.Id), new MocCreateCommand(Guid.NewGuid(), MocNumber(), Draft(SecondVessel.Id))));
+
+        var all = (await c.GetFromJsonAsync<MocPageDto>("/api/v1/hse/mocs", Ct))!;
+        var a = Assert.Single(all.Items, i => i.Id == first.Id); var b = Assert.Single(all.Items, i => i.Id == second.Id);
+        Assert.Equal((SeedVessel.Id, SeedVessel.Code, SeedVessel.Name), (a.VesselId, a.VesselCode, a.VesselName));
+        Assert.Equal((SecondVessel.Id, SecondVessel.Code, SecondVessel.Name), (b.VesselId, b.VesselCode, b.VesselName));
+        Assert.Equal([SeedVessel.Id, SecondVessel.Id], all.Fleet.Select(v => v.Id).Order());
+        Assert.All(all.Fleet, v => Assert.True(v.CanWrite)); Assert.True(all.CanWrite); Assert.Empty(all.Coverage);
+        // Approved risks are links of one lead vessel's editor: none without a vessel.
+        Assert.Empty(all.ApprovedRisks);
+
+        // With a vessel the page is the vessel-scoped read of before.
+        var one = (await c.GetFromJsonAsync<MocPageDto>("/api/v1/" + Lead(SeedVessel.Id), Ct))!;
+        Assert.Contains(one.Items, i => i.Id == first.Id); Assert.DoesNotContain(one.Items, i => i.Id == second.Id);
+        await AssertCode(await c.GetAsync($"/api/v1/hse/mocs?vesselId={ForeignVessel.Id}", Ct), HttpStatusCode.NotFound, "resource_not_found");
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.GetAsync("/api/v1/hse/mocs?vesselId=not-a-guid", Ct)).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.GetAsync("/api/v1/hse/mocs?lead=x", Ct)).StatusCode);
+
+        // A reader granted one vessel sees the changes that vessel leads only.
+        OnlySeedVessel(host.Services); await Token(c);
+        var narrow = (await c.GetFromJsonAsync<MocPageDto>("/api/v1/hse/mocs", Ct))!;
+        Assert.Contains(narrow.Items, i => i.Id == first.Id); Assert.DoesNotContain(narrow.Items, i => i.Id == second.Id);
+        Assert.Equal(SeedVessel.Id, Assert.Single(narrow.Fleet).Id);
+    }
 }
