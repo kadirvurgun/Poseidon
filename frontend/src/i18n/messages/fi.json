@@ -11568,6 +11568,7 @@
       "colFleetGroup": "Laivastoryhmä",
       "colVesselType": "Alustyyppi",
       "unassigned": "Ei määritetty",
+      "classOptionsFailed": "Laivastoryhmän tai alustyypin vaihtoehtoja ei voitu lukea. Nykyinen määritys säilyy; lataa sivu uudelleen ja yritä uudestaan.",
       "classificationTitle": "Luokittelu",
       "classificationHint": "Laivastoryhmä ja alustyyppi ovat luettelosuodattimia ja raporttien jaotteluja. Valittavissa ovat vain aktiiviset tietueet ja aluksen lajiin sopivat tyypit.",
       "saveClassification": "Tallenna luokittelu",

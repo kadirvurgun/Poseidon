@@ -11568,6 +11568,7 @@
       "colFleetGroup": "Fleet group",
       "colVesselType": "Vessel type",
       "unassigned": "Not assigned",
+      "classOptionsFailed": "Fleet group or vessel type options could not be read. The current assignment is kept; reload the page and try again.",
       "classificationTitle": "Classification",
       "classificationHint": "Fleet group and vessel type are list filters and report breakdowns. Only active records and types of the vessel's kind can be chosen.",
       "saveClassification": "Save classification",

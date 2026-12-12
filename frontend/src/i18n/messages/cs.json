@@ -11568,6 +11568,7 @@
       "colFleetGroup": "Skupina flotily",
       "colVesselType": "Typ lodi",
       "unassigned": "Nepřiřazeno",
+      "classOptionsFailed": "Možnosti skupiny flotily nebo typu plavidla nelze načíst. Současné přiřazení zůstává; obnovte stránku a zkuste to znovu.",
       "classificationTitle": "Klasifikace",
       "classificationHint": "Skupina flotily a typ lodi slouží jako filtry seznamů a členění přehledů. Vybrat lze jen aktivní záznamy a typy odpovídajícího druhu.",
       "saveClassification": "Uložit klasifikaci",

@@ -11568,6 +11568,7 @@
       "colFleetGroup": "Grupo de flota",
       "colVesselType": "Tipo de buque",
       "unassigned": "Sin asignar",
+      "classOptionsFailed": "No se pudieron leer las opciones de grupo de flota o tipo de buque. Se conserva la asignación actual; recargue la página e inténtelo de nuevo.",
       "classificationTitle": "Clasificación",
       "classificationHint": "El grupo de flota y el tipo de buque sirven como filtros y desglose de informes. Solo se ofrecen registros activos y tipos de la clase del buque.",
       "saveClassification": "Guardar clasificación",

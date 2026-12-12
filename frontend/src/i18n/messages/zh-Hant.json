@@ -11568,6 +11568,7 @@
       "colFleetGroup": "船隊分組",
       "colVesselType": "船舶類型",
       "unassigned": "未指派",
+      "classOptionsFailed": "無法讀取船隊群組或船舶類型選項。目前的指派保持不變；請重新載入頁面後再試。",
       "classificationTitle": "分類",
       "classificationHint": "船隊分組與船舶類型用作清單篩選與報表分類。只能選擇啟用的記錄與符合船舶類別的類型。",
       "saveClassification": "儲存分類",

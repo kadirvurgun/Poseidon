@@ -11568,6 +11568,7 @@
       "colFleetGroup": "Skupina flotily",
       "colVesselType": "Typ lode",
       "unassigned": "Nepriradené",
+      "classOptionsFailed": "Možnosti skupiny flotily alebo typu plavidla sa nepodarilo načítať. Súčasné priradenie zostáva; obnovte stránku a skúste to znova.",
       "classificationTitle": "Klasifikácia",
       "classificationHint": "Skupina flotily a typ lode slúžia ako filtre zoznamov a členenie prehľadov. Vybrať možno len aktívne záznamy a typy zodpovedajúceho druhu.",
       "saveClassification": "Uložiť klasifikáciu",

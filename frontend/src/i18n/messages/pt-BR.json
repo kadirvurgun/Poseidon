@@ -11568,6 +11568,7 @@
       "colFleetGroup": "Grupo de frota",
       "colVesselType": "Tipo de navio",
       "unassigned": "Não atribuído",
+      "classOptionsFailed": "Não foi possível ler as opções de grupo de frota ou tipo de navio. A atribuição atual é mantida; recarregue a página e tente novamente.",
       "classificationTitle": "Classificação",
       "classificationHint": "Grupo de frota e tipo de navio são filtros de lista e quebras de relatório. Só registros ativos e tipos da categoria do navio podem ser escolhidos.",
       "saveClassification": "Salvar classificação",

@@ -45,16 +45,30 @@ export function VesselRegistryWorkspace() {
   </EntityWorkspace>
 }
 
-/** MD-02 options: the tenant's fleet groups and vessel types (first 100 by code, every status), for filters and assignment. */
+/**
+ * MD-02 options: every fleet group and vessel type of the tenant (every status), read page by page in code order, for filters and
+ * assignment. QA B6 (13.12.2026): no silent cut at 100 rows; a failed read is reported (the server still decides on save).
+ */
+export const classificationOptionPageLimit = 20
+export async function loadAllClassification(resource: ClassificationResource, signal: AbortSignal): Promise<readonly ClassificationRow[]> {
+  const rows: ClassificationRow[] = []
+  for (let page = 1; page <= classificationOptionPageLimit; page++) {
+    const result = await listClassification(resource, { ...defaultGridQuery, sort: 'code', pageSize: 100, page }, signal)
+    rows.push(...result.items)
+    if (result.items.length === 0 || rows.length >= result.total) break
+  }
+  return rows
+}
 function useClassificationOptions(resource: ClassificationResource) {
-  const [rows, setRows] = useState<readonly ClassificationRow[]>([])
+  const [state, setState] = useState<{ rows: readonly ClassificationRow[]; failed: boolean }>({ rows: [], failed: false })
   useEffect(() => {
     const controller = new AbortController()
-    listClassification(resource, { ...defaultGridQuery, sort: 'code', pageSize: 100 }, controller.signal)
-      .then(page => { if (!controller.signal.aborted) setRows(page.items) }).catch(() => { /* Without options the filter and the assignment stay empty; the server still decides. */ })
+    loadAllClassification(resource, controller.signal)
+      .then(rows => { if (!controller.signal.aborted) setState({ rows, failed: false }) })
+      .catch(() => { if (!controller.signal.aborted) setState({ rows: [], failed: true }) })
     return () => controller.abort()
   }, [resource])
-  return rows
+  return state
 }
 const refLabel = (c: typeof registryCopy['tr'], ref: RegistryRef | null) => ref ? `${ref.code} · ${ref.name}${ref.status === 'Retired' ? ` (${c.statusRetired})` : ''}` : '—'
 
@@ -67,7 +81,7 @@ function RegistryList({ session, go }: { session: api.Session | null; go: (href:
   const [language] = useAppLanguage(), c = registryCopy[language]
   const [query, setQuery] = useGridQueryState({ initial: { sort: 'code' } })
   const list = useServerList(query, listRegistry)
-  const groups = useClassificationOptions('fleet-groups'), types = useClassificationOptions('vessel-types')
+  const groups = useClassificationOptions('fleet-groups').rows, types = useClassificationOptions('vessel-types').rows
   const kindLabel = useCallback((kind: RegistryRow['kind']) => kind === 'Ship' ? c.kindShip : c.kindTug, [c])
   const statusLabel = useCallback((status: RegistryRow['status']) => status === 'Active' ? c.statusActive : c.statusRetired, [c])
   const particular = useCallback((row: RegistryRow, value: string | number | null) => row.particularsWithheld ? c.withheld : value ?? '—', [c])
@@ -197,7 +211,8 @@ function RegistryRecord({ id, edit, retire, session, go, onDirty }: { id: string
 /** MD-02: the vessel's fleet group and vessel type. Only active records of the vessel's kind are offered; a retired one it already carries stays listed. */
 function ClassificationSection({ row, session, onSaved, onDirty }: { row: RegistryRow; session: api.Session | null; onSaved: (row: RegistryRow) => void; onDirty: (dirty: boolean) => void }) {
   const [language] = useAppLanguage(), c = registryCopy[language]
-  const groups = useClassificationOptions('fleet-groups'), types = useClassificationOptions('vessel-types')
+  const groupState = useClassificationOptions('fleet-groups'), typeState = useClassificationOptions('vessel-types')
+  const groups = groupState.rows, types = typeState.rows
   const [group, setGroup] = useState(row.fleetGroup?.id ?? '')
   const [type, setType] = useState(row.vesselType?.id ?? '')
   const [busy, setBusy] = useState(false)
@@ -224,15 +239,18 @@ function ClassificationSection({ row, session, onSaved, onDirty }: { row: Regist
       </dl>
       : <>
         <p className="vessel-registry__hint">{c.classificationHint}</p>
+        {(groupState.failed || typeState.failed) && <p role="alert">{c.classOptionsFailed}</p>}
         <div className="vessel-registry__facts">
           <div><label htmlFor="vr-group">{c.colFleetGroup}</label>
             <select id="vr-group" value={group} onChange={e => { setGroup(e.target.value); onDirty(true) }}>
               <option value="">{c.unassigned}</option>
+              {row.fleetGroup && !groupOptions.some(g => g.id === row.fleetGroup!.id) && <option value={row.fleetGroup.id}>{refLabel(c, row.fleetGroup)}</option>}
               {groupOptions.map(g => <option key={g.id} value={g.id}>{g.code} · {g.name}{g.status === 'Retired' ? ` (${c.statusRetired})` : ''}</option>)}
             </select></div>
           <div><label htmlFor="vr-type">{c.colVesselType}</label>
             <select id="vr-type" value={type} onChange={e => { setType(e.target.value); onDirty(true) }}>
               <option value="">{c.unassigned}</option>
+              {row.vesselType && !typeOptions.some(t => t.id === row.vesselType!.id) && <option value={row.vesselType.id}>{refLabel(c, row.vesselType)}</option>}
               {typeOptions.map(t => <option key={t.id} value={t.id}>{t.code} · {t.name}{t.status === 'Retired' ? ` (${c.statusRetired})` : ''}</option>)}
             </select></div>
         </div>

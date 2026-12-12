@@ -11568,6 +11568,7 @@
       "colFleetGroup": "船队分组",
       "colVesselType": "船舶类型",
       "unassigned": "未分配",
+      "classOptionsFailed": "无法读取船队组或船舶类型选项。当前分配保持不变；请重新加载页面后重试。",
       "classificationTitle": "分类",
       "classificationHint": "船队分组和船舶类型用作列表筛选和报表分类。只能选择启用的记录和与船舶类别相符的类型。",
       "saveClassification": "保存分类",

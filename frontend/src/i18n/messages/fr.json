@@ -11568,6 +11568,7 @@
       "colFleetGroup": "Groupe de flotte",
       "colVesselType": "Type de navire",
       "unassigned": "Non affecté",
+      "classOptionsFailed": "Les options de groupe de flotte ou de type de navire n'ont pas pu être lues. L'affectation actuelle est conservée ; rechargez la page et réessayez.",
       "classificationTitle": "Classification",
       "classificationHint": "Le groupe de flotte et le type de navire servent de filtres et de ventilation des rapports. Seuls les enregistrements actifs et les types de la bonne catégorie sont proposés.",
       "saveClassification": "Enregistrer la classification",

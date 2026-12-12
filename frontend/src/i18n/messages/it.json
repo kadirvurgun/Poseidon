@@ -11568,6 +11568,7 @@
       "colFleetGroup": "Gruppo di flotta",
       "colVesselType": "Tipo di nave",
       "unassigned": "Non assegnato",
+      "classOptionsFailed": "Impossibile leggere le opzioni di gruppo di flotta o tipo di nave. L'assegnazione attuale resta invariata; ricarica la pagina e riprova.",
       "classificationTitle": "Classificazione",
       "classificationHint": "Gruppo di flotta e tipo di nave sono filtri degli elenchi e suddivisioni dei report. Si possono scegliere solo record attivi e tipi della categoria della nave.",
       "saveClassification": "Salva classificazione",

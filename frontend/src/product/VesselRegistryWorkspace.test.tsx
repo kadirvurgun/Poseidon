@@ -3,7 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { changeAppLanguage } from '../i18n'
 import { defaultGridQuery } from '../components/patterns'
-import { classificationFailure, VesselRegistryWorkspace } from './VesselRegistryWorkspace'
+import { classificationFailure, loadAllClassification, VesselRegistryWorkspace } from './VesselRegistryWorkspace'
 import { ApiError } from './api'
 import { localizedCopy } from '../i18n/messages'
 import { decodeRegistryPage, readRegistryRoute, registryPath } from './vessel-registry-api'
@@ -151,6 +151,37 @@ describe('vessel classification access', () => {
     render(<VesselRegistryWorkspace/>)
     const managed = (await screen.findByRole('heading', { name: 'Sınıflandırma' })).closest('section') as HTMLElement
     await waitFor(() => expect(managed.querySelector('select')).not.toBeNull())
+  })
+})
+
+// QA B6 (13.12.2026): options are read page by page (no silent cut at 100) and a failed read is said, not swallowed.
+describe('vessel classification options', () => {
+  const group = (n: number) => ({ id: `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`, code: `G${String(n).padStart(3, '0')}`, name: `FICTIONAL ${n}`, description: null,
+    status: 'Active', statusChangedAt: null, statusReason: null, vesselCount: 0, version: 1, canManage: true, canDelete: true })
+  it('reads every page of the catalog in code order', async () => {
+    const all = Array.from({ length: 230 }, (_, i) => group(i + 1)), urls: string[] = []
+    fetcher.mockImplementation(async (url: string) => {
+      urls.push(url)
+      const params = new URLSearchParams(url.split('?')[1]), offset = Number(params.get('offset')), limit = Number(params.get('limit'))
+      return json({ items: all.slice(offset, offset + limit), offset, limit, total: all.length })
+    })
+    const rows = await loadAllClassification('fleet-groups', new AbortController().signal)
+    expect(rows).toHaveLength(230)
+    expect(urls.map(u => new URLSearchParams(u.split('?')[1]).get('offset'))).toEqual(['0', '100', '200'])
+  })
+  it('says that the options could not be read and keeps the current assignment selectable', async () => {
+    fetcher.mockImplementation(async (url: string) => {
+      if (url.endsWith('auth/session')) return json(session)
+      if (url.includes('/workspace')) return json({ destinations: [], canSearch: false, canWriteRegulatory: false })
+      if (url.endsWith(`/vessel-registry/${shipId}`)) return json(row({ fleetGroup: { id: group(7).id, code: 'G007', name: 'FICTIONAL 7', status: 'Active' } }))
+      if (url.includes('fleet-groups') || url.includes('vessel-types')) return json({ code: 'unavailable' }, 503)
+      return json({}, 404)
+    })
+    history.replaceState(null, '', `/app/vessel-registry/${shipId}`)
+    render(<VesselRegistryWorkspace/>)
+    expect(await screen.findByText(/seçenekleri okunamadı/)).toBeInTheDocument()
+    const select = document.getElementById('vr-group') as HTMLSelectElement
+    expect(select.value).toBe(group(7).id)
   })
 })
 

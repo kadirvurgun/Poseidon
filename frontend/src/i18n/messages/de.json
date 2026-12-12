@@ -11568,6 +11568,7 @@
       "colFleetGroup": "Flottengruppe",
       "colVesselType": "Schiffstyp",
       "unassigned": "Nicht zugewiesen",
+      "classOptionsFailed": "Die Optionen für Flottengruppe oder Schiffstyp konnten nicht gelesen werden. Die aktuelle Zuordnung bleibt erhalten; laden Sie die Seite neu und versuchen Sie es erneut.",
       "classificationTitle": "Klassifizierung",
       "classificationHint": "Flottengruppe und Schiffstyp dienen als Listenfilter und Berichtsaufschlüsselung. Nur aktive Datensätze und Typen der passenden Art sind wählbar.",
       "saveClassification": "Klassifizierung speichern",

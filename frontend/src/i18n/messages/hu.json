@@ -11568,6 +11568,7 @@
       "colFleetGroup": "Flottacsoport",
       "colVesselType": "Hajótípus",
       "unassigned": "Nincs hozzárendelve",
+      "classOptionsFailed": "A flottacsoport vagy hajótípus lehetőségei nem olvashatók. A jelenlegi hozzárendelés megmarad; töltse újra az oldalt, és próbálja újra.",
       "classificationTitle": "Besorolás",
       "classificationHint": "A flottacsoport és a hajótípus listaszűrő és jelentésbontás. Csak aktív rekordok és a hajó fajtájának megfelelő típusok választhatók.",
       "saveClassification": "Besorolás mentése",

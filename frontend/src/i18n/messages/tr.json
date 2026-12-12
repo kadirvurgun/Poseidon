@@ -11568,6 +11568,7 @@
       "colFleetGroup": "Filo grubu",
       "colVesselType": "Gemi tipi",
       "unassigned": "Atanmamış",
+      "classOptionsFailed": "Filo grubu veya gemi tipi seçenekleri okunamadı. Mevcut atama korunur; sayfayı yenileyip tekrar deneyin.",
       "classificationTitle": "Sınıflandırma",
       "classificationHint": "Filo grubu ve gemi tipi listelerde filtre ve raporlarda kırılım olarak kullanılır. Yalnız aktif kayıtlar ve geminin türüne uyan tipler seçilebilir.",
       "saveClassification": "Sınıflandırmayı kaydet",
