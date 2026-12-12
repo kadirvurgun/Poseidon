@@ -5,11 +5,14 @@ import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { EnterpriseChrome } from './EnterpriseChrome'
 import { EnterpriseActions, EnterprisePageHeader } from './EnterprisePatterns'
-import { ApiError, session as readSession, vessels as readVessels, type Session, type Vessel } from './api'
+import { ApiError, session as readSession, type Session } from './api'
+import { OperationGrid, operationCopy } from './OperationGrid'
+import type { GridColumn } from '../components/patterns'
+import { DateTimeText } from '../components/DateTimeText'
 import { isGuid } from './identifiers'
 import { send, type Command } from './tug-readiness-api'
 import { closeOutcomes, regulatoryReviewApi, reviewAuthorities, reviewOwnerRoles, reviewScopes, reviewVerdicts, type ReviewDetail, type ReviewItem,
-  type ReviewList, type ReviewScope, type ReviewVerdict } from './regulatory-review-api'
+  type ReviewList, type ReviewListItem, type ReviewScope, type ReviewVerdict } from './regulatory-review-api'
 import { SystemValue } from '../components/CodeLabel'
 import { businessProblemMessage, isVersionConflict, problemText } from './request-problem'
 import { navigateTo } from './app-navigation';
@@ -44,7 +47,7 @@ export function RegulatoryReviewWorkspace() {
   const [route, setRoute] = useState(() => readReviewRoute(window.location.href))
   const [user, setUser] = useState<Session | null>(null), [reload, setReload] = useState(0)
   const [loading, setLoading] = useState(true), [error, setError] = useState<ApiError | null>(null), [offline, setOffline] = useState(!navigator.onLine)
-  const [fleet, setFleet] = useState<Vessel[] | null>(null), [list, setList] = useState<ReviewList | null>(null), [detail, setDetail] = useState<ReviewDetail | null>(null)
+  const [fleet, setFleet] = useState<ReviewList | null>(null), [list, setList] = useState<ReviewList | null>(null), [detail, setDetail] = useState<ReviewDetail | null>(null)
   const [notice, setNotice] = useState<Notice>(''), [code, setCode] = useState(''), [business, setBusiness] = useState(false), [busy, setBusy] = useState(false), [retained, setRetained] = useState<Command | null>(null)
   const lock = useRef(false), mounted = useRef(true)
   useEffect(() => { mounted.current = true; return () => { mounted.current = false } }, [])
@@ -66,7 +69,8 @@ export function RegulatoryReviewWorkspace() {
       setLoading(true); setError(null); setFleet(null); setList(null); setDetail(null)
       if (route.invalid) throw new ApiError(400, 'invalid_route')
       const s = await readSession(c.signal); setUser(s)
-      if (!route.vessel) { setFleet((await readVessels(0, route.scope === 'TUG' ? 'Tug' : 'Ship', c.signal)).items); return }
+      // OP-04: without a vessel the page opens on the reviews of every vessel of this scope in the reader's scope.
+      if (!route.vessel) { setFleet(await regulatoryReviewApi.listAll(route.scope, c.signal)); return }
       const l = await regulatoryReviewApi.list(route.vessel, route.scope, c.signal); setList(l)
       const latest = l.items[0]
       if (latest) setDetail(await regulatoryReviewApi.detail(route.vessel, latest.id, c.signal))
@@ -120,9 +124,8 @@ export function RegulatoryReviewWorkspace() {
       {!loading && error && <div role="alert" data-state={error.status === 403 ? 'forbidden' : 'error'}>
         <p>{error.code === 'invalid_route' ? t.invalidRoute : error.status === 403 ? t.forbidden : error.status === 404 ? t.notFound : error.status === 0 ? t.offline : problemText(error, t.error)}</p>
         {error.code !== 'invalid_route' && <Button type="button" variant="outline" onClick={() => setReload(n => n + 1)}>{t.retry}</Button>}</div>}
-      {!loading && !error && fleet && <section aria-label={t.chooseVessel}><h2>{t.chooseVessel}</h2>
-        {fleet.length === 0 ? <p role="status" data-state="empty">{t.noVessels}</p> :
-          <ul>{fleet.map(v => <li key={v.id}><Button variant="link" onClick={() => move(reviewHref(route.scope, v.id))}>{v.code} · {v.name}</Button></li>)}</ul>}</section>}
+      {!loading && !error && fleet && <FleetReviews fleet={fleet} t={t} language={lang} open={vessel => move(reviewHref(route.scope, vessel))}/>}
+      {!loading && route.vessel && <p><Button variant="link" disabled={busy} onClick={() => move(reviewHref(route.scope))}>{operationCopy(lang).backToAll}</Button></p>}
       {!loading && !error && list && !detail && <section aria-label={t.campaign}>
         <p role="status" data-state="empty">{t.noCampaign}</p>
         {list.canManage ? <EnterpriseActions layout="form" aria-label={t.openCampaign}>
@@ -222,4 +225,23 @@ function CloseForm({ detail, t, disabled, run }: { detail: ReviewDetail; t: Copy
     <textarea id="review-close-reason" required minLength={10} maxLength={2000} aria-describedby="review-close-hint" value={reason} onChange={e => setReason(e.target.value)}/>
     <EnterpriseActions layout="form" aria-label={t.close}><Button type="submit" disabled={disabled || !allowed(outcome) || !reasonOk}>{t.close}</Button></EnterpriseActions>
   </form>
+}
+
+// OP-04: every review campaign of the scope across the reader's vessels. A row opens its vessel, which shows that vessel's latest campaign;
+// New leads to a vessel where a campaign may be opened (the server's canWrite per vessel). Open item counts are the server's, never derived.
+function FleetReviews({ fleet, t, language, open }: { fleet: ReviewList; t: Copy; language: AppLocale; open: (vessel: string) => void }) {
+  const o = operationCopy(language)
+  const columns: GridColumn<ReviewListItem>[] = [
+    { key: 'state', header: t.campaign, value: r => r.state, cell: r => <Badge tone={r.closedAt ? 'neutral' : 'warning'} data-state={r.state}>{word(t, 'state_' + r.state)}</Badge>,
+      filter: { kind: 'select', options: [...new Set(fleet.items.map(r => r.state))].map(s => ({ value: s, label: word(t, 'state_' + s) })) } },
+    { key: 'open', header: t.openItems, value: r => r.openItems, sortable: true, align: 'end' },
+    { key: 'untracked', header: t.untrackedItems, value: r => r.untrackedOpenItems, sortable: true, align: 'end' },
+    { key: 'confirmed', header: t.confirmedItems, value: r => r.confirmedItems, sortable: true, align: 'end' },
+    { key: 'createdAt', header: o.savedAt, value: r => r.createdAt, sortable: true, cell: r => <DateTimeText value={r.createdAt}/> },
+  ]
+  return <section aria-label={t.campaign}>
+    <OperationGrid id="regulatory-review" label={t.campaign} language={language} rows={fleet.items} vessels={fleet.vessels} columns={columns}
+      rowLabel={r => `${r.vesselCode} ${word(t, 'state_' + r.state)}`} truncated={fleet.hasMore} emptyText={t.noCampaign}
+      onOpen={r => open(r.vesselId)} onNew={vessel => open(vessel)}/>
+  </section>
 }

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { businessProblemMessage } from './request-problem'
 import { RegulatoryReviewWorkspace, readReviewRoute } from './RegulatoryReviewWorkspace'
@@ -148,4 +148,14 @@ it('OP-04: the list of every vessel accepts named rows of named vessels and refu
   expect(() => decodeReviewList(page, null, 'SHIP')).toThrow()
   expect(() => decodeReviewList({ ...page, items: [detail().campaign] }, null)).toThrow()
   expect(() => decodeReviewList({ items: [], canManage: true }, null)).toThrow()
+})
+
+it('opens on the review campaigns of every vessel of the scope; a row opens its vessel (OP-04)', async () => {
+  history.replaceState(null, '', '/app/regulatory-review?scope=TUG')
+  render(<RegulatoryReviewWorkspace/>)
+  const grid = await screen.findByRole('table')
+  expect(within(grid).getByText('FICT-TUG-1 · Fictional Tug One')).toBeInTheDocument()
+  expect(fetcher.mock.calls.some(([url]) => String(url).includes('regulatory-reviews?scope=TUG') && !String(url).includes('vessel='))).toBe(true)
+  await userEvent.setup().dblClick(within(grid).getByText('FICT-TUG-1 · Fictional Tug One'))
+  await waitFor(() => expect(location.pathname).toBe(`/app/regulatory-review/${vessel}`))
 })

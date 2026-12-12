@@ -17,12 +17,12 @@ Regulatory SME review records campaigns in which a human expert reviews the sour
 
 ## Before you start
 - Viewing needs regulatory review read. Opening and closing campaigns needs manage; recording verdicts needs the verdict permission and a current reviewer appointment for this scope.
-- Choose **Ship** or **Tug** in the **Review scope** tabs, then open the right vessel in **Choose a vessel** (13.03 §1).
+- Choose **Ship** or **Tug** in the **Review scope** tabs, the page opens on the campaigns of every vessel of that scope; double-click a row to open that vessel's campaign (13.03 §1).
 - Sources should be registered as official and versioned on the [Source drafts](/app/sources) page (13.03 §8).
 - Offline, data may be out of date and commands are disabled.
 
 ## Step by step
-1. Choose the scope and vessel. If there is no campaign press **Open review campaign**.
+1. Choose the scope and open the vessel from the list. If there is no campaign press **Open review campaign**.
 2. In **Source ownership matrix** review each source authority's category, open and confirmed counts and owner roles.
 3. Select an item in **Review items**.
 4. In the **Record review verdict** form fill **Reviewer appointment**, **Verdict**, **Source authority** and **Owner role**. If the item has no registered source, enter **Authoritative source reference** and **Source version / edition**. For an item that stays open, enter a **Tracked issue ID**.

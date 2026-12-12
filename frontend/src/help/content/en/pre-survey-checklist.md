@@ -17,7 +17,7 @@ The Pre-survey checklist tracks the preparation tasks for a certificate's survey
 
 ## Before you start
 - Viewing needs certificate read. Starting and answering a checklist needs survey planning on that vessel; verifying needs survey review.
-- Choose the right vessel with **Choose a vessel** (13.03 §1).
+- The page opens on the checklists of every vessel in your scope; narrow it with the **Vessel** filter or the vessel choice at the top (13.03 §1).
 - The certificate's survey window should be declared on the [Certificate command center](/app/certificate-command-center).
 - The page needs a live read. Offline you see "Offline: a current online read is required."
 
