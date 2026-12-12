@@ -56,6 +56,9 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             // MD-02 tenant classification catalogs and their receipts (a delete receipt outlives its row).
             FleetGroup or VesselType => "Tenant",
             CommandReceipt r when FleetClassificationReceiptActions.Contains(r.Action) => "Tenant",
+            // MD-04 tenant part catalog and its receipts (a delete receipt outlives its row).
+            PartCatalogItem => "Tenant",
+            CommandReceipt r when PartCatalogReceiptActions.Contains(r.Action) => "Tenant",
             // IDENTITY-LOCAL-01 WP-D: identity administration receipts (job titles, account profiles, user groups, identity policy, tenancy).
             CommandReceipt r when IdentityReceiptActions.Contains(r.Action) => "Tenant",
             CompetenceDefinition or CompetenceDefinitionRevision => "Tenant",
@@ -97,6 +100,8 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
         "UserGroupCreate", "UserGroupUpdate", "UserGroupMemberAdd", "UserGroupMemberRemove", "UserGroupRoleAdd", "UserGroupRoleRemove",
         "UserGroupPermissionAdd", "UserGroupPermissionRemove", "IdentityPolicyDraft", "IdentityPolicyApprove", "IdentityPolicyReject",
         "PlatformSettingSave", "PlatformTenantCreate", "PlatformTenantUpdate"];
+
+    internal static readonly string[] PartCatalogReceiptActions = ["PartCatalogCreate", "PartCatalogUpdate", "PartCatalogStatusChange", "PartCatalogDelete"];
 
     internal static readonly string[] FleetClassificationReceiptActions = ["FleetGroupCreate", "FleetGroupUpdate", "FleetGroupStatusChange", "FleetGroupDelete",
         "VesselTypeCreate", "VesselTypeUpdate", "VesselTypeStatusChange", "VesselTypeDelete"];
@@ -978,6 +983,20 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             // Do not copy declared Value/Source/Unit/PolicyVersion or imply verification.
             return new(observation.VesselId, observation.Id, "MaintenanceObservation", null, null,
                 Fields(Field("Kind", null, AuditValuePolicy.Value("Kind", observation.Kind)), Field("Binding", null, "OwnerReference")));
+        // MD-04 tenant part catalog: closed status and revision only; code, name, maker, part number, unit, type, notes and reason are withheld.
+        if (entry.Entity is PartCatalogItem part)
+        {
+            long? priorRevision = entry.State == EntityState.Added ? null : (long)entry.Property(nameof(PartCatalogItem.Revision)).OriginalValue!;
+            var partFields = new List<object> {
+                Field("PartStatus", entry.State == EntityState.Added ? null : Closed((string)entry.Property(nameof(PartCatalogItem.Status)).OriginalValue!, PartCatalogStorage.Statuses),
+                    entry.State == EntityState.Deleted ? null : Closed(part.Status, PartCatalogStorage.Statuses)),
+                Field("Revision", priorRevision == null ? null : Number(priorRevision.Value), entry.State == EntityState.Deleted ? null : Number(part.Revision)),
+                Field("Content", null, null, "ValuesWithheld"),
+                Field("Binding", entry.State == EntityState.Added ? null : "OwnerReference", "OwnerReference") };
+            if (part.StatusReason != null || entry.State == EntityState.Modified && entry.Property(nameof(PartCatalogItem.StatusReason)).IsModified)
+                partFields.Add(Field("StatusReason", null, null, "ValuesWithheld"));
+            return new(null, part.Id, "PartCatalogItem", priorRevision, entry.State == EntityState.Deleted ? null : part.Revision, Fields([.. partFields]));
+        }
         // MD-02 tenant catalogs: closed status/kind and owner ids only; code, name, description and reason texts are withheld.
         if (entry.Entity is FleetGroup or VesselType)
         {

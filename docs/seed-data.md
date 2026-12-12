@@ -1,3 +1,12 @@
+## MD-04 — tenant part catalog (`PartCatalogItems`), opt-in
+
+`PartCatalogFixtures` is loaded only with `--demo-fixtures`, after the MD-02 classification fixtures. Per seeded tenant it adds four
+Active FICTIONAL catalog parts (KURGUSAL-FLT-001, KURGUSAL-GSK-002, KURGUSAL-IMP-003, KURGUSAL-OIL-004) with invented maker names and
+part numbers. A catalog part says what a part is; **nothing is stocked, requisitioned, approved or declared fit for any equipment, and
+no equipment, spare or plan references the parts.** Add-missing by deterministic id and code; an operator row with the same code (also
+an inactive one) is kept. Default seed and audit totals are unchanged. Unit tests `PartCatalogFixtureTests` were executed; the
+real-PostgreSQL API tests `PartCatalogTests` are AUTHORED, execution DEFERRED (CI).
+
 ## MD-02 — fleet groups and a starter vessel type catalog (`core.FleetGroups`, `core.VesselTypes`), opt-in
 
 `FleetClassificationFixtures` is loaded only with `--demo-fixtures`, after the identity organization fixtures. Per seeded tenant it adds two

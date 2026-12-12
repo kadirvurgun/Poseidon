@@ -18,6 +18,7 @@ internal static class WorkspaceDestinationLabels
         ["vessel-registry"] = ["Gemiler ve römorkörler", "Vessels and tugs"],
         ["fleet-groups"] = ["Filo grupları", "Fleet groups"],
         ["vessel-types"] = ["Gemi tipleri", "Vessel types"],
+        ["part-catalog"] = ["Parça kataloğu", "Part catalog"],
         ["ports"] = ["Limanlar", "Ports"],
         ["suppliers"] = ["Tedarikçiler", "Suppliers"],
         ["ptw-work-types"] = ["İş izni iş türleri", "Permit work types"],
