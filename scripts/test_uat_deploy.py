@@ -87,6 +87,16 @@ class CapabilityTests(unittest.TestCase):
             self.assertIn('directory.read', profiles[name])
         self.assertIn('membership.manage', profiles['admin'])
         self.assertNotIn('membership.manage', profiles['po'])
+
+    def test_po_defines_vessels_and_drafts_definition_lists_but_never_approves_them(self):
+        # SET-01: the customer user defines vessels/companies (directory.write, tenant-wide manage) and drafts the
+        # company definition lists; the approval of a list stays with a second, named approval account.
+        profiles = manage.default_profiles(capabilities())
+        for permission in ('directory.write', 'config.draft'):
+            self.assertIn(permission, profiles['po'])
+        self.assertIn('po', manage.MANAGE_PROFILES)
+        self.assertNotIn('config.approve', profiles['po'])
+        self.assertIn('config.approve', profiles['onay'])
         self.assertTrue(all(p.endswith('.read') or p in ('workspace.search', 'mode.tug', 'mode.cross', 'notification.acknowledge')
                             for p in profiles['viewer']))
 

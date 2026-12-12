@@ -84,8 +84,11 @@ TUGS = (TUG, '30000000-0000-0000-0000-000000000007')
 # Fixed window: recorded acts hash their appointment, so a re-render must not change it.
 APPOINTED_FROM, APPOINTED_UNTIL = '2026-12-01T00:00:00+00:00', '2027-06-01T00:00:00+00:00'
 APPOINTMENT_SOURCE = 'KURGUSAL UAT gorevlendirmesi'
+# SET-01 (12.12.2026): config.draft is no longer admin-only. A customer user ('po') must be able to draft the company
+# definition lists (ports, suppliers, permit work types, required certificates); approving them (config.approve) is an
+# authority permission and stays out of 'po', so a second named person still approves each list.
 ADMIN_ONLY = {'membership.manage', 'membership.security.suspend', 'record.hold', 'record.retention.manage',
-              'record.purge.request', 'config.draft'}
+              'record.purge.request'}
 
 
 def fail(code: str) -> None:
