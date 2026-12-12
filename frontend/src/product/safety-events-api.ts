@@ -60,6 +60,21 @@ export type Blockers = { vesselId: string; state: typeof blockerStates[number]; 
 export type Capabilities = { vesselId: string; canRead: boolean; canReport: boolean; canTriage: boolean; canInvestigate: boolean; canReview: boolean; canWriteActions: boolean
   canVerifyActions: boolean; canReviewEffectiveness: boolean; canReadIdentity: boolean; anonymousChannel: string; offline: { available: boolean; state: string } }
 export type Page = { items: ListItem[]; offset: number; limit: number; hasMore: boolean; blockers: Blockers; capabilities: Capabilities }
+// OP-01: the list without a vessel — rows of every vessel in scope, the scoped vessels (canWrite = may report there) and no
+// per-vessel blockers or capabilities (they describe one vessel and must not read as an all-clear).
+export type FleetItem = ListItem & { vesselId: string; vesselCode: string; vesselName: string }
+export type FleetVessel = { id: string; code: string; name: string; kind: string; canWrite: boolean }
+export type FleetPage = { items: FleetItem[]; offset: number; limit: number; hasMore: boolean; vessels: FleetVessel[]; coverage: string[] }
+export function decodeFleetPage(v: unknown): FleetPage {
+  if (!object(v) || !Array.isArray(v.items) || !int(v.offset) || !int(v.limit, 1) || typeof v.hasMore !== 'boolean' || !Array.isArray(v.vessels) || !Array.isArray(v.coverage) ||
+    v.blockers !== null || v.capabilities !== null) fail()
+  const vessels = new Set<string>()
+  for (const x of v.vessels as unknown[]) { if (!object(x) || !isGuid(x.id) || typeof x.code !== 'string' || typeof x.name !== 'string' || typeof x.canWrite !== 'boolean') fail(); vessels.add(x.id as string) }
+  // A row of a vessel the page does not name is a contract failure.
+  for (const i of v.items as unknown[]) if (!object(i) || !isGuid(i.id) || !oneOf(i.state, eventStates) || typeof i.mine !== 'boolean' || !isGuid(i.vesselId) || !vessels.has(i.vesselId as string) ||
+    typeof i.vesselCode !== 'string' || typeof i.vesselName !== 'string') fail()
+  return v as unknown as FleetPage
+}
 export type Identity = { accessId: string; eventId: string; reporterActorId: string; contactPreference: string; purpose: string; accessedAt: string }
 export type FollowUp = { eventNo: string; state: string; submittedAt: string | null; messages: Message[] }
 
@@ -93,6 +108,8 @@ const path = (vessel: string, suffix = '') => { if (!isGuid(vessel)) fail(); ret
 const cmd = (method: 'POST' | 'PUT', p: string, body: Record<string, unknown>): Command => ({ key: crypto.randomUUID(), method, path: p, body })
 
 export const safetyApi = {
+  listAll: async (q: { mine?: boolean; offset?: number }, signal: AbortSignal) =>
+    decodeFleetPage(await request<unknown>(`safety-events?offset=${Math.max(0, Math.trunc(q.offset ?? 0))}${q.mine ? '&mine=true' : ''}`, signal)),
   list: async (vessel: string, q: { mine?: boolean; state?: string; offset?: number; group?: CategoryGroup | null }, signal: AbortSignal) => {
     const extra = `${q.mine ? '&mine=true' : ''}${q.state ? `&state=${q.state}` : ''}${q.offset ? `&offset=${q.offset}` : ''}${q.group ? `&group=${q.group}` : ''}`
     const page = decodePage(await request<unknown>(path(vessel) + extra, signal), vessel)
