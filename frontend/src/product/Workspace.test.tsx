@@ -192,7 +192,7 @@ describe('NAV-WORKSPACE-01 mocked component journeys, separate from real API/bro
         // HELP-CENTER-01: the static Help center link follows the granted destinations
         // and the visible role controls, so it is the drawer's final tabbable stop.
         // IDENTITY-LOCAL-01: the signed-in person's footer (opens Hesabım) now follows it as the final stop.
-        expect(within(drawer).getByRole('link', { name: /^Hesabım/ })).toHaveFocus();
+        expect(within(drawer).getByTestId('enterprise-account-link')).toHaveFocus();
         await user.tab({ shift: true });
         expect(within(drawer).getByRole('link', { name: 'Yardım merkezi' })).toHaveFocus();
         await user.tab();
