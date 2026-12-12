@@ -27469,6 +27469,14 @@ export interface components {
             /** Format: int64 */
             serviceAuthorizationRevision?: null | number;
         };
+        OperationVesselDto: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            kind: string;
+            canWrite: boolean;
+        };
         OwnerRoleName: {
             /** Format: uuid */
             id: string;
@@ -31250,6 +31258,10 @@ export interface components {
             /** Format: date-time */
             savedAt: string;
             provenance: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
         };
         RiskAssessmentPageDto: {
             items: components["schemas"]["RiskAssessmentListItemDto"][];
@@ -31259,6 +31271,8 @@ export interface components {
             limit: number;
             hasMore: boolean;
             canWrite: boolean;
+            vessels: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
         };
         RiskAssessmentReviewCommand: {
             /** Format: uint32 */
@@ -32126,12 +32140,14 @@ export interface components {
         };
         SafetyActionRegisterDto: {
             /** Format: uuid */
-            vesselId: string;
+            vesselId: null | string;
             /** Format: date */
             asOf: string;
             items: components["schemas"]["SafetyActionRegisterItemDto"][];
             hasMore: boolean;
             sourceVersion: string;
+            vessels: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
         };
         SafetyActionRegisterItemDto: {
             /** Format: uuid */
@@ -32151,6 +32167,10 @@ export interface components {
             effectiveness: string;
             /** Format: date-time */
             createdAt: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
         };
         SafetyActionStepCommand: {
             /** Format: int64 */
@@ -32431,6 +32451,10 @@ export interface components {
             origin: string;
             /** Format: date-time */
             savedAt: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
         };
         SafetyEventMessageCommand: {
             /** Format: uuid */
@@ -32498,8 +32522,10 @@ export interface components {
             /** Format: int32 */
             limit: number;
             hasMore: boolean;
-            blockers: components["schemas"]["SafetyEventBlockerSnapshot"];
-            capabilities: components["schemas"]["SafetyEventCapabilitiesDto"];
+            blockers: null | components["schemas"]["SafetyEventBlockerSnapshot"];
+            capabilities: null | components["schemas"]["SafetyEventCapabilitiesDto"];
+            vessels: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
         };
         SafetyEventPermissionsDto: {
             edit: boolean;
