@@ -25,11 +25,18 @@ Ortak bileşen `OperationGrid` şunları sunar:
 | Emniyet (OP-01) | Risk değerlendirmeleri, emniyet olayları, aksiyon planı, değişiklik yönetimi (MOC), kontrol durumu |
 | Teknik (OP-02) | İş havuzu, bakım geçmişi, yedek parça kataloğu, stok, sipariş takibi, kritik yedekler kaydı, servis raporları |
 | Personel (OP-03) | Personel atamaları (gemi ve kara), mürettebat planlama gemi adımı grid |
+| Uyum (OP-04) | Sörvey öncesi kontrol listeleri, mevzuat incelemeleri (kapsamdaki gemi türüne göre) |
+| Kayıtlar (OP-06) | Öneri gelen kutusu, sesli olay taslakları |
 
 Tüm gemiler görünümünde dürüstlük kuralları:
 - Tek gemiye ait özetler (engel özeti, yetenekler, onaylı risk bağlantıları) gösterilmez ya da null olarak gelir. Hiçbiri "her şey yolunda" gibi gösterilmez.
 - Tekrarlayan arıza bilgisi ve ERP sipariş durumu BİLİNMİYOR olarak kalır.
 - Bakım geçmişi bir geminin geçmişini okuyamazsa sayfanın tamamı BİLİNMİYOR olur. Sessizce eksik liste gösterilmez.
+- Mevzuat inceleme listesi 20 kayıtla sınırlıdır; fazlası varsa grid bunu söyler (`hasMore`).
+- Öneri gelen kutusunda yeni takip için sunulan doğrulanmış servis raporları ve sesli taslaklarda tek gemi ölçümleri yalnız gemi sayfasında görünür.
+
+### SET-01 (kısmi)
+- UAT `po` profili artık tanım listelerinin taslağını hazırlar (`config.draft`); onay ikinci, adıyla atanmış hesapta kalır. Gemi/şirket tanımı (`directory.write` + kiracı geneli yönetim) `po` ve `admin`'de zaten açıktı; `esra`nın sorunu menüdeki yerdi (MD-01).
 
 ## Doğrulama (yerel, 12.12.2026)
 
@@ -53,18 +60,19 @@ Tüm gemiler görünümünde dürüstlük kuralları:
 | Vitest: yardım | 1045/1045 |
 | Vitest: manual üretici | 14/14 |
 | Vitest: ürün + bileşen tam koşu | 3547/3548 |
+| Vitest: OP-04/OP-06 sayfaları + yardım (birleşik dal) | 1291/1291 |
+| API birim: EndpointProfileRegistry + OperationVesselList | 11/11 |
+| scripts/test_uat_deploy.py | 47/47 |
 
 Tam koşudaki tek hata, koşu sırasında düzenlenen bir test dosyasındaydı; tekrar iki kez geçti. Makine paralel derleme altındayken bazı iş emri testleri 5 sn zaman aşımına düştü; tek başına koşulunca 11/11 geçti.
 
 **DEFERRED (Docker 20 sn içinde yanıt vermedi, CI'da koşacak):**
-- PostgreSQL entegrasyon testleri: `OperationVesselListApiTests` (risk, emniyet olayı, aksiyon, MOC ve 4 teknik vaka), `HrFoundationQaApiTests` (filtresiz atama listesi), `CompanyRegistryTests`.
+- PostgreSQL entegrasyon testleri: `OperationVesselListApiTests` (risk, emniyet olayı, aksiyon, MOC ve 4 teknik vaka), `HrFoundationQaApiTests` (filtresiz atama listesi), `CompanyRegistryTests`, `OperationVesselListApiTests` (2 uyum vakası), `OperationVesselListRecordsApiTests` (2 vaka), `FollowUpApiTests` değişen iddia.
 - Playwright.
 
 ## Bilinen riskler / açık kalanlar
 - Dağıtım öncesinde saklanmış idempotency makbuzları yeni gemi alanları olmadan döner. Kesin çözücü bu tekrarları reddeder; risk yalnızca dağıtım anına özgüdür.
 - Kalan işler:
-  - OP-04: Uyum (anket kontrol listeleri, mevzuat incelemeleri).
-  - OP-06 kayıt listeleri: öneriler, sesli taslaklar.
   - Panolar Özet'e taşınacak.
   - MD-04: ekipman tipi ve parça kataloğu.
   - RPT-01, SET-01 (`esra` UAT yetkisi).
