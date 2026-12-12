@@ -3,8 +3,8 @@
 Tek VPS üzerinde, **yalnız sentetik veriyle** çalışan PO test ortamı. Bu ortam pilot, PROD veya [ortam sözleşmesindeki](environment-contract.md) yetkili UAT ataması değildir. Burada yapılan testler pilot onayı, emniyet/mevzuat onayı veya yayın kararı yerine geçmez.
 
 ```
-PO tarayıcı ──HTTPS──► VPS: Caddy (TLS, SPA) ─► API (.NET, Staging) ─► PostgreSQL 18
-                                   └─► /auth ─► Keycloak (OIDC)  ─┘
+PO tarayıcı ──HTTPS──► VPS: Caddy (TLS, SPA) ─► API (.NET, Staging; yerleşik kimlik) ─► PostgreSQL 18
+                                   └─► /mail ─► Mailpit (yalnız UAT posta yakalayıcı, API ad alanında)
 main'e merge → "Application foundation" yeşil → UAT deploy: imaj build (GHCR) → SSH → deploy.sh
                                                        └→ "UAT-Fixes: #N" issue'larına yorum + kapatma
 ```
@@ -21,15 +21,16 @@ Dosyalar: [infra/uat/](../../infra/uat/) · Workflow: [uat-deploy.yml](../../.gi
 | Römorkör (Tug) | *Synthetic Tug A* (DEMO-TUG) UAT kullanıcılarının kiracısındadır (03.12.2026'da veritabanında doğrulandı). Veri demo düzeyindedir. |
 | Karar/onay/doğrulama yetkileri | `admin`, `po`, `viewer` profillerinde **yok** (bugünkü listede 106 yetki; sayı sürümle değişir). Yalnız adıyla atanan `admin-onay` / `onay` hesaplarında 98 / 97'si açıktır. Pilot/UAT yayın kapıları ve mevzuat uzman hükümleri (8 yetki) hiçbir profilde yoktur. Bkz. "Onay testi". |
 | Kayda özel görevlendirmeler | Günlük rapor incelemesi, sertifika beyanı ve kanıt doğrulama tam kayıt kimliğine atama ister; `manage.py` bunları oluşturmaz, bu adımlar kapalı kalır. |
-| Davet e-postası | Kapalı; yönetici davet bağlantısını elle iletir. |
-| Keycloak yolları | İnternete yalnız `/auth/realms/poseidon/*` ve `/auth/resources/*` açıktır; yönetim konsolu dahil geri kalan her yol 404 döner. Giriş, ilk parola değişikliği, çıkış ve davet bağlantısı (`/app/accept-invitation`) yalnız bu yolları kullanır. Kullanıcılar `manage.py` ile yönetilir. |
+| Kimlik | IDENTITY-LOCAL-01 (10.12.2026): POSEIDON kendi kimlik sağlayıcısıdır (parola, MFA, e-posta doğrulama/sıfırlama, dış sağlayıcılar). **Keycloak yoktur**; `/auth` yolu kaldırıldı. Hesaplar ve parola özetleri POSEIDON veritabanındadır. Ayrıntı: "Yerel kimlik ve posta kutusu". |
+| E-posta (davet, doğrulama, parola sıfırlama) | Açık, fakat **yalnız Mailpit'e** gider: her ileti sunucuda yakalanır, hiçbiri dışarı çıkmaz. Okumak için `https://uat.ALANADI/mail/` (kendi parolasıyla korunur). |
+| Kiracı kipi | UAT **tek kiracılı** (SingleTenant, on-prem gibi) çalışır: giriş kurum kodu istemez, varsayılan kiracı `DEMO-A`. Çok kiracılı kip (MultiTenant) bir platform ayarıdır (`Platform:TenancyMode`); UAT'de açılmaz. |
 | "Sentetik karar" uyarısı | Üründe ortam geneli bir uyarı şeridi **yok**; kararların sentetik olduğu ekranda görünmez. Bkz. "Onay testi". |
 
 ## 1. Tek seferlik kurulum
 
 ### 1.1 Sunucu ve alan adı
 - VPS: Ubuntu 24.04, en az 4 vCPU / 16 GB (UAT + Linux CI runner) veya yalnız UAT için 2 vCPU / 8 GB.
-- DNS: `uat.<alanadiniz>` için **A kaydı** → VPS IP. Tek kayıt yeterli (Keycloak aynı adreste `/auth` altında).
+- DNS: `uat.<alanadiniz>` için **A kaydı** → VPS IP. Tek kayıt yeterli (posta kutusu aynı adreste `/mail` altında).
 
 ### 1.2 Deploy anahtarı (yalnız GitHub Actions için)
 Kendi bilgisayarınızda:
@@ -50,7 +51,7 @@ Betik: güncellemeler, otomatik güvenlik yaması, 4 GB swap, UFW (22/80/443), p
 ```powershell
 ssh root@VPS_IP "install -o deploy -g deploy -m 750 /root/manage.py /opt/poseidon-uat/manage.py && su - deploy -c 'cd /opt/poseidon-uat && python3 manage.py init --domain uat.ALANADI'"
 ```
-Rastgele veritabanı, OIDC istemci, rate-limit ve Keycloak bootstrap sırları yalnız sunucuda (`/opt/poseidon-uat/secrets`) oluşur; hiçbiri ekrana yazılmaz, repoya girmez. Dosya hakları: `.env`, `secrets/*.env` ve `state/*` 600. `secrets/postgres-password`, `secrets/keycloak-db-password` ve `keycloak/realm/poseidon-realm.json` 644'tür, çünkü bunları konteynerin başka bir kullanıcısı okur; bulundukları `secrets/` ve `keycloak/` dizinleri 700 olduğundan sunucudaki başka kullanıcı erişemez. `manage.py render` dizin haklarını her deploy'da yeniden kurar. `init` ikinci kez çalışmaz (sırlar döndürülmez).
+Rastgele veritabanı ve rate-limit sırları yalnız sunucuda (`/opt/poseidon-uat/secrets`) oluşur; hiçbiri ekrana yazılmaz, repoya girmez. Dosya hakları: `.env`, `secrets/*.env` ve `state/*` 600. `secrets/postgres-password` 644'tür, çünkü onu postgres konteynerinin kullanıcısı okur; bulunduğu `secrets/` dizini 700 olduğundan sunucudaki başka kullanıcı erişemez. `manage.py render` dizin haklarını her deploy'da yeniden kurar. `init` ikinci kez çalışmaz (sırlar döndürülmez).
 
 ### 1.5 GitHub ayarları
 Repo → Settings → Environments → **New environment: `uat`**
@@ -70,9 +71,21 @@ Actions → **UAT deploy** → Run workflow (ref: `main`). İlk deploy migration
 Sonra sunucuda:
 ```bash
 su - deploy -c 'cd /opt/poseidon-uat && python3 manage.py add-user kadir --profile admin'
-su - deploy -c 'cd /opt/poseidon-uat && python3 manage.py add-user po.ad --profile po --first-name Ad --last-name Soyad'
+su - deploy -c 'cd /opt/poseidon-uat && python3 manage.py add-user po.ad --profile po --email po.ad@example.invalid --display-name "Ad Soyad"'
 ```
-Her komut **bir kez** geçici parola yazar; ilk girişte değiştirilmesi zorunludur. Parola sunucuda süreç argümanı olarak görünmez. `add-user` yarıda kalırsa aynı komutu yeniden çalıştırın: biten adımlar korunur, parola en son verilir. Tamamlanmış bir hesapta tekrar çalıştırmak parolayı değiştirmez; yeni geçici parola için `python3 manage.py reset-password <kullanici>`. Parolayı PO'ya e-posta dışı güvenli bir kanaldan iletin.
+İlk yönetici de böyle açılır: ilk `add-user ... --profile admin` (sunucuda, `deploy` kullanıcısıyla). Seed hiçbir kimlik bilgisi veya parola içermez.
+
+Her komut **bir kez** geçici parola yazar; ilk girişte değiştirilmesi zorunludur. Parola migrator imajının operatör komutuna (`identity set-password ... --must-change`) yalnız standart girdiden verilir; sunucuda süreç argümanı olarak görünmez. `--email` verilmezse adres `<kullanici>@uat.invalid` olur (her ileti Mailpit'te kalır). `add-user` yarıda kalırsa aynı komutu yeniden çalıştırın: biten adımlar korunur, parola en son verilir. Tamamlanmış bir hesapta tekrar çalıştırmak parolayı değiştirmez; yeni geçici parola için `python3 manage.py reset-password <kullanici>`. Parolayı PO'ya e-posta dışı güvenli bir kanaldan iletin.
+
+### 1.6a Yerel kimlik ve posta kutusu (IDENTITY-LOCAL-01, 10.12.2026)
+
+| Parça | Nasıl |
+|---|---|
+| Kimlik | API'nin yerleşik kimliği. Oturum veren `urn:poseidon:local`; `manage.py render` her hesabın üyeliğini `Issuer = urn:poseidon:local`, `Subject = actorId` ile yazar. `Authentication:Oidc` altında yalnız `Memberships` vardır (dış otorite, istemci veya istemci sırrı yok). |
+| Kiracı | `Platform: {TenancyMode: SingleTenant, DefaultTenantCode: DEMO-A}`. Çok kiracılı kip platform operatörünün ayarıdır; UAT'de kullanılmaz. |
+| Posta | `InvitationDelivery`: `Enabled`, `SmtpHost 127.0.0.1`, `SmtpPort 1025`, `Security None`, `From poseidon-uat@ALANADI`, `PublicBaseUrl https://ALANADI`. API `Security=None`'ı yalnız loopback adreste kabul eder; Mailpit API konteynerinin ağ ad alanında (`network_mode: service:api`, clamav gibi) dinlediği için bu kural gevşetilmedi. Davetler ve kimlik e-postaları (doğrulama, parola sıfırlama) aynı yoldan gider. |
+| Mailpit | `axllent/mailpit:v1.34.1@sha256:1c0b…`, 128 MB, veri `mailpit-data` biriminde, en çok 1000 ileti. SMTP yalnız `127.0.0.1:1025`; arayüz Caddy üzerinden `https://ALANADI/mail/`. Arayüz kendi temel kimlik doğrulamasıyla korunur (`secrets/mail.env`, `MP_UI_AUTH=uat:<parola>`). Yeni bir API konteyneri oluşunca deploy Mailpit'i de yeniden oluşturur. **Yalnız sentetik UAT:** hiçbir ileti sunucudan çıkmaz. |
+| Posta kutusu parolası | `python3 manage.py mail-secrets` dosyayı **bir kez** üretir (600); deploy her seferinde çalıştırır, var olana dokunmaz. Parola yalnız oluşturulduğu anda ve yalnız bir terminale yazılır; deploy'un ürettiği ilk parola günlüğe yazılmaz, sunucuda `secrets/mail.env` içinden okunur. Yeni parola: `python3 manage.py mail-secrets --rotate` (bir kez gösterir, Mailpit'i yeniden oluşturur). Kullanıcı adı `uat`. |
 
 ### 1.7 Geri bildirim reposu
 ```powershell
@@ -123,6 +136,7 @@ Bu profiller *Synthetic Ship A* ve *Synthetic Tug A* için `KURGUSAL UAT gorevle
 | Durum | `POSEIDON_TAG=$(cat deployed-tag) docker compose -f compose.uat.yaml ps` |
 | Loglar | `POSEIDON_TAG=$(cat deployed-tag) docker compose -f compose.uat.yaml logs --tail 200 api` |
 | Kullanıcılar | `python3 manage.py list-users` / `add-user` / `set-profile` / `reset-password` |
+| Posta kutusu | `https://uat.ALANADI/mail/` (kullanıcı `uat`); yeni parola `python3 manage.py mail-secrets --rotate` |
 | Elle yedek | `bash backup.sh manual` (gece 02:30 UTC otomatik; deploy öncesi `pre-<tag>`; 14 gün) |
 | Gece yedeğinin sonucu | `tail backup.log`; `backup FAILED` satırı veya iki günden eski son yedek bir sorundur |
 | Başarısız deploy ayrıntısı | `logs/deploy-<zaman>-<tag>.log` (600, 30 gün); Actions günlüğü herkese açık olduğundan oraya yalnız dosya yolu ve konteyner durumları yazılır |
@@ -142,7 +156,7 @@ API dosyayı yalnız şu koşullarla kabul eder (`SecureFileSettings.Ready`): `D
 | Spool | API'nin özel geçici alanı `/var/lib/poseidon/files` (`file-spool` birimi); kalıcı depo değildir. |
 | Sınırlar | En çok 5 MiB; PNG, JPEG, PDF. Saklama referansı `uat-synthetic-v1`. |
 
-Bellek toplamı (sınırlar): api 1536 + postgres 1536 + keycloak 1024 + clamav 1792 + s3 384 + web 256 ≈ 6,5 GB (m7i-flex.large: 8 GB). Disk: clamav imajı ~0,4 GB + imzalar ~0,4 GB, MinIO imajı ~0,1 GB, dosyalar en çok 5 MiB/dosya.
+Bellek toplamı (sınırlar): api 1536 + postgres 1536 + clamav 1792 + s3 384 + web 256 + mailpit 128 ≈ 5,6 GB (m7i-flex.large: 8 GB). Keycloak'ın 1 GB'ı IDENTITY-LOCAL-01 ile boşaldı. Disk: clamav imajı ~0,4 GB + imzalar ~0,4 GB, MinIO imajı ~0,1 GB, dosyalar en çok 5 MiB/dosya.
 
 Kontrol (sunucuda): `POSEIDON_TAG=$(cat deployed-tag) docker compose -f compose.uat.yaml ps s3 clamav` ve `... logs --tail 50 clamav` (`clamd started` / `Database correctly reloaded`). Kova: `python3 manage.py storage` → `storage ready: bucket poseidon-uat-files, versioning enabled`.
 
@@ -168,7 +182,7 @@ Bu ayarlar olmadan API mürettebat atamasını, vardiya/nöbet seçicilerini ve 
 **Değişiklik.** Bir değeri değiştirmek politika parmak izini değiştirir; aynı sürümle değiştirilirse mevcut atamalar `PolicyStale` olur. Değer değiştirirken sürümü de artırın (`manage.py` içindeki `CREW_*_VERSION`).
 
 ### Deploy nasıl çalışır ve başarısız olursa ne olur
-İş akışı dosyaları canlı dosyaların üzerine değil, o koşuya ait `incoming-<koşu>-<deneme>/` dizinine yükler. O dizindeki `deploy.sh` önce kilidi alır (`state/lock`; en çok 10 dakika bekler), sonra canlı seti (`compose`, betikler, `capabilities.json`, tema, üretilmiş yapılandırma, `profiles.json`) `previous/` dizinine kopyalar, sonra yenisini kurar. Herhangi bir adım başarısız olursa eski dosyalar ve önceki imajlar geri gelir, sağlık yeniden denetlenir.
+İş akışı dosyaları canlı dosyaların üzerine değil, o koşuya ait `incoming-<koşu>-<deneme>/` dizinine yükler. O dizindeki `deploy.sh` önce kilidi alır (`state/lock`; en çok 10 dakika bekler), sonra canlı seti (`compose`, betikler, `capabilities.json`, `clamav/`, üretilmiş yapılandırma, `profiles.json`) `previous/` dizinine kopyalar, sonra yenisini kurar. Herhangi bir adım başarısız olursa eski dosyalar ve önceki imajlar geri gelir, sağlık yeniden denetlenir.
 
 | Çıkış | Son satır | Anlamı |
 |---|---|---|
@@ -177,7 +191,7 @@ Bu ayarlar olmadan API mürettebat atamasını, vardiya/nöbet seçicilerini ve 
 | 2 | `refused` / `incomplete` | Hiçbir şey değişmedi |
 | 3 | `ROLLBACK FAILED` / `not possible` / `INCOMPLETE` | Sağlıklı sürüm doğrulanamadı: elle müdahale edin |
 
-Sağlık denetimi: API ve web konteynerleri istenen imajla çalışıyor, `/health/live` yanıt veriyor, Keycloak keşif belgesi okunuyor ve oturumsuz `GET /api/v1/companies` **401** dönüyor. Üründe hazır olma (readiness) ucu yoktur; bu istek önce denetim kaydını veritabanına yazmak zorundadır, yazamazsa 503 döner. Bu istek her seferinde **iki** "oturumsuz" güvenlik olayı bırakır (reddedilen okuma ve reddedilen erişim); denetim tekrarlanırsa sayı artar.
+Sağlık denetimi: API ve web konteynerleri istenen imajla çalışıyor, `/health/live` yanıt veriyor ve oturumsuz `GET /api/v1/companies` **401** dönüyor. Üründe hazır olma (readiness) ucu yoktur; bu istek önce denetim kaydını veritabanına yazmak zorundadır, yazamazsa 503 döner. Bu istek her seferinde **iki** "oturumsuz" güvenlik olayı bırakır (reddedilen okuma ve reddedilen erişim); denetim tekrarlanırsa sayı artar.
 
 **Kilit:** `deploy.sh`, `restore.sh` ve `manage.py`'nin değiştiren komutları aynı anda çalışmaz. `manage.py` ve `restore.sh` 10 saniye sonra `busy` / `refused` ile vazgeçer ve hiçbir şey değiştirmez. Kilit süreçle birlikte biter; dosyayı silmeyin. Gece yedeği kilit almaz.
 
@@ -204,7 +218,7 @@ Actions → UAT deploy → Run workflow → `ref` = `main`'deki önceki iyi comm
 3. Uygulama **kapalı** kalır. Şema çalışan sürüme uyuyorsa betiğin yazdığı `up -d` komutunu çalıştırın; daha eski bir şemaysa "Geri dönüş" ile uygun sürümü yayınlayın.
 4. Geri almak: eski veritabanı `poseidon_before_<zaman>` adıyla durur. `web api` durdurulup `psql -U poseidon -d postgres` içinde `ALTER DATABASE poseidon RENAME TO poseidon_rejected; ALTER DATABASE poseidon_before_<zaman> RENAME TO poseidon;` çalıştırılır. Fazla kopyaları ancak doğruladıktan sonra `dropdb` ile silin.
 
-Keycloak için aynı komut `keycloak` ile çalışır. Risk: yedekten sonra açılan hesaplar ve değişen parolalar kaybolur; `state/users.json` ile Keycloak kimlikleri ayrışırsa o kişiler giremez. `manage.py` böyle bir hesabı kendiliğinden yeniden bağlamaz, `keycloak_account_differs` ile durur. Yedekler aynı sunucudadır; sunucunun kaybına karşı koruma değildir.
+Hesaplar, parola özetleri ve MFA kayıtları `poseidon` veritabanındadır; ayrı bir kimlik veritabanı yoktur. `backup.sh` yalnız `poseidon`'u yedekler; `restore.sh` yalnız `poseidon` kabul eder. IDENTITY-LOCAL-01 öncesi yedek setlerindeki `keycloak-*.dump` dosyaları yok sayılır (`restore.sh keycloak ...` reddedilir). Risk: yedekten sonra açılan hesaplar ve değişen parolalar kaybolur; `state/users.json`'da olup veritabanında parolası olmayan hesap için `python3 manage.py reset-password <kullanici>`. Yedekler aynı sunucudadır; sunucunun kaybına karşı koruma değildir.
 
 ## 4. Yetki profilleri
 
@@ -224,13 +238,13 @@ Bunlar bilinen ve **kapatılmamış** maddelerdir. Ortamın yalnız sentetik ver
 
 | Madde | Durum ve risk | Yol |
 |---|---|---|
-| API veritabanı süper kullanıcısıyla bağlanır | `poseidon` rolü `POSTGRES_USER`'dır. API'deki bir SQL açığı denetim tablolarının korumasını ve Keycloak veritabanını da açar. | Aşağıdaki geçiş |
+| API veritabanı süper kullanıcısıyla bağlanır | `poseidon` rolü `POSTGRES_USER`'dır. API'deki bir SQL açığı denetim tablolarının korumasını (ve elle silinene kadar eski `keycloak` veritabanını) da açar. | Aşağıdaki geçiş |
 | Deploy anahtarı root'a eşittir | `deploy` kullanıcısı `docker` grubundadır; `UAT_SSH_KEY`'i ele geçiren sunucunun tamamını ele geçirir. SSH bütün internete açıktır. | Anahtarı `authorized_keys` içinde sabit komuta bağlamak (`restrict,command=...`) ve dosya yüklemeyi o komuttan geçirmek; root'suz Docker; IP kısıtı |
-| CSP yok | Caddy `Content-Security-Policy` göndermez; bir XSS açığını tarayıcı sınırlamaz. | `Content-Security-Policy-Report-Only` ile başlayıp SPA ve Keycloak sayfaları için ayrı politika |
+| CSP yok | Caddy `Content-Security-Policy` göndermez; bir XSS açığını tarayıcı sınırlamaz. | `Content-Security-Policy-Report-Only` ile başlayıp SPA ve `/mail/` için ayrı politika |
 | Sunucu ayrıntıları herkese açıktır | Alan adı ve sunucu türü önceki commit'lerde yazılıdır. Güncel belgelerden çıkarıldı, Git geçmişinde kalır; TLS sertifika kayıtları da alan adını yayınlar. | Adresi gizli saymamak; gerekirse yeni adres |
 | Sabitlenmemiş imajlar | `dotnet/sdk:10.0.403`, `dotnet/aspnet:10.0`, `dotnet/runtime:10.0`, `node:26.13.0-bookworm-slim` ve `caddy:2.10.2-alpine` özetle (digest) sabit değildir; aynı commit farklı taban ile derlenebilir. GitHub Actions da etiketle çağrılır. | Digest sabitleme ([bağımlılık politikası](../dependency-policy.md)) |
-| Keycloak bootstrap yöneticisi | `uat-bootstrap` kalıcı, tam yetkili ve ikinci faktörsüzdür; parolası `secrets/keycloak.env` içindedir ve `manage.py` buna bağlıdır. Konsol dışarıya kapalıdır. | `poseidon` realm'ine sınırlı bir servis hesabı; sonra bootstrap hesabını silmek |
-| Kullanıcılar için ikinci faktör | `poseidon` realm'inde yalnız parola vardır. | Realm'de zorunlu OTP |
+| Kullanıcılar için ikinci faktör | Yerleşik kimlik MFA'yı destekler (IDENTITY-LOCAL-01); UAT'de zorunlu kılınıp kılınmadığı ürün ayarına bağlıdır, sunucuda doğrulanmadı. | Zorunlu MFA politikası |
+| Posta kutusu herkese açık adreste | `/mail/` internetten erişilebilir; yalnız Mailpit'in temel kimlik doğrulaması korur. İçinde sentetik hesapların doğrulama/sıfırlama bağlantıları vardır. | Parolayı yalnız test ekibine vermek; gerekirse `mail-secrets --rotate` |
 | Yedekler | Aynı diskte, şifresizdir; geri yükleme prova edilmedi. | Sunucu dışı şifreli kopya ve prova |
 
 ### Veritabanı rolü geçişi (uygulanmadı; elle yapılacak)
@@ -238,7 +252,7 @@ Otomatik yapılmaz, çünkü canlı veritabanının sahibi bugünkü roldür ve 
 
 1. `bash backup.sh pre-role` ve `restore.sh` provası (canlıya dokunmaz).
 2. Yeni giriş rolü `poseidon_app` (`NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS`). Nesnelerin sahibi ve migrator'ın rolü `poseidon` olarak **kalır**; sahiplik değişmez, veri taşınmaz.
-3. Haklar: bütün uygulama şemalarında `USAGE`, tablolarda `SELECT, INSERT, UPDATE, DELETE`, dizilerde `USAGE, SELECT`. `audit` şemasında yalnız `SELECT, INSERT`. `poseidon` rolü için `ALTER DEFAULT PRIVILEGES` ile gelecek migration'ların tabloları. `REVOKE CONNECT ON DATABASE keycloak FROM PUBLIC` ve `keycloak` rolüne açık `CONNECT`.
+3. Haklar: bütün uygulama şemalarında `USAGE`, tablolarda `SELECT, INSERT, UPDATE, DELETE`, dizilerde `USAGE, SELECT`. `audit` şemasında yalnız `SELECT, INSERT`. `poseidon` rolü için `ALTER DEFAULT PRIVILEGES` ile gelecek migration'ların tabloları. (Eski `keycloak` veritabanı hâlâ duruyorsa önce §6'daki gibi silin.)
 4. Önce CI'da: PostgreSQL entegrasyon testleri API'yi bu rolle çalıştırır; tetikleyici ve fonksiyonların sahip hakkına bağlı olup olmadığı burada görülür. **Bu adım yeşil olmadan sunucuda yapmayın.**
 5. Sunucuda `secrets/db.env` ikiye ayrılır (API: `poseidon_app`, migrator: `poseidon`) ve yalnız API yeniden oluşturulur. Geri dönüş: API'ye eski `db.env` verilir; yeni rol durabilir.
 
@@ -255,6 +269,9 @@ Hiçbiri otomatik uygulanmaz.
 | Geri yükleme provası (§3 "Geri yükleme", 1. adım) | Sunucu | Yalnız disk alanı; canlı veritabanına dokunmaz |
 | Eski yarım yedekler: 0 baytlık `backups/*.dump` dosyalarını silin (`find backups -size 0`) | Sunucu | Eski betik hata anında yarım dosya bırakabiliyordu; sonucu silmeden önce listeyi okuyun |
 | PO-UAT2: ilk deploy sonrası `python3 manage.py storage` çıktısını ve `clamav` günlüğünü kontrol edin; seed seti `fleet-v2` bir kez çalışır (DEMO-OP Etkin, KURGUSAL ana veri) | Sunucu | Yok; her adım idempotent |
+| **IDENTITY-LOCAL-01 deploy'undan hemen sonra, bir kez:** `python3 manage.py migrate-local` | Sunucu | Keycloak kalktığı için eski hesapların POSEIDON'da parolası yoktur. Komut `state/users.json`'daki her hesaba (`subject` artık `actorId`, `identity: local`) yerel hesap ve ilk girişte değiştirilecek geçici parola verir; her parolayı **bir kez** yazar. Tekrar çalıştırmak parola almış hesaplara dokunmaz. Parolaları güvenli kanaldan iletin. Bu yapılana kadar eski kullanıcılar giremez. |
+| IDENTITY-LOCAL-01: posta kutusu parolasını `secrets/mail.env` içinden okuyun (deploy günlüğüne yazılmaz) veya `python3 manage.py mail-secrets --rotate` ile yenisini alın | Sunucu | Yok |
+| IDENTITY-LOCAL-01: eski Keycloak artıkları | Sunucu | Deploy `--remove-orphans` ile Keycloak konteynerini kaldırır; **veritabanını silmez**. `keycloak/`, `postgres-init/`, `secrets/keycloak.env`, `secrets/keycloak-db-password` ve `api.env` içindeki `POSEIDON_OIDC_CLIENT_SECRET` satırı yerinde kalır; IDENTITY-LOCAL-01 öncesi bir sürüme geri dönüş Keycloak'ı bunlarla yeniden başlatır. Böyle bir geri dönüşe gerek kalmadığına karar verince, isteğe bağlı: `bash backup.sh pre-keycloak-drop` (artık yalnız `poseidon`'u yedekler; eski `keycloak-*.dump` yedekleri 14 gün durur), sonra `POSEIDON_TAG=$(cat deployed-tag) docker compose -f compose.uat.yaml exec -T postgres psql -U poseidon -d postgres -c 'DROP DATABASE keycloak;'` ve `-c 'DROP ROLE keycloak;'`; ardından yukarıdaki dosya ve dizinler silinebilir. Geri alınamaz. |
 | Caddy önüne bir yük dengeleyici/CDN koyarsanız `trusted_proxies`'i yalnız onun adresleriyle geri ekleyin | Kod | Eklenmezse hız sınırı bütün kullanıcıları tek adres görür; geniş eklenirse istemci adresi sahtelenebilir |
 
 **Kayıtlı rol bağlamı denetimi.** Ürün, yapılandırmadan içe aktarılan üyeliğin rol bağlamını o günkü değeriyle saklar. Menü rolleri sonradan tek role indirildiği için (`UAT-NAVIGATION-v2`) daha önce içe aktarılmış bir üyede eski değer kalmış olabilir. O kişi girer ve okur, fakat **bütün yazma işlemleri reddedilir** ve yönetici sayılmaz. Salt okunur sorgu:

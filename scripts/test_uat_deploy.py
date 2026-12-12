@@ -1,7 +1,9 @@
 """UAT deployment tooling (infra/uat): feedback trailers, membership profiles, navigation roles."""
 import importlib.util
 import json
+import os
 import re
+import stat
 import subprocess
 import sys
 import tempfile
@@ -171,37 +173,76 @@ class CapabilityTests(unittest.TestCase):
 
 
 class RenderTests(unittest.TestCase):
-    def test_render_binds_exact_issuer_and_secret_references_only(self):
+    KEYCLOAK_ERA = [
+        {'username': 'po1', 'profile': 'po', 'subject': 's-1', 'actorId': '00000000-0000-0000-0000-0000000000a1'},
+        {'username': 'v1', 'profile': 'viewer', 'subject': 's-2', 'actorId': '00000000-0000-0000-0000-0000000000a2'},
+        {'username': 'o1', 'profile': 'onay', 'subject': 's-3', 'actorId': '00000000-0000-0000-0000-0000000000a3'}]
+
+    def render(self, users: list) -> tuple[dict, list]:
         with tempfile.TemporaryDirectory() as tmp:
             home = Path(tmp)
             (home / '.env').write_text('UAT_DOMAIN=uat.example.com\n')
             (home / 'capabilities.json').write_text(json.dumps(capabilities()))
             (home / 'state').mkdir()
-            (home / 'state/users.json').write_text(json.dumps([
-                {'username': 'po1', 'profile': 'po', 'subject': 's-1', 'actorId': '00000000-0000-0000-0000-0000000000a1'},
-                {'username': 'v1', 'profile': 'viewer', 'subject': 's-2', 'actorId': '00000000-0000-0000-0000-0000000000a2'},
-                {'username': 'o1', 'profile': 'onay', 'subject': 's-3', 'actorId': '00000000-0000-0000-0000-0000000000a3'}]))
-            with mock.patch.multiple(manage, HOME=home, STATE=home / 'state', CONFIG=home / 'config'):
+            (home / 'state/users.json').write_text(json.dumps(users))
+            with mock.patch.multiple(manage, HOME=home, STATE=home / 'state', CONFIG=home / 'config'), mock.patch('builtins.print'):
                 manage.render()
-            config = json.loads((home / 'config/appsettings.Staging.json').read_text())
+                config = json.loads((home / 'config/appsettings.Staging.json').read_text())
+                written = json.loads((home / 'state/users.json').read_text())
+                before = (home / 'state/users.json').stat().st_mtime_ns
+                manage.render()   # a second render finds nothing to rewrite
+                self.assertEqual(json.loads((home / 'state/users.json').read_text()), written)
+                self.assertEqual((home / 'state/users.json').stat().st_mtime_ns, before)
+        return config, written
+
+    def test_render_binds_the_local_issuer_and_secret_references_only(self):
+        config, _ = self.render(self.KEYCLOAK_ERA)
         oidc = config['Authentication']['Oidc']
-        self.assertEqual(oidc['Authority'], 'https://uat.example.com/auth/realms/poseidon')
-        self.assertEqual(oidc['Issuer'], oidc['Authority'])
-        self.assertNotIn('ClientSecret', oidc)
-        self.assertEqual(oidc['ClientSecretReference'], 'POSEIDON_OIDC_CLIENT_SECRET')
+        # IDENTITY-LOCAL-01: no external authority, client or client secret any more.
+        self.assertEqual(set(oidc), {'Memberships'})
         self.assertEqual(config['RateLimiting'], {'Store': 'Postgres', 'PartitionKeyReference': 'POSEIDON_RATE_LIMIT_KEY'})
         po, viewer, approver = oidc['Memberships']
         self.assertNotIn('DepartureAuthorities', po)
         self.assertEqual(approver['DepartureAuthorities'][0]['RoleId'], approver['RoleReferences'][0])
         self.assertTrue(approver['TenantWideManage'])
-        self.assertTrue(all(m['Issuer'] == oidc['Issuer'] for m in (po, viewer)))
+        self.assertTrue(all(m['Issuer'] == 'urn:poseidon:local' for m in (po, viewer, approver)))
         self.assertTrue(po['TenantWideManage'])
         self.assertFalse(viewer['TenantWideManage'])
         self.assertTrue(1 <= len(po['RoleReferences']) <= 16)
         flat = json.dumps(config).lower()
-        self.assertNotIn('"clientsecret"', flat)
+        self.assertNotIn('"clientsecret', flat)
+        self.assertNotIn('keycloak', flat)
+        self.assertNotIn('/auth/realms', flat)
         self.assertNotIn('password', flat)
         self.assertNotIn('"partitionkey"', flat)
+
+    def test_keycloak_subjects_become_actor_ids_once(self):
+        config, written = self.render(self.KEYCLOAK_ERA)
+        for member, user in zip(config['Authentication']['Oidc']['Memberships'], self.KEYCLOAK_ERA):
+            self.assertEqual((member['Subject'], member['ActorId']), (user['actorId'], user['actorId']))
+        self.assertEqual([(u['subject'], u['identity']) for u in written], [(u['actorId'], 'local') for u in self.KEYCLOAK_ERA])
+        self.assertEqual([u['actorId'] for u in written], [u['actorId'] for u in self.KEYCLOAK_ERA], 'actor ids never change')
+
+    def test_uat_is_single_tenant_and_mails_go_to_the_loopback_catcher(self):
+        config, _ = self.render([])
+        self.assertEqual(config['Platform'], {'TenancyMode': 'SingleTenant', 'DefaultTenantCode': 'DEMO-A'})
+        seed = json.loads((ROOT / 'backend/seed/synthetic-demo.json').read_text(encoding='utf-8'))
+        self.assertIn({'id': manage.TENANT, 'code': 'DEMO-A'}, [{'id': t['id'], 'code': t['code']} for t in seed['tenants']])
+        self.assertEqual(config['InvitationDelivery'], {
+            'Enabled': True, 'PublicBaseUrl': 'https://uat.example.com', 'SmtpHost': '127.0.0.1', 'SmtpPort': 1025,
+            'Security': 'None', 'From': 'poseidon-uat@uat.example.com'})
+        # Security=None only on loopback (InvitationDeliverySettings.Problems): the rule this relies on is still there.
+        source = (ROOT / 'backend/Poseidon.Api/InvitationDelivery.cs').read_text(encoding='utf-8')
+        self.assertIn('Security == "None" ? !Loopback(SmtpHost)', source)
+        compose = (UAT / 'compose.uat.yaml').read_text(encoding='utf-8')
+        mailpit = compose[compose.index('\n  mailpit:'):]
+        mailpit = mailpit[:mailpit.index('\n\n')]
+        self.assertIn('network_mode: "service:api"', mailpit)
+        self.assertIn('MP_SMTP_BIND_ADDR: 127.0.0.1:1025', mailpit)
+        self.assertIn('MP_WEBROOT: /mail', mailpit)
+        self.assertIn('- secrets/mail.env', mailpit)
+        self.assertRegex(mailpit, r'image: axllent/mailpit:v[0-9.]+@sha256:[0-9a-f]{64}')
+        self.assertNotIn('ports:', mailpit)
 
 
 class EvidenceFileConfigTests(unittest.TestCase):
@@ -257,11 +298,11 @@ class EvidenceFileConfigTests(unittest.TestCase):
         self.assertNotIn('password', flat)
         self.assertNotIn('minio_root', flat)
 
-    def test_a_new_api_container_takes_clamd_with_it(self):
+    def test_a_new_api_container_takes_clamd_and_mailpit_with_it(self):
         calls = []
         with mock.patch.object(manage, 'compose', side_effect=lambda *cmd, **_: calls.append(cmd)):
             manage.restart_api()
-        self.assertEqual([c[-1] for c in calls], ['api', 'clamav'])
+        self.assertEqual([c[-1] for c in calls], ['api', 'clamav', 'mailpit'])
         self.assertTrue(all('--force-recreate' in c for c in calls))
 
     def test_file_secrets_are_created_once_and_never_rotated(self):
@@ -391,7 +432,7 @@ class CrewPolicyConfigTests(unittest.TestCase):
         self.assertLess(step, deploy.index(' pull web api'))
         self.assertLess(step, deploy.index('python3 manage.py render'))
         compose = (UAT / 'compose.uat.yaml').read_text(encoding='utf-8')
-        api = compose[compose.index('\n  api:'):compose.index('\n  keycloak:')] if '\n  keycloak:' in compose else compose
+        api = compose[compose.index('\n  api:'):compose.index('\n  postgres:\n')]
         self.assertIn('- secrets/crew.env', api)
         runbook = (ROOT / 'docs/operations/uat-deployment.md').read_text(encoding='utf-8')
         self.assertIn('secrets/crew.env', runbook)
@@ -562,15 +603,61 @@ class ProfileUpdateTests(HomeTest):
             manage.update_profiles(self.after)
 
 
+class MailSecretTests(HomeTest):
+    def run_mail(self, rotate=False, tty=False):
+        import contextlib, io
+        out = io.StringIO()
+        out.isatty = lambda: tty
+        calls = []
+        with mock.patch.object(manage, 'compose', side_effect=lambda *cmd, **_: calls.append(cmd)), contextlib.redirect_stdout(out):
+            manage.mail_secrets(mock.Mock(rotate=rotate))
+        return out.getvalue(), calls
+
+    def password(self):
+        line = (self.home / 'secrets/mail.env').read_text(encoding='utf-8').strip()
+        name, value = line.split('=', 1)
+        self.assertEqual(name, 'MP_UI_AUTH')
+        user, password = value.split(':', 1)
+        self.assertEqual(user, 'uat')
+        self.assertGreaterEqual(len(password), 24)
+        return password
+
+    def test_mail_secrets_is_created_once_and_shown_once(self):
+        first, calls = self.run_mail(tty=True)
+        password = self.password()
+        self.assertIn('https://uat.example.com/mail/', first)
+        self.assertIn(password, first)
+        again, calls2 = self.run_mail(tty=True)
+        self.assertEqual(self.password(), password, 'an existing login is never replaced')
+        self.assertNotIn(password, again)
+        self.assertEqual(again.strip(), 'mail login present')
+        self.assertEqual(calls + calls2, [], 'creating the file needs no container')
+        if os.name != 'nt':
+            self.assertEqual(stat.S_IMODE((self.home / 'secrets/mail.env').stat().st_mode), 0o600)
+
+    def test_a_log_never_gets_the_mailbox_password(self):
+        out, _ = self.run_mail(tty=False)   # deploy.sh: output goes to the run log
+        self.assertNotIn(self.password(), out)
+        self.assertIn('secrets/mail.env', out)
+
+    def test_rotate_makes_a_new_password_and_recreates_mailpit(self):
+        self.run_mail()
+        old = self.password()
+        out, calls = self.run_mail(rotate=True, tty=True)
+        new = self.password()
+        self.assertNotEqual(old, new)
+        self.assertIn(new, out)
+        self.assertEqual(calls, [('up', '-d', '--force-recreate', '--no-deps', 'mailpit')])
+
+
 class AccountTests(HomeTest):
-    """add-user against a small Keycloak double; every call is recorded."""
-    ID = '00000000-0000-0000-0000-0000000000f1'
+    """add-user, reset-password and migrate-local against a double of docker; every call is recorded."""
 
     def setUp(self):
         super().setUp()
         (self.home / 'deployed-tag').write_text('uat-1')
         (self.home / 'capabilities.json').write_text(json.dumps(capabilities()))
-        self.accounts, self.passwords, self.calls, self.fail_at = {}, [], [], None
+        self.passwords, self.calls, self.fail_at = [], [], None
         for patch in (mock.patch.object(manage.subprocess, 'run', self.docker), mock.patch('builtins.print', self.printed)):
             patch.start()
             self.addCleanup(patch.stop)
@@ -581,49 +668,58 @@ class AccountTests(HomeTest):
 
     def docker(self, cmd, input=None, stdout=None, **_):
         self.calls.append((cmd, input))
-        line, out = cmd[-1], ''
         if self.fail_at and self.fail_at in ' '.join(cmd):
             raise subprocess.CalledProcessError(1, cmd)
-        if 'create users' in line:
-            self.accounts[json.loads(input)['username']] = self.ID
-        elif '/reset-password' in line:
-            self.passwords.append(json.loads(input))
-        elif '/credentials' in line:
-            out = json.dumps([{'type': 'password'}] if self.passwords else [])
-        elif 'get users' in line:
-            out = json.dumps([{'id': i, 'username': n} for n, i in self.accounts.items()])
-        return subprocess.CompletedProcess(cmd, 0, out)
+        if 'set-password' in cmd:
+            self.passwords.append((cmd, input))
+        return subprocess.CompletedProcess(cmd, 0, '')
 
-    def add(self, profile='po'):
-        manage.add_user(mock.Mock(username='po.one', profile=profile, first_name=None, last_name=None))
+    def add(self, profile='po', email=None, name=None):
+        manage.add_user(mock.Mock(username='po.one', profile=profile, email=email, display_name=name))
 
     def users(self):
         return json.loads((self.home / 'state/users.json').read_text(encoding='utf-8'))
 
-    def test_no_password_is_ever_a_process_argument(self):
-        self.add()
-        value = self.passwords[0]['value']
-        self.assertTrue(self.passwords[0]['temporary'])
+    def test_the_password_reaches_the_migrator_only_on_stdin(self):
+        self.add(email='po.one@example.invalid', name='PO One')
+        cmd, stdin = self.passwords[0]
+        value = stdin.rstrip('\n')
+        self.assertEqual(stdin, value + '\n')
+        self.assertGreaterEqual(len(value), 16)
         self.assertIn(value, self.output[-1])
-        arguments = ' '.join(' '.join(cmd) for cmd, _ in self.calls)
+        arguments = ' '.join(' '.join(c) for c, _ in self.calls)
         self.assertNotIn(value, arguments)
-        self.assertNotRegex(arguments, r'--(new-)?password')
-        self.assertIn('KC_CLI_PASSWORD=$KC_BOOTSTRAP_ADMIN_PASSWORD', arguments)
+        user = self.users()[0]
+        tail = cmd[cmd.index('migrator'):]
+        self.assertEqual(tail, ['migrator', 'identity', 'set-password', 'DEMO-A', user['actorId'],
+                                'po.one@example.invalid', '--must-change'])
+        self.assertEqual(cmd[cmd.index('run'):cmd.index('migrator')], ['run', '--rm', '-T'])
+        self.assertEqual((user['subject'], user['identity'], user['email'], user['displayName']),
+                         (user['actorId'], 'local', 'po.one@example.invalid', 'PO One'))
+
+    def test_the_default_address_never_leaves_the_host(self):
+        self.add()
+        cmd, _ = self.passwords[0]
+        self.assertEqual(cmd[cmd.index('set-password') + 3], 'po.one@uat.invalid')
+        for bad in ('no-at-sign', 'a@b', 'x y@example.invalid'):
+            with self.assertRaises(SystemExit), mock.patch('sys.stderr'):
+                manage.add_user(mock.Mock(username='po.two', profile='po', email=bad, display_name=None))
 
     def test_an_interrupted_add_user_can_be_repeated_at_every_step(self):
-        for step in ('create users', '--force-recreate', '/reset-password'):
+        for step in ('--force-recreate', 'set-password'):
             with self.subTest(step):
-                self.accounts, self.passwords, self.fail_at = {}, [], step
+                self.passwords, self.fail_at = [], step
                 (self.home / 'state/users.json').unlink(missing_ok=True)
                 with self.assertRaises(subprocess.CalledProcessError):
                     self.add()
                 self.fail_at = None
-                first = self.users() if (self.home / 'state/users.json').exists() else None
+                first = self.users()
+                self.assertFalse(first[0].get('passwordIssued'))
                 self.add()
                 self.assertEqual(len(self.passwords), 1)
-                self.assertEqual([u['subject'] for u in self.users()], [self.ID])
-                if first:
-                    self.assertEqual(self.users(), first, 'the recorded identity must not change')
+                again = self.users()
+                self.assertTrue(again[0].pop('passwordIssued'))
+                self.assertEqual(again, first, 'the recorded identity must not change')
 
     def test_repeating_a_finished_add_user_keeps_the_password(self):
         self.add()
@@ -632,17 +728,32 @@ class AccountTests(HomeTest):
         self.assertIn('keeps its password', self.output[-1])
         manage.reset_password(mock.Mock(username='po.one'))
         self.assertEqual(len(self.passwords), 2)
+        self.assertNotEqual(self.passwords[0][1], self.passwords[1][1])
 
-    def test_another_profile_or_a_replaced_account_is_refused(self):
+    def test_another_profile_or_an_unknown_account_is_refused(self):
         self.add()
-        with self.assertRaises(SystemExit):
+        with self.assertRaises(SystemExit), mock.patch('sys.stderr'):
             self.add('admin')
-        self.accounts['po.one'] = self.ID.replace('f1', 'f2')
-        with self.assertRaises(SystemExit):
-            self.add()
-        with self.assertRaises(SystemExit):
-            manage.reset_password(mock.Mock(username='po.one'))
+        with self.assertRaises(SystemExit), mock.patch('sys.stderr'):
+            manage.reset_password(mock.Mock(username='nobody'))
         self.assertEqual(len(self.passwords), 1)
+
+    def test_migrate_local_gives_every_keycloak_era_account_one_temporary_password(self):
+        era = [{'username': 'admin1', 'profile': 'admin', 'subject': 'kc-1', 'actorId': '00000000-0000-0000-0000-0000000000b1'},
+               {'username': 'po1', 'profile': 'po', 'subject': 'kc-2', 'actorId': '00000000-0000-0000-0000-0000000000b2'}]
+        (self.home / 'state/users.json').write_text(json.dumps(era))
+        manage.migrate_local()
+        self.assertEqual([c[c.index('set-password') + 2] for c, _ in self.passwords], [u['actorId'] for u in era])
+        for (cmd, stdin), user in zip(self.passwords, era):
+            self.assertIn('--must-change', cmd)
+            self.assertIn(f"One-time temporary password of {user['username']} (change on first login): {stdin.strip()}", self.output)
+            self.assertNotIn(stdin.strip(), ' '.join(cmd))
+        users = self.users()
+        self.assertTrue(all(u['passwordIssued'] and u['subject'] == u['actorId'] and u['identity'] == 'local' for u in users))
+        self.assertEqual([u['email'] for u in users], ['admin1@uat.invalid', 'po1@uat.invalid'])
+        manage.migrate_local()   # a repeated run changes nothing
+        self.assertEqual(len(self.passwords), 2)
+        self.assertIn('already has a local password', self.output[-1])
 
 
 if __name__ == '__main__':

@@ -203,6 +203,11 @@ public sealed partial class DirectoryWorkspaceTests
         var output = Environment.GetEnvironmentVariable("POSEIDON_ENDPOINT_PROFILE_PROBE_OUT");
         if (!string.IsNullOrEmpty(output))
             await File.WriteAllTextAsync(output, probe.ToJsonString(new JsonSerializerOptions { WriteIndented = true }), Ct);
+        // CI keeps no raw test output (value-free gate evidence), so the failure labels (method, path, probe variant and the
+        // transport rule broken; never a response body) are written where the gate uploads its evidence.
+        var failuresOut = Environment.GetEnvironmentVariable("POSEIDON_ENDPOINT_PROFILE_FAILURES_OUT");
+        if (!string.IsNullOrEmpty(failuresOut) && failures.Count > 0)
+            await File.WriteAllTextAsync(failuresOut, new JsonArray([.. failures.Select(f => (JsonNode?)JsonValue.Create(f))]).ToJsonString(), Ct);
         Assert.True(failures.Count == 0, string.Join("\n", failures));
         S1AssertSameBusinessSnapshot(before, await S1BusinessSnapshot());
     }
@@ -216,6 +221,20 @@ public sealed partial class DirectoryWorkspaceTests
             failures.Add($"{label}: missing single correlation header.");
         var envelopeDeviation = entry.Deviations.Contains("NON_JSON_ERROR_ENVELOPE") ||
             entry.Deviations.Contains("BINDING_REJECTION_BEFORE_HANDLER_WITHOUT_ENVELOPE");
+        // IDENTITY-LOCAL-01: the browser-navigation session reads (GET auth/login, auth/external/{provider}/start and the OIDC
+        // callback) answer 302 for success and refusal alike (refusal: /app/sign-in?error=<code>). A redirect is not an error
+        // body, so it skips the envelope check, but only a SESSION_READ profile may redirect and only to a same-origin path:
+        // any other 3xx, or an absolute / protocol-relative Location (open redirect), still fails the probe.
+        if ((int)response.StatusCode is >= 300 and < 400)
+        {
+            var location = response.Headers.Location?.OriginalString;
+            if (profile.Kind != "SESSION_READ")
+                failures.Add($"{label}: redirect {(int)response.StatusCode} from a {profile.Kind} profile.");
+            else if (location is null || !location.StartsWith('/') || location.StartsWith("//", StringComparison.Ordinal) ||
+                     location.StartsWith("/\\", StringComparison.Ordinal))
+                failures.Add($"{label}: redirect Location '{location}' is not a same-origin path.");
+            return;
+        }
         if (!response.IsSuccessStatusCode && (int)response.StatusCode is not (401 or 405) && !envelopeDeviation &&
             response.Content.Headers.ContentLength == 0)
             failures.Add($"{label}: error has no profile envelope and no recorded deviation.");
@@ -238,7 +257,7 @@ public sealed partial class DirectoryWorkspaceTests
         }
     }
 
-    internal static readonly string[] ProfileProbePermissions = ["ai.copilot.read", "value.dashboard.read", "value.measurement.write", "value.measurement.verify", "incident.culture.read", "incident.culture.refresh", "incident.learning.read", "incident.learning.update", "incident.learning.approve", "incident.learning.publish", "incident.learning.verify", "cargo.case.read", "cargo.detail.read", "cargo.logistics.read", "cargo.case.write", "cargo.observation.record", "cargo.classification.verify", "cargo.observation.review", "cargo.retraction.verify", "emergency.dangerous_goods_response.read", "cyber.asset.read", "cyber.asset.write", "cyber.control.read", "cyber.control.write", "cyber.control.approve", "operations.record.read", "operations.record.write", "operations.record.verify", "env.book.acceptance.verify", "crew.welfare.read", "crew.welfare.write", "crew.welfare.verify", "cyber.incident.read", "cyber.incident.write", "cyber.incident.decide", "cyber.readiness.read",
+    internal static readonly string[] ProfileProbePermissions = ["identity.account.read", "identity.account.manage", "identity.group.read", "identity.group.manage", "identity.title.manage", "identity.policy.read", "identity.policy.manage", "identity.policy.approve", "identity.session.manage", "identity.provider.manage", "identity.impersonate", "platform.tenant.read", "platform.tenant.manage", "ai.copilot.read", "value.dashboard.read", "value.measurement.write", "value.measurement.verify", "incident.culture.read", "incident.culture.refresh", "incident.learning.read", "incident.learning.update", "incident.learning.approve", "incident.learning.publish", "incident.learning.verify", "cargo.case.read", "cargo.detail.read", "cargo.logistics.read", "cargo.case.write", "cargo.observation.record", "cargo.classification.verify", "cargo.observation.review", "cargo.retraction.verify", "emergency.dangerous_goods_response.read", "cyber.asset.read", "cyber.asset.write", "cyber.control.read", "cyber.control.write", "cyber.control.approve", "operations.record.read", "operations.record.write", "operations.record.verify", "env.book.acceptance.verify", "crew.welfare.read", "crew.welfare.write", "crew.welfare.verify", "cyber.incident.read", "cyber.incident.write", "cyber.incident.decide", "cyber.readiness.read",
         "operations.voyage.read", "operations.voyage.write", "operations.voyage.close", "operations.watch.read", "operations.watch.prepare", "operations.watch.accept", "operations.arrival.read", "operations.arrival.assess", "operations.arrival.decide",
         "competence.catalog.edit", "competence.catalog.publish", "crew.work_rest.read", "crew.work_rest.write", "crew.work_rest.verify", "crew.emergency_role.read", "crew.emergency_role.write", "crew.rotation.read", "crew.rotation.write", "crew.rotation.review", "crew.rotation.apply", "cyber.ot.authorize", "crew.credential.verify", "crew.competence.read", "crew.competence.write", "crew.competence.assess", "crew.eligibility.read", "crew.safe_manning.read", "crew.safe_manning.decide", "applicability.evaluate", "applicability.override.approve", "applicability.override.author", "applicability.override.revoke", "applicability.read", "audit.read",
         "config.approve", "config.draft", "config.read", "config.reject", "config.resolve",

@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
@@ -51,7 +52,18 @@ public sealed partial class DirectoryWorkspaceTests
     {
         using (response)
         {
-            Assert.True(response.StatusCode == HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+            if (response.StatusCode != HttpStatusCode.OK)
+            {
+                // The CI gate keeps no raw output; it records Expected/Actual only for HTTP status names and listed result
+                // codes. Report status, refusal code and first field error code that way (never the response body).
+                using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Ct));
+                var root = body.RootElement;
+                var code = root.ValueKind == JsonValueKind.Object && root.TryGetProperty("code", out var c) ? c.GetString() : null;
+                var field = root.ValueKind == JsonValueKind.Object && root.TryGetProperty("errors", out var e) && e.ValueKind == JsonValueKind.Object
+                    ? e.EnumerateObject().Select(p => p.Value.ValueKind == JsonValueKind.Array && p.Value.GetArrayLength() > 0 ? p.Value[0].GetString() : null).FirstOrDefault()
+                    : null;
+                Assert.Multiple(() => Assert.Equal(HttpStatusCode.OK, response.StatusCode), () => Assert.Equal("success", code), () => Assert.Equal("success", field));
+            }
             return (await response.Content.ReadFromJsonAsync<T>(Ct))!;
         }
     }

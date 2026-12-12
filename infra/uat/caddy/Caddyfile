@@ -1,7 +1,9 @@
 # POSEIDON UAT edge. UAT_DOMAIN comes from the compose environment.
 # No ACME contact email: no personal address is sent to the certificate authority.
 # Nothing stands in front of Caddy, so there is no trusted_proxies: X-Forwarded-* sent by a client is replaced with
-# the real values. The API and Keycloak trust these headers and are not published on any host port.
+# the real values. The API trusts these headers and is not published on any host port.
+# IDENTITY-LOCAL-01: POSEIDON is its own identity provider (sign-in, MFA, e-mail verification/reset are API routes);
+# there is no Keycloak and no /auth path any more.
 
 {$UAT_DOMAIN} {
 	encode zstd gzip
@@ -15,23 +17,8 @@
 		-Server
 	}
 
-	# Keycloak: only what the application uses. The realm path holds sign-in, required actions (first password change),
-	# sign-out with its confirmation page, discovery, keys, PAR and token; /auth/resources holds the theme files.
-	# An invitation link is /app/accept-invitation and signs in through the same paths. Everything else is closed:
-	# the admin console and API, the master realm, the welcome page, metrics and health (use manage.py on the VPS).
-	# The 404 must live inside this handle: a top-level `respond` sorts after `handle` and would never run.
-	handle /auth/* {
-		@app path /auth/realms/poseidon/* /auth/resources/*
-		handle @app {
-			reverse_proxy keycloak:8080
-		}
-		handle {
-			respond 404
-		}
-	}
-
-	# API, OIDC callbacks and liveness.
-	@api path /api/* /signin-oidc /signout-callback-oidc /health/live
+	# API and liveness.
+	@api path /api/* /health/live
 	handle @api {
 		reverse_proxy api:8080
 	}
@@ -44,6 +31,14 @@
 	handle / {
 		# `*` is required: a leading "/app" would be parsed as a path matcher, not the target.
 		redir * /app 302
+	}
+
+	# Mailpit mailbox UI (SYNTHETIC UAT: catches every e-mail the API sends; nothing leaves the host). Mailpit runs in the
+	# API container's network namespace, so it is reached on the api host; its own basic auth (secrets/mail.env) protects it.
+	# Its message preview is a same-origin frame, so this path alone relaxes X-Frame-Options to SAMEORIGIN.
+	handle /mail/* {
+		header X-Frame-Options "SAMEORIGIN"
+		reverse_proxy api:8025
 	}
 
 	# SPA: offline shell manifest checks exact bytes, so no rewriting of static assets.

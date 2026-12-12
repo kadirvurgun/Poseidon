@@ -82,6 +82,11 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
         services.AddSingleton<InvitationPayloadProtection>();
         services.AddSingleton<InvitationDeliveryDispatcher>();
         services.AddHostedService(sp => sp.GetRequiredService<InvitationDeliveryDispatcher>());
+        // IDENTITY-LOCAL-01: identity mail outbox (verification, reset, e-mail code, security notices) over the same SMTP settings.
+        Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<IIdentityMailTransport>(services,
+            sp => new SmtpIdentityMailTransport(sp.GetRequiredService<InvitationDeliverySettings>(), sp.GetRequiredService<ILogger<SmtpIdentityMailTransport>>()));
+        services.AddSingleton<IdentityMailDispatcher>();
+        services.AddHostedService(sp => sp.GetRequiredService<IdentityMailDispatcher>());
         // 54.03: moves open workflow runs to the decisions their modules recorded. It gives no decision itself.
         services.AddSingleton(configuration.GetSection("Workflow").Get<WorkflowRuntimeSettings>() ?? new());
         services.AddSingleton<WorkflowRunWorker>();
@@ -105,6 +110,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
         Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddSingleton<ISpeechTranscriptionProvider, UnavailableSpeechTranscriptionProvider>(services);
         services.AddSingleton<SpeechAttestations>();
         services.AddFoundationIdentity(configuration, hostEnvironment);
+        services.AddExternalIdentity(configuration); // IDENTITY-LOCAL-01 WP-C
         services.AddScoped<SecurityAudit>();
         // S7 WP-A: advisory crew eligibility (stable consumer contract ICrewEligibilityEvaluator).
         services.AddScoped<ICrewWorkRestSource, LedgerCrewWorkRestSource>();
@@ -182,6 +188,8 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
         app.UseAuthentication();
         // PLAN-1511-5202: persisted suspension/revocation is re-checked on every request.
         app.UseMiddleware<MembershipSessionGate>();
+        // IDENTITY-LOCAL-01: server session row (revocation, absolute end) and the read-only impersonated session.
+        app.UseMiddleware<UserSessionGate>();
         app.UseAuthorization();
         app.Use(async (context, next) =>
         {
@@ -192,11 +200,10 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             {
                 var actors = context.RequestServices.GetRequiredService<ActorResolver>();
                 var actor = actors.Resolve(context.User);
-                // USER-ADMIN-02: invitation acceptance is the one critical write by an identity WITHOUT an actor. Its write
-                // attribution is server-derived by the handler (the invited account and its grant's role context, inside the
-                // token's tenant); only an invitation session is admitted, and only to this exact operation.
-                var invitationAcceptance = actor == null && operation.OperationId == "MembershipInvitationAccept" && actors.InvitationIdentityFor(context.User) != null;
-                if (actor?.HasWriteAttribution != true && !invitationAcceptance)
+                // IDENTITY-LOCAL-01: sign-in, recovery, verification and invitation acceptance run WITHOUT an actor. Their tenant
+                // and write attribution are server-derived by the handler from a located credential, token or invitation row.
+                var anonymousIdentity = context.GetEndpoint()?.Metadata.GetMetadata<AnonymousIdentityOperation>() != null;
+                if (actor?.HasWriteAttribution != true && !anonymousIdentity)
                 {
                     await context.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(context,
                         operation.DenialAction, actor == null ? "Unauthenticated" : "Denied");
@@ -227,6 +234,8 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
         app.UseEndpoints(endpoints =>
         {
             endpoints.MapFoundation();
+            endpoints.MapLocalIdentity(); // IDENTITY-LOCAL-01 WP-B sign-in, MFA, recovery, sessions, impersonation
+            endpoints.MapExternalIdentity(); // IDENTITY-LOCAL-01 WP-C
             endpoints.MapRegulatoryDrafts();
             endpoints.MapVesselProfileFields();
             endpoints.MapCriticalStates();
@@ -354,6 +363,11 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapParameters();
             endpoints.MapHr();
             endpoints.MapMemberships();
+            // IDENTITY-LOCAL-01 WP-D: account profile, identity administration, user groups, tenancy.
+            endpoints.MapAccountProfile();
+            endpoints.MapIdentityAdministration();
+            endpoints.MapUserGroups();
+            endpoints.MapPlatformTenancy();
             endpoints.MapAccountPersonLabels(); // UAT5-SCREENS-20261207
             endpoints.MapImportReconciliation(); // S11 WP-A DEV-070
             endpoints.MapGet("/health/live", () => Results.Text("alive"))

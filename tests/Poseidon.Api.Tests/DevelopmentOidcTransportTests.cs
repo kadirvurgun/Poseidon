@@ -5,7 +5,6 @@ using System.Security.Authentication;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
 using System.Text;
-using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -249,70 +248,6 @@ public sealed class DevelopmentOidcTransportTests
         catch (Exception error) when (expectedRejection && error is AuthenticationException or IOException) { }
     }
 
-    private static ServiceProvider Identity(IConfiguration configuration, string environment = "Development")
-    {
-        var services = new ServiceCollection();
-        var host = new HostingEnvironment { EnvironmentName = environment };
-        services.AddSingleton<IConfiguration>(configuration); services.AddSingleton<IHostEnvironment>(host);
-        services.AddLogging(); services.AddDataProtection().UseEphemeralDataProtectionProvider();
-        services.AddFoundationIdentity(configuration, host);
-        return services.BuildServiceProvider();
-    }
-
-    private static IConfiguration IdentityConfiguration(string authority, string issuer, string? port, string? ca, bool includePort = true)
-    {
-        var values = new Dictionary<string, string?> { ["Authentication:Oidc:Authority"] = authority,
-            ["Authentication:Oidc:Issuer"] = issuer, ["Authentication:Oidc:ClientId"] = "poseidon-local",
-            ["DevelopmentLab:OidcCaPath"] = ca };
-        if (includePort) values["DevelopmentLab:OidcPort"] = port;
-        return new ConfigurationBuilder().AddInMemoryCollection(values).Build();
-    }
-
-    [Theory]
-    [InlineData("Production", "18443", "nonexistent.pem")]
-    [InlineData("Test", "18443", "nonexistent.pem")]
-    [InlineData("Development", "18443", null)]
-    [InlineData("Development", "8443", "")]
-    [InlineData("Development", "+18443", "nonexistent.pem")]
-    public void Identity_registration_cannot_select_a_port_without_explicit_development_CA_trust(string environment, string port, string? ca)
-    {
-        Assert.Throws<InvalidOperationException>(() => Identity(IdentityConfiguration(
-            "https://localhost:18443/realms/poseidon-lab", "https://localhost:18443/realms/poseidon-lab", port, ca), environment));
-    }
-
-    [Fact]
-    public void Identity_registration_rejects_a_local_authority_and_issuer_mismatch_before_loading_a_CA()
-    {
-        var failure = Assert.Throws<InvalidOperationException>(() => Identity(IdentityConfiguration(
-            "https://localhost:18443/realms/poseidon-lab", "https://localhost:8443/realms/poseidon-lab", "18443", "nonexistent.pem")));
-        Assert.Equal("Local OIDC trust requires a matching configured authority and issuer.", failure.Message);
-    }
-
-    [Theory]
-    [InlineData(8443, false)] [InlineData(18443, true)]
-    public async Task Identity_options_keep_the_selected_issuer_code_PKCE_and_full_token_validation(int port, bool includePort)
-    {
-        using var key = RSA.Create(2048); using var root = Root(key);
-        var path = Path.GetTempFileName();
-        try
-        {
-            await File.WriteAllTextAsync(path, root.ExportCertificatePem(), TestContext.Current.CancellationToken);
-            var authority = $"https://localhost:{port}/realms/poseidon-lab";
-            using var provider = Identity(IdentityConfiguration(authority, authority, port.ToString(System.Globalization.CultureInfo.InvariantCulture), path, includePort));
-            var options = provider.GetRequiredService<IOptionsMonitor<OpenIdConnectOptions>>().Get(FoundationIdentity.Oidc);
-            try
-            {
-                Assert.Equal(authority, options.Authority); Assert.Equal(authority, options.TokenValidationParameters.ValidIssuer);
-                Assert.NotNull(options.BackchannelHttpHandler); Assert.Equal("code", options.ResponseType);
-                Assert.True(options.UsePkce); Assert.True(options.RequireHttpsMetadata); Assert.False(options.SaveTokens);
-                Assert.True(options.TokenValidationParameters.ValidateIssuer); Assert.True(options.TokenValidationParameters.ValidateAudience);
-                Assert.True(options.TokenValidationParameters.ValidateLifetime); Assert.True(options.TokenValidationParameters.RequireExpirationTime);
-                Assert.True(options.TokenValidationParameters.RequireSignedTokens); Assert.True(options.TokenValidationParameters.ValidateIssuerSigningKey);
-                Assert.Equal("/signin-oidc", options.CallbackPath.Value);
-                Assert.Equal("/signout-callback-oidc", options.SignedOutCallbackPath.Value);
-            }
-            finally { options.Backchannel.Dispose(); }
-        }
-        finally { File.Delete(path); }
-    }
+    // IDENTITY-LOCAL-01 WP-B: the identity registration tests (OIDC options, lab port/CA selection) were removed with the OIDC
+    // handler. The transport (still used by the certificate extraction lab) keeps the tests above.
 }

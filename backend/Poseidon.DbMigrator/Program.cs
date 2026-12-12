@@ -5,6 +5,11 @@ using Poseidon.Persistence.Seeding;
 var environment = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") ?? "Production";
 var connection = Environment.GetEnvironmentVariable("POSEIDON_DATABASE")
     ?? throw new InvalidOperationException("Set POSEIDON_DATABASE in the process environment.");
+if (args.Length > 0 && args[0] == IdentityCommand.Flag) {
+    // IDENTITY-LOCAL-01: operator bootstrap (set-password / create-tenant / platform); the schema must already be migrated.
+    Environment.ExitCode = await IdentityCommand.RunAsync(connection, args);
+    return;
+}
 if (args.Length > 0 && args[0] == "--legacy-crew-browser-fixture") {
     if (args.Length > 2) throw new ArgumentException("Usage: --legacy-crew-browser-fixture [canonical-fixture-uuid]");
     var fixtureBatch = args.Length == 2 ? LegacyCrewBrowserFixture.ParseBatchId(args[1]) : LegacyCrewBrowserFixture.BatchId;

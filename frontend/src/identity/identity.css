@@ -1,0 +1,66 @@
+/* IDENTITY-LOCAL-01 WP-E: shared identity form parts. Colours come only from theme tokens. */
+.identity-field { display: grid; gap: 6px; min-width: 0; }
+.identity-field > label, .identity-label { font-size: 13px; font-weight: 600; color: var(--foreground); }
+.identity-field input:not([type="checkbox"]):not([type="radio"]), .identity-field select, .identity-field textarea {
+  inline-size: 100%; min-block-size: 44px; padding: 0 14px; box-sizing: border-box;
+  border: 1px solid var(--input); border-radius: var(--radius-field); background: var(--card); color: var(--foreground); font-size: 15px;
+}
+.identity-field textarea { padding-block: 10px; min-block-size: 88px; }
+.identity-field :is(input, select, textarea):focus-visible { outline: none; border-color: var(--ring); box-shadow: var(--focus-halo, 0 0 0 3px color-mix(in srgb, var(--ring) 25%, transparent)); }
+.identity-password { position: relative; display: flex; }
+.identity-password input { padding-inline-end: 48px !important; }
+.identity-reveal {
+  position: absolute; inset-block: 0; inset-inline-end: 0; inline-size: 44px; display: grid; place-items: center;
+  border: 0; background: transparent; color: var(--muted-foreground); cursor: pointer; border-radius: var(--radius-field);
+}
+.identity-reveal:focus-visible { outline: 2px solid var(--ring); outline-offset: -4px; }
+.identity-reveal svg { inline-size: 18px; block-size: 18px; }
+.identity-hint { color: var(--muted-foreground); font-size: 12px; line-height: 1.5; }
+.identity-caps { color: var(--warning-text, var(--foreground)); font-size: 12px; font-weight: 600; }
+.identity-checklist { display: grid; gap: 6px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-field); background: var(--muted); }
+.identity-checklist-title { margin: 0; font-size: 13px; font-weight: 600; }
+.identity-checklist ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
+.identity-checklist li { display: flex; gap: 8px; align-items: center; }
+.identity-checklist li svg { inline-size: 14px; block-size: 14px; flex: none; }
+.identity-checklist li[data-met="true"] { color: var(--success-text, var(--foreground)); }
+.identity-checklist li[data-met="false"] { color: var(--muted-foreground); }
+.identity-refused li { color: var(--danger-text); }
+.identity-form { display: grid; gap: 14px; }
+.identity-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.identity-alert { margin: 0; padding: 12px 14px; border-radius: var(--radius-field); border: 1px solid var(--danger-border); background: var(--danger-surface); color: var(--danger-text); font-size: 14px; line-height: 1.5; }
+.identity-note { margin: 0; padding: 12px 14px; border-radius: var(--radius-field); border: 1px solid var(--info-border); background: var(--info-surface); color: var(--info-text); font-size: 14px; line-height: 1.5; }
+.identity-success { margin: 0; padding: 12px 14px; border-radius: var(--radius-field); border: 1px solid var(--success-border, var(--border)); background: var(--success-surface, var(--muted)); color: var(--success-text, var(--foreground)); font-size: 14px; line-height: 1.5; }
+.identity-codes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px; margin: 0; padding: 12px 14px; list-style: none; font-family: var(--font-mono); font-size: 14px; border: 1px dashed var(--border); border-radius: var(--radius-field); }
+.identity-tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--border); margin-block: 8px 16px; }
+.identity-tabs [role="tab"] { border: 0; background: transparent; padding: 10px 14px; font-size: 14px; font-weight: 500; color: var(--muted-foreground); border-bottom: 2px solid transparent; cursor: pointer; }
+.identity-tabs [role="tab"][aria-selected="true"] { color: var(--foreground); border-bottom-color: var(--primary); font-weight: 600; }
+.identity-tabs [role="tab"]:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+.identity-section { display: grid; gap: 12px; max-width: 52rem; margin-block-end: 24px; }
+.identity-section h2 { font-size: 18px; margin: 0; }
+.identity-section h3 { font-size: 15px; margin: 0; }
+.identity-table { inline-size: 100%; border-collapse: collapse; font-size: 14px; }
+.identity-table :is(th, td) { text-align: start; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; overflow-wrap: anywhere; }
+.identity-table th { font-weight: 600; color: var(--muted-foreground); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+.identity-dialog { border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--popover); color: var(--popover-foreground); padding: 20px; max-inline-size: min(36rem, 92vw); }
+.identity-dialog::backdrop { background: color-mix(in srgb, var(--foreground) 35%, transparent); }
+
+/* App-wide impersonation banner and the read-only toast. */
+.impersonation-banner {
+  position: sticky; top: 0; z-index: 60; display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: center;
+  padding: 8px 16px; background: var(--warning-surface); color: var(--warning-foreground); border-bottom: 1px solid var(--warning-border); font-size: 14px;
+}
+.impersonation-banner strong { font-weight: 600; }
+.impersonation-toast {
+  position: fixed; inset-block-end: 20px; inset-inline-end: 20px; z-index: 80; max-inline-size: min(28rem, 92vw); display: flex; gap: 12px; align-items: flex-start;
+  padding: 12px 14px; border-radius: var(--radius-field); border: 1px solid var(--danger-border); background: var(--danger-surface); color: var(--danger-text); box-shadow: 0 16px 36px -14px color-mix(in srgb, var(--shadow-color) 35%, transparent);
+}
+
+/* Sidebar footer: the signed-in person opens My account. */
+.enterprise-account-link { color: inherit; text-decoration: none; cursor: pointer; }
+.enterprise-account-link:hover { background: var(--sidebar-accent, var(--muted)); }
+.enterprise-account-link:focus-visible { outline: 2px solid var(--ring); outline-offset: -2px; }
+img.enterprise-account-avatar { object-fit: cover; padding: 0; }
+
+/* Authenticator enrolment (TotpEnrollment). */
+.identity-steps { display: grid; gap: 14px; margin: 0; padding-inline-start: 1.25rem; }
+.identity-qr { display: block; inline-size: 200px; block-size: 200px; max-inline-size: 100%; background: var(--qr-light); border: 1px solid var(--border); border-radius: var(--radius-field); }

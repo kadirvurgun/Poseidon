@@ -1,0 +1,203 @@
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { changeAppLanguage } from '../i18n'
+import { IdentityAdminWorkspace, readIdentityAdminTab } from './IdentityAdminWorkspace'
+import { PolicyTab } from './admin/PolicyTab'
+import { GroupsTab } from './admin/GroupsTab'
+import { ProviderForm } from './admin/ProvidersTab'
+import { identityAdminCopy } from './admin/admin-shared'
+import { decodePolicy, decodeProviders, defaultPolicy, validatePolicy, type Provider } from './identity-admin-api'
+import type { IdentitySession } from './identity-http'
+
+// IDENTITY-LOCAL-01 WP-E identity administration UI. Mocked API only (synthetic ids, no credential or secret value exists).
+const actorId = '44444444-4444-4444-8444-444444444444', otherId = '99999999-9999-4999-8999-999999999999', tenantId = '55555555-5555-4555-8555-555555555555'
+const groupId = '12121212-1212-4212-8212-121212121212', providerId = '13131313-1313-4313-8313-131313131313'
+const at = '2026-12-09T08:00:00Z'
+const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
+const session = { authenticated: true, canRead: true, actorId, tenantId, csrfToken: 'synthetic-only' } as IdentitySession
+const draft = (authorId: string) => ({ revision: 2, state: 'Draft', settings: { ...defaultPolicy, passwordMinLength: 14, mfaMode: 'Required' }, reason: 'Stronger sign-in',
+  authorId, createdAt: at, decidedBy: null, decidedAt: null, version: 3 })
+const policy = (patch: Record<string, unknown> = {}) => ({ source: 'default', effectiveRevision: null, effective: defaultPolicy, draft: null, history: [],
+  canDraft: true, canEditDraft: false, canDecide: true, decisionBlockedReason: null, settingNames: [], ...patch })
+const t = identityAdminCopy.en
+const fetcher = vi.fn()
+let posts: { url: string; body: unknown; headers: Record<string, string> }[] = []
+let routes: Record<string, () => Response> = {}
+let postReply: (url: string) => Response = () => json({})
+beforeEach(async () => {
+  await changeAppLanguage('en', false)
+  Object.defineProperty(navigator, 'onLine', { value: true, configurable: true })
+  posts = []; routes = {}; postReply = () => json({})
+  fetcher.mockReset()
+  fetcher.mockImplementation(async (url: string, init?: RequestInit) => {
+    if (url.endsWith('auth/session')) return json(session)
+    if (url.includes('/workspace')) return json({ destinations: [], canSearch: false, canWriteRegulatory: false })
+    if (init?.method && init.method !== 'GET') {
+      posts.push({ url, body: init.body ? JSON.parse(String(init.body)) : null, headers: init.headers as Record<string, string> })
+      return postReply(url)
+    }
+    const hit = Object.keys(routes).find(k => url.endsWith(k))
+    return hit ? routes[hit]() : json({}, 404)
+  })
+  vi.stubGlobal('fetch', fetcher)
+})
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); history.replaceState(null, '', '/') })
+
+it('reads the tab from the address and decodes the server shapes strictly', () => {
+  expect(readIdentityAdminTab('/app/identity-admin?tab=policy')).toBe('policy')
+  expect(readIdentityAdminTab('/app/identity-admin?tab=unknown')).toBe('users')
+  expect(() => decodePolicy(policy({ source: 'guessed' }))).toThrow()
+  expect(() => decodePolicy(policy({ effective: { ...defaultPolicy, mfaMode: 'Sometimes' } }))).toThrow()
+  expect(validatePolicy({ ...defaultPolicy, passwordMinLength: 6 })).toContain('password_min_length_range')
+  expect(validatePolicy({ ...defaultPolicy, allowTotp: false, allowEmailOtp: false })).toEqual(['mfa_method_required'])
+  // A provider answer that carries a secret is a contract breach, never rendered.
+  expect(() => decodeProviders([{ ...provider(), clientSecret: 'x' }])).toThrow()
+})
+
+it('opens on the users tab, links to the single user list and switches tabs with the keyboard', async () => {
+  routes = { 'identity/policy': () => json(policy()) }
+  history.replaceState(null, '', '/app/identity-admin')
+  render(<IdentityAdminWorkspace/>)
+  expect(await screen.findByRole('button', { name: t.openUsers })).toBeInTheDocument()
+  const tabs = screen.getByRole('tablist')
+  expect(within(tabs).getByRole('tab', { name: t.tab_users })).toHaveAttribute('aria-selected', 'true')
+  await userEvent.click(within(tabs).getByRole('tab', { name: t.tab_policy }))
+  expect(window.location.search).toBe('?tab=policy')
+  expect(await screen.findByTestId('identity-policy')).toBeInTheDocument()
+  within(tabs).getByRole('tab', { name: t.tab_policy }).focus()
+  await userEvent.keyboard('{ArrowRight}')
+  expect(within(tabs).getByRole('tab', { name: t.tab_providers })).toHaveFocus()
+})
+
+it('maker-checker: the author of the draft sees approve disabled and why', async () => {
+  routes = { 'identity/policy': () => json(policy({ draft: draft(actorId), canEditDraft: true, canDecide: false, decisionBlockedReason: 'separation_of_duties' })) }
+  render(<PolicyTab language="en" session={session}/>)
+  const panel = await screen.findByTestId('policy-draft')
+  expect(within(panel).getByText(t.makerChecker)).toBeInTheDocument()
+  expect(within(panel).getByText(t.ownDraftBlocked)).toBeInTheDocument()
+  expect(within(panel).getByRole('button', { name: t.approve })).toBeDisabled()
+  expect(within(panel).getByRole('button', { name: t.reject })).toBeDisabled()
+  // The changed settings are listed against the policy in force.
+  expect(within(panel).getByText(t.f_passwordMinLength).closest('tr')).toHaveTextContent('14')
+  expect(posts).toHaveLength(0)
+})
+
+it('maker-checker: another administrator approves the draft with its revision and version', async () => {
+  routes = { 'identity/policy': () => json(policy({ draft: draft(otherId), canDraft: false, canDecide: true })) }
+  render(<PolicyTab language="en" session={session}/>)
+  const panel = await screen.findByTestId('policy-draft')
+  expect(within(panel).queryByText(t.ownDraftBlocked)).toBeNull()
+  await userEvent.click(within(panel).getByRole('button', { name: t.approve }))
+  await waitFor(() => expect(posts).toHaveLength(1))
+  expect(posts[0].url).toBe('/api/v1/identity/policy/draft/approve')
+  expect(posts[0].body).toEqual({ revision: 2, expectedVersion: 3 })
+  expect(posts[0].headers['X-CSRF-TOKEN']).toBe('synthetic-only')
+  expect(posts[0].headers['Idempotency-Key']).toMatch(/^[0-9a-f-]{36}$/)
+})
+
+it('saves a new draft with every setting and a reason, refusing out-of-range values before sending', async () => {
+  routes = { 'identity/policy': () => json(policy()) }
+  render(<PolicyTab language="en" session={session}/>)
+  const min = await screen.findByLabelText(t.f_passwordMinLength)
+  await userEvent.clear(min); await userEvent.type(min, '6')
+  expect(screen.getByText(/Minimum password length must be 8–64/)).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: t.saveDraft })).toBeDisabled()
+  await userEvent.clear(min); await userEvent.type(min, '16')
+  await userEvent.type(screen.getByLabelText(t.policyReason), 'Longer passwords')
+  await userEvent.click(screen.getByRole('button', { name: t.saveDraft }))
+  await waitFor(() => expect(posts).toHaveLength(1))
+  expect(posts[0].url).toBe('/api/v1/identity/policy/draft')
+  expect(posts[0].body).toEqual({ settings: { ...defaultPolicy, passwordMinLength: 16 }, reason: 'Longer passwords' })
+})
+
+const groupList = { items: [{ id: groupId, code: 'DECK', name: 'Deck officers', description: null, status: 'Active', memberCount: 0, roleCount: 0, permissionCount: 0, version: 1 }],
+  canManage: true, groupablePermissions: [] }
+const groupDetail = { group: groupList.items[0], members: [], roles: [], permissions: [], grants: [], canManage: true, editorMissing: [] }
+const permissionCatalog = { bundles: [], permissions: [
+  { code: 'crew.read', module: 'crew', decisionAuthority: false, delegable: true, grantable: true },
+  { code: 'defect.read', module: 'defect', decisionAuthority: false, delegable: true, grantable: true },
+  { code: 'departure.decide', module: 'departure', decisionAuthority: true, delegable: true, grantable: false }],
+  canManage: true, canSecuritySuspend: false, grantorTenantWideRead: false, grantorTenantWideManage: true, vessels: [], companies: [], delegationReasons: [], trustedIssuer: null, actorId }
+
+it('group permission picker filters by search, keeps decision authority out and shows the server refusal', async () => {
+  routes = { 'identity/groups': () => json(groupList), [`identity/groups/${groupId}`]: () => json(groupDetail), 'memberships/catalog': () => json(permissionCatalog),
+    'access/roles': () => json({}, 403) }
+  postReply = () => json({ code: 'exceeds_grantor_authority' }, 403)
+  render(<GroupsTab language="en" session={session}/>)
+  await userEvent.click(await screen.findByRole('button', { name: t.open }))
+  const picker = await screen.findByTestId('permission-picker')
+  await waitFor(() => expect(within(picker).getByText('defect.read')).toBeInTheDocument())
+  await userEvent.type(within(picker).getByLabelText(t.permissionSearch), 'crew')
+  expect(within(picker).queryByText('defect.read')).toBeNull()
+  await userEvent.clear(within(picker).getByLabelText(t.permissionSearch))
+  await userEvent.type(within(picker).getByLabelText(t.permissionSearch), 'depart')
+  const decision = within(picker).getByText('departure.decide').closest('li')!
+  expect(within(decision).getByRole('button', { name: t.add })).toBeDisabled()
+  expect(decision).toHaveTextContent(t.code_decision_authority_not_groupable)
+  await userEvent.clear(within(picker).getByLabelText(t.permissionSearch))
+  await userEvent.type(within(picker).getByLabelText(t.permissionSearch), 'crew')
+  await userEvent.click(within(within(picker).getByText('crew.read').closest('li')!).getByRole('button', { name: t.add }))
+  await waitFor(() => expect(posts).toHaveLength(1))
+  expect(posts[0].url).toBe(`/api/v1/identity/groups/${groupId}/permissions`)
+  expect(posts[0].body).toEqual({ permission: 'crew.read' })
+  expect(await screen.findByText(t.code_exceeds_grantor_authority)).toBeInTheDocument()
+})
+
+it('group refusal for a decision permission sent by the server uses its own sentence', async () => {
+  routes = { 'identity/groups': () => json(groupList), [`identity/groups/${groupId}`]: () => json(groupDetail),
+    'memberships/catalog': () => json({ ...permissionCatalog, permissions: [{ ...permissionCatalog.permissions[0] }] }), 'access/roles': () => json({}, 403) }
+  postReply = () => json({ code: 'decision_authority_not_groupable' }, 409)
+  render(<GroupsTab language="en" session={session}/>)
+  await userEvent.click(await screen.findByRole('button', { name: t.open }))
+  const picker = await screen.findByTestId('permission-picker')
+  await userEvent.click(await within(picker).findByRole('button', { name: t.add }))
+  expect((await screen.findAllByRole('alert')).some(a => a.textContent?.includes(t.code_decision_authority_not_groupable))).toBe(true)
+})
+
+function provider(patch: Partial<Provider> = {}): Provider {
+  return { id: providerId, kind: 'Microsoft', code: 'ENTRA', displayName: 'Company account', enabled: true, authority: 'https://login.microsoftonline.com/contoso.example/v2.0',
+    clientId: 'synthetic-client', secretSet: true, scopes: null, allowedDomains: 'example.invalid', ldapHost: null, ldapPort: null, ldapUseSsl: true, ldapBaseDn: null,
+    ldapBindDn: null, ldapUserFilter: null, ldapEmailAttribute: null, linkCount: 2, callbackUrl: null, version: 5, ...patch }
+}
+
+it('provider secret is write-only: never prefilled, kept when empty, removed only with clear', async () => {
+  const saved = vi.fn()
+  render(<ProviderForm provider={provider()} t={t} language="en" onClose={() => undefined} onSaved={saved}/>)
+  const secret = screen.getByLabelText(t.clientSecretLabel) as HTMLInputElement
+  expect(secret.value).toBe('')
+  expect(secret.type).toBe('password')
+  expect(screen.getByText(new RegExp(t.secretStored))).toBeInTheDocument()
+  expect(screen.getByLabelText(t.directoryTenant)).toHaveValue('contoso.example')
+  // Kind and code are immutable after creation.
+  expect(screen.getByLabelText(t.providerKind)).toBeDisabled()
+  await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(posts).toHaveLength(1))
+  expect(posts[0].url).toBe(`/api/v1/identity/providers/${providerId}`)
+  expect(posts[0].headers['If-Match']).toBe('"5"')
+  const body = posts[0].body as Record<string, unknown>
+  expect(body).not.toHaveProperty('clientSecret'); expect(body).not.toHaveProperty('clearSecret'); expect(body).not.toHaveProperty('kind')
+  expect(body).toMatchObject({ authority: 'https://login.microsoftonline.com/contoso.example/v2.0', directoryTenant: 'contoso.example', clientId: 'synthetic-client' })
+  await userEvent.click(screen.getByLabelText(t.clearSecret))
+  expect(secret).toBeDisabled()
+  await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(posts).toHaveLength(2))
+  expect(posts[1].body).toMatchObject({ clearSecret: true })
+  expect(posts[1].body).not.toHaveProperty('clientSecret')
+})
+
+it('a new Google provider prefills the authority and sends the typed secret once', async () => {
+  render(<ProviderForm provider={null} t={t} language="en" onClose={() => undefined} onSaved={() => undefined}/>)
+  expect(screen.getByLabelText(t.authority)).toHaveValue('https://accounts.google.com')
+  await userEvent.selectOptions(screen.getByLabelText(t.providerKind), 'Microsoft')
+  await userEvent.type(screen.getByLabelText(t.directoryTenant), 'tenant-a')
+  expect(screen.getByLabelText(t.authority)).toHaveValue('https://login.microsoftonline.com/tenant-a/v2.0')
+  await userEvent.type(screen.getByLabelText(t.code), 'ms')
+  await userEvent.type(screen.getByLabelText(t.providerDisplayName), 'Microsoft')
+  await userEvent.type(screen.getByLabelText(t.clientSecretLabel), 'synthetic-secret')
+  await userEvent.click(screen.getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(posts).toHaveLength(1))
+  expect(posts[0].url).toBe('/api/v1/identity/providers')
+  expect(posts[0].body).toMatchObject({ kind: 'Microsoft', code: 'MS', clientSecret: 'synthetic-secret', directoryTenant: 'tenant-a' })
+  expect(screen.getByLabelText(t.clientSecretLabel)).toHaveValue('')
+})

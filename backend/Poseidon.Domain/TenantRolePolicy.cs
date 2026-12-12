@@ -65,7 +65,7 @@ public static partial class TenantRolePolicy
     ];
 
     // Never grantable by a tenant role (identity administration, session mode, audit trail, release gates, expert verdicts, irreversible purge).
-    private static readonly string[] ExcludedPrefixes = ["membership.", "role.", "mode.", "audit.", "uat.", "pilot."];
+    private static readonly string[] ExcludedPrefixes = ["membership.", "role.", "identity.", "platform.", "mode.", "audit.", "uat.", "pilot."];
     private static readonly HashSet<string> ExcludedExact = new(["regulatory.review.verdict", "regulatory.qualify", "regulatory.facts.attest",
         "import.reconciliation.sign", "record.purge.approve"], StringComparer.Ordinal);
 
