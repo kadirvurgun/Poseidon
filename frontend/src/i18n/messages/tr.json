@@ -11672,6 +11672,18 @@
       "vesselLimit": "Römorkör sayısı sınırı aşıldı; listede yalnız ilk römorkörlerin işleri var.",
       "noJobs": "Görebildiğiniz römorkörlerde iş yok.",
       "noTugs": "Görebildiğiniz römorkör yok."
+    },
+    "DailyFleet_tsx_copy": {
+      "day": "Tarih",
+      "revision": "Revizyon",
+      "review": "İnceleme",
+      "reviewPending": "İnceleme kaydedilmedi",
+      "reviewRecorded": "İnceleme kaydedildi (doğrulama değildir)",
+      "notEntered": "Girilmedi",
+      "unknown": "Bilinmiyor",
+      "declared": "Liste, taslakları gemide beyan edildiği hâliyle gösterir. Kaydedilen inceleme doğrulama değildir; bu liste hiçbir raporu onaylı veya hazır göstermez.",
+      "vesselLimit": "Listenin okuyabileceğinden fazla gemi var; yalnız ilk gemilerin kayıtları gösteriliyor.",
+      "empty": "Görebildiğiniz gemilerde bu türde kayıt yok."
     }
   },
   "pairs": {

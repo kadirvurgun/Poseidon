@@ -11672,6 +11672,18 @@
       "vesselLimit": "Plus de remorqueurs que la liste ne peut lire ; seules les missions des premiers remorqueurs sont affichées.",
       "noJobs": "Aucune mission sur les remorqueurs visibles.",
       "noTugs": "Aucun remorqueur visible."
+    },
+    "DailyFleet_tsx_copy": {
+      "day": "Date",
+      "revision": "Révision",
+      "review": "Revue",
+      "reviewPending": "Revue non enregistrée",
+      "reviewRecorded": "Revue enregistrée (pas une vérification)",
+      "notEntered": "Non saisi",
+      "unknown": "Inconnu",
+      "declared": "La liste montre les brouillons tels que déclarés à bord. Une revue enregistrée n'est pas une vérification ; cette liste ne montre jamais un rapport comme approuvé ou prêt.",
+      "vesselLimit": "Plus de navires que la liste ne peut lire ; seuls les enregistrements des premiers navires sont affichés.",
+      "empty": "Aucun enregistrement de ce type sur les navires que vous pouvez voir."
     }
   },
   "pairs": {

@@ -11672,6 +11672,18 @@
       "vesselLimit": "Hay más remolcadores de los que la lista puede leer; solo se muestran los trabajos de los primeros.",
       "noJobs": "No hay trabajos en los remolcadores que puede ver.",
       "noTugs": "No hay remolcadores que pueda ver."
+    },
+    "DailyFleet_tsx_copy": {
+      "day": "Fecha",
+      "revision": "Versión",
+      "review": "Revisión",
+      "reviewPending": "Revisión no registrada",
+      "reviewRecorded": "Revisión registrada (no es verificación)",
+      "notEntered": "No introducido",
+      "unknown": "Desconocido",
+      "declared": "La lista muestra los borradores tal como se declararon a bordo. Una revisión registrada no es una verificación; esta lista nunca muestra un informe como aprobado o listo.",
+      "vesselLimit": "Hay más buques de los que la lista puede leer; solo se muestran los registros de los primeros buques.",
+      "empty": "No hay registros de este tipo en los buques que puede ver."
     }
   },
   "pairs": {

@@ -17,7 +17,8 @@ The engine daily log keeps the selected ship's **engine watch records** as draft
 ## Before you start
 - **Fields that link to another record** (watch engineer, work orders, evidence) are chosen from a list by name. You need the read permission of that module; without it the form says so and the field can stay Unknown.
 - The watch engineer comes from the crew assignments that are valid on the log date. Enter the date first. Names need the crew identity permission.
-- In the top context bar, select the **right company and ship**.
+- Opened without a ship, the page lists the engine log records of every ship you can see, with a vessel column and filter. Rows are drafts as declared on board; a recorded review is not verification. Opening a row opens that ship's record; **New** asks which ship you open the record for.
+- For the one-ship view, select the **right company and ship** in the top context bar.
 - Reading needs `daily.engine.read`; saving needs `daily.engine.write` and edit rights on this ship. Recording a review needs `daily.engine.write` with edit rights on this ship, `daily.engine.review`, plus a current Chief Engineer appointment for this exact record.
 - Linking work orders or defects also needs read access to those records.
 

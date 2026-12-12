@@ -11672,6 +11672,18 @@
       "vesselLimit": "Remorkérů je více, než seznam dokáže načíst; zobrazeny jsou jen práce prvních remorkérů.",
       "noJobs": "Na viditelných remorkérech nejsou žádné práce.",
       "noTugs": "Nevidíte žádné remorkéry."
+    },
+    "DailyFleet_tsx_copy": {
+      "day": "Datum",
+      "revision": "Revize",
+      "review": "Kontrola",
+      "reviewPending": "Kontrola nezaznamenána",
+      "reviewRecorded": "Kontrola zaznamenána (není ověřením)",
+      "notEntered": "Nezadáno",
+      "unknown": "Neznámé",
+      "declared": "Seznam zobrazuje koncepty tak, jak byly deklarovány na palubě. Zaznamenaná kontrola není ověřením; tento seznam nikdy nezobrazí zprávu jako schválenou nebo připravenou.",
+      "vesselLimit": "Více plavidel, než seznam dokáže načíst; zobrazeny jsou jen záznamy prvních plavidel.",
+      "empty": "Na plavidlech, která vidíte, nejsou žádné záznamy tohoto druhu."
     }
   },
   "pairs": {

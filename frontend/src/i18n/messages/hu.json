@@ -11672,6 +11672,18 @@
       "vesselLimit": "Több vontatóhajó van, mint amennyit a lista beolvas; csak az első hajók munkái látszanak.",
       "noJobs": "A látható vontatóhajókon nincs munka.",
       "noTugs": "Nincs látható vontatóhajó."
+    },
+    "DailyFleet_tsx_copy": {
+      "day": "Dátum",
+      "revision": "Változat",
+      "review": "Felülvizsgálat",
+      "reviewPending": "Felülvizsgálat nincs rögzítve",
+      "reviewRecorded": "Felülvizsgálat rögzítve (nem ellenőrzés)",
+      "notEntered": "Nincs megadva",
+      "unknown": "Ismeretlen",
+      "declared": "A lista a fedélzeten bejelentett formában mutatja a piszkozatokat. A rögzített felülvizsgálat nem ellenőrzés; ez a lista egyetlen jelentést sem mutat jóváhagyottként vagy késznek.",
+      "vesselLimit": "Több hajó van, mint amennyit a lista be tud olvasni; csak az első hajók bejegyzései láthatók.",
+      "empty": "Az Ön által látható hajókon nincs ilyen típusú bejegyzés."
     }
   },
   "pairs": {

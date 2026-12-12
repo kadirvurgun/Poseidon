@@ -11672,6 +11672,18 @@
       "vesselLimit": "Há mais rebocadores do que a lista consegue ler; só os serviços dos primeiros são mostrados.",
       "noJobs": "Não há serviços nos rebocadores que você vê.",
       "noTugs": "Não há rebocadores que você veja."
+    },
+    "DailyFleet_tsx_copy": {
+      "day": "Data",
+      "revision": "Versão",
+      "review": "Revisão",
+      "reviewPending": "Revisão não registrada",
+      "reviewRecorded": "Revisão registrada (não é verificação)",
+      "notEntered": "Não informado",
+      "unknown": "Desconhecido",
+      "declared": "A lista mostra os rascunhos como declarados a bordo. Uma revisão registrada não é verificação; esta lista nunca mostra um relatório como aprovado ou pronto.",
+      "vesselLimit": "Há mais embarcações do que a lista consegue ler; apenas os registros das primeiras embarcações são exibidos.",
+      "empty": "Não há registros deste tipo nas embarcações que você pode ver."
     }
   },
   "pairs": {

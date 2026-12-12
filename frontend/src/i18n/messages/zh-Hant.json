@@ -11672,6 +11672,18 @@
       "vesselLimit": "拖船數量超過清單可讀取的上限；僅顯示前面拖船的作業。",
       "noJobs": "您可見的拖船上沒有作業。",
       "noTugs": "沒有您可見的拖船。"
+    },
+    "DailyFleet_tsx_copy": {
+      "day": "日期",
+      "revision": "修訂",
+      "review": "審核",
+      "reviewPending": "未記錄審核",
+      "reviewRecorded": "已記錄審核（非驗證）",
+      "notEntered": "未填寫",
+      "unknown": "未知",
+      "declared": "清單按船上申報的原樣顯示草稿。已記錄的審核不是驗證；此清單從不將報告顯示為已核准或就緒。",
+      "vesselLimit": "船舶數量超過清單可讀取的上限；僅顯示前幾艘船舶的記錄。",
+      "empty": "您可見的船舶上沒有此類記錄。"
     }
   },
   "pairs": {

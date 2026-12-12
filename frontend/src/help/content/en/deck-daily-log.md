@@ -15,7 +15,8 @@ The deck daily log keeps the selected ship's **deck watch records** as drafts wi
 - **Master or Chief Officer:** to review the saved log and record that review as a human act (13.03 §2). Only an appointment with the Master or Chief Officer duty can record a deck log review.
 
 ## Before you start
-- In the top context bar, select the **right company and ship**. If no ship is selected, the page shows "Select a ship".
+- Opened without a ship, the page lists the deck log records of every ship you can see, with a vessel column and filter. Rows are drafts as declared on board; a recorded review is not verification. Opening a row opens that ship's record; **New** asks which ship you open the record for.
+- For the one-ship view, select the **right company and ship** in the top context bar.
 - Reading needs `daily.deck.read`. Creating and saving needs `daily.deck.write` and edit rights on this ship; otherwise you see "Read-only access. Editing and saving are not granted."
 - Recording a review needs `daily.deck.write` with edit rights on this ship, `daily.deck.review`, plus a current Master or Chief Officer appointment for this exact record.
 
