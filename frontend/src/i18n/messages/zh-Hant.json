@@ -11656,6 +11656,22 @@
       "allVessels": "全部船舶",
       "backToAll": "返回全部船舶清單",
       "noWritable": "沒有您可以建立記錄的船舶。"
+    },
+    "TugFleet_tsx_copy": {
+      "jobs": "拖船作業",
+      "tugs": "拖船",
+      "jobNumber": "作業編號",
+      "state": "狀態",
+      "priority": "優先順序",
+      "jobType": "作業類型",
+      "assisted": "被協助船舶",
+      "start": "請求開始時間",
+      "missing": "缺少欄位",
+      "notSet": "未填寫",
+      "entered": "清單顯示請求中填寫的資訊。就緒、衝突與計畫在作業紀錄中評估；此清單絕不將作業顯示為就緒。",
+      "vesselLimit": "拖船數量超過清單可讀取的上限；僅顯示前面拖船的作業。",
+      "noJobs": "您可見的拖船上沒有作業。",
+      "noTugs": "沒有您可見的拖船。"
     }
   },
   "pairs": {

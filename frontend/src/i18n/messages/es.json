@@ -11656,6 +11656,22 @@
       "allVessels": "Todos los buques",
       "backToAll": "Volver a la lista de todos los buques",
       "noWritable": "No hay ningún buque para el que pueda abrir un registro."
+    },
+    "TugFleet_tsx_copy": {
+      "jobs": "Trabajos de remolcador",
+      "tugs": "Remolcadores",
+      "jobNumber": "N.º de trabajo",
+      "state": "Estado",
+      "priority": "Prioridad",
+      "jobType": "Tipo de trabajo",
+      "assisted": "Buque asistido",
+      "start": "Inicio solicitado",
+      "missing": "Campos faltantes",
+      "notSet": "No introducido",
+      "entered": "La lista muestra lo introducido en la solicitud. La disponibilidad, los conflictos y el plan se evalúan en el registro del trabajo; esta lista nunca muestra un trabajo como listo.",
+      "vesselLimit": "Hay más remolcadores de los que la lista puede leer; solo se muestran los trabajos de los primeros.",
+      "noJobs": "No hay trabajos en los remolcadores que puede ver.",
+      "noTugs": "No hay remolcadores que pueda ver."
     }
   },
   "pairs": {

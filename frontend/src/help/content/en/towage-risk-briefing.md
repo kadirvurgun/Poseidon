@@ -16,7 +16,7 @@ This page prepares and issues the **towage risk and briefing record** for a subm
 - **Tug operations coordinator:** to follow the briefing and acknowledgement state (13.03 §7).
 
 ## Before you start
-- Open the tug from **Tug operations** and choose the job from **Select a submitted tug job**.
+- Opened without a tug, the page lists the submitted jobs of every tug you can see; double-click a job to open it. With a tug selected, choose the job from **Select a submitted tug job**.
 - The job's **Towage plan** must be approved and the linked risk assessment approved; otherwise the briefing cannot be issued.
 - Issuing needs a server-recorded **Appointment** (Tug Master or Master) for the coordinating tug. Issuing also needs risk assessment read access and tug write on the coordinating tug. Acknowledgement is only for people in the participant list.
 

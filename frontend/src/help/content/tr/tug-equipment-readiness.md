@@ -15,7 +15,7 @@ Bu sayfa, seçili römorkörün **çekme ekipmanı beyanlarını** (çekme vinci
 - **Başmühendis:** beyanları doğrulamak veya doğrulamamak ve kritik arızanın hazırlık etkisini kaydetmek için (13.03 §5).
 
 ## Başlamadan önce
-- Römorkörü **Römorkör operasyonları** sayfasından açın; bu ekran atama seçimi istemez.
+- Römorkör seçili değilse sayfa görebildiğiniz römorkörleri bir listede gösterir; birini açın. Bu ekran atama seçimi istemez.
 - Beyan eklemek veya düzenlemek için römorkör yazma ve ekipman yazma yetkisi gerekir.
 - Doğrulama kaydetmek için o römorkör için sunucuda kayıtlı bir **Başmühendis** görevlendirmesi gerekir.
 

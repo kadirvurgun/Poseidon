@@ -143,3 +143,37 @@ export const tugApi = {
     method: attempt.update ? 'PUT' : 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Idempotency-Key': attempt.key }, body: JSON.stringify(attempt.body),
   }), vessel, attempt.body.clientId),
 }
+
+// OP-05: the jobs of every tug in the reader's scope (GET /api/v1/tug-jobs). Entered request facts only; readiness, conflict and plan
+// evidence are read on the one-tug board and the job record, so nothing here can show a job as ready.
+export type TugFleetJob = Readonly<{ id: string; vesselId: string; vesselCode: string; vesselName: string; jobNumber: string; state: TugJobState; priority: string | null
+  jobType: string | null; assistedVessel: string | null; requestedStart: string | null; requestedEnd: string | null; missingCount: number; savedAt: string }>
+export type TugFleetVessel = Readonly<{ id: string; code: string; name: string; kind: 'Tug'; canWrite: boolean }>
+export type TugFleetPage = Readonly<{ items: TugFleetJob[]; truncated: boolean; canWrite: boolean; fleet: TugFleetVessel[]; coverage: string[] }>
+const fleetJobKeys = ['id', 'vesselId', 'vesselCode', 'vesselName', 'jobNumber', 'state', 'priority', 'jobType', 'assistedVessel', 'requestedStart', 'requestedEnd', 'missingCount', 'savedAt']
+const nullableText = (value: unknown) => value === null || typeof value === 'string' && value.length <= 400
+const nullableTime = (value: unknown) => value === null || typeof value === 'string' && timestamp(value)
+export function decodeTugFleetPage(value: unknown, vessel?: string): TugFleetPage {
+  function fail(): never { throw new ApiError(502, 'invalid_tug_fleet') }
+  if (!exact(value, ['items', 'truncated', 'canWrite', 'fleet', 'coverage']) || typeof value.truncated !== 'boolean' || typeof value.canWrite !== 'boolean' ||
+    !Array.isArray(value.items) || !Array.isArray(value.fleet) || !Array.isArray(value.coverage) || value.items.length > 200 || value.fleet.length > 500) fail()
+  const fleet = value.fleet.map(v => {
+    if (!exact(v, ['id', 'code', 'name', 'kind', 'canWrite']) || !isGuid(v.id) || !contextText(v.code) || !contextText(v.name) || v.kind !== 'Tug' || typeof v.canWrite !== 'boolean') fail()
+    return v as TugFleetVessel
+  })
+  const items = value.items.map(r => {
+    if (!exact(r, fleetJobKeys) || !isGuid(r.id) || !isGuid(r.vesselId) || vessel !== undefined && r.vesselId !== vessel || !contextText(r.vesselCode) || !contextText(r.vesselName) ||
+      !contextText(r.jobNumber, 64) || !tugJobStates.includes(r.state as TugJobState) || !nullableText(r.priority) || !nullableText(r.jobType) || !nullableText(r.assistedVessel) ||
+      !nullableTime(r.requestedStart) || !nullableTime(r.requestedEnd) || !Number.isInteger(r.missingCount) || (r.missingCount as number) < 0 || typeof r.savedAt !== 'string' || !timestamp(r.savedAt)) fail()
+    return r as TugFleetJob
+  })
+  if (new Set(items.map(r => r.id)).size !== items.length || value.coverage.some(c => c !== 'VesselScopeLimitExceeded')) fail()
+  return { items, truncated: value.truncated, canWrite: value.canWrite, fleet, coverage: value.coverage as string[] }
+}
+export const tugFleetApi = {
+  jobs: async (signal: AbortSignal, filter: { vesselId?: string; state?: TugJobState } = {}) => {
+    if (filter.vesselId !== undefined && !isGuid(filter.vesselId)) throw new ApiError(400, 'invalid_context')
+    const query = new URLSearchParams(Object.entries(filter).filter(([, v]) => !!v) as [string, string][]).toString()
+    return decodeTugFleetPage(await request<unknown>('tug-jobs' + (query ? '?' + query : ''), signal), filter.vesselId)
+  },
+}

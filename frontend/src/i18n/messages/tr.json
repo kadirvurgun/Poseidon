@@ -11656,6 +11656,22 @@
       "allVessels": "Tüm gemiler",
       "backToAll": "Tüm gemilerin listesine dön",
       "noWritable": "Kayıt açabileceğiniz bir gemi yok."
+    },
+    "TugFleet_tsx_copy": {
+      "jobs": "Römorkör işleri",
+      "tugs": "Römorkörler",
+      "jobNumber": "İş no",
+      "state": "Durum",
+      "priority": "Öncelik",
+      "jobType": "İş tipi",
+      "assisted": "Yardım edilen gemi",
+      "start": "İstenen başlangıç",
+      "missing": "Eksik alan",
+      "notSet": "Girilmedi",
+      "entered": "Liste, talepte girilen bilgileri gösterir. Hazırlık, çakışma ve plan değerlendirmesi iş kaydında yapılır; bu liste hiçbir işi hazır göstermez.",
+      "vesselLimit": "Römorkör sayısı sınırı aşıldı; listede yalnız ilk römorkörlerin işleri var.",
+      "noJobs": "Görebildiğiniz römorkörlerde iş yok.",
+      "noTugs": "Görebildiğiniz römorkör yok."
     }
   },
   "pairs": {

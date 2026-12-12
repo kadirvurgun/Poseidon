@@ -15,7 +15,7 @@ Havuzlama planlaması, seçili geminin **havuzlama paketlerini** (proje, tersane
 - **Başmühendis:** kapsamın arıza ve iş emri kayıtlarıyla bağlantısını izlemek ve yetkisi varsa başkasının tamamladığı paketi doğrulamak için (13.03 §5).
 
 ## Başlamadan önce
-- Doğru gemiyi seçin. Gemi seçili değilse sayfa **Devam etmek için çalışma alanından bir gemi seçin.** der.
+- Doğru römorkörü seçin. Römorkör seçili değilse sayfa görebildiğiniz römorkörleri bir listede gösterir; birini açın.
 - Paketleri görmek için havuzlama okuma yetkisi gerekir. Paket oluşturmak, düzenlemek ve durumu değiştirmek için yazma yetkisi, doğrulamak için doğrulama yetkisi gerekir.
 - Bağlayacağınız iş emri, arıza, sertifika ve sörvey kontrol listesi kayıtlarının tanımlayıcılarını ve revizyonlarını hazırlayın.
 

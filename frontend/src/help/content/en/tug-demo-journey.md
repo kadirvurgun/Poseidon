@@ -15,7 +15,7 @@ The demo journey is a guided walk through the real tug screens with **synthetic,
 - **Tug Master:** to see where the onboard decision steps (readiness GO, execution) sit end to end (13.03 §3).
 
 ## Before you start
-- Select the tug; without a selected tug the page shows "Select a tug vessel to continue."
+- Select the tug; without a selected tug the page lists the tugs you can see.
 - If you open the page with a job, the step links carry that job.
 - Each link opens the real screen; that screen's own authorization rules apply.
 

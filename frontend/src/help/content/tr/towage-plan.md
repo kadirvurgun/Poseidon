@@ -15,7 +15,7 @@ Römorkaj operasyon planı, gönderilmiş bir römorkör işi için **römorkör
 - **Tug Master / Kaptan:** konfigürasyon, halat, BP/kapasite, haberleşme, limitler, acil durum ve işi durdurma koşullarını doğrulayıp planı onaylamak veya iade etmek için (13.03 §3).
 
 ## Başlamadan önce
-- Römorkörü **Römorkör operasyonları** sayfasından açın ve **Gönderilmiş bir römorkör işi seçin** listesinden işi seçin.
+- Römorkör seçmeden açtığınızda sayfa, görebildiğiniz tüm römorkörlerin gönderilmiş işlerini bir listede gösterir; işi çift tıklayarak açın. Römorkör seçiliyse **Gönderilmiş bir römorkör işi seçin** listesinden işi seçin.
 - Planı düzenlemek için römorkör yazma ve plan yazma yetkisi gerekir. Plandaki römorkörler, bu iş için güncel atama önerisi olan römorkörlerden seçilir.
 - Onay veya iade için koordinatör römorkör için sunucuda kayıtlı bir **Görevlendirme** (Römorkör Kaptanı veya Kaptan) gerekir.
 

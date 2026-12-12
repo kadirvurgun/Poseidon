@@ -16,7 +16,7 @@ Yürütme konsolu, gönderilmiş bir römorkör işinin **gerçek icrasını** z
 - **Römorkör operasyon koordinatörü / Kıyı operasyonları:** tamamlanan işlerde kanıt bütünlüğünü ve geçmişi izlemek için; operasyonu başlatamaz veya iptal edemez (13.03 §7).
 
 ## Başlamadan önce
-- Römorkörü **Römorkör operasyonları** sayfasından açın ve **Gönderilmiş bir römorkör işi seçin** listesinden işi seçin.
+- Römorkör seçmeden açtığınızda sayfa, görebildiğiniz tüm römorkörlerin gönderilmiş işlerini bir listede gösterir; işi çift tıklayarak açın. Römorkör seçiliyse **Gönderilmiş bir römorkör işi seçin** listesinden işi seçin.
 - Başlatma için şunların hepsi güncel olmalıdır: römorkörün aktif ataması, onaylı **Römorkaj operasyon planı** (römorkör planda yer almalı), yayımlanmış ve tüm katılımcılarca teyit edilmiş **Römorkaj risk ve brifing**, ve **Operasyon hazırlık kapısı** üzerinde güncel değerlendirmeye bağlı bir **GO** kaydı.
 - Başlatma ve geçişler için o römorkör için sunucuda kayıtlı bir **Atama** (Römorkör Kaptanı veya Kaptan) gerekir.
 

@@ -11656,6 +11656,22 @@
       "allVessels": "All vessels",
       "backToAll": "Back to the list of all vessels",
       "noWritable": "There is no vessel you can open a record for."
+    },
+    "TugFleet_tsx_copy": {
+      "jobs": "Tug jobs",
+      "tugs": "Tugs",
+      "jobNumber": "Job no.",
+      "state": "State",
+      "priority": "Priority",
+      "jobType": "Job type",
+      "assisted": "Assisted vessel",
+      "start": "Requested start",
+      "missing": "Missing fields",
+      "notSet": "Not entered",
+      "entered": "The list shows what was entered in the request. Readiness, conflicts and the plan are assessed on the job record; this list never shows a job as ready.",
+      "vesselLimit": "More tugs than the list can read; only the jobs of the first tugs are shown.",
+      "noJobs": "There are no jobs on the tugs you can see.",
+      "noTugs": "There are no tugs you can see."
     }
   },
   "pairs": {

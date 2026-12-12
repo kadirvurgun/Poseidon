@@ -15,7 +15,7 @@ Operation history shows the **read-only history** of tug jobs, executions, daily
 - **Tug Master:** to see past jobs and execution timelines of their own tug (13.03 §3).
 
 ## Before you start
-- Open the tug from **Tug operations**; without a selected tug the page shows "Select a tug vessel to continue."
+- Without a selected tug, the page lists the tugs you can see; open the tug whose history you need.
 - Tug read access is enough; the page changes no data.
 - History is read from the server; it cannot be refreshed while offline.
 

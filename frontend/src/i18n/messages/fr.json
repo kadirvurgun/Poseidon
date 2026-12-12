@@ -11656,6 +11656,22 @@
       "allVessels": "Tous les navires",
       "backToAll": "Retour à la liste de tous les navires",
       "noWritable": "Aucun navire pour lequel vous pouvez créer un enregistrement."
+    },
+    "TugFleet_tsx_copy": {
+      "jobs": "Missions de remorquage",
+      "tugs": "Remorqueurs",
+      "jobNumber": "N° de mission",
+      "state": "État",
+      "priority": "Priorité",
+      "jobType": "Type de mission",
+      "assisted": "Navire assisté",
+      "start": "Début demandé",
+      "missing": "Champs manquants",
+      "notSet": "Non saisi",
+      "entered": "La liste montre ce qui a été saisi dans la demande. La disponibilité, les conflits et le plan sont évalués dans la fiche de mission ; cette liste ne montre jamais une mission comme prête.",
+      "vesselLimit": "Plus de remorqueurs que la liste ne peut lire ; seules les missions des premiers remorqueurs sont affichées.",
+      "noJobs": "Aucune mission sur les remorqueurs visibles.",
+      "noTugs": "Aucun remorqueur visible."
     }
   },
   "pairs": {

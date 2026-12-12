@@ -19,6 +19,7 @@ import { DateTimeText } from '../components/DateTimeText';
 import { SystemValue } from '../components/CodeLabel';
 import { navigateTo } from './app-navigation';
 import { businessProblemMessage, isVersionConflict } from './request-problem';
+import { TugJobGrid } from './TugFleet';
 
 const base = localizedCopy('Towage_tsx_copy'), ops = localizedCopy('FieldOps_tsx_copy'), readiness = localizedCopy('TugReadiness_tsx_copy'), voyage = localizedCopy('VoyageRecords_tsx_copy'), hr = localizedCopy('Hr_tsx_copy'), details = localizedCopy('TechnicalDetails_tsx_copy');
 const copyOf = (l: AppLocale) => { const o = ops[l], r = readiness[l]; return { ...base[l], ...tugRecordCopy(l), towlineItem: r.kind_Towline, releaseItem: r.kind_EmergencyRelease, actor: hr[l].person, seaState: o.seaState, traffic: voyage[l].f_traffic, communicationCheck: o.kind_COMMS_CHECK,
@@ -141,7 +142,8 @@ export function TowageWorkspace() {
         {notice === 'conflict' && <Button type="button" variant="outline" onClick={() => { setNotice(''); setReload(n => n + 1); }}>{t.reload}</Button>}</div>}
       {loading && <p role="status">{t.loading}</p>}
       {!loading && error > 0 && <div role="alert"><p>{[400, 401, 403, 404].includes(error) ? t.denied : t.unavailable}</p><Button type="button" variant="outline" onClick={() => setReload(n => n + 1)}>{t.retry}</Button></div>}
-      {!loading && !error && !route.vessel && <p role="status">{t.selectVessel} <a href="/app/tug-command">{t.openTugCommand}</a></p>}
+      {/* OP-05: without a tug the page lists the submitted jobs of every tug in scope; a row opens that job's plan or briefing. */}
+      {!loading && !error && !route.vessel && <TugJobGrid id={route.screen} language={lang} state="Submitted" onOpen={r => move(towageHref(route.screen, r.vesselId, r.id))}/>}
       {!loading && !error && board && <section aria-label={t.selectJob}><h2>{t.selectJob}</h2>{board.items.length === 0 ? <p>{t.noJobs}</p> :
         <ul>{board.items.map(row => <li key={row.request.id}><a href={towageHref(route.screen, route.vessel, row.request.id)}
           onClick={e => { e.preventDefault(); move(towageHref(route.screen, route.vessel, row.request.id)); }}>{row.request.jobNumber}</a></li>)}</ul>}</section>}

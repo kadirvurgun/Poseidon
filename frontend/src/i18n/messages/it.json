@@ -11656,6 +11656,22 @@
       "allVessels": "Tutte le navi",
       "backToAll": "Torna all’elenco di tutte le navi",
       "noWritable": "Non c’è alcuna nave per cui potete aprire un record."
+    },
+    "TugFleet_tsx_copy": {
+      "jobs": "Lavori rimorchiatore",
+      "tugs": "Rimorchiatori",
+      "jobNumber": "N. lavoro",
+      "state": "Stato",
+      "priority": "Priorità",
+      "jobType": "Tipo di lavoro",
+      "assisted": "Nave assistita",
+      "start": "Inizio richiesto",
+      "missing": "Campi mancanti",
+      "notSet": "Non inserito",
+      "entered": "L'elenco mostra quanto inserito nella richiesta. Prontezza, conflitti e piano sono valutati nella scheda del lavoro; questo elenco non mostra mai un lavoro come pronto.",
+      "vesselLimit": "Più rimorchiatori di quanti l'elenco possa leggere; sono mostrati solo i lavori dei primi.",
+      "noJobs": "Nessun lavoro sui rimorchiatori visibili.",
+      "noTugs": "Nessun rimorchiatore visibile."
     }
   },
   "pairs": {

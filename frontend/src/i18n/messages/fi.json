@@ -11656,6 +11656,22 @@
       "allVessels": "Kaikki alukset",
       "backToAll": "Takaisin kaikkien alusten luetteloon",
       "noWritable": "Ei alusta, jolle voisit avata tietueen."
+    },
+    "TugFleet_tsx_copy": {
+      "jobs": "Hinaajatyöt",
+      "tugs": "Hinaajat",
+      "jobNumber": "Työn nro",
+      "state": "Tila",
+      "priority": "Prioriteetti",
+      "jobType": "Työn tyyppi",
+      "assisted": "Avustettava alus",
+      "start": "Pyydetty alku",
+      "missing": "Puuttuvat kentät",
+      "notSet": "Ei syötetty",
+      "entered": "Luettelo näyttää pyyntöön syötetyt tiedot. Valmius, ristiriidat ja suunnitelma arvioidaan työn tietueessa; tämä luettelo ei koskaan näytä työtä valmiina.",
+      "vesselLimit": "Hinaajia on enemmän kuin luettelo voi lukea; vain ensimmäisten hinaajien työt näytetään.",
+      "noJobs": "Näkyvillä hinaajilla ei ole töitä.",
+      "noTugs": "Sinulle ei näy hinaajia."
     }
   },
   "pairs": {

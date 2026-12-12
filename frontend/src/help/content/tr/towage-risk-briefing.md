@@ -16,7 +16,7 @@ Bu sayfa, gönderilmiş bir römorkör işi için **römorkaj risk ve brifing ka
 - **Römorkör operasyon koordinatörü:** brifing ve teyit durumunu izlemek için (13.03 §7).
 
 ## Başlamadan önce
-- Römorkörü **Römorkör operasyonları** sayfasından açın ve **Gönderilmiş bir römorkör işi seçin** listesinden işi seçin.
+- Römorkör seçmeden açtığınızda sayfa, görebildiğiniz tüm römorkörlerin gönderilmiş işlerini bir listede gösterir; işi çift tıklayarak açın. Römorkör seçiliyse **Gönderilmiş bir römorkör işi seçin** listesinden işi seçin.
 - Bu işin **Römorkaj operasyon planı** onaylanmış olmalı ve bağlı risk değerlendirmesi onaylanmış olmalıdır; aksi halde brifing yayımlanamaz.
 - Yayımlamak için koordinatör römorkör için sunucuda kayıtlı bir **Görevlendirme** (Römorkör Kaptanı veya Kaptan) gerekir. Yayımlamak ayrıca risk değerlendirmesi okuma yetkisi ve koordinatör römorkörde römorkör yazma yetkisi gerektirir. Teyit yalnız katılımcı listesindeki kişiler içindir.
 

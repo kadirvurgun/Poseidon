@@ -11656,6 +11656,22 @@
       "allVessels": "Összes hajó",
       "backToAll": "Vissza az összes hajó listájához",
       "noWritable": "Nincs olyan hajó, amelyhez rekordot nyithatna."
+    },
+    "TugFleet_tsx_copy": {
+      "jobs": "Vontatóhajó-munkák",
+      "tugs": "Vontatóhajók",
+      "jobNumber": "Munkaszám",
+      "state": "Állapot",
+      "priority": "Prioritás",
+      "jobType": "Munkatípus",
+      "assisted": "Segített hajó",
+      "start": "Kért kezdés",
+      "missing": "Hiányzó mezők",
+      "notSet": "Nincs megadva",
+      "entered": "A lista a kérésben megadott adatokat mutatja. A készenlétet, az ütközéseket és a tervet a munka rekordjában értékelik; ez a lista egyetlen munkát sem mutat késznek.",
+      "vesselLimit": "Több vontatóhajó van, mint amennyit a lista beolvas; csak az első hajók munkái látszanak.",
+      "noJobs": "A látható vontatóhajókon nincs munka.",
+      "noTugs": "Nincs látható vontatóhajó."
     }
   },
   "pairs": {

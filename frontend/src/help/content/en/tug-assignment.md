@@ -15,7 +15,7 @@ This page shows the **tug assignment proposals** for a submitted tug job and the
 - **Tug Master:** to confirm a proposal for their own tug in context and accept or reject it (13.03 §3).
 
 ## Before you start
-- Open the tug from **Tug operations**; if no tug is selected the page points you there.
+- Without a selected tug, the page lists the submitted jobs of every tug you can see; opening a job shows that job's assignments.
 - Proposing needs tug write and plan write access; the job must be **Submitted**.
 - Responding needs a server-recorded **Appointment** (Tug Master or Master) for that tug. The person who made a proposal cannot respond to it.
 

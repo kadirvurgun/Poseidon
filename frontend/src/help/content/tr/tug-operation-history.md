@@ -15,7 +15,7 @@ Operasyon geçmişi, römorkör işlerinin, yürütmelerin, günlük defterlerin
 - **Tug Master:** kendi römorkörünün geçmiş işlerini ve yürütme zaman çizelgelerini görmek için (13.03 §3).
 
 ## Başlamadan önce
-- Römorkörü **Römorkör operasyonları** sayfasından açın; römorkör seçili değilse sayfa "Devam etmek için bir römorkör seçin." gösterir.
+- Römorkör seçili değilse sayfa görebildiğiniz römorkörleri bir listede gösterir; geçmişini göreceğiniz römorkörü açın.
 - Römorkör okuma yetkisi yeterlidir; sayfa veri değiştirmez.
 - Geçmiş sunucudan okunur; çevrimdışıyken yenilenemez.
 

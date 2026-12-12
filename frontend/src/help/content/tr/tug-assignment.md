@@ -15,7 +15,7 @@ Bu sayfa, gönderilmiş bir römorkör işi için **römorkör atama önerilerin
 - **Tug Master:** kendi römorkörüne yapılan öneriyi bağlamıyla birlikte doğrulayıp kabul veya reddetmek için (13.03 §3).
 
 ## Başlamadan önce
-- Römorkörü **Römorkör operasyonları** sayfasından açın; römorkör seçili değilse sayfa sizi oraya yönlendirir.
+- Römorkör seçili değilse sayfa, görebildiğiniz tüm römorkörlerin gönderilmiş işlerini bir listede gösterir; işi açtığınızda o işin atamaları gelir.
 - Öneri yapmak için römorkör yazma ve plan yazma yetkisi gerekir; iş **Gönderildi** durumunda olmalıdır.
 - Öneriye yanıt vermek için o römorkör için sunucuda kayıtlı bir **Görevlendirme** (Römorkör Kaptanı veya Kaptan) gerekir. Öneriyi yapan kişi kendi önerisine yanıt veremez.
 
