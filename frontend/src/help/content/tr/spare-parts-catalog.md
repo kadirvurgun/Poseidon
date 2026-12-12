@@ -15,10 +15,10 @@ Yedek parça kaydındaki parçaları kod, numara, ad, birim, kritiklik, bağlı 
 
 ## Başlamadan önce
 - Yedek parça okuma yetkisi (`spare.read`) gerekir.
-- Önce bir gemi seçin. Gemi seçmeden sayfa yalnız gemi listesini gösterir.
+- Sayfa yetki kapsamınızdaki bütün gemilerin kayıtlarıyla açılır; **Gemi** sütunu ve süzgeciyle daraltabilirsiniz.
 
 ## Adım adım
-1. Listeden gemiyi seçin.
+1. Bir satırı çift tıklayın ya da seçip **Görüntüle**'ye basın; kayıt kendi gemisinin sayfasında açılır.
 2. Parçayı bu sayfadaki satırlarda **Ara** kutusuyla bulun; gerekirse **Sonraki** ile ilerleyin.
 3. Ekipman kartını açmak için ekipman adına basın.
 4. Tanımı değiştirmek için **Yedek parça kaydında düzenle** düğmesine basın.

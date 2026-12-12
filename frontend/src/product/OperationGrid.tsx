@@ -14,7 +14,7 @@ export type OperationRow = Readonly<{ id: string; vesselId: string; vesselCode: 
 
 export function OperationGrid<T extends OperationRow>({ id, label, language, rows, vessels, columns, rowLabel, truncated, onOpen, onNew, emptyText, loading, error, onRetry }: {
   id: string; label: string; language: Locale; rows: readonly T[]; vessels: readonly OperationVessel[]; columns: readonly GridColumn<T>[]; rowLabel: (row: T) => string
-  truncated: boolean; onOpen: (row: T) => void; onNew: ((vesselId: string) => void) | null; emptyText: string; loading?: boolean; error?: string | null; onRetry?: () => void
+  truncated: boolean; onOpen: (row: T) => void; onNew: ((vesselId: string) => void) | null; emptyText?: string; loading?: boolean; error?: string | null; onRetry?: () => void
 }) {
   const c = copy[language], pt = usePatternText(language)
   const [query, setQuery] = useGridQueryState()

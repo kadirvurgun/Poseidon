@@ -15,10 +15,10 @@ Geminin bakım işlerini gösterir: işin ne olduğu, ne zaman tekrarlandığı,
 
 ## Başlamadan önce
 - Ekipman ve bakım okuma yetkisi (`equipment.read`, `maintenance.read`) gerekir. İş yazmak için `maintenance.write`, yayımlamak ve kullanımdan kaldırmak için `maintenance.job.approve`, işin geçmişi için `maintenance.history.read` gerekir.
-- Önce bir gemi seçin. Gemi seçmeden sayfa yalnız gemi listesini gösterir.
+- Sayfa yetki kapsamınızdaki bütün gemilerin kayıtlarıyla açılır; **Gemi** sütunu ve süzgeciyle daraltabilirsiniz.
 
 ## Adım adım
-1. Listeden gemiyi seçin.
+1. Bir satırı çift tıklayın ya da seçip **Görüntüle**'ye basın; kayıt kendi gemisinin sayfasında açılır.
 2. İşi koduyla veya başlığıyla arayın.
 3. **Bakım planları** sütunundaki plana basarak planı açın.
 4. Yeni iş için **Kod** ve **Başlık** yazın, bildiklerinizi doldurun ve **İş ekle** düğmesine basın. Taslak eksik olabilir.

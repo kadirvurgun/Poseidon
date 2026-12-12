@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { changeAppLanguage } from '../i18n'
@@ -69,10 +69,12 @@ describe('navigation and routes', () => {
     expect(vesselContextHref(`/app/${key}/${techVessel}`, techTenant, 'Ship')).toBe(`/app/${key}/${techTenant}`)
     expect(readTechnicalScreenRoute(`/app/${key}/${techVessel}`)).toEqual({ screen: key, vessel: techVessel, id: null, invalid: false })
   })
-  it('accepts an equipment id only on the equipment card, which is not a menu item (13.05)', () => {
+  it('accepts a record id only on the equipment card and (OP-02) a job of the job pool', () => {
     expect(enterpriseDestinationKeys).not.toContain('equipment-component-profile')
     expect(readTechnicalScreenRoute(`/app/equipment-component-profile/${techVessel}`, `?id=${asset}`)).toMatchObject({ id: asset, invalid: false })
-    expect(readTechnicalScreenRoute(`/app/job-pool/${techVessel}`, `?id=${asset}`).invalid).toBe(true)
+    expect(readTechnicalScreenRoute(`/app/job-pool/${techVessel}`, `?id=${job}`)).toMatchObject({ id: job, invalid: false })
+    expect(readTechnicalScreenRoute('/app/job-pool', `?id=${job}`).invalid).toBe(true)
+    expect(readTechnicalScreenRoute(`/app/inventory-stock/${techVessel}`, `?id=${asset}`).invalid).toBe(true)
     expect(readTechnicalScreenRoute('/app/job-pool/not-a-guid').invalid).toBe(true)
     expect(readTechnicalScreenRoute(`/app/job-pool/${techVessel}`, '?tenant=x').invalid).toBe(true)
   })
@@ -243,5 +245,26 @@ describe('screens', () => {
     const table = await screen.findByRole('table')
     expect(within(table).getAllByText('Unknown').length).toBeGreaterThanOrEqual(8); expect(table).toHaveTextContent('Running-hours readings are not validated')
     expect(screen.getByText(/without a linked defect, not counted: 2/)).toBeInTheDocument()
+  })
+})
+
+describe('all vessels (OP-02)', () => {
+  it('opens the job pool on every vessel with a vessel column; a row opens that job on its vessel', async () => {
+    open('/app/job-pool', { 'pms/jobs': pool({}, { vesselId: null }) })
+    const grid = await screen.findByRole('table')
+    expect(within(grid).getByText('FICTIONAL-V1 · Synthetic Tug')).toBeInTheDocument()
+    await userEvent.setup().dblClick(within(grid).getByText('FICTIONAL-J1'))
+    await waitFor(() => expect(window.location.pathname + window.location.search).toBe(`/app/job-pool/${techVessel}?id=${job}`))
+  })
+  it('shows the all-vessel maintenance history and never claims a repeated defect is ruled out', async () => {
+    open('/app/maintenance-history', { 'pms/maintenance-history': history({ vesselId: null }) })
+    const grid = await screen.findByRole('table')
+    expect(within(grid).getByText('FICTIONAL-V1 · Synthetic Tug')).toBeInTheDocument()
+    expect(within(grid).getAllByText('Unknown').length).toBeGreaterThan(0)
+  })
+  it('refuses an all-vessel row of a vessel the page does not name', async () => {
+    open('/app/job-pool', { 'pms/jobs': pool({}, { vesselId: null, vessels: [] }) })
+    expect((await screen.findAllByRole('alert')).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('table')).toBeNull()
   })
 })

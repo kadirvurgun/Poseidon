@@ -15,10 +15,10 @@ Lists the parts of the spare register with code, number, name, unit, criticality
 
 ## Before you start
 - You need spare read permission (`spare.read`).
-- Choose a vessel first. Without a vessel the page only shows the vessel list.
+- The page opens on the records of every vessel in your scope; narrow it with the **Vessel** column and filter.
 
 ## Step by step
-1. Choose the vessel from the list.
+1. Double-click a row, or select it and press **View**; the record opens on its own vessel's page.
 2. Find the part among the rows of this page with the **Search** box; use **Next** if needed.
 3. Press the equipment name to open the equipment card.
 4. To change the definition press **Edit in the spare register**.

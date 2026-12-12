@@ -15,10 +15,10 @@ Bağımsız doğrulanmış veya kapatılmış iş emirlerini, yapılan iş, bulg
 
 ## Başlamadan önce
 - Ekipman, bakım ve iş emri okuma yetkisi (`equipment.read`, `maintenance.read`, `workorder.read`) gerekir.
-- Önce bir gemi seçin. Gemi seçmeden sayfa yalnız gemi listesini gösterir.
+- Sayfa yetki kapsamınızdaki bütün gemilerin kayıtlarıyla açılır; **Gemi** sütunu ve süzgeciyle daraltabilirsiniz.
 
 ## Adım adım
-1. Listeden gemiyi seçin.
+1. Bir satırı çift tıklayın ya da seçip **Görüntüle**'ye basın; kayıt kendi gemisinin sayfasında açılır.
 2. Dönemi **Başlangıç** ve **Bitiş** ile daraltın.
 3. **Ara** kutusuyla iş emri, ekipman, iş veya bulgu arayın.
 4. İş emrinin kaydı için iş emri bağlantısına basın.
