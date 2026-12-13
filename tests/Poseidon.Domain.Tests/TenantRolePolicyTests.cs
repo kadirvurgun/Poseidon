@@ -156,4 +156,33 @@ public sealed class TenantRolePolicyTests
     [InlineData("", false)]
     [InlineData("bell\u0007", false)]
     public void Change_reason_is_bounded_and_free_of_control_characters(string reason, bool valid) => Assert.Equal(valid, TenantRolePolicy.ValidReason(reason));
+
+    // SYSADMIN-01 (PO UAT 13.12.2026): the editor shows, per module, the highest level the author can grant in full.
+    [Fact]
+    public void Author_max_levels_stop_at_the_first_level_with_a_missing_permission()
+    {
+        var author = new HashSet<string>(["hse.ptw.read", "hse.ptw.write", "hse.ptw.gas.record", "hse.risk.read", "directory.read", "directory.write"], StringComparer.Ordinal);
+        var max = TenantRolePolicy.AuthorMaxLevels(Catalog, author);
+        Assert.Equal(AccessLevel.Create, max["safety-permit"]);
+        Assert.Equal(AccessLevel.View, max["safety-risk"]);
+        Assert.Equal(AccessLevel.None, max["personnel"]);
+        Assert.Equal(TenantRolePolicy.Modules, max.Keys);
+        // fleet: directory.read (View) and directory.write (Create); no catalog permission at Approve/Manage, so nothing caps it.
+        Assert.Equal(AccessLevel.Manage, max["fleet"]);
+        // An author holding everything reaches Manage everywhere; an automated role never above Create.
+        var everything = new HashSet<string>(Catalog, StringComparer.Ordinal);
+        Assert.All(TenantRolePolicy.AuthorMaxLevels(Catalog, everything).Values, l => Assert.Equal(AccessLevel.Manage, l));
+        Assert.All(TenantRolePolicy.AuthorMaxLevels(Catalog, everything, automated: true).Values, l => Assert.True(l <= AccessLevel.Create));
+        // The levels it allows are exactly the ones WithinAuthorCeiling accepts.
+        foreach (var (module, level) in max)
+            Assert.True(TenantRolePolicy.WithinAuthorCeiling(TenantRolePolicy.Permissions(Grants((module, level)), Catalog, false), author), module);
+    }
+
+    [Fact]
+    public void Exceeding_modules_name_where_the_author_lacks_an_added_permission()
+    {
+        var author = new HashSet<string>(["hse.ptw.read", "crew.read"], StringComparer.Ordinal);
+        Assert.Equal(["safety-permit", "personnel"], TenantRolePolicy.ExceedingModules(["crew.profile.medical.read", "hse.ptw.approve", "hse.ptw.read", "membership.manage"], author));
+        Assert.Empty(TenantRolePolicy.ExceedingModules(["hse.ptw.read"], author));
+    }
 }

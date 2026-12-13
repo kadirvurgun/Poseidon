@@ -153,6 +153,7 @@ internal static class IdentityCommands
                 return await Fail(h, auditAction, 403, "permission_denied", routeId);
             }
             await tx.CommitAsync(ctx.Ct);
+            await SystemAdministration.AuditCommittedAsync(h, auditAction, resource == Guid.Empty ? routeId : resource);
             return Results.Ok(await represent(ctx, resource));
         }
         catch (Exception error) when (error is DbUpdateConcurrencyException || PostgresFailure.IsDatabase(error))

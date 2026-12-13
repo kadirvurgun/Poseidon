@@ -28,6 +28,10 @@ public sealed record Membership(string Issuer, string Subject, Guid ActorId, Gui
     public Guid? ActiveCompanyId { get; set; }
     // Explicit operator appointments. No inference from administrator/IdP/client role names.
     public string ActorKind { get; set; } = "Unspecified";
+    // SYSADMIN-01 (PO request 13.12.2026): installation bootstrap of the built-in system administrator profile. The actor receives
+    // every catalog permission of Poseidon.Domain.MembershipRoleBundles.SystemAdministratorPermissions in addition to Permissions. Honoured for a
+    // Human ActorKind only: an AI, service or automation identity never receives it. Appointments are still separate entries.
+    public bool SystemAdministrator { get; set; }
     // S7 WP-B: vessel-scoped Tug Master/Master/Chief Engineer appointments (TugOperationsAuthority).
     public TugOperationsAuthority[] TugOperationsAuthorities { get; set; } = [];
     public HumanAuthority[] HumanAuthorities { get; set; } = [];
@@ -68,6 +72,10 @@ public sealed record TrustedActor(Guid Id, Guid TenantId, string[] Permissions, 
     // IDENTITY-LOCAL-01: the account that started this impersonated (login-as) session; null for a normal session. The
     // impersonated session is read-only (UserSessionGate); audits and the session DTO show who acts behind it.
     public Guid? ImpersonatorId { get; init; }
+    // SYSADMIN-01: the actor holds the built-in system administrator profile in this session (operator bootstrap with a Human
+    // ActorKind, or the system-admin bundle of its admin-provisioned grant). Never true in an impersonated session. It grants
+    // nothing by itself; it only lets SystemAdministration.SelfApproval apply where the tenant opted in.
+    public bool SystemAdministrator { get; init; }
     public bool CanReadTug => CanRead && Permissions.Contains("mode.tug") && Permissions.Contains("tug.read");
     public bool CanSeeShip => !Permissions.Contains("mode.tug") || Permissions.Contains("mode.cross");
     public bool CanSeeTug => Permissions.Contains("mode.tug");
@@ -154,9 +162,10 @@ public sealed class ActorResolver(FederationSettings settings, IHttpContextAcces
             overlay.Issuer != id.Issuer || overlay.Subject != id.Subject || snapshot.IdentityConflict || snapshot.Status != Poseidon.Domain.MembershipStatus.Active ||
             snapshot.AccountId != id.ActorId || snapshot.TenantId != id.TenantId) return null;
         // UAT5-ACCESS: configured grant ∪ published tenant role grants of the assigned roles (server-read snapshot, trusted allow-list).
-        return new TrustedActor(id.ActorId, id.TenantId, TrustedPermissions([.. grant.Permissions, .. snapshot.RolePermissions]), grant.TenantWideRead, grant.TenantWideManage,
+        var impersonator = Impersonator(principal);
+        return new TrustedActor(id.ActorId, id.TenantId, TrustedPermissions([.. GrantPermissions(grant), .. snapshot.RolePermissions]), grant.TenantWideRead, grant.TenantWideManage,
             grant.VesselGrants.Where(g => g.VesselId != Guid.Empty).ToArray()) { RoleContext = grant.RoleContext, ActiveCompanyId = grant.ActiveCompanyId,
-            ImpersonatorId = Impersonator(principal) };
+            ImpersonatorId = impersonator, SystemAdministrator = impersonator == null && Poseidon.Domain.MembershipRoleBundles.IsSystemAdministrator(grant.Bundles) };
     }
 
     // Persisted lifecycle state loaded by MembershipSessionGate for this request. It can only
@@ -215,6 +224,20 @@ public sealed class ActorResolver(FederationSettings settings, IHttpContextAcces
     ];
     private static readonly HashSet<string> Known = new(KnownPermissions, StringComparer.Ordinal);
     public static string[] TrustedPermissions(string[]? permissions) => (permissions ?? []).Where(x => x != null && Known.Contains(x)).Distinct().ToArray();
+
+    // SYSADMIN-01: the system administrator profile resolved against the current catalog, so a permission added by a later build reaches
+    // existing system administrators without a new grant revision.
+    public static readonly string[] SystemAdministratorPermissions = Poseidon.Domain.MembershipRoleBundles.SystemAdministratorPermissions(KnownPermissions);
+
+    // Effective permissions of an admin-provisioned grant: the stored snapshot plus the current system administrator expansion.
+    public static string[] GrantPermissions(ProvisionedGrant grant) => TrustedPermissions(Poseidon.Domain.MembershipRoleBundles.IsSystemAdministrator(grant.Bundles)
+        ? [.. grant.Permissions, .. SystemAdministratorPermissions] : grant.Permissions);
+
+    // Operator bootstrap: the system administrator switch counts for a Human ActorKind only.
+    public static bool ConfiguredSystemAdministrator(Membership m) => m.SystemAdministrator && string.Equals(m.ActorKind, "Human", StringComparison.Ordinal);
+
+    public static string[] ConfiguredPermissions(Membership m) =>
+        TrustedPermissions(ConfiguredSystemAdministrator(m) ? [.. m.Permissions ?? [], .. SystemAdministratorPermissions] : m.Permissions);
     public TrustedActor? Resolve(ClaimsPrincipal principal)
     {
         if (Configured(principal) is not { } m) return Provisioned(principal);
@@ -231,11 +254,13 @@ public sealed class ActorResolver(FederationSettings settings, IHttpContextAcces
             if (roleContext != persisted.RoleContext) roleContext = null;
             if (company != persisted.ActiveCompanyId) company = null;
         }
-        return new TrustedActor(m.ActorId, m.TenantId, TrustedPermissions(m.Permissions),
+        var impersonator = Impersonator(principal);
+        return new TrustedActor(m.ActorId, m.TenantId, ConfiguredPermissions(m),
             m.TenantWideRead, m.TenantWideManage, grants) {
                 RoleContext = roleContext,
                 ActiveCompanyId = company,
-                ImpersonatorId = Impersonator(principal)
+                ImpersonatorId = impersonator,
+                SystemAdministrator = impersonator == null && ConfiguredSystemAdministrator(m)
             };
     }
 

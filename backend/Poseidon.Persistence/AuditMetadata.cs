@@ -139,6 +139,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 Field("State", Before(nameof(IdentityPolicyRevision.State)), Closed(r.State, LocalIdentityStorage.PolicyStates)),
                 Field("MfaMode", null, Closed(r.MfaMode, LocalIdentityPolicy.MfaModes)), Field("PasswordMinLength", null, Number(r.PasswordMinLength)),
                 Field("LockoutThreshold", null, Number(r.LockoutThreshold)), Field("ImpersonationEnabled", null, Flag(r.ImpersonationEnabled)),
+                Field("SystemAdministratorSelfApproval", null, Flag(r.SystemAdministratorSelfApproval)), Field("SelfApproved", null, Flag(r.SelfApproved)),
                 Field("Reason", null, null, "ValuesWithheld"))),
             AccountProfile a => new(null, a.AccountId, "AccountProfile", null, null, Fields(Field("DisplayName", null, null, "ValuesWithheld"),
                 Field("Language", null, a.Language is { } lang ? Closed(lang, LocalIdentityPolicy.Languages) : null), Field("TimeZone", null, null, "ValuesWithheld"),
@@ -594,6 +595,10 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 Field("Bundles", null, string.Join(',', Poseidon.Domain.MembershipGrantPolicy.Split(grantRevision.Bundles).Select(b => Closed(b, [.. Poseidon.Domain.MembershipRoleBundles.Codes])))),
                 Field("Permissions", null, null, "ValuesWithheld"),
                 Field("PermissionCount", null, Number(Poseidon.Domain.MembershipGrantPolicy.Split(grantRevision.Permissions).Length)),
+                // SYSADMIN-01: high-risk grant classification (closed values): the system administrator profile, otherwise any decision authority.
+                Field("HighRiskGrant", null, Poseidon.Domain.MembershipRoleBundles.IsSystemAdministrator(Poseidon.Domain.MembershipGrantPolicy.Split(grantRevision.Bundles))
+                    ? "SystemAdministrator" : Poseidon.Domain.MembershipGrantPolicy.Split(grantRevision.Permissions).Any(Poseidon.Domain.MembershipRoleBundles.IsDecisionAuthority)
+                    ? "DecisionAuthority" : "None"),
                 Field("TenantWideRead", null, grantRevision.TenantWideRead ? "true" : "false"),
                 Field("TenantWideManage", null, grantRevision.TenantWideManage ? "true" : "false"),
                 Field("CompanyId", null, grantRevision.ActiveCompanyId?.ToString("D")),
@@ -661,6 +666,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 Field("PermissionCount", added ? null : Number(Poseidon.Domain.MembershipGrantPolicy.Split((string)entry.Property(nameof(TenantRoleRevision.Permissions)).OriginalValue!).Length),
                     Number(Poseidon.Domain.MembershipGrantPolicy.Split(roleRevision.Permissions).Length)),
                 Field("SourceRevision", null, roleRevision.SourceRevision is { } source ? Number(source) : null),
+                Field("SelfApproved", null, roleRevision.SelfApproved ? "true" : "false"),
                 Field("ContentHash", null, null, "RevisionReference"), Field("Reason", null, null, "ValuesWithheld"),
                 Field("Binding", OwnerBinding(), "OwnerReference")));
         }
@@ -1115,7 +1121,8 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 Field("ReadState", entry.State == EntityState.Added ? null : "Unread", n.ReadAt == null ? "Unread" : "Read"), Field("Recipient", null, null, "ValuesWithheld"))),
             TenantDefinition d => new(null, d.Id, "TenantDefinition", entry.State == EntityState.Added ? null : d.Revision, d.Revision, Fields(
                 Field("Kind", null, Closed(d.Kind, Poseidon.Domain.TenantDefinitionPolicy.Kinds)), Field("Revision", null, Number(d.Revision)),
-                Field("State", BeforeState(Poseidon.Domain.TenantDefinitionPolicy.States), Closed(d.State, Poseidon.Domain.TenantDefinitionPolicy.States)), Field("ContentJson", null, null, "RevisionReference"))),
+                Field("State", BeforeState(Poseidon.Domain.TenantDefinitionPolicy.States), Closed(d.State, Poseidon.Domain.TenantDefinitionPolicy.States)), Field("ContentJson", null, null, "RevisionReference"),
+                Field("SelfApproved", null, d.SelfApproved ? "true" : "false"))),
             DynamicFieldValueSet v => new(v.VesselId, v.RecordId, "DynamicFieldValues", Before(), v.Revision, Fields(
                 Field("RecordType", null, Closed(v.RecordType, Poseidon.Domain.TenantDefinitionPolicy.RecordTypes)), Field("Revision", Before() is { } b ? Number(b) : null, Number(v.Revision)),
                 Field("FieldSetRevision", null, Number(v.FieldSetRevision)), Field("Values", null, null, "ValuesWithheld"))),
@@ -1231,7 +1238,8 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             // Company rules: kind, revision and state only; the text stays in the revision itself.
             CompanyRule x => new(null, x.Id, "CompanyRule", entry.State == EntityState.Added ? null : x.Revision, x.Revision, Fields(
                 Field("Kind", null, Closed(x.Kind, Poseidon.Domain.CompanyRulePolicy.Kinds)), Field("Revision", null, Number(x.Revision)),
-                Field("State", BeforeState("State", Poseidon.Domain.CompanyRulePolicy.States), Closed(x.State, Poseidon.Domain.CompanyRulePolicy.States)), Field("ContentJson", null, null, "RevisionReference"))),
+                Field("State", BeforeState("State", Poseidon.Domain.CompanyRulePolicy.States), Closed(x.State, Poseidon.Domain.CompanyRulePolicy.States)), Field("ContentJson", null, null, "RevisionReference"),
+                Field("SelfApproved", null, x.SelfApproved ? "true" : "false"))),
             // Learning cards: closed codes only. Lesson, reasons and people are never copied, and a snapshot never shows its values here.
             LearningCard x => new(null, x.Id, "LearningCard", Before("Revision"), x.Revision, Fields(
                 Field("Revision", Before("Revision") is { } r ? Number(r) : null, Number(x.Revision)), Field("State", BeforeState("State", Poseidon.Domain.LearningCardPolicy.States), Closed(x.State, Poseidon.Domain.LearningCardPolicy.States)),

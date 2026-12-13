@@ -17,8 +17,10 @@ public sealed record RoleModuleDto(string Key, RoleModuleLevelDto[] Levels);
 public sealed record TenantRoleSummaryDto(Guid Id, string Code, string Name, bool Automated, bool Synthetic, int? PublishedRevision,
     Dictionary<string, string> Published, int? DraftRevision, Guid? DraftAuthor, int AssignedCount, DateTimeOffset CreatedAt);
 public sealed record SystemRoleDto(string Code, Guid RoleId, Dictionary<string, string> Levels, int PermissionCount);
+// AuthorMaxLevels (SYSADMIN-01): per module, the highest level the CALLER can put into a role in full (TenantRolePolicy.AuthorMaxLevels);
+// the editor disables higher levels. Display aid only: every save still checks the author ceiling.
 public sealed record TenantRoleCatalogDto(RoleModuleDto[] Modules, string[] Levels, TenantRoleSummaryDto[] Roles, SystemRoleDto[] SystemRoles,
-    bool CanDraft, bool CanPublish, bool CanAssign, Guid ActorId);
+    bool CanDraft, bool CanPublish, bool CanAssign, Guid ActorId, Dictionary<string, string> AuthorMaxLevels);
 public sealed record TenantRoleRevisionDto(int Revision, string State, Dictionary<string, string> Grants, string[] Permissions, string ContentHash,
     string Reason, int? SourceRevision, Guid AuthorId, DateTimeOffset CreatedAt, DateTimeOffset SavedAt, Guid? PublishedBy, DateTimeOffset? PublishedAt, uint Version);
 public sealed record RoleModuleChangeDto(string Module, string Before, string After);
@@ -67,7 +69,7 @@ public static partial class MembershipEndpoints
             .WithSummary("Tenant roles assigned to one membership and the permissions their published revisions add.")
             .Produces<MembershipTenantRolesDto>().Produces(401).ProducesProblem(403).ProducesProblem(404).Produces(503);
         Command(app.MapPost("/api/v1/access/roles", (HttpContext h, [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey, [FromHeader(Name = "X-CSRF-TOKEN")] string? csrfToken) =>
-            CreateRole(h)), "TenantRoleCreate", "Creates a tenant role with its first DRAFT revision (role.draft). code ^[A-Z][A-Z0-9_]{2,63}$ is unique in the tenant and never reused; automated marks an AI/automation role, capped at Create. grants maps module keys to None|View|Create|Approve|Manage; the author can only include permissions the author holds (400 exceeds_grantor_authority). A draft grants nothing.")
+            CreateRole(h)), "TenantRoleCreate", "Creates a tenant role with its first DRAFT revision (role.draft). code ^[A-Z][A-Z0-9_]{2,63}$ is unique in the tenant and never reused; automated marks an AI/automation role, capped at Create. grants maps module keys to None|View|Create|Approve|Manage; the author can only include permissions the author holds (400 exceeds_grantor_authority on grants and on each grants.<module> it exceeds; the catalog's authorMaxLevels shows the reachable level per module). A draft grants nothing.")
             .Accepts<TenantRoleCreateCommand>("application/json").Produces<TenantRoleDetailDto>();
         Command(app.MapPut("/api/v1/access/roles/{id:guid}/draft", (Guid id, HttpContext h, [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey, [FromHeader(Name = "X-CSRF-TOKEN")] string? csrfToken) =>
             SaveRoleDraft(h, id)), "TenantRoleDraftSave", "Saves the open DRAFT (its author only, role.draft). expectedVersion is the draft's version (stale ⇒ 409 version_conflict). A new content hash invalidates any earlier review of the draft.")
@@ -76,7 +78,7 @@ public static partial class MembershipEndpoints
             ReviseRole(h, id)), "TenantRoleRevise", "Opens a new DRAFT copied from a published or superseded revision (revise or rollback, role.draft). History is never rewritten; 409 role_draft_exists while a draft is open.")
             .Accepts<TenantRoleReviseCommand>("application/json").Produces<TenantRoleDetailDto>();
         Command(app.MapPost("/api/v1/access/roles/{id:guid}/publish", (Guid id, HttpContext h, [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey, [FromHeader(Name = "X-CSRF-TOKEN")] string? csrfToken) =>
-            PublishRole(h, id)), "TenantRolePublish", "Independent four-eyes publication (role.publish, a person). The publisher is not the draft's author (403 publisher_is_author), holds every permission the draft adds (403 exceeds_grantor_authority), and neither publisher nor author is assigned to the role when the draft adds permissions (403 self_elevation). contentHash must be the reviewed draft's hash (409 role_content_changed). The previous published revision becomes SUPERSEDED; assigned members get the new access on their next request.")
+            PublishRole(h, id)), "TenantRolePublish", "Independent four-eyes publication (role.publish, a person). The publisher is not the draft's author (403 publisher_is_author; waived only for a system administrator when the tenant's identity policy enables SystemAdministratorSelfApproval, recorded as self_approved_by_system_administrator), holds every permission the draft adds (403 exceeds_grantor_authority), and neither publisher nor author is assigned to the role when the draft adds permissions (403 self_elevation). contentHash must be the reviewed draft's hash (409 role_content_changed). The previous published revision becomes SUPERSEDED; assigned members get the new access on their next request.")
             .Accepts<TenantRolePublishCommand>("application/json").Produces<TenantRoleDetailDto>();
         Command(app.MapPost("/api/v1/access/roles/{id:guid}/discard", (Guid id, HttpContext h, [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey, [FromHeader(Name = "X-CSRF-TOKEN")] string? csrfToken) =>
             DiscardRoleDraft(h, id)), "TenantRoleDiscard", "Discards the open DRAFT (role.draft). The revision stays in the history as DISCARDED; the published access is unchanged.")
@@ -132,7 +134,8 @@ public static partial class MembershipEndpoints
         var added = after.Except(MembershipGrantPolicy.Split(published?.Permissions), StringComparer.Ordinal).ToArray();
         var author = ActorGuid(draft.AuthorId);
         return TenantRolePolicy.PublishRefusal(actor.Id, author, HumanMembership.Is(h, actor), await Assigned(db, role.Id, actor.Id, ct),
-            await Assigned(db, role.Id, author, ct), added, actor.Permissions.ToHashSet(StringComparer.Ordinal));
+            await Assigned(db, role.Id, author, ct), added, actor.Permissions.ToHashSet(StringComparer.Ordinal),
+            author == actor.Id && await SystemAdministration.SelfApprovalAsync(h, db, actor, ct));
     }
 
     private static async Task<TenantRoleDetailDto?> RoleView(HttpContext h, PoseidonDbContext db, TrustedActor actor, Guid id, CancellationToken ct)
@@ -169,11 +172,12 @@ public static partial class MembershipEndpoints
             var exact = ActorResolver.KnownPermissions.Where(p => TenantRolePolicy.Classify(p) is { } c && c.Module == m && c.Level == l).Order(StringComparer.Ordinal).ToArray();
             return new RoleModuleLevelDto(l.ToString(), exact, [.. exact.Where(TenantRolePolicy.IsApproval)]);
         })])).ToArray();
-        var system = MembershipRoleBundles.All.Select(b => new SystemRoleDto(b.Code, b.RoleId, Levels(TenantRolePolicy.Reached(b.Permissions)), b.Permissions.Length)).ToArray();
+        var system = MembershipRoleBundles.All.Select(b => { var p = b.Expand(ActorResolver.KnownPermissions); return new SystemRoleDto(b.Code, b.RoleId, Levels(TenantRolePolicy.Reached(p)), p.Length); }).ToArray();
         var roles = await RoleSummaries(db, db.TenantRoles, h.RequestAborted);
         await audit.WriteAsync(h, "MembershipRead", "Success");
         return Results.Ok(new TenantRoleCatalogDto(modules, TenantRolePolicy.LevelNames, roles, system, CanDraftRoles(actor), CanPublishRoles(actor),
-            CanManageMemberships(actor), actor.Id));
+            CanManageMemberships(actor), actor.Id,
+            Levels(TenantRolePolicy.AuthorMaxLevels(ActorResolver.KnownPermissions, actor.Permissions.ToHashSet(StringComparer.Ordinal)))));
     }
 
     private static async Task<IResult> RoleDetail(Guid id, HttpContext h, PoseidonDbContext db, SecurityAudit audit)
@@ -234,8 +238,13 @@ public static partial class MembershipEndpoints
         if (!TenantRolePolicy.ValidReason(reason)) errors["reason"] = [reason == null ? "required" : "invalid"];
         permissions = TenantRolePolicy.Permissions(grants, ActorResolver.KnownPermissions, automated);
         var added = permissions.Except(published, StringComparer.Ordinal).ToArray();
-        if (errors.Count == 0 && !TenantRolePolicy.WithinAuthorCeiling(added, actor.Permissions.ToHashSet(StringComparer.Ordinal)))
+        var held = actor.Permissions.ToHashSet(StringComparer.Ordinal);
+        if (errors.Count == 0 && !TenantRolePolicy.WithinAuthorCeiling(added, held))
+        {
+            // SYSADMIN-01: the generic error stays (existing clients) and each module the author cannot grant is named.
             errors["grants"] = [TenantRolePolicy.ExceedsAuthority];
+            foreach (var module in TenantRolePolicy.ExceedingModules(added, held)) errors["grants." + module] = [TenantRolePolicy.ExceedsAuthority];
+        }
         return errors;
     }
 
@@ -379,8 +388,10 @@ public static partial class MembershipEndpoints
             var published = await db.TenantRoleRevisions.SingleOrDefaultAsync(v => v.RoleId == id && v.State == TenantRolePolicy.Published, h.RequestAborted);
             var added = permissions.Except(MembershipGrantPolicy.Split(published?.Permissions), StringComparer.Ordinal).ToArray();
             var author = ActorGuid(draft.AuthorId);
+            // SYSADMIN-02: the tenant may let its system administrator publish its own draft (SystemAdministratorSelfApproval).
+            var selfApproval = author == actor.Id && await SystemAdministration.SelfApprovalAsync(h, db, actor, h.RequestAborted);
             var refusal = TenantRolePolicy.PublishRefusal(actor.Id, author, HumanMembership.Is(h, actor), await Assigned(db, id, actor.Id, h.RequestAborted),
-                await Assigned(db, id, author, h.RequestAborted), added, actor.Permissions.ToHashSet(StringComparer.Ordinal));
+                await Assigned(db, id, author, h.RequestAborted), added, actor.Permissions.ToHashSet(StringComparer.Ordinal), selfApproval);
             if (refusal != null) return (Problem(h, 403, refusal), refusal);
             // Two steps: the unique "one published revision" index is checked per row.
             if (published != null)
@@ -388,7 +399,8 @@ public static partial class MembershipEndpoints
                 published.State = TenantRolePolicy.Superseded; published.ClosedBy = actor.Id.ToString("D"); published.ClosedAt = now;
                 await db.SaveChangesAsync(h.RequestAborted);
             }
-            draft.State = TenantRolePolicy.Published; draft.PublishedBy = actor.Id.ToString("D"); draft.PublishedAt = now;
+            draft.State = TenantRolePolicy.Published; draft.PublishedBy = actor.Id.ToString("D"); draft.PublishedAt = now; draft.SelfApproved = selfApproval;
+            if (selfApproval) SystemAdministration.MarkSelfApproved(h);
             draft.Permissions = MembershipGrantPolicy.Canonical(permissions);
             role.PublishedRevision = draft.Revision;
             await db.SaveChangesAsync(h.RequestAborted);

@@ -102,7 +102,7 @@ public sealed class LocalAccountAuthority(FederationSettings settings, Provision
             if (m.ActorId != accountId || m.TenantId != tenantId) return null;
             var snapshot = await states.ReadAsync(new ConfiguredIdentity(m.Issuer, m.Subject, m.ActorId, m.TenantId), correlationId, ct);
             if (snapshot != null && (snapshot.IdentityConflict || snapshot.Status != MembershipStatus.Active)) return null;
-            var permissions = ActorResolver.TrustedPermissions(m.Permissions);
+            var permissions = ActorResolver.ConfiguredPermissions(m);
             return permissions.Contains("directory.read") ? new(tenantId, accountId, permissions, false) : null;
         }
         var identity = await locator.FindAsync(LocalIdentityPolicy.LocalIssuer, subject, correlationId, ct);

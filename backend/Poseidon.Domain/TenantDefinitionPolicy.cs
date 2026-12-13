@@ -134,10 +134,12 @@ public static class TenantDefinitionPolicy
         return errors;
     }
 
-    public static string? Decide(string state, string decision, string? reason, Guid actor, IReadOnlyCollection<Guid> authors, string[] missing, DateTimeOffset? effectiveFrom, DateTimeOffset now) =>
+    // selfApproval (SYSADMIN-02, SystemAdministratorSelfApproval): the tenant's system administrator may publish its own definition.
+    public static string? Decide(string state, string decision, string? reason, Guid actor, IReadOnlyCollection<Guid> authors, string[] missing, DateTimeOffset? effectiveFrom, DateTimeOffset now,
+        bool selfApproval = false) =>
         !Decisions.Contains(decision) || !RiskPolicy.Reason(reason) || effectiveFrom is { } from && (from < now.AddMinutes(-5) || from > now.AddYears(2)) ? "invalid_request"
         : decision == "WITHDRAW" ? state == Draft ? null : "invalid_state"
-        : state != Draft ? "invalid_state" : actor == Guid.Empty || authors.Contains(actor) ? "separation_of_duties" : missing.Length > 0 ? "definition_incomplete" : null;
+        : state != Draft ? "invalid_state" : actor == Guid.Empty || authors.Contains(actor) && !selfApproval ? "separation_of_duties" : missing.Length > 0 ? "definition_incomplete" : null;
 
     // The revision in force at a time: published or superseded, started and not yet replaced.
     public static bool InForce(string state, DateTimeOffset? from, DateTimeOffset? to, DateTimeOffset at) =>

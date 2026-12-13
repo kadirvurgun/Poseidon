@@ -52,7 +52,7 @@ public static class SafetyEventFileEndpoints
     internal static SafetyPersonDto[] Accounts(HttpContext h, Guid tenant, Vessel vessel) => Accounts(h, tenant, vessel, SafetyEventAccess.ActionActor);
     internal static TrustedActor? Opens(Membership m, Vessel vessel)
     {
-        var actor = new TrustedActor(m.ActorId, m.TenantId, ActorResolver.TrustedPermissions(m.Permissions), m.TenantWideRead, m.TenantWideManage, m.VesselGrants ?? []) { RoleContext = ActorResolver.TrustedRoleContext(m.RoleReferences) };
+        var actor = new TrustedActor(m.ActorId, m.TenantId, ActorResolver.ConfiguredPermissions(m), m.TenantWideRead, m.TenantWideManage, m.VesselGrants ?? []) { RoleContext = ActorResolver.TrustedRoleContext(m.RoleReferences) };
         return actor.CanRead && actor.CanAccessKind(vessel.Kind) && (m.TenantWideRead || m.TenantWideManage || actor.VesselGrants.Any(g => g.VesselId == vessel.Id)) ? actor : null;
     }
     private static async Task<IResult> People(HttpContext h, PoseidonDbContext db)

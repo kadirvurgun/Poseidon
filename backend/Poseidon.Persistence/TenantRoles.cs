@@ -42,6 +42,8 @@ public sealed class TenantRoleRevision : ITenantEntity
     public DateTimeOffset SavedAt { get; set; }
     public string? PublishedBy { get; set; }
     public DateTimeOffset? PublishedAt { get; set; }
+    // SYSADMIN-02: true when the tenant's system administrator approved its own work (SystemAdministratorSelfApproval); set only with the approval.
+    public bool SelfApproved { get; set; }
     public string? ClosedBy { get; set; }
     public DateTimeOffset? ClosedAt { get; set; }
     public uint Version { get; set; }
@@ -90,8 +92,8 @@ public static class TenantRoleStorage
                 "length(\"Reason\") BETWEEN 1 AND 1000 AND length(\"AuthorId\") > 0 AND (\"SourceRevision\" IS NULL OR \"SourceRevision\" >= 1) AND " +
                 "((\"State\" = 'Draft' AND \"PublishedBy\" IS NULL AND \"PublishedAt\" IS NULL AND \"ClosedAt\" IS NULL) OR " +
                 "(\"State\" = 'Discarded' AND \"PublishedBy\" IS NULL AND \"ClosedAt\" IS NOT NULL) OR " +
-                "(\"State\" IN ('Published','Superseded') AND \"PublishedBy\" IS NOT NULL AND \"PublishedAt\" IS NOT NULL AND \"PublishedBy\" <> \"AuthorId\" AND " +
-                "length(\"Grants\") > 0))"));
+                "(\"State\" IN ('Published','Superseded') AND \"PublishedBy\" IS NOT NULL AND \"PublishedAt\" IS NOT NULL AND (\"PublishedBy\" <> \"AuthorId\" OR \"SelfApproved\") AND " +
+                "length(\"Grants\") > 0)) AND (NOT \"SelfApproved\" OR \"PublishedBy\" = \"AuthorId\")"));
             b.HasKey(x => new { x.TenantId, x.RoleId, x.Revision });
             // At most one open draft and one effective revision per role.
             b.HasIndex(x => new { x.TenantId, x.RoleId }).IsUnique().HasFilter("\"State\" = 'Draft'").HasDatabaseName("IX_TenantRoleRevisions_Draft");
@@ -158,13 +160,13 @@ public static class TenantRoleStorage
                         string[] content = [nameof(TenantRoleRevision.Grants), nameof(TenantRoleRevision.Permissions), nameof(TenantRoleRevision.ContentHash),
                             nameof(TenantRoleRevision.Reason), nameof(TenantRoleRevision.SavedAt), nameof(TenantRoleRevision.Version)];
                         string[] publish = [nameof(TenantRoleRevision.State), nameof(TenantRoleRevision.PublishedBy), nameof(TenantRoleRevision.PublishedAt),
-                            nameof(TenantRoleRevision.Version)];
+                            nameof(TenantRoleRevision.SelfApproved), nameof(TenantRoleRevision.Version)];
                         string[] close = [nameof(TenantRoleRevision.State), nameof(TenantRoleRevision.ClosedBy), nameof(TenantRoleRevision.ClosedAt), nameof(TenantRoleRevision.Version)];
                         bool Only(string[] names) => entry.Properties.All(p => !p.IsModified || names.Contains(p.Metadata.Name));
                         var valid = (before, revision.State) switch
                         {
                             (TenantRolePolicy.Draft, TenantRolePolicy.Draft) => Only(content),
-                            (TenantRolePolicy.Draft, TenantRolePolicy.Published) => Only(publish) && revision.PublishedBy is { Length: > 0 } by && by != revision.AuthorId,
+                            (TenantRolePolicy.Draft, TenantRolePolicy.Published) => Only(publish) && revision.PublishedBy is { Length: > 0 } by && (by != revision.AuthorId) != revision.SelfApproved,
                             (TenantRolePolicy.Draft, TenantRolePolicy.Discarded) => Only(close),
                             (TenantRolePolicy.Published, TenantRolePolicy.Superseded) => Only(close),
                             _ => false

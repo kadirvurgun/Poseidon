@@ -34,6 +34,9 @@ public sealed record IdentityPolicySettings
     public bool ImpersonationEnabled { get; init; }
     public int ImpersonationMaxMinutes { get; init; } = 30;
     public bool AllowPasswordSignIn { get; init; } = true;
+    // SYSADMIN-02 (PO request 13.12.2026): the tenant lets its system administrator approve/publish its own administrative configuration
+    // (SystemAdministratorSelfApproval lists the covered commands). Off by default: maker != approver (54.02 Rev4) stays the default.
+    public bool SystemAdministratorSelfApproval { get; init; }
 }
 
 public static class LocalIdentityPolicy

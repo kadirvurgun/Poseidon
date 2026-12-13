@@ -22,6 +22,8 @@ public sealed class CompanyRule : ITenantEntity
     public Guid? ApprovedBy { get; set; }
     public DateTimeOffset? ApprovedAt { get; set; }
     public string? ApprovalReason { get; set; }
+    // SYSADMIN-02: true when the tenant's system administrator approved its own work (SystemAdministratorSelfApproval); set only with the approval.
+    public bool SelfApproved { get; set; }
     // Withdrawn by a person, or replaced by the approval of a newer revision.
     public Guid? EndedBy { get; set; }
     public DateTimeOffset? EndedAt { get; set; }
@@ -37,7 +39,8 @@ internal static class CompanyRuleStorage
             $"\"Revision\">0 AND \"Kind\" IN ({string.Join(',', CompanyRulePolicy.Kinds.Select(k => "'" + k + "'"))}) AND \"State\" IN ('DRAFT','APPROVED','SUPERSEDED','WITHDRAWN') AND \"Provenance\" IN ('UserDeclaredUnverified','SyntheticUnverified') AND " +
             "(\"ApprovedBy\" IS NULL)=(\"ApprovedAt\" IS NULL) AND (\"ApprovedBy\" IS NULL)=(\"ApprovalReason\" IS NULL) AND (\"EndedBy\" IS NULL)=(\"EndedAt\" IS NULL) AND (\"EndedBy\" IS NULL)=(\"EndReason\" IS NULL) AND " +
             "(\"State\" NOT IN ('APPROVED','SUPERSEDED') OR \"ApprovedBy\" IS NOT NULL) AND (\"State\"<>'DRAFT' OR \"ApprovedBy\" IS NULL) AND (\"State\" IN ('SUPERSEDED','WITHDRAWN'))=(\"EndedBy\" IS NOT NULL) AND " +
-            "(\"ApprovedBy\" IS NULL OR position(\"ApprovedBy\"::text in \"AuthorsJson\")=0 AND \"ApprovedBy\"<>'00000000-0000-0000-0000-000000000000'::uuid)"));
+            "(\"ApprovedBy\" IS NULL OR (position(\"ApprovedBy\"::text in \"AuthorsJson\")=0 OR \"SelfApproved\") AND \"ApprovedBy\"<>'00000000-0000-0000-0000-000000000000'::uuid) AND " +
+            "(NOT \"SelfApproved\" OR \"ApprovedBy\" IS NOT NULL)"));
         b.HasKey(r => new { r.TenantId, r.Id }); b.Property(r => r.Version).IsRowVersion();
         b.HasOne<Tenant>().WithMany().HasForeignKey(r => r.TenantId).OnDelete(DeleteBehavior.Restrict);
         b.HasIndex(r => new { r.TenantId, r.Kind, r.Revision }).IsUnique();
@@ -50,7 +53,7 @@ internal static class CompanyRuleStorage
     private static string[] Allowed(string before, string after) => (before, after) switch
     {
         ("DRAFT", "DRAFT") => ["ContentJson", "Hash", "AuthorsJson", "ActorId", "SavedAt", "Provenance"],
-        ("DRAFT", "APPROVED") => ["State", "ApprovedBy", "ApprovedAt", "ApprovalReason"],
+        ("DRAFT", "APPROVED") => ["State", "ApprovedBy", "ApprovedAt", "ApprovalReason", "SelfApproved"],
         ("DRAFT", "WITHDRAWN") or ("APPROVED", "SUPERSEDED" or "WITHDRAWN") => ["State", "EndedBy", "EndedAt", "EndReason"],
         _ => []
     };

@@ -81,7 +81,10 @@ public static class CompanyRuleEndpoints
         var cmd = c.Command; var row = await c.Db.CompanyRules.SingleOrDefaultAsync(r => r.Id == c.RouteId, c.Ct); if (row == null) return RiskOutcome.Fail(404, "resource_not_found");
         if (row.Version != cmd.ExpectedVersion || row.Hash != cmd.ContentHash) return RiskOutcome.Fail(409, "version_conflict");
         var missing = CompanyRulePolicy.Missing(row.Kind, Content(row));
-        if (CompanyRulePolicy.Decide(row.State, cmd.Decision, cmd.Reason, c.Actor.Id, RiskCommands.AuthorIds(row.AuthorsJson), missing) is { } failure)
+        // SYSADMIN-02: the tenant may let its system administrator approve its own rule (SystemAdministratorSelfApproval).
+        var authors = RiskCommands.AuthorIds(row.AuthorsJson);
+        var self = cmd.Decision == "APPROVE" && authors.Contains(c.Actor.Id) && await SystemAdministration.SelfApprovalAsync(h, c.Db, c.Actor, c.Ct);
+        if (CompanyRulePolicy.Decide(row.State, cmd.Decision, cmd.Reason, c.Actor.Id, authors, missing, self) is { } failure)
             return RiskOutcome.Fail(failure switch { "invalid_request" => 400, "separation_of_duties" => 403, "rule_incomplete" => 422, _ => 409 }, failure, failure == "rule_incomplete" ? missing : null);
         if (cmd.Decision == "WITHDRAW") End(row, CompanyRulePolicy.Withdrawn);
         else
@@ -90,7 +93,8 @@ public static class CompanyRuleEndpoints
             if (!ModelAvailable(h, Content(row))) return RiskOutcome.Fail(409, "copilot_model_unavailable");
             // The earlier version ends first, so that a kind never has two approved versions.
             if (await c.Db.CompanyRules.SingleOrDefaultAsync(r => r.Kind == row.Kind && r.State == CompanyRulePolicy.Approved, c.Ct) is { } before) { End(before, CompanyRulePolicy.Superseded); await c.Db.SaveChangesAsync(c.Ct); }
-            row.State = CompanyRulePolicy.Approved; row.ApprovedBy = c.Actor.Id; row.ApprovedAt = c.Now; row.ApprovalReason = cmd.Reason;
+            row.State = CompanyRulePolicy.Approved; row.ApprovedBy = c.Actor.Id; row.ApprovedAt = c.Now; row.ApprovalReason = cmd.Reason; row.SelfApproved = self;
+            if (self) SystemAdministration.MarkSelfApproved(h);
         }
         await c.Db.SaveChangesAsync(c.Ct);
         return RiskOutcome.Ok(row.Id, row.Revision);
@@ -102,16 +106,17 @@ public static class CompanyRuleEndpoints
     private static CopilotCatalogueDto Catalogue(HttpContext h)
     { var s = h.RequestServices.GetRequiredService<CopilotSettings>(); return new(s.Provider, s.Catalogue, s.Provider == CopilotPolicy.Anthropic ? s.Model : null); }
 
-    private static CompanyRuleDto Dto(HttpContext h, TrustedActor a, CompanyRule r)
+    // self: SystemAdministration.SelfApprovalAsync for this request (SYSADMIN-02).
+    private static CompanyRuleDto Dto(HttpContext h, TrustedActor a, CompanyRule r, bool self)
     {
         var c = Content(r); var missing = r.State == CompanyRulePolicy.Draft ? CompanyRulePolicy.Missing(r.Kind, c) : []; var reason = new string('x', 10); var approve = CanApprove(h, a); var authors = RiskCommands.AuthorIds(r.AuthorsJson);
         // U-19: a FICTIONAL example written by the synthetic fixture has no writer; it is sent as null, never as the empty GUID.
         return new(r.Id, r.Kind, r.Revision, r.Version, r.State, c, r.Hash, missing, r.ActorId == Guid.Empty ? null : r.ActorId, r.SavedAt, r.Provenance, r.ApprovedBy, r.ApprovedAt, r.ApprovalReason, r.EndedAt, r.EndReason,
-            r.State == CompanyRulePolicy.Draft && CanDraft(h, a), approve && CompanyRulePolicy.Decide(r.State, "APPROVE", reason, a.Id, authors, missing) == null,
+            r.State == CompanyRulePolicy.Draft && CanDraft(h, a), approve && CompanyRulePolicy.Decide(r.State, "APPROVE", reason, a.Id, authors, missing, self) == null,
             approve && CompanyRulePolicy.Decide(r.State, "WITHDRAW", reason, a.Id, authors, missing) == null);
     }
     private static Func<PoseidonDbContext, TrustedActor, Guid?, Guid, CancellationToken, Task<object?>> Fresh(HttpContext h) => async (db, a, _, id, ct) =>
-        await db.CompanyRules.AsNoTracking().SingleOrDefaultAsync(r => r.Id == id, ct) is { } row ? Dto(h, a, row) : null;
+        await db.CompanyRules.AsNoTracking().SingleOrDefaultAsync(r => r.Id == id, ct) is { } row ? Dto(h, a, row, await SystemAdministration.SelfApprovalAsync(h, db, a, ct)) : null;
 
     private static async Task<IResult> List(HttpContext h, PoseidonDbContext db)
     {
@@ -120,7 +125,8 @@ public static class CompanyRuleEndpoints
         var a = RiskCommands.Actor(h);
         if (!ParameterEndpoints.Can(a, CompanyRulePolicy.ReadPermission) || db.TenantId != a!.TenantId) return await RiskCommands.Fail(h, Read, 403, "permission_denied");
         var rows = await db.CompanyRules.AsNoTracking().OrderByDescending(r => r.State == CompanyRulePolicy.Approved || r.State == CompanyRulePolicy.Draft).ThenBy(r => r.Kind).ThenByDescending(r => r.Revision).Take(Limit).ToArrayAsync(h.RequestAborted);
+        var self = await SystemAdministration.SelfApprovalAsync(h, db, a, h.RequestAborted);
         await RiskCommands.Audit(h, Read, "Success");
-        return Results.Json(new CompanyRuleListDto([.. rows.Select(r => Dto(h, a, r))], ManagementReviewEndpoints.People(h, a.TenantId), MembershipRoleBundles.Codes, CanDraft(h, a), CanApprove(h, a), Catalogue(h)), RiskCommands.Json);
+        return Results.Json(new CompanyRuleListDto([.. rows.Select(r => Dto(h, a, r, self))], ManagementReviewEndpoints.People(h, a.TenantId), MembershipRoleBundles.Codes, CanDraft(h, a), CanApprove(h, a), Catalogue(h)), RiskCommands.Json);
     }
 }

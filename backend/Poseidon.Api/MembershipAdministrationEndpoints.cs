@@ -112,7 +112,7 @@ public static partial class MembershipEndpoints
     {
         var m = r.Membership;
         if (r.Config is { } c)
-            return new(m.Id, m.AccountId, m.Status, m.StatusReason, m.Source, "Configuration", [], ActorResolver.TrustedPermissions(c.Permissions).Length,
+            return new(m.Id, m.AccountId, m.Status, m.StatusReason, m.Source, "Configuration", [], ActorResolver.ConfiguredPermissions(c).Length,
                 c.TenantWideRead, c.TenantWideManage, (c.VesselGrants ?? []).Count(g => g.VesselId != Guid.Empty), admins.Contains(m.AccountId),
                 m.AccountId == self, m.StatusChangedAt, m.Version, m.AccessRevision, null);
         // A shadowed identity is governed by an operator entry this tenant must not see: no grant values are shown.
@@ -120,7 +120,7 @@ public static partial class MembershipEndpoints
             return new(m.Id, m.AccountId, m.Status, m.StatusReason, m.Source, "Configuration", [], 0, false, false, 0, false, m.AccountId == self,
                 m.StatusChangedAt, m.Version, m.AccessRevision, null);
         if (r.Grant is { } g)
-            return new(m.Id, m.AccountId, m.Status, m.StatusReason, m.Source, "Database", g.Bundles, ActorResolver.TrustedPermissions(g.Permissions).Length,
+            return new(m.Id, m.AccountId, m.Status, m.StatusReason, m.Source, "Database", g.Bundles, ActorResolver.GrantPermissions(g).Length,
                 g.TenantWideRead, g.TenantWideManage, g.VesselGrants.Length, admins.Contains(m.AccountId), m.AccountId == self,
                 m.StatusChangedAt, m.Version, m.AccessRevision, g.Revision);
         return new(m.Id, m.AccountId, m.Status, m.StatusReason, m.Source, "None", [], 0, false, false, 0, false, m.AccountId == self,
@@ -148,13 +148,13 @@ public static partial class MembershipEndpoints
         Guid? company = null; VesselGrant[] vessels = [];
         if (row.Config is { } c)
         {
-            permissions = [.. ActorResolver.TrustedPermissions(c.Permissions).Order(StringComparer.Ordinal)];
+            permissions = [.. ActorResolver.ConfiguredPermissions(c).Order(StringComparer.Ordinal)];
             company = c.ActiveCompanyId is { } configured && configured != Guid.Empty ? configured : null;
             vessels = [.. (c.VesselGrants ?? []).Where(v => v.VesselId != Guid.Empty).OrderBy(v => v.VesselId)];
         }
         else if (!row.Shadowed && row.Grant is { } g)
         {
-            individual = g.IndividualPermissions; permissions = [.. ActorResolver.TrustedPermissions(g.Permissions)];
+            individual = g.IndividualPermissions; permissions = [.. ActorResolver.GrantPermissions(g)];
             company = g.ActiveCompanyId; vessels = g.VesselGrants;
         }
         if (names == null) return new(summary, individual, permissions, company, vessels, blocked == null, blocked, revisions);
@@ -169,7 +169,7 @@ public static partial class MembershipEndpoints
         var actor = Actor(h);
         if (!CanReadMemberships(actor)) { await audit.WriteAsync(h, "MembershipRead", "permission_denied"); return Problem(h, 403, "permission_denied"); }
         var own = actor.Permissions.ToHashSet(StringComparer.Ordinal);
-        var bundles = MembershipRoleBundles.All.Select(b => new RoleBundleDto(b.Code, b.RoleId, b.Locator, b.Permissions, b.Permissions.All(own.Contains))).ToArray();
+        var bundles = MembershipRoleBundles.All.Select(b => { var p = b.Expand(ActorResolver.KnownPermissions); return new RoleBundleDto(b.Code, b.RoleId, b.Locator, p, p.All(own.Contains)); }).ToArray();
         var permissions = ActorResolver.KnownPermissions.Order(StringComparer.Ordinal).Select(p => new PermissionOptionDto(p, MembershipRoleBundles.Module(p),
             MembershipRoleBundles.IsDecisionAuthority(p), !DelegationPolicy.NonDelegable(p), own.Contains(p))).ToArray();
         var vessels = await db.Vessels.AsNoTracking().OrderBy(v => v.Code).Take(500)
@@ -248,7 +248,7 @@ public static partial class MembershipEndpoints
         var self = await db.AccountMemberships.AsNoTracking().Where(m => m.AccountId == actor.Id && m.Source == ProvisionedGrants.Source && m.Status == "Active")
             .Select(m => m.Id).Take(2).ToArrayAsync(ct);
         if (self.Length != 1 || (await ProvisionedGrants.LoadAsync(db, self, ct)).GetValueOrDefault(self[0]) is not { } grant) return null;
-        var permissions = ActorResolver.TrustedPermissions(grant.Permissions);
+        var permissions = ActorResolver.GrantPermissions(grant);
         var fresh = new TrustedActor(actor.Id, actor.TenantId, permissions, grant.TenantWideRead, grant.TenantWideManage, grant.VesselGrants)
             { RoleContext = grant.RoleContext, ActiveCompanyId = grant.ActiveCompanyId };
         return CanManageMemberships(fresh) ? new Grantor(actor.Id, permissions, grant.TenantWideRead, grant.TenantWideManage) : null;
