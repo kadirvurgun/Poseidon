@@ -23,9 +23,18 @@ public sealed record OfflineContextDto(Guid Id, Guid TenantId, Guid ActorId, Gui
     Guid DeviceId, Guid KeyId, string KeyChallenge, string SessionBinding, string PolicyVersion, string SourceVersion,
     uint BaseVersion, long BaseRevision, string? BaseWatchGroup, string[] WatchGroups,
     DateTimeOffset ServerTime, DateTimeOffset ExpiresAt, int MaxRecords, int MaxEncryptedBytes,
-    int MaxDeviceRecords, int MaxDeviceEncryptedBytes)
+    int MaxDeviceRecords, int MaxDeviceEncryptedBytes, OfflineAuthorityDto Authority)
 {
     public override string ToString() => nameof(OfflineContextDto);
+}
+// OFF-01 offline authority copy: the allowlisted grant codes the user held when THIS lease
+// window was issued. The client uses it only to block writes it was not entitled to; it never
+// grants anything. The server binds the same grants and digest to the issued lease window and
+// on replay requires BOTH this issued snapshot and the current online authority to allow.
+public sealed record OfflineAuthorityDto(string[] Grants, Guid VesselId, DateTimeOffset IssuedAt, DateTimeOffset NotAfter,
+    string PolicyVersion, string Digest)
+{
+    public override string ToString() => nameof(OfflineAuthorityDto);
 }
 public sealed record OfflineOutcomeDto(Guid CommandId, string Result, uint BaseVersion, uint ServerVersion,
     long Revision, DateTimeOffset CapturedAt, int OffsetMinutes, DateTimeOffset ReceivedAt, Guid? ParentCommandId);
@@ -79,6 +88,30 @@ public static class OfflineApplicationEndpoints
         a.Permissions.Contains("crew.read") && a.Permissions.Contains("crew.write") &&
         (a.TenantWideManage || a.VesselGrants.Any(g => g.VesselId == vessel && g.CanEdit));
     internal static bool EnrollmentCurrent(HttpContext h, OfflineEnrollment e) => Current(h, e, Now(h));
+    // Allowlisted grant codes; together they are exactly ReplayRights for one vessel.
+    internal static readonly string[] RequiredGrants = ["crew.read", "crew.write", "read", "vessel.edit", "write.attribution"];
+    internal static string[] Grants(TrustedActor? a, Guid vessel) {
+        if (a == null) return [];
+        var grants = new List<string>();
+        if (a.CanRead) grants.Add("read");
+        if (a.HasWriteAttribution) grants.Add("write.attribution");
+        if (a.Permissions.Contains("crew.read")) grants.Add("crew.read");
+        if (a.Permissions.Contains("crew.write")) grants.Add("crew.write");
+        if (a.TenantWideManage || a.VesselGrants.Any(g => g.VesselId == vessel && g.CanEdit)) grants.Add("vessel.edit");
+        return [.. grants.Order(StringComparer.Ordinal)];
+    }
+    private static OfflineAuthorityDto Authority(OfflineEnrollment e, string[] grants, DateTimeOffset issued) {
+        var digest = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new object[] {
+            "poseidon.offline.authority.v1", e.TenantId, e.ActorId, e.VesselId, e.AssignmentId, e.Id, grants,
+            issued.UtcTicks, e.ExpiresAt.UtcTicks, e.PolicyVersion, e.PolicyDigest })));
+        return new(grants, e.VesselId, issued, e.ExpiresAt, e.PolicyVersion, digest);
+    }
+    // Records the issued lease window with its authority snapshot (same SaveChanges as the lifecycle event).
+    private static OfflineAuthorityDto IssueWindow(PoseidonDbContext db, OfflineEnrollment e, TrustedActor a, DateTimeOffset now) {
+        var authority = Authority(e, Grants(a, e.VesselId), now);
+        OfflineLeaseLedger.Issue(db, OfflineLeaseLedger.Crew, e.TenantId, e.Id, e.ActorId, e.VesselId, now, e.ExpiresAt, authority.Digest, authority.Grants);
+        return authority;
+    }
     private static async Task<CrewAssignment?> Owner(Guid vessel, Guid assignment, HttpContext h, PoseidonDbContext db)
     {
         var a = Actor(h);
@@ -108,13 +141,13 @@ public static class OfflineApplicationEndpoints
         var p = Policy(h); var a = Actor(h);
         return e.RevokedAt == null && p.Allows(a.TenantId, a.Id, e.VesselId, now) && e.PolicyVersion == p.Version && e.PolicyDigest == p.Fingerprint() && e.SourceVersion == p.SourceVersion;
     }
-    private static OfflineContextDto Context(HttpContext h, OfflineEnrollment e, DateTimeOffset now) {
+    private static OfflineContextDto Context(HttpContext h, OfflineEnrollment e, DateTimeOffset now, OfflineAuthorityDto authority) {
         var p = Policy(h); var b = Private(h, e, e.ProtectedBase).Base;
         // Removed controlled values are not exposed by a historical cache projection.
         if (!OfflineWatchCapture.ValidValue(b, p.WatchGroups)) throw new CryptographicException("offline_snapshot_policy_unavailable");
         return new(e.Id, e.TenantId, e.ActorId, e.VesselId, e.AssignmentId, e.DeviceId, e.KeyId, e.KeyChallenge,
             e.Id.ToString("D"), e.PolicyVersion, e.SourceVersion, e.BaseVersion, e.BaseRevision, b,
-            p.WatchGroups, now, e.ExpiresAt, p.MaxRecords, p.MaxEncryptedBytes, p.MaxDeviceRecords, p.MaxDeviceEncryptedBytes);
+            p.WatchGroups, now, e.ExpiresAt, p.MaxRecords, p.MaxEncryptedBytes, p.MaxDeviceRecords, p.MaxDeviceEncryptedBytes, authority);
     }
     private static OfflineOutcomeDto Dto(OfflineOutcome o) => new(o.CommandId, o.Result, o.BaseVersion, o.ServerVersion, o.Revision,
         o.CapturedAt, o.OffsetMinutes, o.ReceivedAt, o.ParentCommandId);
@@ -139,9 +172,10 @@ public static class OfflineApplicationEndpoints
             ExpiresAt = new[] { now.AddSeconds(p.LeaseSeconds), p.ExpiresAt }.Min() };
         e.ProtectedBase = Protect(h, e, new(owner.WatchGroup, null, null, null, null));
         db.OfflineEnrollments.Add(e); Event(db, e, "Enrolled", now);
+        var authority = IssueWindow(db, e, a, now);
         try { await db.SaveChangesAsync(h.RequestAborted); await tx.CommitAsync(h.RequestAborted); }
         catch (DbUpdateException) { return await Fail(h, 409, "offline_retry"); }
-        return Results.Ok(Context(h, e, now));
+        return Results.Ok(Context(h, e, now, authority));
     }
     private static async Task<IResult> Inventory(Guid vessel, Guid assignment, HttpContext h, PoseidonDbContext db) {
         if (await Owner(vessel, assignment, h, db) == null) return await Fail(h, 404, "resource_unavailable");
@@ -200,15 +234,17 @@ public static class OfflineApplicationEndpoints
         if (!await Csrf(h)) return await Fail(h, 403, "csrf_invalid");
         var e = await Enrollments(db, Actor(h), vessel, assignment).SingleOrDefaultAsync(e => e.Id == enrollment, h.RequestAborted);
         if (e == null) return await Fail(h, 404, "resource_unavailable");
-        var now = Now(h);
+        var now = Now(h); OfflineAuthorityDto? authority = null;
         if (action == "Renewed") {
             if (!Current(h, e, now)) return await Fail(h, 403, "offline_policy_denied");
+            // The max lease is unchanged; a renewal adds a NEW window and never widens an older one.
             e.ExpiresAt = new[] { now.AddSeconds(Policy(h).LeaseSeconds), Policy(h).ExpiresAt }.Min();
+            authority = IssueWindow(db, e, Actor(h), now);
         } else if (e.RevokedAt == null) e.RevokedAt = now;
         Event(db, e, action, now);
         try { await db.SaveChangesAsync(h.RequestAborted); }
         catch (DbUpdateException) { return await Fail(h, 409, "offline_retry"); }
-        return action == "Renewed" ? Results.Ok(Context(h, e, now)) : Results.Ok(new { state = "RetainedLocked" });
+        return action == "Renewed" ? Results.Ok(Context(h, e, now, authority!)) : Results.Ok(new { state = "RetainedLocked" });
     }
 
     // Raw body is bounded and hash checked. Both body and UUID remain frozen for uncertain retries.
@@ -251,8 +287,16 @@ public static class OfflineApplicationEndpoints
             OperationalTelemetry.ObserveReplay(ReplayObservation.Recovered);
             return Results.Ok(Dto(recorded));
         }
-        if (e.ExpiresAt <= now || !OfflineWatchCapture.ValidCaptureTime(c.CapturedAt, c.OffsetMinutes, e.CreatedAt, now, e.ExpiresAt) ||
-            !OfflineWatchCapture.ValidValue(c.WatchGroup, p.WatchGroups)) return await Fail(h, 409, "offline_recovery_required");
+        if (e.ExpiresAt <= now || !OfflineWatchCapture.ValidValue(c.WatchGroup, p.WatchGroups)) return await Fail(h, 409, "offline_recovery_required");
+        // OFF-01: judge the claimed capture time against the issued window history (not the renewed expiry)
+        // and require both the window's issued authority snapshot and the current authority to allow.
+        switch (await OfflineLeaseLedger.Judge(db, OfflineLeaseLedger.Crew, e.Id, a.Id, c.CapturedAt, c.OffsetMinutes, now, h.RequestAborted,
+            RequiredGrants, Grants(a, vessel))) {
+            case OfflineLeaseJudgement.Inside: break;
+            case OfflineLeaseJudgement.OutsideWindow: return await Fail(h, 409, "offline_capture_outside_lease");
+            case OfflineLeaseJudgement.AuthorityWithdrawn: return await Fail(h, 403, "offline_authority_withdrawn");
+            default: return await Fail(h, 409, "offline_recovery_required");
+        }
         var original = Private(h, e, e.ProtectedBase);
         string? local = c.WatchGroup; OfflineOutcome? parent = null;
         if (c.ParentCommandId != null) {

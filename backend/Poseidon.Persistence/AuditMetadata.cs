@@ -843,6 +843,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             ControlEvidenceHead e => e.VesselId, ControlEvidenceRevision e => e.VesselId, ControlEvidenceRequirement e => e.VesselId, ControlEvidenceEdge e => e.VesselId, ControlEvidenceReceipt e => e.VesselId,
             ApplicabilityEvaluation e => e.VesselId, ApplicabilityReceipt r => r.VesselId,
             OfflineEnrollment o => o.VesselId, OfflineOutcome o => o.VesselId, OfflineLifecycle o => o.VesselId,
+            OfflineLeaseWindowRecord w => w.VesselId,
             Credential c => c.VesselId, CredentialRevision c => c.VesselId, ImportBatch b => b.VesselId, ImportPreview p => p.VesselId, ImportRowResult r => r.VesselId,
             TugDraftPlan p => p.VesselId, TugDraftPlanRevision p => p.VesselId, TugDraftPlanTug p => p.VesselId,
             TugJob j => j.VesselId, TugJobRevision j => j.VesselId, TugOwner o => o.VesselId, TugAssignment a => a.VesselId,
@@ -867,6 +868,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             RuleDraft d => d.Id, RuleRevision r => r.Id, ApplicabilityEvaluation e => e.Id,
             EvaluationRule r => r.EvaluationId, ApplicabilityReceipt r => r.ResourceId,
             OfflineEnrollment o => o.AssignmentId, OfflineOutcome o => o.AssignmentId, OfflineLifecycle o => o.AssignmentId,
+            OfflineLeaseWindowRecord w => w.EnrollmentId,
             Credential c => c.Id, CredentialRevision c => c.CredentialId, ImportBatch b => b.Id, ImportPreview p => p.BatchId, ImportRowResult r => r.PreviewId,
             TugDraftPlan p => p.JobId, TugDraftPlanRevision p => p.JobId, TugDraftPlanTug p => p.JobId,
             TugJob j => j.Id, TugJobRevision j => j.JobId, TugOwner o => o.Id, TugAssignment a => a.JobId,
@@ -1108,6 +1110,11 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             if (to.Result is not ("Committed" or "MaterialConflict")) throw new InvalidOperationException("Unsupported tug replay outcome.");
             return new(vessel, resource, "TugOfflineOutcome", null, to.Revision,
                 Fields(Field("Outcome", null, to.Result), Field("ServerVersion", null, Number(to.ServerVersion))));
+        }
+        if (entry.Entity is OfflineLeaseWindowRecord window) {
+            if (!OfflineLeaseWindowStorage.Modules.Contains(window.Module, StringComparer.Ordinal))
+                throw new InvalidOperationException("Unsupported offline lease window module.");
+            return new(vessel, resource, "OfflineLeaseWindow", null, null, Fields(Field("LeaseWindow", null, window.Module)));
         }
         if (entry.Entity is OfflineLifecycle lifecycle) {
             if (lifecycle.Action is not ("Enrolled" or "KeyEnrolled" or "Renewed" or "Revoked" or "KeyLost" or "CleanupAllowed"))

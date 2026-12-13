@@ -27629,6 +27629,17 @@ export interface components {
             unavailableFields: string[];
             qualifications: string[];
         };
+        OfflineAuthorityDto: {
+            grants: string[];
+            /** Format: uuid */
+            vesselId: string;
+            /** Format: date-time */
+            issuedAt: string;
+            /** Format: date-time */
+            notAfter: string;
+            policyVersion: string;
+            digest: string;
+        };
         OfflineCleanupDto: {
             /** Format: uuid */
             id: string;
@@ -27711,6 +27722,7 @@ export interface components {
             maxDeviceRecords: number;
             /** Format: int32 */
             maxDeviceEncryptedBytes: number;
+            authority: components["schemas"]["OfflineAuthorityDto"];
         };
         OfflineEnrollmentHeaderDto: {
             /** Format: uuid */

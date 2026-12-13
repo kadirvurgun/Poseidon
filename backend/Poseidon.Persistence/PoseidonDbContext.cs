@@ -208,6 +208,7 @@ public sealed class PoseidonDbContext(
     public DbSet<DailyEngineReferenceReceipt> DailyEngineReferenceReceipts => Set<DailyEngineReferenceReceipt>();
     public DbSet<OfflineEnrollment> OfflineEnrollments => Set<OfflineEnrollment>();
     public DbSet<OfflineLifecycle> OfflineLifecycles => Set<OfflineLifecycle>();
+    public DbSet<OfflineLeaseWindowRecord> OfflineLeaseWindows => Set<OfflineLeaseWindowRecord>();
     public DbSet<OfflineOutcome> OfflineOutcomes => Set<OfflineOutcome>();
     public DbSet<RegulatoryDraft> RegulatoryDrafts => Set<RegulatoryDraft>();
     public DbSet<RegulatoryDraftRevision> RegulatoryDraftRevisions => Set<RegulatoryDraftRevision>();
@@ -634,6 +635,8 @@ public sealed class PoseidonDbContext(
         model.Entity<OfflineEnrollment>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<OfflineLifecycle>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<OfflineOutcome>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        OfflineLeaseWindowStorage.Configure(model);
+        model.Entity<OfflineLeaseWindowRecord>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         ImportStorage.Configure(model);
         model.Entity<Credential>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<CredentialRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
@@ -1556,6 +1559,8 @@ public sealed class PoseidonDbContext(
             e.Properties.Any(p => p.IsModified && p.Metadata.Name is not "ExpiresAt" and not "RevokedAt" and not "PublicKey") ||
             e.State == EntityState.Modified && e.Property("PublicKey").IsModified && e.Property("PublicKey").OriginalValue != null)))
             throw new InvalidOperationException("Tug offline enrollment identity is immutable.");
+        if (changes.Any(e => e.Entity is OfflineLeaseWindowRecord && e.State != EntityState.Added))
+            throw new InvalidOperationException("Offline lease window history is immutable.");
         if (changes.Any(e => e.Entity is OfflineOutcome or OfflineLifecycle && e.State != EntityState.Added))
             throw new InvalidOperationException("Offline lineage is immutable.");
         if (changes.Any(e => e.Entity is OfflineEnrollment && (e.State == EntityState.Deleted || e.State == EntityState.Modified &&

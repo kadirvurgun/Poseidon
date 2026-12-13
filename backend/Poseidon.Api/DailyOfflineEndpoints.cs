@@ -167,7 +167,7 @@ public static class DailyOfflineEndpoints
                 DeviceId=Guid.NewGuid(),KeyId=Guid.NewGuid(),Challenge=Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)),PolicyVersion=p.Version,PolicyDigest=p.Fingerprint(),AuthorityDigest=gate.Rights,
                 SourceVersion=p.SourceVersion,SchemaHash=p.SchemaHash(),BaseVersion=owner?.Version??0,BaseRevision=owner?.Revision??0,CreatedAt=now,
                 ExpiresAt=new[]{now.AddSeconds(p.LeaseSeconds),p.ExpiresAt}.Min(),RetainUntil=now.AddSeconds(p.RetentionSeconds)};
-            e.ProtectedBase=Protect(h,e,new(Select(p,fields)));db.DailyOfflineEnrollments.Add(e);Event(db,e,"Enrolled",now);
+            e.ProtectedBase=Protect(h,e,new(Select(p,fields)));db.DailyOfflineEnrollments.Add(e);Event(db,e,"Enrolled",now);OfflineLeaseLedger.Issue(db,OfflineLeaseLedger.Daily,e.TenantId,e.Id,e.ActorId,e.VesselId,now,e.ExpiresAt,e.AuthorityDigest);
             await db.SaveChangesAsync(h.RequestAborted);
             if(!await Current(h,kind,gate.Vessel,gate.Rights) || !Matches(h,e,Policy(h,kind,gate.Vessel),Now(h)))return await Fail(h,403,"permission_denied");
             await tx.CommitAsync(h.RequestAborted);
@@ -197,7 +197,7 @@ public static class DailyOfflineEndpoints
                 else if(e.RevokedAt==null){e.RevokedAt=now;Event(db,e,action=="lost"?"KeyLost":"Revoked",now);}
             }else {
                 if(!Matches(h,e,p,now))return await Fail(h,403,"offline_policy_denied");
-                if(action=="renew"){e.ExpiresAt=new[]{now.AddSeconds(p!.LeaseSeconds),p.ExpiresAt,e.RetainUntil}.Min();Event(db,e,"Renewed",now);}
+                if(action=="renew"){e.ExpiresAt=new[]{now.AddSeconds(p!.LeaseSeconds),p.ExpiresAt,e.RetainUntil}.Min();Event(db,e,"Renewed",now);OfflineLeaseLedger.Issue(db,OfflineLeaseLedger.Daily,e.TenantId,e.Id,e.ActorId,e.VesselId,now,e.ExpiresAt,e.AuthorityDigest);}
                 else if(action=="replay")return await Replay(h,db,tx,e,p!,gate.Rights);
                 else {
                     if(e.ExpiresAt<=now)return await Fail(h,403,"reauthorization_required");
@@ -244,7 +244,11 @@ public static class DailyOfflineEndpoints
             if(!await EnrollmentCurrent(h,e,rights,e.PublicKey) || capture.ParentCommandId!=null && !Human(h,e))return await Fail(h,403,"permission_denied");
             return await CommittedResponse(h,e,rights,()=>Results.Content(old.OutcomeJson,"application/json"),human:capture.ParentCommandId!=null,audit:true);
         }
-        if(e.ExpiresAt<=now || !OfflineWatchCapture.ValidCaptureTime(capture.CapturedAt,capture.OffsetMinutes,e.CreatedAt,now,e.ExpiresAt))return await Fail(h,409,"offline_recovery_required");
+        if(e.ExpiresAt<=now)return await Fail(h,409,"offline_recovery_required");
+        // OFF-01: claimed capture time is judged against the issued lease-window history, never the renewed expiry.
+        var lease=await OfflineLeaseLedger.Judge(db,OfflineLeaseLedger.Daily,e.Id,e.ActorId,capture.CapturedAt,capture.OffsetMinutes,now,ct);
+        if(lease==OfflineLeaseJudgement.OutsideWindow)return await Fail(h,409,"offline_capture_outside_lease");
+        if(lease!=OfflineLeaseJudgement.Inside)return await Fail(h,409,"offline_recovery_required");
         var row=await db.DailyOperations.SingleOrDefaultAsync(r=>r.Id==e.RecordId,ct);
         if(row!=null && (row.VesselId!=e.VesselId || row.Kind!=e.Kind || row.SourceVersion!=e.SourceVersion))return await Fail(h,409,"source_contract_changed");
         var serverVersion=row?.Version??0;var revision=row?.Revision??0;

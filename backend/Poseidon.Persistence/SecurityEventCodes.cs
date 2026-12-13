@@ -130,6 +130,7 @@ public static class SecurityEventCodes
         "invalid_rule", "invalid_rule_set", "known_profile_value_required", "lineage_conflict",
         "lineage_unavailable", "linked_resource_unavailable", "linked_version_conflict", "observation_policy_denied",
         "offline_command_reused", "offline_conflict_changed", "offline_hash_mismatch", "offline_key_proof_denied",
+        "offline_authority_withdrawn", "offline_capture_outside_lease",
         "offline_policy_denied", "offline_recovery_required", "offline_resolution_exists", "offline_retry",
         "owner_unavailable", "owning_context_changed", "owning_document_author_required", "owning_document_verifier_required",
         "owning_verification_requires_independent_evaluation", "permission_denied", "profile_context_conflict", "profile_unavailable",

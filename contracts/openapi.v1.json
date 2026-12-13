@@ -99733,6 +99733,43 @@
           }
         }
       },
+      "OfflineAuthorityDto": {
+        "required": [
+          "grants",
+          "vesselId",
+          "issuedAt",
+          "notAfter",
+          "policyVersion",
+          "digest"
+        ],
+        "type": "object",
+        "properties": {
+          "grants": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "issuedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "notAfter": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "policyVersion": {
+            "type": "string"
+          },
+          "digest": {
+            "type": "string"
+          }
+        }
+      },
       "OfflineCleanupDto": {
         "required": [
           "id",
@@ -99926,7 +99963,8 @@
           "maxRecords",
           "maxEncryptedBytes",
           "maxDeviceRecords",
-          "maxDeviceEncryptedBytes"
+          "maxDeviceEncryptedBytes",
+          "authority"
         ],
         "type": "object",
         "properties": {
@@ -100013,6 +100051,9 @@
           "maxDeviceEncryptedBytes": {
             "type": "integer",
             "format": "int32"
+          },
+          "authority": {
+            "$ref": "#/components/schemas/OfflineAuthorityDto"
           }
         }
       },
