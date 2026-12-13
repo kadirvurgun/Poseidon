@@ -60,7 +60,9 @@ public sealed class CrewPrivacyRegressionTests
             if (t.IsPrimitive || t.IsEnum || t == typeof(string) || t.Namespace?.StartsWith("System", StringComparison.Ordinal) == true || !seen.Add(t)) return;
             foreach (var p in t.GetProperties(BindingFlags.Public | BindingFlags.Instance)) {
                 // Notes of a matrix row describe the requirement. Notes of a competence record are read with the same right as the record itself (53.02 paragraph 160-190) and never reach an audit.
-                var allowed = p.Name == "Notes" && (t == typeof(CrewCompetenceRequirementDto) || t == typeof(CrewCompetenceRecordDto));
+                var allowed = p.Name == "Notes" && (t == typeof(CrewCompetenceRequirementDto) || t == typeof(CrewCompetenceRecordDto))
+                    // MD-03: the training type reference names a tenant catalog entry (e.g. "Basic safety"), never a person.
+                    || p.Name == "Name" && t == typeof(TrainingTypeRefDto);
                 if (!allowed && Pii.Contains(p.Name, StringComparer.OrdinalIgnoreCase)) hits.Add($"{path}.{p.Name}");
                 Walk(p.PropertyType, $"{path}.{p.Name}");
             }

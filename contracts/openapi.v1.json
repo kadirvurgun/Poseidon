@@ -882,6 +882,173 @@
         "x-poseidon-profile": "NATIVE-COMMAND-1"
       }
     },
+    "/api/v1/vessels/{id}/identity-history": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "GetVesselIdentityHistory",
+        "description": "RAD-006 declared vessel identity history (name, flag, registered owner, operator, MMSI, call sign), newest effective first; current marks the latest effective entry per attribute that no correction supersedes. Provenance is always Declared; Screening is NotConfigured (no sanctions source is connected, no screening result exists). Vessel-scoped read; offset ≥ 0, limit 1–100.",
+        "operationId": "GetVesselIdentityHistory",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VesselIdentityHistoryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      },
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "RecordVesselIdentityEntry",
+        "description": "Append one declared identity entry (or a correction with supersedesId and a note). Validation (400 validation_failed): attribute unknown_attribute, value required|invalid_length_or_control|iso_country_code_required|nine_digits_required|invalid_call_sign, effectiveFrom required|out_of_range, sourceReference/note invalid_length_or_control, note correction_reason_required. A correction of an already corrected entry ⇒ 409 identity_entry_superseded; of another vessel's or attribute's entry ⇒ 409 identity_entry_mismatch. Vessel editor (same exact action as PUT /vessels/{id}); antiforgery and a 16–80 character Idempotency-Key required. Allowed on a retired vessel (history of a sold ship).",
+        "operationId": "RecordVesselIdentityEntry",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-TOKEN",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VesselIdentityEntryCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VesselIdentityHistoryDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
     "/api/v1/fleet-groups": {
       "post": {
         "tags": [
@@ -138638,6 +138805,182 @@
           "canEdit": {
             "type": "boolean",
             "default": false
+          }
+        }
+      },
+      "VesselIdentityEntryCommand": {
+        "required": [
+          "attribute",
+          "value",
+          "effectiveFrom",
+          "sourceReference",
+          "note",
+          "supersedesId"
+        ],
+        "type": "object",
+        "properties": {
+          "attribute": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "value": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "effectiveFrom": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "sourceReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "supersedesId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "VesselIdentityEntryDto": {
+        "required": [
+          "id",
+          "attribute",
+          "value",
+          "effectiveFrom",
+          "sourceReference",
+          "note",
+          "supersedesId",
+          "supersededById",
+          "current",
+          "recordedAt",
+          "provenance"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "attribute": {
+            "type": "string"
+          },
+          "value": {
+            "type": "string"
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "sourceReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "supersedesId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "supersededById": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "current": {
+            "type": "boolean"
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "provenance": {
+            "type": "string"
+          }
+        }
+      },
+      "VesselIdentityHistoryDto": {
+        "required": [
+          "vesselId",
+          "imoNumber",
+          "current",
+          "items",
+          "total",
+          "offset",
+          "limit",
+          "screening",
+          "canRecord"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "imoNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "current": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VesselIdentityEntryDto"
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VesselIdentityEntryDto"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "offset": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "screening": {
+            "type": "string"
+          },
+          "canRecord": {
+            "type": "boolean"
           }
         }
       },

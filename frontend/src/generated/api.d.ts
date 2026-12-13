@@ -173,6 +173,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/vessels/{id}/identity-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * GetVesselIdentityHistory
+         * @description RAD-006 declared vessel identity history (name, flag, registered owner, operator, MMSI, call sign), newest effective first; current marks the latest effective entry per attribute that no correction supersedes. Provenance is always Declared; Screening is NotConfigured (no sanctions source is connected, no screening result exists). Vessel-scoped read; offset ≥ 0, limit 1–100.
+         */
+        get: operations["GetVesselIdentityHistory"];
+        put?: never;
+        /**
+         * RecordVesselIdentityEntry
+         * @description Append one declared identity entry (or a correction with supersedesId and a note). Validation (400 validation_failed): attribute unknown_attribute, value required|invalid_length_or_control|iso_country_code_required|nine_digits_required|invalid_call_sign, effectiveFrom required|out_of_range, sourceReference/note invalid_length_or_control, note correction_reason_required. A correction of an already corrected entry ⇒ 409 identity_entry_superseded; of another vessel's or attribute's entry ⇒ 409 identity_entry_mismatch. Vessel editor (same exact action as PUT /vessels/{id}); antiforgery and a 16–80 character Idempotency-Key required. Allowed on a retired vessel (history of a sold ship).
+         */
+        post: operations["RecordVesselIdentityEntry"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/fleet-groups": {
         parameters: {
             query?: never;
@@ -37646,6 +37670,49 @@ export interface components {
             /** @default false */
             canEdit: boolean;
         };
+        VesselIdentityEntryCommand: {
+            attribute: null | string;
+            value: null | string;
+            /** Format: date */
+            effectiveFrom: null | string;
+            sourceReference: null | string;
+            note: null | string;
+            /** Format: uuid */
+            supersedesId: null | string;
+        };
+        VesselIdentityEntryDto: {
+            /** Format: uuid */
+            id: string;
+            attribute: string;
+            value: string;
+            /** Format: date */
+            effectiveFrom: string;
+            sourceReference: null | string;
+            note: null | string;
+            /** Format: uuid */
+            supersedesId: null | string;
+            /** Format: uuid */
+            supersededById: null | string;
+            current: boolean;
+            /** Format: date-time */
+            recordedAt: string;
+            provenance: string;
+        };
+        VesselIdentityHistoryDto: {
+            /** Format: uuid */
+            vesselId: string;
+            imoNumber: null | string;
+            current: components["schemas"]["VesselIdentityEntryDto"][];
+            items: components["schemas"]["VesselIdentityEntryDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            offset: number;
+            /** Format: int32 */
+            limit: number;
+            screening: string;
+            canRecord: boolean;
+        };
         VesselOptionDto: {
             /** Format: uuid */
             id: string;
@@ -39989,6 +40056,145 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VesselRegistryRowDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GetVesselIdentityHistory: {
+        parameters: {
+            query?: {
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VesselIdentityHistoryDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    RecordVesselIdentityEntry: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "X-CSRF-TOKEN"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VesselIdentityEntryCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VesselIdentityHistoryDto"];
                 };
             };
             /** @description Bad Request */
