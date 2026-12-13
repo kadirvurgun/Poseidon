@@ -32,3 +32,11 @@
 @media(max-width:700px) { .enterprise-shell .health-observation-grid,.enterprise-shell .offline-window-comparison { grid-template-columns:minmax(0,1fr); } }
 @media(max-width:700px) { .enterprise-shell .notification-list dl { grid-template-columns:minmax(0,1fr); } }
 @media(max-width:700px) { .enterprise-shell .offline-queue-summary dl { grid-template-columns:repeat(2,minmax(0,1fr)); }.enterprise-shell .offline-capture-metadata dl { grid-template-columns:minmax(0,1fr); }.enterprise-shell .offline-workspace { padding:16px; } }
+/* OFF-02 sync strip: only 'synced' is calm; unknown/offline/pending/conflict/refused take the warning edge (never green). */
+.offline-sync-strip { margin:12px 0; padding:10px 14px; border:1px solid var(--border); border-left:4px solid var(--warning, #b45309); border-radius:max(0px, calc(9px + var(--radius-delta, 0px))); background:var(--muted); }
+.offline-sync-strip[data-state="synced"] { border-left-color:var(--border); }
+.offline-sync-strip[data-state="conflict"], .offline-sync-strip[data-state="refused"] { border-left-color:var(--destructive, #b91c1c); }
+.offline-sync-strip > p { margin:0 0 8px; font-weight:600; }
+.offline-sync-strip dl { display:flex; flex-wrap:wrap; gap:8px 24px; margin:0; }
+.offline-sync-strip dt { font-size:12px; color:var(--muted-foreground); }
+.offline-sync-strip dd { margin:2px 0 0; font-variant-numeric:tabular-nums; }

@@ -12007,6 +12007,25 @@
       "discard": "Supprimer de l'appareil",
       "confirm": "Je comprends que la suppression efface définitivement cet enregistrement de cet appareil.",
       "status": "Le serveur a refusé un enregistrement : rien n'a été appliqué et il est conservé sur cet appareil. Choisissez de le conserver ou de le supprimer."
+    },
+    "OfflineSyncStrip_tsx_copy": {
+      "title": "État de synchronisation",
+      "synced": "Synchronisé avec le serveur : aucun enregistrement en attente ou en conflit.",
+      "pending": "Synchronisation en attente : les enregistrements en file ne sont pas encore enregistrés sur le serveur.",
+      "conflict": "Conflit : le serveur contient un contenu différent ; l’enregistrement n’est complet qu’après revue.",
+      "unknown": "Heure de la dernière synchronisation inconnue : cette copie n’est pas considérée comme à jour.",
+      "offline": "Hors ligne : la copie ci-dessous date de la dernière synchronisation et peut être obsolète.",
+      "offlineUnknown": "Hors ligne et heure de la dernière synchronisation inconnue : cette copie n’est pas considérée comme à jour.",
+      "connection": "Connexion",
+      "online": "En ligne",
+      "offlineLabel": "Hors ligne",
+      "lastSync": "Dernière synchronisation (heure du serveur)",
+      "lastSyncValue": "{{at}}",
+      "unknownTime": "inconnue",
+      "pendingLabel": "En attente",
+      "conflictLabel": "Conflits",
+      "refused": "Le serveur a refusé certains enregistrements : ils n’ont pas été enregistrés ; conservez-les sur l’appareil ou supprimez-les.",
+      "refusedLabel": "Refusés"
     }
   },
   "pairs": {

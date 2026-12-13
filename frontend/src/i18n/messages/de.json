@@ -12007,6 +12007,25 @@
       "discard": "Vom Gerät verwerfen",
       "confirm": "Mir ist bewusst, dass das Verwerfen diesen Datensatz dauerhaft von diesem Gerät löscht.",
       "status": "Der Server hat einen Datensatz abgelehnt: Nichts wurde übernommen, er bleibt auf diesem Gerät. Wählen Sie Behalten oder Verwerfen."
+    },
+    "OfflineSyncStrip_tsx_copy": {
+      "title": "Synchronisierungsstatus",
+      "synced": "Mit dem Server synchronisiert: keine ausstehenden oder widersprüchlichen Einträge.",
+      "pending": "Synchronisierung ausstehend: Einträge in der Warteschlange sind noch nicht auf dem Server gespeichert.",
+      "conflict": "Konflikt: Der Server enthält abweichende Inhalte; der Eintrag ist erst nach Prüfung abgeschlossen.",
+      "unknown": "Zeitpunkt der letzten Synchronisierung unbekannt: Diese Kopie gilt nicht als aktuell.",
+      "offline": "Offline: Die Kopie unten stammt von der letzten Synchronisierung und kann veraltet sein.",
+      "offlineUnknown": "Offline und Zeitpunkt der letzten Synchronisierung unbekannt: Diese Kopie gilt nicht als aktuell.",
+      "connection": "Verbindung",
+      "online": "Online",
+      "offlineLabel": "Offline",
+      "lastSync": "Zuletzt synchronisiert (Serverzeit)",
+      "lastSyncValue": "{{at}}",
+      "unknownTime": "unbekannt",
+      "pendingLabel": "Ausstehend",
+      "conflictLabel": "Konflikte",
+      "refused": "Der Server hat einige Einträge abgelehnt: Sie wurden nicht gespeichert; auf dem Gerät behalten oder verwerfen.",
+      "refusedLabel": "Abgelehnt"
     }
   },
   "pairs": {

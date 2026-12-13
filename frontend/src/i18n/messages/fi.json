@@ -12007,6 +12007,25 @@
       "discard": "Hylkää laitteelta",
       "confirm": "Ymmärrän, että hylkääminen poistaa tämän tietueen pysyvästi tältä laitteelta.",
       "status": "Palvelin hylkäsi tietueen: mitään ei sovellettu ja tietue säilyy tällä laitteella. Valitse säilytä tai hylkää."
+    },
+    "OfflineSyncStrip_tsx_copy": {
+      "title": "Synkronoinnin tila",
+      "synced": "Synkronoitu palvelimen kanssa: ei odottavia tai ristiriitaisia tietueita.",
+      "pending": "Odottaa synkronointia: jonossa olevia tietueita ei ole vielä tallennettu palvelimelle.",
+      "conflict": "Ristiriita: palvelimella on eri sisältö; tietue ei ole valmis ennen tarkistusta.",
+      "unknown": "Viimeisimmän synkronoinnin aika on tuntematon: tätä kopiota ei pidetä ajantasaisena.",
+      "offline": "Offline: alla oleva kopio on viimeisimmästä synkronoinnista ja voi olla vanhentunut.",
+      "offlineUnknown": "Offline ja viimeisimmän synkronoinnin aika on tuntematon: tätä kopiota ei pidetä ajantasaisena.",
+      "connection": "Yhteys",
+      "online": "Online",
+      "offlineLabel": "Offline",
+      "lastSync": "Viimeksi synkronoitu (palvelimen aika)",
+      "lastSyncValue": "{{at}}",
+      "unknownTime": "tuntematon",
+      "pendingLabel": "Odottaa",
+      "conflictLabel": "Ristiriidat",
+      "refused": "Palvelin hylkäsi joitakin tietueita: niitä ei tallennettu; säilytä ne laitteella tai hylkää ne.",
+      "refusedLabel": "Hylätyt"
     }
   },
   "pairs": {

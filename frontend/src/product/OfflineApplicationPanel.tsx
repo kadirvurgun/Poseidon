@@ -9,6 +9,7 @@ import { useEffectEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { ApiError } from './api';
 import { OfflineConflictReview, type OfflineConflictResolution, type OfflineConflictValue } from './OfflineConflictReview';
 import { OfflineAuthorityBadge, offlineWritesOpen } from './OfflineAuthorityBadge';
+import { OfflineSyncStrip, offlineSyncCounts } from './OfflineSyncStrip';
 import { OfflineRefusedError } from './offline-refusal';
 import { OfflineRefusedRecords, offlineRefusalStatus, offlineRefusalTitle } from './OfflineRefusalNotice';
 import { crewOfflineWriteGrants, offlineAuthorityAllows, type OfflineAuthoritySnapshot } from './offline-authority';
@@ -309,6 +310,7 @@ export function OfflineApplicationPanel({ vessel, assignment, language, onDirty 
                     : status === 'failed' ? (localizedText(en, "pairs.m_1bdf5c0cb043fd87"))
                         : (localizedText(en, "pairs.m_88faf19f28e48ece"))}</p>
     <OfflineAuthorityBadge view={authorityView} language={language}/>
+    <OfflineSyncStrip view={{ online, ...offlineSyncCounts(captures), lastSyncAt: authorizedContext?.serverTime ?? lastAuthority?.issuedAt ?? null }} language={language}/>
     <a href={signInPath(`/app/crew-roster/${vessel}/crew-profile/${assignment}`)}>{localizedText(en, "pairs.m_e3f876bc9c438b22")}</a>
     <Button variant="outline" disabled={!online || busy || dirty} onClick={() => void refresh()}>{localizedText(en, "pairs.m_9b91db9e2565d151")}</Button>
     <EnterpriseToolbar><label>{localizedText(en, "pairs.m_06191e7d9dfa7125")}<select value={selected} disabled={busy || dirty} onChange={e => { withdraw(); setSelected(e.target.value); }}>

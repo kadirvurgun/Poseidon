@@ -12007,6 +12007,25 @@
       "discard": "Törlés az eszközről",
       "confirm": "Tudomásul veszem, hogy a törlés véglegesen eltávolítja ezt a rekordot erről az eszközről.",
       "status": "A szerver elutasított egy rekordot: semmi sem lett alkalmazva, és a rekord ezen az eszközön marad. Válassza a megtartást vagy a törlést."
+    },
+    "OfflineSyncStrip_tsx_copy": {
+      "title": "Szinkronizálási állapot",
+      "synced": "Szinkronizálva a szerverrel: nincs függő vagy ütköző bejegyzés.",
+      "pending": "Szinkronizálásra vár: a sorban álló bejegyzések még nincsenek a szerveren mentve.",
+      "conflict": "Ütközés: a szerveren eltérő tartalom van; a bejegyzés felülvizsgálatig nem teljes.",
+      "unknown": "Az utolsó szinkronizálás ideje ismeretlen: ez a másolat nem tekinthető aktuálisnak.",
+      "offline": "Offline: az alábbi másolat az utolsó szinkronizálásból származik, és elavult lehet.",
+      "offlineUnknown": "Offline, és az utolsó szinkronizálás ideje ismeretlen: ez a másolat nem tekinthető aktuálisnak.",
+      "connection": "Kapcsolat",
+      "online": "Online",
+      "offlineLabel": "Offline",
+      "lastSync": "Utolsó szinkronizálás (szerveridő)",
+      "lastSyncValue": "{{at}}",
+      "unknownTime": "ismeretlen",
+      "pendingLabel": "Függő",
+      "conflictLabel": "Ütközések",
+      "refused": "A szerver elutasított néhány bejegyzést: nem lettek mentve; tartsa meg őket az eszközön, vagy törölje őket.",
+      "refusedLabel": "Elutasítva"
     }
   },
   "pairs": {

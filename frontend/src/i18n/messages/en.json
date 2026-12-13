@@ -12007,6 +12007,25 @@
       "discard": "Discard from device",
       "confirm": "I understand that discarding permanently deletes this record from this device.",
       "status": "The server refused a record: nothing was applied and it is kept on this device. Choose to keep or discard it."
+    },
+    "OfflineSyncStrip_tsx_copy": {
+      "title": "Synchronization status",
+      "synced": "Synchronized with the server: no pending or conflicting records.",
+      "pending": "Waiting to synchronize: queued records are not saved on the server yet.",
+      "conflict": "Conflict: the server holds different content; the record is not complete until reviewed.",
+      "unknown": "Last synchronization time is unknown: this copy is not treated as current.",
+      "offline": "Offline: the copy below is from the last synchronization and may be out of date.",
+      "offlineUnknown": "Offline and the last synchronization time is unknown: this copy is not treated as current.",
+      "connection": "Connection",
+      "online": "Online",
+      "offlineLabel": "Offline",
+      "lastSync": "Last synchronized (server time)",
+      "lastSyncValue": "{{at}}",
+      "unknownTime": "unknown",
+      "pendingLabel": "Pending",
+      "conflictLabel": "Conflicts",
+      "refused": "The server refused some records: they were not saved; keep them on the device or discard them.",
+      "refusedLabel": "Refused"
     }
   },
   "pairs": {

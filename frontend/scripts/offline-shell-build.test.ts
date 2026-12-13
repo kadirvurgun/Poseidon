@@ -15,6 +15,9 @@ const source = (artifacts = fixtures) => versionOfflineShell(template, artifacts
 const cacheName = (worker: string) => `poseidon.offline.static.${JSON.parse(worker.match(/const build = ("[a-f0-9]+")/)![1])}`
 type WorkerEvent = { request?: { url: string; method: string; mode: string }; waitUntil: (value: Promise<unknown>) => void; respondWith: (value: Promise<Response>) => void }
 
+// Node 22's webcrypto rejects an ArrayBuffer from another realm; copying the same bytes keeps the
+// integrity check identical on Node 22 (local) and Node 26 (CI).
+const portableCrypto = { subtle: { digest: (algorithm: string, data: ArrayBuffer) => webcrypto.subtle.digest(algorithm, new Uint8Array(new Uint8Array(data))) } }
 function harness(worker = source(), stores = new Map<string, Map<string, Response>>()) {
   const listeners = new Map<string, (event: WorkerEvent) => void>()
   const network = new Map(fixtures.map(x => [`/${x.fileName}`, new Response(typeof x.bytes === 'string' ? x.bytes : Uint8Array.from(x.bytes).buffer)]))
@@ -39,7 +42,7 @@ function harness(worker = source(), stores = new Map<string, Map<string, Respons
   runInNewContext(worker, {
     self: { location: { origin: 'https://poseidon.test' }, skipWaiting, clients: { claim, reload },
       addEventListener: (name: string, callback: (event: WorkerEvent) => void) => listeners.set(name, callback) },
-    caches: cacheStorage, fetch: fetcher, URL, crypto: webcrypto, Uint8Array, Response,
+    caches: cacheStorage, fetch: fetcher, URL, crypto: portableCrypto, Uint8Array, Response,
   })
   function lifecycle(name: string) {
     let pending: Promise<unknown> | undefined
@@ -101,6 +104,39 @@ describe('public offline shell build and safe update lifecycle', () => {
     for (const path of [`/api/v1/tug-jobs/${id}/plan`, `/app/tug-job-detail/${id}?vessel=${id}&vessel=${id}`,
       `/app/tug-job-detail/${id}?vessel=${id}&actor=forged`, `/app/tug-job-detail/${id}?vessel=invalid`]) expect(h.request(path)).toBeUndefined()
     expect([...h.stores.get(cacheName(source()))!.keys()].some(k => k.includes('tug') || k.includes('?'))).toBe(false)
+  })
+  // OFF-02 (RAD-001 AC1/AC4/AC7): record screens boot the public shell offline with closed GUID context only.
+  const off02Id = '11111111-1111-4111-8111-111111111111', off02Other = '22222222-2222-4222-8222-222222222222'
+  const off02Accepted = [
+    `/app/work-order-center/${off02Id}`, `/app/work-order-center/${off02Id}?id=${off02Other}`,
+    `/app/certificate-command-center/${off02Id}`, `/app/certificate-command-center/${off02Id}?id=${off02Other}`,
+    `/app/renewal-workflow/${off02Id}?certificateId=${off02Other}`, `/app/crew-certificates/${off02Id}`,
+    `/app/risk-assessment/${off02Id}?id=${off02Other}`, `/app/safety-events?vessel=${off02Id}`, `/app/safety-events?vessel=${off02Id}&event=${off02Other}`,
+    `/app/tug-operations-offline?vessel=${off02Id}&job=${off02Other}`, `/app/tug-operation-history?vessel=${off02Id}`,
+    `/app/ptw-center?vessel=${off02Id}`, `/app/ptw-gas-check?vessel=${off02Id}&permit=${off02Other}`]
+  it.each(off02Accepted)('OFF-02 boots %s from public shell bytes when disconnected and never caches it', async path => {
+    const h = harness(); await h.lifecycle('install')
+    expect(await (await h.request(path))!.text()).toBe(fixtures[0].bytes)
+    h.network.set(new URL(path, 'https://poseidon.test').pathname, new Response('signed private record navigation'))
+    expect(await (await h.request(path))!.text()).toBe('signed private record navigation')
+    const keys = [...h.stores.get(cacheName(source()))!.keys()]
+    expect(keys.some(key => key.includes(off02Id) || key.includes(off02Other) || key.includes('?'))).toBe(false)
+    expect(await h.stores.get(cacheName(source()))!.get('/index.html')!.clone().text()).toBe(fixtures[0].bytes)
+  })
+  it('OFF-02 refuses paging, filters, plan selectors, duplicates, malformed IDs and non-navigation for record screens', () => {
+    const h = harness()
+    for (const path of [
+      `/app/work-order-center/${off02Id}?offset=50`, `/app/work-order-center/${off02Id}?planId=${off02Other}&planRevision=2`,
+      `/app/work-order-center/${off02Id}?id=${off02Other}&id=${off02Other}`, `/app/work-order-center/${off02Id}?id=bad`, `/app/work-order-center?id=${off02Other}`,
+      `/app/certificate-command-center/${off02Id}?scope=Crew`, `/app/renewal-workflow/${off02Id}?id=${off02Other}&certificateId=${off02Other}`,
+      `/app/crew-certificates/${off02Id}?id=${off02Other}`, `/app/risk-assessment/${off02Id}?new=1`, `/app/risk-assessment/NOT-A-GUID`,
+      `/app/safety-events?event=${off02Other}`, `/app/safety-events?vessel=${off02Id}&group=HSE`, `/app/safety-events?vessel=${off02Id}&id=${off02Other}`,
+      `/app/tug-operations-offline?job=${off02Other}`, `/app/tug-demo-journey?vessel=${off02Id}`, `/app/ptw-center?vessel=${off02Id}&workType=HOT_WORK`,
+      `/app/ptw-other?vessel=${off02Id}`, `/app/ptw-center?vessel=AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA`, `/app/ptw-center?vessel=${off02Id}&actor=${off02Other}`,
+      `/api/v1/work-orders/${off02Id}`, `https://other.test/app/work-order-center/${off02Id}`]) expect(h.request(path), path).toBeUndefined()
+    expect(h.request(`/app/work-order-center/${off02Id}`, 'POST')).toBeUndefined()
+    expect(h.request(`/app/safety-events?vessel=${off02Id}`, 'GET', 'cors')).toBeUndefined()
+    expect(h.fetcher).not.toHaveBeenCalled(); expect(h.cacheStorage.open).not.toHaveBeenCalled()
   })
   it('versions the actual public bytes deterministically, independent of bundle enumeration', () => {
     expect(source([...fixtures].reverse())).toBe(source())

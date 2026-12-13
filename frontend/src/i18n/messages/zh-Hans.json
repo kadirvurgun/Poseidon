@@ -12007,6 +12007,25 @@
       "discard": "从设备中丢弃",
       "confirm": "我了解丢弃会将此记录从此设备永久删除。",
       "status": "服务器拒绝了一条记录：未应用任何内容，记录保留在此设备上。请选择保留或丢弃。"
+    },
+    "OfflineSyncStrip_tsx_copy": {
+      "title": "同步状态",
+      "synced": "已与服务器同步：没有待处理或冲突的记录。",
+      "pending": "等待同步：队列中的记录尚未保存到服务器。",
+      "conflict": "冲突：服务器上的内容不同；审核前记录不算完成。",
+      "unknown": "上次同步时间未知：此副本不视为最新。",
+      "offline": "离线：下方副本来自上次同步，可能已过时。",
+      "offlineUnknown": "离线且上次同步时间未知：此副本不视为最新。",
+      "connection": "连接",
+      "online": "在线",
+      "offlineLabel": "离线",
+      "lastSync": "上次同步（服务器时间）",
+      "lastSyncValue": "{{at}}",
+      "unknownTime": "未知",
+      "pendingLabel": "待处理",
+      "conflictLabel": "冲突",
+      "refused": "服务器拒绝了部分记录：这些记录未保存；请保留在设备上或丢弃。",
+      "refusedLabel": "已拒绝"
     }
   },
   "pairs": {

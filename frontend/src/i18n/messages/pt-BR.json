@@ -12007,6 +12007,25 @@
       "discard": "Descartar do dispositivo",
       "confirm": "Entendo que descartar exclui permanentemente este registro deste dispositivo.",
       "status": "O servidor recusou um registro: nada foi aplicado e ele é mantido neste dispositivo. Escolha manter ou descartar."
+    },
+    "OfflineSyncStrip_tsx_copy": {
+      "title": "Status de sincronização",
+      "synced": "Sincronizado com o servidor: nenhum registro pendente ou em conflito.",
+      "pending": "Aguardando sincronização: os registros na fila ainda não foram salvos no servidor.",
+      "conflict": "Conflito: o servidor tem conteúdo diferente; o registro só é concluído após revisão.",
+      "unknown": "Horário da última sincronização desconhecido: esta cópia não é considerada atual.",
+      "offline": "Offline: a cópia abaixo é da última sincronização e pode estar desatualizada.",
+      "offlineUnknown": "Offline e horário da última sincronização desconhecido: esta cópia não é considerada atual.",
+      "connection": "Conexão",
+      "online": "Online",
+      "offlineLabel": "Offline",
+      "lastSync": "Última sincronização (horário do servidor)",
+      "lastSyncValue": "{{at}}",
+      "unknownTime": "desconhecido",
+      "pendingLabel": "Pendentes",
+      "conflictLabel": "Conflitos",
+      "refused": "O servidor recusou alguns registros: eles não foram salvos; mantenha-os no dispositivo ou descarte-os.",
+      "refusedLabel": "Recusados"
     }
   },
   "pairs": {

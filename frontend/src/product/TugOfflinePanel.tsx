@@ -9,6 +9,7 @@ import { ApiError } from './api';
 import { prepareOfflineShell } from './offline-application';
 import { replayGate, type SyncState } from './sync-operations';
 import { SyncQueueNotice } from './SyncQueueNotice';
+import { OfflineSyncStrip, offlineSyncCounts } from './OfflineSyncStrip';
 import { OfflineRefusedError } from './offline-refusal';
 import { OfflineRefusedRecords, offlineRefusalStatus, offlineRefusalTitle } from './OfflineRefusalNotice';
 import { TugOfflineApplication, tugOfflineInventory, reportTugLostKey, type TugConflict, type TugPending } from './tug-offline';
@@ -204,6 +205,7 @@ export function TugOfflinePanel({ job, vessel, language, onDirty }: {
         <label>{localizedText(en, "pairs.m_b5896013c8b89991")}<input type="datetime-local" step="1" value={end} onChange={e => { setEnd(e.target.value); setDirty(true); }}/></label></EnterpriseFormGrid>
       <EnterpriseActions aria-label={localizedText(en, "pairs.m_04ba784116a2cf40")}><Button type="submit" disabled={busy}>{localizedText(en, "pairs.m_c06237d67b5bdf8e")}</Button></EnterpriseActions></form>
       {pending.length === 0 && <p>{localizedText(en, "pairs.m_b12762cacd67e426")}</p>}
+      <OfflineSyncStrip view={{ online, ...offlineSyncCounts(pending), lastSyncAt: app?.context.serverTime ?? null }} language={language}/>
       <OfflineQueueSummary captures={pending} language={language}/><ol className="offline-capture-list">{pending.map(p => { const order = replayOrder.get(p.commandId); return <li key={p.commandId}>{p.commandId} · {p.outcome?.result === 'Committed' ? (localizedText(en, "pairs.m_7eec2adba8b1cdfb")) : p.outcome ? (localizedText(en, "pairs.m_7c7b4472a50a0056")) : p.refusal ? offlineRefusalTitle(language) : (localizedText(en, "pairs.m_c85b0869794fddb8"))}
         <OfflineCaptureMetadata capture={p} language={language}/>{!p.refusal && <SyncQueueNotice state={order?.state} en={en}/>}<EnterpriseActions align="start" aria-label={localizedText(en, "pairs.m_6554165b4d2b56b4")}><Button variant="outline" disabled={busy || !online || !!p.refusal || order?.state === 'blocked' || order?.state === 'rejected'} onClick={() => void work(async (current) => { await app.replay(p, scope.current.signal); if (!current())
                 return; const rows = await app.captures(); if (current()) {

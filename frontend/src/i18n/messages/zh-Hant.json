@@ -12007,6 +12007,25 @@
       "discard": "從裝置中捨棄",
       "confirm": "我了解捨棄會將此紀錄從此裝置永久刪除。",
       "status": "伺服器拒絕了一筆紀錄：未套用任何內容，紀錄保留在此裝置上。請選擇保留或捨棄。"
+    },
+    "OfflineSyncStrip_tsx_copy": {
+      "title": "同步狀態",
+      "synced": "已與伺服器同步：沒有待處理或衝突的記錄。",
+      "pending": "等待同步：佇列中的記錄尚未儲存到伺服器。",
+      "conflict": "衝突：伺服器上的內容不同；審核前記錄不算完成。",
+      "unknown": "上次同步時間未知：此副本不視為最新。",
+      "offline": "離線：下方副本來自上次同步，可能已過時。",
+      "offlineUnknown": "離線且上次同步時間未知：此副本不視為最新。",
+      "connection": "連線",
+      "online": "線上",
+      "offlineLabel": "離線",
+      "lastSync": "上次同步（伺服器時間）",
+      "lastSyncValue": "{{at}}",
+      "unknownTime": "未知",
+      "pendingLabel": "待處理",
+      "conflictLabel": "衝突",
+      "refused": "伺服器拒絕了部分記錄：這些記錄未儲存；請保留在裝置上或捨棄。",
+      "refusedLabel": "已拒絕"
     }
   },
   "pairs": {

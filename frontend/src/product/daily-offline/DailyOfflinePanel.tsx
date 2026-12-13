@@ -12,6 +12,7 @@ import type { DailyRecord } from '../daily-operations-api';
 import { DailyOfflineApplication, dailyOfflineInventory, dailyOfflineLifecycle, discardDailyLostCaptures } from './daily-offline-application';
 import { replayGate, type SyncState } from '../sync-operations';
 import { SyncQueueNotice } from '../SyncQueueNotice';
+import { OfflineSyncStrip, offlineSyncCounts } from '../OfflineSyncStrip';
 import { OfflineRefusedError } from '../offline-refusal';
 import { OfflineRefusedRecords, offlineRefusalStatus, offlineRefusalTitle } from '../OfflineRefusalNotice';
 import { projectDailyQueue, type DailyPending, type DailyConflict, type DailyInventoryItem, type DailyOfflineContext } from './daily-offline-contract';
@@ -273,6 +274,7 @@ export function DailyOfflinePanel({ vessel, kind, recordId, record, fields, enab
     {status === 'unknown' && <p role="alert">{localizedText(en, "pairs.m_4243c4ab8bfb53e2")}</p>}
     {memoryHeld && <p role="status">{localizedText(en, "pairs.m_9e3b4b576af68c9a")}</p>}
     {!online && <p role="status">{localizedText(en, "pairs.m_0818b3f7139034c8")}</p>}
+    <OfflineSyncStrip view={{ online, ...offlineSyncCounts(captures, queue.resolved), lastSyncAt: context?.serverTime ?? null }} language={language}/>
     <label>{localizedText(en, "pairs.m_15d4c36888498f0d")}<select value={selected} disabled={locked || !!current || memoryHeld} onChange={event => setSelected(event.target.value)}><option value="">{localizedText(en, "pairs.m_f01f704ae6e29dc7")}</option>{selected && !contexts.some(c => c.id === selected) && <option value={selected}>{localizedText(en, "pairs.m_954cfca6632f69a9")}</option>}{contexts.map((c, i) => <option key={c.id} value={c.id}>{localizedText(en, "pairs.m_20c3e8f064febfde")} {i + 1} · {c.revokedAt ? (localizedText(en, "pairs.m_e4b5dd2deec128b7")) : c.expiresAt}</option>)}</select></label>
     <EnterpriseActions align="start" aria-label={localizedText(en, "pairs.m_f99f58bfa9e82d0d")}>
       <Button variant="outline" disabled={locked || !online} onClick={inventory}>{localizedText(en, "pairs.m_9b91db9e2565d151")}</Button>

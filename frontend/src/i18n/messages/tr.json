@@ -12007,6 +12007,25 @@
       "discard": "Cihazdan sil",
       "confirm": "Silmenin bu kaydı bu cihazdan kalıcı olarak kaldıracağını anlıyorum.",
       "status": "Sunucu bir kaydı reddetti: hiçbir şey uygulanmadı ve kayıt bu cihazda tutuluyor. Tutmayı ya da silmeyi seçin."
+    },
+    "OfflineSyncStrip_tsx_copy": {
+      "title": "Senkron durumu",
+      "synced": "Sunucuyla senkron: bekleyen veya çakışan kayıt yok.",
+      "pending": "Senkron bekliyor: kuyruktaki kayıtlar henüz sunucuya kaydedilmedi.",
+      "conflict": "Çakışma var: sunucu farklı içerik tutuyor; gözden geçirmeden kayıt tamamlanmaz.",
+      "unknown": "Son senkron zamanı bilinmiyor: bu kopya güncel kabul edilmez.",
+      "offline": "Çevrimdışı: aşağıdaki kopya son senkron anındaki verilerdir, güncel olmayabilir.",
+      "offlineUnknown": "Çevrimdışı ve son senkron zamanı bilinmiyor: bu kopya güncel kabul edilmez.",
+      "connection": "Bağlantı",
+      "online": "Çevrimiçi",
+      "offlineLabel": "Çevrimdışı",
+      "lastSync": "Son senkron (sunucu saati)",
+      "lastSyncValue": "{{at}}",
+      "unknownTime": "bilinmiyor",
+      "pendingLabel": "Bekleyen",
+      "conflictLabel": "Çakışma",
+      "refused": "Sunucu bazı kayıtları reddetti: bu kayıtlar kaydedilmedi; cihazda tutun veya silin.",
+      "refusedLabel": "Reddedilen"
     }
   },
   "pairs": {

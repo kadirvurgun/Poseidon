@@ -12007,6 +12007,25 @@
       "discard": "Odstranit ze zařízení",
       "confirm": "Rozumím, že odstranění tento záznam trvale smaže z tohoto zařízení.",
       "status": "Server záznam odmítl: nic nebylo použito a záznam zůstává v tomto zařízení. Zvolte ponechat, nebo odstranit."
+    },
+    "OfflineSyncStrip_tsx_copy": {
+      "title": "Stav synchronizace",
+      "synced": "Synchronizováno se serverem: žádné čekající ani konfliktní záznamy.",
+      "pending": "Čeká na synchronizaci: záznamy ve frontě ještě nejsou uloženy na serveru.",
+      "conflict": "Konflikt: server obsahuje jiný obsah; záznam není dokončen do kontroly.",
+      "unknown": "Čas poslední synchronizace není znám: tato kopie se nepovažuje za aktuální.",
+      "offline": "Offline: níže uvedená kopie pochází z poslední synchronizace a nemusí být aktuální.",
+      "offlineUnknown": "Offline a čas poslední synchronizace není znám: tato kopie se nepovažuje za aktuální.",
+      "connection": "Připojení",
+      "online": "Online",
+      "offlineLabel": "Offline",
+      "lastSync": "Poslední synchronizace (čas serveru)",
+      "lastSyncValue": "{{at}}",
+      "unknownTime": "neznámý",
+      "pendingLabel": "Čekající",
+      "conflictLabel": "Konflikty",
+      "refused": "Server některé záznamy odmítl: nebyly uloženy; ponechte je v zařízení nebo je zahoďte.",
+      "refusedLabel": "Odmítnuté"
     }
   },
   "pairs": {

@@ -12007,6 +12007,25 @@
       "discard": "Elimina dal dispositivo",
       "confirm": "Comprendo che l'eliminazione cancella definitivamente questo record da questo dispositivo.",
       "status": "Il server ha rifiutato un record: non è stato applicato nulla e resta su questo dispositivo. Scegli se conservarlo o eliminarlo."
+    },
+    "OfflineSyncStrip_tsx_copy": {
+      "title": "Stato di sincronizzazione",
+      "synced": "Sincronizzato con il server: nessun record in attesa o in conflitto.",
+      "pending": "In attesa di sincronizzazione: i record in coda non sono ancora salvati sul server.",
+      "conflict": "Conflitto: il server contiene un contenuto diverso; il record non è completo finché non viene revisionato.",
+      "unknown": "Ora dell’ultima sincronizzazione sconosciuta: questa copia non è considerata aggiornata.",
+      "offline": "Offline: la copia sotto risale all’ultima sincronizzazione e potrebbe non essere aggiornata.",
+      "offlineUnknown": "Offline e ora dell’ultima sincronizzazione sconosciuta: questa copia non è considerata aggiornata.",
+      "connection": "Connessione",
+      "online": "Online",
+      "offlineLabel": "Offline",
+      "lastSync": "Ultima sincronizzazione (ora del server)",
+      "lastSyncValue": "{{at}}",
+      "unknownTime": "sconosciuta",
+      "pendingLabel": "In attesa",
+      "conflictLabel": "Conflitti",
+      "refused": "Il server ha rifiutato alcuni record: non sono stati salvati; conservali sul dispositivo o eliminali.",
+      "refusedLabel": "Rifiutati"
     }
   },
   "pairs": {
