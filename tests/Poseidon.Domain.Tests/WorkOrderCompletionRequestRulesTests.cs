@@ -44,7 +44,12 @@ public sealed class WorkOrderCompletionRequestRulesTests
         Assert.Equal(13u, WorkOrderCompletionRequestRules.ChainBase(12, new(evidence, "Committed", 13)));
         Assert.Null(WorkOrderCompletionRequestRules.ChainBase(12, new(evidence, "MaterialConflict", 14)));
         Assert.Equal(15u, WorkOrderCompletionRequestRules.ChainBase(12, new(evidence, "MaterialConflict", 14, "Committed", 15)));
-        Assert.Equal(14u, WorkOrderCompletionRequestRules.ChainBase(12, new(evidence, "MaterialConflict", 14, "ServerRetained", 14)));
+        // OFF-07 QA #2: keepServer discarded the local evidence the completion relied on -> the completion conflicts.
+        Assert.Null(WorkOrderCompletionRequestRules.ChainBase(12, new(evidence, "MaterialConflict", 14, "ServerRetained", 14)));
+        Assert.Equal("MaterialConflict", WorkOrderCompletionRequestRules.Result(false, null, "IN_PROGRESS", 14,
+            WorkOrderCompletionRequestRules.ChainBase(12, new(evidence, "MaterialConflict", 14, "ServerRetained", 14))));
+        // The device's own explicit keepServer resolution capture, named directly, is a base the human saw.
+        Assert.Equal(14u, WorkOrderCompletionRequestRules.ChainBase(12, new(evidence, "ServerRetained", 14)));
         Assert.Null(WorkOrderCompletionRequestRules.ChainBase(12, new(evidence, "MaterialConflict", 14, "MaterialConflict", 16)));
         // A completion can never be the predecessor of a completion.
         Assert.Null(WorkOrderCompletionRequestRules.ChainBase(12, new(WorkOrderCompletionRequestRules.CompletionOperation, "CompletionRequested", 12)));

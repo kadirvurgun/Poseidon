@@ -1969,7 +1969,11 @@
       "requestsEmpty": "Nincs befejezési kérelem.",
       "requestsMine": "Ön kérelmezte",
       "requestsChanged": "A munkautasítás megváltozott e kérelem után",
-      "requestsUnavailable": "A befejezési kérelmek nem tölthetők be."
+      "requestsUnavailable": "A befejezési kérelmek nem tölthetők be.",
+      "completionStale": "Nincs elküldve: a korábbi bizonyíték, amelyre épült, már nem érhető el",
+      "completionPredecessorUnavailable": "A korábbi bizonyítékot, amelyre ez a befejezési nyilatkozat épült, ezen az eszközön elutasították vagy elvetették. A nyilatkozat nem lesz elküldve; vesse el (megerősítéssel), és ha a munka kész, jelölje újra befejezettnek.",
+      "requestsLoading": "Befejezési kérelmek betöltése…",
+      "requestsMore": "További kérelmek vannak; az első 25 látható."
     },
     "CriticalSpares_tsx_copy": {
       "title": "Kritikus alkatrészek és igénylések",

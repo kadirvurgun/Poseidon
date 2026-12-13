@@ -81,3 +81,13 @@ it('OFF-08-API-03 sends only the closed vessel/state/offset query and refuses in
   await expect(loadSyncConflictReview('not-a-guid', 'Open', 0, new AbortController().signal)).rejects.toThrow(ApiError)
   expect(fetch).toHaveBeenCalledTimes(1)
 })
+
+it('OFF-07 QA #9 accepts a work order completion conflict resolved by a new completion request, only for workOrderEvidence', () => {
+  const successor = '66666666-6666-4666-8666-666666666666'
+  const sources = page().sources.map(s => s.source === 'workOrderEvidence' ? { ...s, state: 'Included' } : s)
+  const resolved = item({ source: 'workOrderEvidence', state: 'Resolved', resolutionCommandId: successor, resolutionResult: 'CompletionRequested' })
+  expect(decodeSyncConflictPage(page({ sources, items: [resolved] }), vessel, 0).items[0].resolutionResult).toBe('CompletionRequested')
+  expect(() => decodeSyncConflictPage(page({ sources, items: [{ ...resolved, source: 'crewAssignment' }] }), vessel, 0)).toThrow()
+  expect(() => decodeSyncConflictPage(page({ sources, items: [{ ...resolved, state: 'Superseded' }] }), vessel, 0)).toThrow()
+  expect(() => decodeSyncConflictPage(page({ sources, items: [{ ...resolved, resolutionResult: 'Completed' }] }), vessel, 0)).toThrow()
+})

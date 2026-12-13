@@ -1969,7 +1969,11 @@
       "requestsEmpty": "沒有完工申請。",
       "requestsMine": "由您申請",
       "requestsChanged": "此申請之後工單已變更",
-      "requestsUnavailable": "無法載入完工申請。"
+      "requestsUnavailable": "無法載入完工申請。",
+      "completionStale": "未傳送：其所依據的先前證據已無法使用",
+      "completionPredecessorUnavailable": "此完成聲明所依據的先前證據已在本裝置上被拒絕或捨棄。該聲明不會傳送；請（經確認）捨棄它，如工作已完成，請重新標記為完成。",
+      "requestsLoading": "正在載入完成請求…",
+      "requestsMore": "還有更多請求；僅顯示前 25 筆。"
     },
     "CriticalSpares_tsx_copy": {
       "title": "關鍵備件與請購",

@@ -106,33 +106,11 @@ namespace Poseidon.Persistence.Migrations
                 """);
         }
 
+        // OFF-07 QA #5: forward-only. Completion requests and CompletionRequested outcomes are immutable attributed lineage
+        // (pending review); a rollback would drop them or violate the restored outcome CHECK. Use a reviewed forward migration
+        // or a controlled restore instead (same policy as the other offline lineage migrations).
         /// <inheritdoc />
-        protected override void Down(MigrationBuilder migrationBuilder)
-        {
-            migrationBuilder.Sql("""
-                DROP TRIGGER IF EXISTS "WorkOrderCompletionRequests_Immutable" ON offline."WorkOrderCompletionRequests";
-                DROP TRIGGER IF EXISTS "WorkOrderCompletionRequests_NoTruncate" ON offline."WorkOrderCompletionRequests";
-                """);
-
-            migrationBuilder.DropTable(
-                name: "WorkOrderCompletionRequests",
-                schema: "offline");
-
-            migrationBuilder.DropCheckConstraint(
-                name: "CK_WorkOrderOfflineOutcome_State",
-                schema: "offline",
-                table: "WorkOrderOutcomes");
-
-            migrationBuilder.DropColumn(
-                name: "Operation",
-                schema: "offline",
-                table: "WorkOrderOutcomes");
-
-            migrationBuilder.AddCheckConstraint(
-                name: "CK_WorkOrderOfflineOutcome_State",
-                schema: "offline",
-                table: "WorkOrderOutcomes",
-                sql: "\"BaseVersion\" > 0 AND \"ServerVersion\" > 0 AND \"Revision\" > 0 AND \"Result\" IN ('Committed','MaterialConflict','ServerRetained') AND (\"Result\" <> 'ServerRetained' OR \"ParentCommandId\" IS NOT NULL)");
-        }
+        protected override void Down(MigrationBuilder migrationBuilder) => throw new NotSupportedException(
+            "OFF-07 work order completion request lineage is immutable; use a reviewed forward migration or a controlled restore.");
     }
 }

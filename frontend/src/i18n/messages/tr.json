@@ -1969,7 +1969,11 @@
       "requestsEmpty": "Tamamlama talebi yok.",
       "requestsMine": "Sizin talebiniz",
       "requestsChanged": "Bu talepten sonra iş emri değişti",
-      "requestsUnavailable": "Tamamlama talepleri yüklenemedi."
+      "requestsUnavailable": "Tamamlama talepleri yüklenemedi.",
+      "completionStale": "Gönderilmedi: dayandığı önceki kanıt artık mevcut değil",
+      "completionPredecessorUnavailable": "Bu tamamlama beyanının dayandığı önceki kanıt bu cihazda reddedildi veya silindi. Beyan gönderilmeyecek; onaylayarak silin ve iş bittiyse yeniden tamamlandı olarak işaretleyin.",
+      "requestsLoading": "Tamamlama talepleri yükleniyor…",
+      "requestsMore": "Daha fazla talep var; ilk 25 talep gösteriliyor."
     },
     "CriticalSpares_tsx_copy": {
       "title": "Kritik yedekler ve talepler",

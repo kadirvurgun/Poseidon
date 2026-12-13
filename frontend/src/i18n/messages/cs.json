@@ -1969,7 +1969,11 @@
       "requestsEmpty": "Žádná žádost o dokončení.",
       "requestsMine": "Vyžádáno vámi",
       "requestsChanged": "Pracovní příkaz se po této žádosti změnil",
-      "requestsUnavailable": "Žádosti o dokončení nelze načíst."
+      "requestsUnavailable": "Žádosti o dokončení nelze načíst.",
+      "completionStale": "Neodesláno: dřívější doklad, na kterém závisí, již není k dispozici",
+      "completionPredecessorUnavailable": "Dřívější doklad, na kterém toto prohlášení o dokončení závisí, byl na tomto zařízení odmítnut nebo zahozen. Prohlášení nebude odesláno; zahoďte ho (s potvrzením) a pokud je práce hotová, označte ji znovu jako dokončenou.",
+      "requestsLoading": "Načítání žádostí o dokončení…",
+      "requestsMore": "Existují další žádosti; zobrazeno prvních 25."
     },
     "CriticalSpares_tsx_copy": {
       "title": "Kritické náhradní díly a požadavky",

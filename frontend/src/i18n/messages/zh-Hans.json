@@ -1969,7 +1969,11 @@
       "requestsEmpty": "没有完工申请。",
       "requestsMine": "由您申请",
       "requestsChanged": "此申请之后工单已更改",
-      "requestsUnavailable": "无法加载完工申请。"
+      "requestsUnavailable": "无法加载完工申请。",
+      "completionStale": "未发送：其所依据的先前证据已不可用",
+      "completionPredecessorUnavailable": "此完成声明所依据的先前证据已在本设备上被拒绝或丢弃。该声明不会发送；请（经确认）丢弃它，如工作已完成，请重新标记为完成。",
+      "requestsLoading": "正在加载完成请求…",
+      "requestsMore": "还有更多请求；仅显示前 25 条。"
     },
     "CriticalSpares_tsx_copy": {
       "title": "关键备件与请购",

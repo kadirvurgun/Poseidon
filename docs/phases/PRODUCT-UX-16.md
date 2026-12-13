@@ -82,3 +82,57 @@ Repo içi SDK: `DOTNET_ROOT=<repo>/.tools/dotnet`.
 - **D-STATE-01:** iş emri tamamlanma durum sözlüğü. Talebin "kabul / ret" gibi bir sonuca bağlanıp bağlanmayacağı ve kim tarafından bağlanacağı açık.
 - **Politika açılımı:** `AllowCompletionRequest` bugün operatör yapılandırması. Müşteri ayarına taşınması OFF-09'a aittir.
 - **Çakışma merkezi işlem türü:** çakışma merkezinde tamamlanma çakışmasının ayrı bir `resourceKind` ile gösterilmesi gerekiyor mu? Bu bir sözleşme değişikliğidir; OFF-08 ile birlikte değerlendirilmeli.
+
+## QA düzeltmeleri (13.12.2026, bağımsız QA bulguları)
+Taban: `45d32269`. Bulgu 3 (çakışma merkezinde `Kind`) diğer ajanın işi; burada ele alınmadı.
+
+| # | Bulgu | Düzeltme |
+|---|---|---|
+| 1 MAJOR | Öncül kanıt (E1) cihazda kesin reddedilirse (`offline_capture_outside_lease`, sunucuda sonuç yok) tamamlama beyanı C sonsuza kadar `409 offline_predecessor_pending` alıyordu. UI "bekliyor" durumunda takılı kalıyor, `canMarkCompleted` false dönüyordu ve beyan silinemiyordu. | **İstemci:** `replay()` ağa gitmeden önce adı geçen öncülü yerel kuyrukta arar. Öncül reddedilmiş, `offline_predecessor_unavailable` işaretli ya da silinmişse C, OFF-05/06 ile aynı kodla (`offline_predecessor_unavailable`) kesin olarak işaretlenir (zarf alanı `rejected`) ve bir daha gönderilmez. Uzlaştırmaya da katılmaz. Görünüm `stale` olur, etiketi "Gönderilmedi: dayandığı önceki kanıt artık mevcut değil" ve tonu `danger`dır. Satır `OfflineRefusedRecords` listesinde yer alır; onay kutusu işaretlenmeden "Cihazdan sil" düğmesi etkin olmaz. Yeni bir beyan verilebilir; yeni beyan reddedilen kanıtı öncül olarak göstermez. Öncül yalnızca henüz kaydedilmemişse beyan beklemeye devam eder. **Sunucu:** değişmedi. Reddedilen bir kayıt için sunucuda sonuç satırı yazılmaz, bu yüzden sunucu reddi bilemez. Karar cihazda verilir. |
+| 2 MINOR | `ChainBase`: öncül E1 MaterialConflict iken `keepServer` (ServerRetained) ile çözülmüşse C yanlışlıkla `CompletionRequested` olabiliyordu. | Bu durumda `ChainBase` artık null döner, dolayısıyla C `MaterialConflict` olur. `useCaptured` (Committed) çözümünde taban, çözümün bıraktığı sürüm olmaya devam eder. Cihazın kendi `keepServer` çözüm kaydı doğrudan öncül gösterilirse taban, insanın gördüğü sunucu sürümüdür. Domain testi güncellendi. |
+| 4 | Politika açma/kapama ile parmak izi davranışı belgelenmemişti. | **Davranış:** `AllowCompletionRequest` yalnız açıkken parmak izine girer. Açmak, kapalıyken yapılmış tüm kayıtları geçersiz kılar. Kapatmak, açıkken yapılmış kayıtları geçersiz kılar ve açılmadan önceki kayıtları yeniden geçerli yapar. Bu eski kayıtlar tamamlama işlemini hiç taşımadığı için yalnız kanıt gönderebilir. Kayıt üzerindeki `AllowCompletionRequest` kontrolü derinlemesine savunmadır; parmak izi kontrolü önce çalıştığı için normal akışta ulaşılmaz. **Test:** birim testi `Toggling_the_opt_in_moves_the_fingerprint_and_switching_it_off_restores_the_pre_enable_fingerprint` eklendi. API testinde politika kapatılınca bir kanıt gönderimi de `offline_policy_denied` alır. Kanıt opt-in ile sınırlanmadığı için bu, reddin parmak izi dalından geldiğini ayırt eder. |
+| 5 | `Down` migration'ı, `CompletionRequested` satırları varken CHECK kısıtını geri yükleyip başarısız olabiliyor ya da soy kaydını silebiliyordu. | **Seçim:** yalnız ileri yönlü migration. `Down`, açık mesajla `NotSupportedException` fırlatır; `OfflineApplication` ve `RegulatoryQualification` migration'larıyla aynı politikadır. `MigrationRollbackTests` bu istisnayı tolere eder (geçti). |
+| 6 | `requested` durumundan sonra iş emri IN_PROGRESS'e döndüğünde yeni beyan verilemiyordu. | **Sunucu:** ikinci talebe zaten izin veriyor (enrollment başına benzersizlik yok). Yeni beyan önce `MaterialConflict` olur; insan açıkça `useCaptured` ("mevcut kayda karşı talep et") seçerse ikinci bir `CompletionRequested` kaydı oluşur. **İstemci:** `canMarkCompleted(rows, {state, revision})`. Kaydedilmiş bir talep, çevrimiçi yürütme IN_PROGRESS durumunda ve talep revizyonundan daha yeni bir revizyondaysa engel olmaktan çıkar. Panel `revision` bilgisini `WorkOrderExecutionPanel`'den alır. Çevrimdışıyken yürütme bilinmediği için talep engellemeye devam eder. |
+| 7 | Talep listesinde yükleme durumu ve `hasMore` göstergesi yoktu. | Yükleme sırasında "Tamamlama talepleri yükleniyor…" gösterilir (`data-state="loading"`). `hasMore` için "Daha fazla talep var; ilk 25 talep gösteriliyor." gösterilir. |
+| 8 | Liste uç noktası, canlı aktör yeniden kontrolünden önce "Success" denetim kaydı yazıyordu. | Başarı denetimi canlı aktör kontrolünden sonraya taşındı. |
+| 9 | Eksik testler | Aşağıda listelendi. |
+
+Yeni i18n anahtarları (17 dil, gerçek çeviri): `completionStale`, `completionPredecessorUnavailable`, `requestsLoading`, `requestsMore`.
+
+### Eklenen testler
+- **Domain:** `ChainBase` keepServer → null → `MaterialConflict`; doğrudan `ServerRetained` öncül tabanı.
+- **API birim:** parmak izi aç/kapa testi.
+- **PG entegrasyon (yazıldı, DEFERRED):**
+  - `Completion_list_and_replay_never_cross_the_tenant_boundary`: yabancı kiracı gemisinde liste 404 döner. Replay tek tip kapı reddi olan `403 permission_denied` alır; bu, hak yokluğuyla aynı kod olduğu için varlık bilgisi sızdırmaz. Bilinmeyen kayıt 404 döner. Hiçbir satır yazılmaz.
+  - `Completion_chained_on_an_unresolved_or_server_retained_evidence_conflict_is_a_material_conflict`.
+  - `After_a_return_to_in_progress_a_new_completion_resolved_with_use_captured_is_a_second_pending_request`: `useCaptured` ⇒ `CompletionRequested`, ikinci talep ve iade sonrası akışı kapsar.
+  - Mevcut politika testine kanıt ret satırı eklendi.
+- **Vitest:**
+  - öncül bekliyor (panel "bekleniyor" ve "pending sync" gösterir),
+  - öncül reddedildi veya silindi: `stale`, ağa çıkmaz, yeniden yükleme sonrası korunur, onaysız silinemez, onayla silinir, yeni beyan öncülsüz olur,
+  - panelde takılı durum ve onaylı silme,
+  - iade sonrası yeniden beyan kuralı,
+  - liste yükleme durumu ve `hasMore`,
+  - `sync-conflict-center-api` `CompletionRequested` çözümünü yalnız `workOrderEvidence` için kabul eder,
+  - `sync-operations` `CompletionRequested` makbuzunu yalnız `WorkOrderEvidence` alanında kabul eder.
+
+### Gerçek sonuçlar (yerel, `.tools/dotnet`)
+| Kontrol | Komut | Sonuç |
+|---|---|---|
+| Release build | `dotnet build -c Release` (Poseidon.slnx) | 0 uyarı, 0 hata |
+| Domain | `dotnet test --project tests/Poseidon.Domain.Tests -c Release --no-build --filter-class '*WorkOrder*'` | 56/56 |
+| API (Integration dışı) | `... Poseidon.Api.Tests ... --filter-class '*WorkOrderCompletionRequestPolicyTests' --filter-class '*EndpointProfileRegistryTests'` | 7/7 |
+| Persistence | `... Poseidon.Persistence.Tests ... --filter-class '*WorkOrderCompletionRequestStorageGuardTests' --filter-class '*MigrationRollbackTests' --filter-class '*MigrationIdOrderingTests'` | 18/18 |
+| Migration farkı | `dotnet ef migrations has-pending-model-changes ... --configuration Release --no-build` | "No changes have been made to the model since the last migration." |
+| Endpoint profilleri | `py scripts/test_endpoint_profiles.py` | 6 OK |
+| S1 denetim | `py scripts/test_s1_audit_contract.py` | 1 OK |
+| TypeScript | `npx tsc -b` | çıkış 0 |
+| ESLint | `npx eslint <değişen 6 dosya>` | çıkış 0 |
+| i18n | `py scripts/i18n_untranslated.py` | 15 çeviri dili + en/en-GB (17 dil); missingKeys 0, extraKeys 0 |
+| Vitest | `npx vitest run work-order-completion-offline, sync-conflict-center-api, sync-operations` | 40/40 |
+| Vitest (ilgili) | `npx vitest run offline-refusal, pilot-offline-journey, work-order-execution-api, WorkOrderExecutionPanel` | 26/26 |
+
+### DEFERRED
+- PG entegrasyon testleri koşulmadı. `WorkOrderCompletionRequestApiTests` artık 6 test içeriyor; Docker kullanılmadı.
+- Tam vitest ve Playwright koşulmadı. Bağımsız QA tekrar yapılmadı.
+- `graphify update` yapılmadı.

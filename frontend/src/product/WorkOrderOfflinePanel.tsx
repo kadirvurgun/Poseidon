@@ -5,7 +5,7 @@ import { Button } from '../components/ui/button'
 import { EnterpriseActions } from './EnterprisePatterns'
 import { ApiError } from './api'
 import { validEvidence, type Evidence, type ExecutionState } from './work-order-execution-api'
-import { canMarkCompleted, isCompletionRow, loadCompletionRequests, projectWorkOrderQueue, replayOrder, workOrderCompletionOperation, WorkOrderOfflineApplication,
+import { canMarkCompleted, isCompletionRow, loadCompletionRequests, projectWorkOrderQueue, replayOrder, workOrderCompletionOperation, workOrderPredecessorUnavailable, WorkOrderOfflineApplication,
   type CompletionDisplay, type CompletionEvaluation, type WorkOrderCompletionRequestList, type WorkOrderConflict, type WorkOrderPending } from './work-order-offline'
 import { EvidenceEditor, type ExecutionCopy } from './WorkOrderExecutionPanel'
 import { SystemValue } from '../components/CodeLabel'
@@ -16,17 +16,17 @@ import { OfflineRefusedRecords, offlineRefusalStatus } from './OfflineRefusalNot
 // and never the success tone: before sync it is "Completed – pending sync", after replay only a request awaiting review.
 export function completionLabel(display: CompletionDisplay, t: ExecutionCopy) {
   return display === 'pendingSync' ? t.completionPendingSync : display === 'requested' ? t.completionRequested : display === 'conflict' ? t.completionConflict
-    : display === 'withdrawn' ? t.completionWithdrawn : t.completionRefused
+    : display === 'withdrawn' ? t.completionWithdrawn : display === 'stale' ? t.completionStale : t.completionRefused
 }
-const completionTone = (display: CompletionDisplay) => display === 'conflict' || display === 'refused' ? 'danger' : display === 'withdrawn' ? 'neutral' : display === 'requested' ? 'info' : 'warning'
+const completionTone = (display: CompletionDisplay) => display === 'conflict' || display === 'refused' || display === 'stale' ? 'danger' : display === 'withdrawn' ? 'neutral' : display === 'requested' ? 'info' : 'warning'
 export function completionEvaluationLabel(evaluation: CompletionEvaluation, t: ExecutionCopy) { return t[`completionEval${evaluation}`] }
 
 // DEV-057 / T-S8-006 offline evidence capture. Captures are sealed into the encrypted device queue
 // BEFORE any network attempt; reconnect first reconciles receipts (DEV-034) and then replays the exact
 // frozen bodies with their original keys. A material conflict is never auto-resolved here: it is listed
 // in the conflict center and resolved only by an explicit human keep-server/use-captured choice.
-export function WorkOrderOfflinePanel({ vessel, workOrder, state, language, t, onSynced }: { vessel: string; workOrder: string; state: ExecutionState | null
-  language: AppLocale; t: ExecutionCopy; onSynced?: () => void }) {
+export function WorkOrderOfflinePanel({ vessel, workOrder, state, revision, language, t, onSynced }: { vessel: string; workOrder: string; state: ExecutionState | null
+  revision?: number; language: AppLocale; t: ExecutionCopy; onSynced?: () => void }) {
   const [app, setApp] = useState<WorkOrderOfflineApplication | null>(null), [rows, setRows] = useState<WorkOrderPending[]>([])
   const [draft, setDraft] = useState<Evidence | null>(null), [status, setStatus] = useState<string | null>(null), [busy, setBusy] = useState(false)
   const [conflict, setConflict] = useState<WorkOrderConflict | null>(null), [online, setOnline] = useState(() => navigator.onLine)
@@ -57,15 +57,17 @@ export function WorkOrderOfflinePanel({ vessel, workOrder, state, language, t, o
     await app.reconcile(c.signal)
     // OFF-01: refused records are terminal (never re-sent); a refusal does not stop the other captures.
     // OFF-07: evidence first, then completion statements; a completion whose named predecessor is not yet recorded stays pending.
-    let refused = false, waiting = false
+    // OFF-07 QA #1: one whose predecessor was refused or discarded on this device is marked terminal (never waits forever).
+    let refused = false, waiting = false, stale = false
     for (const row of replayOrder((await app.captures()).filter(r => !r.outcome && !r.refusal))) {
       try { await app.replay(row, c.signal) } catch (error) {
         if (error instanceof OfflineRefusedError) { refused = true; continue }
         if (isCompletionRow(row) && error instanceof ApiError && error.status === 409 && error.code === 'offline_predecessor_pending') { waiting = true; continue }
+        if (isCompletionRow(row) && error instanceof ApiError && error.status === 409 && error.code === workOrderPredecessorUnavailable) { stale = true; continue }
         throw error
       }
     }
-    await refresh(app); setStatus(refused ? offlineRefusalStatus(language) : waiting ? t.completionPredecessorPending : t.offlineSynced); onSynced?.()
+    await refresh(app); setStatus(refused ? offlineRefusalStatus(language) : stale ? t.completionPredecessorUnavailable : waiting ? t.completionPredecessorPending : t.offlineSynced); onSynced?.()
   })
   const review = (commandId: string) => app && guard(async () => { setConflict(await app.conflict(commandId, new AbortController().signal)) })
   const resolve = (choice: 'keepServer' | 'useCaptured') => app && conflict && guard(async () => {
@@ -75,6 +77,7 @@ export function WorkOrderOfflinePanel({ vessel, workOrder, state, language, t, o
     setConflict(null); await refresh(app); onSynced?.()
   })
   const queue = projectWorkOrderQueue(rows)
+  const markable = canMarkCompleted(rows, revision === undefined ? undefined : { state, revision })
   const completion = conflict?.operation === workOrderCompletionOperation
   return <section className="work-order-offline" aria-label={t.offlineHeading} aria-busy={busy}>
     <h3>{t.offlineHeading}</h3>
@@ -97,7 +100,7 @@ export function WorkOrderOfflinePanel({ vessel, workOrder, state, language, t, o
         {app.context.completionRequestAllowed ? <>
           <p className="work-order-hint">{t.completionHint}</p>
           <EnterpriseActions align="start" aria-label={t.completionHeading}>
-            <Button type="button" variant="outline" disabled={busy || !canMarkCompleted(rows)} onClick={() => void markCompleted()}>{t.completionMark}</Button>
+            <Button type="button" variant="outline" disabled={busy || !markable} onClick={() => void markCompleted()}>{t.completionMark}</Button>
           </EnterpriseActions>
         </> : <p className="work-order-hint">{t.completionNotConfigured}</p>}
         {queue.completions.length > 0 && <ul>{queue.completions.map(c => <li key={c.commandId}>
@@ -106,7 +109,8 @@ export function WorkOrderOfflinePanel({ vessel, workOrder, state, language, t, o
       </section>
       {queue.conflicts.length > 0 && <div role="note"><p>{t.offlineConflictNote} <a href={`/app/offline-conflict-center/${vessel}`}>{t.offlineConflictCenter}</a></p>
         <ul>{queue.conflicts.map(id => <li key={id}><SystemValue value={id.slice(0, 8)}/> <Button type="button" variant="outline" size="sm" disabled={busy || !online} onClick={() => void review(id)}>{t.offlineReview}</Button></li>)}</ul></div>}
-      <OfflineRefusedRecords rows={rows} language={language} busy={busy} onDiscard={commandId => guard(async () => {
+      <OfflineRefusedRecords rows={rows.map(r => ({ commandId: r.commandId, ...(r.refusal ? { refusal: r.refusal } : {}), ...(r.rejected ? { rejection: r.rejected } : {}) }))}
+        language={language} busy={busy} describe={() => t.completionPredecessorUnavailable} onDiscard={commandId => guard(async () => {
         const row = rows.find(r => r.commandId === commandId); if (row) { await app.discard(row, true); await refresh(app) } })}/>
       {conflict && <section aria-label={t.offlineReview} className="work-order-offline__conflict">
         {completion ? <p>{t.completionConflictNote} {t[`state${conflict.currentState}`]}</p> : <>
@@ -133,10 +137,12 @@ export function WorkOrderCompletionRequests({ vessel, workOrder, t, reload = 0 }
     return () => c.abort()
   }, [vessel, workOrder, reload])
   if (failed) return <p className="work-order-hint" role="status">{t.requestsUnavailable}</p>
-  if (!list) return null
+  // OFF-07 QA #7: explicit loading state; a truncated page says so (first 25 only).
+  if (!list) return <p className="work-order-hint" role="status" aria-busy="true" data-state="loading">{t.requestsLoading}</p>
   return <section aria-label={t.requestsHeading} className="work-order-completion-requests">
     <h3>{t.requestsHeading}</h3>
     <p className="work-order-hint">{t.requestsHint}</p>
+    {list.hasMore && <p className="work-order-hint" role="note" data-state="has-more">{t.requestsMore}</p>}
     {list.items.length === 0 ? <p>{t.requestsEmpty}</p> : <ul>{list.items.map(item => <li key={item.id}>
       <Badge tone="info">{t.completionRequested}</Badge> {completionEvaluationLabel(item.evaluation, t)}
       {item.requestedByMe && <> · {t.requestsMine}</>}

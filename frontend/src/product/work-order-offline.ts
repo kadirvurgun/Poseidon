@@ -32,7 +32,12 @@ export type WorkOrderCapture = { commandId: string; workOrderId: string; keyId: 
   reasonCode?: 'CURRENT_SERVER_RETAINED' | 'INPUT_CORRECTED'; predecessorCommandId?: string }
 export type WorkOrderOfflineOutcome = { commandId: string; result: 'Committed' | 'MaterialConflict' | 'ServerRetained' | 'CompletionRequested'; workOrderId: string; baseVersion: number
   serverVersion: number; revision: number; parentCommandId: string | null; receivedAt: string }
-export type WorkOrderPending = { commandId: string; revision: number; body: string; outcome?: WorkOrderOfflineOutcome; refusal?: OfflineRefusalCode }
+// OFF-07 QA #1: a completion statement whose named predecessor (the device's earlier evidence capture) was refused or discarded
+// on this device can never be recorded by the server (409 offline_predecessor_pending forever). It is marked terminal on the
+// device with this code (same code as the OFF-05/06 chained records), never re-sent, and kept for an explicit discard.
+export const workOrderPredecessorUnavailable = 'offline_predecessor_unavailable' as const
+export type WorkOrderPending = { commandId: string; revision: number; body: string; outcome?: WorkOrderOfflineOutcome; refusal?: OfflineRefusalCode
+  rejected?: typeof workOrderPredecessorUnavailable }
 export type WorkOrderConflict = { commandId: string; enrollmentId: string; workOrderId: string; currentVersion: number; base: Evidence; captured: Evidence; server: Evidence
   choices: ('keepServer' | 'useCaptured')[]; resolved: WorkOrderOfflineOutcome | null; operation: WorkOrderOfflineOperation; currentState: ExecutionState }
 
@@ -89,8 +94,9 @@ export function projectWorkOrderQueue(rows: readonly WorkOrderPending[]) {
   const resolved = new Set(rows.flatMap(row => { try { const body = JSON.parse(row.body) as { parentCommandId?: string }
     return row.outcome && row.outcome.result !== 'MaterialConflict' && body.parentCommandId ? [body.parentCommandId] : [] } catch { return [] } }))
   // OFF-01: a refused capture is neither pending nor committed; it waits for an explicit keep/discard.
-  return { resolved, completions: completionRows(rows, resolved), pending: rows.filter(row => !row.outcome && !row.refusal || row.outcome?.result === 'MaterialConflict' && !resolved.has(row.commandId)).length,
-    refused: rows.filter(row => !!row.refusal).map(row => row.commandId),
+  // OFF-07 QA #1: a completion marked predecessor-unavailable is terminal like a refusal (listed for an explicit discard).
+  return { resolved, completions: completionRows(rows, resolved), pending: rows.filter(row => !row.outcome && !row.refusal && !row.rejected || row.outcome?.result === 'MaterialConflict' && !resolved.has(row.commandId)).length,
+    refused: rows.filter(row => !!row.refusal).map(row => row.commandId), rejected: rows.filter(row => !!row.rejected).map(row => row.commandId),
     conflicts: rows.filter(row => row.outcome?.result === 'MaterialConflict' && !resolved.has(row.commandId)).map(row => row.commandId) }
 }
 
@@ -100,10 +106,12 @@ export const isCompletionRow = (row: WorkOrderPending) => bodyOf(row).operation 
 // - pendingSync: sealed on the device, not yet sent ("Completed – pending sync");
 // - requested: the server recorded a completion REQUEST pending review ("Completion requested – awaiting review");
 // - conflict: the work order moved on the server; an explicit human choice is needed;
-// - withdrawn: the human kept the server record, no request exists; refused: terminal server refusal (OFF-01).
-export type CompletionDisplay = 'pendingSync' | 'requested' | 'conflict' | 'withdrawn' | 'refused'
+// - withdrawn: the human kept the server record, no request exists; refused: terminal server refusal (OFF-01);
+// - stale: never sent, the earlier evidence it relied on was refused or discarded on this device (OFF-07 QA #1).
+export type CompletionDisplay = 'pendingSync' | 'requested' | 'conflict' | 'withdrawn' | 'refused' | 'stale'
 export function completionDisplay(row: WorkOrderPending, resolved: ReadonlySet<string> = new Set()): CompletionDisplay {
   if (row.refusal) return 'refused'
+  if (row.rejected) return 'stale'
   if (!row.outcome) return 'pendingSync'
   if (row.outcome.result === 'CompletionRequested') return 'requested'
   if (row.outcome.result === 'ServerRetained') return 'withdrawn'
@@ -113,20 +121,35 @@ function completionRows(rows: readonly WorkOrderPending[], resolved: ReadonlySet
   // A resolution child (parentCommandId) is shown through its parent's line: requested or withdrawn.
   const children = new Map(rows.flatMap(row => { const body = bodyOf(row); return isCompletionRow(row) && body.parentCommandId && row.outcome ? [[body.parentCommandId, row] as const] : [] }))
   return rows.filter(row => isCompletionRow(row) && !bodyOf(row).parentCommandId).map(row => {
-    const child = children.get(row.commandId)
-    return { commandId: row.commandId, capturedAt: bodyOf(row).capturedAt ?? '', display: child ? completionDisplay(child) : completionDisplay(row, resolved) }
+    const child = children.get(row.commandId), effective = child ?? row
+    const display = child ? completionDisplay(child) : completionPredecessorUnavailable(row, rows) ? 'stale' : completionDisplay(row, resolved)
+    // The execution revision a recorded request was made against (lets a later return to IN_PROGRESS free a new statement).
+    return { commandId: row.commandId, capturedAt: bodyOf(row).capturedAt ?? '', display, ...(display === 'requested' && effective.outcome ? { requestRevision: effective.outcome.revision } : {}) }
   }).sort((a, b) => a.capturedAt.localeCompare(b.capturedAt))
+}
+// OFF-07 QA #1: an unsent first-hand completion statement whose named predecessor is no longer live on this device (refused,
+// marked unavailable, or discarded) can never be recorded; it must not wait forever.
+export function completionPredecessorUnavailable(row: WorkOrderPending, rows: readonly WorkOrderPending[]) {
+  const id = bodyOf(row).predecessorCommandId
+  if (!isCompletionRow(row) || !id || row.outcome || row.refusal) return false
+  const predecessor = rows.find(r => r.commandId === id)
+  return !predecessor || !!predecessor.refusal || !!predecessor.rejected
 }
 // The device's latest evidence capture (incl. an explicit resolution) that was not refused: the completion statement is
 // made after it, so the server judges the completion against what that capture left behind (never against an older base).
 export function completionPredecessor(rows: readonly WorkOrderPending[]): string | undefined {
-  return rows.filter(row => !isCompletionRow(row) && !row.refusal).map(row => ({ id: row.commandId, at: bodyOf(row).capturedAt ?? '' }))
+  return rows.filter(row => !isCompletionRow(row) && !row.refusal && !row.rejected).map(row => ({ id: row.commandId, at: bodyOf(row).capturedAt ?? '' }))
     .sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id)).at(-1)?.id
 }
-// Whether a new completion statement may be made: none is waiting, requested or in conflict (a refused or withdrawn one does not count).
-export function canMarkCompleted(rows: readonly WorkOrderPending[]) {
+// Whether a new completion statement may be made: none is waiting, requested or in conflict (a refused, stale or withdrawn one
+// does not count). OFF-07 QA #6: a recorded request no longer blocks once the online execution is IN_PROGRESS at a newer
+// revision (e.g. submitted and returned): the server records the new statement as a material conflict first and only an
+// explicit human "request against the current record" makes it a second request pending review. Without a known online
+// execution (offline) a recorded request keeps blocking.
+export function canMarkCompleted(rows: readonly WorkOrderPending[], current?: { state: ExecutionState | null; revision: number }) {
   const { completions } = projectWorkOrderQueue(rows)
-  return !completions.some(c => c.display === 'pendingSync' || c.display === 'requested' || c.display === 'conflict')
+  const superseded = (requestRevision?: number) => current?.state === 'IN_PROGRESS' && requestRevision !== undefined && requestRevision < current.revision
+  return !completions.some(c => c.display === 'pendingSync' || c.display === 'conflict' || c.display === 'requested' && !superseded(c.requestRevision))
 }
 // Replay order: evidence before completion statements, each in capture order, so a named predecessor is recorded first.
 export function replayOrder(rows: readonly WorkOrderPending[]) {
@@ -194,9 +217,10 @@ export class WorkOrderOfflineApplication {
     await vault<void>((s, done) => { const q = s.get(this.slot); q.onsuccess = () => { const row = q.result as KeySlot | undefined
       if (!row || row.invocations >= 4096) { s.transaction.abort(); return } s.put({ ...row, invocations: row.invocations + 1 }); done(undefined) } })
   }
-  private async write(id: string, body: string, revision: number | null, outcome?: WorkOrderOfflineOutcome, refusal?: OfflineRefusalCode) {
+  private async write(id: string, body: string, revision: number | null, outcome?: WorkOrderOfflineOutcome, refusal?: OfflineRefusalCode, rejected?: typeof workOrderPredecessorUnavailable) {
     await this.reserve()
-    const sealed = await sealOfflineRecord(crypto, this.keys.key, this.aad(id), new TextEncoder().encode(JSON.stringify({ body, ...(outcome ? { outcome } : {}), ...(refusal ? { refusal } : {}) })), limits)
+    const sealed = await sealOfflineRecord(crypto, this.keys.key, this.aad(id), new TextEncoder().encode(JSON.stringify({ body, ...(outcome ? { outcome } : {}), ...(refusal ? { refusal } : {}),
+      ...(rejected ? { rejected } : {}) })), limits)
     this.requireActive(); await this.store.put(id, sealed, revision)
   }
   async captures(): Promise<WorkOrderPending[]> {
@@ -205,10 +229,14 @@ export class WorkOrderOfflineApplication {
       if (row.commandId === this.context.id) continue
       const stored = await this.store.read(row.commandId); if (!stored) continue
       const value: unknown = JSON.parse(new TextDecoder().decode(await openOfflineRecord(crypto, this.keys.key, this.aad(row.commandId), stored.sealed, limits)))
-      if (!exact(value, ['body'], ['outcome', 'refusal']) || typeof value.body !== 'string') return bad()
+      if (!exact(value, ['body'], ['outcome', 'refusal', 'rejected']) || typeof value.body !== 'string') return bad()
       const refusal = envelopeRefusal(value)
       const command = decodeWorkOrderCapture(JSON.parse(value.body), this.context, row.commandId)
-      values.push({ commandId: row.commandId, revision: row.revision, body: value.body, ...(value.outcome === undefined ? {} : { outcome: decodeWorkOrderOutcome(value.outcome, this.context.workOrderId, command) }), ...(refusal ? { refusal } : {}) })
+      // The predecessor-unavailable marker exists only on an unsent first-hand completion statement.
+      if (value.rejected !== undefined && (value.rejected !== workOrderPredecessorUnavailable || value.outcome !== undefined || refusal || command.operation !== workOrderCompletionOperation ||
+        !command.predecessorCommandId)) return bad()
+      values.push({ commandId: row.commandId, revision: row.revision, body: value.body, ...(value.outcome === undefined ? {} : { outcome: decodeWorkOrderOutcome(value.outcome, this.context.workOrderId, command) }), ...(refusal ? { refusal } : {}),
+        ...(value.rejected === undefined ? {} : { rejected: workOrderPredecessorUnavailable }) })
     }
     return values
   }
@@ -244,10 +272,16 @@ export class WorkOrderOfflineApplication {
     decodeWorkOrderCapture(JSON.parse(body), c, commandId); await this.write(commandId, body, null); return commandId
   }
   async replay(capture: WorkOrderPending, signal: AbortSignal) {
-    this.requireActive(); const stored = (await this.captures()).find(c => c.commandId === capture.commandId)
+    this.requireActive(); const rows = await this.captures(), stored = rows.find(c => c.commandId === capture.commandId)
     if (!stored || stored.revision !== capture.revision || stored.body !== capture.body) return bad()
     // OFF-01: a server refusal is terminal on this device; never re-sent, kept until an explicit keep/discard.
     if (stored.refusal) throw new OfflineRefusedError(stored.refusal)
+    // OFF-07 QA #1: terminal on this device, never sent; a predecessor that is gone is decided here, before any network call.
+    if (stored.rejected) throw new ApiError(409, stored.rejected)
+    if (completionPredecessorUnavailable(stored, rows)) {
+      await this.write(stored.commandId, stored.body, stored.revision, undefined, undefined, workOrderPredecessorUnavailable)
+      throw new ApiError(409, workOrderPredecessorUnavailable)
+    }
     const user = await session(signal)
     if (!user.authenticated || user.actorId !== this.context.actorId || user.tenantId !== this.context.tenantId || !user.csrfToken) { this.close(); throw new ApiError(403) }
     const bodyDigest = (await hash(stored.body)).toUpperCase(); await this.reserve()
@@ -260,7 +294,7 @@ export class WorkOrderOfflineApplication {
   }
   // DEV-034 reconnect: recover lost replay receipts without re-sending; unproven captures stay pending.
   async reconcile(signal: AbortSignal): Promise<ReadonlyMap<string, SyncState>> {
-    const pending = (await this.captures()).filter(row => !row.outcome && !row.refusal).slice(0, maxSyncOperations), states = new Map<string, SyncState>()
+    const pending = (await this.captures()).filter(row => !row.outcome && !row.refusal && !row.rejected).slice(0, maxSyncOperations), states = new Map<string, SyncState>()
     if (pending.length === 0) return states
     const refs = await Promise.all(pending.map(async row => ({ operationId: row.commandId, domain: 'WorkOrderEvidence' as const, resourceId: this.context.workOrderId, payloadDigest: await hash(row.body) })))
     const results = await reconcileOperations(this.context.vesselId, refs, signal)

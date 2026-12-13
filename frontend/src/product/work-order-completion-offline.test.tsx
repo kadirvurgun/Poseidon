@@ -5,8 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { locales } from '../i18n/locales'
 import { executionCopy, type ExecutionCopy } from './WorkOrderExecutionPanel'
 import { completionLabel, WorkOrderCompletionRequests, WorkOrderOfflinePanel } from './WorkOrderOfflinePanel'
-import { canMarkCompleted, completionDisplay, completionPredecessor, decodeCompletionRequests, decodeWorkOrderCapture, decodeWorkOrderOutcome, projectWorkOrderQueue, replayOrder,
-  workOrderCompletionOperation, workOrderOfflineOperation, WorkOrderOfflineApplication, type CompletionDisplay, type WorkOrderCapture, type WorkOrderOfflineContext } from './work-order-offline'
+import { ApiError } from './api'
+import { canMarkCompleted, completionDisplay, completionPredecessor, completionPredecessorUnavailable, decodeCompletionRequests, decodeWorkOrderCapture, decodeWorkOrderOutcome, projectWorkOrderQueue, replayOrder,
+  workOrderCompletionOperation, workOrderOfflineOperation, workOrderPredecessorUnavailable, WorkOrderOfflineApplication, type CompletionDisplay, type WorkOrderCapture, type WorkOrderOfflineContext } from './work-order-offline'
 
 // OFF-07 (RAD-001-AC5) "maintenance record completed locally, sent on reconnect". The device statement is sealed in the
 // encrypted device queue (real WebCrypto + fake IndexedDB), survives a reload, is replayed after the evidence it follows and
@@ -75,7 +76,7 @@ describe('OFF-07 completion statement contract', () => {
 })
 
 describe('OFF-07 labels', () => {
-  const displays: CompletionDisplay[] = ['pendingSync', 'requested', 'conflict', 'withdrawn', 'refused']
+  const displays: CompletionDisplay[] = ['pendingSync', 'requested', 'conflict', 'withdrawn', 'refused', 'stale']
   it('reads "Completed – pending sync" before sync and only "Completion requested – awaiting review" after replay', () => {
     const t = executionCopy.en
     expect(completionLabel('pendingSync', t)).toBe('Completed – pending sync')
@@ -97,20 +98,21 @@ describe('OFF-07 labels', () => {
   })
   it('maps every display state without a success tone', () => {
     for (const display of displays) expect(completionDisplay({ commandId: guid(1), revision: 1, body: '{}', ...(display === 'refused' ? { refusal: 'offline_authority_withdrawn' as const } : {}),
-      ...(display === 'pendingSync' || display === 'refused' ? {} : { outcome: outcome(guid(1), display === 'requested' ? 'CompletionRequested' : display === 'withdrawn' ? 'ServerRetained' : 'MaterialConflict') as never }) })).toBe(display)
+      ...(display === 'stale' ? { rejected: workOrderPredecessorUnavailable } : {}),
+      ...(display === 'pendingSync' || display === 'refused' || display === 'stale' ? {} : { outcome: outcome(guid(1), display === 'requested' ? 'CompletionRequested' : display === 'withdrawn' ? 'ServerRetained' : 'MaterialConflict') as never }) })).toBe(display)
   })
 })
 
 // ---- Device queue end to end: real WebCrypto, fake IndexedDB, scripted server ---------------------------------------------
 type Answer = { status: number; body: unknown }
-let factory: IDBFactory, replay: (c: WorkOrderCapture) => Answer, replayed: WorkOrderCapture[], allowCompletion: boolean
+let factory: IDBFactory, replay: (c: WorkOrderCapture) => Answer, replayed: WorkOrderCapture[], allowCompletion: boolean, listMore: boolean
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 const recorded = (c: WorkOrderCapture): Answer => ({ status: 200, body: outcome(c.commandId, c.operation === workOrderCompletionOperation ? 'CompletionRequested' : 'Committed',
   { baseVersion: c.baseVersion, serverVersion: 13, revision: 4, parentCommandId: c.parentCommandId ?? null, receivedAt: new Date().toISOString() }) })
 beforeEach(() => {
   factory = new IDBFactory(); vi.stubGlobal('indexedDB', factory); vi.stubGlobal('IDBKeyRange', IDBKeyRange)
   Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: { register: async () => ({ active: {} }) } })
-  replayed = []; replay = recorded; allowCompletion = true
+  replayed = []; replay = recorded; allowCompletion = true; listMore = false
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
     const path = url.replace('/api/v1/', '')
     if (path === 'auth/session') return json(200, { authenticated: true, actorId: actor, tenantId: tenant, csrfToken: 'csrf' })
@@ -128,7 +130,7 @@ beforeEach(() => {
         state: 'NotReceived', result: null, baseVersion: null, serverVersion: null, revision: null, parentCommandId: null, receivedAt: null })) })
     }
     if (path === `work-order-offline/${workOrder}/completion-requests?vesselId=${vessel}`) return json(200, { workOrderId: workOrder, vesselId: vessel, executionState: 'IN_PROGRESS',
-      executionRevision: 4, hasMore: false, qualification: 'REQUEST_PENDING_REVIEW_NOT_COMPLETION', items: [{ id: guid(6), commandId: guid(1), state: 'PENDING_REVIEW',
+      executionRevision: 4, hasMore: listMore, qualification: 'REQUEST_PENDING_REVIEW_NOT_COMPLETION', items: [{ id: guid(6), commandId: guid(1), state: 'PENDING_REVIEW',
         provenance: 'OfflineCapturedUnverified', requestedByMe: true, executionRevision: 4, evidenceHash: 'D'.repeat(64), evaluation: 'EVIDENCE_PRESENT_PENDING_HUMAN_REVIEW',
         executionChangedSince: false, capturedAt: '2026-12-13T10:00:00Z', receivedAt: '2026-12-13T10:05:00+00:00' }] })
     return json(404, { code: 'resource_unavailable' })
@@ -214,5 +216,112 @@ describe('OFF-07 screens', () => {
     for (const patch of [{ state: 'VERIFIED' }, { state: 'COMPLETED' }, { evaluation: 'READY' }, { actorId: actor }])
       expect(() => decodeCompletionRequests({ ...base, items: [{ ...item, ...patch }] }, vessel, workOrder)).toThrow()
     expect(() => decodeCompletionRequests({ ...base, vesselId: guid(9) }, vessel, workOrder)).toThrow()
+  })
+})
+
+// ---- OFF-07 independent QA fixes ---------------------------------------------------------------------------------------
+describe('OFF-07 QA #1/#6 predecessor and re-declaration rules', () => {
+  const ev = (n: number) => ({ commandId: guid(n), revision: 1, body: JSON.stringify(capture(guid(n), { operation: workOrderOfflineOperation, evidence, capturedAt: '2026-12-13T08:00:00Z' })) })
+  const done = (n: number, predecessor?: string) => ({ commandId: guid(n), revision: 1, body: JSON.stringify(capture(guid(n), predecessor ? { predecessorCommandId: predecessor } : {})) })
+  it('a completion whose predecessor was refused or discarded is stale (never waiting) and frees a new statement', () => {
+    const refused = { ...ev(1), refusal: 'offline_capture_outside_lease' as const }, c = done(4, guid(1))
+    expect(completionPredecessorUnavailable(c, [refused, c])).toBe(true)
+    expect(completionPredecessorUnavailable(c, [c])).toBe(true)
+    expect(projectWorkOrderQueue([refused, c]).completions[0].display).toBe('stale')
+    expect(canMarkCompleted([refused, c])).toBe(true)
+    // A predecessor that is merely not yet recorded keeps the statement waiting.
+    expect(completionPredecessorUnavailable(c, [ev(1), c])).toBe(false)
+    expect(projectWorkOrderQueue([ev(1), c]).completions[0].display).toBe('pendingSync')
+    expect(canMarkCompleted([ev(1), c])).toBe(false)
+    const marked = { ...c, rejected: workOrderPredecessorUnavailable }
+    expect(projectWorkOrderQueue([refused, marked])).toMatchObject({ pending: 0, rejected: [guid(4)], completions: [{ commandId: guid(4), display: 'stale' }] })
+  })
+  it('a recorded request blocks a new statement until the online execution is IN_PROGRESS at a newer revision', () => {
+    const requested = { ...done(4), outcome: outcome(guid(4), 'CompletionRequested', { revision: 3 }) as never }
+    expect(canMarkCompleted([requested])).toBe(false)
+    expect(canMarkCompleted([requested], { state: 'IN_PROGRESS', revision: 3 })).toBe(false)
+    expect(canMarkCompleted([requested], { state: 'EVIDENCE_SUBMITTED', revision: 4 })).toBe(false)
+    expect(canMarkCompleted([requested], { state: null, revision: 5 })).toBe(false)
+    expect(canMarkCompleted([requested], { state: 'IN_PROGRESS', revision: 5 })).toBe(true)
+  })
+})
+
+describe('OFF-07 QA #1 device queue', () => {
+  it('marks a completion chained on refused evidence as predecessor-unavailable without sending it, keeps it across a reload and lets it be discarded', async () => {
+    const app = await WorkOrderOfflineApplication.authorize(vessel, workOrder, null, new AbortController().signal)
+    const evidenceId = await app.capture(evidence); await tick()
+    const completionId = await app.markCompleted()
+    replay = c => c.operation === workOrderOfflineOperation ? { status: 409, body: { code: 'offline_capture_outside_lease' } } : recorded(c)
+    const errors: unknown[] = []
+    for (const row of replayOrder(await app.captures())) await app.replay(row, new AbortController().signal).catch((error: unknown) => { errors.push(error) })
+    expect(replayed.map(c => c.commandId)).toEqual([evidenceId])
+    expect(errors[1]).toBeInstanceOf(ApiError)
+    expect((errors[1] as ApiError).code).toBe(workOrderPredecessorUnavailable)
+    app.close()
+    const reloaded = await WorkOrderOfflineApplication.authorize(vessel, workOrder, guid(3), new AbortController().signal)
+    let rows = await reloaded.captures()
+    const stale = rows.find(r => r.commandId === completionId)!
+    expect(stale.rejected).toBe(workOrderPredecessorUnavailable)
+    expect(projectWorkOrderQueue(rows)).toMatchObject({ pending: 0, refused: [evidenceId], rejected: [completionId], completions: [{ commandId: completionId, display: 'stale' }] })
+    // Terminal: never re-sent; the reconnect reconciliation does not ask for it either.
+    replayed = []
+    await expect(reloaded.replay(stale, new AbortController().signal)).rejects.toThrow(ApiError)
+    expect(replayed).toEqual([])
+    expect(canMarkCompleted(rows)).toBe(true)
+    await expect(reloaded.discard(stale, false)).rejects.toThrow('discard_confirmation_required')
+    await reloaded.discard(stale, true)
+    rows = await reloaded.captures()
+    expect(rows.map(r => r.commandId)).toEqual([evidenceId])
+    // A new statement no longer names the refused evidence.
+    const again = await reloaded.markCompleted()
+    expect(JSON.parse((await reloaded.captures()).find(r => r.commandId === again)!.body)).not.toHaveProperty('predecessorCommandId')
+    reloaded.close()
+  })
+})
+
+describe('OFF-07 QA screens', () => {
+  it('keeps a completion waiting (pending sync) while the server reports its predecessor pending', async () => {
+    const user = userEvent.setup()
+    replay = c => c.operation === workOrderCompletionOperation ? { status: 409, body: { code: 'offline_predecessor_pending' } } : recorded(c)
+    render(<WorkOrderOfflinePanel vessel={vessel} workOrder={workOrder} state="IN_PROGRESS" language="en" t={executionCopy.en}/>)
+    await user.click(screen.getByRole('button', { name: executionCopy.en.offlinePrepare }))
+    await user.click(await screen.findByRole('button', { name: executionCopy.en.completionMark }))
+    await user.click(screen.getByRole('button', { name: executionCopy.en.offlineSync }))
+    expect(await screen.findByText(executionCopy.en.completionPredecessorPending)).toBeTruthy()
+    const section = screen.getByRole('region', { name: executionCopy.en.completionHeading })
+    expect(within(section).getByText(executionCopy.en.completionPendingSync)).toBeTruthy()
+    expect(screen.getByRole('button', { name: executionCopy.en.completionMark })).toBeDisabled()
+  })
+  it('shows a completion whose predecessor evidence was refused as not sent, frees a new statement and discards it only after confirmation', async () => {
+    const user = userEvent.setup()
+    const seeded = await WorkOrderOfflineApplication.authorize(vessel, workOrder, null, new AbortController().signal)
+    await seeded.capture(evidence); await tick(); const completionId = await seeded.markCompleted(); seeded.close()
+    replay = c => c.operation === workOrderOfflineOperation ? { status: 409, body: { code: 'offline_capture_outside_lease' } } : recorded(c)
+    render(<WorkOrderOfflinePanel vessel={vessel} workOrder={workOrder} state="IN_PROGRESS" language="en" t={executionCopy.en}/>)
+    await user.click(screen.getByRole('button', { name: executionCopy.en.offlinePrepare }))
+    await user.click(await screen.findByRole('button', { name: executionCopy.en.offlineSync }))
+    const section = screen.getByRole('region', { name: executionCopy.en.completionHeading })
+    const badge = await within(section).findByText(executionCopy.en.completionStale)
+    expect(badge.getAttribute('data-tone')).toBe('danger')
+    expect(replayed.every(c => c.operation === workOrderOfflineOperation)).toBe(true)
+    expect(screen.getByRole('button', { name: executionCopy.en.completionMark })).toBeEnabled()
+    const records = screen.getByTestId('offline-refused-records')
+    const item = records.querySelector(`[data-refusal="${workOrderPredecessorUnavailable}"]`) as HTMLElement
+    expect(item.textContent).toContain(executionCopy.en.completionPredecessorUnavailable)
+    const discard = within(item).getByRole('button', { name: 'Discard from device' })
+    expect(discard).toBeDisabled()
+    await user.click(within(records).getByRole('checkbox'))
+    await user.click(discard)
+    await waitFor(() => expect(within(section).queryByText(executionCopy.en.completionStale)).toBeNull())
+    expect(screen.getByTestId('offline-refused-records').querySelector(`[data-refusal="${workOrderPredecessorUnavailable}"]`)).toBeNull()
+    expect(completionId).toBeTruthy()
+  })
+  it('shows a loading state and says when only the first 25 requests are listed', async () => {
+    listMore = true
+    render(<WorkOrderCompletionRequests vessel={vessel} workOrder={workOrder} t={executionCopy.en}/>)
+    expect(screen.getByText(executionCopy.en.requestsLoading).getAttribute('data-state')).toBe('loading')
+    const list = await screen.findByRole('region', { name: executionCopy.en.requestsHeading })
+    expect(within(list).getByText(executionCopy.en.requestsMore)).toBeTruthy()
+    expect(screen.queryByText(executionCopy.en.requestsLoading)).toBeNull()
   })
 })

@@ -104,3 +104,15 @@ describe('durable queue presentation and per-resource ordering', () => {
     expect(resolved.get(op(2))).toEqual({ state: 'pending', sendable: true })
   })
 })
+
+describe('OFF-07 QA #9 completion request receipt', () => {
+  const woRef = (n: number): SyncOperationRef => ({ ...ref(n), domain: 'WorkOrderEvidence' })
+  const woItem = (n: number, extra: object) => ({ ...item(n, 'Recorded', extra), domain: 'WorkOrderEvidence' })
+  it('accepts CompletionRequested only as a recorded WorkOrderEvidence receipt and shows it as recorded, never completed', () => {
+    const requested = { ...recorded, result: 'CompletionRequested' }
+    expect(decodeSyncResult(body([woItem(1, requested)]), vessel, [woRef(1)])[0].result).toBe('CompletionRequested')
+    expect(() => decodeSyncResult(body([item(1, 'Recorded', requested)]), vessel, [ref(1)])).toThrow()
+    expect(() => decodeSyncResult(body([woItem(1, { ...recorded, result: 'Completed' })]), vessel, [woRef(1)])).toThrow()
+    expect(queueDisplayState({ operationId: op(1), resourceKey: 'wo/A', capturedAt: '2026-11-19T10:00:00Z', outcome: { result: 'CompletionRequested' } })).toBe('recorded')
+  })
+})

@@ -40,6 +40,25 @@ public sealed class WorkOrderCompletionRequestPolicyTests
         Assert.False(policy.Configured);
     }
 
+    // OFF-07 QA #4: the opt-in is part of the fingerprint only while on. Enabling it invalidates every enrollment made while
+    // it was off; disabling it again invalidates the enrollments made while it was on and makes the pre-enable enrollments
+    // match again (they never carried the completion operation, so they can still replay evidence only).
+    [Fact]
+    public void Toggling_the_opt_in_moves_the_fingerprint_and_switching_it_off_restores_the_pre_enable_fingerprint()
+    {
+        Guid tenant = Guid.NewGuid(), actor = Guid.NewGuid(), vessel = Guid.NewGuid();
+        var policy = Policy(tenant, actor, vessel);var settings = new WorkOrderOfflineSettings { Policy = policy };
+        var preEnable = settings.For(tenant, actor, vessel, Now)!.Fingerprint();
+        policy.AllowCompletionRequest = true;
+        var enabled = settings.For(tenant, actor, vessel, Now)!.Fingerprint();
+        Assert.NotEqual(preEnable, enabled);
+        policy.AllowCompletionRequest = false;
+        var disabled = settings.For(tenant, actor, vessel, Now)!;
+        Assert.Equal(preEnable, disabled.Fingerprint());
+        Assert.NotEqual(enabled, disabled.Fingerprint());
+        Assert.False(disabled.AllowCompletionRequest);
+    }
+
     [Fact]
     public void The_offline_operations_are_the_evidence_capture_and_the_completion_request_only()
     {

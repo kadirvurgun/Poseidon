@@ -205,7 +205,7 @@ export function WorkOrderExecutionPanel({ vessel, workOrder, language }: { vesse
       {current.state === 'EVIDENCE_SUBMITTED' && current.gate.state === 'REVIEW_REQUIRED' && <p role="note">{t.verifyNeedsPolicy}</p>}
       {caps.canRelease && current.state !== 'VERIFIED' && current.state !== 'CLOSED' && !current.executedByCurrentActor && <details><summary>{t.changeRequired}</summary>{requirementPicker}
         <EnterpriseActions align="start" aria-label={t.changeRequired}>{act('REQUIREMENTS', t.saveRequired, { requiredEvidence: required }, !configured || required.length === 0)}</EnterpriseActions></details>}
-      {caps.offline.supported && <WorkOrderOfflinePanel vessel={vessel} workOrder={workOrder} state={current.state} language={language} t={t} onSynced={() => setReload(n => n + 1)}/>}
+      {caps.offline.supported && <WorkOrderOfflinePanel vessel={vessel} workOrder={workOrder} state={current.state} revision={current.revision} language={language} t={t} onSynced={() => setReload(n => n + 1)}/>}
       {!caps.offline.supported && <p className="work-order-hint">{t.offlineUnavailable}</p>}
       {online && <WorkOrderCompletionRequests vessel={vessel} workOrder={workOrder} t={t} reload={reload}/>}
     </>}

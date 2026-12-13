@@ -1969,7 +1969,11 @@
       "requestsEmpty": "Nenhuma solicitação de conclusão.",
       "requestsMine": "Solicitado por você",
       "requestsChanged": "A ordem de serviço mudou após esta solicitação",
-      "requestsUnavailable": "Não foi possível carregar as solicitações de conclusão."
+      "requestsUnavailable": "Não foi possível carregar as solicitações de conclusão.",
+      "completionStale": "Não enviada: a evidência anterior na qual se baseava não está mais disponível",
+      "completionPredecessorUnavailable": "A evidência anterior na qual esta declaração de conclusão se baseava foi recusada ou descartada neste dispositivo. Ela não será enviada; descarte-a (com confirmação) e marque como concluído novamente se o trabalho estiver terminado.",
+      "requestsLoading": "Carregando solicitações de conclusão…",
+      "requestsMore": "Há mais solicitações; exibindo as primeiras 25."
     },
     "CriticalSpares_tsx_copy": {
       "title": "Sobressalentes críticos e requisições",

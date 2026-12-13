@@ -112,8 +112,11 @@ public sealed partial class DirectoryWorkspaceTests
         await AssertCode(await DeliverWorkOrder(c,e,CompletionCaptured(e)),HttpStatusCode.Forbidden,"human_authority_required");
         host.Services.GetRequiredService<FederationSettings>().Memberships[0].ActorKind="Human";
         // Switching the opt-in off changes the policy fingerprint: the enrollment can no longer replay anything.
+        // OFF-07 QA #4: the refusal comes from the fingerprint branch (Matches), not from the opt-in check, because an
+        // evidence capture, which the opt-in never gates, is refused with the same code on this enrollment.
         policy.AllowCompletionRequest=false;
         await AssertCode(await DeliverWorkOrder(c,e,CompletionCaptured(e)),HttpStatusCode.Forbidden,"offline_policy_denied");
+        await AssertCode(await DeliverWorkOrder(c,e,WorkOrderCaptured(e,new([new("X","1")],[],[]))),HttpStatusCode.Forbidden,"offline_policy_denied");
         policy.AllowCompletionRequest=true;
         // OFF-01: a capture time outside every issued lease window is refused.
         await AssertCode(await DeliverWorkOrder(c,e,CompletionCaptured(e) with{CapturedAt=e.ServerTime.AddDays(-2)}),HttpStatusCode.Conflict,"offline_capture_outside_lease");
@@ -125,5 +128,88 @@ public sealed partial class DirectoryWorkspaceTests
         var settings=host.Services.GetRequiredService<FederationSettings>();var m=settings.Memberships[0];
         settings.Memberships[0]=m with{Permissions=[..m.Permissions.Where(p=>p!="workorder.read")]};await Token(c);
         await AssertCode(await c.GetAsync(CompletionRequestsPath(started.WorkOrderId),Ct),HttpStatusCode.Forbidden,"permission_denied");
+    }
+
+    // OFF-07 QA #9: replay addressed to another tenant's vessel never reaches the enrollment (uniform gate denial, no
+    // existence disclosure); an unknown enrollment is 404; the list of a foreign-tenant vessel is 404. Nothing is recorded.
+    private async Task<HttpResponseMessage> DeliverWorkOrderAt(HttpClient c,WorkOrderOfflineContextDto e,WorkOrderOfflineCapture capture,Guid vessel,Guid? enrollment=null) {
+        await Token(c);var body=JsonSerializer.Serialize(capture,new JsonSerializerOptions(JsonSerializerDefaults.Web));var digest=Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(body)));
+        using var message=new HttpRequestMessage(HttpMethod.Post,$"/api/v1/work-order-offline/{e.WorkOrderId:D}/{enrollment??e.Id:D}/replay?vesselId={vessel:D}"){Content=new StringContent(body,Encoding.UTF8,"application/json")};
+        message.Headers.Add("Idempotency-Key",capture.CommandId.ToString("D"));message.Headers.Add("X-Offline-Hash",digest);
+        message.Headers.Add("X-Offline-Signature",Convert.ToBase64String(offlineTestKeys[e.Id].SignData(Encoding.UTF8.GetBytes(digest),HashAlgorithmName.SHA256,DSASignatureFormat.IeeeP1363FixedFieldConcatenation)));
+        return await c.SendAsync(message,Ct);
+    }
+
+    [Fact]
+    [Trait("Requirement","RAD-001-AC5")]
+    public async Task Completion_list_and_replay_never_cross_the_tenant_boundary() {
+        var clock=new DailyOfflineClock();var engineer=Guid.NewGuid();await using var host=WorkOrderOfflineHost(clock,engineer);using var c=Client(host);
+        host.Services.GetRequiredService<WorkOrderOfflineSettings>().Policy!.AllowCompletionRequest=true;
+        var started=await InProgressWorkOrder(c,host.Services,engineer);var e=await EnrollWorkOrderOffline(c,started.WorkOrderId);
+        var foreign=seed.Vessels.First(v=>v.TenantId!=SeedVessel.TenantId);
+        await Token(c);
+        await AssertCode(await c.GetAsync(CompletionRequestsPath(started.WorkOrderId,foreign.Id),Ct),HttpStatusCode.NotFound,"resource_unavailable");
+        await AssertCode(await DeliverWorkOrderAt(c,e,CompletionCaptured(e),foreign.Id),HttpStatusCode.Forbidden,"permission_denied");
+        await AssertCode(await DeliverWorkOrderAt(c,e,CompletionCaptured(e),SeedVessel.Id,Guid.NewGuid()),HttpStatusCode.NotFound,"resource_unavailable");
+        await using var db=Db();
+        Assert.False(await db.WorkOrderCompletionRequests.AnyAsync(r=>r.WorkOrderId==started.WorkOrderId,Ct));
+        Assert.False(await db.WorkOrderOfflineOutcomes.AnyAsync(o=>o.WorkOrderId==started.WorkOrderId,Ct));
+    }
+
+    // OFF-07 QA #9 + #2: a completion chained on an evidence capture that is still an unresolved MaterialConflict is itself a
+    // material conflict; after that capture is resolved by keepServer (its local evidence discarded) a new completion chained
+    // on it is still a material conflict. No request is recorded either way.
+    [Fact]
+    [Trait("Requirement","RAD-001-AC5")]
+    [Trait("Requirement","RAD-002-AC2")]
+    public async Task Completion_chained_on_an_unresolved_or_server_retained_evidence_conflict_is_a_material_conflict() {
+        var clock=new DailyOfflineClock();var engineer=Guid.NewGuid();await using var host=WorkOrderOfflineHost(clock,engineer);using var c=Client(host);
+        host.Services.GetRequiredService<WorkOrderOfflineSettings>().Policy!.AllowCompletionRequest=true;
+        var started=await InProgressWorkOrder(c,host.Services,engineer);var e=await EnrollWorkOrderOffline(c,started.WorkOrderId);
+        await ExecutionOk(await Send(c,ExecutionPath(started.WorkOrderId,"/evidence"),new WorkOrderExecutionEvidenceCommand(started.WorkOrderId,started.Version,started.Revision,
+            new([new("FICTIONAL-PRESSURE","7.1","bar")],[],[])),update:true));
+        var evidence=WorkOrderCaptured(e,new([new("FICTIONAL-PRESSURE","6.9","bar")],[],[],"FICTIONAL offline"));
+        using(var first=await DeliverWorkOrder(c,e,evidence))Assert.Equal("MaterialConflict",OfflineResult(await first.Content.ReadAsStringAsync(Ct)).Result);
+        using(var open=await DeliverWorkOrder(c,e,CompletionCaptured(e,evidence.CommandId)))Assert.Equal("MaterialConflict",OfflineResult(await open.Content.ReadAsStringAsync(Ct)).Result);
+        var detail=(await c.GetFromJsonAsync<WorkOrderOfflineConflictDto>("/api/v1/"+WorkOrderOfflinePath(started.WorkOrderId,e.Id,"conflicts/"+evidence.CommandId),Ct))!;
+        var keep=WorkOrderCaptured(e,null) with{BaseVersion=detail.CurrentVersion,ParentCommandId=evidence.CommandId,ExpectedServerVersion=detail.CurrentVersion,Choice="keepServer",ReasonCode="CURRENT_SERVER_RETAINED"};
+        using(var kept=await DeliverWorkOrder(c,e,keep))Assert.Equal("ServerRetained",OfflineResult(await kept.Content.ReadAsStringAsync(Ct)).Result);
+        using(var later=await DeliverWorkOrder(c,e,CompletionCaptured(e,evidence.CommandId)))Assert.Equal("MaterialConflict",OfflineResult(await later.Content.ReadAsStringAsync(Ct)).Result);
+        await using var db=Db();Assert.False(await db.WorkOrderCompletionRequests.AnyAsync(r=>r.WorkOrderId==started.WorkOrderId,Ct));
+        Assert.Equal("IN_PROGRESS",(await ExecutionView(c,started.WorkOrderId)).Current!.State);
+    }
+
+    // OFF-07 QA #9 + #6: after a recorded request the work order is submitted and RETURNED to IN_PROGRESS online. A new
+    // completion statement on the same enrollment is a material conflict (the execution moved on); the explicit human
+    // useCaptured resolution records a second, separate request pending review. The execution state is never changed.
+    [Fact]
+    [Trait("Requirement","RAD-001-AC5")]
+    public async Task After_a_return_to_in_progress_a_new_completion_resolved_with_use_captured_is_a_second_pending_request() {
+        var clock=new DailyOfflineClock();var engineer=Guid.NewGuid();var verifier=Guid.NewGuid();await using var host=WorkOrderOfflineHost(clock,engineer);using var c=Client(host);
+        host.Services.GetRequiredService<WorkOrderOfflineSettings>().Policy!.AllowCompletionRequest=true;
+        var started=await InProgressWorkOrder(c,host.Services,engineer);var e=await EnrollWorkOrderOffline(c,started.WorkOrderId);
+        var evidence=WorkOrderCaptured(e,new([new("FICTIONAL-VIB","4.2","mm/s")],[],[],"FICTIONAL offline work done"));
+        using(var first=await DeliverWorkOrder(c,e,evidence))Assert.Equal("Committed",OfflineResult(await first.Content.ReadAsStringAsync(Ct)).Result);
+        using(var requested=await DeliverWorkOrder(c,e,CompletionCaptured(e,evidence.CommandId)))Assert.Equal("CompletionRequested",OfflineResult(await requested.Content.ReadAsStringAsync(Ct)).Result);
+        var current=(await ExecutionView(c,started.WorkOrderId)).Current!;
+        var submitted=await ExecutionOk(await ExecutionTransition(c,current,"SUBMIT",current.EvidenceHash));
+        ExecutionActor(host.Services,verifier,"Human","workorder.verify");await Token(c);
+        var returned=await ExecutionOk(await ExecutionTransition(c,submitted,"RETURN",submitted.EvidenceHash,"EVIDENCE_INSUFFICIENT"));Assert.Equal("IN_PROGRESS",returned.State);
+        ExecutionActor(host.Services,engineer,"Human","workorder.execute");await Token(c);
+        var again=CompletionCaptured(e,evidence.CommandId);
+        using(var conflicted=await DeliverWorkOrder(c,e,again))Assert.Equal("MaterialConflict",OfflineResult(await conflicted.Content.ReadAsStringAsync(Ct)).Result);
+        var detail=(await c.GetFromJsonAsync<WorkOrderOfflineConflictDto>("/api/v1/"+WorkOrderOfflinePath(started.WorkOrderId,e.Id,"conflicts/"+again.CommandId),Ct))!;
+        Assert.Equal("IN_PROGRESS",detail.CurrentState);Assert.Equal(new[]{"keepServer","useCaptured"},detail.Choices);
+        var use=CompletionCaptured(e) with{BaseVersion=detail.CurrentVersion,ParentCommandId=again.CommandId,ExpectedServerVersion=detail.CurrentVersion,Choice="useCaptured",ReasonCode="INPUT_CORRECTED"};
+        using(var resolved=await DeliverWorkOrder(c,e,use)) {
+            var outcome=OfflineResult(await resolved.Content.ReadAsStringAsync(Ct));Assert.Equal("CompletionRequested",outcome.Result);Assert.Equal(again.CommandId,outcome.ParentCommandId);
+        }
+        Assert.Equal("IN_PROGRESS",(await ExecutionView(c,started.WorkOrderId)).Current!.State);
+        await using var db=Db();
+        var requests=await db.WorkOrderCompletionRequests.Where(r=>r.WorkOrderId==started.WorkOrderId).ToArrayAsync(Ct);
+        Assert.Equal(2,requests.Length);Assert.All(requests,r=>Assert.Equal("PENDING_REVIEW",r.State));
+        Assert.Equal(returned.Revision,Assert.Single(requests,r=>r.CommandId==use.CommandId).ExecutionRevision);
+        var list=(await c.GetFromJsonAsync<WorkOrderCompletionRequestListDto>(CompletionRequestsPath(started.WorkOrderId),Ct))!;
+        Assert.Equal(2,list.Items.Length);Assert.Single(list.Items,i=>!i.ExecutionChangedSince);Assert.False(list.HasMore);
     }
 }
