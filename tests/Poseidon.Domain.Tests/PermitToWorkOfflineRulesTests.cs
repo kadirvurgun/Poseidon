@@ -99,4 +99,29 @@ public sealed class PermitToWorkOfflineRulesTests
         // An older offline OUTSIDE reading does not override a newer online reading.
         Assert.Same(onlineOk, PermitToWorkOfflineRules.GasEvidence(Limits, onlineOk, offlineBad with { MeasuredAt = Now.AddHours(-2) }));
     }
+
+    [Fact]
+    public void Any_offline_outside_reading_newer_than_the_latest_online_reading_keeps_the_gas_gate_blocked()
+    {
+        // QA OFF-05 #1: 08:00 online WITHIN, 09:00 offline OUTSIDE (LEL 15 %), 09:30 offline WITHIN. The later offline
+        // in-limits reading must not reopen the gate: only an online re-measurement after 09:00 does.
+        var online0800 = new PermitGasValues(20.9m, 0m, 0m, 0m, DateOnly.FromDateTime(Now.UtcDateTime).AddDays(30), Now.AddHours(-2));
+        var offline0900 = online0800 with { Lel = 15m, MeasuredAt = Now.AddHours(-1) };
+        var offline0930 = online0800 with { MeasuredAt = Now.AddMinutes(-30) };
+        var latest = PermitToWorkOfflineRules.GasEvidence(Limits, online0800, [offline0900, offline0930]);
+        Assert.Same(offline0900, latest);
+        Assert.Equal("OUTSIDE", PermitToWorkPolicy.GasResult(Limits, latest!));
+        var content = PermitContent.Empty with { GasTestRequired = "YES" };
+        Assert.Equal("BLOCKED", PermitToWorkPolicy.GasCheck(content, Limits, latest, Now).State);
+        // Order of the offline rows does not matter, and with no online reading at all the OUTSIDE one is still read.
+        Assert.Same(offline0900, PermitToWorkOfflineRules.GasEvidence(Limits, online0800, [offline0930, offline0900]));
+        Assert.Same(offline0900, PermitToWorkOfflineRules.GasEvidence(Limits, null, [offline0930, offline0900]));
+        // The newest of several OUTSIDE offline readings is read.
+        var offline0945 = offline0900 with { MeasuredAt = Now.AddMinutes(-15), O2 = 17m };
+        Assert.Same(offline0945, PermitToWorkOfflineRules.GasEvidence(Limits, online0800, [offline0900, offline0930, offline0945]));
+        // A person measuring again online after the OUTSIDE reading is the only way back to the online evidence.
+        var online0940 = online0800 with { MeasuredAt = Now.AddMinutes(-20) };
+        Assert.Same(online0940, PermitToWorkOfflineRules.GasEvidence(Limits, online0940, [offline0900, offline0930]));
+        Assert.Equal("OK", PermitToWorkPolicy.GasCheck(content, Limits, online0940, Now).State);
+    }
 }

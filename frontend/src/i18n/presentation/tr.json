@@ -222,7 +222,10 @@
    "primary_source_required": "Resmî kabulden önce birincil kaynak metnini (yayımlayan kuruluş, konum) bağlayın. Bu olmadan kayıt en fazla Prensipte onay aşamasına ilerleyebilir.",
    "duplicate_imo": "Bu IMO numarası başka bir gemide kayıtlı. Numarayı veya diğer geminin kaydını kontrol edin.",
    "offline_capture_outside_lease": "Kayıt, o anda geçerli hiçbir çevrimdışı kira süresi içinde alınmamış; hiçbir şey uygulanmadı.",
-   "offline_authority_withdrawn": "Bu çevrimdışı işlem için yetkiniz geri alındı; hiçbir şey uygulanmadı."
+   "offline_authority_withdrawn": "Bu çevrimdışı işlem için yetkiniz geri alındı; hiçbir şey uygulanmadı.",
+   "offline_permit_exists": "Bu kimlikle bir iş izni zaten var; çevrimdışı taslak yeniden oluşturulmadı.",
+   "offline_predecessor_pending": "Bu izne ait önceki bir çevrimdışı değişiklik henüz kaydedilmedi; önce o gönderilir.",
+   "permit_state_locked": "İznin mevcut durumu bu çevrimdışı değişikliğe izin vermiyor; hiçbir şey uygulanmadı."
   }
  },
  "code": {

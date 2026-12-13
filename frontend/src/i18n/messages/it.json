@@ -12157,7 +12157,21 @@
       "f_plannedFrom": "Previsto dal",
       "f_plannedTo": "Previsto al",
       "f_isolationRequired": "Isolamento richiesto",
-      "f_gasTestRequired": "Test gas richiesto"
+      "f_gasTestRequired": "Test gas richiesto",
+      "status_recorded": "Registrato sul server · acquisito offline, non verificato",
+      "status_rejected": "Rifiutato dal server · conservato su questo dispositivo",
+      "rejected": "Rifiutato dal server ({{code}}). Nulla è stato applicato. Il record resta su questo dispositivo: correggilo online e acquisiscilo di nuovo, oppure eliminalo.",
+      "rejectedPredecessor": "Non inviato: la precedente modifica offline su cui si basa è stata rifiutata o eliminata. Nulla è stato applicato. Verificalo: acquisiscilo di nuovo online sul permesso attuale, oppure eliminalo.",
+      "rejectedStatus": "Il server ha rifiutato un record: nulla è stato applicato e resta su questo dispositivo. Gli altri record in coda sono stati comunque inviati. Scegli se conservarlo o eliminarlo.",
+      "syncStopped": "Invio interrotto ({{reason}}). I record non inviati restano su questo dispositivo e vengono inviati al prossimo tentativo.",
+      "gasTimeInvalid": "L'ora della misurazione deve essere compresa tra 24 ore prima e 5 minuti dopo adesso. Nulla è stato messo in coda.",
+      "noContentDifference": "I campi di contenuto sono uguali; la copia del server è cambiata in altro modo (ad esempio una nuova revisione).",
+      "removalsWarning": "Applicare la tua copia offline rimuove questi elementi presenti solo nella copia del server:",
+      "removalsConfirm": "Ho controllato questi elementi e accetto che vengano rimossi dal permesso.",
+      "f_riskAssessmentId": "Valutazione dei rischi",
+      "f_team": "Squadra",
+      "f_hazards": "Pericoli e controlli",
+      "f_equipmentIds": "Riferimenti attrezzature"
     }
   },
   "pairs": {

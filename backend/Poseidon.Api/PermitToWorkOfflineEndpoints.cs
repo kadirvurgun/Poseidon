@@ -49,6 +49,8 @@ public sealed record PermitToWorkOfflineConflictDto(Guid CommandId, Guid Enrollm
 // and digest returns the immutable first outcome; the same key with another body is 409 offline_command_reused. A capture
 // against a permit that changed since its base version is a MaterialConflict listed in the conflict center and resolved only
 // by a reasoned human command (keepServer / useCaptured). A replay never moves a permit to any approval/issued/active state.
+internal sealed class OfflineReplayInvariantException() : Exception("An offline permit replay broke a replay invariant.");
+
 public static class PermitToWorkOfflineEndpoints
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { PropertyNameCaseInsensitive = false, MaxDepth = 16, UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow };
@@ -247,6 +249,10 @@ public static class PermitToWorkOfflineEndpoints
         }
         catch (Exception ex) when (ex is JsonException or InvalidDataException) { return await Fail(h, 400, "invalid_request"); }
         catch (Exception ex) when (ex is DbUpdateConcurrencyException || PostgresFailure.IsDatabase(ex)) { return await Failure(h, ex); }
+        // QA OFF-05 #4: a broken replay invariant (workflow state moved, unsupported operation) or a storage guard refusal
+        // (append-only / never-rewritten rows) rolls the transaction back (no commit) and answers a closed, audited code
+        // instead of an unhandled 500. The device keeps its record; nothing was applied.
+        catch (Exception ex) when (ex is OfflineReplayInvariantException or InvalidOperationException or CryptographicException) { return await Fail(h, 500, "offline_replay_invariant"); }
         finally { if (tx != null) await tx.DisposeAsync(); }
         var saved = committed!;
         if (action is "revoke" or "lost" or "cleanup")
@@ -292,7 +298,7 @@ public static class PermitToWorkOfflineEndpoints
             values.Gas.O2, values.Gas.Lel, values.Gas.H2s, values.Gas.Co, values.Gas.Device, values.Gas.CalibrationDueOn), now, db, ct), capturedAt),
         PermitToWorkOfflineRules.Isolation => PermitToWorkEndpoints.Isolation(new(writer, vessel, permit, null, new PermitIsolationCommand(version, values.Isolation!.PointId, "ADD",
             values.Isolation.Description, values.Isolation.Method, values.Isolation.AssetId), now, db, ct), capturedOffline: true),
-        _ => throw new InvalidOperationException("Unsupported offline permit operation."),
+        _ => throw new OfflineReplayInvariantException(),
     };
     private static async Task<IResult> Replay(HttpContext h, PoseidonDbContext db, IDbContextTransaction tx, PermitToWorkOfflineEnrollment e)
     {
@@ -345,6 +351,8 @@ public static class PermitToWorkOfflineEndpoints
             if (head == null) return await Fail(h, 404, "resource_unavailable");
             if (capture.ParentCommandId == null)
             {
+                // The base the device edited: its own read (BaseRevision), or for a chained capture what its predecessor left (QA OFF-05 #6).
+                var effectiveRevision = capture.BaseRevision; PermitContent? chainedBase = null; var chainedOnConflict = false;
                 if (capture.PredecessorCommandId is { } prior)
                 {
                     // Chained capture: its effective base is what its predecessor left on the server.
@@ -352,13 +360,21 @@ public static class PermitToWorkOfflineEndpoints
                     if (prev == null) return await Fail(h, 409, "offline_predecessor_pending");
                     if (prev.PermitId != capture.PermitId || prev.CapturedAt > capture.CapturedAt.ToUniversalTime() ||
                         prev.Operation != PermitToWorkOfflineRules.Create && prev.BaseVersion != capture.BaseVersion) return await Fail(h, 400, "invalid_offline_command");
-                    (baseVersion, baseRevision) = prev.Result == PermitToWorkOfflineRules.Committed ? (prev.ServerVersion, prev.Revision) : (0u, capture.BaseRevision);
+                    if (prev.Result == PermitToWorkOfflineRules.Committed) (baseVersion, baseRevision, effectiveRevision) = (prev.ServerVersion, prev.Revision, prev.Revision);
+                    else
+                    {
+                        // The predecessor left nothing on the server (conflict): this capture conflicts too, and the base it was
+                        // built on is the predecessor's own captured content (what the person saw on the device), not the old read.
+                        baseVersion = 0; chainedOnConflict = true;
+                        var pv = Private(h, e, prev.ProtectedContext); chainedBase = pv.Local ?? pv.Base;
+                    }
                 }
-                // The base the device edited must be a real revision of this permit (its content is kept for the conflict view).
-                var baseRow = await db.WorkPermitEvents.AsNoTracking().Where(x => x.PermitId == head.Id && x.VesselId == e.VesselId && x.Revision == capture.BaseRevision)
+                // The base revision must be a real revision of this permit (its content is kept for the conflict view).
+                var baseRow = await db.WorkPermitEvents.AsNoTracking().Where(x => x.PermitId == head.Id && x.VesselId == e.VesselId && x.Revision == effectiveRevision)
                     .Select(x => x.ContentJson).SingleOrDefaultAsync(ct);
-                if (baseRow == null || capture.BaseRevision > head.Revision || head.Version == baseVersion && head.Revision != baseRevision) return await Fail(h, 409, "offline_conflict_changed");
-                values = new(operation, capture.BaseRevision, PermitToWorkEndpoints.Content(baseRow), capture.Content, PermitToWorkEndpoints.Content(head.ContentJson), capture.Gas, capture.Isolation);
+                if (baseRow == null || effectiveRevision > head.Revision || head.Version == baseVersion && head.Revision != baseRevision) return await Fail(h, 409, "offline_conflict_changed");
+                values = new(operation, effectiveRevision, chainedOnConflict ? chainedBase : PermitToWorkEndpoints.Content(baseRow), capture.Content,
+                    PermitToWorkEndpoints.Content(head.ContentJson), capture.Gas, capture.Isolation);
             }
             else
             {
@@ -384,7 +400,7 @@ public static class PermitToWorkOfflineEndpoints
             if (applied.Status != 200) return await Fail(h, applied.Status, applied.Code ?? "invalid_request");
             var after = await db.WorkPermits.SingleAsync(r => r.Id == capture.PermitId && r.VesselId == e.VesselId, ct);
             // Defense in depth: an offline replay never changes the workflow state (never ISSUED/ACTIVE/approval).
-            if (after.State != PermitToWorkOfflineRules.StateAfter(operation, before)) throw new InvalidOperationException("An offline permit replay must not change the workflow state.");
+            if (after.State != PermitToWorkOfflineRules.StateAfter(operation, before)) throw new OfflineReplayInvariantException();
             serverVersion = after.Version; revision = after.Revision; state = after.State;
         }
         var outcome = new PermitToWorkOfflineResult(capture.CommandId, operation, result, capture.PermitId, capture.BaseVersion, serverVersion, revision, state, capture.ParentCommandId, now);

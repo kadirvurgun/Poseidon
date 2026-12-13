@@ -12157,7 +12157,21 @@
       "f_plannedFrom": "Previsto desde",
       "f_plannedTo": "Previsto hasta",
       "f_isolationRequired": "Aislamiento requerido",
-      "f_gasTestRequired": "Prueba de gas requerida"
+      "f_gasTestRequired": "Prueba de gas requerida",
+      "status_recorded": "Registrado en el servidor · capturado sin conexión, no verificado",
+      "status_rejected": "Rechazado por el servidor · se conserva en este dispositivo",
+      "rejected": "Rechazado por el servidor ({{code}}). No se aplicó nada. El registro se conserva en este dispositivo: corríjalo en línea y vuelva a capturarlo, o descártelo.",
+      "rejectedPredecessor": "No enviado: el cambio sin conexión anterior en el que se basa fue rechazado o descartado. No se aplicó nada. Revíselo: vuelva a capturarlo en línea sobre el permiso actual, o descártelo.",
+      "rejectedStatus": "El servidor rechazó un registro: no se aplicó nada y se conserva en este dispositivo. Los demás registros en cola se enviaron igualmente. Elija conservarlo o descartarlo.",
+      "syncStopped": "Envío detenido ({{reason}}). Los registros no enviados permanecen en este dispositivo y se envían en el próximo intento.",
+      "gasTimeInvalid": "La hora de medición debe estar entre 24 horas antes y 5 minutos después de ahora. No se puso nada en cola.",
+      "noContentDifference": "Los campos de contenido son iguales; la copia del servidor cambió de otra forma (por ejemplo, una nueva revisión).",
+      "removalsWarning": "Aplicar su copia sin conexión elimina estos elementos que solo existen en la copia del servidor:",
+      "removalsConfirm": "He revisado estos elementos y acepto que se eliminen del permiso.",
+      "f_riskAssessmentId": "Evaluación de riesgos",
+      "f_team": "Equipo",
+      "f_hazards": "Peligros y controles",
+      "f_equipmentIds": "Referencias de equipos"
     }
   },
   "pairs": {

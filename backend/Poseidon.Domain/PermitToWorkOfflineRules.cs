@@ -49,10 +49,15 @@ public static class PermitToWorkOfflineRules
         measuredAt <= capturedAt.AddMinutes(5) && measuredAt >= capturedAt.AddHours(-24);
 
     // The reading the gas gate reads: the latest ONLINE reading. An offline-captured reading is never evidence that
-    // the atmosphere is acceptable; it may only make the gate stricter: a newer offline reading OUTSIDE the approved
-    // limits is read (BLOCKED / REVIEW_REQUIRED) until a person measures again online.
+    // the atmosphere is acceptable; it may only make the gate stricter. EVERY offline reading OUTSIDE the approved limits
+    // that is not older than the latest online reading is read (BLOCKED / REVIEW_REQUIRED) until a person measures again
+    // online, even when a later offline reading is inside the limits (QA OFF-05 #1: 08:00 online WITHIN, 09:00 offline
+    // OUTSIDE, 09:30 offline WITHIN stays blocked). The newest such OUTSIDE reading is returned.
+    public static PermitGasValues? GasEvidence(PermitGasLimits? limits, PermitGasValues? online, IEnumerable<PermitGasValues> offline) =>
+        offline.Where(o => (online == null || o.MeasuredAt >= online.MeasuredAt) && PermitToWorkPolicy.GasResult(limits, o) == "OUTSIDE")
+            .OrderByDescending(o => o.MeasuredAt).FirstOrDefault() ?? online;
     public static PermitGasValues? GasEvidence(PermitGasLimits? limits, PermitGasValues? online, PermitGasValues? offline) =>
-        offline != null && (online == null || offline.MeasuredAt > online.MeasuredAt) && PermitToWorkPolicy.GasResult(limits, offline) == "OUTSIDE" ? offline : online;
+        GasEvidence(limits, online, offline == null ? [] : [offline]);
 
     // Steps are never offline operations (the names do not overlap by construction; checked by tests).
     public static bool IsOfflineOperation(string? value) => value != null && Operations.Contains(value, StringComparer.Ordinal);

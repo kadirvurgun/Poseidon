@@ -12157,7 +12157,21 @@
       "f_plannedFrom": "Prévu du",
       "f_plannedTo": "Prévu au",
       "f_isolationRequired": "Isolement requis",
-      "f_gasTestRequired": "Test de gaz requis"
+      "f_gasTestRequired": "Test de gaz requis",
+      "status_recorded": "Enregistré sur le serveur · saisi hors ligne, non vérifié",
+      "status_rejected": "Rejeté par le serveur · conservé sur cet appareil",
+      "rejected": "Rejeté par le serveur ({{code}}). Rien n'a été appliqué. L'enregistrement reste sur cet appareil : corrigez-le en ligne et saisissez-le à nouveau, ou supprimez-le.",
+      "rejectedPredecessor": "Non envoyé : la modification hors ligne précédente sur laquelle il s'appuie a été refusée ou supprimée. Rien n'a été appliqué. Examinez-le : saisissez-le à nouveau en ligne sur le permis actuel, ou supprimez-le.",
+      "rejectedStatus": "Le serveur a rejeté un enregistrement : rien n'a été appliqué et il reste sur cet appareil. Les autres enregistrements en file ont tout de même été envoyés. Choisissez de le conserver ou de le supprimer.",
+      "syncStopped": "Envoi interrompu ({{reason}}). Les enregistrements non envoyés restent sur cet appareil et seront envoyés à la prochaine tentative.",
+      "gasTimeInvalid": "L'heure de mesure doit se situer entre 24 heures avant et 5 minutes après maintenant. Rien n'a été mis en file.",
+      "noContentDifference": "Les champs de contenu sont identiques ; la copie du serveur a changé autrement (par exemple une nouvelle révision).",
+      "removalsWarning": "Appliquer votre copie hors ligne supprime ces éléments qui n'existent que dans la copie du serveur :",
+      "removalsConfirm": "J'ai vérifié ces éléments et j'accepte qu'ils soient retirés du permis.",
+      "f_riskAssessmentId": "Évaluation des risques",
+      "f_team": "Équipe",
+      "f_hazards": "Dangers et mesures de maîtrise",
+      "f_equipmentIds": "Références d'équipement"
     }
   },
   "pairs": {

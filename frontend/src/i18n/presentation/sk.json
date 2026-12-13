@@ -222,7 +222,10 @@
    "primary_source_required": "Pred formálnym prijatím pripojte primárny text (vydávajúci orgán, odkaz). Bez neho môže záznam postúpiť najviac do stavu „Schválené v zásade“.",
    "duplicate_imo": "Toto číslo IMO je už zapísané pri inom plavidle. Skontrolujte číslo alebo záznam druhého plavidla.",
    "offline_capture_outside_lease": "Záznam bol zaznamenaný mimo akéhokoľvek offline oprávnenia platného v tom čase; nič sa nepoužilo.",
-   "offline_authority_withdrawn": "Vaše oprávnenie na túto offline akciu bolo odobraté; nič sa nepoužilo."
+   "offline_authority_withdrawn": "Vaše oprávnenie na túto offline akciu bolo odobraté; nič sa nepoužilo.",
+   "offline_permit_exists": "Povolenie s týmto identifikátorom už existuje; offline koncept sa znova nevytvoril.",
+   "offline_predecessor_pending": "Predchádzajúca offline zmena tohto povolenia ešte nie je zaznamenaná; odošle sa ako prvá.",
+   "permit_state_locked": "Aktuálny stav povolenia túto offline zmenu nepripúšťa; nič sa nepoužilo."
   }
  },
  "code": {

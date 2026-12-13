@@ -12157,7 +12157,21 @@
       "f_plannedFrom": "計畫開始",
       "f_plannedTo": "計畫結束",
       "f_isolationRequired": "需要隔離",
-      "f_gasTestRequired": "需要氣體檢測"
+      "f_gasTestRequired": "需要氣體檢測",
+      "status_recorded": "已在伺服器記錄 · 離線擷取，未經驗證",
+      "status_rejected": "伺服器已拒絕 · 保留在此裝置上",
+      "rejected": "伺服器已拒絕（{{code}}）。未套用任何內容。記錄保留在此裝置上：請在線更正後重新擷取，或將其捨棄。",
+      "rejectedPredecessor": "未傳送：其所依據的先前離線變更已被拒絕或捨棄。未套用任何內容。請複核：在線針對目前許可證重新擷取，或將其捨棄。",
+      "rejectedStatus": "伺服器拒絕了一筆記錄：未套用任何內容，記錄保留在此裝置上。佇列中的其他記錄仍已傳送。請選擇保留或捨棄。",
+      "syncStopped": "傳送已停止（{{reason}}）。未傳送的記錄保留在此裝置上，並於下次嘗試時傳送。",
+      "gasTimeInvalid": "量測時間必須在目前時間之前 24 小時至之後 5 分鐘之間。未加入佇列。",
+      "noContentDifference": "內容欄位相同；伺服器副本以其他方式變更（例如新的修訂）。",
+      "removalsWarning": "套用您的離線副本將移除下列僅存在於伺服器副本中的項目：",
+      "removalsConfirm": "我已核對這些項目，並接受將其從許可證中移除。",
+      "f_riskAssessmentId": "風險評估",
+      "f_team": "作業團隊",
+      "f_hazards": "危害與控制措施",
+      "f_equipmentIds": "設備參照"
     }
   },
   "pairs": {

@@ -18,21 +18,26 @@ export function offlineRefusalTitle(language: Locale) { return copy[language].ti
 // OFF-01 QA: a capture the server terminally refused. Nothing was applied; the sealed record stays
 // on the device and is never re-sent. The person explicitly keeps it (acknowledged, still retained)
 // or discards it (separate confirmation). Never presented as saved, pending or retryable.
-export function OfflineRefusedRecords({ rows, language, busy, onDiscard }: {
-  rows: readonly { commandId: string; refusal?: OfflineRefusalCode }[]
+// OFF-05 QA #2 (backward compatible): a vertical may also list records it marked `rejection` (a deterministic business
+// refusal of that one record); `describe` gives their text. Rows without `rejection` behave exactly as before.
+type RefusedRow = { commandId: string; refusal?: OfflineRefusalCode; rejection?: string }
+export function OfflineRefusedRecords({ rows, language, busy, onDiscard, describe }: {
+  rows: readonly RefusedRow[]
   language: Locale
   busy: boolean
   onDiscard: (commandId: string) => Promise<void> | void
+  describe?: (row: { commandId: string; rejection: string }) => string
 }) {
   const t = copy[language], id = useId()
   const [kept, setKept] = useState<ReadonlySet<string>>(new Set()), [confirm, setConfirm] = useState(false)
-  const refused = rows.filter((row): row is { commandId: string; refusal: OfflineRefusalCode } => !!row.refusal)
+  const refused = rows.filter(row => !!row.refusal || !!row.rejection && !!describe)
   if (refused.length === 0) return null
+  const text = (row: RefusedRow) => row.refusal ? offlineRefusalText(row.refusal, language) : describe!({ commandId: row.commandId, rejection: row.rejection! })
   return <section className="offline-refused-records" aria-label={t.title} data-testid="offline-refused-records">
     <h4>{t.title}</h4>
-    <ul>{refused.map(row => <li key={row.commandId} data-refusal={row.refusal}>
+    <ul>{refused.map(row => <li key={row.commandId} data-refusal={row.refusal ?? row.rejection}>
       <SystemValue value={row.commandId.slice(0, 8)}/>
-      <p role="alert">{offlineRefusalText(row.refusal, language)}</p>
+      <p role="alert">{text(row)}</p>
       {kept.has(row.commandId) && <p role="status">{t.kept}</p>}
       <EnterpriseActions align="start" aria-label={t.title}>
         {!kept.has(row.commandId) && <Button type="button" variant="outline" disabled={busy} onClick={() => setKept(previous => new Set(previous).add(row.commandId))}>{t.keep}</Button>}
