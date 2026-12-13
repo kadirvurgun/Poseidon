@@ -6,7 +6,7 @@ namespace Poseidon.Api;
 
 // One certificate row of the offline lookup copy. Exactly CrewCertificateOfflineSnapshotPolicy.ProjectedFields.
 public sealed record CrewCertificateOfflineItem(Guid CredentialId, Guid AssignmentId, string? HolderDisplayName, string HolderNameState,
-    string? PositionCode, string? Rank, string? CertificateTypeReference, string? CertificateNumber, DateOnly? IssueDate, DateOnly? ExpiryDate,
+    string? PositionCode, string? Rank, string? CertificateTypeReference, DateOnly? IssueDate, DateOnly? ExpiryDate,
     bool? EndorsementRequired, DateOnly? EndorsementExpiry, string VerificationState, string? AssertionState, bool AssertionCurrent, string StatusAtSnapshot);
 public sealed record CrewCertificateOfflineSnapshotDto(Guid VesselId, string PolicyVersion, DateTimeOffset SnapshotAt, DateTimeOffset NotAfter,
     DateOnly ReferenceDate, CrewCertificateOfflineItem[] Items, bool Truncated, int ExcludedHealthCount, string[] ExcludedFields, string[] Qualifications,
@@ -66,7 +66,7 @@ public static class CrewCertificateOfflineEndpoints
             var fact = new CrewCredentialFact(c.Id, c.CertificateTypeReference, c.ExpiryDate, c.EndorsementRequired, c.EndorsementExpiry, latest?.State, current);
             var post = assignment.PositionId is { } p ? posts.GetValueOrDefault(p) : null; var name = names.GetValueOrDefault(c.PersonId);
             items.Add(new(c.Id, c.AssignmentId, name?.DisplayName, name?.NameState ?? "Restricted", post?.Code, post?.Rank, c.CertificateTypeReference,
-                c.CertificateNumber, c.IssueDate, c.ExpiryDate, c.EndorsementRequired, c.EndorsementExpiry, c.VerificationState, latest?.State, current,
+                c.IssueDate, c.ExpiryDate, c.EndorsementRequired, c.EndorsementExpiry, c.VerificationState, latest?.State, current,
                 CrewEligibilityPolicy.CredentialStatus(fact, reference)));
         }
         await CrewComplianceEndpoints.Audit(h, Action, "Success", vessel);

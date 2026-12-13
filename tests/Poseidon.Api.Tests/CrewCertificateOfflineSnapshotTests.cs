@@ -43,7 +43,8 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal(snapshot.SnapshotAt + CrewCertificateOfflineSnapshotPolicy.Lifetime, snapshot.NotAfter);
         Assert.InRange(snapshot.SnapshotAt, DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow.AddMinutes(5));
         var row = Assert.Single(snapshot.Items, i => i.CredentialId == coc);
-        Assert.Equal("FICTIONAL-NO-1", row.CertificateNumber);
+        // Certificate numbers are not part of the device copy (minimization, §7.4).
+        Assert.DoesNotContain("FICTIONAL-NO-1", raw, StringComparison.Ordinal);
         // Stored state passes through unchanged; an unverified declaration is never positive.
         Assert.Equal("Unverified", row.VerificationState); Assert.Null(row.AssertionState); Assert.Equal("UNVERIFIED", row.StatusAtSnapshot);
         Assert.DoesNotContain(snapshot.Items, i => i.CredentialId == medical || i.CredentialId == linked);

@@ -6,11 +6,11 @@ import { crewCertificateOfflinePath, crewCertificateSnapshotFreshness, decodeCre
 const vessel = '11111111-1111-4111-8111-111111111111'
 const item = (overrides: Record<string, unknown> = {}) => ({
   credentialId: '33333333-3333-4333-8333-333333333333', assignmentId: '22222222-2222-4222-8222-222222222222', holderDisplayName: 'FICTIONAL Person',
-  holderNameState: 'Visible', positionCode: 'DEMO.MASTER', rank: null, certificateTypeReference: 'FICTIONAL-COC', certificateNumber: 'FICTIONAL-NO-1',
+  holderNameState: 'Visible', positionCode: 'DEMO.MASTER', rank: null, certificateTypeReference: 'FICTIONAL-COC',
   issueDate: '2025-01-01', expiryDate: '2030-01-01', endorsementRequired: false, endorsementExpiry: null, verificationState: 'Unverified',
   assertionState: null, assertionCurrent: false, statusAtSnapshot: 'UNVERIFIED', ...overrides })
 const offlineSnapshot = (overrides: Record<string, unknown> = {}) => ({
-  vesselId: vessel, policyVersion: 'crew-certificate-offline-snapshot.v1', snapshotAt: '2026-12-13T08:00:00.1234567+00:00', notAfter: '2026-12-14T08:00:00.1234567+00:00',
+  vesselId: vessel, policyVersion: 'crew-certificate-offline-snapshot.v2', snapshotAt: '2026-12-13T08:00:00.1234567+00:00', notAfter: '2026-12-14T08:00:00.1234567+00:00',
   referenceDate: '2026-12-13', items: [item()], truncated: false, excludedHealthCount: 1, excludedFields: ['DateOfBirth', 'MedicalData'],
   qualifications: ['READ_ONLY_LAST_SYNCHRONIZED_COPY'], classification: 'ReadOnlyLookupSnapshot;NotAnEligibilityOrAssignmentDecision',
   sourceVersion: 'po-rad-20261210:RAD-001-AC4;rad-001-002-gap-20261213:OFF-03', ...overrides })
@@ -24,6 +24,8 @@ describe('crew certificate offline snapshot decoder', () => {
   })
   it.each([
     ['an extra personal field', { items: [{ ...item(), dateOfBirth: '1990-01-01' }] }],
+    ['a certificate number (minimized out until the privacy decision)', { items: [{ ...item(), certificateNumber: 'FICTIONAL-NO-1' }] }],
+    ['a previous policy version', { policyVersion: 'crew-certificate-offline-snapshot.v1' }],
     ['a medical field', { items: [{ ...item(), medicalExpiry: '2027-01-01' }] }],
     ['a VERIFIED_CURRENT row without a current human Verified assertion', { items: [item({ statusAtSnapshot: 'VERIFIED_CURRENT' })] }],
     ['an unknown status', { items: [item({ statusAtSnapshot: 'VALID' })] }],

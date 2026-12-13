@@ -61,7 +61,7 @@ public class CrewCertificateOfflineSnapshotPolicyTests
         foreach (var word in new[] { "BIRTH", "PASSPORT", "NATIONAL", "ADDRESS", "PHONE", "EMAIL", "MEDICAL", "HEALTH", "NATIONALITY" })
             Assert.DoesNotContain(projected, f => f.Contains(word, StringComparison.Ordinal));
         Assert.Contains("VERIFICATIONSTATE", projected);
-        Assert.Contains("CERTIFICATENUMBER", projected);
+        Assert.DoesNotContain("CERTIFICATENUMBER", projected);
         Assert.Equal(projected.Length, projected.Distinct().Count());
     }
 

@@ -67526,7 +67526,6 @@
           "positionCode",
           "rank",
           "certificateTypeReference",
-          "certificateNumber",
           "issueDate",
           "expiryDate",
           "endorsementRequired",
@@ -67568,12 +67567,6 @@
             ]
           },
           "certificateTypeReference": {
-            "type": [
-              "null",
-              "string"
-            ]
-          },
-          "certificateNumber": {
             "type": [
               "null",
               "string"

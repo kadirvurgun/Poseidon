@@ -12,7 +12,7 @@ namespace Poseidon.Domain;
 // never silently dropped. Verification and assertion states pass through exactly as stored.
 public static class CrewCertificateOfflineSnapshotPolicy
 {
-    public const string Version = "crew-certificate-offline-snapshot.v1";
+    public const string Version = "crew-certificate-offline-snapshot.v2";
     public const string SourceLocator = "po-rad-20261210:RAD-001-AC4;rad-001-002-gap-20261213:OFF-03";
     // A device copy may be read for at most this long after the server time it was issued at. Equal to the
     // current maximum offline lease (86400 s); a longer window is a customer/safety decision (§7.2).
@@ -24,11 +24,13 @@ public static class CrewCertificateOfflineSnapshotPolicy
     // Exactly the item fields a snapshot carries.
     public static readonly string[] ProjectedFields = [
         "credentialId", "assignmentId", "holderDisplayName", "holderNameState", "positionCode", "rank",
-        "certificateTypeReference", "certificateNumber", "issueDate", "expiryDate", "endorsementRequired", "endorsementExpiry",
+        "certificateTypeReference", "issueDate", "expiryDate", "endorsementRequired", "endorsementExpiry",
         "verificationState", "assertionState", "assertionCurrent", "statusAtSnapshot"];
+    // Certificate numbers stay out (data minimization, as in the online register which reveals a number only through
+    // an audited per-certificate read) until the privacy/legal decision §7.4 says otherwise.
     // Personal sensitive and health fields that never enter the snapshot (declared for the contract and tests).
     public static readonly string[] ExcludedFields = [
-        "DateOfBirth", "NationalId", "PassportNo", "SeamanBookNo", "Address", "ContactPhone", "Email", "EmergencyContact",
+        "CertificateNumber", "DateOfBirth", "NationalId", "PassportNo", "SeamanBookNo", "Address", "ContactPhone", "Email", "EmergencyContact",
         "Nationality", "MedicalExpiry", "MedicalData", "Issuer", "IssuingCountry", "Limitations", "EndorsementNumber", "Notes", "DocumentReference"];
     public static readonly string[] Qualifications = [
         "READ_ONLY_LAST_SYNCHRONIZED_COPY", "NOT_AN_ELIGIBILITY_OR_ASSIGNMENT_DECISION", "VERIFICATION_STATE_AS_STORED",

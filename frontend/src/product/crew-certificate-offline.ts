@@ -13,20 +13,20 @@ import { credentialStatuses, credentialTone, type CredentialStatus } from './cre
 // sync time. Nothing here can verify, assign or decide eligibility; an expired or clock-suspect copy is
 // "expired, unverified", and an unverified/unknown certificate is never presented as valid.
 // The service worker never caches the API response (offline-shell.js); only this encrypted copy persists.
-export const crewCertificateOfflinePolicy = 'crew-certificate-offline-snapshot.v1'
+export const crewCertificateOfflinePolicy = 'crew-certificate-offline-snapshot.v2'
 export const crewCertificateOfflineSource = 'po-rad-20261210:RAD-001-AC4;rad-001-002-gap-20261213:OFF-03'
 export const crewCertificateOfflineMaxItems = 200
 const maxLifetimeMs = 86400000
 const nameStates = ['Visible', 'NotRecorded', 'Restricted', 'Unavailable']
 const itemKeys = ['credentialId', 'assignmentId', 'holderDisplayName', 'holderNameState', 'positionCode', 'rank', 'certificateTypeReference',
-  'certificateNumber', 'issueDate', 'expiryDate', 'endorsementRequired', 'endorsementExpiry', 'verificationState', 'assertionState',
+  'issueDate', 'expiryDate', 'endorsementRequired', 'endorsementExpiry', 'verificationState', 'assertionState',
   'assertionCurrent', 'statusAtSnapshot'] as const
 const snapshotKeys = ['vesselId', 'policyVersion', 'snapshotAt', 'notAfter', 'referenceDate', 'items', 'truncated', 'excludedHealthCount',
   'excludedFields', 'qualifications', 'classification', 'sourceVersion']
 
 export type CrewCertificateOfflineItem = {
   credentialId: string; assignmentId: string; holderDisplayName: string | null; holderNameState: string
-  positionCode: string | null; rank: string | null; certificateTypeReference: string | null; certificateNumber: string | null
+  positionCode: string | null; rank: string | null; certificateTypeReference: string | null
   issueDate: string | null; expiryDate: string | null; endorsementRequired: boolean | null; endorsementExpiry: string | null
   verificationState: string; assertionState: string | null; assertionCurrent: boolean; statusAtSnapshot: CredentialStatus
 }
@@ -44,7 +44,7 @@ const codes = (v: unknown) => Array.isArray(v) && v.length <= 64 && v.every(x =>
 function decodeItem(v: unknown): CrewCertificateOfflineItem {
   if (!exact(v, itemKeys) || !isGuid(v.credentialId) || !isGuid(v.assignmentId) ||
     !nameStates.includes(String(v.holderNameState)) || !text(v.holderDisplayName, 200) || (v.holderNameState === 'Visible') !== (v.holderDisplayName !== null) ||
-    !text(v.positionCode, 100) || !text(v.rank, 100) || !text(v.certificateTypeReference, 200) || !text(v.certificateNumber, 200) ||
+    !text(v.positionCode, 100) || !text(v.rank, 100) || !text(v.certificateTypeReference, 200) ||
     !date(v.issueDate) || !date(v.expiryDate) || !date(v.endorsementExpiry) || v.endorsementRequired !== null && typeof v.endorsementRequired !== 'boolean' ||
     !text(v.verificationState, 64, false) || !String(v.verificationState).trim() || !text(v.assertionState, 64) || typeof v.assertionCurrent !== 'boolean' ||
     !credentialStatuses.includes(v.statusAtSnapshot as CredentialStatus) ||

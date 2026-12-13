@@ -95,13 +95,12 @@ function SnapshotTable({ t, language, snapshot, labels }: { t: (typeof copy)[Loc
         {snapshot.excludedHealthCount > 0 && <p role="note">{fill(t.healthExcluded, { count: String(snapshot.excludedHealthCount) })}</p>}
         {snapshot.items.length === 0 ? <p>{t.empty}</p> :
             <table className="crew-compliance-table" data-offline-snapshot="true"><caption>{fill(t.caption, { at })}</caption>
-                <thead><tr><th>{labels.crewMember}</th><th>{labels.position}</th><th>{labels.type}</th><th>{t.colNumber}</th><th>{labels.issueDate}</th><th>{labels.expiry}</th>
+                <thead><tr><th>{labels.crewMember}</th><th>{labels.position}</th><th>{labels.type}</th><th>{labels.issueDate}</th><th>{labels.expiry}</th>
                     <th>{labels.endorsement}</th><th>{labels.status}</th><th>{t.colVerification}</th></tr></thead>
                 <tbody>{snapshot.items.map(item => { const shown = offlineCertificatePresentation(item, freshness, today);
                     return <tr key={item.credentialId} data-status={shown.status}>
                         <td>{labels.name(item)}</td><td>{[item.positionCode, item.rank].filter(Boolean).join(' · ') || labels.unknown}</td>
                         <td>{item.certificateTypeReference === null ? labels.unknown : <bdi>{item.certificateTypeReference}</bdi>}</td>
-                        <td>{item.certificateNumber === null ? labels.unknown : <bdi>{item.certificateNumber}</bdi>}</td>
                         <td>{item.issueDate ?? labels.unknown}</td><td>{item.expiryDate ?? labels.unknown}</td>
                         <td>{item.endorsementRequired === false ? labels.notRequired : item.endorsementExpiry ?? labels.unknown}</td>
                         <td><Badge tone={shown.tone}>{shown.status === 'SNAPSHOT_EXPIRED_UNVERIFIED' ? t.status_SNAPSHOT_EXPIRED_UNVERIFIED : labels.statusLabel(shown.status)}</Badge></td>

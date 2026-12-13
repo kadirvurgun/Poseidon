@@ -12,7 +12,7 @@ public sealed class CrewCertificateOfflineContractTests
     [Fact]
     public void Snapshot_item_wire_fields_are_exactly_the_policy_projection()
     {
-        var item = new CrewCertificateOfflineItem(Guid.NewGuid(), Guid.NewGuid(), null, "Restricted", null, null, null, null, null, null, null, null, "Unverified", null, false, "EXPIRY_UNKNOWN");
+        var item = new CrewCertificateOfflineItem(Guid.NewGuid(), Guid.NewGuid(), null, "Restricted", null, null, null, null, null, null, null, "Unverified", null, false, "EXPIRY_UNKNOWN");
         using var json = JsonDocument.Parse(JsonSerializer.Serialize(item, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
         var names = json.RootElement.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal).ToArray();
         Assert.Equal(CrewCertificateOfflineSnapshotPolicy.ProjectedFields.Order(StringComparer.Ordinal).ToArray(), names);

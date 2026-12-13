@@ -19652,7 +19652,6 @@ export interface components {
             positionCode: null | string;
             rank: null | string;
             certificateTypeReference: null | string;
-            certificateNumber: null | string;
             /** Format: date */
             issueDate: null | string;
             /** Format: date */

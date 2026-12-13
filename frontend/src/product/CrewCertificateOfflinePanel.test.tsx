@@ -14,15 +14,15 @@ vi.mock('./crew-certificate-offline', async original => ({
 const vessel = '11111111-1111-4111-8111-111111111111', assignment = '22222222-2222-4222-8222-222222222222'
 const item = (overrides: Record<string, unknown> = {}) => ({
   credentialId: '33333333-3333-4333-8333-333333333333', assignmentId: assignment, holderDisplayName: 'FICTIONAL Person', holderNameState: 'Visible',
-  positionCode: 'DEMO.MASTER', rank: null, certificateTypeReference: 'FICTIONAL-COC', certificateNumber: 'FICTIONAL-NO-1', issueDate: '2025-01-01',
+  positionCode: 'DEMO.MASTER', rank: null, certificateTypeReference: 'FICTIONAL-COC', issueDate: '2025-01-01',
   expiryDate: '2030-01-01', endorsementRequired: false, endorsementExpiry: null, verificationState: 'PENDING_VERIFICATION', assertionState: null,
   assertionCurrent: false, statusAtSnapshot: 'UNVERIFIED', ...overrides })
-const verified = item({ credentialId: '44444444-4444-4444-8444-444444444444', certificateTypeReference: 'FICTIONAL-GOC', certificateNumber: 'FICTIONAL-NO-2', verificationState: 'Verified',
+const verified = item({ credentialId: '44444444-4444-4444-8444-444444444444', certificateTypeReference: 'FICTIONAL-GOC', verificationState: 'Verified',
   assertionState: 'Verified', assertionCurrent: true, statusAtSnapshot: 'VERIFIED_CURRENT' })
-const unknown = item({ credentialId: '55555555-5555-4555-8555-555555555555', certificateTypeReference: 'FICTIONAL-BST', certificateNumber: null, verificationState: 'UNKNOWN',
+const unknown = item({ credentialId: '55555555-5555-4555-8555-555555555555', certificateTypeReference: 'FICTIONAL-BST', verificationState: 'UNKNOWN',
   expiryDate: null, statusAtSnapshot: 'EXPIRY_UNKNOWN' })
 const snapshot = (at: Date) => decodeCrewCertificateOfflineSnapshot({
-  vesselId: vessel, policyVersion: 'crew-certificate-offline-snapshot.v1', snapshotAt: at.toISOString(), notAfter: new Date(at.getTime() + 86400000).toISOString(),
+  vesselId: vessel, policyVersion: 'crew-certificate-offline-snapshot.v2', snapshotAt: at.toISOString(), notAfter: new Date(at.getTime() + 86400000).toISOString(),
   referenceDate: at.toISOString().slice(0, 10), items: [item(), verified, unknown], truncated: false, excludedHealthCount: 2, excludedFields: ['DateOfBirth'],
   qualifications: ['READ_ONLY_LAST_SYNCHRONIZED_COPY'], classification: 'ReadOnlyLookupSnapshot;NotAnEligibilityOrAssignmentDecision',
   sourceVersion: 'po-rad-20261210:RAD-001-AC4;rad-001-002-gap-20261213:OFF-03' }, vessel)
@@ -41,7 +41,7 @@ describe('crew certificates offline copy', () => {
     expect(await screen.findByText(/Offline read-only copy — Last sync:/)).toBeVisible()
     expect(screen.getByText(/Not an eligibility or assignment decision/)).toBeVisible()
     expect(screen.getByText('Last synchronized (server time)')).toBeVisible()
-    const table = screen.getByRole('table'); expect(within(table).getByText('FICTIONAL-NO-1')).toBeVisible()
+    const table = screen.getByRole('table'); expect(within(table).getByText('FICTIONAL-COC')).toBeVisible(); expect(within(table).queryByText('FICTIONAL-NO-1')).not.toBeInTheDocument()
     const pending = within(table).getByText('FICTIONAL-COC').closest('tr')!
     expect(pending).toHaveAttribute('data-status', 'UNVERIFIED'); expect(within(pending).getByText('Unverified')).toBeVisible()
     expect(within(pending).getByText('PENDING_VERIFICATION')).toBeVisible()
@@ -80,13 +80,13 @@ describe('crew certificates offline copy', () => {
     vi.mocked(loadCrewCertificateSnapshot).mockResolvedValue({ state: 'available', snapshot: snapshot(new Date(Date.now() - 60000)) })
     render(<CrewComplianceWorkspace view="certificates" vessel={vessel}/>)
     expect(await screen.findByText(/network error\); showing the last synchronized copy/)).toBeVisible()
-    expect(await screen.findByText('FICTIONAL-NO-1')).toBeVisible()
+    expect(await screen.findByText('FICTIONAL-COC')).toBeVisible()
     expect(screen.getByRole('button', { name: 'Try online again' })).toBeVisible()
   })
 
   it('updates the device copy online only on an explicit action and stores what the server returned', async () => {
     const at = new Date(Date.now() - 1000)
-    const wire = { vesselId: vessel, policyVersion: 'crew-certificate-offline-snapshot.v1', snapshotAt: at.toISOString(), notAfter: new Date(at.getTime() + 86400000).toISOString(),
+    const wire = { vesselId: vessel, policyVersion: 'crew-certificate-offline-snapshot.v2', snapshotAt: at.toISOString(), notAfter: new Date(at.getTime() + 86400000).toISOString(),
       referenceDate: at.toISOString().slice(0, 10), items: [item()], truncated: true, excludedHealthCount: 0, excludedFields: [], qualifications: [],
       classification: 'ReadOnlyLookupSnapshot;NotAnEligibilityOrAssignmentDecision', sourceVersion: 'po-rad-20261210:RAD-001-AC4;rad-001-002-gap-20261213:OFF-03' }
     const fetch = vi.fn((url: string) => Promise.resolve(response(String(url).includes('auth/session') ? session
