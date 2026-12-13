@@ -133,4 +133,16 @@ public sealed class VesselRegistryParticularsPolicyTests
         Assert.Equal(["required_version"], VesselRegistryParticularsPolicy.Validate(Input(version: null), false, Year)["expectedVersion"]);
         Assert.Equal(["required_version"], VesselRegistryParticularsPolicy.Validate(Input(version: 0), false, Year)["expectedVersion"]);
     }
+
+    // QA 13.12.2026: a pasted trailing newline/tab is trimmed (whitespace clears the port); an inner control character is refused.
+    [Theory]
+    [InlineData("Valletta\n", true)]
+    [InlineData("\t\n", true)]
+    [InlineData("Val\nletta", false)]
+    public void Port_of_registry_control_characters_are_checked_after_trimming(string port, bool valid) =>
+        Assert.Equal(valid, !VesselRegistryParticularsPolicy.Validate(Input(port: port), false, Year).ContainsKey("portOfRegistry"));
+
+    [Fact]
+    public void A_non_ascii_call_sign_is_refused_not_folded() =>
+        Assert.Equal(["invalid_call_sign"], VesselRegistryParticularsPolicy.Validate(Input(callSign: "aß1"), false, Year)["callSign"]);
 }

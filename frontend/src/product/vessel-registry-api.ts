@@ -135,7 +135,8 @@ export function isImoNumber(value: string): boolean {
   return sum % 10 === Number(value[6])
 }
 export const isMmsi = (value: string) => /^[0-9]{9}$/.test(value)
-export const normalizeCallSign = (value: string) => value.trim().replace(/ /g, '').toUpperCase()
+// ASCII letters only are upper-cased (as .NET ToUpperInvariant leaves e.g. 'ß' alone and the server then refuses it); JS would turn 'ß' into 'SS'.
+export const normalizeCallSign = (value: string) => value.trim().replace(/ /g, '').replace(/[a-z]/g, ch => ch.toUpperCase())
 export const isCallSign = (value: string) => /^[A-Z0-9]{2,12}$/.test(value) && /[A-Z]/.test(value)
 export type ParticularsField = 'imoNumber' | 'mmsi' | 'callSign' | 'grossTonnage' | 'netTonnage' | 'deadweight' | 'buildYear' | 'portOfRegistry' | 'bollardPullTonnes'
 export type ParticularsDraft = Readonly<Record<ParticularsField, string>>
@@ -173,7 +174,7 @@ export function readParticulars(draft: ParticularsDraft, tug: boolean, currentYe
   const yearText = draft.buildYear.trim()
   const year = yearText === '' ? null : /^[0-9]{4}$/.test(yearText) ? Number(yearText) : Number.NaN
   if (year !== null && (Number.isNaN(year) || year < 1850 || year > currentYear + 5)) errors.buildYear = 'out_of_range'
-  if (port.length > 100 || [...draft.portOfRegistry].some(ch => { const c = ch.charCodeAt(0); return c < 32 || (c >= 127 && c <= 159) })) errors.portOfRegistry = 'invalid_length_or_control'
+  if (port.length > 100 || [...port].some(ch => { const c = ch.charCodeAt(0); return c < 32 || (c >= 127 && c <= 159) })) errors.portOfRegistry = 'invalid_length_or_control'
   if (Object.keys(errors).length > 0) return { value: null, errors }
   return { value: { imoNumber: imo || null, mmsi: mmsi || null, callSign: callSign || null, grossTonnage: gt, netTonnage: nt, deadweight: dwt,
     buildYear: year, portOfRegistry: port || null, bollardPullTonnes: bollard }, errors }

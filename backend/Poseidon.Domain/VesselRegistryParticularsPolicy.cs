@@ -66,7 +66,7 @@ public static class VesselRegistryParticularsPolicy
             errors["netTonnage"] = ["exceeds_gross_tonnage"];
         if (input.BuildYear is { } year && (year < EarliestBuildYear || year > currentYear + BuildYearLookAhead)) errors["buildYear"] = ["out_of_range"];
         // Whitespace only clears the port (stored as null).
-        if (input.PortOfRegistry is { } port && (port.Trim().Length > PortLimit || port.Any(char.IsControl)))
+        if (input.PortOfRegistry is { } port && (port.Trim().Length > PortLimit || port.Trim().Any(char.IsControl)))
             errors["portOfRegistry"] = ["invalid_length_or_control"];
         // Bollard pull is a towing capability: a ship definition does not carry it.
         if (!tug && input.BollardPullTonnes != null && !errors.ContainsKey("bollardPullTonnes")) errors["bollardPullTonnes"] = ["tug_only"];

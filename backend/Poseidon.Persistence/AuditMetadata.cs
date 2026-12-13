@@ -1029,7 +1029,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
         if (entry.Entity is Vessel particularVessel && entry.State == EntityState.Modified &&
             VesselParticularFields.Any(name => entry.Property(name).IsModified))
             return new(particularVessel.Id, particularVessel.Id, "Vessel", null, null, Fields([
-                .. VesselParticularFields.Where(name => entry.Property(name).IsModified).Select(name => Field(name, null, null, "ValuesWithheld")),
+                .. VesselParticularFields.Where(name => entry.Property(name).IsModified && !Equals(entry.Property(name).OriginalValue, entry.Property(name).CurrentValue)).Select(name => Field(name, null, null, "ValuesWithheld")),
                 Field("Binding", "OwnerReference", "OwnerReference")]));
         // MD-04 equipment lifecycle: the closed state and revision before/after; the reason text is never copied.
         if (entry.Entity is Asset lifecycleAsset && entry.State == EntityState.Modified && entry.Property(nameof(Asset.Status)).IsModified)

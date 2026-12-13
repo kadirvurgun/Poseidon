@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { defaultGridQuery, EntityGrid, usePatternText, useGridQueryState, type GridColumn, type GridCommand } from '../components/patterns'
 import { Button } from '../components/ui/button'
 import { useAppLanguage } from '../i18n'
@@ -127,7 +127,21 @@ function RegistryRecord({ id, edit, retire, session, go, onDirty }: { id: string
   const [language] = useAppLanguage(), c = registryCopy[language], pt = usePatternText(language)
   const { record: row, setRecord: setRow, reload } = useRecord(id, registryRow)
   const loadVessel = useCallback((vesselId: string, signal: AbortSignal) => edit ? api.vessel(vesselId, signal) : Promise.resolve(null), [edit])
-  const { record: vesselLoad } = useRecord(id, loadVessel)
+  const { record: vesselLoad, setRecord: setVesselLoad } = useRecord(id, loadVessel)
+  // QA 13.12.2026: the edit page has two forms on one vessel row. Each keeps its own dirty flag so saving one never clears the
+  // other's leave guard, and a particulars save refreshes the directory editor's version (xmin) without resetting its fields.
+  const dirtyParts = useRef({ directory: false, particulars: false })
+  const directoryDirty = useCallback((dirty: boolean) => {
+    dirtyParts.current.directory = dirty; onDirty(dirty || dirtyParts.current.particulars)
+  }, [onDirty])
+  const particularsDirty = useCallback((dirty: boolean) => {
+    dirtyParts.current.particulars = dirty; onDirty(dirty || dirtyParts.current.directory)
+  }, [onDirty])
+  const refreshVessel = () => {
+    if (!edit) return
+    api.vessel(id, new AbortController().signal).then(fresh => { if (fresh) setVesselLoad({ state: 'ready', data: fresh }) })
+      .catch(() => { /* the directory save then reports version_conflict with its reload action */ })
+  }
   const vessel = vesselLoad.state === 'ready' ? vesselLoad.data : null
   const [reason, setReason] = useState('')
   const [reasonError, setReasonError] = useState(false)
@@ -161,9 +175,9 @@ function RegistryRecord({ id, edit, retire, session, go, onDirty }: { id: string
   if (edit) return <>
     <EnterprisePageHeader eyebrow={c.eyebrow} title={c.editTitle} description={<span>{r.code} · {r.name}</span>}/>
     <BackLink go={go}/>
-    {session && vessel ? <DirectoryEditor target={{ resource: 'vessels', record: vessel }} language={language} csrf={session.csrfToken} onDirty={onDirty} onSaving={() => {}}
+    {session && vessel ? <DirectoryEditor target={{ resource: 'vessels', record: vessel }} language={language} csrf={session.csrfToken} onDirty={directoryDirty} onSaving={() => {}}
       onCancel={() => { onDirty(false); go(`${base}/${r.id}`) }} onReload={reload} onSaved={saved => { onDirty(false); go(`${base}/${saved.id}`) }}/> : <p role="status">…</p>}
-    {r.canEdit && <RegistryParticularsForm row={r} session={session} onSaved={updated => setRow({ state: 'ready', data: updated })} onDirty={onDirty}/>}
+    {r.canEdit && <RegistryParticularsForm row={r} session={session} onSaved={updated => { setRow({ state: 'ready', data: updated }); refreshVessel() }} onDirty={particularsDirty}/>}
   </>
   const fact = (label: string, value: string | number | null) => <div><dt>{label}</dt><dd>{r.particularsWithheld && label !== c.colCode ? c.withheld : value ?? '—'}</dd></div>
   return <>

@@ -102,6 +102,10 @@ public static class SecurityEventCodes
         "crew_assignment_position_required",
         // RAD-004 Advisory gate (CrewAssignmentPolicy.SuitabilityGate): the save went on although the result was not ELIGIBLE.
         "crew_assignment_not_eligible_advisory",
+        // MD-01 registry particulars: the IMO number is already recorded on another vessel of the tenant.
+        "duplicate_imo",
+        // MD-04 equipment lifecycle: a refused state transition (found 13.12.2026 by the local Fail helper scan; was a 503).
+        "transition_not_allowed",
         "Unauthenticated", "acknowledgment_role_required", "assignment_policy_denied", "attestation_authority_changed",
         "attestation_policy_mismatch", "authoritative_evaluation_unavailable", "catalog_authority_changed", "catalog_version_reused",
         "catalog_incomplete", "invalid_transition", "command_outcome_withheld",

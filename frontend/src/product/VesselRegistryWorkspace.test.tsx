@@ -230,6 +230,10 @@ describe('vessel registry particulars', () => {
       deadweight: 'too_many_decimals', buildYear: 'out_of_range', portOfRegistry: 'invalid_length_or_control' })
     expect(readParticulars({ ...empty, imoNumber: '12345' }, false, 2026).errors.imoNumber).toBe('seven_digits_required')
     expect(readParticulars({ ...empty, grossTonnage: '100', netTonnage: '101' }, false, 2026).errors.netTonnage).toBe('exceeds_gross_tonnage')
+    // QA 13.12.2026: trailing control whitespace is trimmed like the server; non-ASCII call signs are refused, not folded ('ß' → 'SS').
+    expect(readParticulars({ ...empty, portOfRegistry: 'Valletta\n' }, false, 2026).value?.portOfRegistry).toBe('Valletta')
+    expect(readParticulars({ ...empty, portOfRegistry: '\t\n' }, false, 2026).value?.portOfRegistry).toBeNull()
+    expect(readParticulars({ ...empty, callSign: 'aß1' }, false, 2026).errors.callSign).toBe('invalid_call_sign')
     // Bollard pull is read for a tug only.
     expect(readParticulars({ ...empty, bollardPullTonnes: '65' }, true, 2026).value?.bollardPullTonnes).toBe(65)
     expect(readParticulars({ ...empty, bollardPullTonnes: '65' }, false, 2026).value?.bollardPullTonnes).toBeNull()
