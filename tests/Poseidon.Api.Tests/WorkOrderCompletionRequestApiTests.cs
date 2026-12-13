@@ -85,7 +85,7 @@ public sealed partial class DirectoryWorkspaceTests
         using var response=await DeliverWorkOrder(c,e,completion);var conflict=OfflineResult(await response.Content.ReadAsStringAsync(Ct));
         Assert.Equal("MaterialConflict",conflict.Result);
         var center=(await c.GetFromJsonAsync<SyncConflictPageDto>("/api/v1/sync/conflicts?vesselId="+SeedVessel.Id,Ct))!;
-        Assert.Contains(center.Items,i=>i.Source=="workOrderEvidence" && i.CommandId==completion.CommandId && i.State=="Open");
+        Assert.Contains(center.Items,i=>i.Source=="workOrderEvidence" && i.CommandId==completion.CommandId && i.State=="Open" && i.ResourceKind==WorkOrderCompletionRequestRules.CompletionOperation); // OFF-07 QA: completion vs evidence kind
         var detail=(await c.GetFromJsonAsync<WorkOrderOfflineConflictDto>("/api/v1/"+WorkOrderOfflinePath(started.WorkOrderId,e.Id,"conflicts/"+completion.CommandId),Ct))!;
         Assert.Equal(WorkOrderCompletionRequestRules.CompletionOperation,detail.Operation);Assert.Equal("EVIDENCE_SUBMITTED",detail.CurrentState);Assert.Equal(new[]{"keepServer"},detail.Choices);
         var again=CompletionCaptured(e) with{BaseVersion=detail.CurrentVersion,ParentCommandId=completion.CommandId,ExpectedServerVersion=detail.CurrentVersion,Choice="useCaptured",ReasonCode="INPUT_CORRECTED"};

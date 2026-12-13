@@ -2070,6 +2070,9 @@ namespace Poseidon.Persistence.Migrations
                         .HasDatabaseName("UX_CertificateRenewalOfflineOutcome_Resolution")
                         .HasFilter("\"ParentCommandId\" IS NOT NULL");
 
+                    b.HasIndex("TenantId", "VesselId", "Result")
+                        .HasDatabaseName("IX_CertificateRenewalOfflineOutcome_VesselResult");
+
                     b.HasIndex("TenantId", "ActorId", "ParentCommandId", "EnrollmentId")
                         .HasDatabaseName("IX_CertificateRenewalOfflineOutcome_ParentScope");
 
@@ -5927,6 +5930,9 @@ namespace Poseidon.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("UX_DailyOfflineOutcome_Resolution")
                         .HasFilter("\"ParentCommandId\" IS NOT NULL");
+
+                    b.HasIndex("TenantId", "VesselId", "Result")
+                        .HasDatabaseName("IX_DailyOfflineOutcome_VesselResult");
 
                     b.HasIndex("TenantId", "ActorId", "ParentCommandId", "EnrollmentId")
                         .HasDatabaseName("IX_DailyOfflineOutcome_ParentScope");
@@ -14524,6 +14530,9 @@ namespace Poseidon.Persistence.Migrations
                         .IsUnique()
                         .HasFilter("\"ParentCommandId\" IS NOT NULL");
 
+                    b.HasIndex("TenantId", "VesselId", "Result")
+                        .HasDatabaseName("IX_OfflineOutcome_VesselResult");
+
                     b.HasIndex("TenantId", "ActorId", "EnrollmentId", "ReceivedAt");
 
                     b.HasIndex("TenantId", "ActorId", "ParentCommandId", "EnrollmentId")
@@ -15168,6 +15177,9 @@ namespace Poseidon.Persistence.Migrations
                         .HasFilter("\"ParentCommandId\" IS NOT NULL");
 
                     b.HasIndex("TenantId", "VesselId", "PermitId");
+
+                    b.HasIndex("TenantId", "VesselId", "Result")
+                        .HasDatabaseName("IX_PermitToWorkOfflineOutcome_VesselResult");
 
                     b.HasIndex("TenantId", "ActorId", "ParentCommandId", "EnrollmentId")
                         .HasDatabaseName("IX_PermitToWorkOfflineOutcome_ParentScope");
@@ -18955,6 +18967,9 @@ namespace Poseidon.Persistence.Migrations
                         .HasFilter("\"ParentCommandId\" IS NOT NULL");
 
                     b.HasIndex("TenantId", "VesselId", "AssessmentId");
+
+                    b.HasIndex("TenantId", "VesselId", "Result")
+                        .HasDatabaseName("IX_RiskAssessmentOfflineOutcome_VesselResult");
 
                     b.HasIndex("TenantId", "ActorId", "ParentCommandId", "EnrollmentId")
                         .HasDatabaseName("IX_RiskAssessmentOfflineOutcome_ParentScope");
@@ -24271,6 +24286,9 @@ namespace Poseidon.Persistence.Migrations
                         .IsUnique()
                         .HasFilter("\"ParentCommandId\" IS NOT NULL");
 
+                    b.HasIndex("TenantId", "VesselId", "Result")
+                        .HasDatabaseName("IX_TugOfflineOutcome_VesselResult");
+
                     b.HasIndex("TenantId", "ActorId", "ParentCommandId", "EnrollmentId");
 
                     b.HasIndex("TenantId", "VesselId", "JobId", "Revision");
@@ -24363,6 +24381,9 @@ namespace Poseidon.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("IX_TugOperationOfflineOutcome_Parent")
                         .HasFilter("\"ParentCommandId\" IS NOT NULL");
+
+                    b.HasIndex("TenantId", "VesselId", "Result")
+                        .HasDatabaseName("IX_TugOperationOfflineOutcome_VesselResult");
 
                     b.HasIndex("TenantId", "ActorId", "ParentCommandId", "SnapshotId");
 
@@ -26958,6 +26979,9 @@ namespace Poseidon.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("UX_WorkOrderOfflineOutcome_Resolution")
                         .HasFilter("\"ParentCommandId\" IS NOT NULL");
+
+                    b.HasIndex("TenantId", "VesselId", "Result")
+                        .HasDatabaseName("IX_WorkOrderOfflineOutcome_VesselResult");
 
                     b.HasIndex("TenantId", "ActorId", "ParentCommandId", "EnrollmentId")
                         .HasDatabaseName("IX_WorkOrderOfflineOutcome_ParentScope");

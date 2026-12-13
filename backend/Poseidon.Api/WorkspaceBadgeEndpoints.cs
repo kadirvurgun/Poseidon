@@ -94,6 +94,8 @@ public static class WorkspaceBadgeEndpoints
     // OFF-08 (RAD-002-AC2): a shore/office reviewer (sync.conflict.review) is alerted to every actor's open conflicts on the
     // vessels of the reviewer's scope, for the sources whose ordinary read right the reviewer holds (the reviewer list rule);
     // everybody else counts only the own captures. A count only: no record, actor or value is disclosed by the badge.
+    // The badge target (/app/offline-conflict-center) reads the same rule per vessel from /api/v1/sync/conflicts/scope and opens
+    // the reviewer view for a reviewer, so the count and the landing list never disagree about whose conflicts they show.
     private static async Task<int> OpenConflicts(PoseidonDbContext db, TrustedActor actor, CancellationToken ct)
     {
         var vessels = actor.Scope(db.Vessels).Select(v => v.Id); var total = 0;
@@ -102,8 +104,7 @@ public static class WorkspaceBadgeEndpoints
         {
             if (total >= CountCap) break;
             var scoped = only is { } me ? rows.Where(o => o.ActorId == me && vessels.Contains(o.VesselId)) : rows.Where(o => vessels.Contains(o.VesselId));
-            total += await scoped.Where(o => o.Result == SyncConflictCenterEndpoints.Conflict && !scoped.Any(s => s.Key == o.Key && s.ParentCommandId == o.CommandId))
-                .Select(o => o.CommandId).Take(CountCap - total).CountAsync(ct);
+            total += await SyncConflictCenterEndpoints.OpenConflictsOf(scoped).Select(o => o.CommandId).Take(CountCap - total).CountAsync(ct);
         }
         return total;
     }

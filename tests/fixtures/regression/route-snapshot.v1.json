@@ -893,6 +893,7 @@
     "/api/v1/survey-planner",
     "/api/v1/sync/conflicts",
     "/api/v1/sync/conflicts/review",
+    "/api/v1/sync/conflicts/scope",
     "/api/v1/sync/operations",
     "/api/v1/system-health",
     "/api/v1/system/status",
