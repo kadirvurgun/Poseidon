@@ -21296,6 +21296,38 @@
         "x-poseidon-profile": "NATIVE-COMMAND-1"
       }
     },
+    "/api/v1/vessels/{vessel}/controlled-documents/offline-snapshot": {
+      "get": {
+        "tags": [
+          "ControlledDocumentOfflineEndpoints"
+        ],
+        "operationId": "GetControlledDocumentOfflineSnapshot",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ControlledDocumentOfflineSnapshotDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
     "/api/v1/vessels/{vessel}/crew/position-catalog": {
       "get": {
         "tags": [
@@ -66100,6 +66132,128 @@
           },
           "canWrite": {
             "type": "boolean"
+          }
+        }
+      },
+      "ControlledDocumentOfflineItemDto": {
+        "required": [
+          "documentId",
+          "code",
+          "title",
+          "classification",
+          "revision",
+          "effectiveFrom",
+          "fileId",
+          "mime",
+          "contentSha256",
+          "contentLength",
+          "contentState"
+        ],
+        "type": "object",
+        "properties": {
+          "documentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "classification": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "effectiveFrom": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "fileId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "mime": {
+            "type": "string"
+          },
+          "contentSha256": {
+            "type": "string"
+          },
+          "contentLength": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "contentState": {
+            "type": "string"
+          }
+        }
+      },
+      "ControlledDocumentOfflineSnapshotDto": {
+        "required": [
+          "vesselId",
+          "policyVersion",
+          "snapshotAt",
+          "notAfter",
+          "maxItems",
+          "maxContentBytes",
+          "itemCount",
+          "contentBytes",
+          "omittedCount",
+          "truncated",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "policyVersion": {
+            "type": "string"
+          },
+          "snapshotAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "notAfter": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "maxItems": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxContentBytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "itemCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "contentBytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "omittedCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ControlledDocumentOfflineItemDto"
+            }
+          },
+          "classification": {
+            "type": "string",
+            "default": "ReadOnlyControlledCopy;NotAnAcknowledgementOrApproval"
           }
         }
       },
@@ -143135,6 +143289,9 @@
     },
     {
       "name": "ControlledDocumentEndpoints"
+    },
+    {
+      "name": "ControlledDocumentOfflineEndpoints"
     },
     {
       "name": "CrewCatalogEndpoints"
