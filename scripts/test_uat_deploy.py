@@ -94,19 +94,29 @@ class CapabilityTests(unittest.TestCase):
         # PO-UAT U-22: UAT records, pilot gate/program/overview and measured value only for the 'proje' profile.
         profiles = manage.default_profiles(capabilities())
         project = ('uat.read', 'pilot.gate.read', 'pilot.program.read')
-        for name in ('admin', 'po', 'viewer', *manage.APPROVAL_PROFILES):
+        for name in ('admin', 'po', 'viewer', 'onay'):
             for permission in project:
                 self.assertNotIn(permission, profiles[name], (name, permission))
         for permission in project:
             self.assertIn(permission, profiles['proje'])
         self.assertFalse([p for p in profiles['proje'] if manage.AUTHORITY.search(p)])
 
+    def test_the_setup_account_sees_everything_but_release_gates_and_expert_verdicts(self):
+        # PO request 13.12.2026: admin-onay is the account the application is set up with.
+        caps = capabilities()
+        profiles = manage.default_profiles(caps)
+        closed = {p for p in caps['permissions'] if manage.never_opened(p)}
+        self.assertEqual(set(caps['permissions']) - set(profiles['admin-onay']), closed)
+        for permission in ('uat.read', 'pilot.gate.read', 'value.measurement.write'):
+            self.assertIn(permission, profiles['admin-onay'])
+        self.assertLessEqual(set(profiles['proje']), set(profiles['admin-onay']))
+
     def test_full_menu_profiles_read_the_measured_value_comparison_but_never_record_it(self):
         # PO-UAT2 navigation finding 3: the customer-value screen is in every lens; its comparison needs value.dashboard.read.
         profiles = manage.default_profiles(capabilities())
         for name in ('admin', 'po', 'viewer', 'proje', *manage.APPROVAL_PROFILES):
             self.assertIn('value.dashboard.read', profiles[name], name)
-        for name in ('admin', 'po', 'viewer', *manage.APPROVAL_PROFILES):
+        for name in ('admin', 'po', 'viewer', 'onay'):
             self.assertNotIn('value.measurement.write', profiles[name], name)
 
     def test_approval_profiles_open_approvals_but_never_release_gates(self):
@@ -215,6 +225,15 @@ class RenderTests(unittest.TestCase):
         self.assertNotIn('/auth/realms', flat)
         self.assertNotIn('password', flat)
         self.assertNotIn('"partitionkey"', flat)
+
+    def test_only_the_setup_account_is_the_system_administrator_and_uat_lets_it_approve_its_configuration(self):
+        # SYSADMIN-01/02 (PO 13.12.2026): admin-onay is the system administrator; self-approval is a UAT preset of the identity policy.
+        setup = {'username': 'a1', 'profile': 'admin-onay', 'subject': 's-4', 'actorId': '00000000-0000-0000-0000-0000000000a4'}
+        config, _ = self.render([*self.KEYCLOAK_ERA, setup])
+        members = config['Authentication']['Oidc']['Memberships']
+        self.assertEqual([m.get('SystemAdministrator', False) for m in members], [False, False, False, True])
+        self.assertTrue(all(m['ActorKind'] == 'Human' for m in members))
+        self.assertEqual(config['Identity'], {'SystemAdministratorSelfApprovalDefault': True})
 
     def test_keycloak_subjects_become_actor_ids_once(self):
         config, written = self.render(self.KEYCLOAK_ERA)

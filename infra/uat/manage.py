@@ -76,6 +76,7 @@ PROJECT_SCREENS = re.compile(r'^(uat\.|pilot\.|value\.(?!dashboard\.read$))')
 PROFILE_FORMAT = 1
 APPROVAL_PROFILES = ('admin-onay', 'onay')
 MANAGE_PROFILES = ('admin', 'po', *APPROVAL_PROFILES)
+SYSTEM_ADMINISTRATOR_PROFILES = ('admin-onay',)
 SHIP, TUG = '30000000-0000-0000-0000-000000000001', '30000000-0000-0000-0000-000000000002'
 # backend/seed/synthetic-fleet.json (U-13): more FICTIONAL ships and a second tug. Users read them through TenantWideRead;
 # the approval profiles get the same FICTIONAL duties on them. Ids are derived, so a re-render adds rows and changes none.
@@ -145,7 +146,9 @@ def default_profiles(caps: dict) -> dict:
         'excludedAuthorityPermissions': [p for p in perms if AUTHORITY.search(p)],
         'admin': ordinary,
         'po': [p for p in ordinary if p not in ADMIN_ONLY],
-        'admin-onay': ordinary + approvals,
+        # PO request 13.12.2026 ("uygulamayi o hesapla kurgulayacaksin"): the setup account sees everything, the UAT/pilot/value
+        # project screens included, except the release-gate and expert-verdict permissions (never_opened), which no profile holds.
+        'admin-onay': everyday + approvals,
         # No membership.manage: the API refuses data-owner sign-off to identity administrators. No security suspension either.
         'onay': [p for p in ordinary + approvals if p not in ADMIN_ONLY],
         'viewer': [p for p in ordinary if p.endswith('.read') or p in ('workspace.search', 'mode.tug', 'mode.cross', 'notification.acknowledge')],
@@ -558,11 +561,18 @@ def render() -> None:
             'Issuer': issuer(), 'Subject': user['subject'], 'ActorId': user['actorId'], 'TenantId': TENANT,
             'Permissions': perms, 'TenantWideRead': True, 'TenantWideManage': user['profile'] in MANAGE_PROFILES,
             'VesselGrants': [], 'RoleReferences': roles, 'ActiveCompanyId': COMPANY, 'ActorKind': 'Human',
+            # SYSADMIN-01: the setup account is the built-in system administrator (a Human ActorKind only; the API expands it from
+            # its catalog without release gates or expert verdicts).
+            **({'SystemAdministrator': True} if user['profile'] in SYSTEM_ADMINISTRATOR_PROFILES else {}),
             **(appointments(user['actorId'], roles[0]) if user['profile'] in APPROVAL_PROFILES else {})})
     config = {
         'Logging': {'LogLevel': {'Default': 'Information', 'Microsoft.AspNetCore': 'Warning'}},
         # IDENTITY-LOCAL-01: no external authority. Operator memberships bind local accounts (issuer urn:poseidon:local).
         'Authentication': {'Oidc': {'Memberships': memberships}},
+        # SYSADMIN-02 (PO 13.12.2026): in SYNTHETIC UAT the system administrator approves its own administrative configuration
+        # (role publish, identity policy, company rules, tenant definitions) until the tenant approves an identity policy of its
+        # own. The product default is off; operational safety, permits, sign-offs and release gates are never covered.
+        'Identity': {'SystemAdministratorSelfApprovalDefault': True},
         # UAT runs like an on-prem installation: one tenant, sign-in without an organisation code. MultiTenant is a
         # platform setting (Platform:TenancyMode), changed by the platform operator, not here.
         'Platform': {'TenancyMode': 'SingleTenant', 'DefaultTenantCode': TENANT_CODE},
