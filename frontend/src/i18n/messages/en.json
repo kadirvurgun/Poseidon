@@ -583,12 +583,14 @@
         "tugOperations": "Tug operations",
         "certificateRenewal": "Certificate renewal draft",
         "permitToWork": "Permit-to-work draft",
-        "riskAssessment": "Risk assessment draft"
+        "riskAssessment": "Risk assessment draft",
+        "safetyEvent": "Safety event draft"
       },
       "sourceStates": {
         "Included": "included",
         "Partial": "partially included",
-        "NotPermitted": "no read permission"
+        "NotPermitted": "no read permission",
+        "CreateOnly": "creates new drafts only, no conflicts possible"
       },
       "columns": {
         "source": "Source",
@@ -597,7 +599,10 @@
         "captured": "Captured",
         "received": "Received by server",
         "state": "State",
-        "action": "Action"
+        "action": "Action",
+        "actor": "Captured by",
+        "age": "Age",
+        "detail": "Detail"
       },
       "dailyKinds": {
         "Noon": "Noon report",
@@ -608,6 +613,34 @@
         "Open": "Open — decision required",
         "Superseded": "Superseded by a newer conflict",
         "Resolved": "Resolved by explicit decision"
+      },
+      "viewLabel": "Conflict view",
+      "viewOwn": "My conflicts",
+      "viewReview": "All conflicts (review)",
+      "stateFilter": "Filter by state",
+      "reviewListLabel": "Material conflicts of all users on this vessel",
+      "reviewNote": "Review list: who captured what and when. Values are not shown here; open the source record, where your own read rights apply. Only the person who captured the change can resolve it, with a reasoned decision.",
+      "reviewRightMissing": "You do not have the conflict review right (sync.conflict.review). An administrator can grant it under Users and access.",
+      "openSource": "Open source record",
+      "ageUnderHour": "under 1 hour",
+      "ageHours": "{{count}} h",
+      "ageDays": "{{count}} days",
+      "stateFilters": {
+        "Open": "Open",
+        "Superseded": "Superseded",
+        "Resolved": "Resolved"
+      },
+      "reviewEmpty": {
+        "Open": "No open material conflicts on this vessel.",
+        "Superseded": "No superseded conflicts on this vessel.",
+        "Resolved": "No resolved conflicts on this vessel."
+      },
+      "actorNameStates": {
+        "Visible": "Visible",
+        "NotRecorded": "Name not recorded",
+        "Restricted": "Person restricted",
+        "Unavailable": "Person unavailable",
+        "NotLinked": "No person linked"
       }
     },
     "CriticalStatePanel_tsx_copy": {
@@ -9637,6 +9670,7 @@
       "mod_rules": "Rules",
       "mod_service": "Service reports",
       "mod_spare": "Spare parts",
+      "mod_sync": "Offline sync",
       "mod_system": "System health",
       "mod_tug": "Tug",
       "mod_uat": "Acceptance tests",

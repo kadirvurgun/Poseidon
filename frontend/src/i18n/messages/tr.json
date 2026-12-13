@@ -583,12 +583,14 @@
         "tugOperations": "Römorkör operasyonları",
         "certificateRenewal": "Sertifika yenileme taslağı",
         "permitToWork": "İş izni taslağı",
-        "riskAssessment": "Risk değerlendirmesi taslağı"
+        "riskAssessment": "Risk değerlendirmesi taslağı",
+        "safetyEvent": "Emniyet olayı taslağı"
       },
       "sourceStates": {
         "Included": "dahil",
         "Partial": "kısmen dahil",
-        "NotPermitted": "okuma izni yok"
+        "NotPermitted": "okuma izni yok",
+        "CreateOnly": "yalnız yeni taslak oluşturur, çakışma oluşamaz"
       },
       "columns": {
         "source": "Kaynak",
@@ -597,7 +599,10 @@
         "captured": "Yakalandı",
         "received": "Sunucuya ulaştı",
         "state": "Durum",
-        "action": "İşlem"
+        "action": "İşlem",
+        "actor": "Kaydeden",
+        "age": "Yaş",
+        "detail": "Ayrıntı"
       },
       "dailyKinds": {
         "Noon": "Öğle raporu",
@@ -608,6 +613,34 @@
         "Open": "Açık — karar gerekli",
         "Superseded": "Daha yeni bir çakışmayla geçersiz kaldı",
         "Resolved": "Açık kararla çözüldü"
+      },
+      "viewLabel": "Çakışma görünümü",
+      "viewOwn": "Çakışmalarım",
+      "viewReview": "Tüm çakışmalar (inceleme)",
+      "stateFilter": "Duruma göre süz",
+      "reviewListLabel": "Bu gemideki tüm kullanıcıların önemli çakışmaları",
+      "reviewNote": "İnceleme listesi: kim neyi ne zaman kaydetti. Değerler burada gösterilmez; kendi okuma yetkilerinizin geçerli olduğu kaynak kaydı açın. Çakışmayı yalnız değişikliği kaydeden kişi gerekçeli bir kararla çözebilir.",
+      "reviewRightMissing": "Çakışma inceleme yetkiniz (sync.conflict.review) yok. Bir yönetici bu yetkiyi Kullanıcılar ve erişim bölümünden verebilir.",
+      "openSource": "Kaynak kaydı aç",
+      "ageUnderHour": "1 saatten az",
+      "ageHours": "{{count}} sa",
+      "ageDays": "{{count}} gün",
+      "stateFilters": {
+        "Open": "Açık",
+        "Superseded": "Yerini yenisi aldı",
+        "Resolved": "Çözüldü"
+      },
+      "reviewEmpty": {
+        "Open": "Bu gemide açık önemli çakışma yok.",
+        "Superseded": "Bu gemide yerini yenisinin aldığı çakışma yok.",
+        "Resolved": "Bu gemide çözülmüş çakışma yok."
+      },
+      "actorNameStates": {
+        "Visible": "Görünür",
+        "NotRecorded": "Ad kayıtlı değil",
+        "Restricted": "Kişi kısıtlı",
+        "Unavailable": "Kişi bilgisi alınamadı",
+        "NotLinked": "Bağlı kişi yok"
       }
     },
     "CriticalStatePanel_tsx_copy": {
@@ -9637,6 +9670,7 @@
       "mod_rules": "Kurallar",
       "mod_service": "Servis raporları",
       "mod_spare": "Yedek parça",
+      "mod_sync": "Çevrimdışı senkron",
       "mod_system": "Sistem sağlığı",
       "mod_tug": "Römorkör",
       "mod_uat": "Kabul testleri",

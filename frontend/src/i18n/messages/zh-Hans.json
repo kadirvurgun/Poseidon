@@ -583,12 +583,14 @@
         "tugOperations": "拖轮作业",
         "certificateRenewal": "证书换新草稿",
         "permitToWork": "工作许可草稿",
-        "riskAssessment": "风险评估草稿"
+        "riskAssessment": "风险评估草稿",
+        "safetyEvent": "安全事件草稿"
       },
       "sourceStates": {
         "Included": "已包含",
         "Partial": "部分包含",
-        "NotPermitted": "无读取权限"
+        "NotPermitted": "无读取权限",
+        "CreateOnly": "仅创建新草稿，不会产生冲突"
       },
       "columns": {
         "source": "来源",
@@ -597,7 +599,10 @@
         "captured": "捕获时间",
         "received": "服务器接收时间",
         "state": "状态",
-        "action": "操作"
+        "action": "操作",
+        "actor": "记录人",
+        "age": "时长",
+        "detail": "详情"
       },
       "dailyKinds": {
         "Noon": "正午报告",
@@ -608,6 +613,34 @@
         "Open": "未决 — 需要决定",
         "Superseded": "已被较新的冲突取代",
         "Resolved": "已通过明确决定解决"
+      },
+      "viewLabel": "冲突视图",
+      "viewOwn": "我的冲突",
+      "viewReview": "全部冲突（审查）",
+      "stateFilter": "按状态筛选",
+      "reviewListLabel": "本船所有用户的实质性冲突",
+      "reviewNote": "审查列表：谁在何时记录了什么。此处不显示数值；请打开来源记录，那里适用您自己的读取权限。只有记录该更改的人才能以有理由的决定解决冲突。",
+      "reviewRightMissing": "您没有冲突审查权限（sync.conflict.review）。管理员可在“用户和访问”中授予。",
+      "openSource": "打开来源记录",
+      "ageUnderHour": "不到 1 小时",
+      "ageHours": "{{count}} 小时",
+      "ageDays": "{{count}} 天",
+      "stateFilters": {
+        "Open": "未解决",
+        "Superseded": "已被取代",
+        "Resolved": "已解决"
+      },
+      "reviewEmpty": {
+        "Open": "本船没有未解决的实质性冲突。",
+        "Superseded": "本船没有已被取代的冲突。",
+        "Resolved": "本船没有已解决的冲突。"
+      },
+      "actorNameStates": {
+        "Visible": "可见",
+        "NotRecorded": "未记录姓名",
+        "Restricted": "人员受限",
+        "Unavailable": "人员不可用",
+        "NotLinked": "未关联人员"
       }
     },
     "CriticalStatePanel_tsx_copy": {
@@ -9637,6 +9670,7 @@
       "mod_rules": "规则",
       "mod_service": "服务报告",
       "mod_spare": "备件",
+      "mod_sync": "离线同步",
       "mod_system": "系统健康",
       "mod_tug": "拖轮",
       "mod_uat": "验收测试",

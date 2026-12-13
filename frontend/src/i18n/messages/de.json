@@ -583,12 +583,14 @@
         "tugOperations": "Schlepperoperationen",
         "certificateRenewal": "Entwurf zur Zertifikatserneuerung",
         "permitToWork": "Arbeitserlaubnis-Entwurf",
-        "riskAssessment": "Entwurf der Risikobeurteilung"
+        "riskAssessment": "Entwurf der Risikobeurteilung",
+        "safetyEvent": "Entwurf eines Sicherheitsereignisses"
       },
       "sourceStates": {
         "Included": "einbezogen",
         "Partial": "teilweise einbezogen",
-        "NotPermitted": "keine Leseberechtigung"
+        "NotPermitted": "keine Leseberechtigung",
+        "CreateOnly": "erstellt nur neue Entwürfe, keine Konflikte möglich"
       },
       "columns": {
         "source": "Quelle",
@@ -597,7 +599,10 @@
         "captured": "Erfasst",
         "received": "Vom Server empfangen",
         "state": "Status",
-        "action": "Aktion"
+        "action": "Aktion",
+        "actor": "Erfasst von",
+        "age": "Alter",
+        "detail": "Detail"
       },
       "dailyKinds": {
         "Noon": "Mittagsbericht",
@@ -608,6 +613,34 @@
         "Open": "Offen — Entscheidung erforderlich",
         "Superseded": "Durch neueren Konflikt ersetzt",
         "Resolved": "Durch ausdrückliche Entscheidung gelöst"
+      },
+      "viewLabel": "Konfliktansicht",
+      "viewOwn": "Meine Konflikte",
+      "viewReview": "Alle Konflikte (Prüfung)",
+      "stateFilter": "Nach Status filtern",
+      "reviewListLabel": "Wesentliche Konflikte aller Benutzer auf diesem Schiff",
+      "reviewNote": "Prüfliste: wer was wann erfasst hat. Werte werden hier nicht angezeigt; öffnen Sie den Quelldatensatz, dort gelten Ihre eigenen Leserechte. Nur die Person, die die Änderung erfasst hat, kann den Konflikt mit einer begründeten Entscheidung lösen.",
+      "reviewRightMissing": "Ihnen fehlt das Recht zur Konfliktprüfung (sync.conflict.review). Ein Administrator kann es unter Benutzer und Zugriff vergeben.",
+      "openSource": "Quelldatensatz öffnen",
+      "ageUnderHour": "unter 1 Stunde",
+      "ageHours": "{{count}} Std.",
+      "ageDays": "{{count}} Tage",
+      "stateFilters": {
+        "Open": "Offen",
+        "Superseded": "Ersetzt",
+        "Resolved": "Gelöst"
+      },
+      "reviewEmpty": {
+        "Open": "Keine offenen wesentlichen Konflikte auf diesem Schiff.",
+        "Superseded": "Keine ersetzten Konflikte auf diesem Schiff.",
+        "Resolved": "Keine gelösten Konflikte auf diesem Schiff."
+      },
+      "actorNameStates": {
+        "Visible": "Sichtbar",
+        "NotRecorded": "Name nicht erfasst",
+        "Restricted": "Person eingeschränkt",
+        "Unavailable": "Person nicht verfügbar",
+        "NotLinked": "Keine Person verknüpft"
       }
     },
     "CriticalStatePanel_tsx_copy": {
@@ -9637,6 +9670,7 @@
       "mod_rules": "Regeln",
       "mod_service": "Serviceberichte",
       "mod_spare": "Ersatzteile",
+      "mod_sync": "Offline-Synchronisierung",
       "mod_system": "Systemzustand",
       "mod_tug": "Schlepper",
       "mod_uat": "Abnahmetests",

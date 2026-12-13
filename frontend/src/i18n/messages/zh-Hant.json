@@ -583,12 +583,14 @@
         "tugOperations": "拖船作業",
         "certificateRenewal": "證書換新草稿",
         "permitToWork": "工作許可草稿",
-        "riskAssessment": "風險評估草稿"
+        "riskAssessment": "風險評估草稿",
+        "safetyEvent": "安全事件草稿"
       },
       "sourceStates": {
         "Included": "已包含",
         "Partial": "部分包含",
-        "NotPermitted": "無讀取權限"
+        "NotPermitted": "無讀取權限",
+        "CreateOnly": "僅建立新草稿，不會產生衝突"
       },
       "columns": {
         "source": "來源",
@@ -597,7 +599,10 @@
         "captured": "擷取時間",
         "received": "伺服器接收時間",
         "state": "狀態",
-        "action": "動作"
+        "action": "動作",
+        "actor": "記錄人",
+        "age": "時長",
+        "detail": "詳細資料"
       },
       "dailyKinds": {
         "Noon": "正午報告",
@@ -608,6 +613,34 @@
         "Open": "未決 — 需要決定",
         "Superseded": "已被較新的衝突取代",
         "Resolved": "已透過明確決定解決"
+      },
+      "viewLabel": "衝突檢視",
+      "viewOwn": "我的衝突",
+      "viewReview": "全部衝突（審查）",
+      "stateFilter": "依狀態篩選",
+      "reviewListLabel": "本船所有使用者的實質性衝突",
+      "reviewNote": "審查清單：誰在何時記錄了什麼。此處不顯示數值；請開啟來源記錄，那裡適用您自己的讀取權限。只有記錄該變更的人才能以有理由的決定解決衝突。",
+      "reviewRightMissing": "您沒有衝突審查權限（sync.conflict.review）。管理員可在「使用者與存取」中授予。",
+      "openSource": "開啟來源記錄",
+      "ageUnderHour": "不到 1 小時",
+      "ageHours": "{{count}} 小時",
+      "ageDays": "{{count}} 天",
+      "stateFilters": {
+        "Open": "未解決",
+        "Superseded": "已被取代",
+        "Resolved": "已解決"
+      },
+      "reviewEmpty": {
+        "Open": "本船沒有未解決的實質性衝突。",
+        "Superseded": "本船沒有已被取代的衝突。",
+        "Resolved": "本船沒有已解決的衝突。"
+      },
+      "actorNameStates": {
+        "Visible": "可見",
+        "NotRecorded": "未記錄姓名",
+        "Restricted": "人員受限",
+        "Unavailable": "人員不可用",
+        "NotLinked": "未關聯人員"
       }
     },
     "CriticalStatePanel_tsx_copy": {
@@ -9637,6 +9670,7 @@
       "mod_rules": "規則",
       "mod_service": "服務報告",
       "mod_spare": "備品",
+      "mod_sync": "離線同步",
       "mod_system": "系統健康",
       "mod_tug": "拖船",
       "mod_uat": "驗收測試",

@@ -583,12 +583,14 @@
         "tugOperations": "Operaciones de remolcador",
         "certificateRenewal": "Borrador de renovación de certificado",
         "permitToWork": "Borrador de permiso de trabajo",
-        "riskAssessment": "Borrador de evaluación de riesgos"
+        "riskAssessment": "Borrador de evaluación de riesgos",
+        "safetyEvent": "Borrador de evento de seguridad"
       },
       "sourceStates": {
         "Included": "incluido",
         "Partial": "parcialmente incluido",
-        "NotPermitted": "sin permiso de lectura"
+        "NotPermitted": "sin permiso de lectura",
+        "CreateOnly": "solo crea borradores nuevos, no puede haber conflictos"
       },
       "columns": {
         "source": "Fuente",
@@ -597,7 +599,10 @@
         "captured": "Capturado",
         "received": "Recibido por el servidor",
         "state": "Estado",
-        "action": "Acción"
+        "action": "Acción",
+        "actor": "Registrado por",
+        "age": "Antigüedad",
+        "detail": "Detalle"
       },
       "dailyKinds": {
         "Noon": "Informe de mediodía",
@@ -608,6 +613,34 @@
         "Open": "Abierto — se requiere decisión",
         "Superseded": "Sustituido por un conflicto más reciente",
         "Resolved": "Resuelto por decisión explícita"
+      },
+      "viewLabel": "Vista de conflictos",
+      "viewOwn": "Mis conflictos",
+      "viewReview": "Todos los conflictos (revisión)",
+      "stateFilter": "Filtrar por estado",
+      "reviewListLabel": "Conflictos relevantes de todos los usuarios en este buque",
+      "reviewNote": "Lista de revisión: quién registró qué y cuándo. Aquí no se muestran valores; abra el registro de origen, donde se aplican sus propios permisos de lectura. Solo la persona que registró el cambio puede resolver el conflicto, con una decisión motivada.",
+      "reviewRightMissing": "No tiene el permiso de revisión de conflictos (sync.conflict.review). Un administrador puede concederlo en Usuarios y acceso.",
+      "openSource": "Abrir registro de origen",
+      "ageUnderHour": "menos de 1 hora",
+      "ageHours": "{{count}} h",
+      "ageDays": "{{count}} días",
+      "stateFilters": {
+        "Open": "Abierto",
+        "Superseded": "Sustituido",
+        "Resolved": "Resuelto"
+      },
+      "reviewEmpty": {
+        "Open": "No hay conflictos relevantes abiertos en este buque.",
+        "Superseded": "No hay conflictos sustituidos en este buque.",
+        "Resolved": "No hay conflictos resueltos en este buque."
+      },
+      "actorNameStates": {
+        "Visible": "Visible",
+        "NotRecorded": "Nombre no registrado",
+        "Restricted": "Persona restringida",
+        "Unavailable": "Persona no disponible",
+        "NotLinked": "Ninguna persona vinculada"
       }
     },
     "CriticalStatePanel_tsx_copy": {
@@ -9637,6 +9670,7 @@
       "mod_rules": "Reglas",
       "mod_service": "Informes de servicio",
       "mod_spare": "Repuestos",
+      "mod_sync": "Sincronización sin conexión",
       "mod_system": "Estado del sistema",
       "mod_tug": "Remolcador",
       "mod_uat": "Pruebas de aceptación",
