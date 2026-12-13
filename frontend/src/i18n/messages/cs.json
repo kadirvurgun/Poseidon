@@ -1945,7 +1945,31 @@
       "offlineKeepServer": "Ponechat hodnotu serveru",
       "offlineUseCaptured": "Použít zachycenou hodnotu",
       "offlineRevoke": "Zrušit toto zařízení",
-      "offlineRevoked": "Registrace zařízení byla zrušena."
+      "offlineRevoked": "Registrace zařízení byla zrušena.",
+      "completionHeading": "Dokončení na tomto zařízení",
+      "completionHint": "Zaznamená, že jste práci na tomto zařízení dokončili. Po synchronizaci se z toho stane žádost o dokončení ke kontrole; stav pracovního příkazu se nemění.",
+      "completionMark": "Označit jako dokončené (čeká na synchronizaci)",
+      "completionQueued": "Na tomto zařízení označeno jako dokončené. Odešle se po obnovení připojení.",
+      "completionPendingSync": "Dokončeno – čeká na synchronizaci",
+      "completionRequested": "Dokončení vyžádáno – čeká na kontrolu",
+      "completionConflict": "Žádost o dokončení je v konfliktu se změnou na serveru",
+      "completionWithdrawn": "Žádná žádost o dokončení: záznam serveru zachován",
+      "completionRefused": "Server odmítl prohlášení o dokončení",
+      "completionNotConfigured": "Označení dokončení offline není v offline zásadách povoleno.",
+      "completionConflictNote": "Pracovní příkaz se na serveru změnil poté, co jste jej označili jako dokončený. Aktuální stav:",
+      "completionKeepServer": "Zachovat záznam serveru (bez žádosti)",
+      "completionRequestAgain": "Požádat o dokončení podle aktuálního záznamu",
+      "completionPredecessorPending": "Čeká se na zaznamenání dřívějších důkazů z tohoto zařízení.",
+      "completionEvalNO_EVIDENCE_RECORDED": "Nezaznamenány žádné důkazy",
+      "completionEvalREQUIRED_EVIDENCE_MISSING": "Chybí povinné důkazy",
+      "completionEvalREQUIRED_EVIDENCE_POLICY_UNCONFIGURED": "Povinné důkazy nejsou nastaveny: nutná kontrola",
+      "completionEvalEVIDENCE_PRESENT_PENDING_HUMAN_REVIEW": "Důkazy jsou k dispozici, čekají na lidskou kontrolu",
+      "requestsHeading": "Žádosti o dokončení čekající na kontrolu",
+      "requestsHint": "Žádost není dokončení. Kontrolující jedná pouze přes Odeslat důkazy, Ověřit a Uzavřít.",
+      "requestsEmpty": "Žádná žádost o dokončení.",
+      "requestsMine": "Vyžádáno vámi",
+      "requestsChanged": "Pracovní příkaz se po této žádosti změnil",
+      "requestsUnavailable": "Žádosti o dokončení nelze načíst."
     },
     "CriticalSpares_tsx_copy": {
       "title": "Kritické náhradní díly a požadavky",
@@ -5429,7 +5453,8 @@
       "listMissing": "Nenastaveno: žádný seznam není schválen. Společnost seznam zadá a jiná osoba jej schválí.",
       "row_SURVEY_WINDOW_PASSED": "Termín prohlídky uplynul",
       "row_CERTIFICATE_NOT_AVAILABLE": "Certifikát není k dispozici",
-      "why_CONTROL_NOT_RECORDED": "Kontrola není zaznamenána"
+      "why_CONTROL_NOT_RECORDED": "Kontrola není zaznamenána",
+      "row_COMPLETION_REQUESTED_PENDING_REVIEW": "Dokončení vyžádáno, čeká na kontrolu"
     },
     "TugRecord_tsx_copy": {
       "cannot_TUG_NOT_VISIBLE": "Nevidíte všechny remorkéry této zakázky, proto nemůžete požádat o uzavření ani rozhodnout. Udělá to osoba, která vidí všechny.",

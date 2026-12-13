@@ -14,26 +14,32 @@ import { OfflineLeaseClock, type OfflineLeaseState } from './offline-lease-clock
 // P-256 key proof, signed idempotent replay and DEV-034 reconnect reconciliation. Only evidence capture
 // is offline; release/start/submit/verify/close remain online human/server commands.
 export const workOrderOfflineOperation = 'work-order.execution-evidence.v1'
+// OFF-07 (RAD-001-AC5): "completed locally". Replayed only as a completion request pending review: it never moves the
+// execution state (no Completed/Verified/Effective, D-STATE-01 open) and is never displayed as completed or verified.
+export const workOrderCompletionOperation = 'work-order.completion-request.v1'
+export type WorkOrderOfflineOperation = typeof workOrderOfflineOperation | typeof workOrderCompletionOperation
+const operations: readonly string[] = [workOrderOfflineOperation, workOrderCompletionOperation]
 const bad = (): never => { throw new ApiError(502, 'invalid_work_order_offline_contract') }
 const digest = (v: unknown) => typeof v === 'string' && /^[A-F0-9]{64}$/.test(v)
 export type SpareOption = { id: string; revision: number; partNumber: string; name: string; unit: string }
 export type WorkOrderOfflineContext = { id: string; tenantId: string; actorId: string; vesselId: string; workOrderId: string; deviceId: string; keyId: string; challenge: string
   policyVersion: string; policyDigest: string; authorityDigest: string; sourceVersion: string; operation: string; allowedParts: string[]; baseVersion: number; baseRevision: number
   baseEvidence: Evidence; state: ExecutionState; requiredEvidence: EvidenceKind[] | null; workOrderFields: Record<string, { state: string; value: string | null }>; spareOptions: SpareOption[]
-  serverTime: string; expiresAt: string; retainUntil: string; maxRecords: number; maxEncryptedBytes: number; maxDeviceRecords: number; maxDeviceEncryptedBytes: number }
+  serverTime: string; expiresAt: string; retainUntil: string; maxRecords: number; maxEncryptedBytes: number; maxDeviceRecords: number; maxDeviceEncryptedBytes: number
+  completionRequestAllowed: boolean }
 export type WorkOrderCapture = { commandId: string; workOrderId: string; keyId: string; deviceId: string; policyVersion: string; policyDigest: string; sourceVersion: string; operation: string
   baseVersion: number; capturedAt: string; offsetMinutes: number; evidence: Evidence | null; parentCommandId?: string; expectedServerVersion?: number; choice?: 'keepServer' | 'useCaptured'
-  reasonCode?: 'CURRENT_SERVER_RETAINED' | 'INPUT_CORRECTED' }
-export type WorkOrderOfflineOutcome = { commandId: string; result: 'Committed' | 'MaterialConflict' | 'ServerRetained'; workOrderId: string; baseVersion: number; serverVersion: number
-  revision: number; parentCommandId: string | null; receivedAt: string }
+  reasonCode?: 'CURRENT_SERVER_RETAINED' | 'INPUT_CORRECTED'; predecessorCommandId?: string }
+export type WorkOrderOfflineOutcome = { commandId: string; result: 'Committed' | 'MaterialConflict' | 'ServerRetained' | 'CompletionRequested'; workOrderId: string; baseVersion: number
+  serverVersion: number; revision: number; parentCommandId: string | null; receivedAt: string }
 export type WorkOrderPending = { commandId: string; revision: number; body: string; outcome?: WorkOrderOfflineOutcome; refusal?: OfflineRefusalCode }
 export type WorkOrderConflict = { commandId: string; enrollmentId: string; workOrderId: string; currentVersion: number; base: Evidence; captured: Evidence; server: Evidence
-  choices: ('keepServer' | 'useCaptured')[]; resolved: WorkOrderOfflineOutcome | null }
+  choices: ('keepServer' | 'useCaptured')[]; resolved: WorkOrderOfflineOutcome | null; operation: WorkOrderOfflineOperation; currentState: ExecutionState }
 
 export function decodeWorkOrderOfflineContext(v: unknown, vessel: string, workOrder: string): WorkOrderOfflineContext {
   if (!exact(v, ['id', 'tenantId', 'actorId', 'vesselId', 'workOrderId', 'deviceId', 'keyId', 'challenge', 'policyVersion', 'policyDigest', 'authorityDigest', 'sourceVersion', 'operation',
     'allowedParts', 'baseVersion', 'baseRevision', 'baseEvidence', 'state', 'requiredEvidence', 'workOrderFields', 'spareOptions', 'serverTime', 'expiresAt', 'retainUntil', 'maxRecords',
-    'maxEncryptedBytes', 'maxDeviceRecords', 'maxDeviceEncryptedBytes']) || v.vesselId !== vessel || v.workOrderId !== workOrder ||
+    'maxEncryptedBytes', 'maxDeviceRecords', 'maxDeviceEncryptedBytes', 'completionRequestAllowed']) || v.vesselId !== vessel || typeof v.completionRequestAllowed !== 'boolean' || v.workOrderId !== workOrder ||
     ['id', 'tenantId', 'actorId', 'deviceId', 'keyId'].some(k => !isGuid(v[k])) || typeof v.challenge !== 'string' || !/^[A-Za-z0-9+/]{43}=$/.test(v.challenge) ||
     typeof v.policyVersion !== 'string' || v.policyVersion.length < 1 || v.policyVersion.length > 80 || !digest(v.policyDigest) || !digest(v.authorityDigest) ||
     typeof v.sourceVersion !== 'string' || v.operation !== workOrderOfflineOperation || !Array.isArray(v.allowedParts) || v.allowedParts.length !== 5 ||
@@ -48,23 +54,30 @@ export function decodeWorkOrderOfflineContext(v: unknown, vessel: string, workOr
 }
 export function decodeWorkOrderCapture(v: unknown, c: WorkOrderOfflineContext, id: string): WorkOrderCapture {
   if (!exact(v, ['commandId', 'workOrderId', 'keyId', 'deviceId', 'policyVersion', 'policyDigest', 'sourceVersion', 'operation', 'baseVersion', 'capturedAt', 'offsetMinutes', 'evidence'],
-    ['parentCommandId', 'expectedServerVersion', 'choice', 'reasonCode']) || v.commandId !== id || !isGuid(id) || v.workOrderId !== c.workOrderId || v.keyId !== c.keyId ||
-    v.deviceId !== c.deviceId || v.policyVersion !== c.policyVersion || v.policyDigest !== c.policyDigest || v.sourceVersion !== c.sourceVersion || v.operation !== c.operation ||
+    ['parentCommandId', 'expectedServerVersion', 'choice', 'reasonCode', 'predecessorCommandId']) || v.commandId !== id || !isGuid(id) || v.workOrderId !== c.workOrderId || v.keyId !== c.keyId ||
+    v.deviceId !== c.deviceId || v.policyVersion !== c.policyVersion || v.policyDigest !== c.policyDigest || v.sourceVersion !== c.sourceVersion || !operations.includes(String(v.operation)) ||
     !utc(v.capturedAt) || !integer(v.offsetMinutes, -840, 840) ||
-    (v.parentCommandId === undefined ? v.baseVersion !== c.baseVersion || !validEvidence(v.evidence) || ['expectedServerVersion', 'choice', 'reasonCode'].some(k => Object.hasOwn(v, k))
+    // OFF-07: only a first-hand completion statement names its device predecessor (an earlier evidence capture).
+    Object.hasOwn(v, 'predecessorCommandId') && (v.operation !== workOrderCompletionOperation || v.parentCommandId !== undefined || !isGuid(v.predecessorCommandId) || v.predecessorCommandId === id) ||
+    (v.parentCommandId === undefined ? v.baseVersion !== c.baseVersion || (v.operation === workOrderCompletionOperation ? v.evidence !== null : !validEvidence(v.evidence)) ||
+        ['expectedServerVersion', 'choice', 'reasonCode'].some(k => Object.hasOwn(v, k))
       : !isGuid(v.parentCommandId) || v.parentCommandId === id || !integer(v.baseVersion, 1, 4294967295) || v.expectedServerVersion !== v.baseVersion || v.evidence !== null ||
         !['keepServer', 'useCaptured'].includes(String(v.choice)) || v.reasonCode !== (v.choice === 'keepServer' ? 'CURRENT_SERVER_RETAINED' : 'INPUT_CORRECTED'))) return bad()
   return v as WorkOrderCapture
 }
 export function decodeWorkOrderOutcome(v: unknown, workOrder: string, capture?: WorkOrderCapture): WorkOrderOfflineOutcome {
   if (!exact(v, ['commandId', 'result', 'workOrderId', 'baseVersion', 'serverVersion', 'revision', 'parentCommandId', 'receivedAt']) || !isGuid(v.commandId) || v.workOrderId !== workOrder ||
-    !['Committed', 'MaterialConflict', 'ServerRetained'].includes(String(v.result)) || !integer(v.baseVersion, 1, 4294967295) || !integer(v.serverVersion, 1, 4294967295) ||
+    !['Committed', 'MaterialConflict', 'ServerRetained', 'CompletionRequested'].includes(String(v.result)) || !integer(v.baseVersion, 1, 4294967295) || !integer(v.serverVersion, 1, 4294967295) ||
     !integer(v.revision, 1, Number.MAX_SAFE_INTEGER) || v.result === 'ServerRetained' && v.parentCommandId === null || v.parentCommandId !== null && !isGuid(v.parentCommandId) || !utc(v.receivedAt) ||
-    capture && (v.commandId !== capture.commandId || v.baseVersion !== capture.baseVersion || v.parentCommandId !== (capture.parentCommandId ?? null))) return bad()
+    capture && (v.commandId !== capture.commandId || v.baseVersion !== capture.baseVersion || v.parentCommandId !== (capture.parentCommandId ?? null) ||
+      // A completion statement is only ever recorded as a request (never Committed evidence); evidence never becomes a request.
+      (capture.operation === workOrderCompletionOperation ? v.result === 'Committed' : v.result === 'CompletionRequested'))) return bad()
   return v as WorkOrderOfflineOutcome
 }
 export function decodeWorkOrderConflict(v: unknown, c: WorkOrderOfflineContext, id: string): WorkOrderConflict {
-  if (!exact(v, ['commandId', 'enrollmentId', 'workOrderId', 'currentVersion', 'base', 'captured', 'server', 'choices', 'resolved']) || v.commandId !== id || v.enrollmentId !== c.id ||
+  if (!exact(v, ['commandId', 'enrollmentId', 'workOrderId', 'currentVersion', 'base', 'captured', 'server', 'choices', 'resolved', 'operation', 'currentState']) || v.commandId !== id || v.enrollmentId !== c.id ||
+    !operations.includes(String(v.operation)) || !executionStates.includes(v.currentState as ExecutionState) ||
+    v.operation === workOrderCompletionOperation && v.currentState !== 'IN_PROGRESS' && Array.isArray(v.choices) && v.choices.includes('useCaptured') ||
     v.workOrderId !== c.workOrderId || !integer(v.currentVersion, 1, 4294967295) || ![v.base, v.captured, v.server].every(validEvidence) || !Array.isArray(v.choices) || v.choices.length > 2 ||
     v.choices.some(x => !['keepServer', 'useCaptured'].includes(String(x))) || new Set(v.choices).size !== v.choices.length || v.resolved !== null && v.choices.length !== 0) return bad()
   if (v.resolved !== null) { const resolved = decodeWorkOrderOutcome(v.resolved, c.workOrderId); if (resolved.parentCommandId !== id || resolved.result === 'MaterialConflict') return bad() }
@@ -76,9 +89,48 @@ export function projectWorkOrderQueue(rows: readonly WorkOrderPending[]) {
   const resolved = new Set(rows.flatMap(row => { try { const body = JSON.parse(row.body) as { parentCommandId?: string }
     return row.outcome && row.outcome.result !== 'MaterialConflict' && body.parentCommandId ? [body.parentCommandId] : [] } catch { return [] } }))
   // OFF-01: a refused capture is neither pending nor committed; it waits for an explicit keep/discard.
-  return { resolved, pending: rows.filter(row => !row.outcome && !row.refusal || row.outcome?.result === 'MaterialConflict' && !resolved.has(row.commandId)).length,
+  return { resolved, completions: completionRows(rows, resolved), pending: rows.filter(row => !row.outcome && !row.refusal || row.outcome?.result === 'MaterialConflict' && !resolved.has(row.commandId)).length,
     refused: rows.filter(row => !!row.refusal).map(row => row.commandId),
     conflicts: rows.filter(row => row.outcome?.result === 'MaterialConflict' && !resolved.has(row.commandId)).map(row => row.commandId) }
+}
+
+const bodyOf = (row: WorkOrderPending): Partial<WorkOrderCapture> => { try { return JSON.parse(row.body) as Partial<WorkOrderCapture> } catch { return {} } }
+export const isCompletionRow = (row: WorkOrderPending) => bodyOf(row).operation === workOrderCompletionOperation
+// OFF-07 display state of a completion statement on this device. None of these is "completed" or "verified":
+// - pendingSync: sealed on the device, not yet sent ("Completed – pending sync");
+// - requested: the server recorded a completion REQUEST pending review ("Completion requested – awaiting review");
+// - conflict: the work order moved on the server; an explicit human choice is needed;
+// - withdrawn: the human kept the server record, no request exists; refused: terminal server refusal (OFF-01).
+export type CompletionDisplay = 'pendingSync' | 'requested' | 'conflict' | 'withdrawn' | 'refused'
+export function completionDisplay(row: WorkOrderPending, resolved: ReadonlySet<string> = new Set()): CompletionDisplay {
+  if (row.refusal) return 'refused'
+  if (!row.outcome) return 'pendingSync'
+  if (row.outcome.result === 'CompletionRequested') return 'requested'
+  if (row.outcome.result === 'ServerRetained') return 'withdrawn'
+  return resolved.has(row.commandId) ? 'withdrawn' : 'conflict'
+}
+function completionRows(rows: readonly WorkOrderPending[], resolved: ReadonlySet<string>) {
+  // A resolution child (parentCommandId) is shown through its parent's line: requested or withdrawn.
+  const children = new Map(rows.flatMap(row => { const body = bodyOf(row); return isCompletionRow(row) && body.parentCommandId && row.outcome ? [[body.parentCommandId, row] as const] : [] }))
+  return rows.filter(row => isCompletionRow(row) && !bodyOf(row).parentCommandId).map(row => {
+    const child = children.get(row.commandId)
+    return { commandId: row.commandId, capturedAt: bodyOf(row).capturedAt ?? '', display: child ? completionDisplay(child) : completionDisplay(row, resolved) }
+  }).sort((a, b) => a.capturedAt.localeCompare(b.capturedAt))
+}
+// The device's latest evidence capture (incl. an explicit resolution) that was not refused: the completion statement is
+// made after it, so the server judges the completion against what that capture left behind (never against an older base).
+export function completionPredecessor(rows: readonly WorkOrderPending[]): string | undefined {
+  return rows.filter(row => !isCompletionRow(row) && !row.refusal).map(row => ({ id: row.commandId, at: bodyOf(row).capturedAt ?? '' }))
+    .sort((a, b) => a.at.localeCompare(b.at) || a.id.localeCompare(b.id)).at(-1)?.id
+}
+// Whether a new completion statement may be made: none is waiting, requested or in conflict (a refused or withdrawn one does not count).
+export function canMarkCompleted(rows: readonly WorkOrderPending[]) {
+  const { completions } = projectWorkOrderQueue(rows)
+  return !completions.some(c => c.display === 'pendingSync' || c.display === 'requested' || c.display === 'conflict')
+}
+// Replay order: evidence before completion statements, each in capture order, so a named predecessor is recorded first.
+export function replayOrder(rows: readonly WorkOrderPending[]) {
+  return [...rows].sort((a, b) => Number(isCompletionRow(a)) - Number(isCompletionRow(b)) || (bodyOf(a).capturedAt ?? '').localeCompare(bodyOf(b).capturedAt ?? ''))
 }
 
 const limits = { plaintextBytes: 1048576, contextBytes: 4096 }
@@ -163,13 +215,32 @@ export class WorkOrderOfflineApplication {
   // Durable first: the frozen command is sealed in IndexedDB before any network attempt.
   async capture(evidence: Evidence | null, resolution?: { conflict: WorkOrderConflict; choice: 'keepServer' | 'useCaptured' }) {
     this.requireActive()
-    if (resolution ? resolution.conflict.enrollmentId !== this.context.id || !resolution.conflict.choices.includes(resolution.choice) : !validEvidence(evidence)) return bad()
+    if (resolution ? resolution.conflict.enrollmentId !== this.context.id || resolution.conflict.operation !== workOrderOfflineOperation || !resolution.conflict.choices.includes(resolution.choice)
+      : !validEvidence(evidence)) return bad()
     const commandId = crypto.randomUUID(), c = this.context
     const body = JSON.stringify({ commandId, workOrderId: c.workOrderId, keyId: c.keyId, deviceId: c.deviceId, policyVersion: c.policyVersion, policyDigest: c.policyDigest,
       sourceVersion: c.sourceVersion, operation: c.operation, baseVersion: resolution?.conflict.currentVersion ?? c.baseVersion, capturedAt: new Date().toISOString(),
       offsetMinutes: -new Date().getTimezoneOffset(), evidence: resolution ? null : evidence,
       ...(resolution ? { parentCommandId: resolution.conflict.commandId, expectedServerVersion: resolution.conflict.currentVersion, choice: resolution.choice,
         reasonCode: resolution.choice === 'keepServer' ? 'CURRENT_SERVER_RETAINED' : 'INPUT_CORRECTED' } : {}) })
+    decodeWorkOrderCapture(JSON.parse(body), c, commandId); await this.write(commandId, body, null); return commandId
+  }
+  // OFF-07: "mark completed locally". Sealed in the encrypted device queue first; on replay the server records only a
+  // completion REQUEST pending review. A conflict is resolved with the same explicit human keep-server/request-again choice.
+  async markCompleted(resolution?: { conflict: WorkOrderConflict; choice: 'keepServer' | 'useCaptured' }) {
+    this.requireActive()
+    const c = this.context
+    if (!c.completionRequestAllowed) throw new Error('completion_request_not_configured')
+    if (resolution ? resolution.conflict.enrollmentId !== c.id || resolution.conflict.operation !== workOrderCompletionOperation || !resolution.conflict.choices.includes(resolution.choice) : false) return bad()
+    const rows = await this.captures()
+    if (!resolution && !canMarkCompleted(rows)) throw new Error('completion_already_requested')
+    const predecessor = resolution ? undefined : completionPredecessor(rows)
+    const commandId = crypto.randomUUID()
+    const body = JSON.stringify({ commandId, workOrderId: c.workOrderId, keyId: c.keyId, deviceId: c.deviceId, policyVersion: c.policyVersion, policyDigest: c.policyDigest,
+      sourceVersion: c.sourceVersion, operation: workOrderCompletionOperation, baseVersion: resolution?.conflict.currentVersion ?? c.baseVersion, capturedAt: new Date().toISOString(),
+      offsetMinutes: -new Date().getTimezoneOffset(), evidence: null,
+      ...(resolution ? { parentCommandId: resolution.conflict.commandId, expectedServerVersion: resolution.conflict.currentVersion, choice: resolution.choice,
+        reasonCode: resolution.choice === 'keepServer' ? 'CURRENT_SERVER_RETAINED' : 'INPUT_CORRECTED' } : predecessor ? { predecessorCommandId: predecessor } : {}) })
     decodeWorkOrderCapture(JSON.parse(body), c, commandId); await this.write(commandId, body, null); return commandId
   }
   async replay(capture: WorkOrderPending, signal: AbortSignal) {
@@ -216,4 +287,27 @@ export class WorkOrderOfflineApplication {
     this.close()
   }
   close() { if (this.closed) return; this.closed = true; this.store.close() }
+}
+
+// OFF-07: value-free pending-review list of completion requests (GET work-order-offline/{wo}/completion-requests).
+// A request is never a completion: the qualification is fixed and the state is only PENDING_REVIEW until D-STATE-01.
+export const completionEvaluations = ['NO_EVIDENCE_RECORDED', 'REQUIRED_EVIDENCE_MISSING', 'REQUIRED_EVIDENCE_POLICY_UNCONFIGURED', 'EVIDENCE_PRESENT_PENDING_HUMAN_REVIEW'] as const
+export type CompletionEvaluation = typeof completionEvaluations[number]
+export type WorkOrderCompletionRequest = { id: string; commandId: string; state: 'PENDING_REVIEW'; provenance: 'OfflineCapturedUnverified'; requestedByMe: boolean
+  executionRevision: number; evidenceHash: string; evaluation: CompletionEvaluation; executionChangedSince: boolean; capturedAt: string; receivedAt: string }
+export type WorkOrderCompletionRequestList = { workOrderId: string; vesselId: string; executionState: ExecutionState | null; executionRevision: number | null
+  items: WorkOrderCompletionRequest[]; hasMore: boolean; qualification: 'REQUEST_PENDING_REVIEW_NOT_COMPLETION' }
+export function decodeCompletionRequests(v: unknown, vessel: string, workOrder: string): WorkOrderCompletionRequestList {
+  if (!exact(v, ['workOrderId', 'vesselId', 'executionState', 'executionRevision', 'items', 'hasMore', 'qualification']) || v.workOrderId !== workOrder || v.vesselId !== vessel ||
+    !(v.executionState === null || executionStates.includes(v.executionState as ExecutionState)) || !(v.executionRevision === null || integer(v.executionRevision, 1, Number.MAX_SAFE_INTEGER)) ||
+    (v.executionState === null) !== (v.executionRevision === null) || typeof v.hasMore !== 'boolean' || v.qualification !== 'REQUEST_PENDING_REVIEW_NOT_COMPLETION' ||
+    !Array.isArray(v.items) || v.items.length > 25 ||
+    v.items.some(i => !exact(i, ['id', 'commandId', 'state', 'provenance', 'requestedByMe', 'executionRevision', 'evidenceHash', 'evaluation', 'executionChangedSince', 'capturedAt', 'receivedAt']) ||
+      !isGuid(i.id) || !isGuid(i.commandId) || i.state !== 'PENDING_REVIEW' || i.provenance !== 'OfflineCapturedUnverified' || typeof i.requestedByMe !== 'boolean' ||
+      !integer(i.executionRevision, 1, Number.MAX_SAFE_INTEGER) || !digest(i.evidenceHash) || !completionEvaluations.includes(i.evaluation as CompletionEvaluation) ||
+      typeof i.executionChangedSince !== 'boolean' || !utc(i.capturedAt) || !utc(i.receivedAt))) return bad()
+  return v as WorkOrderCompletionRequestList
+}
+export async function loadCompletionRequests(vessel: string, workOrder: string, signal: AbortSignal) {
+  return decodeCompletionRequests(await request<unknown>(workOrderOfflineRoot(vessel, workOrder, '/completion-requests'), signal), vessel, workOrder)
 }

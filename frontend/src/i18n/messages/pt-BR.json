@@ -1945,7 +1945,31 @@
       "offlineKeepServer": "Manter valor do servidor",
       "offlineUseCaptured": "Usar valor capturado",
       "offlineRevoke": "Revogar este dispositivo",
-      "offlineRevoked": "Registro do dispositivo revogado."
+      "offlineRevoked": "Registro do dispositivo revogado.",
+      "completionHeading": "Conclusão neste dispositivo",
+      "completionHint": "Registra que você terminou o trabalho neste dispositivo. Após a sincronização, isso se torna uma solicitação de conclusão para revisão; o estado da ordem de serviço não muda.",
+      "completionMark": "Marcar como concluído (sincronização pendente)",
+      "completionQueued": "Marcado como concluído neste dispositivo. Será enviado quando a conexão voltar.",
+      "completionPendingSync": "Concluído – sincronização pendente",
+      "completionRequested": "Conclusão solicitada – aguardando revisão",
+      "completionConflict": "A solicitação de conclusão conflita com uma alteração no servidor",
+      "completionWithdrawn": "Sem solicitação de conclusão: registro do servidor mantido",
+      "completionRefused": "Declaração de conclusão recusada pelo servidor",
+      "completionNotConfigured": "A conclusão offline não está habilitada na política offline.",
+      "completionConflictNote": "A ordem de serviço mudou no servidor depois que você a marcou como concluída. Estado atual:",
+      "completionKeepServer": "Manter o registro do servidor (sem solicitação)",
+      "completionRequestAgain": "Solicitar conclusão sobre o registro atual",
+      "completionPredecessorPending": "Aguardando o registro das evidências anteriores deste dispositivo.",
+      "completionEvalNO_EVIDENCE_RECORDED": "Nenhuma evidência registrada",
+      "completionEvalREQUIRED_EVIDENCE_MISSING": "Evidência obrigatória ausente",
+      "completionEvalREQUIRED_EVIDENCE_POLICY_UNCONFIGURED": "Evidências obrigatórias não configuradas: revisão necessária",
+      "completionEvalEVIDENCE_PRESENT_PENDING_HUMAN_REVIEW": "Evidência presente, aguardando revisão humana",
+      "requestsHeading": "Solicitações de conclusão aguardando revisão",
+      "requestsHint": "Uma solicitação não é uma conclusão. O revisor atua apenas por Enviar evidências, Conferir e Encerrar.",
+      "requestsEmpty": "Nenhuma solicitação de conclusão.",
+      "requestsMine": "Solicitado por você",
+      "requestsChanged": "A ordem de serviço mudou após esta solicitação",
+      "requestsUnavailable": "Não foi possível carregar as solicitações de conclusão."
     },
     "CriticalSpares_tsx_copy": {
       "title": "Sobressalentes críticos e requisições",
@@ -5429,7 +5453,8 @@
       "listMissing": "Não configurado: nenhuma lista está aprovada. A empresa informa a lista e outra pessoa a aprova.",
       "row_SURVEY_WINDOW_PASSED": "A janela de vistoria passou",
       "row_CERTIFICATE_NOT_AVAILABLE": "O certificado não está disponível",
-      "why_CONTROL_NOT_RECORDED": "O controle não está registrado"
+      "why_CONTROL_NOT_RECORDED": "O controle não está registrado",
+      "row_COMPLETION_REQUESTED_PENDING_REVIEW": "Conclusão solicitada, aguardando revisão"
     },
     "TugRecord_tsx_copy": {
       "cannot_TUG_NOT_VISIBLE": "Você não vê todos os rebocadores deste trabalho, então não pode pedir o encerramento nem decidir. Uma pessoa que vê todos faz isso.",

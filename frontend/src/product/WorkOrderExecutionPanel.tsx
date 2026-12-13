@@ -13,7 +13,7 @@ import { emptyEvidence, evidenceKinds, freezeEvidence, freezeTransition, lexical
 import { detailsCopy, roleNames } from './technical-details'
 import { copyOf, word } from './technical-screens-view'
 import { riskCopy } from './RiskWorkspaceParts'
-import { WorkOrderOfflinePanel } from './WorkOrderOfflinePanel'
+import { WorkOrderCompletionRequests, WorkOrderOfflinePanel } from './WorkOrderOfflinePanel'
 import { SystemValue } from '../components/CodeLabel'
 import { businessProblemMessage, isVersionConflict } from './request-problem'
 import { presentationText } from '../i18n/presentation'
@@ -207,6 +207,7 @@ export function WorkOrderExecutionPanel({ vessel, workOrder, language }: { vesse
         <EnterpriseActions align="start" aria-label={t.changeRequired}>{act('REQUIREMENTS', t.saveRequired, { requiredEvidence: required }, !configured || required.length === 0)}</EnterpriseActions></details>}
       {caps.offline.supported && <WorkOrderOfflinePanel vessel={vessel} workOrder={workOrder} state={current.state} language={language} t={t} onSynced={() => setReload(n => n + 1)}/>}
       {!caps.offline.supported && <p className="work-order-hint">{t.offlineUnavailable}</p>}
+      {online && <WorkOrderCompletionRequests vessel={vessel} workOrder={workOrder} t={t} reload={reload}/>}
     </>}
   </section>
 }

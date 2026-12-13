@@ -293,8 +293,14 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 Fields(Field("Binding",null,"OwnerReference"),Field("Lifecycle",null,Closed(workOrderLifecycle.Action,"Enrolled","Renewed","KeyEnrolled","Revoked","KeyLost","CleanupAllowed"))));
         if(entry.Entity is WorkOrderOfflineOutcome workOrderOutcome)
             return new(workOrderOutcome.VesselId,workOrderOutcome.WorkOrderId,"WorkOrderOfflineOutcome",null,workOrderOutcome.Revision,
-                Fields(Field("Binding",null,"OwnerReference"),Field("Outcome",null,Closed(workOrderOutcome.Result,"Committed","MaterialConflict","ServerRetained")),
+                Fields(Field("Binding",null,"OwnerReference"),Field("Outcome",null,Closed(workOrderOutcome.Result,"Committed","MaterialConflict","ServerRetained","CompletionRequested")),
+                    Field("Operation",null,Closed(workOrderOutcome.Operation,"work-order.execution-evidence.v1","work-order.completion-request.v1")),
                     Field("ReasonCode",null,workOrderOutcome.ParentCommandId==null?null:workOrderOutcome.Result=="ServerRetained"?"CURRENT_SERVER_RETAINED":"INPUT_CORRECTED")));
+        // OFF-07: completion request pending review; closed codes only, never a completion/verification statement.
+        if(entry.Entity is WorkOrderCompletionRequest completionRequest)
+            return new(completionRequest.VesselId,completionRequest.WorkOrderId,"WorkOrderCompletionRequest",null,completionRequest.ExecutionRevision,
+                Fields(Field("Binding",null,"OwnerReference"),Field("State",null,Closed(completionRequest.State,"PENDING_REVIEW")),
+                    Field("Evaluation",null,Closed(completionRequest.Evaluation,"NO_EVIDENCE_RECORDED","REQUIRED_EVIDENCE_MISSING","REQUIRED_EVIDENCE_POLICY_UNCONFIGURED","EVIDENCE_PRESENT_PENDING_HUMAN_REVIEW"))));
         // S10 WP-C DEV-066: certificate renewal offline lineage; closed codes only, protected values withheld.
         if(entry.Entity is CertificateRenewalOfflineEnrollment renewalEnrollment)
             return new(renewalEnrollment.VesselId,renewalEnrollment.RenewalId,"CertificateRenewalOfflineEnrollment",null,null,

@@ -37,7 +37,9 @@ export function decodeSyncResult(value: unknown, vesselId: string, refs: readonl
       item.operationId !== ref.operationId || item.domain !== ref.domain || item.resourceId !== ref.resourceId ||
       !syncStates.includes(item.state as SyncState)) return invalid()
     if (item.state === 'Recorded') {
-      if (!['Committed', 'MaterialConflict', 'ServerRetained'].includes(String(item.result)) || !int(item.baseVersion, 0, 4294967295) ||
+      // OFF-07: CompletionRequested is a work order completion REQUEST receipt (pending review), never a completion.
+      if (!['Committed', 'MaterialConflict', 'ServerRetained', 'CompletionRequested'].includes(String(item.result)) ||
+        item.result === 'CompletionRequested' && item.domain !== 'WorkOrderEvidence' || !int(item.baseVersion, 0, 4294967295) ||
         !int(item.serverVersion, 0, 4294967295) || !int(item.revision, 0, Number.MAX_SAFE_INTEGER) || !isTime(item.receivedAt) ||
         item.parentCommandId !== null && !isGuid(item.parentCommandId)) return invalid()
     } else if (['result', 'baseVersion', 'serverVersion', 'revision', 'parentCommandId', 'receivedAt'].some(k => item[k] !== null)) return invalid()
@@ -71,7 +73,8 @@ export type QueuedOperation = Readonly<{
 
 export function queueDisplayState(op: QueuedOperation): Exclude<QueueDisplayState, 'blocked'> {
   // ServerRetained is a terminal explicit human resolution receipt (Daily keep-server).
-  if (op.outcome?.result === 'Committed' || op.outcome?.result === 'ServerRetained') return 'recorded'
+  // OFF-07: a recorded completion request is a server receipt pending review, not a completion.
+  if (op.outcome?.result === 'Committed' || op.outcome?.result === 'ServerRetained' || op.outcome?.result === 'CompletionRequested') return 'recorded'
   if (op.outcome?.result === 'MaterialConflict') return 'conflict'
   if (op.sync === 'PayloadMismatch' || op.sync === 'KeyReused') return 'rejected'
   if (op.sync === 'Unavailable') return 'unavailable'

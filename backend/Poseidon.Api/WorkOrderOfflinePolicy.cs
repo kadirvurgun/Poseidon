@@ -33,6 +33,11 @@ public sealed class WorkOrderOfflinePolicy
     public int MaxDeviceEncryptedBytes {get;set;}
     public WorkOrderOfflineField[] Fields {get;set;}=[];
     public WorkOrderOfflineScope[] Scopes {get;set;}=[];
+    // OFF-07 (RAD-001-AC5): opt-in for the offline "completed locally" statement, replayed only as a completion request
+    // pending review (never a state change). Off unless explicitly configured; omitted from the fingerprint while off so
+    // an existing configuration keeps its fingerprint, and switching it on changes the fingerprint (forced re-enrollment).
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool AllowCompletionRequest {get;set;}
     private static bool Text(string? value,int maximum=256)=>value is {Length:>0} && value.Length<=maximum && !string.IsNullOrWhiteSpace(value) && !value.Any(char.IsControl);
     internal bool Configured=>Text(Version,80) && SourceVersion==WorkOrderExecutionPolicy.SourceVersion &&
         new[]{StoragePolicyReference,KeyPolicyReference,RetentionPolicyReference}.All(v=>Text(v)) &&
@@ -49,7 +54,7 @@ public sealed class WorkOrderOfflinePolicy
         RetentionPolicyReference=RetentionPolicyReference,RetentionSeconds=RetentionSeconds,LeaseSeconds=LeaseSeconds,NotBefore=NotBefore,ExpiresAt=ExpiresAt,MaxEnrollments=MaxEnrollments,
         MaxRecords=MaxRecords,MaxEncryptedBytes=MaxEncryptedBytes,MaxDeviceRecords=MaxDeviceRecords,MaxDeviceEncryptedBytes=MaxDeviceEncryptedBytes,
         Fields=Fields.Select(f=>f with{}).OrderBy(f=>f.Key,StringComparer.Ordinal).ToArray(),
-        Scopes=Scopes.OrderBy(s=>s.TenantId).ThenBy(s=>s.ActorId).ThenBy(s=>s.VesselId).ToArray()};
+        Scopes=Scopes.OrderBy(s=>s.TenantId).ThenBy(s=>s.ActorId).ThenBy(s=>s.VesselId).ToArray(),AllowCompletionRequest=AllowCompletionRequest};
 }
 public sealed class WorkOrderOfflineSettings
 {

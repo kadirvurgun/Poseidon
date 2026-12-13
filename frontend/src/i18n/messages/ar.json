@@ -1945,7 +1945,31 @@
       "offlineKeepServer": "الإبقاء على قيمة الخادم",
       "offlineUseCaptured": "استخدام القيمة الملتقطة",
       "offlineRevoke": "إلغاء هذا الجهاز",
-      "offlineRevoked": "تم إلغاء تسجيل الجهاز."
+      "offlineRevoked": "تم إلغاء تسجيل الجهاز.",
+      "completionHeading": "الإكمال على هذا الجهاز",
+      "completionHint": "يسجّل أنك أنهيت العمل على هذا الجهاز. بعد المزامنة يصبح طلب إكمال للمراجعة؛ ولا تتغير حالة أمر العمل.",
+      "completionMark": "وضع علامة مكتمل (بانتظار المزامنة)",
+      "completionQueued": "وُضعت علامة مكتمل على هذا الجهاز. سيُرسل عند عودة الاتصال.",
+      "completionPendingSync": "مكتمل – بانتظار المزامنة",
+      "completionRequested": "طُلب الإكمال – بانتظار المراجعة",
+      "completionConflict": "طلب الإكمال يتعارض مع تغيير على الخادم",
+      "completionWithdrawn": "لا يوجد طلب إكمال: تم الإبقاء على سجل الخادم",
+      "completionRefused": "رفض الخادم إقرار الإكمال",
+      "completionNotConfigured": "وضع علامة الإكمال دون اتصال غير مفعّل في سياسة العمل دون اتصال.",
+      "completionConflictNote": "تغيّر أمر العمل على الخادم بعد أن وضعت علامة مكتمل. الحالة الحالية:",
+      "completionKeepServer": "الإبقاء على سجل الخادم (بلا طلب)",
+      "completionRequestAgain": "طلب الإكمال على السجل الحالي",
+      "completionPredecessorPending": "بانتظار تسجيل الأدلة السابقة من هذا الجهاز.",
+      "completionEvalNO_EVIDENCE_RECORDED": "لم تُسجَّل أدلة",
+      "completionEvalREQUIRED_EVIDENCE_MISSING": "أدلة مطلوبة مفقودة",
+      "completionEvalREQUIRED_EVIDENCE_POLICY_UNCONFIGURED": "الأدلة المطلوبة غير مهيأة: المراجعة مطلوبة",
+      "completionEvalEVIDENCE_PRESENT_PENDING_HUMAN_REVIEW": "الأدلة موجودة، بانتظار مراجعة بشرية",
+      "requestsHeading": "طلبات الإكمال بانتظار المراجعة",
+      "requestsHint": "الطلب ليس إكمالاً. يتصرف المراجع فقط عبر إرسال الأدلة والتحقق والإغلاق.",
+      "requestsEmpty": "لا توجد طلبات إكمال.",
+      "requestsMine": "طلبك أنت",
+      "requestsChanged": "تغيّر أمر العمل بعد هذا الطلب",
+      "requestsUnavailable": "تعذّر تحميل طلبات الإكمال."
     },
     "CriticalSpares_tsx_copy": {
       "title": "قطع الغيار الحرجة وطلبات الشراء",
@@ -5429,7 +5453,8 @@
       "listMissing": "غير مُعدّ: لا توجد قائمة معتمدة. تُدخل الشركة القائمة ويعتمدها شخص آخر.",
       "row_SURVEY_WINDOW_PASSED": "انقضت مهلة المعاينة",
       "row_CERTIFICATE_NOT_AVAILABLE": "الشهادة غير متاحة",
-      "why_CONTROL_NOT_RECORDED": "الضابط غير مسجَّل"
+      "why_CONTROL_NOT_RECORDED": "الضابط غير مسجَّل",
+      "row_COMPLETION_REQUESTED_PENDING_REVIEW": "طُلب الإكمال، بانتظار المراجعة"
     },
     "TugRecord_tsx_copy": {
       "cannot_TUG_NOT_VISIBLE": "لا يمكنك رؤية جميع قاطرات هذا العمل، لذلك لا يمكنك طلب الإغلاق أو اتخاذ القرار. يقوم بذلك شخص يراها جميعها.",

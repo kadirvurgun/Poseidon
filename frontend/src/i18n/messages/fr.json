@@ -1945,7 +1945,31 @@
       "offlineKeepServer": "Conserver la valeur du serveur",
       "offlineUseCaptured": "Utiliser la valeur saisie",
       "offlineRevoke": "Révoquer cet appareil",
-      "offlineRevoked": "Enrôlement de l'appareil révoqué."
+      "offlineRevoked": "Enrôlement de l'appareil révoqué.",
+      "completionHeading": "Achèvement sur cet appareil",
+      "completionHint": "Indique que vous avez terminé le travail sur cet appareil. Après synchronisation, cela devient une demande d'achèvement à examiner ; l'état de l'ordre de travail ne change pas.",
+      "completionMark": "Marquer comme terminé (synchronisation en attente)",
+      "completionQueued": "Marqué comme terminé sur cet appareil. Envoyé au retour de la connexion.",
+      "completionPendingSync": "Terminé – synchronisation en attente",
+      "completionRequested": "Achèvement demandé – en attente d'examen",
+      "completionConflict": "La demande d'achèvement est en conflit avec une modification du serveur",
+      "completionWithdrawn": "Aucune demande d'achèvement : enregistrement du serveur conservé",
+      "completionRefused": "Déclaration d'achèvement refusée par le serveur",
+      "completionNotConfigured": "L'achèvement hors ligne n'est pas activé dans la politique hors ligne.",
+      "completionConflictNote": "L'ordre de travail a changé sur le serveur après que vous l'avez marqué terminé. État actuel :",
+      "completionKeepServer": "Conserver l'enregistrement du serveur (aucune demande)",
+      "completionRequestAgain": "Demander l'achèvement sur l'enregistrement actuel",
+      "completionPredecessorPending": "En attente de l'enregistrement des preuves antérieures de cet appareil.",
+      "completionEvalNO_EVIDENCE_RECORDED": "Aucune preuve enregistrée",
+      "completionEvalREQUIRED_EVIDENCE_MISSING": "Preuve requise manquante",
+      "completionEvalREQUIRED_EVIDENCE_POLICY_UNCONFIGURED": "Preuves requises non configurées : examen requis",
+      "completionEvalEVIDENCE_PRESENT_PENDING_HUMAN_REVIEW": "Preuve présente, en attente d'examen humain",
+      "requestsHeading": "Demandes d'achèvement en attente d'examen",
+      "requestsHint": "Une demande n'est pas un achèvement. L'examinateur agit uniquement via Soumettre les preuves, Contrôler et Clôturer.",
+      "requestsEmpty": "Aucune demande d'achèvement.",
+      "requestsMine": "Demandé par vous",
+      "requestsChanged": "L'ordre de travail a changé après cette demande",
+      "requestsUnavailable": "Les demandes d'achèvement n'ont pas pu être chargées."
     },
     "CriticalSpares_tsx_copy": {
       "title": "Pièces de rechange critiques et réquisitions",
@@ -5429,7 +5453,8 @@
       "listMissing": "Non configuré : aucune liste n’est approuvée. L’entreprise saisit la liste et une autre personne l’approuve.",
       "row_SURVEY_WINDOW_PASSED": "La fenêtre de visite est dépassée",
       "row_CERTIFICATE_NOT_AVAILABLE": "Le certificat n’est pas disponible",
-      "why_CONTROL_NOT_RECORDED": "La mesure n’est pas enregistrée"
+      "why_CONTROL_NOT_RECORDED": "La mesure n’est pas enregistrée",
+      "row_COMPLETION_REQUESTED_PENDING_REVIEW": "Achèvement demandé, en attente d'examen"
     },
     "TugRecord_tsx_copy": {
       "cannot_TUG_NOT_VISIBLE": "Vous ne voyez pas tous les remorqueurs de cette mission ; vous ne pouvez donc ni demander la clôture ni décider. Une personne qui les voit tous s'en charge.",

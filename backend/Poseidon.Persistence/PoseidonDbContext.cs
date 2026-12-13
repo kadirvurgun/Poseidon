@@ -162,6 +162,7 @@ public sealed class PoseidonDbContext(
     public DbSet<WorkOrderOfflineEnrollment> WorkOrderOfflineEnrollments => Set<WorkOrderOfflineEnrollment>();
     public DbSet<WorkOrderOfflineLifecycle> WorkOrderOfflineLifecycles => Set<WorkOrderOfflineLifecycle>();
     public DbSet<WorkOrderOfflineOutcome> WorkOrderOfflineOutcomes => Set<WorkOrderOfflineOutcome>();
+    public DbSet<WorkOrderCompletionRequest> WorkOrderCompletionRequests => Set<WorkOrderCompletionRequest>();
     public DbSet<CriticalSpare> CriticalSpares => Set<CriticalSpare>();
     public DbSet<CriticalSpareRevision> CriticalSpareRevisions => Set<CriticalSpareRevision>();
     public DbSet<TechnicalRequisition> TechnicalRequisitions => Set<TechnicalRequisition>();
@@ -959,6 +960,7 @@ public sealed class PoseidonDbContext(
         model.Entity<WorkOrderOfflineEnrollment>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<WorkOrderOfflineLifecycle>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<WorkOrderOfflineOutcome>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<WorkOrderCompletionRequest>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<CriticalSpare>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<CriticalSpareRevision>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<TechnicalRequisition>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);

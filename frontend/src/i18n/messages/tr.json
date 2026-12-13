@@ -1945,7 +1945,31 @@
       "offlineKeepServer": "Sunucu değerini koru",
       "offlineUseCaptured": "Kaydedilen değeri kullan",
       "offlineRevoke": "Bu cihazı iptal et",
-      "offlineRevoked": "Cihaz kaydı iptal edildi."
+      "offlineRevoked": "Cihaz kaydı iptal edildi.",
+      "completionHeading": "Bu cihazda tamamlama",
+      "completionHint": "İşi bu cihazda bitirdiğinizi kaydeder. Senkrondan sonra incelenecek bir tamamlama talebine dönüşür; iş emrinin durumu değişmez.",
+      "completionMark": "Tamamlandı olarak işaretle (senkron bekliyor)",
+      "completionQueued": "Bu cihazda tamamlandı olarak işaretlendi. Bağlantı gelince gönderilir.",
+      "completionPendingSync": "Tamamlandı – senkron bekliyor",
+      "completionRequested": "Tamamlama talep edildi – inceleme bekliyor",
+      "completionConflict": "Tamamlama talebi sunucudaki bir değişiklikle çakışıyor",
+      "completionWithdrawn": "Tamamlama talebi yok: sunucudaki kayıt korundu",
+      "completionRefused": "Tamamlama beyanı sunucu tarafından reddedildi",
+      "completionNotConfigured": "Çevrimdışı tamamlama işareti çevrimdışı politikada açık değil.",
+      "completionConflictNote": "Siz tamamlandı olarak işaretledikten sonra iş emri sunucuda değişti. Güncel durum:",
+      "completionKeepServer": "Sunucudaki kaydı koru (talep yok)",
+      "completionRequestAgain": "Güncel kayıt üzerinden tamamlama talep et",
+      "completionPredecessorPending": "Bu cihazdaki önceki kanıtın kaydedilmesi bekleniyor.",
+      "completionEvalNO_EVIDENCE_RECORDED": "Kanıt kaydedilmedi",
+      "completionEvalREQUIRED_EVIDENCE_MISSING": "Zorunlu kanıt eksik",
+      "completionEvalREQUIRED_EVIDENCE_POLICY_UNCONFIGURED": "Zorunlu kanıt tanımlı değil: inceleme gerekli",
+      "completionEvalEVIDENCE_PRESENT_PENDING_HUMAN_REVIEW": "Kanıt mevcut, insan incelemesi bekliyor",
+      "requestsHeading": "İnceleme bekleyen tamamlama talepleri",
+      "requestsHint": "Talep, tamamlama değildir. İnceleyen kişi yalnız Kanıtı gönder, Doğrula ve Kapat adımlarıyla işlem yapar.",
+      "requestsEmpty": "Tamamlama talebi yok.",
+      "requestsMine": "Sizin talebiniz",
+      "requestsChanged": "Bu talepten sonra iş emri değişti",
+      "requestsUnavailable": "Tamamlama talepleri yüklenemedi."
     },
     "CriticalSpares_tsx_copy": {
       "title": "Kritik yedekler ve talepler",
@@ -5429,7 +5453,8 @@
       "listMissing": "Yapılandırılmadı: onaylı bir liste yok. Listeyi şirket girer, başka bir kişi onaylar.",
       "row_SURVEY_WINDOW_PASSED": "Sörvey penceresi geçti",
       "row_CERTIFICATE_NOT_AVAILABLE": "Sertifika mevcut değil",
-      "why_CONTROL_NOT_RECORDED": "Kontrol kayıtlı değil"
+      "why_CONTROL_NOT_RECORDED": "Kontrol kayıtlı değil",
+      "row_COMPLETION_REQUESTED_PENDING_REVIEW": "Tamamlama talep edildi, inceleme bekliyor"
     },
     "TugRecord_tsx_copy": {
       "cannot_TUG_NOT_VISIBLE": "Bu işin tüm römorkörlerini göremediğiniz için kapatmayı isteyemez veya karar veremezsiniz. Hepsini gören bir kişi bunu yapar.",

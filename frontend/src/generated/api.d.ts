@@ -9457,6 +9457,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/work-order-offline/{workOrder}/completion-requests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["WorkOrderCompletionRequests"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/critical-spares": {
         parameters: {
             query?: never;
@@ -38644,6 +38660,36 @@ export interface components {
             sourceVersion: string;
             offline: components["schemas"]["WorkOrderOfflineDto"];
         };
+        WorkOrderCompletionRequestDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            commandId: string;
+            state: string;
+            provenance: string;
+            requestedByMe: boolean;
+            /** Format: int64 */
+            executionRevision: number;
+            evidenceHash: string;
+            evaluation: string;
+            executionChangedSince: boolean;
+            /** Format: date-time */
+            capturedAt: string;
+            /** Format: date-time */
+            receivedAt: string;
+        };
+        WorkOrderCompletionRequestListDto: {
+            /** Format: uuid */
+            workOrderId: string;
+            /** Format: uuid */
+            vesselId: string;
+            executionState: null | string;
+            /** Format: int64 */
+            executionRevision: null | number;
+            items: components["schemas"]["WorkOrderCompletionRequestDto"][];
+            hasMore: boolean;
+            qualification: string;
+        };
         WorkOrderContextDto: {
             executedBy: string[][];
             verifiedBy: null | string[];
@@ -38851,6 +38897,8 @@ export interface components {
             maxDeviceRecords: number;
             /** Format: int32 */
             maxDeviceEncryptedBytes: number;
+            /** @default false */
+            completionRequestAllowed: boolean;
         };
         WorkOrderOfflineDto: {
             supported: boolean;
@@ -59469,6 +59517,28 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    WorkOrderCompletionRequests: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                workOrder: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkOrderCompletionRequestListDto"];
+                };
             };
         };
     };

@@ -1945,7 +1945,31 @@
       "offlineKeepServer": "Mantieni il valore del server",
       "offlineUseCaptured": "Usa il valore acquisito",
       "offlineRevoke": "Revoca questo dispositivo",
-      "offlineRevoked": "Registrazione del dispositivo revocata."
+      "offlineRevoked": "Registrazione del dispositivo revocata.",
+      "completionHeading": "Completamento su questo dispositivo",
+      "completionHint": "Registra che hai terminato il lavoro su questo dispositivo. Dopo la sincronizzazione diventa una richiesta di completamento da esaminare; lo stato dell'ordine di lavoro non cambia.",
+      "completionMark": "Segna come completato (sincronizzazione in attesa)",
+      "completionQueued": "Segnato come completato su questo dispositivo. Viene inviato al ritorno della connessione.",
+      "completionPendingSync": "Completato – sincronizzazione in attesa",
+      "completionRequested": "Completamento richiesto – in attesa di esame",
+      "completionConflict": "La richiesta di completamento è in conflitto con una modifica sul server",
+      "completionWithdrawn": "Nessuna richiesta di completamento: record del server mantenuto",
+      "completionRefused": "Dichiarazione di completamento rifiutata dal server",
+      "completionNotConfigured": "Il completamento offline non è abilitato nella politica offline.",
+      "completionConflictNote": "L'ordine di lavoro è cambiato sul server dopo che lo hai segnato come completato. Stato attuale:",
+      "completionKeepServer": "Mantieni il record del server (nessuna richiesta)",
+      "completionRequestAgain": "Richiedi il completamento sul record attuale",
+      "completionPredecessorPending": "In attesa che vengano registrate le evidenze precedenti di questo dispositivo.",
+      "completionEvalNO_EVIDENCE_RECORDED": "Nessuna evidenza registrata",
+      "completionEvalREQUIRED_EVIDENCE_MISSING": "Evidenza obbligatoria mancante",
+      "completionEvalREQUIRED_EVIDENCE_POLICY_UNCONFIGURED": "Evidenze obbligatorie non configurate: esame necessario",
+      "completionEvalEVIDENCE_PRESENT_PENDING_HUMAN_REVIEW": "Evidenza presente, in attesa di esame umano",
+      "requestsHeading": "Richieste di completamento in attesa di esame",
+      "requestsHint": "Una richiesta non è un completamento. Chi esamina agisce solo tramite Invia evidenze, Controlla e Chiudi.",
+      "requestsEmpty": "Nessuna richiesta di completamento.",
+      "requestsMine": "Richiesto da te",
+      "requestsChanged": "L'ordine di lavoro è cambiato dopo questa richiesta",
+      "requestsUnavailable": "Impossibile caricare le richieste di completamento."
     },
     "CriticalSpares_tsx_copy": {
       "title": "Ricambi critici e richieste",
@@ -5429,7 +5453,8 @@
       "listMissing": "Non configurato: nessun elenco è approvato. L’azienda inserisce l’elenco e un’altra persona lo approva.",
       "row_SURVEY_WINDOW_PASSED": "La finestra di ispezione è scaduta",
       "row_CERTIFICATE_NOT_AVAILABLE": "Il certificato non è disponibile",
-      "why_CONTROL_NOT_RECORDED": "Il controllo non è registrato"
+      "why_CONTROL_NOT_RECORDED": "Il controllo non è registrato",
+      "row_COMPLETION_REQUESTED_PENDING_REVIEW": "Completamento richiesto, in attesa di esame"
     },
     "TugRecord_tsx_copy": {
       "cannot_TUG_NOT_VISIBLE": "Non vedete tutti i rimorchiatori di questo lavoro, quindi non potete chiedere la chiusura né decidere. Lo fa una persona che li vede tutti.",

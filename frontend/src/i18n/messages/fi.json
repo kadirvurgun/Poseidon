@@ -1945,7 +1945,31 @@
       "offlineKeepServer": "Säilytä palvelimen arvo",
       "offlineUseCaptured": "Käytä tallennettua arvoa",
       "offlineRevoke": "Peruuta tämä laite",
-      "offlineRevoked": "Laitteen rekisteröinti peruutettu."
+      "offlineRevoked": "Laitteen rekisteröinti peruutettu.",
+      "completionHeading": "Valmistuminen tällä laitteella",
+      "completionHint": "Kirjaa, että sait työn valmiiksi tällä laitteella. Synkronoinnin jälkeen siitä tulee tarkastettava valmistumispyyntö; työtilauksen tila ei muutu.",
+      "completionMark": "Merkitse valmiiksi (odottaa synkronointia)",
+      "completionQueued": "Merkitty valmiiksi tällä laitteella. Lähetetään, kun yhteys palaa.",
+      "completionPendingSync": "Valmis – odottaa synkronointia",
+      "completionRequested": "Valmistumista pyydetty – odottaa tarkastusta",
+      "completionConflict": "Valmistumispyyntö on ristiriidassa palvelimen muutoksen kanssa",
+      "completionWithdrawn": "Ei valmistumispyyntöä: palvelimen tietue säilytetty",
+      "completionRefused": "Palvelin hylkäsi valmistumisilmoituksen",
+      "completionNotConfigured": "Valmiiksi merkitseminen offline-tilassa ei ole käytössä offline-käytännössä.",
+      "completionConflictNote": "Työtilaus muuttui palvelimella sen jälkeen, kun merkitsit sen valmiiksi. Nykyinen tila:",
+      "completionKeepServer": "Säilytä palvelimen tietue (ei pyyntöä)",
+      "completionRequestAgain": "Pyydä valmistumista nykyisen tietueen perusteella",
+      "completionPredecessorPending": "Odotetaan tämän laitteen aiempien näyttöjen kirjaamista.",
+      "completionEvalNO_EVIDENCE_RECORDED": "Näyttöä ei ole kirjattu",
+      "completionEvalREQUIRED_EVIDENCE_MISSING": "Pakollinen näyttö puuttuu",
+      "completionEvalREQUIRED_EVIDENCE_POLICY_UNCONFIGURED": "Pakollisia näyttöjä ei ole määritetty: tarkastus tarvitaan",
+      "completionEvalEVIDENCE_PRESENT_PENDING_HUMAN_REVIEW": "Näyttö on olemassa, odottaa ihmisen tarkastusta",
+      "requestsHeading": "Tarkastusta odottavat valmistumispyynnöt",
+      "requestsHint": "Pyyntö ei ole valmistuminen. Tarkastaja toimii vain vaiheilla Lähetä näyttö, Tarkasta ja Sulje.",
+      "requestsEmpty": "Ei valmistumispyyntöjä.",
+      "requestsMine": "Sinun pyyntösi",
+      "requestsChanged": "Työtilaus muuttui tämän pyynnön jälkeen",
+      "requestsUnavailable": "Valmistumispyyntöjä ei voitu ladata."
     },
     "CriticalSpares_tsx_copy": {
       "title": "Kriittiset varaosat ja hankintapyynnöt",
@@ -5429,7 +5453,8 @@
       "listMissing": "Ei määritetty: luetteloa ei ole hyväksytty. Yhtiö kirjaa luettelon ja toinen henkilö hyväksyy sen.",
       "row_SURVEY_WINDOW_PASSED": "Katsastusikkuna on mennyt umpeen",
       "row_CERTIFICATE_NOT_AVAILABLE": "Todistus ei ole saatavilla",
-      "why_CONTROL_NOT_RECORDED": "Kontrollia ei ole kirjattu"
+      "why_CONTROL_NOT_RECORDED": "Kontrollia ei ole kirjattu",
+      "row_COMPLETION_REQUESTED_PENDING_REVIEW": "Valmistumista pyydetty, odottaa tarkastusta"
     },
     "TugRecord_tsx_copy": {
       "cannot_TUG_NOT_VISIBLE": "Et näe kaikkia tämän työn hinaajia, joten et voi pyytää sulkemista etkä päättää. Sen tekee henkilö, joka näkee ne kaikki.",
