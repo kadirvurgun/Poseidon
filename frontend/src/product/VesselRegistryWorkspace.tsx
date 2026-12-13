@@ -131,13 +131,18 @@ function RegistryRecord({ id, edit, retire, session, go, onDirty }: { id: string
   const { record: vesselLoad, setRecord: setVesselLoad } = useRecord(id, loadVessel)
   // QA 13.12.2026: the edit page has two forms on one vessel row. Each keeps its own dirty flag so saving one never clears the
   // other's leave guard, and a particulars save refreshes the directory editor's version (xmin) without resetting its fields.
-  const dirtyParts = useRef({ directory: false, particulars: false })
+  const dirtyParts = useRef({ directory: false, particulars: false, identity: false })
   const directoryDirty = useCallback((dirty: boolean) => {
     dirtyParts.current.directory = dirty; onDirty(dirty || dirtyParts.current.particulars)
   }, [onDirty])
   const particularsDirty = useCallback((dirty: boolean) => {
     dirtyParts.current.particulars = dirty; onDirty(dirty || dirtyParts.current.directory)
   }, [onDirty])
+  // QA RAD-006 #5: the identity history draft keeps its own part, so saving another section never clears its leave guard.
+  const identityDirty = useCallback((dirty: boolean) => {
+    dirtyParts.current.identity = dirty; onDirty(dirty || dirtyParts.current.directory || dirtyParts.current.particulars)
+  }, [onDirty])
+  const otherDirty = useCallback((dirty: boolean) => onDirty(dirty || dirtyParts.current.identity), [onDirty])
   const refreshVessel = () => {
     if (!edit) return
     api.vessel(id, new AbortController().signal).then(fresh => { if (fresh) setVesselLoad({ state: 'ready', data: fresh }) })
@@ -207,8 +212,8 @@ function RegistryRecord({ id, edit, retire, session, go, onDirty }: { id: string
       </dl>
     </section>
     <RegistryParticularsView row={r} go={go}/>
-    <VesselIdentityHistorySection vesselId={r.id} session={session} onDirty={onDirty}/>
-    <ClassificationSection row={r} session={session} onSaved={updated => setRow({ state: 'ready', data: updated })} onDirty={onDirty}/>
+    <VesselIdentityHistorySection vesselId={r.id} session={session} onDirty={identityDirty}/>
+    <ClassificationSection row={r} session={session} onSaved={updated => setRow({ state: 'ready', data: updated })} onDirty={otherDirty}/>
     <section className="vessel-registry__section" aria-labelledby="vr-particulars">
       <h2 id="vr-particulars">{c.particularsTitle}</h2>
       <dl className="vessel-registry__facts">

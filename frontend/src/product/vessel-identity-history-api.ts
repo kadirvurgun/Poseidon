@@ -9,7 +9,7 @@ export const identityAttributes = ['Name', 'Flag', 'RegisteredOwner', 'Operator'
 export type IdentityAttribute = typeof identityAttributes[number]
 export type IdentityEntry = Readonly<{ id: string; attribute: IdentityAttribute; value: string; effectiveFrom: string; sourceReference: string | null; note: string | null
   supersedesId: string | null; supersededById: string | null; current: boolean; recordedAt: string; provenance: 'Declared' }>
-export type IdentityHistory = Readonly<{ vesselId: string; imoNumber: string | null; items: readonly IdentityEntry[]; total: number; offset: number; limit: number
+export type IdentityHistory = Readonly<{ vesselId: string; imoNumber: string | null; current: readonly IdentityEntry[]; items: readonly IdentityEntry[]; total: number; offset: number; limit: number
   screening: 'NotConfigured'; canRecord: boolean }>
 export type IdentityEntryBody = Readonly<{ attribute: IdentityAttribute; value: string; effectiveFrom: string; sourceReference: string | null; note: string | null; supersedesId: string | null }>
 
@@ -32,8 +32,8 @@ export function decodeIdentityEntry(value: unknown): IdentityEntry {
 
 export function decodeIdentityHistory(value: unknown): IdentityHistory {
   const v = record(value)
-  if (!Array.isArray(v.items) || v.screening !== 'NotConfigured' || typeof v.canRecord !== 'boolean') bad()
-  return { vesselId: guid(v.vesselId), imoNumber: optional(v.imoNumber), items: (v.items as unknown[]).map(decodeIdentityEntry), total: count(v.total), offset: count(v.offset),
+  if (!Array.isArray(v.items) || !Array.isArray(v.current) || v.screening !== 'NotConfigured' || typeof v.canRecord !== 'boolean') bad()
+  return { vesselId: guid(v.vesselId), imoNumber: optional(v.imoNumber), current: (v.current as unknown[]).map(decodeIdentityEntry), items: (v.items as unknown[]).map(decodeIdentityEntry), total: count(v.total), offset: count(v.offset),
     limit: count(v.limit), screening: 'NotConfigured', canRecord: v.canRecord as boolean }
 }
 

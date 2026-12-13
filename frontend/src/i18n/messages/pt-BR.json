@@ -12511,7 +12511,10 @@
       "err_nine_digits_required": "Um MMSI tem nove dígitos.",
       "err_invalid_call_sign": "Um indicativo tem 2–12 letras/dígitos com pelo menos uma letra.",
       "err_out_of_range": "A data deve estar entre 01/01/1850 e hoje.",
-      "err_correction_reason_required": "Informe o motivo da correção."
+      "err_correction_reason_required": "Informe o motivo da correção.",
+      "offline": "Você está offline; o histórico de identidade é lido e salvo quando a conexão voltar.",
+      "saveFailed": "Não foi possível salvar a mudança. Tente novamente.",
+      "sessionRequired": "Aguarde o carregamento da sessão ou entre novamente para salvar."
     }
   },
   "pairs": {

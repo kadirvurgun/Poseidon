@@ -12511,7 +12511,10 @@
       "err_nine_digits_required": "MMSI on yhdeksän numeroa.",
       "err_invalid_call_sign": "Kutsutunnus on 2–12 kirjainta/numeroa, vähintään yksi kirjain.",
       "err_out_of_range": "Päivämäärän on oltava 1.1.1850 ja tämän päivän välillä.",
-      "err_correction_reason_required": "Anna korjauksen syy."
+      "err_correction_reason_required": "Anna korjauksen syy.",
+      "offline": "Olet offline-tilassa; tunnistehistoria luetaan ja tallennetaan, kun yhteys palaa.",
+      "saveFailed": "Muutosta ei voitu tallentaa. Yritä uudelleen.",
+      "sessionRequired": "Odota istunnon latautumista tai kirjaudu uudelleen tallentaaksesi."
     }
   },
   "pairs": {

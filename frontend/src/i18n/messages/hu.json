@@ -12511,7 +12511,10 @@
       "err_nine_digits_required": "Az MMSI kilenc számjegyből áll.",
       "err_invalid_call_sign": "A hívójel 2–12 betű/számjegy, legalább egy betűvel.",
       "err_out_of_range": "A dátumnak 1850.01.01. és a mai nap közé kell esnie.",
-      "err_correction_reason_required": "Adja meg a javítás okát."
+      "err_correction_reason_required": "Adja meg a javítás okát.",
+      "offline": "Offline állapotban van; az előzmények a kapcsolat helyreállásakor töltődnek be és mentődnek.",
+      "saveFailed": "A változás nem menthető. Próbálja újra.",
+      "sessionRequired": "A mentéshez várja meg a munkamenet betöltését, vagy jelentkezzen be újra."
     }
   },
   "pairs": {

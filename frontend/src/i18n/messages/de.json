@@ -12511,7 +12511,10 @@
       "err_nine_digits_required": "Eine MMSI hat neun Ziffern.",
       "err_invalid_call_sign": "Ein Rufzeichen hat 2–12 Buchstaben/Ziffern mit mindestens einem Buchstaben.",
       "err_out_of_range": "Das Datum muss zwischen 01.01.1850 und heute liegen.",
-      "err_correction_reason_required": "Grund der Korrektur angeben."
+      "err_correction_reason_required": "Grund der Korrektur angeben.",
+      "offline": "Sie sind offline; die Identitätshistorie wird bei bestehender Verbindung gelesen und gespeichert.",
+      "saveFailed": "Die Änderung konnte nicht gespeichert werden. Erneut versuchen.",
+      "sessionRequired": "Warten Sie, bis die Sitzung geladen ist, oder melden Sie sich erneut an."
     }
   },
   "pairs": {

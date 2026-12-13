@@ -22,8 +22,8 @@ public sealed record VesselIdentityEntryCommand(string? Attribute, string? Value
 public sealed record VesselIdentityEntryDto(Guid Id, string Attribute, string Value, DateOnly EffectiveFrom, string? SourceReference, string? Note,
     Guid? SupersedesId, Guid? SupersededById, bool Current, DateTimeOffset RecordedAt, string Provenance);
 
-public sealed record VesselIdentityHistoryDto(Guid VesselId, string? ImoNumber, IReadOnlyList<VesselIdentityEntryDto> Items, int Total, int Offset, int Limit,
-    string Screening, bool CanRecord);
+public sealed record VesselIdentityHistoryDto(Guid VesselId, string? ImoNumber, IReadOnlyList<VesselIdentityEntryDto> Current, IReadOnlyList<VesselIdentityEntryDto> Items,
+    int Total, int Offset, int Limit, string Screening, bool CanRecord);
 
 public static class VesselIdentityHistoryEndpoints
 {
@@ -59,15 +59,22 @@ public static class VesselIdentityHistoryEndpoints
 
     internal static async Task<VesselIdentityHistoryDto> Read(TrustedActor actor, PoseidonDbContext db, Vessel vessel, int offset, int limit, CancellationToken ct)
     {
-        // All entries of one vessel are small master data; the current marker needs the whole set, the page is cut afterwards.
-        var rows = await db.VesselIdentityEntries.AsNoTracking().Where(x => x.VesselId == vessel.Id)
-            .OrderByDescending(x => x.EffectiveFrom).ThenByDescending(x => x.RecordedAt).ThenByDescending(x => x.Id).Take(2000).ToListAsync(ct);
-        var current = VesselIdentityHistoryPolicy.Current(rows.Select(x => new VesselIdentityEntryView(x.Id, x.Attribute, x.Value, x.EffectiveFrom, x.RecordedAt, x.SupersedesId)))
+        // QA RAD-006 #2/#3: the current value per attribute and the correction links come from the whole (key-only) set, never
+        // from one page, and the total is the real count; only the listed page carries values.
+        var keys = await db.VesselIdentityEntries.AsNoTracking().Where(x => x.VesselId == vessel.Id)
+            .Select(x => new { x.Id, x.Attribute, x.EffectiveFrom, x.RecordedAt, x.SupersedesId }).ToListAsync(ct);
+        var currentIds = VesselIdentityHistoryPolicy.Current(keys.Select(x => new VesselIdentityEntryView(x.Id, x.Attribute, "", x.EffectiveFrom, x.RecordedAt, x.SupersedesId)))
             .Values.Select(x => x.Id).ToHashSet();
-        var supersededBy = rows.Where(x => x.SupersedesId != null).ToDictionary(x => x.SupersedesId!.Value, x => x.Id);
-        var items = rows.Skip(offset).Take(limit).Select(x => new VesselIdentityEntryDto(x.Id, x.Attribute, x.Value, x.EffectiveFrom, x.SourceReference, x.Note,
-            x.SupersedesId, supersededBy.TryGetValue(x.Id, out var by) ? by : null, current.Contains(x.Id), x.RecordedAt, "Declared")).ToList();
-        return new(vessel.Id, vessel.ImoNumber, items, rows.Count, offset, limit, ScreeningNotConfigured, CanRecord(actor, vessel));
+        var supersededBy = keys.Where(x => x.SupersedesId != null).ToDictionary(x => x.SupersedesId!.Value, x => x.Id);
+        var ordered = db.VesselIdentityEntries.AsNoTracking().Where(x => x.VesselId == vessel.Id)
+            .OrderByDescending(x => x.EffectiveFrom).ThenByDescending(x => x.RecordedAt).ThenByDescending(x => x.Id);
+        var page = await ordered.Skip(offset).Take(limit).ToListAsync(ct);
+        var current = await db.VesselIdentityEntries.AsNoTracking().Where(x => x.VesselId == vessel.Id && currentIds.Contains(x.Id)).ToListAsync(ct);
+        VesselIdentityEntryDto Dto(VesselIdentityEntry x) => new(x.Id, x.Attribute, x.Value, x.EffectiveFrom, x.SourceReference, x.Note,
+            x.SupersedesId, supersededBy.TryGetValue(x.Id, out var by) ? by : null, currentIds.Contains(x.Id), x.RecordedAt, "Declared");
+        return new(vessel.Id, vessel.ImoNumber,
+            current.OrderBy(x => Array.IndexOf(VesselIdentityHistoryPolicy.Attributes, x.Attribute)).Select(Dto).ToList(),
+            page.Select(Dto).ToList(), keys.Count, offset, limit, ScreeningNotConfigured, CanRecord(actor, vessel));
     }
 
     private static async Task<IResult> List(HttpContext http, Guid id, int? offset, int? limit)
@@ -127,7 +134,7 @@ public static class VesselIdentityHistoryEndpoints
         if (!decision.Allowed) return await Fail(403, "permission_denied");
         var input = new VesselIdentityEntryInput(body.Attribute, body.Value, body.EffectiveFrom, body.SourceReference, body.Note, body.SupersedesId);
         var clock = http.RequestServices.GetRequiredService<TimeProvider>();
-        var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime);
+        var today = DateOnly.FromDateTime(clock.GetUtcNow().UtcDateTime.AddHours(14));
         var errors = VesselIdentityHistoryPolicy.Validate(input, today);
         if (errors.Count > 0) return await Fail(400, "validation_failed", errors);
         var attribute = body.Attribute!;

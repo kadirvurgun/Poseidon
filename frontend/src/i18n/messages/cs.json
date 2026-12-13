@@ -12511,7 +12511,10 @@
       "err_nine_digits_required": "MMSI má devět číslic.",
       "err_invalid_call_sign": "Volací znak má 2–12 písmen/číslic, alespoň jedno písmeno.",
       "err_out_of_range": "Datum musí být mezi 1. 1. 1850 a dneškem.",
-      "err_correction_reason_required": "Uveďte důvod opravy."
+      "err_correction_reason_required": "Uveďte důvod opravy.",
+      "offline": "Jste offline; historie identity se načte a uloží po obnovení připojení.",
+      "saveFailed": "Změnu nelze uložit. Zkuste to znovu.",
+      "sessionRequired": "Pro uložení počkejte na načtení relace nebo se znovu přihlaste."
     }
   },
   "pairs": {

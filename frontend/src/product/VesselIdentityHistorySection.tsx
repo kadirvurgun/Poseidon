@@ -17,11 +17,15 @@ type Load = { state: 'loading' } | { state: 'error'; error: api.ApiError | null 
 
 export const attributeLabel = (c: Copy, attribute: IdentityAttribute) => c[`attr${attribute}`]
 const fieldText = (c: Copy, code: string) => (c as Record<string, string>)[`err_${code}`] ?? c.invalid
+const offline = () => typeof navigator !== 'undefined' && navigator.onLine === false
 const failureText = (c: Copy, error: api.ApiError | null) =>
-  error?.code === 'identity_entry_superseded' ? c.alreadyCorrected : error?.code === 'identity_entry_mismatch' ? c.mismatch
-    : ({ conflict: c.loadError, forbidden: c.forbidden, notFound: c.notFound, error: c.loadError })[failureKind(error)]
+  offline() ? c.offline : ({ conflict: c.loadError, forbidden: c.forbidden, notFound: c.notFound, error: c.loadError })[failureKind(error)]
+// QA RAD-006 #4: a failed save is said as a save failure (never "could not load"); offline is said as offline.
+const saveFailureText = (c: Copy, error: api.ApiError | null) =>
+  offline() || !error ? c.offline : error.code === 'identity_entry_superseded' ? c.alreadyCorrected : error.code === 'identity_entry_mismatch' ? c.mismatch
+    : ({ conflict: c.saveFailed, forbidden: c.forbidden, notFound: c.notFound, error: c.saveFailed })[failureKind(error)]
 const emptyDraft = (attribute: IdentityAttribute = 'Name'): IdentityDraft => ({ attribute, value: '', effectiveFrom: '', sourceReference: '', note: '', supersedesId: null })
-const todayIso = () => new Date().toISOString().slice(0, 10)
+const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 
 export function VesselIdentityHistorySection({ vesselId, session, onDirty }: { vesselId: string; session: api.Session | null; onDirty: (dirty: boolean) => void }) {
   const [language] = useAppLanguage(), c = copy[language]
@@ -58,7 +62,9 @@ export function VesselIdentityHistorySection({ vesselId, session, onDirty }: { v
       const problem = error instanceof api.ApiError ? error : null
       const fields = Object.entries(problem?.errors ?? {}).filter(([key]) => ['value', 'effectiveFrom', 'sourceReference', 'note'].includes(key))
       if (problem?.status === 400 && fields.length > 0) setErrors(Object.fromEntries(fields.map(([key, codes]) => [key, codes[0]])))
-      else setFailure(problem?.status === 400 ? c.invalid : failureText(c, problem))
+      else setFailure(problem?.status === 400 ? c.invalid : saveFailureText(c, problem))
+      // The list changed under the user (already corrected): show the fresh history so the current entry can be corrected.
+      if (problem?.code === 'identity_entry_superseded') reload()
     } finally { setBusy(false) }
   }
 
@@ -79,7 +85,7 @@ export function VesselIdentityHistorySection({ vesselId, session, onDirty }: { v
       {load.data.items.length === 0 ? <p>{c.empty}</p> : <>
         <dl className="vessel-registry__facts" aria-label={c.currentTitle}>
           {identityAttributes.map(attribute => {
-            const current = load.data.items.find(x => x.attribute === attribute && x.current)
+            const current = load.data.current.find(x => x.attribute === attribute)
             return current ? <div key={attribute}><dt>{attributeLabel(c, attribute)}</dt><dd>{current.value} <small>({c.since.replace('{{date}}', date(current.effectiveFrom))})</small></dd></div> : null
           })}
         </dl>
@@ -118,6 +124,7 @@ export function VesselIdentityHistorySection({ vesselId, session, onDirty }: { v
             aria-describedby={d} onChange={e => { change({ note: e.target.value }); setErrors({ ...errors, note: undefined }) }}/>)}
         </div>
         <div className="vessel-registry__actions">
+          {!session && <p className="vessel-registry__hint" role="note">{c.sessionRequired}</p>}
           <Button type="submit" disabled={busy || !session}>{draft.supersedesId ? c.saveCorrection : c.save}</Button>
           {(draft.supersedesId || draft.value) && <Button type="button" variant="outline" disabled={busy} onClick={reset}>{c.cancel}</Button>}
         </div>

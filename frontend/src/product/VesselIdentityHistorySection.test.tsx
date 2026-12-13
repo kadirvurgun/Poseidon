@@ -13,7 +13,8 @@ const id = (n: number) => `${String(n).repeat(8)}-0000-4000-8000-${String(n).rep
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
 const entry = (n: number, patch: Record<string, unknown> = {}) => ({ id: id(n), attribute: 'Name', value: `KURGUSAL ${n}`, effectiveFrom: '2019-07-15', sourceReference: null, note: null,
   supersedesId: null, supersededById: null, current: false, recordedAt: '2026-12-13T10:00:00+00:00', provenance: 'Declared', ...patch })
-const history = (items: unknown[], patch: Record<string, unknown> = {}) => ({ vesselId: vessel, imoNumber: '9074729', items, total: items.length, offset: 0, limit: 50,
+const history = (items: unknown[], patch: Record<string, unknown> = {}) => ({ vesselId: vessel, imoNumber: '9074729', items,
+  current: items.filter(x => (x as { current: boolean }).current), total: items.length, offset: 0, limit: 50,
   screening: 'NotConfigured', canRecord: true, ...patch })
 const session = { authenticated: true, canRead: true, actorId: id(4), tenantId: id(5), csrfToken: 'synthetic-only' } as never
 const c = localizedCopy('VesselIdentityHistory_tsx_copy').tr
@@ -37,6 +38,7 @@ afterEach(() => vi.unstubAllGlobals())
 describe('RAD-006 identity history contract', () => {
   it('accepts only declared entries and a not-configured screening, never a screening result', () => {
     expect(decodeIdentityHistory(history([entry(1)])).items[0].provenance).toBe('Declared')
+    expect(() => decodeIdentityHistory({ ...history([]), current: undefined })).toThrow()
     expect(() => decodeIdentityHistory(history([entry(1, { provenance: 'Verified' })]))).toThrow()
     expect(() => decodeIdentityHistory(history([], { screening: 'Clear' }))).toThrow()
     expect(() => decodeIdentityHistory(history([entry(1, { attribute: 'ImoNumber' })]))).toThrow()
@@ -116,6 +118,30 @@ describe('RAD-006 identity history section', () => {
     await user.click(screen.getByRole('button', { name: c.saveCorrection }))
     expect(await screen.findByText(c.alreadyCorrected)).toBeTruthy()
     expect(posts[0].body).toMatchObject({ attribute: 'Flag', value: 'MT', supersedesId: id(3), note: 'Bayrak yanlış girilmişti', sourceReference: 'KURGUSAL sicil özeti' })
+  })
+  it('shows current values from the whole history even when they are not on the listed page (QA #3)', async () => {
+    answer = () => json(history([entry(5, { attribute: 'Operator', value: 'KURGUSAL İşletme', current: true })],
+      { current: [entry(5, { attribute: 'Operator', value: 'KURGUSAL İşletme', current: true }), entry(6, { attribute: 'Flag', value: 'MT', current: true })], total: 80 }))
+    render(<VesselIdentityHistorySection vesselId={vessel} session={session} onDirty={() => {}}/>)
+    const current = await screen.findByLabelText(c.currentTitle)
+    expect(current.textContent).toContain('MT')
+    expect(screen.getByText(c.more.replace('{{count}}', '1').replace('{{total}}', '80'))).toBeTruthy()
+  })
+  it('says a failed save is a save failure and reloads the list after an already-corrected refusal (QA #4)', async () => {
+    const user = userEvent.setup()
+    render(<VesselIdentityHistorySection vesselId={vessel} session={session} onDirty={() => {}}/>)
+    await user.click(await screen.findByRole('button', { name: `${c.correct}: ${c.attrFlag} PA` }))
+    await user.type(screen.getByLabelText(c.correctionReason), 'gerekçe')
+    answer = () => json({ code: 'service_unavailable' }, 503)
+    await user.click(screen.getByRole('button', { name: c.saveCorrection }))
+    expect(await screen.findByText(c.saveFailed)).toBeTruthy()
+    expect(screen.queryByText(c.loadError)).toBeNull()
+    const gets = () => fetcher.mock.calls.filter(([, init]) => (init as RequestInit | undefined)?.method !== 'POST').length
+    const before = gets()
+    answer = () => json({ code: 'identity_entry_superseded', errors: {} }, 409)
+    await user.click(screen.getByRole('button', { name: c.saveCorrection }))
+    expect(await screen.findByText(c.alreadyCorrected)).toBeTruthy()
+    await waitFor(() => expect(gets()).toBe(before + 1))
   })
   it('shows empty, read-only, loading-failure and retry states', async () => {
     answer = () => json(history([], { canRecord: false, imoNumber: null }))

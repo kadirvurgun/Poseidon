@@ -12511,7 +12511,10 @@
       "err_nine_digits_required": "An MMSI has nine digits.",
       "err_invalid_call_sign": "A call sign has 2–12 letters/digits with at least one letter.",
       "err_out_of_range": "The date must lie between 1 Jan 1850 and today.",
-      "err_correction_reason_required": "Enter the reason for the correction."
+      "err_correction_reason_required": "Enter the reason for the correction.",
+      "offline": "You are offline; the identity history is read and saved when the connection returns.",
+      "saveFailed": "The change could not be saved. Try again.",
+      "sessionRequired": "Wait for your session to load, or sign in again, to save."
     }
   },
   "pairs": {

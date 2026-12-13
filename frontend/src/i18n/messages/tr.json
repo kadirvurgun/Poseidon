@@ -12511,7 +12511,10 @@
       "err_nine_digits_required": "MMSI dokuz rakam olmalı.",
       "err_invalid_call_sign": "Çağrı işareti 2–12 harf/rakam olmalı ve en az bir harf içermeli.",
       "err_out_of_range": "Tarih 01.01.1850 ile bugün arasında olmalı.",
-      "err_correction_reason_required": "Düzeltme için gerekçe yazın."
+      "err_correction_reason_required": "Düzeltme için gerekçe yazın.",
+      "offline": "Çevrimdışısınız; kimlik geçmişi bağlantı gelince okunur ve kaydedilir.",
+      "saveFailed": "Değişiklik kaydedilemedi. Tekrar deneyin.",
+      "sessionRequired": "Kaydetmek için oturumun yüklenmesini bekleyin veya yeniden giriş yapın."
     }
   },
   "pairs": {

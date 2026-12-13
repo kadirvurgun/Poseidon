@@ -12511,7 +12511,10 @@
       "err_nine_digits_required": "MMSI 为九位数字。",
       "err_invalid_call_sign": "呼号为 2–12 个字母/数字，至少含一个字母。",
       "err_out_of_range": "日期必须在 1850-01-01 与今天之间。",
-      "err_correction_reason_required": "请填写更正原因。"
+      "err_correction_reason_required": "请填写更正原因。",
+      "offline": "您处于离线状态；连接恢复后将读取并保存身份历史。",
+      "saveFailed": "无法保存变更。请重试。",
+      "sessionRequired": "请等待会话加载或重新登录后再保存。"
     }
   },
   "pairs": {
