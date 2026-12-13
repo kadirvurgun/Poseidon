@@ -253,11 +253,13 @@ public static class PermitToWorkEndpoints
         var approved = (await db.SimopsReviews.AsNoTracking().Where(x => ids.Contains(x.PermitId) && x.State == SimopsReviewPolicy.Approved).Select(x => new { x.PermitId, x.VesselId, x.MembershipHash }).ToArrayAsync(ct))
             .Where(x => rows.Any(r => r.Id == x.PermitId && r.VesselId == x.VesselId)).ToDictionary(x => x.PermitId, x => x.MembershipHash);
         // OFF-05: an offline-captured reading is "captured offline, not verified" and never evidence of an acceptable atmosphere;
-        // a newer offline reading OUTSIDE the limits can only make the gate stricter (PermitToWorkOfflineRules.GasEvidence).
-        var latestReadings = await db.WorkPermitGasReadings.AsNoTracking().Where(g => ids.Contains(g.PermitId)).GroupBy(g => new { g.PermitId, g.CapturedOffline })
-            .Select(g => g.OrderByDescending(x => x.MeasuredAt).ThenByDescending(x => x.RecordedAt).First()).ToArrayAsync(ct);
-        var readings = latestReadings.Where(g => !g.CapturedOffline).ToDictionary(g => g.PermitId);
-        var offlineReadings = latestReadings.Where(g => g.CapturedOffline).ToDictionary(g => g.PermitId);
+        // EVERY offline reading not older than the latest online reading (EXISTS per permit) is read, so one OUTSIDE among them
+        // keeps the gate blocked even after a later in-limits offline reading (PermitToWorkOfflineRules.GasEvidence, QA OFF-05 #1).
+        var readings = (await db.WorkPermitGasReadings.AsNoTracking().Where(g => ids.Contains(g.PermitId) && !g.CapturedOffline).GroupBy(g => g.PermitId)
+            .Select(g => g.OrderByDescending(x => x.MeasuredAt).ThenByDescending(x => x.RecordedAt).First()).ToArrayAsync(ct)).ToDictionary(g => g.PermitId);
+        var offlineReadings = (await db.WorkPermitGasReadings.AsNoTracking().Where(g => ids.Contains(g.PermitId) && g.CapturedOffline &&
+                !db.WorkPermitGasReadings.Any(n => n.PermitId == g.PermitId && !n.CapturedOffline && n.MeasuredAt > g.MeasuredAt)).ToArrayAsync(ct))
+            .ToLookup(g => g.PermitId, Values);
         var contents = rows.ToDictionary(r => r.Id, r => Content(r.ContentJson));
         var risks = await Risks(db, rows.Select(r => (r.VesselId, contents[r.Id].RiskAssessmentId)), ct);
         var (candidates, incomplete) = rows.Length == 0 ? (Array.Empty<PermitSimopsCandidate>().ToLookup(_ => Guid.Empty), false) : await SimopsCandidates(db, [.. rows.Select(r => r.VesselId).Distinct()], ct);
@@ -265,7 +267,7 @@ public static class PermitToWorkEndpoints
         foreach (var r in rows)
         {
             var c = contents[r.Id]; var p = points[r.Id].ToArray(); var latest = PermitToWorkOfflineRules.GasEvidence(rules.Limits, readings.TryGetValue(r.Id, out var g) ? Values(g) : null,
-                offlineReadings.TryGetValue(r.Id, out var o) ? Values(o) : null); var risk = RiskState(r, c, risks);
+                offlineReadings[r.Id]); var risk = RiskState(r, c, risks);
             var conflicts = PermitToWorkPolicy.SimopsConflicts(r.Id, c, ownPoints[r.Id], candidates[r.VesselId], ownAssets[r.Id]);
             var simops = new PermitSimops(conflicts, PermitToWorkPolicy.SimopsHash(c, conflicts), approved.GetValueOrDefault(r.Id), incomplete);
             var listed = Listed(rules, c.WorkType);

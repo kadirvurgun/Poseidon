@@ -177,4 +177,130 @@ public sealed partial class DirectoryWorkspaceTests
             Assert.Equal("DRAFT", (await db.WorkPermits.AsNoTracking().SingleAsync(p => p.Id == draft.Id, Ct)).State);
         }
     }
+
+    // ---- QA OFF-05 follow-up (authored; PostgreSQL execution DEFERRED) -------------------------------------------------
+
+    [Fact]
+    [Trait("Requirement", "RAD-001-AC2")]
+    public async Task A_revoked_or_lost_enrollment_never_replays_a_capture()
+    {
+        var clock = new DailyOfflineClock(); var actor = Guid.NewGuid(); await using var host = PermitOfflineHost(clock, actor); using var c = Client(host);
+        HseActor(host.Services, actor, PtwPermissions);
+        foreach (var action in new[] { "revoke", "lost" })
+        {
+            var e = await EnrollPermitOffline(c);
+            await Token(c); using (var done = await Send(c, PermitOfflinePath(e.Id, action), new { })) Assert.Equal(HttpStatusCode.OK, done.StatusCode);
+            var create = PermitCaptured(e, PermitToWorkOfflineRules.Create, Guid.NewGuid(), clock.Current) with { PermitNo = "FICTIONAL-OFF-" + action.ToUpperInvariant(), Content = PermitContent.Empty };
+            await AssertCode(await DeliverPermit(c, e, create), HttpStatusCode.Forbidden, "offline_policy_denied");
+            await using var db = Db();
+            Assert.False(await db.PermitToWorkOfflineOutcomes.AnyAsync(o => o.EnrollmentId == e.Id, Ct));
+            Assert.False(await db.WorkPermits.AnyAsync(p => p.Id == create.PermitId, Ct));
+        }
+    }
+
+    [Fact]
+    [Trait("Requirement", "RAD-001-AC2")]
+    public async Task A_permit_or_asset_of_another_vessel_in_the_payload_is_refused_and_writes_nothing()
+    {
+        var clock = new DailyOfflineClock(); var actor = Guid.NewGuid(); await using var host = PermitOfflineHost(clock, actor); using var c = Client(host);
+        HseActor(host.Services, actor, [.. PtwPermissions, "equipment.read"]); await Token(c);
+        // A permit of the second vessel of the same tenant (the enrollment is bound to SeedVessel).
+        var foreign = await RiskOk<PermitDto>(await Send(c, $"hse/permits?vesselId={SecondVessel.Id}", new PermitCreateCommand(Guid.NewGuid(), "FICTIONAL-PTW-X" + Guid.NewGuid().ToString("N")[..6], PermitContent.Empty)));
+        var own = await RiskOk<PermitDto>(await Send(c, PtwPath(), new PermitCreateCommand(Guid.NewGuid(), "FICTIONAL-PTW-" + Guid.NewGuid().ToString("N")[..6], PermitContent.Empty)));
+        var e = await EnrollPermitOffline(c);
+        var edit = PermitCaptured(e, PermitToWorkOfflineRules.Edit, foreign.Id, clock.Current, foreign.Version, foreign.Revision) with { Content = foreign.Content with { Title = "FICTIONAL cross-vessel" } };
+        await AssertCode(await DeliverPermit(c, e, edit), HttpStatusCode.NotFound, "resource_unavailable");
+        var create = PermitCaptured(e, PermitToWorkOfflineRules.Create, foreign.Id, clock.Current) with { PermitNo = "FICTIONAL-OFF-XV", Content = PermitContent.Empty };
+        await AssertCode(await DeliverPermit(c, e, create), HttpStatusCode.Conflict, "offline_permit_exists");
+        // An isolation point naming an asset of another vessel (or an unknown asset) is a closed 422, never a stored link.
+        await using var db = Db();
+        var asset = await db.Assets.AsNoTracking().Where(a => a.VesselId == SecondVessel.Id).Select(a => (Guid?)a.Id).FirstOrDefaultAsync(Ct) ?? Guid.NewGuid();
+        var isolation = PermitCaptured(e, PermitToWorkOfflineRules.Isolation, own.Id, clock.Current, own.Version, own.Revision) with {
+            Isolation = new(Guid.NewGuid(), "FICTIONAL breaker 9", "FICTIONAL lock 9", asset) };
+        await AssertCode(await DeliverPermit(c, e, isolation), HttpStatusCode.UnprocessableEntity, "linked_resource_unavailable");
+        var unchanged = (await c.GetFromJsonAsync<PermitDto>($"/api/v1/hse/permits/{foreign.Id}?vesselId={SecondVessel.Id}", Ct))!;
+        Assert.Equal((foreign.Version, (string?)null), (unchanged.Version, unchanged.Content.Title));
+        Assert.False(await db.WorkPermitIsolations.AnyAsync(p => p.PermitId == own.Id, Ct));
+        Assert.False(await db.PermitToWorkOfflineOutcomes.AnyAsync(o => o.EnrollmentId == e.Id, Ct));
+    }
+
+    [Fact]
+    [Trait("Requirement", "RAD-001-AC2")]
+    public async Task A_hazard_added_online_is_shown_in_the_conflict_and_use_captured_applies_the_offline_copy_and_stays_draft()
+    {
+        var clock = new DailyOfflineClock(); var actor = Guid.NewGuid(); await using var host = PermitOfflineHost(clock, actor); using var c = Client(host);
+        HseActor(host.Services, actor, PtwPermissions); await Token(c);
+        var draft = await RiskOk<PermitDto>(await Send(c, PtwPath(), new PermitCreateCommand(Guid.NewGuid(), "FICTIONAL-PTW-" + Guid.NewGuid().ToString("N")[..6],
+            PermitContent.Empty with { Title = "FICTIONAL base title" })));
+        var e = await EnrollPermitOffline(c);
+        var first = PermitCaptured(e, PermitToWorkOfflineRules.Edit, draft.Id, clock.Current, draft.Version, draft.Revision) with { Content = draft.Content with { Title = "FICTIONAL offline title" } };
+        var second = PermitCaptured(e, PermitToWorkOfflineRules.Edit, draft.Id, clock.Current, draft.Version, draft.Revision) with { PredecessorCommandId = first.CommandId,
+            Content = first.Content! with { Location = "FICTIONAL offline location" } };
+        // Online, only a hazard (with its control) is added: every scalar field stays equal.
+        var hazard = new PermitHazard(Guid.NewGuid(), "FICTIONAL online-only hazard", null, [new PermitControl(Guid.NewGuid(), "FICTIONAL online control", true, null)]);
+        var online = await RiskOk<PermitDto>(await Send(c, PtwPath($"/{draft.Id}/draft"), new PermitUpdateCommand(draft.Version, draft.Content with { Hazards = [hazard] }), update: true));
+        Assert.Equal(PermitToWorkOfflineRules.MaterialConflict, (await PermitOutcome(await DeliverPermit(c, e, first))).Result);
+        Assert.Equal(PermitToWorkOfflineRules.MaterialConflict, (await PermitOutcome(await DeliverPermit(c, e, second))).Result);
+        var detail = (await c.GetFromJsonAsync<PermitToWorkOfflineConflictDto>("/api/v1/" + PermitOfflinePath(e.Id, $"conflicts/{first.CommandId:D}"), Ct))!;
+        // The full content travels: the server-only hazard and its control are visible, the offline copy has none.
+        var shown = Assert.Single(detail.Server!.Hazards); Assert.Equal(("FICTIONAL online-only hazard", "FICTIONAL online control"), (shown.Description, Assert.Single(shown.Controls).Description));
+        Assert.Empty(detail.Captured!.Hazards); Assert.Empty(detail.Base!.Hazards);
+        // QA OFF-05 #6: the chained capture's base is what its predecessor left (its own offline copy), not the original read.
+        var chained = (await c.GetFromJsonAsync<PermitToWorkOfflineConflictDto>("/api/v1/" + PermitOfflinePath(e.Id, $"conflicts/{second.CommandId:D}"), Ct))!;
+        Assert.Equal(("FICTIONAL offline title", "FICTIONAL offline location"), (chained.Base!.Title, chained.Captured!.Location));
+        // An explicit, reasoned human choice applies the offline copy (removing the online hazard knowingly); the permit stays DRAFT.
+        var resolve = PermitCaptured(e, PermitToWorkOfflineRules.Edit, draft.Id, clock.Current, online.Version, online.Revision) with {
+            ParentCommandId = first.CommandId, ExpectedServerVersion = online.Version, Choice = PermitToWorkOfflineRules.UseCaptured, ReasonCode = PermitToWorkOfflineRules.UseCapturedReason };
+        var resolved = await PermitOutcome(await DeliverPermit(c, e, resolve));
+        Assert.Equal((PermitToWorkOfflineRules.Committed, PermitToWorkPolicy.Draft), (resolved.Result, resolved.State));
+        var current = await PermitRead(c, draft.Id);
+        Assert.Equal(("FICTIONAL offline title", "DRAFT"), (current.Content.Title, current.State)); Assert.Empty(current.Content.Hazards);
+    }
+
+    [Fact]
+    [Trait("Requirement", "RAD-001-AC2")]
+    public async Task An_offline_outside_reading_blocks_activation_even_after_a_later_offline_reading_within_limits()
+    {
+        // The offline policy scope is bound to the author.
+        var clock = new DailyOfflineClock(); var author = Guid.NewGuid(); await using var host = PermitOfflineHost(clock, author); using var c = Client(host);
+        var approver = Guid.NewGuid(); const string why = "FICTIONAL recorded reason";
+        var (risk, _) = await ApprovedRisk(c, host.Services, Guid.NewGuid(), Guid.NewGuid());
+        async Task As(Guid who, params string[] permissions) { HseActor(host.Services, who, [.. RiskPermissions, .. permissions]); await Token(c); }
+        Task<HttpResponseMessage> Step(PermitDto p, string action, string? reason = null) => Send(c, PtwPath($"/{p.Id}/steps"), new PermitStepCommand(p.Version, p.Hash, action, reason, null));
+        var now = clock.Current; var calibration = DateOnly.FromDateTime(now.UtcDateTime).AddDays(30);
+        await As(author, PtwPermissions);
+        var draft = await RiskOk<PermitDto>(await Send(c, PtwPath(), new PermitCreateCommand(Guid.NewGuid(), "FICTIONAL-PTW-" + Guid.NewGuid().ToString("N")[..6], PermitContent.Empty)));
+        await OpenRule(c, host.Services, CompanyRulePolicy.PtwWorkTypes); await OpenRule(c, host.Services, CompanyRulePolicy.PtwGasLimits);
+        await As(author, PtwPermissions);
+        var content = new PermitContent("HOT_WORK", "FICTIONAL welding", "FICTIONAL engine room", null, "FICTIONAL weld a bracket", now.AddMinutes(-30), now.AddHours(6), risk.Id,
+            [new(author, "PERFORMER"), new(author, "SUPERVISOR")], "NO", "YES", [new(Guid.NewGuid(), "FICTIONAL fire", null, [new(Guid.NewGuid(), "FICTIONAL fire watch", true, "YES")])]);
+        var filled = await RiskOk<PermitDto>(await Send(c, PtwPath($"/{draft.Id}/draft"), new PermitUpdateCommand(draft.Version, content), update: true));
+        var within = await RiskOk<PermitDto>(await Send(c, PtwPath($"/{draft.Id}/gas-readings"), new PermitGasCommand(filled.Version, Guid.NewGuid(), now.AddMinutes(-20), "FICTIONAL tank top",
+            20.9m, 0m, 0m, 0m, "FICTIONAL meter", calibration)));
+        var submitted = await RiskOk<PermitDto>(await Step(within, "SUBMIT"));
+        await As(approver, PtwDecisionPermissions);
+        var issued = await RiskOk<PermitDto>(await Step(submitted, "APPROVE", why));
+        Assert.Equal("ISSUED", issued.State);
+
+        // Offline: 10 min ago OUTSIDE (LEL 15 %), 5 min ago within limits. Both stored "captured offline"; the gate stays blocked.
+        await As(author, PtwPermissions);
+        var e = await EnrollPermitOffline(c);
+        var outside = PermitCaptured(e, PermitToWorkOfflineRules.Gas, issued.Id, clock.Current, issued.Version, issued.Revision) with {
+            Gas = new(Guid.NewGuid(), now.AddMinutes(-10), "FICTIONAL tank top", 20.9m, 15m, 0m, 0m, "FICTIONAL meter", calibration) };
+        var later = PermitCaptured(e, PermitToWorkOfflineRules.Gas, issued.Id, clock.Current, issued.Version, issued.Revision) with { PredecessorCommandId = outside.CommandId,
+            Gas = new(Guid.NewGuid(), now.AddMinutes(-5), "FICTIONAL tank top", 20.9m, 0m, 0m, 0m, "FICTIONAL meter", calibration) };
+        Assert.Equal(PermitToWorkOfflineRules.Committed, (await PermitOutcome(await DeliverPermit(c, e, outside))).Result);
+        var l = await PermitOutcome(await DeliverPermit(c, e, later));
+        Assert.Equal((PermitToWorkOfflineRules.Committed, "ISSUED"), (l.Result, l.State));
+        await Token(c);
+        var blocked = await PermitRead(c, issued.Id);
+        Assert.Equal("BLOCKED", blocked.Gate.Single(g => g.Key == "gas").State);
+        await AssertCode(await Step(blocked, "ACTIVATE"), HttpStatusCode.UnprocessableEntity, "permit_prerequisites_open");
+        Assert.Equal("ISSUED", (await PermitRead(c, issued.Id)).State);
+        // Only a person measuring again online after the OUTSIDE reading opens the gas row.
+        var remeasured = await RiskOk<PermitDto>(await Send(c, PtwPath($"/{issued.Id}/gas-readings"), new PermitGasCommand(blocked.Version, Guid.NewGuid(), now.AddMinutes(-1), "FICTIONAL tank top",
+            20.9m, 0m, 0m, 0m, "FICTIONAL meter", calibration)));
+        Assert.Equal("OK", remeasured.Gate.Single(g => g.Key == "gas").State);
+        Assert.Equal("ACTIVE", (await RiskOk<PermitDto>(await Step(remeasured, "ACTIVATE"))).State);
+    }
 }
