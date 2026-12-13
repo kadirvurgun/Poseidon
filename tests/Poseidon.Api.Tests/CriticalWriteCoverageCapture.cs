@@ -203,7 +203,7 @@ internal sealed class CriticalWriteCoverageCapture
         bool Closed(string field, string? value) => field switch {
             "State" => value is "Draft" or "Uploaded" or "MappingDraft" or "Previewed" or "Committed" or "Pending" or
                 "Receiving" or "CleanTransport" or "Abandoned" or "SyntheticUnverified" or "Reviewed" or "Adopted" or "Withdrawn" or
-                "DRAFT" or "IN_REVIEW" or "ADOPTED" or "AWAITING" or "FUTURE_EFFECTIVE" or "IN_FORCE" or "SUPERSEDED",
+                "DRAFT" or "IN_REVIEW" or "IN_PRINCIPLE" or "ADOPTED" or "AWAITING" or "FUTURE_EFFECTIVE" or "IN_FORCE" or "SUPERSEDED",
             "Lifecycle" => value is "DRAFT" or "SUBMITTED" or "COMPLETED" or "Enrolled" or "KeyEnrolled" or "Renewed" or "Revoked" or "KeyLost" or "CleanupAllowed",
             "Binding" => value is "ServerOwnedContext" or "OwnerReference" or "ProtectedStorage" or "LegacyStorage" or
                 "TenantPersonRecord" or "PositionReference" or "JobReference" or "CommittedResource",

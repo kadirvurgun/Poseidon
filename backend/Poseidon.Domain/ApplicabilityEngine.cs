@@ -219,7 +219,8 @@ public static class ApplicabilityEngine
         reasons.Add(EvaluateExpression(rule.When, context, asOf));
         var reason = new PredicateReason("rule", Combine("all", reasons.Select(x => x.Truth)), "scope_and_predicate", null, "all", reasons.ToArray(), reasons.Any(x => x.ReviewRequired));
         Date(rule.Lifecycle.EffectiveFrom, out var from); var day = DateOnly.FromDateTime(asOf.UtcDateTime);
-        var notCurrent = rule.Lifecycle.State is "ADOPTED" or "AWAITING" or "FUTURE_EFFECTIVE" or "SUPERSEDED" || day < from ||
+        // RAD-015: a draft (or an in-principle record) never previews as applicable.
+        var notCurrent = rule.Lifecycle.State is "DRAFT" or "IN_PRINCIPLE" or "ADOPTED" or "AWAITING" or "FUTURE_EFFECTIVE" or "SUPERSEDED" || day < from ||
             rule.Lifecycle.EffectiveTo != null && Date(rule.Lifecycle.EffectiveTo, out var to) && day > to;
         var result = notCurrent ? "NOT_CURRENT" : reason.ReviewRequired || reason.Truth == RuleTruth.Unknown ? "REVIEW_REQUIRED" : reason.Truth == RuleTruth.False ? "NOT_APPLICABLE" : rule.Then.GetProperty("result").GetString()!;
         // This package admits no authoritative publication/reviewer proof. Declarations

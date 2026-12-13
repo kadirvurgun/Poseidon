@@ -737,7 +737,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
         // Do not put exact source bytes, validation rationale or actor-provided text in audit summaries.
         if (entry.Entity is RegulatoryQualificationEvent qualification)
             return new(null, qualification.RuleId, "RegulatoryQualification", null, qualification.Revision,
-                Fields(Field("State", null, Closed(qualification.State, "DRAFT", "IN_REVIEW", "ADOPTED", "AWAITING", "FUTURE_EFFECTIVE", "IN_FORCE", "SUPERSEDED")),
+                Fields(Field("State", null, Closed(qualification.State, "DRAFT", "IN_REVIEW", "IN_PRINCIPLE", "ADOPTED", "AWAITING", "FUTURE_EFFECTIVE", "IN_FORCE", "SUPERSEDED")),
                     Field("RuleRevision", null, Number(qualification.RuleRevision)), Field("Revision", null, Number(qualification.Revision)),
                     Field("AuthorityId", null, qualification.AuthorityId.ToString("D"))));
         if (entry.Entity is RegulatoryFactAttestation fact)
