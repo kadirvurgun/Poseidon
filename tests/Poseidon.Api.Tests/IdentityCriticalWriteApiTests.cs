@@ -37,14 +37,19 @@ public sealed partial class DirectoryWorkspaceTests
     {
         using (response)
         {
-            Assert.True(response.IsSuccessStatusCode, response.StatusCode + " " + await MembershipCodeOrNull(response));
-            return (await response.Content.ReadFromJsonAsync<T>(Ct))!;
+            // The body is read once: a refusal reports its status and code, a success is parsed from the same text.
+            var body = await response.Content.ReadAsStringAsync(Ct);
+            Assert.True(response.IsSuccessStatusCode, response.StatusCode + " " + ProblemCode(body));
+            return System.Text.Json.JsonSerializer.Deserialize<T>(body, System.Text.Json.JsonSerializerOptions.Web)!;
         }
     }
 
-    private async Task<string?> MembershipCodeOrNull(HttpResponseMessage response)
+    // Directory sign-in body; the proof is a run-time synthetic value, never a literal.
+    private static Dictionary<string, string> LdapProof(string username, string proof) => new() { ["username"] = username, ["password"] = proof };
+
+    private static string? ProblemCode(string body)
     {
-        try { return await MembershipCode(response); }
+        try { return System.Text.Json.JsonDocument.Parse(body).RootElement.TryGetProperty("code", out var code) ? code.GetString() : null; }
         catch (System.Text.Json.JsonException) { return null; }
     }
 
@@ -228,12 +233,12 @@ public sealed partial class DirectoryWorkspaceTests
         var second = await Ldap("FIC_LDAP_TWO");
 
         // The holder proves the directory password; a wrong one links nothing.
-        using (var wrong = await SendJson(manager, HttpMethod.Post, $"/api/v1/account/external-logins/{first.Id}/ldap", new { username = "fic.operator", password = SyntheticSecret.New() }))
+        using (var wrong = await SendJson(manager, HttpMethod.Post, $"/api/v1/account/external-logins/{first.Id}/ldap", LdapProof("fic.operator", SyntheticSecret.New())))
             Assert.Equal(HttpStatusCode.Unauthorized, wrong.StatusCode);
         var linkOne = await Accepted<ExternalLoginDto>(await SendJson(manager, HttpMethod.Post, $"/api/v1/account/external-logins/{first.Id}/ldap",
-            new { username = "fic.operator", password = directory.Password }));
+            LdapProof("fic.operator", directory.Password)));
         await Accepted<ExternalLoginDto>(await SendJson(manager, HttpMethod.Post, $"/api/v1/account/external-logins/{second.Id}/ldap",
-            new { username = "fic.operator", password = directory.Password }));
+            LdapProof("fic.operator", directory.Password)));
         // Another sign-in method remains, so the holder may remove one link.
         using (var unlinked = await SendJson(manager, HttpMethod.Post, $"/api/v1/account/external-logins/{linkOne.Id}/unlink", new { }))
             Assert.Equal(HttpStatusCode.NoContent, unlinked.StatusCode);
@@ -241,7 +246,7 @@ public sealed partial class DirectoryWorkspaceTests
         // An administrator removes a member's link (for example a lost directory account).
         using var member = await Member(host, "member-b");
         var memberLink = await Accepted<ExternalLoginDto>(await SendJson(member, HttpMethod.Post, $"/api/v1/account/external-logins/{first.Id}/ldap",
-            new { username = "fic.crew", password = directory.Password }));
+            LdapProof("fic.crew", directory.Password)));
         using (var removed = await SendJson(manager, HttpMethod.Post, $"/api/v1/identity/accounts/{memberB}/external-logins/{memberLink.Id}/unlink", new { }))
             Assert.Equal(HttpStatusCode.NoContent, removed.StatusCode);
         await using var db = Db();
