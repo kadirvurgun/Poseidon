@@ -23,6 +23,8 @@ const scopedRoutes = [
   [/^\/app\/safety-events\/?$/, ['vessel'], ['event']],
   [/^\/app\/(?:tug-operation-history|tug-operations-offline)\/?$/, ['vessel'], ['job']],
   [/^\/app\/ptw-(?:center|application|hazard-controls|isolation|gas-check|approval|closeout)\/?$/, ['vessel'], ['permit']],
+  // OFF-04 (RAD-001 AC7): controlled documents in force for one vessel (offline copy shelf + optional document).
+  [new RegExp(`^/app/document-compare/${uuid}/?$`), [], ['document']],
 ]
 function scopedNavigation(url) {
   const keys = [...url.searchParams.keys()]
