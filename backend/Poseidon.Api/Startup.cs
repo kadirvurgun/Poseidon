@@ -116,6 +116,8 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
         services.AddScoped<ICrewWorkRestSource, LedgerCrewWorkRestSource>();
         services.AddScoped<CrewEligibilityEvaluator>();
         services.AddScoped<ICrewEligibilityEvaluator>(sp => sp.GetRequiredService<CrewEligibilityEvaluator>());
+        // RAD-004: six-factor assignment suitability (read model and the completion gate of the crew command).
+        services.AddScoped<ICrewAssignmentSuitability, CrewAssignmentSuitabilityReader>();
         // S7 integration: WP-B tug crew readiness (DEV-086) reads the WP-A engine; advisory only, UNKNOWN never PASS.
         services.AddScoped<ITugCrewCompetenceSource, CrewEligibilityTugCompetenceSource>();
         services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationMiddlewareResultHandler, DirectoryAuthorizationResultHandler>();
@@ -303,6 +305,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapCrewCompliance();
             endpoints.MapCompetencePool();
             endpoints.MapCrewPlanning();
+            endpoints.MapCrewAssignmentSuitability();
             endpoints.MapCrewWorkRest();
             endpoints.MapWatchHandovers(); // SCREENS-VOYAGE
             endpoints.MapVoyages();

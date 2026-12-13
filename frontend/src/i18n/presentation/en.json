@@ -47,6 +47,7 @@
   },
   "business": "This action is not possible in the record's current state.",
   "codes": {
+   "crew_assignment_not_eligible": "This person is not eligible for the assignment: every factor (STCW, medical, vessel type, training, rest hours, position competence) must pass. Save it as planned or draft, complete the missing records and try again.",
    "tug_assignment_active_exists": "This job already has an active tug assignment proposal. Withdraw or complete it before proposing another.",
    "transition_not_allowed": "This status change is not allowed. Reload the record and choose an allowed next step.",
    "vessel_retired": "This vessel is inactive (retired). Its existing records stay readable, but no new record can be opened for it. Reactivate the vessel in the vessel registry if needed.",

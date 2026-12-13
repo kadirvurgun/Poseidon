@@ -94,6 +94,8 @@ public static class SecurityEventCodes
         "Invalid", "NotFound", "SetupRequired", "Success", "Unavailable",
         // B1: a new operational record on a retired vessel (AccessDenied; Startup maps VesselRetiredException).
         "vessel_retired",
+        // RAD-004: an onboard declaration whose six assignment factors do not all PASS (CrewSave).
+        "crew_assignment_not_eligible",
         "Unauthenticated", "acknowledgment_role_required", "assignment_policy_denied", "attestation_authority_changed",
         "attestation_policy_mismatch", "authoritative_evaluation_unavailable", "catalog_authority_changed", "catalog_version_reused",
         "catalog_incomplete", "invalid_transition", "command_outcome_withheld",

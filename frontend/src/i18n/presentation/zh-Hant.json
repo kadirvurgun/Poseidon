@@ -47,6 +47,7 @@
   },
   "business": "This action is not possible in the record's current state.",
   "codes": {
+   "crew_assignment_not_eligible": "此人不適任該派任：每個因素（STCW、體檢、船型、訓練、休息時間、職位能力）都必須通過。請將其儲存為計畫或草稿，補齊缺失紀錄後重試。",
    "tug_assignment_active_exists": "This job already has an active tug assignment proposal. Withdraw or complete it before proposing another.",
    "transition_not_allowed": "不允許此狀態變更。請重新載入記錄並選擇允許的下一步。",
    "vessel_retired": "該船舶已停用（退役）。其現有記錄仍可查閱，但無法為其新建記錄。如有需要，請在船舶登記中重新啟用該船舶。",

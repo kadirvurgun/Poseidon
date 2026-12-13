@@ -75,7 +75,7 @@ public sealed partial class DirectoryWorkspaceTests
     }
 
     private Microsoft.AspNetCore.Mvc.Testing.WebApplicationFactory<Program> OfficerHost() => Host(crewRead:true,crewWrite:true).WithWebHostBuilder(b=>b.ConfigureTestServices(s=>s.AddSingleton(new CrewAssignmentPolicy {
-        Version="FICTIONAL-oow-assignment-v1",TimeZone="UTC",EffectiveStatuses=["FICTIONAL-onboard"],PlannedStatuses=["FICTIONAL-planned"],Provenances=["UserDeclaredUnverified"]})));
+        Version="FICTIONAL-oow-assignment-v1",TimeZone="UTC",EffectiveStatuses=["FICTIONAL-onboard"],PlannedStatuses=["FICTIONAL-planned"],Provenances=["UserDeclaredUnverified"]}).AddScoped<ICrewAssignmentSuitability,SetupOnlySuitabilityGate>()));
     private async Task<(Guid Id,long Revision)> DeclareOfficer(IServiceProvider services,HttpClient client,DateOnly from,DateOnly to) {
         var settings=services.GetRequiredService<FederationSettings>();
         settings.Memberships[0]=settings.Memberships[0] with{Permissions=[..settings.Memberships[0].Permissions,"crew.read","crew.write","crew.assignment.declare","crew.identity.write","crew.identity.read"]};await Token(client);
