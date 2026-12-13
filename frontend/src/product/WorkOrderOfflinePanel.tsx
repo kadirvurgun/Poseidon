@@ -110,7 +110,7 @@ export function WorkOrderOfflinePanel({ vessel, workOrder, state, revision, lang
           <Badge tone={completionTone(c.display)} data-completion={c.display}>{completionLabel(c.display, t)}</Badge> <SystemValue value={c.commandId.slice(0, 8)}/>
         </li>)}</ul>}
       </section>
-      {queue.conflicts.length > 0 && <div role="note"><p>{t.offlineConflictNote} <a href={`/app/offline-conflict-center/${vessel}`}>{t.offlineConflictCenter}</a></p>
+      {queue.conflicts.length > 0 && <div role="note"><p>{t.offlineConflictNote} <a href={`/app/offline-conflict-center?vessel=${vessel}`}>{t.offlineConflictCenter}</a></p>
         <ul>{queue.conflicts.map(id => <li key={id}><SystemValue value={id.slice(0, 8)}/> <Button type="button" variant="outline" size="sm" disabled={busy || !online} onClick={() => void review(id)}>{t.offlineReview}</Button></li>)}</ul></div>}
       <OfflineRefusedRecords rows={rows.map(r => ({ commandId: r.commandId, ...(r.refusal ? { refusal: r.refusal } : {}), ...(r.rejected ? { rejection: r.rejected } : {}) }))}
         language={language} busy={busy} describe={() => t.completionPredecessorUnavailable} onDiscard={commandId => guard(async () => {
