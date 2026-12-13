@@ -484,7 +484,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description First-time setup checklist (tenant-wide directory readers and managers): the 13 master-data steps in setup order with COMPLETE (count > 0), MISSING (count 0) or NOT_READABLE (the caller lacks the read right of the step's own list, or the source cannot be counted; count null). No query keys are accepted (⇒ 400). */
+        /** @description First-time setup checklist (tenant-wide directory readers and managers): the 14 master-data steps in setup order with COMPLETE (count > 0), MISSING (count 0) or NOT_READABLE (the caller lacks the read right of the step's own list, or the source cannot be counted; count null). No query keys are accepted (⇒ 400). */
         get: operations["GetSetupChecklist"];
         put?: never;
         post?: never;

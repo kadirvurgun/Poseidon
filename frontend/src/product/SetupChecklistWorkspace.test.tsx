@@ -14,7 +14,7 @@ vi.mock('./app-navigation', async original => ({ ...(await original<typeof impor
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
 type Row = { key: string; state: string; count: number | null }
 const rows = (patch: Record<string, Partial<Row>> = {}): Row[] => setupStepKeys.map(key => ({ key, state: 'COMPLETE', count: 2, ...patch[key] }))
-const checklist = (steps: Row[] = rows()) => ({ contractVersion: 'setup-checklist.v1', asOf: '2026-12-13T01:00:00Z', steps })
+const checklist = (steps: Row[] = rows()) => ({ contractVersion: 'setup-checklist.v2', asOf: '2026-12-13T01:00:00Z', steps })
 const fetcher = vi.fn()
 let reply: () => Response
 let destinations: { key: string; href: string }[]
@@ -35,7 +35,7 @@ beforeEach(async () => {
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); history.replaceState(null, '', '/') })
 
 describe('setup checklist contract', () => {
-  it('decodes the 13 steps in setup order and fails closed on a false zero, a missing count or a reordered step', () => {
+  it('decodes the 14 steps in setup order and fails closed on a false zero, a missing count or a reordered step', () => {
     const decoded = decodeSetupChecklist(checklist(rows({ vessels: { state: 'MISSING', count: 0 }, users: { state: 'NOT_READABLE', count: null } })))
     expect(decoded.steps.map(s => s.key)).toEqual([...setupStepKeys])
     expect(nextSetupStep(decoded)).toBe('vessels')
@@ -48,6 +48,9 @@ describe('setup checklist contract', () => {
     expect(() => decodeSetupChecklist(checklist(rows().slice(1)))).toThrow()
     expect(() => decodeSetupChecklist({ ...checklist(), hidden: 1 })).toThrow()
     expect(() => decodeSetupChecklist({ ...checklist(), contractVersion: 'setup-checklist.v0' })).toThrow()
+    // v2 (MD-03): training types follow positions; a v1 payload without them is rejected, not padded.
+    expect(setupStepKeys.indexOf('training-types')).toBe(setupStepKeys.indexOf('positions') + 1)
+    expect(() => decodeSetupChecklist({ ...checklist(rows().filter(r => r.key !== 'training-types')), contractVersion: 'setup-checklist.v1' })).toThrow()
   })
 
   it('an all-unreadable checklist has no next step: unknown is not missing', () => {
@@ -68,7 +71,7 @@ describe('setup checklist page', () => {
     history.replaceState(null, '', '/app/setup-checklist')
     render(<SetupChecklistWorkspace/>)
     const list = await screen.findByTestId('setup-steps')
-    expect(screen.getByTestId('setup-summary')).toHaveTextContent('9 / 13 adım tamam')
+    expect(screen.getByTestId('setup-summary')).toHaveTextContent('10 / 14 adım tamam')
     expect(screen.getByTestId('setup-summary')).toHaveTextContent('2 adım okunamadı (yetki yok); eksik sayılmaz')
     const fleet = list.querySelector('[data-step="fleet-groups"]') as HTMLElement
     expect(fleet).toHaveAttribute('aria-current', 'step')
@@ -94,7 +97,7 @@ describe('setup checklist page', () => {
     expect(await screen.findByText('Kurulum durumu okunamadı.')).toBeInTheDocument()
     reply = () => json(checklist())
     await userEvent.click(screen.getByRole('button', { name: 'Yeniden dene' }))
-    expect(await screen.findByText(/13 \/ 13 adım tamam/)).toBeInTheDocument()
+    expect(await screen.findByText(/14 \/ 14 adım tamam/)).toBeInTheDocument()
     expect(screen.getByTestId('setup-summary')).toHaveTextContent('tüm adımlar tamam')
   }, 20000)
 })

@@ -8,7 +8,7 @@ screenshots: []
 reviewed: false
 ---
 ## What this page is for
-The first-time setup page shows the recommended order of definitions after purchase: company details, fleet groups, vessel types, vessels and tugs, positions, personnel, equipment, part catalog, ports, suppliers, permit work types, required certificates, users and permissions. Each step counts the records in your tenant on the server. It answers: "Which master data have I not defined yet to start using the system?"
+The first-time setup page shows the recommended order of definitions after purchase: company details, fleet groups, vessel types, vessels and tugs, positions, training types, personnel, equipment, part catalog, ports, suppliers, permit work types, required certificates, users and permissions. Each step counts the records in your tenant on the server. It answers: "Which master data have I not defined yet to start using the system?"
 
 ## Who uses it
 - **Tenant administrator:** to complete the setup step by step and see the missing definitions.

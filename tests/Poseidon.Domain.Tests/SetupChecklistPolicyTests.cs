@@ -8,10 +8,10 @@ public sealed class SetupChecklistPolicyTests
 {
     [Fact]
     [Trait("Requirement", "SET-01")]
-    public void Steps_are_the_closed_v1_list_in_setup_order()
+    public void Steps_are_the_closed_v2_list_in_setup_order()
     {
-        Assert.Equal("setup-checklist.v1", SetupChecklistPolicy.ContractVersion);
-        Assert.Equal(["company", "fleet-groups", "vessel-types", "vessels", "positions", "crew", "equipment", "part-catalog", "ports", "suppliers",
+        Assert.Equal("setup-checklist.v2", SetupChecklistPolicy.ContractVersion);
+        Assert.Equal(["company", "fleet-groups", "vessel-types", "vessels", "positions", "training-types", "crew", "equipment", "part-catalog", "ports", "suppliers",
             "ptw-work-types", "required-certificates", "users"], SetupChecklistPolicy.Keys);
         Assert.Equal(SetupChecklistPolicy.Keys.Length, SetupChecklistPolicy.Keys.Distinct(StringComparer.Ordinal).Count());
         Assert.Equal(["COMPLETE", "MISSING", "NOT_READABLE"], SetupChecklistPolicy.States);

@@ -17,7 +17,7 @@ public static class SetupChecklistEndpoints
 
     public static void MapSetupChecklist(this IEndpointRouteBuilder app) =>
         app.MapGet("/api/v1/setup-checklist", Get).RequireAuthorization("DirectoryRead").WithName("GetSetupChecklist")
-            .WithDescription("First-time setup checklist (tenant-wide directory readers and managers): the 13 master-data steps in setup order with " +
+            .WithDescription("First-time setup checklist (tenant-wide directory readers and managers): the 14 master-data steps in setup order with " +
                 "COMPLETE (count > 0), MISSING (count 0) or NOT_READABLE (the caller lacks the read right of the step's own list, or the source " +
                 "cannot be counted; count null). No query keys are accepted (⇒ 400).")
             .Produces<SetupChecklistDto>().Produces(400).Produces(401).Produces(403).Produces(503);
@@ -71,6 +71,9 @@ public static class SetupChecklistEndpoints
             case SetupChecklistPolicy.Positions:
                 if (!HrEndpoints.Allowed(actor, "hr.position.read")) return (false, null);
                 return (true, await db.HrPositionDefinitions.AsNoTracking().CountAsync(p => p.State == HrPositionCatalogPolicy.Active, ct));
+            // TrainingTypeEndpoints.List: every directory reader; Active types only.
+            case SetupChecklistPolicy.TrainingTypes:
+                return (true, await db.TrainingTypes.AsNoTracking().CountAsync(t => t.Status == TrainingTypePolicy.Active, ct));
             // HrEndpoints.ListPeople gate (hr.person.read); every person master record (Draft or Verified).
             case SetupChecklistPolicy.Crew:
                 if (!HrEndpoints.Allowed(actor, "hr.person.read")) return (false, null);

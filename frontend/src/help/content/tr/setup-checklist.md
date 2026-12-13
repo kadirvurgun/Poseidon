@@ -8,7 +8,7 @@ screenshots: []
 reviewed: false
 ---
 ## Bu sayfa ne işe yarar
-İlk kurulum sayfası, satın alma sonrası tanımlamaların önerilen sırasını gösterir: şirket bilgileri, filo grupları, gemi tipleri, gemiler ve römorkörler, pozisyonlar, personel, ekipman, parça kataloğu, limanlar, tedarikçiler, iş izni iş türleri, zorunlu sertifikalar, kullanıcılar ve yetkiler. Her adım kiracınızdaki kayıtları sunucuda sayar. Cevapladığı soru: "Sistemi kullanmaya başlamak için hangi ana veriyi henüz tanımlamadım?"
+İlk kurulum sayfası, satın alma sonrası tanımlamaların önerilen sırasını gösterir: şirket bilgileri, filo grupları, gemi tipleri, gemiler ve römorkörler, pozisyonlar, eğitim tipleri, personel, ekipman, parça kataloğu, limanlar, tedarikçiler, iş izni iş türleri, zorunlu sertifikalar, kullanıcılar ve yetkiler. Her adım kiracınızdaki kayıtları sunucuda sayar. Cevapladığı soru: "Sistemi kullanmaya başlamak için hangi ana veriyi henüz tanımlamadım?"
 
 ## Kim kullanır
 - **Kiracı yöneticisi:** kurulumu adım adım tamamlamak ve eksik tanımları görmek için.
