@@ -12025,7 +12025,8 @@
       "pendingLabel": "待处理",
       "conflictLabel": "冲突",
       "refused": "服务器拒绝了部分记录：这些记录未保存；请保留在设备上或丢弃。",
-      "refusedLabel": "已拒绝"
+      "refusedLabel": "已拒绝",
+      "unreachable": "无法连接服务器：下方副本来自上次同步，不视为最新。"
     },
     "OfflineDocumentShelf_tsx_copy": {
       "title": "离线受控文件",

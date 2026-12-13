@@ -12025,7 +12025,8 @@
       "pendingLabel": "En attente",
       "conflictLabel": "Conflits",
       "refused": "Le serveur a refusé certains enregistrements : ils n’ont pas été enregistrés ; conservez-les sur l’appareil ou supprimez-les.",
-      "refusedLabel": "Refusés"
+      "refusedLabel": "Refusés",
+      "unreachable": "Le serveur est injoignable : la copie ci-dessous date de la dernière synchronisation et n’est pas considérée comme à jour."
     },
     "OfflineDocumentShelf_tsx_copy": {
       "title": "Documents maîtrisés hors ligne",

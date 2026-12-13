@@ -27,6 +27,12 @@ describe('OFF-02 offline sync strip', () => {
     expect(screen.getByText('Offline')).toBeVisible()
     expect(screen.getByText('Pending').nextSibling).toHaveTextContent('2')
   })
+  it('online browser but unreachable server (read fallback) is never synced (QA finding 2)', () => {
+    expect(offlineSyncState(view({ serverReachable: false }))).toBe('unreachable')
+    expect(offlineSyncState(view({ serverReachable: false, online: false }))).toBe('offline')
+    render(<OfflineSyncStrip view={view({ serverReachable: false })} language="en"/>)
+    expect(screen.getByText(/could not be reached/)).toBeVisible()
+  })
   it('offline with no server time is its own unknown state', () => {
     expect(offlineSyncState(view({ online: false, lastSyncAt: null }))).toBe('offlineUnknown')
   })

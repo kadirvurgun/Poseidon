@@ -94,7 +94,7 @@ public sealed class ControlledDocumentOfflineSnapshotPolicyTests
     [Fact]
     public void Not_after_is_server_snapshot_time_plus_the_fixed_validity()
     {
-        Assert.Equal(Now.AddHours(36), ControlledDocumentOfflineSnapshotPolicy.NotAfter(Now));
+        Assert.Equal(Now.AddHours(24), ControlledDocumentOfflineSnapshotPolicy.NotAfter(Now));
         Assert.Throws<ArgumentOutOfRangeException>(() => ControlledDocumentOfflineSnapshotPolicy.Select([], Now, false, false, maxItems: 0));
     }
 }

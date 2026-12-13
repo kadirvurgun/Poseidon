@@ -48,7 +48,7 @@ public static class ControlledDocumentOfflineEndpoints
             return new ControlledDocumentOfflineItemDto(x.Id, x.Code, x.Title, x.Classification, x.Revision, x.PublishedAt!.Value, x.FileId, x.Mime,
                 x.ContentSha256, x.ContentLength, i.ContentState); }).ToArray();
         var omitted = Math.Max(selection.OmittedCount, total - items.Length);
-        await h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h, "ControlledDocumentRead", "Success", resourceId: vessel);
+        await h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h, "ControlledDocumentOfflineSnapshotRead", "Success", resourceId: vessel);
         return Results.Ok(new ControlledDocumentOfflineSnapshotDto(vessel, ControlledDocumentOfflineSnapshotPolicy.Version, now,
             ControlledDocumentOfflineSnapshotPolicy.NotAfter(now), ControlledDocumentOfflineSnapshotPolicy.MaxItems, ControlledDocumentOfflineSnapshotPolicy.MaxContentBytes,
             items.Length, selection.ContentBytes, omitted, selection.Truncated || omitted > 0, items));

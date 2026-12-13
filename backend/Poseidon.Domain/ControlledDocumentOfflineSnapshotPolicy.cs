@@ -15,8 +15,9 @@ public static class ControlledDocumentOfflineSnapshotPolicy
     public const long MaxContentBytes = 32L * 1024 * 1024;
     // How long the copy may be presented as the last synchronized controlled copy. The lease upper bound
     // for offline work is an open human/customer decision (RAD gap analysis §7.2); after NotAfter the copy
-    // stays readable but is labelled expired, never current.
-    public static readonly TimeSpan Validity = TimeSpan.FromHours(36);
+    // stays readable but is labelled expired, never current. Aligned with the current maximum offline lease (24 h, same as
+    // the crew certificate copy) so no offline copy outlives offline authority until that decision is made (QA finding 5).
+    public static readonly TimeSpan Validity = TimeSpan.FromHours(24);
 
     public const string Included = "INCLUDED";
     public const string DownloadRestricted = "DOWNLOAD_RESTRICTED";

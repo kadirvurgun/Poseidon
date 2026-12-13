@@ -12025,7 +12025,8 @@
       "pendingLabel": "Bekleyen",
       "conflictLabel": "Çakışma",
       "refused": "Sunucu bazı kayıtları reddetti: bu kayıtlar kaydedilmedi; cihazda tutun veya silin.",
-      "refusedLabel": "Reddedilen"
+      "refusedLabel": "Reddedilen",
+      "unreachable": "Sunucuya ulaşılamadı: aşağıdaki kopya son senkron anındaki verilerdir, güncel kabul edilmez."
     },
     "OfflineDocumentShelf_tsx_copy": {
       "title": "Çevrimdışı kontrollü dokümanlar",

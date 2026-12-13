@@ -12025,7 +12025,8 @@
       "pendingLabel": "Pending",
       "conflictLabel": "Conflicts",
       "refused": "The server refused some records: they were not saved; keep them on the device or discard them.",
-      "refusedLabel": "Refused"
+      "refusedLabel": "Refused",
+      "unreachable": "The server could not be reached: the copy below is from the last synchronisation and is not treated as current."
     },
     "OfflineDocumentShelf_tsx_copy": {
       "title": "Offline controlled documents",

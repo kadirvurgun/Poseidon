@@ -12025,7 +12025,8 @@
       "pendingLabel": "In attesa",
       "conflictLabel": "Conflitti",
       "refused": "Il server ha rifiutato alcuni record: non sono stati salvati; conservali sul dispositivo o eliminali.",
-      "refusedLabel": "Rifiutati"
+      "refusedLabel": "Rifiutati",
+      "unreachable": "Il server non è raggiungibile: la copia sotto risale all’ultima sincronizzazione e non è considerata aggiornata."
     },
     "OfflineDocumentShelf_tsx_copy": {
       "title": "Documenti controllati offline",

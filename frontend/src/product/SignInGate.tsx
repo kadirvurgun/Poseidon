@@ -6,6 +6,7 @@ import { ImpersonationBanner } from '../identity/ImpersonationBanner';
 import { SignInScreen } from '../identity/SignInPage';
 import { session as readSession } from './api';
 import { readSessionHint, rememberSessionHint } from './session-hint';
+import { reconcileOfflineReader } from './offline-reader-binding';
 import './sign-in.css';
 
 export { rememberSessionHint } from './session-hint';
@@ -42,6 +43,8 @@ export function SignInGate({ children }: { children: ReactNode }) {
                     return;
                 const signedOut = s?.authenticated === false && s.setupRequired !== true && s.invitationSession !== true;
                 rememberSessionHint(s?.authenticated === true);
+                // Another user (or signed out) in this tab: drop the previous user's offline read binding.
+                void reconcileOfflineReader(s).catch(() => undefined);
                 setSession(s?.authenticated === true ? s as IdentitySession : null);
                 setState(signedOut ? 'signed-out' : 'open');
             })

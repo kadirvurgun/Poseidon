@@ -12,6 +12,8 @@ const fill = (template: string, values: Record<string, string>) =>
 // Queued is not saved: any pending or conflicting command keeps the strip out of the "synced" state.
 export type OfflineSyncView = Readonly<{
   online: boolean
+  // false when the browser is online but the server answer failed (read fallback): never 'synced' (QA finding 2).
+  serverReachable?: boolean
   pending: number
   conflicts: number
   refused: number
@@ -30,13 +32,14 @@ export function offlineSyncCounts(rows: readonly { commandId: string; outcome?: 
   return { pending, conflicts, refused }
 }
 
-export type OfflineSyncState = 'synced' | 'pending' | 'conflict' | 'refused' | 'unknown' | 'offline' | 'offlineUnknown'
+export type OfflineSyncState = 'synced' | 'unreachable' | 'pending' | 'conflict' | 'refused' | 'unknown' | 'offline' | 'offlineUnknown'
 
 const knownTime = (value: string | null) => value !== null && /^\d{4}-\d{2}-\d{2}T/.test(value) && Number.isFinite(Date.parse(value))
 
 export function offlineSyncState(view: OfflineSyncView): OfflineSyncState {
   const known = knownTime(view.lastSyncAt)
   if (!view.online) return known ? 'offline' : 'offlineUnknown'
+  if (view.serverReachable === false) return 'unreachable'
   if (view.conflicts > 0) return 'conflict'
   if (view.refused > 0) return 'refused'
   if (!known) return 'unknown'

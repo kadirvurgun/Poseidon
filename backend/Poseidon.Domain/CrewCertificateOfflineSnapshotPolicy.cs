@@ -40,9 +40,11 @@ public static class CrewCertificateOfflineSnapshotPolicy
     // "Sağlık Raporu", "medical-fitness" and "ENG 1" are all recognized. Conservative: a training certificate whose
     // name carries such a word (e.g. "Medical First Aid") is also excluded until the privacy decision says otherwise.
     private static readonly string[] HealthMarkers = [
-        "MEDIC", "HEALTH", "SAGLIK", "PEME", "ENG1", "FITNESS", "VACCIN", "DRUG", "ALCOHOL", "DOCTOR", "PHYSICIAN", "PSYCH"];
+        "MEDIC", "HEALTH", "SAGLIK", "PEME", "ENG1", "FITNESS", "VACCIN", "DRUG", "ALCOHOL", "DOCTOR", "PHYSICIAN", "PSYCH",
+        // QA finding 4: common seafarer health documents without the words above.
+        "FEVER", "COVID", "DENTAL", "CHOLERA", "HEPATIT", "AUDIOM", "COLOURVISION", "COLORVISION", "EYESIGHT", "ASILAMA"];
     // Short markers that are matched only as whole words ("ASI" Turkish aşı/vaccination; "HIV" would match "ARCHIVE").
-    private static readonly string[] HealthWords = ["ASI", "HIV"];
+    private static readonly string[] HealthWords = ["ASI", "HIV", "ICV"];
 
     // A credential is a health category when its type is referenced by a MEDICAL competence requirement of the
     // vessel, or its type name carries a health marker. An unknown (null) type is not a health category.

@@ -6,6 +6,7 @@ import { Button } from '../components/ui/button';
 import { SystemValue } from '../components/CodeLabel';
 import { ApiError, session as readSession } from './api';
 import { OfflineSyncStrip } from './OfflineSyncStrip';
+import { forgetOfflineReader } from './offline-reader-binding';
 import { crewCertificateSnapshotFreshness, fetchCrewCertificateOfflineSnapshot, loadCrewCertificateSnapshot, offlineCertificatePresentation,
     rememberCrewCertificateReader, saveCrewCertificateSnapshot, type CrewCertificateOfflineItem, type CrewCertificateOfflineSnapshot,
     type StoredCrewCertificateSnapshot } from './crew-certificate-offline';
@@ -38,8 +39,7 @@ export function CrewCertificateOfflinePanel({ vessel, language, mode, labels, on
         let active = true;
         const c = new AbortController();
         // Online: refresh the reader binding of this tab so an offline reload can open the copy of THIS user only.
-        const bind = mode === 'manage' ? readSession(c.signal).then(u => u.authenticated && u.tenantId && u.actorId
-            ? rememberCrewCertificateReader(u.tenantId, u.actorId) : null).catch(() => null) : Promise.resolve(null);
+        const bind = mode === 'manage' ? readSession(c.signal).then(u => { if (u.authenticated && u.tenantId && u.actorId) return rememberCrewCertificateReader(u.tenantId, u.actorId); forgetOfflineReader(); return null; }).catch(() => null) : Promise.resolve(null);
         void bind.then(() => readLocal(vessel)).then(value => { if (active) setLocal(value); });
         return () => { active = false; c.abort(); };
     }, [vessel, mode]);
@@ -74,7 +74,7 @@ export function CrewCertificateOfflinePanel({ vessel, language, mode, labels, on
     const snapshot = local.state === 'available' ? local.snapshot : null;
     return <section className="crew-certificate-offline" aria-label={t.title} data-mode="read">
         {online && <div role="status"><p>{t.networkFallback}</p>{onRetry && <Button variant="outline" onClick={onRetry}>{t.retry}</Button>}</div>}
-        <OfflineSyncStrip view={{ online, pending: 0, conflicts: 0, refused: 0, lastSyncAt: snapshot?.snapshotAt ?? null }} language={language}/>
+        <OfflineSyncStrip view={{ online, serverReachable: false, pending: 0, conflicts: 0, refused: 0, lastSyncAt: snapshot?.snapshotAt ?? null }} language={language}/>
         {local.state === 'loading' && <p role="status">{t.loading}</p>}
         {local.state === 'none' && <p role="status">{t.none}</p>}
         {local.state === 'locked' && <p role="status">{t.locked}</p>}

@@ -15,6 +15,13 @@ public class CrewCertificateOfflineSnapshotPolicyTests
     [InlineData("ENG 1")]
     [InlineData("eng1")]
     [InlineData("PEME")]
+    [InlineData("Yellow Fever Certificate")]
+    [InlineData("ICV")]
+    [InlineData("Colour vision test")]
+    [InlineData("Audiometry")]
+    [InlineData("COVID-19 certificate")]
+    [InlineData("Dental")]
+    [InlineData("Hepatitis B")]
     [InlineData("Sağlık Raporu")]
     [InlineData("SAGLIK_RAPORU")]
     [InlineData("Gemiadamı sağlık yoklama")]
@@ -35,6 +42,8 @@ public class CrewCertificateOfflineSnapshotPolicyTests
     [InlineData("Archive copy of COC")]
     [InlineData("Bridge Resource Management")]
     [InlineData("Kaptan yeterliği")]
+    [InlineData("Supervision of cargo operations")]
+    [InlineData("Revision course")]
     public void Operational_certificates_are_kept(string type) =>
         Assert.False(CrewCertificateOfflineSnapshotPolicy.HealthCategory(type, NoRequirements));
 

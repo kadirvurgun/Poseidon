@@ -1,5 +1,6 @@
 import { purgeQualificationRecovery } from './use-qualification-recovery';
 import { rememberSessionHint } from './session-hint';
+import { forgetOfflineReader } from './offline-reader-binding';
 
 // Ends the BFF session: a normal form POST (CSRF token in the body) so the browser follows the
 // API's redirect to the identity provider's end-session endpoint and back to /app.
@@ -9,6 +10,8 @@ export function submitSignOut(csrfToken: string): boolean {
     purgeQualificationRecovery(null);
     // The next page load must check the session again before rendering anything.
     rememberSessionHint(false);
+    // An offline read copy bound to this user must not open for the next user of the same tab.
+    forgetOfflineReader();
     const form = document.createElement('form');
     form.method = 'POST';
     form.action = '/api/v1/auth/logout';

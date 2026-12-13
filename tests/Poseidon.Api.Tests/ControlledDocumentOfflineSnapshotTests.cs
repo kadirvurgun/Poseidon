@@ -1,9 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Poseidon.Api;
 using Poseidon.Domain;
+using Poseidon.Persistence;
 using Xunit;
 
 namespace Poseidon.Api.Tests;
@@ -70,9 +72,12 @@ public sealed partial class DirectoryWorkspaceTests
             Assert.Equal((1L, file1, Convert.ToHexString(SHA256.HashData(first)), (long)first.Length, ControlledDocumentOfflineSnapshotPolicy.Included),
                 (item.Revision, item.FileId, item.ContentSha256, item.ContentLength, item.ContentState));
             Assert.Equal(aPub1.Revisions[0].PublishedAt, item.EffectiveFrom);
-            Assert.Equal((SeedVessel.Id, ControlledDocumentOfflineSnapshotPolicy.Version, TimeSpan.FromHours(36)),
+            Assert.Equal((SeedVessel.Id, ControlledDocumentOfflineSnapshotPolicy.Version, TimeSpan.FromHours(24)),
                 (snapshot.VesselId, snapshot.PolicyVersion, snapshot.NotAfter - snapshot.SnapshotAt));
             Assert.Equal((snapshot.Items.Length, false, 0), (snapshot.ItemCount, snapshot.Truncated, snapshot.OmittedCount));
+            // QA finding 7: issuing an offline copy is audited under its own code, distinguishable from a list read.
+            await using (var audit = Db())
+                Assert.Contains(await audit.Set<SecurityEvent>().Where(e => e.Action == "ControlledDocumentOfflineSnapshotRead").Select(e => e.Result).ToArrayAsync(Ct), r => r == "Success");
 
             // Publishing revision 2 supersedes revision 1: the copy now carries revision 2 only.
             CdActor(host.Services, publisher, "document.publish");

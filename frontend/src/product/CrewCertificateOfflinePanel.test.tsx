@@ -82,6 +82,9 @@ describe('crew certificates offline copy', () => {
     expect(await screen.findByText(/network error\); showing the last synchronized copy/)).toBeVisible()
     expect(await screen.findByText('FICTIONAL-COC')).toBeVisible()
     expect(screen.getByRole('button', { name: 'Try online again' })).toBeVisible()
+    // QA finding 2: the server was not reached, so the strip never claims "synchronized".
+    expect(document.querySelector('.offline-sync-strip')).toHaveAttribute('data-state', 'unreachable')
+    expect(screen.queryByText(/Synchronized with the server/)).not.toBeInTheDocument()
   })
 
   it('updates the device copy online only on an explicit action and stores what the server returned', async () => {

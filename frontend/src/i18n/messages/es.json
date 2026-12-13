@@ -12025,7 +12025,8 @@
       "pendingLabel": "Pendientes",
       "conflictLabel": "Conflictos",
       "refused": "El servidor rechazó algunos registros: no se guardaron; consérvelos en el dispositivo o descártelos.",
-      "refusedLabel": "Rechazados"
+      "refusedLabel": "Rechazados",
+      "unreachable": "No se pudo contactar con el servidor: la copia siguiente es de la última sincronización y no se considera actual."
     },
     "OfflineDocumentShelf_tsx_copy": {
       "title": "Documentos controlados sin conexión",

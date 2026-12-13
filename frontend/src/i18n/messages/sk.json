@@ -12025,7 +12025,8 @@
       "pendingLabel": "Čakajúce",
       "conflictLabel": "Konflikty",
       "refused": "Server niektoré záznamy odmietol: neboli uložené; ponechajte ich v zariadení alebo ich zahoďte.",
-      "refusedLabel": "Odmietnuté"
+      "refusedLabel": "Odmietnuté",
+      "unreachable": "Server nie je dostupný: kópia nižšie pochádza z poslednej synchronizácie a nepovažuje sa za aktuálnu."
     },
     "OfflineDocumentShelf_tsx_copy": {
       "title": "Riadené dokumenty offline",

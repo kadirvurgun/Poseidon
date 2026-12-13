@@ -12025,7 +12025,8 @@
       "pendingLabel": "Odottaa",
       "conflictLabel": "Ristiriidat",
       "refused": "Palvelin hylkäsi joitakin tietueita: niitä ei tallennettu; säilytä ne laitteella tai hylkää ne.",
-      "refusedLabel": "Hylätyt"
+      "refusedLabel": "Hylätyt",
+      "unreachable": "Palvelimeen ei saatu yhteyttä: alla oleva kopio on viimeisimmästä synkronoinnista eikä sitä pidetä ajantasaisena."
     },
     "OfflineDocumentShelf_tsx_copy": {
       "title": "Ohjatut asiakirjat offline-tilassa",

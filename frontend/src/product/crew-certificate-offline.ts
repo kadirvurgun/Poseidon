@@ -1,5 +1,6 @@
 import { ApiError, request } from './api'
 import { isGuid } from './identifiers'
+import { currentOfflineReader, rememberOfflineReader } from './offline-reader-binding'
 import { calendar } from './date-validation'
 import { offlineInteger as integer, offlineKeys as exact, offlineTime as utc } from './offline-capture-contract'
 import { openOfflineRecord, sealOfflineRecord, type OfflineCipherContext } from './offline-cipher'
@@ -98,7 +99,6 @@ export function offlineCertificatePresentation(item: CrewCertificateOfflineItem,
 // The reader binding is an opaque hash of tenant + actor held in sessionStorage: an offline reload in the same tab
 // can open the copy; a closed tab, another user or a restart cannot until the next online session (fail-closed,
 // the encrypted copy is retained). No raw tenant/actor/person identifier is stored in clear.
-const readerKey = 'poseidon.offline.read-owner.v1'
 const database = 'poseidon.offline.read-snapshot.v1'
 const cipherLimits = { plaintextBytes: 262144, contextBytes: 2048 }
 const storeLimits = { maxRecords: 1, maxEncryptedBytes: 262144 + 16 + 44, maxDeviceRecords: 32, maxDeviceEncryptedBytes: 4194304 }
@@ -106,15 +106,8 @@ const maxInvocations = 1024
 type ReadKeySlot = { id: string; key: CryptoKey; invocations: number }
 const digest = (v: unknown): v is string => typeof v === 'string' && /^[a-f0-9]{64}$/.test(v)
 
-export async function rememberCrewCertificateReader(tenantId: string, actorId: string) {
-  if (!isGuid(tenantId) || !isGuid(actorId)) throw new Error('reader_unavailable')
-  const owner = await hash(JSON.stringify(['crew-certificate-read-owner.v1', tenantId.toLowerCase(), actorId.toLowerCase()]))
-  try { sessionStorage.setItem(readerKey, owner) } catch { /* storage refused: the copy stays online-only */ }
-  return owner
-}
-function currentReader() {
-  try { const value = sessionStorage.getItem(readerKey); return digest(value) ? value : null } catch { return null }
-}
+export const rememberCrewCertificateReader = rememberOfflineReader
+const currentReader = currentOfflineReader
 const slotOf = (owner: string, vessel: string) => hash(JSON.stringify(['crew-certificate-read.v1', owner, vessel]))
 const context = (owner: string, vessel: string): OfflineCipherContext => ({ tenantId: owner, actorId: owner, vesselId: vessel,
   deviceId: 'crew-certificate-read', sessionBinding: owner, policyVersion: crewCertificateOfflinePolicy, commandId: vessel })

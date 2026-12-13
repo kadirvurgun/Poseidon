@@ -12025,7 +12025,8 @@
       "pendingLabel": "Függő",
       "conflictLabel": "Ütközések",
       "refused": "A szerver elutasított néhány bejegyzést: nem lettek mentve; tartsa meg őket az eszközön, vagy törölje őket.",
-      "refusedLabel": "Elutasítva"
+      "refusedLabel": "Elutasítva",
+      "unreachable": "A szerver nem érhető el: az alábbi másolat az utolsó szinkronizálásból származik, és nem tekinthető aktuálisnak."
     },
     "OfflineDocumentShelf_tsx_copy": {
       "title": "Szabályozott dokumentumok offline",

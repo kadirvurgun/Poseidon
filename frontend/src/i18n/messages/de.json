@@ -12025,7 +12025,8 @@
       "pendingLabel": "Ausstehend",
       "conflictLabel": "Konflikte",
       "refused": "Der Server hat einige Einträge abgelehnt: Sie wurden nicht gespeichert; auf dem Gerät behalten oder verwerfen.",
-      "refusedLabel": "Abgelehnt"
+      "refusedLabel": "Abgelehnt",
+      "unreachable": "Der Server ist nicht erreichbar: Die Kopie unten stammt von der letzten Synchronisierung und gilt nicht als aktuell."
     },
     "OfflineDocumentShelf_tsx_copy": {
       "title": "Gelenkte Dokumente offline",
