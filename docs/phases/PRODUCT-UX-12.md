@@ -34,7 +34,7 @@ Commit'ler:
 - **Uç:** `GET /api/v1/vessels/{vessel}/controlled-documents/offline-snapshot` (NATIVE-READ-1, `no-store`, `file.read`). ISPS dokümanları yalnız `document.isps.read` yetkisiyle görünür.
 - **Seçim:** yalnız yürürlükteki (EFFECTIVE + RELEASED, yayım zamanı geçmiş, dokümanı elden çıkarılmamış) revizyonlar alınır. Kural `ControlledDocumentOfflineSnapshotPolicy` içindedir.
 - **Kota:** 50 kalem ve 32 MiB. Sınırı aşanlar `omittedCount` ile sayılır ya da `OVER_QUOTA` olarak işaretlenir; hiçbiri sessizce düşmez.
-- **Süre:** 36 saat.
+- **Süre:** 24 saat (QA bulgusu 5 sonrası; ilk sürüm 36 saatti).
 - **Dosya baytları:** yalnız mevcut güvenli yol kullanılır (`content-access` DOWNLOAD + `files/{id}/bytes`). SHA-256 hem saklamadan önce hem her açılışta doğrulanır.
 - **Ekran:** `/app/document-compare/{gemi}` içinde doküman rafı bulunur.
   - Bant: "Revizyon X · senkron: <sunucu saati>".
@@ -42,7 +42,7 @@ Commit'ler:
 - **Service worker:** `scopedRoutes` listesine `/app/document-compare/{gemi}[?document]` eklendi.
 
 ## Varsayımlar ve insan kararı bekleyenler
-- **Kopya süreleri:** sertifika 24 saat, doküman 36 saat (§7.2).
+- **Kopya süreleri:** iki kopya da 24 saat; mevcut azami kira süresine hizalı. Daha uzun süre §7.2 kararına bağlı.
 - **Sertifika kopyasının alan listesi (§7.4):** sağlık eşleşmesi temkinli yapılır. Adında sağlık kelimesi geçen eğitim sertifikaları da dışlanır (ör. "Medical First Aid").
 - **Kapalı sekme veya yeniden başlatma:** kopya çevrimdışında açılmaz; önce çevrimiçi giriş gerekir. Bu §7.3 kararına kadar kapalı başarısızlık davranışıdır.
 - **Doküman senkronu ek yetki ister:** `content-access` için yazma atfı gerekir ve her indirme denetimli bir DOWNLOAD kaydı oluşturur.
@@ -66,3 +66,25 @@ Commit'ler:
 | vitest tam | bkz. handoff |
 | PG `CrewCertificateOfflineSnapshotTests`, `ControlledDocumentOfflineSnapshotTests` | **DEFERRED** |
 | Playwright çevrimdışı açma | **DEFERRED** (OFF-10) |
+
+## Bağımsız QA (13.12, alt-ajan, yazar ≠ inceleyici, HEAD 1ca23861)
+Engelleyici bulgu yok; 3 major, 4 minor bulgu var. QA'nın koştuğu testler: Domain 39/39, API 6/6, vitest 99/99.
+
+| # | Bulgu | Durum |
+|---|---|---|
+| 1 | **Major:** ortak terminalde önceki kullanıcının sertifika kopyası aynı sekmede okunabiliyordu. | Düzeltildi (ccf793b4). `offline-reader-binding.ts` eklendi. Bağ çıkışta silinir; her çevrimiçi oturum yanıtında (`SignInGate`) yalnız aynı kiracı ve kullanıcı için tutulur. Test 8/8. |
+| 2 | **Major:** geri dönüş modunda sunucuya ulaşılamadığı halde şerit "senkron" diyordu. | Düzeltildi (ccf793b4). Yeni şerit durumu `unreachable`; 17 dil. |
+| 3 | **Major:** şifreli depo ve bağ gidiş-dönüş testi yoktu. | Alt-ajanda (13.12 13:15). |
+| 4 | **Minor:** sağlık belgesi işaretleri eksikti. | Düzeltildi (ccf793b4). Eklenenler: sarı humma/ICV, renk görme, odyometri, COVID, diş, kolera, hepatit. Yanlış pozitif testleri eklendi. |
+| 5 | **Minor:** doküman kopyası 36 saatti (AI seçimi). | 24 saate hizalandı. |
+| 6 | **Minor:** tek doküman hatası bütün senkronu engelliyordu. | Alt-ajanda. |
+| 7 | **Minor:** doküman kopyası genel okuma koduyla denetleniyordu. | Düzeltildi. Yeni kod `ControlledDocumentOfflineSnapshotRead`; PG testinde assert. |
+
+Düzeltme sonrası (ccf793b4) gerçek sonuçlar:
+- build 0/0
+- Domain `*OfflineSnapshotPolicyTests` 48/48
+- Persistence `ApiSecurityAuditLiteralCode` 5/5
+- API (Integration dışı) 768/768
+- OpenAPI farksız
+- tsc 0, eslint 0, i18n 0 eksik
+- vitest (offline, sertifika, doküman, oturum kapısı, i18n, tema) 290/290
