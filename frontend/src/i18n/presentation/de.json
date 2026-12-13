@@ -47,6 +47,7 @@
   },
   "business": "This action is not possible in the record's current state.",
   "codes": {
+   "crew_assignment_not_eligible": "Diese Person ist für den Einsatz nicht geeignet: Jeder Faktor (STCW, Tauglichkeit, Schiffstyp, Schulung, Ruhezeiten, Positionskompetenz) muss erfüllt sein. Als geplant oder Entwurf speichern, fehlende Datensätze ergänzen und erneut versuchen.",
    "tug_assignment_active_exists": "This job already has an active tug assignment proposal. Withdraw or complete it before proposing another.",
    "transition_not_allowed": "Dieser Statuswechsel ist nicht zulässig. Laden Sie den Datensatz neu und wählen Sie einen zulässigen nächsten Schritt.",
    "vessel_retired": "Dieses Schiff ist inaktiv (außer Dienst). Bestehende Datensätze bleiben lesbar, aber für dieses Schiff kann kein neuer Datensatz angelegt werden. Aktivieren Sie das Schiff bei Bedarf im Schiffsregister wieder.",

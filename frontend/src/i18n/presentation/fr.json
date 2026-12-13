@@ -47,6 +47,7 @@
   },
   "business": "This action is not possible in the record's current state.",
   "codes": {
+   "crew_assignment_not_eligible": "Cette personne n’est pas apte à l’affectation : chaque facteur (STCW, aptitude médicale, type de navire, formation, heures de repos, compétence du poste) doit être conforme. Enregistrez-la comme prévue ou brouillon, complétez les enregistrements manquants et réessayez.",
    "tug_assignment_active_exists": "This job already has an active tug assignment proposal. Withdraw or complete it before proposing another.",
    "transition_not_allowed": "Ce changement d'état n'est pas autorisé. Rechargez l'enregistrement et choisissez une étape suivante autorisée.",
    "vessel_retired": "Ce navire est inactif (retiré). Ses enregistrements existants restent consultables, mais aucun nouvel enregistrement ne peut être ouvert pour lui. Réactivez le navire dans le registre des navires si nécessaire.",
