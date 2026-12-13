@@ -48,6 +48,7 @@
   "business": "This action is not possible in the record's current state.",
   "codes": {
    "tug_assignment_active_exists": "This job already has an active tug assignment proposal. Withdraw or complete it before proposing another.",
+   "transition_not_allowed": "Tato změna stavu není povolena. Obnovte záznam a zvolte povolený další krok.",
    "vessel_retired": "Toto plavidlo je neaktivní (vyřazené). Stávající záznamy zůstávají čitelné, ale nový záznam pro něj nelze otevřít. V případě potřeby plavidlo znovu aktivujte v registru plavidel.",
    "invalid_state": "This action is not possible in the record's current state. Check the record state.",
    "invalid_transition": "The record cannot move to this step from its current state.",

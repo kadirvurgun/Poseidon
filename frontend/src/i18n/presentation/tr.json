@@ -48,6 +48,7 @@
   "business": "Bu işlem kaydın şu anki durumunda yapılamaz.",
   "codes": {
    "tug_assignment_active_exists": "Bu iş için zaten etkin bir römorkör atama önerisi var. Yeni öneri vermeden önce mevcut öneriyi geri çekin veya sonuçlandırın.",
+   "transition_not_allowed": "Bu durum geçişine izin verilmiyor. Kaydın güncel durumunu yenileyip izin verilen bir sonraki adımı seçin.",
    "vessel_retired": "Bu gemi pasif (hizmetten çıkarılmış). Mevcut kayıtları okunabilir kalır, ancak bu gemi için yeni kayıt açılamaz. Gerekirse gemiyi gemi kayıtlarından yeniden etkinleştirin.",
    "invalid_state": "Bu işlem kaydın şu anki durumunda yapılamaz. Kaydın durumunu kontrol edin.",
    "invalid_transition": "Kayıt mevcut durumundan bu adıma geçirilemez.",

@@ -13,19 +13,22 @@ const copy = localizedCopy('OperationGrid_tsx_copy')
 export const operationCopy = (language: Locale) => copy[language]
 export type OperationVessel = Readonly<{ id: string; code: string; name: string; canWrite: boolean; status: VesselStatus | string }>
 /** The vessels New may target: the server's create predicate AND an active vessel (a retired one takes no new record). */
-export const newRecordVessels = <V extends OperationVessel>(vessels: readonly V[]): V[] => vessels.filter(v => v.canWrite && v.status === 'Active')
+// Incident reporting (safety events) passes allowRetired: ISM Code 9 reporting is never blocked by the vessel status (the server guard
+// does not cover it either).
+export const newRecordVessels = <V extends OperationVessel>(vessels: readonly V[], allowRetired = false): V[] => vessels.filter(v => v.canWrite && (allowRetired || v.status === 'Active'))
 export const operationVesselLabel = (v: Pick<OperationVessel, 'code' | 'name' | 'status'>, language: Locale) =>
   `${v.code} · ${v.name}${v.status === 'Retired' ? ` (${copy[language].retired})` : ''}`
 export type OperationRow = Readonly<{ id: string; vesselId: string; vesselCode: string; vesselName: string }>
 
-export function OperationGrid<T extends OperationRow>({ id, label, language, rows, vessels, columns, rowLabel, truncated, onOpen, onNew, emptyText, loading, error, onRetry }: {
+export function OperationGrid<T extends OperationRow>({ id, label, language, rows, vessels, columns, rowLabel, truncated, onOpen, onNew, emptyText, loading, error, onRetry, allowRetiredForNew = false }: {
   id: string; label: string; language: Locale; rows: readonly T[]; vessels: readonly OperationVessel[]; columns: readonly GridColumn<T>[]; rowLabel: (row: T) => string
   truncated: boolean; onOpen: (row: T) => void; onNew: ((vesselId: string) => void) | null; emptyText?: string; loading?: boolean; error?: string | null; onRetry?: () => void
+  allowRetiredForNew?: boolean
 }) {
   const c = copy[language], pt = usePatternText(language)
   const [query, setQuery] = useGridQueryState()
   const [choosing, setChoosing] = useState(false)
-  const writable = newRecordVessels(vessels)
+  const writable = newRecordVessels(vessels, allowRetiredForNew)
   const retired = useMemo(() => new Set(vessels.filter(v => v.status === 'Retired').map(v => v.id)), [vessels])
   const all = useMemo<GridColumn<T>[]>(() => [
     { key: 'vessel', header: c.vessel, value: r => r.vesselId, cell: r => `${r.vesselCode} · ${r.vesselName}${retired.has(r.vesselId) ? ` (${c.retired})` : ''}`, sortable: true,

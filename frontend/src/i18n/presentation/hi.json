@@ -48,6 +48,7 @@
   "business": "This action is not possible in the record's current state.",
   "codes": {
    "tug_assignment_active_exists": "This job already has an active tug assignment proposal. Withdraw or complete it before proposing another.",
+   "transition_not_allowed": "यह स्थिति परिवर्तन अनुमत नहीं है। रिकॉर्ड फिर से लोड करें और अनुमत अगला चरण चुनें।",
    "vessel_retired": "यह पोत निष्क्रिय (सेवा से हटाया गया) है। इसके मौजूदा रिकॉर्ड पढ़ने योग्य रहते हैं, लेकिन इसके लिए कोई नया रिकॉर्ड नहीं खोला जा सकता। आवश्यकता हो तो पोत रजिस्टर में पोत को फिर से सक्रिय करें।",
    "invalid_state": "This action is not possible in the record's current state. Check the record state.",
    "invalid_transition": "The record cannot move to this step from its current state.",

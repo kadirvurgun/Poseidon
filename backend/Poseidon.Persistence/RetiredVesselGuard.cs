@@ -18,11 +18,14 @@ public sealed class VesselRetiredException(Guid vesselId) : Exception(VesselRegi
 public static class RetiredVesselGuard
 {
     // The operational record roots that carry a VesselId and are created by a user command. Child rows are not listed on purpose.
+    // Incident reporting is deliberately NOT guarded (coordinator decision 13.12.2026): a safety event or cyber incident that
+    // happened while the vessel was operated may be reported after the sale, and ISM Code 9 reporting must never be blocked by
+    // an administrative vessel status. SafetyEvent and CyberIncident therefore stay open on a retired vessel.
     public static IReadOnlySet<Type> GuardedRoots { get; } = new[]
     {
-        typeof(WorkPermit), typeof(RiskAssessment), typeof(SafetyEvent), typeof(Defect), typeof(WorkOrder),
+        typeof(WorkPermit), typeof(RiskAssessment), typeof(Defect), typeof(WorkOrder),
         typeof(MaintenanceJob), typeof(MaintenancePlan), typeof(CrewAssignment), typeof(DailyOperation), typeof(TugDailyLog),
-        typeof(TugJob), typeof(Downtime), typeof(Voyage), typeof(WatchHandover), typeof(CargoCase), typeof(CyberIncident),
+        typeof(TugJob), typeof(Downtime), typeof(Voyage), typeof(WatchHandover), typeof(CargoCase),
     }.ToFrozenSet();
 
     // The vessels on which this unit of work opens a new guarded record.

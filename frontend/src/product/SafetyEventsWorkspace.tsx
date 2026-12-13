@@ -220,7 +220,7 @@ function FleetEvents({ t, language, fleet, mine, setMine, open, create }: { t: C
   return <section aria-label={t.listHeading}>
     <h2>{t.listHeading}</h2>
     <label><input type="checkbox" checked={mine} onChange={e => setMine(e.target.checked)}/> {t.mineOnly}</label>
-    <OperationGrid id="safety-events" label={t.listHeading} language={language} rows={fleet.items} vessels={fleet.vessels} columns={columns}
+    <OperationGrid id="safety-events" allowRetiredForNew label={t.listHeading} language={language} rows={fleet.items} vessels={fleet.vessels} columns={columns}
       rowLabel={r => `${r.eventNo} ${r.vesselCode}`} truncated={fleet.truncated} emptyText={t.empty} onOpen={open} onNew={create}/>
   </section>;
 }

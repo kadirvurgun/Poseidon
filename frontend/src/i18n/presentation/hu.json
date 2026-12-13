@@ -48,6 +48,7 @@
   "business": "This action is not possible in the record's current state.",
   "codes": {
    "tug_assignment_active_exists": "This job already has an active tug assignment proposal. Withdraw or complete it before proposing another.",
+   "transition_not_allowed": "Ez az állapotváltás nem engedélyezett. Töltse újra a rekordot, és válasszon engedélyezett következő lépést.",
    "vessel_retired": "Ez a hajó inaktív (kivonva). A meglévő rekordjai olvashatók maradnak, de új rekord nem nyitható hozzá. Szükség esetén aktiválja újra a hajót a hajónyilvántartásban.",
    "invalid_state": "This action is not possible in the record's current state. Check the record state.",
    "invalid_transition": "The record cannot move to this step from its current state.",

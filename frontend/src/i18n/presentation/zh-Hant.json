@@ -48,6 +48,7 @@
   "business": "This action is not possible in the record's current state.",
   "codes": {
    "tug_assignment_active_exists": "This job already has an active tug assignment proposal. Withdraw or complete it before proposing another.",
+   "transition_not_allowed": "不允許此狀態變更。請重新載入記錄並選擇允許的下一步。",
    "vessel_retired": "該船舶已停用（退役）。其現有記錄仍可查閱，但無法為其新建記錄。如有需要，請在船舶登記中重新啟用該船舶。",
    "invalid_state": "This action is not possible in the record's current state. Check the record state.",
    "invalid_transition": "The record cannot move to this step from its current state.",

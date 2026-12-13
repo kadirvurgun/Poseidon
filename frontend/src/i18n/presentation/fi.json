@@ -48,6 +48,7 @@
   "business": "This action is not possible in the record's current state.",
   "codes": {
    "tug_assignment_active_exists": "This job already has an active tug assignment proposal. Withdraw or complete it before proposing another.",
+   "transition_not_allowed": "Tätä tilamuutosta ei sallita. Lataa tietue uudelleen ja valitse sallittu seuraava vaihe.",
    "vessel_retired": "Tämä alus ei ole käytössä (poistettu käytöstä). Sen olemassa olevat tietueet pysyvät luettavina, mutta sille ei voi avata uutta tietuetta. Aktivoi alus tarvittaessa uudelleen alusrekisterissä.",
    "invalid_state": "This action is not possible in the record's current state. Check the record state.",
    "invalid_transition": "The record cannot move to this step from its current state.",

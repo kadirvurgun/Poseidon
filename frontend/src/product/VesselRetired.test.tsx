@@ -82,3 +82,10 @@ describe('409 vessel_retired wording', () => {
     expect(en.message).not.toMatch(/vessel_retired/)
   })
 })
+
+// ISM Code 9: a safety event may be reported on a retired vessel; only the safety events grid opts in.
+it('offers a retired vessel for New only when the grid allows incident reporting', () => {
+  const vessels = [{ id: 'a', code: 'A', name: 'A', kind: 'Ship' as const, canWrite: true, status: 'Retired' as const }, { id: 'b', code: 'B', name: 'B', kind: 'Ship' as const, canWrite: true, status: 'Active' as const }]
+  expect(newRecordVessels(vessels).map(v => v.id)).toEqual(['b'])
+  expect(newRecordVessels(vessels, true).map(v => v.id)).toEqual(['a', 'b'])
+})

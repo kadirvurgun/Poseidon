@@ -31,7 +31,7 @@ public sealed class RetiredVesselGuardTests
     {
         using var db = Context();
         var model = db.GetService<IDesignTimeModel>().Model;
-        Assert.Equal(16, RetiredVesselGuard.GuardedRoots.Count);
+        Assert.Equal(14, RetiredVesselGuard.GuardedRoots.Count); // SafetyEvent and CyberIncident are not guarded (ISM Code 9)
         foreach (var type in RetiredVesselGuard.GuardedRoots)
         {
             var entity = model.FindEntityType(type);
@@ -103,5 +103,14 @@ public sealed class RetiredVesselGuardTests
         Assert.Equal(retired, RetiredVesselGuard.FirstRefused([active, retired], statuses));
         // A vessel this guard cannot see is left to the endpoint scope check and the foreign key.
         Assert.Null(RetiredVesselGuard.FirstRefused([unknown], statuses));
+    }
+
+    // ISM Code 9: reporting an incident is never blocked by the administrative vessel status.
+    [Fact]
+    public void Incident_reports_are_not_guarded_roots()
+    {
+        Assert.DoesNotContain(typeof(SafetyEvent), RetiredVesselGuard.GuardedRoots);
+        Assert.DoesNotContain(typeof(CyberIncident), RetiredVesselGuard.GuardedRoots);
+        Assert.Contains(typeof(WorkPermit), RetiredVesselGuard.GuardedRoots);
     }
 }
