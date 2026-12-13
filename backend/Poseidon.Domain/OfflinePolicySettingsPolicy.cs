@@ -12,11 +12,14 @@ namespace Poseidon.Domain;
 //   * the effective value is the most restrictive of the operator value and the APPROVED tenant row;
 //   * with no approved tenant setting the module keeps the operator behavior unchanged (assumption recorded in PRODUCT-UX-17);
 //   * a proposal, a rejected/withdrawn proposal or an unreadable setting enables nothing (fail closed).
-// A change is a proposal of one person approved by a different person (maker-checker), and every approval yields a new digest that is
-// bound into each module's policy fingerprint, so existing enrollments must renew (re-enroll) before any further replay.
+// A change is a proposal of one person approved by a different person (maker-checker). Each module's policy fingerprint binds a digest
+// of THAT module's effective values only (enabled, effective lease/quota, classification reference, effective work-order completion
+// flag): an approval re-enrolls exactly the modules whose effective values changed; unchanged modules and ineffective (looser than the
+// operator) values keep their enrollments (QA fix, PRODUCT-UX-17). The classification reference is an informational customer reference
+// recorded with the setting; it does not select or change any field classification of the operator policy.
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record OfflineModuleSetting([property: JsonRequired] string Module, [property: JsonRequired] bool Enabled, int? LeaseSeconds, int? Quota,
-    string? ClassificationReference)
+    string? ClassificationReference, bool? AllowCompletionRequest = null)
 { public override string ToString() => nameof(OfflineModuleSetting); }
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -26,8 +29,10 @@ public sealed record OfflinePolicySettingContent([property: JsonRequired] Offlin
 /// <summary>One catalog module: the stable key and the quota bounds (null when the module has no record quota).</summary>
 public sealed record OfflinePolicyModule(string Key, int MaxLeaseSeconds, int? MinQuota, int? MaxQuota);
 
-/// <summary>The tenant rule of one module: no approved setting (operator behavior), disabled, or enabled with optional limits.</summary>
-public sealed record OfflineModuleRule(string Module, bool HasTenantSetting, bool Enabled, int? LeaseSeconds, int? Quota, string? Digest)
+/// <summary>The tenant rule of one module: no approved setting (operator behavior), disabled, or enabled with optional limits.
+/// AllowCompletionRequest (work order only): false restricts the operator opt-in, null/true leaves it (never loosens).</summary>
+public sealed record OfflineModuleRule(string Module, bool HasTenantSetting, bool Enabled, int? LeaseSeconds, int? Quota, string? ClassificationReference,
+    bool? AllowCompletionRequest = null)
 {
     public static OfflineModuleRule OperatorOnly(string module) => new(module, false, true, null, null, null);
     public static OfflineModuleRule Closed(string module) => new(module, true, false, null, null, null);
@@ -87,6 +92,7 @@ public static class OfflinePolicySettingsPolicy
                 if (module.MinQuota == null) Add($"modules[{i}].quota", "not_allowed");
                 else if (quota < module.MinQuota || quota > module.MaxQuota) Add($"modules[{i}].quota", "out_of_range");
             }
+            if (row.AllowCompletionRequest != null && row.Module != WorkOrder) Add($"modules[{i}].allowCompletionRequest", "not_allowed");
             if (row.ClassificationReference != null && !Text(row.ClassificationReference, MaxReference)) Add($"modules[{i}].classificationReference", "invalid_text");
             // An enabled module must name the customer's field classification reference (it is never inferred).
             if (row.Enabled && row.ClassificationReference == null) Add($"modules[{i}].classificationReference", "required");
@@ -106,9 +112,11 @@ public static class OfflinePolicySettingsPolicy
     public static string Hash(Guid id, long revision, OfflinePolicySettingContent content) =>
         Sha256(JsonSerializer.Serialize(new { id, revision, content = Canonical(content) }));
 
-    /// <summary>The digest bound into a module's policy fingerprint: revision id, revision number and that module's row.
-    /// Every approval changes it, so every enrollment of the tenant renews after an approved change.</summary>
-    public static string Digest(Guid id, long revision, OfflineModuleSetting row) => Sha256(JsonSerializer.Serialize(new { id, revision, row }));
+    /// <summary>The digest bound into a module's policy fingerprint, computed from that module's EFFECTIVE values only (after the merge
+    /// with the operator policy): revision identity, other modules and looser-than-operator tenant values never change it.</summary>
+    public static string Digest(string module, int effectiveLeaseSeconds, int? effectiveQuota, string classificationReference, bool? effectiveCompletionRequest) =>
+        Sha256(JsonSerializer.Serialize(new { module, enabled = true, lease = effectiveLeaseSeconds, quota = effectiveQuota, classificationReference,
+            completion = effectiveCompletionRequest }));
 
     private static string Sha256(string value) => Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(value))).ToLowerInvariant();
 
@@ -120,12 +128,15 @@ public static class OfflinePolicySettingsPolicy
         if (approved == null || id == null) return OfflineModuleRule.OperatorOnly(module);
         if (Errors(approved).Count > 0) return OfflineModuleRule.Closed(module);
         var row = approved.Modules.SingleOrDefault(m => m.Module == module);
-        if (row == null || !row.Enabled) return OfflineModuleRule.Closed(module);
-        return new(module, true, true, row.LeaseSeconds, row.Quota, Digest(id.Value, revision, row));
+        if (row == null || !row.Enabled || row.ClassificationReference == null) return OfflineModuleRule.Closed(module);
+        return new(module, true, true, row.LeaseSeconds, row.Quota, row.ClassificationReference, row.AllowCompletionRequest);
     }
 
     /// <summary>Most restrictive of an operator value and the tenant value (null tenant value = operator value).</summary>
     public static int Restrict(int operatorValue, int? tenantValue) => tenantValue is { } t ? Math.Min(operatorValue, t) : operatorValue;
+
+    /// <summary>Work-order completion requests: the operator opt-in AND the tenant flag (null = not restricted). Never loosens.</summary>
+    public static bool RestrictCompletion(bool operatorAllows, bool? tenantAllows) => operatorAllows && tenantAllows != false;
 
     /// <summary>The effective lease of a module: zero when either side is closed.</summary>
     public static int EffectiveLease(bool operatorAvailable, int operatorLease, OfflineModuleRule rule) =>

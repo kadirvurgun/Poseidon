@@ -153,4 +153,67 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal("PROPOSED", (await db.OfflinePolicySettings.SingleAsync(r => r.Id == proposal.Id, Ct)).State);
         Assert.Contains(await db.Set<SecurityEvent>().Where(e => e.Action == "OfflinePolicySettingRead").ToArrayAsync(Ct), e => e.Result == "permission_denied");
     }
+    // QA fixes (PRODUCT-UX-17 "QA düzeltmeleri"): an unreadable row, per-decision rights and concurrent decisions.
+    [Fact]
+    [Trait("Requirement", "OFF-09")]
+    public async Task Unreadable_setting_row_is_shown_as_unreadable_and_a_decision_on_it_is_an_audited_conflict()
+    {
+        var corrupt = Guid.NewGuid(); var proposerId = Guid.NewGuid();
+        await using (var db = Db(SeedVessel.TenantId))
+        {
+            var revision = (await db.OfflinePolicySettings.MaxAsync(r => (long?)r.Revision, Ct) ?? 0) + 1;
+            db.OfflinePolicySettings.Add(new() { TenantId = SeedVessel.TenantId, Id = corrupt, Revision = revision, State = "PROPOSED",
+                ContentJson = "{\"modules\":\"broken\"}", Hash = new string('a', 64), ProposedBy = proposerId, ProposedAt = DateTimeOffset.UtcNow,
+                ProposalReason = "KURGUSAL bozuk içerik", Provenance = "SyntheticUnverified" });
+            await db.SaveChangesAsync(Ct);
+        }
+        await using var approverHost = PolicyHost(Guid.NewGuid(), draft: true, approve: true); using var approver = Client(approverHost); await Token(approver);
+        using var read = await approver.GetAsync("/api/v1/" + PolicySettingsPath, Ct);
+        Assert.Equal(HttpStatusCode.OK, read.StatusCode);
+        var view = (await read.Content.ReadFromJsonAsync<OfflinePolicySettingsDto>(Ct))!;
+        Assert.Equal(("UNREADABLE", (OfflinePolicySettingContent?)null, false, false), (view.Pending!.ContentState, view.Pending.Content, view.Pending.CanApprove, view.Pending.CanReject));
+        Assert.Equal("offline_policy_setting_unreadable", view.Pending.ApproveBlockedReason);
+        using var decided = await DecidePolicy(approver, view.Pending, "APPROVE");
+        Assert.Equal(HttpStatusCode.Conflict, decided.StatusCode); Assert.Contains("offline_policy_setting_unreadable", await decided.Content.ReadAsStringAsync(Ct));
+        await using var check = Db(SeedVessel.TenantId);
+        Assert.Equal("PROPOSED", (await check.OfflinePolicySettings.SingleAsync(r => r.Id == corrupt, Ct)).State);
+        Assert.Contains(await check.Set<SecurityEvent>().Where(e => e.Action == "OfflinePolicySettingCommand").ToArrayAsync(Ct), e => e.Result == "offline_policy_setting_unreadable");
+    }
+
+    [Fact]
+    [Trait("Requirement", "OFF-09")]
+    public async Task Decision_rights_are_checked_per_decision()
+    {
+        var proposerId = Guid.NewGuid();
+        await using var proposerHost = PolicyHost(proposerId, draft: true, approve: false); using var proposer = Client(proposerHost); await Token(proposer);
+        var proposal = await Propose(proposer, PolicyTable());
+        // The same person without the draft right cannot withdraw even with the approve right.
+        await using var approveOnlyHost = PolicyHost(proposerId, draft: false, approve: true); using var approveOnly = Client(approveOnlyHost); await Token(approveOnly);
+        Assert.Equal(HttpStatusCode.Forbidden, (await DecidePolicy(approveOnly, proposal, "WITHDRAW")).StatusCode);
+        // Another person with only the draft right cannot reject or approve.
+        await using var drafterHost = PolicyHost(Guid.NewGuid(), draft: true, approve: false); using var drafter = Client(drafterHost); await Token(drafter);
+        Assert.Equal(HttpStatusCode.Forbidden, (await DecidePolicy(drafter, proposal, "REJECT")).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await DecidePolicy(drafter, proposal, "APPROVE")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await DecidePolicy(proposer, proposal, "WITHDRAW")).StatusCode);
+    }
+
+    [Fact]
+    [Trait("Requirement", "OFF-09")]
+    public async Task Concurrent_approve_and_withdraw_record_exactly_one_decision()
+    {
+        var proposerId = Guid.NewGuid();
+        await using var proposerHost = PolicyHost(proposerId, draft: true, approve: false); using var proposer = Client(proposerHost); await Token(proposer);
+        await using var approverHost = PolicyHost(Guid.NewGuid(), draft: false, approve: true); using var approver = Client(approverHost); await Token(approver);
+        var proposal = await Propose(proposer, PolicyTable());
+        var responses = await Task.WhenAll(DecidePolicy(approver, proposal, "APPROVE"), DecidePolicy(proposer, proposal, "WITHDRAW"));
+        try
+        {
+            Assert.Single(responses, r => r.StatusCode == HttpStatusCode.OK);
+            Assert.Single(responses, r => r.StatusCode == HttpStatusCode.Conflict);
+            await using var db = Db(SeedVessel.TenantId);
+            var row = await db.OfflinePolicySettings.SingleAsync(r => r.Id == proposal.Id, Ct);
+            Assert.Equal(responses[0].StatusCode == HttpStatusCode.OK ? "APPROVED" : "WITHDRAWN", row.State);
+        }
+        finally { foreach (var r in responses) r.Dispose(); }
+    }
 }

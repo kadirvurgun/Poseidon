@@ -52,11 +52,11 @@ public sealed class OfflinePolicySettingsPolicyTests
     public void No_approved_setting_keeps_operator_behavior_and_unreadable_or_disabled_closes()
     {
         var none = OfflinePolicySettingsPolicy.Rule("daily-logs", null, 0, null);
-        Assert.False(none.HasTenantSetting); Assert.True(none.Enabled); Assert.Null(none.Digest);
+        Assert.False(none.HasTenantSetting); Assert.True(none.Enabled); Assert.Null(none.ClassificationReference);
         var unreadable = OfflinePolicySettingsPolicy.Rule("daily-logs", Guid.NewGuid(), 1, null, unreadable: true);
         Assert.True(unreadable.HasTenantSetting); Assert.False(unreadable.Enabled);
         var disabled = OfflinePolicySettingsPolicy.Rule("daily-logs", Guid.NewGuid(), 1, All(k => k == "daily-logs" ? Row(k, enabled: false) : Row(k)));
-        Assert.False(disabled.Enabled); Assert.Null(disabled.Digest);
+        Assert.False(disabled.Enabled); Assert.Null(disabled.ClassificationReference);
         // A content that does not validate (incomplete table, empty enabled reference) enables nothing.
         var incomplete = new OfflinePolicySettingContent([Row("daily-logs")]);
         Assert.False(OfflinePolicySettingsPolicy.Rule("daily-logs", Guid.NewGuid(), 1, incomplete).Enabled);
@@ -66,16 +66,36 @@ public sealed class OfflinePolicySettingsPolicyTests
 
     [Fact]
     [Trait("Requirement", "OFF-09")]
-    public void Every_approval_changes_the_digest_bound_into_the_fingerprint()
+    public void Digest_depends_only_on_the_module_effective_values_never_on_the_revision_or_other_modules()
     {
-        var content = All();
-        var first = OfflinePolicySettingsPolicy.Rule("crew-watch", Guid.NewGuid(), 1, content).Digest;
-        var second = OfflinePolicySettingsPolicy.Rule("crew-watch", Guid.NewGuid(), 2, content).Digest;
-        Assert.NotNull(first); Assert.NotNull(second); Assert.NotEqual(first, second);
-        var id = Guid.NewGuid();
-        Assert.NotEqual(OfflinePolicySettingsPolicy.Rule("crew-watch", id, 3, content).Digest,
-            OfflinePolicySettingsPolicy.Rule("crew-watch", id, 3, All(k => Row(k, lease: 3600))).Digest);
-        Assert.Equal(OfflinePolicySettingsPolicy.Rule("crew-watch", id, 3, content).Digest, OfflinePolicySettingsPolicy.Rule("crew-watch", id, 3, content).Digest);
+        // QA fix: an approval re-enrolls only the modules whose effective values changed.
+        var first = OfflinePolicySettingsPolicy.Rule("crew-watch", Guid.NewGuid(), 1, All());
+        var second = OfflinePolicySettingsPolicy.Rule("crew-watch", Guid.NewGuid(), 2, All(k => k == "daily-logs" ? Row(k, lease: 600, quota: 4) : Row(k)));
+        Assert.Equal(first, second);
+        string Digest(int lease, int? quota = 32, string reference = "KURGUSAL-SINIF-01", bool? completion = null) =>
+            OfflinePolicySettingsPolicy.Digest("crew-watch", lease, quota, reference, completion);
+        Assert.Equal(Digest(3600), Digest(3600));
+        Assert.Matches("^[0-9a-f]{64}$", Digest(3600));
+        Assert.NotEqual(Digest(3600), Digest(1800));
+        Assert.NotEqual(Digest(3600), Digest(3600, quota: 16));
+        Assert.NotEqual(Digest(3600), Digest(3600, reference: "KURGUSAL-SINIF-02"));
+        Assert.NotEqual(Digest(3600, completion: true), Digest(3600, completion: false));
+        Assert.NotEqual(Digest(3600), OfflinePolicySettingsPolicy.Digest("daily-logs", 3600, 32, "KURGUSAL-SINIF-01", null));
+    }
+
+    [Fact]
+    [Trait("Requirement", "OFF-09")]
+    public void Work_order_completion_request_can_only_be_restricted_by_the_tenant()
+    {
+        Assert.False(OfflinePolicySettingsPolicy.RestrictCompletion(false, true));
+        Assert.False(OfflinePolicySettingsPolicy.RestrictCompletion(false, null));
+        Assert.False(OfflinePolicySettingsPolicy.RestrictCompletion(true, false));
+        Assert.True(OfflinePolicySettingsPolicy.RestrictCompletion(true, null));
+        Assert.True(OfflinePolicySettingsPolicy.RestrictCompletion(true, true));
+        var rule = OfflinePolicySettingsPolicy.Rule("work-order", Guid.NewGuid(), 1, All(k => k == "work-order" ? Row(k) with { AllowCompletionRequest = false } : Row(k)));
+        Assert.Equal(false, rule.AllowCompletionRequest);
+        Assert.Empty(OfflinePolicySettingsPolicy.Errors(All(k => k == "work-order" ? Row(k) with { AllowCompletionRequest = false } : Row(k))));
+        Assert.Equal(["not_allowed"], OfflinePolicySettingsPolicy.Errors(All(k => k == "crew-watch" ? Row(k) with { AllowCompletionRequest = true } : Row(k)))["modules[0].allowCompletionRequest"]);
     }
 
     [Fact]
@@ -122,6 +142,10 @@ public sealed class OfflinePolicySettingsPolicyTests
         Assert.Equal("permission_denied", OfflinePolicySettingsPolicy.Decide("PROPOSED", "APPROVE", reason, other, proposer, false, true));
         Assert.Null(OfflinePolicySettingsPolicy.Decide("PROPOSED", "WITHDRAW", reason, proposer, proposer, false, true));
         Assert.Equal("permission_denied", OfflinePolicySettingsPolicy.Decide("PROPOSED", "WITHDRAW", reason, other, proposer, true, true));
+        // Per decision rights: withdrawing needs the draft right, approving/rejecting the approve right (the other right does not substitute).
+        Assert.Equal("permission_denied", OfflinePolicySettingsPolicy.Decide("PROPOSED", "WITHDRAW", reason, proposer, proposer, true, false));
+        Assert.Equal("permission_denied", OfflinePolicySettingsPolicy.Decide("PROPOSED", "REJECT", reason, other, proposer, false, true));
+        Assert.Null(OfflinePolicySettingsPolicy.Decide("PROPOSED", "REJECT", reason, other, proposer, true, false));
         Assert.Equal("invalid_state", OfflinePolicySettingsPolicy.Decide("APPROVED", "APPROVE", reason, other, proposer, true, false));
         Assert.Equal("invalid_state", OfflinePolicySettingsPolicy.Decide("REJECTED", "APPROVE", reason, other, proposer, true, false));
         Assert.Equal("invalid_request", OfflinePolicySettingsPolicy.Decide("PROPOSED", "APPROVE", "short", other, proposer, true, false));

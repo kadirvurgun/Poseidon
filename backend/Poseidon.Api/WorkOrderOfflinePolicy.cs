@@ -12,7 +12,7 @@ public sealed record WorkOrderOfflineField(string Key,string ClassificationRefer
 // only the most restrictive existing class (RestrictedOperationalDraft) for every evidence part and
 // every part must be classified. Missing/incomplete configuration never permits local persistence.
 // Gate WO-OFFLINE-CLASSIFICATION remains open until an authorized privacy/retention decision exists.
-public sealed class WorkOrderOfflinePolicy : IOfflineTenantOverlay, IOfflineTenantQuota
+public sealed class WorkOrderOfflinePolicy : IOfflineTenantOverlay, IOfflineTenantQuota, IOfflineTenantCompletion
 {
     // OFF-09: digest of the approved tenant setting that restricted this policy (null = operator policy only); part of the fingerprint.
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]

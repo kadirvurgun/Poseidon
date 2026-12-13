@@ -17,10 +17,13 @@ public sealed record OfflinePolicyDecisionCommand([property: JsonRequired] uint 
 
 /// <summary>One module row of the admin grid. Operator* is the operator configuration this tenant can see (upper bound, never the scopes);
 /// Effective* is what an enrollment gets now: closed (false/null) when either side is closed.</summary>
+/// OperatorAllowCompletionRequest/EffectiveAllowCompletionRequest: work-order completion requests (OFF-07), null for every other module.
 public sealed record OfflinePolicyModuleDto(string Module, bool OperatorAvailable, int? OperatorLeaseSeconds, int? OperatorQuota, int MaxLeaseSeconds,
-    int? MinQuota, int? MaxQuota, OfflineModuleSetting? Approved, bool EffectiveEnabled, int? EffectiveLeaseSeconds, int? EffectiveQuota, string Source);
-/// <summary>One setting revision. The proposer and the decider are shown only as "me / another person" (no identity is projected).</summary>
-public sealed record OfflinePolicyRevisionDto(Guid Id, long Revision, uint Version, string State, OfflinePolicySettingContent Content, string Hash,
+    int? MinQuota, int? MaxQuota, OfflineModuleSetting? Approved, bool EffectiveEnabled, int? EffectiveLeaseSeconds, int? EffectiveQuota, string Source,
+    bool? OperatorAllowCompletionRequest, bool? EffectiveAllowCompletionRequest);
+/// <summary>One setting revision. The proposer and the decider are shown only as "me / another person" (no identity is projected).
+/// ContentState UNREADABLE (Content null): the stored content cannot be read; it enables nothing and cannot be decided (409).</summary>
+public sealed record OfflinePolicyRevisionDto(Guid Id, long Revision, uint Version, string State, string ContentState, OfflinePolicySettingContent? Content, string Hash,
     string ProposalReason, DateTimeOffset ProposedAt, bool ProposedByMe, DateTimeOffset? DecidedAt, string? DecisionReason, bool DecidedByMe,
     DateTimeOffset? SupersededAt, string Provenance, bool CanApprove, bool CanReject, bool CanWithdraw, string? ApproveBlockedReason);
 public sealed record OfflinePolicySettingsDto(OfflinePolicyModuleDto[] Modules, OfflinePolicyRevisionDto? Approved, OfflinePolicyRevisionDto? Pending,
@@ -34,6 +37,7 @@ public static class OfflinePolicySettingEndpoints
 {
     private const string Read = "OfflinePolicySettingRead", Command = "OfflinePolicySettingCommand";
     private const int HistoryLimit = 20;
+    internal const string Readable = "READABLE", Unreadable = "UNREADABLE", UnreadableCode = "offline_policy_setting_unreadable";
 
     internal static bool CanRead(TrustedActor? a) => ParameterEndpoints.Can(a, OfflinePolicySettingsPolicy.ReadPermission);
     private static bool CanDraft(HttpContext h, TrustedActor? a) => ParameterEndpoints.CanWrite(a, OfflinePolicySettingsPolicy.DraftPermission) && CertificateRenewalEndpoints.Human(h, a!);
@@ -48,14 +52,28 @@ public static class OfflinePolicySettingEndpoints
                 (a, _) => CanDraft(h, a), c => c.Id, Propose, Fresh(h)))
             .WithName("OfflinePolicyPropose").Accepts<OfflinePolicyProposeCommand>("application/json").Produces<OfflinePolicyRevisionDto>()
             .WithSummary("Propose a complete offline module table with a reason (sync.policy.draft). One open proposal per tenant (409 pending_change_exists). Enables nothing until a different person approves it.");
-        g.MapPost("/{id:guid}/decision", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<OfflinePolicyDecisionCommand>(h, db, "OfflinePolicyDecide", Command, false, id, null,
-                (a, _) => CanApprove(h, a) || CanDraft(h, a), _ => id, c => Decide(h, c), Fresh(h)))
+        g.MapPost("/{id:guid}/decision", (Guid id, HttpContext h, PoseidonDbContext db) =>
+            {
+                // Per decision rights (QA fix): APPROVE/REJECT need sync.policy.approve, WITHDRAW needs sync.policy.draft. Before the body is
+                // parsed either right admits the request; once the decision is known the commit fence re-checks exactly its right.
+                string? decision = null;
+                return RiskCommands.Run<OfflinePolicyDecisionCommand>(h, db, "OfflinePolicyDecide", Command, false, id, null,
+                    (a, _) => DecisionAllowed(h, a, decision), _ => id, c => { decision = c.Command.Decision; return Decide(h, c); }, Fresh(h));
+            })
             .WithName("OfflinePolicyDecide").Accepts<OfflinePolicyDecisionCommand>("application/json").Produces<OfflinePolicyRevisionDto>()
             .WithSummary("APPROVE or REJECT by a person other than the proposer (sync.policy.approve; 403 separation_of_duties), or WITHDRAW by the proposer. contentHash must be the reviewed hash (409 version_conflict). Approval changes every offline policy fingerprint of the tenant: enrollments renew.");
     }
 
-    private static OfflinePolicySettingContent Content(OfflinePolicySetting r) =>
-        OfflineTenantPolicySource.Read(r.ContentJson) ?? throw new InvalidDataException("offline_policy_setting_unavailable");
+    internal static bool DecisionAllowed(HttpContext h, TrustedActor? a, string? decision) => decision switch
+    {
+        null => CanApprove(h, a) || CanDraft(h, a),
+        OfflinePolicySettingsPolicy.Withdraw => CanDraft(h, a),
+        OfflinePolicySettingsPolicy.Approve or OfflinePolicySettingsPolicy.Reject => CanApprove(h, a),
+        _ => false,
+    };
+
+    // A stored content that cannot be read is UNREADABLE: shown as such (never a 500) and never decidable (409, audited code).
+    private static OfflinePolicySettingContent? Content(OfflinePolicySetting r) => OfflineTenantPolicySource.Read(r.ContentJson);
 
     private static async Task<RiskOutcome> Propose(RiskContext<OfflinePolicyProposeCommand> c)
     {
@@ -84,12 +102,13 @@ public static class OfflinePolicySettingEndpoints
         var cmd = c.Command; var row = await c.Db.OfflinePolicySettings.SingleOrDefaultAsync(r => r.Id == c.RouteId, c.Ct);
         if (row == null) return RiskOutcome.Fail(404, "resource_not_found");
         if (row.Version != cmd.ExpectedVersion || row.Hash != cmd.ContentHash) return RiskOutcome.Fail(409, "version_conflict");
+        if (Content(row) is not { } content) return RiskOutcome.Fail(409, UnreadableCode);
         if (OfflinePolicySettingsPolicy.Decide(row.State, cmd.Decision, cmd.Reason, c.Actor.Id, row.ProposedBy, CanApprove(h, c.Actor), CanDraft(h, c.Actor)) is { } failure)
             return RiskOutcome.Fail(failure switch { "invalid_request" => 400, "separation_of_duties" or "permission_denied" => 403, _ => 409 }, failure);
         if (cmd.Decision == OfflinePolicySettingsPolicy.Approve)
         {
             // Defense in depth: content that no longer validates is never approved.
-            if (OfflinePolicySettingsPolicy.Errors(Content(row)).Count > 0) return RiskOutcome.Fail(409, "invalid_state");
+            if (OfflinePolicySettingsPolicy.Errors(content).Count > 0) return RiskOutcome.Fail(409, "invalid_state");
             var before = await c.Db.OfflinePolicySettings.SingleOrDefaultAsync(r => r.State == OfflinePolicySettingsPolicy.Approved, c.Ct);
             if (before != null)
             {
@@ -107,9 +126,11 @@ public static class OfflinePolicySettingEndpoints
         var approve = CanApprove(h, a); var draft = CanDraft(h, a); const string probe = "reason-probe";
         string? Check(string decision) => OfflinePolicySettingsPolicy.Decide(r.State, decision, probe, a.Id, r.ProposedBy, approve, draft);
         var approveFailure = r.State == OfflinePolicySettingsPolicy.Proposed ? Check(OfflinePolicySettingsPolicy.Approve) : null;
-        return new(r.Id, r.Revision, r.Version, r.State, Content(r), r.Hash, r.ProposalReason, r.ProposedAt, r.ProposedBy == a.Id, r.DecidedAt, r.DecisionReason,
-            r.DecidedBy == a.Id, r.SupersededAt, r.Provenance, approveFailure == null && r.State == OfflinePolicySettingsPolicy.Proposed,
-            Check(OfflinePolicySettingsPolicy.Reject) == null, Check(OfflinePolicySettingsPolicy.Withdraw) == null, approveFailure);
+        var content = Content(r);
+        return new(r.Id, r.Revision, r.Version, r.State, content == null ? Unreadable : Readable, content, r.Hash, r.ProposalReason, r.ProposedAt, r.ProposedBy == a.Id, r.DecidedAt, r.DecisionReason,
+            r.DecidedBy == a.Id, r.SupersededAt, r.Provenance, approveFailure == null && content != null && r.State == OfflinePolicySettingsPolicy.Proposed,
+            Check(OfflinePolicySettingsPolicy.Reject) == null && content != null, Check(OfflinePolicySettingsPolicy.Withdraw) == null && content != null,
+            content == null && r.State == OfflinePolicySettingsPolicy.Proposed ? UnreadableCode : approveFailure);
     }
 
     private static Func<PoseidonDbContext, TrustedActor, Guid?, Guid, CancellationToken, Task<object?>> Fresh(HttpContext h) => async (db, a, _, id, ct) =>
@@ -137,7 +158,8 @@ public static class OfflinePolicySettingEndpoints
             return new OfflinePolicyModuleDto(m.Key, op.Available, op.LeaseSeconds, op.Quota, m.MaxLeaseSeconds, m.MinQuota, m.MaxQuota, row, enabled,
                 enabled ? OfflinePolicySettingsPolicy.EffectiveLease(op.Available, op.LeaseSeconds ?? 0, rule) : null,
                 enabled && op.Quota is { } q ? OfflinePolicySettingsPolicy.Restrict(q, rule.Quota) : null,
-                rule.HasTenantSetting ? "TENANT_SETTING" : "OPERATOR");
+                rule.HasTenantSetting ? "TENANT_SETTING" : "OPERATOR", op.AllowCompletionRequest,
+                op.AllowCompletionRequest is { } allow ? enabled && OfflinePolicySettingsPolicy.RestrictCompletion(allow, rule.AllowCompletionRequest) : null);
         }).ToArray();
         await RiskCommands.Audit(h, Read, "Success");
         return Results.Json(new OfflinePolicySettingsDto(modules, approvedRow == null ? null : Dto(h, a, approvedRow), pendingRow == null ? null : Dto(h, a, pendingRow),
@@ -146,11 +168,12 @@ public static class OfflinePolicySettingEndpoints
 }
 
 // What the operator configuration offers this tenant now, per catalog module (upper bound of the tenant setting). Scopes are never projected.
-internal sealed record OfflineOperatorModule(bool Available, int? LeaseSeconds, int? Quota);
+internal sealed record OfflineOperatorModule(bool Available, int? LeaseSeconds, int? Quota, bool? AllowCompletionRequest = null);
 internal static class OfflineOperatorView
 {
     private static bool Window(DateTimeOffset from, DateTimeOffset to, DateTimeOffset now) => from <= now && now < to;
     private static OfflineOperatorModule Closed => new(false, null, null);
+    private static OfflineOperatorModule ClosedWorkOrder => new(false, null, null, false);
 
     internal static OfflineOperatorModule For(IServiceProvider s, string module, Guid tenant, DateTimeOffset now)
     {
@@ -175,7 +198,8 @@ internal static class OfflineOperatorView
             case OfflinePolicySettingsPolicy.WorkOrder:
             {
                 var p = s.GetRequiredService<WorkOrderOfflineSettings>().Policy;
-                return p is { Configured: true } && Window(p.NotBefore, p.ExpiresAt, now) && p.Scopes.Any(x => x.TenantId == tenant) ? new(true, p.LeaseSeconds, p.MaxRecords) : Closed;
+                return p is { Configured: true } && Window(p.NotBefore, p.ExpiresAt, now) && p.Scopes.Any(x => x.TenantId == tenant)
+                    ? new(true, p.LeaseSeconds, p.MaxRecords, p.AllowCompletionRequest) : ClosedWorkOrder;
             }
             case OfflinePolicySettingsPolicy.CertificateRenewal:
             {

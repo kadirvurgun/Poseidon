@@ -28086,6 +28086,7 @@ export interface components {
             /** Format: int32 */
             quota: null | number;
             classificationReference: null | string;
+            allowCompletionRequest?: null | boolean;
         };
         OfflineOutcomeDto: {
             /** Format: uuid */
@@ -28133,6 +28134,8 @@ export interface components {
             /** Format: int32 */
             effectiveQuota: null | number;
             source: string;
+            operatorAllowCompletionRequest: null | boolean;
+            effectiveAllowCompletionRequest: null | boolean;
         };
         OfflinePolicyProposeCommand: {
             /** Format: uuid */
@@ -28150,7 +28153,8 @@ export interface components {
             /** Format: uint32 */
             version: number;
             state: string;
-            content: components["schemas"]["OfflinePolicySettingContent"];
+            contentState: string;
+            content: null | components["schemas"]["OfflinePolicySettingContent"];
             hash: string;
             proposalReason: string;
             /** Format: date-time */

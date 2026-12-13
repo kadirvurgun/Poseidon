@@ -12,9 +12,13 @@ namespace Poseidon.Api.Tests;
 [Trait("Requirement", "OFF-09")]
 public sealed class OfflineTenantPolicyTests
 {
-    private static OfflineModuleRule Enabled(string module, int? lease = null, int? quota = null) =>
-        OfflinePolicySettingsPolicy.Rule(module, Guid.NewGuid(), 1, new([.. OfflinePolicySettingsPolicy.ModuleKeys.Select(k =>
-            new OfflineModuleSetting(k, true, k == module ? lease : null, k == module ? quota : null, "KURGUSAL-SINIF"))]));
+    private static OfflineModuleRule Enabled(string module, int? lease = null, int? quota = null, bool? completion = null, long revision = 1,
+        Func<string, OfflineModuleSetting>? others = null) =>
+        OfflinePolicySettingsPolicy.Rule(module, Guid.NewGuid(), revision, new([.. OfflinePolicySettingsPolicy.ModuleKeys.Select(k => k == module
+            ? new OfflineModuleSetting(k, true, lease, quota, "KURGUSAL-SINIF", k == "work-order" ? completion : null)
+            : others?.Invoke(k) ?? new OfflineModuleSetting(k, true, null, null, "KURGUSAL-SINIF"))]));
+    private static WorkOrderOfflinePolicy WorkOrder(bool completion = false) =>
+        new WorkOrderOfflinePolicy { Version = "synthetic", LeaseSeconds = 3600, MaxRecords = 32, AllowCompletionRequest = completion }.Snapshot();
 
     [Fact]
     public void Operator_only_rule_returns_the_same_policy_and_keeps_the_fingerprint()
@@ -58,6 +62,48 @@ public sealed class OfflineTenantPolicyTests
         var planningCopy = OfflineTenantPolicy.Clone(planning); planningCopy.Offline = OfflineTenantPolicy.Restrict(planningCopy.Offline, Enabled("tug-plan", 600))!;
         Assert.Equal(3600, planning.Offline.LeaseSeconds); Assert.Equal(600, planningCopy.Offline.LeaseSeconds);
         Assert.NotEqual(planning.Offline.Digest(planning), planningCopy.Offline.Digest(planningCopy));
+    }
+
+    [Fact]
+    public void Fingerprint_changes_only_when_the_module_effective_values_change()
+    {
+        // QA fix: another module's change and a new revision of an unchanged table keep this module's enrollments.
+        var first = OfflineTenantPolicy.Restrict(WorkOrder(), Enabled("work-order", lease: 1800, revision: 1))!.Fingerprint();
+        var otherModuleChanged = OfflineTenantPolicy.Restrict(WorkOrder(), Enabled("work-order", lease: 1800, revision: 2,
+            others: k => new OfflineModuleSetting(k, false, null, null, null)))!.Fingerprint();
+        Assert.Equal(first, otherModuleChanged);
+        // Ineffective (looser than the operator) values do not force re-enrollment either.
+        var loose = OfflineTenantPolicy.Restrict(WorkOrder(), Enabled("work-order", lease: 86400, quota: 128))!.Fingerprint();
+        var lessLoose = OfflineTenantPolicy.Restrict(WorkOrder(), Enabled("work-order", lease: 7200, quota: 64))!.Fingerprint();
+        var unset = OfflineTenantPolicy.Restrict(WorkOrder(), Enabled("work-order"))!.Fingerprint();
+        Assert.Equal(loose, lessLoose); Assert.Equal(loose, unset);
+        // An effective change does.
+        Assert.NotEqual(unset, first);
+        Assert.NotEqual(unset, OfflineTenantPolicy.Restrict(WorkOrder(), Enabled("work-order", quota: 16))!.Fingerprint());
+        // No approved setting: identical to the operator fingerprint (no digest bound).
+        Assert.Equal(WorkOrder().Fingerprint(), OfflineTenantPolicy.Restrict(WorkOrder(), OfflineModuleRule.OperatorOnly("work-order"))!.Fingerprint());
+    }
+
+    [Fact]
+    public void Tenant_setting_restricts_but_never_loosens_work_order_completion_requests()
+    {
+        var restricted = OfflineTenantPolicy.Restrict(WorkOrder(completion: true), Enabled("work-order", completion: false))!;
+        Assert.False(restricted.AllowCompletionRequest);
+        var kept = OfflineTenantPolicy.Restrict(WorkOrder(completion: true), Enabled("work-order", completion: true))!;
+        Assert.True(kept.AllowCompletionRequest);
+        Assert.NotEqual(restricted.Fingerprint(), kept.Fingerprint());
+        Assert.Equal(kept.Fingerprint(), OfflineTenantPolicy.Restrict(WorkOrder(completion: true), Enabled("work-order"))!.Fingerprint());
+        Assert.False(OfflineTenantPolicy.Restrict(WorkOrder(completion: false), Enabled("work-order", completion: true))!.AllowCompletionRequest);
+    }
+
+    [Fact]
+    public void Tug_planning_offline_label_uses_the_effective_tenant_restricted_policy()
+    {
+        // QA fix: the plan options label must not advertise offline support the tenant setting has closed.
+        var text = Source("TugPlanningEndpoints.cs");
+        foreach (var line in text.Split('\n').Where(l => l.Contains(".Offline.", StringComparison.Ordinal)))
+            Assert.Contains("OfflinePlanning(h).Offline.", line);
+        Assert.Contains("OfflinePlanning(h).Offline.Configured", text);
     }
 
     [Fact]
