@@ -230,7 +230,8 @@
       "offline_assessment_exists": "Ya existe en el servidor una evaluación con esta identidad, por lo que no se creó el borrador sin conexión. Abra la evaluación existente.",
       "assessment_state_locked": "La evaluación ya no es borrador en el servidor (se envió, revisó o aprobó), por lo que no se aplicó el cambio sin conexión.",
       "offline_replay_refused": "El servidor se negó a aplicar este registro sin conexión porque habría cambiado el estado o la aprobación de la evaluación. No se cambió nada.",
-      "offline_effectiveness_online": "Declarar eficaz una medida de control requiere conexión y una persona; el registro sin conexión no se aplicó."
+      "offline_effectiveness_online": "Declarar eficaz una medida de control requiere conexión y una persona; el registro sin conexión no se aplicó.",
+      "offline_policy_setting_unreadable": "La revisión guardada de la política sin conexión no se puede leer ni decidir; proponga una nueva revisión."
     }
   },
   "code": {

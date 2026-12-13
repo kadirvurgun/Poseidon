@@ -12382,7 +12382,7 @@
       "quotaText": "{{n}} record",
       "approvedLine": "Impostazione approvata: revisione {{revision}}, approvata",
       "noApproved": "Nessuna impostazione del cliente approvata; vale la configurazione dell'operatore.",
-      "renewNote": "Ogni modifica approvata cambia l'impronta del criterio: le registrazioni offline esistenti devono registrarsi di nuovo. I dati sui dispositivi non vengono eliminati.",
+      "renewNote": "Una modifica approvata richiede una nuova registrazione offline solo per i moduli i cui valori effettivi (attivo/disattivo, durata, quota, riferimento, richieste di completamento) cambiano. I dati sui dispositivi non vengono eliminati.",
       "boundNote": "Una durata o quota vuota usa il valore dell'operatore. Un valore superiore lascia in vigore il valore dell'operatore; il massimo è 1440 minuti.",
       "pendingTitle": "Proposta in sospeso: revisione {{revision}}",
       "pendingMine": "Hai fatto tu questa proposta; un'altra persona deve approvarla.",
@@ -12429,7 +12429,27 @@
       "module_certificate_snapshot": "Copia di consultazione dei certificati",
       "module_document_shelf": "Scaffale dei documenti controllati",
       "module_permit_to_work": "Bozze di permessi di lavoro",
-      "module_risk_assessment": "Bozze di valutazione dei rischi"
+      "module_risk_assessment": "Bozze di valutazione dei rischi",
+      "colCompletion": "Richieste di completamento (ordine di lavoro)",
+      "completionOn": "Consentito",
+      "completionRestricted": "Bloccato dall'impostazione del cliente",
+      "completionOperatorOff": "Non abilitato dall'operatore",
+      "completionLabel": "Consenti richieste di completamento offline",
+      "completionHelp": "Solo restrittivo: se deselezionato blocca le richieste di completamento offline degli ordini di lavoro anche se l'operatore le consente; se selezionato non le abilita mai quando l'operatore non lo fa.",
+      "referenceHelp": "Informativo: il riferimento è registrato con l'impostazione e mostrato qui. Non seleziona né modifica la classificazione dei campi della politica dell'operatore.",
+      "leaseSeconds": "Durata (s)",
+      "seconds": "{{n}} s",
+      "diffTitle": "Modifiche rispetto all'impostazione approvata",
+      "diffNone": "Nessuna modifica rispetto all'impostazione approvata.",
+      "diffNoApproved": "Non esiste ancora un'impostazione approvata; si applica la configurazione dell'operatore finché questa proposta non è approvata.",
+      "diffApproved": "Approvato",
+      "diffProposed": "Proposto",
+      "unreadable": "Il contenuto salvato di questa revisione non è leggibile. Non abilita nulla e non può essere deciso; proponi una nuova revisione.",
+      "unreadableState": "Illeggibile",
+      "diffField": "Campo"
+    },
+    "OfflinePolicyChange_ts_copy": {
+      "status": "La politica offline di questo modulo è cambiata. Rinnova la registrazione offline (prepara di nuovo) per continuare; i record in coda restano su questo dispositivo."
     }
   },
   "pairs": {

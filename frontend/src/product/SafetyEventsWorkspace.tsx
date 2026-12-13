@@ -15,6 +15,7 @@ import {
 import { projectSafetyQueue, SafetyEventOfflineApplication, type SafetyPending } from './safety-event-offline';
 import { OfflineRefusedError } from './offline-refusal';
 import { OfflineRefusedRecords, offlineRefusalStatus } from './OfflineRefusalNotice';
+import { isOfflinePolicyChanged, offlinePolicyChangedStatus } from './offline-policy-change';
 import { useHrData } from './hr-shared';
 import { fieldsCopy, personText, SafetyEventEvidence } from './SafetyEventEvidence';
 import { evidenceApi, type SafetyPerson } from './safety-event-files-api';
@@ -562,11 +563,14 @@ function OfflinePanel({ t, language, vessel, available, online, onSynced }: { t:
         <Button type="button" disabled={busy} onClick={() => void guard(async () => { await app.capture(draft); setDraft(emptyDraft()); await refresh(app); setStatus(t.offlineQueued); })}>{t.offlineCapture}</Button>{' '}
         <Button type="button" variant="outline" disabled={busy || !online || queue.pending === 0} onClick={() => void guard(async () => {
           // OFF-01: refused records are terminal (never re-sent); a refusal does not stop the other captures.
-          let refused = false;
+          // OFF-09 QA: a changed offline policy stops the pass with an explicit "renew the enrollment" status; the queue stays.
+          let refused = false, policy = false;
           for (const row of (await app.captures()).filter(r => !r.outcome && !r.refusal)) {
-            try { await app.replay(row, new AbortController().signal); } catch (error) { if (!(error instanceof OfflineRefusedError)) throw error; refused = true; }
+            try { await app.replay(row, new AbortController().signal); } catch (error) {
+              if (isOfflinePolicyChanged(error)) { policy = true; break; }
+              if (!(error instanceof OfflineRefusedError)) throw error; refused = true; }
           }
-          await refresh(app); setStatus(refused ? offlineRefusalStatus(language) : t.offlineSynced); onSynced(); })}>{t.offlineSync}</Button>{' '}
+          await refresh(app); setStatus(policy ? offlinePolicyChangedStatus(language) : refused ? offlineRefusalStatus(language) : t.offlineSynced); onSynced(); })}>{t.offlineSync}</Button>{' '}
         <Button type="button" variant="ghost" disabled={busy || !online} onClick={() => void guard(async () => { await app.revoke(false, new AbortController().signal); setApp(null); handle.current = null; setStatus(t.offlineRevoked); })}>{t.offlineRevoke}</Button>
         <OfflineRefusedRecords rows={rows} language={language} busy={busy} onDiscard={commandId => guard(async () => {
           const row = rows.find(r => r.commandId === commandId); if (row) { await app.discard(row, true); await refresh(app); } })}/>

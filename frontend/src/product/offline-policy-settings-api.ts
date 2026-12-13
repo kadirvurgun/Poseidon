@@ -16,14 +16,21 @@ export type OfflinePolicyDecision = 'APPROVE' | 'REJECT' | 'WITHDRAW'
 export const hardMaxLeaseSeconds = 86400
 export const minLeaseSeconds = 60
 
-export type OfflineModuleSetting = Readonly<{ module: OfflinePolicyModule; enabled: boolean; leaseSeconds: number | null; quota: number | null; classificationReference: string | null }>
+// allowCompletionRequest (work order only): false restricts the operator's completion-request opt-in; null leaves it (never loosens).
+// classificationReference is informational: recorded with the setting, it never selects or changes the operator field classification.
+export type OfflineModuleSetting = Readonly<{ module: OfflinePolicyModule; enabled: boolean; leaseSeconds: number | null; quota: number | null; classificationReference: string | null
+  allowCompletionRequest: boolean | null }>
+export const completionModule: OfflinePolicyModule = 'work-order'
 export type OfflinePolicyModuleRow = Readonly<{
   module: OfflinePolicyModule; operatorAvailable: boolean; operatorLeaseSeconds: number | null; operatorQuota: number | null; maxLeaseSeconds: number
   minQuota: number | null; maxQuota: number | null; approved: OfflineModuleSetting | null; effectiveEnabled: boolean; effectiveLeaseSeconds: number | null
   effectiveQuota: number | null; source: 'OPERATOR' | 'TENANT_SETTING'
+  operatorAllowCompletionRequest: boolean | null; effectiveAllowCompletionRequest: boolean | null
 }>
 export type OfflinePolicyRevision = Readonly<{
-  id: string; revision: number; version: number; state: OfflinePolicyState; modules: readonly OfflineModuleSetting[]; hash: string; proposalReason: string
+  // UNREADABLE: the stored content cannot be read (modules null); it enables nothing and cannot be decided.
+  id: string; revision: number; version: number; state: OfflinePolicyState; contentState: 'READABLE' | 'UNREADABLE'; modules: readonly OfflineModuleSetting[] | null
+  hash: string; proposalReason: string
   proposedAt: string; proposedByMe: boolean; decidedAt: string | null; decisionReason: string | null; decidedByMe: boolean; supersededAt: string | null
   provenance: string; canApprove: boolean; canReject: boolean; canWithdraw: boolean; approveBlockedReason: string | null
 }>
@@ -45,13 +52,21 @@ const optTime = (v: unknown): string | null => v === null ? null : time(v)
 const moduleKey = (v: unknown): OfflinePolicyModule => (offlinePolicyModules as readonly unknown[]).includes(v) ? v as OfflinePolicyModule : fail()
 
 function decodeSetting(v: unknown): OfflineModuleSetting {
-  if (!object(v) || !exact(v, ['module', 'enabled', 'leaseSeconds', 'quota', 'classificationReference'])) fail()
-  return { module: moduleKey(v.module), enabled: bool(v.enabled), leaseSeconds: optInt(v.leaseSeconds, minLeaseSeconds, hardMaxLeaseSeconds),
-    quota: optInt(v.quota, 1, 512), classificationReference: optText(v.classificationReference, 256) }
+  if (!object(v) || !exact(v, ['module', 'enabled', 'leaseSeconds', 'quota', 'classificationReference', 'allowCompletionRequest'])) fail()
+  const module = moduleKey(v.module), allowCompletionRequest = v.allowCompletionRequest === null ? null : bool(v.allowCompletionRequest)
+  if (allowCompletionRequest !== null && module !== completionModule) fail()
+  return { module, enabled: bool(v.enabled), leaseSeconds: optInt(v.leaseSeconds, minLeaseSeconds, hardMaxLeaseSeconds),
+    quota: optInt(v.quota, 1, 512), classificationReference: optText(v.classificationReference, 256), allowCompletionRequest }
 }
 function decodeRow(v: unknown, index: number): OfflinePolicyModuleRow {
   if (!object(v) || !exact(v, ['module', 'operatorAvailable', 'operatorLeaseSeconds', 'operatorQuota', 'maxLeaseSeconds', 'minQuota', 'maxQuota', 'approved',
-    'effectiveEnabled', 'effectiveLeaseSeconds', 'effectiveQuota', 'source']) || v.module !== offlinePolicyModules[index]) fail()
+    'effectiveEnabled', 'effectiveLeaseSeconds', 'effectiveQuota', 'source', 'operatorAllowCompletionRequest', 'effectiveAllowCompletionRequest']) ||
+    v.module !== offlinePolicyModules[index]) fail()
+  const operatorCompletion = v.operatorAllowCompletionRequest === null ? null : bool(v.operatorAllowCompletionRequest)
+  const effectiveCompletion = v.effectiveAllowCompletionRequest === null ? null : bool(v.effectiveAllowCompletionRequest)
+  // Completion requests exist only for the work order module and are never effective beyond the operator opt-in.
+  if ((operatorCompletion === null) !== (offlinePolicyModules[index] !== completionModule) || (operatorCompletion === null) !== (effectiveCompletion === null) ||
+    effectiveCompletion && !operatorCompletion) fail()
   const effectiveEnabled = bool(v.effectiveEnabled), operatorAvailable = bool(v.operatorAvailable)
   // Never shown as open when the operator has closed it (the server is the source; this only refuses an impossible reply).
   if (effectiveEnabled && !operatorAvailable) fail()
@@ -61,22 +76,27 @@ function decodeRow(v: unknown, index: number): OfflinePolicyModuleRow {
   return { module: offlinePolicyModules[index], operatorAvailable, operatorLeaseSeconds: optInt(v.operatorLeaseSeconds, 1, hardMaxLeaseSeconds * 30),
     operatorQuota: optInt(v.operatorQuota, 1, 512), maxLeaseSeconds: int(v.maxLeaseSeconds, minLeaseSeconds, hardMaxLeaseSeconds), minQuota: optInt(v.minQuota, 1, 512),
     maxQuota: optInt(v.maxQuota, 1, 512), approved: v.approved === null ? null : decodeSetting(v.approved), effectiveEnabled,
-    effectiveLeaseSeconds: effectiveLease, effectiveQuota: optInt(v.effectiveQuota, 1, 512), source: v.source }
+    effectiveLeaseSeconds: effectiveLease, effectiveQuota: optInt(v.effectiveQuota, 1, 512), source: v.source,
+    operatorAllowCompletionRequest: operatorCompletion, effectiveAllowCompletionRequest: effectiveCompletion }
 }
 export function decodeOfflinePolicyRevision(v: unknown): OfflinePolicyRevision {
-  if (!object(v) || !exact(v, ['id', 'revision', 'version', 'state', 'content', 'hash', 'proposalReason', 'proposedAt', 'proposedByMe', 'decidedAt', 'decisionReason',
+  if (!object(v) || !exact(v, ['id', 'revision', 'version', 'state', 'contentState', 'content', 'hash', 'proposalReason', 'proposedAt', 'proposedByMe', 'decidedAt', 'decisionReason',
     'decidedByMe', 'supersededAt', 'provenance', 'canApprove', 'canReject', 'canWithdraw', 'approveBlockedReason'])) fail()
   if (typeof v.id !== 'string' || !isGuid(v.id) || !(offlinePolicyStates as readonly unknown[]).includes(v.state) || typeof v.hash !== 'string' || !/^[0-9a-f]{64}$/.test(v.hash)) fail()
-  if (!object(v.content) || !exact(v.content, ['modules']) || !Array.isArray(v.content.modules)) fail()
+  const unreadable = v.contentState === 'UNREADABLE'
+  if (!unreadable && v.contentState !== 'READABLE') fail()
+  if (unreadable ? v.content !== null : !object(v.content) || !exact(v.content, ['modules']) || !Array.isArray(v.content.modules)) fail()
   const state = v.state as OfflinePolicyState
+  // An unreadable revision is never decidable, whatever the reply claims.
+  const decidable = state === 'PROPOSED' && !unreadable
   const decidedAt = optTime(v.decidedAt)
   // A decided revision always names its decision time; an open proposal never does.
   if ((state === 'PROPOSED') !== (decidedAt === null)) fail()
-  return { id: v.id, revision: int(v.revision, 1, Number.MAX_SAFE_INTEGER), version: int(v.version, 0, 0xffffffff), state,
-    modules: (v.content.modules as unknown[]).map(decodeSetting), hash: v.hash, proposalReason: text(v.proposalReason), proposedAt: time(v.proposedAt),
+  return { id: v.id, revision: int(v.revision, 1, Number.MAX_SAFE_INTEGER), version: int(v.version, 0, 0xffffffff), state, contentState: unreadable ? 'UNREADABLE' : 'READABLE',
+    modules: unreadable ? null : ((v.content as { modules: unknown[] }).modules).map(decodeSetting), hash: v.hash, proposalReason: text(v.proposalReason), proposedAt: time(v.proposedAt),
     proposedByMe: bool(v.proposedByMe), decidedAt, decisionReason: optText(v.decisionReason), decidedByMe: bool(v.decidedByMe), supersededAt: optTime(v.supersededAt),
-    provenance: text(v.provenance, 32), canApprove: bool(v.canApprove) && state === 'PROPOSED', canReject: bool(v.canReject) && state === 'PROPOSED',
-    canWithdraw: bool(v.canWithdraw) && state === 'PROPOSED', approveBlockedReason: optText(v.approveBlockedReason, 64) }
+    provenance: text(v.provenance, 32), canApprove: bool(v.canApprove) && decidable, canReject: bool(v.canReject) && decidable,
+    canWithdraw: bool(v.canWithdraw) && decidable, approveBlockedReason: optText(v.approveBlockedReason, 64) }
 }
 export function decodeOfflinePolicySettings(v: unknown): OfflinePolicySettings {
   if (!object(v) || !exact(v, ['modules', 'approved', 'pending', 'history', 'canPropose', 'canApprove', 'serverTime']) || !Array.isArray(v.modules) ||
@@ -98,8 +118,8 @@ export const decideOfflinePolicy = (id: string, body: { expectedVersion: number;
 
 /** Draft table for a proposal: the approved rows when they exist, otherwise every module closed (an explicit choice is required to open one). */
 export function proposalDraft(settings: OfflinePolicySettings): OfflineModuleSetting[] {
-  return offlinePolicyModules.map(module => settings.approved?.modules.find(m => m.module === module)
-    ?? { module, enabled: false, leaseSeconds: null, quota: null, classificationReference: null })
+  return offlinePolicyModules.map(module => settings.approved?.modules?.find(m => m.module === module)
+    ?? { module, enabled: false, leaseSeconds: null, quota: null, classificationReference: null, allowCompletionRequest: null })
 }
 
 /** Client-side mirror of the server's proposal rules (the server re-checks everything). Keys are the server's error paths. */
@@ -113,10 +133,25 @@ export function proposalErrors(rows: readonly OfflineModuleSetting[], catalog: r
       if (info?.minQuota == null || info.maxQuota == null) errors[`modules[${i}].quota`] = 'not_allowed'
       else if (!Number.isSafeInteger(row.quota) || row.quota < info.minQuota || row.quota > info.maxQuota) errors[`modules[${i}].quota`] = 'out_of_range'
     }
+    if (row.allowCompletionRequest !== null && row.module !== completionModule) errors[`modules[${i}].allowCompletionRequest`] = 'not_allowed'
     const ref = row.classificationReference
     if (ref !== null && (ref.trim() === '' || ref.length > 256 || /\p{Cc}/u.test(ref))) errors[`modules[${i}].classificationReference`] = 'invalid_text'
     else if (row.enabled && ref === null) errors[`modules[${i}].classificationReference`] = 'required'
   })
   if (reason.trim().length < 10 || reason.length > 1000) errors.reason = 'invalid_reason'
   return errors
+}
+
+export type OfflinePolicyField = 'enabled' | 'leaseSeconds' | 'quota' | 'classificationReference' | 'allowCompletionRequest'
+export type OfflinePolicyDiffRow = Readonly<{ module: OfflinePolicyModule; field: OfflinePolicyField; approved: OfflineModuleSetting[OfflinePolicyField]
+  proposed: OfflineModuleSetting[OfflinePolicyField] }>
+const diffFields: readonly OfflinePolicyField[] = ['enabled', 'leaseSeconds', 'quota', 'classificationReference', 'allowCompletionRequest']
+/** Every module field the proposal changes compared with the approved revision (nothing hidden). The caller shows the full proposed
+ *  table instead when there is no readable approved revision (the operator configuration applies today). */
+export function proposalDiff(proposed: readonly OfflineModuleSetting[], approved: readonly OfflineModuleSetting[]): OfflinePolicyDiffRow[] {
+  return offlinePolicyModules.flatMap(module => {
+    const next = proposed.find(m => m.module === module), before = approved.find(m => m.module === module)
+    if (!next) return []
+    return diffFields.filter(f => (before?.[f] ?? null) !== next[f]).map(field => ({ module, field, approved: before?.[field] ?? null, proposed: next[field] }))
+  })
 }

@@ -12382,7 +12382,7 @@
       "quotaText": "{{n}} enregistrements",
       "approvedLine": "Réglage approuvé : révision {{revision}}, approuvé le",
       "noApproved": "Aucun réglage client approuvé ; la configuration de l'opérateur s'applique.",
-      "renewNote": "Chaque modification approuvée change l'empreinte de la politique : les inscriptions hors ligne existantes doivent se réinscrire. Les données des appareils ne sont pas supprimées.",
+      "renewNote": "Une modification approuvée n'exige un nouvel enrôlement hors ligne que pour les modules dont les valeurs effectives (activé/désactivé, bail, quota, référence, demandes de clôture) changent. Les données des appareils ne sont pas supprimées.",
       "boundNote": "Une durée ou un quota vide utilise la valeur de l'opérateur. Une valeur supérieure laisse la valeur de l'opérateur en vigueur ; le maximum est de 1440 minutes.",
       "pendingTitle": "Proposition en attente : révision {{revision}}",
       "pendingMine": "Vous avez fait cette proposition ; une autre personne doit l'approuver.",
@@ -12429,7 +12429,27 @@
       "module_certificate_snapshot": "Copie de consultation des certificats",
       "module_document_shelf": "Étagère de documents maîtrisés",
       "module_permit_to_work": "Brouillons de permis de travail",
-      "module_risk_assessment": "Brouillons d'évaluation des risques"
+      "module_risk_assessment": "Brouillons d'évaluation des risques",
+      "colCompletion": "Demandes de clôture (ordre de travail)",
+      "completionOn": "Autorisé",
+      "completionRestricted": "Bloqué par le paramètre client",
+      "completionOperatorOff": "Non activé par l'opérateur",
+      "completionLabel": "Autoriser les demandes de clôture hors ligne",
+      "completionHelp": "Restreint uniquement : décoché, bloque les demandes de clôture hors ligne d'ordre de travail même si l'opérateur les autorise ; coché, ne les active jamais si l'opérateur ne les autorise pas.",
+      "referenceHelp": "À titre informatif : la référence est enregistrée avec le paramètre et affichée ici. Elle ne sélectionne ni ne modifie la classification des champs de la politique de l'opérateur.",
+      "leaseSeconds": "Bail (s)",
+      "seconds": "{{n}} s",
+      "diffTitle": "Modifications par rapport au paramètre approuvé",
+      "diffNone": "Aucune modification par rapport au paramètre approuvé.",
+      "diffNoApproved": "Aucun paramètre approuvé pour l'instant ; la configuration de l'opérateur s'applique jusqu'à l'approbation de cette proposition.",
+      "diffApproved": "Approuvé",
+      "diffProposed": "Proposé",
+      "unreadable": "Le contenu enregistré de cette révision est illisible. Il n'active rien et ne peut pas être décidé ; proposez une nouvelle révision.",
+      "unreadableState": "Illisible",
+      "diffField": "Champ"
+    },
+    "OfflinePolicyChange_ts_copy": {
+      "status": "La politique hors ligne de ce module a changé. Renouvelez l'enrôlement hors ligne (préparer à nouveau) pour continuer ; les enregistrements en file restent sur cet appareil."
     }
   },
   "pairs": {

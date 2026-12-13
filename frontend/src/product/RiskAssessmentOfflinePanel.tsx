@@ -8,6 +8,7 @@ import { SystemValue } from '../components/CodeLabel'
 import { EnterpriseActions } from './EnterprisePatterns'
 import { OfflineSyncStrip, offlineSyncCounts } from './OfflineSyncStrip'
 import { OfflineRefusedRecords, offlineRefusalStatus } from './OfflineRefusalNotice'
+import { offlinePolicyChangedStatus } from './offline-policy-change'
 import { OfflineRefusedError } from './offline-refusal'
 import { ApiError } from './api'
 import { businessProblemMessage } from './request-problem'
@@ -67,7 +68,7 @@ export function RiskAssessmentOfflinePanel({ vessel, language, online, app, rows
   })
   const sync = () => app && guard(async () => {
     const ledger = await app.sync(new AbortController().signal); await refresh(app)
-    setStatus(ledger.refused > 0 ? offlineRefusalStatus(language) : ledger.rejected > 0 ? t.rejectedRecorded : ledger.conflicts > 0 ? t.conflictRecorded
+    setStatus(ledger.policyChanged ? offlinePolicyChangedStatus(language) : ledger.refused > 0 ? offlineRefusalStatus(language) : ledger.rejected > 0 ? t.rejectedRecorded : ledger.conflicts > 0 ? t.conflictRecorded
       : ledger.pending > 0 ? t.stillPending : t.synced); onSynced()
   })
   const review = (commandId: string) => app && guard(async () => { setConfirmOverwrite(false); setConflict(await app.conflict(commandId, new AbortController().signal)) })

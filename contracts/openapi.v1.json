@@ -100995,6 +100995,12 @@
               "null",
               "string"
             ]
+          },
+          "allowCompletionRequest": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         },
         "additionalProperties": false
@@ -101091,7 +101097,9 @@
           "effectiveEnabled",
           "effectiveLeaseSeconds",
           "effectiveQuota",
-          "source"
+          "source",
+          "operatorAllowCompletionRequest",
+          "effectiveAllowCompletionRequest"
         ],
         "type": "object",
         "properties": {
@@ -101162,6 +101170,18 @@
           },
           "source": {
             "type": "string"
+          },
+          "operatorAllowCompletionRequest": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "effectiveAllowCompletionRequest": {
+            "type": [
+              "null",
+              "boolean"
+            ]
           }
         }
       },
@@ -101200,6 +101220,7 @@
           "revision",
           "version",
           "state",
+          "contentState",
           "content",
           "hash",
           "proposalReason",
@@ -101232,8 +101253,18 @@
           "state": {
             "type": "string"
           },
+          "contentState": {
+            "type": "string"
+          },
           "content": {
-            "$ref": "#/components/schemas/OfflinePolicySettingContent"
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OfflinePolicySettingContent"
+              }
+            ]
           },
           "hash": {
             "type": "string"

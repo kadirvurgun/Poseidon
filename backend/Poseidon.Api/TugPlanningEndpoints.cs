@@ -53,7 +53,7 @@ public static partial class TugEndpoints
         await Observe(h, "Success", id);
         return Results.Ok(new { state = scope == null ? "Unavailable" : "Configured", policyVersion = scope == null ? null : policy.Version,
             canWrite = scope != null && PlanWrite(Actor(h), vessel), tugs, types = scope == null ? [] : policy.Types,
-            offline = scope != null && PlanWrite(Actor(h), vessel) && policy.Offline.Configured ? "SupportedDraftWindowOnly" : "UnavailableForTug;ExplicitWindowDevicePolicyRequired" });
+            offline = scope != null && PlanWrite(Actor(h), vessel) && OfflinePlanning(h).Offline.Configured ? "SupportedDraftWindowOnly" : "UnavailableForTug;ExplicitWindowDevicePolicyRequired" });
     }
     private static async Task<IResult> PlanDetail(Guid id, HttpContext h, PoseidonDbContext db) {
         var (vessel, failure) = await PlanningGate(h, db); if (failure != null) return failure;

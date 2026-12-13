@@ -62,6 +62,8 @@ describe('DEV-066 pilot offline journey across three flows', () => {
     const [ledger] = await syncPilotJourney([renewal], signal(), () => true)
     expect(ledger).toMatchObject({ attempted: 1, pending: 2, lost: 0 }); expect(ledger.failures.reauthorize).toBe(1)
     expect(classifyPilotReplayFailure(Object.assign(new Error(), { status: 409, code: 'offline_conflict_changed' }))).toBe('conflict')
+    // OFF-09 QA: a changed offline policy is never a silent rejection or retry: the enrollment must be renewed.
+    expect(classifyPilotReplayFailure(Object.assign(new Error(), { status: 403, code: 'offline_policy_denied' }))).toBe('policy')
     expect(classifyPilotReplayFailure(Object.assign(new Error(), { status: 409, code: 'offline_command_reused' }))).toBe('rejected')
     expect(classifyPilotReplayFailure(Object.assign(new Error(), { status: 503, code: 'offline_retry' }))).toBe('retry')
     expect(classifyPilotReplayFailure(new Error('reauthorization_required_data_retained'))).toBe('reauthorize')

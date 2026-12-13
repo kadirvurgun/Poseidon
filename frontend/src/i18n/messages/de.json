@@ -12382,7 +12382,7 @@
       "quotaText": "{{n}} Datensätze",
       "approvedLine": "Genehmigte Einstellung: Revision {{revision}}, genehmigt",
       "noApproved": "Keine genehmigte Kundeneinstellung; die Betreiberkonfiguration gilt.",
-      "renewNote": "Jede genehmigte Änderung ändert den Richtlinien-Fingerabdruck: bestehende Offline-Registrierungen müssen sich neu registrieren. Daten auf Geräten werden nicht gelöscht.",
+      "renewNote": "Eine genehmigte Änderung erfordert eine neue Offline-Registrierung nur für Module, deren wirksame Werte (an/aus, Laufzeit, Kontingent, Referenz, Abschlussanträge) sich ändern. Daten auf Geräten werden nicht gelöscht.",
       "boundNote": "Eine leere Dauer oder ein leeres Kontingent verwendet den Betreiberwert. Ein Wert über dem Betreiberwert lässt den Betreiberwert gelten; das Maximum beträgt 1440 Minuten.",
       "pendingTitle": "Offener Vorschlag: Revision {{revision}}",
       "pendingMine": "Sie haben diesen Vorschlag gemacht; eine andere Person muss ihn genehmigen.",
@@ -12429,7 +12429,27 @@
       "module_certificate_snapshot": "Kopie der Zertifikatsabfrage",
       "module_document_shelf": "Regal gelenkter Dokumente",
       "module_permit_to_work": "Arbeitserlaubnis-Entwürfe",
-      "module_risk_assessment": "Entwürfe der Risikobeurteilung"
+      "module_risk_assessment": "Entwürfe der Risikobeurteilung",
+      "colCompletion": "Abschlussanträge (Arbeitsauftrag)",
+      "completionOn": "Erlaubt",
+      "completionRestricted": "Durch Kundeneinstellung gesperrt",
+      "completionOperatorOff": "Vom Betreiber nicht aktiviert",
+      "completionLabel": "Offline-Abschlussanträge erlauben",
+      "completionHelp": "Nur einschränkend: Ohne Haken werden Offline-Abschlussanträge für Arbeitsaufträge gesperrt, auch wenn der Betreiber sie erlaubt; ein Haken aktiviert sie nie, wenn der Betreiber sie nicht erlaubt.",
+      "referenceHelp": "Nur zur Information: Die Referenz wird mit der Einstellung gespeichert und hier angezeigt. Sie wählt oder ändert die Feldklassifizierung der Betreiberrichtlinie nicht.",
+      "leaseSeconds": "Laufzeit (s)",
+      "seconds": "{{n}} s",
+      "diffTitle": "Änderungen gegenüber der genehmigten Einstellung",
+      "diffNone": "Keine Änderung gegenüber der genehmigten Einstellung.",
+      "diffNoApproved": "Es gibt noch keine genehmigte Einstellung; bis zur Genehmigung dieses Vorschlags gilt die Betreiberkonfiguration.",
+      "diffApproved": "Genehmigt",
+      "diffProposed": "Vorgeschlagen",
+      "unreadable": "Der gespeicherte Inhalt dieser Revision kann nicht gelesen werden. Er aktiviert nichts und kann nicht entschieden werden; schlagen Sie eine neue Revision vor.",
+      "unreadableState": "Nicht lesbar",
+      "diffField": "Feld"
+    },
+    "OfflinePolicyChange_ts_copy": {
+      "status": "Die Offline-Richtlinie dieses Moduls hat sich geändert. Erneuern Sie die Offline-Registrierung (erneut vorbereiten), um fortzufahren; eingereihte Datensätze bleiben auf diesem Gerät."
     }
   },
   "pairs": {

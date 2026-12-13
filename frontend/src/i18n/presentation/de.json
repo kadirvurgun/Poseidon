@@ -230,7 +230,8 @@
       "offline_assessment_exists": "Eine Beurteilung mit dieser Identität existiert bereits auf dem Server, daher wurde der Offline-Entwurf nicht angelegt. Öffnen Sie stattdessen die vorhandene Beurteilung.",
       "assessment_state_locked": "Die Beurteilung ist auf dem Server kein Entwurf mehr (eingereicht, geprüft oder freigegeben), daher wurde die Offline-Änderung nicht übernommen.",
       "offline_replay_refused": "Der Server hat diesen Offline-Datensatz nicht übernommen, weil er Status oder Freigabe der Beurteilung geändert hätte. Nichts wurde geändert.",
-      "offline_effectiveness_online": "Die Angabe, dass eine Schutzmaßnahme wirksam ist, erfordert eine Verbindung und eine Person; der Offline-Datensatz wurde nicht übernommen."
+      "offline_effectiveness_online": "Die Angabe, dass eine Schutzmaßnahme wirksam ist, erfordert eine Verbindung und eine Person; der Offline-Datensatz wurde nicht übernommen.",
+      "offline_policy_setting_unreadable": "Die gespeicherte Offline-Richtlinienrevision kann nicht gelesen und nicht entschieden werden; schlagen Sie eine neue Revision vor."
     }
   },
   "code": {

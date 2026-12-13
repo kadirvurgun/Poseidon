@@ -12382,7 +12382,7 @@
       "quotaText": "{{n}} 条记录",
       "approvedLine": "已批准的设置：修订 {{revision}}，批准时间",
       "noApproved": "没有已批准的客户设置；适用运营方配置。",
-      "renewNote": "每次批准的变更都会改变策略指纹：现有离线登记必须重新登记。设备上的数据不会被删除。",
+      "renewNote": "已批准的变更仅要求生效值（开/关、租期、配额、参考、完工申请）发生变化的模块重新进行离线登记。设备上的数据不会被删除。",
       "boundNote": "留空的时长或配额使用运营方值。高于运营方值时仍以运营方值为准；上限为 1440 分钟。",
       "pendingTitle": "待处理提案：修订 {{revision}}",
       "pendingMine": "这是您的提案；必须由另一人批准。",
@@ -12429,7 +12429,27 @@
       "module_certificate_snapshot": "证书查询副本",
       "module_document_shelf": "受控文件架",
       "module_permit_to_work": "工作许可草稿",
-      "module_risk_assessment": "风险评估草稿"
+      "module_risk_assessment": "风险评估草稿",
+      "colCompletion": "完工申请（工单）",
+      "completionOn": "允许",
+      "completionRestricted": "被客户设置阻止",
+      "completionOperatorOff": "运营方未启用",
+      "completionLabel": "允许离线完工申请",
+      "completionHelp": "仅限制：不勾选时，即使运营方允许，也会阻止工单的离线完工申请；勾选也不会在运营方未允许时启用它们。",
+      "referenceHelp": "仅供参考：该参考与设置一同记录并在此显示。它不会选择或更改运营方策略的字段分类。",
+      "leaseSeconds": "租期（秒）",
+      "seconds": "{{n}} 秒",
+      "diffTitle": "与已批准设置相比的变更",
+      "diffNone": "与已批准设置相比没有变更。",
+      "diffNoApproved": "尚无已批准的设置；在此提案获批前适用运营方配置。",
+      "diffApproved": "已批准",
+      "diffProposed": "提议",
+      "unreadable": "无法读取此修订的已存储内容。它不会启用任何内容，也无法作出决定；请提出新的修订。",
+      "unreadableState": "无法读取",
+      "diffField": "字段"
+    },
+    "OfflinePolicyChange_ts_copy": {
+      "status": "此模块的离线策略已更改。请续订离线登记（重新准备）以继续；队列中的记录保留在此设备上。"
     }
   },
   "pairs": {

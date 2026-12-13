@@ -230,7 +230,8 @@
       "offline_assessment_exists": "Palvelimella on jo arviointi tällä tunnisteella, joten offline-luonnosta ei luotu. Avaa sen sijaan olemassa oleva arviointi.",
       "assessment_state_locked": "Arviointi ei ole enää luonnos palvelimella (lähetetty, tarkastettu tai hyväksytty), joten offline-muutosta ei sovellettu.",
       "offline_replay_refused": "Palvelin kieltäytyi soveltamasta tätä offline-tietuetta, koska se olisi muuttanut arvioinnin tilaa tai hyväksyntää. Mitään ei muutettu.",
-      "offline_effectiveness_online": "Hallintatoimenpiteen ilmoittaminen tehokkaaksi vaatii yhteyden ja henkilön; offline-tietuetta ei sovellettu."
+      "offline_effectiveness_online": "Hallintatoimenpiteen ilmoittaminen tehokkaaksi vaatii yhteyden ja henkilön; offline-tietuetta ei sovellettu.",
+      "offline_policy_setting_unreadable": "Tallennettua offline-käytännön versiota ei voi lukea eikä siitä voi päättää; ehdota uutta versiota."
     }
   },
   "code": {

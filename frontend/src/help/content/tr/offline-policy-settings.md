@@ -20,9 +20,9 @@ reviewed: false
 
 ## Adım adım
 1. Tabloda her modülün operatör üst sınırını, onaylı müşteri ayarını ve şu an geçerli değeri okuyun.
-2. **Değişiklik öner** düğmesine basın. Her modül için açık veya kapalı seçin; isterseniz kira süresini (dakika) ve kotayı girin.
-3. Açık her modüle alan sınıflandırma referansını yazın, değişiklik gerekçesini girin ve **Öneriyi gönder** düğmesine basın.
-4. Başka bir yetkili kişi sayfada bekleyen öneriyi açar, karar gerekçesini yazar ve **Onayla** veya **Reddet** düğmesine basar.
+2. **Değişiklik öner** düğmesine basın. Her modül için açık veya kapalı seçin; isterseniz kira süresini (saniye) ve kotayı girin. İş emri modülünde çevrimdışı tamamlama taleplerinin işaretini kaldırarak bunları engelleyebilirsiniz.
+3. Açık her modüle alan sınıflandırma referansını yazın (bilgi amaçlıdır: ayarla birlikte kaydedilir, operatörün alan sınıflandırmasını değiştirmez), değişiklik gerekçesini girin ve **Öneriyi gönder** düğmesine basın.
+4. Başka bir yetkili kişi sayfada bekleyen öneriyi ve onaylı ayara göre değişiklikleri görür, karar gerekçesini yazar ve **Onayla** veya **Reddet** düğmesine basar.
 5. Öneriyi yapan kişi, karar verilmeden önce **Geri çek** ile öneriyi kaldırabilir.
 
 ## Durumlar ne anlama gelir
@@ -34,8 +34,10 @@ reviewed: false
 
 ## Yapamazsınız / dikkat
 - Kendi önerinizi onaylayamaz veya reddedemezsiniz; onay için başka bir yetkili kişi gerekir.
-- Kira süresi 1440 dakikayı (24 saat) aşamaz ve operatör değerinden uzun olamaz.
-- Onaylanan her değişiklik politika parmak izini değiştirir: mevcut çevrimdışı kayıtlar yeniden kaydolmalıdır. Cihazdaki veri silinmez.
+- Kira süresi 86400 saniyeyi (24 saat) aşamaz ve operatör değerinden uzun olamaz.
+- Onaylanan bir değişiklik yalnızca geçerli değerleri değişen modüllerde yeniden çevrimdışı kayıt gerektirir. Cihaz "çevrimdışı politika değişti" der ve kaydı yenilemenizi ister; cihazdaki veri silinmez.
+- Sertifika sorgu kopyasını veya doküman rafını kapatmak yeni kopyaları durdurur; cihazdaki mevcut kopya kendi süresi dolana kadar okunabilir kalır.
+- Onaylamak veya reddetmek onay yetkisi, geri çekmek öneri yetkisi gerektirir.
 - Bu sayfa çevrimdışı yakalanan kayıtları onaylamaz veya doğrulamaz.
 
 ## Sorun olursa

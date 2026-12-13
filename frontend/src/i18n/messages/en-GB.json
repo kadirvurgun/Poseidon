@@ -12382,7 +12382,7 @@
       "quotaText": "{{n}} records",
       "approvedLine": "Approved setting: revision {{revision}}, approved",
       "noApproved": "No approved customer setting; the operator configuration applies.",
-      "renewNote": "Every approved change changes the policy fingerprint: existing offline enrollments must enroll again. Data on devices is not deleted.",
+      "renewNote": "An approved change requires a new offline enrollment only for modules whose effective values (on/off, lease, quota, reference, completion requests) change. Data on devices is not deleted.",
       "boundNote": "An empty lease or quota uses the operator value. A value above the operator value leaves the operator value in force; the maximum is 1440 minutes.",
       "pendingTitle": "Pending proposal: revision {{revision}}",
       "pendingMine": "You made this proposal; another person must approve it.",
@@ -12429,7 +12429,27 @@
       "module_certificate_snapshot": "Certificate lookup copy",
       "module_document_shelf": "Controlled document shelf",
       "module_permit_to_work": "Permit-to-work drafts",
-      "module_risk_assessment": "Risk assessment drafts"
+      "module_risk_assessment": "Risk assessment drafts",
+      "colCompletion": "Completion requests (work order)",
+      "completionOn": "Allowed",
+      "completionRestricted": "Blocked by the customer setting",
+      "completionOperatorOff": "Not enabled by the operator",
+      "completionLabel": "Allow offline completion requests",
+      "completionHelp": "Restricts only: unchecked blocks offline work order completion requests even when the operator allows them; checked never enables them when the operator does not.",
+      "referenceHelp": "Informational: the reference is recorded with the setting and shown here. It does not select or change the field classification of the operator policy.",
+      "leaseSeconds": "Lease (s)",
+      "seconds": "{{n}} s",
+      "diffTitle": "Changes compared with the approved setting",
+      "diffNone": "No change compared with the approved setting.",
+      "diffNoApproved": "There is no approved setting yet; the operator configuration applies until this proposal is approved.",
+      "diffApproved": "Approved",
+      "diffProposed": "Proposed",
+      "unreadable": "The stored content of this revision cannot be read. It enables nothing and cannot be decided; propose a new revision.",
+      "unreadableState": "Unreadable",
+      "diffField": "Field"
+    },
+    "OfflinePolicyChange_ts_copy": {
+      "status": "The offline policy of this module changed. Renew the offline enrollment (prepare again) to continue; queued records stay on this device."
     }
   },
   "pairs": {

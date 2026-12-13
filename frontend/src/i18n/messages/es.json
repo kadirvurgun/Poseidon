@@ -12382,7 +12382,7 @@
       "quotaText": "{{n}} registros",
       "approvedLine": "Ajuste aprobado: revisión {{revision}}, aprobado",
       "noApproved": "No hay ajuste del cliente aprobado; se aplica la configuración del operador.",
-      "renewNote": "Cada cambio aprobado cambia la huella de la política: las inscripciones sin conexión existentes deben inscribirse de nuevo. Los datos de los dispositivos no se eliminan.",
+      "renewNote": "Un cambio aprobado exige una nueva inscripción sin conexión solo en los módulos cuyos valores efectivos (activado/desactivado, concesión, cuota, referencia, solicitudes de cierre) cambian. Los datos de los dispositivos no se eliminan.",
       "boundNote": "Una duración o cuota vacía usa el valor del operador. Un valor superior deja vigente el valor del operador; el máximo es de 1440 minutos.",
       "pendingTitle": "Propuesta pendiente: revisión {{revision}}",
       "pendingMine": "Usted hizo esta propuesta; otra persona debe aprobarla.",
@@ -12429,7 +12429,27 @@
       "module_certificate_snapshot": "Copia de consulta de certificados",
       "module_document_shelf": "Estante de documentos controlados",
       "module_permit_to_work": "Borradores de permisos de trabajo",
-      "module_risk_assessment": "Borradores de evaluación de riesgos"
+      "module_risk_assessment": "Borradores de evaluación de riesgos",
+      "colCompletion": "Solicitudes de cierre (orden de trabajo)",
+      "completionOn": "Permitido",
+      "completionRestricted": "Bloqueado por la configuración del cliente",
+      "completionOperatorOff": "No habilitado por el operador",
+      "completionLabel": "Permitir solicitudes de cierre sin conexión",
+      "completionHelp": "Solo restringe: sin marcar, bloquea las solicitudes de cierre sin conexión de órdenes de trabajo aunque el operador las permita; marcado nunca las habilita si el operador no lo hace.",
+      "referenceHelp": "Informativo: la referencia se registra con la configuración y se muestra aquí. No selecciona ni cambia la clasificación de campos de la política del operador.",
+      "leaseSeconds": "Concesión (s)",
+      "seconds": "{{n}} s",
+      "diffTitle": "Cambios respecto a la configuración aprobada",
+      "diffNone": "Sin cambios respecto a la configuración aprobada.",
+      "diffNoApproved": "Aún no hay configuración aprobada; se aplica la configuración del operador hasta que se apruebe esta propuesta.",
+      "diffApproved": "Aprobado",
+      "diffProposed": "Propuesto",
+      "unreadable": "El contenido guardado de esta revisión no se puede leer. No habilita nada y no se puede decidir; proponga una nueva revisión.",
+      "unreadableState": "Ilegible",
+      "diffField": "Campo"
+    },
+    "OfflinePolicyChange_ts_copy": {
+      "status": "La política sin conexión de este módulo cambió. Renueve la inscripción sin conexión (prepare de nuevo) para continuar; los registros en cola permanecen en este dispositivo."
     }
   },
   "pairs": {

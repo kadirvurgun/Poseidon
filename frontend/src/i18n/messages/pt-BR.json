@@ -12382,7 +12382,7 @@
       "quotaText": "{{n}} registros",
       "approvedLine": "Configuração aprovada: revisão {{revision}}, aprovada",
       "noApproved": "Nenhuma configuração do cliente aprovada; vale a configuração do operador.",
-      "renewNote": "Cada alteração aprovada muda a impressão digital da política: as inscrições offline existentes devem se inscrever novamente. Os dados nos dispositivos não são excluídos.",
+      "renewNote": "Uma alteração aprovada exige novo registro offline apenas nos módulos cujos valores efetivos (ligado/desligado, concessão, cota, referência, solicitações de conclusão) mudam. Os dados nos dispositivos não são excluídos.",
       "boundNote": "Duração ou cota vazia usa o valor do operador. Um valor acima do operador mantém o valor do operador; o máximo é 1440 minutos.",
       "pendingTitle": "Proposta pendente: revisão {{revision}}",
       "pendingMine": "Você fez esta proposta; outra pessoa deve aprová-la.",
@@ -12429,7 +12429,27 @@
       "module_certificate_snapshot": "Cópia de consulta de certificados",
       "module_document_shelf": "Estante de documentos controlados",
       "module_permit_to_work": "Rascunhos de permissão de trabalho",
-      "module_risk_assessment": "Rascunhos de avaliação de riscos"
+      "module_risk_assessment": "Rascunhos de avaliação de riscos",
+      "colCompletion": "Solicitações de conclusão (ordem de serviço)",
+      "completionOn": "Permitido",
+      "completionRestricted": "Bloqueado pela configuração do cliente",
+      "completionOperatorOff": "Não habilitado pelo operador",
+      "completionLabel": "Permitir solicitações de conclusão offline",
+      "completionHelp": "Apenas restringe: desmarcado, bloqueia solicitações de conclusão offline de ordens de serviço mesmo que o operador as permita; marcado nunca as habilita se o operador não o fizer.",
+      "referenceHelp": "Informativo: a referência é registrada com a configuração e exibida aqui. Ela não seleciona nem altera a classificação de campos da política do operador.",
+      "leaseSeconds": "Concessão (s)",
+      "seconds": "{{n}} s",
+      "diffTitle": "Alterações em relação à configuração aprovada",
+      "diffNone": "Nenhuma alteração em relação à configuração aprovada.",
+      "diffNoApproved": "Ainda não há configuração aprovada; a configuração do operador vale até que esta proposta seja aprovada.",
+      "diffApproved": "Aprovado",
+      "diffProposed": "Proposto",
+      "unreadable": "O conteúdo armazenado desta revisão não pode ser lido. Não habilita nada e não pode ser decidido; proponha uma nova revisão.",
+      "unreadableState": "Ilegível",
+      "diffField": "Campo"
+    },
+    "OfflinePolicyChange_ts_copy": {
+      "status": "A política offline deste módulo mudou. Renove o registro offline (prepare novamente) para continuar; os registros na fila permanecem neste dispositivo."
     }
   },
   "pairs": {

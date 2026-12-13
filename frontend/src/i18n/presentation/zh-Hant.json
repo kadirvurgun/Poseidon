@@ -230,7 +230,8 @@
       "offline_assessment_exists": "伺服器上已存在具有此識別的評估，因此未建立離線草稿。請改為開啟現有評估。",
       "assessment_state_locked": "該評估在伺服器上已不再是草稿（已提交、審查或核准），因此未套用離線變更。",
       "offline_replay_refused": "伺服器拒絕套用此離線記錄，因為它會改變評估的狀態或核准。沒有任何變更。",
-      "offline_effectiveness_online": "聲明控制措施有效需要網路連線與人員操作；離線記錄未被套用。"
+      "offline_effectiveness_online": "聲明控制措施有效需要網路連線與人員操作；離線記錄未被套用。",
+      "offline_policy_setting_unreadable": "無法讀取已儲存的離線政策修訂，也無法對其作出決定；請提出新的修訂。"
     }
   },
   "code": {

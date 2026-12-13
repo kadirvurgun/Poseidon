@@ -9,6 +9,7 @@ import { projectRenewalQueue, RenewalOfflineApplication, type RenewalConflict, t
 import { syncPilotJourney, type PilotLedger } from './pilot-offline-journey'
 import { SystemValue } from '../components/CodeLabel'
 import { OfflineRefusedError } from './offline-refusal'
+import { offlinePolicyChangedStatus } from './offline-policy-change'
 import { OfflineRefusedRecords, offlineRefusalStatus } from './OfflineRefusalNotice'
 
 export const s10Copy = localizedCopy('S10Wpc_tsx_copy')
@@ -50,7 +51,7 @@ export function CertificateRenewalOfflinePanel({ vessel, renewal, language, onSy
   const sync = () => app && guard(async () => {
     const c = new AbortController()
     const [result] = await syncPilotJourney([{ flow: 'certificateRenewal', captures: () => app.captures(), replay: row => app.replay(row as RenewalPending, c.signal) }], c.signal, () => navigator.onLine)
-    setLedger(result); await refresh(app); setStatus(result.refused > 0 ? offlineRefusalStatus(language) : result.conflicts > 0 ? t.conflictRecorded : result.pending > 0 ? t.stillPending : t.synced); onSynced?.()
+    setLedger(result); await refresh(app); setStatus(result.failures.policy ? offlinePolicyChangedStatus(language) : result.refused > 0 ? offlineRefusalStatus(language) : result.conflicts > 0 ? t.conflictRecorded : result.pending > 0 ? t.stillPending : t.synced); onSynced?.()
   })
   const review = (commandId: string) => app && guard(async () => { const c = new AbortController(); setConflict(await app.conflict(commandId, c.signal)) })
   const resolve = (choice: 'keepServer' | 'useCaptured') => app && conflict && guard(async () => {

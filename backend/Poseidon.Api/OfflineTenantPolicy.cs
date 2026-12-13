@@ -17,18 +17,33 @@ internal interface IOfflineTenantQuota
 {
     int TenantQuota { get; set; }
 }
+/// <summary>An operator offline policy with the work-order completion-request opt-in the tenant may switch off (never on).</summary>
+internal interface IOfflineTenantCompletion
+{
+    bool AllowCompletionRequest { get; set; }
+}
 
 // OFF-09 effective policy = the most restrictive of the operator configuration (appsettings, upper bound) and the APPROVED tenant setting.
 // No approved setting: the operator policy unchanged. A disabled module, a setting that cannot be read or a request without a resolvable
 // tenant database context: no policy (fail closed, the existing offline_policy_denied / UNAVAILABLE_POLICY paths).
+// The rule cache is keyed by the current database transaction (QA fix, PRODUCT-UX-17): a rule read before a SERIALIZABLE replay/enroll
+// transaction is never reused for the in-transaction re-check; inside the transaction the setting is read again, so a concurrent approval
+// either is seen or makes the transaction fail with a serialization conflict (offline_retry).
 internal sealed class OfflineTenantPolicySource(IServiceProvider services)
 {
-    private (Guid Tenant, OfflineModuleRule[] Rules)? loaded;
+    private (Guid Tenant, Guid? Transaction, OfflineModuleRule[] Rules)? loaded;
 
     internal OfflineModuleRule Rule(Guid tenant, string module)
     {
-        if (loaded is not { } cached || cached.Tenant != tenant) loaded = cached = (tenant, Load(tenant));
+        var transaction = Transaction();
+        if (loaded is not { } cached || cached.Tenant != tenant || cached.Transaction != transaction) loaded = cached = (tenant, transaction, Load(tenant));
         return cached.Rules.SingleOrDefault(r => r.Module == module) ?? OfflineModuleRule.Closed(module);
+    }
+
+    private Guid? Transaction()
+    {
+        try { return services.GetService<PoseidonDbContext>()?.Database.CurrentTransaction?.TransactionId; }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or InvalidOperationException) { return null; }
     }
 
     private OfflineModuleRule[] Load(Guid tenant)
@@ -64,14 +79,18 @@ internal static class OfflineTenantPolicy
     internal static T? Apply<T>(HttpContext h, Guid tenant, string module, T? policy) where T : class, IOfflineTenantOverlay =>
         policy == null ? null : Restrict(policy, Rule(h, tenant, module));
 
-    /// <summary>The pure merge: operator-only rule = the same object; closed = null; enabled = lease/quota lowered and the digest bound.</summary>
+    /// <summary>The pure merge: operator-only rule = the same object; closed = null; enabled = lease/quota (and the work-order completion
+    /// opt-in) restricted and the digest of the resulting EFFECTIVE values bound, so only a real effective change renews enrollments.</summary>
     internal static T? Restrict<T>(T policy, OfflineModuleRule rule) where T : class, IOfflineTenantOverlay
     {
         if (!rule.HasTenantSetting) return policy;
-        if (!rule.Enabled || rule.Digest == null) return null;
+        if (!rule.Enabled || rule.ClassificationReference == null) return null;
         policy.LeaseSeconds = OfflinePolicySettingsPolicy.Restrict(policy.LeaseSeconds, rule.LeaseSeconds);
-        if (policy is IOfflineTenantQuota quota) quota.TenantQuota = OfflinePolicySettingsPolicy.Restrict(quota.TenantQuota, rule.Quota);
-        policy.TenantSetting = rule.Digest;
+        int? quota = null; bool? completion = null;
+        if (policy is IOfflineTenantQuota q) quota = q.TenantQuota = OfflinePolicySettingsPolicy.Restrict(q.TenantQuota, rule.Quota);
+        if (policy is IOfflineTenantCompletion c)
+            completion = c.AllowCompletionRequest = OfflinePolicySettingsPolicy.RestrictCompletion(c.AllowCompletionRequest, rule.AllowCompletionRequest);
+        policy.TenantSetting = OfflinePolicySettingsPolicy.Digest(rule.Module, policy.LeaseSeconds, quota, rule.ClassificationReference, completion);
         return policy;
     }
 

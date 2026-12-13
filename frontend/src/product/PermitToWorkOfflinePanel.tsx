@@ -9,6 +9,7 @@ import { EnterpriseActions } from './EnterprisePatterns'
 import { OfflineSyncStrip, offlineSyncCounts } from './OfflineSyncStrip'
 import { OfflineRefusedRecords, offlineRefusalStatus } from './OfflineRefusalNotice'
 import { OfflineRefusedError } from './offline-refusal'
+import { offlinePolicyChangedCode, offlinePolicyChangedStatus } from './offline-policy-change'
 import { ApiError } from './api'
 import { permitConflictDiff, permitOfflineOps, permitTerminal, predecessorRejected, projectPermitQueue, PermitRejectedError, PermitToWorkOfflineApplication,
   type PermitOfflineConflict, type PermitPending } from './permit-to-work-offline'
@@ -65,7 +66,7 @@ export function PermitToWorkOfflinePanel({ vessel, language, online, app, rows, 
   const sync = () => app && guard(async () => {
     const ledger = await app.sync(new AbortController().signal); await refresh(app)
     // A stopped pass names its reason; unsent records stay queued. Refusals/rejections never hide behind "sent".
-    setStatus(ledger.failed ? t.syncStopped.replace('{{reason}}', ledger.failed) : ledger.refused > 0 ? offlineRefusalStatus(language) : ledger.rejected > 0 ? t.rejectedStatus
+    setStatus(ledger.failed === offlinePolicyChangedCode ? offlinePolicyChangedStatus(language) : ledger.failed ? t.syncStopped.replace('{{reason}}', ledger.failed) : ledger.refused > 0 ? offlineRefusalStatus(language) : ledger.rejected > 0 ? t.rejectedStatus
       : ledger.conflicts > 0 ? t.conflictRecorded : ledger.pending > 0 ? t.stillPending : t.synced); onSynced()
   })
   const review = (commandId: string) => app && guard(async () => { setAcknowledged(false); setConflict(await app.conflict(commandId, new AbortController().signal)) })

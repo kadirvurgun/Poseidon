@@ -230,7 +230,8 @@
       "offline_assessment_exists": "Hodnocení s touto identitou již na serveru existuje, proto offline koncept nebyl vytvořen. Otevřete raději existující hodnocení.",
       "assessment_state_locked": "Hodnocení již na serveru není konceptem (bylo odesláno, zkontrolováno nebo schváleno), proto offline změna nebyla použita.",
       "offline_replay_refused": "Server odmítl použít tento offline záznam, protože by změnil stav nebo schválení hodnocení. Nic nebylo změněno.",
-      "offline_effectiveness_online": "Uvedení, že kontrolní opatření je účinné, vyžaduje připojení a osobu; offline záznam nebyl použit."
+      "offline_effectiveness_online": "Uvedení, že kontrolní opatření je účinné, vyžaduje připojení a osobu; offline záznam nebyl použit.",
+      "offline_policy_setting_unreadable": "Uloženou revizi offline politiky nelze přečíst ani o ní rozhodnout; navrhněte novou revizi."
     }
   },
   "code": {

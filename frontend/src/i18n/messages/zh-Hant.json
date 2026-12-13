@@ -12382,7 +12382,7 @@
       "quotaText": "{{n}} 筆記錄",
       "approvedLine": "已核准的設定：修訂 {{revision}}，核准時間",
       "noApproved": "沒有已核准的客戶設定；適用營運方設定。",
-      "renewNote": "每次核准的變更都會改變政策指紋：現有離線登記必須重新登記。裝置上的資料不會被刪除。",
+      "renewNote": "已核准的變更僅要求生效值（開/關、租期、配額、參考、完工申請）發生變化的模組重新進行離線登記。裝置上的資料不會被刪除。",
       "boundNote": "留空的時長或配額使用營運方值。高於營運方值時仍以營運方值為準；上限為 1440 分鐘。",
       "pendingTitle": "待處理提案：修訂 {{revision}}",
       "pendingMine": "這是您的提案；必須由另一人核准。",
@@ -12429,7 +12429,27 @@
       "module_certificate_snapshot": "證書查詢副本",
       "module_document_shelf": "受控文件架",
       "module_permit_to_work": "工作許可草稿",
-      "module_risk_assessment": "風險評估草稿"
+      "module_risk_assessment": "風險評估草稿",
+      "colCompletion": "完工申請（工單）",
+      "completionOn": "允許",
+      "completionRestricted": "被客戶設定阻止",
+      "completionOperatorOff": "營運方未啟用",
+      "completionLabel": "允許離線完工申請",
+      "completionHelp": "僅限制：不勾選時，即使營運方允許，也會阻止工單的離線完工申請；勾選也不會在營運方未允許時啟用它們。",
+      "referenceHelp": "僅供參考：該參考與設定一同記錄並在此顯示。它不會選擇或更改營運方政策的欄位分類。",
+      "leaseSeconds": "租期（秒）",
+      "seconds": "{{n}} 秒",
+      "diffTitle": "與已核准設定相比的變更",
+      "diffNone": "與已核准設定相比沒有變更。",
+      "diffNoApproved": "尚無已核准的設定；在此提案核准前適用營運方設定。",
+      "diffApproved": "已核准",
+      "diffProposed": "提議",
+      "unreadable": "無法讀取此修訂的已儲存內容。它不會啟用任何內容，也無法作出決定；請提出新的修訂。",
+      "unreadableState": "無法讀取",
+      "diffField": "欄位"
+    },
+    "OfflinePolicyChange_ts_copy": {
+      "status": "此模組的離線政策已變更。請續訂離線登記（重新準備）以繼續；佇列中的記錄保留在此裝置上。"
     }
   },
   "pairs": {

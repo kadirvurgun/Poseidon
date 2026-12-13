@@ -45,7 +45,7 @@ Dal: `off09`, `da814bf1` tabanından açıldı. Commit'ler:
 
 ## Varsayımlar
 - Onaylı ayar yoksa operatör yapılandırması geçerlidir. Kiracı ayarı yalnız kısıtlayabilir, operatör sınırını genişletemez.
-- Her onay bütün modüllerin parmak izini değiştirir (özet tektir). Ayarı değişmemiş modüllerde de yeniden kayıt gerekir.
+- ~~Her onay bütün modüllerin parmak izini değiştirir (özet tektir).~~ QA düzeltmesiyle değişti: özet modül başına ve yalnız etkin değerlerden (aşağıda #2).
 - Bir modül açıkken sınıflandırma referansı zorunludur. Her önerinin 11 modülün hepsini içermesi gerekir.
 
 ## Doğrulama (gerçek, `off09` dalı)
@@ -93,6 +93,48 @@ Dal: `off09`, `da814bf1` tabanından açıldı. Commit'ler:
 - İstemci: anlık görüntü uçlarındaki yeni 403 durumunun cihaz ekranlarında modül kapalı olarak açık biçimde gösterilmesi. Şu an genel politika reddi metni kullanılıyor.
 
 ## Açık kararlar
-- Özet modül başına mı, tek mi olmalı? Şu an tek: her onay bütün kayıtları yeniler.
+- ~~Özet modül başına mı, tek mi olmalı?~~ Karar verildi (QA #2): modül başına, etkin değerlerden.
 - Kira üst sınırı 24 saatte tutuldu. 36–72 saatlik seyirler için yükseltme kararı insan/operasyon kararıdır.
 - Denetim geçmişi ekranında yeni varlık türü (`OfflinePolicySetting`) için filtre ve etiket kaydı yapılmadı.
+
+## QA düzeltmeleri (13.12.2026, `off09qa` dalı)
+Bağımsız QA bulguları ve düzeltmeleri. Durum: yerelde doğrulanmış alt paket (`AUTHORED`, hedefli testler gerçek); PG entegrasyonu, bağımsız QA ve CI `DEFERRED`.
+
+| # | Bulgu | Düzeltme |
+|---|---|---|
+| 1 | `TugPlanningEndpoints.cs:56` plan seçenekleri etiketi ham operatör politikasını okuyordu; kiracı modülü kapatsa da "SupportedDraftWindowOnly" diyordu. | Etiket `OfflinePlanning(h).Offline.Configured` (kiracı kısıtlı etkin politika) ile hesaplanıyor. Mimari test: `Tug_planning_offline_label_uses_the_effective_tenant_restricted_policy` (dosyadaki her `.Offline.` erişimi `OfflinePlanning(h)` üzerinden). |
+| 2 | Her onay bütün modüllerin kayıtlarını geçersiz kılıyordu (özet = sürüm kimliği + sürüm no). | Modül özeti yalnız o modülün **etkin** değerlerinden hesaplanır: açık, operatörle birleşmiş kira süresi/kota, sınıflandırma referansı, iş emrinde etkin tamamlama izni (`OfflinePolicySettingsPolicy.Digest(module, lease, quota, reference, completion)`, birleştirme `OfflineTenantPolicy.Restrict` içinde). Değişmeyen modül ve operatörden gevşek (etkisiz) değer yeniden kayıt gerektirmez. Onaylı ayar yoksa parmak izi önceki ile aynıdır (özet bağlanmaz). Not: bu dağıtımdan önce oluşturulmuş, kiracı ayarı bağlı kayıtlar özet biçimi değiştiği için bir kez yeniden kaydolur. İstemci: `offline_policy_denied` artık sessiz "bekliyor" değil; risk değerlendirmesi (`ledger.policyChanged`), iş izni, sertifika yenileme (pilot yolculuğu `policy` türü), iş emri ve emniyet olayı panelleri "çevrimdışı politika değişti — kaydı yenileyin; kuyruktaki kayıtlar cihazda kalır" durumunu gösterir (`offline-policy-change.ts`). Hazırlık (authorize) sırasındaki 403 eskisi gibi "yapılandırılmamış" olarak kalır. |
+| 3 | Kural önbelleği SERIALIZABLE replay işleminden önce okunuyor, işlem içi yeniden kontrolde yeniden kullanılıyordu. | `OfflineTenantPolicySource` önbelleği geçerli DB işlem kimliğine (`CurrentTransaction.TransactionId`) bağlı: işlem içindeki her kontrol ayarı yeniden okur (tüm replay/enroll/renew yolları, merkezi). Eşzamanlı onay ya görülür ya da serileştirme hatası (`offline_retry`) üretir. |
+| 4 | Bozuk satır GET/Decide'da 500 veriyordu (`InvalidDataException`). | Satır `contentState: UNREADABLE`, `content: null` olarak gösterilir; onay/ret/geri çekme kapalı, `approveBlockedReason = offline_policy_setting_unreadable`. Decide → 409 `offline_policy_setting_unreadable` (denetlenen kod, `SecurityEventCodes`'a kayıtlı, 17 dilde sunum metni). UI: bekleyen öneride hata durumu, geçmişte "Okunamıyor" rozeti. |
+| 5 | Decide taze yetki kontrolü `CanApprove || CanDraft` idi. | Karar başına: APPROVE/REJECT → `sync.policy.approve`, WITHDRAW → `sync.policy.draft`. Gövde ayrıştırılınca karar yakalanır; commit öncesi taze yetki çiti tam o kararın yetkisini yeniden kontrol eder. |
+| 6 | `classificationReference` ne işe yaradığı belirsizdi. | **Bilgi amaçlıdır**: ayarla birlikte kaydedilir ve gösterilir, operatör politikasının alan sınıflandırmasını seçmez/değiştirmez. UI yardım metni (liste ve form), TR/EN yardım ve domain yorumu güncellendi. Özete dahil edildiği için değiştirilmesi o modülde yeniden kayıt gerektirir. |
+| 7 | Anlık görüntü modülleri (sertifika sorgu kopyası, doküman rafı). | Kod değişikliği yok. Modülü kapatmak yeni kopyaların verilmesini durdurur; cihazda zaten bulunan kopya kendi `NotAfter` zamanına kadar okunabilir kalır (sunucu cihaz kopyasını geri çekemez). Kira kısaltması yalnız yeni kopyalara uygulanır. Yardım metnine eklendi. |
+| 8 | Operatörün `AllowCompletionRequest` durumu görünmüyordu; kiracı ayrıca kısıtlayamıyordu. | `OfflineOperatorView` iş emri için operatör tamamlama iznini döndürür; DTO `operatorAllowCompletionRequest` / `effectiveAllowCompletionRequest` (yalnız iş emri, diğerlerinde null). Modül satırına `allowCompletionRequest` (yalnız `work-order`; diğer modülde 400 `not_allowed`). `false` kısıtlar, `null/true` operatör değerini bırakır; asla gevşetmez (`RestrictCompletion`). Etkin değer iş emri parmak izine ve modül özetine girer. UI: ızgarada "Tamamlama talepleri" sütunu, formda iş emri satırında onay kutusu (operatör kapalıysa yalnız metin). |
+| 9 | Kira 60'ın katı değilse "1.5" görünüyor ve gönderim engelleniyordu; onaycı fark göremiyordu. | Form kira süresini saniye olarak alır ve tam değeri gidip gelir; ızgara 60'ın katı olmayan değerleri saniye olarak gösterir. Onaycıya bekleyen öneri için onaylı sürüme göre modül/alan/onaylı/önerilen fark tablosu gösterilir (`proposalDiff`); onaylı sürüm yoksa açık not. |
+| 10 | Onaylı ayar yoksa operatör davranışı sürüyor. | **Açık PO kararı** olarak bırakıldı: varsayılan "kapalı" (RAD-001/002 §1) yerine geriye uyumluluk için operatör yapılandırması geçerli. Ürün sahibi "onaylı kiracı ayarı yoksa tüm modüller kapalı" kararını verirse `OfflineModuleRule.OperatorOnly` yerine `Closed` dönülmesi yeterlidir (ve bu mevcut tüm kayıtları kapatır). |
+
+Bilinen sınır: okunamayan bir **bekleyen** öneri karara bağlanamadığı (409) için yeni öneriyi de engeller (`pending_change_exists`); düzeltme veritabanı yöneticisi işidir. Bu, brief'teki "unreadable → 409" kuralının bilinçli sonucudur.
+
+### Doğrulama (gerçek, `off09qa`)
+| Komut | Sonuç |
+|---|---|
+| `dotnet build Poseidon.slnx -c Release` | 0 hata / 0 uyarı |
+| `dotnet tool run dotnet-ef migrations has-pending-model-changes --context PoseidonDbContext --project backend/Poseidon.Persistence --startup-project backend/Poseidon.DbMigrator --configuration Release --no-build` | "No changes have been made to the model since the last migration." |
+| `dotnet test --project tests/Poseidon.Domain.Tests -c Release` (tam) | 2732/2732 |
+| `dotnet test --project tests/Poseidon.Api.Tests --filter-class *OfflineTenantPolicyTests --filter-class *WorkOrderCompletionRequestPolicyTests --filter-class *EndpointProfileRegistryTests` | 25/25 |
+| `py scripts/export_openapi.py` → `npm run generate:api` | exported (959 yol, 1870 şema); `api.d.ts` güncellendi |
+| `py scripts/test_endpoint_profiles.py` | 6 OK |
+| `py scripts/test_s1_audit_contract.py` | 1 OK |
+| `py scripts/i18n_untranslated.py` | 15 dilde `missingKeys: 0`, `extraKeys: 0`; yeni anahtarlar çevrildi |
+| `npx tsc -b` | temiz |
+| eslint (değişen 14 dosya) | exit 0 |
+| Vitest `OfflinePolicySettingsWorkspace`, `offline-policy-change`, `pilot-offline-journey`, `risk-assessment-offline` | 35/35 |
+| Vitest `SafetyEventsWorkspace`, `CertificateRenewalOfflinePanel`, `PermitToWorkOfflinePanel`, `permit-to-work-offline`, `OfflinePolicySettingsWorkspace` | 47/47 |
+| Vitest `src/help` / `src/i18n` | 1049/1049, 81/81 |
+
+Yeni/değişen testler: domain `Digest_depends_only_on_the_module_effective_values…`, `Work_order_completion_request_can_only_be_restricted…`, karar başına yetki vakaları; API `Fingerprint_changes_only_when_the_module_effective_values_change`, `Tenant_setting_restricts_but_never_loosens_work_order_completion_requests`, tug etiket mimari testi; Vitest okunamayan sürüm, fark tablosu, saniye gidiş-dönüşü, tamamlama kısıtı, geri çekme ve 409 çakışma akışları, politika değişti durumu.
+
+### DEFERRED (QA düzeltmeleri)
+- PG entegrasyonu (yazıldı, koşulmadı; Docker başka oturumda): `Unreadable_setting_row_is_shown_as_unreadable_and_a_decision_on_it_is_an_audited_conflict`, `Decision_rights_are_checked_per_decision`, `Concurrent_approve_and_withdraw_record_exactly_one_decision`.
+- İşlem içi kural yeniden okumasının eşzamanlı onayla PG testi yazılmadı (yalnız tasarım + birim kapsamı).
+- Bağımsız QA ve CI.

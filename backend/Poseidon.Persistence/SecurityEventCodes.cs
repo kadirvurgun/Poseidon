@@ -162,7 +162,7 @@ public static class SecurityEventCodes
         "invalid_metric_query", "invalid_metric_scope", "metric_not_found", "report_dataset_not_active", "report_row_limit_exceeded",
         "owner_field_not_writable", "invariant_not_writable", "alias_read_only", "family_not_writable", "type_mismatch", "out_of_range",
         "unresolved_reference", "scenario_mismatch", "scope_not_allowed", "selector_invalid", "definition_version_mismatch", "effective_from_in_past",
-        "pending_change_exists", "ambiguous_selection", "synthetic_not_approvable",
+        "pending_change_exists", "offline_policy_setting_unreadable", "ambiguous_selection", "synthetic_not_approvable",
         "tug_assignment_scope_stale", "tug_assignment_active_exists", "tug_go_not_permitted", "tug_authority_required", "assessment_stale",
         "towage_record_incomplete", "towage_plan_not_approved",
         "safety_event_incomplete", "safety_record_incomplete", "assignee_unavailable", "decision_not_current", "occurrence_in_future", "anonymous_channel_unavailable", "identity_not_protected", "investigation_incomplete",

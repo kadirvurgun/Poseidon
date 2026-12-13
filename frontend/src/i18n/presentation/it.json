@@ -230,7 +230,8 @@
       "offline_assessment_exists": "Sul server esiste già una valutazione con questa identità, quindi la bozza offline non è stata creata. Apri invece la valutazione esistente.",
       "assessment_state_locked": "La valutazione non è più una bozza sul server (inviata, revisionata o approvata), quindi la modifica offline non è stata applicata.",
       "offline_replay_refused": "Il server ha rifiutato di applicare questo record offline perché avrebbe cambiato lo stato o l'approvazione della valutazione. Nulla è stato modificato.",
-      "offline_effectiveness_online": "Dichiarare efficace una misura di controllo richiede una connessione e una persona; il record offline non è stato applicato."
+      "offline_effectiveness_online": "Dichiarare efficace una misura di controllo richiede una connessione e una persona; il record offline non è stato applicato.",
+      "offline_policy_setting_unreadable": "La revisione salvata della politica offline non è leggibile e non può essere decisa; proponi una nuova revisione."
     }
   },
   "code": {

@@ -12382,7 +12382,7 @@
       "quotaText": "{{n}} rekord",
       "approvedLine": "Jóváhagyott beállítás: {{revision}}. változat, jóváhagyva",
       "noApproved": "Nincs jóváhagyott ügyfélbeállítás; az üzemeltetői konfiguráció érvényes.",
-      "renewNote": "Minden jóváhagyott módosítás megváltoztatja a szabályzat ujjlenyomatát: a meglévő offline regisztrációknak újra kell regisztrálniuk. Az eszközökön lévő adatok nem törlődnek.",
+      "renewNote": "Egy jóváhagyott változás csak azoknál a moduloknál igényel új offline regisztrációt, amelyek érvényes értékei (be/ki, bérleti idő, kvóta, hivatkozás, befejezési kérelmek) változnak. Az eszközökön lévő adatok nem törlődnek.",
       "boundNote": "Az üres időtartam vagy kvóta az üzemeltetői értéket használja. Ennél nagyobb érték esetén az üzemeltetői érték marad érvényben; a maximum 1440 perc.",
       "pendingTitle": "Függő javaslat: {{revision}}. változat",
       "pendingMine": "Ezt a javaslatot Ön tette; egy másik személynek kell jóváhagynia.",
@@ -12429,7 +12429,27 @@
       "module_certificate_snapshot": "Tanúsítvány-lekérdezési másolat",
       "module_document_shelf": "Ellenőrzött dokumentumok polca",
       "module_permit_to_work": "Munkavégzési engedély tervezetei",
-      "module_risk_assessment": "Kockázatértékelési tervezetek"
+      "module_risk_assessment": "Kockázatértékelési tervezetek",
+      "colCompletion": "Befejezési kérelmek (munkautasítás)",
+      "completionOn": "Engedélyezett",
+      "completionRestricted": "Az ügyfélbeállítás tiltja",
+      "completionOperatorOff": "Az üzemeltető nem engedélyezte",
+      "completionLabel": "Offline befejezési kérelmek engedélyezése",
+      "completionHelp": "Csak korlátoz: bejelöletlenül tiltja a munkautasítások offline befejezési kérelmeit akkor is, ha az üzemeltető engedi; bejelölve soha nem engedélyezi őket, ha az üzemeltető nem.",
+      "referenceHelp": "Tájékoztató jellegű: a hivatkozás a beállítással együtt rögzül és itt jelenik meg. Nem választja ki és nem módosítja az üzemeltetői szabályzat mezőbesorolását.",
+      "leaseSeconds": "Bérleti idő (mp)",
+      "seconds": "{{n}} mp",
+      "diffTitle": "Változások a jóváhagyott beállításhoz képest",
+      "diffNone": "Nincs változás a jóváhagyott beállításhoz képest.",
+      "diffNoApproved": "Még nincs jóváhagyott beállítás; a javaslat jóváhagyásáig az üzemeltetői konfiguráció érvényes.",
+      "diffApproved": "Jóváhagyva",
+      "diffProposed": "Javasolt",
+      "unreadable": "A változat tárolt tartalma nem olvasható. Semmit nem engedélyez, és nem lehet dönteni róla; javasoljon új változatot.",
+      "unreadableState": "Olvashatatlan",
+      "diffField": "Mező"
+    },
+    "OfflinePolicyChange_ts_copy": {
+      "status": "A modul offline szabályzata megváltozott. A folytatáshoz újítsa meg az offline regisztrációt (készítse elő újra); a sorban álló rekordok ezen az eszközön maradnak."
     }
   },
   "pairs": {

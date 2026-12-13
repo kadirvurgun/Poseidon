@@ -148,6 +148,17 @@ describe('risk assessment offline device queue', () => {
     }
     app.close()
   })
+  it('a changed offline policy stops the pass as policyChanged (renew the enrollment) and keeps every draft queued', async () => {
+    const app = await RiskAssessmentOfflineApplication.prepare(vessel, new AbortController().signal)
+    await app.captureCreate('FICTIONAL-RA-OFF-5', titled('FICTIONAL c'), []); await tick()
+    await app.captureCreate('FICTIONAL-RA-OFF-6', titled('FICTIONAL d'), [])
+    replay = () => ({ status: 403, body: { code: 'offline_policy_denied' } }); replayed = []
+    const ledger = await app.sync(new AbortController().signal, online)
+    expect(ledger).toMatchObject({ policyChanged: true, failed: 'offline_policy_denied', pending: 2, rejected: 0 })
+    expect(replayed).toHaveLength(1)
+    expect((await app.captures()).every(r => !r.outcome && !r.rejected && !r.refusal)).toBe(true)
+    app.close()
+  })
   it('marks a chained edit whose predecessor was rejected for an explicit decision and rebases it on request', async () => {
     const app = await RiskAssessmentOfflineApplication.prepare(vessel, new AbortController().signal)
     const base = { id: assessment, version: 3, revision: 2 }
