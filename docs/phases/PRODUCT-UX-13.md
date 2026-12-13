@@ -51,3 +51,25 @@ Commit'ler: b36bf477 (backend, migration `20261213100633_PermitToWorkOffline`), 
 | vitest (alt-ajan) denetim | 90/90 |
 | PG `PermitToWorkOfflineApiTests` | **DEFERRED** |
 | Playwright | **DEFERRED** (OFF-10) |
+
+## Bağımsız QA (13.12, alt-ajan, yazar ≠ inceleyici, HEAD 9d56bffa)
+Durum yükseltme yolu bulunmadı. Kontrol edilen ve sorunsuz çıkanlar:
+- yalnız 4 çevrimdışı işlem kabul ediliyor,
+- replay sonrası durum koruması var,
+- yeniden doğrulama sırası doğru,
+- idempotens ve SERIALIZABLE/`PostgresFailure` sınıflandırması doğru,
+- iş yollarında ham SQL yok.
+
+QA'nın koştuğu testler: Domain 49/49, Persistence 4/4, API 3/3, vitest 35/35.
+
+| # | Bulgu | Durum |
+|---|---|---|
+| 1 | **Major, emniyet:** çevrimdışı limit dışı gaz ölçümünü, ondan sonra yapılan çevrimdışı normal bir okuma gizliyor. Kapı açılıyor ve çevrimiçi yeniden ölçüm yapılmadan onay verilebiliyor. | Düzeltme alt-ajanda (13.12 14:00) |
+| 2 | **Major:** cihaz kuyruğu iş kuralı kaynaklı 4xx hatalarında sonsuza kadar tıkanıyor. Kayıt silinemiyor; zincirdeki sonraki kayıt öncekini sonsuza dek bekliyor. | Düzeltme alt-ajanda |
+| 3 | **Major:** çakışma görünümü tehlike, kontrol, ekip, risk ve ekipman alanlarını göstermiyor. "Kendi kopyamı uygula" seçilirse çevrimiçi eklenen tehlike sessizce siliniyor. | Düzeltme alt-ajanda |
+| 4 | **Minor:** savunma amaçlı istisnalar denetim kaydı olmadan 500 dönüyor. | Düzeltme alt-ajanda |
+| 5 | **Minor:** gaz ve izolasyon satırında durum metni yanlış ("hâlâ taslak"). | Düzeltme alt-ajanda |
+| 6 | **Minor:** zincirli yakalamada çakışmanın "önce" değeri eski. | Düzeltme alt-ajanda |
+| 7 | **Test boşlukları:** iptal/kayıp sonrası replay, gemi dışı kimlik, eşzamanlı replay, `useCaptured`, uçtan uca gaz engeli. | Düzeltme alt-ajanda (PG testleri yazılacak, DEFERRED) |
+
+OFF-06 alt-ajanına aynı kusurları risk dikeyine taşımaması için uyarı gönderildi.
