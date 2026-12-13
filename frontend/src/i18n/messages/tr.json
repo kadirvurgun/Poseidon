@@ -11671,7 +11671,8 @@
       "truncated": "İlk {{count}} kayıt gösteriliyor. Daha fazlası için gemi filtresini kullanın.",
       "allVessels": "Tüm gemiler",
       "backToAll": "Tüm gemilerin listesine dön",
-      "noWritable": "Kayıt açabileceğiniz bir gemi yok."
+      "noWritable": "Kayıt açabileceğiniz bir gemi yok.",
+      "retired": "Pasif"
     },
     "TugFleet_tsx_copy": {
       "jobs": "Römorkör işleri",

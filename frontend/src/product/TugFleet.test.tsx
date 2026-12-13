@@ -15,8 +15,8 @@ const T = '2026-11-20T08:00:00+00:00'
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
 const job = (patch: Record<string, unknown> = {}) => ({ id: jobA, vesselId: tugA, vesselCode: 'FICT-TUG-A', vesselName: 'FICTIONAL TUG A', jobNumber: 'TUG-0001', state: 'Submitted',
   priority: 'High', jobType: 'Escort', assistedVessel: 'FICTIONAL MV ONE', requestedStart: T, requestedEnd: null, missingCount: 2, savedAt: T, ...patch })
-const fleet = (canWriteB = false) => [{ id: tugA, code: 'FICT-TUG-A', name: 'FICTIONAL TUG A', kind: 'Tug', canWrite: true },
-  { id: tugB, code: 'FICT-TUG-B', name: 'FICTIONAL TUG B', kind: 'Tug', canWrite: canWriteB }]
+const fleet = (canWriteB = false) => [{ id: tugA, code: 'FICT-TUG-A', name: 'FICTIONAL TUG A', kind: 'Tug', status: 'Active', canWrite: true },
+  { id: tugB, code: 'FICT-TUG-B', name: 'FICTIONAL TUG B', kind: 'Tug', status: 'Active', canWrite: canWriteB }]
 const page = (items: unknown[], patch: Record<string, unknown> = {}) => ({ items, truncated: false, canWrite: true, fleet: fleet(), coverage: [], ...patch })
 
 const fetcher = vi.fn()

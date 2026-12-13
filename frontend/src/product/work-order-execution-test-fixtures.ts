@@ -29,7 +29,7 @@ export const spareFixture = (patch: Partial<CriticalSpare> = {}): CriticalSpare 
   transition: 'CREATE', sourceVersion: 'synthetic', hash: 'c'.repeat(64), savedAt: '2026-11-20T07:00:00Z', provenance: 'UserDeclaredUnverified', currentRevision: true, canEdit: true, ...patch })
 export const sparePageFixture = (items: CriticalSpare[] = [spareFixture()], patch: Partial<CriticalSparePage> = {}): CriticalSparePage => ({
   items, offset: 0, limit: 25, hasMore: false, lowStock: items.filter(i => i.stock.state === 'LOW_STOCK').length, reviewRequired: items.filter(i => !['LOW_STOCK', 'ABOVE_MINIMUM'].includes(i.stock.state)).length,
-  vessels: [{ id: executionVessel, code: 'FICTIONAL-V1', name: 'Synthetic Tug', kind: 'Tug', canWrite: true }], coverage: [],
+  vessels: [{ id: executionVessel, code: 'FICTIONAL-V1', name: 'Synthetic Tug', kind: 'Tug', status: 'Active', canWrite: true }], coverage: [],
   canWrite: true, canPropose: true, canApprove: false, criticalities: ['CRITICAL_DECLARED', 'NON_CRITICAL_DECLARED', 'UNKNOWN'],
   rejectReasons: ['STOCK_COUNT_DISPUTED', 'DEMAND_COVERED_ELSEWHERE', 'QUANTITY_NOT_ACCEPTED', 'OTHER_SEE_ERP'], qualification: 'DECLARED_COUNT_UNVERIFIED_ADVISORY', erpBoundary: 'EXPORT_REFERENCE_ONLY_NO_PURCHASE_ORDER', sourceVersion: 'synthetic', ...patch })
 export const requisitionFixture = (patch: Partial<Requisition> = {}): Requisition => ({

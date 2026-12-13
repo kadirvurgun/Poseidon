@@ -99532,7 +99532,8 @@
           "code",
           "name",
           "kind",
-          "canWrite"
+          "canWrite",
+          "status"
         ],
         "type": "object",
         "properties": {
@@ -99551,6 +99552,9 @@
           },
           "canWrite": {
             "type": "boolean"
+          },
+          "status": {
+            "type": "string"
           }
         }
       },
@@ -135295,7 +135299,8 @@
           "name",
           "kind",
           "version",
-          "canEdit"
+          "canEdit",
+          "status"
         ],
         "type": "object",
         "properties": {
@@ -135322,6 +135327,9 @@
           },
           "canEdit": {
             "type": "boolean"
+          },
+          "status": {
+            "type": "string"
           }
         }
       },

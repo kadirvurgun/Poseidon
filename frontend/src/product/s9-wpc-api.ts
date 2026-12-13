@@ -2,6 +2,7 @@ import { ApiError, request } from './api'
 import { isVersionConflict } from './request-problem'
 import type { components } from '../generated/api'
 import { isGuid } from './identifiers'
+import { isVesselStatus } from './directory-contract'
 
 // S9 WP-C: DEV-062 voice-to-event draft, DEV-063 evaluation metrics, DEV-114 controlled document
 // compare/security. Closed wire decoding: a voice draft that claims a confirmation without its human
@@ -62,7 +63,7 @@ const count = (v: unknown) => typeof v === 'number' && Number.isInteger(v) && v 
 export function decodeVoicePage(value: unknown, vessel: string | null): VoiceDraftPage {
   if (!object(value) || !exactKeys(value, pageKeys) || !count(value.offset) || !count(value.limit) || typeof value.hasMore !== 'boolean' || typeof value.canWrite !== 'boolean' ||
     !Array.isArray(value.coverage) || !value.coverage.every(filledText) || !Array.isArray(value.vessels) || !Array.isArray(value.items) ||
-    !value.vessels.every(v => object(v) && exactKeys(v, ['id', 'code', 'name', 'kind', 'canWrite']) && isGuid(v.id) && filledText(v.code) && filledText(v.name) && filledText(v.kind) && typeof v.canWrite === 'boolean')) invalid()
+    !value.vessels.every(v => object(v) && exactKeys(v, ['id', 'code', 'name', 'kind', 'canWrite', 'status']) && isVesselStatus(v.status) && isGuid(v.id) && filledText(v.code) && filledText(v.name) && filledText(v.kind) && typeof v.canWrite === 'boolean')) invalid()
   const named = new Set((value.vessels as { id: string }[]).map(v => v.id))
   if (!value.items.every(i => object(i) && exactKeys(i, itemKeys) && isGuid(i.id) && oneOf(i.state, voiceStates) && oneOf(i.origin, voiceOrigins) && maybeText(i.eventType) && maybeText(i.location) &&
     maybeText(i.occurredAt) && count(i.missingCount) && count(i.revision) && typeof i.savedAt === 'string' && isGuid(i.vesselId) && filledText(i.vesselCode) && filledText(i.vesselName) &&

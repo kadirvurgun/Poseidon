@@ -8,6 +8,7 @@ import { EnterpriseActions, EnterprisePageHeader } from './EnterprisePatterns'
 import { EnterpriseChrome } from './EnterpriseChrome'
 import { ApiError, session as readSession, type Session } from './api'
 import { isGuid } from './identifiers'
+import { businessProblemMessage } from './request-problem'
 import { answers, emptyControl, emptyHazard, emptyPermit, emptySimopsReview, exactSimopsMatches, hazardsFromRisk, parseReading, permitApi, permitFieldErrors, permitPath, permitScreens, reasonSteps, simopsPath, teamRoles,
   decodePermit, type Permit, type PermitCheck, type PermitContent, type PermitEquipment, type PermitOptions, type PermitPage, type PermitScreen, type PermitStep, type SimopsReview,
   type SimopsReviewContent } from './permit-api'
@@ -134,7 +135,8 @@ function Surface({ route, language, onLanguage, go }: { route: PermitRoute; lang
 }
 
 function IssueMessage({ t, issue, onReload }: { t: Copy; issue: Issue; onReload: () => void }) {
-  const title = issue.code ? say(t, 'e_' + issue.code, t.error) : t.error
+  // B1: a new permit on a retired vessel is refused (409 vessel_retired); the shared problem wording names that, not a generic error.
+  const title = issue.code === 'vessel_retired' ? businessProblemMessage(issue.code) : issue.code ? say(t, 'e_' + issue.code, t.error) : t.error
   return <StateMessage kind={issue.kind === 'offline' ? 'offline' : issue.kind === 'incomplete' ? 'warning' : 'error'} title={title}
     actions={issue.kind === 'conflict' || issue.kind === 'stale' ? <Button variant="outline" onClick={onReload}>{t.reload}</Button> : undefined}>
     {issue.missing.length > 0 && <ul className="ptw-reasons" data-testid="refusal-reasons">{issue.missing.map(m => <li key={m}>{say(t, 'r_' + m, say(t, 'f_' + m))}</li>)}</ul>}

@@ -5,7 +5,9 @@ namespace Poseidon.Api;
 
 // OP-01 (docs/analysis/product-ux-gap-20261211.md §2.2): an operation list opens on every vessel the reader may see. The vessel filter
 // and the New dialog read this list; CanWrite is the create predicate of the module for that vessel, decided on the server.
-public sealed record OperationVesselDto(Guid Id, string Code, string Name, string Kind, bool CanWrite);
+// B1: Status (Active|Retired) marks a retired vessel: it stays in the filter (history) but is not offered for New. CanWrite stays the
+// module write predicate (it also gates updates of existing records, which a retired vessel still allows).
+public sealed record OperationVesselDto(Guid Id, string Code, string Name, string Kind, bool CanWrite, string Status);
 
 internal static class OperationVesselList
 {
@@ -38,7 +40,7 @@ internal static class OperationVesselList
     }
 
     internal static OperationVesselDto[] Describe(IEnumerable<Vessel> vessels, Func<Guid, bool> canWrite) =>
-        [.. vessels.Select(v => new OperationVesselDto(v.Id, v.Code, v.Name, v.Kind.ToString(), canWrite(v.Id)))];
+        [.. vessels.Select(v => new OperationVesselDto(v.Id, v.Code, v.Name, v.Kind.ToString(), canWrite(v.Id), v.Status))];
 
     // OP-02: the coverage of a page. Only a page without a vessel filter can be cut by the vessel bound.
     internal static string[] Coverage(bool limited, Guid? filter) => limited && filter == null ? [VesselLimitExceeded] : [];

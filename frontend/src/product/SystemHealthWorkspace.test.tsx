@@ -19,7 +19,7 @@ beforeEach(() => {
   vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true)
   vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
   vi.mocked(api.session).mockResolvedValue({ authenticated: true, canRead: true, actorId: tenant, tenantId: tenant, tenantName: 'FICTIONAL tenant', csrfToken: 'synthetic-only', setupRequired: false, canCreate: false, canReadCompanies: false, canSearch: false })
-  vi.mocked(api.vessels).mockResolvedValue({ items: [{ id: healthVessel, companyId: tenant, code: 'SYN-1', name: 'FICTIONAL vessel', kind: 'Ship', version: 1, canEdit: false }], offset: 0, limit: 25, hasMore: false })
+  vi.mocked(api.vessels).mockResolvedValue({ items: [{ id: healthVessel, companyId: tenant, code: 'SYN-1', name: 'FICTIONAL vessel', kind: 'Ship', status: 'Active', version: 1, canEdit: false }], offset: 0, limit: 25, hasMore: false })
   vi.mocked(loadSystemHealth).mockResolvedValue(unobservedHealth())
   // S11 WP-B: a membership without pilot read/contribute renders no pilot panel.
   vi.mocked(loadPilotCapabilities).mockResolvedValue({ canContribute: false, canRead: false, retentionState: 'UNCONFIGURED', retentionDays: null, schemaVersion: 'pilot-event.v1',

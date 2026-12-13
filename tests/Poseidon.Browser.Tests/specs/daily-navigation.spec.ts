@@ -5,7 +5,7 @@ import { dailyActor, dailyCapsFixture, dailyPageFixture, dailyVessel } from '../
 // Authored; execution is deferred to the larger actual PR gate.
 async function openDraft(page: Page) {
     let writes = 0;
-    const vessel = { id: dailyVessel, companyId: dailyActor, code: 'SYN', name: 'FICTIONAL daily vessel', kind: 'Ship', version: 1, canEdit: true };
+    const vessel = { id: dailyVessel, companyId: dailyActor, code: 'SYN', name: 'FICTIONAL daily vessel', kind: 'Ship', status: 'Active', version: 1, canEdit: true };
     await page.route('**/api/v1/**', async (route) => {
         const request = route.request(), path = new URL(request.url()).pathname;
         if (request.method() !== 'GET') {

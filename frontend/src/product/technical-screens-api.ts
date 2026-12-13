@@ -1,4 +1,5 @@
 import { ApiError, request } from './api'
+import { isVesselStatus, type VesselStatus } from './directory-contract'
 import { calendar, timestamp } from './date-validation'
 import { isGuid } from './identifiers'
 import { validAssetDetails, type AssetDetails } from './technical-details'
@@ -11,7 +12,7 @@ export type HistoryEntry = { workOrderId: string; workOrderRevision: number; sta
 export type SourceState = 'AVAILABLE' | 'UNKNOWN' | 'ACCESS_REQUIRED'
 type View<T> = { vesselId: string; state: 'AVAILABLE' | 'UNKNOWN'; reason: string | null; asOf: string; items: T[] }
 // OP-02: the history names the reader's vessels; coverage says when that list was cut.
-export type HistoryView = Omit<View<HistoryEntry>, 'vesselId'> & { vesselId: string | null; vessels: { id: string; code: string; name: string; kind: string; canWrite: boolean }[]; coverage: string[] }
+export type HistoryView = Omit<View<HistoryEntry>, 'vesselId'> & { vesselId: string | null; vessels: { id: string; code: string; name: string; kind: string; status: VesselStatus; canWrite: boolean }[]; coverage: string[] }
 export type NextDue = { state: 'Due' | 'NotDue' | 'ReviewRequired'; reason: string; date: string | null; meter: string | null; planId: string }
 export type AssetEntry = { assetId: string; code: string | null; name: string | null; systemFamily: string | null; maker: string | null; model: string | null; serialNumber: string | null
   criticality: 'CRITICAL' | 'IMPORTANT' | 'STANDARD' | 'UNKNOWN'; status: string; responsibleRoleId: string | null; lastMaintenance: string | null; nextDue: NextDue | null
@@ -47,7 +48,7 @@ function view(v: unknown, vessel: string | null, extra: readonly string[], item:
   return v
 }
 function vesselsNamed<T extends Record<string, unknown>>(v: T): T {
-  if (!Array.isArray(v.vessels) || !v.vessels.every(x => exact(x, ['id', 'code', 'name', 'kind', 'canWrite']) && isGuid(x.id) && typeof x.code === 'string' && typeof x.name === 'string' &&
+  if (!Array.isArray(v.vessels) || !v.vessels.every(x => exact(x, ['id', 'code', 'name', 'kind', 'canWrite', 'status']) && isVesselStatus(x.status) && isGuid(x.id) && typeof x.code === 'string' && typeof x.name === 'string' &&
     typeof x.kind === 'string' && typeof x.canWrite === 'boolean') || !Array.isArray(v.coverage) || !v.coverage.every(c => typeof c === 'string')) fail()
   const named = new Set((v.vessels as { id: string }[]).map(x => x.id))
   if (v.vesselId === null && Array.isArray(v.items) && v.items.some(i => !named.has((i as { vesselId: string }).vesselId))) fail()

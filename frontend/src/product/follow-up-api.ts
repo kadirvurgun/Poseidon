@@ -1,4 +1,5 @@
 import { ApiError, request } from './api'
+import { isVesselStatus, type VesselStatus } from './directory-contract'
 import { calendar, timestamp } from './date-validation'
 import { isGuid } from './identifiers'
 import { company, filled, flag, guid, list, maybe, one, person, shape, whole } from './integration-definition-api'
@@ -19,7 +20,7 @@ export type RecommendationEvent = { revision: number; state: RecommendationState
 export type Recommendation = { vesselId: string; row: RecommendationRow; text: string | null; version: number; revision: number; history: RecommendationEvent[]; people: Person[]; owners: Person[]; steps: Step[]; canPlan: boolean; sourceVersion: string }
 export type ReportRecommendation = { id: string; revision: number; reference: string; serviceProvider: string | null; text: string }
 // OP-06: vesselId is the vessel the inbox was read for, null for the all-vessel inbox; vessels are the reader's vessels with the create right per vessel.
-export type InboxVessel = { id: string; code: string; name: string; kind: string; canWrite: boolean }
+export type InboxVessel = { id: string; code: string; name: string; kind: string; canWrite: boolean; status: VesselStatus }
 export type RecommendationInbox = { schemaVersion: string; vesselId: string | null; asOf: string; items: RecommendationRow[]; offset: number; limit: number; hasMore: boolean; canWrite: boolean; reportsReadable: boolean; reports: ReportRecommendation[]; people: Person[]; aiOrigin: 'NOT_CONFIGURED'
   vessels: InboxVessel[]; coverage: string[] }
 
@@ -37,7 +38,7 @@ const event = shape({ revision, state, reasonCode: filled, reason: maybe(filled)
 const detail = all(shape({ vesselId: guid, row, text: maybe(filled), version: whole(0), revision, history: list(event), people: list(person), owners: list(person), steps: list(one(steps)), canPlan: flag, sourceVersion: filled }),
   // The text of a changed report is never shown as the current one.
   rule<Recommendation>(d => d.row.vesselId === d.vesselId && (d.row.source?.state !== 'STALE' || d.text === null && !d.canPlan && d.steps.every(s => s === 'CANCEL'))))
-const inboxVessel = shape({ id: guid, code: filled, name: filled, kind: filled, canWrite: flag })
+const inboxVessel = shape({ id: guid, code: filled, name: filled, kind: filled, canWrite: flag, status: isVesselStatus })
 const inbox = all(shape({ schemaVersion: one(['recommendation-inbox.v1']), vesselId: maybe(guid), asOf: timestamp, items: list(row), offset: whole(0), limit: revision, hasMore: flag, canWrite: flag, reportsReadable: flag,
   reports: list(shape({ id: guid, revision, reference: filled, serviceProvider: maybe(filled), text: filled })), people: list(person), aiOrigin: one(['NOT_CONFIGURED']), vessels: list(inboxVessel), coverage: list(filled) }),
 rule<RecommendationInbox>(v => v.reportsReadable || v.reports.length === 0 && v.items.every(i => i.origin === 'PERSON')),

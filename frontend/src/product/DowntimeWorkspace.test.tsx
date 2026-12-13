@@ -8,7 +8,7 @@ import { downtimeActor, downtimeCapsFixture, downtimeId, downtimeOriginFixture, 
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status });
 function transport() {
     const state = { actor: downtimeActor, writable: true, writeStatus: 200, refusal: null as unknown, readStatus: 200, originStatus: 200, linked: false, sessionDenied: false, denyAfterReceipt: false, kind: 'Ship', originKinds: ['Defect', 'WorkOrder', 'Engine'] }, rows = new Map<string, DowntimeRecord>([[downtimeId, downtimeRecordFixture()]]), receipts = new Map<string, DowntimeRecord>();
-    const ship = () => ({ id: downtimeVessel, companyId: downtimeTenant, code: 'SYN-DOWNTIME', name: 'Synthetic operational ship', kind: state.kind, version: 1, canEdit: true });
+    const ship = () => ({ id: downtimeVessel, companyId: downtimeTenant, code: 'SYN-DOWNTIME', name: 'Synthetic operational ship', kind: state.kind, status: 'Active', version: 1, canEdit: true });
     const fetch = vi.fn(async (url: string, init?: RequestInit) => {
         const path = new URL(url, 'https://synthetic.invalid').pathname;
         if (path === '/api/v1/auth/session')

@@ -141,7 +141,7 @@ describe('DEV-103 service and engineer report', () => {
       if (path === '/api/v1/service-reports' && !init?.method) return json({ items: [{ id: techReport, reportNo: 'FICTIONAL-SR-1', serviceProvider: 'FICTIONAL Marine Services',
         serviceDate: '2026-11-01', state: 'SUBMITTED', revision: 2, assetId: null, workOrderId: null, verifiedRevision: null, savedAt: '2026-11-20T08:00:00Z', provenance: 'UserDeclaredUnverified',
         vesselId: techVessel, vesselCode: 'FICTIONAL-V1', vesselName: 'Synthetic Tug' }], offset: 0, limit: 25, hasMore: false, canWrite: true,
-        vessels: [{ id: techVessel, code: 'FICTIONAL-V1', name: 'Synthetic Tug', kind: 'Tug', canWrite: true }], coverage: [] })
+        vessels: [{ id: techVessel, code: 'FICTIONAL-V1', name: 'Synthetic Tug', kind: 'Tug', status: 'Active', canWrite: true }], coverage: [] })
       if (path === '/api/v1/service-reports/capabilities') return json({ vesselId: techVessel, canRead: true, canWrite: true, canVerify: false, canLinkWorkOrder: false,
         canLinkDefect: false, canAttachEvidence: false, measurementResults: [] })
       if (path === `/api/v1/equipment-hierarchy/${techVessel}`) return json({ complete: true, canWrite: false, canReadHistory: false, items: [] })

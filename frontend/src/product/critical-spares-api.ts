@@ -1,4 +1,5 @@
 import { ApiError, request } from './api'
+import { isVesselStatus, type VesselStatus } from './directory-contract'
 import { isGuid } from './identifiers'
 import { calendar, timestamp } from './date-validation'
 import { isReferenceToken } from './record-reference-api'
@@ -37,7 +38,7 @@ export type Requisition = { id: string; vesselId: string; vesselCode: string; ve
   approvedQuantity: string | null; decidedAt: string | null; reasonCode: RejectReason | null; proposedByCurrentActor: boolean; decidedByCurrentActor: boolean; partNumber: string; name: string; unit: string
   erpReference: ErpReference | null; transition: 'PROPOSE' | 'APPROVE' | 'REJECT'; hash: string; savedAt: string; currentRevision: boolean; canDecide: boolean; erpBoundary: typeof erpBoundary }
 // OP-02: vessels names the reader's vessels (canWrite = may propose there); coverage says when that list was cut.
-export type SupplyVessel = { id: string; code: string; name: string; kind: string; canWrite: boolean }
+export type SupplyVessel = { id: string; code: string; name: string; kind: string; canWrite: boolean; status: VesselStatus }
 export type RequisitionPage = { items: Requisition[]; offset: number; limit: 25; hasMore: boolean; vessels: SupplyVessel[]; coverage: string[] }
 export type SupplyCommand = { vessel: string; key: string; path: string; method: 'POST' | 'PUT'; body: string }
 
@@ -101,7 +102,7 @@ export function decodeRequisition(v: unknown, vessel: string | null): Requisitio
     v.erpReference.referenceId !== v.id || v.erpReference.vesselId !== v.vesselId || v.erpReference.quantity !== v.approvedQuantity || v.erpReference.boundary !== erpBoundary)) fail()
   return v as Requisition
 }
-const supplyVessels = (v: unknown) => Array.isArray(v) && v.length <= 1000 && v.every(x => exact(x, ['id', 'code', 'name', 'kind', 'canWrite']) && isGuid(x.id) && str(x.code, 64) && str(x.name, 200) &&
+const supplyVessels = (v: unknown) => Array.isArray(v) && v.length <= 1000 && v.every(x => exact(x, ['id', 'code', 'name', 'kind', 'canWrite', 'status']) && isVesselStatus(x.status) && isGuid(x.id) && str(x.code, 64) && str(x.name, 200) &&
   str(x.kind, 16) && typeof x.canWrite === 'boolean')
 const vesselQuery = (vessel: string) => { if (!isGuid(vessel)) throw new ApiError(400, 'invalid_context'); return 'vesselId=' + vessel }
 const offsetQuery = (offset: number) => { if (!int(offset, 0, 100000)) throw new ApiError(400, 'invalid_context'); return offset ? '&offset=' + offset : '' }

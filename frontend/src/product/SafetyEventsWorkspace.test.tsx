@@ -27,7 +27,7 @@ const page = (patch: Record<string, unknown> = {}) => ({ items: [{ id: eventId, 
 
 // OP-01: the list without a vessel names the vessels and has no per-vessel blockers or capabilities.
 const fleetPage = () => ({ ...page(), items: page().items.map(i => ({ ...i, vesselId: vessel, vesselCode: 'FICTIONAL-T1', vesselName: 'Synthetic Tug' })), blockers: null, capabilities: null,
-  vessels: [{ id: vessel, code: 'FICTIONAL-T1', name: 'Synthetic Tug', kind: 'Tug', canWrite: true }], coverage: [] })
+  vessels: [{ id: vessel, code: 'FICTIONAL-T1', name: 'Synthetic Tug', kind: 'Tug', status: 'Active', canWrite: true }], coverage: [] })
 const fetcher = vi.fn()
 let commands: { url: string; init: RequestInit }[] = []
 let detailBody: unknown = event(), commandResponse: () => Response = () => json(event())

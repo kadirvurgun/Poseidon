@@ -42,6 +42,18 @@ public sealed class VesselRegistryPolicyTests
 
     [Fact]
     [Trait("Requirement", "MD-01")]
+    public void Only_an_active_vessel_accepts_new_operational_records()
+    {
+        // B1: a retired vessel keeps its history but takes no new record; anything unknown fails closed.
+        Assert.True(VesselRegistryPolicy.AcceptsNewRecords(VesselRegistryPolicy.Active));
+        Assert.False(VesselRegistryPolicy.AcceptsNewRecords(VesselRegistryPolicy.Retired));
+        Assert.False(VesselRegistryPolicy.AcceptsNewRecords(null));
+        Assert.False(VesselRegistryPolicy.AcceptsNewRecords("active"));
+        Assert.Equal("vessel_retired", VesselRegistryPolicy.RetiredRefusal);
+    }
+
+    [Fact]
+    [Trait("Requirement", "MD-01")]
     public void Search_and_sort_keys_are_bounded()
     {
         Assert.True(VesselRegistryPolicy.IsSearch(null));

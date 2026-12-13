@@ -11671,7 +11671,8 @@
       "truncated": "Näytetään ensimmäiset {{count}} tietuetta. Käytä alussuodatinta nähdäksesi lisää.",
       "allVessels": "Kaikki alukset",
       "backToAll": "Takaisin kaikkien alusten luetteloon",
-      "noWritable": "Ei alusta, jolle voisit avata tietueen."
+      "noWritable": "Ei alusta, jolle voisit avata tietueen.",
+      "retired": "Ei käytössä"
     },
     "TugFleet_tsx_copy": {
       "jobs": "Hinaajatyöt",

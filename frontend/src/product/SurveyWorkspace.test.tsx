@@ -82,7 +82,7 @@ describe('all vessels (OP-04)', () => {
     vi.spyOn(api, 'session').mockResolvedValue({ authenticated: true, canRead: true, tenantId: surveyCertificateId, actorId: surveyChecklistId, csrfToken: 'csrf' } as api.Session)
     vi.spyOn(api, 'vessels').mockResolvedValue({ items: [], offset: 0, limit: 25, hasMore: false })
     vi.spyOn(surveyApi, 'listAll').mockResolvedValue({ items: [{ ...checklistFixture(), vesselCode: 'FICTIONAL-V1', vesselName: 'Synthetic Tug' }], offset: 0, limit: 25, hasMore: false,
-      vessels: [{ id: surveyVessel, code: 'FICTIONAL-V1', name: 'Synthetic Tug', kind: 'Tug', canWrite: true }], coverage: [] })
+      vessels: [{ id: surveyVessel, code: 'FICTIONAL-V1', name: 'Synthetic Tug', kind: 'Tug', status: 'Active', canWrite: true }], coverage: [] })
     render(<SurveyWorkspace/>)
     const grid = await screen.findByRole('table')
     await userEvent.setup().dblClick(within(grid).getByText('FICTIONAL-V1 · Synthetic Tug'))

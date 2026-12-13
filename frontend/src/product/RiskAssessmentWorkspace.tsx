@@ -19,7 +19,7 @@ import './risk-workspace.css'
 import { DateTimeText } from '../components/DateTimeText'
 import { SystemValue } from '../components/CodeLabel'
 import { presentTitle } from '../lib/synthetic-text'
-import { problemText } from './request-problem'
+import { businessProblemMessage, problemText } from './request-problem'
 import { DataTable, RecordForm, RecordFormActions, RecordFormSection, RecordSummaryPanel, RecordTypeTile, StepProgress, linearSteps, patternText } from '../components/patterns'
 import { navigateTo } from './app-navigation';
 import { OperationGrid, operationCopy } from './OperationGrid'
@@ -114,7 +114,8 @@ function RiskAssessmentSurface({ route, language, onLanguage, onNavigate }: { ro
   const command = (method: 'POST' | 'PUT', suffix: string, body: unknown) => route.vessel && execute(freezeRiskCommand(method, assessmentPath(route.vessel, suffix), body, route.vessel))
 
   const record = loaded?.record, caps = loaded?.caps
-  const refusal = linkRefusal(refused, field => fieldWord(t, field), language)
+  // B1: a new assessment on a retired vessel is refused (409 vessel_retired) with the shared problem wording.
+  const refusal = refused?.code === 'vessel_retired' ? businessProblemMessage(refused.code, language) : linkRefusal(refused, field => fieldWord(t, field), language)
   const missing = refused && Object.keys(refused.errors).length > 0 ? Object.keys(refused.errors) : record?.blockers
   const description = <span className="risk-gate-notice">{t.gateNotice}</span>
   // DESIGN-D2: the shared shell wrapper (layout + U-12 table rules apply only inside .product-shell/.enterprise-shell).

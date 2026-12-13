@@ -25,7 +25,7 @@ function fixture(post: (command: Command, attempt: Attempt) => Promise<Response>
         key: headers['Idempotency-Key'], csrf: headers['X-CSRF-TOKEN'], sessions: state.sessions }
       state.attempts.push(attempt); return post(JSON.parse(attempt.body), attempt)
     }
-    if (url.includes('/vessels?')) return response({ items: [{ id: controlVessel, name: 'FICTIONAL owning Ship', companyId: controlId, code: 'F1', kind: 'Ship', version: 1, canEdit: true }], offset: 0, limit: 25, hasMore: false })
+    if (url.includes('/vessels?')) return response({ items: [{ id: controlVessel, name: 'FICTIONAL owning Ship', companyId: controlId, code: 'F1', kind: 'Ship', status: 'Active', version: 1, canEdit: true }], offset: 0, limit: 25, hasMore: false })
     if (url.includes('/regulatory-source-governance/')) { state.acknowledgmentReads++; return state.acknowledgment ?? response({ items: [], hasMore: false, actions: [], authorities: [], owners: [] }) }
     if (url.includes('/owners?')) return state.ownerResponse ?? response({ items: state.owners })
     if (url.includes('/orphans?')) return response({ available: false, reason: 'AUTHORITATIVE_APPLICABILITY_UNAVAILABLE', draftCriticalOrphans: [], uncontrolledObligations: [], offset: 0, hasMore: false })

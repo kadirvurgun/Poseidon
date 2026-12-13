@@ -5,7 +5,7 @@ import { shipOpsOriginPinFixture, shipOpsRecordFixture, shipOpsTenant, shipOpsVe
 // pinned single-entry reuse and the absence of any second entry form or write. Not server authorization evidence.
 test('ship demo walks Departure -> Noon/Daily -> Fuel/BDN -> SOF -> Downtime -> Readiness without a second entry form', async ({ page }) => {
     let writes = 0;
-    const vessel = { id: shipOpsVessel, companyId: shipOpsTenant, code: 'SYN', name: 'FICTIONAL demo vessel', kind: 'Ship', version: 1, canEdit: false };
+    const vessel = { id: shipOpsVessel, companyId: shipOpsTenant, code: 'SYN', name: 'FICTIONAL demo vessel', kind: 'Ship', status: 'Active', version: 1, canEdit: false };
     const pinned = { ...shipOpsRecordFixture('Fuel'), origin: shipOpsOriginPinFixture() };
     await page.route('**/api/v1/**', async (route) => {
         const request = route.request(), path = new URL(request.url()).pathname;

@@ -177,6 +177,24 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
                     await context.Response.WriteAsJsonAsync(new { code = "service_unavailable", correlationId = context.TraceIdentifier });
                 }
             }
+            catch (VesselRetiredException exception)
+            {
+                // B1: the audited SaveChanges refused a new record on a retired vessel; nothing was written (the unit of work and any
+                // open transaction are discarded with the request). One fixed refusal code, attributed and audited like a denial.
+                if (context.Response.HasStarted) throw;
+                try
+                {
+                    await context.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(context, "AccessDenied",
+                        Poseidon.Domain.VesselRegistryPolicy.RetiredRefusal, resourceId: exception.VesselId);
+                    await Results.Problem(statusCode: 409, title: Poseidon.Domain.VesselRegistryPolicy.RetiredRefusal, extensions: new Dictionary<string, object?>
+                        { ["code"] = Poseidon.Domain.VesselRegistryPolicy.RetiredRefusal, ["correlationId"] = context.TraceIdentifier }).ExecuteAsync(context);
+                }
+                catch (AuditUnavailableException)
+                {
+                    context.Response.StatusCode = 503;
+                    await context.Response.WriteAsJsonAsync(new { code = "service_unavailable", correlationId = context.TraceIdentifier });
+                }
+            }
             catch (Exception exception) when (exception is AuditUnavailableException or Npgsql.NpgsqlException or System.Security.Cryptography.CryptographicException)
             {
                 if (context.Response.HasStarted) throw;

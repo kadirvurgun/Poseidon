@@ -29,7 +29,7 @@ public static partial class TugEndpoints
             q.Length > 100 || q.Any(char.IsControl))
             return await Fail(h, 400, "invalid_request");
         var tugs = await Tugs(db, a).AsNoTracking().OrderBy(v => v.Code).ThenBy(v => v.Id).Take(OperationVesselList.MaxVessels + 1)
-            .Select(v => new { v.Id, v.Code, v.Name }).ToArrayAsync(ct);
+            .Select(v => new { v.Id, v.Code, v.Name, v.Status }).ToArrayAsync(ct);
         var limited = tugs.Length > OperationVesselList.MaxVessels; if (limited) tugs = tugs[..OperationVesselList.MaxVessels];
         if (filter is { } f && !await Tugs(db, a).AnyAsync(v => v.Id == f, ct)) return await Fail(h, 404, "resource_not_found");
         var ids = filter is { } one ? [one] : tugs.Select(v => v.Id).ToArray();
@@ -38,10 +38,10 @@ public static partial class TugEndpoints
             .OrderBy(j => j.RequestedStart == null).ThenByDescending(j => j.RequestedStart).ThenBy(j => j.Id).Take(FleetPage + 1).ToArrayAsync(ct);
         var names = tugs.ToDictionary(v => v.Id);
         if (filter is { } named && !names.ContainsKey(named))
-            names[named] = await Tugs(db, a).AsNoTracking().Where(v => v.Id == named).Select(v => new { v.Id, v.Code, v.Name }).SingleAsync(ct);
+            names[named] = await Tugs(db, a).AsNoTracking().Where(v => v.Id == named).Select(v => new { v.Id, v.Code, v.Name, v.Status }).SingleAsync(ct);
         var items = rows.Take(FleetPage).Select(j => new TugFleetJobDto(j.Id, j.VesselId, names[j.VesselId].Code, names[j.VesselId].Name, j.JobNumber, j.Status, j.Priority,
             j.JobType, j.AssistedVessel, j.RequestedStart, j.RequestedEnd, TugRequestPolicy.Missing(j.Inputs()).Length, j.SavedAt)).ToArray();
-        var fleet = tugs.Select(v => new OperationVesselDto(v.Id, v.Code, v.Name, VesselKind.Tug.ToString(), Write(a, v.Id))).ToArray();
+        var fleet = tugs.Select(v => new OperationVesselDto(v.Id, v.Code, v.Name, VesselKind.Tug.ToString(), Write(a, v.Id), v.Status)).ToArray();
         await Observe(h, "Success", filter);
         return Results.Ok(new TugFleetJobPageDto(items, rows.Length > FleetPage, filter is { } w ? Write(a, w) : fleet.Any(v => v.CanWrite), fleet,
             OperationVesselList.Coverage(limited, filter)));

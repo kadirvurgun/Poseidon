@@ -1,5 +1,6 @@
 import { reportingAreas, ruleRef, type RuleRef } from './company-rule-api'
 import { ApiError, request } from './api'
+import { isVesselStatus, type VesselStatus } from './directory-contract'
 import { isGuid } from './identifiers'
 import type { Command } from './tug-readiness-api'
 
@@ -63,13 +64,13 @@ export type Page = { items: ListItem[]; offset: number; limit: number; hasMore: 
 // OP-01: the list without a vessel — rows of every vessel in scope, the scoped vessels (canWrite = may report there) and no
 // per-vessel blockers or capabilities (they describe one vessel and must not read as an all-clear).
 export type FleetItem = ListItem & { vesselId: string; vesselCode: string; vesselName: string }
-export type FleetVessel = { id: string; code: string; name: string; kind: string; canWrite: boolean }
+export type FleetVessel = { id: string; code: string; name: string; kind: string; canWrite: boolean; status: VesselStatus }
 export type FleetPage = { items: FleetItem[]; offset: number; limit: number; hasMore: boolean; vessels: FleetVessel[]; coverage: string[] }
 export function decodeFleetPage(v: unknown): FleetPage {
   if (!object(v) || !Array.isArray(v.items) || !int(v.offset) || !int(v.limit, 1) || typeof v.hasMore !== 'boolean' || !Array.isArray(v.vessels) || !Array.isArray(v.coverage) ||
     v.blockers !== null || v.capabilities !== null) fail()
   const vessels = new Set<string>()
-  for (const x of v.vessels as unknown[]) { if (!object(x) || !isGuid(x.id) || typeof x.code !== 'string' || typeof x.name !== 'string' || typeof x.canWrite !== 'boolean') fail(); vessels.add(x.id as string) }
+  for (const x of v.vessels as unknown[]) { if (!object(x) || !isGuid(x.id) || typeof x.code !== 'string' || typeof x.name !== 'string' || typeof x.canWrite !== 'boolean' || !isVesselStatus(x.status)) fail(); vessels.add(x.id as string) }
   // A row of a vessel the page does not name is a contract failure.
   for (const i of v.items as unknown[]) if (!object(i) || !isGuid(i.id) || !oneOf(i.state, eventStates) || typeof i.mine !== 'boolean' || !isGuid(i.vesselId) || !vessels.has(i.vesselId as string) ||
     typeof i.vesselCode !== 'string' || typeof i.vesselName !== 'string') fail()

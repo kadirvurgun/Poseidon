@@ -92,6 +92,8 @@ public static class SecurityEventCodes
     [
         "Attempted", "Authorized", "Denied", "Failed", "equipment_differs_from_plan", "job_differs_from_plan", "asset_context_stale", "plan_context_stale", "origin_context_stale",
         "Invalid", "NotFound", "SetupRequired", "Success", "Unavailable",
+        // B1: a new operational record on a retired vessel (AccessDenied; Startup maps VesselRetiredException).
+        "vessel_retired",
         "Unauthenticated", "acknowledgment_role_required", "assignment_policy_denied", "attestation_authority_changed",
         "attestation_policy_mismatch", "authoritative_evaluation_unavailable", "catalog_authority_changed", "catalog_version_reused",
         "catalog_incomplete", "invalid_transition", "command_outcome_withheld",

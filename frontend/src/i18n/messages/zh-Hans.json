@@ -11671,7 +11671,8 @@
       "truncated": "仅显示前 {{count}} 条记录。使用船舶筛选查看更多。",
       "allVessels": "全部船舶",
       "backToAll": "返回全部船舶列表",
-      "noWritable": "没有您可以创建记录的船舶。"
+      "noWritable": "没有您可以创建记录的船舶。",
+      "retired": "停用"
     },
     "TugFleet_tsx_copy": {
       "jobs": "拖轮作业",

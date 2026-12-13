@@ -1,4 +1,5 @@
 import { ApiError, request } from './api'
+import { isVesselStatus, type VesselStatus } from './directory-contract'
 import { isGuid } from './identifiers'
 import { timestamp, calendar } from './date-validation'
 import { dailyFields, type DailyKind, type DailyFields } from './daily-report-fields'
@@ -75,14 +76,14 @@ export function decodeNoonSummary(value: unknown, vessel: string, offset: number
 // it is never reviewed-as-verified or ready. Fleet names the module's vessels with the server's create predicate per vessel.
 export type DailyFleetItem = Readonly<{ id: string; vesselId: string; vesselCode: string; vesselName: string; kind: DailyKind; revision: number; day: { state: 'Missing' | 'Unknown' | 'Known'; value: string | null }
   reviewState: 'PENDING' | 'RECORDED_UNASSESSED'; provenance: 'UserDeclaredUnverified' | 'SyntheticUnverified'; savedAt: string }>
-export type DailyFleetVessel = Readonly<{ id: string; code: string; name: string; kind: 'Ship' | 'Tug'; canWrite: boolean }>
+export type DailyFleetVessel = Readonly<{ id: string; code: string; name: string; kind: 'Ship' | 'Tug'; canWrite: boolean; status: VesselStatus }>
 export type DailyFleetPage = Readonly<{ items: DailyFleetItem[]; truncated: boolean; canWrite: boolean; fleet: DailyFleetVessel[]; coverage: string[] }>
 const fleetItemKeys = ['id', 'vesselId', 'vesselCode', 'vesselName', 'kind', 'revision', 'day', 'reviewState', 'provenance', 'savedAt']
 export function decodeDailyFleetPage(value: unknown, kind: DailyKind, vessel?: string): DailyFleetPage {
   if (!exact(value, ['items', 'truncated', 'canWrite', 'fleet', 'coverage']) || typeof value.truncated !== 'boolean' || typeof value.canWrite !== 'boolean' || !Array.isArray(value.items) ||
     !Array.isArray(value.fleet) || !Array.isArray(value.coverage) || value.items.length > 200 || value.fleet.length > 500 || value.coverage.some(code => code !== 'VesselScopeLimitExceeded')) fail()
   const fleet = value.fleet.map(v => {
-    if (!exact(v, ['id', 'code', 'name', 'kind', 'canWrite']) || !isGuid(v.id) || !text(v.code) || !text(v.name) || v.kind !== 'Ship' && v.kind !== 'Tug' || typeof v.canWrite !== 'boolean') fail()
+    if (!exact(v, ['id', 'code', 'name', 'kind', 'canWrite', 'status']) || !isVesselStatus(v.status) || !isGuid(v.id) || !text(v.code) || !text(v.name) || v.kind !== 'Ship' && v.kind !== 'Tug' || typeof v.canWrite !== 'boolean') fail()
     return v as DailyFleetVessel
   })
   const items = value.items.map(r => {

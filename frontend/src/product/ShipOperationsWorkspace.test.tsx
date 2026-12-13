@@ -16,7 +16,7 @@ function transport(kind: ShipOpsKind = 'Fuel') {
         if (path === '/api/v1/auth/session')
             return state.sessionDenied ? json({}, 403) : json({ authenticated: true, canRead: true, actorId: state.actor, tenantId: shipOpsTenant, csrfToken: 'synthetic-operational-csrf' });
         if (path === '/api/v1/vessels/' + shipOpsVessel)
-            return json({ id: shipOpsVessel, companyId: shipOpsTenant, code: 'SYN-OPS', name: 'Synthetic operations vessel', kind: 'Ship', version: 1, canEdit: state.writable });
+            return json({ id: shipOpsVessel, companyId: shipOpsTenant, code: 'SYN-OPS', name: 'Synthetic operations vessel', kind: 'Ship', status: 'Active', version: 1, canEdit: state.writable });
         if (path.includes('/ship-operation-origins/'))
             return json({ ...shipOpsOriginFixture(), current: state.originCurrent });
         if (path === api + '/capabilities')
@@ -39,7 +39,7 @@ function transport(kind: ShipOpsKind = 'Fuel') {
         if (path === api + (kind === 'Fuel' ? '/ledger' : '/timeline'))
             return json(kind === 'Fuel' ? fuelLedgerFixture() : portTimelineFixture());
         if (path === api)
-            return json({ items: [...rows.values()], offset: 0, limit: 25, hasMore: false, canWrite: state.writable, sourceVersion: shipOpsSourceVersion, offline: shipOpsCapsFixture(kind).offline, fleet: [{ id: shipOpsVessel, code: 'SYN-OPS', name: 'Synthetic operations vessel', kind: 'Ship', canWrite: state.writable }], coverage: state.coverage });
+            return json({ items: [...rows.values()], offset: 0, limit: 25, hasMore: false, canWrite: state.writable, sourceVersion: shipOpsSourceVersion, offline: shipOpsCapsFixture(kind).offline, fleet: [{ id: shipOpsVessel, code: 'SYN-OPS', name: 'Synthetic operations vessel', kind: 'Ship', status: 'Active', canWrite: state.writable }], coverage: state.coverage });
         const record = [...rows.values()].find(row => path === api + '/' + row.id || path === api + '/' + row.id + '/history');
         if (record && path.endsWith('/history'))
             return json({ items: [record], offset: 0, limit: 25, hasMore: false });

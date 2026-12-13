@@ -11671,7 +11671,8 @@
       "truncated": "Showing the first {{count}} records. Use the vessel filter to see more.",
       "allVessels": "All vessels",
       "backToAll": "Back to the list of all vessels",
-      "noWritable": "There is no vessel you can open a record for."
+      "noWritable": "There is no vessel you can open a record for.",
+      "retired": "Inactive"
     },
     "TugFleet_tsx_copy": {
       "jobs": "Tug jobs",

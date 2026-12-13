@@ -196,7 +196,7 @@ describe('CREW-ROSTER-01 authored component behavior; no backend execution claim
         const other = '33333333-3333-3333-3333-333333333333';
         const base = fetcher.getMockImplementation()!;
         fetcher.mockImplementation(async (path: string, init?: RequestInit) => path.includes('/vessels?')
-            ? json({ items: [{ id: other, companyId: vessel, code: 'SYN-2', name: 'FICTIONAL vessel 2', kind: 'Ship', version: 1, canEdit: false }], offset: 0, limit: 25, hasMore: false })
+            ? json({ items: [{ id: other, companyId: vessel, code: 'SYN-2', name: 'FICTIONAL vessel 2', kind: 'Ship', status: 'Active', version: 1, canEdit: false }], offset: 0, limit: 25, hasMore: false })
             : base(path, init));
         render(<CrewWorkspace vessel={vessel}/>);
         await english();

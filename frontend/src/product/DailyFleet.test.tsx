@@ -15,8 +15,8 @@ const T = '2026-11-20T08:00:00+00:00'
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
 const item = (patch: Record<string, unknown> = {}) => ({ id: rowA, vesselId: shipA, vesselCode: 'FICT-A', vesselName: 'FICTIONAL SHIP A', kind: 'Noon', revision: 1,
   day: { state: 'Known', value: '2026-11-20' }, reviewState: 'PENDING', provenance: 'UserDeclaredUnverified', savedAt: T, ...patch })
-const fleet = (canWriteB = false) => [{ id: shipA, code: 'FICT-A', name: 'FICTIONAL SHIP A', kind: 'Ship', canWrite: true },
-  { id: shipB, code: 'FICT-B', name: 'FICTIONAL SHIP B', kind: 'Ship', canWrite: canWriteB }]
+const fleet = (canWriteB = false) => [{ id: shipA, code: 'FICT-A', name: 'FICTIONAL SHIP A', kind: 'Ship', status: 'Active', canWrite: true },
+  { id: shipB, code: 'FICT-B', name: 'FICTIONAL SHIP B', kind: 'Ship', status: 'Active', canWrite: canWriteB }]
 const page = (items: unknown[], patch: Record<string, unknown> = {}) => ({ items, truncated: false, canWrite: true, fleet: fleet(), coverage: [], ...patch })
 const twoRows = () => page([item(), item({ id: rowB, vesselId: shipB, vesselCode: 'FICT-B', vesselName: 'FICTIONAL SHIP B', revision: 2, day: { state: 'Unknown', value: null }, reviewState: 'RECORDED_UNASSESSED' })])
 

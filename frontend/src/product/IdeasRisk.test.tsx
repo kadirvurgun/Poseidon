@@ -137,7 +137,7 @@ describe('registers of safety events and actions', () => {
     const action = { id: id(30), eventId: id(31), eventNo: 'EV-FIC-1', eventCategory: 'UNSAFE_CONDITION', kind: 'CORRECTIVE', title: 'FICTIONAL fix the railing', ownerId: other, dueDate: '2026-11-01', overdue: true, state: 'OPEN', effectiveness: 'PENDING', createdAt: at,
       vesselId: vessel, vesselCode: 'FICTIONAL-T1', vesselName: 'Synthetic Tug' }
     const register = { vesselId: vessel, asOf: '2026-12-05', items: [action], hasMore: false, sourceVersion: '61.01',
-      vessels: [{ id: vessel, code: 'FICTIONAL-T1', name: 'Synthetic Tug', kind: 'Tug', canWrite: true }], coverage: [] }
+      vessels: [{ id: vessel, code: 'FICTIONAL-T1', name: 'Synthetic Tug', kind: 'Tug', status: 'Active', canWrite: true }], coverage: [] }
     expect(readActionRoute({ pathname: '/app/action-plan', search: `?vessel=${vessel}&state=OPEN` })).toEqual({ vessel, state: 'OPEN', invalid: false })
     expect(() => decodeActionRegister({ ...register, items: [{ ...action, state: 'VERIFIED' }] }, vessel)).toThrow()
     serve(`/app/action-plan?vessel=${vessel}`, route => route === `safety-events/actions?vesselId=${vessel}` ? register : undefined); render(<ActionRegisterWorkspace/>)

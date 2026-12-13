@@ -1,7 +1,7 @@
 import { calendar, timestamp as date } from './date-validation'
 import { isGuid as guid } from './identifiers'
 import type { components } from '../generated/api'
-import type { Page, Vessel } from './directory-contract'
+import { isVesselStatus, type Page, type Vessel } from './directory-contract'
 import { ApiError, request } from './api'
 import { decodePlanningEvidence } from './tug-planning-api'
 import type { PlanningEvidence } from './tug-planning-api'
@@ -55,9 +55,9 @@ function sourceRef(x: unknown, owner: TodaySourceOwner, kind: string, id: string
     (absent ? x.revision === null && x.savedAt === null : integer(x.revision) && Number(x.revision) > 0 && date(x.savedAt))
 }
 function validVessel(x: unknown): x is Vessel {
-  return object(x) && exact(x, ['id', 'companyId', 'code', 'name', 'kind', 'version', 'canEdit']) && guid(x.id) && guid(x.companyId) &&
+  return object(x) && exact(x, ['id', 'companyId', 'code', 'name', 'kind', 'version', 'canEdit', 'status']) && guid(x.id) && guid(x.companyId) &&
     text(x.code, 64) && text(x.name, 200) && one(x.kind, ['Ship', 'Tug']) && integer(x.version) &&
-    Number(x.version) > 0 && Number(x.version) <= 4294967295 && typeof x.canEdit === 'boolean'
+    Number(x.version) > 0 && Number(x.version) <= 4294967295 && typeof x.canEdit === 'boolean' && isVesselStatus(x.status)
 }
 function fail(): never { throw new ApiError(502, 'invalid_today_contract') }
 export function decodeTodayVessels(x: unknown, offset: number): Page<Vessel> {

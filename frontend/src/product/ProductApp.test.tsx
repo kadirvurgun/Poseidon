@@ -88,7 +88,7 @@ describe('FOUNDATION-APP-01 product states (mocked HTTP, not backend acceptance)
                 return reply({ id: 'company-one', code: 'C1', name: 'Synthetic Company', version: 1, canEdit: false });
             if (url.includes('companies?'))
                 return reply({ items: [{ id: 'company-one', code: 'C1', name: 'Synthetic Company', version: 1, canEdit: false }], offset: 0, limit: 25, hasMore: false });
-            return reply({ items: [{ id: 'tug-one', companyId: 'company-one', code: 'T1', name: 'Synthetic Tug', kind: 'Tug', version: 1, canEdit: false }], offset: 0, limit: 25, hasMore: false });
+            return reply({ items: [{ id: 'tug-one', companyId: 'company-one', code: 'T1', name: 'Synthetic Tug', kind: 'Tug', status: 'Active', version: 1, canEdit: false }], offset: 0, limit: 25, hasMore: false });
         });
         vi.stubGlobal('fetch', fetchMock);
         const user = userEvent.setup();
@@ -107,7 +107,7 @@ describe('FOUNDATION-APP-01 product states (mocked HTTP, not backend acceptance)
     });
     it.each([
         { tab: 'Şirketler', rowName: 'Synthetic Company', detailUrl: '/api/v1/companies/company-one', listUrl: '/api/v1/companies?offset=0&limit=25', item: { id: 'company-one', code: 'C1', name: 'Synthetic Company', version: 1, canEdit: false } },
-        { tab: 'Filo', rowName: 'Synthetic Vessel', detailUrl: '/api/v1/vessels/vessel-one', listUrl: '/api/v1/vessels?offset=0&limit=25', item: { id: 'vessel-one', companyId: 'company-one', code: 'V1', name: 'Synthetic Vessel', kind: 'Ship', version: 1, canEdit: false } },
+        { tab: 'Filo', rowName: 'Synthetic Vessel', detailUrl: '/api/v1/vessels/vessel-one', listUrl: '/api/v1/vessels?offset=0&limit=25', item: { id: 'vessel-one', companyId: 'company-one', code: 'V1', name: 'Synthetic Vessel', kind: 'Ship', status: 'Active', version: 1, canEdit: false } },
     ])('keeps the selected $tab detail visible after selecting its row again', async ({ tab, rowName, detailUrl, listUrl, item }) => {
         const fetchMock = vi.fn(async (url: string) => {
             if (url.endsWith('auth/session'))

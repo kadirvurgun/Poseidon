@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 // Browser transport negative case only; no mock successful upload or backend authority claim.
 test('quarantined transport cannot be downloaded and malformed success is withheld', async ({ page }) => {
-    const vessel = { id: '10000000-0000-0000-0000-000000000001', companyId: '10000000-0000-0000-0000-000000000002', code: 'SYN', name: 'Synthetic Vessel', kind: 'Ship', version: 1, canEdit: false };
+    const vessel = { id: '10000000-0000-0000-0000-000000000001', companyId: '10000000-0000-0000-0000-000000000002', code: 'SYN', name: 'Synthetic Vessel', kind: 'Ship', status: 'Active', version: 1, canEdit: false };
     const pending = { id: '10000000-0000-0000-0000-000000000003', vesselId: vessel.id, name: 'quarantined.png', state: 'Receiving', length: 10, checksum: null, revision: null, version: 1 };
     let malformed = false;
     await page.route('**/api/v1/**', async (route) => {

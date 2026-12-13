@@ -8,7 +8,7 @@ import { profileFields, type ProfileContent } from './profile-contract'
 
 const vessel = '10000000-0000-0000-0000-000000000001', fileId = '10000000-0000-0000-0000-000000000002'
 const content = { ...Object.fromEntries(profileFields.map(([key]) => [key, { state: 'Missing', value: null }])), constructionRecord: null } as ProfileContent
-const profile = { tenantId: '10000000-0000-0000-0000-000000000003', vessel: { id: vessel, companyId: fileId, name: 'FICTIONAL ship', code: 'S1', kind: 'Ship', version: 1, canEdit: true }, version: 1, revision: 1, content, provenance: 'Synthetic', savedAt: '2026-11-02T00:00:00Z' }
+const profile = { tenantId: '10000000-0000-0000-0000-000000000003', vessel: { id: vessel, companyId: fileId, name: 'FICTIONAL ship', code: 'S1', kind: 'Ship', status: 'Active', version: 1, canEdit: true }, version: 1, revision: 1, content, provenance: 'Synthetic', savedAt: '2026-11-02T00:00:00Z' }
 const file = { id: fileId, vesselId: vessel, name: 'fictional-contract.png', state: 'CleanTransport', version: 1, revision: 1, checksum: 'A'.repeat(64), length: 4 }
 const files = { items: [file], offset: 0, hasMore: false, canWrite: false, available: true, maxBytes: 10000 }
 const response = (value: unknown, status = 200) => ({ ok: status === 200, status, json: async () => value }) as Response

@@ -1342,6 +1342,7 @@ public sealed class PoseidonDbContext(
         LocalIdentityStorage.Guard(changes);
         InvitationDeliveryStorage.Guard(changes);
         ControlledDocumentStorage.Guard(this, changes);
+        await RetiredVesselGuard.Guard(this, changes, asynchronous, cancellationToken);
         if (string.IsNullOrWhiteSpace(actor.Id) || string.IsNullOrWhiteSpace(actor.Type) || string.IsNullOrWhiteSpace(actor.CorrelationId))
             throw new InvalidOperationException("An authenticated or explicit system actor and correlation ID are required.");
         if (actor.Command != null && !actor.Command.IsValid)

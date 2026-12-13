@@ -11671,7 +11671,8 @@
       "truncated": "Zobrazeno prvních {{count}} záznamů. Pro další použijte filtr lodi.",
       "allVessels": "Všechny lodě",
       "backToAll": "Zpět na seznam všech lodí",
-      "noWritable": "Není loď, pro kterou můžete založit záznam."
+      "noWritable": "Není loď, pro kterou můžete založit záznam.",
+      "retired": "Neaktivní"
     },
     "TugFleet_tsx_copy": {
       "jobs": "Práce remorkérů",

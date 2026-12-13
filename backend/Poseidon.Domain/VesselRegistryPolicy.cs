@@ -23,6 +23,12 @@ public static class VesselRegistryPolicy
     public const int InMemoryLimit = 2000;
 
     public static bool IsStatus(string? value) => value is Active or Retired;
+
+    // B1 (product-ux-gap §2.2 delete rule): used master data is deactivated, never deleted, and a deactivated vessel accepts no
+    // NEW operational records while its history stays readable and exportable. Updates and closures of existing records stay
+    // allowed (open work is closed out after a sale); reactivation lifts the refusal. Fail-closed: only Active accepts.
+    public const string RetiredRefusal = "vessel_retired";
+    public static bool AcceptsNewRecords(string? status) => status == Active;
     public static bool IsParticularSort(string sort) => sort is "imo" or "flag" or "shipType" or "gt";
 
     // Classification filter: a definition id, or "none" for vessels without one.
