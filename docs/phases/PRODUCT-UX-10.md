@@ -39,3 +39,29 @@ Commit'ler: a5ab9d3f (backend, migration `20261213030811_OfflineLeaseWindows`), 
 - Yetkinin yeniden başlatmadan sonra korunması (PIN veya cihaz kilidi).
 - Pencere dışı yakalamanın reddedilmek yerine insan incelemesine gitmesi.
 - 2 dakikalık saat toleransı.
+
+## QA düzeltmeleri (bağımsız QA, 13.12.2026)
+Bağımsız QA açık bir fail-open yolu bulmadı; aşağıdaki kusurlar düzeltildi. Migration `20261213042144_OfflineLeaseWindowProvenance` (`LegacyDerived` sütunu).
+
+- **Eski kayıtlar (ORTA):** `20261213030811` öncesi kayıtların penceresi yoktu; ellerindeki dürüst yakalamalar yenilemeden sonra bile sonsuza dek 409 alıyordu.
+  - Ham SQL ile geriye dönük doldurma yapılmadı.
+  - Altı modülün hepsi son `Enrolled`/`Renewed` yaşam döngüsü olay zamanını kendi tablosunda tutar ve `ExpiresAt` aynı istekte yazılır. Bu yüzden geçerli pencere `[son verilme olayı, ExpiresAt)` olarak bilinebilir. Bilinemeyen modül yok.
+  - Yenilemede bu pencere, `ExpiresAt` üzerine yazılmadan **önce**, normal denetimli `SaveChanges` yolundan kaydedilir: `LegacyDerived=true`, `(modül, kayıt)` başına deterministik kimlik. Eşzamanlı türetme birincil anahtarda çakışır; satır sürümü yenileme yarışını engeller.
+  - Replay, geçmişi olmayan kayıtta aynı türetmeyi yalnız bellekte kullanır ve satır yazmaz.
+  - Crew eski penceresinin yetki listesi `RequiredGrants` olarak kaydedilir, çünkü kayıt ve yenileme `Owner()` → `ReplayRights` ile tam bu kümeyi zorunlu kılar. Özet olarak politika özeti yazılır; o anki yetki özeti bilinmez.
+  - Son verilmeden önceki eski pencereler yeniden kurulmaz; bunlara düşen yakalamalar reddedilmeye devam eder (fail-closed).
+  - OFF-01'in ilk sürümüyle yenilenmiş eski kayıtların yenileme öncesi penceresi zaten kaybolmuştur; bu düzeltme onu geri getirmez.
+- **İstemci kodları (ORTA):** 409 `offline_capture_outside_lease` ve 403 `offline_authority_withdrawn` altı modül istemcisinde terminal "reddedildi" durumuna eşlenir.
+  - Kayıt mühürlü kayıtta ret işaretiyle cihazda kalır ve yeniden gönderilmez.
+  - Kullanıcıya açık "cihazda tut / at" seçimi sunulur.
+  - Pilot yolculuğu bu durumu `refused` olarak sınıflar.
+  - Metinler 17 dilde; `problem.codes` girdileri eklendi.
+- **Rozet (DÜŞÜK):** kira `closed` durumunun kendi metni var; "bu cihazda kopya yok" yalnız gerçekten kopya yokken gösterilir. Yakalama düğmesi yetkiyle birlikte kira durumuna da bağlıdır.
+- **Yorumlar (DÜŞÜK):** `OfflineLeaseWindows.cs` artık ne zorlandığını doğru anlatıyor.
+  - Crew dışındaki beş modülde pencere başına `AuthorityDigest` replay'de okunmaz; yetki kayıt düzeyinde özet eşitliğiyle bağlanır (`EnrollmentCurrent`/`Fresh`/`Matches`).
+  - Tug bu sütuna `PolicyDigest` yazar.
+
+### Bilinen sınırlamalar (bu pakette değil)
+- **Cihaz saati kayması:** istemciler `capturedAt` değerini cihazın duvar saatinden damgalar. Yenileme sınırlarında saat kayması dürüst yakalamaları reddedebilir. Planlanan çözüm sunucuya göreli yakalama zamanıdır.
+- **Saklama yolu yok:** `offline.LeaseWindows` yalnız eklemeli ve saklama/silme yolu yok. Bu, gizlilik/saklama temel çizgisi açık maddesidir.
+- **Crew 403 yolu:** 403 `offline_authority_withdrawn` yalnız verilen kopya ile güncel yetki farklıyken erişilebilir. Güncel yetki düşünce `Owner()` normalde önce 404 döner.

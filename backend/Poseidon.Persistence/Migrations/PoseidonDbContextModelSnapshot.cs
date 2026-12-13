@@ -14405,6 +14405,9 @@ namespace Poseidon.Persistence.Migrations
                     b.Property<DateTimeOffset>("IssuedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<bool>("LegacyDerived")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("Module")
                         .IsRequired()
                         .HasMaxLength(16)

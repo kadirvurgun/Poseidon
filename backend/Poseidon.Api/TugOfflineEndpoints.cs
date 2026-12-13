@@ -115,6 +115,7 @@ public static partial class TugEndpoints
             if (!TugOfflineCurrent(h, e)) return await Fail(h, 403, "offline_policy_denied");
             if (action == "renew") {
                 // Reauthorization never silently rebases a retained capture.
+                await OfflineLeaseLedger.PreserveLegacyWindow(db, OfflineLeaseLedger.Tug, e.TenantId, e.Id, e.ActorId, e.VesselId, e.ExpiresAt, e.PolicyDigest, h.RequestAborted);
                 e.ExpiresAt = new[] { now.AddSeconds(Planning(h).Offline.LeaseSeconds), Planning(h).ExpiresAt }.Min(); TugOfflineEvent(db, e, "Renewed", now);
                 OfflineLeaseLedger.Issue(db, OfflineLeaseLedger.Tug, e.TenantId, e.Id, e.ActorId, e.VesselId, now, e.ExpiresAt, e.PolicyDigest);
             } else if (e.ExpiresAt <= now) return await Fail(h, 403, "reauthorization_required");
@@ -156,7 +157,7 @@ public static partial class TugEndpoints
         var previous = await db.TugOfflineOutcomes.SingleOrDefaultAsync(o => o.ActorId == e.ActorId && o.CommandId == c.CommandId, h.RequestAborted);
         if (previous != null) return previous.EnrollmentId == e.Id && previous.Digest == digest ? Results.Ok(TugResult(previous)) : await Fail(h, 409, "idempotency_key_reused");
         // OFF-01: claimed capture time is judged against the issued lease-window history, never the renewed expiry.
-        var lease = await OfflineLeaseLedger.Judge(db, OfflineLeaseLedger.Tug, e.Id, e.ActorId, c.CapturedAt, c.OffsetMinutes, now, h.RequestAborted);
+        var lease = await OfflineLeaseLedger.Judge(db, OfflineLeaseLedger.Tug, e.Id, e.ActorId, e.ExpiresAt, c.CapturedAt, c.OffsetMinutes, now, h.RequestAborted);
         if (lease == OfflineLeaseJudgement.OutsideWindow) return await Fail(h, 409, "offline_capture_outside_lease");
         if (lease != OfflineLeaseJudgement.Inside) return await Fail(h, 400, "invalid_offline_command");
         var local = new TugOfflineValues(c.PlannedStart, c.PlannedEnd);

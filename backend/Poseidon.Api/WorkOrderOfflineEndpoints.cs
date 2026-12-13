@@ -175,7 +175,7 @@ public static class WorkOrderOfflineEndpoints
                 else if(e.RevokedAt==null){e.RevokedAt=now;Event(db,e,action=="lost"?"KeyLost":"Revoked",now);}
             }else {
                 if(!Matches(h,e,p,now))return await Fail(h,403,"offline_policy_denied");
-                if(action=="renew"){e.ExpiresAt=new[]{now.AddSeconds(p!.LeaseSeconds),p.ExpiresAt,e.RetainUntil}.Min();Event(db,e,"Renewed",now);OfflineLeaseLedger.Issue(db,OfflineLeaseLedger.WorkOrder,e.TenantId,e.Id,e.ActorId,e.VesselId,now,e.ExpiresAt,e.AuthorityDigest);}
+                if(action=="renew"){await OfflineLeaseLedger.PreserveLegacyWindow(db,OfflineLeaseLedger.WorkOrder,e.TenantId,e.Id,e.ActorId,e.VesselId,e.ExpiresAt,e.AuthorityDigest,h.RequestAborted);e.ExpiresAt=new[]{now.AddSeconds(p!.LeaseSeconds),p.ExpiresAt,e.RetainUntil}.Min();Event(db,e,"Renewed",now);OfflineLeaseLedger.Issue(db,OfflineLeaseLedger.WorkOrder,e.TenantId,e.Id,e.ActorId,e.VesselId,now,e.ExpiresAt,e.AuthorityDigest);}
                 else if(action=="replay")return await Replay(h,db,tx,e,p!,gate.Rights);
                 else {
                     if(e.ExpiresAt<=now)return await Fail(h,403,"reauthorization_required");
@@ -220,7 +220,7 @@ public static class WorkOrderOfflineEndpoints
         }
         if(e.ExpiresAt<=now)return await Fail(h,409,"offline_recovery_required");
         // OFF-01: claimed capture time is judged against the issued lease-window history, never the renewed expiry.
-        var lease=await OfflineLeaseLedger.Judge(db,OfflineLeaseLedger.WorkOrder,e.Id,e.ActorId,capture.CapturedAt,capture.OffsetMinutes,now,ct);
+        var lease=await OfflineLeaseLedger.Judge(db,OfflineLeaseLedger.WorkOrder,e.Id,e.ActorId,e.ExpiresAt,capture.CapturedAt,capture.OffsetMinutes,now,ct);
         if(lease==OfflineLeaseJudgement.OutsideWindow)return await Fail(h,409,"offline_capture_outside_lease");
         if(lease!=OfflineLeaseJudgement.Inside)return await Fail(h,409,"offline_recovery_required");
         var head=await db.WorkOrderExecutions.SingleOrDefaultAsync(x=>x.WorkOrderId==e.WorkOrderId && x.VesselId==e.VesselId,ct);

@@ -215,7 +215,7 @@ public static class SafetyEventOfflineEndpoints
             else
             {
                 if (!Matches(h, e, p, now)) return await Fail(h, 403, "offline_policy_denied");
-                if (action == "renew") { e.ExpiresAt = new[] { now.AddSeconds(p!.LeaseSeconds), p.ExpiresAt, e.RetainUntil }.Min(); Event(db, e, "Renewed", now);
+                if (action == "renew") { await OfflineLeaseLedger.PreserveLegacyWindow(db, OfflineLeaseLedger.SafetyEvent, e.TenantId, e.Id, e.ActorId, e.VesselId, e.ExpiresAt, e.AuthorityDigest, h.RequestAborted); e.ExpiresAt = new[] { now.AddSeconds(p!.LeaseSeconds), p.ExpiresAt, e.RetainUntil }.Min(); Event(db, e, "Renewed", now);
                     OfflineLeaseLedger.Issue(db, OfflineLeaseLedger.SafetyEvent, e.TenantId, e.Id, e.ActorId, e.VesselId, now, e.ExpiresAt, e.AuthorityDigest); }
                 else if (action == "replay") return await Replay(h, db, tx, e, gate.Rights);
                 else
@@ -264,7 +264,7 @@ public static class SafetyEventOfflineEndpoints
         }
         if (e.ExpiresAt <= now) return await Fail(h, 409, "offline_recovery_required");
         // OFF-01: claimed capture time is judged against the issued lease-window history, never the renewed expiry.
-        var lease = await OfflineLeaseLedger.Judge(db, OfflineLeaseLedger.SafetyEvent, e.Id, e.ActorId, capture.CapturedAt, capture.OffsetMinutes, now, ct);
+        var lease = await OfflineLeaseLedger.Judge(db, OfflineLeaseLedger.SafetyEvent, e.Id, e.ActorId, e.ExpiresAt, capture.CapturedAt, capture.OffsetMinutes, now, ct);
         if (lease == OfflineLeaseJudgement.OutsideWindow) return await Fail(h, 409, "offline_capture_outside_lease");
         if (lease != OfflineLeaseJudgement.Inside) return await Fail(h, 409, "offline_recovery_required");
         if (await db.SafetyEvents.AnyAsync(x => x.Id == capture.EventId, ct)) return await Fail(h, 409, "offline_event_exists");

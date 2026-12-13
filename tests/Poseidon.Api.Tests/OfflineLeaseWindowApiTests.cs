@@ -56,6 +56,49 @@ public sealed partial class DirectoryWorkspaceTests
         await Assert.ThrowsAsync<Npgsql.PostgresException>(() => Sql("DELETE FROM offline.\"LeaseWindows\""));
     }
 
+    // QA fix: an enrollment issued before 20261213030811_OfflineLeaseWindows has no window rows.
+    // Its honest captures stay judgeable (in-memory legacy window) and a renewal first records the
+    // pre-renewal window (LegacyDerived, deterministic id) through the audited path.
+    [Fact]
+    public async Task Legacy_enrollment_without_window_history_keeps_honest_captures_across_renewal()
+    {
+        var clock = new OfflineTestClock(); var t0 = clock.Utc;
+        await using var host = OfflineHost().WithWebHostBuilder(b => b.ConfigureTestServices(s => { s.RemoveAll<TimeProvider>(); s.AddSingleton<TimeProvider>(clock); }));
+        using var client = Client(host); await Token(client); var e = await EnrollOffline(client);
+        // Simulate a pre-history (legacy) enrollment: test-only removal of its window rows.
+        await Sql("ALTER TABLE offline.\"LeaseWindows\" DISABLE TRIGGER offline_lease_window_immutable");
+        await Sql($"DELETE FROM offline.\"LeaseWindows\" WHERE \"EnrollmentId\" = '{e.Id}'");
+        await Sql("ALTER TABLE offline.\"LeaseWindows\" ENABLE TRIGGER offline_lease_window_immutable");
+        var first = Captured(e) with { CapturedAt = t0.AddMinutes(5) };
+        var second = Captured(e) with { CapturedAt = t0.AddMinutes(10) };
+        var gap = Captured(e) with { CapturedAt = e.ExpiresAt.AddMinutes(10) };
+        clock.Utc = t0.AddMinutes(20);
+        // Before renewal: judged against the derived window; replay persists no history.
+        using (var accepted = await Deliver(client, e, first)) Assert.Equal(HttpStatusCode.OK, accepted.StatusCode);
+        await using (var db = Db()) Assert.Empty(await db.OfflineLeaseWindows.Where(w => w.EnrollmentId == e.Id).ToArrayAsync(Ct));
+        clock.Utc = e.ExpiresAt.AddMinutes(30);
+        using var renew = await Send(client, $"{OfflinePath}/{e.Id}/renew", new { }); Assert.Equal(HttpStatusCode.OK, renew.StatusCode);
+        var renewed = (await renew.Content.ReadFromJsonAsync<OfflineContextDto>(Ct))!;
+        using (var kept = await Deliver(client, e, second)) Assert.Equal(HttpStatusCode.OK, kept.StatusCode);
+        using (var refused = await Deliver(client, e, gap)) {
+            Assert.Equal(HttpStatusCode.Conflict, refused.StatusCode); Assert.Equal("offline_capture_outside_lease", await Code(refused));
+        }
+        await using var after = Db();
+        var windows = await after.OfflineLeaseWindows.Where(w => w.EnrollmentId == e.Id).OrderBy(w => w.IssuedAt).ToArrayAsync(Ct);
+        Assert.Equal(2, windows.Length);
+        Assert.True(windows[0].LegacyDerived); Assert.False(windows[1].LegacyDerived);
+        Assert.Equal(Poseidon.Domain.OfflineLeaseWindows.LegacyWindowId("Crew", e.Id), windows[0].Id);
+        Assert.Equal((t0, e.ExpiresAt), (windows[0].IssuedAt, windows[0].ExpiresAt));
+        Assert.Equal(string.Join(' ', OfflineApplicationEndpoints.RequiredGrants), windows[0].Grants);
+        Assert.Equal((renewed.Authority.IssuedAt, renewed.ExpiresAt), (windows[1].IssuedAt, windows[1].ExpiresAt));
+        Assert.Equal(2, await after.OfflineOutcomes.CountAsync(Ct));
+        // A second renewal sees history and derives nothing more.
+        clock.Utc = clock.Utc.AddMinutes(1);
+        Assert.Equal(HttpStatusCode.OK, (await Send(client, $"{OfflinePath}/{e.Id}/renew", new { })).StatusCode);
+        await using var last = Db();
+        Assert.Single(await last.OfflineLeaseWindows.Where(w => w.EnrollmentId == e.Id && w.LegacyDerived).ToArrayAsync(Ct));
+    }
+
     [Fact]
     public async Task Capture_in_a_window_whose_issued_authority_copy_lacked_the_write_is_refused_even_with_current_rights()
     {

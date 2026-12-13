@@ -50,4 +50,23 @@ public static class OfflineLeaseWindows
 
     public static bool Allows(IReadOnlyCollection<string> grants, IReadOnlyCollection<string> required) =>
         required.Count > 0 && required.All(r => grants.Contains(r, StringComparer.Ordinal));
+
+    // QA fix (OFF-01 legacy enrollments). An enrollment issued before window history existed has
+    // NO window rows. Its single currently valid window is still knowable: it was issued at the
+    // latest Enrolled/Renewed lifecycle event (each module sets ExpiresAt in that same request)
+    // and ends at the enrollment's current ExpiresAt. Older pre-history windows are NOT
+    // reconstructed (their expiry was overwritten), so captures in them stay refused (fail closed).
+    // No known issuance time, or an empty range, derives nothing.
+    public static OfflineLeaseWindow? Legacy(DateTimeOffset? lastIssued, DateTimeOffset expiresAt, IReadOnlyCollection<string>? grants = null) =>
+        lastIssued is { } issued && expiresAt > issued ? new OfflineLeaseWindow(issued, expiresAt, grants) : null;
+
+    // Deterministic identity of the one legacy-derived window per (module, enrollment): two
+    // concurrent derivations collide on the primary key instead of recording two windows.
+    public static Guid LegacyWindowId(string module, Guid enrollment)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(module);
+        var hash = System.Security.Cryptography.SHA256.HashData(
+            System.Text.Encoding.UTF8.GetBytes($"poseidon.offline.lease.legacy.v1|{module}|{enrollment:D}"));
+        return new Guid(hash.AsSpan(0, 16));
+    }
 }

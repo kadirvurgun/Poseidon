@@ -237,6 +237,11 @@ public static class OfflineApplicationEndpoints
         var now = Now(h); OfflineAuthorityDto? authority = null;
         if (action == "Renewed") {
             if (!Current(h, e, now)) return await Fail(h, 403, "offline_policy_denied");
+            // Legacy (pre-history) enrollment: record its current window BEFORE the renewal overwrites ExpiresAt.
+            // Enroll/Renew are gated by Owner() => ReplayRights, i.e. exactly RequiredGrants. The authority digest of a
+            // pre-history window is unknown, so the policy digest is recorded as provenance (LegacyDerived=true).
+            await OfflineLeaseLedger.PreserveLegacyWindow(db, OfflineLeaseLedger.Crew, e.TenantId, e.Id, e.ActorId, e.VesselId, e.ExpiresAt,
+                e.PolicyDigest, h.RequestAborted, RequiredGrants);
             // The max lease is unchanged; a renewal adds a NEW window and never widens an older one.
             e.ExpiresAt = new[] { now.AddSeconds(Policy(h).LeaseSeconds), Policy(h).ExpiresAt }.Min();
             authority = IssueWindow(db, e, Actor(h), now);
@@ -290,8 +295,8 @@ public static class OfflineApplicationEndpoints
         if (e.ExpiresAt <= now || !OfflineWatchCapture.ValidValue(c.WatchGroup, p.WatchGroups)) return await Fail(h, 409, "offline_recovery_required");
         // OFF-01: judge the claimed capture time against the issued window history (not the renewed expiry)
         // and require both the window's issued authority snapshot and the current authority to allow.
-        switch (await OfflineLeaseLedger.Judge(db, OfflineLeaseLedger.Crew, e.Id, a.Id, c.CapturedAt, c.OffsetMinutes, now, h.RequestAborted,
-            RequiredGrants, Grants(a, vessel))) {
+        switch (await OfflineLeaseLedger.Judge(db, OfflineLeaseLedger.Crew, e.Id, a.Id, e.ExpiresAt, c.CapturedAt, c.OffsetMinutes, now, h.RequestAborted,
+            RequiredGrants, Grants(a, vessel), legacyGrants: RequiredGrants)) {
             case OfflineLeaseJudgement.Inside: break;
             case OfflineLeaseJudgement.OutsideWindow: return await Fail(h, 409, "offline_capture_outside_lease");
             case OfflineLeaseJudgement.AuthorityWithdrawn: return await Fail(h, 403, "offline_authority_withdrawn");

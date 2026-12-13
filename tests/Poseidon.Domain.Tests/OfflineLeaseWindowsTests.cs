@@ -78,6 +78,46 @@ public sealed class OfflineLeaseWindowsTests
         Assert.Equal(OfflineLeaseJudgement.OutsideWindow, OfflineLeaseWindows.Judge(T0.AddHours(2), 0, T0.AddHours(3.5), Gapped(Required), Required, Required));
     }
 
+    // QA fix: legacy (pre-history) enrollment derives exactly its current window from the latest issuance event.
+    [Fact]
+    public void Legacy_window_is_latest_issuance_to_current_expiry_and_never_widened()
+    {
+        var w = OfflineLeaseWindows.Legacy(T0.AddHours(3), T0.AddHours(4), Required)!;
+        Assert.Equal((T0.AddHours(3), T0.AddHours(4)), (w.IssuedAt, w.ExpiresAt));
+        Assert.Equal(Required, w.Grants);
+        // Honest capture under the legacy lease is judgeable; time before the latest issuance (older,
+        // unrecorded pre-history windows) stays refused - fail closed, never reconstructed.
+        Assert.Equal(OfflineLeaseJudgement.Inside, OfflineLeaseWindows.Judge(T0.AddHours(3.5), 0, T0.AddHours(3.6), [w]));
+        Assert.Equal(OfflineLeaseJudgement.OutsideWindow, OfflineLeaseWindows.Judge(T0.AddHours(2), 0, T0.AddHours(3.6), [w]));
+    }
+
+    [Fact]
+    public void Legacy_window_with_unknown_issuance_or_empty_range_derives_nothing()
+    {
+        Assert.Null(OfflineLeaseWindows.Legacy(null, T0.AddHours(1)));
+        Assert.Null(OfflineLeaseWindows.Legacy(T0, T0));
+        Assert.Null(OfflineLeaseWindows.Legacy(T0.AddHours(1), T0));
+    }
+
+    [Fact]
+    public void Renewal_of_a_legacy_enrollment_keeps_pre_renewal_captures_judgeable()
+    {
+        // Legacy lease [T0, T0+1h) preserved before the renewal at T0+3h issues [T0+3h, T0+4h).
+        OfflineLeaseWindow[] windows = [OfflineLeaseWindows.Legacy(T0, T0.AddHours(1))!, new(T0.AddHours(3), T0.AddHours(4))];
+        Assert.Equal(OfflineLeaseJudgement.Inside, OfflineLeaseWindows.Judge(T0.AddMinutes(30), 0, T0.AddHours(3.5), windows));
+        Assert.Equal(OfflineLeaseJudgement.OutsideWindow, OfflineLeaseWindows.Judge(T0.AddHours(2), 0, T0.AddHours(3.5), windows));
+    }
+
+    [Fact]
+    public void Legacy_window_id_is_deterministic_per_module_and_enrollment()
+    {
+        var a = Guid.Parse("8f5a6c1e-2b3d-4e5f-8a9b-0c1d2e3f4a5b"); var b = Guid.Parse("1f5a6c1e-2b3d-4e5f-8a9b-0c1d2e3f4a5b");
+        Assert.Equal(OfflineLeaseWindows.LegacyWindowId("Crew", a), OfflineLeaseWindows.LegacyWindowId("Crew", a));
+        Assert.NotEqual(OfflineLeaseWindows.LegacyWindowId("Crew", a), OfflineLeaseWindows.LegacyWindowId("Tug", a));
+        Assert.NotEqual(OfflineLeaseWindows.LegacyWindowId("Crew", a), OfflineLeaseWindows.LegacyWindowId("Crew", b));
+        Assert.NotEqual(Guid.Empty, OfflineLeaseWindows.LegacyWindowId("Crew", a));
+    }
+
     [Fact]
     public void Empty_requirement_never_counts_as_allowed() =>
         Assert.False(OfflineLeaseWindows.Allows(["crew.read"], []));

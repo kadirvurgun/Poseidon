@@ -179,7 +179,7 @@ public static class CertificateRenewalOfflineEndpoints
                 if(!Matches(h,e,p,now))return await Fail(h,403,"offline_policy_denied");
                 if(action=="renew") {
                     if(await Head(db,gate.Actor,gate.Vessel,renewal,false,h.RequestAborted) is not {} bound)return await Fail(h,404,"resource_unavailable");
-                    current=bound.Current;e.ExpiresAt=new[]{now.AddSeconds(p!.LeaseSeconds),p.ExpiresAt,e.RetainUntil}.Min();Event(db,e,"Renewed",now);OfflineLeaseLedger.Issue(db,OfflineLeaseLedger.CertificateRenewal,e.TenantId,e.Id,e.ActorId,e.VesselId,now,e.ExpiresAt,e.AuthorityDigest);
+                    current=bound.Current;await OfflineLeaseLedger.PreserveLegacyWindow(db,OfflineLeaseLedger.CertificateRenewal,e.TenantId,e.Id,e.ActorId,e.VesselId,e.ExpiresAt,e.AuthorityDigest,h.RequestAborted);e.ExpiresAt=new[]{now.AddSeconds(p!.LeaseSeconds),p.ExpiresAt,e.RetainUntil}.Min();Event(db,e,"Renewed",now);OfflineLeaseLedger.Issue(db,OfflineLeaseLedger.CertificateRenewal,e.TenantId,e.Id,e.ActorId,e.VesselId,now,e.ExpiresAt,e.AuthorityDigest);
                 }
                 else if(action=="replay")return await Replay(h,db,tx,e,gate.Rights);
                 else {
@@ -225,7 +225,7 @@ public static class CertificateRenewalOfflineEndpoints
         }
         if(e.ExpiresAt<=now)return await Fail(h,409,"offline_recovery_required");
         // OFF-01: claimed capture time is judged against the issued lease-window history, never the renewed expiry.
-        var lease=await OfflineLeaseLedger.Judge(db,OfflineLeaseLedger.CertificateRenewal,e.Id,e.ActorId,capture.CapturedAt,capture.OffsetMinutes,now,ct);
+        var lease=await OfflineLeaseLedger.Judge(db,OfflineLeaseLedger.CertificateRenewal,e.Id,e.ActorId,e.ExpiresAt,capture.CapturedAt,capture.OffsetMinutes,now,ct);
         if(lease==OfflineLeaseJudgement.OutsideWindow)return await Fail(h,409,"offline_capture_outside_lease");
         if(lease!=OfflineLeaseJudgement.Inside)return await Fail(h,409,"offline_recovery_required");
         if(Actor(h) is not {} writer || writer.Id!=e.ActorId || writer.TenantId!=e.TenantId)return await Fail(h,403,"permission_denied");

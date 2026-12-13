@@ -1114,7 +1114,8 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
         if (entry.Entity is OfflineLeaseWindowRecord window) {
             if (!OfflineLeaseWindowStorage.Modules.Contains(window.Module, StringComparer.Ordinal))
                 throw new InvalidOperationException("Unsupported offline lease window module.");
-            return new(vessel, resource, "OfflineLeaseWindow", null, null, Fields(Field("LeaseWindow", null, window.Module)));
+            return new(vessel, resource, "OfflineLeaseWindow", null, null, Fields(Field("LeaseWindow", null, window.Module),
+                Field("Provenance", null, window.LegacyDerived ? "LegacyDerived" : "Issued")));
         }
         if (entry.Entity is OfflineLifecycle lifecycle) {
             if (lifecycle.Action is not ("Enrolled" or "KeyEnrolled" or "Renewed" or "Revoked" or "KeyLost" or "CleanupAllowed"))
