@@ -138,6 +138,25 @@ describe('public offline shell build and safe update lifecycle', () => {
     expect(h.request(`/app/safety-events?vessel=${off02Id}`, 'GET', 'cors')).toBeUndefined()
     expect(h.fetcher).not.toHaveBeenCalled(); expect(h.cacheStorage.open).not.toHaveBeenCalled()
   })
+  // OFF-04 (RAD-001 AC7): the vessel's controlled-document screen (offline copy shelf) boots from public bytes only.
+  it.each([`/app/document-compare/${off02Id}`, `/app/document-compare/${off02Id}/`, `/app/document-compare/${off02Id}?document=${off02Other}`])(
+    'OFF-04 boots %s from public shell bytes when disconnected and never caches it', async path => {
+      const h = harness(); await h.lifecycle('install')
+      expect(await (await h.request(path))!.text()).toBe(fixtures[0].bytes)
+      const keys = [...h.stores.get(cacheName(source()))!.keys()]
+      expect(keys.some(key => key.includes(off02Id) || key.includes(off02Other) || key.includes('?') || key.includes('document-compare'))).toBe(false)
+    })
+  it('OFF-04 refuses the fleet picker, extra or duplicate keys, malformed IDs, API paths and non-navigation for the document screen', () => {
+    const h = harness()
+    for (const path of [`/app/document-compare`, `/app/document-compare?vessel=${off02Id}`, `/app/document-compare/NOT-A-GUID`,
+      `/app/document-compare/${off02Id}?document=bad`, `/app/document-compare/${off02Id}?document=${off02Other}&document=${off02Other}`,
+      `/app/document-compare/${off02Id}?revision=${off02Other}`, `/app/document-compare/${off02Id}?document=${off02Other}&actor=${off02Id}`,
+      `/app/document-compare/${off02Id}/${off02Other}`, `/api/v1/vessels/${off02Id}/controlled-documents/offline-snapshot`,
+      `/api/v1/vessels/${off02Id}/files/${off02Other}/bytes`, `https://other.test/app/document-compare/${off02Id}`]) expect(h.request(path), path).toBeUndefined()
+    expect(h.request(`/app/document-compare/${off02Id}`, 'POST')).toBeUndefined()
+    expect(h.request(`/app/document-compare/${off02Id}`, 'GET', 'cors')).toBeUndefined()
+    expect(h.fetcher).not.toHaveBeenCalled(); expect(h.cacheStorage.open).not.toHaveBeenCalled()
+  })
   it('versions the actual public bytes deterministically, independent of bundle enumeration', () => {
     expect(source([...fixtures].reverse())).toBe(source())
     expect(cacheName(source([{ ...fixtures[0], bytes: '<!doctype html>new shell' }, ...fixtures.slice(1)]))).not.toBe(cacheName(source()))

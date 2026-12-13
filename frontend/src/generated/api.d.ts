@@ -7216,6 +7216,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/vessels/{vessel}/controlled-documents/offline-snapshot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetControlledDocumentOfflineSnapshot"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vessels/{vessel}/crew/position-catalog": {
         parameters: {
             query?: never;
@@ -19255,6 +19271,47 @@ export interface components {
             offset: number;
             hasMore: boolean;
             canWrite: boolean;
+        };
+        ControlledDocumentOfflineItemDto: {
+            /** Format: uuid */
+            documentId: string;
+            code: string;
+            title: string;
+            classification: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: date-time */
+            effectiveFrom: string;
+            /** Format: uuid */
+            fileId: string;
+            mime: string;
+            contentSha256: string;
+            /** Format: int64 */
+            contentLength: number;
+            contentState: string;
+        };
+        ControlledDocumentOfflineSnapshotDto: {
+            /** Format: uuid */
+            vesselId: string;
+            policyVersion: string;
+            /** Format: date-time */
+            snapshotAt: string;
+            /** Format: date-time */
+            notAfter: string;
+            /** Format: int32 */
+            maxItems: number;
+            /** Format: int64 */
+            maxContentBytes: number;
+            /** Format: int32 */
+            itemCount: number;
+            /** Format: int64 */
+            contentBytes: number;
+            /** Format: int32 */
+            omittedCount: number;
+            truncated: boolean;
+            items: components["schemas"]["ControlledDocumentOfflineItemDto"][];
+            /** @default ReadOnlyControlledCopy;NotAnAcknowledgementOrApproval */
+            classification: string;
         };
         ControlledDocumentReasonCommand: {
             reason: null | string;
@@ -54733,6 +54790,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ControlledDocumentContentAccessDto"];
+                };
+            };
+        };
+    };
+    GetControlledDocumentOfflineSnapshot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ControlledDocumentOfflineSnapshotDto"];
                 };
             };
         };
