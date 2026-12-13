@@ -344,8 +344,9 @@ public static class WorkOrderOfflineEndpoints
         var head=await db.WorkOrderExecutions.AsNoTracking().SingleOrDefaultAsync(x=>x.WorkOrderId==workOrder && x.VesselId==vessel,h.RequestAborted);
         var rows=await db.WorkOrderCompletionRequests.AsNoTracking().Where(r=>r.VesselId==vessel && r.WorkOrderId==workOrder)
             .OrderByDescending(r=>r.ReceivedAt).ThenBy(r=>r.Id).Skip(offset).Take(26).ToArrayAsync(h.RequestAborted);
-        await h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h,"WorkOrderOfflineRead","Success",resourceId:workOrder);
+        // OFF-07 QA #8: the live actor is re-checked BEFORE the read is audited as a success.
         if(Actor(h) is not {} live || !WorkOrderEndpoints.CanRead(live) || WorkOrderExecutionEndpoints.Rights(live)!=rights || live.Id!=a.Id)return await Fail(h,403,"permission_denied");
+        await h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h,"WorkOrderOfflineRead","Success",resourceId:workOrder);
         return Results.Ok(new WorkOrderCompletionRequestListDto(workOrder,vessel,head?.State,head?.Revision,
             rows.Take(25).Select(r=>new WorkOrderCompletionRequestDto(r.Id,r.CommandId,r.State,r.Provenance,r.ActorId==a.Id,r.ExecutionRevision,r.EvidenceHash,r.Evaluation,
                 head==null || head.Revision!=r.ExecutionRevision,r.CapturedAt,r.ReceivedAt)).ToArray(),rows.Length>25,"REQUEST_PENDING_REVIEW_NOT_COMPLETION"));

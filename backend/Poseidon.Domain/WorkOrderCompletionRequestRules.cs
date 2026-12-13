@@ -43,15 +43,18 @@ public static class WorkOrderCompletionRequestRules
     public sealed record Predecessor(string Operation, string Result, uint ServerVersion, string? ResolutionResult = null, uint? ResolutionServerVersion = null);
 
     // The server version the device's completion statement was made against. Without a predecessor this is the
-    // enrollment base. After the device's own committed (or explicitly resolved) capture it is the version that capture
-    // left behind, so the device's own evidence never makes its completion conflict. A predecessor that is still an
-    // unresolved conflict, or that names a completion, yields null: the completion is then a material conflict too.
+    // enrollment base. After the device's own committed capture (or its own explicit resolution capture, whose human saw
+    // the server record when choosing) it is the version that capture left behind, so the device's own evidence never
+    // makes its completion conflict. A predecessor that is still an unresolved conflict, or that names a completion,
+    // yields null: the completion is then a material conflict too.
+    // OFF-07 QA #2: a conflicted predecessor later resolved by keepServer (ServerRetained) discarded the very local evidence
+    // the completion statement relied on; the completion is then a material conflict as well (never a silent request).
     public static uint? ChainBase(uint enrollmentBase, Predecessor? predecessor)
     {
         if (predecessor == null) return enrollmentBase;
         if (predecessor.Operation != EvidenceOperation) return null;
         if (predecessor.Result is Committed or ServerRetained) return predecessor.ServerVersion;
-        if (predecessor.Result == MaterialConflict && predecessor.ResolutionResult is Committed or ServerRetained) return predecessor.ResolutionServerVersion;
+        if (predecessor.Result == MaterialConflict && predecessor.ResolutionResult == Committed) return predecessor.ResolutionServerVersion;
         return null;
     }
 

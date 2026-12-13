@@ -1980,7 +1980,11 @@
       "requestsEmpty": "Ei valmistumispyyntöjä.",
       "requestsMine": "Sinun pyyntösi",
       "requestsChanged": "Työtilaus muuttui tämän pyynnön jälkeen",
-      "requestsUnavailable": "Valmistumispyyntöjä ei voitu ladata."
+      "requestsUnavailable": "Valmistumispyyntöjä ei voitu ladata.",
+      "completionStale": "Ei lähetetty: aiempi näyttö, johon se perustui, ei ole enää käytettävissä",
+      "completionPredecessorUnavailable": "Aiempi näyttö, johon tämä valmistumisilmoitus perustui, hylättiin tai hävitettiin tällä laitteella. Ilmoitusta ei lähetetä; hävitä se (vahvistuksella) ja merkitse työ uudelleen valmiiksi, jos se on tehty.",
+      "requestsLoading": "Ladataan valmistumispyyntöjä…",
+      "requestsMore": "Pyyntöjä on enemmän; näytetään ensimmäiset 25."
     },
     "CriticalSpares_tsx_copy": {
       "title": "Kriittiset varaosat ja hankintapyynnöt",

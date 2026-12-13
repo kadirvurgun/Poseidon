@@ -1980,7 +1980,11 @@
       "requestsEmpty": "Nessuna richiesta di completamento.",
       "requestsMine": "Richiesto da te",
       "requestsChanged": "L'ordine di lavoro è cambiato dopo questa richiesta",
-      "requestsUnavailable": "Impossibile caricare le richieste di completamento."
+      "requestsUnavailable": "Impossibile caricare le richieste di completamento.",
+      "completionStale": "Non inviata: l'evidenza precedente su cui si basava non è più disponibile",
+      "completionPredecessorUnavailable": "L'evidenza precedente su cui si basava questa dichiarazione di completamento è stata rifiutata o eliminata su questo dispositivo. Non verrà inviata; eliminala (con conferma) e segna di nuovo come completato se il lavoro è finito.",
+      "requestsLoading": "Caricamento delle richieste di completamento…",
+      "requestsMore": "Esistono altre richieste; vengono mostrate le prime 25."
     },
     "CriticalSpares_tsx_copy": {
       "title": "Ricambi critici e richieste",

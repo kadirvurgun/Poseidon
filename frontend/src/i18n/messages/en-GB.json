@@ -1980,7 +1980,11 @@
       "requestsEmpty": "No completion request.",
       "requestsMine": "Requested by you",
       "requestsChanged": "The work order changed after this request",
-      "requestsUnavailable": "Completion requests could not be loaded."
+      "requestsUnavailable": "Completion requests could not be loaded.",
+      "completionStale": "Not sent: the earlier evidence it relied on is no longer available",
+      "completionPredecessorUnavailable": "The earlier evidence this completion statement relied on was refused or discarded on this device. It will not be sent; discard it (with confirmation) and mark completed again if the work is done.",
+      "requestsLoading": "Loading completion requests…",
+      "requestsMore": "More requests exist; showing the first 25."
     },
     "CriticalSpares_tsx_copy": {
       "title": "Critical spares and requisitions",

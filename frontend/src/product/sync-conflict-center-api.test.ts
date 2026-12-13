@@ -109,3 +109,13 @@ it('OFF-08-QA-API-02 the scope request carries no selector', async () => {
   await loadSyncConflictScope(new AbortController().signal)
   expect(fetch).toHaveBeenCalledWith('/api/v1/sync/conflicts/scope', expect.objectContaining({ credentials: 'same-origin' }))
 })
+
+it('OFF-07 QA #9 accepts a work order completion conflict resolved by a new completion request, only for workOrderEvidence', () => {
+  const successor = '66666666-6666-4666-8666-666666666666'
+  const sources = page().sources.map(s => s.source === 'workOrderEvidence' ? { ...s, state: 'Included' } : s)
+  const resolved = item({ source: 'workOrderEvidence', resourceKind: 'work-order.completion-request.v1', state: 'Resolved', resolutionCommandId: successor, resolutionResult: 'CompletionRequested' })
+  expect(decodeSyncConflictPage(page({ sources, items: [resolved] }), vessel, 0).items[0].resolutionResult).toBe('CompletionRequested')
+  expect(() => decodeSyncConflictPage(page({ sources, items: [{ ...resolved, source: 'crewAssignment' }] }), vessel, 0)).toThrow()
+  expect(() => decodeSyncConflictPage(page({ sources, items: [{ ...resolved, state: 'Superseded' }] }), vessel, 0)).toThrow()
+  expect(() => decodeSyncConflictPage(page({ sources, items: [{ ...resolved, resolutionResult: 'Completed' }] }), vessel, 0)).toThrow()
+})

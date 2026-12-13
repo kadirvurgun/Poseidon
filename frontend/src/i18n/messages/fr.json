@@ -1980,7 +1980,11 @@
       "requestsEmpty": "Aucune demande d'achèvement.",
       "requestsMine": "Demandé par vous",
       "requestsChanged": "L'ordre de travail a changé après cette demande",
-      "requestsUnavailable": "Les demandes d'achèvement n'ont pas pu être chargées."
+      "requestsUnavailable": "Les demandes d'achèvement n'ont pas pu être chargées.",
+      "completionStale": "Non envoyée : la preuve antérieure sur laquelle elle reposait n'est plus disponible",
+      "completionPredecessorUnavailable": "La preuve antérieure sur laquelle reposait cette déclaration d'achèvement a été refusée ou supprimée sur cet appareil. Elle ne sera pas envoyée ; supprimez-la (avec confirmation) et marquez de nouveau le travail comme terminé s'il est fini.",
+      "requestsLoading": "Chargement des demandes d'achèvement…",
+      "requestsMore": "D'autres demandes existent ; affichage des 25 premières."
     },
     "CriticalSpares_tsx_copy": {
       "title": "Pièces de rechange critiques et réquisitions",

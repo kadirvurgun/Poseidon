@@ -1980,7 +1980,11 @@
       "requestsEmpty": "Keine Abschlussanfrage.",
       "requestsMine": "Von Ihnen angefragt",
       "requestsChanged": "Der Arbeitsauftrag wurde nach dieser Anfrage geändert",
-      "requestsUnavailable": "Abschlussanfragen konnten nicht geladen werden."
+      "requestsUnavailable": "Abschlussanfragen konnten nicht geladen werden.",
+      "completionStale": "Nicht gesendet: der zugrunde liegende frühere Nachweis ist nicht mehr verfügbar",
+      "completionPredecessorUnavailable": "Der frühere Nachweis, auf dem diese Abschlussmeldung beruht, wurde auf diesem Gerät abgelehnt oder verworfen. Sie wird nicht gesendet; verwerfen Sie sie (mit Bestätigung) und markieren Sie die Arbeit erneut als abgeschlossen, wenn sie erledigt ist.",
+      "requestsLoading": "Abschlussanfragen werden geladen…",
+      "requestsMore": "Weitere Anfragen vorhanden; die ersten 25 werden angezeigt."
     },
     "CriticalSpares_tsx_copy": {
       "title": "Kritische Ersatzteile und Anforderungen",

@@ -1980,7 +1980,11 @@
       "requestsEmpty": "No hay solicitudes de finalización.",
       "requestsMine": "Solicitado por usted",
       "requestsChanged": "La orden de trabajo cambió después de esta solicitud",
-      "requestsUnavailable": "No se pudieron cargar las solicitudes de finalización."
+      "requestsUnavailable": "No se pudieron cargar las solicitudes de finalización.",
+      "completionStale": "No enviada: la evidencia anterior en la que se basaba ya no está disponible",
+      "completionPredecessorUnavailable": "La evidencia anterior en la que se basaba esta declaración de finalización fue rechazada o descartada en este dispositivo. No se enviará; descártela (con confirmación) y vuelva a marcar como completado si el trabajo está terminado.",
+      "requestsLoading": "Cargando solicitudes de finalización…",
+      "requestsMore": "Hay más solicitudes; se muestran las primeras 25."
     },
     "CriticalSpares_tsx_copy": {
       "title": "Repuestos críticos y requisiciones",
