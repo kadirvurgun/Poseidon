@@ -18,10 +18,31 @@ public sealed record SyncConflictItemDto(string Source, Guid ResourceId, string?
 public sealed record SyncConflictSourceDto(string Source, string State);
 public sealed record SyncConflictPageDto(Guid VesselId, DateTimeOffset ReadAt, SyncConflictSourceDto[] Sources,
     SyncConflictItemDto[] Items, int Offset, bool HasMore);
+// OFF-08 (RAD-002-AC2): value-free reviewer row. Who captured it (account id and the person label under the crew identity
+// policy), which record, when, and the state. No captured/server value, version, enrollment or resolution payload.
+public sealed record SyncConflictReviewItemDto(string Source, Guid ResourceId, string? ResourceKind, Guid CommandId, Guid ActorId,
+    string? ActorName, string ActorNameState, DateTimeOffset? CapturedAt, DateTimeOffset ReceivedAt, string State);
+public sealed record SyncConflictReviewPageDto(Guid VesselId, DateTimeOffset ReadAt, string State, SyncConflictSourceDto[] Sources,
+    SyncConflictReviewItemDto[] Items, int Offset, bool HasMore);
 
 internal sealed record SyncConflictRow(string Source, Guid ResourceId, string? ResourceKind, Guid EnrollmentId, Guid CommandId,
     uint BaseVersion, uint ServerVersion, DateTimeOffset? CapturedAt, DateTimeOffset ReceivedAt);
 internal sealed record SyncConflictSuccessor(Guid EnrollmentId, Guid ParentCommandId, Guid CommandId, string Result);
+// OFF-08: common projection of one source's offline outcome table (member-init so EF Core composes filters over it).
+// Key is the chain key of the source (enrollment, or the tug operations snapshot).
+internal sealed class SyncConflictOutcomeRow
+{
+    public Guid ActorId { get; set; }
+    public Guid VesselId { get; set; }
+    public Guid Key { get; set; }
+    public Guid CommandId { get; set; }
+    public Guid? ParentCommandId { get; set; }
+    public string Result { get; set; } = "";
+    public Guid ResourceId { get; set; }
+    public string? Kind { get; set; }
+    public DateTimeOffset? CapturedAt { get; set; }
+    public DateTimeOffset ReceivedAt { get; set; }
+}
 
 public static class SyncConflictCenterEndpoints
 {
@@ -32,10 +53,32 @@ public static class SyncConflictCenterEndpoints
     internal const string CertificateRenewalSource = "certificateRenewal";
     internal const string PermitToWorkSource = "permitToWork"; // OFF-05 RAD-001-AC2
     internal const string RiskAssessmentSource = "riskAssessment"; // OFF-06 RAD-001-AC3
+    // OFF-08 RAD-002-AC2: offline safety event capture (DEV-060) only CREATES a new named draft with a client-generated id;
+    // it never edits an existing server record, so no material conflict can arise. The source is listed as CreateOnly (never
+    // "Included" with a silent zero); a refused capture stays retained in the safety event offline panel on the device.
+    internal const string SafetyEventSource = "safetyEvent";
+    internal const string CreateOnly = "CreateOnly";
+    // OFF-08 RAD-002-AC2: shore/office reviewer right. Lists every actor's conflicts of the selected vessel, value-free, for the
+    // sources whose ordinary read right the reviewer also holds. It is not a resolution right: a resolution is a signed successor
+    // of the captured command from the capture owner's device enrollment (device key), so a reviewer can never resolve,
+    // overwrite or discard another person's capture. Assigned individually by a tenant administrator (membership permissions
+    // or a tenant role at the Settings "Approve" level); never part of a fixed role bundle.
+    public const string ReviewPermission = "sync.conflict.review";
+    internal static readonly string[] ReviewStates = ["Open", "Superseded", "Resolved"];
 
-    public static void MapSyncConflictCenter(this IEndpointRouteBuilder app) => app.MapGet("/api/v1/sync/conflicts", List)
-        .RequireAuthorization("DirectoryRead").WithName("SyncConflictList").Produces<SyncConflictPageDto>()
-        .Produces(400).Produces(401).Produces(403).Produces(404);
+    public static void MapSyncConflictCenter(this IEndpointRouteBuilder app)
+    {
+        app.MapGet("/api/v1/sync/conflicts", List)
+            .RequireAuthorization("DirectoryRead").WithName("SyncConflictList").Produces<SyncConflictPageDto>()
+            .Produces(400).Produces(401).Produces(403).Produces(404);
+        app.MapGet("/api/v1/sync/conflicts/review", Review)
+            .RequireAuthorization("DirectoryRead").WithName("SyncConflictReviewList").Produces<SyncConflictReviewPageDto>()
+            .WithSummary("Value-free list of every actor's offline material conflicts on one vessel in the caller's scope (sync.conflict.review plus the source read right). Read-only; resolution stays with the capture owner.")
+            .Produces(400).Produces(401).Produces(403).Produces(404);
+    }
+
+    internal static bool Reviewer(TrustedActor a) => a.CanRead && a.Permissions.Contains(ReviewPermission);
+    internal static bool SafetyEventReadable(TrustedActor a) => SafetyEventAccess.Any(a);
 
     internal static bool CrewReadable(TrustedActor a) => a.CanRead && a.Permissions.Contains("crew.read");
     internal static bool TugReadable(TrustedActor a) => a.CanReadTug;
@@ -201,8 +244,119 @@ public static class SyncConflictCenterEndpoints
             new(TugOperationsSource, tug ? "Included" : "NotPermitted"),
             new(CertificateRenewalSource, renewals ? "Included" : "NotPermitted"),
             new(PermitToWorkSource, permits ? "Included" : "NotPermitted"),
-            new(RiskAssessmentSource, assessments ? "Included" : "NotPermitted")];
+            new(RiskAssessmentSource, assessments ? "Included" : "NotPermitted"),
+            new(SafetyEventSource, SafetyEventReadable(actor) ? CreateOnly : "NotPermitted")];
         await audit.WriteAsync(h, "SyncConflictList", "Success", resourceId: vessel);
         return Results.Ok(new SyncConflictPageDto(vessel, time.GetUtcNow(), sources, items, offset, more));
+    }
+
+    // ---- OFF-08 reviewer list -------------------------------------------------------------------------------------------
+
+    // Closed query: vesselId (canonical "D"), a required state filter and an optional bounded offset. Anything else
+    // (an actor, tenant or source selector) is rejected instead of ignored.
+    internal static bool TryReviewQuery(IQueryCollection query, out Guid vessel, out string state, out int offset)
+    {
+        vessel = Guid.Empty; state = ""; offset = 0;
+        if (query.Any(q => q.Key is not ("vesselId" or "state" or "offset") || q.Value.Count != 1)) return false;
+        if (!Guid.TryParseExact(query["vesselId"], "D", out vessel) || vessel == Guid.Empty) return false;
+        var requested = query["state"].ToString();
+        if (!ReviewStates.Contains(requested, StringComparer.Ordinal)) return false;
+        state = requested;
+        if (query.ContainsKey("offset") && (!int.TryParse(query["offset"], NumberStyles.None, CultureInfo.InvariantCulture, out offset) ||
+            offset > MaxOffset || offset % PageSize != 0)) return false;
+        return true;
+    }
+
+    // Every offline outcome table the reviewer may read, projected to one shape. A source without the ordinary read right is absent.
+    internal static IEnumerable<(string Source, IQueryable<SyncConflictOutcomeRow> Rows)> ReviewSources(PoseidonDbContext db, TrustedActor a)
+    {
+        if (CrewReadable(a)) yield return (CrewSource, db.OfflineOutcomes.AsNoTracking().Select(o => new SyncConflictOutcomeRow { ActorId = o.ActorId, VesselId = o.VesselId,
+            Key = o.EnrollmentId, CommandId = o.CommandId, ParentCommandId = o.ParentCommandId, Result = o.Result, ResourceId = o.AssignmentId, Kind = null,
+            CapturedAt = o.CapturedAt, ReceivedAt = o.ReceivedAt }));
+        if (TugReadable(a)) yield return (TugSource, db.TugOfflineOutcomes.AsNoTracking().Select(o => new SyncConflictOutcomeRow { ActorId = o.ActorId, VesselId = o.VesselId,
+            Key = o.EnrollmentId, CommandId = o.CommandId, ParentCommandId = o.ParentCommandId, Result = o.Result, ResourceId = o.JobId, Kind = null,
+            CapturedAt = o.CapturedAt, ReceivedAt = o.ReceivedAt }));
+        var kinds = DailyOperationsPolicy.Kinds.Where(k => DailyReadable(a, k)).ToArray();
+        // Daily captures do not persist a client capture time on the outcome; it stays null (unknown), never invented.
+        if (kinds.Length > 0) yield return (DailySource, db.DailyOfflineOutcomes.AsNoTracking().Where(o => kinds.Contains(o.Kind)).Select(o => new SyncConflictOutcomeRow {
+            ActorId = o.ActorId, VesselId = o.VesselId, Key = o.EnrollmentId, CommandId = o.CommandId, ParentCommandId = o.ParentCommandId, Result = o.Result,
+            ResourceId = o.RecordId, Kind = o.Kind, CapturedAt = null, ReceivedAt = o.ReceivedAt }));
+        if (WorkOrderReadable(a)) yield return (WorkOrderSource, db.WorkOrderOfflineOutcomes.AsNoTracking().Select(o => new SyncConflictOutcomeRow { ActorId = o.ActorId,
+            VesselId = o.VesselId, Key = o.EnrollmentId, CommandId = o.CommandId, ParentCommandId = o.ParentCommandId, Result = o.Result, ResourceId = o.WorkOrderId,
+            Kind = null, CapturedAt = o.CapturedAt, ReceivedAt = o.ReceivedAt }));
+        if (TugReadable(a)) yield return (TugOperationsSource, db.TugOperationOfflineOutcomes.AsNoTracking().Select(o => new SyncConflictOutcomeRow { ActorId = o.ActorId,
+            VesselId = o.VesselId, Key = o.SnapshotId, CommandId = o.CommandId, ParentCommandId = o.ParentCommandId, Result = o.Result, ResourceId = o.ResourceId,
+            Kind = o.Operation, CapturedAt = o.CapturedAt, ReceivedAt = o.ReceivedAt }));
+        if (CertificateRenewalReadable(a)) yield return (CertificateRenewalSource, db.CertificateRenewalOfflineOutcomes.AsNoTracking().Select(o => new SyncConflictOutcomeRow {
+            ActorId = o.ActorId, VesselId = o.VesselId, Key = o.EnrollmentId, CommandId = o.CommandId, ParentCommandId = o.ParentCommandId, Result = o.Result,
+            ResourceId = o.RenewalId, Kind = null, CapturedAt = o.CapturedAt, ReceivedAt = o.ReceivedAt }));
+        if (PermitToWorkReadable(a)) yield return (PermitToWorkSource, db.PermitToWorkOfflineOutcomes.AsNoTracking().Select(o => new SyncConflictOutcomeRow {
+            ActorId = o.ActorId, VesselId = o.VesselId, Key = o.EnrollmentId, CommandId = o.CommandId, ParentCommandId = o.ParentCommandId, Result = o.Result,
+            ResourceId = o.PermitId, Kind = o.Operation, CapturedAt = o.CapturedAt, ReceivedAt = o.ReceivedAt }));
+        if (RiskAssessmentReadable(a)) yield return (RiskAssessmentSource, db.RiskAssessmentOfflineOutcomes.AsNoTracking().Select(o => new SyncConflictOutcomeRow {
+            ActorId = o.ActorId, VesselId = o.VesselId, Key = o.EnrollmentId, CommandId = o.CommandId, ParentCommandId = o.ParentCommandId, Result = o.Result,
+            ResourceId = o.AssessmentId, Kind = o.Operation, CapturedAt = o.CapturedAt, ReceivedAt = o.ReceivedAt }));
+    }
+
+    internal const string Conflict = "MaterialConflict";
+
+    // The same state rule as Project: Open has no successor; Superseded has a MaterialConflict successor; Resolved has a
+    // successor and none of them is a new conflict. actor == null lists every actor (reviewer), otherwise only that actor.
+    internal static IQueryable<SyncConflictOutcomeRow> InState(IQueryable<SyncConflictOutcomeRow> rows, Guid vessel, Guid? actor, string state)
+    {
+        var scoped = actor is { } only ? rows.Where(o => o.VesselId == vessel && o.ActorId == only) : rows.Where(o => o.VesselId == vessel);
+        var conflicts = scoped.Where(o => o.Result == Conflict);
+        return state switch
+        {
+            "Open" => conflicts.Where(o => !scoped.Any(s => s.Key == o.Key && s.ParentCommandId == o.CommandId)),
+            "Superseded" => conflicts.Where(o => scoped.Any(s => s.Key == o.Key && s.ParentCommandId == o.CommandId && s.Result == Conflict)),
+            _ => conflicts.Where(o => scoped.Any(s => s.Key == o.Key && s.ParentCommandId == o.CommandId) &&
+                !scoped.Any(s => s.Key == o.Key && s.ParentCommandId == o.CommandId && s.Result == Conflict)),
+        };
+    }
+
+    internal static SyncConflictSourceDto[] ReviewSourceStates(TrustedActor a)
+    {
+        var daily = DailyOperationsPolicy.Kinds.Count(k => DailyReadable(a, k));
+        return [
+            new(CrewSource, CrewReadable(a) ? "Included" : "NotPermitted"),
+            new(TugSource, TugReadable(a) ? "Included" : "NotPermitted"),
+            new(DailySource, daily == DailyOperationsPolicy.Kinds.Length ? "Included" : daily > 0 ? "Partial" : "NotPermitted"),
+            new(WorkOrderSource, WorkOrderReadable(a) ? "Included" : "NotPermitted"),
+            new(TugOperationsSource, TugReadable(a) ? "Included" : "NotPermitted"),
+            new(CertificateRenewalSource, CertificateRenewalReadable(a) ? "Included" : "NotPermitted"),
+            new(PermitToWorkSource, PermitToWorkReadable(a) ? "Included" : "NotPermitted"),
+            new(RiskAssessmentSource, RiskAssessmentReadable(a) ? "Included" : "NotPermitted"),
+            new(SafetyEventSource, SafetyEventReadable(a) ? CreateOnly : "NotPermitted")];
+    }
+
+    private sealed record ReviewRow(string Source, SyncConflictOutcomeRow Row);
+
+    private static async Task<IResult> Review(HttpContext h, PoseidonDbContext db, ActorResolver actors, SecurityAudit audit, TimeProvider time)
+    {
+        h.Response.Headers.CacheControl = "no-store";
+        async Task<IResult> Fail(int status, string result) {
+            await audit.WriteAsync(h, "SyncConflictReview", result); return Results.StatusCode(status);
+        }
+        var actor = actors.Resolve(h.User);
+        if (actor == null || !Reviewer(actor) || db.TenantId != actor.TenantId) return await Fail(403, "Denied");
+        if (!TryReviewQuery(h.Request.Query, out var vessel, out var state, out var offset)) return await Fail(400, "Invalid");
+        // Vessel scope of the reviewer in the active tenant (tenant query filter plus the actor's vessel grants).
+        if (!await actor.Scope(db.Vessels).AnyAsync(v => v.Id == vessel, h.RequestAborted)) return await Fail(404, "NotFound");
+        var ct = h.RequestAborted; var bound = offset + PageSize + 1; var rows = new List<ReviewRow>();
+        // Each source is bounded independently BEFORE the merge; the bound covers every row a page can show.
+        foreach (var (source, query) in ReviewSources(db, actor))
+            rows.AddRange((await InState(query, vessel, null, state).OrderByDescending(o => o.ReceivedAt).ThenBy(o => o.CommandId).Take(bound).ToArrayAsync(ct))
+                .Select(r => new ReviewRow(source, r)));
+        var ordered = rows.OrderByDescending(r => r.Row.ReceivedAt).ThenBy(r => r.Row.CommandId).ThenBy(r => r.Source, StringComparer.Ordinal).ToArray();
+        var page = ordered.Skip(offset).Take(PageSize).ToArray();
+        var labels = await AccountPersonLabels.ResolveAsync(h, db, actor, page.Select(r => r.Row.ActorId), ct);
+        var items = page.Select(r => {
+            var label = labels.TryGetValue(r.Row.ActorId, out var l) ? l : new AccountPersonLabelDto(r.Row.ActorId, null, AccountPersonLabels.Unavailable);
+            return new SyncConflictReviewItemDto(r.Source, r.Row.ResourceId, r.Row.Kind, r.Row.CommandId, r.Row.ActorId, label.DisplayName, label.NameState,
+                r.Row.CapturedAt, r.Row.ReceivedAt, state);
+        }).ToArray();
+        await audit.WriteAsync(h, "SyncConflictReview", "Success", resourceId: vessel);
+        return Results.Ok(new SyncConflictReviewPageDto(vessel, time.GetUtcNow(), state, ReviewSourceStates(actor), items, offset, ordered.Length > offset + PageSize));
     }
 }

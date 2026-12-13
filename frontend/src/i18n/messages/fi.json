@@ -583,12 +583,14 @@
         "tugOperations": "Hinaajaoperaatiot",
         "certificateRenewal": "Todistuksen uusimisluonnos",
         "permitToWork": "Työluvan luonnos",
-        "riskAssessment": "Riskinarviointiluonnos"
+        "riskAssessment": "Riskinarviointiluonnos",
+        "safetyEvent": "Turvallisuustapahtuman luonnos"
       },
       "sourceStates": {
         "Included": "mukana",
         "Partial": "osittain mukana",
-        "NotPermitted": "ei lukuoikeutta"
+        "NotPermitted": "ei lukuoikeutta",
+        "CreateOnly": "luo vain uusia luonnoksia, ristiriitoja ei voi syntyä"
       },
       "columns": {
         "source": "Lähde",
@@ -597,7 +599,10 @@
         "captured": "Tallennettu",
         "received": "Palvelin vastaanotti",
         "state": "Tila",
-        "action": "Toiminto"
+        "action": "Toiminto",
+        "actor": "Kirjannut",
+        "age": "Ikä",
+        "detail": "Tiedot"
       },
       "dailyKinds": {
         "Noon": "Keskipäiväraportti",
@@ -608,6 +613,34 @@
         "Open": "Avoin — päätös tarvitaan",
         "Superseded": "Korvattu uudemmalla ristiriidalla",
         "Resolved": "Ratkaistu nimenomaisella päätöksellä"
+      },
+      "viewLabel": "Ristiriitanäkymä",
+      "viewOwn": "Omat ristiriitani",
+      "viewReview": "Kaikki ristiriidat (tarkastus)",
+      "stateFilter": "Suodata tilan mukaan",
+      "reviewListLabel": "Kaikkien käyttäjien olennaiset ristiriidat tällä aluksella",
+      "reviewNote": "Tarkastuslista: kuka kirjasi mitä ja milloin. Arvoja ei näytetä tässä; avaa lähdetietue, jossa omat lukuoikeutesi pätevät. Vain muutoksen kirjannut henkilö voi ratkaista ristiriidan perustellulla päätöksellä.",
+      "reviewRightMissing": "Sinulla ei ole ristiriitojen tarkastusoikeutta (sync.conflict.review). Ylläpitäjä voi myöntää sen kohdassa Käyttäjät ja käyttöoikeudet.",
+      "openSource": "Avaa lähdetietue",
+      "ageUnderHour": "alle 1 tunti",
+      "ageHours": "{{count}} t",
+      "ageDays": "{{count}} päivää",
+      "stateFilters": {
+        "Open": "Avoin",
+        "Superseded": "Korvattu",
+        "Resolved": "Ratkaistu"
+      },
+      "reviewEmpty": {
+        "Open": "Tällä aluksella ei ole avoimia olennaisia ristiriitoja.",
+        "Superseded": "Tällä aluksella ei ole korvattuja ristiriitoja.",
+        "Resolved": "Tällä aluksella ei ole ratkaistuja ristiriitoja."
+      },
+      "actorNameStates": {
+        "Visible": "Näkyvissä",
+        "NotRecorded": "Nimeä ei kirjattu",
+        "Restricted": "Henkilö rajattu",
+        "Unavailable": "Henkilö ei saatavilla",
+        "NotLinked": "Ei liitettyä henkilöä"
       }
     },
     "CriticalStatePanel_tsx_copy": {
@@ -9637,6 +9670,7 @@
       "mod_rules": "Säännöt",
       "mod_service": "Huoltoraportit",
       "mod_spare": "Varaosat",
+      "mod_sync": "Offline-synkronointi",
       "mod_system": "Järjestelmän tila",
       "mod_tug": "Hinaaja",
       "mod_uat": "Hyväksymistestit",

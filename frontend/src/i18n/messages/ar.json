@@ -583,12 +583,14 @@
         "tugOperations": "عمليات القاطرة",
         "certificateRenewal": "مسودة تجديد الشهادة",
         "permitToWork": "مسودة تصريح عمل",
-        "riskAssessment": "مسودة تقييم المخاطر"
+        "riskAssessment": "مسودة تقييم المخاطر",
+        "safetyEvent": "مسودة حدث سلامة"
       },
       "sourceStates": {
         "Included": "مضمن",
         "Partial": "مضمن جزئيًا",
-        "NotPermitted": "لا يوجد إذن قراءة"
+        "NotPermitted": "لا يوجد إذن قراءة",
+        "CreateOnly": "ينشئ مسودات جديدة فقط، ولا يمكن حدوث تعارض"
       },
       "columns": {
         "source": "المصدر",
@@ -597,7 +599,10 @@
         "captured": "وقت الالتقاط",
         "received": "استلمه الخادم",
         "state": "الحالة",
-        "action": "الإجراء"
+        "action": "الإجراء",
+        "actor": "سجّله",
+        "age": "العمر",
+        "detail": "التفاصيل"
       },
       "dailyKinds": {
         "Noon": "تقرير الظهيرة",
@@ -608,6 +613,34 @@
         "Open": "مفتوح — يلزم قرار",
         "Superseded": "استُبدل بتعارض أحدث",
         "Resolved": "حُل بقرار صريح"
+      },
+      "viewLabel": "عرض التعارضات",
+      "viewOwn": "تعارضاتي",
+      "viewReview": "كل التعارضات (مراجعة)",
+      "stateFilter": "التصفية حسب الحالة",
+      "reviewListLabel": "التعارضات الجوهرية لجميع المستخدمين على هذه السفينة",
+      "reviewNote": "قائمة المراجعة: من سجّل ماذا ومتى. لا تُعرض القيم هنا؛ افتح السجل المصدر حيث تنطبق صلاحيات القراءة الخاصة بك. لا يحل التعارض إلا الشخص الذي سجّل التغيير، بقرار مُسبَّب.",
+      "reviewRightMissing": "ليست لديك صلاحية مراجعة التعارضات (sync.conflict.review). يمكن للمسؤول منحها من قسم المستخدمون والوصول.",
+      "openSource": "فتح السجل المصدر",
+      "ageUnderHour": "أقل من ساعة",
+      "ageHours": "{{count}} ساعة",
+      "ageDays": "{{count}} يوم",
+      "stateFilters": {
+        "Open": "مفتوح",
+        "Superseded": "مستبدَل",
+        "Resolved": "محلول"
+      },
+      "reviewEmpty": {
+        "Open": "لا توجد تعارضات جوهرية مفتوحة على هذه السفينة.",
+        "Superseded": "لا توجد تعارضات مستبدَلة على هذه السفينة.",
+        "Resolved": "لا توجد تعارضات محلولة على هذه السفينة."
+      },
+      "actorNameStates": {
+        "Visible": "مرئي",
+        "NotRecorded": "الاسم غير مسجّل",
+        "Restricted": "الشخص مقيّد",
+        "Unavailable": "الشخص غير متاح",
+        "NotLinked": "لا يوجد شخص مرتبط"
       }
     },
     "CriticalStatePanel_tsx_copy": {
@@ -9637,6 +9670,7 @@
       "mod_rules": "القواعد",
       "mod_service": "تقارير الخدمة",
       "mod_spare": "قطع الغيار",
+      "mod_sync": "المزامنة دون اتصال",
       "mod_system": "صحة النظام",
       "mod_tug": "القاطرة",
       "mod_uat": "اختبارات القبول",

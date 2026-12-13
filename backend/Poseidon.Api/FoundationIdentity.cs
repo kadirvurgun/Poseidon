@@ -212,6 +212,8 @@ public sealed class ActorResolver(FederationSettings settings, IHttpContextAcces
         "identity.account.read", "identity.account.manage", "identity.session.manage", "identity.policy.read", "identity.policy.manage",
         "identity.policy.approve", "identity.provider.manage", "identity.impersonate", "identity.group.read", "identity.group.manage",
         "identity.title.manage", "platform.tenant.read", "platform.tenant.manage",
+        // OFF-08 (RAD-002-AC2): shore/office review of every actor's offline material conflicts (value-free list, never a resolution).
+        "sync.conflict.review",
     ];
     private static readonly HashSet<string> Known = new(KnownPermissions, StringComparer.Ordinal);
     public static string[] TrustedPermissions(string[]? permissions) => (permissions ?? []).Where(x => x != null && Known.Contains(x)).Distinct().ToArray();

@@ -61,7 +61,7 @@ public static partial class TenantRolePolicy
         ("record.", "compliance"), ("human.", "compliance"),
         ("value.", "dashboards"), ("hr.dashboard.", "dashboards"),
         ("reporting.", "reports"),
-        ("config.", "settings"), ("workflow.", "settings"), ("integration.", "settings"), ("system.", "settings"), ("import.", "settings"),
+        ("config.", "settings"), ("sync.", "settings"), ("workflow.", "settings"), ("integration.", "settings"), ("system.", "settings"), ("import.", "settings"),
     ];
 
     // Never grantable by a tenant role (identity administration, session mode, audit trail, release gates, expert verdicts, irreversible purge).

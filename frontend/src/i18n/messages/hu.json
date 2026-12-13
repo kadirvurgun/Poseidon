@@ -583,12 +583,14 @@
         "tugOperations": "Vontatóműveletek",
         "certificateRenewal": "Tanúsítványmegújítási piszkozat",
         "permitToWork": "Munkaengedély-tervezet",
-        "riskAssessment": "Kockázatértékelési piszkozat"
+        "riskAssessment": "Kockázatértékelési piszkozat",
+        "safetyEvent": "Biztonsági esemény piszkozata"
       },
       "sourceStates": {
         "Included": "szerepel",
         "Partial": "részben szerepel",
-        "NotPermitted": "nincs olvasási jog"
+        "NotPermitted": "nincs olvasási jog",
+        "CreateOnly": "csak új piszkozatot hoz létre, ütközés nem lehetséges"
       },
       "columns": {
         "source": "Forrás",
@@ -597,7 +599,10 @@
         "captured": "Rögzítve",
         "received": "Kiszolgáló fogadta",
         "state": "Állapot",
-        "action": "Művelet"
+        "action": "Művelet",
+        "actor": "Rögzítette",
+        "age": "Kor",
+        "detail": "Részletek"
       },
       "dailyKinds": {
         "Noon": "Déli jelentés",
@@ -608,6 +613,34 @@
         "Open": "Nyitott — döntés szükséges",
         "Superseded": "Újabb ütközés váltotta fel",
         "Resolved": "Kifejezett döntéssel megoldva"
+      },
+      "viewLabel": "Ütközésnézet",
+      "viewOwn": "Saját ütközéseim",
+      "viewReview": "Összes ütközés (felülvizsgálat)",
+      "stateFilter": "Szűrés állapot szerint",
+      "reviewListLabel": "A hajó összes felhasználójának lényeges ütközései",
+      "reviewNote": "Felülvizsgálati lista: ki mit és mikor rögzített. Az értékek itt nem jelennek meg; nyissa meg a forrásrekordot, ahol a saját olvasási jogai érvényesek. Az ütközést csak a módosítást rögzítő személy oldhatja fel, indokolt döntéssel.",
+      "reviewRightMissing": "Nincs ütközés-felülvizsgálati joga (sync.conflict.review). Egy rendszergazda a Felhasználók és hozzáférés részben adhatja meg.",
+      "openSource": "Forrásrekord megnyitása",
+      "ageUnderHour": "kevesebb mint 1 óra",
+      "ageHours": "{{count}} óra",
+      "ageDays": "{{count}} nap",
+      "stateFilters": {
+        "Open": "Nyitott",
+        "Superseded": "Felváltva",
+        "Resolved": "Megoldva"
+      },
+      "reviewEmpty": {
+        "Open": "Ezen a hajón nincs nyitott lényeges ütközés.",
+        "Superseded": "Ezen a hajón nincs felváltott ütközés.",
+        "Resolved": "Ezen a hajón nincs megoldott ütközés."
+      },
+      "actorNameStates": {
+        "Visible": "Látható",
+        "NotRecorded": "Név nincs rögzítve",
+        "Restricted": "Személy korlátozott",
+        "Unavailable": "Személy nem elérhető",
+        "NotLinked": "Nincs kapcsolt személy"
       }
     },
     "CriticalStatePanel_tsx_copy": {
@@ -9637,6 +9670,7 @@
       "mod_rules": "Szabályok",
       "mod_service": "Szervizjelentések",
       "mod_spare": "Pótalkatrészek",
+      "mod_sync": "Offline szinkronizálás",
       "mod_system": "Rendszerállapot",
       "mod_tug": "Vontatóhajó",
       "mod_uat": "Átvételi tesztek",

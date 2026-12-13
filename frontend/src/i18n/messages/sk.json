@@ -583,12 +583,14 @@
         "tugOperations": "Operácie remorkérov",
         "certificateRenewal": "Koncept obnovy certifikátu",
         "permitToWork": "Koncept povolenia na prácu",
-        "riskAssessment": "Koncept hodnotenia rizík"
+        "riskAssessment": "Koncept hodnotenia rizík",
+        "safetyEvent": "Koncept bezpečnostnej udalosti"
       },
       "sourceStates": {
         "Included": "zahrnuté",
         "Partial": "čiastočne zahrnuté",
-        "NotPermitted": "bez oprávnenia na čítanie"
+        "NotPermitted": "bez oprávnenia na čítanie",
+        "CreateOnly": "vytvára len nové koncepty, konflikt nemôže vzniknúť"
       },
       "columns": {
         "source": "Zdroj",
@@ -597,7 +599,10 @@
         "captured": "Zachytené",
         "received": "Prijaté serverom",
         "state": "Stav",
-        "action": "Akcia"
+        "action": "Akcia",
+        "actor": "Zaznamenal",
+        "age": "Vek",
+        "detail": "Detail"
       },
       "dailyKinds": {
         "Noon": "Poludňajšie hlásenie",
@@ -608,6 +613,34 @@
         "Open": "Otvorené — vyžaduje rozhodnutie",
         "Superseded": "Nahradené novším konfliktom",
         "Resolved": "Vyriešené výslovným rozhodnutím"
+      },
+      "viewLabel": "Zobrazenie konfliktov",
+      "viewOwn": "Moje konflikty",
+      "viewReview": "Všetky konflikty (kontrola)",
+      "stateFilter": "Filtrovať podľa stavu",
+      "reviewListLabel": "Podstatné konflikty všetkých používateľov na tomto plavidle",
+      "reviewNote": "Kontrolný zoznam: kto čo a kedy zaznamenal. Hodnoty sa tu nezobrazujú; otvorte zdrojový záznam, kde platia vaše vlastné práva na čítanie. Konflikt môže vyriešiť len osoba, ktorá zmenu zaznamenala, odôvodneným rozhodnutím.",
+      "reviewRightMissing": "Nemáte právo kontroly konfliktov (sync.conflict.review). Správca ho môže udeliť v časti Používatelia a prístup.",
+      "openSource": "Otvoriť zdrojový záznam",
+      "ageUnderHour": "menej ako 1 hodina",
+      "ageHours": "{{count}} h",
+      "ageDays": "{{count}} dní",
+      "stateFilters": {
+        "Open": "Otvorený",
+        "Superseded": "Nahradený",
+        "Resolved": "Vyriešený"
+      },
+      "reviewEmpty": {
+        "Open": "Na tomto plavidle nie sú žiadne otvorené podstatné konflikty.",
+        "Superseded": "Na tomto plavidle nie sú žiadne nahradené konflikty.",
+        "Resolved": "Na tomto plavidle nie sú žiadne vyriešené konflikty."
+      },
+      "actorNameStates": {
+        "Visible": "Viditeľné",
+        "NotRecorded": "Meno nezaznamenané",
+        "Restricted": "Osoba obmedzená",
+        "Unavailable": "Osoba nedostupná",
+        "NotLinked": "Žiadna prepojená osoba"
       }
     },
     "CriticalStatePanel_tsx_copy": {
@@ -9637,6 +9670,7 @@
       "mod_rules": "Pravidlá",
       "mod_service": "Servisné reporty",
       "mod_spare": "Náhradné diely",
+      "mod_sync": "Offline synchronizácia",
       "mod_system": "Stav systému",
       "mod_tug": "Remorkér",
       "mod_uat": "Akceptačné testy",
