@@ -190,7 +190,7 @@ function RegisterContext({ kind, id, language, csrf, canWrite, offline, onDirty,
         });
         return () => { active = false; c.abort(); clearTimeout(timer); };
     }, [kind, id, historyAttempt, offline]);
-    const lifecycleLabel = (value: RequirementLifecycle) => localizedText(language, ({ DRAFT: 'pairs.m_6f7b0af9992cd6bf', ADOPTED: 'pairs.m_273d3f4a33b570b2', FUTURE: 'pairs.m_3c0a0a26b887c8ad',
+    const lifecycleLabel = (value: RequirementLifecycle) => localizedText(language, ({ DRAFT: 'pairs.m_6f7b0af9992cd6bf', IN_PRINCIPLE: 'copies.RegulatoryQualification_tsx_lifecycle.st_IN_PRINCIPLE', ADOPTED: 'pairs.m_273d3f4a33b570b2', FUTURE: 'pairs.m_3c0a0a26b887c8ad',
         IN_FORCE: 'pairs.m_a4f326ab525f2a2f', SUPERSEDED: 'pairs.m_61ecb1880ed2d354', UNAVAILABLE: 'pairs.m_49138f2831bf4262' } as const)[value]);
     // Reconnection refreshes list/history only; dirty editor values and frozen commands stay in memory.
     const denied = error === 401 || error === 403 || error === 404;

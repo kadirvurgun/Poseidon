@@ -211,7 +211,10 @@
    "mfa_required": "Giriş politikası ikinci adımı zorunlu kılıyor. Bunu kapatmadan önce başka bir doğrulama yöntemini açın.",
    "email_unverified": "Giriş kodları için kullanmadan önce e-posta adresinizi doğrulayın.",
    "mail_not_configured": "E-posta gönderimi bu kurulumda yapılandırılmamış; bağlantı gönderilmedi. Sistem yöneticisine başvurun.",
-   "status_unchanged": "Gemi zaten bu durumda; değişiklik yapılmadı."
+   "status_unchanged": "Gemi zaten bu durumda; değişiklik yapılmadı.",
+   "second_person_required": "Bu adımı bir önceki adımı kaydedenden farklı bir kişi kaydetmelidir.",
+   "transition_evidence_required": "Bu adım için kanıt kaynağı konumunu ve bir not girin.",
+   "primary_source_required": "Resmî kabulden önce birincil kaynak metnini (yayımlayan kuruluş, konum) bağlayın. Bu olmadan kayıt en fazla Prensipte onay aşamasına ilerleyebilir."
   }
  },
  "code": {

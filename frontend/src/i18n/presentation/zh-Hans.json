@@ -211,7 +211,10 @@
    "mfa_required": "The sign-in policy requires a second step. Turn on another verification method before turning this one off.",
    "email_unverified": "Verify your e-mail address before using it for sign-in codes.",
    "mail_not_configured": "E-mail delivery is not configured on this installation, so no link was sent. Contact the system administrator.",
-   "status_unchanged": "船舶已处于此状态；未做任何更改。"
+   "status_unchanged": "船舶已处于此状态；未做任何更改。",
+   "second_person_required": "此步骤必须由与上一步不同的人记录。",
+   "transition_evidence_required": "请为此步骤输入证据来源位置和一条说明。",
+   "primary_source_required": "正式通过前请关联原始文本（发布机构、位置）。否则此记录最多只能推进到“原则上批准”。"
   }
  },
  "code": {

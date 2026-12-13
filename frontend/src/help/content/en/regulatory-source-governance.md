@@ -26,6 +26,7 @@ Source governance shows the authority, edition, use and qualification state of e
 
 ## What the states mean
 - **Draft:** the record is not qualified; it waits for an expert review.
+- **Rule lifecycle (RAD-015):** Draft → Approved in principle → Formally adopted → Awaiting entry into force → In force. A rule moves one step at a time; every step after draft needs an evidence source locator and a note and is recorded by a different person than the previous step. Formal adoption needs a linked primary text of the issuing body; without it a record stops at Approved in principle. Only a rule **In force** can create mandatory controls. This is a recorded software qualification, not a legal status.
 - **Missing:** the field is not declared on the source.
 - **Source freshness is unknown:** no freshness policy is configured; no source is marked as up to date.
 

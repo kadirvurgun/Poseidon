@@ -211,7 +211,10 @@
    "mfa_required": "The sign-in policy requires a second step. Turn on another verification method before turning this one off.",
    "email_unverified": "Verify your e-mail address before using it for sign-in codes.",
    "mail_not_configured": "E-mail delivery is not configured on this installation, so no link was sent. Contact the system administrator.",
-   "status_unchanged": "जहाज़ पहले से इसी स्थिति में है; कुछ नहीं बदला गया।"
+   "status_unchanged": "जहाज़ पहले से इसी स्थिति में है; कुछ नहीं बदला गया।",
+   "second_person_required": "यह चरण पिछले चरण से अलग व्यक्ति को दर्ज करना होगा।",
+   "transition_evidence_required": "इस चरण के लिए साक्ष्य स्रोत का स्थान और एक टिप्पणी दर्ज करें।",
+   "primary_source_required": "औपचारिक अंगीकरण से पहले प्राथमिक पाठ (जारीकर्ता निकाय, स्थान) जोड़ें। इसके बिना रिकॉर्ड अधिकतम “सैद्धांतिक रूप से अनुमोदित” तक आगे बढ़ सकता है।"
   }
  },
  "code": {

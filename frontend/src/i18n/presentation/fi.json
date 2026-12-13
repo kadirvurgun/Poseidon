@@ -211,7 +211,10 @@
    "mfa_required": "The sign-in policy requires a second step. Turn on another verification method before turning this one off.",
    "email_unverified": "Verify your e-mail address before using it for sign-in codes.",
    "mail_not_configured": "E-mail delivery is not configured on this installation, so no link was sent. Contact the system administrator.",
-   "status_unchanged": "Alus on jo tässä tilassa; mitään ei muutettu."
+   "status_unchanged": "Alus on jo tässä tilassa; mitään ei muutettu.",
+   "second_person_required": "Tämän vaiheen on tallennettava eri henkilö kuin edellisen vaiheen.",
+   "transition_evidence_required": "Anna tälle vaiheelle näytön lähteen viite ja huomautus.",
+   "primary_source_required": "Liitä ensisijainen teksti (julkaiseva elin, viite) ennen virallista hyväksyntää. Ilman sitä tietue voi edetä enintään tilaan ”Hyväksytty periaatteessa”."
   }
  },
  "code": {

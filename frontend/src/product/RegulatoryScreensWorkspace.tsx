@@ -20,7 +20,7 @@ type Copy = (typeof regulatoryCopy)['en']
 const pick = (copy: object, name: string): string | undefined => { const value = (copy as Record<string, unknown>)[name]; return typeof value === 'string' ? value : undefined }
 // Words already used by the register, onboarding and passport screens.
 const shared = {
-  DRAFT: 'pairs.m_6f7b0af9992cd6bf', ADOPTED: 'pairs.m_273d3f4a33b570b2', FUTURE: 'pairs.m_3c0a0a26b887c8ad', IN_FORCE: 'pairs.m_a4f326ab525f2a2f', SUPERSEDED: 'pairs.m_61ecb1880ed2d354', UNAVAILABLE: 'pairs.m_49138f2831bf4262',
+  DRAFT: 'pairs.m_6f7b0af9992cd6bf', IN_PRINCIPLE: 'copies.RegulatoryQualification_tsx_lifecycle.st_IN_PRINCIPLE', ADOPTED: 'pairs.m_273d3f4a33b570b2', FUTURE: 'pairs.m_3c0a0a26b887c8ad', IN_FORCE: 'pairs.m_a4f326ab525f2a2f', SUPERSEDED: 'pairs.m_61ecb1880ed2d354', UNAVAILABLE: 'pairs.m_49138f2831bf4262',
   title: 'pairs.m_fa3e5e76e1977a4f', authority: 'pairs.m_39db52349248b598', locator: 'pairs.m_be6034131c381637', instrument: 'pairs.m_9ac4381a3797c51f', amendment: 'pairs.m_4871770ea162d7eb',
   effectiveDate: 'pairs.m_de8b1680f4d7cb9a', declaration: 'pairs.m_d2045a0b1f190866', requirements: 'pairs.m_397eb5dca109db14', REQUIREMENT: 'pairs.m_b78129607daa611b', SOURCE: 'pairs.m_10c331bd1a515ec2',
   CONTROL: 'pairs.m_5b5e6cb1ed3d01a8', EVIDENCE: 'pairs.m_da91a98dc9a604e4', APPLICABILITY: 'pairs.m_91396bb51fea9845', field: 'pairs.m_f06cb94166ed86f7', search: 'pairs.m_f9903f43e53b0bd3', before: 'pairs.m_45d6f687dabba870',
@@ -31,7 +31,7 @@ const shared = {
 const say = (language: Locale, key: keyof typeof shared) => localizedText(language, shared[key])
 const sharedOr = (language: Locale, key: string) => Object.hasOwn(shared, key) ? say(language, key as keyof typeof shared) : undefined
 // A recorded qualification event is named with the same lifecycle words the requirement uses.
-const qualificationTerm: Record<string, keyof typeof shared> = { DRAFT: 'DRAFT', IN_REVIEW: 'DRAFT', ADOPTED: 'ADOPTED', AWAITING: 'ADOPTED', FUTURE_EFFECTIVE: 'FUTURE', FUTURE: 'FUTURE', IN_FORCE: 'IN_FORCE', SUPERSEDED: 'SUPERSEDED' }
+const qualificationTerm: Record<string, keyof typeof shared> = { DRAFT: 'DRAFT', IN_REVIEW: 'DRAFT', IN_PRINCIPLE: 'IN_PRINCIPLE', ADOPTED: 'ADOPTED', AWAITING: 'ADOPTED', FUTURE_EFFECTIVE: 'FUTURE', FUTURE: 'FUTURE', IN_FORCE: 'IN_FORCE', SUPERSEDED: 'SUPERSEDED' }
 
 type View = { data: RegulatoryScreen; route: RegulatoryRoute; t: AnalyticsCopy; c: Copy; language: Locale; onNavigate: (href: string) => void }
 const stateText = ({ t, c }: Pick<View, 't' | 'c'>, state: string) => state === 'VESSEL_NOT_SELECTED' ? c.noVessel : state === 'WITHHELD' ? t.withheld : state === 'REVIEW_REQUIRED' ? t.val_REVIEW_REQUIRED : pick(c, 'st_' + state) ?? state
