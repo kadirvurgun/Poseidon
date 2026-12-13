@@ -101,9 +101,11 @@ public sealed partial class DirectoryWorkspaceTests
         // Closed input; the author ceiling refuses permissions the author does not hold.
         using (var wider = await Post(admin, "access/roles", new { code = "HARBOUR_VIEW", name = "Harbour view", grants = RoleLevels(("technical", "Manage")), reason = "UAT role" }))
         {
-            Assert.Equal(HttpStatusCode.BadRequest, wider.StatusCode); Assert.Equal(TenantRolePolicy.ExceedsAuthority, await FieldError(wider, "grants"));
-            // SYSADMIN-01: the refusal also names the module, and the catalog told the editor beforehand.
-            Assert.Equal(TenantRolePolicy.ExceedsAuthority, await FieldError(wider, "grants.technical"));
+            Assert.Equal(HttpStatusCode.BadRequest, wider.StatusCode);
+            // The body is read once (the response stream is not rewindable). SYSADMIN-01: the refusal also names the module.
+            var errors = (await wider.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("errors");
+            Assert.Equal(TenantRolePolicy.ExceedsAuthority, errors.GetProperty("grants")[0].GetString());
+            Assert.Equal(TenantRolePolicy.ExceedsAuthority, errors.GetProperty("grants.technical")[0].GetString());
         }
         Assert.NotEqual("Manage", catalog.AuthorMaxLevels["technical"]);
         Assert.NotEqual("None", catalog.AuthorMaxLevels[RoleModuleX]);
