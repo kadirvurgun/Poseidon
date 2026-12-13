@@ -13,6 +13,7 @@ import { ApiError } from './api'
 import { businessProblemMessage } from './request-problem'
 import { predecessorUnavailable, projectRiskQueue, riskConflictDiff, riskOfflineOps, RiskAssessmentOfflineApplication, type RiskDiffValue, type RiskOfflineConflict,
   type RiskPending } from './risk-assessment-offline'
+import type { RiskAssessmentContent } from './risk-api'
 
 export const riskOfflineCopy = localizedCopy('RiskAssessmentOffline_tsx_copy')
 export type RiskOfflineCopy = (typeof riskOfflineCopy)['en']
@@ -40,9 +41,11 @@ export function rejectedText(t: RiskOfflineCopy, code: string, language: Locale)
 // encrypted queue with its state, the shared synchronization strip, sending in capture order, records the server rejected
 // (explicit keep/discard, or capture again), and the explicit human decision on a conflict with a full field diff.
 // Submit, approval, return, amendment and acknowledgement stay online in the workspace.
-export function RiskAssessmentOfflinePanel({ vessel, language, online, app, rows, labels, onApp, onRows, onSynced }: {
+// QA OFF-06 #4: a rejected record is never only "discard": its captured content can be read here and reopened as a new draft.
+export function RiskAssessmentOfflinePanel({ vessel, language, online, app, rows, labels, onApp, onRows, onSynced, onReopen }: {
   vessel: string; language: Locale; online: boolean; app: RiskAssessmentOfflineApplication | null; rows: RiskPending[]
   labels: Record<string, string>; onApp: (app: RiskAssessmentOfflineApplication) => void; onRows: (rows: RiskPending[]) => void; onSynced: () => void
+  onReopen?: (row: RiskPending) => void
 }) {
   const t = riskOfflineCopy[language], id = useId()
   const [busy, setBusy] = useState(false), [status, setStatus] = useState<string | null>(null), [conflict, setConflict] = useState<RiskOfflineConflict | null>(null)
@@ -105,7 +108,9 @@ export function RiskAssessmentOfflinePanel({ vessel, language, online, app, rows
         <h4>{t.rejectedTitle}</h4><p className="risk-note">{t.rejectedHelp}</p>
         <ul>{rejected.map(row => <li key={row.commandId} data-rejected={row.rejected}>
           <SystemValue value={label(row)}/> <p role="alert">{rejectedText(t, row.rejected!, language)}</p>
+          {row.capture.content && <details data-testid="risk-offline-captured"><summary>{t.viewCaptured}</summary><CapturedContent content={row.capture.content} t={t}/></details>}
           <EnterpriseActions align="start">
+            {onReopen && row.capture.content && <Button type="button" variant="outline" disabled={busy} onClick={() => onReopen(row)}>{t.reopen}</Button>}
             {row.rejected === predecessorUnavailable && <Button type="button" variant="outline" disabled={busy || lease !== 'active'}
               onClick={() => void guard(async () => { await app.rebase(row); await refresh(app); setStatus(t.rebased) })}>{t.rebase}</Button>}
             <Button type="button" variant="outline" disabled={busy || !confirmDiscard}
@@ -136,13 +141,40 @@ export function RiskAssessmentOfflinePanel({ vessel, language, online, app, rows
   </section>
 }
 
-// The frozen online command whose outcome is unknown (connection lost, reload, tab closed). It is the same command with the
-// same key: sending it again cannot apply it twice. Never shown as saved.
-export function RiskOutboxNotice({ language, busy, online, onSend, onDiscard }: { language: Locale; busy: boolean; online: boolean; onSend: () => void; onDiscard: () => void }) {
-  const t = riskOfflineCopy[language], id = useId(), [confirm, setConfirm] = useState(false)
-  return <StateMessage kind="warning" title={t.outboxTitle} data-testid="risk-outbox" actions={<EnterpriseActions align="start">
-    <Button disabled={busy || !online} onClick={onSend}>{t.outboxSend}</Button>
-    <Button variant="outline" disabled={busy || !confirm} onClick={onDiscard}>{t.outboxDiscard}</Button>
-    <label htmlFor={`${id}-confirm`}><input id={`${id}-confirm`} type="checkbox" checked={confirm} disabled={busy} onChange={e => setConfirm(e.target.checked)}/>{t.outboxDiscardConfirm}</label>
-  </EnterpriseActions>}>{t.outboxHelp}</StateMessage>
+// Read-only view of captured offline content (title, hazards, control measures and their stated effectiveness).
+function CapturedContent({ content, t }: { content: RiskAssessmentContent; t: RiskOfflineCopy }) {
+  return <dl className="risk-facts">
+    <dt>{t.f_title}</dt><dd>{content.title ?? t.notSet}</dd>
+    {content.hazards.map(h => <div key={h.id}><dt>{t.f_hazard}</dt><dd>{h.description || t.notSet}
+      {h.controls.length > 0 && <ul>{h.controls.map(c => <li key={c.id}>{t.f_control}: {c.description || t.notSet} · {t.f_effectiveness}: <SystemValue value={c.effectiveness ?? 'UNKNOWN'}/></li>)}</ul>}</dd></div>)}
+  </dl>
+}
+
+// The frozen online commands whose outcome is unknown (connection lost, reload, tab closed). Each is the same command with the
+// same key: sending it again cannot apply it twice. Never shown as saved. QA OFF-06 #6: every entry names its action, its
+// assessment and when it was frozen; a workflow decision (submit, approve, return, amend, acknowledge, dispute) is sent again
+// only after the person re-confirms that exact decision; each entry is sent or discarded on its own.
+export type RiskOutboxItem = { key: string; text: string; decision: boolean; assessment: string | null; storedAt: string }
+export function RiskOutboxNotice({ language, busy, online, entries, onSend, onDiscard }: { language: Locale; busy: boolean; online: boolean; entries: RiskOutboxItem[]
+  onSend: (key: string) => void; onDiscard: (key: string) => void }) {
+  const t = riskOfflineCopy[language]
+  return <StateMessage kind="warning" title={t.outboxTitle} data-testid="risk-outbox">
+    <p>{t.outboxHelp}</p><p className="risk-note">{t.outboxExpiry}</p>
+    <ul>{entries.map(e => <OutboxEntry key={e.key} entry={e} t={t} language={language} busy={busy} online={online} onSend={onSend} onDiscard={onDiscard}/>)}</ul>
+  </StateMessage>
+}
+function OutboxEntry({ entry, t, language, busy, online, onSend, onDiscard }: { entry: RiskOutboxItem; t: RiskOfflineCopy; language: Locale; busy: boolean; online: boolean
+  onSend: (key: string) => void; onDiscard: (key: string) => void }) {
+  const id = useId(), [confirm, setConfirm] = useState(false), [decision, setDecision] = useState(false)
+  const assessment = entry.assessment ?? t.outboxNoNumber
+  return <li data-outbox={entry.key} data-decision={entry.decision || undefined}>
+    <p><strong>{entry.text}</strong> · {assessment} · {t.outboxFrozenAt.replace('{{time}}', new Date(entry.storedAt).toLocaleString(language))}</p>
+    {entry.decision && <label htmlFor={`${id}-decision`}><input id={`${id}-decision`} type="checkbox" checked={decision} disabled={busy} onChange={e => setDecision(e.target.checked)}/>
+      {t.outboxConfirmDecision.replace('{{action}}', entry.text).replace('{{assessment}}', assessment)}</label>}
+    <EnterpriseActions align="start">
+      <Button disabled={busy || !online || entry.decision && !decision} onClick={() => onSend(entry.key)}>{`${t.outboxSend}: ${entry.text}`}</Button>
+      <Button variant="outline" disabled={busy || !confirm} onClick={() => onDiscard(entry.key)}>{t.outboxDiscard}</Button>
+      <label htmlFor={`${id}-confirm`}><input id={`${id}-confirm`} type="checkbox" checked={confirm} disabled={busy} onChange={e => setConfirm(e.target.checked)}/>{t.outboxDiscardConfirm}</label>
+    </EnterpriseActions>
+  </li>
 }

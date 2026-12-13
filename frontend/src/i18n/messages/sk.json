@@ -12206,7 +12206,8 @@
       "f_riskAssessmentId": "Hodnotenie rizík",
       "f_team": "Tím",
       "f_hazards": "Nebezpečenstvá a opatrenia",
-      "f_equipmentIds": "Odkazy na zariadenia"
+      "f_equipmentIds": "Odkazy na zariadenia",
+      "editorFromQueue": "Polia konceptu zobrazujú vašu offline zmenu zaradenú do frontu {{time}}. Ešte nie je na serveri; uložením sa táto zmena zaradí do frontu na ňu."
     },
     "RiskAssessmentOffline_tsx_copy": {
       "renew": "Obnoviť offline obdobie",
@@ -12296,7 +12297,16 @@
       "effectivenessOnline": "Uvedenie, že kontrolné opatrenie je účinné, je základom pre prijatie zvyškového rizika a vyžaduje pripojenie. Offline ho ponechajte bez zmeny.",
       "returnedOnline": "Offline možno meniť iba koncept. Vrátené hodnotenie sa mení online.",
       "templateOnline": "Začať zo šablóny vyžaduje pripojenie.",
-      "outboxDiscardConfirm": "Rozumiem, že čakajúca akcia sa odstráni iba z tohto zariadenia; ak už dorazila na server, jej účinok tam zostáva."
+      "outboxDiscardConfirm": "Rozumiem, že čakajúca akcia sa odstráni iba z tohto zariadenia; ak už dorazila na server, jej účinok tam zostáva.",
+      "editorFromQueue": "Otvorené z vašej offline zmeny zaradenej do frontu {{time}}. Ešte nie je na serveri; uložením sa táto zmena zaradí do frontu na ňu.",
+      "effectivenessChanged": "Kontrolné opatrenie uvedené ako účinné (PASS) bolo zmenené alebo presunuté k inému nebezpečenstvu. Jeho účinnosť treba znova uviesť online: vráťte zmenu alebo nastavte účinnosť na Neznáma.",
+      "viewCaptured": "Zobraziť zachytený obsah",
+      "reopen": "Znova otvoriť ako nový koncept",
+      "reopened": "Odmietnutý obsah bol otvorený ako nový koncept. Zadajte nové číslo hodnotenia a znova vyberte prepojené záznamy; opatrenia uvedené ako účinné začínajú ako Neznáma.",
+      "outboxExpiry": "Čakajúce akcie zostávajú v tomto zariadení 24 hodín, najdlhšie offline obdobie. Potom alebo po odhlásení sa odstránia bez odoslania.",
+      "outboxFrozenAt": "zmrazené {{time}}",
+      "outboxConfirmDecision": "Potvrdzujem, že toto rozhodnutie chcem teraz stále odoslať: {{action}} pre {{assessment}}.",
+      "outboxNoNumber": "Číslo hodnotenia nebolo zaznamenané"
     }
   },
   "pairs": {

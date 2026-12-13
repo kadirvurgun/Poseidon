@@ -12206,7 +12206,8 @@
       "f_riskAssessmentId": "Evaluación de riesgos",
       "f_team": "Equipo",
       "f_hazards": "Peligros y controles",
-      "f_equipmentIds": "Referencias de equipos"
+      "f_equipmentIds": "Referencias de equipos",
+      "editorFromQueue": "Los campos del borrador muestran su cambio sin conexión en cola el {{time}}. Aún no está en el servidor; al guardar, este cambio se pone en cola sobre él."
     },
     "RiskAssessmentOffline_tsx_copy": {
       "renew": "Renovar periodo sin conexión",
@@ -12296,7 +12297,16 @@
       "effectivenessOnline": "Declarar eficaz una medida de control es la base para aceptar el riesgo residual y requiere conexión. Déjela sin cambios sin conexión.",
       "returnedOnline": "Sin conexión solo se puede cambiar un borrador. Una evaluación devuelta se cambia en línea.",
       "templateOnline": "Partir de una plantilla requiere conexión.",
-      "outboxDiscardConfirm": "Entiendo que la acción en espera solo se elimina de este dispositivo; si ya llegó al servidor, su efecto permanece allí."
+      "outboxDiscardConfirm": "Entiendo que la acción en espera solo se elimina de este dispositivo; si ya llegó al servidor, su efecto permanece allí.",
+      "editorFromQueue": "Abierto desde su cambio sin conexión en cola el {{time}}. Aún no está en el servidor; al guardar, este cambio se pone en cola sobre él.",
+      "effectivenessChanged": "Se cambió una medida de control declarada eficaz (PASS) o se movió a otro peligro. Su eficacia debe declararse de nuevo en línea: deshaga el cambio o ponga la eficacia en Desconocida.",
+      "viewCaptured": "Mostrar el contenido capturado",
+      "reopen": "Reabrir como nuevo borrador",
+      "reopened": "El contenido rechazado se abrió como un nuevo borrador. Introduzca un nuevo número de evaluación y vuelva a elegir los registros vinculados; los controles declarados eficaces empiezan como Desconocida.",
+      "outboxExpiry": "Las acciones en espera se guardan en este dispositivo 24 horas, el periodo sin conexión más largo. Después, o al cerrar sesión, se eliminan sin enviar.",
+      "outboxFrozenAt": "congelada {{time}}",
+      "outboxConfirmDecision": "Confirmo que todavía quiero enviar esta decisión ahora: {{action}} para {{assessment}}.",
+      "outboxNoNumber": "Número de evaluación no registrado"
     }
   },
   "pairs": {

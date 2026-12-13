@@ -43,6 +43,9 @@ public sealed partial class DirectoryWorkspaceTests
     }
     private static PermitToWorkOfflineCapture PermitCaptured(PermitToWorkOfflineContextDto e, string operation, Guid permit, DateTimeOffset at, uint version = 0, long revision = 0) =>
         new(Guid.NewGuid(), permit, e.KeyId, e.DeviceId, e.PolicyVersion, e.PolicyDigest, e.SourceVersion, operation, version, revision, at, 180);
+    // The X-Offline-Hash of a capture body: what a chained draft edit declares as PredecessorDigest (QA OFF-06 #8).
+    private static string PermitDigest(PermitToWorkOfflineCapture capture) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(capture, new JsonSerializerOptions(JsonSerializerDefaults.Web)))));
     private async Task<HttpResponseMessage> DeliverPermit(HttpClient c, PermitToWorkOfflineContextDto e, PermitToWorkOfflineCapture capture)
     {
         await Token(c); var body = JsonSerializer.Serialize(capture, new JsonSerializerOptions(JsonSerializerDefaults.Web));
@@ -235,7 +238,7 @@ public sealed partial class DirectoryWorkspaceTests
         var e = await EnrollPermitOffline(c);
         var first = PermitCaptured(e, PermitToWorkOfflineRules.Edit, draft.Id, clock.Current, draft.Version, draft.Revision) with { Content = draft.Content with { Title = "FICTIONAL offline title" } };
         var second = PermitCaptured(e, PermitToWorkOfflineRules.Edit, draft.Id, clock.Current, draft.Version, draft.Revision) with { PredecessorCommandId = first.CommandId,
-            Content = first.Content! with { Location = "FICTIONAL offline location" } };
+            PredecessorDigest = PermitDigest(first), Content = first.Content! with { Location = "FICTIONAL offline location" } };
         // Online, only a hazard (with its control) is added: every scalar field stays equal.
         var hazard = new PermitHazard(Guid.NewGuid(), "FICTIONAL online-only hazard", null, [new PermitControl(Guid.NewGuid(), "FICTIONAL online control", true, null)]);
         var online = await RiskOk<PermitDto>(await Send(c, PtwPath($"/{draft.Id}/draft"), new PermitUpdateCommand(draft.Version, draft.Content with { Hazards = [hazard] }), update: true));
@@ -302,5 +305,27 @@ public sealed partial class DirectoryWorkspaceTests
             20.9m, 0m, 0m, 0m, "FICTIONAL meter", calibration)));
         Assert.Equal("OK", remeasured.Gate.Single(g => g.Key == "gas").State);
         Assert.Equal("ACTIVE", (await RiskOk<PermitDto>(await Step(remeasured, "ACTIVATE"))).State);
+    }
+
+    [Fact]
+    [Trait("Requirement", "RAD-001-AC2")]
+    public async Task A_second_permit_edit_made_from_the_server_copy_never_erases_the_queued_first_edit()
+    {
+        var clock = new DailyOfflineClock(); var actor = Guid.NewGuid(); await using var host = PermitOfflineHost(clock, actor); using var c = Client(host);
+        HseActor(host.Services, actor, PtwPermissions); await Token(c);
+        var draft = await RiskOk<PermitDto>(await Send(c, PtwPath(), new PermitCreateCommand(Guid.NewGuid(), "FICTIONAL-PTW-" + Guid.NewGuid().ToString("N")[..6], PermitContent.Empty)));
+        var e = await EnrollPermitOffline(c);
+        var hazard = new PermitHazard(Guid.NewGuid(), "FICTIONAL offline hazard", null, [new PermitControl(Guid.NewGuid(), "FICTIONAL offline control", true, null)]);
+        var first = PermitCaptured(e, PermitToWorkOfflineRules.Edit, draft.Id, clock.Current, draft.Version, draft.Revision) with { Content = draft.Content with { Hazards = [hazard] } };
+        var fromServer = PermitCaptured(e, PermitToWorkOfflineRules.Edit, draft.Id, clock.Current, draft.Version, draft.Revision) with { PredecessorCommandId = first.CommandId,
+            Content = draft.Content with { Title = "FICTIONAL server-copy title" } };
+        var fromQueue = PermitCaptured(e, PermitToWorkOfflineRules.Edit, draft.Id, clock.Current, draft.Version, draft.Revision) with { PredecessorCommandId = first.CommandId,
+            PredecessorDigest = PermitDigest(first), Content = first.Content! with { Title = "FICTIONAL queued-copy title" } };
+        Assert.Equal(PermitToWorkOfflineRules.Committed, (await PermitOutcome(await DeliverPermit(c, e, first))).Result);
+        Assert.Equal(PermitToWorkOfflineRules.MaterialConflict, (await PermitOutcome(await DeliverPermit(c, e, fromServer))).Result);
+        Assert.Equal(hazard.Id, Assert.Single((await PermitRead(c, draft.Id)).Content.Hazards).Id);
+        Assert.Equal(PermitToWorkOfflineRules.Committed, (await PermitOutcome(await DeliverPermit(c, e, fromQueue))).Result);
+        var after = await PermitRead(c, draft.Id);
+        Assert.Equal(("FICTIONAL queued-copy title", hazard.Id), (after.Content.Title, Assert.Single(after.Content.Hazards).Id));
     }
 }

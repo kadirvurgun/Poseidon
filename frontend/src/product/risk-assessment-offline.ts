@@ -31,7 +31,7 @@ export type RiskOfflineOutcome = { commandId: string; operation: RiskOfflineOper
 export type RiskOfflineCapture = { commandId: string; assessmentId: string; keyId: string; deviceId: string; policyVersion: string; policyDigest: string; sourceVersion: string
   operation: RiskOfflineOperation; baseVersion: number; baseRevision: number; capturedAt: string; offsetMinutes: number; assessmentNo?: string; content?: RiskAssessmentContent
   links?: RiskLinkRequest[]; parentCommandId?: string; expectedServerVersion?: number; choice?: 'keepServer' | 'useCaptured'
-  reasonCode?: 'CURRENT_SERVER_RETAINED' | 'INPUT_CORRECTED'; predecessorCommandId?: string }
+  reasonCode?: 'CURRENT_SERVER_RETAINED' | 'INPUT_CORRECTED'; predecessorCommandId?: string; predecessorDigest?: string }
 // rejected: a deterministic server refusal code (or offline_predecessor_unavailable, decided on this device). Terminal: never re-sent.
 export type RiskPending = { commandId: string; revision: number; body: string; capture: RiskOfflineCapture; outcome?: RiskOfflineOutcome; refusal?: OfflineRefusalCode; rejected?: string }
 export type RiskOfflineConflict = { commandId: string; enrollmentId: string; assessmentId: string; operation: string; currentVersion: number; currentRevision: number; state: string
@@ -71,16 +71,16 @@ const content = (v: unknown): v is RiskAssessmentContent => exact(v, ['title', '
   Array.isArray(v.hazards) && v.hazards.length <= 30 && Array.isArray(v.stopWorkConditions) && Array.isArray(v.participants) && (v.stopWorkRequired === null || typeof v.stopWorkRequired === 'boolean')
 function validCapture(v: unknown, c: RiskOfflineContext, id: string): v is RiskOfflineCapture {
   if (!exact(v, ['commandId', 'assessmentId', 'keyId', 'deviceId', 'policyVersion', 'policyDigest', 'sourceVersion', 'operation', 'baseVersion', 'baseRevision', 'capturedAt', 'offsetMinutes'],
-    ['assessmentNo', 'content', 'links', 'parentCommandId', 'expectedServerVersion', 'choice', 'reasonCode', 'predecessorCommandId']) || v.commandId !== id || !isGuid(id) ||
+    ['assessmentNo', 'content', 'links', 'parentCommandId', 'expectedServerVersion', 'choice', 'reasonCode', 'predecessorCommandId', 'predecessorDigest']) || v.commandId !== id || !isGuid(id) ||
     !isGuid(v.assessmentId) || v.keyId !== c.keyId || v.deviceId !== c.deviceId || v.policyVersion !== c.policyVersion || v.policyDigest !== c.policyDigest || v.sourceVersion !== c.sourceVersion ||
     typeof v.operation !== 'string' || !riskOfflineOperations.includes(v.operation) || !utc(v.capturedAt) || !integer(v.offsetMinutes, -840, 840)) return false
   const has = (k: string) => Object.hasOwn(v, k)
   if (v.parentCommandId !== undefined)
     return isGuid(v.parentCommandId) && v.parentCommandId !== id && v.operation === riskOfflineOps.edit && version(v.baseVersion) && v.expectedServerVersion === v.baseVersion &&
-      ['assessmentNo', 'content', 'links', 'predecessorCommandId'].every(k => !has(k)) &&
+      ['assessmentNo', 'content', 'links', 'predecessorCommandId', 'predecessorDigest'].every(k => !has(k)) &&
       (v.choice === 'keepServer' && v.reasonCode === 'CURRENT_SERVER_RETAINED' || v.choice === 'useCaptured' && v.reasonCode === 'INPUT_CORRECTED')
   if (['expectedServerVersion', 'choice', 'reasonCode'].some(has) || v.predecessorCommandId !== undefined && (!isGuid(v.predecessorCommandId) || v.predecessorCommandId === id) ||
-    !content(v.content) || !links(v.links)) return false
+    has('predecessorDigest') && (v.predecessorCommandId === undefined || !digest(v.predecessorDigest)) || !content(v.content) || !links(v.links)) return false
   return v.operation === riskOfflineOps.create
     ? v.baseVersion === 0 && v.baseRevision === 0 && !has('predecessorCommandId') && text(v.assessmentNo, 50)
     : version(v.baseVersion) && integer(v.baseRevision, 1, Number.MAX_SAFE_INTEGER) && !has('assessmentNo')
@@ -102,10 +102,19 @@ export const projectRiskQueue = (rows: readonly RiskPending[]) => ({
   conflicts: rows.filter(r => r.outcome?.result === 'MaterialConflict' && !rows.some(x => x.capture.parentCommandId === r.commandId)).map(r => r.commandId),
   refused: rows.filter(r => !!r.refusal).map(r => r.commandId), rejected: rows.filter(r => !!r.rejected).map(r => r.commandId) })
 // The newest live capture of the same assessment made against the same read (or the device's own create of it).
-export function riskPredecessor(rows: readonly RiskPending[], assessment: string, baseVersion: number) {
+// QA OFF-06 #2: a capture whose recorded server version is not newer than the read is already part of that read (a create
+// committed long ago): it is never a predecessor, so it never forces a false conflict against an old base.
+export function riskPredecessorRow(rows: readonly RiskPending[], assessment: string, baseVersion: number): RiskPending | undefined {
   return rows.filter(r => !r.refusal && !r.rejected && !r.capture.parentCommandId && r.capture.assessmentId === assessment &&
-    (r.capture.baseVersion === baseVersion || r.capture.operation === riskOfflineOps.create))
-    .sort((a, b) => Date.parse(b.capture.capturedAt) - Date.parse(a.capture.capturedAt))[0]?.commandId
+    (!r.outcome || r.outcome.serverVersion > baseVersion) && (r.capture.baseVersion === baseVersion || r.capture.operation === riskOfflineOps.create))
+    .sort((a, b) => Date.parse(b.capture.capturedAt) - Date.parse(a.capture.capturedAt))[0]
+}
+export const riskPredecessor = (rows: readonly RiskPending[], assessment: string, baseVersion: number) => riskPredecessorRow(rows, assessment, baseVersion)?.commandId
+// QA OFF-06 #1: the content an editor of this assessment must open from while a change is queued on this device: the newest
+// live queued capture (labelled as queued content), never the server copy. Saving then chains on it with its digest.
+export function riskQueuedDraft(rows: readonly RiskPending[], assessment: string, baseVersion: number) {
+  const row = riskPredecessorRow(rows, assessment, baseVersion)
+  return row?.capture.content && row.capture.links ? row : undefined
 }
 // Transient: nothing deterministic was decided (network, session, rate, server, lease to renew, predecessor in flight).
 const transientCodes = ['offline_retry', 'offline_recovery_required', 'offline_predecessor_pending', 'csrf_invalid', 'command_outcome_withheld', 'offline_policy_denied', 'human_authority_required', 'permission_denied']
@@ -226,11 +235,16 @@ export class RiskAssessmentOfflineApplication {
     return command
   }
   // Hazard rows and control measures are part of the draft content; each save of an existing DRAFT is one edit capture.
-  async captureEdit(base: RiskBase, value: RiskAssessmentContent, linked: RiskLinkRequest[]) {
+  // basedOn = the queued capture the editor opened from (riskQueuedDraft), undefined = the server copy. QA OFF-06 #1: the
+  // capture declares its predecessor's digest only when it was edited from that predecessor's content; an edit made from the
+  // server copy while an earlier change is queued still chains (order) but conflicts on the server instead of erasing it.
+  async captureEdit(base: RiskBase, value: RiskAssessmentContent, linked: RiskLinkRequest[], basedOn?: string) {
     this.requireActive()
     if (!isGuid(base.id) || !version(base.version) || !integer(base.revision, 1, Number.MAX_SAFE_INTEGER)) return bad()
-    const predecessor = riskPredecessor(await this.captures(), base.id, base.version)
-    return this.seal({ ...this.frame(base.id, riskOfflineOps.edit, base), content: value, links: linked, ...(predecessor ? { predecessorCommandId: predecessor } : {}) })
+    const predecessor = riskPredecessorRow(await this.captures(), base.id, base.version)
+    const chain = !predecessor ? {} : basedOn === predecessor.commandId
+      ? { predecessorCommandId: predecessor.commandId, predecessorDigest: (await hash(predecessor.body)).toUpperCase() } : { predecessorCommandId: predecessor.commandId }
+    return this.seal({ ...this.frame(base.id, riskOfflineOps.edit, base), content: value, links: linked, ...chain })
   }
   // QA OFF-05: a capture whose predecessor is gone (refused, rejected or discarded) is captured again, explicitly, as a new
   // command against its own read (new key; it may then conflict, never overwrite). The old record is removed only afterwards.
@@ -365,9 +379,24 @@ export function riskConflictDiff(conflict: Pick<RiskOfflineConflict, 'base' | 'c
   return rows
 }
 
-// Mirror of RiskAssessmentOfflineRules.NewEffectivenessClaims: the controls stated PASS that the base copy did not state PASS.
-// Such a capture is refused on the device before it is queued (the server refuses it too: 422 offline_effectiveness_online).
+// Mirror of RiskAssessmentOfflineRules.NewEffectivenessClaims: the controls stated PASS that the base copy did not state PASS
+// for the same statement. QA OFF-06 #3: a PASS is kept only for the same control id under the same hazard with unchanged
+// description, kind, required, barrier references, barrier type and evidence references; reusing an id for changed content
+// is a new statement. Such a capture is refused on the device before it is queued (the server refuses it too: 422
+// offline_effectiveness_online).
+type Control = RiskAssessmentContent['hazards'][number]['controls'][number]
+const statement = (c: Control) => JSON.stringify([c.description, c.kind, c.required, c.barrierRefs ?? [], c.barrierType ?? null, c.evidenceRefs ?? []])
 export function newEffectivenessClaims(base: RiskAssessmentContent | null | undefined, captured: RiskAssessmentContent): string[] {
-  const stated = new Set((base?.hazards ?? []).flatMap(h => h.controls).filter(c => c.effectiveness === 'PASS').map(c => c.id))
-  return captured.hazards.flatMap(h => h.controls).filter(c => c.effectiveness === 'PASS' && !stated.has(c.id)).map(c => c.id)
+  const stated = new Map<string, { hazard: string; statement: string }>()
+  for (const h of base?.hazards ?? []) for (const c of h.controls) if (c.effectiveness === 'PASS' && !stated.has(c.id)) stated.set(c.id, { hazard: h.id, statement: statement(c) })
+  return captured.hazards.flatMap(h => h.controls.filter(c => {
+    if (c.effectiveness !== 'PASS') return false
+    const s = stated.get(c.id)
+    return !s || s.hazard !== h.id || s.statement !== statement(c)
+  }).map(c => c.id))
+}
+// The claims that reuse a control already stated PASS on the base for changed content (a clearer message on the device).
+export function changedEffectivenessClaims(base: RiskAssessmentContent | null | undefined, captured: RiskAssessmentContent): string[] {
+  const ids = new Set((base?.hazards ?? []).flatMap(h => h.controls).filter(c => c.effectiveness === 'PASS').map(c => c.id))
+  return newEffectivenessClaims(base, captured).filter(id => ids.has(id))
 }

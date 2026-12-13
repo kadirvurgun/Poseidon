@@ -12206,7 +12206,8 @@
       "f_riskAssessmentId": "Valutazione dei rischi",
       "f_team": "Squadra",
       "f_hazards": "Pericoli e controlli",
-      "f_equipmentIds": "Riferimenti attrezzature"
+      "f_equipmentIds": "Riferimenti attrezzature",
+      "editorFromQueue": "I campi della bozza mostrano la modifica offline messa in coda il {{time}}. Non è ancora sul server; salvando, questa modifica viene messa in coda sopra di essa."
     },
     "RiskAssessmentOffline_tsx_copy": {
       "renew": "Rinnova periodo offline",
@@ -12296,7 +12297,16 @@
       "effectivenessOnline": "Dichiarare efficace una misura di controllo è la base per accettare il rischio residuo e richiede una connessione. Lasciala invariata offline.",
       "returnedOnline": "Offline si può modificare solo una bozza. Una valutazione restituita si modifica online.",
       "templateOnline": "Partire da un modello richiede una connessione.",
-      "outboxDiscardConfirm": "Capisco che l'azione in attesa viene rimossa solo da questo dispositivo; se ha già raggiunto il server, il suo effetto resta lì."
+      "outboxDiscardConfirm": "Capisco che l'azione in attesa viene rimossa solo da questo dispositivo; se ha già raggiunto il server, il suo effetto resta lì.",
+      "editorFromQueue": "Aperto dalla modifica offline messa in coda il {{time}}. Non è ancora sul server; salvando, questa modifica viene messa in coda sopra di essa.",
+      "effectivenessChanged": "Una misura di controllo dichiarata efficace (PASS) è stata modificata o spostata su un altro pericolo. La sua efficacia va dichiarata di nuovo online: annulla la modifica o imposta l'efficacia su Sconosciuta.",
+      "viewCaptured": "Mostra il contenuto acquisito",
+      "reopen": "Riapri come nuova bozza",
+      "reopened": "Il contenuto rifiutato è stato aperto come nuova bozza. Inserisci un nuovo numero di valutazione e scegli di nuovo i record collegati; le misure dichiarate efficaci partono come Sconosciuta.",
+      "outboxExpiry": "Le azioni in attesa restano su questo dispositivo per 24 ore, il periodo offline più lungo. Dopo, o dopo la disconnessione, vengono rimosse senza invio.",
+      "outboxFrozenAt": "congelata {{time}}",
+      "outboxConfirmDecision": "Confermo di voler ancora inviare ora questa decisione: {{action}} per {{assessment}}.",
+      "outboxNoNumber": "Numero di valutazione non registrato"
     }
   },
   "pairs": {

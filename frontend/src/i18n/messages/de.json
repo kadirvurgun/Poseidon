@@ -12206,7 +12206,8 @@
       "f_riskAssessmentId": "Risikobeurteilung",
       "f_team": "Arbeitsteam",
       "f_hazards": "Gefährdungen und Maßnahmen",
-      "f_equipmentIds": "Ausrüstungsverweise"
+      "f_equipmentIds": "Ausrüstungsverweise",
+      "editorFromQueue": "Die Entwurfsfelder zeigen Ihre am {{time}} eingereihte Offline-Änderung. Sie ist noch nicht auf dem Server; beim Speichern wird diese Änderung darauf aufbauend eingereiht."
     },
     "RiskAssessmentOffline_tsx_copy": {
       "renew": "Offline-Zeitraum erneuern",
@@ -12296,7 +12297,16 @@
       "effectivenessOnline": "Die Angabe, dass eine Schutzmaßnahme wirksam ist, ist die Grundlage für die Annahme des Restrisikos und erfordert eine Verbindung. Lassen Sie sie offline unverändert.",
       "returnedOnline": "Offline kann nur ein Entwurf geändert werden. Eine zurückgegebene Beurteilung wird online geändert.",
       "templateOnline": "Das Starten aus einer Vorlage erfordert eine Verbindung.",
-      "outboxDiscardConfirm": "Mir ist bewusst, dass die wartende Aktion nur von diesem Gerät entfernt wird; hat sie den Server bereits erreicht, bleibt ihre Wirkung dort bestehen."
+      "outboxDiscardConfirm": "Mir ist bewusst, dass die wartende Aktion nur von diesem Gerät entfernt wird; hat sie den Server bereits erreicht, bleibt ihre Wirkung dort bestehen.",
+      "editorFromQueue": "Aus Ihrer am {{time}} in die Warteschlange gestellten Offline-Änderung geöffnet. Sie ist noch nicht auf dem Server; beim Speichern wird diese Änderung darauf aufbauend eingereiht.",
+      "effectivenessChanged": "Eine als wirksam (PASS) angegebene Schutzmaßnahme wurde geändert oder einer anderen Gefährdung zugeordnet. Ihre Wirksamkeit muss online erneut angegeben werden: Änderung rückgängig machen oder Wirksamkeit auf Unbekannt setzen.",
+      "viewCaptured": "Erfassten Inhalt anzeigen",
+      "reopen": "Als neuen Entwurf wieder öffnen",
+      "reopened": "Der abgelehnte Inhalt wurde als neuer Entwurf geöffnet. Geben Sie eine neue Beurteilungsnummer ein und wählen Sie verknüpfte Datensätze erneut; als wirksam angegebene Maßnahmen beginnen als Unbekannt.",
+      "outboxExpiry": "Wartende Aktionen bleiben 24 Stunden, der längste Offline-Zeitraum, auf diesem Gerät. Danach oder nach der Abmeldung werden sie ungesendet entfernt.",
+      "outboxFrozenAt": "eingefroren {{time}}",
+      "outboxConfirmDecision": "Ich bestätige, dass ich diese Entscheidung jetzt noch senden möchte: {{action}} für {{assessment}}.",
+      "outboxNoNumber": "Beurteilungsnummer nicht erfasst"
     }
   },
   "pairs": {
