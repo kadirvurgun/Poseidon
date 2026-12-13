@@ -56,6 +56,8 @@ public static class DemoFixtureCommand
         await SafetyRecordFixtures.AddMissingAsync(db, seed.Vessels, ct);
         // U-13: FICTIONAL, unverified vessel particulars (flag, type, GT, class, build date, trading area, cargo) on untouched synthetic profiles.
         await VesselProfileFixtures.AddMissingAsync(db, seed.Vessels, ct);
+        // MD-01: FICTIONAL registry particulars (IMO 1000xxx with check digit, MMSI on the unallocated MID 200, FIC call signs) on untouched vessels.
+        await VesselRegistryParticularsFixtures.AddMissingAsync(db, seed.Vessels, ct);
         // U-18: one incomplete FICTIONAL record per vessel in the modules the dashboards read (defects, work orders, critical spares,
         // vessel certificates), so an indicator can be read instead of "no record in this module". Nothing is closed, released, verified
         // or given an expiry: an incomplete spare and certificate stay UNKNOWN (review required), never a zero.

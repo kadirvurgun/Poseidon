@@ -106,6 +106,11 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
     internal static readonly string[] FleetClassificationReceiptActions = ["FleetGroupCreate", "FleetGroupUpdate", "FleetGroupStatusChange", "FleetGroupDelete",
         "VesselTypeCreate", "VesselTypeUpdate", "VesselTypeStatusChange", "VesselTypeDelete"];
 
+    // MD-01 registry particulars of a vessel (audited by field name only).
+    internal static readonly string[] VesselParticularFields = [nameof(Vessel.ImoNumber), nameof(Vessel.Mmsi), nameof(Vessel.CallSign),
+        nameof(Vessel.GrossTonnage), nameof(Vessel.NetTonnage), nameof(Vessel.Deadweight), nameof(Vessel.BuildYear), nameof(Vessel.PortOfRegistry),
+        nameof(Vessel.BollardPullTonnes)];
+
     private static object Field(string field, string? before, string? after, string evidence = "Allowlisted") =>
         new { field, before, after, evidence };
     private static string Fields(params object[] fields) => JsonSerializer.Serialize(fields);
@@ -844,7 +849,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             FileStage f => f.VesselId, StoredFile f => f.VesselId,
             Vessel v => v.Id, VesselProfile p => p.VesselId, TugProfile p => p.VesselId,
             RegulatoryDraft d => d.VesselId, RegulatoryDraftRevision r => r.VesselId,
-            CommandReceipt r when r.Action is "ProfileSave" or "VesselCreate" or "VesselUpdate" or "VesselStatusChange" or "VesselClassificationChange" => r.ResourceId,
+            CommandReceipt r when r.Action is "ProfileSave" or "VesselCreate" or "VesselUpdate" or "VesselStatusChange" or "VesselClassificationChange" or "VesselParticularsChange" => r.ResourceId,
             _ => parentVessel
         };
         Guid? resource = entry.Entity switch {
@@ -1020,6 +1025,12 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 Field("VesselTypeId", Id(entry.Property(nameof(Vessel.VesselTypeId)).OriginalValue), Id(classifiedVessel.VesselTypeId)),
                 Field("Binding", "OwnerReference", "OwnerReference")));
         }
+        // MD-01 registry particulars: which fields changed, never their values (identifiers and tonnages are withheld).
+        if (entry.Entity is Vessel particularVessel && entry.State == EntityState.Modified &&
+            VesselParticularFields.Any(name => entry.Property(name).IsModified))
+            return new(particularVessel.Id, particularVessel.Id, "Vessel", null, null, Fields([
+                .. VesselParticularFields.Where(name => entry.Property(name).IsModified).Select(name => Field(name, null, null, "ValuesWithheld")),
+                Field("Binding", "OwnerReference", "OwnerReference")]));
         // MD-04 equipment lifecycle: the closed state and revision before/after; the reason text is never copied.
         if (entry.Entity is Asset lifecycleAsset && entry.State == EntityState.Modified && entry.Property(nameof(Asset.Status)).IsModified)
         {

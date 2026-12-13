@@ -33,6 +33,8 @@ public static class SecurityEventCodes
         // MD-02 tenant classification catalogs (fleet groups, vessel types) and the vessel assignment.
         "FleetGroupRead", "FleetGroupCreate", "FleetGroupUpdate", "FleetGroupStatusChange", "FleetGroupDelete",
         "VesselTypeRead", "VesselTypeCreate", "VesselTypeUpdate", "VesselTypeStatusChange", "VesselTypeDelete", "VesselClassificationChange",
+        // MD-01 registry particulars (IMO, MMSI, call sign, tonnages, build year, port of registry, bollard pull).
+        "VesselParticularsChange",
         // MD-04 tenant part catalog.
         "PartCatalogRead", "PartCatalogCreate", "PartCatalogUpdate", "PartCatalogStatusChange", "PartCatalogDelete",
         // SET-01 first-time setup checklist (read-only).

@@ -153,6 +153,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/vessels/{id}/registry-particulars": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * ChangeVesselRegistryParticulars
+         * @description Replace the vessel's registry particulars (null clears a value; every field optional). Validation (400 validation_failed): imoNumber seven_digits_required|invalid_check_digit, mmsi nine_digits_required, callSign invalid_call_sign, tonnages out_of_range|too_many_decimals, netTonnage exceeds_gross_tonnage, buildYear out_of_range, portOfRegistry invalid_length_or_control, bollardPullTonnes tug_only. An IMO number already recorded on another vessel of the tenant ⇒ 409 duplicate_imo. Vessel editor (same exact action as PUT /vessels/{id}); antiforgery, a 16–80 character Idempotency-Key and expectedVersion required; stale ⇒ 409 version_conflict.
+         */
+        post: operations["ChangeVesselRegistryParticulars"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/fleet-groups": {
         parameters: {
             query?: never;
@@ -2609,7 +2629,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Fleet registry grid: tenant/vessel-scoped ships and tugs with status, profile particulars and the tenant classification (fleet group, catalog vessel type). q searches code, name and readable IMO; fleetGroup/vesselType take a definition id or "none"; company takes a company id. */
+        /** @description Fleet registry grid: tenant/vessel-scoped ships and tugs with status, profile particulars, registry particulars (IMO number, MMSI, call sign, tonnages, build year, port of registry, bollard pull) and the tenant classification (fleet group, catalog vessel type). q searches code, name, the registry IMO number, MMSI and call sign and the readable profile IMO; fleetGroup/vesselType take a definition id or "none"; company takes a company id. */
         get: operations["ListVesselRegistry"];
         put?: never;
         post?: never;
@@ -36843,6 +36863,40 @@ export interface components {
             /** Format: int32 */
             total: number;
         };
+        VesselRegistryParticularsCommand: {
+            imoNumber: null | string;
+            mmsi: null | string;
+            callSign: null | string;
+            /** Format: double */
+            grossTonnage: null | number;
+            /** Format: double */
+            netTonnage: null | number;
+            /** Format: double */
+            deadweight: null | number;
+            /** Format: int32 */
+            buildYear: null | number;
+            portOfRegistry: null | string;
+            /** Format: double */
+            bollardPullTonnes: null | number;
+            /** Format: uint32 */
+            expectedVersion: null | number;
+        };
+        VesselRegistryParticularsDto: {
+            imoNumber: null | string;
+            mmsi: null | string;
+            callSign: null | string;
+            /** Format: double */
+            grossTonnage: null | number;
+            /** Format: double */
+            netTonnage: null | number;
+            /** Format: double */
+            deadweight: null | number;
+            /** Format: int32 */
+            buildYear: null | number;
+            portOfRegistry: null | string;
+            /** Format: double */
+            bollardPullTonnes: null | number;
+        };
         VesselRegistryRowDto: {
             /** Format: uuid */
             id: string;
@@ -36870,6 +36924,7 @@ export interface components {
             particularsWithheld: boolean;
             fleetGroup: null | components["schemas"]["FleetClassificationRefDto"];
             vesselType: null | components["schemas"]["FleetClassificationRefDto"];
+            registryParticulars: components["schemas"]["VesselRegistryParticularsDto"];
         };
         VesselStatusCommand: {
             status: null | string;
@@ -39014,6 +39069,85 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["VesselStatusCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VesselRegistryRowDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ChangeVesselRegistryParticulars: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string;
+                "X-CSRF-TOKEN"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VesselRegistryParticularsCommand"];
             };
         };
         responses: {

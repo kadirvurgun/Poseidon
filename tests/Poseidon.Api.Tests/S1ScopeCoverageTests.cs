@@ -122,9 +122,10 @@ public sealed partial class DirectoryWorkspaceTests
         // MD-02 adds 9: fleet group and vessel type create/update/status/delete (8) and the vessel classification command.
         // MD-04 adds 5: equipment activate/deactivate (POST /api/v1/equipment-hierarchy/{vessel}/{id}/status) and the tenant part
         // catalog create/update/status/delete.
-        Assert.Equal(630, observed.Count);
-        Assert.Equal(593, observed.Count(x => x.IsCritical));
-        Assert.Equal(618, S1SecurityContract.CriticalOperationIds.Count);
+        // MD-01 registry particulars adds 1 (POST /api/v1/vessels/{id}/registry-particulars).
+        Assert.Equal(631, observed.Count);
+        Assert.Equal(594, observed.Count(x => x.IsCritical));
+        Assert.Equal(619, S1SecurityContract.CriticalOperationIds.Count);
         Assert.Equal(37, observed.Count(x => !x.IsCritical));
         // Anonymous commands are exactly the explicit identity operations; the only critical one derives its tenant and attribution
         // from the server-located invitation row (Startup S1 gate exemption).

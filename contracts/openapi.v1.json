@@ -778,6 +778,110 @@
         "x-poseidon-profile": "NATIVE-COMMAND-1"
       }
     },
+    "/api/v1/vessels/{id}/registry-particulars": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "ChangeVesselRegistryParticulars",
+        "description": "Replace the vessel's registry particulars (null clears a value; every field optional). Validation (400 validation_failed): imoNumber seven_digits_required|invalid_check_digit, mmsi nine_digits_required, callSign invalid_call_sign, tonnages out_of_range|too_many_decimals, netTonnage exceeds_gross_tonnage, buildYear out_of_range, portOfRegistry invalid_length_or_control, bollardPullTonnes tug_only. An IMO number already recorded on another vessel of the tenant ⇒ 409 duplicate_imo. Vessel editor (same exact action as PUT /vessels/{id}); antiforgery, a 16–80 character Idempotency-Key and expectedVersion required; stale ⇒ 409 version_conflict.",
+        "operationId": "ChangeVesselRegistryParticulars",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "X-CSRF-TOKEN",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VesselRegistryParticularsCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VesselRegistryRowDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
     "/api/v1/fleet-groups": {
       "post": {
         "tags": [
@@ -10400,7 +10504,7 @@
         "tags": [
           "VesselRegistryEndpoints"
         ],
-        "description": "Fleet registry grid: tenant/vessel-scoped ships and tugs with status, profile particulars and the tenant classification (fleet group, catalog vessel type). q searches code, name and readable IMO; fleetGroup/vesselType take a definition id or \"none\"; company takes a company id.",
+        "description": "Fleet registry grid: tenant/vessel-scoped ships and tugs with status, profile particulars, registry particulars (IMO number, MMSI, call sign, tonnages, build year, port of registry, bollard pull) and the tenant classification (fleet group, catalog vessel type). q searches code, name, the registry IMO number, MMSI and call sign and the readable profile IMO; fleetGroup/vesselType take a definition id or \"none\"; company takes a company id.",
         "operationId": "ListVesselRegistry",
         "parameters": [
           {
@@ -135675,6 +135779,165 @@
           }
         }
       },
+      "VesselRegistryParticularsCommand": {
+        "required": [
+          "imoNumber",
+          "mmsi",
+          "callSign",
+          "grossTonnage",
+          "netTonnage",
+          "deadweight",
+          "buildYear",
+          "portOfRegistry",
+          "bollardPullTonnes",
+          "expectedVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "imoNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "mmsi": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "callSign": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "grossTonnage": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "netTonnage": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "deadweight": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "buildYear": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "portOfRegistry": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "bollardPullTonnes": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "expectedVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "uint32"
+          }
+        },
+        "additionalProperties": false
+      },
+      "VesselRegistryParticularsDto": {
+        "required": [
+          "imoNumber",
+          "mmsi",
+          "callSign",
+          "grossTonnage",
+          "netTonnage",
+          "deadweight",
+          "buildYear",
+          "portOfRegistry",
+          "bollardPullTonnes"
+        ],
+        "type": "object",
+        "properties": {
+          "imoNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "mmsi": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "callSign": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "grossTonnage": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "netTonnage": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "deadweight": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "buildYear": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "portOfRegistry": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "bollardPullTonnes": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "VesselRegistryRowDto": {
         "required": [
           "id",
@@ -135697,7 +135960,8 @@
           "grossTonnage",
           "particularsWithheld",
           "fleetGroup",
-          "vesselType"
+          "vesselType",
+          "registryParticulars"
         ],
         "type": "object",
         "properties": {
@@ -135809,6 +136073,9 @@
                 "$ref": "#/components/schemas/FleetClassificationRefDto"
               }
             ]
+          },
+          "registryParticulars": {
+            "$ref": "#/components/schemas/VesselRegistryParticularsDto"
           }
         }
       },
