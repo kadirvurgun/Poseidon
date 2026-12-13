@@ -1945,7 +1945,31 @@
       "offlineKeepServer": "Keep server value",
       "offlineUseCaptured": "Use captured value",
       "offlineRevoke": "Revoke this device",
-      "offlineRevoked": "Device enrollment revoked."
+      "offlineRevoked": "Device enrollment revoked.",
+      "completionHeading": "Completion on this device",
+      "completionHint": "Records that you finished the work on this device. After sync it becomes a completion request for review; the work order state does not change.",
+      "completionMark": "Mark completed (pending sync)",
+      "completionQueued": "Marked completed on this device. It is sent when the connection returns.",
+      "completionPendingSync": "Completed – pending sync",
+      "completionRequested": "Completion requested – awaiting review",
+      "completionConflict": "Completion request conflicts with a server change",
+      "completionWithdrawn": "No completion request: server record kept",
+      "completionRefused": "Completion statement refused by the server",
+      "completionNotConfigured": "Marking completion offline is not enabled in the offline policy.",
+      "completionConflictNote": "The work order changed on the server after you marked it completed. Current state:",
+      "completionKeepServer": "Keep the server record (no request)",
+      "completionRequestAgain": "Request completion against the current record",
+      "completionPredecessorPending": "Waiting until earlier evidence from this device is recorded.",
+      "completionEvalNO_EVIDENCE_RECORDED": "No evidence recorded",
+      "completionEvalREQUIRED_EVIDENCE_MISSING": "Required evidence missing",
+      "completionEvalREQUIRED_EVIDENCE_POLICY_UNCONFIGURED": "Required evidence not configured: review required",
+      "completionEvalEVIDENCE_PRESENT_PENDING_HUMAN_REVIEW": "Evidence present, pending human review",
+      "requestsHeading": "Completion requests awaiting review",
+      "requestsHint": "A request is not a completion. A reviewer acts only through Submit evidence, Verify and Close.",
+      "requestsEmpty": "No completion request.",
+      "requestsMine": "Requested by you",
+      "requestsChanged": "The work order changed after this request",
+      "requestsUnavailable": "Completion requests could not be loaded."
     },
     "CriticalSpares_tsx_copy": {
       "title": "Critical spares and requisitions",
@@ -5429,7 +5453,8 @@
       "listMissing": "Not configured: no list is approved. The company enters the list and another person approves it.",
       "row_SURVEY_WINDOW_PASSED": "The survey window has passed",
       "row_CERTIFICATE_NOT_AVAILABLE": "The certificate is not available",
-      "why_CONTROL_NOT_RECORDED": "The control is not recorded"
+      "why_CONTROL_NOT_RECORDED": "The control is not recorded",
+      "row_COMPLETION_REQUESTED_PENDING_REVIEW": "Completion requested, awaiting review"
     },
     "TugRecord_tsx_copy": {
       "cannot_TUG_NOT_VISIBLE": "You cannot see every tug of this job, so you cannot ask to close it or decide. A person who sees all of them does it.",

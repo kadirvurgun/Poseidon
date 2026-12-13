@@ -1945,7 +1945,31 @@
       "offlineKeepServer": "Szerverérték megtartása",
       "offlineUseCaptured": "Rögzített érték használata",
       "offlineRevoke": "Eszköz visszavonása",
-      "offlineRevoked": "Az eszköz regisztrációja visszavonva."
+      "offlineRevoked": "Az eszköz regisztrációja visszavonva.",
+      "completionHeading": "Befejezés ezen az eszközön",
+      "completionHint": "Rögzíti, hogy ezen az eszközön befejezte a munkát. Szinkronizálás után felülvizsgálandó befejezési kérelem lesz belőle; a munkautasítás állapota nem változik.",
+      "completionMark": "Megjelölés befejezettként (szinkronizálásra vár)",
+      "completionQueued": "Ezen az eszközön befejezettként megjelölve. A kapcsolat visszatérésekor elküldjük.",
+      "completionPendingSync": "Befejezve – szinkronizálásra vár",
+      "completionRequested": "Befejezés kérelmezve – felülvizsgálatra vár",
+      "completionConflict": "A befejezési kérelem ütközik egy szerveroldali változással",
+      "completionWithdrawn": "Nincs befejezési kérelem: a szerver rekordja megmaradt",
+      "completionRefused": "A szerver elutasította a befejezési nyilatkozatot",
+      "completionNotConfigured": "Az offline befejezés megjelölése nincs engedélyezve az offline szabályzatban.",
+      "completionConflictNote": "A munkautasítás megváltozott a szerveren, miután befejezettként jelölte meg. Jelenlegi állapot:",
+      "completionKeepServer": "A szerver rekordjának megtartása (nincs kérelem)",
+      "completionRequestAgain": "Befejezés kérelmezése az aktuális rekord alapján",
+      "completionPredecessorPending": "Várakozás az eszköz korábbi bizonyítékainak rögzítésére.",
+      "completionEvalNO_EVIDENCE_RECORDED": "Nincs rögzített bizonyíték",
+      "completionEvalREQUIRED_EVIDENCE_MISSING": "Hiányzik kötelező bizonyíték",
+      "completionEvalREQUIRED_EVIDENCE_POLICY_UNCONFIGURED": "A kötelező bizonyítékok nincsenek beállítva: felülvizsgálat szükséges",
+      "completionEvalEVIDENCE_PRESENT_PENDING_HUMAN_REVIEW": "Bizonyíték megvan, emberi felülvizsgálatra vár",
+      "requestsHeading": "Felülvizsgálatra váró befejezési kérelmek",
+      "requestsHint": "A kérelem nem befejezés. A felülvizsgáló csak a Bizonyíték beküldése, Ellenőrzés és Lezárás lépésekkel jár el.",
+      "requestsEmpty": "Nincs befejezési kérelem.",
+      "requestsMine": "Ön kérelmezte",
+      "requestsChanged": "A munkautasítás megváltozott e kérelem után",
+      "requestsUnavailable": "A befejezési kérelmek nem tölthetők be."
     },
     "CriticalSpares_tsx_copy": {
       "title": "Kritikus alkatrészek és igénylések",
@@ -5429,7 +5453,8 @@
       "listMissing": "Nincs beállítva: nincs jóváhagyott lista. A vállalat megadja a listát, egy másik személy jóváhagyja.",
       "row_SURVEY_WINDOW_PASSED": "A vizsgálati időszak lejárt",
       "row_CERTIFICATE_NOT_AVAILABLE": "A tanúsítvány nem érhető el",
-      "why_CONTROL_NOT_RECORDED": "Az ellenőrzés nincs rögzítve"
+      "why_CONTROL_NOT_RECORDED": "Az ellenőrzés nincs rögzítve",
+      "row_COMPLETION_REQUESTED_PENDING_REVIEW": "Befejezés kérelmezve, felülvizsgálatra vár"
     },
     "TugRecord_tsx_copy": {
       "cannot_TUG_NOT_VISIBLE": "Nem látja a munka összes vontatóhajóját, ezért nem kérheti a lezárást és nem dönthet. Ezt olyan személy végzi, aki mindet látja.",

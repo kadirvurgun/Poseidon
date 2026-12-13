@@ -1945,7 +1945,31 @@
       "offlineKeepServer": "保留伺服器值",
       "offlineUseCaptured": "使用擷取值",
       "offlineRevoke": "撤銷此裝置",
-      "offlineRevoked": "裝置註冊已撤銷。"
+      "offlineRevoked": "裝置註冊已撤銷。",
+      "completionHeading": "本裝置上的完工",
+      "completionHint": "記錄您已在本裝置上完成工作。同步後將成為待審核的完工申請；工單狀態不會改變。",
+      "completionMark": "標記為已完工（待同步）",
+      "completionQueued": "已在本裝置上標記為已完工。連線恢復後傳送。",
+      "completionPendingSync": "已完工 – 待同步",
+      "completionRequested": "已申請完工 – 待審核",
+      "completionConflict": "完工申請與伺服器上的變更衝突",
+      "completionWithdrawn": "無完工申請：保留伺服器記錄",
+      "completionRefused": "伺服器拒絕了完工聲明",
+      "completionNotConfigured": "離線政策未啟用離線標記完工。",
+      "completionConflictNote": "您標記已完工後，工單在伺服器上已變更。目前狀態：",
+      "completionKeepServer": "保留伺服器記錄（不申請）",
+      "completionRequestAgain": "依目前記錄申請完工",
+      "completionPredecessorPending": "正在等待本裝置先前的證據被記錄。",
+      "completionEvalNO_EVIDENCE_RECORDED": "未記錄證據",
+      "completionEvalREQUIRED_EVIDENCE_MISSING": "缺少必要證據",
+      "completionEvalREQUIRED_EVIDENCE_POLICY_UNCONFIGURED": "未設定必要證據：需要審核",
+      "completionEvalEVIDENCE_PRESENT_PENDING_HUMAN_REVIEW": "證據已具備，待人工審核",
+      "requestsHeading": "待審核的完工申請",
+      "requestsHint": "申請不等於完工。審核人只能透過提交證據、核對與關閉進行操作。",
+      "requestsEmpty": "沒有完工申請。",
+      "requestsMine": "由您申請",
+      "requestsChanged": "此申請之後工單已變更",
+      "requestsUnavailable": "無法載入完工申請。"
     },
     "CriticalSpares_tsx_copy": {
       "title": "關鍵備件與請購",
@@ -5429,7 +5453,8 @@
       "listMissing": "未設定：沒有已核准的清單。由公司輸入清單，再由另一人核准。",
       "row_SURVEY_WINDOW_PASSED": "檢驗期間已過",
       "row_CERTIFICATE_NOT_AVAILABLE": "證書無法使用",
-      "why_CONTROL_NOT_RECORDED": "控制措施未記錄"
+      "why_CONTROL_NOT_RECORDED": "控制措施未記錄",
+      "row_COMPLETION_REQUESTED_PENDING_REVIEW": "已申請完工，待審核"
     },
     "TugRecord_tsx_copy": {
       "cannot_TUG_NOT_VISIBLE": "您無法查看此作業的所有拖輪，因此不能申請關閉或作出決定。由能查看全部拖輪的人員辦理。",

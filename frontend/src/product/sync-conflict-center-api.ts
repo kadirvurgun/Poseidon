@@ -70,7 +70,9 @@ function decodeItem(v: unknown): SyncConflictItem {
   // Open has no successor; Superseded only by a new MaterialConflict; Resolved only by a non-conflict outcome.
   if (v.state === 'Open' ? v.resolutionCommandId !== null || v.resolutionResult !== null
     : !isGuid(v.resolutionCommandId) || v.resolutionCommandId === v.commandId || typeof v.resolutionResult !== 'string' ||
-      (v.state === 'Superseded' ? v.resolutionResult !== 'MaterialConflict' : !['Committed', 'ServerRetained'].includes(v.resolutionResult))) return fail()
+      (v.state === 'Superseded' ? v.resolutionResult !== 'MaterialConflict'
+        // OFF-07: a work order completion conflict resolved by a new request against the current record (pending review).
+        : !['Committed', 'ServerRetained'].includes(v.resolutionResult) && !(v.source === 'workOrderEvidence' && v.resolutionResult === 'CompletionRequested'))) return fail()
   return v as SyncConflictItem
 }
 

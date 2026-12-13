@@ -1945,7 +1945,31 @@
       "offlineKeepServer": "Serverwert behalten",
       "offlineUseCaptured": "Erfassten Wert verwenden",
       "offlineRevoke": "Dieses Gerät widerrufen",
-      "offlineRevoked": "Geräteregistrierung widerrufen."
+      "offlineRevoked": "Geräteregistrierung widerrufen.",
+      "completionHeading": "Abschluss auf diesem Gerät",
+      "completionHint": "Hält fest, dass Sie die Arbeit auf diesem Gerät beendet haben. Nach der Synchronisierung wird daraus eine Abschlussanfrage zur Prüfung; der Status des Arbeitsauftrags ändert sich nicht.",
+      "completionMark": "Als abgeschlossen markieren (Synchronisierung ausstehend)",
+      "completionQueued": "Auf diesem Gerät als abgeschlossen markiert. Wird gesendet, sobald die Verbindung zurück ist.",
+      "completionPendingSync": "Abgeschlossen – Synchronisierung ausstehend",
+      "completionRequested": "Abschluss angefragt – Prüfung ausstehend",
+      "completionConflict": "Abschlussanfrage kollidiert mit einer Serveränderung",
+      "completionWithdrawn": "Keine Abschlussanfrage: Serverdatensatz beibehalten",
+      "completionRefused": "Abschlusserklärung vom Server abgelehnt",
+      "completionNotConfigured": "Offline-Abschluss ist in der Offline-Richtlinie nicht aktiviert.",
+      "completionConflictNote": "Der Arbeitsauftrag wurde auf dem Server geändert, nachdem Sie ihn als abgeschlossen markiert haben. Aktueller Status:",
+      "completionKeepServer": "Serverdatensatz beibehalten (keine Anfrage)",
+      "completionRequestAgain": "Abschluss für den aktuellen Datensatz anfragen",
+      "completionPredecessorPending": "Warten, bis frühere Nachweise dieses Geräts erfasst sind.",
+      "completionEvalNO_EVIDENCE_RECORDED": "Kein Nachweis erfasst",
+      "completionEvalREQUIRED_EVIDENCE_MISSING": "Erforderlicher Nachweis fehlt",
+      "completionEvalREQUIRED_EVIDENCE_POLICY_UNCONFIGURED": "Erforderliche Nachweise nicht konfiguriert: Prüfung erforderlich",
+      "completionEvalEVIDENCE_PRESENT_PENDING_HUMAN_REVIEW": "Nachweis vorhanden, menschliche Prüfung ausstehend",
+      "requestsHeading": "Abschlussanfragen zur Prüfung",
+      "requestsHint": "Eine Anfrage ist kein Abschluss. Prüfende handeln nur über Nachweis einreichen, Prüfen und Schließen.",
+      "requestsEmpty": "Keine Abschlussanfrage.",
+      "requestsMine": "Von Ihnen angefragt",
+      "requestsChanged": "Der Arbeitsauftrag wurde nach dieser Anfrage geändert",
+      "requestsUnavailable": "Abschlussanfragen konnten nicht geladen werden."
     },
     "CriticalSpares_tsx_copy": {
       "title": "Kritische Ersatzteile und Anforderungen",
@@ -5429,7 +5453,8 @@
       "listMissing": "Nicht eingerichtet: Keine Liste ist genehmigt. Das Unternehmen gibt die Liste ein und eine andere Person genehmigt sie.",
       "row_SURVEY_WINDOW_PASSED": "Das Besichtigungsfenster ist verstrichen",
       "row_CERTIFICATE_NOT_AVAILABLE": "Das Zeugnis ist nicht verfügbar",
-      "why_CONTROL_NOT_RECORDED": "Die Kontrolle ist nicht erfasst"
+      "why_CONTROL_NOT_RECORDED": "Die Kontrolle ist nicht erfasst",
+      "row_COMPLETION_REQUESTED_PENDING_REVIEW": "Abschluss angefragt, Prüfung ausstehend"
     },
     "TugRecord_tsx_copy": {
       "cannot_TUG_NOT_VISIBLE": "Sie sehen nicht alle Schlepper dieses Auftrags und können daher keinen Abschluss beantragen oder entscheiden. Das übernimmt eine Person, die alle sieht.",

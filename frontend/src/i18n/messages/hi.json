@@ -1945,7 +1945,31 @@
       "offlineKeepServer": "सर्वर मान रखें",
       "offlineUseCaptured": "कैप्चर किया गया मान उपयोग करें",
       "offlineRevoke": "इस डिवाइस को निरस्त करें",
-      "offlineRevoked": "डिवाइस नामांकन निरस्त किया गया।"
+      "offlineRevoked": "डिवाइस नामांकन निरस्त किया गया।",
+      "completionHeading": "इस डिवाइस पर पूर्णता",
+      "completionHint": "दर्ज करता है कि आपने इस डिवाइस पर काम पूरा किया। सिंक के बाद यह समीक्षा के लिए पूर्णता अनुरोध बन जाता है; कार्य आदेश की स्थिति नहीं बदलती।",
+      "completionMark": "पूर्ण के रूप में चिह्नित करें (सिंक लंबित)",
+      "completionQueued": "इस डिवाइस पर पूर्ण के रूप में चिह्नित। कनेक्शन लौटने पर भेजा जाएगा।",
+      "completionPendingSync": "पूर्ण – सिंक लंबित",
+      "completionRequested": "पूर्णता का अनुरोध किया गया – समीक्षा लंबित",
+      "completionConflict": "पूर्णता अनुरोध सर्वर पर हुए बदलाव से टकराता है",
+      "completionWithdrawn": "कोई पूर्णता अनुरोध नहीं: सर्वर रिकॉर्ड रखा गया",
+      "completionRefused": "सर्वर ने पूर्णता कथन अस्वीकार किया",
+      "completionNotConfigured": "ऑफ़लाइन नीति में ऑफ़लाइन पूर्णता चिह्न सक्षम नहीं है।",
+      "completionConflictNote": "आपके पूर्ण चिह्नित करने के बाद सर्वर पर कार्य आदेश बदल गया। वर्तमान स्थिति:",
+      "completionKeepServer": "सर्वर रिकॉर्ड रखें (कोई अनुरोध नहीं)",
+      "completionRequestAgain": "वर्तमान रिकॉर्ड पर पूर्णता का अनुरोध करें",
+      "completionPredecessorPending": "इस डिवाइस के पिछले साक्ष्य दर्ज होने की प्रतीक्षा।",
+      "completionEvalNO_EVIDENCE_RECORDED": "कोई साक्ष्य दर्ज नहीं",
+      "completionEvalREQUIRED_EVIDENCE_MISSING": "आवश्यक साक्ष्य अनुपलब्ध",
+      "completionEvalREQUIRED_EVIDENCE_POLICY_UNCONFIGURED": "आवश्यक साक्ष्य कॉन्फ़िगर नहीं: समीक्षा आवश्यक",
+      "completionEvalEVIDENCE_PRESENT_PENDING_HUMAN_REVIEW": "साक्ष्य मौजूद, मानवीय समीक्षा लंबित",
+      "requestsHeading": "समीक्षा की प्रतीक्षा में पूर्णता अनुरोध",
+      "requestsHint": "अनुरोध पूर्णता नहीं है। समीक्षक केवल साक्ष्य जमा करें, जाँचें और बंद करें के माध्यम से कार्य करता है।",
+      "requestsEmpty": "कोई पूर्णता अनुरोध नहीं।",
+      "requestsMine": "आपके द्वारा अनुरोधित",
+      "requestsChanged": "इस अनुरोध के बाद कार्य आदेश बदल गया",
+      "requestsUnavailable": "पूर्णता अनुरोध लोड नहीं हो सके।"
     },
     "CriticalSpares_tsx_copy": {
       "title": "महत्वपूर्ण स्पेयर और अनुरोध",
@@ -5429,7 +5453,8 @@
       "listMissing": "कॉन्फ़िगर नहीं है: कोई सूची अनुमोदित नहीं है। कंपनी सूची दर्ज करती है और कोई दूसरा व्यक्ति अनुमोदित करता है।",
       "row_SURVEY_WINDOW_PASSED": "सर्वे की अवधि बीत चुकी है",
       "row_CERTIFICATE_NOT_AVAILABLE": "प्रमाणपत्र उपलब्ध नहीं है",
-      "why_CONTROL_NOT_RECORDED": "नियंत्रण दर्ज नहीं है"
+      "why_CONTROL_NOT_RECORDED": "नियंत्रण दर्ज नहीं है",
+      "row_COMPLETION_REQUESTED_PENDING_REVIEW": "पूर्णता का अनुरोध किया गया, समीक्षा लंबित"
     },
     "TugRecord_tsx_copy": {
       "cannot_TUG_NOT_VISIBLE": "आप इस कार्य के सभी टग नहीं देख सकते, इसलिए आप बंद करने का अनुरोध या निर्णय नहीं कर सकते। जो व्यक्ति सभी को देखता है, वह यह करता है।",

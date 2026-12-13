@@ -1945,7 +1945,31 @@
       "offlineKeepServer": "保留服务器值",
       "offlineUseCaptured": "使用采集值",
       "offlineRevoke": "撤销此设备",
-      "offlineRevoked": "设备注册已撤销。"
+      "offlineRevoked": "设备注册已撤销。",
+      "completionHeading": "本设备上的完工",
+      "completionHint": "记录您已在本设备上完成工作。同步后将成为待审核的完工申请；工单状态不会改变。",
+      "completionMark": "标记为已完工（待同步）",
+      "completionQueued": "已在本设备上标记为已完工。连接恢复后发送。",
+      "completionPendingSync": "已完工 – 待同步",
+      "completionRequested": "已申请完工 – 待审核",
+      "completionConflict": "完工申请与服务器上的更改冲突",
+      "completionWithdrawn": "无完工申请：保留服务器记录",
+      "completionRefused": "服务器拒绝了完工声明",
+      "completionNotConfigured": "离线策略未启用离线标记完工。",
+      "completionConflictNote": "您标记已完工后，工单在服务器上已更改。当前状态：",
+      "completionKeepServer": "保留服务器记录（不申请）",
+      "completionRequestAgain": "基于当前记录申请完工",
+      "completionPredecessorPending": "正在等待本设备之前的证据被记录。",
+      "completionEvalNO_EVIDENCE_RECORDED": "未记录证据",
+      "completionEvalREQUIRED_EVIDENCE_MISSING": "缺少必需证据",
+      "completionEvalREQUIRED_EVIDENCE_POLICY_UNCONFIGURED": "未配置必需证据：需要审核",
+      "completionEvalEVIDENCE_PRESENT_PENDING_HUMAN_REVIEW": "证据已具备，待人工审核",
+      "requestsHeading": "待审核的完工申请",
+      "requestsHint": "申请不等于完工。审核人只能通过提交证据、核验和关闭进行操作。",
+      "requestsEmpty": "没有完工申请。",
+      "requestsMine": "由您申请",
+      "requestsChanged": "此申请之后工单已更改",
+      "requestsUnavailable": "无法加载完工申请。"
     },
     "CriticalSpares_tsx_copy": {
       "title": "关键备件与请购",
@@ -5429,7 +5453,8 @@
       "listMissing": "未配置：没有已批准的清单。由公司录入清单，再由另一人批准。",
       "row_SURVEY_WINDOW_PASSED": "检验窗口期已过",
       "row_CERTIFICATE_NOT_AVAILABLE": "证书不可用",
-      "why_CONTROL_NOT_RECORDED": "控制措施未记录"
+      "why_CONTROL_NOT_RECORDED": "控制措施未记录",
+      "row_COMPLETION_REQUESTED_PENDING_REVIEW": "已申请完工，待审核"
     },
     "TugRecord_tsx_copy": {
       "cannot_TUG_NOT_VISIBLE": "您无法查看此作业的所有拖轮，因此不能申请关闭或作出决定。由能查看全部拖轮的人员办理。",

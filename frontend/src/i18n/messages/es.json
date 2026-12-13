@@ -1945,7 +1945,31 @@
       "offlineKeepServer": "Mantener valor del servidor",
       "offlineUseCaptured": "Usar valor capturado",
       "offlineRevoke": "Revocar este dispositivo",
-      "offlineRevoked": "Registro del dispositivo revocado."
+      "offlineRevoked": "Registro del dispositivo revocado.",
+      "completionHeading": "Finalización en este dispositivo",
+      "completionHint": "Registra que terminó el trabajo en este dispositivo. Tras la sincronización se convierte en una solicitud de finalización para revisión; el estado de la orden de trabajo no cambia.",
+      "completionMark": "Marcar como finalizado (sincronización pendiente)",
+      "completionQueued": "Marcado como finalizado en este dispositivo. Se envía cuando vuelva la conexión.",
+      "completionPendingSync": "Finalizado – sincronización pendiente",
+      "completionRequested": "Finalización solicitada – pendiente de revisión",
+      "completionConflict": "La solicitud de finalización entra en conflicto con un cambio del servidor",
+      "completionWithdrawn": "Sin solicitud de finalización: se conservó el registro del servidor",
+      "completionRefused": "El servidor rechazó la declaración de finalización",
+      "completionNotConfigured": "La finalización sin conexión no está habilitada en la política sin conexión.",
+      "completionConflictNote": "La orden de trabajo cambió en el servidor después de marcarla como finalizada. Estado actual:",
+      "completionKeepServer": "Conservar el registro del servidor (sin solicitud)",
+      "completionRequestAgain": "Solicitar la finalización sobre el registro actual",
+      "completionPredecessorPending": "Esperando a que se registren las evidencias anteriores de este dispositivo.",
+      "completionEvalNO_EVIDENCE_RECORDED": "No hay evidencia registrada",
+      "completionEvalREQUIRED_EVIDENCE_MISSING": "Falta evidencia obligatoria",
+      "completionEvalREQUIRED_EVIDENCE_POLICY_UNCONFIGURED": "Evidencia obligatoria no configurada: revisión necesaria",
+      "completionEvalEVIDENCE_PRESENT_PENDING_HUMAN_REVIEW": "Evidencia presente, pendiente de revisión humana",
+      "requestsHeading": "Solicitudes de finalización pendientes de revisión",
+      "requestsHint": "Una solicitud no es una finalización. El revisor actúa solo mediante Enviar evidencia, Verificar y Cerrar.",
+      "requestsEmpty": "No hay solicitudes de finalización.",
+      "requestsMine": "Solicitado por usted",
+      "requestsChanged": "La orden de trabajo cambió después de esta solicitud",
+      "requestsUnavailable": "No se pudieron cargar las solicitudes de finalización."
     },
     "CriticalSpares_tsx_copy": {
       "title": "Repuestos críticos y requisiciones",
@@ -5429,7 +5453,8 @@
       "listMissing": "Sin configurar: no hay ninguna lista aprobada. La empresa introduce la lista y otra persona la aprueba.",
       "row_SURVEY_WINDOW_PASSED": "Ha pasado el plazo de la inspección",
       "row_CERTIFICATE_NOT_AVAILABLE": "El certificado no está disponible",
-      "why_CONTROL_NOT_RECORDED": "El control no está registrado"
+      "why_CONTROL_NOT_RECORDED": "El control no está registrado",
+      "row_COMPLETION_REQUESTED_PENDING_REVIEW": "Finalización solicitada, pendiente de revisión"
     },
     "TugRecord_tsx_copy": {
       "cannot_TUG_NOT_VISIBLE": "No puede ver todos los remolcadores de este trabajo, por lo que no puede solicitar el cierre ni decidir. Lo hace una persona que los ve todos.",
