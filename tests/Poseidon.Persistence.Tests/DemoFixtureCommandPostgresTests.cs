@@ -44,6 +44,8 @@ public sealed class DemoFixtureCommandPostgresTests : IAsyncLifetime
         Assert.False(await first.Vessels.AnyAsync(v => v.FleetGroupId != null || v.VesselTypeId != null, ct));
         // MD-04: FICTIONAL catalog parts, all Active.
         Assert.Equal(seed.Tenants.Count() * PartCatalogFixtures.Parts.Length, await first.PartCatalogItems.CountAsync(p => p.Status == "Active", ct));
+        // MD-03: FICTIONAL training types, all Active, none with an asserted validity.
+        Assert.Equal(seed.Tenants.Count() * TrainingTypeFixtures.Types.Length, await first.TrainingTypes.CountAsync(t => t.Status == "Active" && t.ValidityMonths == null, ct));
         Assert.All(rules, r => Assert.Equal(("DRAFT", "SyntheticUnverified", (Guid?)null), (r.State, r.Provenance, r.ApprovedBy)));
         var musters = await first.SafetyRecords.ToArrayAsync(ct); Assert.Equal(seed.Vessels.Count(), musters.Length); Assert.All(musters, m => Assert.Equal(("MUSTER", "DRAFT", 1L), (m.Kind, m.State, m.Revision)));
         // U-13: untouched synthetic profiles get one FICTIONAL, still Synthetic (unverified) revision; a second run adds none.

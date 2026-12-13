@@ -37,6 +37,8 @@ public static class SecurityEventCodes
         "VesselParticularsChange",
         // MD-04 tenant part catalog.
         "PartCatalogRead", "PartCatalogCreate", "PartCatalogUpdate", "PartCatalogStatusChange", "PartCatalogDelete",
+        // MD-03 tenant training type catalog.
+        "TrainingTypeRead", "TrainingTypeCreate", "TrainingTypeUpdate", "TrainingTypeStatusChange", "TrainingTypeDelete",
         // SET-01 first-time setup checklist (read-only).
         "SetupChecklistRead",
         "WorkspaceSearch", "SystemHealthRead", "NotificationRead", "NotificationCommand", "ComplianceWorkspaceRead", "CriticalStateRead", "DailyOfflineRead", "DailyOfflineRequest", "DailyOperationsRead", "DailyOperationsCommand", "DailyReviewRead", "DailyReviewCommand", "ShipOperationsRead", "ShipRecordRead", "ShipRecordCommand", "ShipRecordExport", "ShipOperationsCommand",

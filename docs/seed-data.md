@@ -1,3 +1,14 @@
+## MD-03 — tenant training type catalog (`core.TrainingTypes`), opt-in
+
+`TrainingTypeFixtures` is loaded only with `--demo-fixtures`, after the MD-04 part catalog fixtures. Per seeded tenant it adds three
+Active FICTIONAL training types (KURGUSAL-TRN-001 `Stcw`, KURGUSAL-TRN-002 `Company`, KURGUSAL-FAM-003 `Familiarization`). The category is
+the company's own grouping; **the entries are not an approved STCW or company catalog, no validity is asserted (`ValidityMonths` stays
+null = not recorded), and nobody is trained, competent or fit for duty because of them. No matrix requirement or training plan item
+refers to them.** There was no approved training rule list to migrate (CompanyRulePolicy has no training list kind). Add-missing by
+deterministic id and code; an operator row with the same code (also an inactive one) is kept. Default seed and audit totals are
+unchanged. Unit tests `TrainingTypeFixtureTests` were executed; the real-PostgreSQL API tests `TrainingTypeTests` are AUTHORED,
+execution DEFERRED (CI).
+
 ## MD-04 — tenant part catalog (`PartCatalogItems`), opt-in
 
 `PartCatalogFixtures` is loaded only with `--demo-fixtures`, after the MD-02 classification fixtures. Per seeded tenant it adds four

@@ -619,7 +619,11 @@
     "UpdatePartCatalogItem": "PREPARATION_COMMAND",
     "ChangePartCatalogItemStatus": "PREPARATION_COMMAND",
     "DeletePartCatalogItem": "PREPARATION_COMMAND",
-    "ChangeVesselRegistryParticulars": "PREPARATION_COMMAND"
+    "ChangeVesselRegistryParticulars": "PREPARATION_COMMAND",
+    "CreateTrainingType": "PREPARATION_COMMAND",
+    "UpdateTrainingType": "PREPARATION_COMMAND",
+    "ChangeTrainingTypeStatus": "PREPARATION_COMMAND",
+    "DeleteTrainingType": "PREPARATION_COMMAND"
   },
   "reasonCodes": [
     "PREPARATION_COMMAND",
