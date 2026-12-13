@@ -79,6 +79,8 @@ public static class SecurityEventCodes
         "CertificateRenewalOfflineRead", "CertificateRenewalOfflineRequest",
         // OFF-05 (RAD-001-AC2) permit-to-work offline draft / measurement capture.
         "PermitToWorkOfflineRead", "PermitToWorkOfflineRequest",
+        // OFF-06 (RAD-001-AC3) risk assessment offline draft capture.
+        "RiskAssessmentOfflineRead", "RiskAssessmentOfflineRequest",
         // S11 WP-A DEV-069 / DEV-070.
         "ImportProvenanceRead", "ImportReconciliationRead", "ImportReconciliationCommand",
         // S11 WP-B DEV-072.
@@ -196,6 +198,9 @@ public static class SecurityEventCodes
         "offline_permit_exists", "permit_state_locked", "offline_predecessor_pending",
         // OFF-05 QA #4: a broken replay invariant or storage guard refusal (rolled back, nothing applied).
         "offline_replay_invariant",
+        // OFF-06 (RAD-001-AC3): offline assessment create on an existing id; a state that admits no offline write; a new control
+        // effectiveness PASS (online statement); a replay stopped by its own state guard (nothing written).
+        "offline_assessment_exists", "assessment_state_locked", "offline_effectiveness_online", "offline_replay_refused",
         // S11 WP-A DEV-069 / DEV-070.
         "invalid_decision", "invalid_exception", "invalid_sample", "reconciliation_superseded", "reconciliation_stale", "reconciliation_open_items",
         "reconciliation_exceptions_required", "reconciliation_batch_unavailable", "data_owner_authority_required",

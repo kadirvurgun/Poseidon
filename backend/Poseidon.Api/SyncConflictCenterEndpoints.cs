@@ -31,6 +31,7 @@ public static class SyncConflictCenterEndpoints
     internal const string TugOperationsSource = "tugOperations"; // S10 WP-B DEV-092
     internal const string CertificateRenewalSource = "certificateRenewal";
     internal const string PermitToWorkSource = "permitToWork"; // OFF-05 RAD-001-AC2
+    internal const string RiskAssessmentSource = "riskAssessment"; // OFF-06 RAD-001-AC3
 
     public static void MapSyncConflictCenter(this IEndpointRouteBuilder app) => app.MapGet("/api/v1/sync/conflicts", List)
         .RequireAuthorization("DirectoryRead").WithName("SyncConflictList").Produces<SyncConflictPageDto>()
@@ -44,10 +45,12 @@ public static class SyncConflictCenterEndpoints
     internal static bool CertificateRenewalReadable(TrustedActor a) => CertificateReader.Read(a);
     // OFF-05: own offline permit-to-work draft conflicts require the ordinary PTW read right.
     internal static bool PermitToWorkReadable(TrustedActor a) => PermitToWorkEndpoints.CanRead(a);
+    // OFF-06: own offline risk assessment draft conflicts require the ordinary risk read right.
+    internal static bool RiskAssessmentReadable(TrustedActor a) => RiskAssessmentEndpoints.CanRead(a);
     // Navigation (DEV-022 pattern): the destination is projected only when the list endpoint can return
     // at least one source for this actor, i.e. the same CanRead gate plus one currently readable source.
     internal static bool CanOpen(TrustedActor a) => a.CanRead &&
-        (CrewReadable(a) || TugReadable(a) || DailyOperationsPolicy.Kinds.Any(k => DailyReadable(a, k)) || WorkOrderReadable(a) || CertificateRenewalReadable(a) || PermitToWorkReadable(a));
+        (CrewReadable(a) || TugReadable(a) || DailyOperationsPolicy.Kinds.Any(k => DailyReadable(a, k)) || WorkOrderReadable(a) || CertificateRenewalReadable(a) || PermitToWorkReadable(a) || RiskAssessmentReadable(a));
 
     // Closed query: exactly one vesselId (canonical "D" GUID) and an optional bounded offset. Any other
     // member (for example a forged actorId/tenantId) is rejected instead of ignored.
@@ -176,6 +179,19 @@ public static class SyncConflictCenterEndpoints
             successors.AddRange(await own.Where(o => o.ParentCommandId != null && parents.Contains(o.ParentCommandId.Value))
                 .Select(o => new SyncConflictSuccessor(o.EnrollmentId, o.ParentCommandId!.Value, o.CommandId, o.Result)).ToArrayAsync(ct));
         }
+        var assessments = RiskAssessmentReadable(actor);
+        if (assessments) {
+            // OFF-06 RAD-001-AC3: material conflicts of offline risk assessment draft captures (own captures only).
+            var own = db.RiskAssessmentOfflineOutcomes.AsNoTracking().Where(o => o.ActorId == actor.Id && o.VesselId == vessel);
+            rows.AddRange(await own.Where(o => o.Result == "MaterialConflict")
+                .OrderBy(o => own.Any(s => s.EnrollmentId == o.EnrollmentId && s.ParentCommandId == o.CommandId) ? 1 : 0)
+                .ThenByDescending(o => o.ReceivedAt).ThenBy(o => o.CommandId).Take(bound)
+                .Select(o => new SyncConflictRow(RiskAssessmentSource, o.AssessmentId, o.Operation, o.EnrollmentId, o.CommandId, o.BaseVersion, o.ServerVersion, (DateTimeOffset?)o.CapturedAt, o.ReceivedAt))
+                .ToArrayAsync(ct));
+            var parents = rows.Where(r => r.Source == RiskAssessmentSource).Select(r => r.CommandId).ToArray();
+            successors.AddRange(await own.Where(o => o.ParentCommandId != null && parents.Contains(o.ParentCommandId.Value))
+                .Select(o => new SyncConflictSuccessor(o.EnrollmentId, o.ParentCommandId!.Value, o.CommandId, o.Result)).ToArrayAsync(ct));
+        }
         var (items, more) = Project(rows, successors, offset);
         SyncConflictSourceDto[] sources = [
             new(CrewSource, crew ? "Included" : "NotPermitted"),
@@ -184,7 +200,8 @@ public static class SyncConflictCenterEndpoints
             new(WorkOrderSource, workOrders ? "Included" : "NotPermitted"),
             new(TugOperationsSource, tug ? "Included" : "NotPermitted"),
             new(CertificateRenewalSource, renewals ? "Included" : "NotPermitted"),
-            new(PermitToWorkSource, permits ? "Included" : "NotPermitted")];
+            new(PermitToWorkSource, permits ? "Included" : "NotPermitted"),
+            new(RiskAssessmentSource, assessments ? "Included" : "NotPermitted")];
         await audit.WriteAsync(h, "SyncConflictList", "Success", resourceId: vessel);
         return Results.Ok(new SyncConflictPageDto(vessel, time.GetUtcNow(), sources, items, offset, more));
     }

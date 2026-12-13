@@ -24,7 +24,7 @@ namespace Poseidon.Api;
 internal static class OfflineLeaseLedger
 {
     public const string Crew = "Crew", Daily = "Daily", WorkOrder = "WorkOrder", SafetyEvent = "SafetyEvent",
-        CertificateRenewal = "CertRenewal", Tug = "Tug", PermitToWork = "PermitToWork";
+        CertificateRenewal = "CertRenewal", Tug = "Tug", PermitToWork = "PermitToWork", RiskAssessment = "RiskAssessment";
     public const string OutsideWindowCode = "offline_capture_outside_lease";
     public const string AuthorityWithdrawnCode = "offline_authority_withdrawn";
     private static readonly string[] IssuanceActions = ["Enrolled", "Renewed"];
@@ -56,6 +56,7 @@ internal static class OfflineLeaseLedger
             CertificateRenewal => db.CertificateRenewalOfflineLifecycles.Where(x => x.EnrollmentId == enrollment && x.ActorId == actor && IssuanceActions.Contains(x.Action)).Select(x => x.RecordedAt),
             Tug => db.TugOfflineLifecycles.Where(x => x.EnrollmentId == enrollment && x.ActorId == actor && IssuanceActions.Contains(x.Action)).Select(x => x.RecordedAt),
             PermitToWork => db.PermitToWorkOfflineLifecycles.Where(x => x.EnrollmentId == enrollment && x.ActorId == actor && IssuanceActions.Contains(x.Action)).Select(x => x.RecordedAt),
+            RiskAssessment => db.RiskAssessmentOfflineLifecycles.Where(x => x.EnrollmentId == enrollment && x.ActorId == actor && IssuanceActions.Contains(x.Action)).Select(x => x.RecordedAt),
             _ => throw new ArgumentOutOfRangeException(nameof(module)),
         };
         return times.OrderByDescending(x => x).Select(x => (DateTimeOffset?)x).FirstOrDefaultAsync(ct);

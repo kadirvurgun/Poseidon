@@ -31583,6 +31583,138 @@
         "x-poseidon-profile": "NATIVE-READ-1"
       }
     },
+    "/api/v1/risk-assessment-offline": {
+      "get": {
+        "tags": [
+          "RiskAssessmentOfflineEndpoints"
+        ],
+        "operationId": "RiskAssessmentOfflineInventory",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      },
+      "post": {
+        "tags": [
+          "RiskAssessmentOfflineEndpoints"
+        ],
+        "operationId": "RiskAssessmentOfflineEnroll",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskAssessmentOfflineContextDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-OFFLINE-1"
+      }
+    },
+    "/api/v1/risk-assessment-offline/{enrollment}/{action}": {
+      "post": {
+        "tags": [
+          "RiskAssessmentOfflineEndpoints"
+        ],
+        "operationId": "RiskAssessmentOfflineAction",
+        "parameters": [
+          {
+            "name": "enrollment",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "action",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-OFFLINE-1"
+      }
+    },
+    "/api/v1/risk-assessment-offline/{enrollment}/history": {
+      "get": {
+        "tags": [
+          "RiskAssessmentOfflineEndpoints"
+        ],
+        "operationId": "RiskAssessmentOfflineHistory",
+        "parameters": [
+          {
+            "name": "enrollment",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/risk-assessment-offline/{enrollment}/conflicts/{command}": {
+      "get": {
+        "tags": [
+          "RiskAssessmentOfflineEndpoints"
+        ],
+        "operationId": "RiskAssessmentOfflineConflict",
+        "parameters": [
+          {
+            "name": "enrollment",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "command",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskAssessmentOfflineConflictDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
     "/api/v1/defects/{id}/lifecycle": {
       "get": {
         "tags": [
@@ -116726,6 +116858,281 @@
           }
         }
       },
+      "RiskAssessmentOfflineConflictDto": {
+        "required": [
+          "commandId",
+          "enrollmentId",
+          "assessmentId",
+          "operation",
+          "currentVersion",
+          "currentRevision",
+          "state",
+          "base",
+          "captured",
+          "server",
+          "baseLinks",
+          "capturedLinks",
+          "serverLinks",
+          "choices",
+          "resolved"
+        ],
+        "type": "object",
+        "properties": {
+          "commandId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "enrollmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assessmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "operation": {
+            "type": "string"
+          },
+          "currentVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "currentRevision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "state": {
+            "type": "string"
+          },
+          "base": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RiskAssessmentContent"
+              }
+            ]
+          },
+          "captured": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RiskAssessmentContent"
+              }
+            ]
+          },
+          "server": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RiskAssessmentContent"
+              }
+            ]
+          },
+          "baseLinks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RiskLinkRequest"
+            }
+          },
+          "capturedLinks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RiskLinkRequest"
+            }
+          },
+          "serverLinks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RiskLinkRequest"
+            }
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "resolved": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RiskAssessmentOfflineResult"
+              }
+            ]
+          }
+        }
+      },
+      "RiskAssessmentOfflineContextDto": {
+        "required": [
+          "id",
+          "tenantId",
+          "actorId",
+          "vesselId",
+          "deviceId",
+          "keyId",
+          "challenge",
+          "policyVersion",
+          "policyDigest",
+          "authorityDigest",
+          "sourceVersion",
+          "operations",
+          "allowedParts",
+          "serverTime",
+          "expiresAt",
+          "retainUntil",
+          "maxRecords",
+          "maxEncryptedBytes",
+          "maxDeviceRecords",
+          "maxDeviceEncryptedBytes"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deviceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "keyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "challenge": {
+            "type": "string"
+          },
+          "policyVersion": {
+            "type": "string"
+          },
+          "policyDigest": {
+            "type": "string"
+          },
+          "authorityDigest": {
+            "type": "string"
+          },
+          "sourceVersion": {
+            "type": "string"
+          },
+          "operations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "allowedParts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "serverTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "retainUntil": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "maxRecords": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxEncryptedBytes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxDeviceRecords": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxDeviceEncryptedBytes": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "RiskAssessmentOfflineResult": {
+        "required": [
+          "commandId",
+          "operation",
+          "result",
+          "assessmentId",
+          "baseVersion",
+          "serverVersion",
+          "revision",
+          "state",
+          "parentCommandId",
+          "receivedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "commandId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "operation": {
+            "type": "string"
+          },
+          "result": {
+            "type": "string"
+          },
+          "assessmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "baseVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "serverVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "state": {
+            "type": "string"
+          },
+          "parentCommandId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "RiskAssessmentPageDto": {
         "required": [
           "items",
@@ -116927,7 +117334,8 @@
           "publishedMethods",
           "linkKinds",
           "workTypes",
-          "sourceVersion"
+          "sourceVersion",
+          "offlineDraft"
         ],
         "type": "object",
         "properties": {
@@ -116969,6 +117377,9 @@
             }
           },
           "sourceVersion": {
+            "type": "string"
+          },
+          "offlineDraft": {
             "type": "string"
           }
         }
@@ -144055,6 +144466,9 @@
     },
     {
       "name": "PermitToWorkOfflineEndpoints"
+    },
+    {
+      "name": "RiskAssessmentOfflineEndpoints"
     },
     {
       "name": "DepartureReadinessEndpoints"

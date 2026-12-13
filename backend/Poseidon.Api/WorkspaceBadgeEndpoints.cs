@@ -122,6 +122,10 @@ public static class WorkspaceBadgeEndpoints
             var own = db.PermitToWorkOfflineOutcomes.AsNoTracking().Where(o => o.ActorId == me && vessels.Contains(o.VesselId));
             await Add(own.Where(o => o.Result == conflict && !own.Any(s => s.EnrollmentId == o.EnrollmentId && s.ParentCommandId == o.CommandId)).Select(o => o.CommandId));
         }
+        if (SyncConflictCenterEndpoints.RiskAssessmentReadable(actor)) {
+            var own = db.RiskAssessmentOfflineOutcomes.AsNoTracking().Where(o => o.ActorId == me && vessels.Contains(o.VesselId));
+            await Add(own.Where(o => o.Result == conflict && !own.Any(s => s.EnrollmentId == o.EnrollmentId && s.ParentCommandId == o.CommandId)).Select(o => o.CommandId));
+        }
         return total;
     }
 

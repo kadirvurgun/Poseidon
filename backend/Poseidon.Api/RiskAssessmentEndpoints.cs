@@ -27,8 +27,9 @@ public sealed record RiskAssessmentListItemDto(Guid Id, string AssessmentNo, str
 // filtered vessel, or for at least one vessel of Vessels when there is no filter. Coverage names a vessel scope that was cut.
 public sealed record RiskAssessmentPageDto(RiskAssessmentListItemDto[] Items, int Offset, int Limit, bool HasMore, bool CanWrite,
     OperationVesselDto[] Vessels, string[] Coverage);
+// OfflineDraft (OFF-06): CONFIGURED_UNVERIFIED when this reader may prepare offline drafts on the vessel (never a pilot-approved offline mode), else UNAVAILABLE_POLICY.
 public sealed record RiskCapabilitiesDto(Guid VesselId, bool CanRead, bool CanWrite, bool CanApprove, bool CanAcknowledge, bool MethodConfigured,
-    RiskMethodSummaryDto[] PublishedMethods, string[] LinkKinds, string[] WorkTypes, string SourceVersion);
+    RiskMethodSummaryDto[] PublishedMethods, string[] LinkKinds, string[] WorkTypes, string SourceVersion, string OfflineDraft);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record RiskAssessmentCreateCommand([property: JsonRequired] Guid Id, [property: JsonRequired] string AssessmentNo,
@@ -89,8 +90,8 @@ public static class RiskAssessmentEndpoints
             .WithName("RiskAssessmentAcknowledge").Accepts<RiskAssessmentAcknowledgeCommand>("application/json").Produces<RiskAssessmentDto>();
     }
 
-    private static RiskAssessmentContent Content(string json) => JsonSerializer.Deserialize<RiskAssessmentContent>(json, RiskCommands.Json) ?? throw new InvalidDataException("risk_content_unavailable");
-    private static RiskLinkPin[] Links(string json) => JsonSerializer.Deserialize<RiskLinkPin[]>(json, RiskCommands.Json) ?? [];
+    internal static RiskAssessmentContent Content(string json) => JsonSerializer.Deserialize<RiskAssessmentContent>(json, RiskCommands.Json) ?? throw new InvalidDataException("risk_content_unavailable");
+    internal static RiskLinkPin[] Links(string json) => JsonSerializer.Deserialize<RiskLinkPin[]>(json, RiskCommands.Json) ?? [];
     // UAT-RISK-02: a control's evidence reference must be one of the assessment's own pinned Evidence links (the shared evidence register).
     private static Guid[] EvidenceIds(RiskLinkPin[] links) => [.. links.Where(l => l.Kind == "Evidence").Select(l => l.Id)];
     // Evidence is no job: it does not replace the linked work or the scope.
@@ -121,7 +122,8 @@ public static class RiskAssessmentEndpoints
         return added.All(id => people.Any(p => p.Id == id && p.CanOwn));
     }
 
-    private static async Task<RiskOutcome> Create(HttpContext h, RiskContext<RiskAssessmentCreateCommand> c)
+    // Also the effect of an offline draft create replay (RiskAssessmentOfflineEndpoints): same validation, links and lookups.
+    internal static async Task<RiskOutcome> Create(HttpContext h, RiskContext<RiskAssessmentCreateCommand> c)
     {
         var cmd = c.Command; var vessel = c.Vessel!.Value; var db = c.Db;
         if (cmd.Id == Guid.Empty || !RiskPolicy.TextShort(cmd.AssessmentNo) || cmd.AssessmentNo.Length > 50 ||
@@ -166,7 +168,8 @@ public static class RiskAssessmentEndpoints
     private static Task<RiskAssessment?> Tracked(PoseidonDbContext db, Guid vessel, Guid id, CancellationToken ct) =>
         db.RiskAssessments.SingleOrDefaultAsync(r => r.Id == id && r.VesselId == vessel, ct);
 
-    private static async Task<RiskOutcome> Update(HttpContext h, RiskContext<RiskAssessmentUpdateCommand> c)
+    // Also the effect of a committed offline draft edit replay (expected version = the replay's base version).
+    internal static async Task<RiskOutcome> Update(HttpContext h, RiskContext<RiskAssessmentUpdateCommand> c)
     {
         var vessel = c.Vessel!.Value; var row = await Tracked(c.Db, vessel, c.RouteId!.Value, c.Ct);
         if (row == null) return RiskOutcome.Fail(404, "resource_not_found");
@@ -294,7 +297,7 @@ public static class RiskAssessmentEndpoints
         var summaries = methods.Select(m => new RiskMethodSummaryDto(m.Id, m.Code, m.Revision, m.Status, JsonSerializer.Deserialize<RiskMethodContent>(m.ContentJson, RiskCommands.Json)!.Title)).ToArray();
         await RiskCommands.Audit(h, Read, "Success", vessel);
         return Results.Json(new RiskCapabilitiesDto(vessel, true, CanWrite(actor, vessel), CanApprove(h, actor), CanAcknowledge(actor), summaries.Length > 0, summaries,
-            RiskPolicy.LinkKinds, RiskPolicy.WorkTypes, RiskPolicy.SourceVersion), RiskCommands.Json);
+            RiskPolicy.LinkKinds, RiskPolicy.WorkTypes, RiskPolicy.SourceVersion, RiskAssessmentOfflineEndpoints.Capability(h, actor!, vessel)), RiskCommands.Json);
     }
 
     // The accounts that can take part, by role only. CanOwn = the account may open this vessel and acknowledge an assessment.

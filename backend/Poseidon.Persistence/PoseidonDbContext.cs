@@ -411,6 +411,10 @@ public sealed class PoseidonDbContext(
     public DbSet<PermitToWorkOfflineEnrollment> PermitToWorkOfflineEnrollments => Set<PermitToWorkOfflineEnrollment>();
     public DbSet<PermitToWorkOfflineLifecycle> PermitToWorkOfflineLifecycles => Set<PermitToWorkOfflineLifecycle>();
     public DbSet<PermitToWorkOfflineOutcome> PermitToWorkOfflineOutcomes => Set<PermitToWorkOfflineOutcome>();
+    // OFF-06 (RAD-001-AC3): risk assessment offline draft capture.
+    public DbSet<RiskAssessmentOfflineEnrollment> RiskAssessmentOfflineEnrollments => Set<RiskAssessmentOfflineEnrollment>();
+    public DbSet<RiskAssessmentOfflineLifecycle> RiskAssessmentOfflineLifecycles => Set<RiskAssessmentOfflineLifecycle>();
+    public DbSet<RiskAssessmentOfflineOutcome> RiskAssessmentOfflineOutcomes => Set<RiskAssessmentOfflineOutcome>();
     public DbSet<EvaluationUpstreamReference> EvaluationUpstreamReferences => Set<EvaluationUpstreamReference>();
     public DbSet<EvaluationOwningReference> EvaluationOwningReferences => Set<EvaluationOwningReference>();
 
@@ -787,6 +791,11 @@ public sealed class PoseidonDbContext(
         model.Entity<PermitToWorkOfflineEnrollment>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<PermitToWorkOfflineLifecycle>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<PermitToWorkOfflineOutcome>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        // OFF-06 (RAD-001-AC3): risk assessment offline capture.
+        RiskAssessmentOfflineStorage.Configure(model);
+        model.Entity<RiskAssessmentOfflineEnrollment>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<RiskAssessmentOfflineLifecycle>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<RiskAssessmentOfflineOutcome>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         // S11 WP-A (DEV-069/070).
         ImportReconciliationStorage.Configure(model);
         model.Entity<ImportProvenance>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
@@ -1465,6 +1474,7 @@ public sealed class PoseidonDbContext(
         TugOperationsOfflineStorage.Guard(changes);
         CertificateRenewalOfflineStorage.Guard(changes);
         PermitToWorkOfflineStorage.Guard(changes);
+        RiskAssessmentOfflineStorage.Guard(changes);
         ImportReconciliationStorage.Guard(changes);
         PilotGateStorage.Guard(changes);
         PilotProgramStorage.Guard(changes);
