@@ -18,6 +18,8 @@ export const lifecycleOrder = ['DRAFT', 'IN_REVIEW', 'IN_PRINCIPLE', 'ADOPTED', 
 export const nextStates: Record<string, readonly string[]> = { DRAFT: ['IN_REVIEW'], IN_REVIEW: ['IN_PRINCIPLE'], IN_PRINCIPLE: ['ADOPTED'], ADOPTED: ['AWAITING', 'FUTURE_EFFECTIVE'],
   AWAITING: ['FUTURE_EFFECTIVE'], FUTURE_EFFECTIVE: ['IN_FORCE'], IN_FORCE: ['SUPERSEDED'], SUPERSEDED: [] }
 // ADOPTED and later operative states need a PRIMARY source with a locator (checked again by the server).
+/** QA 13.12.2026: returning an admitted rule (ADOPTED or later) to DRAFT needs transition evidence and a second person. */
+export const withdrawsAdmission = (state: string | null | undefined) => !!state && ['ADOPTED', 'AWAITING', 'FUTURE_EFFECTIVE', 'IN_FORCE'].includes(state)
 export const needsPrimarySource = (state: string) => ['ADOPTED', 'AWAITING', 'FUTURE_EFFECTIVE', 'IN_FORCE'].includes(state)
 export const hasPrimarySource = (content: Pick<Content, 'primarySource'>) => content.primarySource?.kind === 'PRIMARY' && !!content.primarySource.sourceLocator
 export type Content = CompliancePolicies & { primarySource?: PrimarySource | null; owningDocuments?: { documentKind: string; authorRole: string | null; verifierRole: string | null; sourceLocator: string | null }[] | null; literalBindings?: LiteralBinding[] | null; tugCalculation?: CalculationPolicy | null; sourceBytesBase64: string | null; publisher: string | null; edition: string | null; ownerId: string | null; ownerRole: string | null; validationReview: string | null; inputs: InputPolicy[] | null; control: ControlPolicy | null; trigger: string | null; impactReview: string | null; supersedingRuleId: string | null; supersedingRuleRevision: number | null }

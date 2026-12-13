@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { decodeQualification, nextStates, transitionEvidence, validContent } from './qualification-api'
+import { decodeQualification, nextStates, transitionEvidence, validContent, withdrawsAdmission } from './qualification-api'
 import { decodeTrace } from './human-review-api'
 import { reviewAnchor, reviewTrace } from './human-review.test-fixtures'
 
@@ -63,5 +63,12 @@ describe('REGULATORY-ADMISSION-CURRENT-01 strict wire (authored, NOT RUN)', () =
     expect(transitionEvidence(' synthetic/x ', '  ')).toBeNull()
     expect(transitionEvidence(' synthetic/x ', ' note ')).toEqual({ sourceLocator: 'synthetic/x', note: 'note' })
     expect(nextStates.ADOPTED).toEqual(['AWAITING', 'FUTURE_EFFECTIVE']); expect(nextStates.SUPERSEDED).toEqual([])
+  })
+})
+
+describe('RAD-015 withdrawal of an admitted rule (QA 13.12.2026)', () => {
+  it('requires evidence only when the rule already admits mandatory controls', () => {
+    for (const s of ['ADOPTED', 'AWAITING', 'FUTURE_EFFECTIVE', 'IN_FORCE']) expect(withdrawsAdmission(s)).toBe(true)
+    for (const s of [null, undefined, 'DRAFT', 'IN_REVIEW', 'IN_PRINCIPLE', 'SUPERSEDED']) expect(withdrawsAdmission(s)).toBe(false)
   })
 })

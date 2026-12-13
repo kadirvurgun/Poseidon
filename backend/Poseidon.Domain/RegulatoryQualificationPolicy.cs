@@ -116,7 +116,17 @@ public static class RegulatoryQualificationPolicy
     // from secondary reporting can be tracked); ADOPTED and later need the text and a PRIMARY source.
     public static string? Transition(string? prior, string next, QualificationContent c, bool independent, bool secondPerson, TransitionEvidence? evidence, DateOnly today, RuleLifecycle lifecycle)
     {
-        if (next == "DRAFT") return null; // Corrections always restart review, including noops.
+        if (next == "DRAFT")
+        {
+            // Corrections always restart review, including noops. QA 13.12.2026: withdrawing an ADMITTED rule (ADOPTED or later)
+            // removes its mandatory controls at once, so it needs the same second person and source evidence as any transition.
+            if (WithdrawsAdmission(prior))
+            {
+                if (!secondPerson) return "second_person_required";
+                if (!EvidenceComplete(evidence)) return "transition_evidence_required";
+            }
+            return null;
+        }
         if (!Next(prior).Contains(next)) return "invalid_qualification_transition";
         if (!secondPerson) return "second_person_required";
         if (next != "IN_REVIEW" && !independent) return "independent_reviewer_required";
@@ -132,5 +142,6 @@ public static class RegulatoryQualificationPolicy
         if (next == "SUPERSEDED" && c.SupersedingRuleId == null) return "superseding_rule_required";
         return null;
     }
+    public static bool WithdrawsAdmission(string? prior) => prior is "ADOPTED" or "AWAITING" or "FUTURE_EFFECTIVE" or "IN_FORCE";
     public static string SourceHash(QualificationContent c) => c.SourceBytesBase64 == null ? "" : Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Convert.FromBase64String(c.SourceBytesBase64)));
 }

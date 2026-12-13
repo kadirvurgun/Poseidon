@@ -54,4 +54,12 @@ public static class RetiredVesselGuard
         }
         if (FirstRefused(vessels, statuses) is { } refused) throw new VesselRetiredException(refused);
     }
+
+    /// <summary>The seed with only the vessels that may take new records (missing from the database counts as new, so Active).</summary>
+    public static async Task<Seeding.SeedData> WithoutRetiredVesselsAsync(PoseidonDbContext db, Seeding.SeedData seed, CancellationToken ct)
+    {
+        var ids = seed.Vessels.Select(v => v.Id).ToArray();
+        var retired = await db.Vessels.AsNoTracking().Where(v => ids.Contains(v.Id) && v.Status != VesselRegistryPolicy.Active).Select(v => v.Id).ToArrayAsync(ct);
+        return retired.Length == 0 ? seed : seed with { Vessels = [.. seed.Vessels.Where(v => !retired.Contains(v.Id))] };
+    }
 }

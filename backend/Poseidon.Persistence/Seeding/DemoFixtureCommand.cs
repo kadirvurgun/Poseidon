@@ -34,6 +34,9 @@ public static class DemoFixtureCommand
         var vesselIds = seed.Vessels.Select(v => v.Id).ToArray();
         if (await db.Vessels.CountAsync(v => vesselIds.Contains(v.Id), ct) != vesselIds.Length)
             throw new InvalidOperationException("Run the synthetic seed import before loading demo fixtures.");
+        // B1 QA (13.12.2026): a synthetic vessel retired in UAT takes no new fixture record (RetiredVesselGuard would refuse it and
+        // break the deploy); its existing records stay as they are.
+        seed = await RetiredVesselGuard.WithoutRetiredVesselsAsync(db, seed, ct);
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         await TugDemoFixtures.AddMissingAsync(db, seed.Vessels, ct);
         // One FICTIONAL account/membership per tenant on the reserved ".invalid" issuer: no grant,

@@ -41,8 +41,11 @@ public sealed class RegulatoryQualificationPolicyTests
         foreach (var (prior, next) in new[] { ("IN_REVIEW", "IN_FORCE"), ("IN_REVIEW", "ADOPTED"), ("DRAFT", "IN_PRINCIPLE"), ("IN_PRINCIPLE", "FUTURE_EFFECTIVE"),
             ("ADOPTED", "IN_FORCE"), ("AWAITING", "IN_FORCE"), ("IN_FORCE", "ADOPTED"), ("ADOPTED", "IN_PRINCIPLE"), ("ADOPTED", "SUPERSEDED"), ((string?)null, "IN_REVIEW"), ("SUPERSEDED", "IN_FORCE") })
             Assert.Equal("invalid_qualification_transition", Step(prior, next, c, lifecycle: effective));
-        foreach (var prior in new[] { "IN_REVIEW", "IN_PRINCIPLE", "ADOPTED", "AWAITING", "FUTURE_EFFECTIVE", "IN_FORCE", "SUPERSEDED" })
+        // A correction of a rule that admits nothing is free; withdrawing an admitted rule needs a second person and evidence (QA 13.12.2026).
+        foreach (var prior in new[] { "IN_REVIEW", "IN_PRINCIPLE", "SUPERSEDED" })
             Assert.Null(RegulatoryQualificationPolicy.Transition(prior, "DRAFT", new(), false, false, null, new(2026, 11, 2), effective));
+        foreach (var prior in new[] { "ADOPTED", "AWAITING", "FUTURE_EFFECTIVE", "IN_FORCE" })
+            Assert.Null(RegulatoryQualificationPolicy.Transition(prior, "DRAFT", new(), false, true, Evidence, new(2026, 11, 2), effective));
         Assert.Equal(new[] { "IN_REVIEW" }, RegulatoryQualificationPolicy.Next("DRAFT"));
         Assert.Equal(new[] { "AWAITING", "FUTURE_EFFECTIVE" }, RegulatoryQualificationPolicy.Next("ADOPTED"));
         Assert.Empty(RegulatoryQualificationPolicy.Next("SUPERSEDED"));
@@ -124,4 +127,27 @@ public sealed class RegulatoryQualificationPolicyTests
         var json = System.Text.Json.JsonSerializer.Serialize(legacy, new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web));
         Assert.DoesNotContain("primarySource", json);
     }
+
+    // QA 13.12.2026: withdrawing an admitted rule to DRAFT drops its mandatory controls; it needs a second person and evidence.
+    [Theory]
+    [InlineData("ADOPTED")]
+    [InlineData("AWAITING")]
+    [InlineData("FUTURE_EFFECTIVE")]
+    [InlineData("IN_FORCE")]
+    public void Withdrawing_an_admitted_rule_to_draft_needs_a_second_person_and_evidence(string prior)
+    {
+        var none = RegulatoryQualificationPolicy.Transition(prior, "DRAFT", Complete(), true, true, null, new(2026, 11, 2), new RuleLifecycle("DRAFT", "2026-01-01"));
+        Assert.Equal("transition_evidence_required", none);
+        Assert.Equal("second_person_required", Step(prior, "DRAFT", Complete(), secondPerson: false));
+        Assert.Null(Step(prior, "DRAFT", Complete()));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("DRAFT")]
+    [InlineData("IN_REVIEW")]
+    [InlineData("IN_PRINCIPLE")]
+    [InlineData("SUPERSEDED")]
+    public void Correcting_a_rule_that_admits_nothing_stays_free(string? prior) =>
+        Assert.Null(RegulatoryQualificationPolicy.Transition(prior, "DRAFT", new(), false, false, null, new(2026, 11, 2), new RuleLifecycle("DRAFT", "2026-01-01")));
 }

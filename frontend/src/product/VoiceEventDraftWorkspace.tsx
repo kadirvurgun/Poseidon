@@ -162,7 +162,7 @@ function FleetDrafts({ fleet, t, language, go }: { fleet: Fleet; t: S9Copy; lang
     { key: 'state', header: patternText('status', undefined, language), value: r => r.state, cell: r => <Badge tone="neutral" data-state={r.state}>{s9Label(t, 'vs_', r.state)}</Badge>,
       filter: { kind: 'select', options: [...new Set(fleet.items.map(r => r.state))].map(s => ({ value: s, label: s9Label(t, 'vs_', s) })) } },
   ]
-  return <OperationGrid id="voice-event-draft" label={t.vdList} language={language} rows={fleet.items} vessels={fleet.vessels} columns={columns}
+  return <OperationGrid id="voice-event-draft" allowRetiredForNew label={t.vdList} language={language} rows={fleet.items} vessels={fleet.vessels} columns={columns}
     rowLabel={r => `${s9Label(t, 'et_', r.eventType)} ${r.vesselCode}`} truncated={fleet.truncated}
     onOpen={r => go(href({ vessel: r.vesselId, id: r.id }))} onNew={v => go(`/app/voice-event-draft/${v}?new=1`)}/>
 }

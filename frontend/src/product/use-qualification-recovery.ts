@@ -309,8 +309,9 @@ export function useQualificationRecovery({ rule, ruleRevision, vessel, offline, 
     const action = next === 'DRAFT' ? 'draft' : next === 'IN_REVIEW' ? 'review' : 'qualify'
     const authorityId = data?.authorities.find(grant => grant.action === action)?.authorityId
     if (!authorityId) return
-    const evidence = next === 'DRAFT' ? null : api.transitionEvidence(evidenceLocator, evidenceNote)
-    if (next !== 'DRAFT' && !evidence) return
+    const needsEvidence = next !== 'DRAFT' || api.withdrawsAdmission(current?.state)
+    const evidence = needsEvidence ? api.transitionEvidence(evidenceLocator, evidenceNote) : null
+    if (needsEvidence && !evidence) return
     capture('events', { expectedVersion: binding?.version ?? current?.version ?? 0, ruleRevision, authorityId, state: next, content: next === 'DRAFT' ? content : null, ...(evidence ? { evidence } : {}) })
   }
   async function source(file: File | undefined) {
