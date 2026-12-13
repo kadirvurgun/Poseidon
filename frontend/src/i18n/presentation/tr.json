@@ -222,7 +222,12 @@
    "primary_source_required": "Resmî kabulden önce birincil kaynak metnini (yayımlayan kuruluş, konum) bağlayın. Bu olmadan kayıt en fazla Prensipte onay aşamasına ilerleyebilir.",
    "duplicate_imo": "Bu IMO numarası başka bir gemide kayıtlı. Numarayı veya diğer geminin kaydını kontrol edin.",
    "offline_capture_outside_lease": "Kayıt, o anda geçerli hiçbir çevrimdışı kira süresi içinde alınmamış; hiçbir şey uygulanmadı.",
-   "offline_authority_withdrawn": "Bu çevrimdışı işlem için yetkiniz geri alındı; hiçbir şey uygulanmadı."
+   "offline_authority_withdrawn": "Bu çevrimdışı işlem için yetkiniz geri alındı; hiçbir şey uygulanmadı.",
+   "offline_assessment_exists": "Bu kimlikle bir değerlendirme sunucuda zaten var, bu yüzden çevrimdışı taslak oluşturulmadı. Bunun yerine mevcut değerlendirmeyi açın.",
+   "assessment_state_locked": "Değerlendirme sunucuda artık taslak değil (gönderildi, incelendi veya onaylandı), bu yüzden çevrimdışı değişiklik uygulanmadı.",
+   "offline_replay_refused": "Sunucu bu çevrimdışı kaydı uygulamayı reddetti; uygulasaydı değerlendirmenin durumu veya onayı değişecekti. Hiçbir şey değişmedi.",
+   "offline_predecessor_pending": "Aynı kayıttaki önceki bir çevrimdışı değişiklik henüz sonuçlanmadı. Önce onu gönderin veya çözün.",
+   "offline_effectiveness_online": "Bir kontrol önleminin etkili olduğunu beyan etmek bağlantı ve bir kişi gerektirir; çevrimdışı kayıt uygulanmadı."
   }
  },
  "code": {

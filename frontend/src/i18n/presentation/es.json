@@ -222,7 +222,12 @@
    "primary_source_required": "Vincule el texto primario (organismo emisor, referencia) antes de la adopción formal. Sin él, el registro puede avanzar como máximo hasta «Aprobado en principio».",
    "duplicate_imo": "Este número OMI ya está registrado en otro buque. Revise el número o el registro del otro buque.",
    "offline_capture_outside_lease": "El registro se capturó fuera de cualquier autorización sin conexión válida en ese momento; no se aplicó nada.",
-   "offline_authority_withdrawn": "Se retiró su autorización para esta acción sin conexión; no se aplicó nada."
+   "offline_authority_withdrawn": "Se retiró su autorización para esta acción sin conexión; no se aplicó nada.",
+   "offline_assessment_exists": "Ya existe en el servidor una evaluación con esta identidad, por lo que no se creó el borrador sin conexión. Abra la evaluación existente.",
+   "assessment_state_locked": "La evaluación ya no es borrador en el servidor (se envió, revisó o aprobó), por lo que no se aplicó el cambio sin conexión.",
+   "offline_replay_refused": "El servidor se negó a aplicar este registro sin conexión porque habría cambiado el estado o la aprobación de la evaluación. No se cambió nada.",
+   "offline_predecessor_pending": "Un cambio sin conexión anterior del mismo registro aún no se ha decidido. Envíelo o resuélvalo primero.",
+   "offline_effectiveness_online": "Declarar eficaz una medida de control requiere conexión y una persona; el registro sin conexión no se aplicó."
   }
  },
  "code": {

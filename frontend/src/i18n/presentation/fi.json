@@ -222,7 +222,12 @@
    "primary_source_required": "Liitä ensisijainen teksti (julkaiseva elin, viite) ennen virallista hyväksyntää. Ilman sitä tietue voi edetä enintään tilaan ”Hyväksytty periaatteessa”.",
    "duplicate_imo": "Tämä IMO-numero on jo kirjattu toiselle alukselle. Tarkista numero tai toisen aluksen tiedot.",
    "offline_capture_outside_lease": "Tietue tallennettiin minkään tuolloin voimassa olleen offline-luvan ulkopuolella; mitään ei sovellettu.",
-   "offline_authority_withdrawn": "Oikeutesi tähän offline-toimintoon on peruttu; mitään ei sovellettu."
+   "offline_authority_withdrawn": "Oikeutesi tähän offline-toimintoon on peruttu; mitään ei sovellettu.",
+   "offline_assessment_exists": "Palvelimella on jo arviointi tällä tunnisteella, joten offline-luonnosta ei luotu. Avaa sen sijaan olemassa oleva arviointi.",
+   "assessment_state_locked": "Arviointi ei ole enää luonnos palvelimella (lähetetty, tarkastettu tai hyväksytty), joten offline-muutosta ei sovellettu.",
+   "offline_replay_refused": "Palvelin kieltäytyi soveltamasta tätä offline-tietuetta, koska se olisi muuttanut arvioinnin tilaa tai hyväksyntää. Mitään ei muutettu.",
+   "offline_predecessor_pending": "Saman tietueen aiemmasta offline-muutoksesta ei ole vielä päätetty. Lähetä tai ratkaise se ensin.",
+   "offline_effectiveness_online": "Hallintatoimenpiteen ilmoittaminen tehokkaaksi vaatii yhteyden ja henkilön; offline-tietuetta ei sovellettu."
   }
  },
  "code": {

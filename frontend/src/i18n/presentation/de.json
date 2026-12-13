@@ -222,7 +222,12 @@
    "primary_source_required": "Verknüpfen Sie vor der förmlichen Annahme den Primärtext (herausgebende Stelle, Fundstelle). Ohne ihn kann der Datensatz höchstens bis „Grundsätzlich gebilligt“ fortschreiten.",
    "duplicate_imo": "Diese IMO-Nummer ist bereits bei einem anderen Schiff erfasst. Prüfen Sie die Nummer oder den Datensatz des anderen Schiffs.",
    "offline_capture_outside_lease": "Der Datensatz wurde außerhalb jeder damals gültigen Offline-Freigabe erfasst; nichts wurde übernommen.",
-   "offline_authority_withdrawn": "Ihre Berechtigung für diese Offline-Aktion wurde entzogen; nichts wurde übernommen."
+   "offline_authority_withdrawn": "Ihre Berechtigung für diese Offline-Aktion wurde entzogen; nichts wurde übernommen.",
+   "offline_assessment_exists": "Eine Beurteilung mit dieser Identität existiert bereits auf dem Server, daher wurde der Offline-Entwurf nicht angelegt. Öffnen Sie stattdessen die vorhandene Beurteilung.",
+   "assessment_state_locked": "Die Beurteilung ist auf dem Server kein Entwurf mehr (eingereicht, geprüft oder freigegeben), daher wurde die Offline-Änderung nicht übernommen.",
+   "offline_replay_refused": "Der Server hat diesen Offline-Datensatz nicht übernommen, weil er Status oder Freigabe der Beurteilung geändert hätte. Nichts wurde geändert.",
+   "offline_predecessor_pending": "Eine frühere Offline-Änderung an demselben Datensatz ist noch nicht entschieden. Senden oder klären Sie diese zuerst.",
+   "offline_effectiveness_online": "Die Angabe, dass eine Schutzmaßnahme wirksam ist, erfordert eine Verbindung und eine Person; der Offline-Datensatz wurde nicht übernommen."
   }
  },
  "code": {

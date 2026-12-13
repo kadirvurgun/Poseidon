@@ -23,6 +23,10 @@ import { businessProblemMessage, problemText } from './request-problem'
 import { DataTable, RecordForm, RecordFormActions, RecordFormSection, RecordSummaryPanel, RecordTypeTile, StepProgress, linearSteps, patternText } from '../components/patterns'
 import { navigateTo } from './app-navigation';
 import { OperationGrid, operationCopy } from './OperationGrid'
+import { StateMessage } from '../components/ui/state-message'
+import { RiskAssessmentOfflinePanel, RiskOutboxNotice, riskOfflineCopy, riskOfflineFailure } from './RiskAssessmentOfflinePanel'
+import { newEffectivenessClaims, type RiskAssessmentOfflineApplication, type RiskPending } from './risk-assessment-offline'
+import { forgetRiskAttempt, pendingRiskAttempts, storeRiskAttempt, type RiskOutboxOwner } from './risk-command-outbox'
 import type { GridColumn } from '../components/patterns'
 
 // DEV-105 / T-RISK2-001 risk-assessment screen (18.01 row 106; 50.01 Rev3 §5-6). Server state is
@@ -73,6 +77,12 @@ function RiskAssessmentSurface({ route, language, onLanguage, onNavigate }: { ro
   const [editor, setEditor] = useState<Editor | null>(null), [issue, setIssue] = useState<RiskIssue>(null), [refused, setRefused] = useState<ApiError | null>(null), [busy, setBusy] = useState(false)
   const [pending, setPending] = useState<RiskAttempt | null>(null), [offline, setOffline] = useState(typeof navigator !== 'undefined' && navigator.onLine === false)
   const [templates, setTemplates] = useState<RiskApplicableTemplates | null>(null)
+  // OFF-06 (RAD-001-AC3): a device prepared online keeps an encrypted queue of draft captures for this vessel.
+  const [offlineApp, setOfflineApp] = useState<RiskAssessmentOfflineApplication | null>(null), [offlineRows, setOfflineRows] = useState<RiskPending[]>([])
+  const [offlineNotice, setOfflineNotice] = useState<string | null>(null)
+  useEffect(() => () => offlineApp?.close(), [offlineApp])
+  const vesselApp = offlineApp?.context.vesselId === route.vessel ? offlineApp : null, vesselRows = vesselApp ? offlineRows : []
+  const capture = offline && !!vesselApp && vesselApp.active()
   useEffect(() => { const on = () => setOffline(false), off = () => setOffline(true); window.addEventListener('online', on); window.addEventListener('offline', off)
     return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off) } }, [])
   useEffect(() => {
@@ -90,6 +100,9 @@ function RiskAssessmentSurface({ route, language, onLanguage, onNavigate }: { ro
       const record = route.id ? await riskApi.read(route.vessel, route.id, controller.signal) : undefined
       return { user, caps, page, methods, record, people } as Loaded
     })().then(value => { if (!controller.signal.aborted) { setFailed(null); setLoaded(value)
+        // OFF-06: a frozen command whose outcome was unknown before a reload or tab close is offered again, unchanged (same key).
+        const owner = outboxOwner(value.user, route.vessel)
+        if (owner) void pendingRiskAttempts(owner).then(list => { if (!controller.signal.aborted && list[0]) setPending(current => current ?? list[0]) }).catch(() => undefined)
         // OP-01: the all-vessel list's New opens this vessel's empty form when the capabilities say the reader may write here.
         if (route.create && value.caps?.canWrite) setEditor(current => current ?? { id: crypto.randomUUID(), assessmentNo: '', content: emptyAssessment(), links: [], record: null, template: null }) } })
       .catch(error => { if (!controller.signal.aborted) setFailed(error instanceof ApiError ? error : new ApiError(0, 'network')) })
@@ -97,21 +110,44 @@ function RiskAssessmentSurface({ route, language, onLanguage, onNavigate }: { ro
   }, [route.vessel, route.id, route.create, attempt])
   const reload = () => { setFailed(null); setIssue(null); setRefused(null); setPending(null); setEditor(null); setAttempt(n => n + 1) }
 
+  const owner = loaded ? outboxOwner(loaded.user, route.vessel) : null
   const execute = async (frozen: RiskAttempt) => {
     if (!loaded?.user.csrfToken || !route.vessel) return
     setBusy(true); setPending(frozen); setIssue(null); setRefused(null)
+    // Durable first: the frozen command is sealed on the device before it is sent, so a reload or closed tab cannot lose it.
+    if (owner) await storeRiskAttempt(owner, frozen).catch(() => undefined)
     try {
       const saved = decodeRiskAssessment(await sendAssessmentCommand(frozen, loaded.user.csrfToken, new AbortController().signal), route.vessel)
+      if (owner) await forgetRiskAttempt(owner, frozen.key).catch(() => undefined)
       setPending(null); setEditor(null)
       // Receipt confirmed: keep the canonical resource identity in the URL before any re-read.
       onNavigate(href({ vessel: route.vessel, id: saved.id })); setLoaded(current => current ? { ...current, record: saved } : current); setAttempt(n => n + 1)
     } catch (error) {
       const kind = failureKind(error); setIssue(kind); setRefused(error instanceof ApiError ? error : null)
-      // The same key/body is kept only while the outcome is unknown (offline / transport).
-      if (kind !== 'offline') setPending(null)
+      // The same key/body is kept (in memory and sealed on the device) only while the outcome is unknown (offline / transport).
+      if (kind !== 'offline') { setPending(null); if (owner) await forgetRiskAttempt(owner, frozen.key).catch(() => undefined) }
     } finally { setBusy(false) }
   }
   const command = (method: 'POST' | 'PUT', suffix: string, body: unknown) => route.vessel && execute(freezeRiskCommand(method, assessmentPath(route.vessel, suffix), body, route.vessel))
+  const discardPending = async () => { if (pending && owner) await forgetRiskAttempt(owner, pending.key).catch(() => undefined); setPending(null); setIssue(null) }
+  // Offline on a prepared device: a new draft or a DRAFT edit goes to the encrypted device queue; nothing else is captured.
+  const o = riskOfflineCopy[language]
+  const captureOffline = async (next: Editor) => {
+    const app = vesselApp; if (!app || !route.vessel) return
+    setBusy(true); setOfflineNotice(null)
+    try {
+      if (next.template) throw new Error('template_online')
+      if (next.record && next.record.state !== 'DRAFT') throw new Error('returned_online')
+      if (newEffectivenessClaims(next.record?.content ?? null, next.content).length > 0) throw new Error('effectiveness_online')
+      const linked = next.links.map(linkRequest)
+      if (next.record) await app.captureEdit({ id: next.record.id, version: next.record.version, revision: next.record.revision }, next.content, linked)
+      else await app.captureCreate(next.assessmentNo, next.content, linked, next.id)
+      setOfflineRows(await app.captures()); setEditor(null); setOfflineNotice(o.savedLocally)
+    } catch (error) {
+      const m = error instanceof Error ? error.message : ''
+      setOfflineNotice(m === 'template_online' ? o.templateOnline : m === 'returned_online' ? o.returnedOnline : m === 'effectiveness_online' ? o.effectivenessOnline : riskOfflineFailure(o, error))
+    } finally { setBusy(false) }
+  }
 
   const record = loaded?.record, caps = loaded?.caps
   // B1: a new assessment on a retired vessel is refused (409 vessel_retired) with the shared problem wording.
@@ -122,28 +158,39 @@ function RiskAssessmentSurface({ route, language, onLanguage, onNavigate }: { ro
   return <div className="product-shell enterprise-shell">
     <EnterpriseChrome session={loaded?.user ?? null} vessel={route.vessel} language={language} onLanguageChange={onLanguage} onNavigate={onNavigate} title={title} mainId="risk-main"/>
     <main id="risk-main" tabIndex={-1} className="risk-workspace">
-      <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={description} actions={route.vessel && caps?.canWrite && !editor && !offline ?
+      <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={description} actions={route.vessel && caps?.canWrite && !editor && (!offline || capture) ?
         <Button onClick={() => setEditor({ id: crypto.randomUUID(), assessmentNo: '', content: emptyAssessment(), links: [], record: null, template: null })}>{t.newAssessment}</Button> : undefined}/>
       {route.vessel && <p><Button variant="link" onClick={() => onNavigate('/app/risk-assessment')}>{operationCopy(language).backToAll}</Button></p>}
       {offline && <RiskBanner issue="offline" t={t}/>}
-      {pending && issue === 'offline' && <Button variant="outline" disabled={busy || offline} onClick={() => execute(pending)}>{t.retry}</Button>}
+      {offline && capture && <StateMessage kind="offline" title={o.offlineDraftText}/>}
+      {offline && <StateMessage kind="offline" title={o.onlineOnly} data-testid="risk-steps-offline"/>}
+      {offlineNotice && <StateMessage kind="info" title={offlineNotice} data-testid="risk-offline-notice"/>}
+      {pending && !busy && <RiskOutboxNotice language={language} busy={busy} online={!offline} onSend={() => void execute(pending)} onDiscard={() => void discardPending()}/>}
       {refusal ? <div className="risk-banner risk-banner-error" role="alert"><p>{refusal}</p></div> : <RiskBanner issue={issue === 'offline' ? null : issue} t={t} onReload={reload} missing={issue === 'incomplete' ? missing?.map(b => blockerText(t, b)) : undefined}/>}
       {failed ? <div role="alert" className="risk-banner risk-banner-error"><p>{failed.status === 0 ? t.offline : problemText(failed, t.error)}</p><Button variant="outline" onClick={reload}>{t.retry}</Button></div>
         : !loaded ? <p role="status">{t.loading}</p>
         : !route.vessel ? <FleetAssessments loaded={loaded} language={language} t={t} onNavigate={onNavigate}/>
-        : editor ? <AssessmentEditor editor={editor} caps={caps!} methods={loaded.methods} people={loaded.people ?? null} me={loaded.user.actorId ?? null} language={language} t={t} busy={busy || offline} vessel={route.vessel} templates={templates}
+        : editor ? <AssessmentEditor editor={editor} caps={caps!} methods={loaded.methods} people={loaded.people ?? null} me={loaded.user.actorId ?? null} language={language} t={t} busy={busy || offline && !capture} offline={offline} vessel={route.vessel} templates={templates}
             onTemplates={workType => riskApi.applicable(route.vessel!, workType, new AbortController().signal).then(setTemplates).catch(() => setTemplates({ vesselId: route.vessel!, items: [] }))}
-            onCancel={() => setEditor(null)} onSave={next => next.record
+            onCancel={() => setEditor(null)} onSave={next => offline ? void captureOffline(next) : next.record
               ? command('PUT', '/' + next.record.id, { expectedVersion: next.record.version, content: next.content, links: next.links.map(linkRequest) })
               : command('POST', '', next.template ? { id: next.id, assessmentNo: next.assessmentNo, content: null, links: next.links.map(linkRequest), templateId: next.template.id, templateRevision: next.template.revision }
                 : { id: next.id, assessmentNo: next.assessmentNo, content: next.content, links: next.links.map(linkRequest) })}/>
         : <div className="risk-layout">
             <AssessmentList page={loaded.page} t={t} selected={route.id} onOpen={id => onNavigate(href({ vessel: route.vessel, id }))}/>
-            {record && <AssessmentDetail record={record} caps={caps!} people={loaded.people ?? null} language={language} t={t} busy={busy || offline} onEdit={() => setEditor({ id: record.id, assessmentNo: record.assessmentNo,
+            {record && <AssessmentDetail record={record} caps={caps!} people={loaded.people ?? null} language={language} t={t} busy={busy || offline} editBusy={busy || offline && !(capture && record.state === 'DRAFT')} onEdit={() => setEditor({ id: record.id, assessmentNo: record.assessmentNo,
               content: structuredClone(record.content), links: record.links.map(l => ({ kind: l.kind, token: linkToken(l) })), record, template: null })} onCommand={command}/>}
           </div>}
+      {route.vessel && loaded && caps && (caps.offlineDraft === 'CONFIGURED_UNVERIFIED' || vesselApp) &&
+        <RiskAssessmentOfflinePanel vessel={route.vessel} language={language} online={!offline} app={vesselApp} rows={vesselRows} onApp={setOfflineApp} onRows={setOfflineRows}
+          labels={Object.fromEntries([...(loaded.page?.items ?? []).map(i => [i.id, i.assessmentNo]), ...(record ? [[record.id, record.assessmentNo]] : [])])} onSynced={() => setAttempt(n => n + 1)}/>}
     </main>
   </div>
+}
+
+// The opaque device outbox binding: the signed-in person on this vessel (null when unknown; nothing is then stored).
+function outboxOwner(user: Session, vessel: string | null): RiskOutboxOwner | null {
+  return vessel && user.authenticated && user.tenantId && user.actorId && isGuid(user.tenantId) && isGuid(user.actorId) ? { tenantId: user.tenantId, actorId: user.actorId, vesselId: vessel } : null
 }
 
 function FleetAssessments({ loaded, language, t, onNavigate }: { loaded: Loaded; language: AppLocale; t: RiskCopy; onNavigate: (href: string) => void }) {
@@ -183,7 +230,8 @@ function riskSteps(state: string, t: RiskCopy) {
     s => s === 'APPROVED' ? t.approve : word(t, 'st_', s), { finished: state === 'APPROVED' })
 }
 
-function AssessmentDetail({ record, caps, people, language, t, busy, onEdit, onCommand }: { record: RiskAssessment; caps: RiskCapabilities; people: SafetyPerson[] | null; language: AppLocale; t: RiskCopy; busy: boolean; onEdit: () => void;
+// busy: every workflow step (online only); editBusy: the draft edit (also offline on a prepared device for a DRAFT).
+function AssessmentDetail({ record, caps, people, language, t, busy, editBusy, onEdit, onCommand }: { record: RiskAssessment; caps: RiskCapabilities; people: SafetyPerson[] | null; language: AppLocale; t: RiskCopy; busy: boolean; editBusy: boolean; onEdit: () => void;
   onCommand: (method: 'POST' | 'PUT', suffix: string, body: unknown) => void }) {
   const [reason, setReason] = useState('')
   const c = record.content
@@ -219,7 +267,7 @@ function AssessmentDetail({ record, caps, people, language, t, busy, onEdit, onC
       {l.currency === 'STALE' && <span className="risk-badge risk-badge-unknown">{t.linkStale}</span>}{l.currency === 'UNAVAILABLE' && <span className="risk-badge risk-badge-unknown">{t.linkUnavailable}</span>}</li>)}</ul></ReferenceNames>}
     {record.blockers.length > 0 && record.state !== 'APPROVED' && <><h3>{t.blockers}</h3><ul>{record.blockers.map(b => <li key={b}>{b.startsWith('link_') ? blockerText(t, b) : <SystemValue value={b}/>}</li>)}</ul></>}
     <EnterpriseActions aria-label={t.eyebrow}>
-      {record.canEdit && <Button variant="outline" disabled={busy} onClick={onEdit}>{t.edit}</Button>}
+      {record.canEdit && <Button variant="outline" disabled={editBusy} onClick={onEdit}>{t.edit}</Button>}
       {record.canSubmit && <Button disabled={busy} onClick={() => onCommand('POST', `/${record.id}/submit`, { expectedVersion: record.version, contentHash: record.hash })}>{t.submit}</Button>}
     </EnterpriseActions>
     {(record.canReview || record.canAmend || record.canAcknowledge) && <div className="risk-decision">
@@ -238,8 +286,8 @@ function AssessmentDetail({ record, caps, people, language, t, busy, onEdit, onC
   </section>
 }
 
-function AssessmentEditor({ editor, caps, methods, people, me, language, t, busy, vessel, templates, onTemplates, onCancel, onSave }: { editor: Editor; caps: RiskCapabilities; methods: RiskMethod[]; people: SafetyPerson[] | null; me: string | null; language: AppLocale; t: RiskCopy;
-  busy: boolean; vessel: string; templates: RiskApplicableTemplates | null; onTemplates: (workType: string | null) => void; onCancel: () => void; onSave: (editor: Editor) => void }) {
+function AssessmentEditor({ editor, caps, methods, people, me, language, t, busy, offline, vessel, templates, onTemplates, onCancel, onSave }: { editor: Editor; caps: RiskCapabilities; methods: RiskMethod[]; people: SafetyPerson[] | null; me: string | null; language: AppLocale; t: RiskCopy;
+  busy: boolean; offline: boolean; vessel: string; templates: RiskApplicableTemplates | null; onTemplates: (workType: string | null) => void; onCancel: () => void; onSave: (editor: Editor) => void }) {
   const [state, setState] = useState(editor)
   const c = state.content
   const set = (patch: Partial<RiskAssessmentContent>) => setState(s => ({ ...s, content: { ...s.content, ...patch } }))
@@ -274,7 +322,7 @@ function AssessmentEditor({ editor, caps, methods, people, me, language, t, busy
   <section className="risk-panel risk-editor" aria-label={t.edit}>
     {!state.record && <RiskField label={t.assessmentNo}><input value={state.assessmentNo} maxLength={50} required onChange={e => setState(s => ({ ...s, assessmentNo: e.target.value }))}/></RiskField>}
     {!state.record && <div className="risk-template-pick">
-      <Button variant="outline" disabled={busy} onClick={() => onTemplates(c.workType)}>{t.fromTemplate}</Button>
+      <Button variant="outline" disabled={busy || offline} onClick={() => onTemplates(c.workType)}>{t.fromTemplate}</Button>
       {templates && (templates.items.length === 0 ? <p role="status">{t.noTemplates}</p> : <select aria-label={t.fromTemplate} value={state.template ? state.template.id + ':' + state.template.revision : ''}
         onChange={e => { const [id, revision] = e.target.value.split(':'); setState(s => ({ ...s, template: id ? { id, revision: Number(revision) } : null })) }}>
         <option value="">—</option>{templates.items.map(x => <option key={x.templateId} value={x.templateId + ':' + x.revision}>{x.templateCode} r{x.revision} · {x.title ?? ''}</option>)}</select>)}

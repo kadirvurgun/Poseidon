@@ -34,3 +34,8 @@
 .risk-workspace .risk-control-matrix th { background:var(--muted); color:var(--foreground); font-weight:600; }
 .risk-workspace .risk-control-matrix ul { margin:0; padding-inline-start:16px; }
 .risk-workspace .risk-evidence-pick { border:1px dashed var(--border); border-radius:max(0px, calc(8px + var(--radius-delta))); padding:8px 12px; min-width:0; flex:1 1 100%; }
+/* OFF-06 (RAD-001-AC3): the device queue and the conflict diff of offline drafts. */
+.risk-workspace .risk-offline { display:grid; gap:12px; }
+.risk-workspace .risk-offline-table { width:100%; border-collapse:collapse; font-size:13px; }
+.risk-workspace .risk-offline-table th, .risk-workspace .risk-offline-table td { border:1px solid var(--border); padding:6px 8px; text-align:start; vertical-align:top; overflow-wrap:anywhere; }
+.risk-workspace .risk-offline-table thead th { background:var(--muted); color:var(--foreground); font-weight:600; }

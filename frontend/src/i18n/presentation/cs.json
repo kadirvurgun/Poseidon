@@ -222,7 +222,12 @@
    "primary_source_required": "Před formálním přijetím připojte primární text (vydávající orgán, odkaz). Bez něj může záznam postoupit nejvýše do stavu „Schváleno v zásadě“.",
    "duplicate_imo": "Toto číslo IMO je již zapsáno u jiného plavidla. Zkontrolujte číslo nebo záznam druhého plavidla.",
    "offline_capture_outside_lease": "Záznam byl pořízen mimo jakékoli offline oprávnění platné v té době; nic nebylo použito.",
-   "offline_authority_withdrawn": "Vaše oprávnění k této offline akci bylo odebráno; nic nebylo použito."
+   "offline_authority_withdrawn": "Vaše oprávnění k této offline akci bylo odebráno; nic nebylo použito.",
+   "offline_assessment_exists": "Hodnocení s touto identitou již na serveru existuje, proto offline koncept nebyl vytvořen. Otevřete raději existující hodnocení.",
+   "assessment_state_locked": "Hodnocení již na serveru není konceptem (bylo odesláno, zkontrolováno nebo schváleno), proto offline změna nebyla použita.",
+   "offline_replay_refused": "Server odmítl použít tento offline záznam, protože by změnil stav nebo schválení hodnocení. Nic nebylo změněno.",
+   "offline_predecessor_pending": "Dřívější offline změna téhož záznamu ještě nebyla rozhodnuta. Nejprve ji odešlete nebo vyřešte.",
+   "offline_effectiveness_online": "Uvedení, že kontrolní opatření je účinné, vyžaduje připojení a osobu; offline záznam nebyl použit."
   }
  },
  "code": {

@@ -222,7 +222,12 @@
    "primary_source_required": "Link the primary source text (issuing body, locator) before formal adoption. Without it the record can advance at most to Approved in principle.",
    "duplicate_imo": "Another vessel already has this IMO number. Check the number or the other vessel's record.",
    "offline_capture_outside_lease": "The record was captured outside any offline lease that was valid at that time; nothing was applied.",
-   "offline_authority_withdrawn": "Your authority for this offline action was withdrawn; nothing was applied."
+   "offline_authority_withdrawn": "Your authority for this offline action was withdrawn; nothing was applied.",
+   "offline_assessment_exists": "An assessment with this identity already exists on the server, so the offline draft was not created. Open the existing assessment instead.",
+   "assessment_state_locked": "The assessment is no longer a draft on the server (it was submitted, reviewed or approved), so the offline change was not applied.",
+   "offline_replay_refused": "The server refused to apply this offline record because it would have changed the assessment's status or approval. Nothing was changed.",
+   "offline_predecessor_pending": "An earlier offline change to the same record has not been decided yet. Send or resolve that one first.",
+   "offline_effectiveness_online": "Stating a control measure as effective needs a connection and a person; the offline record was not applied."
   }
  },
  "code": {

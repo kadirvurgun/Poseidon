@@ -222,7 +222,12 @@
    "primary_source_required": "Vincule o texto primário (órgão emissor, referência) antes da adoção formal. Sem ele, o registro pode avançar no máximo até “Aprovado em princípio”.",
    "duplicate_imo": "Este número IMO já está registrado em outro navio. Verifique o número ou o cadastro do outro navio.",
    "offline_capture_outside_lease": "O registro foi capturado fora de qualquer autorização offline válida naquele momento; nada foi aplicado.",
-   "offline_authority_withdrawn": "Sua autorização para esta ação offline foi retirada; nada foi aplicado."
+   "offline_authority_withdrawn": "Sua autorização para esta ação offline foi retirada; nada foi aplicado.",
+   "offline_assessment_exists": "Já existe no servidor uma avaliação com esta identidade, então o rascunho offline não foi criado. Abra a avaliação existente.",
+   "assessment_state_locked": "A avaliação não é mais rascunho no servidor (foi enviada, revisada ou aprovada), então a alteração offline não foi aplicada.",
+   "offline_replay_refused": "O servidor recusou aplicar este registro offline porque ele alteraria o status ou a aprovação da avaliação. Nada foi alterado.",
+   "offline_predecessor_pending": "Uma alteração offline anterior do mesmo registro ainda não foi decidida. Envie-a ou resolva-a primeiro.",
+   "offline_effectiveness_online": "Declarar uma medida de controle eficaz exige conexão e uma pessoa; o registro offline não foi aplicado."
   }
  },
  "code": {

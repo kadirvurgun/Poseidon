@@ -222,7 +222,12 @@
    "primary_source_required": "正式通過前請連結原始文本（發布機構、位置）。否則此記錄最多只能推進到「原則上核准」。",
    "duplicate_imo": "此 IMO 編號已登記在另一艘船上。請核對編號或另一艘船的記錄。",
    "offline_capture_outside_lease": "該紀錄的擷取時間不在當時任何有效的離線授權期內；未套用任何內容。",
-   "offline_authority_withdrawn": "您對此離線操作的權限已被撤回；未套用任何內容。"
+   "offline_authority_withdrawn": "您對此離線操作的權限已被撤回；未套用任何內容。",
+   "offline_assessment_exists": "伺服器上已存在具有此識別的評估，因此未建立離線草稿。請改為開啟現有評估。",
+   "assessment_state_locked": "該評估在伺服器上已不再是草稿（已提交、審查或核准），因此未套用離線變更。",
+   "offline_replay_refused": "伺服器拒絕套用此離線記錄，因為它會改變評估的狀態或核准。沒有任何變更。",
+   "offline_predecessor_pending": "同一記錄的先前離線變更尚未決定。請先傳送或解決該變更。",
+   "offline_effectiveness_online": "聲明控制措施有效需要網路連線與人員操作；離線記錄未被套用。"
   }
  },
  "code": {
