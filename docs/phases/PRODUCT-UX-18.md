@@ -51,7 +51,12 @@ Dal: `off10`, taban `ebc9f6ba` (OFF-01…OFF-09 birleşik).
 ## Bulgular (kaynak okumasıyla; koşu yok)
 - **OFF-10-F1 (major):** `WorkOrderOfflinePanel.tsx:51` her hazırlıkta yeni enrollment açıyor. Çevrimdışı yenilemeden sonra iş emri kuyruğu (kanıt ve tamamlanma beyanı) arayüzden geri açılamıyor. Yolculuk bu noktada (`offline-acceptance-cases.ts:288`) kırmızı olmalıdır. Düzeltme ayrı bir paket olarak ele alınmalı: PTW/risk `prepare()` deseniyle mevcut enrollment yenilenmeli.
 - **OFF-10-F2 (minor):** `WorkOrderOfflinePanel.tsx:113` çakışma merkezi bağlantısı `/app/offline-conflict-center/{vessel}` adresine gidiyor; bu rota yok (`App.tsx:134`).
-- **OFF-10-F3 (açık iş):** lab hazırlık betikleri (`bundle_fixture_plan.py`, `oidc_lab.py`) OFF-10 politikalarını, IN_PROGRESS iş emrini ve fixture dosyasını henüz üretmiyor. Yolculuk lab'da koşmadan önce bu tamamlanmalı.
+- **OFF-10-F3 (hazırlık yazıldı, lab koşusu DEFERRED):** lab hazırlığı genişletildi.
+  - `scripts/bundle_offline_acceptance_fixture.py` (saf): şablonu backend `Configured` korumalarına ve kaynak sürümlerine karşı doğrular (`Scopes: []` zorunlu), koşu başına plan (`offline-acceptance-fixture-plan.json`, 8 saat pencere, şablon özeti, deterministik iş emri kimlikleri) üretir. PTW/risk/iş emri (`AllowCompletionRequest`) politikalarını yalnız lab yazarı + fixture gemisine kapsar. Operatörün mevcut/kısmi/başka koşu politikası üzerine yazılmaz, reddedilir. Yazara yalnız taslak/yürütme izinleri (`hse.ptw.*`, `hse.risk.*` read/write, `workorder.execute`, `crew.certificate.read`); ayrı lab gözden geçireni yalnız `workorder.release` (+ okuma). Onay/doğrulama/kapama yetkisi verilmez; yazarda release, gözden geçirende execute varsa reddedilir.
+  - `scripts/bundle_offline_acceptance_provision.ts`: gerçek oturum + denetimli API. Şerit başına yazar taslak açar, ayrı gözden geçiren RELEASE eder, yazar START eder; IN_PROGRESS ve çevrimdışı politika HTTP ile yeniden okunur, sonra kapalı fixture (`offline-acceptance-fixture.json`) yayımlanır. Kanıt, doğrulama, imza yok.
+  - `scripts/bundle_oidc_lab.py`: `prepare_offline_acceptance_policies`, `prepare_offline_acceptance_work_orders`; `register_browser` `POSEIDON_REGISTER_MANIFEST=offline-acceptance` için doğrulanmış fixture'ı verir, bilinmeyen manifest adını reddeder; ortamdan gelen PTW/risk/iş emri politika değişkenleri ve fixture değişkeni ayıklanır.
+  - Not: düz `oidc_lab.py register_browser` bu yolculuğu barındıramaz (şerit fixture'ı ve config nesli yok, Deck günlük politikası yok); giriş noktası `bundle_oidc_lab.py`.
+- **OFF-10-F4 (düzeltildi):** yolculuk iş emri durumunu `execution.state` olarak okuyordu; API görünümünde durum `current.state` alanında (`WorkOrderExecutionViewDto`). İki satır düzeltildi.
 
 ## Doğrulama (bu pakette gerçekten koşulanlar)
 | Komut | Sonuç |
@@ -67,7 +72,7 @@ Dal: `off10`, taban `ebc9f6ba` (OFF-01…OFF-09 birleşik).
 
 ## Sıradaki adım
 1. OFF-10-F1 ve OFF-10-F2 düzeltilmeli.
-2. OFF-10-F3 kapsamında lab hazırlığı genişletilmeli: politikalar, IN_PROGRESS iş emri, fixture dosyası.
-3. Docker geri gelince lab koşusu: `POSEIDON_REGISTER_MANIFEST=offline-acceptance POSEIDON_BROWSER_OFFLINE_ACCEPTANCE_FIXTURE=<private>/offline-acceptance.json py scripts/oidc_lab.py register_browser`.
+2. OFF-10-F3 hazırlığı yazıldı; gerçek lab'da koşulmadı (DEFERRED).
+3. Docker geri gelince sıra: `bundle_oidc_lab.py init_source_bundle` → `prepare_bundle` → `prepare_crew_fixture` → `prepare_foundation_policy_fixtures` → `prepare_offline_acceptance_policies` → `start` → `prepare_source_fixtures` → `prepare_qualified_fixtures` → `prepare_offline_acceptance_work_orders` → `POSEIDON_REGISTER_MANIFEST=offline-acceptance py scripts/bundle_oidc_lab.py register_browser`. Politika penceresi 8 saattir; fixture tek kullanımlıktır (her koşu yeni tek kullanımlık lab).
 4. PG paketleri ve bağımsız QA.
 5. §7'deki insan kararları açıktır.

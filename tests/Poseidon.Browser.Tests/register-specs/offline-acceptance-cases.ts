@@ -57,7 +57,7 @@ async function offlineAcceptance(page: Page) {
     expect(riskCaps.canWrite === true && riskCaps.offlineDraft === 'CONFIGURED_UNVERIFIED').toBe(true);
     const execution = await page.request.get(`/api/v1/work-orders/${workOrder}/execution?vessel=${vessel}`);
     expect(execution.status()).toBe(200);
-    expect((await execution.json()).state).toBe('IN_PROGRESS');
+    expect((await execution.json()).current?.state).toBe('IN_PROGRESS');
     expect((await page.request.get(`/api/v1/vessels/${vessel}/crew-certificate-offline/snapshot`)).status()).toBe(200);
     expect((await page.request.get(`/api/v1/vessels/${vessel}/controlled-documents/offline-snapshot`)).status()).toBe(200);
 
@@ -293,7 +293,7 @@ async function offlineAcceptance(page: Page) {
     await expect(wo.getByText(/verified/i).and(wo.locator('[data-completion]'))).toHaveCount(0);
     const requests = await (await page.request.get(`/api/v1/work-order-offline/${workOrder}/completion-requests?vesselId=${vessel}`)).json();
     expect(requests.items).toHaveLength(1);
-    expect((await (await page.request.get(`/api/v1/work-orders/${workOrder}/execution?vessel=${vessel}`)).json()).state).toBe('IN_PROGRESS');
+    expect((await (await page.request.get(`/api/v1/work-orders/${workOrder}/execution?vessel=${vessel}`)).json()).current?.state).toBe('IN_PROGRESS');
 
     for (const t of [daily, ptw, risk, wo, certs, docs]) await t.close();
 }
