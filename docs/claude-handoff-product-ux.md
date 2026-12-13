@@ -1,8 +1,8 @@
 # Claude handoff — ürünleşme (product-ux)
 
 STATUS: IN_PROGRESS
-Güncelleme: 2026-12-13 15:10 (zamanlanmış oturum)
-in_progress: 2026-12-13 11:40 oturumu (OFF-06 QA alt-ajanda)
+Güncelleme: 2026-12-13 16:45 (zamanlanmış oturum)
+in_progress: 2026-12-13 16:45 oturumu (OFF-07, OFF-09 alt-ajanlarda; OFF-08 QA)
 
 ## Görev
 Kullanıcı 11.12.2026: uygulamayı profesyonel satılabilir hale getir. Menü İşlemler/Raporlar/Tanımlamalar/Altyapı; her işlem sayfası önce grid (filtre, sırala, sayfala, Yeni/Görüntüle/Düzenle/Sil); müşteri kendi ana verisini (gemi vb.) tanımlayabilsin. 5 saatlik zamanlanmış oturumlarla devam.
