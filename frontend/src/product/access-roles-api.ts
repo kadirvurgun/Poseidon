@@ -22,8 +22,9 @@ export type RoleModuleInfo = { key: RoleModule; levels: ModuleLevel[] }
 export type RoleSummary = { id: string; code: string; name: string; automated: boolean; synthetic: boolean; publishedRevision: number | null; published: Levels
   draftRevision: number | null; draftAuthor: string | null; assignedCount: number; createdAt: string }
 export type SystemRole = { code: string; roleId: string; levels: Levels; permissionCount: number }
+// authorMaxLevels (SYSADMIN-01): per module, the highest level the caller can put into a role in full; the editor disables higher levels.
 export type RoleCatalog = { modules: RoleModuleInfo[]; levels: AccessLevel[]; roles: RoleSummary[]; systemRoles: SystemRole[]; canDraft: boolean; canPublish: boolean
-  canAssign: boolean; actorId: string }
+  canAssign: boolean; actorId: string; authorMaxLevels: Levels }
 export type RoleRevision = { revision: number; state: typeof revisionStates[number]; grants: Levels; permissions: string[]; contentHash: string; reason: string
   sourceRevision: number | null; authorId: string; createdAt: string; savedAt: string; publishedBy: string | null; publishedAt: string | null; version: number }
 export type RoleDiff = { added: string[]; removed: string[]; modules: { module: RoleModule; before: AccessLevel; after: AccessLevel }[] }
@@ -65,7 +66,7 @@ function summary(v: unknown): RoleSummary {
 }
 
 export function decodeRoleCatalog(v: unknown): RoleCatalog {
-  if (!exact(v, ['modules', 'levels', 'roles', 'systemRoles', 'canDraft', 'canPublish', 'canAssign', 'actorId']) || !bool(v.canDraft) || !bool(v.canPublish) ||
+  if (!exact(v, ['modules', 'levels', 'roles', 'systemRoles', 'canDraft', 'canPublish', 'canAssign', 'actorId', 'authorMaxLevels']) || !bool(v.canDraft) || !bool(v.canPublish) ||
     !bool(v.canAssign) || !isGuid(v.actorId)) fail()
   const modules = list(v.modules, m => {
     if (!exact(m, ['key', 'levels']) || !oneOf(m.key, roleModules)) fail()
@@ -79,7 +80,7 @@ export function decodeRoleCatalog(v: unknown): RoleCatalog {
     systemRoles: list(v.systemRoles, s => {
       if (!exact(s, ['code', 'roleId', 'levels', 'permissionCount']) || !text(s.code, 40) || !isGuid(s.roleId) || !int(s.permissionCount)) fail()
       return { code: s.code, roleId: s.roleId, levels: levels(s.levels), permissionCount: s.permissionCount }
-    }, 32), canDraft: v.canDraft, canPublish: v.canPublish, canAssign: v.canAssign, actorId: v.actorId }
+    }, 32), canDraft: v.canDraft, canPublish: v.canPublish, canAssign: v.canAssign, actorId: v.actorId, authorMaxLevels: levels(v.authorMaxLevels) }
 }
 
 function revision(v: unknown): RoleRevision {

@@ -5,7 +5,9 @@ import { timestamp } from './date-validation'
 // USER-ADMIN-01 "Kullanıcılar ve yetkiler" client contract (13.03 §9 paragraph:102-106). Closed server shapes only:
 // an unknown enum value, an extra member or an impossible combination is a contract failure (502), never coerced.
 // The account and its credentials stay in the IdP; the server never returns issuer/subject values.
-export const bundleCodes = ['master', 'tug-master', 'dpa-hseq', 'chief-engineer', 'crew-oow', 'shore-ops', 'regulatory-assurance', 'tenant-admin', 'read-only'] as const
+export const bundleCodes = ['master', 'tug-master', 'dpa-hseq', 'chief-engineer', 'crew-oow', 'shore-ops', 'regulatory-assurance', 'tenant-admin', 'read-only',
+  // SYSADMIN-01: the built-in system administrator (every catalog permission; grantable only by a holder of all of them).
+  'system-admin'] as const
 export type BundleCode = typeof bundleCodes[number]
 export const statuses = ['Active', 'Suspended', 'Revoked', 'Invited'] as const
 export type MembershipStatus = typeof statuses[number]

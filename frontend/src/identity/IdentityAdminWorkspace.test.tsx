@@ -96,6 +96,30 @@ it('maker-checker: another administrator approves the draft with its revision an
   expect(posts[0].headers['Idempotency-Key']).toMatch(/^[0-9a-f-]{36}$/)
 })
 
+// SYSADMIN-02 (PO 13.12.2026): with the tenant's self-approval switch on, the server lets the system administrator decide their own draft.
+it('self-approval: the system administrator decides their own draft when the server allows it, and is told it is recorded', async () => {
+  routes = { 'identity/policy': () => json(policy({ draft: draft(actorId), canEditDraft: true, canDecide: true, decisionBlockedReason: null })) }
+  render(<PolicyTab language="en" session={session}/>)
+  const panel = await screen.findByTestId('policy-draft')
+  expect(within(panel).queryByText(t.ownDraftBlocked)).toBeNull()
+  expect(within(panel).getByText(t.ownDraftSelfApproval)).toBeInTheDocument()
+  await userEvent.click(within(panel).getByRole('button', { name: t.approve }))
+  await waitFor(() => expect(posts).toHaveLength(1))
+  expect(posts[0].url).toBe('/api/v1/identity/policy/draft/approve')
+})
+
+it('offers the self-approval switch, off by default, and sends it with the other settings', async () => {
+  routes = { 'identity/policy': () => json(policy()) }
+  render(<PolicyTab language="en" session={session}/>)
+  const flag = await screen.findByLabelText(t.f_systemAdministratorSelfApproval)
+  expect(flag).not.toBeChecked()
+  await userEvent.click(flag)
+  await userEvent.type(screen.getByLabelText(t.policyReason), 'One administrator sets up the tenant')
+  await userEvent.click(screen.getByRole('button', { name: t.saveDraft }))
+  await waitFor(() => expect(posts).toHaveLength(1))
+  expect(posts[0].body).toEqual({ settings: { ...defaultPolicy, systemAdministratorSelfApproval: true }, reason: 'One administrator sets up the tenant' })
+})
+
 it('saves a new draft with every setting and a reason, refusing out-of-range values before sending', async () => {
   routes = { 'identity/policy': () => json(policy()) }
   render(<PolicyTab language="en" session={session}/>)

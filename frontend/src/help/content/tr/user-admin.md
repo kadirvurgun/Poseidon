@@ -12,6 +12,7 @@ Kullanıcılar ve yetkiler sayfası, çalışma alanınızdaki **üyelikleri** y
 
 ## Kim kullanır
 - **Kiracı yöneticisi (Tenant Admin):** kullanıcı, rol, gemi ve nesne kapsamını en az yetki ilkesiyle atamak, yeni üyeleri davet etmek, vekaletleri ve askıya almayı yönetmek için (13.03 §9).
+- **Sistem yöneticisi:** ürünün tüm yetkilerine sahip yerleşik profil (rol paketi **Sistem yöneticisi**). Bu paketi yalnız onun tüm yetkilerine sahip biri verebilir; ilk sistem yöneticisi kurulumda tanımlanır. Pilot/UAT kapıları ve uzman kararları bu pakette yoktur; görevlendirme ve dört göz kuralları onun için de geçerlidir. En az yetki gerektiğinde **Şirket yöneticisi** paketini kullanın.
 - Üyelikleri okuma yetkisi olan diğer kullanıcılar listeyi görebilir ama değiştiremez.
 - **Davet edilen kişi** yalnız davet bağlantısını açar; bu sayfayı hiç görmez.
 
@@ -19,7 +20,7 @@ Kullanıcılar ve yetkiler sayfası, çalışma alanınızdaki **üyelikleri** y
 - Sayfayı görmek için üyelik okuma yetkisi, değişiklik yapmak için üyelik yönetim yetkisi ve tenant geneli yönetim gerekir. Yalnız okuma yetkiniz varsa "Üyelikleri görebilir ama değiştiremezsiniz." mesajı görünür.
 - Kişinin kimlik sağlayıcıda bir hesabı olmalıdır. **Beklenen IdP subject (isteğe bağlı)** alanı daveti tek bir hesapla sınırlar; boş bırakılırsa bağlantıyla oturum açan kişi daveti kabul edebilir.
 - Davet bağlantısını iletmek için güvenilir bir kanal belirleyin (örneğin kuruluşunuzun kendi mesajlaşma aracı). POSEIDON e-posta göndermez.
-- Yalnız kendinizde olan yetkileri verebilirsiniz. Kendi üyeliğinizi başka bir yönetici düzenler.
+- Yalnız kendinizde olan yetkileri verebilirsiniz; kendinizde tamamı olmayan rol paketleri seçilemez ve nedeni yanında yazar. Kendi üyeliğinizi başka bir yönetici düzenler.
 - Üyelik yönetimi canlı sunucu bağlantısı gerektirir; çevrimdışıyken değişiklik yapılamaz.
 
 ## Adım adım

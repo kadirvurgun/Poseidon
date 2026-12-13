@@ -78,21 +78,30 @@ function LevelCell({ t, level }: { t: ConfigCopy; level: AccessLevel }) {
   return <td data-level={level}>{level === 'None' ? <span className="config-secondary" aria-label={levelName(t, level)}>—</span> : <Badge tone={levelTone[level]}>{levelName(t, level)}</Badge>}</td>
 }
 
-/** One radio group per module; the exact server permissions of the chosen level are support detail. */
+/** One radio group per module; the exact server permissions of the chosen level are support detail. A level above what the author holds in full
+ * (catalog.authorMaxLevels, SYSADMIN-01) is disabled with the reason, so the author never walks into exceeds_grantor_authority; the level the
+ * role already has stays selectable (keeping it adds nothing). The server still decides on save. */
 function LevelEditor({ catalog, levels, automated, disabled, onChange, t, errors }: { catalog: RoleCatalog; levels: Levels; automated: boolean; disabled: boolean
   onChange: (l: Levels) => void; t: ConfigCopy; errors: Record<string, string[]> }) {
+  const capped = roleModules.filter(m => catalog.authorMaxLevels[m] !== 'Manage')
   return <fieldset className="access-roles__levels" disabled={disabled}><legend>{t.arLevels}</legend>
+    {capped.length > 0 && <p className="config-note" role="note" data-testid="author-cap-note">{t.arAuthorCapHint}</p>}
     {catalog.modules.map(m => {
       const problem = fieldText(t, errors, `grants.${m.key}`)
+      const max = catalog.authorMaxLevels[m.key]
       const permissions = m.levels.filter(l => accessLevels.indexOf(l.level) <= accessLevels.indexOf(levels[m.key])).flatMap(l => l.permissions)
       return <div key={m.key} role="radiogroup" aria-label={fill(t.arChange, { module: moduleName(t, m.key) })} className="access-roles__level" data-module={m.key}
         aria-invalid={problem ? true : undefined}>
         <span className="access-roles__module">{moduleName(t, m.key)}</span>
         <span className="access-roles__choices">{accessLevels.map(l => {
-          const capped = automated && (l === 'Approve' || l === 'Manage')
-          return <label key={l} className="config-check"><input type="radio" name={`level-${m.key}`} value={l} checked={levels[m.key] === l} disabled={capped}
-            onChange={() => onChange({ ...levels, [m.key]: l })}/>{levelName(t, l)}</label>
+          const automatedCap = automated && (l === 'Approve' || l === 'Manage')
+          const authorCap = accessLevels.indexOf(l) > accessLevels.indexOf(max) && levels[m.key] !== l
+          return <label key={l} className="config-check" data-author-cap={authorCap || undefined}
+            title={authorCap ? fill(t.arAuthorCap, { level: levelName(t, max) }) : undefined}>
+            <input type="radio" name={`level-${m.key}`} value={l} checked={levels[m.key] === l} disabled={automatedCap || authorCap}
+              onChange={() => onChange({ ...levels, [m.key]: l })}/>{levelName(t, l)}</label>
         })}</span>
+        {max !== 'Manage' && <span className="config-hint" data-testid={`author-cap-${m.key}`}>{fill(t.arAuthorCap, { level: levelName(t, max) })}</span>}
         {problem && <span className="config-error">{problem}</span>}
         {permissions.length > 0 && <details className="config-support"><summary>{fill(t.arPermissionCount, { count: permissions.length })}</summary>
           <ul>{permissions.map(p => <li key={p}><code>{p}</code></li>)}</ul></details>}
