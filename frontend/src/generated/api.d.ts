@@ -27678,6 +27678,7 @@ export interface components {
             name: string;
             kind: string;
             canWrite: boolean;
+            status: string;
         };
         OwnerRoleName: {
             /** Format: uuid */
@@ -36754,6 +36755,7 @@ export interface components {
             /** Format: uint32 */
             version: number;
             canEdit: boolean;
+            status: string;
         };
         VesselGrant: {
             /** Format: uuid */

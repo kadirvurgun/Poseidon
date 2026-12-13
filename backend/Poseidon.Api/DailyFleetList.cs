@@ -26,11 +26,11 @@ public static partial class DailyOperationsEndpoints
         var rights = Rights(a);
         if (filter is { } f && !await Vessels(db, a, f).AnyAsync(ct)) return await Fail(h, 404, "resource_not_found");
         var scoped = await ModuleVessels(db, a).OrderBy(v => v.Code).ThenBy(v => v.Id).Take(OperationVesselList.MaxVessels + 1)
-            .Select(v => new { v.Id, v.Code, v.Name, v.Kind }).ToArrayAsync(ct);
+            .Select(v => new { v.Id, v.Code, v.Name, v.Kind, v.Status }).ToArrayAsync(ct);
         var limited = scoped.Length > OperationVesselList.MaxVessels; if (limited) scoped = scoped[..OperationVesselList.MaxVessels];
         var names = scoped.ToDictionary(v => v.Id);
         if (filter is { } named && !names.ContainsKey(named))
-            names[named] = await Vessels(db, a, named).Select(v => new { v.Id, v.Code, v.Name, v.Kind }).SingleAsync(ct);
+            names[named] = await Vessels(db, a, named).Select(v => new { v.Id, v.Code, v.Name, v.Kind, v.Status }).SingleAsync(ct);
         var ids = filter is { } one ? [one] : scoped.Select(v => v.Id).ToArray();
         var rows = await db.DailyOperations.AsNoTracking().Where(r => ids.Contains(r.VesselId) && r.Kind == kind)
             .OrderByDescending(r => r.SavedAt).ThenBy(r => r.Id).Take(FleetPage + 1).ToArrayAsync(ct);
@@ -41,7 +41,7 @@ public static partial class DailyOperationsEndpoints
         var dayKey = kind == "Noon" ? "report_date" : "log_date";
         var items = rows.Take(FleetPage).Select(r => decorated[r.Id]).Select(r => new DailyFleetItemDto(r.Id, r.VesselId, names[r.VesselId].Code, names[r.VesselId].Name,
             r.Kind, r.Revision, r.Fields.GetValueOrDefault(dayKey) ?? new("Missing", null), r.ReviewState, r.Provenance, r.SavedAt)).ToArray();
-        var fleet = scoped.Select(v => new OperationVesselDto(v.Id, v.Code, v.Name, v.Kind.ToString(), CanWrite(a, kind, v.Id))).ToArray();
+        var fleet = scoped.Select(v => new OperationVesselDto(v.Id, v.Code, v.Name, v.Kind.ToString(), CanWrite(a, kind, v.Id), v.Status)).ToArray();
         var result = new DailyFleetPageDto(items, rows.Length > FleetPage, filter is { } w ? CanWrite(a, kind, w) : fleet.Any(v => v.CanWrite), fleet,
             OperationVesselList.Coverage(limited, filter));
         // The rights the rows were read under must still hold, before and after the audit record (as on the one-vessel read).

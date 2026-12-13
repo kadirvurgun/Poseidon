@@ -150,7 +150,7 @@ public static class TodayEndpoints
              new("TugPlanning", tug == null ? "Unavailable" : tug.Length == 0 ? "Missing" : "Available")];
         var viewState = TodayViewStatePolicy.Classify(coverage.Select(c => c.Status).ToArray(), cards.Count);
         await audit.WriteAsync(http, action, "Success", resourceId: id);
-        return Results.Ok(new TodayDto(new(vessel.Id, vessel.CompanyId, vessel.Code, vessel.Name, vessel.Kind.ToString(), vessel.Version, actor.CanEditVessel(id)), readAt,
+        return Results.Ok(new TodayDto(new(vessel.Id, vessel.CompanyId, vessel.Code, vessel.Name, vessel.Kind.ToString(), vessel.Version, actor.CanEditVessel(id), vessel.Status), readAt,
             coverage, new(cards.Skip(skip).Take(take).ToArray(), skip, take, cards.Count > skip + take), viewState));
     }
 

@@ -36,7 +36,7 @@ public static class RegulatoryDraftEndpoints
 
     private static TrustedActor Actor(HttpContext http) => http.RequestServices.GetRequiredService<ActorResolver>().Resolve(http.User)!;
     private static RegulatoryDraftDto Dto(TrustedActor actor, Vessel vessel, RegulatoryDraft? draft) => new(actor.TenantId,
-        new(vessel.Id, vessel.CompanyId, vessel.Code, vessel.Name, vessel.Kind.ToString(), vessel.Version, actor.CanEditVessel(vessel.Id)),
+        new(vessel.Id, vessel.CompanyId, vessel.Code, vessel.Name, vessel.Kind.ToString(), vessel.Version, actor.CanEditVessel(vessel.Id), vessel.Status),
         draft?.Version ?? 0, draft?.Revision ?? 0, draft?.SavedAt, draft?.Provenance ?? "Missing",
         draft == null ? new() : RegulatoryDraftStorage.Deserialize(draft.ContentJson));
 
