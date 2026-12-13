@@ -26,6 +26,7 @@ Kaynak yönetişimi, beyan edilen her kaynağın otoritesini, sürümünü, kull
 
 ## Durumlar ne anlama gelir
 - **Taslak:** kayıt nitelendirilmemiştir; uzman incelemesi bekler.
+- **Kural yaşam döngüsü (RAD-015):** Taslak → Prensipte onay → Resmî kabul → Yürürlük bekleniyor → Yürürlükte. Kural her seferinde bir adım ilerler; taslaktan sonraki her adım kanıt kaynağı konumu ve not ister ve bir önceki adımı kaydedenden farklı bir kişi tarafından kaydedilir. Resmî kabul için yayımlayan kuruluşun birincil metni bağlanmalıdır; bağlı değilse kayıt Prensipte onayda kalır. Zorunlu kontrolü yalnız **Yürürlükte** olan kural üretir. Bu kayıtlı bir yazılım nitelendirmesidir, hukuki durum değildir.
 - **Eksik:** alan kaynakta beyan edilmemiştir.
 - **Kaynak güncelliği bilinmiyor:** güncellik politikası yapılandırılmamıştır; hiçbir kaynak güncel olarak işaretlenmez.
 

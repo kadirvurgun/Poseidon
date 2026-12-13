@@ -230,6 +230,7 @@ public static class HumanReviewEndpoints
         foreach (var pin in pins.Take(32)) {
             var qualification = pin.RuleId == null ? null : await db.RegulatoryQualificationEvents.AsNoTracking().Where(q => q.RuleId == pin.RuleId && q.RuleRevision == pin.RuleRevision && q.SavedAt <= asOf)
                 .OrderByDescending(q => q.Revision).FirstOrDefaultAsync(ct);
+            // RAD-015: IN_REVIEW and IN_PRINCIPLE are not an admitted source; they read as DRAFT in the trace.
             var qualifiedState = qualification?.State is "ADOPTED" or "AWAITING" or "FUTURE_EFFECTIVE" or "IN_FORCE" or "SUPERSEDED" ? qualification.State : "DRAFT";
             var qualificationWhy = qualifiedState == "DRAFT" ? "SOURCE_ADMISSION_UNAVAILABLE" : "RECORDED_QUALIFICATION";
             foreach (var (kind, id, rev) in new[] { ("Source", pin.SourceId, pin.SourceRevision), ("Requirement", pin.RequirementId, pin.RequirementRevision) }) {

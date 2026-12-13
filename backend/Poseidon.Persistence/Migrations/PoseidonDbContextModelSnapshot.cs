@@ -17031,6 +17031,9 @@ namespace Poseidon.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("EvidenceJson")
+                        .HasColumnType("text");
+
                     b.Property<string>("Hash")
                         .IsRequired()
                         .HasColumnType("text");
@@ -17073,7 +17076,7 @@ namespace Poseidon.Persistence.Migrations
 
                     b.ToTable("RegulatoryQualificationEvents", "core", t =>
                         {
-                            t.HasCheckConstraint("CK_RegulatoryQualificationEvents", "\"Revision\" > 0 AND \"State\" IN ('DRAFT','IN_REVIEW','ADOPTED','AWAITING','FUTURE_EFFECTIVE','IN_FORCE','SUPERSEDED')");
+                            t.HasCheckConstraint("CK_RegulatoryQualificationEvents", "\"Revision\" > 0 AND \"State\" IN ('DRAFT','IN_REVIEW','IN_PRINCIPLE','ADOPTED','AWAITING','FUTURE_EFFECTIVE','IN_FORCE','SUPERSEDED')");
                         });
                 });
 

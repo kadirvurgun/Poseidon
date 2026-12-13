@@ -29521,6 +29521,7 @@ export interface components {
             authorityId: string;
             state: string;
             content?: null | components["schemas"]["QualificationContent"];
+            evidence?: null | components["schemas"]["TransitionEvidence"];
         };
         QualificationContent: {
             sourceBytesBase64?: null | string;
@@ -29545,6 +29546,7 @@ export interface components {
             classPack?: null | components["schemas"]["QualifiedClassPack"];
             eligibility?: null | components["schemas"]["QualifiedEligibilityPolicy"];
             ismDependency?: null | components["schemas"]["QualifiedIsmDependency"];
+            primarySource?: null | components["schemas"]["QualifiedPrimarySource"];
         };
         QualifiedClassPack: {
             packReference: null | string;
@@ -29599,6 +29601,12 @@ export interface components {
             /** Format: uuid */
             verifierRole: null | string;
             sourceLocator: null | string;
+        };
+        QualifiedPrimarySource: {
+            issuer: null | string;
+            instrument: null | string;
+            sourceLocator: null | string;
+            kind: null | string;
         };
         QualifiedRoleCriterion: {
             code: null | string;
@@ -35164,6 +35172,10 @@ export interface components {
             conditions: string[];
             /** @default 18.01/sheet:Backlog/row:86;60.02/paragraph:190,196,520 */
             sourceLocator: string;
+        };
+        TransitionEvidence: {
+            sourceLocator: null | string;
+            note: null | string;
         };
         TugAssignmentDto: {
             /** Format: uuid */

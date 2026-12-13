@@ -106743,6 +106743,16 @@
                 "$ref": "#/components/schemas/QualificationContent"
               }
             ]
+          },
+          "evidence": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/TransitionEvidence"
+              }
+            ]
           }
         },
         "additionalProperties": false
@@ -106888,6 +106898,16 @@
               },
               {
                 "$ref": "#/components/schemas/QualifiedIsmDependency"
+              }
+            ]
+          },
+          "primarySource": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/QualifiedPrimarySource"
               }
             ]
           }
@@ -107155,6 +107175,42 @@
             "format": "uuid"
           },
           "sourceLocator": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
+      "QualifiedPrimarySource": {
+        "required": [
+          "issuer",
+          "instrument",
+          "sourceLocator",
+          "kind"
+        ],
+        "type": "object",
+        "properties": {
+          "issuer": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "instrument": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sourceLocator": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "kind": {
             "type": [
               "null",
               "string"
@@ -129286,6 +129342,28 @@
             "default": "18.01/sheet:Backlog/row:86;60.02/paragraph:190,196,520"
           }
         }
+      },
+      "TransitionEvidence": {
+        "required": [
+          "sourceLocator",
+          "note"
+        ],
+        "type": "object",
+        "properties": {
+          "sourceLocator": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
       },
       "TugAssignmentDto": {
         "required": [

@@ -213,7 +213,10 @@
    "mfa_required": "The sign-in policy requires a second step. Turn on another verification method before turning this one off.",
    "email_unverified": "Verify your e-mail address before using it for sign-in codes.",
    "mail_not_configured": "E-mail delivery is not configured on this installation, so no link was sent. Contact the system administrator.",
-   "status_unchanged": "Loď už tento stav má; nic se nezměnilo."
+   "status_unchanged": "Loď už tento stav má; nic se nezměnilo.",
+   "second_person_required": "Tento krok musí zaznamenat jiná osoba než předchozí krok.",
+   "transition_evidence_required": "Zadejte pro tento krok odkaz na zdroj důkazu a poznámku.",
+   "primary_source_required": "Před formálním přijetím připojte primární text (vydávající orgán, odkaz). Bez něj může záznam postoupit nejvýše do stavu „Schváleno v zásadě“."
   }
  },
  "code": {

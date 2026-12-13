@@ -39,7 +39,8 @@ internal static class CurrentRegulatoryContext
     {
         var q = await db.RegulatoryQualificationEvents.AsNoTracking().SingleOrDefaultAsync(x => x.RuleId == rule.Id && x.RuleRevision == rule.Revision &&
             db.RegulatoryQualificationHeads.Any(h => h.RuleId == x.RuleId && h.Revision == x.Revision), ct);
-        if (q == null || q.State is "DRAFT" or "IN_REVIEW" || RegulatoryQualificationPolicy.Missing(RegulatoryQualificationEndpoints.Content(q)).Length != 0 ||
+        // RAD-015: an in-principle record is tracked, never a qualification context for evaluation or controls.
+        if (q == null || q.State is "DRAFT" or "IN_REVIEW" or "IN_PRINCIPLE" || RegulatoryQualificationPolicy.Missing(RegulatoryQualificationEndpoints.Content(q)).Length != 0 ||
             JsonSerializer.Deserialize<RegulatorySourceContract>(q.ContractJson, RegulatoryQualificationEndpoints.Json)?.RequiredMechanism != null) return null;
         try { RegulatoryQualificationPolicy.Validate(RegulatoryQualificationEndpoints.Content(q)); }
         catch (ArgumentException) { return null; }

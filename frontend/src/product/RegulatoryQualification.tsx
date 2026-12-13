@@ -24,9 +24,17 @@ type Props = {
 };
 export function RegulatoryQualification({ rule, ruleRevision, vessel, language, offline, onDirty, onSaving }: Props) {
     const personName = usePersonLabels([]); // UAT5: owners by name, not by account id
-    const { data, content, profile, historyRows, historyMore, dirty, busy, error, refusal, attempt, notice, locked, current, canShow, available, canRetry, withheld, sourceMismatch, expired, resupply, state, until, chooseState, chooseUntil, edit, send, capture, transition, source, discard, recheck, more } =
+    const { data, content, profile, historyRows, historyMore, dirty, busy, error, refusal, attempt, notice, locked, current, canShow, available, canRetry, withheld, sourceMismatch, expired, resupply, evidenceLocator, evidenceNote, until, chooseEvidenceLocator, chooseEvidenceNote, chooseUntil, edit, send, capture, transition, source, discard, recheck, more } =
         useQualificationRecovery({ rule, ruleRevision, vessel, offline, onDirty, onSaving });
     const control = content.control;
+    // RAD-015 lifecycle words (Taslak → Prensipte onay → Resmî kabul → Yürürlük bekleniyor → Yürürlükte).
+    const say = (key: string, options?: Record<string, string>) => localizedText(language, `copies.RegulatoryQualification_tsx_lifecycle.${key}`, options);
+    const stateLabel = (value: string) => (api.lifecycleOrder as readonly string[]).includes(value) ? say(`st_${value}`) : value;
+    const steps = [['DRAFT', 'IN_REVIEW'], ['IN_PRINCIPLE'], ['ADOPTED'], ['AWAITING', 'FUTURE_EFFECTIVE'], ['IN_FORCE']] as const;
+    const stepLabels = ['st_DRAFT', 'st_IN_PRINCIPLE', 'st_ADOPTED', 'stepAwaiting', 'st_IN_FORCE'];
+    const next = current ? current.nextStates ?? api.nextStates[current.state] ?? [] : [];
+    const evidenceReady = api.transitionEvidence(evidenceLocator, evidenceNote) !== null;
+    const primary = content.primarySource ?? { issuer: null, instrument: null, sourceLocator: null, kind: null };
     const controlEdit = (patch: Partial<api.ControlPolicy>) => edit({ control: { ownerRole: content.ownerRole, frequency: null, evidencePolicy: null, verificationPolicy: null, maxAgeHours: null, requireFile: null, requireAcknowledgment: null, acknowledgmentRole: null, requiredVerificationMechanism: null, verificationMechanismSourceLocator: null, sourceLocator: null, ...control, ...patch } });
     return <section className="regulatory-qualification" aria-label={localizedText(language, "pairs.m_f61046966aa5331c")}>
     <h3>{localizedText(language, "pairs.m_f61046966aa5331c")}</h3>
@@ -43,7 +51,9 @@ export function RegulatoryQualification({ rule, ruleRevision, vessel, language, 
     {canShow && <>
     {data?.items.length === 0 && <p>{localizedText(language, "pairs.m_6865d2343faf7ae9")}</p>}
     {current && current.ruleRevision !== ruleRevision && <p role="alert">{localizedText(language, "pairs.m_f2f67f1fe95584ab")}</p>}
-    {current && <p>{current.state} · {current.revision} · <DateTimeText value={current.savedAt}/> · {current.policyVersion}<br /><span className="register-hash">{current.sourceHash || '—'} · {current.hash}</span><br />{current.blockers.join(' · ')}<br />{current.contract?.sourceLocator} · {current.contract?.requiredMechanism}</p>}
+    {current && <ol className="qualification-steps" aria-label={say('stepsLabel')}>{steps.map((group, i) => <li key={group[0]} aria-current={(group as readonly string[]).includes(current.state) ? 'step' : undefined}>{say(stepLabels[i])}</li>)}</ol>}
+    {current && api.needsPrimarySource(current.state) && !api.hasPrimarySource(current.content) && <p role="status">{say('primaryMissingRecord')}</p>}
+    {current && <p data-state={current.state}>{stateLabel(current.state)} · {current.revision} · <DateTimeText value={current.savedAt}/> · {current.policyVersion}<br /><span className="register-hash">{current.sourceHash || '—'} · {current.hash}</span><br />{current.blockers.join(' · ')}<br />{current.contract?.sourceLocator} · {current.contract?.requiredMechanism}</p>}
     {current?.sourceHash && data && data.authorities.length > 0 && <a href={`/api/v1/regulatory-source-governance/${rule}/revisions/${current.revision}/source`} download>{localizedText(language, "pairs.m_9c6448c23e8fa864")}</a>}
     <fieldset disabled={locked || !data?.actions.includes('draft')}><legend>{localizedText(language, "pairs.m_06a550d753abddc9")}</legend>
       <label>{localizedText(language, "pairs.m_27729a6ee466ec3a")}<input type="file" onChange={e => void source(e.target.files?.[0])}/></label>
@@ -66,21 +76,28 @@ export function RegulatoryQualification({ rule, ruleRevision, vessel, language, 
         {(content.owningDocuments ?? []).map((p, i) => <div key={p.documentKind}><p>{p.documentKind}</p>{(['authorRole', 'verifierRole', 'sourceLocator'] as const).map(k => <label key={k}>{k}<input value={p[k] ?? ''} onChange={e => edit({ owningDocuments: content.owningDocuments!.map((x, n) => n === i ? { ...x, [k]: e.target.value || null } : x) })}/></label>)}<button type="button" onClick={() => edit({ owningDocuments: content.owningDocuments!.filter((_, n) => n !== i) })}>{localizedText(language, "pairs.m_4ba3770b95248c58")}</button></div>)}
         {['Operation', 'ServiceAuthorization', 'CargoPlan', 'WinchFitment', 'ClassPack', 'Msmd', 'CrewRoleAssessment'].filter(k => !content.owningDocuments?.some(p => p.documentKind === k)).map(k => <button type="button" key={k} onClick={() => edit({ owningDocuments: [...(content.owningDocuments ?? []), { documentKind: k, authorRole: null, verifierRole: null, sourceLocator: null }] })}>{localizedText(language, "pairs.m_f59a2764fe66562d")} · {k}</button>)}
       </fieldset>
+      <fieldset><legend>{say('primaryLegend')}</legend>
+        {(['issuer', 'instrument', 'sourceLocator'] as const).map(key => <label key={key}>{say(`primary_${key}`)}<input maxLength={2000} value={primary[key] ?? ''} onChange={e => edit({ primarySource: { ...primary, [key]: e.target.value || null } })}/></label>)}
+        <label>{say('primaryKind')}<select value={primary.kind ?? ''} onChange={e => edit({ primarySource: { ...primary, kind: (e.target.value || null) as api.PrimarySource['kind'] } })}><option value="">{say('kindUnset')}</option>{api.primaryKinds.map(kind => <option key={kind} value={kind}>{say(`kind_${kind}`)}</option>)}</select></label>
+        {!api.hasPrimarySource(content) && <p role="note">{say('primaryMissingDraft')}</p>}
+      </fieldset>
       <CompliancePolicyEditor value={content} onChange={edit} language={language}/>
       <TugCalculationEditor language={language} value={content.tugCalculation ?? null} onChange={v => edit({ tugCalculation: v })}/>
       <button type="button" onClick={() => transition('DRAFT')}>{localizedText(language, "pairs.m_1da533f3cdfb3b33")}</button>
     </fieldset>
-    <fieldset disabled={locked || dirty}><legend>{localizedText(language, "pairs.m_cfad7cfe48a0f655")}</legend>
-      <button disabled={!data?.actions.includes('review') || current?.state !== 'DRAFT'} onClick={() => transition('IN_REVIEW')}>{localizedText(language, "pairs.m_1e37597983b930c9")}</button>
-      <label>{localizedText(language, "pairs.m_a49a2ecee46f4622")}<select value={state} onChange={e => chooseState(e.target.value)}>{['ADOPTED', 'AWAITING', 'FUTURE_EFFECTIVE', 'IN_FORCE', 'SUPERSEDED'].map(s => <option key={s}>{s}</option>)}</select></label>
-      <button disabled={!data?.actions.includes('qualify')} onClick={() => transition(state)}>{localizedText(language, "pairs.m_038db5c83a33d044")}</button>
+    <fieldset disabled={locked || dirty}><legend>{say('nextLegend')}</legend>
+      <p>{say('evidenceHint')}</p>
+      <label>{say('evidenceLocator')}<input value={evidenceLocator} maxLength={2000} required onChange={e => chooseEvidenceLocator(e.target.value)}/></label>
+      <label>{say('evidenceNote')}<textarea value={evidenceNote} maxLength={2000} required onChange={e => chooseEvidenceNote(e.target.value)}/></label>
+      {current && next.length === 0 && <p>{say('noNext')}</p>}
+      {next.map(step => <Button key={step} type="button" disabled={!data?.actions.includes(step === 'IN_REVIEW' ? 'review' : 'qualify') || !evidenceReady || api.needsPrimarySource(step) && !api.hasPrimarySource(current!.content)} onClick={() => transition(step)}>{say('nextButton', { state: stateLabel(step) })}</Button>)}
       {data?.actions.includes('attest') && <><p>{localizedText(language, "pairs.m_8a73ccd70e32c31a")} {profile?.revision}</p><label>{localizedText(language, "pairs.m_a8bb7cd619125d09")}<input value={until} onChange={e => chooseUntil(e.target.value)}/></label><button disabled={!profile || !until} onClick={() => {
                 const authorityId = data.authorities.find(a => a.action === 'attest')?.authorityId;
                 if (authorityId && profile)
                     capture('fact-attestations', { authorityId, vesselId: vessel, profileRevision: profile.revision, profileVersion: profile.version, qualificationRevision: current?.revision, qualificationVersion: current?.version, fields: content.inputs?.filter(p => p.basis === 'HumanAttested' && api.profileInputs.includes(p.field)).map(p => p.field) ?? [], validUntil: until });
             }}>{localizedText(language, "pairs.m_55c9915df68385a0")}</button></>}
     </fieldset>
-    <details><summary>{localizedText(language, "pairs.m_279e367745c63e95")}</summary>{historyRows.map(row => <p key={row.revision}>{row.revision} · {row.state} · <DateTimeText value={row.savedAt}/> · {row.hash} · {row.authorityHash}</p>)}<Button type="button" variant="outline" disabled={locked || !historyMore || historyRows.length === 0} onClick={() => void more()}>{localizedText(language, "pairs.m_ff1beddacf15fc11")}</Button></details>
+    <details><summary>{localizedText(language, "pairs.m_279e367745c63e95")}</summary>{historyRows.map(row => <p key={row.revision}>{row.revision} · {stateLabel(row.state)} · <DateTimeText value={row.savedAt}/> · {row.hash} · {row.authorityHash}{row.evidence && <><br />{say('evidenceShown')}: {row.evidence.sourceLocator} — {row.evidence.note}</>}</p>)}<Button type="button" variant="outline" disabled={locked || !historyMore || historyRows.length === 0} onClick={() => void more()}>{localizedText(language, "pairs.m_ff1beddacf15fc11")}</Button></details>
     </>}
     <EnterpriseActions>
       <Button type="button" variant="outline" disabled={busy || !available} onClick={recheck}>{localizedText(language, 'pairs.m_542619365a11df9d')}</Button>

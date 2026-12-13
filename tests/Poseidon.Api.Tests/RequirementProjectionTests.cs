@@ -39,6 +39,7 @@ public sealed partial class DirectoryWorkspaceTests
     [Theory]
     [InlineData("DRAFT", "DRAFT")]
     [InlineData("IN_REVIEW", "DRAFT")]
+    [InlineData("IN_PRINCIPLE", "IN_PRINCIPLE")] // RAD-015: also proves the CHECK constraint admits the new state
     [InlineData("ADOPTED", "ADOPTED")]
     [InlineData("AWAITING", "ADOPTED")]
     [InlineData("FUTURE_EFFECTIVE", "FUTURE")]

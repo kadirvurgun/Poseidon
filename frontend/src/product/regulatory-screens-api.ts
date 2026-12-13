@@ -97,7 +97,7 @@ const shape = (fields: Record<string, Check>, rule: (x: Raw) => boolean = () => 
 const internal: Check = x => typeof x === 'string' && /^\/app\/[a-z0-9-]+\/[0-9a-fA-F-]{36}(?:\/[a-z-]+)?$/.test(x)
 const declared = shape({ state: one('Missing', 'Unknown', 'Known'), value: nullable(text) }, x => (x.state === 'Known') === (x.value !== null))
 const counts: Check = x => list(shape({ key: code, count: revision }), 32)(x) && new Set((x as Count[]).map(c => c.key)).size === (x as Count[]).length
-const family = one(...familyFilters), lifecycle = one('DRAFT', 'ADOPTED', 'FUTURE', 'IN_FORCE', 'SUPERSEDED', 'UNAVAILABLE'), verification = one('VERIFIED', 'REVIEW_REQUIRED', 'UNVERIFIED')
+const family = one(...familyFilters), lifecycle = one('DRAFT', 'IN_PRINCIPLE', 'ADOPTED', 'FUTURE', 'IN_FORCE', 'SUPERSEDED', 'UNAVAILABLE'), verification = one('VERIFIED', 'REVIEW_REQUIRED', 'UNVERIFIED')
 const page = (item: Check): Check => x => shape({ items: list(item, 25), offset: count, limit: y => y === 25, hasMore: flag })(x) && (!(x as Raw).hasMore || ((x as Raw).items as unknown[]).length === 25)
 
 const fact = shape({ key: word, state: one('KNOWN', 'UNKNOWN', 'MISSING', 'WITHHELD'), value: nullable(text) }, x => (x.state === 'KNOWN') === (x.value !== null))

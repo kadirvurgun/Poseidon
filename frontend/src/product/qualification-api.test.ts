@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { decodeQualification, validContent } from './qualification-api'
+import { decodeQualification, nextStates, transitionEvidence, validContent } from './qualification-api'
 import { decodeTrace } from './human-review-api'
 import { reviewAnchor, reviewTrace } from './human-review.test-fixtures'
 
@@ -46,5 +46,22 @@ describe('REGULATORY-ADMISSION-CURRENT-01 strict wire (authored, NOT RUN)', () =
     expect(decodeTrace(trace, reviewAnchor, 0).auditItems).toHaveLength(1)
     expect(() => decodeTrace({ ...trace, auditItems: [{ ...trace.auditItems[0], rationale: 'private' }] }, reviewAnchor, 0)).toThrow()
     expect(() => decodeTrace({ ...trace, auditItems: [{ ...trace.auditItems[0], humanDecision: 'private' }] }, reviewAnchor, 0)).toThrow()
+  })
+  it('RAD-015: admits IN_PRINCIPLE, tracked records without source text, evidence and the server next steps', () => {
+    const row = qualifiedFixture()
+    const tracked = { ...row, state: 'IN_PRINCIPLE', sourceHash: '', blockers: ['EXACT_SOURCE_BYTES_MISSING'], evidence: { sourceLocator: 'synthetic/press', note: 'FICTIONAL\nnote' }, nextStates: ['ADOPTED'] }
+    expect(decodeQualification(tracked, row.ruleId).state).toBe('IN_PRINCIPLE')
+    // Only IN_REVIEW/IN_PRINCIPLE may lack the source text; any other blocker after draft is a contract error.
+    expect(() => decodeQualification({ ...tracked, state: 'ADOPTED', nextStates: ['AWAITING', 'FUTURE_EFFECTIVE'] }, row.ruleId)).toThrow()
+    expect(() => decodeQualification({ ...tracked, blockers: ['PUBLISHER_MISSING'] }, row.ruleId)).toThrow()
+    // The server's next steps must be the fixed order; a forged jump is rejected.
+    expect(() => decodeQualification({ ...tracked, nextStates: ['IN_FORCE'] }, row.ruleId)).toThrow()
+    expect(() => decodeQualification({ ...tracked, evidence: { sourceLocator: '', note: 'x' } }, row.ruleId)).toThrow()
+    expect(() => decodeQualification({ ...row, evidence: null }, row.ruleId)).toThrow() // evidence without nextStates
+    expect(validContent({ ...row.content, primarySource: { issuer: null, instrument: null, sourceLocator: 'synthetic/p', kind: 'OFFICIAL' } })).toBe(false)
+    expect(validContent({ ...row.content, primarySource: { issuer: null, instrument: null, sourceLocator: 'synthetic/p', kind: 'PRIMARY' } })).toBe(true)
+    expect(transitionEvidence(' synthetic/x ', '  ')).toBeNull()
+    expect(transitionEvidence(' synthetic/x ', ' note ')).toEqual({ sourceLocator: 'synthetic/x', note: 'note' })
+    expect(nextStates.ADOPTED).toEqual(['AWAITING', 'FUTURE_EFFECTIVE']); expect(nextStates.SUPERSEDED).toEqual([])
   })
 })

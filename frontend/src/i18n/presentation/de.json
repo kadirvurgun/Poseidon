@@ -213,7 +213,10 @@
    "mfa_required": "The sign-in policy requires a second step. Turn on another verification method before turning this one off.",
    "email_unverified": "Verify your e-mail address before using it for sign-in codes.",
    "mail_not_configured": "E-mail delivery is not configured on this installation, so no link was sent. Contact the system administrator.",
-   "status_unchanged": "Das Schiff hat diesen Status bereits; nichts wurde geändert."
+   "status_unchanged": "Das Schiff hat diesen Status bereits; nichts wurde geändert.",
+   "second_person_required": "Dieser Schritt muss von einer anderen Person erfasst werden als der vorherige Schritt.",
+   "transition_evidence_required": "Geben Sie für diesen Schritt die Fundstelle des Nachweises und eine Notiz ein.",
+   "primary_source_required": "Verknüpfen Sie vor der förmlichen Annahme den Primärtext (herausgebende Stelle, Fundstelle). Ohne ihn kann der Datensatz höchstens bis „Grundsätzlich gebilligt“ fortschreiten."
   }
  },
  "code": {
