@@ -618,7 +618,8 @@
     "CreatePartCatalogItem": "PREPARATION_COMMAND",
     "UpdatePartCatalogItem": "PREPARATION_COMMAND",
     "ChangePartCatalogItemStatus": "PREPARATION_COMMAND",
-    "DeletePartCatalogItem": "PREPARATION_COMMAND"
+    "DeletePartCatalogItem": "PREPARATION_COMMAND",
+    "ChangeVesselRegistryParticulars": "PREPARATION_COMMAND"
   },
   "reasonCodes": [
     "PREPARATION_COMMAND",

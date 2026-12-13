@@ -18,7 +18,9 @@ public static class VesselRegistryPolicy
     public const int ReasonLimit = 500;
     public static readonly string[] Statuses = [Active, Retired];
     // MD-02 adds the tenant classification columns (fleet group and catalog vessel type, ordered by their code).
-    public static readonly string[] SortKeys = ["code", "name", "kind", "company", "status", "imo", "flag", "shipType", "gt", "fleetGroup", "vesselType"];
+    // MD-01 registry particulars add imoNumber, mmsi and callSign (stored on the vessel, sorted in SQL).
+    public static readonly string[] SortKeys = ["code", "name", "kind", "company", "status", "imo", "flag", "shipType", "gt", "fleetGroup", "vesselType",
+        "imoNumber", "mmsi", "callSign"];
     // Sorting/searching on profile particulars happens in memory after the scoped query; this bounds that path.
     public const int InMemoryLimit = 2000;
 

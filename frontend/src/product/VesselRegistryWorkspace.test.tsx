@@ -3,10 +3,10 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { changeAppLanguage } from '../i18n'
 import { defaultGridQuery } from '../components/patterns'
-import { classificationFailure, loadAllClassification, VesselRegistryWorkspace } from './VesselRegistryWorkspace'
+import { classificationFailure, loadAllClassification, particularsFieldText, VesselRegistryWorkspace } from './VesselRegistryWorkspace'
 import { ApiError } from './api'
 import { localizedCopy } from '../i18n/messages'
-import { decodeRegistryPage, readRegistryRoute, registryPath } from './vessel-registry-api'
+import { decodeRegistryPage, isImoNumber, particularsDraft, readParticulars, readRegistryRoute, registryPath } from './vessel-registry-api'
 import { menuPlace, visibleMenu } from './menu-v2'
 
 // MD-01: Tanımlamalar › Gemiler ve römorkörler. Mocked API only; synthetic ids and names, no credential exists.
@@ -16,8 +16,16 @@ const companyId = '33333333-3333-4333-8333-333333333333'
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
 const row = (patch: Record<string, unknown> = {}) => ({ id: shipId, code: 'SYN-SHIP-01', name: 'Sentetik Ege', kind: 'Ship', companyId, companyCode: 'SYN', companyName: 'Sentetik Denizcilik',
   status: 'Active', statusChangedAt: null, statusReason: null, version: 4, canEdit: true, canManage: true,
-  imo: '9074729', flag: 'TR', shipType: 'Bulk carrier', classSociety: 'Synthetic Class', grossTonnage: 12000, particularsWithheld: false, ...patch })
-const tug = row({ id: tugId, code: 'SYN-TUG-01', name: 'Sentetik Kartal', kind: 'Tug', imo: null, flag: null, shipType: null, classSociety: null, grossTonnage: null, particularsWithheld: true })
+  imo: '9074729', flag: 'TR', shipType: 'Bulk carrier', classSociety: 'Synthetic Class', grossTonnage: 12000, particularsWithheld: false,
+  registryParticulars: particulars(), ...patch })
+// MD-01 registry particulars: FICTIONAL values (IMO with a valid check digit, MMSI on the unallocated MID 200).
+function particulars(patch: Record<string, unknown> = {}) {
+  return { imoNumber: '9074729', mmsi: '200000019', callSign: 'FIC0001', grossTonnage: 12000, netTonnage: 6400, deadweight: 17500,
+    buildYear: 2011, portOfRegistry: 'KURGUSAL Liman A', bollardPullTonnes: null, ...patch }
+}
+const unknownParticulars = { imoNumber: null, mmsi: null, callSign: null, grossTonnage: null, netTonnage: null, deadweight: null, buildYear: null, portOfRegistry: null, bollardPullTonnes: null }
+const tug = row({ id: tugId, code: 'SYN-TUG-01', name: 'Sentetik Kartal', kind: 'Tug', imo: null, flag: null, shipType: null, classSociety: null, grossTonnage: null, particularsWithheld: true,
+  registryParticulars: unknownParticulars })
 let session: Record<string, unknown>
 const fetcher = vi.fn()
 let posts: { url: string; body: unknown; headers: Record<string, string> }[] = []
@@ -72,6 +80,8 @@ describe('VesselRegistryWorkspace', () => {
     render(<VesselRegistryWorkspace/>)
     const grid = await screen.findByRole('row', { name: 'SYN-SHIP-01 Sentetik Ege' })
     expect(within(grid).getByText('9074729')).toBeInTheDocument()
+    expect(within(grid).getByText('200000019')).toBeInTheDocument()
+    expect(within(grid).getByText('FIC0001')).toBeInTheDocument()
     expect(within(grid).getByText('Aktif')).toBeInTheDocument()
     const tugRow = screen.getByRole('row', { name: 'SYN-TUG-01 Sentetik Kartal' })
     expect(within(tugRow).getAllByText('Gizli').length).toBeGreaterThan(0)
@@ -194,5 +204,87 @@ describe('vessel classification refusals', () => {
     expect(classificationFailure(c, new ApiError(400, 'validation_failed', { fleetGroupId: ['unknown_reference'] }))).toBe(c.classUnknown)
     expect(classificationFailure(c, new ApiError(400, 'validation_failed', {}))).toBe(c.classInvalid)
     expect(classificationFailure(c, new ApiError(409, 'version_conflict'))).toBe(c.versionConflict)
+  })
+})
+
+// MD-01 registry particulars: decoder, client-side rules mirroring VesselRegistryParticularsPolicy, read view and the edit form.
+describe('vessel registry particulars', () => {
+  const c = localizedCopy('VesselRegistryWorkspace_tsx_copy').tr
+  it('decodes the registry particulars strictly and sorts on the registry identifiers on the server', () => {
+    expect(decodeRegistryPage({ items: [row()], offset: 0, limit: 25, total: 1 }).items[0].registryParticulars).toMatchObject({ imoNumber: '9074729', mmsi: '200000019' })
+    expect(() => decodeRegistryPage({ items: [row({ registryParticulars: undefined })], offset: 0, limit: 25, total: 1 })).toThrow()
+    expect(() => decodeRegistryPage({ items: [row({ registryParticulars: particulars({ grossTonnage: '12000' }) })], offset: 0, limit: 25, total: 1 })).toThrow()
+    for (const sort of ['imoNumber', 'mmsi', 'callSign']) expect(registryPath({ ...defaultGridQuery, sort })).toContain(`sort=${sort}`)
+  })
+  it('checks the IMO check digit and the field formats; empty fields stay unknown, never 0', () => {
+    expect(isImoNumber('9074729')).toBe(true)
+    expect(isImoNumber('9074728')).toBe(false)
+    expect(isImoNumber('1000019')).toBe(true)
+    const empty = particularsDraft(unknownParticulars as never)
+    expect(readParticulars(empty, false, 2026)).toEqual({ value: unknownParticulars, errors: {} })
+    const ok = readParticulars({ ...empty, imoNumber: 'IMO 9074729', mmsi: '200000019', callSign: 'fic 0001', grossTonnage: '12000', netTonnage: '6400,5', buildYear: '2011', portOfRegistry: ' Valletta ' }, false, 2026)
+    expect(ok.value).toEqual({ ...unknownParticulars, imoNumber: '9074729', mmsi: '200000019', callSign: 'FIC0001', grossTonnage: 12000, netTonnage: 6400.5, buildYear: 2011, portOfRegistry: 'Valletta' })
+    const bad = readParticulars({ ...empty, imoNumber: '9074728', mmsi: '2000', callSign: '1234', grossTonnage: '0', deadweight: '1.234', buildYear: '1700', portOfRegistry: 'a\nb' }, false, 2026)
+    expect(bad.value).toBeNull()
+    expect(bad.errors).toEqual({ imoNumber: 'invalid_check_digit', mmsi: 'nine_digits_required', callSign: 'invalid_call_sign', grossTonnage: 'out_of_range',
+      deadweight: 'too_many_decimals', buildYear: 'out_of_range', portOfRegistry: 'invalid_length_or_control' })
+    expect(readParticulars({ ...empty, imoNumber: '12345' }, false, 2026).errors.imoNumber).toBe('seven_digits_required')
+    expect(readParticulars({ ...empty, grossTonnage: '100', netTonnage: '101' }, false, 2026).errors.netTonnage).toBe('exceeds_gross_tonnage')
+    // Bollard pull is read for a tug only.
+    expect(readParticulars({ ...empty, bollardPullTonnes: '65' }, true, 2026).value?.bollardPullTonnes).toBe(65)
+    expect(readParticulars({ ...empty, bollardPullTonnes: '65' }, false, 2026).value?.bollardPullTonnes).toBeNull()
+    expect(particularsFieldText(c, 'imoNumber', 'invalid_check_digit', 2026)).toBe(c.errImoCheck)
+    expect(particularsFieldText(c, 'buildYear', 'out_of_range', 2026)).toBe(c.errBuildYear.replace('{{max}}', '2031'))
+    expect(particularsFieldText(c, 'mmsi', 'unknown_code', 2026)).toBe(c.registryInvalid)
+  })
+  it('shows the registry particulars on the record and says when the regulatory profile records another IMO number', async () => {
+    fetcher.mockImplementation(async (url: string) => {
+      if (url.endsWith('auth/session')) return json(session)
+      if (url.includes('/workspace')) return json({ destinations: [], canSearch: false, canWriteRegulatory: false })
+      if (url.endsWith(`/vessel-registry/${shipId}`)) return json(row({ imo: '1000019' }))
+      if (url.includes('fleet-groups') || url.includes('vessel-types')) return json({ items: [], offset: 0, limit: 100, total: 0 })
+      return json({}, 404)
+    })
+    history.replaceState(null, '', `/app/vessel-registry/${shipId}`)
+    render(<VesselRegistryWorkspace/>)
+    const section = (await screen.findByRole('heading', { name: c.registryTitle })).closest('section') as HTMLElement
+    expect(within(section).getByText('200000019')).toBeInTheDocument()
+    expect(within(section).getByText('KURGUSAL Liman A')).toBeInTheDocument()
+    expect(within(section).getByRole('note')).toHaveTextContent('1000019')
+    expect(within(section).queryByText(c.colBollardPull)).not.toBeInTheDocument()
+  })
+  it('saves the whole record with the expected version and idempotency key and marks a duplicate IMO on its field', async () => {
+    const user = userEvent.setup()
+    let duplicate = true
+    fetcher.mockImplementation(async (url: string, init?: RequestInit) => {
+      if (url.endsWith('auth/session')) return json(session)
+      if (url.includes('/workspace')) return json({ destinations: [], canSearch: false, canWriteRegulatory: false })
+      if (init?.method === 'POST' && url.endsWith('/registry-particulars')) {
+        posts.push({ url, body: JSON.parse(String(init.body)), headers: init.headers as Record<string, string> })
+        if (duplicate) { duplicate = false; return json({ code: 'duplicate_imo', errors: { imoNumber: ['duplicate_imo'] } }, 409) }
+        return json(row({ kind: 'Tug', version: 5, registryParticulars: particulars({ imoNumber: '1000021', bollardPullTonnes: 65 }) }))
+      }
+      if (url.endsWith(`/vessel-registry/${shipId}`)) return json(row({ kind: 'Tug', registryParticulars: unknownParticulars }))
+      if (url.endsWith(`/vessels/${shipId}`)) return json({ id: shipId, companyId, code: 'SYN-SHIP-01', name: 'Sentetik Ege', kind: 'Tug', version: 4, canEdit: true, status: 'Active' })
+      return json({}, 404)
+    })
+    history.replaceState(null, '', `/app/vessel-registry/${shipId}/edit`)
+    render(<VesselRegistryWorkspace/>)
+    const form = (await screen.findByRole('heading', { name: c.registryTitle })).closest('section') as HTMLElement
+    await user.type(within(form).getByLabelText(c.colImo), '1000018')
+    await user.click(within(form).getByRole('button', { name: c.saveRegistry }))
+    expect(within(form).getByText(c.errImoCheck)).toBeInTheDocument()
+    expect(posts).toHaveLength(0)
+    await user.clear(within(form).getByLabelText(c.colImo))
+    await user.type(within(form).getByLabelText(c.colImo), '1000021')
+    await user.type(within(form).getByLabelText(c.colBollardPull), '65')
+    await user.click(within(form).getByRole('button', { name: c.saveRegistry }))
+    expect(await within(form).findByText(c.errImoDuplicate)).toBeInTheDocument()
+    expect(posts[0].url).toBe(`/api/v1/vessels/${shipId}/registry-particulars`)
+    expect(posts[0].body).toEqual({ ...unknownParticulars, imoNumber: '1000021', bollardPullTonnes: 65, expectedVersion: 4 })
+    expect(posts[0].headers['Idempotency-Key']).toMatch(/^[0-9a-f-]{36}$/)
+    await user.click(within(form).getByRole('button', { name: c.saveRegistry }))
+    expect(await within(form).findByText(c.registrySaved)).toBeInTheDocument()
+    expect(posts).toHaveLength(2)
   })
 })

@@ -218,7 +218,8 @@
    "status_unchanged": "El buque ya tiene este estado; no se cambió nada.",
    "second_person_required": "Este paso debe registrarlo una persona distinta de la del paso anterior.",
    "transition_evidence_required": "Introduzca la referencia de la fuente de evidencia y una nota para este paso.",
-   "primary_source_required": "Vincule el texto primario (organismo emisor, referencia) antes de la adopción formal. Sin él, el registro puede avanzar como máximo hasta «Aprobado en principio»."
+   "primary_source_required": "Vincule el texto primario (organismo emisor, referencia) antes de la adopción formal. Sin él, el registro puede avanzar como máximo hasta «Aprobado en principio».",
+   "duplicate_imo": "Este número OMI ya está registrado en otro buque. Revise el número o el registro del otro buque."
   }
  },
  "code": {

@@ -12,6 +12,7 @@ The master data page where you define your company's vessels and tugs. When you 
 
 ## Who uses it
 - **Tenant administrator / fleet manager:** adds vessels and tugs, edits the definition, retires them.
+- **Vessel editor:** records the registry particulars (IMO number, MMSI, call sign, tonnage) of the vessels they may edit.
 - **Other users:** view the list and the vessel particulars.
 
 ## Before you start
@@ -19,9 +20,9 @@ The master data page where you define your company's vessels and tugs. When you 
 - Creating a record needs tenant-wide directory management; without it the **New** button is not shown.
 
 ## Step by step
-1. The list shows the whole fleet. Search looks in code, name and IMO; **Column filters** select kind and status; click a column header to sort.
+1. The list shows the whole fleet with its IMO number, MMSI and call sign. Search looks in code, name, IMO number, MMSI and call sign; **Column filters** select kind and status; click a column header to sort (values not yet recorded sort last).
 2. Use **New**, enter code, name, kind (ship/tug) and company, and save.
-3. On the record, **Edit vessel particulars** opens the regulatory profile, where IMO, flag, type, class and tonnage are entered with their source.
+3. On the record, **Edit registry particulars** opens the form for IMO number, MMSI, call sign, port of registry, build year, GT, NT, DWT and, for a tug, bollard pull. Every field is optional; leave unknown values empty. **Edit vessel particulars** opens the regulatory profile, where the values used for applicability (IMO, flag, type, class, tonnage) are entered with their source.
 4. Double-click a row, or select it and press **View**, to open the record; **Edit** changes the code and name.
 5. Select a vessel that left service, press **Retire** and write a reason. **Reactivate** on the record page reverses it.
 6. **Export** downloads the list as CSV.
@@ -30,14 +31,19 @@ The master data page where you define your company's vessels and tugs. When you 
 - **Active:** the vessel is in service.
 - **Retired:** the vessel left service; its records and audit trail are kept.
 - **Withheld:** the particulars are tied to a construction file you may not read.
-- **—:** not entered yet or unknown; unknown never counts as "none".
+- **—:** not entered yet or unknown; unknown never counts as "none" or 0.
+- **Different IMO number in the regulatory profile:** the registry and the profile disagree; check which is correct. Neither is changed automatically.
 
 ## What you cannot do / caution
 - A vessel record is never deleted, only retired.
 - The kind (ship/tug) cannot change after creation.
+- An IMO number whose check digit does not match is refused, and one IMO number can belong to only one vessel of your company.
+- Registry particulars are declared values, not verified evidence: applicability uses the regulatory profile and tug planning uses the measured bollard pull.
 
 ## If something goes wrong
 - **Someone else changed this record:** refresh and try again.
 - **You are not allowed to do this:** contact your tenant administrator.
+- **The check digit of this IMO number does not match:** compare the number with the certificate; a typing error is the usual cause.
+- **Another vessel already has this IMO number:** find that vessel with the search box and correct the wrong record.
 
 ## Related pages

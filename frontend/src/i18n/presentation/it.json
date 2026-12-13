@@ -218,7 +218,8 @@
    "status_unchanged": "La nave è già in questo stato; nulla è stato modificato.",
    "second_person_required": "Questo passo deve essere registrato da una persona diversa da quella del passo precedente.",
    "transition_evidence_required": "Inserisci il riferimento della fonte di prova e una nota per questo passo.",
-   "primary_source_required": "Collega il testo primario (ente emittente, riferimento) prima dell’adozione formale. Senza di esso il record può avanzare al massimo fino ad «Approvato in linea di principio»."
+   "primary_source_required": "Collega il testo primario (ente emittente, riferimento) prima dell’adozione formale. Senza di esso il record può avanzare al massimo fino ad «Approvato in linea di principio».",
+   "duplicate_imo": "Questo numero IMO è già registrato su un'altra nave. Controllate il numero o la scheda dell'altra nave."
   }
  },
  "code": {

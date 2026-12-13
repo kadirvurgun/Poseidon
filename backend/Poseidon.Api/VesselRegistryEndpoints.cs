@@ -20,7 +20,12 @@ public sealed record VesselStatusCommand(string? Status, string? Reason, uint? E
 public sealed record VesselRegistryRowDto(Guid Id, string Code, string Name, string Kind, Guid CompanyId, string? CompanyCode, string? CompanyName,
     string Status, DateTimeOffset? StatusChangedAt, string? StatusReason, uint Version, bool CanEdit, bool CanManage,
     string? Imo, string? Flag, string? ShipType, string? ClassSociety, decimal? GrossTonnage, bool ParticularsWithheld,
-    FleetClassificationRefDto? FleetGroup, FleetClassificationRefDto? VesselType);
+    FleetClassificationRefDto? FleetGroup, FleetClassificationRefDto? VesselType, VesselRegistryParticularsDto RegistryParticulars);
+// MD-01 registry particulars recorded on the vessel definition itself (null = not recorded, never 0). Customer-declared master data,
+// readable by every reader of the row; distinct from the regulatory profile particulars above (imo, flag, shipType, classSociety,
+// grossTonnage), which stay the applicability source with their own provenance and withholding.
+public sealed record VesselRegistryParticularsDto(string? ImoNumber, string? Mmsi, string? CallSign, decimal? GrossTonnage, decimal? NetTonnage,
+    decimal? Deadweight, int? BuildYear, string? PortOfRegistry, decimal? BollardPullTonnes);
 // MD-02: the tenant classification the vessel carries (null when none). Status tells a retired definition apart.
 public sealed record FleetClassificationRefDto(Guid Id, string Code, string Name, string Status);
 public sealed record VesselRegistryPageDto(VesselRegistryRowDto[] Items, int Offset, int Limit, int Total);
@@ -34,7 +39,7 @@ public static class VesselRegistryEndpoints
     {
         var registry = app.MapGroup("/api/v1/vessel-registry").RequireAuthorization("DirectoryRead");
         registry.MapGet("", List).WithName("ListVesselRegistry")
-            .WithDescription("Fleet registry grid: tenant/vessel-scoped ships and tugs with status, profile particulars and the tenant classification (fleet group, catalog vessel type). q searches code, name and readable IMO; fleetGroup/vesselType take a definition id or \"none\"; company takes a company id.")
+            .WithDescription("Fleet registry grid: tenant/vessel-scoped ships and tugs with status, profile particulars, registry particulars (IMO number, MMSI, call sign, tonnages, build year, port of registry, bollard pull) and the tenant classification (fleet group, catalog vessel type). q searches code, name, the registry IMO number, MMSI and call sign and the readable profile IMO; fleetGroup/vesselType take a definition id or \"none\"; company takes a company id.")
             .Produces<VesselRegistryPageDto>().Produces(400).Produces(401).Produces(403).Produces(503);
         registry.MapGet("/{id:guid}", Get).WithName("GetVesselRegistryRow")
             .Produces<VesselRegistryRowDto>().Produces(401).Produces(403).Produces(404).Produces(503);
@@ -44,6 +49,7 @@ public static class VesselRegistryEndpoints
             .WithDescription("Retire or reactivate a vessel (it is never deleted). Tenant-wide directory manager only; antiforgery, a 16–80 character Idempotency-Key and expectedVersion required; a retirement requires a reason. Stale changes return 409.")
             .Accepts<VesselStatusCommand>("application/json").Produces<VesselRegistryRowDto>()
             .ProducesProblem(400).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409).Produces(401).Produces(503);
+        app.MapVesselRegistryParticulars();
     }
 
     private static TrustedActor Actor(HttpContext http) => http.RequestServices.GetRequiredService<ActorResolver>().Resolve(http.User)!;
@@ -70,6 +76,15 @@ public static class VesselRegistryEndpoints
         public string? VesselTypeCode { get; init; }
         public string? VesselTypeName { get; init; }
         public string? VesselTypeStatus { get; init; }
+        public string? ImoNumber { get; init; }
+        public string? Mmsi { get; init; }
+        public string? CallSign { get; init; }
+        public decimal? GrossTonnage { get; init; }
+        public decimal? NetTonnage { get; init; }
+        public decimal? Deadweight { get; init; }
+        public int? BuildYear { get; init; }
+        public string? PortOfRegistry { get; init; }
+        public decimal? BollardPullTonnes { get; init; }
     }
 
     private static IQueryable<Head> Heads(TrustedActor actor, PoseidonDbContext db)
@@ -88,7 +103,9 @@ public static class VesselRegistryEndpoints
             VesselTypeId = v.VesselTypeId,
             VesselTypeCode = db.VesselTypes.Where(t => t.Id == v.VesselTypeId).Select(t => t.Code).FirstOrDefault(),
             VesselTypeName = db.VesselTypes.Where(t => t.Id == v.VesselTypeId).Select(t => t.Name).FirstOrDefault(),
-            VesselTypeStatus = db.VesselTypes.Where(t => t.Id == v.VesselTypeId).Select(t => t.Status).FirstOrDefault() });
+            VesselTypeStatus = db.VesselTypes.Where(t => t.Id == v.VesselTypeId).Select(t => t.Status).FirstOrDefault(),
+            ImoNumber = v.ImoNumber, Mmsi = v.Mmsi, CallSign = v.CallSign, GrossTonnage = v.GrossTonnage, NetTonnage = v.NetTonnage,
+            Deadweight = v.Deadweight, BuildYear = v.BuildYear, PortOfRegistry = v.PortOfRegistry, BollardPullTonnes = v.BollardPullTonnes });
     }
 
     // Same withholding rule as RegulatoryDraftEndpoints.ReadCurrent: a draft tied to a construction file is readable only
@@ -116,7 +133,8 @@ public static class VesselRegistryEndpoints
         h.Kind.ToString(), h.CompanyId, h.CompanyCode, h.CompanyName, h.Status, h.StatusChangedAt, h.StatusReason, h.Version,
         actor.CanEditVessel(h.Id), actor.CanManage, p.Values.Imo, p.Values.Flag, p.Values.ShipType, p.Values.ClassSociety, p.Values.GrossTonnage, p.Withheld,
         h.FleetGroupId is { } group && h.FleetGroupCode != null ? new(group, h.FleetGroupCode, h.FleetGroupName!, h.FleetGroupStatus!) : null,
-        h.VesselTypeId is { } type && h.VesselTypeCode != null ? new(type, h.VesselTypeCode, h.VesselTypeName!, h.VesselTypeStatus!) : null);
+        h.VesselTypeId is { } type && h.VesselTypeCode != null ? new(type, h.VesselTypeCode, h.VesselTypeName!, h.VesselTypeStatus!) : null,
+        new(h.ImoNumber, h.Mmsi, h.CallSign, h.GrossTonnage, h.NetTonnage, h.Deadweight, h.BuildYear, h.PortOfRegistry, h.BollardPullTonnes));
 
     private static (VesselParticulars, bool) Lookup(Dictionary<Guid, (VesselParticulars Values, bool Withheld)> map, Guid id) =>
         map.TryGetValue(id, out var value) ? value : (VesselParticulars.None, false);
@@ -174,6 +192,10 @@ public static class VesselRegistryEndpoints
                 "status" => descending ? query.OrderByDescending(x => x.Status) : query.OrderBy(x => x.Status),
                 "fleetGroup" => descending ? query.OrderByDescending(x => x.FleetGroupCode) : query.OrderBy(x => x.FleetGroupCode),
                 "vesselType" => descending ? query.OrderByDescending(x => x.VesselTypeCode) : query.OrderBy(x => x.VesselTypeCode),
+                // Registry particulars: an unrecorded value sorts last in both directions (it is unknown, not empty or zero).
+                "imoNumber" => descending ? query.OrderBy(x => x.ImoNumber == null).ThenByDescending(x => x.ImoNumber) : query.OrderBy(x => x.ImoNumber == null).ThenBy(x => x.ImoNumber),
+                "mmsi" => descending ? query.OrderBy(x => x.Mmsi == null).ThenByDescending(x => x.Mmsi) : query.OrderBy(x => x.Mmsi == null).ThenBy(x => x.Mmsi),
+                "callSign" => descending ? query.OrderBy(x => x.CallSign == null).ThenByDescending(x => x.CallSign) : query.OrderBy(x => x.CallSign == null).ThenBy(x => x.CallSign),
                 _ => descending ? query.OrderByDescending(x => x.Code) : query.OrderBy(x => x.Code)
             };
             var page = await ordered.ThenBy(x => x.Code).ThenBy(x => x.Id).Skip(skip).Take(take).ToArrayAsync(http.RequestAborted);
@@ -182,8 +204,9 @@ public static class VesselRegistryEndpoints
         }
         else
         {
-            // Search on IMO or sort on particulars: bounded in-memory path over the scoped rows (fleets are small).
+            // Search or sort on profile particulars: bounded in-memory path over the scoped rows (fleets are small).
             // Withheld drafts take no part in the IMO match, so a search is never an oracle on restricted content.
+            // Registry particulars (IMO number, MMSI, call sign) are readable by every reader of the row and are matched too.
             var heads = await query.OrderBy(x => x.Code).ThenBy(x => x.Id).Take(VesselRegistryPolicy.InMemoryLimit + 1).ToArrayAsync(http.RequestAborted);
             if (heads.Length > VesselRegistryPolicy.InMemoryLimit) return await Invalid("result_too_large");
             var particulars = await Particulars(actor, db, heads.Select(x => x.Id).ToArray(), http.RequestAborted);
@@ -191,7 +214,8 @@ public static class VesselRegistryEndpoints
             var needle = VesselRegistryPolicy.SearchFold(search);
             if (search != "")
                 rows = rows.Where(r => VesselRegistryPolicy.SearchMatches(r.Code, needle) || VesselRegistryPolicy.SearchMatches(r.Name, needle) ||
-                    (r.Imo?.Contains(search, StringComparison.Ordinal) ?? false));
+                    (r.Imo?.Contains(search, StringComparison.Ordinal) ?? false) || VesselRegistryPolicy.SearchMatches(r.RegistryParticulars.ImoNumber, needle) ||
+                    VesselRegistryPolicy.SearchMatches(r.RegistryParticulars.Mmsi, needle) || VesselRegistryPolicy.SearchMatches(r.RegistryParticulars.CallSign, needle));
             var all = rows.ToArray();
             IComparer<string?> text = StringComparer.OrdinalIgnoreCase;
             IOrderedEnumerable<VesselRegistryRowDto> Order<T>(Func<VesselRegistryRowDto, T> by, IComparer<T>? comparer = null) =>
@@ -214,6 +238,9 @@ public static class VesselRegistryEndpoints
                 "flag" => Known(r => r.Flag, text),
                 "shipType" => Known(r => r.ShipType, text),
                 "gt" => Tonnage(),
+                "imoNumber" => Known(r => r.RegistryParticulars.ImoNumber, StringComparer.Ordinal),
+                "mmsi" => Known(r => r.RegistryParticulars.Mmsi, StringComparer.Ordinal),
+                "callSign" => Known(r => r.RegistryParticulars.CallSign, StringComparer.Ordinal),
                 _ => Order(r => r.Code, StringComparer.Ordinal)
             };
             total = all.Length;

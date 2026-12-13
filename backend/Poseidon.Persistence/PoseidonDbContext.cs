@@ -1042,11 +1042,30 @@ public sealed class PoseidonDbContext(
             b.Property(x => x.Kind).HasConversion<string>().HasMaxLength(16);
             b.Property(x => x.Status).HasMaxLength(16).HasDefaultValue("Active");
             b.Property(x => x.StatusReason).HasMaxLength(500);
+            // MD-01 registry particulars (VesselRegistryParticularsPolicy); all optional, null = unknown.
+            b.Property(x => x.ImoNumber).HasMaxLength(7);
+            b.Property(x => x.Mmsi).HasMaxLength(9);
+            b.Property(x => x.CallSign).HasMaxLength(12);
+            b.Property(x => x.PortOfRegistry).HasMaxLength(100);
+            b.Property(x => x.GrossTonnage).HasPrecision(12, 2);
+            b.Property(x => x.NetTonnage).HasPrecision(12, 2);
+            b.Property(x => x.Deadweight).HasPrecision(12, 2);
+            b.Property(x => x.BollardPullTonnes).HasPrecision(8, 2);
+            // One IMO number identifies one ship: unique per tenant when recorded (vessels without one are not constrained).
+            b.HasIndex(x => new { x.TenantId, x.ImoNumber }).IsUnique().HasFilter("\"ImoNumber\" IS NOT NULL").HasDatabaseName("IX_Vessels_TenantId_ImoNumber");
             b.ToTable(t =>
             {
                 t.HasCheckConstraint("CK_Vessels_Status", "\"Status\" IN ('Active', 'Retired')");
                 // A retirement always records when and why; reactivation keeps the time and may carry a reason.
                 t.HasCheckConstraint("CK_Vessels_Retirement", "\"Status\" = 'Active' OR (\"StatusChangedAt\" IS NOT NULL AND \"StatusReason\" IS NOT NULL)");
+                // Structural backstops of the domain format rules (the IMO check digit is enforced by the domain policy).
+                t.HasCheckConstraint("CK_Vessels_ImoNumber", "\"ImoNumber\" IS NULL OR \"ImoNumber\" ~ '^[0-9]{7}$'");
+                t.HasCheckConstraint("CK_Vessels_Mmsi", "\"Mmsi\" IS NULL OR \"Mmsi\" ~ '^[0-9]{9}$'");
+                t.HasCheckConstraint("CK_Vessels_CallSign", "\"CallSign\" IS NULL OR \"CallSign\" ~ '^[A-Z0-9]{2,12}$'");
+                t.HasCheckConstraint("CK_Vessels_Tonnage", "(\"GrossTonnage\" IS NULL OR \"GrossTonnage\" > 0) AND (\"NetTonnage\" IS NULL OR \"NetTonnage\" > 0) AND " +
+                    "(\"Deadweight\" IS NULL OR \"Deadweight\" > 0) AND (\"NetTonnage\" IS NULL OR \"GrossTonnage\" IS NULL OR \"NetTonnage\" <= \"GrossTonnage\")");
+                t.HasCheckConstraint("CK_Vessels_BuildYear", "\"BuildYear\" IS NULL OR \"BuildYear\" >= 1850");
+                t.HasCheckConstraint("CK_Vessels_BollardPull", "\"BollardPullTonnes\" IS NULL OR (\"BollardPullTonnes\" > 0 AND \"Kind\" = 'Tug')");
             });
             b.Property(x => x.Version).IsRowVersion();
             b.HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
@@ -1263,7 +1282,7 @@ public sealed class PoseidonDbContext(
         "VesselTypeCreate" or "VesselTypeUpdate" or "VesselTypeStatusChange" => TenantResource(VesselTypes, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
         // MD-04: a deleted catalog part is gone when its receipt is written; ownership was checked under the tenant filter before delete.
         "PartCatalogCreate" or "PartCatalogUpdate" or "PartCatalogStatusChange" => TenantResource(PartCatalogItems, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
-        "VesselCreate" or "VesselUpdate" or "VesselStatusChange" or "VesselClassificationChange" => OwnedVessel(Vessels, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.Id, asynchronous, ct),
+        "VesselCreate" or "VesselUpdate" or "VesselStatusChange" or "VesselClassificationChange" or "VesselParticularsChange" => OwnedVessel(Vessels, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.Id, asynchronous, ct),
         "ProfileSave" => OwnedVessel(RegulatoryDrafts, x => x.TenantId == r.TenantId && x.VesselId == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "CrewCatalogSave" => OwnedVessel(CrewCatalogHeads, x => x.TenantId == r.TenantId && x.VesselId == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "CrewSave" => OwnedVessel(CrewAssignments, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),

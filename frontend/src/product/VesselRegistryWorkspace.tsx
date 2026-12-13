@@ -8,13 +8,16 @@ import { DirectoryEditor } from './DirectoryEditor'
 import { EntityBackLink, EntityWorkspace, failureKind, useCommandKey, useRecord, useServerList } from './EntityWorkspace'
 import { EnterprisePageHeader } from './EnterprisePatterns'
 import { listClassification, type ClassificationResource, type ClassificationRow } from './classification-api'
-import { listRegistry, registryRow, setVesselClassification, setVesselStatus, type RegistryRef, type RegistryRow } from './vessel-registry-api'
+import { listRegistry, particularsDraft, readParticulars, registryRow, setRegistryParticulars, setVesselClassification, setVesselStatus,
+  type ParticularsDraft, type ParticularsField, type RegistryRef, type RegistryRow } from './vessel-registry-api'
 
 // MD-01 (docs/analysis/product-ux-gap-20261211.md): "Tanımlamalar › Gemiler ve römorkörler".
 // The customer defines its own fleet here: the page opens on the fleet-wide grid (search, column filters, sort, paging,
-// New / View / Edit / Retire / Export), a row opens the definition record and the particulars (IMO, flag, type, class,
-// tonnage) stay in the regulatory profile with their source (one source of truth, no second copy). Every command is
-// re-checked by the server; a retired vessel is never deleted. The page frame and address rule are the UX-02 shell.
+// New / View / Edit / Retire / Export), a row opens the definition record. The registry particulars (IMO number with check
+// digit, MMSI, call sign, tonnages, build year, port of registry, tug bollard pull) are the company's declared master data on
+// the definition; the regulatory profile keeps the particulars applicability uses, with their source and verification state,
+// and a disagreement between the two IMO numbers is shown, never silently reconciled. Every command is re-checked by the
+// server; a retired vessel is never deleted. The page frame and address rule are the UX-02 shell.
 const registryCopy = localizedCopy('VesselRegistryWorkspace_tsx_copy')
 const base = '/app/vessel-registry'
 // MD-02 field codes of POST /vessels/{id}/classification (FleetClassificationPolicy): say what is wrong with the choice.
@@ -91,7 +94,10 @@ function RegistryList({ session, go }: { session: api.Session | null; go: (href:
     { key: 'kind', header: c.colKind, value: r => r.kind, cell: r => kindLabel(r.kind), sortable: true,
       filter: { kind: 'select', options: [{ value: 'Ship', label: c.kindShip }, { value: 'Tug', label: c.kindTug }] } },
     { key: 'company', header: c.colCompany, value: r => r.companyName || r.companyCode, sortable: true },
-    { key: 'imo', header: c.colImo, value: r => r.imo, cell: r => particular(r, r.imo), sortable: true },
+    // MD-01 registry particulars (recorded on the definition; readable with the row).
+    { key: 'imoNumber', header: c.colImo, value: r => r.registryParticulars.imoNumber, cell: r => r.registryParticulars.imoNumber ?? '—', sortable: true },
+    { key: 'mmsi', header: c.colMmsi, value: r => r.registryParticulars.mmsi, cell: r => r.registryParticulars.mmsi ?? '—', sortable: true },
+    { key: 'callSign', header: c.colCallSign, value: r => r.registryParticulars.callSign, cell: r => r.registryParticulars.callSign ?? '—', sortable: true },
     { key: 'flag', header: c.colFlag, value: r => r.flag, cell: r => particular(r, r.flag), sortable: true },
     { key: 'shipType', header: c.colType, value: r => r.shipType, cell: r => particular(r, r.shipType), sortable: true },
     { key: 'gt', header: c.colGt, value: r => r.grossTonnage, cell: r => particular(r, r.grossTonnage), sortable: true, align: 'end' },
@@ -157,6 +163,7 @@ function RegistryRecord({ id, edit, retire, session, go, onDirty }: { id: string
     <BackLink go={go}/>
     {session && vessel ? <DirectoryEditor target={{ resource: 'vessels', record: vessel }} language={language} csrf={session.csrfToken} onDirty={onDirty} onSaving={() => {}}
       onCancel={() => { onDirty(false); go(`${base}/${r.id}`) }} onReload={reload} onSaved={saved => { onDirty(false); go(`${base}/${saved.id}`) }}/> : <p role="status">…</p>}
+    {r.canEdit && <RegistryParticularsForm row={r} session={session} onSaved={updated => setRow({ state: 'ready', data: updated })} onDirty={onDirty}/>}
   </>
   const fact = (label: string, value: string | number | null) => <div><dt>{label}</dt><dd>{r.particularsWithheld && label !== c.colCode ? c.withheld : value ?? '—'}</dd></div>
   return <>
@@ -184,6 +191,7 @@ function RegistryRecord({ id, edit, retire, session, go, onDirty }: { id: string
         {r.status === 'Retired' && r.statusReason && <div><dt>{c.retireReason}</dt><dd>{r.statusReason}</dd></div>}
       </dl>
     </section>
+    <RegistryParticularsView row={r} go={go}/>
     <ClassificationSection row={r} session={session} onSaved={updated => setRow({ state: 'ready', data: updated })} onDirty={onDirty}/>
     <section className="vessel-registry__section" aria-labelledby="vr-particulars">
       <h2 id="vr-particulars">{c.particularsTitle}</h2>
@@ -256,6 +264,103 @@ function ClassificationSection({ row, session, onSaved, onDirty }: { row: Regist
         </div>
         <div className="vessel-registry__actions"><Button disabled={busy || !changed} onClick={() => void save()}>{c.saveClassification}</Button></div>
       </>}
+    {note && <p role="status">{note}</p>}
+    {failure && <p role="alert">{failure}</p>}
+  </section>
+}
+
+const formatAmount = (language: string, value: number | null, unit = '') => value === null ? '—' : value.toLocaleString(language) + unit
+
+/** MD-01 registry particulars, read view. An unrecorded value is "—" (unknown), never 0. */
+function RegistryParticularsView({ row, go }: { row: RegistryRow; go: (href: string) => void }) {
+  const [language] = useAppLanguage(), c = registryCopy[language]
+  const p = row.registryParticulars
+  // The regulatory profile keeps its own IMO with its source; a different value is said, not reconciled.
+  const differs = p.imoNumber !== null && !row.particularsWithheld && row.imo !== null && row.imo !== p.imoNumber
+  return <section className="vessel-registry__section" aria-labelledby="vr-registry">
+    <h2 id="vr-registry">{c.registryTitle}</h2>
+    <dl className="vessel-registry__facts">
+      <div><dt>{c.colImo}</dt><dd>{p.imoNumber ?? '—'}</dd></div>
+      <div><dt>{c.colMmsi}</dt><dd>{p.mmsi ?? '—'}</dd></div>
+      <div><dt>{c.colCallSign}</dt><dd>{p.callSign ?? '—'}</dd></div>
+      <div><dt>{c.colPort}</dt><dd>{p.portOfRegistry ?? '—'}</dd></div>
+      <div><dt>{c.colBuildYear}</dt><dd>{p.buildYear ?? '—'}</dd></div>
+      <div><dt>{c.colGt}</dt><dd>{formatAmount(language, p.grossTonnage)}</dd></div>
+      <div><dt>{c.colNt}</dt><dd>{formatAmount(language, p.netTonnage)}</dd></div>
+      <div><dt>{c.colDwt}</dt><dd>{formatAmount(language, p.deadweight, ' t')}</dd></div>
+      {row.kind === 'Tug' && <div><dt>{c.colBollardPull}</dt><dd>{formatAmount(language, p.bollardPullTonnes, ' t')}</dd></div>}
+    </dl>
+    {differs && <p role="note" data-tone="warning">{c.imoDiffers.replace('{{value}}', row.imo!)}</p>}
+    <p className="vessel-registry__hint">{c.registryHint}</p>
+    {row.canEdit && <p><a href={`${base}/${row.id}/edit`} onClick={e => { e.preventDefault(); go(`${base}/${row.id}/edit`) }}>{c.registryEdit}</a></p>}
+  </section>
+}
+
+/** Server/client field codes of the registry particulars → the sentence under the field. */
+export const particularsFieldText = (c: typeof registryCopy['tr'], field: ParticularsField, code: string, currentYear: number) => field === 'buildYear' && code === 'out_of_range'
+  ? c.errBuildYear.replace('{{max}}', String(currentYear + 5)) : ({
+  seven_digits_required: c.errImoDigits, invalid_check_digit: c.errImoCheck, duplicate_imo: c.errImoDuplicate, nine_digits_required: c.errMmsi,
+  invalid_call_sign: c.errCallSign, out_of_range: c.errRange, too_many_decimals: c.errDecimals, exceeds_gross_tonnage: c.errNtExceedsGt,
+  invalid_length_or_control: c.errPort, tug_only: c.errTugOnly,
+} as Record<string, string>)[code] ?? c.registryInvalid
+
+const particularFields: readonly { key: ParticularsField; label: (c: typeof registryCopy['tr']) => string; mode: 'text' | 'numeric' | 'decimal'; max: number; tug?: true }[] = [
+  { key: 'imoNumber', label: c => c.colImo, mode: 'numeric', max: 12 },
+  { key: 'mmsi', label: c => c.colMmsi, mode: 'numeric', max: 9 },
+  { key: 'callSign', label: c => c.colCallSign, mode: 'text', max: 16 },
+  { key: 'portOfRegistry', label: c => c.colPort, mode: 'text', max: 100 },
+  { key: 'buildYear', label: c => c.colBuildYear, mode: 'numeric', max: 4 },
+  { key: 'grossTonnage', label: c => c.colGt, mode: 'decimal', max: 16 },
+  { key: 'netTonnage', label: c => c.colNt, mode: 'decimal', max: 16 },
+  { key: 'deadweight', label: c => c.colDwt, mode: 'decimal', max: 16 },
+  { key: 'bollardPullTonnes', label: c => c.colBollardPull, mode: 'decimal', max: 10, tug: true },
+]
+
+/** MD-01 registry particulars form (edit address). Every field is optional; an empty field is saved as unknown, never 0. */
+export function RegistryParticularsForm({ row, session, onSaved, onDirty }: { row: RegistryRow; session: api.Session | null; onSaved: (row: RegistryRow) => void; onDirty: (dirty: boolean) => void }) {
+  const [language] = useAppLanguage(), c = registryCopy[language]
+  const [draft, setDraft] = useState<ParticularsDraft>(() => particularsDraft(row.registryParticulars))
+  const [errors, setErrors] = useState<Partial<Record<ParticularsField, string>>>({})
+  const [busy, setBusy] = useState(false)
+  const [note, setNote] = useState<string | null>(null)
+  const [failure, setFailure] = useState<string | null>(null)
+  const command = useCommandKey()
+  const year = new Date().getFullYear()
+  const tug = row.kind === 'Tug'
+  const save = async () => {
+    const read = readParticulars(draft, tug, year)
+    setErrors(read.errors); setNote(null); setFailure(null)
+    if (!read.value || !session) return
+    const body = { ...read.value, expectedVersion: row.version }
+    setBusy(true)
+    try {
+      const updated = await setRegistryParticulars(row.id, body, session.csrfToken, command.keyFor(JSON.stringify(body)), new AbortController().signal)
+      command.done(); onDirty(false); onSaved(updated); setDraft(particularsDraft(updated.registryParticulars)); setNote(c.registrySaved)
+    } catch (error) {
+      const problem = error instanceof api.ApiError ? error : null
+      const fields = Object.entries(problem?.errors ?? {}).filter(([key]) => particularFields.some(f => f.key === key))
+      // 409 duplicate_imo is a business refusal on the IMO field, not a version conflict.
+      if (problem?.code === 'duplicate_imo') setErrors({ imoNumber: 'duplicate_imo' })
+      else if (problem?.status === 400 && fields.length > 0)
+        setErrors(Object.fromEntries(fields.map(([key, codes]) => [key, codes[0]])) as Partial<Record<ParticularsField, string>>)
+      else setFailure(problem?.status === 400 ? c.registryInvalid : failureText(c, problem))
+    } finally { setBusy(false) }
+  }
+  return <section className="vessel-registry__section" aria-labelledby="vr-registry-edit">
+    <h2 id="vr-registry-edit">{c.registryTitle}</h2>
+    <p className="vessel-registry__hint">{c.registryHint}</p>
+    <div className="vessel-registry__facts">
+      {particularFields.filter(f => !f.tug || tug).map(f => {
+        const id = `vr-p-${f.key}`, error = errors[f.key]
+        return <div key={f.key}><label htmlFor={id}>{f.label(c)}</label>
+          <input id={id} value={draft[f.key]} inputMode={f.mode === 'text' ? undefined : f.mode} maxLength={f.max} autoComplete="off"
+            aria-invalid={error ? true : undefined} aria-describedby={error ? id + '-error' : undefined}
+            onChange={e => { setDraft({ ...draft, [f.key]: e.target.value }); setErrors({ ...errors, [f.key]: undefined }); onDirty(true) }}/>
+          {error && <p id={id + '-error'} role="alert">{particularsFieldText(c, f.key, error, year)}</p>}
+        </div>
+      })}
+    </div>
+    <div className="vessel-registry__actions"><Button disabled={busy} onClick={() => void save()}>{c.saveRegistry}</Button></div>
     {note && <p role="status">{note}</p>}
     {failure && <p role="alert">{failure}</p>}
   </section>

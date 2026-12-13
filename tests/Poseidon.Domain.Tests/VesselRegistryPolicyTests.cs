@@ -60,7 +60,8 @@ public sealed class VesselRegistryPolicyTests
         Assert.True(VesselRegistryPolicy.IsSearch(new string('q', 100)));
         Assert.False(VesselRegistryPolicy.IsSearch(new string('q', 101)));
         Assert.False(VesselRegistryPolicy.IsSearch("a\tb"));
-        Assert.Equal(["code", "name", "kind", "company", "status", "imo", "flag", "shipType", "gt", "fleetGroup", "vesselType"], VesselRegistryPolicy.SortKeys);
+        Assert.Equal(["code", "name", "kind", "company", "status", "imo", "flag", "shipType", "gt", "fleetGroup", "vesselType",
+            "imoNumber", "mmsi", "callSign"], VesselRegistryPolicy.SortKeys);
         Assert.True(VesselRegistryPolicy.IsParticularSort("gt"));
         Assert.False(VesselRegistryPolicy.IsParticularSort("code"));
     }

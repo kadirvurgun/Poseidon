@@ -218,7 +218,8 @@
    "status_unchanged": "Gemi zaten bu durumda; değişiklik yapılmadı.",
    "second_person_required": "Bu adımı bir önceki adımı kaydedenden farklı bir kişi kaydetmelidir.",
    "transition_evidence_required": "Bu adım için kanıt kaynağı konumunu ve bir not girin.",
-   "primary_source_required": "Resmî kabulden önce birincil kaynak metnini (yayımlayan kuruluş, konum) bağlayın. Bu olmadan kayıt en fazla Prensipte onay aşamasına ilerleyebilir."
+   "primary_source_required": "Resmî kabulden önce birincil kaynak metnini (yayımlayan kuruluş, konum) bağlayın. Bu olmadan kayıt en fazla Prensipte onay aşamasına ilerleyebilir.",
+   "duplicate_imo": "Bu IMO numarası başka bir gemide kayıtlı. Numarayı veya diğer geminin kaydını kontrol edin."
   }
  },
  "code": {

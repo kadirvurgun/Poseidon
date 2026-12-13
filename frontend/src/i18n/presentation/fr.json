@@ -218,7 +218,8 @@
    "status_unchanged": "Le navire a déjà ce statut ; rien n’a été modifié.",
    "second_person_required": "Cette étape doit être enregistrée par une autre personne que l’étape précédente.",
    "transition_evidence_required": "Saisissez la référence de la source de preuve et une note pour cette étape.",
-   "primary_source_required": "Liez le texte primaire (organisme émetteur, référence) avant l’adoption officielle. Sans lui, l’enregistrement peut avancer au plus jusqu’à « Approuvé en principe »."
+   "primary_source_required": "Liez le texte primaire (organisme émetteur, référence) avant l’adoption officielle. Sans lui, l’enregistrement peut avancer au plus jusqu’à « Approuvé en principe ».",
+   "duplicate_imo": "Ce numéro OMI est déjà enregistré pour un autre navire. Vérifiez le numéro ou la fiche de l'autre navire."
   }
  },
  "code": {

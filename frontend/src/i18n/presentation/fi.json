@@ -218,7 +218,8 @@
    "status_unchanged": "Alus on jo tässä tilassa; mitään ei muutettu.",
    "second_person_required": "Tämän vaiheen on tallennettava eri henkilö kuin edellisen vaiheen.",
    "transition_evidence_required": "Anna tälle vaiheelle näytön lähteen viite ja huomautus.",
-   "primary_source_required": "Liitä ensisijainen teksti (julkaiseva elin, viite) ennen virallista hyväksyntää. Ilman sitä tietue voi edetä enintään tilaan ”Hyväksytty periaatteessa”."
+   "primary_source_required": "Liitä ensisijainen teksti (julkaiseva elin, viite) ennen virallista hyväksyntää. Ilman sitä tietue voi edetä enintään tilaan ”Hyväksytty periaatteessa”.",
+   "duplicate_imo": "Tämä IMO-numero on jo kirjattu toiselle alukselle. Tarkista numero tai toisen aluksen tiedot."
   }
  },
  "code": {

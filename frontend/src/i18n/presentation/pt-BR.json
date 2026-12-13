@@ -218,7 +218,8 @@
    "status_unchanged": "O navio já está nesta situação; nada foi alterado.",
    "second_person_required": "Esta etapa deve ser registrada por uma pessoa diferente da etapa anterior.",
    "transition_evidence_required": "Informe a referência da fonte de evidência e uma nota para esta etapa.",
-   "primary_source_required": "Vincule o texto primário (órgão emissor, referência) antes da adoção formal. Sem ele, o registro pode avançar no máximo até “Aprovado em princípio”."
+   "primary_source_required": "Vincule o texto primário (órgão emissor, referência) antes da adoção formal. Sem ele, o registro pode avançar no máximo até “Aprovado em princípio”.",
+   "duplicate_imo": "Este número IMO já está registrado em outro navio. Verifique o número ou o cadastro do outro navio."
   }
  },
  "code": {

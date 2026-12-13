@@ -218,7 +218,8 @@
    "status_unchanged": "The vessel is already in this status; nothing was changed.",
    "second_person_required": "This step must be recorded by a different person than the previous step.",
    "transition_evidence_required": "Enter the evidence source locator and a note for this step.",
-   "primary_source_required": "Link the primary source text (issuing body, locator) before formal adoption. Without it the record can advance at most to Approved in principle."
+   "primary_source_required": "Link the primary source text (issuing body, locator) before formal adoption. Without it the record can advance at most to Approved in principle.",
+   "duplicate_imo": "Another vessel already has this IMO number. Check the number or the other vessel's record."
   }
  },
  "code": {

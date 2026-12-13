@@ -48,6 +48,18 @@ public sealed class Vessel : ITenantEntity
     // equals the vessel kind (composite FK on TenantId, VesselTypeId, Kind). Not the regulatory ShipType particular.
     public Guid? FleetGroupId { get; set; }
     public Guid? VesselTypeId { get; set; }
+    // MD-01 registry particulars (Poseidon.Domain.VesselRegistryParticularsPolicy): customer-declared identity and tonnage, all
+    // optional; null = not recorded (never 0). Not verified evidence and not the regulatory profile or tug planning source.
+    // ImoNumber is unique per tenant when present (filtered unique index).
+    public string? ImoNumber { get; set; }
+    public string? Mmsi { get; set; }
+    public string? CallSign { get; set; }
+    public decimal? GrossTonnage { get; set; }
+    public decimal? NetTonnage { get; set; }
+    public decimal? Deadweight { get; set; }
+    public int? BuildYear { get; set; }
+    public string? PortOfRegistry { get; set; }
+    public decimal? BollardPullTonnes { get; set; }
     public uint Version { get; set; }
 }
 
