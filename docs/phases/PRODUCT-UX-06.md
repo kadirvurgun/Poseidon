@@ -88,3 +88,13 @@ Kiracı izolasyonu, denetimli yazma yolu, eşzamanlılık ve idempotency kontrol
   - Pasife alma ile aynı anda yapılan bir oluşturma engelden geçebilir; durum okuması kilit almaz.
 - **Test boşlukları:** başka kiracının id'si ile status/classification çağrısında 404; gemi bazlı okuyucu kapsamı; commit öncesi yetki geri alma (B3) için PG testi.
 - **MD-01 kapsam açığı:** MMSI, çağrı işareti, NT/DWT, inşa yılı, bağlama limanı, çekme gücü, IMO kontrol basamağı ve RAD-006 kimlik geçmişi teslim edilmedi.
+
+## Bağımsız QA (B1 + RAD-015, HEAD a9f37256) ve düzeltmeler — commit 5becadef
+| # | Bulgu | Karar |
+|---|---|---|
+| 1 (orta) | Kabul edilmiş (ADOPTED ve sonrası) bir kuralı DRAFT'a geri çekmek ikinci kişi ve kanıt istemiyordu. Bu geri çekme zorunlu kontrolleri anında kaldırır | **Düzeltildi.** `WithdrawsAdmission` eklendi. ADOPTED/AWAITING/FUTURE_EFFECTIVE/IN_FORCE→DRAFT için ikinci kişi ve kanıt zorunlu. Diğer durumlardan düzeltme serbest kaldı. İstemcide aynı kural `withdrawsAdmission` ile uygulanıyor |
+| 2 | Sesli olay taslakları bir olay raporu türü; pasif gemide de açılabilmeli | **Düzeltildi.** `VoiceEventDraftWorkspace` ızgarası `allowRetiredForNew` alıyor |
+| 3 | Sentetik seed fikstürleri pasif gemiye kayıt yazmaya çalışırsa `RetiredVesselGuard`'a takılır | **Düzeltildi.** `RetiredVesselGuard.WithoutRetiredVesselsAsync` aktif olmayan gemileri fikstür girdisinden çıkarır. `DemoFixtureCommand` ve `SeedImporter` (Tug/Technical/Crew/Hr) bunu kullanır |
+| 4 | Tasarım notu | Kayıt altına alındı, kod değişikliği yok |
+
+Doğrulama (gerçek): build 0/0; Domain `RegulatoryQualificationPolicyTests` 18/18; Persistence `RetiredVesselGuardTests` ve `*FixtureTests` 34/34; `tsc` temiz; vitest Regulatory*/VesselRetired/VoiceEventDraft/qualification 66/66; `qualification-api.test.ts` 7/7.
