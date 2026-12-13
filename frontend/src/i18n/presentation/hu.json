@@ -217,7 +217,8 @@
    "status_unchanged": "A hajó már ebben az állapotban van; nem történt változás.",
    "second_person_required": "Ezt a lépést az előző lépést rögzítőtől eltérő személynek kell rögzítenie.",
    "transition_evidence_required": "Adja meg ehhez a lépéshez a bizonyíték forrásának helyét és egy megjegyzést.",
-   "primary_source_required": "A hivatalos elfogadás előtt csatolja az elsődleges szöveget (kibocsátó szerv, hely). Enélkül a rekord legfeljebb az „Elvben jóváhagyva” állapotig juthat."
+   "primary_source_required": "A hivatalos elfogadás előtt csatolja az elsődleges szöveget (kibocsátó szerv, hely). Enélkül a rekord legfeljebb az „Elvben jóváhagyva” állapotig juthat.",
+   "duplicate_imo": "Ez az IMO-szám már egy másik hajónál szerepel. Ellenőrizze a számot vagy a másik hajó adatlapját."
   }
  },
  "code": {

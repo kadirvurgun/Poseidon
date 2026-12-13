@@ -217,7 +217,8 @@
    "status_unchanged": "Das Schiff hat diesen Status bereits; nichts wurde geändert.",
    "second_person_required": "Dieser Schritt muss von einer anderen Person erfasst werden als der vorherige Schritt.",
    "transition_evidence_required": "Geben Sie für diesen Schritt die Fundstelle des Nachweises und eine Notiz ein.",
-   "primary_source_required": "Verknüpfen Sie vor der förmlichen Annahme den Primärtext (herausgebende Stelle, Fundstelle). Ohne ihn kann der Datensatz höchstens bis „Grundsätzlich gebilligt“ fortschreiten."
+   "primary_source_required": "Verknüpfen Sie vor der förmlichen Annahme den Primärtext (herausgebende Stelle, Fundstelle). Ohne ihn kann der Datensatz höchstens bis „Grundsätzlich gebilligt“ fortschreiten.",
+   "duplicate_imo": "Diese IMO-Nummer ist bereits bei einem anderen Schiff erfasst. Prüfen Sie die Nummer oder den Datensatz des anderen Schiffs."
   }
  },
  "code": {

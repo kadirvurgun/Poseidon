@@ -217,7 +217,8 @@
    "status_unchanged": "Loď už tento stav má; nic se nezměnilo.",
    "second_person_required": "Tento krok musí zaznamenat jiná osoba než předchozí krok.",
    "transition_evidence_required": "Zadejte pro tento krok odkaz na zdroj důkazu a poznámku.",
-   "primary_source_required": "Před formálním přijetím připojte primární text (vydávající orgán, odkaz). Bez něj může záznam postoupit nejvýše do stavu „Schváleno v zásadě“."
+   "primary_source_required": "Před formálním přijetím připojte primární text (vydávající orgán, odkaz). Bez něj může záznam postoupit nejvýše do stavu „Schváleno v zásadě“.",
+   "duplicate_imo": "Toto číslo IMO je již zapsáno u jiného plavidla. Zkontrolujte číslo nebo záznam druhého plavidla."
   }
  },
  "code": {

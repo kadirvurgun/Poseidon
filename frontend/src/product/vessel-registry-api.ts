@@ -6,6 +6,8 @@ import { readEntityRoute } from './entity-route'
 // (GET /api/v1/vessel-registry), one row (GET /api/v1/vessel-registry/{id}) and retire / reactivate
 // (POST /api/v1/vessels/{id}/status). Particulars (IMO, flag, type, class, GT) are read from the vessel's regulatory
 // profile; when that profile is not readable for the caller the server withholds them (particularsWithheld).
+// The registry particulars (IMO number, MMSI, call sign, tonnages, build year, port of registry, tug bollard pull) are recorded on
+// the definition itself (POST /api/v1/vessels/{id}/registry-particulars): declared values, null = not recorded, never 0.
 export type VesselStatus = 'Active' | 'Retired'
 export type RegistryRow = Readonly<{
   id: string; code: string; name: string; kind: 'Ship' | 'Tug'
@@ -16,6 +18,12 @@ export type RegistryRow = Readonly<{
   particularsWithheld: boolean
   /** MD-02 tenant classification; null = not assigned. A retired group or type stays on the vessels that carry it. */
   fleetGroup: RegistryRef | null; vesselType: RegistryRef | null
+  registryParticulars: RegistryParticulars
+}>
+export type RegistryParticulars = Readonly<{
+  imoNumber: string | null; mmsi: string | null; callSign: string | null
+  grossTonnage: number | null; netTonnage: number | null; deadweight: number | null
+  buildYear: number | null; portOfRegistry: string | null; bollardPullTonnes: number | null
 }>
 export type RegistryRef = Readonly<{ id: string; code: string; name: string; status: VesselStatus }>
 export type RegistryPage = Readonly<{ items: readonly RegistryRow[]; offset: number; limit: number; total: number }>
@@ -29,6 +37,15 @@ function decodeRef(v: unknown): RegistryRef | null {
   return { id: v.id as string, code: v.code as string, name: v.name as string, status: v.status }
 }
 const count = (v: unknown) => typeof v === 'number' && Number.isSafeInteger(v) && v >= 0
+const optNum = (v: unknown) => v === null || v === undefined || (typeof v === 'number' && Number.isFinite(v))
+function decodeParticulars(v: unknown): RegistryParticulars {
+  if (!isObject(v) || !optStr(v.imoNumber) || !optStr(v.mmsi) || !optStr(v.callSign) || !optNum(v.grossTonnage) || !optNum(v.netTonnage) ||
+      !optNum(v.deadweight) || !(v.buildYear === null || v.buildYear === undefined || (typeof v.buildYear === 'number' && Number.isInteger(v.buildYear))) ||
+      !optStr(v.portOfRegistry) || !optNum(v.bollardPullTonnes)) throw new ApiError(502, 'invalid_contract')
+  const s = (x: unknown) => (x as string | null | undefined) ?? null, n = (x: unknown) => (x as number | null | undefined) ?? null
+  return { imoNumber: s(v.imoNumber), mmsi: s(v.mmsi), callSign: s(v.callSign), grossTonnage: n(v.grossTonnage), netTonnage: n(v.netTonnage),
+    deadweight: n(v.deadweight), buildYear: n(v.buildYear), portOfRegistry: s(v.portOfRegistry), bollardPullTonnes: n(v.bollardPullTonnes) }
+}
 
 export function decodeRegistryRow(value: unknown): RegistryRow {
   if (!isObject(value)) throw new ApiError(502, 'invalid_contract')
@@ -48,6 +65,7 @@ export function decodeRegistryRow(value: unknown): RegistryRow {
     classSociety: (v.classSociety as string | null) ?? null, grossTonnage: (v.grossTonnage as number | null) ?? null,
     particularsWithheld: v.particularsWithheld,
     fleetGroup: decodeRef(v.fleetGroup), vesselType: decodeRef(v.vesselType),
+    registryParticulars: decodeParticulars(v.registryParticulars),
   }
 }
 export function decodeRegistryPage(value: unknown): RegistryPage {
@@ -57,7 +75,7 @@ export function decodeRegistryPage(value: unknown): RegistryPage {
 }
 
 /** Grid column keys are the server sort keys; kind and status are the server filters. */
-export const registrySortKeys = ['code', 'name', 'kind', 'company', 'status', 'imo', 'flag', 'shipType', 'gt', 'fleetGroup', 'vesselType'] as const
+export const registrySortKeys = ['code', 'name', 'kind', 'company', 'status', 'imo', 'flag', 'shipType', 'gt', 'fleetGroup', 'vesselType', 'imoNumber', 'mmsi', 'callSign'] as const
 export function registryPath(query: GridQuery): string {
   const params = new URLSearchParams()
   const q = query.q.trim()
@@ -96,4 +114,67 @@ export async function setVesselClassification(id: string, body: { fleetGroupId: 
   return decodeRegistryRow(await request<unknown>(`vessels/${encodeURIComponent(id)}/classification`, signal, {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Idempotency-Key': key }, body: JSON.stringify(body),
   }))
+}
+
+/** MD-01 registry particulars command body: the whole record (null clears a value). */
+export type RegistryParticularsBody = RegistryParticulars & Readonly<{ expectedVersion: number }>
+export async function setRegistryParticulars(id: string, body: RegistryParticularsBody, csrf: string, key: string, signal: AbortSignal) {
+  return decodeRegistryRow(await request<unknown>(`vessels/${encodeURIComponent(id)}/registry-particulars`, signal, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Idempotency-Key': key }, body: JSON.stringify(body),
+  }))
+}
+
+// Client-side mirrors of VesselRegistryParticularsPolicy (the server decides; these only say what is wrong before sending).
+/** Trims and drops an optional printed "IMO" prefix. */
+export const normalizeImo = (value: string) => value.trim().replace(/^imo\s*/i, '')
+/** IMO number: 7 digits; the weighted sum of the first six (weights 7..2) mod 10 equals the seventh. */
+export function isImoNumber(value: string): boolean {
+  if (!/^[0-9]{7}$/.test(value)) return false
+  let sum = 0
+  for (let i = 0; i < 6; i++) sum += Number(value[i]) * (7 - i)
+  return sum % 10 === Number(value[6])
+}
+export const isMmsi = (value: string) => /^[0-9]{9}$/.test(value)
+export const normalizeCallSign = (value: string) => value.trim().replace(/ /g, '').toUpperCase()
+export const isCallSign = (value: string) => /^[A-Z0-9]{2,12}$/.test(value) && /[A-Z]/.test(value)
+export type ParticularsField = 'imoNumber' | 'mmsi' | 'callSign' | 'grossTonnage' | 'netTonnage' | 'deadweight' | 'buildYear' | 'portOfRegistry' | 'bollardPullTonnes'
+export type ParticularsDraft = Readonly<Record<ParticularsField, string>>
+export const particularsDraft = (p: RegistryParticulars): ParticularsDraft => ({
+  imoNumber: p.imoNumber ?? '', mmsi: p.mmsi ?? '', callSign: p.callSign ?? '', grossTonnage: p.grossTonnage?.toString() ?? '',
+  netTonnage: p.netTonnage?.toString() ?? '', deadweight: p.deadweight?.toString() ?? '', buildYear: p.buildYear?.toString() ?? '',
+  portOfRegistry: p.portOfRegistry ?? '', bollardPullTonnes: p.bollardPullTonnes?.toString() ?? '',
+})
+/** A decimal typed with either separator: '' is unknown (null), never 0. NaN marks an unreadable value. */
+const amount = (text: string): number | null => {
+  const t = text.trim().replace(',', '.')
+  return t === '' ? null : /^[0-9]+(\.[0-9]+)?$/.test(t) ? Number(t) : Number.NaN
+}
+/**
+ * Validates and converts the form. Field codes are the server's (VesselRegistryParticularsPolicy); an empty field is a valid
+ * unknown value. Bollard pull belongs to tugs only.
+ */
+export function readParticulars(draft: ParticularsDraft, tug: boolean, currentYear: number): { value: RegistryParticulars | null; errors: Partial<Record<ParticularsField, string>> } {
+  const errors: Partial<Record<ParticularsField, string>> = {}
+  const imo = normalizeImo(draft.imoNumber), mmsi = draft.mmsi.trim(), callSign = normalizeCallSign(draft.callSign), port = draft.portOfRegistry.trim()
+  if (imo && !/^[0-9]{7}$/.test(imo)) errors.imoNumber = 'seven_digits_required'
+  else if (imo && !isImoNumber(imo)) errors.imoNumber = 'invalid_check_digit'
+  if (mmsi && !isMmsi(mmsi)) errors.mmsi = 'nine_digits_required'
+  if (callSign && !isCallSign(callSign)) errors.callSign = 'invalid_call_sign'
+  const tonnage = (field: 'grossTonnage' | 'netTonnage' | 'deadweight' | 'bollardPullTonnes', limit: number) => {
+    const value = amount(draft[field])
+    if (value === null) return null
+    if (Number.isNaN(value) || value <= 0 || value > limit) errors[field] = 'out_of_range'
+    else if (Math.round(value * 100) / 100 !== value) errors[field] = 'too_many_decimals'
+    return value
+  }
+  const gt = tonnage('grossTonnage', 1_000_000), nt = tonnage('netTonnage', 1_000_000), dwt = tonnage('deadweight', 1_000_000)
+  const bollard = tug ? tonnage('bollardPullTonnes', 1_000) : null
+  if (!errors.grossTonnage && !errors.netTonnage && gt !== null && nt !== null && nt > gt) errors.netTonnage = 'exceeds_gross_tonnage'
+  const yearText = draft.buildYear.trim()
+  const year = yearText === '' ? null : /^[0-9]{4}$/.test(yearText) ? Number(yearText) : Number.NaN
+  if (year !== null && (Number.isNaN(year) || year < 1850 || year > currentYear + 5)) errors.buildYear = 'out_of_range'
+  if (port.length > 100 || [...draft.portOfRegistry].some(ch => { const c = ch.charCodeAt(0); return c < 32 || (c >= 127 && c <= 159) })) errors.portOfRegistry = 'invalid_length_or_control'
+  if (Object.keys(errors).length > 0) return { value: null, errors }
+  return { value: { imoNumber: imo || null, mmsi: mmsi || null, callSign: callSign || null, grossTonnage: gt, netTonnage: nt, deadweight: dwt,
+    buildYear: year, portOfRegistry: port || null, bollardPullTonnes: bollard }, errors }
 }
