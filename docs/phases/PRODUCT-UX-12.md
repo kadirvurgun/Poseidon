@@ -74,10 +74,10 @@ Engelleyici bulgu yok; 3 major, 4 minor bulgu var. QA'nın koştuğu testler: Do
 |---|---|---|
 | 1 | **Major:** ortak terminalde önceki kullanıcının sertifika kopyası aynı sekmede okunabiliyordu. | Düzeltildi (ccf793b4). `offline-reader-binding.ts` eklendi. Bağ çıkışta silinir; her çevrimiçi oturum yanıtında (`SignInGate`) yalnız aynı kiracı ve kullanıcı için tutulur. Test 8/8. |
 | 2 | **Major:** geri dönüş modunda sunucuya ulaşılamadığı halde şerit "senkron" diyordu. | Düzeltildi (ccf793b4). Yeni şerit durumu `unreachable`; 17 dil. |
-| 3 | **Major:** şifreli depo ve bağ gidiş-dönüş testi yoktu. | Alt-ajanda (13.12 13:15). |
+| 3 | Major: şifreli depo/bağ gidiş-dönüş testi yoktu. | Düzeltildi (bcadfd72, birleştirme c3d0e42b): `offline-storage-roundtrip.test.ts` gerçek WebCrypto + `fake-indexeddb@6.2.9` (sabit sürüm geliştirme bağımlılığı): başka kullanıcı açamaz, bayt değişikliği/SHA uyuşmazlığı reddedilir, anahtar dışa aktarılamaz, depoda düz metin yok. Mevcut kodda hata çıkmadı. |
 | 4 | **Minor:** sağlık belgesi işaretleri eksikti. | Düzeltildi (ccf793b4). Eklenenler: sarı humma/ICV, renk görme, odyometri, COVID, diş, kolera, hepatit. Yanlış pozitif testleri eklendi. |
 | 5 | **Minor:** doküman kopyası 36 saatti (AI seçimi). | 24 saate hizalandı. |
-| 6 | **Minor:** tek doküman hatası bütün senkronu engelliyordu. | Alt-ajanda. |
+| 6 | Minor: tek doküman hatası tüm senkronu engelliyordu. | Düzeltildi (bcadfd72): öğe başı `NOT_STORED` + gerekçe; ağ kesintisinde eski raf ve eski senkron zamanı korunur; snapshot tek mühürlü kayıt, yalnız gerçekten tutulan baytları 'saklı' sayar; 17 dil. |
 | 7 | **Minor:** doküman kopyası genel okuma koduyla denetleniyordu. | Düzeltildi. Yeni kod `ControlledDocumentOfflineSnapshotRead`; PG testinde assert. |
 
 Düzeltme sonrası (ccf793b4) gerçek sonuçlar:
@@ -88,3 +88,5 @@ Düzeltme sonrası (ccf793b4) gerçek sonuçlar:
 - OpenAPI farksız
 - tsc 0, eslint 0, i18n 0 eksik
 - vitest (offline, sertifika, doküman, oturum kapısı, i18n, tema) 290/290
+
+QA 3/6 birleştirme sonrası (c3d0e42b): vitest roundtrip+doküman+sertifika+bağ+i18n+tema 214/214, tsc 0. Not: alt-ajan yerelde Node 22 ile koştu; CI Node 26.
