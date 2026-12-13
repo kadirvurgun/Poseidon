@@ -46,7 +46,7 @@ public static class WorkOrderOfflineEndpoints
     }
     private static TrustedActor? Actor(HttpContext h)=>WorkOrderExecutionEndpoints.Actor(h);
     private static DateTimeOffset Now(HttpContext h)=>WorkOrderExecutionEndpoints.Now(h);
-    private static WorkOrderOfflinePolicy? Policy(HttpContext h,Guid vessel)=>Actor(h) is {} a ? h.RequestServices.GetRequiredService<WorkOrderOfflineSettings>().For(a.TenantId,a.Id,vessel,Now(h)):null;
+    private static WorkOrderOfflinePolicy? Policy(HttpContext h,Guid vessel)=>Actor(h) is {} a ? OfflineTenantPolicy.Apply(h,a.TenantId,OfflinePolicySettingsPolicy.WorkOrder,h.RequestServices.GetRequiredService<WorkOrderOfflineSettings>().For(a.TenantId,a.Id,vessel,Now(h))):null;
     internal static WorkOrderOfflineDto Capability(HttpContext h,TrustedActor actor,Guid vessel,string? state)=>
         WorkOrderExecutionEndpoints.Execute(actor,vessel) && Policy(h,vessel)!=null
             ? new(true,state=="IN_PROGRESS"?"CONFIGURED_UNVERIFIED":"CONFIGURED_REQUIRES_IN_PROGRESS"):new(false,"UNAVAILABLE_POLICY");

@@ -17,8 +17,13 @@ public sealed record SafetyEventOfflineField(string Key, string ClassificationRe
 // restrictive existing class and a missing/incomplete policy never permits local persistence (UNAVAILABLE_POLICY).
 // Only NAMED draft capture is offline: CONFIDENTIAL reports, submit, triage, investigation and closure stay online.
 // Gate SAFETY-OFFLINE-CLASSIFICATION remains open until an authorized privacy/retention decision exists.
-public sealed class SafetyEventOfflinePolicy
+public sealed class SafetyEventOfflinePolicy : IOfflineTenantOverlay, IOfflineTenantQuota
 {
+    // OFF-09: digest of the approved tenant setting that restricted this policy (null = operator policy only); part of the fingerprint.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? TenantSetting { get; set; }
+    int IOfflineTenantQuota.TenantQuota { get => MaxRecords; set => MaxRecords = value; }
+
     public const string RequiredPrivacyClass = "RestrictedOperationalDraft";
     public const string Operation = "safety-event.capture.v1";
     public static readonly string[] Parts = ["classification", "occurrence", "context", "description", "immediateAction"];
@@ -50,7 +55,7 @@ public sealed class SafetyEventOfflinePolicy
         Scopes is { Length: > 0 and <= 256 } && Scopes.All(s => s != null && s.TenantId != Guid.Empty && s.ActorId != Guid.Empty && s.VesselId != Guid.Empty) && Scopes.Distinct().Count() == Scopes.Length;
     internal string Fingerprint() => RegisterStorage.Hash(JsonSerializer.Serialize(Snapshot()));
     internal bool Allows(Guid tenant, Guid actor, Guid vessel, DateTimeOffset now) => Configured && now >= NotBefore && now < ExpiresAt && Scopes.Contains(new(tenant, actor, vessel));
-    internal SafetyEventOfflinePolicy Snapshot() => new() { Version = Version, SourceVersion = SourceVersion, StoragePolicyReference = StoragePolicyReference,
+    internal SafetyEventOfflinePolicy Snapshot() => new() { TenantSetting = TenantSetting, Version = Version, SourceVersion = SourceVersion, StoragePolicyReference = StoragePolicyReference,
         KeyPolicyReference = KeyPolicyReference, RetentionPolicyReference = RetentionPolicyReference, RetentionSeconds = RetentionSeconds, LeaseSeconds = LeaseSeconds,
         NotBefore = NotBefore, ExpiresAt = ExpiresAt, MaxEnrollments = MaxEnrollments, MaxRecords = MaxRecords, MaxEncryptedBytes = MaxEncryptedBytes,
         MaxDeviceRecords = MaxDeviceRecords, MaxDeviceEncryptedBytes = MaxDeviceEncryptedBytes,
@@ -91,7 +96,7 @@ public static class SafetyEventOfflineEndpoints
     }
     private static TrustedActor? Actor(HttpContext h) => SafetyEventCommands.Actor(h);
     private static DateTimeOffset Now(HttpContext h) { var now = SafetyEventCommands.Now(h).ToUniversalTime(); return now.AddTicks(-(now.Ticks % 10)); }
-    private static SafetyEventOfflinePolicy? Policy(HttpContext h, Guid vessel) => Actor(h) is { } a ? h.RequestServices.GetRequiredService<SafetyEventOfflineSettings>().For(a.TenantId, a.Id, vessel, Now(h)) : null;
+    private static SafetyEventOfflinePolicy? Policy(HttpContext h, Guid vessel) => Actor(h) is { } a ? OfflineTenantPolicy.Apply(h, a.TenantId, OfflinePolicySettingsPolicy.SafetyEvent, h.RequestServices.GetRequiredService<SafetyEventOfflineSettings>().For(a.TenantId, a.Id, vessel, Now(h))) : null;
     private static bool Rights(TrustedActor? a) => SafetyEventAccess.Reporter(a) && a!.HasWriteAttribution;
     private static string Authority(TrustedActor a) => RegisterStorage.Hash(string.Join(',', a.Permissions.Where(p => p.StartsWith("hse.safety_event.", StringComparison.Ordinal)).Order(StringComparer.Ordinal)));
     internal static SafetyEventOfflineDto Capability(HttpContext h, TrustedActor a, Guid vessel) =>

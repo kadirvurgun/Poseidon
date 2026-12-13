@@ -119,7 +119,9 @@ public static class OfflineApplicationEndpoints
             !await a.Scope(db.Vessels).AnyAsync(v => v.Id == vessel, h.RequestAborted)) return null;
         return await db.CrewAssignments.SingleOrDefaultAsync(x => x.Id == assignment && x.VesselId == vessel, h.RequestAborted);
     }
-    private static OfflineApplicationPolicy Policy(HttpContext h) => h.RequestServices.GetRequiredService<OfflineApplicationPolicy>();
+    // OFF-09: the operator policy restricted by the tenant's approved offline policy setting; a closed module is the empty (unconfigured) policy.
+    private static OfflineApplicationPolicy Policy(HttpContext h) => h.RequestServices.GetRequiredService<ActorResolver>().Resolve(h.User) is { } a
+        ? OfflineTenantPolicy.ApplyShared(h, a.TenantId, OfflinePolicySettingsPolicy.CrewWatch, h.RequestServices.GetRequiredService<OfflineApplicationPolicy>()) ?? new() : new();
     private static IDataProtector Protector(HttpContext h, OfflineEnrollment e) => h.RequestServices.GetRequiredService<IDataProtectionProvider>()
         .CreateProtector("Poseidon.Offline.Private.v1", e.TenantId.ToString(), e.ActorId.ToString(), e.VesselId.ToString(), e.AssignmentId.ToString(), e.Id.ToString());
     private static OfflinePrivateContext Private(HttpContext h, OfflineEnrollment e, string value) =>

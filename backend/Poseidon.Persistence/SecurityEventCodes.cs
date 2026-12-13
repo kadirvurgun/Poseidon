@@ -49,7 +49,7 @@ public static class SecurityEventCodes
         "TugOperationHistoryRead", "TugDirectoryRead", "TugJobRecordRead", "TugClosureCommand", "TugOperationsOfflineRead", "TugOperationsOfflineCommand",
         "ParameterRead", "ParameterCommand", "HrRead", "HrCommand", "RewardRead", "RewardCommand", "MembershipRead", "MembershipCommand", "SessionRevalidation", "MembershipInvitation",
         "ControlledDocument", "ControlledDocumentRead", "ControlledDocumentOfflineSnapshotRead", "ControlledDocumentCommand", "ControlledDocumentReplay",
-        "SyncOperationRead", "SyncConflictList", "SyncConflictReview",
+        "SyncOperationRead", "SyncConflictList", "SyncConflictReview", "OfflinePolicySettingRead", "OfflinePolicySettingCommand",
         "ApplicabilityOverrideRead", "ApplicabilityOverrideCommand", "ApplicabilityOverrideReplay", "ComplianceControlCandidateCommand", "ComplianceControlCandidateReplay",
         "ControlLifecycleRead", "ControlLifecycleCommand", "ControlLifecycleReplay", "ControlSupportingEvidenceRead", "HumanReviewRead",
         "DailyEngineReferenceRead", "DailyEngineReferenceCommand",

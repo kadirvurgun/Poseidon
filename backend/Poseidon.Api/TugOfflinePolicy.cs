@@ -5,7 +5,11 @@ using Poseidon.Domain;
 namespace Poseidon.Api;
 
 // Explicit deployment policy, not caller flags. No implicit field expansion from Q.
-public sealed class TugOfflinePolicy {
+public sealed class TugOfflinePolicy : IOfflineTenantOverlay {
+    // OFF-09: digest of the approved tenant setting that restricted this policy (null = operator policy only); part of the fingerprint.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? TenantSetting { get; set; }
+
     public const string Operation = "tug.draft.window.v1";
     public const string Source = "14.02:2316:1951-1952;11.01:2316:1951-1952:v46.3";
     public string Version { get; set; } = "";

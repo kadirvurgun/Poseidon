@@ -209,6 +209,7 @@ public sealed class PoseidonDbContext(
     public DbSet<OfflineEnrollment> OfflineEnrollments => Set<OfflineEnrollment>();
     public DbSet<OfflineLifecycle> OfflineLifecycles => Set<OfflineLifecycle>();
     public DbSet<OfflineLeaseWindowRecord> OfflineLeaseWindows => Set<OfflineLeaseWindowRecord>();
+    public DbSet<OfflinePolicySetting> OfflinePolicySettings => Set<OfflinePolicySetting>();
     public DbSet<OfflineOutcome> OfflineOutcomes => Set<OfflineOutcome>();
     public DbSet<RegulatoryDraft> RegulatoryDrafts => Set<RegulatoryDraft>();
     public DbSet<RegulatoryDraftRevision> RegulatoryDraftRevisions => Set<RegulatoryDraftRevision>();
@@ -645,6 +646,9 @@ public sealed class PoseidonDbContext(
         model.Entity<OfflineOutcome>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         OfflineLeaseWindowStorage.Configure(model);
         model.Entity<OfflineLeaseWindowRecord>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        // OFF-09: tenant offline policy setting revisions (maker-checker).
+        OfflinePolicySettingStorage.Configure(model);
+        model.Entity<OfflinePolicySetting>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         ImportStorage.Configure(model);
         model.Entity<Credential>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<CredentialRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
@@ -1438,6 +1442,7 @@ public sealed class PoseidonDbContext(
         PermitToWorkStorage.Guard(changes);
         CompanyRuleStorage.Guard(changes);
         TenantConfigurationStorage.Guard(changes);
+        OfflinePolicySettingStorage.Guard(changes);
         ShipRecordStorage.Guard(changes);
         ValueMeasurementStorage.Guard(changes);
         SafetyCultureStorage.Guard(changes);

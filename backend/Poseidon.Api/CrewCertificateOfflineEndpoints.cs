@@ -42,6 +42,10 @@ public static class CrewCertificateOfflineEndpoints
         if (!await CrewComplianceEndpoints.InScope(db, actor, vessel, ct)) return await CrewComplianceEndpoints.Fail(h, Action, 404, "resource_not_found");
         if (h.Request.Query.Count != 0) return await CrewComplianceEndpoints.Fail(h, Action, 400, "invalid_query");
         var snapshotAt = Now(h); var reference = DateOnly.FromDateTime(snapshotAt.UtcDateTime);
+        // OFF-09: the tenant's approved offline policy setting may close this copy or shorten its validity (never lengthen it).
+        if (OfflineTenantPolicy.SnapshotNotAfter(h, actor.TenantId, OfflinePolicySettingsPolicy.CertificateSnapshot, snapshotAt,
+                CrewCertificateOfflineSnapshotPolicy.NotAfter(snapshotAt)) is not { } notAfter)
+            return await CrewComplianceEndpoints.Fail(h, Action, 403, "offline_policy_denied");
         var active = db.CrewAssignments.AsNoTracking().Where(a => a.VesselId == vessel && (a.To == null || a.To > reference));
         var activeIds = active.Select(a => a.Id);
         var rows = await db.Credentials.AsNoTracking().Where(c => c.VesselId == vessel && activeIds.Contains(c.AssignmentId))
@@ -71,7 +75,7 @@ public static class CrewCertificateOfflineEndpoints
         }
         await CrewComplianceEndpoints.Audit(h, Action, "Success", vessel);
         return Results.Ok(new CrewCertificateOfflineSnapshotDto(vessel, CrewCertificateOfflineSnapshotPolicy.Version, snapshotAt,
-            CrewCertificateOfflineSnapshotPolicy.NotAfter(snapshotAt), reference, items.ToArray(), rawTruncated || capped, excludedHealth,
+            notAfter, reference, items.ToArray(), rawTruncated || capped, excludedHealth,
             CrewCertificateOfflineSnapshotPolicy.ExcludedFields, CrewCertificateOfflineSnapshotPolicy.Qualifications));
     }
 }
