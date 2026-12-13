@@ -94,6 +94,7 @@ import { IdentityAdminWorkspace } from './identity/IdentityAdminWorkspace';
 import { VesselRegistryWorkspace } from './product/VesselRegistryWorkspace';
 import { ClassificationWorkspace } from './product/ClassificationWorkspace';
 import { PartCatalogWorkspace } from './product/PartCatalogWorkspace';
+import { TrainingTypeWorkspace } from './product/TrainingTypeWorkspace';
 import { SetupChecklistWorkspace } from './product/SetupChecklistWorkspace';
 import { CompanyListWorkspace } from './product/CompanyListWorkspace';
 import { CompaniesWorkspace } from './product/CompaniesWorkspace';
@@ -198,6 +199,8 @@ const appRoutes: readonly AppRouteRule[] = [
     ['VesselTypesWorkspace', path => /^\/app\/vessel-types(?:\/|$)/.test(path), () => <ClassificationWorkspace resource="vessel-types" />],
     // MD-04: the tenant part catalog (Tanımlamalar).
     ['PartCatalogWorkspace', path => /^\/app\/part-catalog(?:\/|$)/.test(path), () => <PartCatalogWorkspace />],
+    // MD-03: the tenant training type catalog (Tanımlamalar).
+    ['TrainingTypeWorkspace', path => /^\/app\/training-types(?:\/|$)/.test(path), () => <TrainingTypeWorkspace />],
     // SET-01: first-time setup checklist (Altyapı).
     ['SetupChecklistWorkspace', path => /^\/app\/setup-checklist\/?$/.test(path), () => <SetupChecklistWorkspace />],
     ['CompanyList:ports', path => /^\/app\/ports(?:\/|$)/.test(path), () => <CompanyListWorkspace page="ports" />],
