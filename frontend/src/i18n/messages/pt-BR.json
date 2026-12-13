@@ -12172,7 +12172,8 @@
       "f_riskAssessmentId": "Avaliação de riscos",
       "f_team": "Equipe",
       "f_hazards": "Perigos e controles",
-      "f_equipmentIds": "Referências de equipamentos"
+      "f_equipmentIds": "Referências de equipamentos",
+      "editorFromQueue": "Os campos do rascunho mostram sua alteração offline enfileirada em {{time}}. Ela ainda não está no servidor; ao salvar, esta alteração é enfileirada sobre ela."
     },
     "RiskAssessmentOffline_tsx_copy": {
       "renew": "Renovar período offline",
@@ -12262,7 +12263,16 @@
       "effectivenessOnline": "Declarar uma medida de controle eficaz é a base para aceitar o risco residual e exige conexão. Deixe-a inalterada offline.",
       "returnedOnline": "Offline só um rascunho pode ser alterado. Uma avaliação devolvida é alterada online.",
       "templateOnline": "Começar a partir de um modelo exige conexão.",
-      "outboxDiscardConfirm": "Entendo que a ação pendente é removida apenas deste dispositivo; se ela já chegou ao servidor, seu efeito permanece lá."
+      "outboxDiscardConfirm": "Entendo que a ação pendente é removida apenas deste dispositivo; se ela já chegou ao servidor, seu efeito permanece lá.",
+      "editorFromQueue": "Aberto a partir da sua alteração offline enfileirada em {{time}}. Ela ainda não está no servidor; ao salvar, esta alteração é enfileirada sobre ela.",
+      "effectivenessChanged": "Uma medida de controle declarada eficaz (PASS) foi alterada ou movida para outro perigo. A eficácia deve ser declarada novamente online: desfaça a alteração ou defina a eficácia como Desconhecida.",
+      "viewCaptured": "Mostrar o conteúdo capturado",
+      "reopen": "Reabrir como novo rascunho",
+      "reopened": "O conteúdo rejeitado foi aberto como um novo rascunho. Informe um novo número de avaliação e escolha novamente os registros vinculados; controles declarados eficazes começam como Desconhecida.",
+      "outboxExpiry": "As ações pendentes ficam neste dispositivo por 24 horas, o maior período offline. Depois disso, ou após sair, são removidas sem envio.",
+      "outboxFrozenAt": "congelada {{time}}",
+      "outboxConfirmDecision": "Confirmo que ainda quero enviar esta decisão agora: {{action}} para {{assessment}}.",
+      "outboxNoNumber": "Número da avaliação não registrado"
     }
   },
   "pairs": {

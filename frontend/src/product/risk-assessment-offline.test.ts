@@ -2,8 +2,8 @@ import { IDBFactory, IDBKeyRange } from 'fake-indexeddb'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from './api'
 import { emptyAssessment, type RiskAssessmentContent } from './risk-api'
-import { decodeRiskOfflineContext, decodeRiskOutcome, isRiskRejection, newEffectivenessClaims, predecessorUnavailable, projectRiskQueue, riskConflictDiff,
-  riskOfflineOperations, riskOfflineOps, RiskAssessmentOfflineApplication, type RiskOfflineCapture, type RiskPending } from './risk-assessment-offline'
+import { changedEffectivenessClaims, decodeRiskOfflineContext, decodeRiskOutcome, isRiskRejection, newEffectivenessClaims, predecessorUnavailable, projectRiskQueue, riskConflictDiff,
+  riskOfflineOperations, riskPredecessor, riskQueuedDraft, riskOfflineOps, RiskAssessmentOfflineApplication, type RiskOfflineCapture, type RiskPending } from './risk-assessment-offline'
 
 // OFF-06 (RAD-001-AC3). The risk assessment offline draft queue: closed contract, real WebCrypto + IndexedDB (fake-indexeddb)
 // device queue, and the QA OFF-05 findings not repeated here: (a) a deterministic rejection never blocks the queue and a
@@ -52,6 +52,17 @@ describe('risk assessment offline contract', () => {
     expect(newEffectivenessClaims(base, base)).toEqual([])
     expect(newEffectivenessClaims(base, { ...base, hazards: [hazard([control(guid(1), 'PASS'), control(guid(2), 'PASS')])] } as RiskAssessmentContent)).toEqual([guid(2)])
     expect(newEffectivenessClaims(null, base)).toEqual([guid(1)])
+    // QA OFF-06 #3: reusing a PASS control id for changed content (or under another hazard) is a new statement.
+    const stated = control(guid(1), 'PASS') as ReturnType<typeof control> & { barrierRefs: string[]; barrierType: string | null; evidenceRefs: string[]; owner: string | null }
+    for (const changed of [{ ...stated, description: 'FICTIONAL other barrier' }, { ...stated, kind: 'PROPOSED' }, { ...stated, required: false }, { ...stated, barrierRefs: ['FICTIONAL-B'] },
+      { ...stated, barrierType: 'PREVENTIVE' }, { ...stated, evidenceRefs: [guid(9)] }]) {
+      const captured = { ...base, hazards: [hazard([changed as never, control(guid(2), null)])] } as RiskAssessmentContent
+      expect(newEffectivenessClaims(base, captured)).toEqual([guid(1)])
+      expect(changedEffectivenessClaims(base, captured)).toEqual([guid(1)])
+    }
+    const moved = { ...base, hazards: [{ ...hazard([stated as never]), id: guid(5) }] } as RiskAssessmentContent
+    expect(newEffectivenessClaims(base, moved)).toEqual([guid(1)])
+    expect(newEffectivenessClaims(base, { ...base, hazards: [hazard([{ ...stated, owner: 'FICTIONAL bosun' } as never])] } as RiskAssessmentContent)).toEqual([])
   })
   it('diffs every field and flags the server changes that the captured copy would remove or undo', () => {
     const base = { ...emptyAssessment(), title: 'FICTIONAL base', hazards: [{ id: guid(6), step: null, description: 'FICTIONAL hazard', consequences: [], initial: { likelihood: 'L2', severity: 'S2', reason: null },
@@ -155,6 +166,34 @@ describe('risk assessment offline device queue', () => {
     expect(rebased.content?.title).toBe('FICTIONAL edit 2')
     expect((await app.captures()).map(r => r.commandId)).not.toContain(second.commandId)
     app.close()
+  })
+  // QA OFF-06 #1: the second edit declares the first's digest only when it was edited from the first's queued content.
+  it('chains a second edit on the queued first with its digest only when built on it', async () => {
+    const app = await RiskAssessmentOfflineApplication.prepare(vessel, new AbortController().signal)
+    const base = { id: assessment, version: 3, revision: 2 }
+    const first = await app.captureEdit(base, titled('FICTIONAL edit 1'), []); await tick()
+    const rows = await app.captures(), source = riskQueuedDraft(rows, assessment, 3)!
+    expect(source.commandId).toBe(first.commandId)
+    const built = await app.captureEdit(base, { ...source.capture.content!, workScope: 'FICTIONAL scope' }, [], source.commandId); await tick()
+    const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(source.body))), b => b.toString(16).padStart(2, '0')).join('').toUpperCase()
+    expect(built).toMatchObject({ predecessorCommandId: first.commandId, predecessorDigest: digest })
+    const fromServer = await app.captureEdit(base, titled('FICTIONAL from the server copy'), [])
+    expect(fromServer.predecessorCommandId).toBe(built.commandId); expect(fromServer.predecessorDigest).toBeUndefined()
+    const sent: RiskOfflineCapture[] = []; replay = c => { sent.push(c); return committed(c) }
+    await app.sync(new AbortController().signal, online)
+    expect(sent.map(c => c.commandId)).toEqual([first.commandId, built.commandId, fromServer.commandId])
+    expect(sent[1].predecessorDigest).toBe(digest)
+    app.close()
+  })
+  // QA OFF-06 #2: a create committed long ago is already part of the read: never a predecessor.
+  it('never chains an edit on a capture whose recorded version is not newer than the read', () => {
+    const row = (patch: Partial<RiskPending>) => ({ commandId: guid(1), revision: 1, body: '{}', capture: { commandId: guid(1), assessmentId: assessment, operation: riskOfflineOps.create,
+      baseVersion: 0, baseRevision: 0, capturedAt: '2026-12-13T08:00:00Z', content: emptyAssessment(), links: [] } as unknown as RiskOfflineCapture, ...patch }) as RiskPending
+    const done = { commandId: guid(1), operation: riskOfflineOps.create, result: 'Committed' as const, assessmentId: assessment, baseVersion: 0, serverVersion: 1, revision: 1, state: 'DRAFT', parentCommandId: null, receivedAt: '2026-12-13T08:01:00Z' }
+    expect(riskPredecessor([row({ outcome: done })], assessment, 5)).toBeUndefined()
+    expect(riskPredecessor([row({ outcome: { ...done, serverVersion: 6 } })], assessment, 5)).toBe(guid(1))
+    expect(riskPredecessor([row({})], assessment, 5)).toBe(guid(1))
+    expect(riskQueuedDraft([row({ outcome: done })], assessment, 5)).toBeUndefined()
   })
   it('stores the captured draft only encrypted on the device', async () => {
     const app = await RiskAssessmentOfflineApplication.prepare(vessel, new AbortController().signal)

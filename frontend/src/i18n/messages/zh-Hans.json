@@ -12172,7 +12172,8 @@
       "f_riskAssessmentId": "风险评估",
       "f_team": "作业团队",
       "f_hazards": "危害与控制措施",
-      "f_equipmentIds": "设备引用"
+      "f_equipmentIds": "设备引用",
+      "editorFromQueue": "草稿字段显示您于 {{time}} 排队的离线更改。它尚未在服务器上；保存会将此更改排在其之上。"
     },
     "RiskAssessmentOffline_tsx_copy": {
       "renew": "续期离线期限",
@@ -12262,7 +12263,16 @@
       "effectivenessOnline": "声明控制措施有效是接受剩余风险的依据，需要网络连接。离线时请保持不变。",
       "returnedOnline": "离线时只能修改草稿。被退回的评估需在线修改。",
       "templateOnline": "从模板开始需要网络连接。",
-      "outboxDiscardConfirm": "我了解等待中的操作仅从此设备移除；如果它已到达服务器，其效果仍保留在服务器上。"
+      "outboxDiscardConfirm": "我了解等待中的操作仅从此设备移除；如果它已到达服务器，其效果仍保留在服务器上。",
+      "editorFromQueue": "从您于 {{time}} 排队的离线更改打开。它尚未在服务器上；保存会将此更改排在其之上。",
+      "effectivenessChanged": "一项已声明有效（PASS）的控制措施被更改或移到了其他危害下。其有效性必须在线重新声明：撤销更改，或将有效性设为未知。",
+      "viewCaptured": "显示已捕获的内容",
+      "reopen": "作为新草稿重新打开",
+      "reopened": "被拒绝的内容已作为新草稿打开。请输入新的评估编号并重新选择关联记录；已声明有效的控制措施将以“未知”开始。",
+      "outboxExpiry": "等待中的操作在此设备上保留 24 小时，即最长的离线期限。之后或退出登录后，它们将被删除且不会发送。",
+      "outboxFrozenAt": "冻结于 {{time}}",
+      "outboxConfirmDecision": "我确认现在仍要发送此决定：{{assessment}} 的 {{action}}。",
+      "outboxNoNumber": "未记录评估编号"
     }
   },
   "pairs": {

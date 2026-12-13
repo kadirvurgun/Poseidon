@@ -48,3 +48,17 @@ Commit'ler: f1a56317 (backend, migration `20261213105903_RiskAssessmentOffline`)
 | vitest (alt-ajan) risk, offline, çakışma, sync, PTW, i18n, tema | 391/392; tek hata OFF-05 409 metinleriydi, birleşik dalda düzeldi |
 | vitest tam (birleşik d99485eb) | **5113/5113, 360 dosya** |
 | PG `RiskAssessmentOfflineApiTests` | **DEFERRED** |
+
+## Bağımsız QA bulguları düzeltmesi (OFF-06 QA, 13.12)
+Durum: **AUTHORED + yerel hedefli testler geçti**; PG testleri yazıldı, **DEFERRED** (Docker yok).
+- **#1 BLOCKER (ikinci çevrimdışı düzenleme birinciyi siliyordu):** editör, kuyrukta bekleyen en yeni canlı yakalamadan açılır ve bunu etiketle söyler. Zincirli yakalama `predecessorDigest` (öncülün imzalı gövdesinin X-Offline-Hash'i) bildirir. Sunucu (`OfflineChainRules`) öncülü taban sayar yalnız özet eşleşirse; aksi halde kendi okumasına göre değerlendirir, ilerlemiş başlık `MaterialConflict` olur.
+- **#2:** okumadan yeni olmayan öncül (çok önce işlenmiş create) zincirlenmez; istemci + sunucu.
+- **#3:** PASS yalnız aynı tehlike altında, içeriği değişmemiş aynı kontrol için korunur. Kimliği yeniden kullanmak 422 döner; cihaz açık mesajla engeller.
+- **#4:** reddedilen kaydın yakalanan içeriği okunur ve "yeni taslak olarak yeniden aç" ile kurtarılır (yeni numara, PASS→UNKNOWN, bağlantılar yeniden seçilir).
+- **#5:** `useCaptured` güncel sunucu kopyasının söylemediği PASS'i reddeder (birleşim).
+- **#6:** komut kutusundaki her girdi işlem, değerlendirme no ve dondurulma zamanıyla gösterilir.
+  - 24 saat sonra gönderilmeden silinir (en uzun kira süresi).
+  - Karar adımları ayrıca yeniden onay ister.
+  - Bağ, oturum kapatınca (`risk-outbox-binding.ts`) silinir; başka kişiye hiçbir girdi sunulmaz.
+- **#7:** 5xx, 503 `command_outcome_withheld`, 408/429/401 ve csrf yanıtlarında girdi korunur; yalnız kesin yanıtta silinir.
+- **#8 PTW analoğu vardı:** form sunucu kopyasından açılıyordu. Aynı düzeltme uygulandı (kuyruktaki içerik + özet; gaz/izolasyon içerik değiştirmez, özet istemez).

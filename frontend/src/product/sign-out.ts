@@ -1,6 +1,7 @@
 import { purgeQualificationRecovery } from './use-qualification-recovery';
 import { rememberSessionHint } from './session-hint';
 import { forgetOfflineReader } from './offline-reader-binding';
+import { forgetRiskOutboxBinding } from './risk-outbox-binding';
 
 // Ends the BFF session: a normal form POST (CSRF token in the body) so the browser follows the
 // API's redirect to the identity provider's end-session endpoint and back to /app.
@@ -12,6 +13,8 @@ export function submitSignOut(csrfToken: string): boolean {
     rememberSessionHint(false);
     // An offline read copy bound to this user must not open for the next user of the same tab.
     forgetOfflineReader();
+    // Waiting risk commands are never offered to the next person of this terminal (QA OFF-06 #6).
+    forgetRiskOutboxBinding();
     const form = document.createElement('form');
     form.method = 'POST';
     form.action = '/api/v1/auth/logout';

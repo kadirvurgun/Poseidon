@@ -78,7 +78,7 @@ describe('PTW offline drafts (OFF-05)', () => {
     expect(document.querySelector('[data-step="SUBMIT"]')).toBeDisabled()
     const title = screen.getByLabelText('Job title'); await user.clear(title); await user.type(title, 'FICTIONAL offline title')
     await user.click(screen.getByRole('button', { name: 'Save draft' }))
-    expect(app.captureEdit).toHaveBeenCalledWith({ id: permitId, version: 9, revision: 4 }, expect.objectContaining({ title: 'FICTIONAL offline title' }))
+    expect(app.captureEdit).toHaveBeenCalledWith({ id: permitId, version: 9, revision: 4 }, expect.objectContaining({ title: 'FICTIONAL offline title' }), undefined)
     expect(await screen.findByTestId('ptw-offline-notice')).toHaveTextContent('Saved encrypted on this device. Not sent yet.')
     expect(writes()).toHaveLength(0)
     const row = within(screen.getByTestId('ptw-offline-queue')).getByText('Draft change').closest('tr')!
@@ -128,5 +128,23 @@ describe('PTW offline drafts (OFF-05)', () => {
     expect(screen.getByText('Nothing is sent while offline. The page shown may not be current.')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Save draft' }))
     expect(writes()).toHaveLength(0); expect(device.rows).toHaveLength(0)
+  })
+
+  // QA OFF-06 #8 (analogue of OFF-06 #1): a second offline change never starts from the server copy while the first is queued.
+  it('opens the draft fields from the queued change, labels it, and chains the next save on it', async () => {
+    const app = fakeDevice(), user = userEvent.setup()
+    open(`/app/ptw-application?vessel=${techVessel}&permit=${permitId}`, draft())
+    await prepare(user); goOffline()
+    const title = screen.getByLabelText('Job title'); await user.clear(title); await user.type(title, 'FICTIONAL first offline title')
+    await user.click(screen.getByRole('button', { name: 'Save draft' }))
+    const first = device.rows[0]
+    expect(app.captureEdit).toHaveBeenLastCalledWith({ id: permitId, version: 9, revision: 4 }, expect.objectContaining({ title: 'FICTIONAL first offline title' }), undefined)
+    // The form now shows the queued content (not the server copy) and says so.
+    expect(await screen.findByTestId('ptw-editor-queued')).toHaveTextContent('The draft fields show your offline change queued on')
+    expect(screen.getByLabelText('Job title')).toHaveValue('FICTIONAL first offline title')
+    await user.type(document.getElementById('ptw-location')!, 'FICTIONAL deck 2')
+    await user.click(screen.getByRole('button', { name: 'Save draft' }))
+    expect(app.captureEdit).toHaveBeenLastCalledWith({ id: permitId, version: 9, revision: 4 },
+      expect.objectContaining({ title: 'FICTIONAL first offline title', location: 'FICTIONAL deck 2' }), first.commandId)
   })
 })

@@ -19,7 +19,7 @@ import { RangeMeter, ReadingState, readingState } from '../components/manage'
 import { DataTable, RecordForm, RecordFormActions, RecordSummaryPanel, RecordTypeTile, StepProgress, fieldErrorItems, patternText, type FilterChip } from '../components/patterns'
 import { navigateTo } from './app-navigation';
 import { PermitToWorkOfflinePanel, permitOfflineCopy, permitOfflineFailure } from './PermitToWorkOfflinePanel'
-import type { PermitToWorkOfflineApplication, PermitPending } from './permit-to-work-offline'
+import { permitQueuedDraft, type PermitToWorkOfflineApplication, type PermitPending } from './permit-to-work-offline'
 
 // PTW (50.01 Rev3 paragraphs 20, 152, 468-668, 856, 888, N19-N39, PF01-PF05). Seven screens over one permit record: register (KayitListe),
 // application (KayitForm), hazards and controls, isolation points, gas test (TabletGaz), approval (KararKapisi) and close-out.
@@ -103,11 +103,15 @@ function Surface({ route, language, onLanguage, go }: { route: PermitRoute; lang
   const vesselApp = offlineApp?.context.vesselId === vessel ? offlineApp : null, vesselRows = vesselApp ? offlineRows : []
   const record = loaded?.permit?.id === permit ? loaded?.permit : undefined
   const capture = offline && !!vesselApp && vesselApp.active()
+  // QA OFF-06 #8 (analogue of OFF-06 #1): offline, the draft fields of a permit with a content change queued on this device open
+  // from that queued content (labelled), never from the server copy; a save then chains on it with its digest.
+  const queued = capture && record ? permitQueuedDraft(vesselRows, record.id, record.version) : undefined
+  const shown = record && queued?.capture.content ? { ...record, content: queued.capture.content } : record
   // Offline: only the draft captures go to the device queue; every other command stays online (the caller disables it).
   const captureOffline = async (method: 'POST' | 'PUT', suffix: string, body: unknown, resource: 'permit' | 'simops') => {
     const app = vesselApp!, b = body as Record<string, unknown>, base = record ? { id: record.id, version: record.version, revision: record.revision } : null
     if (resource === 'permit' && method === 'POST' && suffix === '' && !record) await app.captureCreate(String(b.permitNo), b.content as PermitContent)
-    else if (resource === 'permit' && base && method === 'PUT' && suffix === `/${base.id}/draft`) await app.captureEdit(base, b.content as PermitContent)
+    else if (resource === 'permit' && base && method === 'PUT' && suffix === `/${base.id}/draft`) await app.captureEdit(base, b.content as PermitContent, queued?.commandId)
     else if (resource === 'permit' && base && method === 'POST' && suffix === `/${base.id}/gas-readings`) await app.captureGas(base, { id: String(b.id), measuredAt: String(b.measuredAt),
       location: String(b.location), o2: b.o2 as number | null, lel: b.lel as number | null, h2s: b.h2s as number | null, co: b.co as number | null, device: String(b.device), calibrationDueOn: (b.calibrationDueOn as string | null) ?? null })
     else if (resource === 'permit' && base && method === 'POST' && suffix === `/${base.id}/isolations` && b.action === 'ADD') await app.captureIsolation(base, { pointId: String(b.pointId),
@@ -151,6 +155,8 @@ function Surface({ route, language, onLanguage, go }: { route: PermitRoute; lang
       {(screen !== 'ptw-center' || permit) && <StepNav t={t} screen={screen} vessel={vessel} permit={permit} record={record} go={go}/>}
       {offline && <StateMessage kind="offline" title={t.offline}>{capture ? t.offlineDraftText : t.offlineText}</StateMessage>}
       {offlineNotice && <StateMessage kind="info" title={offlineNotice} data-testid="ptw-offline-notice"/>}
+      {queued && <StateMessage kind="info" data-testid="ptw-editor-queued"
+        title={permitOfflineCopy[language].editorFromQueue.replace('{{time}}', new Date(queued.capture.capturedAt).toLocaleString(language))}/>}
       {issue.kind && <IssueMessage t={t} issue={issue} onReload={reload}/>}
       {invalid ? <StateMessage kind="not-found" title={t.invalidRoute} actions={<Button variant="outline" onClick={() => go('/app/ptw-center')}>{t.openRegister}</Button>}/>
         : failed ? <StateMessage kind={failed.status === 403 ? 'denied' : failed.status === 0 ? 'offline' : 'error'} title={failed.status === 403 ? t.forbidden : failed.status === 404 ? t.notFound : t.error}
@@ -161,8 +167,8 @@ function Surface({ route, language, onLanguage, go }: { route: PermitRoute; lang
         : !permit ? screen === 'ptw-application' && loaded.options
             ? <ApplicationForm key="new" t={t} options={loaded.options} record={null} disabled={disabled || !loaded.options.canWrite} draftDisabled={draftDisabled || !loaded.options.canWrite} offline={offline} issue={issue} send={send}/>
             : <PermitPick t={t} language={language} page={loaded.page!} screen={screen} vessel={vessel} go={go} canWrite={!!loaded.options?.canWrite}/>
-        : !record || !loaded.options ? <StateMessage kind="loading" title={t.loading}/>
-        : <PermitScreenView t={t} language={language} screen={screen} record={record} options={loaded.options} disabled={disabled} draftDisabled={draftDisabled} offline={offline} issue={issue} send={send} go={go}/>}
+        : !shown || !loaded.options ? <StateMessage kind="loading" title={t.loading}/>
+        : <PermitScreenView key={queued?.commandId ?? 'server'} t={t} language={language} screen={screen} record={shown} options={loaded.options} disabled={disabled} draftDisabled={draftDisabled} offline={offline} issue={issue} send={send} go={go}/>}
       {vessel && !invalid && screen !== 'ptw-center' && loaded?.options && (loaded.options.offlineDraft === 'CONFIGURED_UNVERIFIED' || vesselApp) &&
         <PermitToWorkOfflinePanel vessel={vessel} language={language} online={!offline} app={vesselApp} rows={vesselRows} onApp={setOfflineApp} onRows={setOfflineRows}
           labels={Object.fromEntries([...(loaded.page?.items ?? []).map(i => [i.id, i.permitNo]), ...(record ? [[record.id, record.permitNo]] : [])])} onSynced={() => setAttempt(n => n + 1)}/>}

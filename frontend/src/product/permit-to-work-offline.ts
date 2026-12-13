@@ -32,7 +32,7 @@ export type PermitOfflineIsolation = { pointId: string; description: string; met
 export type PermitOfflineCapture = { commandId: string; permitId: string; keyId: string; deviceId: string; policyVersion: string; policyDigest: string; sourceVersion: string
   operation: PermitOfflineOperation; baseVersion: number; baseRevision: number; capturedAt: string; offsetMinutes: number; permitNo?: string; content?: PermitContent
   gas?: PermitOfflineGas; isolation?: PermitOfflineIsolation; parentCommandId?: string; expectedServerVersion?: number; choice?: 'keepServer' | 'useCaptured'
-  reasonCode?: 'CURRENT_SERVER_RETAINED' | 'INPUT_CORRECTED'; predecessorCommandId?: string }
+  reasonCode?: 'CURRENT_SERVER_RETAINED' | 'INPUT_CORRECTED'; predecessorCommandId?: string; predecessorDigest?: string }
 // rejection (QA OFF-05 #2): a deterministic business refusal of this one record (e.g. duplicate_code, permit_state_locked,
 // gas_reading_time_invalid) or a chained capture whose predecessor was refused/discarded. Terminal like a refusal: nothing was
 // applied, never re-sent automatically, kept until an explicit keep/discard. It never blocks the records queued after it.
@@ -69,15 +69,16 @@ const text = (v: unknown, max = 200) => typeof v === 'string' && v.trim().length
 const reading = (v: unknown) => v === null || typeof v === 'number' && Number.isFinite(v) && v >= 0
 function validCapture(v: unknown, c: PermitOfflineContext, id: string): v is PermitOfflineCapture {
   if (!exact(v, ['commandId', 'permitId', 'keyId', 'deviceId', 'policyVersion', 'policyDigest', 'sourceVersion', 'operation', 'baseVersion', 'baseRevision', 'capturedAt', 'offsetMinutes'],
-    ['permitNo', 'content', 'gas', 'isolation', 'parentCommandId', 'expectedServerVersion', 'choice', 'reasonCode', 'predecessorCommandId']) || v.commandId !== id || !isGuid(id) ||
+    ['permitNo', 'content', 'gas', 'isolation', 'parentCommandId', 'expectedServerVersion', 'choice', 'reasonCode', 'predecessorCommandId', 'predecessorDigest']) || v.commandId !== id || !isGuid(id) ||
     !isGuid(v.permitId) || v.keyId !== c.keyId || v.deviceId !== c.deviceId || v.policyVersion !== c.policyVersion || v.policyDigest !== c.policyDigest || v.sourceVersion !== c.sourceVersion ||
     typeof v.operation !== 'string' || !permitOfflineOperations.includes(v.operation) || !utc(v.capturedAt) || !integer(v.offsetMinutes, -840, 840)) return false
   const has = (k: string) => Object.hasOwn(v, k)
   if (v.parentCommandId !== undefined)
     return isGuid(v.parentCommandId) && v.parentCommandId !== id && v.operation !== permitOfflineOps.create && version(v.baseVersion) && v.expectedServerVersion === v.baseVersion &&
-      ['permitNo', 'content', 'gas', 'isolation', 'predecessorCommandId'].every(k => !has(k)) &&
+      ['permitNo', 'content', 'gas', 'isolation', 'predecessorCommandId', 'predecessorDigest'].every(k => !has(k)) &&
       (v.choice === 'keepServer' && v.reasonCode === 'CURRENT_SERVER_RETAINED' || v.choice === 'useCaptured' && v.reasonCode === 'INPUT_CORRECTED')
-  if (['expectedServerVersion', 'choice', 'reasonCode'].some(has) || v.predecessorCommandId !== undefined && (!isGuid(v.predecessorCommandId) || v.predecessorCommandId === id)) return false
+  if (['expectedServerVersion', 'choice', 'reasonCode'].some(has) || v.predecessorCommandId !== undefined && (!isGuid(v.predecessorCommandId) || v.predecessorCommandId === id) ||
+    has('predecessorDigest') && (v.predecessorCommandId === undefined || typeof v.predecessorDigest !== 'string' || !/^[A-F0-9]{64}$/.test(v.predecessorDigest))) return false
   const only = (...keys: string[]) => ['permitNo', 'content', 'gas', 'isolation'].every(k => has(k) === keys.includes(k))
   const g = v.gas as Record<string, unknown> | undefined, i = v.isolation as Record<string, unknown> | undefined
   switch (v.operation) {
@@ -108,10 +109,16 @@ export const projectPermitQueue = (rows: readonly PermitPending[]) => ({
   conflicts: rows.filter(r => r.outcome?.result === 'MaterialConflict' && !rows.some(x => x.capture.parentCommandId === r.commandId && !permitTerminal(x))).map(r => r.commandId),
   refused: rows.filter(permitTerminal).map(r => r.commandId) })
 // The newest capture of the same permit made against the same read (or the device's own create of it): a later capture chains on it.
-export function permitPredecessor(rows: readonly PermitPending[], permit: string, baseVersion: number) {
-  return rows.filter(r => !permitTerminal(r) && !r.capture.parentCommandId && r.capture.permitId === permit &&
-    (r.capture.baseVersion === baseVersion || r.capture.operation === permitOfflineOps.create))
-    .sort((a, b) => Date.parse(b.capture.capturedAt) - Date.parse(a.capture.capturedAt))[0]?.commandId
+// QA OFF-06 #8 (analogue of #2): a capture whose recorded server version is not newer than the read is already part of that read.
+const chainable = (rows: readonly PermitPending[], permit: string, baseVersion: number) => rows.filter(r => !permitTerminal(r) && !r.capture.parentCommandId &&
+  r.capture.permitId === permit && (!r.outcome || r.outcome.serverVersion > baseVersion) && (r.capture.baseVersion === baseVersion || r.capture.operation === permitOfflineOps.create))
+  .sort((a, b) => Date.parse(b.capture.capturedAt) - Date.parse(a.capture.capturedAt))
+export function permitPredecessorRow(rows: readonly PermitPending[], permit: string, baseVersion: number): PermitPending | undefined { return chainable(rows, permit, baseVersion)[0] }
+export const permitPredecessor = (rows: readonly PermitPending[], permit: string, baseVersion: number) => permitPredecessorRow(rows, permit, baseVersion)?.commandId
+// QA OFF-06 #8 (analogue of #1): the draft fields must open from the newest live queued content capture (edit or create) of this
+// permit, never the server copy, while one is queued on this device. Gas readings and isolation points do not change content.
+export function permitQueuedDraft(rows: readonly PermitPending[], permit: string, baseVersion: number) {
+  return chainable(rows, permit, baseVersion).find(r => (r.capture.operation === permitOfflineOps.edit || r.capture.operation === permitOfflineOps.create) && r.capture.content)
 }
 
 // QA OFF-05 #2. Transient failures keep a record pending and stop the pass (network, 401, 403 other than the OFF-01 refusal,
@@ -283,13 +290,19 @@ export class PermitToWorkOfflineApplication {
     if (earlier) await this.store.remove(earlier.commandId, earlier.revision)
     return command
   }
-  private async chained(base: PermitBase, operation: PermitOfflineOperation, payload: Pick<PermitOfflineCapture, 'content' | 'gas' | 'isolation'>) {
+  // basedOn (draft edits only) = the queued content capture the form opened from (permitQueuedDraft), undefined = the server copy.
+  // QA OFF-06 #8: an edit declares its predecessor's digest only when its content was built on the newest queued content; one
+  // built on the server copy while a content change is queued still chains (order) but conflicts instead of erasing it.
+  private async chained(base: PermitBase, operation: PermitOfflineOperation, payload: Pick<PermitOfflineCapture, 'content' | 'gas' | 'isolation'>, basedOn?: string) {
     this.requireActive()
     if (!isGuid(base.id) || !version(base.version) || !integer(base.revision, 1, Number.MAX_SAFE_INTEGER)) return bad()
-    const predecessor = permitPredecessor(await this.captures(), base.id, base.version)
-    return this.seal({ ...this.frame(base.id, operation, base), ...payload, ...(predecessor ? { predecessorCommandId: predecessor } : {}) })
+    const rows = await this.captures(), predecessor = permitPredecessorRow(rows, base.id, base.version)
+    const declares = predecessor && operation === permitOfflineOps.edit && basedOn === permitQueuedDraft(rows, base.id, base.version)?.commandId
+    const chain = !predecessor ? {} : declares ? { predecessorCommandId: predecessor.commandId, predecessorDigest: (await hash(predecessor.body)).toUpperCase() }
+      : { predecessorCommandId: predecessor.commandId }
+    return this.seal({ ...this.frame(base.id, operation, base), ...payload, ...chain })
   }
-  captureEdit(base: PermitBase, content: PermitContent) { return this.chained(base, permitOfflineOps.edit, { content }) }
+  captureEdit(base: PermitBase, content: PermitContent, basedOn?: string) { return this.chained(base, permitOfflineOps.edit, { content }, basedOn) }
   // The measurement time is checked before sealing with the server's rule, so a reading the server must refuse is never queued.
   captureGas(base: PermitBase, gas: PermitOfflineGas) {
     if (!validGasMeasurementTime(gas.measuredAt, new Date().toISOString())) return Promise.reject(new Error('gas_reading_time_invalid'))

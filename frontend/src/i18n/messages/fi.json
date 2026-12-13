@@ -12172,7 +12172,8 @@
       "f_riskAssessmentId": "Riskinarviointi",
       "f_team": "Työryhmä",
       "f_hazards": "Vaarat ja hallintatoimet",
-      "f_equipmentIds": "Laiteviittaukset"
+      "f_equipmentIds": "Laiteviittaukset",
+      "editorFromQueue": "Luonnoksen kentät näyttävät offline-muutoksesi, joka asetettiin jonoon {{time}}. Se ei ole vielä palvelimella; tallennus asettaa tämän muutoksen jonoon sen päälle."
     },
     "RiskAssessmentOffline_tsx_copy": {
       "renew": "Uusi offline-jakso",
@@ -12262,7 +12263,16 @@
       "effectivenessOnline": "Hallintatoimenpiteen ilmoittaminen tehokkaaksi on jäännösriskin hyväksymisen peruste ja vaatii yhteyden. Jätä se offline-tilassa ennalleen.",
       "returnedOnline": "Offline-tilassa voi muuttaa vain luonnosta. Palautettu arviointi muutetaan verkossa.",
       "templateOnline": "Mallipohjasta aloittaminen vaatii yhteyden.",
-      "outboxDiscardConfirm": "Ymmärrän, että odottava toiminto poistetaan vain tästä laitteesta; jos se on jo saapunut palvelimelle, sen vaikutus säilyy siellä."
+      "outboxDiscardConfirm": "Ymmärrän, että odottava toiminto poistetaan vain tästä laitteesta; jos se on jo saapunut palvelimelle, sen vaikutus säilyy siellä.",
+      "editorFromQueue": "Avattu offline-muutoksestasi, joka asetettiin jonoon {{time}}. Se ei ole vielä palvelimella; tallennus asettaa tämän muutoksen jonoon sen päälle.",
+      "effectivenessChanged": "Tehokkaaksi (PASS) ilmoitettua hallintakeinoa muutettiin tai se siirrettiin toiseen vaaraan. Sen tehokkuus on ilmoitettava uudelleen verkossa: peru muutos tai aseta tehokkuudeksi Tuntematon.",
+      "viewCaptured": "Näytä tallennettu sisältö",
+      "reopen": "Avaa uudelleen uutena luonnoksena",
+      "reopened": "Hylätty sisältö avattiin uutena luonnoksena. Anna uusi arvioinnin numero ja valitse linkitetyt tietueet uudelleen; tehokkaiksi ilmoitetut hallintakeinot alkavat tilassa Tuntematon.",
+      "outboxExpiry": "Odottavat toiminnot säilyvät tällä laitteella 24 tuntia, joka on pisin offline-jakso. Sen jälkeen tai uloskirjautumisen jälkeen ne poistetaan lähettämättä.",
+      "outboxFrozenAt": "jäädytetty {{time}}",
+      "outboxConfirmDecision": "Vahvistan, että haluan yhä lähettää tämän päätöksen nyt: {{action}} kohteelle {{assessment}}.",
+      "outboxNoNumber": "Arvioinnin numeroa ei tallennettu"
     }
   },
   "pairs": {

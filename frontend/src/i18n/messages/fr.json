@@ -12172,7 +12172,8 @@
       "f_riskAssessmentId": "Évaluation des risques",
       "f_team": "Équipe",
       "f_hazards": "Dangers et mesures de maîtrise",
-      "f_equipmentIds": "Références d'équipement"
+      "f_equipmentIds": "Références d'équipement",
+      "editorFromQueue": "Les champs du brouillon affichent votre modification hors ligne mise en file le {{time}}. Elle n'est pas encore sur le serveur ; l'enregistrement met cette modification en file par-dessus."
     },
     "RiskAssessmentOffline_tsx_copy": {
       "renew": "Renouveler la période hors ligne",
@@ -12262,7 +12263,16 @@
       "effectivenessOnline": "Déclarer une mesure de maîtrise efficace fonde l'acceptation du risque résiduel et exige une connexion. Laissez-la inchangée hors ligne.",
       "returnedOnline": "Hors ligne, seul un brouillon peut être modifié. Une évaluation renvoyée se modifie en ligne.",
       "templateOnline": "Partir d'un modèle exige une connexion.",
-      "outboxDiscardConfirm": "Je comprends que l'action en attente est seulement retirée de cet appareil ; si elle a déjà atteint le serveur, son effet y reste."
+      "outboxDiscardConfirm": "Je comprends que l'action en attente est seulement retirée de cet appareil ; si elle a déjà atteint le serveur, son effet y reste.",
+      "editorFromQueue": "Ouvert à partir de votre modification hors ligne mise en file le {{time}}. Elle n'est pas encore sur le serveur ; l'enregistrement met cette modification en file par-dessus.",
+      "effectivenessChanged": "Une mesure de maîtrise déclarée efficace (PASS) a été modifiée ou déplacée vers un autre danger. Son efficacité doit être déclarée de nouveau en ligne : annulez la modification ou mettez l'efficacité sur Inconnue.",
+      "viewCaptured": "Afficher le contenu saisi",
+      "reopen": "Rouvrir comme nouveau brouillon",
+      "reopened": "Le contenu refusé a été ouvert comme nouveau brouillon. Saisissez un nouveau numéro d'évaluation et choisissez de nouveau les enregistrements liés ; les mesures déclarées efficaces repartent en Inconnue.",
+      "outboxExpiry": "Les actions en attente sont conservées 24 heures sur cet appareil, la plus longue période hors ligne. Ensuite, ou après la déconnexion, elles sont supprimées sans envoi.",
+      "outboxFrozenAt": "figée {{time}}",
+      "outboxConfirmDecision": "Je confirme vouloir encore envoyer cette décision maintenant : {{action}} pour {{assessment}}.",
+      "outboxNoNumber": "Numéro d'évaluation non enregistré"
     }
   },
   "pairs": {

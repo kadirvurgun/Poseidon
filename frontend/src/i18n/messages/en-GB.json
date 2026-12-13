@@ -12172,7 +12172,8 @@
       "f_riskAssessmentId": "Risk assessment",
       "f_team": "Team",
       "f_hazards": "Hazards and controls",
-      "f_equipmentIds": "Equipment references"
+      "f_equipmentIds": "Equipment references",
+      "editorFromQueue": "The draft fields show your offline change queued on {{time}}. It is not on the server yet; saving queues this change on top of it."
     },
     "RiskAssessmentOffline_tsx_copy": {
       "renew": "Renew offline period",
@@ -12262,7 +12263,16 @@
       "effectivenessOnline": "Stating a control measure as effective is the basis for accepting residual risk and needs a connection. Leave it unchanged offline.",
       "returnedOnline": "Only a draft can be changed offline. A returned assessment is changed online.",
       "templateOnline": "Starting from a template needs a connection.",
-      "outboxDiscardConfirm": "I understand the waiting action is removed from this device only; if it already reached the server, its effect stays there."
+      "outboxDiscardConfirm": "I understand the waiting action is removed from this device only; if it already reached the server, its effect stays there.",
+      "editorFromQueue": "Opened from your offline change queued on {{time}}. It is not on the server yet; saving queues this change on top of it.",
+      "effectivenessChanged": "A control measure stated as effective (PASS) was changed or moved to another hazard. Its effectiveness must be stated again online: undo the change or set the effectiveness to Unknown.",
+      "viewCaptured": "Show the captured content",
+      "reopen": "Reopen as a new draft",
+      "reopened": "The rejected content was opened as a new draft. Enter a new assessment number and choose linked records again; controls stated effective start as Unknown.",
+      "outboxExpiry": "Waiting actions are kept on this device for 24 hours, the longest offline period. After that, or after sign-out, they are removed unsent.",
+      "outboxFrozenAt": "frozen {{time}}",
+      "outboxConfirmDecision": "I confirm I still want to send this decision now: {{action}} for {{assessment}}.",
+      "outboxNoNumber": "Assessment number not recorded"
     }
   },
   "pairs": {

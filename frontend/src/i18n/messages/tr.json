@@ -12172,7 +12172,8 @@
       "f_riskAssessmentId": "Risk değerlendirmesi",
       "f_team": "Ekip",
       "f_hazards": "Tehlikeler ve kontroller",
-      "f_equipmentIds": "Ekipman referansları"
+      "f_equipmentIds": "Ekipman referansları",
+      "editorFromQueue": "Taslak alanları {{time}} tarihinde kuyruğa alınan çevrimdışı değişikliğinizi gösteriyor. Henüz sunucuda değil; kaydettiğinizde bu değişiklik onun üzerine kuyruğa alınır."
     },
     "RiskAssessmentOffline_tsx_copy": {
       "renew": "Çevrimdışı süreyi yenile",
@@ -12262,7 +12263,16 @@
       "effectivenessOnline": "Bir kontrol önleminin etkili olduğunu beyan etmek artık riskin kabulünün dayanağıdır ve bağlantı gerektirir. Çevrimdışıyken değiştirmeyin.",
       "returnedOnline": "Çevrimdışı yalnızca taslak değiştirilebilir. İade edilen bir değerlendirme çevrimiçi değiştirilir.",
       "templateOnline": "Şablondan başlamak bağlantı gerektirir.",
-      "outboxDiscardConfirm": "Bekleyen işlemin yalnızca bu cihazdan kaldırıldığını anlıyorum; sunucuya zaten ulaştıysa etkisi orada kalır."
+      "outboxDiscardConfirm": "Bekleyen işlemin yalnızca bu cihazdan kaldırıldığını anlıyorum; sunucuya zaten ulaştıysa etkisi orada kalır.",
+      "editorFromQueue": "{{time}} tarihinde kuyruğa alınan çevrimdışı değişikliğinizden açıldı. Henüz sunucuda değil; kaydettiğinizde bu değişiklik onun üzerine kuyruğa alınır.",
+      "effectivenessChanged": "Etkin (PASS) olarak beyan edilmiş bir kontrol önlemi değiştirildi veya başka bir tehlikeye taşındı. Etkinliği çevrimiçi olarak yeniden beyan edilmelidir: değişikliği geri alın veya etkinliği Bilinmiyor yapın.",
+      "viewCaptured": "Yakalanan içeriği göster",
+      "reopen": "Yeni taslak olarak yeniden aç",
+      "reopened": "Reddedilen içerik yeni bir taslak olarak açıldı. Yeni bir değerlendirme numarası girin ve bağlı kayıtları yeniden seçin; etkin beyan edilen kontroller Bilinmiyor olarak başlar.",
+      "outboxExpiry": "Bekleyen eylemler bu cihazda en uzun çevrimdışı süre olan 24 saat tutulur. Bu süreden sonra veya oturum kapatılınca gönderilmeden silinir.",
+      "outboxFrozenAt": "{{time}} tarihinde donduruldu",
+      "outboxConfirmDecision": "Bu kararı şimdi hâlâ göndermek istediğimi onaylıyorum: {{assessment}} için {{action}}.",
+      "outboxNoNumber": "Değerlendirme numarası kaydedilmemiş"
     }
   },
   "pairs": {

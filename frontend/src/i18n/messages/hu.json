@@ -12172,7 +12172,8 @@
       "f_riskAssessmentId": "Kockázatértékelés",
       "f_team": "Csapat",
       "f_hazards": "Veszélyek és intézkedések",
-      "f_equipmentIds": "Berendezés-hivatkozások"
+      "f_equipmentIds": "Berendezés-hivatkozások",
+      "editorFromQueue": "A tervezet mezői a(z) {{time}} időpontban sorba állított offline módosítását mutatják. Még nincs a szerveren; mentéskor ez a módosítás arra épülve kerül sorba."
     },
     "RiskAssessmentOffline_tsx_copy": {
       "renew": "Offline időszak megújítása",
@@ -12262,7 +12263,16 @@
       "effectivenessOnline": "Egy kontrollintézkedés hatásosnak nyilvánítása a maradványkockázat elfogadásának alapja, és kapcsolatot igényel. Offline hagyja változatlanul.",
       "returnedOnline": "Offline csak piszkozat módosítható. A visszaküldött értékelés online módosítható.",
       "templateOnline": "Sablonból indulás kapcsolatot igényel.",
-      "outboxDiscardConfirm": "Tudomásul veszem, hogy a várakozó művelet csak erről az eszközről törlődik; ha már elérte a szervert, a hatása ott megmarad."
+      "outboxDiscardConfirm": "Tudomásul veszem, hogy a várakozó művelet csak erről az eszközről törlődik; ha már elérte a szervert, a hatása ott megmarad.",
+      "editorFromQueue": "Megnyitva a(z) {{time}} időpontban sorba állított offline módosításából. Még nincs a szerveren; mentéskor ez a módosítás arra épülve kerül sorba.",
+      "effectivenessChanged": "Egy hatékonynak (PASS) nyilvánított kontrollintézkedés megváltozott vagy másik veszélyhez került. Hatékonyságát online újra ki kell nyilvánítani: vonja vissza a módosítást, vagy állítsa a hatékonyságot Ismeretlenre.",
+      "viewCaptured": "Rögzített tartalom megjelenítése",
+      "reopen": "Újranyitás új tervezetként",
+      "reopened": "Az elutasított tartalom új tervezetként nyílt meg. Adjon meg új értékelési számot, és válassza ki újra a kapcsolt rekordokat; a hatékonynak nyilvánított intézkedések Ismeretlenként indulnak.",
+      "outboxExpiry": "A várakozó műveletek 24 óráig, a leghosszabb offline időszakig maradnak ezen az eszközön. Ezután vagy kijelentkezéskor küldés nélkül törlődnek.",
+      "outboxFrozenAt": "rögzítve: {{time}}",
+      "outboxConfirmDecision": "Megerősítem, hogy ezt a döntést most is el akarom küldeni: {{action}} – {{assessment}}.",
+      "outboxNoNumber": "Az értékelés száma nincs rögzítve"
     }
   },
   "pairs": {

@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from './api'
 import { emptyPermit } from './permit-api'
 import { decodePermitCapture, decodePermitConflict, decodePermitOfflineContext, decodePermitOutcome, permitConflictDiff, permitOfflineOperations, permitOfflineOps, permitOfflineRoot,
-  permitPredecessor, permitRejectionOf, PermitToWorkOfflineApplication, predecessorRejected, projectPermitQueue, validGasMeasurementTime,
+  permitPredecessor, permitQueuedDraft, permitRejectionOf, PermitToWorkOfflineApplication, predecessorRejected, projectPermitQueue, validGasMeasurementTime,
   type PermitOfflineCapture, type PermitPending } from './permit-to-work-offline'
 
 // OFF-05 (RAD-001-AC2) strict consumer of /api/v1/permit-to-work-offline. Extra members, foreign scope, a workflow step as an
@@ -156,6 +156,33 @@ describe('permit-to-work offline sync: no head-of-line blocking', () => {
     const app = await device([]), seal = vi.fn(); Object.assign(app as object, { seal })
     await expect(app.captureGas({ id: permit, version: 9, revision: 4 }, { ...gas, measuredAt: new Date(Date.now() - 25 * 3_600_000).toISOString() })).rejects.toThrow('gas_reading_time_invalid')
     expect(seal).not.toHaveBeenCalled()
+  })
+  // QA OFF-06 #8 (analogue of OFF-06 #1/#2 in the permit queue).
+  it('declares the predecessor digest only for a draft edit built on the newest queued content', async () => {
+    const edit = pending(guid(1), { content: { ...emptyPermit(), title: 'FICTIONAL first' }, capturedAt: '2026-12-13T08:01:00Z' })
+    const reading = pending(guid(2), { operation: permitOfflineOps.gas, gas, predecessorCommandId: guid(1), capturedAt: '2026-12-13T08:02:00Z' })
+    const rows = [edit, reading]
+    // The form opens from the newest queued CONTENT (the edit), not the gas reading that followed it.
+    expect(permitQueuedDraft(rows, permit, 9)?.commandId).toBe(guid(1))
+    const app = await device(rows); Object.assign(app as object, { requireActive: () => undefined, seal: async (command: unknown) => command })
+    const base = { id: permit, version: 9, revision: 4 }
+    const built = await app.captureEdit(base, { ...emptyPermit(), title: 'FICTIONAL second' }, guid(1))
+    const digest = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(reading.body))), b => b.toString(16).padStart(2, '0')).join('').toUpperCase()
+    expect(built).toMatchObject({ predecessorCommandId: guid(2), predecessorDigest: digest })
+    // Built on the server copy while a content change is queued: still ordered after it, but no digest (the server conflicts).
+    const fromServer = await app.captureEdit(base, { ...emptyPermit(), title: 'FICTIONAL from server copy' })
+    expect(fromServer.predecessorCommandId).toBe(guid(2)); expect(fromServer.predecessorDigest).toBeUndefined()
+    // A gas reading never declares a digest (it replaces no content).
+    expect((await app.captureGas(base, { ...gas, measuredAt: new Date().toISOString() })).predecessorDigest).toBeUndefined()
+  })
+  it('never chains on a capture already part of the read and keeps the digest shape closed', () => {
+    const created = { ...pending(guid(1), { operation: permitOfflineOps.create, baseVersion: 0, baseRevision: 0, permitNo: 'FICTIONAL-OFF-1', content: emptyPermit() }),
+      outcome: { serverVersion: 1 } } as PermitPending
+    expect(permitPredecessor([created], permit, 9)).toBeUndefined()
+    expect(permitPredecessor([{ ...created, outcome: undefined }], permit, 9)).toBe(guid(1))
+    expect(decodePermitCapture(frame(permitOfflineOps.edit, guid(3), { content: emptyPermit(), predecessorCommandId: guid(2), predecessorDigest: 'A'.repeat(64) }), c, guid(3)).predecessorDigest).toBe('A'.repeat(64))
+    expect(() => decodePermitCapture(frame(permitOfflineOps.edit, guid(3), { content: emptyPermit(), predecessorDigest: 'A'.repeat(64) }), c, guid(3))).toThrow()
+    expect(() => decodePermitCapture(frame(permitOfflineOps.edit, guid(3), { content: emptyPermit(), predecessorCommandId: guid(2), predecessorDigest: 'a'.repeat(64) }), c, guid(3))).toThrow()
   })
 })
 
