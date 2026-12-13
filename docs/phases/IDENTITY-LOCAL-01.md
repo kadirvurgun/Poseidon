@@ -81,7 +81,7 @@ membership screen either did not list them or refused to edit them (`configurati
   accepted invitation (random never-shown secret: the HumanMembership proof), all via audited SaveChanges as
   `system:operator-cli`; one transaction per entry; idempotent. Permissions/scope/company/vessels preserved; the bundle is the
   largest bundle inside the configured permissions (`tenant-admin` for identity administrators). Not adopted (stay operator
-  entries, lifecycle record imported so they are listed): appointments, non-Human, no fitting bundle, other issuer/subject.
+  entries, lifecycle record imported so they are listed): non-Human, no fitting bundle, other issuer/subject (appointments: see the follow-up below).
 - Persistence guard: single allowed `ConfigurationImport → AdminProvisioned` source change (ids, issuer, subject, status kept;
   access revision +1). `AccountMembershipIds.For` shared by API and CLI.
 - `MembershipGrantPolicy.MaximumPermissions` 128 → 512, grant body 16 → 32 KiB (an adopted admin has ~250 individual permissions).
@@ -95,7 +95,32 @@ Verification: see the final report of this package (Domain/Persistence unit, fro
 locally; `IdentityAdoptCommandPostgresTests` and the API `Member_list_shows_the_login_email_only_to_credential_readers`
 integration test are **DEFERRED to CI** (no local Docker)).
 
-Open: appointments of approval profiles have no database model yet, so those users stay configuration-managed.
+### Follow-up (13.12.2026): approval accounts are adopted too
+The PO's complaint names esra/kadir (`admin-onay`) and esra.onay (`onay`); the first cut kept exactly those in the configuration.
+Branch merged `feature/local-identity-20261209` (SYSADMIN-01/02: `system-admin` bundle, `SystemAdministrator` switch).
+
+- Appointments overlay (`AppointmentOverlay`, `Authentication:Oidc:AppointmentOverlays`): duty data only (no permission, scope,
+  role reference, company, vessel grant or `SystemAdministrator` member; the section binds with `ErrorOnUnknownConfiguration`).
+  Start-up refuses a non-human, incomplete or duplicate overlay and one whose identity/actor also has an operator membership
+  (`AppointmentOverlays.Problem`); `FictionalAppointments` also scans the overlay section.
+- Identity paths (ActorResolver, HumanMembership.Is, administrator count, delegation ceiling, member list marks, sign-in) keep
+  reading `FederationSettings.Memberships` only, so an overlay never authenticates, grants or shadows. Appointment readers
+  (departure, ship-ops, tug operations, crew, crew catalog, data owner, daily review, certificate assertion, human review/trace,
+  regulatory qualification/reviewer, pilot gate/program, and their re-validation of recorded acts) read `Appointees()`
+  (memberships ∪ overlays) and keep requiring the live actor's own permission and role context. A database actor exists only
+  while its membership is Active, so suspension/revocation makes the overlay unusable for new acts.
+- Adoption: appointments are no skip reason; the `SystemAdministrator` switch maps to the `system-admin` bundle (excluded
+  permissions stay individual; effective set unchanged); `ChooseBundle` never picks a catalog-resolved bundle (an empty fixed list
+  would be a vacuous subset). The CLI reports `roles` (bundle role ids of the current grant) per database-governed account.
+- manage.py: every run of `adopt-users` sends all users (no write for adopted ones), stores `appointmentRole` (system-admin, then
+  tenant-admin, then lowest id) for approval users and renders their overlay with that role; no role → no overlay (fail closed).
+
+Known limits (open decisions): recorded-act re-validators that re-derive permissions from the configuration entry
+(regulatory attestation currency, crew catalog event currency, operation-equipment/tug-capacity evidence, certificate assertion
+currency) fail closed for database-governed people; owner/people pickers built from configuration entries (control, maintenance,
+tug, certificate renewal/survey owners, management review, safety event people, regulatory source owners, workflow people)
+do not list database-governed people (pre-existing for every invited account). Re-validation keyed by actor id alone does not
+read the database status of a past act's author (same as for operator memberships today).
 
 ## Next
 Push → one bundle PR → CI (PostgreSQL) → independent QA → UAT deploy.
