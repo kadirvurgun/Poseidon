@@ -104,7 +104,23 @@ export function offlineDocumentFreshness(stored: { documentId: string; revision:
 }
 
 export type StoredOfflineDocument = { documentId: string; revision: number; contentSha256: string; contentLength: number; mime: string; attribution: string }
-export type OfflineDocumentShelfState = { snapshot: OfflineDocumentSnapshot; stored: StoredOfflineDocument[] }
+// QA finding 6: an INCLUDED revision this device could not store is recorded explicitly, never silently omitted and never
+// presented as a current copy. The reason is a closed code for the UI, never server text.
+export const offlineDocumentNotStoredReasons = ['ACCESS_REFUSED', 'NOT_FOUND', 'INTEGRITY_MISMATCH', 'REFUSED', 'SERVER_ERROR', 'STORAGE_FAILED'] as const
+export type OfflineDocumentNotStoredReason = typeof offlineDocumentNotStoredReasons[number]
+export type NotStoredOfflineDocument = { documentId: string; revision: number; state: 'NOT_STORED'; reason: OfflineDocumentNotStoredReason }
+export type OfflineDocumentShelfState = { snapshot: OfflineDocumentSnapshot; stored: StoredOfflineDocument[]; notStored: NotStoredOfflineDocument[] }
+
+// Per-item refusal from a server that answered (the item becomes NOT_STORED, the rest of the sync continues) versus a
+// transport/session failure (null: the whole sync is abandoned and the previous shelf is kept). A fetch TypeError
+// (link dropped), an abort, a 401 and gateway/timeout/throttle answers say nothing about this one revision.
+export function offlineDocumentItemFailure(error: unknown): OfflineDocumentNotStoredReason | null {
+  if (!(error instanceof ApiError) || error.status < 400 || [401, 407, 408, 429, 502, 503, 504].includes(error.status)) return null
+  if (error.status === 403) return 'ACCESS_REFUSED'
+  if (error.status === 404 || error.status === 410) return 'NOT_FOUND'
+  if (error.status === 409) return 'INTEGRITY_MISMATCH'
+  return error.status >= 500 ? 'SERVER_ERROR' : 'REFUSED'
+}
 type Identity = { tenantId: string; actorId: string }
 type Slot = { id: string; key: CryptoKey; invocations: number }
 const database = 'poseidon.offline.controlled-documents.v1'
@@ -158,7 +174,9 @@ export class ControlledDocumentShelf {
     const plain = await this.open(metaId)
     if (!plain) return null
     const value: unknown = JSON.parse(new TextDecoder().decode(plain))
-    if (!offlineKeys(value, ['snapshot', 'stored']) || !Array.isArray(value.stored)) return bad()
+    // 'notStored' is optional so a shelf written before QA finding 6 still opens (it had no partial outcome).
+    if (!offlineKeys(value, ['snapshot', 'stored'], ['notStored']) || !Array.isArray(value.stored) ||
+      (value.notStored !== undefined && !Array.isArray(value.notStored))) return bad()
     const snapshot = decodeOfflineDocumentSnapshot(value.snapshot, this.vessel)
     const stored = value.stored.map(x => {
       if (!offlineKeys(x, ['documentId', 'revision', 'contentSha256', 'contentLength', 'mime', 'attribution']) || !isGuid(x.documentId) ||
@@ -166,7 +184,13 @@ export class ControlledDocumentShelf {
         typeof x.attribution !== 'string' || x.attribution.length > 400) return bad()
       return x as StoredOfflineDocument
     })
-    return { snapshot, stored }
+    const notStored = ((value.notStored ?? []) as unknown[]).map(x => {
+      if (!offlineKeys(x, ['documentId', 'revision', 'state', 'reason']) || !isGuid(x.documentId) || !integer(x.revision, 1, Number.MAX_SAFE_INTEGER) ||
+        x.state !== 'NOT_STORED' || !offlineDocumentNotStoredReasons.includes(x.reason as OfflineDocumentNotStoredReason)) return bad()
+      return x as NotStoredOfflineDocument
+    })
+    if (notStored.some(x => stored.some(y => y.documentId === x.documentId))) return bad()
+    return { snapshot, stored, notStored }
   }
   // Decrypt and re-verify: a copy whose bytes no longer match the recorded SHA-256 is never shown.
   async content(document: StoredOfflineDocument) {
@@ -176,7 +200,20 @@ export class ControlledDocumentShelf {
     return bytes
   }
   // Online, explicit user action: fetch the in-force list, download only changed revisions (each through an attributed
-  // access record), verify, then store. All bytes are verified BEFORE the first write; the old copy stays until then.
+  // access record), verify, then store. Outcome is per item (QA finding 6), in three phases:
+  //  1. Network: every changed revision is downloaded and SHA-verified into memory. A per-item refusal from a server
+  //     that answered (403/404/409/...) records that item NOT_STORED and continues. A transport failure (link dropped,
+  //     abort, 401, gateway timeout) throws before anything is written, so the previous shelf - its bytes AND its
+  //     meta record with the OLD sync time - stays exactly as it was.
+  //  2. Local: verified bytes are written one record per document. A failed write marks that item STORAGE_FAILED.
+  //     (Should the tab die here, the old meta still names the old revision/SHA, so content() refuses an overwritten
+  //     record rather than show it under the wrong label: fail-closed. Separate per-revision records would keep the old
+  //     shelf fully readable, but would need room for two full sets and break the 32 MiB device quota.)
+  //  3. The meta record (snapshot + stored + notStored) is ONE sealed put, i.e. all-or-nothing. It lists as stored only
+  //     the revisions whose verified bytes this device actually holds, so the new snapshot time never vouches for bytes
+  //     that are missing: everything else is explicitly NOT_STORED.
+  // Finally copies no longer referenced (superseded, withdrawn, not stored) are removed; best-effort, as the meta record
+  // already no longer references them and they cannot be opened through the shelf.
   async synchronize(signal: AbortSignal, onProgress?: (done: number, total: number) => void): Promise<OfflineDocumentShelfState> {
     this.requireOpen()
     const user = await session(signal)
@@ -185,24 +222,41 @@ export class ControlledDocumentShelf {
     const previous = await this.read().catch(() => null)
     const wanted = snapshot.items.filter(x => x.contentState === 'INCLUDED')
     const fetched = new Map<string, { bytes: Uint8Array<ArrayBuffer>; attribution: string }>()
+    const failed = new Map<string, OfflineDocumentNotStoredReason>()
+    const kept = new Map<string, StoredOfflineDocument>()
     let done = 0
     for (const item of wanted) {
-      const kept = previous?.stored.find(x => x.documentId === item.documentId && x.revision === item.revision && x.contentSha256.toUpperCase() === item.contentSha256)
-      if (!kept || !await this.content(kept).then(() => true, () => false)) fetched.set(item.documentId, await downloadVerifiedRevision(this.vessel, item, user.csrfToken, signal))
+      const candidate = previous?.stored.find(x => x.documentId === item.documentId && x.revision === item.revision && x.contentSha256.toUpperCase() === item.contentSha256)
+      if (candidate && await this.content(candidate).then(() => true, () => false)) kept.set(item.documentId, candidate)
+      else {
+        try { fetched.set(item.documentId, await downloadVerifiedRevision(this.vessel, item, user.csrfToken, signal)) }
+        catch (error) {
+          const reason = offlineDocumentItemFailure(error)
+          if (reason === null || signal.aborted) throw error
+          failed.set(item.documentId, reason)
+        }
+      }
       onProgress?.(++done, wanted.length)
     }
     if (signal.aborted) throw new Error('synchronization_aborted')
-    for (const [documentId, value] of fetched) await this.write(documentId, value.bytes)
-    const stored: StoredOfflineDocument[] = wanted.map(item => {
-      const kept = previous?.stored.find(x => x.documentId === item.documentId && x.revision === item.revision)
-      return { documentId: item.documentId, revision: item.revision, contentSha256: item.contentSha256, contentLength: item.contentLength, mime: item.mime,
-        attribution: fetched.get(item.documentId)?.attribution ?? kept?.attribution ?? '' }
-    })
-    await this.write(metaId, new TextEncoder().encode(JSON.stringify({ snapshot, stored })))
-    // A copy the server no longer lists in force for this reader is removed during this authorized sync only.
-    for (const header of await this.store.listRetained(quotas.maxRecords))
-      if (header.commandId !== metaId && !stored.some(x => x.documentId === header.commandId)) await this.store.remove(header.commandId, header.revision)
-    return { snapshot, stored }
+    for (const [documentId, value] of fetched) {
+      try { await this.write(documentId, value.bytes) } catch { fetched.delete(documentId); failed.set(documentId, 'STORAGE_FAILED') }
+    }
+    const stored: StoredOfflineDocument[] = [], notStored: NotStoredOfflineDocument[] = []
+    for (const item of wanted) {
+      const attribution = fetched.get(item.documentId)?.attribution ?? kept.get(item.documentId)?.attribution
+      if (attribution === undefined) notStored.push({ documentId: item.documentId, revision: item.revision, state: 'NOT_STORED', reason: failed.get(item.documentId) ?? 'STORAGE_FAILED' })
+      else stored.push({ documentId: item.documentId, revision: item.revision, contentSha256: item.contentSha256, contentLength: item.contentLength, mime: item.mime, attribution })
+    }
+    await this.write(metaId, new TextEncoder().encode(JSON.stringify({ snapshot, stored, notStored })))
+    // A copy the server no longer lists in force for this reader (or one that could not be refreshed) is removed during
+    // this authorized sync only.
+    try {
+      for (const header of await this.store.listRetained(quotas.maxRecords))
+        if (header.commandId !== metaId && !stored.some(x => x.documentId === header.commandId))
+          await this.store.remove(header.commandId, header.revision).catch(() => undefined)
+    } catch { /* unreferenced records are unreachable through the shelf; the next sync retries the cleanup */ }
+    return { snapshot, stored, notStored }
   }
   close() { if (!this.closed) { this.closed = true; this.store.close() } }
 }

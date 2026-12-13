@@ -28,6 +28,13 @@ Primary metadata: [npm registry](https://registry.npmjs.org/),
 [shadcn manual installation](https://ui.shadcn.com/docs/installation/manual),
 [ECharts modular imports](https://echarts.apache.org/handbook/en/basics/import/).
 
+## OFF-QA-STORAGE — 13.12.2026, frontend devDependency
+
+`fake-indexeddb` **6.2.9** (exact pin + npm lock, devDependency only, Apache-2.0, no runtime dependencies, engines
+`node >=18`; npm `latest` dist-tag on 2026-12-13) gives the vitest suite a real IndexedDB implementation so the
+encrypted offline copies (OFF-03 crew certificates, OFF-04 controlled documents) are round-tripped with Node WebCrypto
+instead of mocks (`frontend/src/product/offline-storage-roundtrip.test.ts`). It is never bundled into the application.
+
 ## Earlier dependency checkpoints
 
 FILES-SOURCE-COMPLETION-01 authors official AWSSDK.S3 **4.0.104.8** and resolved
