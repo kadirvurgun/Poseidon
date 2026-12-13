@@ -4,7 +4,7 @@ import type { Locale } from '../i18n'
 import { Button } from '../components/ui/button'
 import { session as readSession } from './api'
 import { ControlledDocumentShelf, fetchOfflineDocumentSnapshot, offlineCopyWindow, offlineDocumentFreshness, offlineIdentity, rememberOfflineIdentity,
-  type OfflineDocumentShelfState, type OfflineDocumentSnapshot, type StoredOfflineDocument } from './controlled-document-offline'
+  type OfflineDocumentNotStoredReason, type OfflineDocumentShelfState, type OfflineDocumentSnapshot, type StoredOfflineDocument } from './controlled-document-offline'
 import './offline-enterprise.css'
 
 const copy = localizedCopy('OfflineDocumentShelf_tsx_copy')
@@ -18,6 +18,9 @@ const fill = (template: string, values: Record<string, string>) =>
 export type ShelfAccess = Pick<typeof ControlledDocumentShelf, 'open'>
 type Phase = 'loading' | 'noIdentity' | 'unavailable' | 'ready'
 type Viewer = { document: StoredOfflineDocument; url: string | null; failed: boolean }
+type Copy = typeof copy[Locale]
+const notStoredText = (t: Copy, reason: OfflineDocumentNotStoredReason) => ({ ACCESS_REFUSED: t.notStoredAccess, NOT_FOUND: t.notStoredMissing,
+  INTEGRITY_MISMATCH: t.notStoredIntegrity, REFUSED: t.notStoredRefused, SERVER_ERROR: t.notStoredServer, STORAGE_FAILED: t.notStoredStorage })[reason]
 
 export function OfflineDocumentShelf({ vessel, language, offline, shelfAccess = ControlledDocumentShelf, now = Date.now }: {
   vessel: string; language: Locale; offline: boolean; shelfAccess?: ShelfAccess; now?: () => number }) {
@@ -25,7 +28,7 @@ export function OfflineDocumentShelf({ vessel, language, offline, shelfAccess = 
   const [phase, setPhase] = useState<Phase>('loading')
   const [state, setState] = useState<OfflineDocumentShelfState | null>(null)
   const [fetchedServer, setServer] = useState<OfflineDocumentSnapshot | null>(null)
-  const [sync, setSync] = useState<{ busy: boolean; done: number; total: number; result: 'ok' | 'failed' | null }>({ busy: false, done: 0, total: 0, result: null })
+  const [sync, setSync] = useState<{ busy: boolean; done: number; total: number; result: 'ok' | 'partial' | 'failed' | null; missing: number }>({ busy: false, done: 0, total: 0, result: null, missing: 0 })
   const [viewer, setViewer] = useState<Viewer | null>(null)
   const shelf = useRef<ControlledDocumentShelf | null>(null)
   const url = useRef<string | null>(null)
@@ -60,11 +63,12 @@ export function OfflineDocumentShelf({ vessel, language, offline, shelfAccess = 
 
   const synchronize = async () => {
     if (!shelf.current || offline) return
-    setSync({ busy: true, done: 0, total: 0, result: null })
+    setSync({ busy: true, done: 0, total: 0, result: null, missing: 0 })
     try {
       const next = await shelf.current.synchronize(new AbortController().signal, (done, total) => setSync(s => ({ ...s, done, total })))
-      setState(next); setServer(next.snapshot); setSync({ busy: false, done: 0, total: 0, result: 'ok' })
-    } catch { setSync({ busy: false, done: 0, total: 0, result: 'failed' }) }
+      setState(next); setServer(next.snapshot)
+      setSync({ busy: false, done: 0, total: 0, result: next.notStored.length ? 'partial' : 'ok', missing: next.notStored.length })
+    } catch { setSync({ busy: false, done: 0, total: 0, result: 'failed', missing: 0 }) }
   }
   const open = async (document: StoredOfflineDocument) => {
     release()
@@ -92,6 +96,7 @@ export function OfflineDocumentShelf({ vessel, language, offline, shelfAccess = 
       {!offline && <div className="offline-document-actions">
         <Button type="button" variant="outline" disabled={sync.busy} onClick={synchronize}>{sync.busy ? fill(t.syncing, { done: String(sync.done), total: String(sync.total) }) : t.sync}</Button>
         {sync.result === 'ok' && <p role="status">{t.synced}</p>}
+        {sync.result === 'partial' && <p role="alert" data-testid="offline-document-partial">{fill(t.syncedPartial, { count: String(sync.missing) })}</p>}
         {sync.result === 'failed' && <p role="alert">{t.syncFailed}</p>}
       </div>}
       {!snapshot ? <p role="status" data-testid="offline-document-empty">{t.noCopy}</p> : <>
@@ -100,19 +105,26 @@ export function OfflineDocumentShelf({ vessel, language, offline, shelfAccess = 
         {snapshot.truncated && <p role="alert" data-testid="offline-document-truncated">{fill(t.truncated, { count: String(snapshot.omittedCount + snapshot.items.filter(x => x.contentState !== 'INCLUDED').length) })}</p>}
         {snapshot.items.length === 0 ? <p role="status">{t.none}</p> :
           <ul className="technical-list" aria-label={t.documents}>{snapshot.items.map(x => {
-            const stored = state!.stored.find(s => s.documentId === x.documentId)
+            const stored = x.contentState === 'INCLUDED' ? state!.stored.find(s => s.documentId === x.documentId) : undefined
+            // QA finding 6: a revision this device could not store is "not available offline" with its reason; it carries
+            // no copy band with the sync time and no open action, so it can never read as a current copy.
+            const missing = x.contentState === 'INCLUDED' && !stored ? state!.notStored.find(s => s.documentId === x.documentId) : undefined
             const freshness = offlineDocumentFreshness({ documentId: x.documentId, revision: x.revision }, offline ? null : server)
             const live = server?.items.find(s => s.documentId === x.documentId)
-            return <li key={x.documentId} data-testid={'offline-document-' + x.documentId} data-freshness={freshness} data-window={copyWindow ?? 'none'}>
+            return <li key={x.documentId} data-testid={'offline-document-' + x.documentId} data-freshness={stored ? freshness : 'notStored'} data-window={copyWindow ?? 'none'}
+              data-copy={stored ? 'stored' : 'notStored'}>
               <strong>{x.code}</strong> · {x.title}
-              <p className="offline-document-band" data-testid="offline-document-band">{fill(t.band, { revision: String(x.revision), at: when(snapshot.snapshotAt) })}</p>
+              {stored ? <p className="offline-document-band" data-testid="offline-document-band">{fill(t.band, { revision: String(x.revision), at: when(snapshot.snapshotAt) })}</p>
+                : <p className="offline-document-band" data-testid="offline-document-band-missing">{fill(t.bandNotStored, { revision: String(x.revision) })}</p>}
               <p className="technical-note">{fill(t.effectiveFrom, { at: when(x.effectiveFrom) })}</p>
               {freshness === 'stale' && live && <p role="alert" data-testid="offline-document-stale">{fill(t.stale, { revision: String(live.revision) })}</p>}
               {freshness === 'withdrawn' && <p role="alert" data-testid="offline-document-withdrawn">{t.withdrawn}</p>}
               {freshness === 'unknown' && !offline && <p role="status">{t.unknownFreshness}</p>}
               {x.contentState === 'DOWNLOAD_RESTRICTED' ? <p role="status">{t.restricted}</p>
                 : x.contentState === 'OVER_QUOTA' ? <p role="status">{t.overQuota}</p>
-                : stored ? <Button type="button" variant="link" onClick={() => open(stored)}>{t.open}</Button> : <p role="status">{t.notStored}</p>}
+                : stored ? <Button type="button" variant="link" onClick={() => open(stored)}>{t.open}</Button>
+                : missing ? <p role="alert" data-testid="offline-document-not-stored" data-reason={missing.reason}>{notStoredText(t, missing.reason)}</p>
+                : <p role="status">{t.notStored}</p>}
             </li>
           })}</ul>}
       </>}

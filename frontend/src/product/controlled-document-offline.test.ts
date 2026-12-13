@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { decodeOfflineDocumentSnapshot, downloadVerifiedRevision, offlineCopyWindow, offlineDocumentFreshness, sha256Hex,
+import { ApiError } from './api'
+import { decodeOfflineDocumentSnapshot, downloadVerifiedRevision, offlineCopyWindow, offlineDocumentFreshness, offlineDocumentItemFailure, sha256Hex,
   type OfflineDocumentSnapshot } from './controlled-document-offline'
 
 // OFF-04 / RAD-001-AC7: strict snapshot contract, server-time copy window and currency against the server list.
@@ -68,5 +69,16 @@ describe('OFF-04 controlled document offline snapshot contract', () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ ...access, revision: 2 }))))
     await expect(downloadVerifiedRevision(vessel, target, 'csrf', new AbortController().signal)).rejects.toMatchObject({ code: 'offline_copy_mismatch' })
     await expect(downloadVerifiedRevision(vessel, { ...target, contentState: 'DOWNLOAD_RESTRICTED' }, 'csrf', new AbortController().signal)).rejects.toMatchObject({ status: 403 })
+  })
+  it('QA finding 6: separates a per-item refusal (NOT_STORED reason) from a transport/session failure (whole sync kept)', () => {
+    expect(offlineDocumentItemFailure(new ApiError(403))).toBe('ACCESS_REFUSED')
+    expect(offlineDocumentItemFailure(new ApiError(404))).toBe('NOT_FOUND')
+    expect(offlineDocumentItemFailure(new ApiError(410))).toBe('NOT_FOUND')
+    expect(offlineDocumentItemFailure(new ApiError(409, 'offline_copy_hash_mismatch'))).toBe('INTEGRITY_MISMATCH')
+    expect(offlineDocumentItemFailure(new ApiError(422))).toBe('REFUSED')
+    expect(offlineDocumentItemFailure(new ApiError(500))).toBe('SERVER_ERROR')
+    for (const status of [401, 407, 408, 429, 502, 503, 504]) expect(offlineDocumentItemFailure(new ApiError(status))).toBeNull()
+    expect(offlineDocumentItemFailure(new TypeError('Failed to fetch'))).toBeNull()
+    expect(offlineDocumentItemFailure(new DOMException('aborted', 'AbortError'))).toBeNull()
   })
 })
