@@ -12,7 +12,7 @@ public static class SecurityEventCodes
         "ApplicabilityHistory", "ApplicabilityRead", "ApplicabilitySimulation", "AuditDetail",
         "AuditQuery", "AuditRevision", "CompaniesRead", "CompanyCreate",
         "CompanyUpdate", "ControlEvidence", "ControlEvidenceCommand", "ControlEvidenceRead",
-        "ControlEvidenceReplay", "ControlOrphans", "ControlOwners", "CredentialRead",
+        "ControlEvidenceReplay", "ControlOrphans", "ControlOwners", "CredentialRead", "CredentialOfflineSnapshotRead",
         "CredentialSave", "CrewCatalog", "CrewCatalogRead", "CrewCurrentAssignmentRead",
         "CrewHistory", "CrewPositions", "CrewProfile", "CrewProfileHistory",
         "CrewProfileRead", "CrewProfileSave", "CrewRead", "CrewSave",

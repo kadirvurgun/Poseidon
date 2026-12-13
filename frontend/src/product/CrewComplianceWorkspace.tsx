@@ -17,6 +17,7 @@ import './crew-enterprise.css';
 import { SystemValue } from '../components/CodeLabel';
 import { MatrixGrid, insightsCopy, type MatrixAxis, type MatrixCell } from '../components/insights';
 import { navigateTo } from './app-navigation';
+import { CrewCertificateOfflinePanel, type OfflineCertificateLabels } from './CrewCertificateOfflinePanel';
 
 const own = localizedCopy('CrewCompliance_tsx_copy');
 // The words of this screen win; everything else comes from the shared crew words.
@@ -62,7 +63,7 @@ function useLoad<T>(load: (signal: AbortSignal) => Promise<T>, scope: string) {
         if (!online) return;
         const c = new AbortController(); let active = true; const timer = setTimeout(() => c.abort(), 15000);
         load(c.signal).then(value => { if (active) setState({ scope: key, value }); },
-            e => { if (active) setState({ scope: key, status: e instanceof ApiError ? e.status : 503 }); }).finally(() => clearTimeout(timer));
+            e => { if (active) setState({ scope: key, status: e instanceof ApiError ? e.status : 0 }); }).finally(() => clearTimeout(timer));
         return () => { active = false; c.abort(); clearTimeout(timer); };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [key, online]);
@@ -109,10 +110,17 @@ function CredentialFacts({ t, vessel, row, language }: { t: Copy; vessel: string
         <Loading t={t} view={view}>{d => <Facts items={[[t.certificateNumber, said(d.number)], [t.issuer, said(d.issuer)], [importLabel('issuing_country', language), said(d.country)], [importLabel('stcw_reference', language), said(d.stcw)], [importLabel('restriction', language), said(d.limitations)],
             [t.vesselScope, said(row.vesselTypeScope)], [t.verifiedBy, row.assertionDuty === null ? t.notVerified : <><bdi>{row.assertionDuty}</bdi> · {showInstant(language, row.assertionAt, t)}</>]]}/>}</Loading></>;
 }
+// OFF-03 (RAD-001-AC4): offline, or when the online list fails at the network, the last synchronized device copy is read
+// instead; online, the same panel offers the explicit copy update. Offline is read-only: no verification, assignment or eligibility.
 function Certificates({ t, vessel, language }: { t: Copy; vessel: string; language: AppLocale }) {
     const view = useLoad(signal => api.register(vessel, signal), vessel);
     const [open, setOpen] = useState<string | null>(null);
-    return <Loading t={t} view={view}>{v => v.items.length === 0 ? <p>{t.empty}</p> : <>
+    const offlineLabels: OfflineCertificateLabels = { crewMember: t.crewMember, position: t.colPosition, type: t.colType, issueDate: t.issueDate, expiry: t.colExpiry,
+        endorsement: t.colEndorsement, status: t.colStatus, unknown: t.unknown, notRequired: t.notRequired, statusLabel: code => label(t, 'cert_', code),
+        name: item => <PersonName t={t} person={{ id: item.assignmentId, displayName: item.holderDisplayName, nameState: item.holderNameState as RegisterRow['nameState'] }}/> };
+    if (!view.online || view.current?.status === 0)
+        return <CrewCertificateOfflinePanel vessel={vessel} language={language} mode="read" labels={offlineLabels} onRetry={view.reload}/>;
+    return <><Loading t={t} view={view}>{v => v.items.length === 0 ? <p>{t.empty}</p> : <>
         {v.truncated && <p role="status">{t.truncated}</p>}
         <table className="crew-compliance-table"><thead><tr><th>{t.crewMember}</th><th>{t.colPosition}</th><th>{t.colType}</th><th>{t.issueDate}</th><th>{t.colExpiry}</th><th>{t.colEndorsement}</th><th>{t.colStatus}</th><th>{t.verifiedBy}</th><th>{t.syncState}</th><th/></tr></thead>
         <tbody>{v.items.map(r => <tr key={r.credentialId}><td><a href={`/app/crew-roster/${vessel}/crew-profile/${r.assignmentId}`}><PersonName t={t} person={{ id: r.assignmentId, displayName: r.displayName, nameState: r.nameState }}/></a></td>
@@ -122,7 +130,8 @@ function Certificates({ t, vessel, language }: { t: Copy; vessel: string; langua
             <td><Button variant="outline" aria-expanded={open === r.credentialId} onClick={() => setOpen(o => o === r.credentialId ? null : r.credentialId)}>{t.verify}</Button></td></tr>)}</tbody></table>
         {open && (() => { const row = v.items.find(r => r.credentialId === open); return row && <section key={open} aria-label={t.verify}><CredentialFacts t={t} vessel={vessel} row={row} language={language}/>
             <Verification t={t} vessel={vessel} assignment={row.assignmentId} id={open} onChanged={view.reload}/></section>; })()}
-    </>}</Loading>;
+    </>}</Loading>
+    {view.current?.value !== undefined && <CrewCertificateOfflinePanel vessel={vessel} language={language} mode="manage" labels={offlineLabels}/>}</>;
 }
 
 // ---- DEV-049 training-position / competence matrix ----

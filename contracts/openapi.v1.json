@@ -22893,6 +22893,38 @@
         "x-poseidon-profile": "NATIVE-COMMAND-1"
       }
     },
+    "/api/v1/vessels/{vessel}/crew-certificate-offline/snapshot": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CrewCertificateOfflineSnapshot",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrewCertificateOfflineSnapshotDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
     "/api/v1/competency-pool": {
       "get": {
         "tags": [
@@ -67484,6 +67516,181 @@
           }
         },
         "additionalProperties": false
+      },
+      "CrewCertificateOfflineItem": {
+        "required": [
+          "credentialId",
+          "assignmentId",
+          "holderDisplayName",
+          "holderNameState",
+          "positionCode",
+          "rank",
+          "certificateTypeReference",
+          "certificateNumber",
+          "issueDate",
+          "expiryDate",
+          "endorsementRequired",
+          "endorsementExpiry",
+          "verificationState",
+          "assertionState",
+          "assertionCurrent",
+          "statusAtSnapshot"
+        ],
+        "type": "object",
+        "properties": {
+          "credentialId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assignmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "holderDisplayName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "holderNameState": {
+            "type": "string"
+          },
+          "positionCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "rank": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "certificateTypeReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "certificateNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "issueDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "expiryDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "endorsementRequired": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "endorsementExpiry": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "verificationState": {
+            "type": "string"
+          },
+          "assertionState": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "assertionCurrent": {
+            "type": "boolean"
+          },
+          "statusAtSnapshot": {
+            "type": "string"
+          }
+        }
+      },
+      "CrewCertificateOfflineSnapshotDto": {
+        "required": [
+          "vesselId",
+          "policyVersion",
+          "snapshotAt",
+          "notAfter",
+          "referenceDate",
+          "items",
+          "truncated",
+          "excludedHealthCount",
+          "excludedFields",
+          "qualifications"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "policyVersion": {
+            "type": "string"
+          },
+          "snapshotAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "notAfter": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "referenceDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewCertificateOfflineItem"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "excludedHealthCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "excludedFields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "qualifications": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "classification": {
+            "type": "string",
+            "default": "ReadOnlyLookupSnapshot;NotAnEligibilityOrAssignmentDecision"
+          },
+          "sourceVersion": {
+            "type": "string",
+            "default": "po-rad-20261210:RAD-001-AC4;rad-001-002-gap-20261213:OFF-03"
+          }
+        }
       },
       "CrewCertificateRegister": {
         "required": [

@@ -7680,6 +7680,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/vessels/{vessel}/crew-certificate-offline/snapshot": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CrewCertificateOfflineSnapshot"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/competency-pool": {
         parameters: {
             query?: never;
@@ -19625,6 +19641,50 @@ export interface components {
             state: string;
             reason: string;
             content?: null | components["schemas"]["CrewPositionPolicy"];
+        };
+        CrewCertificateOfflineItem: {
+            /** Format: uuid */
+            credentialId: string;
+            /** Format: uuid */
+            assignmentId: string;
+            holderDisplayName: null | string;
+            holderNameState: string;
+            positionCode: null | string;
+            rank: null | string;
+            certificateTypeReference: null | string;
+            certificateNumber: null | string;
+            /** Format: date */
+            issueDate: null | string;
+            /** Format: date */
+            expiryDate: null | string;
+            endorsementRequired: null | boolean;
+            /** Format: date */
+            endorsementExpiry: null | string;
+            verificationState: string;
+            assertionState: null | string;
+            assertionCurrent: boolean;
+            statusAtSnapshot: string;
+        };
+        CrewCertificateOfflineSnapshotDto: {
+            /** Format: uuid */
+            vesselId: string;
+            policyVersion: string;
+            /** Format: date-time */
+            snapshotAt: string;
+            /** Format: date-time */
+            notAfter: string;
+            /** Format: date */
+            referenceDate: string;
+            items: components["schemas"]["CrewCertificateOfflineItem"][];
+            truncated: boolean;
+            /** Format: int32 */
+            excludedHealthCount: number;
+            excludedFields: string[];
+            qualifications: string[];
+            /** @default ReadOnlyLookupSnapshot;NotAnEligibilityOrAssignmentDecision */
+            classification: string;
+            /** @default po-rad-20261210:RAD-001-AC4;rad-001-002-gap-20261213:OFF-03 */
+            sourceVersion: string;
         };
         CrewCertificateRegister: {
             /** Format: uuid */
@@ -55697,6 +55757,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CrewCommandOutcome"];
+                };
+            };
+        };
+    };
+    CrewCertificateOfflineSnapshot: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewCertificateOfflineSnapshotDto"];
                 };
             };
         };
