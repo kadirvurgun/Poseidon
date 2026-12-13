@@ -5777,6 +5777,40 @@
         "x-poseidon-profile": "NATIVE-READ-1"
       }
     },
+    "/api/v1/sync/conflicts/review": {
+      "get": {
+        "tags": [
+          "SyncConflictCenterEndpoints"
+        ],
+        "summary": "Value-free list of every actor's offline material conflicts on one vessel in the caller's scope (sync.conflict.review plus the source read right). Read-only; resolution stays with the capture owner.",
+        "operationId": "SyncConflictReviewList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncConflictReviewPageDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
     "/api/v1/vessels/{vessel}/crew/{assignment}/current-assignment": {
       "get": {
         "tags": [
@@ -127130,6 +127164,111 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/SyncConflictItemDto"
+            }
+          },
+          "offset": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SyncConflictReviewItemDto": {
+        "required": [
+          "source",
+          "resourceId",
+          "resourceKind",
+          "commandId",
+          "actorId",
+          "actorName",
+          "actorNameState",
+          "capturedAt",
+          "receivedAt",
+          "state"
+        ],
+        "type": "object",
+        "properties": {
+          "source": {
+            "type": "string"
+          },
+          "resourceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "resourceKind": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "commandId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "actorName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "actorNameState": {
+            "type": "string"
+          },
+          "capturedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "state": {
+            "type": "string"
+          }
+        }
+      },
+      "SyncConflictReviewPageDto": {
+        "required": [
+          "vesselId",
+          "readAt",
+          "state",
+          "sources",
+          "items",
+          "offset",
+          "hasMore"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "readAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "state": {
+            "type": "string"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SyncConflictSourceDto"
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SyncConflictReviewItemDto"
             }
           },
           "offset": {

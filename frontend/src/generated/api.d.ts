@@ -1441,6 +1441,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sync/conflicts/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Value-free list of every actor's offline material conflicts on one vessel in the caller's scope (sync.conflict.review plus the source read right). Read-only; resolution stays with the capture owner. */
+        get: operations["SyncConflictReviewList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vessels/{vessel}/crew/{assignment}/current-assignment": {
         parameters: {
             query?: never;
@@ -34646,6 +34663,35 @@ export interface components {
             offset: number;
             hasMore: boolean;
         };
+        SyncConflictReviewItemDto: {
+            source: string;
+            /** Format: uuid */
+            resourceId: string;
+            resourceKind: null | string;
+            /** Format: uuid */
+            commandId: string;
+            /** Format: uuid */
+            actorId: string;
+            actorName: null | string;
+            actorNameState: string;
+            /** Format: date-time */
+            capturedAt: null | string;
+            /** Format: date-time */
+            receivedAt: string;
+            state: string;
+        };
+        SyncConflictReviewPageDto: {
+            /** Format: uuid */
+            vesselId: string;
+            /** Format: date-time */
+            readAt: string;
+            state: string;
+            sources: components["schemas"]["SyncConflictSourceDto"][];
+            items: components["schemas"]["SyncConflictReviewItemDto"][];
+            /** Format: int32 */
+            offset: number;
+            hasMore: boolean;
+        };
         SyncConflictSourceDto: {
             source: string;
             state: string;
@@ -43964,6 +44010,54 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SyncConflictPageDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SyncConflictReviewList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncConflictReviewPageDto"];
                 };
             };
             /** @description Bad Request */
