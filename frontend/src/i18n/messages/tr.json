@@ -12382,7 +12382,7 @@
       "quotaText": "{{n}} kayıt",
       "approvedLine": "Onaylı ayar: sürüm {{revision}}, onay zamanı",
       "noApproved": "Onaylı müşteri ayarı yok; operatör yapılandırması geçerli.",
-      "renewNote": "Onaylanan her değişiklik politika parmak izini değiştirir: mevcut çevrimdışı kayıtlar yeniden kaydolmalıdır. Cihazdaki veri silinmez.",
+      "renewNote": "Onaylanan bir değişiklik yalnızca geçerli değerleri (açık/kapalı, kira süresi, kota, referans, tamamlama talepleri) değişen modüllerde yeniden çevrimdışı kayıt gerektirir. Cihazdaki veri silinmez.",
       "boundNote": "Boş süre ve kota operatör değerini kullanır. Girilen değer operatör değerinden büyükse operatör değeri geçerli kalır; üst sınır 1440 dakikadır.",
       "pendingTitle": "Bekleyen öneri: sürüm {{revision}}",
       "pendingMine": "Bu öneriyi siz yaptınız; başka bir kişi onaylamalı.",
@@ -12429,7 +12429,27 @@
       "module_certificate_snapshot": "Sertifika sorgu kopyası",
       "module_document_shelf": "Kontrollü doküman rafı",
       "module_permit_to_work": "İş izni taslakları",
-      "module_risk_assessment": "Risk değerlendirmesi taslakları"
+      "module_risk_assessment": "Risk değerlendirmesi taslakları",
+      "colCompletion": "Tamamlama talepleri (iş emri)",
+      "completionOn": "İzinli",
+      "completionRestricted": "Müşteri ayarı engelliyor",
+      "completionOperatorOff": "Operatör açmadı",
+      "completionLabel": "Çevrimdışı tamamlama taleplerine izin ver",
+      "completionHelp": "Yalnızca kısıtlar: işaret kaldırılırsa operatör izin verse bile çevrimdışı iş emri tamamlama talepleri engellenir; işaretlemek operatörün açmadığı talepleri asla açmaz.",
+      "referenceHelp": "Bilgi amaçlıdır: referans ayarla birlikte kaydedilir ve burada gösterilir. Operatör politikasının alan sınıflandırmasını seçmez veya değiştirmez.",
+      "leaseSeconds": "Kira süresi (sn)",
+      "seconds": "{{n}} sn",
+      "diffTitle": "Onaylı ayara göre değişiklikler",
+      "diffNone": "Onaylı ayara göre değişiklik yok.",
+      "diffNoApproved": "Henüz onaylı ayar yok; bu öneri onaylanana kadar operatör yapılandırması geçerlidir.",
+      "diffApproved": "Onaylı",
+      "diffProposed": "Önerilen",
+      "unreadable": "Bu sürümün kayıtlı içeriği okunamıyor. Hiçbir şeyi açmaz ve karara bağlanamaz; yeni bir sürüm önerin.",
+      "unreadableState": "Okunamıyor",
+      "diffField": "Alan"
+    },
+    "OfflinePolicyChange_ts_copy": {
+      "status": "Bu modülün çevrimdışı politikası değişti. Devam etmek için çevrimdışı kaydı yenileyin (yeniden hazırlayın); kuyruktaki kayıtlar bu cihazda kalır."
     }
   },
   "pairs": {

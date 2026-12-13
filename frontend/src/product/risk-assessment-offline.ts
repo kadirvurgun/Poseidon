@@ -1,3 +1,4 @@
+import { isOfflinePolicyChanged } from './offline-policy-change'
 import { ApiError, request, session } from './api'
 import { isGuid } from './identifiers'
 import { base64, hash, vault, prepareOfflineShell, type KeySlot } from './offline-application'
@@ -116,7 +117,8 @@ export function riskQueuedDraft(rows: readonly RiskPending[], assessment: string
   const row = riskPredecessorRow(rows, assessment, baseVersion)
   return row?.capture.content && row.capture.links ? row : undefined
 }
-// Transient: nothing deterministic was decided (network, session, rate, server, lease to renew, predecessor in flight).
+// Transient: nothing deterministic was decided (network, session, rate, server, lease to renew, predecessor in flight). Not a rejection
+// either: offline_policy_denied (the record stays queued) is surfaced by sync() as policyChanged so the person renews the enrollment.
 const transientCodes = ['offline_retry', 'offline_recovery_required', 'offline_predecessor_pending', 'csrf_invalid', 'command_outcome_withheld', 'offline_policy_denied', 'human_authority_required', 'permission_denied']
 export function isRiskRejection(error: unknown): error is ApiError {
   return error instanceof ApiError && [400, 404, 409, 410, 422].includes(error.status) && !transientCodes.includes(error.code)
@@ -295,7 +297,7 @@ export class RiskAssessmentOfflineApplication {
   // or rejection marks only its own record and the pass goes on. A chained capture whose predecessor is no longer live on this
   // device (refused, rejected, discarded) is marked offline_predecessor_unavailable for an explicit decision, never left waiting.
   async sync(signal: AbortSignal, online: () => boolean = () => navigator.onLine) {
-    const ledger = { committed: 0, conflicts: 0, refused: 0, rejected: 0, pending: 0, failed: null as string | null }
+    const ledger = { committed: 0, conflicts: 0, refused: 0, rejected: 0, pending: 0, failed: null as string | null, policyChanged: false }
     for (const row of await this.captures()) {
       if (row.outcome || row.refusal || row.rejected) continue
       if (!online()) { ledger.failed = 'offline'; break }
@@ -310,6 +312,8 @@ export class RiskAssessmentOfflineApplication {
         if (error instanceof OfflineRefusedError) { ledger.refused++; continue }
         if (error instanceof ApiError && error.status === 409 && error.code === 'offline_predecessor_pending') continue
         if (isRiskRejection(error)) { ledger.rejected++; continue }
+        // OFF-09 QA: a changed offline policy is not transient: the pass stops and the person must renew the enrollment.
+        ledger.policyChanged = isOfflinePolicyChanged(error)
         ledger.failed = error instanceof ApiError ? error.code ?? String(error.status) : 'network'; break
       }
     }

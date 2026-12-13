@@ -230,7 +230,8 @@
       "offline_assessment_exists": "Une évaluation avec cette identité existe déjà sur le serveur ; le brouillon hors ligne n'a donc pas été créé. Ouvrez plutôt l'évaluation existante.",
       "assessment_state_locked": "L'évaluation n'est plus un brouillon sur le serveur (soumise, revue ou approuvée) ; la modification hors ligne n'a donc pas été appliquée.",
       "offline_replay_refused": "Le serveur a refusé d'appliquer cet enregistrement hors ligne car il aurait modifié le statut ou l'approbation de l'évaluation. Rien n'a été modifié.",
-      "offline_effectiveness_online": "Déclarer une mesure de maîtrise efficace exige une connexion et une personne ; l'enregistrement hors ligne n'a pas été appliqué."
+      "offline_effectiveness_online": "Déclarer une mesure de maîtrise efficace exige une connexion et une personne ; l'enregistrement hors ligne n'a pas été appliqué.",
+      "offline_policy_setting_unreadable": "La révision enregistrée de la politique hors ligne est illisible et ne peut pas être décidée ; proposez une nouvelle révision."
     }
   },
   "code": {

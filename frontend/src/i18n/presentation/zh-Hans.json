@@ -230,7 +230,8 @@
       "offline_assessment_exists": "服务器上已存在具有此标识的评估，因此未创建离线草稿。请改为打开现有评估。",
       "assessment_state_locked": "该评估在服务器上已不再是草稿（已提交、审查或批准），因此未应用离线更改。",
       "offline_replay_refused": "服务器拒绝应用此离线记录，因为它会改变评估的状态或批准。没有任何更改。",
-      "offline_effectiveness_online": "声明控制措施有效需要网络连接和人员操作；离线记录未被应用。"
+      "offline_effectiveness_online": "声明控制措施有效需要网络连接和人员操作；离线记录未被应用。",
+      "offline_policy_setting_unreadable": "无法读取已存储的离线策略修订，也无法对其作出决定；请提出新的修订。"
     }
   },
   "code": {

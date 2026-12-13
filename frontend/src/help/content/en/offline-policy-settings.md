@@ -20,9 +20,9 @@ The offline policies page manages, as a customer setting, which module may work 
 
 ## Step by step
 1. In the table, read each module's operator upper bound, the approved customer setting and the value effective now.
-2. Press **Propose a change**. Choose on or off for each module; optionally enter the lease (minutes) and the quota.
-3. Enter the field classification reference for every module that is on, enter the reason for the change and press **Send proposal**.
-4. Another authorized person opens the pending proposal on the page, enters a reason for the decision and presses **Approve** or **Reject**.
+2. Press **Propose a change**. Choose on or off for each module; optionally enter the lease (seconds) and the quota. For the work order module you can untick offline completion requests to block them.
+3. Enter the field classification reference for every module that is on (informational: it is recorded with the setting and does not change the operator's field classification), enter the reason for the change and press **Send proposal**.
+4. Another authorized person sees the changes against the approved setting, opens the pending proposal on the page, enters a reason for the decision and presses **Approve** or **Reject**.
 5. The person who made the proposal can remove it with **Withdraw** before a decision.
 
 ## What the states mean
@@ -34,8 +34,10 @@ The offline policies page manages, as a customer setting, which module may work 
 
 ## What you cannot do / caution
 - You cannot approve or reject your own proposal; approval needs another authorized person.
-- The lease cannot exceed 1440 minutes (24 hours) and cannot be longer than the operator value.
-- Every approved change changes the policy fingerprint: existing offline enrollments must enroll again. Data on devices is not deleted.
+- The lease cannot exceed 86400 seconds (24 hours) and cannot be longer than the operator value.
+- An approved change requires a new offline enrollment only for modules whose effective values change. Devices show "offline policy changed" and ask to renew the enrollment; data on devices is not deleted.
+- Switching off the certificate lookup copy or the document shelf stops new copies; a copy already on a device stays readable until its own expiry.
+- Approving or rejecting needs the approve right; withdrawing needs the propose right.
 - This page does not approve or verify records captured offline.
 
 ## If something goes wrong

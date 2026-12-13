@@ -230,7 +230,8 @@
       "offline_assessment_exists": "Ezzel az azonosítóval már létezik értékelés a szerveren, ezért az offline piszkozat nem jött létre. Nyissa meg inkább a meglévő értékelést.",
       "assessment_state_locked": "Az értékelés a szerveren már nem piszkozat (beküldték, felülvizsgálták vagy jóváhagyták), ezért az offline módosítás nem lett alkalmazva.",
       "offline_replay_refused": "A szerver megtagadta ennek az offline rekordnak az alkalmazását, mert megváltoztatta volna az értékelés állapotát vagy jóváhagyását. Semmi sem változott.",
-      "offline_effectiveness_online": "Egy kontrollintézkedés hatásosnak nyilvánítása kapcsolatot és egy személyt igényel; az offline rekord nem lett alkalmazva."
+      "offline_effectiveness_online": "Egy kontrollintézkedés hatásosnak nyilvánítása kapcsolatot és egy személyt igényel; az offline rekord nem lett alkalmazva.",
+      "offline_policy_setting_unreadable": "A tárolt offline szabályzatváltozat nem olvasható és nem lehet dönteni róla; javasoljon új változatot."
     }
   },
   "code": {

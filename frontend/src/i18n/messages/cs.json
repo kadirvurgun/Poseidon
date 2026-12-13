@@ -12382,7 +12382,7 @@
       "quotaText": "{{n}} záznamů",
       "approvedLine": "Schválené nastavení: revize {{revision}}, schváleno",
       "noApproved": "Žádné schválené nastavení zákazníka; platí konfigurace provozovatele.",
-      "renewNote": "Každá schválená změna mění otisk zásady: stávající offline registrace se musí zaregistrovat znovu. Data v zařízeních se nemažou.",
+      "renewNote": "Schválená změna vyžaduje novou offline registraci jen u modulů, jejichž účinné hodnoty (zapnuto/vypnuto, doba pronájmu, kvóta, odkaz, žádosti o dokončení) se mění. Data v zařízeních se nemažou.",
       "boundNote": "Prázdná doba nebo kvóta použije hodnotu provozovatele. Vyšší hodnota ponechá v platnosti hodnotu provozovatele; maximum je 1440 minut.",
       "pendingTitle": "Čekající návrh: revize {{revision}}",
       "pendingMine": "Tento návrh jste podali vy; musí ho schválit jiná osoba.",
@@ -12429,7 +12429,27 @@
       "module_certificate_snapshot": "Kopie pro vyhledání certifikátů",
       "module_document_shelf": "Police řízených dokumentů",
       "module_permit_to_work": "Koncepty povolení k práci",
-      "module_risk_assessment": "Koncepty hodnocení rizik"
+      "module_risk_assessment": "Koncepty hodnocení rizik",
+      "colCompletion": "Žádosti o dokončení (pracovní příkaz)",
+      "completionOn": "Povoleno",
+      "completionRestricted": "Blokováno nastavením zákazníka",
+      "completionOperatorOff": "Operátor nepovolil",
+      "completionLabel": "Povolit offline žádosti o dokončení",
+      "completionHelp": "Pouze omezuje: bez zaškrtnutí blokuje offline žádosti o dokončení pracovních příkazů, i když je operátor povoluje; zaškrtnutí je nikdy nepovolí, pokud je nepovoluje operátor.",
+      "referenceHelp": "Informativní: odkaz se ukládá s nastavením a zobrazuje se zde. Nevybírá ani nemění klasifikaci polí politiky operátora.",
+      "leaseSeconds": "Doba pronájmu (s)",
+      "seconds": "{{n}} s",
+      "diffTitle": "Změny oproti schválenému nastavení",
+      "diffNone": "Žádná změna oproti schválenému nastavení.",
+      "diffNoApproved": "Zatím neexistuje schválené nastavení; do schválení tohoto návrhu platí konfigurace operátora.",
+      "diffApproved": "Schváleno",
+      "diffProposed": "Navrženo",
+      "unreadable": "Uložený obsah této revize nelze přečíst. Nic nepovoluje a nelze o něm rozhodnout; navrhněte novou revizi.",
+      "unreadableState": "Nečitelné",
+      "diffField": "Pole"
+    },
+    "OfflinePolicyChange_ts_copy": {
+      "status": "Offline politika tohoto modulu se změnila. Pro pokračování obnovte offline registraci (připravte znovu); záznamy ve frontě zůstávají v tomto zařízení."
     }
   },
   "pairs": {

@@ -10,6 +10,7 @@ import { canMarkCompleted, isCompletionRow, loadCompletionRequests, projectWorkO
 import { EvidenceEditor, type ExecutionCopy } from './WorkOrderExecutionPanel'
 import { SystemValue } from '../components/CodeLabel'
 import { OfflineRefusedError } from './offline-refusal'
+import { isOfflinePolicyChanged, offlinePolicyChangedStatus } from './offline-policy-change'
 import { OfflineRefusedRecords, offlineRefusalStatus } from './OfflineRefusalNotice'
 
 // OFF-07 (RAD-001-AC5): the label of a completion statement made on this device. Never "completed" or "verified"
@@ -58,16 +59,18 @@ export function WorkOrderOfflinePanel({ vessel, workOrder, state, revision, lang
     // OFF-01: refused records are terminal (never re-sent); a refusal does not stop the other captures.
     // OFF-07: evidence first, then completion statements; a completion whose named predecessor is not yet recorded stays pending.
     // OFF-07 QA #1: one whose predecessor was refused or discarded on this device is marked terminal (never waits forever).
-    let refused = false, waiting = false, stale = false
+    let refused = false, waiting = false, stale = false, policy = false
     for (const row of replayOrder((await app.captures()).filter(r => !r.outcome && !r.refusal))) {
       try { await app.replay(row, c.signal) } catch (error) {
         if (error instanceof OfflineRefusedError) { refused = true; continue }
+        // OFF-09 QA: the effective offline policy changed; the queue stays on the device and the enrollment must be renewed.
+        if (isOfflinePolicyChanged(error)) { policy = true; break }
         if (isCompletionRow(row) && error instanceof ApiError && error.status === 409 && error.code === 'offline_predecessor_pending') { waiting = true; continue }
         if (isCompletionRow(row) && error instanceof ApiError && error.status === 409 && error.code === workOrderPredecessorUnavailable) { stale = true; continue }
         throw error
       }
     }
-    await refresh(app); setStatus(refused ? offlineRefusalStatus(language) : stale ? t.completionPredecessorUnavailable : waiting ? t.completionPredecessorPending : t.offlineSynced); onSynced?.()
+    await refresh(app); setStatus(policy ? offlinePolicyChangedStatus(language) : refused ? offlineRefusalStatus(language) : stale ? t.completionPredecessorUnavailable : waiting ? t.completionPredecessorPending : t.offlineSynced); onSynced?.()
   })
   const review = (commandId: string) => app && guard(async () => { setConflict(await app.conflict(commandId, new AbortController().signal)) })
   const resolve = (choice: 'keepServer' | 'useCaptured') => app && conflict && guard(async () => {

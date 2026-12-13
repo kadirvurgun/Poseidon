@@ -230,7 +230,8 @@
       "offline_assessment_exists": "An assessment with this identity already exists on the server, so the offline draft was not created. Open the existing assessment instead.",
       "assessment_state_locked": "The assessment is no longer a draft on the server (it was submitted, reviewed or approved), so the offline change was not applied.",
       "offline_replay_refused": "The server refused to apply this offline record because it would have changed the assessment's status or approval. Nothing was changed.",
-      "offline_effectiveness_online": "Stating a control measure as effective needs a connection and a person; the offline record was not applied."
+      "offline_effectiveness_online": "Stating a control measure as effective needs a connection and a person; the offline record was not applied.",
+      "offline_policy_setting_unreadable": "The stored offline policy revision cannot be read and cannot be decided; propose a new revision."
     }
   },
   "code": {

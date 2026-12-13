@@ -12382,7 +12382,7 @@
       "quotaText": "{{n}} tietuetta",
       "approvedLine": "Hyväksytty asetus: versio {{revision}}, hyväksytty",
       "noApproved": "Ei hyväksyttyä asiakasasetusta; operaattorin määritys on voimassa.",
-      "renewNote": "Jokainen hyväksytty muutos muuttaa käytännön sormenjälkeä: nykyisten offline-rekisteröintien on rekisteröidyttävä uudelleen. Laitteiden tietoja ei poisteta.",
+      "renewNote": "Hyväksytty muutos vaatii uuden offline-rekisteröinnin vain moduuleille, joiden voimassa olevat arvot (päällä/pois, laina-aika, kiintiö, viite, valmistumispyynnöt) muuttuvat. Laitteiden tietoja ei poisteta.",
       "boundNote": "Tyhjä aika tai kiintiö käyttää operaattorin arvoa. Operaattorin arvoa suurempi arvo jättää operaattorin arvon voimaan; enimmäisaika on 1440 minuuttia.",
       "pendingTitle": "Odottava ehdotus: versio {{revision}}",
       "pendingMine": "Teit tämän ehdotuksen; toisen henkilön on hyväksyttävä se.",
@@ -12429,7 +12429,27 @@
       "module_certificate_snapshot": "Todistushaun kopio",
       "module_document_shelf": "Ohjattujen asiakirjojen hylly",
       "module_permit_to_work": "Työlupaluonnokset",
-      "module_risk_assessment": "Riskinarviointiluonnokset"
+      "module_risk_assessment": "Riskinarviointiluonnokset",
+      "colCompletion": "Valmistumispyynnöt (työtilaus)",
+      "completionOn": "Sallittu",
+      "completionRestricted": "Asiakasasetus estää",
+      "completionOperatorOff": "Operaattori ei ole ottanut käyttöön",
+      "completionLabel": "Salli offline-valmistumispyynnöt",
+      "completionHelp": "Vain rajoittaa: valitsematta estää työtilausten offline-valmistumispyynnöt, vaikka operaattori sallisi ne; valinta ei koskaan ota niitä käyttöön, jos operaattori ei salli.",
+      "referenceHelp": "Tiedoksi: viite tallennetaan asetuksen kanssa ja näytetään tässä. Se ei valitse eikä muuta operaattorin käytännön kenttäluokitusta.",
+      "leaseSeconds": "Laina-aika (s)",
+      "seconds": "{{n}} s",
+      "diffTitle": "Muutokset hyväksyttyyn asetukseen verrattuna",
+      "diffNone": "Ei muutoksia hyväksyttyyn asetukseen verrattuna.",
+      "diffNoApproved": "Hyväksyttyä asetusta ei vielä ole; operaattorin määritys on voimassa, kunnes tämä ehdotus hyväksytään.",
+      "diffApproved": "Hyväksytty",
+      "diffProposed": "Ehdotettu",
+      "unreadable": "Tämän version tallennettua sisältöä ei voi lukea. Se ei ota mitään käyttöön eikä siitä voi päättää; ehdota uutta versiota.",
+      "unreadableState": "Lukukelvoton",
+      "diffField": "Kenttä"
+    },
+    "OfflinePolicyChange_ts_copy": {
+      "status": "Tämän moduulin offline-käytäntö muuttui. Uusi offline-rekisteröinti (valmistele uudelleen) jatkaaksesi; jonossa olevat tietueet säilyvät tällä laitteella."
     }
   },
   "pairs": {

@@ -11,7 +11,8 @@ export type PilotOutcome = { result: string; parentCommandId?: string | null }
 // withdrawn). It stays on the device, is never re-sent and waits for an explicit keep/discard decision.
 export type PilotRow = { commandId: string; body: string; outcome?: PilotOutcome; refusal?: string }
 export type PilotFlowAdapter = { flow: PilotFlow; captures(): Promise<PilotRow[]>; replay(row: PilotRow, signal: AbortSignal): Promise<PilotOutcome> }
-export type PilotReplayFailure = 'offline' | 'conflict' | 'reauthorize' | 'rejected' | 'retry' | 'refused'
+// policy: 403 offline_policy_denied, the effective offline policy changed (OFF-09); the enrollment must be renewed, waiting never helps.
+export type PilotReplayFailure = 'offline' | 'conflict' | 'reauthorize' | 'rejected' | 'retry' | 'refused' | 'policy'
 export type PilotLedger = { flow: PilotFlow; retained: number; committed: number; conflicts: number; pending: number; refused: number; attempted: number; failures: Partial<Record<PilotReplayFailure, number>>; lost: number }
 
 const refusalCodes = ['offline_capture_outside_lease', 'offline_authority_withdrawn']
@@ -22,6 +23,7 @@ export function classifyPilotReplayFailure(error: unknown): PilotReplayFailure {
   // OFF-01 terminal refusals (typed OfflineRefusedError carries `refusal`; raw API errors carry the code).
   const refusal = error && typeof error === 'object' && 'refusal' in error ? String((error as { refusal: unknown }).refusal) : ''
   if (refusalCodes.includes(refusal) || status === 409 && code === 'offline_capture_outside_lease' || status === 403 && code === 'offline_authority_withdrawn') return 'refused'
+  if (status === 403 && code === 'offline_policy_denied') return 'policy'
   if (code === 'reauthorization_required_data_retained' || code === 'key_lost_data_retained' || status === 401 || code === 'offline_recovery_required') return 'reauthorize'
   if (!Number.isFinite(status) || status === 0) return 'offline'
   if (status === 409 && (code === 'offline_conflict_changed' || code === 'offline_resolution_exists')) return 'conflict'
@@ -52,7 +54,7 @@ export async function syncPilotJourney(adapters: readonly PilotFlowAdapter[], si
       try { await adapter.replay(row, signal) }
       catch (error) {
         const kind = classifyPilotReplayFailure(error); failures[kind] = (failures[kind] ?? 0) + 1
-        if (kind === 'reauthorize') break
+        if (kind === 'reauthorize' || kind === 'policy') break
       }
     }
     const after = await adapter.captures()

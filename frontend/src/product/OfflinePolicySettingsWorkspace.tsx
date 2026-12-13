@@ -10,8 +10,8 @@ import { ApiError } from './api'
 import { EntityBackLink, EntityWorkspace, useCommandKey } from './EntityWorkspace'
 import { EnterprisePageHeader } from './EnterprisePatterns'
 import {
-  decideOfflinePolicy, loadOfflinePolicySettings, proposalDraft, proposalErrors, proposeOfflinePolicy,
-  type OfflineModuleSetting, type OfflinePolicyDecision, type OfflinePolicyModule, type OfflinePolicyModuleRow, type OfflinePolicyRevision, type OfflinePolicySettings,
+  completionModule, decideOfflinePolicy, loadOfflinePolicySettings, proposalDiff, proposalDraft, proposalErrors, proposeOfflinePolicy,
+  type OfflineModuleSetting, type OfflinePolicyDiffRow, type OfflinePolicyDecision, type OfflinePolicyModule, type OfflinePolicyModuleRow, type OfflinePolicyRevision, type OfflinePolicySettings,
 } from './offline-policy-settings-api'
 
 // OFF-09 (docs/analysis/rad-001-002-gap-20261213.md OFF-09, Altyapı): the offline modules as a customer setting. Grid first: one row per
@@ -23,8 +23,11 @@ export const offlinePolicySettingsPath = '/app/offline-policy-settings'
 const fill = (template: string, values: Record<string, string | number>) => Object.entries(values).reduce((s, [k, v]) => s.replace(`{{${k}}}`, () => String(v)), template)
 const moduleLabel = (c: Copy, module: OfflinePolicyModule) => (c as Record<string, string>)[`module_${module.replace(/-/g, '_')}`]
 const stateLabel = (c: Copy, state: OfflinePolicyRevision['state']) => (c as Record<string, string>)[`state_${state.toLowerCase()}`]
-const minutes = (c: Copy, seconds: number | null) => seconds === null ? '—' : fill(c.minutes, { n: Math.round(seconds / 60) })
-const errorText = (c: Copy, code: string | undefined) => code === 'required' ? c.errRequired : code === 'out_of_range' ? c.errRange
+// QA fix: a lease that is not a whole number of minutes is shown in seconds (never rounded, never "1.5").
+const duration = (c: Copy, seconds: number | null) => seconds === null ? '—' : seconds % 60 === 0 ? fill(c.minutes, { n: seconds / 60 }) : fill(c.seconds, { n: seconds })
+const completionText = (c: Copy, r: OfflinePolicyModuleRow) => r.operatorAllowCompletionRequest === null ? '—'
+  : !r.operatorAllowCompletionRequest ? c.completionOperatorOff : r.effectiveAllowCompletionRequest ? c.completionOn : c.completionRestricted
+const errorText = (c: Copy, code: string | undefined) => code === 'offline_policy_setting_unreadable' ? c.unreadable : code === 'required' ? c.errRequired : code === 'out_of_range' ? c.errRange
   : code === 'not_allowed' ? c.errNotAllowed : code === 'invalid_reason' ? c.errReason : code ? c.errText : undefined
 
 function useSettings() {
@@ -63,19 +66,20 @@ function PolicyList({ c, csrf, go }: { c: Copy; csrf: string | null; go: (href: 
   const settings = useSettings()
   const columns = useMemo<GridColumn<OfflinePolicyModuleRow>[]>(() => [
     { key: 'module', header: c.colModule, value: r => moduleLabel(c, r.module), sortable: true },
-    { key: 'operator', header: c.colOperator, value: r => r.operatorAvailable ? minutes(c, r.operatorLeaseSeconds) : c.operatorOff,
-      cell: r => r.operatorAvailable ? <span>{minutes(c, r.operatorLeaseSeconds)}{r.operatorQuota !== null && <> · {fill(c.quotaText, { n: r.operatorQuota })}</>}</span>
+    { key: 'operator', header: c.colOperator, value: r => r.operatorAvailable ? duration(c, r.operatorLeaseSeconds) : c.operatorOff,
+      cell: r => r.operatorAvailable ? <span>{duration(c, r.operatorLeaseSeconds)}{r.operatorQuota !== null && <> · {fill(c.quotaText, { n: r.operatorQuota })}</>}</span>
         : <Badge tone="neutral">{c.operatorOff}</Badge> },
     { key: 'tenant', header: c.colTenant, value: r => r.approved === null ? c.tenantNone : r.approved.enabled ? c.tenantOpen : c.tenantClosed,
       cell: r => r.approved === null ? <span>{c.tenantNone}</span> : r.approved.enabled
-        ? <span>{c.tenantOpen}{r.approved.leaseSeconds !== null && <> · {minutes(c, r.approved.leaseSeconds)}</>}{r.approved.quota !== null && <> · {fill(c.quotaText, { n: r.approved.quota })}</>}</span>
+        ? <span>{c.tenantOpen}{r.approved.leaseSeconds !== null && <> · {duration(c, r.approved.leaseSeconds)}</>}{r.approved.quota !== null && <> · {fill(c.quotaText, { n: r.approved.quota })}</>}</span>
         : <Badge tone="neutral">{c.tenantClosed}</Badge> },
     // "Open" is a configured, unverified offline capability: info tone, never the success tone.
     { key: 'effective', header: c.colEffective, value: r => r.effectiveEnabled ? c.effectiveOpen : c.effectiveClosed, sortable: true,
       filter: { kind: 'select', options: [{ value: c.effectiveOpen, label: c.effectiveOpen }, { value: c.effectiveClosed, label: c.effectiveClosed }] },
       cell: r => <Badge tone={r.effectiveEnabled ? 'info' : 'neutral'} data-effective={r.effectiveEnabled ? 'open' : 'closed'}>{r.effectiveEnabled ? c.effectiveOpen : c.effectiveClosed}</Badge> },
-    { key: 'lease', header: c.colLease, value: r => r.effectiveLeaseSeconds, cell: r => minutes(c, r.effectiveLeaseSeconds), align: 'end', sortable: true },
+    { key: 'lease', header: c.colLease, value: r => r.effectiveLeaseSeconds, cell: r => duration(c, r.effectiveLeaseSeconds), align: 'end', sortable: true },
     { key: 'quota', header: c.colQuota, value: r => r.effectiveQuota, cell: r => r.effectiveQuota === null ? '—' : String(r.effectiveQuota), align: 'end' },
+    { key: 'completion', header: c.colCompletion, value: r => completionText(c, r) },
     { key: 'reference', header: c.colReference, value: r => r.approved?.classificationReference ?? '' },
     { key: 'source', header: c.colSource, value: r => r.source === 'TENANT_SETTING' ? c.sourceTenant : c.sourceOperator },
   ], [c])
@@ -89,28 +93,56 @@ function PolicyList({ c, csrf, go }: { c: Copy; csrf: string | null; go: (href: 
       {data.approved ? <>{fill(c.approvedLine, { revision: data.approved.revision })} <DateTimeText value={data.approved.decidedAt}/></> : c.noApproved}
     </p>
     <p className="technical-note">{c.renewNote}</p>
-    {data.pending && <PendingProposal c={c} revision={data.pending} catalog={data.modules} csrf={csrf} onDecided={settings.reload}/>}
+    <p className="technical-note" data-testid="offline-policy-reference-help">{c.referenceHelp}</p>
+    {data.pending && <PendingProposal c={c} revision={data.pending} approved={data.approved} catalog={data.modules} csrf={csrf} onDecided={settings.reload}/>}
     <EntityGrid id="offline-policy-modules" label={c.gridLabel} columns={columns} rows={data.modules} rowKey={r => r.module} rowLabel={r => moduleLabel(c, r.module)}
       commands={commands} selection="none" emptyText={c.empty} exportName="offline-policies" language={language}/>
     {data.history.length > 0 && <section aria-labelledby="offline-policy-history" className="technical-panel">
       <h2 id="offline-policy-history">{c.historyTitle}</h2>
       <ol data-testid="offline-policy-history">{data.history.map(r => <li key={r.id} data-state={r.state}>
-        {fill(c.revisionText, { revision: r.revision })} · {stateLabel(c, r.state)} · <DateTimeText value={r.decidedAt ?? r.proposedAt}/>
+        {fill(c.revisionText, { revision: r.revision })} · {stateLabel(c, r.state)}{r.contentState === 'UNREADABLE' && <> · <Badge tone="danger">{c.unreadableState}</Badge></>} · <DateTimeText value={r.decidedAt ?? r.proposedAt}/>
       </li>)}</ol>
     </section>}
   </>
 }
 
+const completionValue = (c: Copy, r: Pick<OfflineModuleSetting, 'module' | 'allowCompletionRequest'>) =>
+  r.module !== completionModule ? '—' : r.allowCompletionRequest === false ? c.completionRestricted : c.operatorValue
+
 function ModuleTable({ c, rows }: { c: Copy; rows: readonly OfflineModuleSetting[] }) {
   return <table className="data-table" data-testid="offline-policy-proposal-rows">
-    <thead><tr><th scope="col">{c.colModule}</th><th scope="col">{c.enabled}</th><th scope="col">{c.colLease}</th><th scope="col">{c.colQuota}</th><th scope="col">{c.colReference}</th></tr></thead>
+    <thead><tr><th scope="col">{c.colModule}</th><th scope="col">{c.enabled}</th><th scope="col">{c.colLease}</th><th scope="col">{c.colQuota}</th><th scope="col">{c.colReference}</th>
+      <th scope="col">{c.colCompletion}</th></tr></thead>
     <tbody>{rows.map(r => <tr key={r.module}><th scope="row">{moduleLabel(c, r.module)}</th><td>{r.enabled ? c.tenantOpen : c.tenantClosed}</td>
-      <td>{r.leaseSeconds === null ? c.operatorValue : minutes(c, r.leaseSeconds)}</td><td>{r.quota === null ? c.operatorValue : r.quota}</td><td>{r.classificationReference ?? '—'}</td></tr>)}</tbody>
+      <td>{r.leaseSeconds === null ? c.operatorValue : duration(c, r.leaseSeconds)}</td><td>{r.quota === null ? c.operatorValue : r.quota}</td><td>{r.classificationReference ?? '—'}</td>
+      <td>{completionValue(c, r)}</td></tr>)}</tbody>
   </table>
 }
 
-function PendingProposal({ c, revision, catalog, csrf, onDecided }: {
-  c: Copy; revision: OfflinePolicyRevision; catalog: readonly OfflinePolicyModuleRow[]; csrf: string | null; onDecided: () => void
+// QA fix: the approver sees exactly what changes against the approved revision (module, field, approved value, proposed value).
+function diffValue(c: Copy, row: OfflinePolicyDiffRow, value: OfflinePolicyDiffRow['approved']) {
+  if (row.field === 'enabled') return value ? c.tenantOpen : c.tenantClosed
+  if (row.field === 'allowCompletionRequest') return completionValue(c, { module: row.module, allowCompletionRequest: value as boolean | null })
+  if (value === null) return row.field === 'classificationReference' ? '—' : c.operatorValue
+  return row.field === 'leaseSeconds' ? duration(c, value as number) : String(value)
+}
+function ProposalDiff({ c, revision, approved }: { c: Copy; revision: readonly OfflineModuleSetting[]; approved: OfflinePolicyRevision | null }) {
+  if (!approved?.modules) return <p className="technical-note" data-testid="offline-policy-diff-none">{c.diffNoApproved}</p>
+  const rows = proposalDiff(revision, approved.modules)
+  const field = (f: OfflinePolicyDiffRow['field']) => f === 'enabled' ? c.enabled : f === 'leaseSeconds' ? c.colLease : f === 'quota' ? c.colQuota
+    : f === 'classificationReference' ? c.colReference : c.colCompletion
+  return <section aria-label={c.diffTitle}>
+    <h3>{c.diffTitle}</h3>
+    {rows.length === 0 ? <p data-testid="offline-policy-diff-empty">{c.diffNone}</p> : <table className="data-table" data-testid="offline-policy-diff">
+      <thead><tr><th scope="col">{c.colModule}</th><th scope="col">{c.diffField}</th><th scope="col">{c.diffApproved}</th><th scope="col">{c.diffProposed}</th></tr></thead>
+      <tbody>{rows.map(r => <tr key={`${r.module}:${r.field}`} data-module={r.module} data-field={r.field}><th scope="row">{moduleLabel(c, r.module)}</th><td>{field(r.field)}</td>
+        <td>{diffValue(c, r, r.approved)}</td><td><strong>{diffValue(c, r, r.proposed)}</strong></td></tr>)}</tbody>
+    </table>}
+  </section>
+}
+
+function PendingProposal({ c, revision, approved, catalog, csrf, onDecided }: {
+  c: Copy; revision: OfflinePolicyRevision; approved: OfflinePolicyRevision | null; catalog: readonly OfflinePolicyModuleRow[]; csrf: string | null; onDecided: () => void
 }) {
   const [reason, setReason] = useState('')
   const [busy, setBusy] = useState(false)
@@ -124,7 +156,7 @@ function PendingProposal({ c, revision, catalog, csrf, onDecided }: {
     try { await decideOfflinePolicy(revision.id, body, csrf, command.keyFor(JSON.stringify([revision.id, body]))); command.done(); onDecided() }
     catch (error) {
       const e = error instanceof ApiError ? error : null
-      setFailure(e?.code === 'separation_of_duties' ? c.selfApprovalBlocked : e?.status === 409 ? c.conflict : e?.status === 403 ? c.forbiddenDecision : c.saveFailed)
+      setFailure(e?.code === 'separation_of_duties' ? c.selfApprovalBlocked : e?.code === 'offline_policy_setting_unreadable' ? c.unreadable : e?.status === 409 ? c.conflict : e?.status === 403 ? c.forbiddenDecision : c.saveFailed)
     } finally { setBusy(false) }
   }
   const any = revision.canApprove || revision.canReject || revision.canWithdraw
@@ -132,7 +164,10 @@ function PendingProposal({ c, revision, catalog, csrf, onDecided }: {
     <h2 id="offline-policy-pending">{fill(c.pendingTitle, { revision: revision.revision })} <Badge tone="warning">{c.state_proposed}</Badge></h2>
     <p>{revision.proposedByMe ? c.pendingMine : c.pendingOther} · <DateTimeText value={revision.proposedAt}/></p>
     <p><strong>{c.proposalReason}:</strong> {revision.proposalReason}</p>
-    <ModuleTable c={c} rows={catalog.map(m => revision.modules.find(r => r.module === m.module)!).filter(Boolean)}/>
+    {revision.modules === null ? <StateMessage kind="error" title={c.unreadable}/> : <>
+      <ProposalDiff c={c} revision={revision.modules} approved={approved}/>
+      <ModuleTable c={c} rows={catalog.map(m => revision.modules!.find(r => r.module === m.module)!).filter(Boolean)}/>
+    </>}
     {revision.proposedByMe && revision.approveBlockedReason === 'separation_of_duties' && <p role="note" data-testid="offline-policy-self-approval">{c.selfApprovalBlocked}</p>}
     {any && csrf ? <div className="classification-form">
       <div className="classification-form__field">
@@ -149,14 +184,14 @@ function PendingProposal({ c, revision, catalog, csrf, onDecided }: {
   </section>
 }
 
-type DraftRow = { module: OfflinePolicyModule; enabled: boolean; leaseMinutes: string; quota: string; reference: string }
-const toDraft = (r: OfflineModuleSetting): DraftRow => ({ module: r.module, enabled: r.enabled, leaseMinutes: r.leaseSeconds === null ? '' : String(r.leaseSeconds / 60),
-  quota: r.quota === null ? '' : String(r.quota), reference: r.classificationReference ?? '' })
+// QA fix: the lease is edited in seconds, so every approved value (e.g. 90 s) round-trips exactly.
+type DraftRow = { module: OfflinePolicyModule; enabled: boolean; leaseSeconds: string; quota: string; reference: string; completion: boolean | null }
+const toDraft = (r: OfflineModuleSetting): DraftRow => ({ module: r.module, enabled: r.enabled, leaseSeconds: r.leaseSeconds === null ? '' : String(r.leaseSeconds),
+  quota: r.quota === null ? '' : String(r.quota), reference: r.classificationReference ?? '', completion: r.allowCompletionRequest })
 const number = (value: string) => value.trim() === '' ? null : /^\d{1,7}$/.test(value.trim()) ? Number(value.trim()) : Number.NaN
 const fromDraft = (r: DraftRow): OfflineModuleSetting => {
-  const lease = number(r.leaseMinutes)
-  return { module: r.module, enabled: r.enabled, leaseSeconds: lease === null ? null : lease * 60, quota: number(r.quota),
-    classificationReference: r.reference.trim() === '' ? null : r.reference }
+  return { module: r.module, enabled: r.enabled, leaseSeconds: number(r.leaseSeconds), quota: number(r.quota),
+    classificationReference: r.reference.trim() === '' ? null : r.reference, allowCompletionRequest: r.module === completionModule ? r.completion : null }
 }
 
 function ProposalForm({ c, csrf, go, setDirty }: { c: Copy; csrf: string | null; go: (href: string) => void; setDirty: (dirty: boolean) => void }) {
@@ -205,26 +240,33 @@ function ProposalEditor({ c, csrf, settings, go, setDirty }: {
     <h2>{c.formTitle}</h2>
     <p className="technical-note">{c.formIntro}</p>
     <table className="data-table">
-      <thead><tr><th scope="col">{c.colModule}</th><th scope="col">{c.colOperator}</th><th scope="col">{c.enabled}</th><th scope="col">{c.leaseMinutes}</th>
-        <th scope="col">{c.colQuota}</th><th scope="col">{c.colReference}</th></tr></thead>
+      <thead><tr><th scope="col">{c.colModule}</th><th scope="col">{c.colOperator}</th><th scope="col">{c.enabled}</th><th scope="col">{c.leaseSeconds}</th>
+        <th scope="col">{c.colQuota}</th><th scope="col">{c.colReference}</th><th scope="col">{c.colCompletion}</th></tr></thead>
       <tbody>{rows.map((row, i) => {
         const info = settings.modules.find(m => m.module === row.module)!
         const label = moduleLabel(c, row.module)
         const cell = (path: string, input: ReactNode) => <td>{input}{err(`modules[${i}].${path}`) && <p role="alert" id={`opf-${i}-${path}-error`}>{err(`modules[${i}].${path}`)}</p>}</td>
         return <tr key={row.module} data-module={row.module}>
           <th scope="row">{label}</th>
-          <td>{info.operatorAvailable ? minutes(c, info.operatorLeaseSeconds) : <Badge tone="neutral">{c.operatorOff}</Badge>}</td>
+          <td>{info.operatorAvailable ? duration(c, info.operatorLeaseSeconds) : <Badge tone="neutral">{c.operatorOff}</Badge>}</td>
           <td><input type="checkbox" aria-label={`${c.enabled}: ${label}`} checked={row.enabled} onChange={e => update(i, { enabled: e.target.checked })}/></td>
-          {cell('leaseSeconds', <input inputMode="numeric" aria-label={`${c.leaseMinutes}: ${label}`} placeholder={c.operatorValue} value={row.leaseMinutes}
-            aria-invalid={!!err(`modules[${i}].leaseSeconds`) || undefined} onChange={e => update(i, { leaseMinutes: e.target.value })}/>)}
+          {cell('leaseSeconds', <input inputMode="numeric" aria-label={`${c.leaseSeconds}: ${label}`} placeholder={c.operatorValue} value={row.leaseSeconds}
+            aria-invalid={!!err(`modules[${i}].leaseSeconds`) || undefined} onChange={e => update(i, { leaseSeconds: e.target.value })}/>)}
           {cell('quota', info.minQuota === null ? <span>—</span> : <input inputMode="numeric" aria-label={`${c.colQuota}: ${label}`} placeholder={c.operatorValue}
             value={row.quota} aria-invalid={!!err(`modules[${i}].quota`) || undefined} onChange={e => update(i, { quota: e.target.value })}/>)}
           {cell('classificationReference', <input aria-label={`${c.colReference}: ${label}`} value={row.reference} maxLength={256}
             aria-invalid={!!err(`modules[${i}].classificationReference`) || undefined} onChange={e => update(i, { reference: e.target.value })}/>)}
+          {cell('allowCompletionRequest', row.module !== completionModule ? <span>—</span> : info.operatorAllowCompletionRequest === false
+            ? <span>{c.completionOperatorOff}</span>
+            // Checked = not restricted (the operator opt-in applies); unchecked = the tenant blocks completion requests. Never loosens.
+            : <input type="checkbox" aria-label={`${c.completionLabel}: ${label}`} checked={row.completion !== false}
+              onChange={e => update(i, { completion: e.target.checked ? null : false })}/>)}
         </tr>
       })}</tbody>
     </table>
     <p className="technical-note">{c.boundNote}</p>
+    <p className="technical-note">{c.referenceHelp}</p>
+    <p className="technical-note">{c.completionHelp}</p>
     <div className="classification-form__field">
       <label htmlFor="offline-policy-reason">{c.reasonLabel}</label>
       <textarea id="offline-policy-reason" value={reason} maxLength={1000} aria-invalid={!!errors.reason || undefined}
