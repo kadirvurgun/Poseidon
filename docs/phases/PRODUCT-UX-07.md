@@ -52,3 +52,12 @@ Bulgular:
 4–7. DÜŞÜK — Panel editör açıkken kayıtlı veriyi gösteriyor; tetikleyici boşlukları (From null, aynı durumla kısaltma); ASSIGNMENT gerekçeleri sonuca yansımıyor; çözücü tam katı değil.
 
 Bulguların düzeltmesi alt-ajana verildi.
+
+### QA bulgularının düzeltmesi (yerel doğrulandı; PG testleri ERTELENDİ)
+1. `CrewAssignmentPolicy.SuitabilityGate` (`Enforced` varsayılan; yalnız tam `Advisory` gevşetir, başka her değer `Enforced`). `[JsonIgnore]` ile parmak izine girmez (kayıtlı atamalar PolicyStale olmaz). Advisory: kayıt engellenmez, değerlendirme yine çalışır, ELIGIBLE değilse `CrewSave/crew_assignment_not_eligible_advisory` denetim kaydı yazılır. GET yanıtı `enforcement: ENFORCED|ADVISORY`; panel Advisory'de "yalnız uyarı modunda; atama engellenmez" uyarısını (17 dil) gösterir, "tamamlanamaz" demez. UAT `infra/uat/manage.py` → `SuitabilityGate: Advisory` (onaylı dinlenme kuralı yok).
+2. `CrewProfileTests` ana makinesine `SetupOnlySuitabilityGate` eklendi (başka eksik ana makine yok: ComplianceInput, DailyReference, CrewFullScope zaten kurulu).
+3. Gemi tipi kapsamı kiracının MD-02 katalog kodlarıyla çözülür: eşleşme → geçerli; katalogdaki başka kod → NOT_APPLICABLE; katalogda olmayan serbest metin → REVIEW_REQUIRED `VESSEL_TYPE_SCOPE_UNRESOLVED`; tipsiz gemi → eski `VESSEL_TYPE_SCOPE_CONTEXT_UNKNOWN`. Değerlendirici tip/katalog bilgisini gemi başına bir kez okur (istek ömrü önbelleği).
+4. Editör açıkken uygunluk paneli gizlenir.
+5. Tetik kuralı saf fonksiyon `CrewSuitabilityGate.Check`: başlangıcın silinmesi/öne alınması, bitişin uzaması/açılması, yeni pozisyon yeniden denetlenir; aynı durumla yalnız kısaltma (yeni politika sürümünde bile) asla denetlenmez; değişmeden yeni sürümle yeniden bildirim denetlenir. Pozisyonsuz gemide bildirimi (pozisyon temizleme dahil) ayrı kodla reddedilir: `crew_assignment_position_required` (17 dil açıklama).
+6. ASSIGNMENT boyutundaki REVIEW_REQUIRED/NOT_ELIGIBLE gerekçeleri (ör. `ASSIGNMENT_PRESENCE_*`) sonucu ELIGIBLE olmaktan çıkarır ve `reasons` içinde döner.
+7. Çözücü: `authority` sabiti, `qualifications` kod listesi (≤16, ADVISORY_ONLY + UNKNOWN_NEVER_POSITIVE zorunlu), `enforcement`, `vesselTypeCode` ≤40 doğrulanır.

@@ -96,6 +96,10 @@ public static class SecurityEventCodes
         "vessel_retired",
         // RAD-004: an onboard declaration whose six assignment factors do not all PASS (CrewSave).
         "crew_assignment_not_eligible",
+        // RAD-004: an onboard declaration (or one whose position is cleared) has no position, so it can never be eligible.
+        "crew_assignment_position_required",
+        // RAD-004 Advisory gate (CrewAssignmentPolicy.SuitabilityGate): the save went on although the result was not ELIGIBLE.
+        "crew_assignment_not_eligible_advisory",
         "Unauthenticated", "acknowledgment_role_required", "assignment_policy_denied", "attestation_authority_changed",
         "attestation_policy_mismatch", "authoritative_evaluation_unavailable", "catalog_authority_changed", "catalog_version_reused",
         "catalog_incomplete", "invalid_transition", "command_outcome_withheld",

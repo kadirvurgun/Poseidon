@@ -11907,7 +11907,9 @@
       "r_VESSEL_TYPE_REQUIREMENT_NOT_CONFIGURED": "Ehhez a hajótípushoz nincs követelmény beállítva.",
       "r_EVALUATION_WINDOW_INVALID": "A beosztás időszaka nem értékelhető (egy évnél hosszabb vagy érvénytelen).",
       "r_CREW_INPUT_LIMIT_EXCEEDED": "Túl sok rekord a teljes értékeléshez.",
-      "r_PROTECTED_CREW_SOURCE_ACCESS_REQUIRED": "A legénységi források az Ön hozzáférésével nem érhetők el."
+      "r_PROTECTED_CREW_SOURCE_ACCESS_REQUIRED": "A legénységi források az Ön hozzáférésével nem érhetők el.",
+      "advisory": "Az alkalmassági ellenőrzés ennél a bérlőnél csak figyelmeztető módban fut: a beosztás nincs letiltva. Az eredmény ettől még rögzítésre kerül, és nem jelenti azt, hogy „alkalmas”.",
+      "r_VESSEL_TYPE_SCOPE_UNRESOLVED": "A követelmény hajtípus-hatóköre nem a hajtípus-katalógus kódja."
     }
   },
   "pairs": {

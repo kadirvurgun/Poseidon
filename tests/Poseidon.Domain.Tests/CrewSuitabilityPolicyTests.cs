@@ -32,11 +32,11 @@ public sealed class CrewSuitabilityPolicyTests
     private static CrewCompetenceFact Record(Guid requirement, string kind) => new(Guid.NewGuid(), requirement, kind, new DateOnly(2026, 6, 1), null, "CONFIRMED", true);
 
     private static CrewEligibilityResult Result(CrewCredentialFact[]? credentials = null, CrewCompetenceFact[]? records = null, CrewWorkRestFact? rest = null,
-        string? vesselType = TugType, Guid? position = null, bool noPosition = false) =>
-        CrewEligibilityPolicy.Evaluate(new(Assignment, noPosition ? null : position ?? Position, "PlannedDeclaration", Window, new(2026, 11, 1), null, Requirements(),
+        string? vesselType = TugType, Guid? position = null, bool noPosition = false, string presence = "PlannedDeclaration") =>
+        CrewEligibilityPolicy.Evaluate(new(Assignment, noPosition ? null : position ?? Position, presence, Window, new(2026, 11, 1), null, Requirements(),
             credentials ?? [Credential(Coc, "FICTIONAL-COC"), Credential(Med, "FICTIONAL-MEDICAL")],
             records ?? [Record(TrainReq, CrewCompetenceKinds.TrainingCompletion), Record(CompReq, CrewCompetenceKinds.CompetenceAssessment)],
-            rest ?? Compliant, vesselType));
+            rest ?? Compliant, vesselType, KnownVesselTypes: [TugType, "FICTIONAL-BULK"]));
 
     private static CrewSuitabilityOutcome Evaluate(CrewEligibilityResult result, string? vesselType = TugType) =>
         CrewSuitabilityPolicy.Evaluate(result, Scopes, vesselType, At);
@@ -132,5 +132,90 @@ public sealed class CrewSuitabilityPolicyTests
         var factors = CrewSuitabilityFactors.All.Take(5).Append(CrewSuitabilityFactors.StcwCompetency)
             .Select(code => new CrewSuitabilityFactor(code, CrewSuitabilityStates.Pass, [], [], At)).ToArray();
         Assert.Equal(CrewEligibilityStates.ReviewRequired, CrewSuitabilityPolicy.Overall(factors));
+    }
+    [Fact]
+    public void Free_text_vessel_type_scope_is_unknown_never_silently_not_applicable()
+    {
+        var scopes = new Dictionary<Guid, string?>(Scopes) { [CocReq] = "ALL" };
+        var requirements = Requirements(); requirements[0] = requirements[0] with { VesselTypeScope = "ALL" };
+        var result = CrewEligibilityPolicy.Evaluate(new(Assignment, Position, "PlannedDeclaration", Window, new(2026, 11, 1), null, requirements,
+            [Credential(Coc, "FICTIONAL-COC"), Credential(Med, "FICTIONAL-MEDICAL")],
+            [Record(TrainReq, CrewCompetenceKinds.TrainingCompletion), Record(CompReq, CrewCompetenceKinds.CompetenceAssessment)], Compliant, TugType,
+            KnownVesselTypes: [TugType, "FICTIONAL-BULK"]));
+        var outcome = CrewSuitabilityPolicy.Evaluate(result, scopes, TugType, At);
+        var factor = outcome.Factors.Single(f => f.Code == CrewSuitabilityFactors.VesselType);
+        Assert.Equal(CrewSuitabilityStates.Unknown, factor.State);
+        Assert.Contains(CrewEligibilityPolicy.VesselTypeScopeUnresolved, factor.Reasons);
+        Assert.Equal(CrewEligibilityStates.ReviewRequired, outcome.Result);
+    }
+
+    // QA finding 6: an unresolved fact about the assignment itself is not one of the six factors but keeps the result from ELIGIBLE.
+    [Theory]
+    [InlineData("Stale", "ASSIGNMENT_PRESENCE_STALE")]
+    [InlineData("Unknown", "ASSIGNMENT_PRESENCE_UNKNOWN")]
+    [InlineData("Draft", "ASSIGNMENT_PRESENCE_DRAFT")]
+    public void Assignment_dimension_doubt_is_review_required_even_when_all_six_pass(string presence, string code)
+    {
+        var outcome = Evaluate(Result(presence: presence));
+        Assert.All(outcome.Factors, f => Assert.Equal(CrewSuitabilityStates.Pass, f.State));
+        Assert.Equal(CrewEligibilityStates.ReviewRequired, outcome.Result);
+        Assert.Contains(code, outcome.Reasons);
+        // An attention-only assignment note (partial window) does not block, and a FAIL still dominates.
+        Assert.Equal(CrewEligibilityStates.Eligible, Evaluate(Result()).Result);
+        Assert.Equal(CrewEligibilityStates.NotEligible, Evaluate(Result(presence: presence, rest: new(CrewWorkRestStates.NonCompliant, "X"))).Result);
+    }
+}
+
+// RAD-004 completion trigger (QA finding 5): which saves are checked against the six factors.
+[Trait("Requirement", "RAD-004")]
+public sealed class CrewSuitabilityGateTests
+{
+    private static readonly string[] Effective = ["Onboard"];
+    private const string Version = "v2";
+    private static readonly Guid Position = Guid.Parse("41000000-0000-0000-0000-000000000001");
+    private static readonly DateOnly From = new(2026, 12, 1), To = new(2026, 12, 31);
+    private static CrewAssignmentDeclarationState Onboard(string version = Version, Guid? position = null, DateOnly? from = null, DateOnly? to = null, bool open = false) =>
+        new("Onboard", version, position ?? Position, from ?? From, open ? null : to ?? To);
+    private static string Check(CrewAssignmentDeclarationState? current, string? status, Guid? position, DateOnly? from, DateOnly? to) =>
+        CrewSuitabilityGate.Check(current, status, position, from, to, Effective, Version);
+
+    [Fact]
+    public void Draft_and_planned_are_never_checked_and_new_onboard_is()
+    {
+        Assert.Equal(CrewSuitabilityGate.None, Check(null, "Planned", Position, From, To));
+        Assert.Equal(CrewSuitabilityGate.None, Check(Onboard(), "Draft", Position, From, To));
+        Assert.Equal(CrewSuitabilityGate.Completion, Check(null, "Onboard", Position, From, To));
+        Assert.Equal(CrewSuitabilityGate.Completion, Check(Onboard() with { Status = "Planned" }, "Onboard", Position, From, To));
+    }
+
+    [Fact]
+    public void Earlier_or_cleared_start_and_later_or_open_end_are_a_new_completion()
+    {
+        Assert.Equal(CrewSuitabilityGate.Completion, Check(Onboard(), null, Position, null, To));            // start cleared
+        Assert.Equal(CrewSuitabilityGate.Completion, Check(Onboard(), null, Position, From.AddDays(-1), To));
+        Assert.Equal(CrewSuitabilityGate.Completion, Check(Onboard(), null, Position, From, To.AddDays(1)));
+        Assert.Equal(CrewSuitabilityGate.Completion, Check(Onboard(), "Onboard", Position, From, null));      // end opened
+        Assert.Equal(CrewSuitabilityGate.Completion, Check(Onboard(), null, Guid.NewGuid(), From, To));      // new position
+    }
+
+    [Fact]
+    public void Keeping_or_shortening_is_never_checked_even_re_sending_the_status_under_a_newer_policy()
+    {
+        Assert.Equal(CrewSuitabilityGate.None, Check(Onboard(), null, Position, From, To));
+        Assert.Equal(CrewSuitabilityGate.None, Check(Onboard(), "Onboard", Position, From, To));
+        Assert.Equal(CrewSuitabilityGate.None, Check(Onboard(), "Onboard", Position, From, To.AddDays(-10)));
+        Assert.Equal(CrewSuitabilityGate.None, Check(Onboard(open: true), "Onboard", Position, From, To));     // open end is ended
+        Assert.Equal(CrewSuitabilityGate.None, Check(Onboard(version: "v1"), "Onboard", Position, From, To.AddDays(-10)));
+        Assert.Equal(CrewSuitabilityGate.None, Check(Onboard(position: null) with { PositionId = null }, "Onboard", null, From, To.AddDays(-1)));
+        // An unchanged re-declaration under a newer policy version re-activates the lineage and is checked.
+        Assert.Equal(CrewSuitabilityGate.Completion, Check(Onboard(version: "v1"), "Onboard", Position, From, To));
+    }
+
+    [Fact]
+    public void Onboard_without_a_position_is_position_required()
+    {
+        Assert.Equal(CrewSuitabilityGate.PositionRequired, Check(Onboard(), null, null, From, To));          // position cleared
+        Assert.Equal(CrewSuitabilityGate.PositionRequired, Check(null, "Onboard", null, From, To));
+        Assert.Equal(CrewSuitabilityGate.None, Check(Onboard(), "Planned", null, From, To));
     }
 }

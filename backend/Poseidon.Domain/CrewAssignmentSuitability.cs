@@ -33,6 +33,39 @@ public sealed record CrewSuitabilitySource(Guid RequirementId, string Requiremen
 public sealed record CrewSuitabilityFactor(string Code, string State, string[] Reasons, CrewSuitabilitySource[] Sources, DateTimeOffset AsOf);
 public sealed record CrewSuitabilityOutcome(string Result, CrewSuitabilityFactor[] Factors, string[] Reasons);
 
+// The saved state of an assignment as the completion gate sees it.
+public sealed record CrewAssignmentDeclarationState(string Status, string? PolicyVersion, Guid? PositionId, DateOnly? From, DateOnly? To);
+
+// RAD-004 completion trigger: which saves of a crew assignment must be checked against the six factors.
+// Completing an assignment means declaring one of the configured effective (onboard) statuses. A draft or planned
+// declaration is never checked (POL-DEFAULT-01). For an assignment that is already effective, a new position, an earlier
+// or unknown start, a later or open end is a new completion and is checked again. Keeping or shortening the period
+// (signing off) is never checked, even when it re-declares the same status under a newer policy version; a re-declaration
+// under a newer policy version that does not shorten the period re-activates the lineage and is checked.
+// A completion without a position can never be eligible (no requirement can be selected): POSITION_REQUIRED.
+public static class CrewSuitabilityGate
+{
+    public const string None = "NONE", Completion = "COMPLETION", PositionRequired = "POSITION_REQUIRED";
+
+    public static string Check(CrewAssignmentDeclarationState? current, string? declaredStatus, Guid? positionId, DateOnly? from, DateOnly? to,
+        IReadOnlyCollection<string> effectiveStatuses, string policyVersion)
+    {
+        ArgumentNullException.ThrowIfNull(effectiveStatuses);
+        bool Effective(string? status) => status != null && effectiveStatuses.Contains(status, StringComparer.Ordinal);
+        if (!Effective(declaredStatus ?? current?.Status)) return None;
+        bool completes;
+        if (current == null || !Effective(current.Status)) completes = true;
+        else {
+            var earlier = from == null ? current.From != null : current.From != null && from < current.From;
+            var later = to == null ? current.To != null : current.To != null && to > current.To;
+            var shortens = to != null && (current.To == null || to < current.To);
+            var relineage = declaredStatus != null && current.PolicyVersion != policyVersion;
+            completes = current.PositionId != positionId || earlier || later || relineage && !shortens;
+        }
+        return !completes ? None : positionId == null ? PositionRequired : Completion;
+    }
+}
+
 public static class CrewSuitabilityPolicy
 {
     public const string Authority = "ELIGIBILITY_IS_NOT_THE_ASSIGNMENT_DECISION";
@@ -100,7 +133,14 @@ public static class CrewSuitabilityPolicy
             factors.Add(new(code, state, reasons, sources, asOf));
         }
         var outcome = factors.ToArray();
-        return new(Overall(outcome), outcome, []);
+        // An unresolved fact about the assignment itself (presence policy mismatch, provenance, missing source observation,
+        // ...) is not one of the six factors, but nothing about an assignment that is itself in doubt can be ELIGIBLE.
+        var doubts = result.Reasons.Where(r => r.Dimension == "ASSIGNMENT" && r.Code != PositionMissing &&
+                r.Severity is CrewEligibilityStates.ReviewRequired or CrewEligibilityStates.NotEligible)
+            .Select(r => r.Code).Distinct().Order(StringComparer.Ordinal).ToArray();
+        var overall = Overall(outcome);
+        if (doubts.Length > 0 && overall == CrewEligibilityStates.Eligible) overall = CrewEligibilityStates.ReviewRequired;
+        return new(overall, outcome, doubts);
     }
 
     // A missing record is MISSING; an expired, negative or not-yet-completed one is a known FAIL; anything

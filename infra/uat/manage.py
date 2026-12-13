@@ -378,7 +378,12 @@ def crew_settings() -> dict:
         'CrewAssignmentPolicy': {'Version': CREW_ASSIGNMENT_VERSION, 'TimeZone': CREW_TIME_ZONE,
                                  'EffectiveStatuses': ['Onboard'], 'PlannedStatuses': ['Planned'],
                                  'Provenances': ['SyntheticUnverified', 'UserDeclaredUnverified', 'ImportedDeclaredUnverified'],
-                                 'RequireSourceObservation': False},
+                                 'RequireSourceObservation': False,
+                                 # RAD-004: no approved rest-hour rule exists yet (LedgerCrewWorkRestSource keeps REST_HOURS
+                                 # UNKNOWN), so an Enforced gate would refuse every onboard declaration. Until the company
+                                 # approves that rule, UAT runs the gate as Advisory: the save is not refused, the result is
+                                 # still evaluated, audited (crew_assignment_not_eligible_advisory) and shown with a warning.
+                                 'SuitabilityGate': 'Advisory'},
         'CrewPositionPolicy': {'Version': CREW_POSITION_VERSION, 'SourceReference': CREW_FICTIONAL + ' (UatMasterDataFixtures crew slots)',
                                'TimeZone': CREW_TIME_ZONE, 'PeriodSemantics': 'StartInclusiveEndExclusive', 'Positions': positions},
         'CrewIdentityPolicy': {'Version': CREW_IDENTITY_VERSION, 'Purpose': CREW_IDENTITY_PURPOSE, 'SourceReference': CREW_FICTIONAL,

@@ -11907,7 +11907,9 @@
       "r_VESSEL_TYPE_REQUIREMENT_NOT_CONFIGURED": "Pre tento typ plavidla nie je nastavená žiadna požiadavka.",
       "r_EVALUATION_WINDOW_INVALID": "Obdobie pridelenia nemožno vyhodnotiť (dlhšie ako rok alebo neplatné).",
       "r_CREW_INPUT_LIMIT_EXCEEDED": "Príliš veľa záznamov na úplné vyhodnotenie.",
-      "r_PROTECTED_CREW_SOURCE_ACCESS_REQUIRED": "Zdroje posádky nie sú s vaším prístupom dostupné."
+      "r_PROTECTED_CREW_SOURCE_ACCESS_REQUIRED": "Zdroje posádky nie sú s vaším prístupom dostupné.",
+      "advisory": "Kontrola spôsobilosti beží pre tohto nájomcu len v režime upozornenia: pridelenie nie je blokované. Výsledok sa aj tak zaznamená a neznamená „spôsobilý“.",
+      "r_VESSEL_TYPE_SCOPE_UNRESOLVED": "Rozsah typu plavidla v požiadavke nie je kód z katalógu typov plavidiel."
     }
   },
   "pairs": {

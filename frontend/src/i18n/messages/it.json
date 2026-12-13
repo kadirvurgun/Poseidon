@@ -11907,7 +11907,9 @@
       "r_VESSEL_TYPE_REQUIREMENT_NOT_CONFIGURED": "Nessun requisito definito per questo tipo di nave.",
       "r_EVALUATION_WINDOW_INVALID": "Il periodo di assegnazione non può essere valutato (oltre un anno o non valido).",
       "r_CREW_INPUT_LIMIT_EXCEEDED": "Troppi record per una valutazione completa.",
-      "r_PROTECTED_CREW_SOURCE_ACCESS_REQUIRED": "Le fonti dell’equipaggio non sono disponibili con il suo accesso."
+      "r_PROTECTED_CREW_SOURCE_ACCESS_REQUIRED": "Le fonti dell’equipaggio non sono disponibili con il suo accesso.",
+      "advisory": "Il controllo di idoneità è in modalità solo avviso per questo tenant: l’assegnazione non viene bloccata. Il risultato viene comunque registrato e non significa «idoneo».",
+      "r_VESSEL_TYPE_SCOPE_UNRESOLVED": "L’ambito tipo di nave del requisito non è un codice del catalogo dei tipi di nave."
     }
   },
   "pairs": {

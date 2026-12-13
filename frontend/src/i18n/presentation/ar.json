@@ -48,6 +48,7 @@
   "business": "This action is not possible in the record's current state.",
   "codes": {
    "crew_assignment_not_eligible": "هذا الشخص غير مؤهَّل للتعيين: يجب استيفاء كل عامل (STCW، اللياقة الطبية، نوع السفينة، التدريب، ساعات الراحة، كفاءة المنصب). احفظه كمخطط أو مسودة، وأكمل السجلات الناقصة ثم حاول مرة أخرى.",
+   "crew_assignment_position_required": "يحتاج التعيين على متن السفينة إلى منصب: بدونه لا يمكن التحقق من أي متطلب، فلا يمكن أن يكون مؤهَّلًا. اختر المنصب أو احفظ التعيين كمخطط أو مسودة.",
    "tug_assignment_active_exists": "This job already has an active tug assignment proposal. Withdraw or complete it before proposing another.",
    "transition_not_allowed": "هذا التغيير في الحالة غير مسموح. أعد تحميل السجل واختر خطوة تالية مسموحًا بها.",
    "vessel_retired": "هذه السفينة غير نشطة (خارج الخدمة). تبقى سجلاتها الحالية قابلة للقراءة، لكن لا يمكن فتح سجل جديد لها. أعد تفعيل السفينة في سجل السفن عند الحاجة.",

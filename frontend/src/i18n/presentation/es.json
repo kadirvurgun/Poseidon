@@ -48,6 +48,7 @@
   "business": "This action is not possible in the record's current state.",
   "codes": {
    "crew_assignment_not_eligible": "Esta persona no es idónea para la asignación: todos los factores (STCW, aptitud médica, tipo de buque, formación, horas de descanso, competencia del puesto) deben cumplirse. Guárdela como planificada o borrador, complete los registros que faltan e inténtelo de nuevo.",
+   "crew_assignment_position_required": "Una asignación a bordo necesita un puesto: sin él no se puede comprobar ningún requisito y no puede ser idónea. Elija el puesto o guarde la asignación como planificada o borrador.",
    "tug_assignment_active_exists": "This job already has an active tug assignment proposal. Withdraw or complete it before proposing another.",
    "transition_not_allowed": "Este cambio de estado no está permitido. Recargue el registro y elija un siguiente paso permitido.",
    "vessel_retired": "Este buque está inactivo (retirado). Sus registros existentes siguen siendo legibles, pero no se puede abrir ningún registro nuevo para él. Si es necesario, reactive el buque en el registro de buques.",

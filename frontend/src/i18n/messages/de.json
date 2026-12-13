@@ -11907,7 +11907,9 @@
       "r_VESSEL_TYPE_REQUIREMENT_NOT_CONFIGURED": "Für diesen Schiffstyp ist keine Anforderung festgelegt.",
       "r_EVALUATION_WINDOW_INVALID": "Der Einsatzzeitraum kann nicht bewertet werden (länger als ein Jahr oder ungültig).",
       "r_CREW_INPUT_LIMIT_EXCEEDED": "Zu viele Datensätze für eine vollständige Bewertung.",
-      "r_PROTECTED_CREW_SOURCE_ACCESS_REQUIRED": "Besatzungsquellen sind mit Ihrem Zugriff nicht verfügbar."
+      "r_PROTECTED_CREW_SOURCE_ACCESS_REQUIRED": "Besatzungsquellen sind mit Ihrem Zugriff nicht verfügbar.",
+      "advisory": "Die Eignungsprüfung läuft für diesen Mandanten nur im Warnmodus: Die Zuweisung wird nicht blockiert. Das Ergebnis wird trotzdem protokolliert und bedeutet nicht „geeignet“.",
+      "r_VESSEL_TYPE_SCOPE_UNRESOLVED": "Der Schiffstyp-Geltungsbereich der Anforderung ist kein Code im Schiffstypkatalog."
     }
   },
   "pairs": {

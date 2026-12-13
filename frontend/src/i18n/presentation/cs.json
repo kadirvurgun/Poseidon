@@ -48,6 +48,7 @@
   "business": "This action is not possible in the record's current state.",
   "codes": {
    "crew_assignment_not_eligible": "Tato osoba není způsobilá k přidělení: každý faktor (STCW, zdravotní způsobilost, typ plavidla, školení, doby odpočinku, kompetence pozice) musí být splněn. Uložte ji jako plánovanou nebo koncept, doplňte chybějící záznamy a zkuste to znovu.",
+   "crew_assignment_position_required": "Přidělení na palubě potřebuje pozici: bez ní nelze ověřit žádný požadavek, takže nemůže být způsobilé. Zvolte pozici nebo uložte přidělení jako plánované nebo koncept.",
    "tug_assignment_active_exists": "This job already has an active tug assignment proposal. Withdraw or complete it before proposing another.",
    "transition_not_allowed": "Tato změna stavu není povolena. Obnovte záznam a zvolte povolený další krok.",
    "vessel_retired": "Toto plavidlo je neaktivní (vyřazené). Stávající záznamy zůstávají čitelné, ale nový záznam pro něj nelze otevřít. V případě potřeby plavidlo znovu aktivujte v registru plavidel.",

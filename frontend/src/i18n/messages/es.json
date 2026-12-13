@@ -11907,7 +11907,9 @@
       "r_VESSEL_TYPE_REQUIREMENT_NOT_CONFIGURED": "No hay requisitos definidos para este tipo de buque.",
       "r_EVALUATION_WINDOW_INVALID": "El periodo de asignación no se puede evaluar (más de un año o no válido).",
       "r_CREW_INPUT_LIMIT_EXCEEDED": "Demasiados registros para una evaluación completa.",
-      "r_PROTECTED_CREW_SOURCE_ACCESS_REQUIRED": "Las fuentes de tripulación no están disponibles con su acceso."
+      "r_PROTECTED_CREW_SOURCE_ACCESS_REQUIRED": "Las fuentes de tripulación no están disponibles con su acceso.",
+      "advisory": "El control de idoneidad funciona solo en modo de aviso para este inquilino: la asignación no se bloquea. El resultado se registra igualmente y no significa «idóneo».",
+      "r_VESSEL_TYPE_SCOPE_UNRESOLVED": "El ámbito de tipo de buque del requisito no es un código del catálogo de tipos de buque."
     }
   },
   "pairs": {

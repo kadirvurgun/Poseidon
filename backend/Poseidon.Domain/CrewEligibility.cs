@@ -60,7 +60,8 @@ public sealed record CrewCompetenceFact(Guid Id, Guid RequirementId, string Kind
 public sealed record CrewWorkRestFact(string State, string Reason);
 public sealed record CrewEligibilityInputs(Guid AssignmentId, Guid? PositionId, string PresenceState, CrewEligibilityWindow Window,
     DateOnly? AssignmentFrom, DateOnly? AssignmentTo, CrewRequirementFact[] Requirements, CrewCredentialFact[] Credentials,
-    CrewCompetenceFact[] Competence, CrewWorkRestFact WorkRest, string? VesselTypeContext = null, string? CargoContext = null);
+    CrewCompetenceFact[] Competence, CrewWorkRestFact WorkRest, string? VesselTypeContext = null, string? CargoContext = null,
+    IReadOnlyCollection<string>? KnownVesselTypes = null);
 
 public sealed record CrewEligibilityReason(string Code, string Dimension, string Severity, Guid? RequirementId = null, Guid? SourceId = null);
 public sealed record CrewRequirementGap(Guid RequirementId, string Type, bool Mandatory, string State, string Reason, Guid? SatisfiedBy);
@@ -129,7 +130,7 @@ public static class CrewEligibilityPolicy
         foreach (var requirement in input.Requirements.OrderBy(r => r.Type, StringComparer.Ordinal).ThenBy(r => r.Reference, StringComparer.Ordinal).ThenBy(r => r.Id)) {
             CrewRequirementGap Gap(string state, string reason, Guid? by = null) => new(requirement.Id, requirement.Type, requirement.Mandatory, state, reason, by);
             if (!CrewRequirementTypes.All.Contains(requirement.Type)) { result.Add(Gap(CrewGapStates.ReviewRequired, "REQUIREMENT_TYPE_UNRECOGNIZED")); continue; }
-            var scope = Scope(requirement.VesselTypeScope, input.VesselTypeContext, "VESSEL_TYPE") ?? Scope(requirement.CargoScope, input.CargoContext, "CARGO");
+            var scope = VesselTypeScope(requirement.VesselTypeScope, input.VesselTypeContext, input.KnownVesselTypes) ?? Scope(requirement.CargoScope, input.CargoContext, "CARGO");
             if (scope == "NOT_APPLICABLE") { result.Add(Gap(CrewGapStates.NotApplicable, "SCOPE_NOT_APPLICABLE")); continue; }
             if (scope != null) { result.Add(Gap(CrewGapStates.ReviewRequired, scope)); continue; }
             if (requirement.CompetenceLinkId is { } competence && !ids.Contains(competence) ||
@@ -169,6 +170,19 @@ public static class CrewEligibilityPolicy
     private static int Rank(string state) => state switch {
         CrewGapStates.Satisfied => 0, CrewGapStates.Attention => 1, CrewGapStates.ReviewRequired => 2, _ => 3
     };
+
+    // A vessel-type scope is matched against the tenant's vessel-type catalog (MD-02). Only a scope that is a known catalog code
+    // different from the vessel's own type is NOT_APPLICABLE; free text that is not a catalog code ("TANKER", "ALL") cannot be
+    // resolved and stays REVIEW_REQUIRED, never silently out of scope. Without a catalog (null) no scope can be resolved.
+    public const string VesselTypeScopeUnresolved = "VESSEL_TYPE_SCOPE_UNRESOLVED";
+    private static string? VesselTypeScope(string? required, string? context, IReadOnlyCollection<string>? known)
+    {
+        if (string.IsNullOrWhiteSpace(required)) return null;
+        if (string.IsNullOrWhiteSpace(context)) return "VESSEL_TYPE_SCOPE_CONTEXT_UNKNOWN";
+        var scope = required.Trim();
+        if (string.Equals(scope, context.Trim(), StringComparison.OrdinalIgnoreCase)) return null;
+        return known != null && known.Any(k => k != null && string.Equals(k.Trim(), scope, StringComparison.OrdinalIgnoreCase)) ? "NOT_APPLICABLE" : VesselTypeScopeUnresolved;
+    }
 
     private static string? Scope(string? required, string? context, string label)
     {

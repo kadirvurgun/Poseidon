@@ -11907,7 +11907,9 @@
       "r_VESSEL_TYPE_REQUIREMENT_NOT_CONFIGURED": "此船型未設定任何要求。",
       "r_EVALUATION_WINDOW_INVALID": "無法評估派任期間（超過一年或無效）。",
       "r_CREW_INPUT_LIMIT_EXCEEDED": "紀錄過多，無法完整評估。",
-      "r_PROTECTED_CREW_SOURCE_ACCESS_REQUIRED": "您的權限無法檢視船員來源。"
+      "r_PROTECTED_CREW_SOURCE_ACCESS_REQUIRED": "您的權限無法檢視船員來源。",
+      "advisory": "該租戶的適任檢核僅以警告模式運作：不會阻止派任。結果仍會被記錄，且不代表「適任」。",
+      "r_VESSEL_TYPE_SCOPE_UNRESOLVED": "該要求的船型範圍不是船型目錄中的代碼。"
     }
   },
   "pairs": {

@@ -11907,7 +11907,9 @@
       "r_VESSEL_TYPE_REQUIREMENT_NOT_CONFIGURED": "لا يوجد متطلب محدد لنوع السفينة هذا.",
       "r_EVALUATION_WINDOW_INVALID": "لا يمكن تقييم فترة التعيين (أكثر من سنة أو غير صالحة).",
       "r_CREW_INPUT_LIMIT_EXCEEDED": "عدد السجلات أكبر من أن يُقيَّم تقييمًا كاملًا.",
-      "r_PROTECTED_CREW_SOURCE_ACCESS_REQUIRED": "مصادر الطاقم غير متاحة بصلاحياتك."
+      "r_PROTECTED_CREW_SOURCE_ACCESS_REQUIRED": "مصادر الطاقم غير متاحة بصلاحياتك.",
+      "advisory": "يعمل فحص الأهلية لدى هذا المستأجر في وضع التحذير فقط: لا يُمنع التعيين. ومع ذلك تُسجَّل النتيجة ولا تعني «مؤهَّل».",
+      "r_VESSEL_TYPE_SCOPE_UNRESOLVED": "نطاق نوع السفينة في المتطلب ليس رمزًا في فهرس أنواع السفن."
     }
   },
   "pairs": {

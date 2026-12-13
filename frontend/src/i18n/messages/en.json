@@ -11907,7 +11907,9 @@
       "r_VESSEL_TYPE_REQUIREMENT_NOT_CONFIGURED": "No requirement is configured for this vessel type.",
       "r_EVALUATION_WINDOW_INVALID": "The assignment period cannot be evaluated (more than one year or invalid).",
       "r_CREW_INPUT_LIMIT_EXCEEDED": "Too many records to evaluate completely.",
-      "r_PROTECTED_CREW_SOURCE_ACCESS_REQUIRED": "Crew sources are not available with your access."
+      "r_PROTECTED_CREW_SOURCE_ACCESS_REQUIRED": "Crew sources are not available with your access.",
+      "advisory": "The eligibility gate runs in warning-only mode for this tenant: the assignment is not blocked. The result is still recorded and is not an “eligible” answer.",
+      "r_VESSEL_TYPE_SCOPE_UNRESOLVED": "The requirement’s vessel-type scope is not a code in the vessel-type catalog."
     }
   },
   "pairs": {

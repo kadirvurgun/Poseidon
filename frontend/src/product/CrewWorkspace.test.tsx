@@ -105,6 +105,14 @@ describe('CREW-ROSTER-01 authored component behavior; no backend execution claim
         const body = JSON.parse(fetcher.mock.calls.find(([, init]) => init?.method === 'PUT')![1].body);
         expect(body).toEqual({ baseVersion: 12, fullName: 'FICTIONAL renamed', employeeNo: '0001', policyVersion: 'synthetic-v1', purpose: 'synthetic' });
     });
+    it('RAD-004: hides the eligibility panel of the saved record while the assignment editor is open', async () => {
+        render(<CrewWorkspace vessel={vessel} assignment={id}/>);
+        await userEvent.selectOptions(screen.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }), "en");
+        expect(await screen.findByRole('heading', { name: 'Assignment eligibility' })).toBeVisible();
+        await userEvent.click(screen.getByRole('button', { name: 'Edit assignment' }));
+        expect(screen.queryByRole('heading', { name: 'Assignment eligibility' })).not.toBeInTheDocument();
+        expect(screen.queryByTestId('crew-suitability-result')).not.toBeInTheDocument();
+    });
     it('shows controlled lookup unavailability while retaining an explicit Unknown choice for an incomplete draft', async () => {
         render(<CrewWorkspace vessel={vessel}/>);
         await english();

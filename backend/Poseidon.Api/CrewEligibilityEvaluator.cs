@@ -79,8 +79,8 @@ public sealed class CrewEligibilityEvaluator(PoseidonDbContext db, FederationSet
         var signOffs = (await db.CrewCompetenceSignOffs.AsNoTracking().Where(s => s.VesselId == vessel && recordIds.Contains(s.RecordId)).ToArrayAsync(ct))
             .GroupBy(s => s.RecordId).ToDictionary(g => g.Key, g => g.OrderByDescending(s => s.Sequence).First());
         var rest = await workRest.ReadAsync(vessel, assignment.Id, window, ct);
-        var vesselType = await VesselTypeCode(db, vessel, ct);
-        var inputs =new CrewEligibilityInputs(assignment.Id, assignment.PositionId, presence.State, window, assignment.From, assignment.To,
+        var vesselType = await VesselTypes(vessel, ct);
+        var inputs = new CrewEligibilityInputs(assignment.Id, assignment.PositionId, presence.State, window, assignment.From, assignment.To,
             requirements.Length > 200 ? [] : requirements.Select(r => new CrewRequirementFact(r.Id, r.RequirementType, r.Reference, r.Mandatory, r.ValidityMonths,
                 r.VesselTypeScope, r.CargoScope, r.CompetenceLinkId, r.FamiliarizationLinkId)).ToArray(),
             credentials.Take(100).Select(c => {
@@ -94,7 +94,7 @@ public sealed class CrewEligibilityEvaluator(PoseidonDbContext db, FederationSet
                 var current = s != null && s.RecordRevision == r.Revision &&
                     CrewAuthorityResolver.StillValid(settings, r.TenantId, s.ActorId, s.AuthorityId, s.RoleId, CrewAuthorityResolver.CompetenceAssessment, vessel, now);
                 return new CrewCompetenceFact(r.Id, r.RequirementId, r.Kind, r.CompletedOn, r.ValidUntil, s?.Outcome, current);
-            }).ToArray(), rest, VesselTypeContext: vesselType);
+            }).ToArray(), rest, VesselTypeContext: vesselType.Code, KnownVesselTypes: vesselType.Known);
         var result = CrewEligibilityPolicy.Evaluate(inputs);
         // Truncated inputs can never be complete evidence.
         if (requirements.Length > 200 || credentials.Length > 100 || records.Length > 200)
@@ -103,12 +103,26 @@ public sealed class CrewEligibilityEvaluator(PoseidonDbContext db, FederationSet
         return result;
     }
 
-    // RAD-004: the vessel's own catalog type (MD-02) is the context a requirement's vessel-type scope is matched against.
+    // RAD-004: the vessel's own catalog type (MD-02) is the context a requirement's vessel-type scope is matched against, and the
+    // tenant's catalog codes decide whether a different scope is a known other type (NOT_APPLICABLE) or unresolved free text.
     // A vessel without a type keeps every type-scoped requirement unknown (VESSEL_TYPE_SCOPE_CONTEXT_UNKNOWN).
-    internal static Task<string?> VesselTypeCode(PoseidonDbContext db, Guid vessel, CancellationToken ct) =>
-        (from v in db.Vessels.AsNoTracking().Where(v => v.Id == vessel)
-         join t in db.VesselTypes.AsNoTracking() on new { v.TenantId, Id = v.VesselTypeId } equals new { t.TenantId, Id = (Guid?)t.Id }
-         select t.Code).SingleOrDefaultAsync(ct);
+    // Read once per vessel for the evaluator's (request) lifetime: a vessel evaluation reads it once, not per assignment.
+    private const int MaxVesselTypes = 1000;
+    private readonly Dictionary<Guid, (string? Code, string[] Known)> vesselTypes = [];
+    internal async Task<(string? Code, string[] Known)> VesselTypes(Guid vessel, CancellationToken ct)
+    {
+        if (vesselTypes.TryGetValue(vessel, out var cached)) return cached;
+        var code = await (from v in db.Vessels.AsNoTracking().Where(v => v.Id == vessel)
+            join t in db.VesselTypes.AsNoTracking() on new { v.TenantId, Id = v.VesselTypeId } equals new { t.TenantId, Id = (Guid?)t.Id }
+            select t.Code).SingleOrDefaultAsync(ct);
+        var known = await (from v in db.Vessels.AsNoTracking().Where(v => v.Id == vessel)
+            join t in db.VesselTypes.AsNoTracking() on v.TenantId equals t.TenantId
+            orderby t.Code select t.Code).Take(MaxVesselTypes + 1).ToArrayAsync(ct);
+        // A truncated catalog cannot prove that a scope is another known type: every differing scope stays unresolved.
+        var result = (code, known.Length > MaxVesselTypes ? Array.Empty<string>() : known);
+        vesselTypes[vessel] = result;
+        return result;
+    }
 
     private async Task<(string State, MsmdRoleRequirement[]? Roles, Guid? Id, long? Revision)> Msmd(TrustedActor actor, Guid vessel, CrewEligibilityWindow window, DateTimeOffset now, CancellationToken ct)
     {

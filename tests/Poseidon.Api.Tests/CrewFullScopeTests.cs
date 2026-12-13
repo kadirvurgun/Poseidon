@@ -18,13 +18,14 @@ namespace Poseidon.Api.Tests;
 public sealed partial class DirectoryWorkspaceTests
 {
     // gate: false installs the setup-only RAD-004 gate (these tests are about the declaration itself); CrewSuitabilityTests use the real gate.
-    private WebApplicationFactory<Program> RosterDeclarationHost(string version = "synthetic-presence-v1", string onboard = "SyntheticOnboard", bool declare = true, bool gate = false) =>
+    private WebApplicationFactory<Program> RosterDeclarationHost(string version = "synthetic-presence-v1", string onboard = "SyntheticOnboard", bool declare = true, bool gate = false, string? suitabilityGate = null) =>
         Host(crewRead: true, crewWrite: true).WithWebHostBuilder(b => b.ConfigureTestServices(s => { if (!gate) s.AddScoped<ICrewAssignmentSuitability, SetupOnlySuitabilityGate>(); })
             .ConfigureAppConfiguration((_, c) => c.AddInMemoryCollection(new Dictionary<string, string?> {
             ["CrewAssignmentPolicy:Version"] = version, ["CrewAssignmentPolicy:TimeZone"] = "UTC",
             ["CrewAssignmentPolicy:EffectiveStatuses:0"] = onboard, ["CrewAssignmentPolicy:PlannedStatuses:0"] = "SyntheticPlanned",
             ["CrewAssignmentPolicy:Provenances:0"] = "UserDeclaredUnverified", ["CrewAssignmentPolicy:RequireSourceObservation"] = "true",
-            ["Authentication:Oidc:Memberships:0:Permissions:44"] = declare ? "crew.assignment.declare" : "unused"
+            ["Authentication:Oidc:Memberships:0:Permissions:44"] = declare ? "crew.assignment.declare" : "unused",
+            ["CrewAssignmentPolicy:SuitabilityGate"] = suitabilityGate
         })));
 
     [Fact]

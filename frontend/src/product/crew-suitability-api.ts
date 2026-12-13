@@ -14,8 +14,16 @@ export type SuitabilitySource = { requirementId: string; requirementType: string
 export type SuitabilityFactor = { code: SuitabilityFactorCode; state: SuitabilityState; reasons: string[]; sources: SuitabilitySource[]; asOf: string }
 export type CrewSuitability = {
   vesselId: string; assignmentId: string; positionId: string | null; vesselTypeCode: string | null; window: { from: string; to: string } | null
-  result: SuitabilityResult; factors: SuitabilityFactor[]; reasons: string[]; evaluatedAt: string; decisionRequired: true; authority: string; qualifications: string[]
+  result: SuitabilityResult; factors: SuitabilityFactor[]; reasons: string[]; evaluatedAt: string; decisionRequired: true; authority: typeof suitabilityAuthority
+  qualifications: string[]
+  // How this deployment's completion gate acts on a result that is not ELIGIBLE: ADVISORY saves and audits, ENFORCED refuses.
+  enforcement: SuitabilityEnforcement
 }
+export const suitabilityAuthority = 'ELIGIBILITY_IS_NOT_THE_ASSIGNMENT_DECISION'
+export const suitabilityEnforcements = ['ENFORCED', 'ADVISORY'] as const
+export type SuitabilityEnforcement = typeof suitabilityEnforcements[number]
+// The server's qualifications always include these; a view without them is not the advisory contract.
+const requiredQualifications = ['ADVISORY_ONLY', 'UNKNOWN_NEVER_POSITIVE']
 
 const obj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 const code = (v: unknown) => typeof v === 'string' && /^[A-Z][A-Z0-9_]{0,95}$/.test(v)
@@ -31,8 +39,11 @@ function source(v: unknown): v is SuitabilitySource {
 
 export function decodeSuitability(v: unknown, vessel: string, assignment: string): CrewSuitability {
   if (!obj(v) || v.vesselId !== vessel || v.assignmentId !== assignment || !(v.positionId === null || isGuid(v.positionId)) ||
-    !(v.vesselTypeCode === null || typeof v.vesselTypeCode === 'string') || !has(suitabilityResults, v.result) || !codes(v.reasons) ||
-    !timestamp(v.evaluatedAt) || v.decisionRequired !== true || typeof v.authority !== 'string' || !Array.isArray(v.qualifications) ||
+    // Catalog type codes are at most 40 characters (MD-02).
+    !(v.vesselTypeCode === null || typeof v.vesselTypeCode === 'string' && v.vesselTypeCode.trim().length > 0 && v.vesselTypeCode.length <= 40) ||
+    !has(suitabilityResults, v.result) || !codes(v.reasons) || !timestamp(v.evaluatedAt) || v.decisionRequired !== true ||
+    v.authority !== suitabilityAuthority || !codes(v.qualifications) || (v.qualifications as unknown[]).length > 16 ||
+    !requiredQualifications.every(q => (v.qualifications as string[]).includes(q)) || !has(suitabilityEnforcements, v.enforcement) ||
     !(v.window === null || obj(v.window) && calendar(v.window.from) && calendar(v.window.to)) || !Array.isArray(v.factors) ||
     v.factors.length !== suitabilityFactors.length) throw invalid()
   const factors = v.factors as unknown[]

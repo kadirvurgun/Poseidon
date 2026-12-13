@@ -11907,7 +11907,9 @@
       "r_VESSEL_TYPE_REQUIREMENT_NOT_CONFIGURED": "Aucune exigence n’est définie pour ce type de navire.",
       "r_EVALUATION_WINDOW_INVALID": "La période d’affectation ne peut pas être évaluée (plus d’un an ou invalide).",
       "r_CREW_INPUT_LIMIT_EXCEEDED": "Trop d’enregistrements pour une évaluation complète.",
-      "r_PROTECTED_CREW_SOURCE_ACCESS_REQUIRED": "Les sources équipage ne sont pas disponibles avec vos accès."
+      "r_PROTECTED_CREW_SOURCE_ACCESS_REQUIRED": "Les sources équipage ne sont pas disponibles avec vos accès.",
+      "advisory": "Le contrôle d’aptitude fonctionne en mode avertissement seul pour ce locataire : l’affectation n’est pas bloquée. Le résultat est tout de même enregistré et ne vaut pas « apte ».",
+      "r_VESSEL_TYPE_SCOPE_UNRESOLVED": "Le périmètre de type de navire de l’exigence n’est pas un code du catalogue des types de navire."
     }
   },
   "pairs": {

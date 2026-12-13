@@ -86,4 +86,42 @@ public sealed partial class DirectoryWorkspaceTests
         // The planned assignment can still be corrected as a draft.
         using (var draft = await Send(client, CrewUrl, onboard with { DeclaredStatus = "Draft" })) Assert.Equal(HttpStatusCode.OK, draft.StatusCode);
     }
+    // QA finding 1: no approved rest-hour rule exists, so REST_HOURS is always UNKNOWN. A deployment may run the gate as Advisory:
+    // the declaration is saved, the result is still evaluated and audited, and nothing is shown as eligible. Enforced (the default,
+    // and any unrecognised value) refuses.
+    [Theory]
+    [Trait("Requirement", "RAD-004")]
+    [InlineData("Advisory", true)]
+    [InlineData("Enforced", false)]
+    [InlineData("advisory", false)]
+    [InlineData(null, false)]
+    public async Task Advisory_gate_saves_and_audits_the_non_eligible_declaration_while_enforced_refuses(string? mode, bool saved)
+    {
+        using var host = RosterDeclarationHost(gate: true, suitabilityGate: mode); using var client = Client(host);
+        CrewPlanningActor(host.Services, actorId, "crew.eligibility.read"); await Token(client);
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var onboard = NewCrew() with { From = today, To = today.AddDays(2), PositionId = SeedVessel.Id, PositionPolicyVersion = "synthetic-position-v1",
+            DeclaredStatus = "SyntheticOnboard", AssignmentPolicyVersion = "synthetic-presence-v1", SourceObservedAt = DateTimeOffset.UtcNow.AddSeconds(-1) };
+        using (var response = await Send(client, CrewUrl, onboard)) {
+            Assert.Equal(saved ? HttpStatusCode.OK : HttpStatusCode.Conflict, response.StatusCode);
+            if (!saved) Assert.Contains(CrewAssignmentSuitabilityEndpoints.NotEligible, await response.Content.ReadAsStringAsync(Ct));
+        }
+        await using (var db = Db()) {
+            Assert.Equal(saved, await db.CrewAssignments.AsNoTracking().AnyAsync(a => a.Id == onboard.Id && a.Status == "SyntheticOnboard", Ct));
+            var results = await db.Set<SecurityEvent>().AsNoTracking().Where(e => e.Action == "CrewSave").Select(e => e.Result).ToArrayAsync(Ct);
+            Assert.Equal(saved, results.Contains("crew_assignment_not_eligible_advisory"));
+            Assert.Equal(!saved, results.Contains(CrewAssignmentSuitabilityEndpoints.NotEligible));
+        }
+        if (!saved) return;
+        var view = (await client.GetFromJsonAsync<CrewAssignmentSuitabilityView>(Suitability(SeedVessel.Id, onboard.Id), Ct))!;
+        Assert.Equal(CrewSuitabilityEnforcement.Advisory, view.Enforcement);
+        Assert.NotEqual(CrewEligibilityStates.Eligible, view.Result);
+        // Clearing the position of the onboard assignment is refused in Enforced mode with its own code (finding 5c).
+        using var enforced = RosterDeclarationHost(gate: true); using var other = Client(enforced); await Token(other);
+        var profile = (await other.GetFromJsonAsync<CrewProfile>($"/api/v1/{CrewUrl}/{onboard.Id}", Ct))!;
+        using var cleared = await Send(other, CrewUrl, onboard with { PersonId = profile.Assignment.PersonId, BaseVersion = profile.Assignment.Version, PositionId = null,
+            DeclaredStatus = null, AssignmentPolicyVersion = null });
+        Assert.Equal(HttpStatusCode.Conflict, cleared.StatusCode);
+        Assert.Contains(CrewAssignmentSuitabilityEndpoints.PositionRequired, await cleared.Content.ReadAsStringAsync(Ct));
+    }
 }

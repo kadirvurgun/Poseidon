@@ -19465,6 +19465,8 @@ export interface components {
             decisionRequired: boolean;
             authority: string;
             qualifications: string[];
+            /** @default ENFORCED */
+            enforcement: string;
         };
         CrewAuthorityDto: {
             /** Format: uuid */

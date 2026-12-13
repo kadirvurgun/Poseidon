@@ -5,6 +5,7 @@ import { formatInstant } from '../lib/datetime'
 import { Badge, type BadgeTone } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { SystemValue } from '../components/CodeLabel'
+import { StateMessage } from '../components/ui/state-message'
 import { ApiError } from './api'
 import { planningCopy, ReasonText } from './crew-planning-shared'
 import { suitability, type CrewSuitability, type SuitabilityFactorCode, type SuitabilityResult, type SuitabilityState } from './crew-suitability-api'
@@ -51,7 +52,10 @@ export function CrewSuitabilityPanel({ vessel, assignment, language, refresh = 0
     <Button type="button" variant="outline" onClick={() => reload(x => x + 1)}>{w.refresh}</Button>
     {view && <>
       <p><span>{w.result}: </span><Badge tone={resultTone[view.result]} data-testid="crew-suitability-result">{w['result_' + view.result as keyof Words]}</Badge></p>
-      {view.result !== 'ELIGIBLE' && <p role="status">{w.blocked}</p>}
+      {/* ADVISORY: this tenant's gate only warns, so "cannot be completed" would be untrue; the warning says so instead. */}
+      {view.enforcement === 'ADVISORY'
+        ? <StateMessage kind="warning" title={w.advisory} data-testid="crew-suitability-advisory"/>
+        : view.result !== 'ELIGIBLE' && <p role="status">{w.blocked}</p>}
       <p><strong>{w.decisionNote}</strong></p>
       <dl className="crew-suitability-context">
         <div><dt>{w.window}</dt><dd>{view.window ? `${view.window.from} – ${view.window.to}` : w.notRecorded}</dd></div>

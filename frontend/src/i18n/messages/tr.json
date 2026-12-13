@@ -11907,7 +11907,9 @@
       "r_VESSEL_TYPE_REQUIREMENT_NOT_CONFIGURED": "Bu gemi tipi için gereksinim tanımlanmamış.",
       "r_EVALUATION_WINDOW_INVALID": "Atama dönemi değerlendirilemiyor (bir yıldan uzun veya geçersiz).",
       "r_CREW_INPUT_LIMIT_EXCEEDED": "Tam değerlendirme için kayıt sayısı çok fazla.",
-      "r_PROTECTED_CREW_SOURCE_ACCESS_REQUIRED": "Mürettebat kaynakları erişiminizle görüntülenemiyor."
+      "r_PROTECTED_CREW_SOURCE_ACCESS_REQUIRED": "Mürettebat kaynakları erişiminizle görüntülenemiyor.",
+      "advisory": "Uygunluk kapısı bu kiracıda yalnız uyarı modunda; atama engellenmez. Sonuç yine de kayda geçer ve “Uygun” anlamına gelmez.",
+      "r_VESSEL_TYPE_SCOPE_UNRESOLVED": "Gereksinimin gemi tipi kapsamı gemi tipi kataloğunda bir kod değil."
     }
   },
   "pairs": {

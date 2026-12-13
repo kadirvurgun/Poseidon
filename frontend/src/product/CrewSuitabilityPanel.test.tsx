@@ -10,7 +10,7 @@ const at = '2026-12-13T08:00:00+00:00'
 const response = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { 'Content-Type': 'application/json' } })
 const view = (states: string[], result: string, extra: Record<string, unknown> = {}) => ({
   vesselId: vessel, assignmentId: assignment, positionId: null, vesselTypeCode: 'FICTIONAL-TUG', window: { from: '2026-12-13', to: '2026-12-20' },
-  result, reasons: [], evaluatedAt: at, decisionRequired: true, authority: 'ELIGIBILITY_IS_NOT_THE_ASSIGNMENT_DECISION', qualifications: ['ADVISORY_ONLY'],
+  result, reasons: [], evaluatedAt: at, decisionRequired: true, authority: 'ELIGIBILITY_IS_NOT_THE_ASSIGNMENT_DECISION', qualifications: ['ADVISORY_ONLY', 'UNKNOWN_NEVER_POSITIVE'], enforcement: 'ENFORCED',
   factors: suitabilityFactors.map((code, i) => ({ code, state: states[i], asOf: at,
     reasons: states[i] === 'PASS' ? [] : code === 'REST_HOURS' ? ['WORK_REST_RULE_NOT_APPROVED'] : ['REQUIREMENT_NOT_CONFIGURED_FOR_POSITION'],
     sources: code === 'STCW_COMPETENCY' ? [{ requirementId: requirement, requirementType: 'CERTIFICATE', state: states[i], reason: 'CREDENTIAL_VERIFIED_BY_HUMAN_ASSERTION', recordId: record, recordKind: 'CREDENTIAL' }] : [] })),
@@ -63,4 +63,33 @@ it('withdraws the answer on denial and refuses a forged eligible result', async 
   expect(() => decodeSuitability(view(Array(6).fill('PASS'), 'ELIGIBLE', { assignmentId: vessel }), vessel, assignment)).toThrow()
   expect(() => decodeSuitability(view(Array(6).fill('PASS'), 'ELIGIBLE', { factors: [] }), vessel, assignment)).toThrow()
   expect(decodeSuitability(view(['FAIL', 'UNKNOWN', 'PASS', 'PASS', 'PASS', 'PASS'], 'NOT_ELIGIBLE'), vessel, assignment).result).toBe('NOT_ELIGIBLE')
+})
+
+it('ADVISORY gate: warns that the assignment is not blocked, never claims it cannot be completed and never shows eligible', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(response(view(['PASS', 'PASS', 'PASS', 'PASS', 'UNKNOWN', 'PASS'], 'REVIEW_REQUIRED', { enforcement: 'ADVISORY' }))))
+  render(<CrewSuitabilityPanel vessel={vessel} assignment={assignment} language="tr"/>)
+  const result = await screen.findByTestId('crew-suitability-result')
+  expect(result).toHaveTextContent('Uygun değil'); expect(result).not.toHaveAttribute('data-tone', 'success')
+  expect(screen.getByTestId('crew-suitability-advisory')).toHaveTextContent(/yalnız uyarı modunda; atama engellenmez/)
+  expect(screen.queryByText(/atama tamamlanamaz/)).not.toBeInTheDocument()
+})
+
+it('404 is denied and a contract the decoder refuses is an error, never a result', async () => {
+  const fetcher = vi.fn().mockResolvedValue(response({ code: 'resource_not_found' }, 404)); vi.stubGlobal('fetch', fetcher)
+  render(<CrewSuitabilityPanel vessel={vessel} assignment={assignment} language="en"/>)
+  expect(await screen.findByText('Assignment eligibility is not available with your access.')).toBeVisible()
+  fetcher.mockResolvedValue(response(view(Array(6).fill('PASS'), 'ELIGIBLE', { authority: 'ASSIGNMENT_APPROVED' })))
+  await userEvent.click(screen.getByRole('button', { name: 'Refresh eligibility' }))
+  expect(await screen.findByText('Assignment eligibility could not be read. Try again.')).toBeVisible()
+  expect(screen.queryByTestId('crew-suitability-result')).not.toBeInTheDocument()
+})
+
+it('decoder checks the authority constant, qualifications, enforcement and a bounded vessel type code', () => {
+  const ok = view(Array(6).fill('PASS'), 'ELIGIBLE')
+  expect(decodeSuitability(ok, vessel, assignment).enforcement).toBe('ENFORCED')
+  for (const extra of [{ authority: 'ANYTHING' }, { qualifications: ['ADVISORY_ONLY', 'not a code'] }, { qualifications: ['ADVISORY_ONLY'] },
+    { qualifications: 'ADVISORY_ONLY' }, { enforcement: 'OFF' }, { enforcement: undefined }, { vesselTypeCode: 'X'.repeat(41) }, { vesselTypeCode: ' ' }, { vesselTypeCode: 7 }])
+    expect(() => decodeSuitability(view(Array(6).fill('PASS'), 'ELIGIBLE', extra), vessel, assignment)).toThrow()
+  expect(decodeSuitability(view(Array(6).fill('PASS'), 'ELIGIBLE', { vesselTypeCode: 'X'.repeat(40) }), vessel, assignment).vesselTypeCode).toHaveLength(40)
+  expect(decodeSuitability(view(Array(6).fill('PASS'), 'ELIGIBLE', { vesselTypeCode: null }), vessel, assignment).vesselTypeCode).toBeNull()
 })

@@ -66638,6 +66638,10 @@
             "items": {
               "type": "string"
             }
+          },
+          "enforcement": {
+            "type": "string",
+            "default": "ENFORCED"
           }
         }
       },

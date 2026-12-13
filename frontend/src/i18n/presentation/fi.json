@@ -48,6 +48,7 @@
   "business": "This action is not possible in the record's current state.",
   "codes": {
    "crew_assignment_not_eligible": "Henkilö ei ole kelpoinen määräykseen: jokaisen tekijän (STCW, lääkärintodistus, alustyyppi, koulutus, lepoajat, tehtävän pätevyys) on oltava hyväksytty. Tallenna suunniteltuna tai luonnoksena, täydennä puuttuvat tietueet ja yritä uudelleen.",
+   "crew_assignment_position_required": "Aluksella olevalla määräyksellä on oltava tehtävä: ilman sitä mitään vaatimusta ei voi tarkistaa, joten se ei voi olla kelpoinen. Valitse tehtävä tai tallenna määräys suunniteltuna tai luonnoksena.",
    "tug_assignment_active_exists": "This job already has an active tug assignment proposal. Withdraw or complete it before proposing another.",
    "transition_not_allowed": "Tätä tilamuutosta ei sallita. Lataa tietue uudelleen ja valitse sallittu seuraava vaihe.",
    "vessel_retired": "Tämä alus ei ole käytössä (poistettu käytöstä). Sen olemassa olevat tietueet pysyvät luettavina, mutta sille ei voi avata uutta tietuetta. Aktivoi alus tarvittaessa uudelleen alusrekisterissä.",
