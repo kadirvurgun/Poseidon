@@ -5811,6 +5811,37 @@
         "x-poseidon-profile": "NATIVE-READ-1"
       }
     },
+    "/api/v1/sync/conflicts/scope": {
+      "get": {
+        "tags": [
+          "SyncConflictCenterEndpoints"
+        ],
+        "summary": "Reviewer capability and the scoped vessels with open offline material conflicts (own captures, or every actor's for a sync.conflict.review reviewer). Counts only.",
+        "operationId": "SyncConflictScope",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SyncConflictScopeDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
     "/api/v1/vessels/{vessel}/crew/{assignment}/current-assignment": {
       "get": {
         "tags": [
@@ -127755,6 +127786,37 @@
           }
         }
       },
+      "SyncConflictScopeDto": {
+        "required": [
+          "readAt",
+          "canReview",
+          "basis",
+          "vessels",
+          "hasMore"
+        ],
+        "type": "object",
+        "properties": {
+          "readAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "canReview": {
+            "type": "boolean"
+          },
+          "basis": {
+            "type": "string"
+          },
+          "vessels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SyncConflictVesselOpenDto"
+            }
+          },
+          "hasMore": {
+            "type": "boolean"
+          }
+        }
+      },
       "SyncConflictSourceDto": {
         "required": [
           "source",
@@ -127767,6 +127829,23 @@
           },
           "state": {
             "type": "string"
+          }
+        }
+      },
+      "SyncConflictVesselOpenDto": {
+        "required": [
+          "vesselId",
+          "openCount"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "openCount": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },

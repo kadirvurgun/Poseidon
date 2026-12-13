@@ -641,6 +641,17 @@
         "Restricted": "人员受限",
         "Unavailable": "人员不可用",
         "NotLinked": "未关联人员"
+      },
+      "scopeLabel": "按船舶的未决冲突",
+      "scopeOwn": "您权限范围内船舶上您的未决冲突：",
+      "scopeReview": "您权限范围内船舶上所有人员的未决冲突（与菜单徽标计数相同）：",
+      "scopeNone": "您权限范围内的船舶上没有未决冲突。",
+      "scopeMore": "存在未决冲突的船舶多于此处所列。",
+      "scopeError": "无法读取各船舶的未决冲突。请选择一艘船舶以查看其列表。",
+      "scopeCount": "{{count}} 个未决",
+      "workOrderKinds": {
+        "work-order.execution-evidence.v1": "证据记录",
+        "work-order.completion-request.v1": "完工申请"
       }
     },
     "CriticalStatePanel_tsx_copy": {

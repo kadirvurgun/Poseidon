@@ -24,6 +24,12 @@ public sealed record SyncConflictReviewItemDto(string Source, Guid ResourceId, s
     string? ActorName, string ActorNameState, DateTimeOffset? CapturedAt, DateTimeOffset ReceivedAt, string State);
 public sealed record SyncConflictReviewPageDto(Guid VesselId, DateTimeOffset ReadAt, string State, SyncConflictSourceDto[] Sources,
     SyncConflictReviewItemDto[] Items, int Offset, bool HasMore);
+// OFF-08 QA (badge/list scope): the vessel-independent landing shape of the conflict center. CanReview is the caller's server
+// capability for the reviewer list; Basis says whose open conflicts are counted ("Own" captures, or "AllActors" for a reviewer),
+// the same rule as the shell badge. Vessels are the caller's scoped vessels with at least one open conflict (count capped at
+// CountCap, ordered by count then id); nothing else (no record, actor or value) is disclosed.
+public sealed record SyncConflictVesselOpenDto(Guid VesselId, int OpenCount);
+public sealed record SyncConflictScopeDto(DateTimeOffset ReadAt, bool CanReview, string Basis, SyncConflictVesselOpenDto[] Vessels, bool HasMore);
 
 internal sealed record SyncConflictRow(string Source, Guid ResourceId, string? ResourceKind, Guid EnrollmentId, Guid CommandId,
     uint BaseVersion, uint ServerVersion, DateTimeOffset? CapturedAt, DateTimeOffset ReceivedAt);
@@ -75,6 +81,10 @@ public static class SyncConflictCenterEndpoints
             .RequireAuthorization("DirectoryRead").WithName("SyncConflictReviewList").Produces<SyncConflictReviewPageDto>()
             .WithSummary("Value-free list of every actor's offline material conflicts on one vessel in the caller's scope (sync.conflict.review plus the source read right). Read-only; resolution stays with the capture owner.")
             .Produces(400).Produces(401).Produces(403).Produces(404);
+        app.MapGet("/api/v1/sync/conflicts/scope", Scope)
+            .RequireAuthorization("DirectoryRead").WithName("SyncConflictScope").Produces<SyncConflictScopeDto>()
+            .WithSummary("Reviewer capability and the scoped vessels with open offline material conflicts (own captures, or every actor's for a sync.conflict.review reviewer). Counts only.")
+            .Produces(400).Produces(401).Produces(403);
     }
 
     internal static bool Reviewer(TrustedActor a) => a.CanRead && a.Permissions.Contains(ReviewPermission);
@@ -173,12 +183,13 @@ public static class SyncConflictCenterEndpoints
         }
         var workOrders = WorkOrderReadable(actor);
         if (workOrders) {
-            // DEV-057: material field conflicts of offline work order evidence (own captures only).
+            // DEV-057: material field conflicts of offline work order evidence (own captures only). OFF-07 QA: the closed operation
+            // code (evidence capture or completion request) is the row kind, so the two conflict types stay distinguishable.
             var own = db.WorkOrderOfflineOutcomes.AsNoTracking().Where(o => o.ActorId == actor.Id && o.VesselId == vessel);
             rows.AddRange(await own.Where(o => o.Result == "MaterialConflict")
                 .OrderBy(o => own.Any(s => s.EnrollmentId == o.EnrollmentId && s.ParentCommandId == o.CommandId) ? 1 : 0)
                 .ThenByDescending(o => o.ReceivedAt).ThenBy(o => o.CommandId).Take(bound)
-                .Select(o => new SyncConflictRow(WorkOrderSource, o.WorkOrderId, null, o.EnrollmentId, o.CommandId, o.BaseVersion, o.ServerVersion, (DateTimeOffset?)o.CapturedAt, o.ReceivedAt))
+                .Select(o => new SyncConflictRow(WorkOrderSource, o.WorkOrderId, o.Operation, o.EnrollmentId, o.CommandId, o.BaseVersion, o.ServerVersion, (DateTimeOffset?)o.CapturedAt, o.ReceivedAt))
                 .ToArrayAsync(ct));
             var parents = rows.Where(r => r.Source == WorkOrderSource).Select(r => r.CommandId).ToArray();
             successors.AddRange(await own.Where(o => o.ParentCommandId != null && parents.Contains(o.ParentCommandId.Value))
@@ -283,7 +294,7 @@ public static class SyncConflictCenterEndpoints
             ResourceId = o.RecordId, Kind = o.Kind, CapturedAt = null, ReceivedAt = o.ReceivedAt }));
         if (WorkOrderReadable(a)) yield return (WorkOrderSource, db.WorkOrderOfflineOutcomes.AsNoTracking().Select(o => new SyncConflictOutcomeRow { ActorId = o.ActorId,
             VesselId = o.VesselId, Key = o.EnrollmentId, CommandId = o.CommandId, ParentCommandId = o.ParentCommandId, Result = o.Result, ResourceId = o.WorkOrderId,
-            Kind = null, CapturedAt = o.CapturedAt, ReceivedAt = o.ReceivedAt }));
+            Kind = o.Operation, CapturedAt = o.CapturedAt, ReceivedAt = o.ReceivedAt }));
         if (TugReadable(a)) yield return (TugOperationsSource, db.TugOperationOfflineOutcomes.AsNoTracking().Select(o => new SyncConflictOutcomeRow { ActorId = o.ActorId,
             VesselId = o.VesselId, Key = o.SnapshotId, CommandId = o.CommandId, ParentCommandId = o.ParentCommandId, Result = o.Result, ResourceId = o.ResourceId,
             Kind = o.Operation, CapturedAt = o.CapturedAt, ReceivedAt = o.ReceivedAt }));
@@ -300,6 +311,11 @@ public static class SyncConflictCenterEndpoints
 
     internal const string Conflict = "MaterialConflict";
 
+    // Open conflicts among already scoped rows (vessel/actor filters applied by the caller): a MaterialConflict outcome with no
+    // successor in the same chain (key) of the same capture owner. Shared by the shell badge and the landing scope.
+    internal static IQueryable<SyncConflictOutcomeRow> OpenConflictsOf(IQueryable<SyncConflictOutcomeRow> scoped) =>
+        scoped.Where(o => o.Result == Conflict && !scoped.Any(s => s.Key == o.Key && s.ActorId == o.ActorId && s.ParentCommandId == o.CommandId));
+
     // The same state rule as Project: Open has no successor; Superseded has a MaterialConflict successor; Resolved has a
     // successor and none of them is a new conflict. actor == null lists every actor (reviewer), otherwise only that actor.
     internal static IQueryable<SyncConflictOutcomeRow> InState(IQueryable<SyncConflictOutcomeRow> rows, Guid vessel, Guid? actor, string state)
@@ -308,10 +324,10 @@ public static class SyncConflictCenterEndpoints
         var conflicts = scoped.Where(o => o.Result == Conflict);
         return state switch
         {
-            "Open" => conflicts.Where(o => !scoped.Any(s => s.Key == o.Key && s.ParentCommandId == o.CommandId)),
-            "Superseded" => conflicts.Where(o => scoped.Any(s => s.Key == o.Key && s.ParentCommandId == o.CommandId && s.Result == Conflict)),
-            _ => conflicts.Where(o => scoped.Any(s => s.Key == o.Key && s.ParentCommandId == o.CommandId) &&
-                !scoped.Any(s => s.Key == o.Key && s.ParentCommandId == o.CommandId && s.Result == Conflict)),
+            "Open" => conflicts.Where(o => !scoped.Any(s => s.Key == o.Key && s.ActorId == o.ActorId && s.ParentCommandId == o.CommandId)),
+            "Superseded" => conflicts.Where(o => scoped.Any(s => s.Key == o.Key && s.ActorId == o.ActorId && s.ParentCommandId == o.CommandId && s.Result == Conflict)),
+            _ => conflicts.Where(o => scoped.Any(s => s.Key == o.Key && s.ActorId == o.ActorId && s.ParentCommandId == o.CommandId) &&
+                !scoped.Any(s => s.Key == o.Key && s.ActorId == o.ActorId && s.ParentCommandId == o.CommandId && s.Result == Conflict)),
         };
     }
 
@@ -330,7 +346,44 @@ public static class SyncConflictCenterEndpoints
             new(SafetyEventSource, SafetyEventReadable(a) ? CreateOnly : "NotPermitted")];
     }
 
-    private sealed record ReviewRow(string Source, SyncConflictOutcomeRow Row);
+    internal sealed record ReviewRow(string Source, SyncConflictOutcomeRow Row);
+
+    // Pure, deterministic merge of the per-source bounded reads: newest receipt first, then command id, then source (two sources
+    // may in theory reuse a command id). The page is the window [offset, offset + PageSize); HasMore only when a later row exists.
+    internal static (ReviewRow[] Page, bool HasMore) ReviewPage(IEnumerable<ReviewRow> rows, int offset)
+    {
+        var ordered = rows.OrderByDescending(r => r.Row.ReceivedAt).ThenBy(r => r.Row.CommandId).ThenBy(r => r.Source, StringComparer.Ordinal).ToArray();
+        return (ordered.Skip(offset).Take(PageSize).ToArray(), ordered.Length > offset + PageSize);
+    }
+
+    // Per-vessel open counts of the caller's scope; the pure merge caps each vessel and the list (deterministic order).
+    internal const int ScopeVesselCap = 50;
+    internal static (SyncConflictVesselOpenDto[] Vessels, bool HasMore) ScopeVessels(IEnumerable<(Guid VesselId, int Count)> counts)
+    {
+        var merged = counts.GroupBy(c => c.VesselId).Select(g => new SyncConflictVesselOpenDto(g.Key, Math.Min(g.Sum(c => c.Count), WorkspaceBadgeEndpoints.CountCap)))
+            .Where(v => v.OpenCount > 0).OrderByDescending(v => v.OpenCount).ThenBy(v => v.VesselId).ToArray();
+        return (merged.Take(ScopeVesselCap).ToArray(), merged.Length > ScopeVesselCap);
+    }
+
+    private static async Task<IResult> Scope(HttpContext h, PoseidonDbContext db, ActorResolver actors, SecurityAudit audit, TimeProvider time)
+    {
+        h.Response.Headers.CacheControl = "no-store";
+        // Closed query: no vessel, actor or tenant selector is accepted from the client.
+        if (h.Request.Query.Count != 0) { await audit.WriteAsync(h, "SyncConflictScope", "Invalid"); return Results.StatusCode(400); }
+        var actor = actors.Resolve(h.User);
+        if (actor == null || !actor.CanRead || db.TenantId != actor.TenantId) { await audit.WriteAsync(h, "SyncConflictScope", "Denied"); return Results.StatusCode(403); }
+        var ct = h.RequestAborted; var reviewer = Reviewer(actor); var vessels = actor.Scope(db.Vessels).Select(v => v.Id);
+        var counts = new List<(Guid, int)>();
+        foreach (var (_, rows) in ReviewSources(db, actor))
+        {
+            var scoped = reviewer ? rows.Where(o => vessels.Contains(o.VesselId)) : rows.Where(o => o.ActorId == actor.Id && vessels.Contains(o.VesselId));
+            var grouped = await OpenConflictsOf(scoped).Select(o => o.VesselId).GroupBy(v => v).Select(g => new { g.Key, Count = g.Count() }).ToArrayAsync(ct);
+            counts.AddRange(grouped.Select(g => (g.Key, g.Count)));
+        }
+        var (listed, more) = ScopeVessels(counts);
+        await audit.WriteAsync(h, "SyncConflictScope", "Success");
+        return Results.Ok(new SyncConflictScopeDto(time.GetUtcNow(), reviewer, reviewer ? "AllActors" : "Own", listed, more));
+    }
 
     private static async Task<IResult> Review(HttpContext h, PoseidonDbContext db, ActorResolver actors, SecurityAudit audit, TimeProvider time)
     {
@@ -348,8 +401,7 @@ public static class SyncConflictCenterEndpoints
         foreach (var (source, query) in ReviewSources(db, actor))
             rows.AddRange((await InState(query, vessel, null, state).OrderByDescending(o => o.ReceivedAt).ThenBy(o => o.CommandId).Take(bound).ToArrayAsync(ct))
                 .Select(r => new ReviewRow(source, r)));
-        var ordered = rows.OrderByDescending(r => r.Row.ReceivedAt).ThenBy(r => r.Row.CommandId).ThenBy(r => r.Source, StringComparer.Ordinal).ToArray();
-        var page = ordered.Skip(offset).Take(PageSize).ToArray();
+        var (page, hasMore) = ReviewPage(rows, offset);
         var labels = await AccountPersonLabels.ResolveAsync(h, db, actor, page.Select(r => r.Row.ActorId), ct);
         var items = page.Select(r => {
             var label = labels.TryGetValue(r.Row.ActorId, out var l) ? l : new AccountPersonLabelDto(r.Row.ActorId, null, AccountPersonLabels.Unavailable);
@@ -357,6 +409,6 @@ public static class SyncConflictCenterEndpoints
                 r.Row.CapturedAt, r.Row.ReceivedAt, state);
         }).ToArray();
         await audit.WriteAsync(h, "SyncConflictReview", "Success", resourceId: vessel);
-        return Results.Ok(new SyncConflictReviewPageDto(vessel, time.GetUtcNow(), state, ReviewSourceStates(actor), items, offset, ordered.Length > offset + PageSize));
+        return Results.Ok(new SyncConflictReviewPageDto(vessel, time.GetUtcNow(), state, ReviewSourceStates(actor), items, offset, hasMore));
     }
 }

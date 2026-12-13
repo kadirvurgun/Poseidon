@@ -641,6 +641,17 @@
         "Restricted": "Persona restringida",
         "Unavailable": "Persona no disponible",
         "NotLinked": "Ninguna persona vinculada"
+      },
+      "scopeLabel": "Conflictos abiertos por buque",
+      "scopeOwn": "Sus conflictos abiertos en los buques de su ámbito:",
+      "scopeReview": "Conflictos abiertos de todas las personas en los buques de su ámbito (el mismo número que la insignia del menú):",
+      "scopeNone": "No hay conflictos abiertos en los buques de su ámbito.",
+      "scopeMore": "Hay más buques con conflictos abiertos de los que se muestran aquí.",
+      "scopeError": "No se pudieron leer los conflictos abiertos por buque. Elija un buque para ver su lista.",
+      "scopeCount": "{{count}} abiertos",
+      "workOrderKinds": {
+        "work-order.execution-evidence.v1": "Registro de evidencia",
+        "work-order.completion-request.v1": "Solicitud de finalización"
       }
     },
     "CriticalStatePanel_tsx_copy": {

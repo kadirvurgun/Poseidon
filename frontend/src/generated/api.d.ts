@@ -1458,6 +1458,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sync/conflicts/scope": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reviewer capability and the scoped vessels with open offline material conflicts (own captures, or every actor's for a sync.conflict.review reviewer). Counts only. */
+        get: operations["SyncConflictScope"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vessels/{vessel}/crew/{assignment}/current-assignment": {
         parameters: {
             query?: never;
@@ -34827,9 +34844,23 @@ export interface components {
             offset: number;
             hasMore: boolean;
         };
+        SyncConflictScopeDto: {
+            /** Format: date-time */
+            readAt: string;
+            canReview: boolean;
+            basis: string;
+            vessels: components["schemas"]["SyncConflictVesselOpenDto"][];
+            hasMore: boolean;
+        };
         SyncConflictSourceDto: {
             source: string;
             state: string;
+        };
+        SyncConflictVesselOpenDto: {
+            /** Format: uuid */
+            vesselId: string;
+            /** Format: int32 */
+            openCount: number;
         };
         SyncOperationOutcomeDto: {
             /** Format: uuid */
@@ -44250,6 +44281,47 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    SyncConflictScope: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SyncConflictScopeDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

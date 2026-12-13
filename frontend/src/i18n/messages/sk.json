@@ -641,6 +641,17 @@
         "Restricted": "Osoba obmedzená",
         "Unavailable": "Osoba nedostupná",
         "NotLinked": "Žiadna prepojená osoba"
+      },
+      "scopeLabel": "Otvorené konflikty podľa plavidla",
+      "scopeOwn": "Vaše otvorené konflikty na plavidlách vo vašom rozsahu:",
+      "scopeReview": "Otvorené konflikty všetkých osôb na plavidlách vo vašom rozsahu (rovnaký počet ako odznak v menu):",
+      "scopeNone": "Na plavidlách vo vašom rozsahu nie sú žiadne otvorené konflikty.",
+      "scopeMore": "Otvorené konflikty má viac plavidiel, než je tu uvedené.",
+      "scopeError": "Otvorené konflikty podľa plavidla sa nepodarilo načítať. Vyberte plavidlo a zobrazte jeho zoznam.",
+      "scopeCount": "{{count}} otvorených",
+      "workOrderKinds": {
+        "work-order.execution-evidence.v1": "Záznam dôkazu",
+        "work-order.completion-request.v1": "Žiadosť o dokončenie"
       }
     },
     "CriticalStatePanel_tsx_copy": {

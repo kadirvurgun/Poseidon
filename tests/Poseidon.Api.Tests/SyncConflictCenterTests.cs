@@ -133,6 +133,66 @@ public sealed class SyncConflictCenterProjectionTests
         var names = typeof(SyncConflictReviewItemDto).GetProperties().Select(p => p.Name).Order(StringComparer.Ordinal).ToArray();
         Assert.Equal(new[] { "ActorId", "ActorName", "ActorNameState", "CapturedAt", "CommandId", "ReceivedAt", "ResourceId", "ResourceKind", "Source", "State" }, names);
     }
+
+    // OFF-08 QA finding 2: a successor counts only in the same chain of the same capture owner.
+    [Fact]
+    public void A_successor_of_another_actor_never_resolves_or_supersedes_a_conflict()
+    {
+        var t0 = new DateTimeOffset(2026, 12, 13, 8, 0, 0, TimeSpan.Zero); var key = Guid.NewGuid(); var owner = Guid.NewGuid(); var stranger = Guid.NewGuid();
+        var conflict = new SyncConflictOutcomeRow { ActorId = owner, VesselId = Vessel, Key = key, CommandId = Guid.NewGuid(), Result = "MaterialConflict", ReceivedAt = t0 };
+        var foreignCommitted = new SyncConflictOutcomeRow { ActorId = stranger, VesselId = Vessel, Key = key, CommandId = Guid.NewGuid(), ParentCommandId = conflict.CommandId, Result = "Committed", ReceivedAt = t0 };
+        var foreignConflict = new SyncConflictOutcomeRow { ActorId = stranger, VesselId = Vessel, Key = key, CommandId = Guid.NewGuid(), ParentCommandId = conflict.CommandId, Result = "MaterialConflict", ReceivedAt = t0 };
+        var rows = new[] { conflict, foreignCommitted, foreignConflict }.AsQueryable();
+        Assert.Contains(conflict.CommandId, SyncConflictCenterEndpoints.InState(rows, Vessel, null, "Open").Select(r => r.CommandId));
+        Assert.DoesNotContain(conflict.CommandId, SyncConflictCenterEndpoints.InState(rows, Vessel, null, "Superseded").Select(r => r.CommandId));
+        Assert.DoesNotContain(conflict.CommandId, SyncConflictCenterEndpoints.InState(rows, Vessel, null, "Resolved").Select(r => r.CommandId));
+        Assert.Contains(conflict.CommandId, SyncConflictCenterEndpoints.OpenConflictsOf(rows).Select(r => r.CommandId));
+        var own = new SyncConflictOutcomeRow { ActorId = owner, VesselId = Vessel, Key = key, CommandId = Guid.NewGuid(), ParentCommandId = conflict.CommandId, Result = "Committed", ReceivedAt = t0 };
+        var withOwn = new[] { conflict, foreignCommitted, own }.AsQueryable();
+        Assert.DoesNotContain(conflict.CommandId, SyncConflictCenterEndpoints.OpenConflictsOf(withOwn).Select(r => r.CommandId));
+        Assert.Equal([conflict.CommandId], SyncConflictCenterEndpoints.InState(withOwn, Vessel, null, "Resolved").Select(r => r.CommandId));
+    }
+
+    // OFF-08 QA finding 3: the reviewer merge is deterministic for equal receipt times, pages without overlap and reports hasMore exactly.
+    [Fact]
+    public void Reviewer_page_order_is_deterministic_for_equal_receipts_and_hasMore_is_exact()
+    {
+        var t0 = new DateTimeOffset(2026, 12, 13, 8, 0, 0, TimeSpan.Zero);
+        SyncConflictCenterEndpoints.ReviewRow Row(string source, int i, DateTimeOffset at) => new(source, new SyncConflictOutcomeRow { ActorId = Guid.NewGuid(), VesselId = Vessel,
+            Key = Guid.NewGuid(), CommandId = Guid.Parse($"00000000-0000-4000-8000-{i:D12}"), Result = "MaterialConflict", ReceivedAt = at });
+        var rows = Enumerable.Range(0, 30).Select(i => Row(i % 2 == 0 ? "crewAssignment" : "riskAssessment", i, t0))
+            .Append(Row("tugPlan", 99, t0.AddMinutes(1)))
+            // The same command id from two sources keeps a stable source order.
+            .Append(Row("workOrderEvidence", 5, t0)).ToArray();
+        var first = SyncConflictCenterEndpoints.ReviewPage(rows, 0); var shuffled = SyncConflictCenterEndpoints.ReviewPage(rows.Reverse().OrderBy(r => r.Row.Key), 0);
+        Assert.Equal(first.Page.Select(r => (r.Source, r.Row.CommandId)), shuffled.Page.Select(r => (r.Source, r.Row.CommandId)));
+        Assert.Equal("tugPlan", first.Page[0].Source); // newest receipt first
+        var five = first.Page.Concat(SyncConflictCenterEndpoints.ReviewPage(rows, 25).Page).Where(r => r.Row.CommandId == Guid.Parse("00000000-0000-4000-8000-000000000005")).Select(r => r.Source).ToArray();
+        Assert.Equal(["riskAssessment", "workOrderEvidence"], five);
+        Assert.True(first.HasMore); Assert.Equal(25, first.Page.Length);
+        var second = SyncConflictCenterEndpoints.ReviewPage(rows, 25);
+        Assert.False(second.HasMore); Assert.Equal(7, second.Page.Length);
+        Assert.Empty(first.Page.Select(r => (r.Source, r.Row.CommandId)).Intersect(second.Page.Select(r => (r.Source, r.Row.CommandId))));
+        Assert.False(SyncConflictCenterEndpoints.ReviewPage(rows.Take(25), 0).HasMore); // exactly one page: no phantom next page
+        Assert.True(SyncConflictCenterEndpoints.ReviewPage(rows.Take(26), 0).HasMore);
+        Assert.Empty(SyncConflictCenterEndpoints.ReviewPage(rows, 50).Page);
+    }
+
+    // OFF-08 QA finding 1: per-vessel landing counts merge every source, cap like the badge and order deterministically.
+    [Fact]
+    public void Scope_vessels_merge_sources_cap_counts_and_list()
+    {
+        var a = Guid.Parse("00000000-0000-4000-8000-00000000000a"); var b = Guid.Parse("00000000-0000-4000-8000-00000000000b");
+        var (vessels, more) = SyncConflictCenterEndpoints.ScopeVessels([(b, 2), (a, 1), (a, 1), (Vessel, 80), (Vessel, 80)]);
+        Assert.False(more);
+        Assert.Equal([(Vessel, 100), (a, 2), (b, 2)], vessels.Select(v => (v.VesselId, v.OpenCount)));
+        var many = Enumerable.Range(1, 60).Select(i => (Guid.Parse($"00000000-0000-4000-8000-{i:D12}"), 1));
+        var capped = SyncConflictCenterEndpoints.ScopeVessels(many);
+        Assert.True(capped.HasMore); Assert.Equal(SyncConflictCenterEndpoints.ScopeVesselCap, capped.Vessels.Length);
+        Assert.Empty(SyncConflictCenterEndpoints.ScopeVessels([]).Vessels);
+        var names = typeof(SyncConflictScopeDto).GetProperties().Select(p => p.Name).Order(StringComparer.Ordinal).ToArray();
+        Assert.Equal(new[] { "Basis", "CanReview", "HasMore", "ReadAt", "Vessels" }, names);
+    }
 }
 
 public sealed partial class DirectoryWorkspaceTests
@@ -195,10 +255,10 @@ public sealed partial class DirectoryWorkspaceTests
 
     // OFF-08 (RAD-002-AC2): a second, independent account of the same synthetic membership configuration. Only the
     // actor id, permissions and scope differ; nothing is seeded as verified evidence or as a signed decision.
-    private WebApplicationFactory<Program> ReviewerHost(Guid reviewer, bool review = true, Guid? tenant = null, Vessel? vessel = null)
+    private WebApplicationFactory<Program> ReviewerHost(Guid reviewer, bool review = true, Guid? tenant = null, Vessel? vessel = null, bool crewRead = true, params string[] extra)
     {
         var scoped = vessel ?? SeedVessel;
-        return OfflineHost().WithWebHostBuilder(b => b.ConfigureAppConfiguration((_, c) => c.AddInMemoryCollection(new Dictionary<string, string?>
+        var config = new Dictionary<string, string?>
         {
             ["Authentication:Oidc:Memberships:0:ActorId"] = reviewer.ToString(),
             ["Authentication:Oidc:Memberships:0:TenantId"] = (tenant ?? seed.Tenants[0].Id).ToString(),
@@ -209,8 +269,13 @@ public sealed partial class DirectoryWorkspaceTests
             ["Authentication:Oidc:Memberships:0:VesselGrants:0:CanEdit"] = "False",
             ["Authentication:Oidc:Memberships:0:Permissions:7"] = "unused", // no crew.write: a shore reviewer, not a capture owner
             ["Authentication:Oidc:Memberships:0:Permissions:44"] = review ? SyncConflictCenterEndpoints.ReviewPermission : "unused",
-        })));
+        };
+        // OFF-08 QA: a reviewer without the ordinary crew read right, and extra source read rights at free indexes.
+        if (!crewRead) { config["Authentication:Oidc:Memberships:0:Permissions:6"] = "unused"; config["Authentication:Oidc:Memberships:0:Permissions:10"] = "unused"; }
+        for (var i = 0; i < extra.Length; i++) config[$"Authentication:Oidc:Memberships:0:Permissions:{45 + i}"] = extra[i];
+        return OfflineHost().WithWebHostBuilder(b => b.ConfigureAppConfiguration((_, c) => c.AddInMemoryCollection(config)));
     }
+    private const string ScopePath = "/api/v1/sync/conflicts/scope";
     private string ReviewPath(string state, Guid? vessel = null) => $"/api/v1/sync/conflicts/review?vesselId={vessel ?? SeedVessel.Id:D}&state={state}";
 
     [Fact]
@@ -291,9 +356,12 @@ public sealed partial class DirectoryWorkspaceTests
         await using var foreignHost = ReviewerHost(Guid.NewGuid(), tenant: foreign.TenantId, vessel: foreign); using var foreignReviewer = Client(foreignHost); await Token(foreignReviewer);
         using var crossTenant = await foreignReviewer.GetAsync(ReviewPath("Open"), Ct);
         Assert.Equal(HttpStatusCode.NotFound, crossTenant.StatusCode); Assert.DoesNotContain("commandId", await crossTenant.Content.ReadAsStringAsync(Ct));
+        // OFF-08 QA: one expected outcome. The foreign reviewer is a valid reviewer of its own tenant's vessel: 200 with no row of tenant 0.
         using var own = await foreignReviewer.GetAsync(ReviewPath("Open", foreign.Id), Ct);
-        if (own.StatusCode == HttpStatusCode.OK) Assert.Empty((await own.Content.ReadFromJsonAsync<SyncConflictReviewPageDto>(Ct))!.Items);
-        else Assert.Equal(HttpStatusCode.Forbidden, own.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, own.StatusCode);
+        Assert.Empty((await own.Content.ReadFromJsonAsync<SyncConflictReviewPageDto>(Ct))!.Items);
+        var foreignScope = (await foreignReviewer.GetFromJsonAsync<SyncConflictScopeDto>(ScopePath, Ct))!;
+        Assert.True(foreignScope.CanReview); Assert.Empty(foreignScope.Vessels);
 
         // Without the review right: 403, never an empty "all clear" list. Forged selectors are rejected.
         await using var plainHost = ReviewerHost(Guid.NewGuid(), review: false); using var plain = Client(plainHost); await Token(plain);
@@ -305,5 +373,95 @@ public sealed partial class DirectoryWorkspaceTests
         await using var db = Db();
         var events = await db.Set<SecurityEvent>().Where(e => e.Action == "SyncConflictReview").ToArrayAsync(Ct);
         Assert.Contains(events, e => e.Result == "Denied"); Assert.Contains(events, e => e.Result == "NotFound"); Assert.Contains(events, e => e.Result == "Invalid");
+    }
+
+    // OFF-08 QA finding 3: the reviewer right never widens a source. A source without its ordinary read right is absent from the
+    // reviewer list, the landing scope and the badge, whoever captured the conflict.
+    [Fact]
+    [Trait("Requirement", "RAD-002-AC2")]
+    public async Task Reviewer_sees_crew_and_risk_conflicts_only_with_their_ordinary_read_rights_and_the_landing_scope_matches_the_badge()
+    {
+        // A crew assignment conflict of the default capture owner.
+        await using var host = OfflineHost(); using var owner = Client(host); await Token(owner);
+        var first = await EnrollOffline(owner); var other = await EnrollOffline(owner);
+        Assert.Equal(HttpStatusCode.OK, (await Deliver(owner, other, Captured(other, "SYNTHETIC-B"))).StatusCode);
+        var crewCapture = Captured(first);
+        Assert.Equal("MaterialConflict", (await (await Deliver(owner, first, crewCapture)).Content.ReadFromJsonAsync<OfflineOutcomeDto>(Ct))!.Result);
+        // A risk assessment draft conflict of a second, independent capture owner.
+        var clock = new DailyOfflineClock(); var riskOwner = Guid.NewGuid(); await using var riskHost = RiskOfflineHost(clock, riskOwner); using var rc = Client(riskHost);
+        RiskActor(riskHost.Services, riskOwner, RiskWritePermissions); await Token(rc);
+        var draft = await RiskOk<RiskAssessmentDto>(await Send(rc, RiskPath(), new RiskAssessmentCreateCommand(Guid.NewGuid(), "FICTIONAL-RA-" + Guid.NewGuid().ToString("N")[..6], OfflineContent(), [])));
+        var e = await EnrollRiskOffline(rc);
+        var riskCapture = RiskCaptured(e, RiskAssessmentOfflineRules.Edit, draft.Id, clock.Current, draft.Version, draft.Revision) with { Content = draft.Content with { Hazards = [OfflineHazard()] }, Links = [] };
+        await RiskOk<RiskAssessmentDto>(await Send(rc, RiskPath($"/{draft.Id}"), new RiskAssessmentUpdateCommand(draft.Version, draft.Content with { Title = "FICTIONAL online title" }, []), update: true));
+        Assert.Equal(RiskAssessmentOfflineRules.MaterialConflict, (await RiskOfflineOutcome(await DeliverRisk(rc, e, riskCapture))).Result);
+
+        // Review right + risk read, no crew read: only the risk conflict, never the crew one.
+        await using var riskReviewerHost = ReviewerHost(Guid.NewGuid(), crewRead: false, extra: "hse.risk.read"); using var riskReviewer = Client(riskReviewerHost); await Token(riskReviewer);
+        var riskPage = (await riskReviewer.GetFromJsonAsync<SyncConflictReviewPageDto>(ReviewPath("Open"), Ct))!;
+        var riskRow = Assert.Single(riskPage.Items);
+        Assert.Equal(("riskAssessment", riskCapture.CommandId, riskOwner, RiskAssessmentOfflineRules.Edit), (riskRow.Source, riskRow.CommandId, riskRow.ActorId, riskRow.ResourceKind));
+        Assert.Contains(riskPage.Sources, s => s.Source == "crewAssignment" && s.State == "NotPermitted");
+        Assert.DoesNotContain(crewCapture.CommandId.ToString(), await (await riskReviewer.GetAsync(ReviewPath("Open"), Ct)).Content.ReadAsStringAsync(Ct));
+        var riskScope = (await riskReviewer.GetFromJsonAsync<SyncConflictScopeDto>(ScopePath, Ct))!;
+        Assert.Equal((true, "AllActors"), (riskScope.CanReview, riskScope.Basis));
+        Assert.Equal((SeedVessel.Id, 1), riskScope.Vessels.Select(v => (v.VesselId, v.OpenCount)).Single());
+        var riskBadge = (await riskReviewer.GetFromJsonAsync<WorkspaceBadgesDto>("/api/v1/workspace/badges", Ct))!;
+        Assert.Equal(("KNOWN", (int?)1), riskBadge.Badges.Where(b => b.Key == "offline-conflict-center").Select(b => (b.State, b.Count)).Single());
+
+        // Review right + crew read, no risk read: only the crew conflict.
+        await using var crewReviewerHost = ReviewerHost(Guid.NewGuid()); using var crewReviewer = Client(crewReviewerHost); await Token(crewReviewer);
+        var crewPage = (await crewReviewer.GetFromJsonAsync<SyncConflictReviewPageDto>(ReviewPath("Open"), Ct))!;
+        Assert.Equal(("crewAssignment", crewCapture.CommandId), crewPage.Items.Select(i => (i.Source, i.CommandId)).Single());
+        Assert.Contains(crewPage.Sources, s => s.Source == "riskAssessment" && s.State == "NotPermitted");
+        Assert.Equal(1, (await crewReviewer.GetFromJsonAsync<SyncConflictScopeDto>(ScopePath, Ct))!.Vessels.Single().OpenCount);
+
+        // Review right alone: an explicit, empty, all-NotPermitted page (no source), no badge, no vessel in the landing scope.
+        await using var bareHost = ReviewerHost(Guid.NewGuid(), crewRead: false); using var bare = Client(bareHost); await Token(bare);
+        var barePage = (await bare.GetFromJsonAsync<SyncConflictReviewPageDto>(ReviewPath("Open"), Ct))!;
+        Assert.Empty(barePage.Items); Assert.All(barePage.Sources.Where(s => s.Source != "safetyEvent"), s => Assert.Equal("NotPermitted", s.State));
+        Assert.DoesNotContain((await bare.GetFromJsonAsync<WorkspaceBadgesDto>("/api/v1/workspace/badges", Ct))!.Badges, b => b.Key == "offline-conflict-center");
+        Assert.Empty((await bare.GetFromJsonAsync<SyncConflictScopeDto>(ScopePath, Ct))!.Vessels);
+
+        // The capture owner (no review right) counts only the own conflict, the same as the own badge; closed query.
+        var ownScope = (await owner.GetFromJsonAsync<SyncConflictScopeDto>(ScopePath, Ct))!;
+        Assert.Equal((false, "Own", 1), (ownScope.CanReview, ownScope.Basis, ownScope.Vessels.Single().OpenCount));
+        Assert.Equal(HttpStatusCode.BadRequest, (await owner.GetAsync($"{ScopePath}?vesselId={SeedVessel.Id:D}", Ct)).StatusCode);
+        await using var db = Db();
+        var events = await db.Set<SecurityEvent>().Where(x => x.Action == "SyncConflictScope").ToArrayAsync(Ct);
+        Assert.Contains(events, x => x.Result == "Success"); Assert.Contains(events, x => x.Result == "Invalid");
+    }
+
+    [Fact]
+    [Trait("Requirement", "RAD-002-AC2")]
+    public async Task Deck_only_daily_reviewer_never_sees_engine_or_noon_conflicts()
+    {
+        var clock = new DailyOfflineClock(); await using var dailyHost = DailyOfflineHost(clock); using var dc = Client(dailyHost); DailyOfflinePermissions(dailyHost.Services); await Token(dc);
+        var deck = await EnrollDailyOffline(dc, "Deck", Guid.NewGuid()); var engine = await EnrollDailyOffline(dc, "Engine", Guid.NewGuid()); var noon = await EnrollDailyOffline(dc, "Noon", Guid.NewGuid());
+        // Explicit owned list-only conflict fixtures (the list reads metadata only; no value or protected context is opened).
+        var commands = new Dictionary<string, Guid>();
+        await using (var db = Db())
+        {
+            foreach (var e in new[] { deck, engine, noon })
+            {
+                commands[e.Kind] = Guid.NewGuid();
+                db.DailyOfflineOutcomes.Add(new() { TenantId = e.TenantId, ActorId = e.ActorId, VesselId = e.VesselId, Kind = e.Kind, RecordId = e.RecordId, EnrollmentId = e.Id,
+                    CommandId = commands[e.Kind], Digest = new string('A', 64), Result = "MaterialConflict", BaseVersion = 0, ServerVersion = 0, Revision = 0, OutcomeJson = "{}",
+                    ProtectedContext = "synthetic-list-only-fixture", ReceivedAt = clock.Current });
+            }
+            await db.SaveChangesAsync(Ct);
+        }
+        await using var deckHost = ReviewerHost(Guid.NewGuid(), crewRead: false, extra: "daily.deck.read"); using var deckReviewer = Client(deckHost); await Token(deckReviewer);
+        using var listed = await deckReviewer.GetAsync(ReviewPath("Open"), Ct); var raw = await listed.Content.ReadAsStringAsync(Ct);
+        Assert.Equal(HttpStatusCode.OK, listed.StatusCode);
+        var page = (await listed.Content.ReadFromJsonAsync<SyncConflictReviewPageDto>(Ct))!;
+        var row = Assert.Single(page.Items);
+        Assert.Equal(("dailyRecord", "Deck", commands["Deck"], deck.RecordId), (row.Source, row.ResourceKind, row.CommandId, row.ResourceId));
+        Assert.Null(row.CapturedAt); // daily outcomes keep no client capture time: unknown, never invented
+        Assert.DoesNotContain(commands["Engine"].ToString(), raw); Assert.DoesNotContain(commands["Noon"].ToString(), raw);
+        Assert.Contains(page.Sources, s => s.Source == "dailyRecord" && s.State == "Partial");
+        Assert.Equal(1, (await deckReviewer.GetFromJsonAsync<SyncConflictScopeDto>(ScopePath, Ct))!.Vessels.Single().OpenCount);
+        var badge = (await deckReviewer.GetFromJsonAsync<WorkspaceBadgesDto>("/api/v1/workspace/badges", Ct))!;
+        Assert.Equal(("KNOWN", (int?)1), badge.Badges.Where(b => b.Key == "offline-conflict-center").Select(b => (b.State, b.Count)).Single());
     }
 }

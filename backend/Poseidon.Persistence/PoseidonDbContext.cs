@@ -801,6 +801,16 @@ public sealed class PoseidonDbContext(
         model.Entity<RiskAssessmentOfflineEnrollment>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<RiskAssessmentOfflineLifecycle>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<RiskAssessmentOfflineOutcome>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        // OFF-08 QA (RAD-002-AC2): the reviewer conflict list, the landing scope and the reviewer badge read every actor's
+        // outcomes of a vessel by result; the per-actor indexes above do not serve that access path.
+        model.Entity<OfflineOutcome>().HasIndex(x => new { x.TenantId, x.VesselId, x.Result }).HasDatabaseName("IX_OfflineOutcome_VesselResult");
+        model.Entity<TugOfflineOutcome>().HasIndex(x => new { x.TenantId, x.VesselId, x.Result }).HasDatabaseName("IX_TugOfflineOutcome_VesselResult");
+        model.Entity<DailyOfflineOutcome>().HasIndex(x => new { x.TenantId, x.VesselId, x.Result }).HasDatabaseName("IX_DailyOfflineOutcome_VesselResult");
+        model.Entity<WorkOrderOfflineOutcome>().HasIndex(x => new { x.TenantId, x.VesselId, x.Result }).HasDatabaseName("IX_WorkOrderOfflineOutcome_VesselResult");
+        model.Entity<TugOperationOfflineOutcome>().HasIndex(x => new { x.TenantId, x.VesselId, x.Result }).HasDatabaseName("IX_TugOperationOfflineOutcome_VesselResult");
+        model.Entity<CertificateRenewalOfflineOutcome>().HasIndex(x => new { x.TenantId, x.VesselId, x.Result }).HasDatabaseName("IX_CertificateRenewalOfflineOutcome_VesselResult");
+        model.Entity<PermitToWorkOfflineOutcome>().HasIndex(x => new { x.TenantId, x.VesselId, x.Result }).HasDatabaseName("IX_PermitToWorkOfflineOutcome_VesselResult");
+        model.Entity<RiskAssessmentOfflineOutcome>().HasIndex(x => new { x.TenantId, x.VesselId, x.Result }).HasDatabaseName("IX_RiskAssessmentOfflineOutcome_VesselResult");
         // S11 WP-A (DEV-069/070).
         ImportReconciliationStorage.Configure(model);
         model.Entity<ImportProvenance>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);

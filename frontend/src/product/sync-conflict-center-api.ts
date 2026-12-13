@@ -42,6 +42,8 @@ const tugOperations: readonly string[] = ['tug.briefing.ack.v1', 'tug.execution.
 export const permitOfflineOperations: readonly string[] = ['permit-to-work.draft.edit.v1', 'permit-to-work.gas.capture.v1', 'permit-to-work.isolation.capture.v1']
 // OFF-06 (RAD-001-AC3): an offline risk assessment conflict is always a draft edit (a create never conflicts).
 export const riskOfflineConflictOperations: readonly string[] = ['risk-assessment.draft.edit.v1']
+// OFF-07 QA: a work order conflict carries its closed operation code (evidence capture or completion request), value-free.
+export const workOrderOfflineOperations: readonly string[] = ['work-order.execution-evidence.v1', 'work-order.completion-request.v1']
 const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 const exact = (v: unknown, keys: string[]): v is Record<string, unknown> => object(v) && Object.keys(v).length === keys.length && keys.every(k => Object.hasOwn(v, k))
 const version = (v: unknown) => typeof v === 'number' && Number.isSafeInteger(v) && v >= 1 && v <= 4294967295
@@ -51,7 +53,8 @@ function kindValid(source: string, kind: unknown): boolean {
   return source === 'dailyRecord' ? typeof kind === 'string' && ['Noon', 'Deck', 'Engine'].includes(kind)
     : source === 'tugOperations' ? typeof kind === 'string' && tugOperations.includes(kind)
     : source === 'permitToWork' ? typeof kind === 'string' && permitOfflineOperations.includes(kind)
-    : source === 'riskAssessment' ? typeof kind === 'string' && riskOfflineConflictOperations.includes(kind) : kind === null
+    : source === 'riskAssessment' ? typeof kind === 'string' && riskOfflineConflictOperations.includes(kind)
+    : source === 'workOrderEvidence' ? typeof kind === 'string' && workOrderOfflineOperations.includes(kind) : kind === null
 }
 // CreateOnly is reserved for the create-only safetyEvent source; every other source is Included, Partial or NotPermitted.
 const sourceStatesValid = (value: unknown[]) => value.length === sources.length && value.every((s, i) => exact(s, ['source', 'state']) && s.source === sources[i] &&
@@ -121,4 +124,23 @@ export async function loadSyncConflictReview(vessel: string, state: SyncConflict
     throw new ApiError(400, 'invalid_conflict_center_context')
   const query = `vesselId=${encodeURIComponent(vessel)}&state=${state}${offset ? `&offset=${offset}` : ''}`
   return decodeSyncConflictReviewPage(await request<unknown>(`sync/conflicts/review?${query}`, signal), vessel, state, offset)
+}
+
+// OFF-08 QA (badge/list scope): GET /api/v1/sync/conflicts/scope. canReview is the server capability for the reviewer list;
+// basis says whose open conflicts are counted (the shell badge rule); vessels are the caller's scoped vessels with open
+// conflicts (count 1..100, 100 shown as "99+"), most first. Counts only: no record, actor or value.
+export type SyncConflictScopeVessel = { vesselId: string; openCount: number }
+export type SyncConflictScope = { readAt: string; canReview: boolean; basis: 'Own' | 'AllActors'; vessels: SyncConflictScopeVessel[]; hasMore: boolean }
+export const conflictScopeVesselCap = 50
+export function decodeSyncConflictScope(value: unknown): SyncConflictScope {
+  if (!exact(value, ['readAt', 'canReview', 'basis', 'vessels', 'hasMore']) || !timestamp(value.readAt) || typeof value.canReview !== 'boolean' ||
+    value.basis !== (value.canReview ? 'AllActors' : 'Own') || typeof value.hasMore !== 'boolean' || !Array.isArray(value.vessels) ||
+    value.vessels.length > conflictScopeVesselCap || value.hasMore && value.vessels.length !== conflictScopeVesselCap) return fail()
+  const vessels = (value.vessels as unknown[]).map(v => exact(v, ['vesselId', 'openCount']) && isGuid(v.vesselId) && Number.isSafeInteger(v.openCount) &&
+    (v.openCount as number) >= 1 && (v.openCount as number) <= 100 ? { vesselId: (v.vesselId as string).toLowerCase(), openCount: v.openCount as number } : fail())
+  if (new Set(vessels.map(v => v.vesselId)).size !== vessels.length || vessels.some((v, i) => i > 0 && v.openCount > vessels[i - 1].openCount)) return fail()
+  return { readAt: value.readAt as string, canReview: value.canReview as boolean, basis: value.basis as SyncConflictScope['basis'], vessels, hasMore: value.hasMore as boolean }
+}
+export async function loadSyncConflictScope(signal: AbortSignal): Promise<SyncConflictScope> {
+  return decodeSyncConflictScope(await request<unknown>('sync/conflicts/scope', signal))
 }
