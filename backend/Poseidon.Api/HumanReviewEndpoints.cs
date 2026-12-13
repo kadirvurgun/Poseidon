@@ -47,7 +47,7 @@ public static class HumanReviewEndpoints
     private static HumanTraceReader? Reader(HttpContext h, TrustedActor a, Guid vessel, Guid evidence, Guid control)
     {
         if (!a.CanRead || !a.Permissions.Contains("human.trace.read") || !a.CanReadAudit || a.RoleContext == null) return null;
-        var members = h.RequestServices.GetRequiredService<FederationSettings>().Memberships.Where(m => m.ActorId == a.Id && m.TenantId == a.TenantId).ToArray();
+        var members = h.RequestServices.GetRequiredService<FederationSettings>().Appointees().Where(m => m.ActorId == a.Id && m.TenantId == a.TenantId).ToArray();
         if (members.Length != 1 || members[0].ActorKind != "Human") return null;
         var now = h.UtcNow();
         var grants = members[0].HumanTraceReaders.Where(g => g.Id != Guid.Empty && members[0].HumanTraceReaders.Count(x => x.Id == g.Id) == 1 &&
@@ -78,7 +78,7 @@ public static class HumanReviewEndpoints
     {
         if (!Read(a) || !a.CanEditVessel(vessel)) return [];
         var settings = h.RequestServices.GetRequiredService<FederationSettings>();
-        var matches = settings.Memberships.Where(m => m.ActorId == a.Id && m.TenantId == a.TenantId).ToArray();
+        var matches = settings.Appointees().Where(m => m.ActorId == a.Id && m.TenantId == a.TenantId).ToArray();
         if (matches.Length != 1 || matches[0].ActorKind != "Human" || a.RoleContext == null) return [];
         return (matches[0].HumanAuthorities ?? []).Where(g => g.Id != Guid.Empty && g.OperationId != Guid.Empty && g.RoleId != Guid.Empty &&
             matches[0].HumanAuthorities.Count(other => other.Id == g.Id) == 1 &&
@@ -112,7 +112,7 @@ public static class HumanReviewEndpoints
     private static HumanAuthority[] ReviewAppointments(HttpContext h, TrustedActor a, Guid vessel, DateTimeOffset now)
     {
         if (!Read(a) || a.RoleContext == null) return [];
-        var matches = h.RequestServices.GetRequiredService<FederationSettings>().Memberships.Where(m => m.ActorId == a.Id && m.TenantId == a.TenantId).ToArray();
+        var matches = h.RequestServices.GetRequiredService<FederationSettings>().Appointees().Where(m => m.ActorId == a.Id && m.TenantId == a.TenantId).ToArray();
         if (matches.Length != 1 || matches[0].ActorKind != "Human") return [];
         return (matches[0].HumanAuthorities ?? []).Where(g => g.Id != Guid.Empty && g.OperationId != Guid.Empty && g.RoleId != Guid.Empty &&
             matches[0].HumanAuthorities.Count(other => other.Id == g.Id) == 1 && g.VesselId == vessel && g.ValidFrom <= now && now < g.ValidUntil &&
@@ -360,7 +360,7 @@ public static class HumanReviewEndpoints
         }
         var grant = Grant(); if (grant == null) return await Fail(h, 403, "human_authority_required");
         // DEV-031: AI/automation/service principals and tenant-wide admins never create a final decision.
-        if (HumanDecisionAuthority.IsFinal(kind, capability) && HumanDecisionAuthority.FinalDecisionDenial(h.RequestServices.GetRequiredService<FederationSettings>().Memberships,
+        if (HumanDecisionAuthority.IsFinal(kind, capability) && HumanDecisionAuthority.FinalDecisionDenial(h.RequestServices.GetRequiredService<FederationSettings>().Appointees(),
             a, grant, scopedVessel.Kind, cmd.State, h.UtcNow()) != null) return await Fail(h, 403, "human_authority_required");
         var authorizedHash = AuthorityHash(grant, a);
         if (kind == "Decision" && cmd.State == "RECORDED") {

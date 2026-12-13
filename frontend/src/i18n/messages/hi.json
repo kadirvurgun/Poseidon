@@ -3942,6 +3942,7 @@
       "err_out_of_range": "अनुमत सीमा से बाहर",
       "person": "Person",
       "nameNotLinked": "No linked person record",
+      "grantedByOperator": "Operator command (adopted from configuration)",
       "revokeConfirm": "The membership is revoked; the person loses access on their next request. This cannot be undone.",
       "bundle_system-admin": "System administrator"
     },

@@ -17,6 +17,22 @@ public sealed class FederationSettings
     public string? ClientSecret { get; set; }
     public string? ClientSecretReference { get; set; }
     public Membership[] Memberships { get; set; } = [];
+    // IDENTITY-ADOPT follow-up: appointment (duty) data of database-governed people; never an identity source (AppointmentOverlays).
+    public AppointmentOverlay[] AppointmentOverlays { get; set; } = [];
+
+    /// <summary>Where appointment readers look for a person's operator appointments: the operator memberships plus the
+    /// appointments overlays. Identity, permission, administrator and shadowing rules read <see cref="Memberships"/> only.</summary>
+    public Membership[] Appointees() => AppointmentOverlays is not { Length: > 0 } overlays ? Memberships
+        : [.. Memberships, .. overlays.Where(o => o != null).Select(o => o.AsAppointee())];
+
+    private ITenantPeopleSource? people;
+    // Attached once at start (AddFoundationIdentity); a settings object built without it (unit tests) lists the configuration only.
+    internal void Attach(ITenantPeopleSource source) => people = source;
+
+    /// <summary>The people of one tenant (TenantPeople): its operator memberships plus its active, accepted database-managed people
+    /// resolved from their current grant (with their appointments overlay). Pickers and re-validation of recorded acts read this.</summary>
+    public Membership[] People(Guid tenant) =>
+        [.. Memberships.Where(m => m.TenantId == tenant), .. people?.Load(this, tenant) ?? []];
 }
 
 // Provisioned by the server operator, never populated from request binding or IdP role claims.
@@ -313,6 +329,8 @@ public static class FoundationIdentity
         FictionalAppointments.Refuse(configuration, environment);
         var settings = configuration.GetSection("Authentication:Oidc").Get<FederationSettings>(o => o.ErrorOnUnknownConfiguration = true) ?? new();
         settings.ClientSecret = OperatorSecretReferences.Oidc(settings, environment);
+        AppointmentOverlays.Refuse(settings);
+        settings.Attach(new TenantPeopleSource(configuration, environment, new HttpContextAccessor()));
         services.AddSingleton(settings);
         services.AddSingleton<ActorResolver>();
         services.AddSingleton<MembershipStateReader>();

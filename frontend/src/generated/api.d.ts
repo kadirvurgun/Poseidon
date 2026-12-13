@@ -22340,7 +22340,7 @@ export interface components {
             /** Format: int32 */
             vesselGrantCount: number;
             /** Format: uuid */
-            grantedBy: string;
+            grantedBy: null | string;
             /** Format: date-time */
             createdAt: string;
         };
@@ -26339,6 +26339,7 @@ export interface components {
             displayName?: null | string;
             /** @default Unavailable */
             nameState: string;
+            loginEmail?: null | string;
         };
         MembershipCatalogDto: {
             bundles: components["schemas"]["RoleBundleDto"][];

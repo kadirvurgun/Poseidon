@@ -26,8 +26,8 @@ public static class CertificateRenewalEndpoints
 {
     private static readonly JsonSerializerOptions Input=new(CertificateReader.Json){UnmappedMemberHandling=JsonUnmappedMemberHandling.Disallow};
     internal static bool Write(TrustedActor? a,Guid vessel)=>CertificateReader.Write(a,vessel) && a!.Permissions.Contains("certificate.renewal.write");
-    internal static Guid[] Owners(HttpContext h,TrustedActor a,Guid vessel)=>h.RequestServices.GetRequiredService<FederationSettings>().Memberships
-        .Where(m=>m.TenantId==a.TenantId && m.ActorKind=="Human" && (m.Permissions??[]).Contains("certificate.renewal.owner") &&
+    internal static Guid[] Owners(HttpContext h,TrustedActor a,Guid vessel)=>h.RequestServices.GetRequiredService<FederationSettings>().People(a.TenantId)
+        .Where(m=>m.ActorKind=="Human" && (m.Permissions??[]).Contains("certificate.renewal.owner") &&
             (m.TenantWideManage || m.VesselGrants?.Any(v=>v.VesselId==vessel && v.CanEdit)==true))
         .SelectMany(m=>(ActorResolver.TrustedRoleContext(m.RoleReferences)??"").Split(',',StringSplitOptions.RemoveEmptyEntries)).Select(Guid.Parse).Distinct().Order().Take(257).ToArray();
     internal static string OwnerHash(HttpContext h,TrustedActor a,Guid vessel)=>RegisterStorage.Hash(JsonSerializer.Serialize(Owners(h,a,vessel)));

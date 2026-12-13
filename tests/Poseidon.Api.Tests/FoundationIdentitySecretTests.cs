@@ -119,6 +119,35 @@ public sealed class FoundationIdentitySecretTests
         Assert.NotEmpty(Register(Appointed(list, duty, "synthetic-appointment-letter-1"), environment));
     }
 
+    // IDENTITY-ADOPT follow-up: the appointments overlay of an adopted approval user is guarded like an operator membership, and it
+    // can carry duty data only (any grant member does not bind, so the start stops instead of honouring it).
+    [Fact]
+    public void An_appointments_overlay_is_guarded_at_start()
+    {
+        var fictional = Overlay("KURGUSAL UAT gorevlendirmesi");
+        Assert.Equal("fictional_appointment_not_allowed", Assert.Throws<InvalidOperationException>(() => Register(fictional, "Production")).Message);
+        Assert.NotEmpty(Register(fictional, "Staging"));
+        Assert.NotEmpty(Register(Overlay("synthetic-appointment-letter-1"), "Production"));
+        foreach (var (key, value) in new[] { ("Permissions:0", "directory.read"), ("TenantWideManage", "true"), ("SystemAdministrator", "true"),
+                     ("RoleReferences:0", "00000000-0000-0000-0000-000000000001"), ("ActiveCompanyId", "00000000-0000-0000-0000-000000000001"),
+                     ("VesselGrants:0:VesselId", "00000000-0000-0000-0000-000000000001") })
+            Assert.ThrowsAny<InvalidOperationException>(() => Register(Overlay("synthetic-appointment-letter-1", (key, value)), "Staging"));
+        Assert.Equal("appointment_overlay_not_human",
+            Assert.Throws<InvalidOperationException>(() => Register(Overlay("synthetic-appointment-letter-1", ("ActorKind", "Service")), "Staging")).Message);
+    }
+
+    private static IConfiguration Overlay(string source, params (string Key, string Value)[] extra)
+    {
+        const string id = "00000000-0000-0000-0000-0000000000a1", one = "00000000-0000-0000-0000-000000000001";
+        var values = new Dictionary<string, string?> { ["Issuer"] = "urn:poseidon:local", ["Subject"] = id, ["ActorId"] = id, ["TenantId"] = one, ["ActorKind"] = "Human",
+            ["DepartureAuthorities:0:Id"] = one, ["DepartureAuthorities:0:VesselId"] = one, ["DepartureAuthorities:0:RoleId"] = one,
+            ["DepartureAuthorities:0:Duty"] = "Master", ["DepartureAuthorities:0:AppointmentSource"] = source,
+            ["DepartureAuthorities:0:ValidFrom"] = "2026-12-01T00:00:00+00:00", ["DepartureAuthorities:0:ValidUntil"] = "2027-06-01T00:00:00+00:00" };
+        foreach (var (key, value) in extra) values[key] = value;
+        return new ConfigurationBuilder().AddConfiguration(Configuration())
+            .AddInMemoryCollection(values.ToDictionary(x => $"Authentication:Oidc:AppointmentOverlays:0:{x.Key}", x => x.Value)).Build();
+    }
+
     private static IConfiguration Appointed(string list, string? duty, string source)
     {
         const string id = "00000000-0000-0000-0000-000000000001", from = "2026-12-01T00:00:00+00:00", until = "2027-06-01T00:00:00+00:00";

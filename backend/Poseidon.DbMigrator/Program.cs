@@ -6,7 +6,7 @@ var environment = Environment.GetEnvironmentVariable("DOTNET_ENVIRONMENT") ?? "P
 var connection = Environment.GetEnvironmentVariable("POSEIDON_DATABASE")
     ?? throw new InvalidOperationException("Set POSEIDON_DATABASE in the process environment.");
 if (args.Length > 0 && args[0] == IdentityCommand.Flag) {
-    // IDENTITY-LOCAL-01: operator bootstrap (set-password / create-tenant / platform); the schema must already be migrated.
+    // IDENTITY-LOCAL-01: operator bootstrap (set-password / create-tenant / platform / adopt-configured); the schema must already be migrated.
     Environment.ExitCode = await IdentityCommand.RunAsync(connection, args);
     return;
 }

@@ -22,7 +22,7 @@ internal static class TugOperationsAuthorities
     // Exactly one Human membership, a current appointment for this tug and duty, and an active role context.
     internal static TugOperationsAuthority[] Resolve(HttpContext h, TrustedActor? actor, Guid tug, string[] duties) {
         if (actor == null || !actor.HasWriteAttribution || actor.RoleContext == null || !actor.CanReadTug) return [];
-        var members = h.RequestServices.GetRequiredService<FederationSettings>().Memberships.Where(m => m.ActorId == actor.Id && m.TenantId == actor.TenantId).ToArray();
+        var members = h.RequestServices.GetRequiredService<FederationSettings>().Appointees().Where(m => m.ActorId == actor.Id && m.TenantId == actor.TenantId).ToArray();
         if (members.Length != 1 || !string.Equals(members[0].ActorKind, "Human", StringComparison.Ordinal)) return [];
         var grants = members[0].TugOperationsAuthorities ?? [];
         if (grants.Length > 256) return [];

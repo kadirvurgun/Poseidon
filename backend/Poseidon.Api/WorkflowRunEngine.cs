@@ -14,7 +14,7 @@ internal static class WorkflowPeople
 {
     internal static Membership? Find(FederationSettings settings, Guid tenant, Guid person)
     {
-        var rows = settings.Memberships.Where(m => m.TenantId == tenant && m.ActorId == person).Take(2).ToArray();
+        var rows = settings.People(tenant).Where(m => m.ActorId == person).Take(2).ToArray();
         return rows.Length == 1 && rows[0].ActorKind == "Human" && ActorResolver.TrustedRoleContext(rows[0].RoleReferences) != null ? rows[0] : null;
     }
     internal static bool Holds(FederationSettings settings, Guid tenant, Guid person, WorkflowStep? step, Guid? vessel = null)

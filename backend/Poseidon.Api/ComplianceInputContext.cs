@@ -95,7 +95,7 @@ internal static class ComplianceInputContext
         if (!dto.Authoritative || dto.Conflicts.Length != 0 || prediction?.Authoritative != true || prediction.Result is not ("APPLICABLE" or "NOT_APPLICABLE")) return null;
         var qualification = await db.RegulatoryQualificationEvents.AsNoTracking().SingleOrDefaultAsync(e => e.RuleId == input.RuleId && db.RegulatoryQualificationHeads.Any(h => h.RuleId == e.RuleId && h.Revision == e.Revision), ct);
         if (qualification == null || !TugOwnedCapacityConsumer.CurrentQualifier(settings, qualification, now, now)) return null;
-        var until = settings.Memberships.Single(m => m.TenantId == q.TenantId && m.ActorId == qualification.ActorId).RegulatoryAuthorities.Single(g => g.Id == qualification.AuthorityId).ValidUntil;
+        var until = settings.People(q.TenantId).Single(m => m.ActorId == qualification.ActorId).RegulatoryAuthorities.Single(g => g.Id == qualification.AuthorityId).ValidUntil;
         return (prediction.Result == "APPLICABLE", RegisterStorage.Hash(row.SnapshotHash + ":" + qualification.Hash), row.AsOf, until);
     }
 }

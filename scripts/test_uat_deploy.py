@@ -174,10 +174,11 @@ class CapabilityTests(unittest.TestCase):
         roles, catalog, nav = manage.navigation(caps)
         self.assertLessEqual(len(roles), 16)
         self.assertEqual(len(set(roles)), len(roles))
-        covered = [k for m in nav['Mappings'] for k in m['Keys']]
-        self.assertEqual(sorted(covered), sorted(caps['navigationKeys']))
+        self.assertTrue(all(sorted(m['Keys']) == sorted(caps['navigationKeys']) for m in nav['Mappings']))
         self.assertEqual(len(roles), 1, 'UAT shows one menu, not numbered parts')
-        self.assertEqual([r['Reference'] for r in catalog['Roles']], roles)
+        # IDENTITY-ADOPT: the configured lens first, then one whole-menu lens per role bundle for screen-managed users.
+        self.assertEqual([r['Reference'] for r in catalog['Roles']], roles + [manage.bundle_role_id(c) for c, _, _ in manage.ROLE_BUNDLES])
+        self.assertEqual([m['Reference'] for m in nav['Mappings']], [r['Reference'] for r in catalog['Roles']])
         self.assertEqual(roles, manage.navigation(caps)[0], 'role references must be stable across renders')
         self.assertIn(f"IS DISTINCT FROM '{roles[0]}'", (ROOT / 'docs/operations/uat-deployment.md').read_text(encoding='utf-8'))
 
@@ -676,7 +677,8 @@ class AccountTests(HomeTest):
         super().setUp()
         (self.home / 'deployed-tag').write_text('uat-1')
         (self.home / 'capabilities.json').write_text(json.dumps(capabilities()))
-        self.passwords, self.calls, self.fail_at = [], [], None
+        self.passwords, self.calls, self.fail_at, self.adoption = [], [], None, None
+        self.adopted, self.grant_roles = set(), {}
         for patch in (mock.patch.object(manage.subprocess, 'run', self.docker), mock.patch('builtins.print', self.printed)):
             patch.start()
             self.addCleanup(patch.stop)
@@ -691,6 +693,20 @@ class AccountTests(HomeTest):
             raise subprocess.CalledProcessError(1, cmd)
         if 'set-password' in cmd:
             self.passwords.append((cmd, input))
+        if 'adopt-configured' in cmd:
+            # Double of IdentityAdoptCommand: every local human entry is adopted once (appointments no longer block it); the
+            # SystemAdministrator switch becomes the system-admin bundle, other managers tenant-admin. A later run reports the
+            # roles of the current grant (self.grant_roles: a screen edit).
+            entries = json.loads(input)
+            new = [e['ActorId'] for e in entries if e['ActorId'] not in self.adopted]
+            for e in entries:
+                code = 'system-admin' if e.get('SystemAdministrator') else 'tenant-admin' if e['TenantWideManage'] else 'read-only'
+                self.grant_roles.setdefault(e['ActorId'], [manage.bundle_role_id(code)])
+            self.adopted.update(new)
+            return subprocess.CompletedProcess(cmd, 0, self.adoption or json.dumps({
+                'adopted': new, 'alreadyAdopted': [e['ActorId'] for e in entries if e['ActorId'] not in new],
+                'roles': [{'actorId': e['ActorId'], 'roleIds': self.grant_roles[e['ActorId']]} for e in entries],
+                'keptInConfiguration': [], 'skipped': []}) + '\n')
         return subprocess.CompletedProcess(cmd, 0, '')
 
     def add(self, profile='po', email=None, name=None):
@@ -705,7 +721,7 @@ class AccountTests(HomeTest):
         value = stdin.rstrip('\n')
         self.assertEqual(stdin, value + '\n')
         self.assertGreaterEqual(len(value), 16)
-        self.assertIn(value, self.output[-1])
+        self.assertTrue(any(value in line for line in self.output))
         arguments = ' '.join(' '.join(c) for c, _ in self.calls)
         self.assertNotIn(value, arguments)
         user = self.users()[0]
@@ -738,6 +754,7 @@ class AccountTests(HomeTest):
                 self.assertEqual(len(self.passwords), 1)
                 again = self.users()
                 self.assertTrue(again[0].pop('passwordIssued'))
+                self.assertEqual(again[0].pop('managed'), 'database')
                 self.assertEqual(again, first, 'the recorded identity must not change')
 
     def test_repeating_a_finished_add_user_keeps_the_password(self):
@@ -770,9 +787,119 @@ class AccountTests(HomeTest):
         users = self.users()
         self.assertTrue(all(u['passwordIssued'] and u['subject'] == u['actorId'] and u['identity'] == 'local' for u in users))
         self.assertEqual([u['email'] for u in users], ['admin1@uat.invalid', 'po1@uat.invalid'])
+        self.assertTrue(all(u['managed'] == 'database' for u in users), 'migrate-local hands every user to the screen')
+        restarts = sum('--force-recreate' in c for c, _ in self.calls)
         manage.migrate_local()   # a repeated run changes nothing
         self.assertEqual(len(self.passwords), 2)
-        self.assertIn('already has a local password', self.output[-1])
+        self.assertIn('every account already has a local password; use reset-password for a new one', self.output)
+        self.assertEqual(sum('--force-recreate' in c for c, _ in self.calls), restarts, 'already adopted users change nothing')
+
+    # IDENTITY-ADOPT (PO 13.12.2026): users move from the operator configuration to the screen.
+    def seed_users(self):
+        users = [{'username': 'esra', 'profile': 'admin-onay', 'subject': '00000000-0000-0000-0000-0000000000c1', 'actorId': '00000000-0000-0000-0000-0000000000c1',
+                  'identity': 'local', 'passwordIssued': True},
+                 {'username': 'kadir', 'profile': 'admin-onay', 'subject': '00000000-0000-0000-0000-0000000000c2', 'actorId': '00000000-0000-0000-0000-0000000000c2',
+                  'identity': 'local', 'passwordIssued': True},
+                 {'username': 'esra.onay', 'profile': 'onay', 'subject': '00000000-0000-0000-0000-0000000000c3', 'actorId': '00000000-0000-0000-0000-0000000000c3',
+                  'identity': 'local', 'passwordIssued': True}]
+        (self.home / 'state/users.json').write_text(json.dumps(users))
+        (self.home / '.env').write_text('UAT_DOMAIN=uat.example.com\n')
+        return users
+
+    def rendered(self):
+        config = json.loads((self.home / 'config/appsettings.Staging.json').read_text(encoding='utf-8'))
+        return [m['ActorId'] for m in config['Authentication']['Oidc']['Memberships']]
+
+    def overlays(self):
+        config = json.loads((self.home / 'config/appsettings.Staging.json').read_text(encoding='utf-8'))
+        return config['Authentication']['Oidc'].get('AppointmentOverlays', [])
+
+    def test_adopt_writes_the_database_first_then_drops_only_confirmed_users_from_the_configuration(self):
+        users = self.seed_users()
+        manage.render()
+        self.assertEqual(self.rendered(), [u['actorId'] for u in users])
+        self.assertEqual(self.overlays(), [])
+        manage.adopt_users()
+        adopt = [i for i, (c, _) in enumerate(self.calls) if 'adopt-configured' in c]
+        restart = [i for i, (c, _) in enumerate(self.calls) if '--force-recreate' in c and 'api' in c]
+        self.assertEqual(len(adopt), 1)
+        self.assertTrue(restart and min(restart) > adopt[0], 'the API restarts only after the database was written')
+        cmd, stdin = self.calls[adopt[0]]
+        self.assertEqual(cmd[cmd.index('migrator'):], ['migrator', 'identity', 'adopt-configured', 'DEMO-A'])
+        sent = json.loads(stdin)
+        self.assertEqual([e['ActorId'] for e in sent], [u['actorId'] for u in users])
+        self.assertTrue(all(e['Issuer'] == 'urn:poseidon:local' and e['Subject'] == e['ActorId'] and e['ActorKind'] == 'Human' for e in sent))
+        self.assertEqual([e.get('SystemAdministrator', False) for e in sent], [True, True, False])
+        self.assertNotIn('password', stdin.lower())
+        # The PO's case (13.12.2026): esra and kadir (admin-onay) and esra.onay (onay) are all managed on the screen now.
+        self.assertEqual([u.get('managed') for u in self.users()], ['database'] * 3)
+        self.assertEqual(self.rendered(), [])
+        manage.render()   # idempotent: a later deploy renders the same set
+        self.assertEqual(self.rendered(), [])
+        overlays = self.overlays()
+        self.assertEqual([o['ActorId'] for o in overlays], [u['actorId'] for u in users])
+        for o, role in zip(overlays, ['system-admin', 'system-admin', 'tenant-admin']):
+            # Duty data only: no permission, scope, role reference, company or system administrator switch.
+            self.assertEqual(set(o) - set(manage.appointments(o['ActorId'], 'x')), {'Issuer', 'Subject', 'ActorId', 'TenantId', 'ActorKind'})
+            self.assertEqual((o['Issuer'], o['Subject'], o['ActorKind']), ('urn:poseidon:local', o['ActorId'], 'Human'))
+            # Every duty names a role of the database grant (a database actor's role context is its bundles' role ids).
+            self.assertEqual({r['RoleId'] for r in o['DepartureAuthorities'] + o['CrewCatalogAuthorities']}, {manage.bundle_role_id(role)})
+        self.calls.clear()
+        manage.adopt_users()   # everybody is sent again (nothing is written) so a screen edit of the roles is picked up
+        self.assertEqual(len(json.loads(next(i for c, i in self.calls if 'adopt-configured' in c))), 3)
+        self.assertFalse([c for c, _ in self.calls if '--force-recreate' in c], 'nothing changed, so no restart')
+        self.assertIn('every user is managed on the screen (Ayarlar > Organizasyon > Şirketler ve kullanıcılar)', self.output)
+        # The administrator gave kadir the master bundle on the screen: the duties follow the role he holds now.
+        self.grant_roles[users[1]['actorId']] = [manage.bundle_role_id('master')]
+        manage.adopt_users()
+        self.assertEqual(self.users()[1]['appointmentRole'], manage.bundle_role_id('master'))
+        self.assertEqual({r['RoleId'] for r in self.overlays()[1]['DepartureAuthorities']}, {manage.bundle_role_id('master')})
+        # A grant without a role: the duties are no longer rendered (fail closed), the user stays on the screen.
+        self.grant_roles[users[1]['actorId']] = []
+        manage.adopt_users()
+        self.assertNotIn('appointmentRole', self.users()[1])
+        self.assertEqual([o['ActorId'] for o in self.overlays()], [users[0]['actorId'], users[2]['actorId']])
+
+    def test_appointment_role_prefers_the_administrator_roles_of_the_grant(self):
+        sysadmin, tenant, master = (manage.bundle_role_id(c) for c in ('system-admin', 'tenant-admin', 'master'))
+        self.assertEqual(manage.appointment_role([master, tenant, sysadmin]), sysadmin)
+        self.assertEqual(manage.appointment_role([master, tenant.upper()]), tenant)
+        self.assertEqual(manage.appointment_role([master]), master)
+        self.assertIsNone(manage.appointment_role([]))
+        self.assertIsNone(manage.appointment_role([None, 3]))
+
+    def test_a_failed_or_unreadable_adoption_changes_nothing(self):
+        users = self.seed_users()
+        manage.render()
+        self.fail_at = 'adopt-configured'
+        with self.assertRaises(subprocess.CalledProcessError):
+            manage.adopt_users()
+        self.fail_at, self.adoption = None, 'Unhandled exception'
+        with self.assertRaises(SystemExit), mock.patch('sys.stderr'):
+            manage.adopt_users()
+        self.assertEqual(self.users(), users)
+        self.assertEqual(self.rendered(), [u['actorId'] for u in users])
+        self.assertFalse([c for c, _ in self.calls if '--force-recreate' in c])
+
+    def test_a_screen_managed_user_is_changed_on_the_screen_not_with_set_profile(self):
+        self.seed_users()
+        manage.adopt_users()
+        with self.assertRaises(SystemExit):
+            manage.set_profile(mock.Mock(username='kadir', profile='admin'))
+        self.assertTrue(any(line.startswith('managed_on_screen') for line in self.output))
+        manage.list_users(None)
+        self.assertTrue(any(line.startswith('kadir') and line.endswith('screen') for line in self.output))
+        self.assertTrue(any(line.startswith('esra.onay') and line.endswith('screen') for line in self.output))
+        manage.reset_password(mock.Mock(username='kadir'))   # passwords stay an operator command for every user
+        self.assertEqual(len(self.passwords), 1)
+
+    def test_bundle_role_ids_are_the_api_role_ids(self):
+        source = (ROOT / 'backend/Poseidon.Domain/MembershipGrantPolicy.cs').read_text(encoding='utf-8')
+        self.assertEqual([c for c, _, _ in manage.ROLE_BUNDLES], re.findall(r'Bundle\("([a-z-]+)"', source) + ['system-admin'])
+        self.assertIn('SystemAdministratorCode = "system-admin"', source)
+        # Same vectors as ConfiguredMembershipAdoptionTests.Bundle_role_ids_match_the_uat_navigation_catalog (C#).
+        self.assertEqual(manage.bundle_role_id('tenant-admin'), 'e108751f-c59e-1f4c-c168-1c26309b6c6b')
+        self.assertEqual(manage.bundle_role_id('read-only'), '2cd5297a-7eef-5cea-c322-3d197ddbde94')
 
 
 if __name__ == '__main__':

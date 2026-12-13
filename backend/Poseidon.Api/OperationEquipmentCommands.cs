@@ -22,7 +22,7 @@ internal static class OperationEquipmentCommands
     }
     internal static async Task<bool> SubmissionAllowed(PoseidonDbContext db, FederationSettings settings, TrustedActor a, ControlEvidenceContent content, RequirementPin[] pins, CancellationToken ct) {
         if (!OperationEquipmentInputs.Present(content)) return true;
-        var members = settings.Memberships.Where(m => m.TenantId == a.TenantId && m.ActorId == a.Id).ToArray();
+        var members = settings.Appointees().Where(m => m.TenantId == a.TenantId && m.ActorId == a.Id).ToArray();
         if (members.Length != 1 || members[0].ActorKind != "Human") return false;
         foreach (var pin in pins) {
             var rule = await db.RuleRevisions.AsNoTracking().SingleOrDefaultAsync(r => r.Id == pin.RuleId && r.Revision == pin.RuleRevision, ct);
