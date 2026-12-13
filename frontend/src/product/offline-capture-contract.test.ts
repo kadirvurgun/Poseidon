@@ -48,8 +48,16 @@ describe('closed supported offline plaintext (AUTHORED / NOT RUN)', () => {
     const context = { ...scope, id, tenantId: parent, actorId: parent, vesselId: id, assignmentId: parent,
       sessionBinding: id, keyChallenge: 'A'.repeat(43) + '=', sourceVersion: offlineSource, baseWatchGroup: null,
       serverTime: '2026-11-02T00:00:00Z', expiresAt: '2026-11-02T01:00:00Z', maxRecords: 8, maxEncryptedBytes: 32768,
-      maxDeviceRecords: 16, maxDeviceEncryptedBytes: 65536 }
+      maxDeviceRecords: 16, maxDeviceEncryptedBytes: 65536,
+      authority: { grants: ['crew.read', 'crew.write', 'read', 'vessel.edit', 'write.attribution'], vesselId: id, issuedAt: '2026-11-02T00:00:00Z',
+        notAfter: '2026-11-02T01:00:00Z', policyVersion: scope.policyVersion, digest: 'A'.repeat(64) } }
     expect(decodeOfflineContext(context, id, parent)).toBe(context)
+    // OFF-01: a missing or inconsistent authority copy never enters the device flow (UNKNOWN is not allowed).
+    const { authority, ...withoutAuthority } = context
+    expect(() => decodeOfflineContext(withoutAuthority, id, parent)).toThrow(expect.objectContaining({ status: 502, code: 'invalid_offline_contract' }))
+    for (const change of [{ vesselId: parent }, { notAfter: '2026-11-02T02:00:00Z' }, { issuedAt: '2026-11-02T00:30:00Z' }, { policyVersion: 'other' },
+      { digest: 'a'.repeat(64) }, { grants: ['crew.write', 'crew.write'] }, { grants: 'crew.write' }, { extra: true }])
+      expect(() => decodeOfflineContext({ ...context, authority: { ...authority, ...change } }, id, parent)).toThrow(expect.objectContaining({ status: 502, code: 'invalid_offline_contract' }))
     expect(() => decodeOfflineContext({ ...context, medicalExpiry: '2031-02-03' }, id, parent)).toThrow(expect.objectContaining({ status: 502, code: 'invalid_offline_contract' }))
     expect(() => decodeOfflineContext({ ...context, serverTime: '2026-02-30T00:00:00Z' }, id, parent)).toThrow(expect.objectContaining({ status: 502, code: 'invalid_offline_contract' }))
   })

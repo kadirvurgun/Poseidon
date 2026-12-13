@@ -1,5 +1,14 @@
 {
   "copies": {
+    "OfflineAuthorityBadge_tsx_copy": {
+      "title": "Offline kópia oprávnení",
+      "open": "Offline zápis povolený do {{until}} (zostáva asi {{minutes}} min).",
+      "synced": "Posledná synchronizovaná kópia oprávnení: {{at}}",
+      "expired": "Offline prenájom vypršal: iba čítanie. Čakajúce záznamy zostávajú zachované; na zápis sa pripojte a obnovte.",
+      "clock": "Hodiny zariadenia sa zmenili alebo bolo zariadenie v režime spánku: offline zápis je zatvorený do online obnovenia.",
+      "notEntitled": "Na túto akciu nemáte oprávnenie (posledná synchronizovaná kópia oprávnení: {{at}}).",
+      "none": "Na tomto zariadení nie je offline kópia oprávnení: offline zápis je zatvorený."
+    },
     "ShipOpsLifecyclePanel_tsx_copy": {
       "sofTitle": "Finalizácia Statement of Facts",
       "sofIntro": "Finalizácia je výslovný ľudský úkon menovaného kapitána, prvého dôstojníka alebo prvého strojného dôstojníka. Zaznamená kto, kedy, funkciu a dôvod. Je interná: nie je to podpis ani externá dohoda.",

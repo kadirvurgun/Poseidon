@@ -1,5 +1,14 @@
 {
   "copies": {
+    "OfflineAuthorityBadge_tsx_copy": {
+      "title": "Cópia de autorização offline",
+      "open": "Gravação offline liberada até {{until}} (cerca de {{minutes}} min restantes).",
+      "synced": "Última cópia de autorização sincronizada: {{at}}",
+      "expired": "Concessão offline expirada: somente leitura. Os registros pendentes são mantidos; fique online e renove para gravar.",
+      "clock": "O relógio do dispositivo mudou ou o dispositivo entrou em repouso: a gravação offline fica fechada até uma atualização online.",
+      "notEntitled": "Você não tem autorização para esta ação (última cópia de autorização sincronizada: {{at}}).",
+      "none": "Não há cópia de autorização offline neste dispositivo: a gravação offline está fechada."
+    },
     "ShipOpsLifecyclePanel_tsx_copy": {
       "sofTitle": "Finalização do Statement of Facts",
       "sofIntro": "A finalização é um ato humano explícito de comandante, imediato ou chefe de máquinas designado. Registra quem, quando, a função e o motivo. É interna: não é assinatura nem acordo externo.",

@@ -1,5 +1,14 @@
 {
   "copies": {
+    "OfflineAuthorityBadge_tsx_copy": {
+      "title": "Copia de autorización sin conexión",
+      "open": "Escritura sin conexión abierta hasta {{until}} (quedan unos {{minutes}} min).",
+      "synced": "Última copia de autorización sincronizada: {{at}}",
+      "expired": "Concesión sin conexión vencida: solo lectura. Los registros pendientes se conservan; conéctese y renueve para escribir.",
+      "clock": "El reloj del dispositivo cambió o el dispositivo estuvo en reposo: la escritura sin conexión está cerrada hasta una actualización en línea.",
+      "notEntitled": "No está autorizado para esta acción (última copia de autorización sincronizada: {{at}}).",
+      "none": "No hay copia de autorización sin conexión en este dispositivo: la escritura sin conexión está cerrada."
+    },
     "ShipOpsLifecyclePanel_tsx_copy": {
       "sofTitle": "Finalización del Statement of Facts",
       "sofIntro": "La finalización es un acto humano explícito de un capitán, primer oficial o jefe de máquinas designado. Registra quién, cuándo, la función y el motivo. Es interna: no es firma ni acuerdo externo.",

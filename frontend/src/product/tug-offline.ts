@@ -6,6 +6,7 @@ import { maxSyncOperations, reconcileOperations, type SyncState } from './sync-o
 import { openOfflineRecord, sealOfflineRecord } from './offline-cipher'
 import { OfflineEncryptedRecordStore } from './offline-record-store'
 import { offlineKeys as exact, offlineInteger as integer } from './offline-capture-contract'
+import { OfflineLeaseClock, type OfflineLeaseState } from './offline-lease-clock'
 
 export const tugOfflineSource = '14.02:2316:1951-1952;11.01:2316:1951-1952:v46.3'
 export const tugOfflineOperation = 'tug.draft.window.v1'
@@ -77,14 +78,14 @@ export class TugOfflineApplication {
   private closed = false
   private channel: BroadcastChannel
   private constructor(readonly context: TugOfflineContext, private keys: KeySlot, private slot: string,
-    private store: OfflineEncryptedRecordStore, private started: number, private boundary: string) {
+    private store: OfflineEncryptedRecordStore, private started: OfflineLeaseClock, private boundary: string) {
     this.channel = new BroadcastChannel('poseidon.offline.authorization.v1')
     this.channel.onmessage = e => { if (e.data?.boundary === boundary && e.data?.type === 'withdraw') this.close(false) }
     this.channel.postMessage({ boundary, type: 'withdraw' })
   }
   static async authorize(job: string, vessel: string, enrollment: string | null, signal: AbortSignal) {
     const user = await session(signal); if (!user.authenticated || !user.actorId || !user.tenantId) throw new ApiError(401)
-    const started = performance.now()
+    const started = OfflineLeaseClock.start()
     const ctx = decodeTugOfflineContext(await request<unknown>(tugOfflineRoot(job, vessel, enrollment ? `/${enrollment}/renew` : ''), signal,
       { method: 'POST', headers: { 'X-CSRF-TOKEN': user.csrfToken } }), job, vessel)
     if (ctx.actorId !== user.actorId || ctx.tenantId !== user.tenantId || signal.aborted) throw new ApiError(403)
@@ -116,7 +117,11 @@ export class TugOfflineApplication {
       app.requireActive(); return app
     } catch (e) { app.close(); throw e }
   }
-  active() { return !this.closed && performance.now() >= this.started && performance.now() - this.started < Date.parse(this.context.expiresAt) - Date.parse(this.context.serverTime) }
+  private lifetime() { return Date.parse(this.context.expiresAt) - Date.parse(this.context.serverTime) }
+  // OFF-01: monotonic AND wall elapsed time; a disagreement closes writes until online refresh.
+  leaseState(): OfflineLeaseState | 'closed' { return this.closed ? 'closed' : this.started.state(this.lifetime()) }
+  active() { return this.leaseState() === 'active' }
+  remaining() { return this.started.remaining(this.lifetime()) }
   private requireActive() { if (!this.active()) throw new Error('reauthorization_required_data_retained') }
   private async reserve() {
     this.requireActive()

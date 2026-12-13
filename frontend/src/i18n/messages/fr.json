@@ -1,5 +1,14 @@
 {
   "copies": {
+    "OfflineAuthorityBadge_tsx_copy": {
+      "title": "Copie d'autorisation hors ligne",
+      "open": "Écriture hors ligne ouverte jusqu'à {{until}} (environ {{minutes}} min restantes).",
+      "synced": "Dernière copie d'autorisation synchronisée : {{at}}",
+      "expired": "Bail hors ligne expiré : lecture seule. Les enregistrements en attente sont conservés ; passez en ligne et renouvelez pour écrire.",
+      "clock": "L'horloge de l'appareil a changé ou l'appareil était en veille : l'écriture hors ligne est fermée jusqu'à une actualisation en ligne.",
+      "notEntitled": "Vous n'êtes pas autorisé à effectuer cette action (dernière copie d'autorisation synchronisée : {{at}}).",
+      "none": "Aucune copie d'autorisation hors ligne sur cet appareil : l'écriture hors ligne est fermée."
+    },
     "ShipOpsLifecyclePanel_tsx_copy": {
       "sofTitle": "Finalisation du Statement of Facts",
       "sofIntro": "La finalisation est un acte humain explicite d’un capitaine, second capitaine ou chef mécanicien désigné. Elle enregistre qui, quand, la fonction et le motif. Elle est interne : ni signature ni accord externe.",

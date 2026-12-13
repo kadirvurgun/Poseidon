@@ -6,6 +6,7 @@ import { OfflineEncryptedRecordStore } from './offline-record-store'
 import { maxSyncOperations, reconcileOperations, type SyncState } from './sync-operations'
 import { offlineKeys as exact, offlineInteger as integer, offlineTime as utc } from './offline-capture-contract'
 import { validEvidence, executionStates, evidenceKinds, type Evidence, type EvidenceKind, type ExecutionState } from './work-order-execution-api'
+import { OfflineLeaseClock, type OfflineLeaseState } from './offline-lease-clock'
 
 // DEV-057 / T-S8-006 work order offline execution evidence. Same protocol as the shared offline
 // application (DEV-033..035): server-owned enrollment, nonextractable AES-GCM sealed IndexedDB records,
@@ -90,11 +91,11 @@ const slotOf = (c: Pick<WorkOrderOfflineContext, 'tenantId' | 'actorId' | 'vesse
 // exposes no plaintext until current online renewal and key proof; captures persist encrypted first.
 export class WorkOrderOfflineApplication {
   private closed = false
-  private constructor(readonly context: WorkOrderOfflineContext, private keys: KeySlot, private slot: string, private store: OfflineEncryptedRecordStore, private started: number) {}
+  private constructor(readonly context: WorkOrderOfflineContext, private keys: KeySlot, private slot: string, private store: OfflineEncryptedRecordStore, private started: OfflineLeaseClock) {}
   static async authorize(vessel: string, workOrder: string, enrollment: string | null, signal: AbortSignal) {
     const user = await session(signal)
     if (!user.authenticated || !isGuid(user.actorId) || !isGuid(user.tenantId) || !user.csrfToken || enrollment !== null && !isGuid(enrollment)) throw new ApiError(401)
-    const started = performance.now()
+    const started = OfflineLeaseClock.start()
     const ctx = decodeWorkOrderOfflineContext(await request<unknown>(workOrderOfflineRoot(vessel, workOrder, enrollment ? `/${enrollment}/renew` : ''), signal,
       { method: 'POST', headers: { 'X-CSRF-TOKEN': user.csrfToken } }), vessel, workOrder)
     if (ctx.actorId !== user.actorId || ctx.tenantId !== user.tenantId || signal.aborted) throw new ApiError(403)
@@ -122,8 +123,11 @@ export class WorkOrderOfflineApplication {
       return app
     } catch (error) { app.close(); throw error }
   }
-  active() { return !this.closed && this.remaining() > 0 }
-  remaining() { return Math.max(0, Math.min(Date.parse(this.context.expiresAt), Date.parse(this.context.retainUntil)) - Date.parse(this.context.serverTime) - (performance.now() - this.started)) }
+  active() { return this.leaseState() === 'active' }
+  private lifetime() { return Math.min(Date.parse(this.context.expiresAt), Date.parse(this.context.retainUntil)) - Date.parse(this.context.serverTime) }
+  // OFF-01: monotonic AND wall elapsed time; a disagreement closes writes until online refresh.
+  leaseState(): OfflineLeaseState | 'closed' { return this.closed ? 'closed' : this.started.state(this.lifetime()) }
+  remaining() { return this.started.remaining(this.lifetime()) }
   private requireActive() { if (!this.active()) throw new Error('reauthorization_required_data_retained') }
   private aad(commandId: string) {
     const c = this.context

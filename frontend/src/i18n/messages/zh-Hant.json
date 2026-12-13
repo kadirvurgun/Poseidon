@@ -1,5 +1,14 @@
 {
   "copies": {
+    "OfflineAuthorityBadge_tsx_copy": {
+      "title": "離線授權副本",
+      "open": "離線寫入開放至 {{until}}（約剩 {{minutes}} 分鐘）。",
+      "synced": "最近同步的授權副本：{{at}}",
+      "expired": "離線租約已過期：唯讀。待處理記錄會保留；請連線並續期後再寫入。",
+      "clock": "裝置時鐘已變更或裝置曾休眠：離線寫入已關閉，需連線重新整理。",
+      "notEntitled": "您無權執行此操作（最近同步的授權副本：{{at}}）。",
+      "none": "此裝置上沒有離線授權副本：離線寫入已關閉。"
+    },
     "ShipOpsLifecyclePanel_tsx_copy": {
       "sofTitle": "Statement of Facts 定稿",
       "sofIntro": "定稿是經指定的船長、大副或輪機長作出的明確人工行為。它記錄由誰、何時、職務與原因。它是內部的：不是簽署，也不是外部協議。",

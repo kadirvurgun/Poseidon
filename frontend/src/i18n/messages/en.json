@@ -1,5 +1,14 @@
 {
   "copies": {
+    "OfflineAuthorityBadge_tsx_copy": {
+      "title": "Offline authority copy",
+      "open": "Offline writes open until {{until}} (about {{minutes}} min left).",
+      "synced": "Last synchronized authority copy: {{at}}",
+      "expired": "Offline lease expired: read only. Pending records are kept; go online and renew to write.",
+      "clock": "Device clock changed or the device slept: offline writes are closed until an online refresh.",
+      "notEntitled": "You are not authorized for this action (last synchronized authority copy: {{at}}).",
+      "none": "No offline authority copy on this device: offline writes are closed."
+    },
     "ShipOpsLifecyclePanel_tsx_copy": {
       "sofTitle": "Statement of Facts finalization",
       "sofIntro": "Finalization is an explicit human act by an appointed Master, Chief Officer or Chief Engineer. It records who finalized, when, the duty and the reason. It is internal: not a signature and not an external agreement.",

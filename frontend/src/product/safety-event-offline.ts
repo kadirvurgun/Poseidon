@@ -5,6 +5,7 @@ import { openOfflineRecord, sealOfflineRecord } from './offline-cipher'
 import { OfflineEncryptedRecordStore } from './offline-record-store'
 import { offlineKeys as exact, offlineInteger as integer, offlineTime as utc } from './offline-capture-contract'
 import type { DraftFields } from './safety-events-api'
+import { OfflineLeaseClock, type OfflineLeaseState } from './offline-lease-clock'
 
 // DEV-060 offline near-miss capture. Same protocol as the shared offline application (DEV-033..035): server-owned
 // enrollment, nonextractable AES-GCM sealed IndexedDB records, P-256 key proof and signed idempotent replay. Only a
@@ -45,11 +46,11 @@ const slotOf = (c: Pick<SafetyOfflineContext, 'tenantId' | 'actorId' | 'vesselId
 
 export class SafetyEventOfflineApplication {
   private closed = false
-  private constructor(readonly context: SafetyOfflineContext, private keys: KeySlot, private slot: string, private store: OfflineEncryptedRecordStore, private started: number) {}
+  private constructor(readonly context: SafetyOfflineContext, private keys: KeySlot, private slot: string, private store: OfflineEncryptedRecordStore, private started: OfflineLeaseClock) {}
   static async authorize(vessel: string, enrollment: string | null, signal: AbortSignal) {
     const user = await session(signal)
     if (!user.authenticated || !isGuid(user.actorId) || !isGuid(user.tenantId) || !user.csrfToken || enrollment !== null && !isGuid(enrollment)) throw new ApiError(401)
-    const started = performance.now()
+    const started = OfflineLeaseClock.start()
     const ctx = decodeSafetyOfflineContext(await request<unknown>(safetyOfflineRoot(vessel, enrollment ? `/${enrollment}/renew` : ''), signal,
       { method: 'POST', headers: { 'X-CSRF-TOKEN': user.csrfToken } }), vessel)
     if (ctx.actorId !== user.actorId || ctx.tenantId !== user.tenantId || signal.aborted) throw new ApiError(403)
@@ -75,8 +76,11 @@ export class SafetyEventOfflineApplication {
       return app
     } catch (error) { app.close(); throw error }
   }
-  active() { return !this.closed && this.remaining() > 0 }
-  remaining() { return Math.max(0, Math.min(Date.parse(this.context.expiresAt), Date.parse(this.context.retainUntil)) - Date.parse(this.context.serverTime) - (performance.now() - this.started)) }
+  active() { return this.leaseState() === 'active' }
+  private lifetime() { return Math.min(Date.parse(this.context.expiresAt), Date.parse(this.context.retainUntil)) - Date.parse(this.context.serverTime) }
+  // OFF-01: monotonic AND wall elapsed time; a disagreement closes writes until online refresh.
+  leaseState(): OfflineLeaseState | 'closed' { return this.closed ? 'closed' : this.started.state(this.lifetime()) }
+  remaining() { return this.started.remaining(this.lifetime()) }
   private requireActive() { if (!this.active()) throw new Error('reauthorization_required_data_retained') }
   private aad(commandId: string) {
     const c = this.context

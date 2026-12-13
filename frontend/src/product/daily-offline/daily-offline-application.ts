@@ -8,6 +8,7 @@ import { offlineKeys as exact } from '../offline-capture-contract'
 import type { DailyKind, DailyFields } from '../daily-report-fields'
 import { badDailyOffline as bad, decodeDailyOfflineContext, decodeDailyCapture, decodeDailyOutcome, decodeDailyConflict, utc,
   type DailyOfflineContext, type DailyPending, type DailyConflict, type DailyInventoryItem, type DailyOfflineOutcome } from './daily-offline-contract'
+import { OfflineLeaseClock, type OfflineLeaseState } from '../offline-lease-clock'
 
 export const dailyCipherContext = (context: DailyOfflineContext, commandId: string) => ({
   tenantId: context.tenantId, actorId: context.actorId, vesselId: context.vesselId, deviceId: context.deviceId,
@@ -34,14 +35,14 @@ export class DailyOfflineApplication {
   private channel: BroadcastChannel
   private withdrawn?: () => void
   private constructor(readonly context: DailyOfflineContext, private keys: KeySlot, private slot: string,
-    private store: OfflineEncryptedRecordStore, private started: number, private boundary: string) {
+    private store: OfflineEncryptedRecordStore, private started: OfflineLeaseClock, private boundary: string) {
     this.channel = new BroadcastChannel('poseidon.daily-offline.authorization.v1')
     this.channel.onmessage = e => { if (e.data?.boundary === boundary && e.data?.type === 'withdraw') { this.close(false); this.withdrawn?.() } }
     this.channel.postMessage({ boundary, type: 'withdraw' })
   }
   static async authorize(kind: DailyKind, vessel: string, record: string, enrollment: string | null, signal: AbortSignal) {
     const user = await session(signal); if (!user.authenticated || !isGuid(user.actorId) || !isGuid(user.tenantId) || !user.csrfToken || enrollment !== null && !isGuid(enrollment)) throw new ApiError(401)
-    const started = performance.now()
+    const started = OfflineLeaseClock.start()
     const ctx = decodeDailyOfflineContext(await request<unknown>(dailyOfflineRoot(kind, vessel, record, enrollment ? `/${enrollment}/renew` : ''), signal,
       { method: 'POST', headers: { 'X-CSRF-TOKEN': user.csrfToken } }), kind, vessel, record)
     if (ctx.actorId !== user.actorId || ctx.tenantId !== user.tenantId || signal.aborted) throw new ApiError(403)
@@ -77,8 +78,11 @@ export class DailyOfflineApplication {
       app.requireActive(); return app
     } catch (error) { app.close(); throw error }
   }
-  active() { return !this.closed && performance.now() >= this.started && this.remaining() > 0 }
-  remaining() { return Math.max(0, Math.min(Date.parse(this.context.expiresAt), Date.parse(this.context.retainUntil)) - Date.parse(this.context.serverTime) - (performance.now() - this.started)) }
+  active() { return this.leaseState() === 'active' }
+  private lifetime() { return Math.min(Date.parse(this.context.expiresAt), Date.parse(this.context.retainUntil)) - Date.parse(this.context.serverTime) }
+  // OFF-01: monotonic AND wall elapsed time; a disagreement closes writes until online refresh.
+  leaseState(): OfflineLeaseState | 'closed' { return this.closed ? 'closed' : this.started.state(this.lifetime()) }
+  remaining() { return this.started.remaining(this.lifetime()) }
   private requireActive() { if (!this.active()) throw new Error('reauthorization_required_data_retained') }
   private aad(commandId: string) { return dailyCipherContext(this.context, commandId) }
   private async reserve() {

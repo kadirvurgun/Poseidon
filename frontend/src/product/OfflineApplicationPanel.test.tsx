@@ -14,7 +14,7 @@ const props = { vessel, assignment, language: 'en' as const, onDirty: vi.fn() }
 const pending = { commandId: command, revision: 1, body: '{"frozen":"synthetic"}' }
 let app: ReturnType<typeof application>
 function application() {
-  return { context: { id: enrollment, watchGroups: ['SYNTHETIC-A', 'SYNTHETIC-B'] }, active: vi.fn(() => true), remaining: vi.fn(() => 3600000), close: vi.fn(), onWithdraw: vi.fn(),
+  return { context: { id: enrollment, watchGroups: ['SYNTHETIC-A', 'SYNTHETIC-B'], authority: { grants: ['crew.read', 'crew.write', 'read', 'vessel.edit', 'write.attribution'], vesselId: '11111111-1111-4111-8111-111111111111', issuedAt: '2026-11-04T12:00:00Z', notAfter: '2026-11-04T13:00:00Z', policyVersion: 'synthetic', digest: 'A'.repeat(64) } }, leaseState: vi.fn(() => 'active'), active: vi.fn(() => true), remaining: vi.fn(() => 3600000), close: vi.fn(), onWithdraw: vi.fn(),
     captures: vi.fn().mockResolvedValue([]), snapshot: vi.fn().mockResolvedValue({ watchGroup: null, baseVersion: 7, revision: 1 }),
     capture: vi.fn().mockResolvedValue(command), replay: vi.fn().mockResolvedValue({ result: 'Committed' }),
     history: vi.fn().mockResolvedValue({ items: [], offset: 0, hasMore: false }), conflict: vi.fn(), discard: vi.fn().mockResolvedValue(undefined), revoke: vi.fn().mockResolvedValue(undefined) }
@@ -214,5 +214,50 @@ describe('OFFLINE-APPLICATION-01 real workspace consumer (AUTHORED / NOT RUN)', 
     expect(app.history).toHaveBeenLastCalledWith(expect.any(AbortSignal), 25)
     await waitFor(() => expect(screen.getByRole('button', { name: 'Next synchronization history' })).toBeDisabled())
     expect(screen.getByRole('button', { name: 'Previous synchronization history' })).toBeEnabled()
+  })
+})
+
+describe('OFF-01 offline authority copy and clock sanity in the crew panel', () => {
+  it('shows the last synchronized copy and keeps capture closed when the copy lacks the write grant', async () => {
+    app.context.authority = { ...app.context.authority, grants: ['crew.read', 'read', 'vessel.edit', 'write.attribution'] }
+    render(<OfflineApplicationPanel {...props} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Authorize / renew / recover' }))
+    const alert = await screen.findByText(/You are not authorized for this action \(last synchronized authority copy:/)
+    expect(alert).toHaveAttribute('role', 'alert')
+    expect(screen.getByRole('button', { name: 'Capture encrypted draft' })).toBeDisabled()
+    expect(screen.queryByText('Encrypted capture available for this authorization.')).not.toBeInTheDocument()
+    expect(app.capture).not.toHaveBeenCalled()
+  })
+  it('an entitled active copy shows open writes with the last synchronized time', async () => {
+    render(<OfflineApplicationPanel {...props} />); await authorize()
+    expect(screen.getByText(/Offline writes open until/)).toHaveAttribute('role', 'status')
+    expect(screen.getByText(/Last synchronized authority copy:/)).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Capture encrypted draft' })).toBeEnabled()
+  })
+  it('a monotonic/wall clock disagreement withdraws writes and explains why until online refresh', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    try {
+      render(<OfflineApplicationPanel {...props} />); await authorize()
+      app.leaseState.mockReturnValue('clock_mismatch')
+      act(() => { vi.advanceTimersByTime(1000) })
+      expect(screen.queryByLabelText('Offline draft watch group')).not.toBeInTheDocument()
+      expect(screen.getByText(/Device clock changed or the device slept/)).toHaveAttribute('role', 'alert')
+      expect(app.close).toHaveBeenCalled(); expect(app.discard).not.toHaveBeenCalled(); expect(mock.authorize).toHaveBeenCalledOnce()
+    } finally { vi.useRealTimers() }
+  })
+  it('an expired lease shows the read-only expired state, never ready', async () => {
+    vi.useFakeTimers(); app.remaining.mockReturnValue(100)
+    try {
+      render(<OfflineApplicationPanel {...props} />)
+      await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Authorize / renew / recover' })) })
+      app.leaseState.mockReturnValue('expired')
+      act(() => { vi.advanceTimersByTime(100) })
+      expect(screen.getByText(/Offline lease expired: read only/)).toHaveAttribute('role', 'alert')
+      expect(screen.queryByText('Encrypted capture available for this authorization.')).not.toBeInTheDocument()
+    } finally { vi.useRealTimers() }
+  })
+  it('before any authorization no copy is shown as ready', () => {
+    render(<OfflineApplicationPanel {...props} />)
+    expect(screen.getByText('No offline authority copy on this device: offline writes are closed.')).toHaveAttribute('role', 'alert')
   })
 })

@@ -6,6 +6,7 @@ import { OfflineEncryptedRecordStore } from './offline-record-store'
 import { offlineKeys as exact, offlineInteger as integer, offlineTime as utc } from './offline-capture-contract'
 import { decodeRenewalContent } from './certificates-api'
 import type { CertificateRenewalContent } from './certificate-content'
+import { OfflineLeaseClock, type OfflineLeaseState } from './offline-lease-clock'
 
 // S10 WP-C DEV-066 (18.01 sheet:Backlog/row:67) pilot offline journey flow 1: certificate renewal draft.
 // Same protocol as the shared offline application (DEV-033..035) and the DEV-057 work order namespace:
@@ -93,11 +94,11 @@ const slotOf = (c: Pick<RenewalOfflineContext, 'tenantId' | 'actorId' | 'vesselI
 
 export class RenewalOfflineApplication {
   private closed = false
-  private constructor(readonly context: RenewalOfflineContext, private keys: KeySlot, private slot: string, private store: OfflineEncryptedRecordStore, private started: number) {}
+  private constructor(readonly context: RenewalOfflineContext, private keys: KeySlot, private slot: string, private store: OfflineEncryptedRecordStore, private started: OfflineLeaseClock) {}
   static async authorize(vessel: string, renewal: string, enrollment: string | null, signal: AbortSignal) {
     const user = await session(signal)
     if (!user.authenticated || !isGuid(user.actorId) || !isGuid(user.tenantId) || !user.csrfToken || enrollment !== null && !isGuid(enrollment)) throw new ApiError(401)
-    const started = performance.now()
+    const started = OfflineLeaseClock.start()
     const ctx = decodeRenewalOfflineContext(await request<unknown>(renewalOfflineRoot(vessel, renewal, enrollment ? `/${enrollment}/renew` : ''), signal,
       { method: 'POST', headers: { 'X-CSRF-TOKEN': user.csrfToken } }), vessel, renewal)
     if (ctx.actorId !== user.actorId || ctx.tenantId !== user.tenantId || signal.aborted) throw new ApiError(403)
@@ -125,8 +126,11 @@ export class RenewalOfflineApplication {
       return app
     } catch (error) { app.close(); throw error }
   }
-  active() { return !this.closed && this.remaining() > 0 }
-  remaining() { return Math.max(0, Math.min(Date.parse(this.context.expiresAt), Date.parse(this.context.retainUntil)) - Date.parse(this.context.serverTime) - (performance.now() - this.started)) }
+  active() { return this.leaseState() === 'active' }
+  private lifetime() { return Math.min(Date.parse(this.context.expiresAt), Date.parse(this.context.retainUntil)) - Date.parse(this.context.serverTime) }
+  // OFF-01: monotonic AND wall elapsed time; a disagreement closes writes until online refresh.
+  leaseState(): OfflineLeaseState | 'closed' { return this.closed ? 'closed' : this.started.state(this.lifetime()) }
+  remaining() { return this.started.remaining(this.lifetime()) }
   private requireActive() { if (!this.active()) throw new Error('reauthorization_required_data_retained') }
   private aad(commandId: string) {
     const c = this.context

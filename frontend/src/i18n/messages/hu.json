@@ -1,5 +1,14 @@
 {
   "copies": {
+    "OfflineAuthorityBadge_tsx_copy": {
+      "title": "Offline jogosultsági másolat",
+      "open": "Offline írás engedélyezve eddig: {{until}} (kb. {{minutes}} perc van hátra).",
+      "synced": "Utoljára szinkronizált jogosultsági másolat: {{at}}",
+      "expired": "Az offline bérlet lejárt: csak olvasás. A függő rekordok megmaradnak; az íráshoz menjen online és újítsa meg.",
+      "clock": "Az eszköz órája megváltozott vagy az eszköz alvó módban volt: az offline írás online frissítésig zárva.",
+      "notEntitled": "Nincs jogosultsága ehhez a művelethez (utoljára szinkronizált jogosultsági másolat: {{at}}).",
+      "none": "Ezen az eszközön nincs offline jogosultsági másolat: az offline írás zárva."
+    },
     "ShipOpsLifecyclePanel_tsx_copy": {
       "sofTitle": "Statement of Facts véglegesítése",
       "sofIntro": "A véglegesítés egy kijelölt kapitány, első tiszt vagy gépüzemvezető kifejezett emberi cselekménye. Rögzíti, ki, mikor, milyen beosztásban és miért. Belső: nem aláírás és nem külső megállapodás.",

@@ -8,6 +8,9 @@ import { orderReplayQueue, type SyncState } from './sync-operations';
 import { useEffectEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError } from './api';
 import { OfflineConflictReview, type OfflineConflictResolution, type OfflineConflictValue } from './OfflineConflictReview';
+import { OfflineAuthorityBadge } from './OfflineAuthorityBadge';
+import { crewOfflineWriteGrants, offlineAuthorityAllows, type OfflineAuthoritySnapshot } from './offline-authority';
+import type { OfflineLeaseState } from './offline-lease-clock';
 import { OfflineApplication, inventory, discardLostCaptures, prepareOfflineShell, type OfflineInventory, type PendingCapture, type OfflineConflictDetail, type OfflineOutcome } from './offline-application';
 export function OfflineApplicationPanel({ vessel, assignment, language, onDirty }: {
     vessel: string;
@@ -30,6 +33,9 @@ export function OfflineApplicationPanel({ vessel, assignment, language, onDirty 
     const [historyOffset, setHistoryOffset] = useState(0), [historyMore, setHistoryMore] = useState(false);
     const [confirmDiscard, setConfirmDiscard] = useState(false), [uncertain, setUncertain] = useState(false);
     const [lease, setLease] = useState(0);
+    // OFF-01: last synchronized authority copy and why offline writes closed (expiry / clock mismatch).
+    const [lastAuthority, setLastAuthority] = useState<OfflineAuthoritySnapshot | null>(null);
+    const [leaseState, setLeaseState] = useState<OfflineLeaseState | 'closed' | null>(null), [leaseRemaining, setLeaseRemaining] = useState(0);
     // DEV-034 reconnect reconciliation states; never persisted, never shown as saved.
     const [syncStates, setSyncStates] = useState<ReadonlyMap<string, SyncState>>(new Map());
     const [authorizedContext, setAuthorizedContext] = useState<OfflineApplication['context'] | null>(null);
@@ -49,6 +55,7 @@ export function OfflineApplicationPanel({ vessel, assignment, language, onDirty 
         setHistoryMore(false);
         setSnapshot(null);
         setStatus('retained');
+        setLeaseState(previous => previous === 'active' ? 'closed' : previous);
         // Unsaved in-memory editor is retained while hidden, but never exposed after scope remount.
     }, []);
     useEffect(() => { onDirty(dirty || busy); return () => onDirty(false); }, [dirty, busy, onDirty]);
@@ -65,6 +72,9 @@ export function OfflineApplicationPanel({ vessel, assignment, language, onDirty 
                 withdraw();
         };
         const synchronizeHint = () => {
+            // OFF-01: expiry or a monotonic/wall clock disagreement (sleep, clock change) closes writes until online refresh.
+            const current = app.current, state = current?.leaseState();
+            if (current && state && state !== 'active') { setLeaseState(state); withdraw(); }
             const currentOnline = navigator.onLine;
             const reconnected = currentOnline && !observedOnline;
             observedOnline = currentOnline;
@@ -94,9 +104,13 @@ export function OfflineApplicationPanel({ vessel, assignment, language, onDirty 
         if (!active || !authorized)
             return;
         // This timer WITHDRAWS expired access. It never contacts the server or renews authorization.
-        const timer = setTimeout(() => { if (app.current === authorized)
-            withdraw(); }, authorized.remaining());
-        return () => clearTimeout(timer);
+        const timer = setTimeout(() => { if (app.current === authorized) {
+            const state = authorized.leaseState();
+            setLeaseState(state === 'active' ? 'expired' : state);
+            withdraw();
+        } }, authorized.remaining());
+        const tick = window.setInterval(() => { if (app.current === authorized) setLeaseRemaining(authorized.remaining()); }, 30000);
+        return () => { clearTimeout(timer); window.clearInterval(tick); };
     }, [active, lease, withdraw]);
     async function run(work: (signal: AbortSignal, current: number) => Promise<void>) {
         if (busy)
@@ -171,6 +185,9 @@ export function OfflineApplicationPanel({ vessel, assignment, language, onDirty 
         }
         app.current = value;
         setAuthorizedContext(value.context);
+        setLastAuthority(value.context.authority);
+        setLeaseState(value.leaseState());
+        setLeaseRemaining(value.remaining());
         setSelected(value.context.id);
         setCaptures(rows);
         setSyncStates(reconciled);
@@ -255,6 +272,10 @@ export function OfflineApplicationPanel({ vessel, assignment, language, onDirty 
         }
     });
     const live = active && authorizedContext !== null;
+    // The last synchronized authority copy must allow the write; UNKNOWN/missing is never "ready".
+    const entitled = live && offlineAuthorityAllows(authorizedContext.authority, crewOfflineWriteGrants);
+    const authorityView = { authority: live ? authorizedContext.authority : lastAuthority, lease: leaseState,
+        allowed: entitled, remainingMs: live ? leaseRemaining : 0 };
     const before: OfflineConflictValue = conflict?.base.kind === 'known' && typeof conflict.base.text === 'string' ? { kind: 'known', text: conflict.base.text }
         : conflict?.base.kind === 'missing' ? { kind: 'missing' } : conflict?.base.kind === 'withheld' ? { kind: 'withheld' } : { kind: 'unknown' };
     const displayedConflict = conflict ? { ...conflict, fields: conflict.fields.map(field => field.key === 'watch_group' ? { ...field, before } : field) } : null;
@@ -267,11 +288,12 @@ export function OfflineApplicationPanel({ vessel, assignment, language, onDirty 
     return <section className="offline-workspace" aria-label={localizedText(en, "pairs.m_bd180a669347ef89")}>
     <h2>{localizedText(en, "pairs.m_bd180a669347ef89")}</h2>
     <p>{localizedText(en, "pairs.m_9470d5c16338e443")}</p>
-    <p role="status">{status === 'ready' && live ? (localizedText(en, "pairs.m_837552dcbf5b818c"))
+    <p role="status">{status === 'ready' && entitled ? (localizedText(en, "pairs.m_837552dcbf5b818c"))
             : status === 'denied' ? (localizedText(en, "pairs.m_a868e311619c3e44"))
                 : status === 'keyLost' ? (localizedText(en, "pairs.m_628a5203868d75fb"))
                     : status === 'failed' ? (localizedText(en, "pairs.m_1bdf5c0cb043fd87"))
                         : (localizedText(en, "pairs.m_88faf19f28e48ece"))}</p>
+    <OfflineAuthorityBadge view={authorityView} language={language}/>
     <a href={signInPath(`/app/crew-roster/${vessel}/crew-profile/${assignment}`)}>{localizedText(en, "pairs.m_e3f876bc9c438b22")}</a>
     <Button variant="outline" disabled={!online || busy || dirty} onClick={() => void refresh()}>{localizedText(en, "pairs.m_9b91db9e2565d151")}</Button>
     <EnterpriseToolbar><label>{localizedText(en, "pairs.m_06191e7d9dfa7125")}<select value={selected} disabled={busy || dirty} onChange={e => { withdraw(); setSelected(e.target.value); }}>
@@ -285,7 +307,7 @@ export function OfflineApplicationPanel({ vessel, assignment, language, onDirty 
       <label>{localizedText(en, "pairs.m_ea6ab47f16ab30fc")}<select value={watch} disabled={busy} onChange={e => { setWatch(e.target.value); setDirty(true); }}>
         <option value="">{localizedText(en, "pairs.m_a5a7675bd7000dbd")}</option>{authorizedContext?.watchGroups.map(v => <option key={v}>{v}</option>)}
       </select></label>
-      <EnterpriseActions aria-label={localizedText(en, "pairs.m_04ba784116a2cf40")}><Button variant="outline" disabled={busy} onClick={() => { setWatch(snapshot.watchGroup ?? ''); setDirty(false); }}>{localizedText(en, "pairs.m_391bd1f8046032b2")}</Button><Button disabled={busy} onClick={() => void capture()}>{localizedText(en, "pairs.m_6935dec4c224fffd")}</Button></EnterpriseActions>
+      <EnterpriseActions aria-label={localizedText(en, "pairs.m_04ba784116a2cf40")}><Button variant="outline" disabled={busy} onClick={() => { setWatch(snapshot.watchGroup ?? ''); setDirty(false); }}>{localizedText(en, "pairs.m_391bd1f8046032b2")}</Button><Button disabled={busy || !entitled} onClick={() => void capture()}>{localizedText(en, "pairs.m_6935dec4c224fffd")}</Button></EnterpriseActions>
       <OfflineQueueSummary captures={captures} language={language}/><ul className="offline-capture-list" aria-label={localizedText(en, "pairs.m_dccad8ac57ececd7")}>{captures.map((row, index) => { const order = replayOrder.get(row.commandId); return <li key={row.commandId}>
         {localizedText(en, "pairs.m_78fd146a51f0c965")} {index + 1} · {row.outcome?.result ?? (localizedText(en, "pairs.m_e2f96a34d108961d"))}
         <OfflineCaptureMetadata capture={row} language={language}/><EnterpriseActions align="start" aria-label={localizedText(en, "pairs.m_6554165b4d2b56b4")}>

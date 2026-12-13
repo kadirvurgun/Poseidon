@@ -1,5 +1,14 @@
 {
   "copies": {
+    "OfflineAuthorityBadge_tsx_copy": {
+      "title": "Offline-käyttöoikeuskopio",
+      "open": "Offline-kirjoitus sallittu {{until}} asti (noin {{minutes}} min jäljellä).",
+      "synced": "Viimeksi synkronoitu käyttöoikeuskopio: {{at}}",
+      "expired": "Offline-käyttöaika päättyi: vain luku. Odottavat tietueet säilyvät; kirjoittaaksesi siirry verkkoon ja uusi.",
+      "clock": "Laitteen kello muuttui tai laite oli lepotilassa: offline-kirjoitus on suljettu verkossa tehtävään päivitykseen asti.",
+      "notEntitled": "Sinulla ei ole oikeutta tähän toimintoon (viimeksi synkronoitu käyttöoikeuskopio: {{at}}).",
+      "none": "Tällä laitteella ei ole offline-käyttöoikeuskopiota: offline-kirjoitus on suljettu."
+    },
     "ShipOpsLifecyclePanel_tsx_copy": {
       "sofTitle": "Statement of Factsin viimeistely",
       "sofIntro": "Viimeistely on nimetyn päällikön, yliperämiehen tai konepäällikön nimenomainen ihmisen toimi. Siitä kirjataan kuka, milloin, tehtävä ja syy. Se on sisäinen: ei allekirjoitus eikä ulkoinen sopimus.",

@@ -1,5 +1,14 @@
 {
   "copies": {
+    "OfflineAuthorityBadge_tsx_copy": {
+      "title": "Çevrimdışı yetki kopyası",
+      "open": "Çevrimdışı yazma {{until}} saatine kadar açık (yaklaşık {{minutes}} dk kaldı).",
+      "synced": "Son senkron yetki kopyası: {{at}}",
+      "expired": "Çevrimdışı kira süresi doldu: yalnız okuma. Bekleyen kayıtlar korunur; yazmak için çevrimiçi olup yenileyin.",
+      "clock": "Cihaz saati değişti veya cihaz uyku modundaydı: çevrimiçi yenilemeye kadar çevrimdışı yazma kapalı.",
+      "notEntitled": "Bu işlem için yetkiniz yok (son senkron yetki kopyası: {{at}}).",
+      "none": "Bu cihazda çevrimdışı yetki kopyası yok: çevrimdışı yazma kapalı."
+    },
     "ShipOpsLifecyclePanel_tsx_copy": {
       "sofTitle": "Statement of Facts kesinleştirme",
       "sofIntro": "Kesinleştirme, atanmış Kaptan, Birinci Zabit veya Başmühendisin açık bir insan eylemidir. Kimin, ne zaman, hangi görevle ve hangi gerekçeyle kesinleştirdiğini kaydeder. İçseldir: imza ya da dış mutabakat değildir.",
