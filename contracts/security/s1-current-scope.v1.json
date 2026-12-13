@@ -30,9 +30,9 @@
     "TenantPerson",
     "Unresolved"
   ],
-  "mutationRouteTemplates": 631,
-  "criticalRouteTemplates": 594,
-  "criticalOperations": 619,
+  "mutationRouteTemplates": 635,
+  "criticalRouteTemplates": 598,
+  "criticalOperations": 623,
   "scopeMeaning": "Current exposed HTTP command surface, including aliases. Counts are authoring definitions until actual EndpointDataSource drift and real audit observations pass the phase gate. Technical codes describe accepted commands, never human justification or safety authority.",
   "operations": [
     {"operationId": "MeasurementPointSave", "method": "POST", "routePattern": "/api/v1/equipment-hierarchy/{vessel:guid}/measurement-points", "family": "Maintenance", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "MeasurementCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
@@ -1252,6 +1252,74 @@
       "operationId": "DeletePartCatalogItem",
       "method": "DELETE",
       "routePattern": "/api/v1/part-catalog/{id:guid}",
+      "family": "Directory",
+      "scope": "Tenant",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "DirectoryWrite",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "CreateTrainingType",
+      "method": "POST",
+      "routePattern": "/api/v1/training-types",
+      "family": "Directory",
+      "scope": "Tenant",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "DirectoryWrite",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "UpdateTrainingType",
+      "method": "PUT",
+      "routePattern": "/api/v1/training-types/{id:guid}",
+      "family": "Directory",
+      "scope": "Tenant",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "DirectoryWrite",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "ChangeTrainingTypeStatus",
+      "method": "POST",
+      "routePattern": "/api/v1/training-types/{id:guid}/status",
+      "family": "Directory",
+      "scope": "Tenant",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "DirectoryWrite",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "DeleteTrainingType",
+      "method": "DELETE",
+      "routePattern": "/api/v1/training-types/{id:guid}",
       "family": "Directory",
       "scope": "Tenant",
       "kind": "CriticalWrite",

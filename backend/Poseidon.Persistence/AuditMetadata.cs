@@ -59,6 +59,9 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             // MD-04 tenant part catalog and its receipts (a delete receipt outlives its row).
             PartCatalogItem => "Tenant",
             CommandReceipt r when PartCatalogReceiptActions.Contains(r.Action) => "Tenant",
+            // MD-03 tenant training type catalog and its receipts (a delete receipt outlives its row).
+            TrainingType => "Tenant",
+            CommandReceipt r when TrainingTypeReceiptActions.Contains(r.Action) => "Tenant",
             // IDENTITY-LOCAL-01 WP-D: identity administration receipts (job titles, account profiles, user groups, identity policy, tenancy).
             CommandReceipt r when IdentityReceiptActions.Contains(r.Action) => "Tenant",
             CompetenceDefinition or CompetenceDefinitionRevision => "Tenant",
@@ -102,6 +105,8 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
         "PlatformSettingSave", "PlatformTenantCreate", "PlatformTenantUpdate"];
 
     internal static readonly string[] PartCatalogReceiptActions = ["PartCatalogCreate", "PartCatalogUpdate", "PartCatalogStatusChange", "PartCatalogDelete"];
+
+    internal static readonly string[] TrainingTypeReceiptActions = ["TrainingTypeCreate", "TrainingTypeUpdate", "TrainingTypeStatusChange", "TrainingTypeDelete"];
 
     internal static readonly string[] FleetClassificationReceiptActions = ["FleetGroupCreate", "FleetGroupUpdate", "FleetGroupStatusChange", "FleetGroupDelete",
         "VesselTypeCreate", "VesselTypeUpdate", "VesselTypeStatusChange", "VesselTypeDelete"];
@@ -1001,6 +1006,22 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             if (part.StatusReason != null || entry.State == EntityState.Modified && entry.Property(nameof(PartCatalogItem.StatusReason)).IsModified)
                 partFields.Add(Field("StatusReason", null, null, "ValuesWithheld"));
             return new(null, part.Id, "PartCatalogItem", priorRevision, entry.State == EntityState.Deleted ? null : part.Revision, Fields([.. partFields]));
+        }
+        // MD-03 tenant training type catalog: closed status, closed category and revision only; code, name, validity, notes and reason are withheld.
+        if (entry.Entity is TrainingType training)
+        {
+            long? priorRevision = entry.State == EntityState.Added ? null : (long)entry.Property(nameof(TrainingType.Revision)).OriginalValue!;
+            var trainingFields = new List<object> {
+                Field("TrainingTypeStatus", entry.State == EntityState.Added ? null : Closed((string)entry.Property(nameof(TrainingType.Status)).OriginalValue!, TrainingTypeStorage.Statuses),
+                    entry.State == EntityState.Deleted ? null : Closed(training.Status, TrainingTypeStorage.Statuses)),
+                Field("TrainingCategory", entry.State == EntityState.Added ? null : Closed((string)entry.Property(nameof(TrainingType.Category)).OriginalValue!, TrainingTypeStorage.Categories),
+                    entry.State == EntityState.Deleted ? null : Closed(training.Category, TrainingTypeStorage.Categories)),
+                Field("Revision", priorRevision == null ? null : Number(priorRevision.Value), entry.State == EntityState.Deleted ? null : Number(training.Revision)),
+                Field("Content", null, null, "ValuesWithheld"),
+                Field("Binding", entry.State == EntityState.Added ? null : "OwnerReference", "OwnerReference") };
+            if (training.StatusReason != null || entry.State == EntityState.Modified && entry.Property(nameof(TrainingType.StatusReason)).IsModified)
+                trainingFields.Add(Field("StatusReason", null, null, "ValuesWithheld"));
+            return new(null, training.Id, "TrainingType", priorRevision, entry.State == EntityState.Deleted ? null : training.Revision, Fields([.. trainingFields]));
         }
         // MD-02 tenant catalogs: closed status/kind and owner ids only; code, name, description and reason texts are withheld.
         if (entry.Entity is FleetGroup or VesselType)

@@ -196,6 +196,8 @@ public static class WorkspaceEndpoints
             // MD-01: the vessel and tug definitions list (Tanımlamalar) sits with the company list: tenant-wide readers and managers.
             ? [new("today", "/app/today"), new("companies", "/app/companies"), new("fleet", "/app/fleet"), new("vessel-registry", "/app/vessel-registry"),
                 new("fleet-groups", "/app/fleet-groups"), new("vessel-types", "/app/vessel-types"), new("part-catalog", "/app/part-catalog"),
+                // MD-03: the tenant training type catalog (Tanımlamalar), same readers and managers.
+                new("training-types", "/app/training-types"),
                 // SET-01: the first-time setup checklist, same predicate as GET /api/v1/setup-checklist.
                 new("setup-checklist", "/app/setup-checklist")]
             : [new("today", "/app/today"), new("fleet", "/app/fleet")];
