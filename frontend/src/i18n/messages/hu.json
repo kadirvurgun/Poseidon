@@ -12157,7 +12157,21 @@
       "f_plannedFrom": "Tervezett kezdet",
       "f_plannedTo": "Tervezett vég",
       "f_isolationRequired": "Leválasztás szükséges",
-      "f_gasTestRequired": "Gázmérés szükséges"
+      "f_gasTestRequired": "Gázmérés szükséges",
+      "status_recorded": "Rögzítve a szerveren · offline rögzítve, nem ellenőrzött",
+      "status_rejected": "A szerver elutasította · ezen az eszközön marad",
+      "rejected": "A szerver elutasította ({{code}}). Semmi sem lett alkalmazva. A rekord ezen az eszközön marad: javítsa online és rögzítse újra, vagy dobja el.",
+      "rejectedPredecessor": "Nincs elküldve: a korábbi offline módosítást, amelyre épül, elutasították vagy eldobták. Semmi sem lett alkalmazva. Ellenőrizze: rögzítse újra online az aktuális engedélyen, vagy dobja el.",
+      "rejectedStatus": "A szerver elutasított egy rekordot: semmi sem lett alkalmazva, és ezen az eszközön marad. A sor többi rekordja ettől még elküldésre került. Válassza a megtartást vagy az eldobást.",
+      "syncStopped": "A küldés leállt ({{reason}}). Az el nem küldött rekordok ezen az eszközön maradnak, és a következő kísérletnél kerülnek elküldésre.",
+      "gasTimeInvalid": "A mérés időpontjának a most előtti 24 óra és a most utáni 5 perc közé kell esnie. Semmi sem került a sorba.",
+      "noContentDifference": "A tartalmi mezők azonosak; a szerver példánya más módon változott (pl. új revízió).",
+      "removalsWarning": "Az offline példány alkalmazása eltávolítja ezeket az elemeket, amelyek csak a szerver példányában vannak:",
+      "removalsConfirm": "Ellenőriztem ezeket az elemeket, és elfogadom, hogy kikerülnek az engedélyből.",
+      "f_riskAssessmentId": "Kockázatértékelés",
+      "f_team": "Csapat",
+      "f_hazards": "Veszélyek és intézkedések",
+      "f_equipmentIds": "Berendezés-hivatkozások"
     }
   },
   "pairs": {

@@ -222,7 +222,10 @@
    "primary_source_required": "A hivatalos elfogadás előtt csatolja az elsődleges szöveget (kibocsátó szerv, hely). Enélkül a rekord legfeljebb az „Elvben jóváhagyva” állapotig juthat.",
    "duplicate_imo": "Ez az IMO-szám már egy másik hajónál szerepel. Ellenőrizze a számot vagy a másik hajó adatlapját.",
    "offline_capture_outside_lease": "A rekord az akkor érvényes offline engedélyek egyikén belül sem készült; semmi sem lett alkalmazva.",
-   "offline_authority_withdrawn": "A jogosultságát ehhez az offline művelethez visszavonták; semmi sem lett alkalmazva."
+   "offline_authority_withdrawn": "A jogosultságát ehhez az offline művelethez visszavonták; semmi sem lett alkalmazva.",
+   "offline_permit_exists": "Ezzel az azonosítóval már létezik engedély; az offline vázlat nem jött létre újra.",
+   "offline_predecessor_pending": "Az engedély egy korábbi offline módosítása még nincs rögzítve; az kerül elküldésre először.",
+   "permit_state_locked": "Az engedély jelenlegi állapota nem engedi ezt az offline módosítást; semmi sem lett alkalmazva."
   }
  },
  "code": {

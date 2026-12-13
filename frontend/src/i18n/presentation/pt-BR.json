@@ -222,7 +222,10 @@
    "primary_source_required": "Vincule o texto primário (órgão emissor, referência) antes da adoção formal. Sem ele, o registro pode avançar no máximo até “Aprovado em princípio”.",
    "duplicate_imo": "Este número IMO já está registrado em outro navio. Verifique o número ou o cadastro do outro navio.",
    "offline_capture_outside_lease": "O registro foi capturado fora de qualquer autorização offline válida naquele momento; nada foi aplicado.",
-   "offline_authority_withdrawn": "Sua autorização para esta ação offline foi retirada; nada foi aplicado."
+   "offline_authority_withdrawn": "Sua autorização para esta ação offline foi retirada; nada foi aplicado.",
+   "offline_permit_exists": "Já existe uma permissão com este identificador; o rascunho offline não foi criado novamente.",
+   "offline_predecessor_pending": "Uma alteração offline anterior desta permissão ainda não foi registrada; ela é enviada primeiro.",
+   "permit_state_locked": "O estado atual da permissão não admite esta alteração offline; nada foi aplicado."
   }
  },
  "code": {

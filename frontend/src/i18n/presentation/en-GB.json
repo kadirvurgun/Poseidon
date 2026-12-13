@@ -222,7 +222,10 @@
    "primary_source_required": "Link the primary source text (issuing body, locator) before formal adoption. Without it the record can advance at most to Approved in principle.",
    "duplicate_imo": "Another vessel already has this IMO number. Check the number or the other vessel's record.",
    "offline_capture_outside_lease": "The record was captured outside any offline lease that was valid at that time; nothing was applied.",
-   "offline_authority_withdrawn": "Your authority for this offline action was withdrawn; nothing was applied."
+   "offline_authority_withdrawn": "Your authority for this offline action was withdrawn; nothing was applied.",
+   "offline_permit_exists": "A permit with this identifier already exists; the offline draft was not created again.",
+   "offline_predecessor_pending": "An earlier offline change to this permit has not been recorded yet; it is sent first.",
+   "permit_state_locked": "The permit's current state does not allow this offline change; nothing was applied."
   }
  },
  "code": {

@@ -12157,7 +12157,21 @@
       "f_plannedFrom": "Planned from",
       "f_plannedTo": "Planned to",
       "f_isolationRequired": "Isolation required",
-      "f_gasTestRequired": "Gas test required"
+      "f_gasTestRequired": "Gas test required",
+      "status_recorded": "Recorded on the server · captured offline, not verified",
+      "status_rejected": "Rejected by the server · kept on this device",
+      "rejected": "Rejected by the server ({{code}}). Nothing was applied. The record is kept on this device: correct it online and capture it again, or discard it.",
+      "rejectedPredecessor": "Not sent: the earlier offline change it builds on was refused, rejected or discarded. Nothing was applied. Review it: capture it again online against the current permit, or discard it.",
+      "rejectedStatus": "The server rejected a record: nothing was applied and it is kept on this device. The other queued records were still sent. Choose to keep or discard it.",
+      "syncStopped": "Sending stopped ({{reason}}). Unsent records stay on this device and are sent on the next attempt.",
+      "gasTimeInvalid": "The measurement time must lie between 24 hours before and 5 minutes after now. Nothing was queued.",
+      "noContentDifference": "The content fields are the same; the server copy changed in another way (for example a new revision).",
+      "removalsWarning": "Applying your offline copy removes these items that exist only in the server copy:",
+      "removalsConfirm": "I have checked these items and accept that they are removed from the permit.",
+      "f_riskAssessmentId": "Risk assessment",
+      "f_team": "Team",
+      "f_hazards": "Hazards and controls",
+      "f_equipmentIds": "Equipment references"
     }
   },
   "pairs": {

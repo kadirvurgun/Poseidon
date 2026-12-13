@@ -222,7 +222,10 @@
    "primary_source_required": "Liez le texte primaire (organisme émetteur, référence) avant l’adoption officielle. Sans lui, l’enregistrement peut avancer au plus jusqu’à « Approuvé en principe ».",
    "duplicate_imo": "Ce numéro OMI est déjà enregistré pour un autre navire. Vérifiez le numéro ou la fiche de l'autre navire.",
    "offline_capture_outside_lease": "L'enregistrement a été saisi en dehors de toute autorisation hors ligne valide à ce moment-là ; rien n'a été appliqué.",
-   "offline_authority_withdrawn": "Votre autorisation pour cette action hors ligne a été retirée ; rien n'a été appliqué."
+   "offline_authority_withdrawn": "Votre autorisation pour cette action hors ligne a été retirée ; rien n'a été appliqué.",
+   "offline_permit_exists": "Un permis avec cet identifiant existe déjà ; le brouillon hors ligne n'a pas été recréé.",
+   "offline_predecessor_pending": "Une modification hors ligne antérieure de ce permis n'est pas encore enregistrée ; elle est envoyée en premier.",
+   "permit_state_locked": "L'état actuel du permis n'autorise pas cette modification hors ligne ; rien n'a été appliqué."
   }
  },
  "code": {

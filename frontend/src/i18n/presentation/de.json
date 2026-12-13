@@ -222,7 +222,10 @@
    "primary_source_required": "Verknüpfen Sie vor der förmlichen Annahme den Primärtext (herausgebende Stelle, Fundstelle). Ohne ihn kann der Datensatz höchstens bis „Grundsätzlich gebilligt“ fortschreiten.",
    "duplicate_imo": "Diese IMO-Nummer ist bereits bei einem anderen Schiff erfasst. Prüfen Sie die Nummer oder den Datensatz des anderen Schiffs.",
    "offline_capture_outside_lease": "Der Datensatz wurde außerhalb jeder damals gültigen Offline-Freigabe erfasst; nichts wurde übernommen.",
-   "offline_authority_withdrawn": "Ihre Berechtigung für diese Offline-Aktion wurde entzogen; nichts wurde übernommen."
+   "offline_authority_withdrawn": "Ihre Berechtigung für diese Offline-Aktion wurde entzogen; nichts wurde übernommen.",
+   "offline_permit_exists": "Eine Genehmigung mit dieser Kennung existiert bereits; der Offline-Entwurf wurde nicht erneut angelegt.",
+   "offline_predecessor_pending": "Eine frühere Offline-Änderung dieser Genehmigung ist noch nicht erfasst; sie wird zuerst gesendet.",
+   "permit_state_locked": "Der aktuelle Status der Genehmigung lässt diese Offline-Änderung nicht zu; nichts wurde übernommen."
   }
  },
  "code": {

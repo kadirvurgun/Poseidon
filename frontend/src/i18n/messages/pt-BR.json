@@ -12157,7 +12157,21 @@
       "f_plannedFrom": "Previsto de",
       "f_plannedTo": "Previsto até",
       "f_isolationRequired": "Isolamento necessário",
-      "f_gasTestRequired": "Teste de gás necessário"
+      "f_gasTestRequired": "Teste de gás necessário",
+      "status_recorded": "Registrado no servidor · capturado offline, não verificado",
+      "status_rejected": "Rejeitado pelo servidor · mantido neste dispositivo",
+      "rejected": "Rejeitado pelo servidor ({{code}}). Nada foi aplicado. O registro fica neste dispositivo: corrija-o online e capture-o novamente, ou descarte-o.",
+      "rejectedPredecessor": "Não enviado: a alteração offline anterior em que ele se baseia foi recusada ou descartada. Nada foi aplicado. Revise-o: capture-o novamente online sobre a permissão atual, ou descarte-o.",
+      "rejectedStatus": "O servidor rejeitou um registro: nada foi aplicado e ele fica neste dispositivo. Os demais registros da fila foram enviados mesmo assim. Escolha mantê-lo ou descartá-lo.",
+      "syncStopped": "Envio interrompido ({{reason}}). Os registros não enviados ficam neste dispositivo e são enviados na próxima tentativa.",
+      "gasTimeInvalid": "O horário da medição deve estar entre 24 horas antes e 5 minutos depois de agora. Nada foi colocado na fila.",
+      "noContentDifference": "Os campos de conteúdo são iguais; a cópia do servidor mudou de outra forma (por exemplo, uma nova revisão).",
+      "removalsWarning": "Aplicar sua cópia offline remove estes itens que existem apenas na cópia do servidor:",
+      "removalsConfirm": "Verifiquei estes itens e aceito que sejam removidos da permissão.",
+      "f_riskAssessmentId": "Avaliação de riscos",
+      "f_team": "Equipe",
+      "f_hazards": "Perigos e controles",
+      "f_equipmentIds": "Referências de equipamentos"
     }
   },
   "pairs": {

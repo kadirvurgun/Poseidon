@@ -12157,7 +12157,21 @@
       "f_plannedFrom": "Planlanan başlangıç",
       "f_plannedTo": "Planlanan bitiş",
       "f_isolationRequired": "İzolasyon gerekli",
-      "f_gasTestRequired": "Gaz testi gerekli"
+      "f_gasTestRequired": "Gaz testi gerekli",
+      "status_recorded": "Sunucuya kaydedildi · çevrimdışı alındı, doğrulanmadı",
+      "status_rejected": "Sunucu reddetti · bu cihazda tutuluyor",
+      "rejected": "Sunucu reddetti ({{code}}). Hiçbir şey uygulanmadı. Kayıt bu cihazda tutuluyor: çevrimiçi düzeltip yeniden kaydedin ya da silin.",
+      "rejectedPredecessor": "Gönderilmedi: dayandığı önceki çevrimdışı değişiklik reddedildi veya silindi. Hiçbir şey uygulanmadı. Gözden geçirin: güncel izin üzerinde çevrimiçi yeniden kaydedin ya da silin.",
+      "rejectedStatus": "Sunucu bir kaydı reddetti: hiçbir şey uygulanmadı ve kayıt bu cihazda tutuluyor. Kuyruktaki diğer kayıtlar yine de gönderildi. Tutmayı veya silmeyi seçin.",
+      "syncStopped": "Gönderim durdu ({{reason}}). Gönderilmeyen kayıtlar bu cihazda kalır ve bir sonraki denemede gönderilir.",
+      "gasTimeInvalid": "Ölçüm zamanı şimdiden 24 saat önce ile 5 dakika sonra arasında olmalıdır. Kuyruğa hiçbir şey eklenmedi.",
+      "noContentDifference": "İçerik alanları aynı; sunucu kopyası başka bir şekilde değişti (ör. yeni bir revizyon).",
+      "removalsWarning": "Çevrimdışı kopyanızı uygulamak, yalnız sunucu kopyasında olan şu öğeleri kaldırır:",
+      "removalsConfirm": "Bu öğeleri kontrol ettim ve izinden kaldırılmalarını kabul ediyorum.",
+      "f_riskAssessmentId": "Risk değerlendirmesi",
+      "f_team": "Ekip",
+      "f_hazards": "Tehlikeler ve kontroller",
+      "f_equipmentIds": "Ekipman referansları"
     }
   },
   "pairs": {

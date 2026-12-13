@@ -12157,7 +12157,21 @@
       "f_plannedFrom": "Plánováno od",
       "f_plannedTo": "Plánováno do",
       "f_isolationRequired": "Vyžadována izolace",
-      "f_gasTestRequired": "Vyžadováno měření plynu"
+      "f_gasTestRequired": "Vyžadováno měření plynu",
+      "status_recorded": "Zaznamenáno na serveru · pořízeno offline, neověřeno",
+      "status_rejected": "Server odmítl · ponecháno v tomto zařízení",
+      "rejected": "Server odmítl ({{code}}). Nic nebylo použito. Záznam zůstává v tomto zařízení: opravte jej online a pořiďte znovu, nebo jej zahoďte.",
+      "rejectedPredecessor": "Neodesláno: dřívější offline změna, na které staví, byla odmítnuta nebo zahozena. Nic nebylo použito. Zkontrolujte jej: pořiďte jej znovu online k aktuálnímu povolení, nebo jej zahoďte.",
+      "rejectedStatus": "Server odmítl záznam: nic nebylo použito a zůstává v tomto zařízení. Ostatní záznamy ve frontě byly přesto odeslány. Zvolte, zda jej ponechat, nebo zahodit.",
+      "syncStopped": "Odesílání zastaveno ({{reason}}). Neodeslané záznamy zůstávají v tomto zařízení a odešlou se při dalším pokusu.",
+      "gasTimeInvalid": "Čas měření musí ležet mezi 24 hodinami před a 5 minutami po současnosti. Do fronty nebylo nic přidáno.",
+      "noContentDifference": "Obsahová pole jsou stejná; kopie na serveru se změnila jinak (např. nová revize).",
+      "removalsWarning": "Použití vaší offline kopie odstraní tyto položky, které jsou pouze v kopii na serveru:",
+      "removalsConfirm": "Tyto položky jsem zkontroloval a souhlasím s jejich odstraněním z povolení.",
+      "f_riskAssessmentId": "Hodnocení rizik",
+      "f_team": "Tým",
+      "f_hazards": "Nebezpečí a opatření",
+      "f_equipmentIds": "Odkazy na zařízení"
     }
   },
   "pairs": {

@@ -12157,7 +12157,21 @@
       "f_plannedFrom": "Geplant ab",
       "f_plannedTo": "Geplant bis",
       "f_isolationRequired": "Absperrung erforderlich",
-      "f_gasTestRequired": "Gasmessung erforderlich"
+      "f_gasTestRequired": "Gasmessung erforderlich",
+      "status_recorded": "Auf dem Server erfasst · offline aufgenommen, nicht verifiziert",
+      "status_rejected": "Vom Server abgelehnt · auf diesem Gerät behalten",
+      "rejected": "Vom Server abgelehnt ({{code}}). Nichts wurde übernommen. Der Datensatz bleibt auf diesem Gerät: online korrigieren und neu erfassen oder verwerfen.",
+      "rejectedPredecessor": "Nicht gesendet: Die frühere Offline-Änderung, auf der er aufbaut, wurde abgelehnt oder verworfen. Nichts wurde übernommen. Prüfen Sie ihn: online auf der aktuellen Genehmigung neu erfassen oder verwerfen.",
+      "rejectedStatus": "Der Server hat einen Datensatz abgelehnt: Nichts wurde übernommen, er bleibt auf diesem Gerät. Die übrigen Datensätze der Warteschlange wurden trotzdem gesendet. Behalten oder verwerfen Sie ihn.",
+      "syncStopped": "Senden angehalten ({{reason}}). Nicht gesendete Datensätze bleiben auf diesem Gerät und werden beim nächsten Versuch gesendet.",
+      "gasTimeInvalid": "Der Messzeitpunkt muss zwischen 24 Stunden vor und 5 Minuten nach jetzt liegen. Nichts wurde in die Warteschlange gestellt.",
+      "noContentDifference": "Die Inhaltsfelder sind gleich; die Serverkopie hat sich auf andere Weise geändert (z. B. eine neue Revision).",
+      "removalsWarning": "Wenn Sie Ihre Offline-Kopie übernehmen, werden diese nur in der Serverkopie vorhandenen Einträge entfernt:",
+      "removalsConfirm": "Ich habe diese Einträge geprüft und akzeptiere, dass sie aus der Genehmigung entfernt werden.",
+      "f_riskAssessmentId": "Risikobeurteilung",
+      "f_team": "Arbeitsteam",
+      "f_hazards": "Gefährdungen und Maßnahmen",
+      "f_equipmentIds": "Ausrüstungsverweise"
     }
   },
   "pairs": {

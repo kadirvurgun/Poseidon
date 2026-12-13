@@ -33,7 +33,11 @@ export type PermitOfflineCapture = { commandId: string; permitId: string; keyId:
   operation: PermitOfflineOperation; baseVersion: number; baseRevision: number; capturedAt: string; offsetMinutes: number; permitNo?: string; content?: PermitContent
   gas?: PermitOfflineGas; isolation?: PermitOfflineIsolation; parentCommandId?: string; expectedServerVersion?: number; choice?: 'keepServer' | 'useCaptured'
   reasonCode?: 'CURRENT_SERVER_RETAINED' | 'INPUT_CORRECTED'; predecessorCommandId?: string }
-export type PermitPending = { commandId: string; revision: number; body: string; capture: PermitOfflineCapture; outcome?: PermitOfflineOutcome; refusal?: OfflineRefusalCode }
+// rejection (QA OFF-05 #2): a deterministic business refusal of this one record (e.g. duplicate_code, permit_state_locked,
+// gas_reading_time_invalid) or a chained capture whose predecessor was refused/discarded. Terminal like a refusal: nothing was
+// applied, never re-sent automatically, kept until an explicit keep/discard. It never blocks the records queued after it.
+export type PermitPending = { commandId: string; revision: number; body: string; capture: PermitOfflineCapture; outcome?: PermitOfflineOutcome; refusal?: OfflineRefusalCode
+  rejection?: string }
 export type PermitOfflineConflict = { commandId: string; enrollmentId: string; permitId: string; operation: string; currentVersion: number; currentRevision: number; state: string
   base: PermitContent | null; captured: PermitContent | null; server: PermitContent | null; gas: PermitOfflineGas | null; isolation: PermitOfflineIsolation | null
   choices: ('keepServer' | 'useCaptured')[]; resolved: PermitOfflineOutcome | null }
@@ -96,16 +100,75 @@ export function decodePermitConflict(v: unknown, c: PermitOfflineContext, comman
     v.resolved !== null && v.choices.length > 0) return bad()
   return v as PermitOfflineConflict
 }
-// OFF-01: a refused capture is neither pending nor committed; it waits for an explicit keep/discard.
+// OFF-01: a refused (or rejected) capture is neither pending nor committed; it waits for an explicit keep/discard.
+export const permitTerminal = (r: PermitPending) => !!r.refusal || !!r.rejection
 export const projectPermitQueue = (rows: readonly PermitPending[]) => ({
-  pending: rows.filter(r => !r.outcome && !r.refusal).length, committed: rows.filter(r => r.outcome && r.outcome.result !== 'MaterialConflict').length,
-  conflicts: rows.filter(r => r.outcome?.result === 'MaterialConflict' && !rows.some(x => x.capture.parentCommandId === r.commandId)).map(r => r.commandId),
-  refused: rows.filter(r => !!r.refusal).map(r => r.commandId) })
+  pending: rows.filter(r => !r.outcome && !permitTerminal(r)).length, committed: rows.filter(r => r.outcome && r.outcome.result !== 'MaterialConflict').length,
+  // A conflict stays open until a resolution of it exists that was not refused/rejected (a rejected decision can be made again).
+  conflicts: rows.filter(r => r.outcome?.result === 'MaterialConflict' && !rows.some(x => x.capture.parentCommandId === r.commandId && !permitTerminal(x))).map(r => r.commandId),
+  refused: rows.filter(permitTerminal).map(r => r.commandId) })
 // The newest capture of the same permit made against the same read (or the device's own create of it): a later capture chains on it.
 export function permitPredecessor(rows: readonly PermitPending[], permit: string, baseVersion: number) {
-  return rows.filter(r => !r.refusal && !r.capture.parentCommandId && r.capture.permitId === permit &&
+  return rows.filter(r => !permitTerminal(r) && !r.capture.parentCommandId && r.capture.permitId === permit &&
     (r.capture.baseVersion === baseVersion || r.capture.operation === permitOfflineOps.create))
     .sort((a, b) => Date.parse(b.capture.capturedAt) - Date.parse(a.capture.capturedAt))[0]?.commandId
+}
+
+// QA OFF-05 #2. Transient failures keep a record pending and stop the pass (network, 401, 403 other than the OFF-01 refusal,
+// 408, 429, 5xx, a serialization retry, an enrollment needing renewal, a predecessor not yet recorded). Every other 4xx with a
+// closed code is a deterministic business answer about THIS record: it is marked rejected (terminal, kept on the device) and
+// the pass continues with the next record, so one bad record never blocks the queue behind it.
+const transientCodes: readonly string[] = ['offline_predecessor_pending', 'offline_retry', 'offline_recovery_required', 'request_failed']
+const rejectionCode = (v: unknown): v is string => typeof v === 'string' && /^[a-z][a-z0-9_]{0,63}$/.test(v)
+export const predecessorRejected = 'offline_predecessor_rejected'
+export function permitRejectionOf(error: unknown): string | null {
+  if (!(error instanceof ApiError) || ![400, 404, 409, 410, 413, 422].includes(error.status) || transientCodes.includes(error.code) || !rejectionCode(error.code)) return null
+  return error.code
+}
+export class PermitRejectedError extends Error {
+  readonly rejection: string
+  constructor(rejection: string) { super(rejection); this.name = 'PermitRejectedError'; this.rejection = rejection }
+}
+// Same rule as the server (PermitToWorkOfflineRules.ValidMeasurementTime): measured at most 5 min after and 24 h before the capture.
+export function validGasMeasurementTime(measuredAt: string, capturedAt: string) {
+  const m = Date.parse(measuredAt), c = Date.parse(capturedAt)
+  return Number.isFinite(m) && Number.isFinite(c) && m <= c + 5 * 60_000 && m >= c - 24 * 3_600_000
+}
+
+// QA OFF-05 #3: the conflict view compares EVERY content field, safety lists included (hazards with their controls, team,
+// risk assessment link, equipment references), never a scalar subset. `removals` are what applying the offline copy would
+// delete from the current server copy (an item only the server has, a control only the server hazard has, a value the offline
+// copy leaves empty); the UI must name them and require an explicit acknowledgement before "apply my offline copy".
+export const permitContentFields = ['title', 'workType', 'location', 'equipment', 'workScope', 'plannedFrom', 'plannedTo', 'riskAssessmentId', 'team',
+  'isolationRequired', 'gasTestRequired', 'hazards', 'equipmentIds'] as const
+export type PermitContentField = typeof permitContentFields[number]
+type Item = { id: string; text: string; raw: string }
+const short = (v: string) => isGuid(v) ? v.slice(0, 8) : v
+function items(c: PermitContent | null, key: PermitContentField): Item[] {
+  if (!c) return []
+  if (key === 'team') return (c.team ?? []).map(m => ({ id: `${m.actorId}/${m.role}`, text: `${m.role} · ${short(m.actorId)}`, raw: JSON.stringify(m) }))
+  if (key === 'equipmentIds') return (c.equipmentIds ?? []).map(id => ({ id, text: short(id), raw: id }))
+  if (key === 'hazards') return (c.hazards ?? []).map(h => ({ id: h.id, raw: JSON.stringify(h),
+    text: `${h.description}${h.controls.length ? ': ' + h.controls.map(x => `${x.description} [${x.confirmation ?? '?'}]`).join('; ') : ''}` }))
+  const v = c[key]
+  return v === null || v === undefined || v === '' ? [] : [{ id: String(v), text: key === 'riskAssessmentId' ? short(String(v)) : String(v), raw: String(v) }]
+}
+export type PermitConflictRow = { key: PermitContentField; captured: string[]; server: string[] }
+export function permitConflictDiff(conflict: Pick<PermitOfflineConflict, 'captured' | 'server'>) {
+  const rows: PermitConflictRow[] = [], removals: { key: PermitContentField; text: string }[] = []
+  for (const key of permitContentFields) {
+    const mine = items(conflict.captured, key), theirs = items(conflict.server, key)
+    if (JSON.stringify(mine.map(i => i.raw)) !== JSON.stringify(theirs.map(i => i.raw))) rows.push({ key, captured: mine.map(i => i.text), server: theirs.map(i => i.text) })
+    if (!conflict.captured) continue
+    if (key === 'hazards' || key === 'team' || key === 'equipmentIds') {
+      for (const item of theirs) if (!mine.some(m => m.id === item.id)) removals.push({ key, text: item.text })
+      if (key === 'hazards') for (const h of conflict.server?.hazards ?? []) {
+        const own = conflict.captured.hazards.find(x => x.id === h.id)
+        if (own) for (const control of h.controls) if (!own.controls.some(x => x.id === control.id)) removals.push({ key, text: `${h.description}: ${control.description}` })
+      }
+    } else if (theirs.length > 0 && mine.length === 0) removals.push({ key, text: theirs[0].text })
+  }
+  return { rows, removals }
 }
 
 const limits = { plaintextBytes: 262144, contextBytes: 4096 }
@@ -177,9 +240,10 @@ export class PermitToWorkOfflineApplication {
     await vault<void>((s, done) => { const q = s.get(this.slot); q.onsuccess = () => { const row = q.result as KeySlot | undefined
       if (!row || row.invocations >= 4096) { s.transaction.abort(); return } s.put({ ...row, invocations: row.invocations + 1 }); done(undefined) } })
   }
-  private async write(id: string, body: string, revision: number | null, outcome?: PermitOfflineOutcome, refusal?: OfflineRefusalCode) {
+  private async write(id: string, body: string, revision: number | null, outcome?: PermitOfflineOutcome, refusal?: OfflineRefusalCode, rejection?: string) {
     await this.reserve()
-    const sealed = await sealOfflineRecord(crypto, this.keys.key, this.aad(id), new TextEncoder().encode(JSON.stringify({ body, ...(outcome ? { outcome } : {}), ...(refusal ? { refusal } : {}) })), limits)
+    const sealed = await sealOfflineRecord(crypto, this.keys.key, this.aad(id), new TextEncoder().encode(JSON.stringify({ body, ...(outcome ? { outcome } : {}), ...(refusal ? { refusal } : {}),
+      ...(rejection ? { rejection } : {}) })), limits)
     this.requireOpen(); await this.store.put(id, sealed, revision)
   }
   // The retained queue is readable while the enrollment is open, also after the capture lease ended (sync needs it).
@@ -188,10 +252,13 @@ export class PermitToWorkOfflineApplication {
     for (const row of await this.store.listRetained(128)) {
       const stored = await this.store.read(row.commandId); if (!stored) continue
       const value: unknown = JSON.parse(new TextDecoder().decode(await openOfflineRecord(crypto, this.keys.key, this.aad(row.commandId), stored.sealed, limits)))
-      if (!exact(value, ['body'], ['outcome', 'refusal']) || typeof value.body !== 'string') return bad()
+      if (!exact(value, ['body'], ['outcome', 'refusal', 'rejection']) || typeof value.body !== 'string') return bad()
+      // outcome, refusal and rejection are mutually exclusive markers.
+      if (value.rejection !== undefined && (!rejectionCode(value.rejection) || value.outcome !== undefined || value.refusal !== undefined)) return bad()
       const refusal = envelopeRefusal(value), capture = decodePermitCapture(JSON.parse(value.body), this.context, row.commandId)
       values.push({ commandId: row.commandId, revision: row.revision, body: value.body, capture,
-        ...(value.outcome === undefined ? {} : { outcome: decodePermitOutcome(value.outcome, capture) }), ...(refusal ? { refusal } : {}) })
+        ...(value.outcome === undefined ? {} : { outcome: decodePermitOutcome(value.outcome, capture) }), ...(refusal ? { refusal } : {}),
+        ...(value.rejection === undefined ? {} : { rejection: value.rejection as string }) })
     }
     return values.sort((a, b) => Date.parse(a.capture.capturedAt) - Date.parse(b.capture.capturedAt) || a.commandId.localeCompare(b.commandId))
   }
@@ -209,8 +276,8 @@ export class PermitToWorkOfflineApplication {
   async captureCreate(permitNo: string, content: PermitContent, permitId?: string) {
     this.requireActive()
     const rows = await this.captures(), no = permitNo.trim()
-    const earlier = rows.find(r => r.capture.operation === permitOfflineOps.create && !r.outcome && !r.refusal && (permitId ? r.capture.permitId === permitId : r.capture.permitNo === no))
-    if (rows.some(r => r.capture.operation === permitOfflineOps.create && r.capture.permitNo === no && r !== earlier && !r.refusal)) throw new Error('offline_permit_number_queued')
+    const earlier = rows.find(r => r.capture.operation === permitOfflineOps.create && !r.outcome && !permitTerminal(r) && (permitId ? r.capture.permitId === permitId : r.capture.permitNo === no))
+    if (rows.some(r => r.capture.operation === permitOfflineOps.create && r.capture.permitNo === no && r !== earlier && !permitTerminal(r))) throw new Error('offline_permit_number_queued')
     const id = earlier?.capture.permitId ?? permitId ?? crypto.randomUUID()
     const command = await this.seal({ ...this.frame(id, permitOfflineOps.create, { version: 0, revision: 0 }), permitNo: no, content })
     if (earlier) await this.store.remove(earlier.commandId, earlier.revision)
@@ -223,7 +290,11 @@ export class PermitToWorkOfflineApplication {
     return this.seal({ ...this.frame(base.id, operation, base), ...payload, ...(predecessor ? { predecessorCommandId: predecessor } : {}) })
   }
   captureEdit(base: PermitBase, content: PermitContent) { return this.chained(base, permitOfflineOps.edit, { content }) }
-  captureGas(base: PermitBase, gas: PermitOfflineGas) { return this.chained(base, permitOfflineOps.gas, { gas }) }
+  // The measurement time is checked before sealing with the server's rule, so a reading the server must refuse is never queued.
+  captureGas(base: PermitBase, gas: PermitOfflineGas) {
+    if (!validGasMeasurementTime(gas.measuredAt, new Date().toISOString())) return Promise.reject(new Error('gas_reading_time_invalid'))
+    return this.chained(base, permitOfflineOps.gas, { gas })
+  }
   captureIsolation(base: PermitBase, isolation: PermitOfflineIsolation) { return this.chained(base, permitOfflineOps.isolation, { isolation }) }
   // An explicit human resolution of a recorded conflict: no values, only the choice and its reason.
   async captureResolution(conflict: PermitOfflineConflict, choice: 'keepServer' | 'useCaptured') {
@@ -238,33 +309,53 @@ export class PermitToWorkOfflineApplication {
     if (stored.outcome) return stored.outcome
     // OFF-01: a server refusal is terminal on this device; never re-sent, kept until an explicit keep/discard.
     if (stored.refusal) throw new OfflineRefusedError(stored.refusal)
+    if (stored.rejection) throw new PermitRejectedError(stored.rejection)
     const user = await session(signal)
     if (!user.authenticated || user.actorId !== this.context.actorId || user.tenantId !== this.context.tenantId || !user.csrfToken) { this.close(); throw new ApiError(403) }
     const bodyDigest = (await hash(stored.body)).toUpperCase(); await this.reserve()
     const signature = base64(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, this.keys.signing.privateKey, new TextEncoder().encode(bodyDigest)))
-    const value = decodePermitOutcome(await refusalGuard(stored, () => request<unknown>(permitOfflineRoot(this.context.vesselId, `/${this.context.id}/replay`), signal,
-      { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': user.csrfToken, 'Idempotency-Key': stored.commandId, 'X-Offline-Hash': bodyDigest, 'X-Offline-Signature': signature }, body: stored.body }), refusal => this.write(stored.commandId, stored.body, stored.revision, undefined, refusal)),
-      stored.capture)
+    let response: unknown
+    try {
+      response = await refusalGuard(stored, () => request<unknown>(permitOfflineRoot(this.context.vesselId, `/${this.context.id}/replay`), signal,
+        { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': user.csrfToken, 'Idempotency-Key': stored.commandId, 'X-Offline-Hash': bodyDigest, 'X-Offline-Signature': signature }, body: stored.body }), refusal => this.write(stored.commandId, stored.body, stored.revision, undefined, refusal))
+    } catch (error) {
+      const rejection = error instanceof OfflineRefusedError ? null : permitRejectionOf(error)
+      if (!rejection) throw error
+      await this.reject(stored, rejection); throw new PermitRejectedError(rejection)
+    }
+    const value = decodePermitOutcome(response, stored.capture)
     if (signal.aborted) throw new Error('response_withdrawn')
     await this.write(stored.commandId, stored.body, stored.revision, value); return value
   }
-  // Replays the queue in capture order; a chained capture waits for its predecessor. A network failure stops the pass
-  // (everything unsent stays queued); a terminal refusal marks only its own record.
+  // Marks one record rejected (same revision CAS as an outcome write); nothing was applied.
+  private async reject(row: PermitPending, rejection: string) { await this.write(row.commandId, row.body, row.revision, undefined, undefined, rejection) }
+  // Replays the queue in capture order; a chained capture waits for its predecessor. A transient failure stops the pass
+  // (everything unsent stays queued, the reason is in ledger.failed); a terminal refusal or rejection marks only its own record
+  // and the pass continues. A chained capture whose predecessor was refused, rejected or discarded can never be recorded on
+  // the base it was made on: it is marked rejected (offline_predecessor_rejected) for an explicit review instead of waiting
+  // forever. It is never re-based automatically: its values were chosen on top of a change that did not happen.
   async sync(signal: AbortSignal, online: () => boolean = () => navigator.onLine) {
-    const ledger = { committed: 0, conflicts: 0, refused: 0, pending: 0, failed: null as string | null }
-    for (const row of await this.captures()) {
-      if (row.outcome || row.refusal) continue
+    const ledger = { committed: 0, conflicts: 0, refused: 0, rejected: 0, pending: 0, failed: null as string | null }
+    const rows = await this.captures(), dead = new Set(rows.filter(permitTerminal).map(r => r.commandId))
+    const orphaned = (row: PermitPending) => { const p = row.capture.predecessorCommandId; return !!p && (dead.has(p) || !rows.some(r => r.commandId === p)) }
+    for (const row of rows) {
+      if (row.outcome || permitTerminal(row)) continue
       if (!online()) { ledger.failed = 'offline'; break }
       try {
+        if (row.capture.predecessorCommandId && dead.has(row.capture.predecessorCommandId)) throw new ApiError(409, 'offline_predecessor_pending')
         const outcome = await this.replay(row, signal)
         if (outcome.result === 'MaterialConflict') ledger.conflicts++; else ledger.committed++
       } catch (error) {
-        if (error instanceof OfflineRefusedError) { ledger.refused++; continue }
-        if (error instanceof ApiError && error.status === 409 && error.code === 'offline_predecessor_pending') continue
-        ledger.failed = error instanceof ApiError ? error.code ?? String(error.status) : 'network'; break
+        if (error instanceof OfflineRefusedError) { ledger.refused++; dead.add(row.commandId); continue }
+        if (error instanceof PermitRejectedError) { ledger.rejected++; dead.add(row.commandId); continue }
+        if (error instanceof ApiError && error.status === 409 && error.code === 'offline_predecessor_pending') {
+          if (orphaned(row)) { await this.reject(row, predecessorRejected); ledger.rejected++; dead.add(row.commandId) }
+          continue
+        }
+        ledger.failed = error instanceof ApiError ? error.code === 'request_failed' ? String(error.status) : error.code : 'network'; break
       }
     }
-    ledger.pending = (await this.captures()).filter(r => !r.outcome && !r.refusal).length
+    ledger.pending = (await this.captures()).filter(r => !r.outcome && !permitTerminal(r)).length
     return ledger
   }
   async conflict(commandId: string, signal: AbortSignal) {

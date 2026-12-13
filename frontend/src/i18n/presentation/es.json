@@ -222,7 +222,10 @@
    "primary_source_required": "Vincule el texto primario (organismo emisor, referencia) antes de la adopción formal. Sin él, el registro puede avanzar como máximo hasta «Aprobado en principio».",
    "duplicate_imo": "Este número OMI ya está registrado en otro buque. Revise el número o el registro del otro buque.",
    "offline_capture_outside_lease": "El registro se capturó fuera de cualquier autorización sin conexión válida en ese momento; no se aplicó nada.",
-   "offline_authority_withdrawn": "Se retiró su autorización para esta acción sin conexión; no se aplicó nada."
+   "offline_authority_withdrawn": "Se retiró su autorización para esta acción sin conexión; no se aplicó nada.",
+   "offline_permit_exists": "Ya existe un permiso con este identificador; el borrador sin conexión no se volvió a crear.",
+   "offline_predecessor_pending": "Un cambio sin conexión anterior de este permiso aún no se ha registrado; se envía primero.",
+   "permit_state_locked": "El estado actual del permiso no admite este cambio sin conexión; no se aplicó nada."
   }
  },
  "code": {

@@ -12157,7 +12157,21 @@
       "f_plannedFrom": "计划开始",
       "f_plannedTo": "计划结束",
       "f_isolationRequired": "需要隔离",
-      "f_gasTestRequired": "需要气体检测"
+      "f_gasTestRequired": "需要气体检测",
+      "status_recorded": "已在服务器记录 · 离线采集，未经验证",
+      "status_rejected": "服务器已拒绝 · 保留在此设备上",
+      "rejected": "服务器已拒绝（{{code}}）。未应用任何内容。记录保留在此设备上：请在线更正后重新采集，或将其丢弃。",
+      "rejectedPredecessor": "未发送：它所依据的先前离线更改已被拒绝或丢弃。未应用任何内容。请复核：在线针对当前许可证重新采集，或将其丢弃。",
+      "rejectedStatus": "服务器拒绝了一条记录：未应用任何内容，记录保留在此设备上。队列中的其他记录仍已发送。请选择保留或丢弃。",
+      "syncStopped": "发送已停止（{{reason}}）。未发送的记录保留在此设备上，并在下次尝试时发送。",
+      "gasTimeInvalid": "测量时间必须在当前时间之前 24 小时至之后 5 分钟之间。未加入队列。",
+      "noContentDifference": "内容字段相同；服务器副本以其他方式发生了变化（例如新的修订）。",
+      "removalsWarning": "应用您的离线副本将删除以下仅存在于服务器副本中的项目：",
+      "removalsConfirm": "我已核对这些项目，并接受将其从许可证中删除。",
+      "f_riskAssessmentId": "风险评估",
+      "f_team": "作业团队",
+      "f_hazards": "危害与控制措施",
+      "f_equipmentIds": "设备引用"
     }
   },
   "pairs": {

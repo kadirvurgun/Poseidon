@@ -222,7 +222,10 @@
    "primary_source_required": "Liitä ensisijainen teksti (julkaiseva elin, viite) ennen virallista hyväksyntää. Ilman sitä tietue voi edetä enintään tilaan ”Hyväksytty periaatteessa”.",
    "duplicate_imo": "Tämä IMO-numero on jo kirjattu toiselle alukselle. Tarkista numero tai toisen aluksen tiedot.",
    "offline_capture_outside_lease": "Tietue tallennettiin minkään tuolloin voimassa olleen offline-luvan ulkopuolella; mitään ei sovellettu.",
-   "offline_authority_withdrawn": "Oikeutesi tähän offline-toimintoon on peruttu; mitään ei sovellettu."
+   "offline_authority_withdrawn": "Oikeutesi tähän offline-toimintoon on peruttu; mitään ei sovellettu.",
+   "offline_permit_exists": "Tällä tunnisteella on jo lupa; offline-luonnosta ei luotu uudelleen.",
+   "offline_predecessor_pending": "Tämän luvan aiempaa offline-muutosta ei ole vielä kirjattu; se lähetetään ensin.",
+   "permit_state_locked": "Luvan nykyinen tila ei salli tätä offline-muutosta; mitään ei otettu käyttöön."
   }
  },
  "code": {
