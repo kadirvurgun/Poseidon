@@ -333,7 +333,9 @@ public static partial class MembershipEndpoints
 
     private static Task<IResult> SaveRoleDraft(HttpContext h, Guid id) =>
         RoleCommand<TenantRoleDraftCommand>(h, id, "TenantRoleDraftSave", CanDraftRoles,
-            c => new { c.ExpectedVersion, grants = c.Grants?.OrderBy(x => x.Key, StringComparer.Ordinal).ToArray(), c.Reason }, async (db, actor, c, role, now) =>
+            // Grants are flattened to "module=level" text: the shared fingerprint serializer has MaxDepth 4 and the nested
+            // { intent: { grants: [ { Key, Value } ] } } shape exceeded it (JsonException, HTTP 500).
+            c => new { c.ExpectedVersion, grants = c.Grants?.OrderBy(x => x.Key, StringComparer.Ordinal).Select(x => x.Key + "=" + x.Value).ToArray(), c.Reason }, async (db, actor, c, role, now) =>
         {
             if (c.ExpectedVersion is null) return (Problem(h, 400, "validation_failed", new() { ["expectedVersion"] = ["required"] }), "validation_failed");
             var draft = await OpenDraft(db, id, h.RequestAborted);
