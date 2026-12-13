@@ -41,3 +41,14 @@ Eşik uydurulmadı. Bu ayarlar için kiracı ayarı ekranı açık iş olarak ka
 - Dinlenme kuralı, pozisyon matrisi ve gemi tipi gereksinimi için müşteri ayar ekranı.
 - RAD-004 için bağımsız QA.
 - PG testlerinin CI'da koşması.
+
+## Bağımsız QA (HEAD 866862f0)
+Kiracı ve gemi izolasyonu, yetki, denetim kaydı ve atlatma yolları (içe aktarma, çevrimdışı tekrar, rotasyon) incelendi; sorun bulunmadı. UNKNOWN hiçbir zaman PASS'e dönmüyor. QA'nın koştuğu kontroller: Domain 13/13 ve 27/27, API derlemesi 0 hata, vitest 3/3.
+
+Bulgular:
+1. YÜKSEK — Dinlenme kuralı onaylı olmadığı için kapı hiç geçilemiyor; bütün gemide bildirimleri 409 alıyor. **Karar:** `CrewAssignmentPolicy.SuitabilityGate` ayarı eklenecek. Varsayılan `Enforced` (gereksinim gereği). `Advisory` modunda kayıt engellenmez ama denetim kaydı yazılır ve panel uyarı gösterir. Kural onaylanana kadar UAT `Advisory` modunda çalışacak.
+2. YÜKSEK — `CrewProfileTests` ana makinesinde kurulum kapısı eksik; PG testi 409 alır.
+3. ORTA — Katalogda olmayan gemi tipi kapsamı sessizce NOT_APPLICABLE oluyor. Bunun yerine REVIEW_REQUIRED olmalı.
+4–7. DÜŞÜK — Panel editör açıkken kayıtlı veriyi gösteriyor; tetikleyici boşlukları (From null, aynı durumla kısaltma); ASSIGNMENT gerekçeleri sonuca yansımıyor; çözücü tam katı değil.
+
+Bulguların düzeltmesi alt-ajana verildi.
