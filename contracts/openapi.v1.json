@@ -31451,6 +31451,138 @@
         "x-poseidon-profile": "NATIVE-READ-1"
       }
     },
+    "/api/v1/permit-to-work-offline": {
+      "get": {
+        "tags": [
+          "PermitToWorkOfflineEndpoints"
+        ],
+        "operationId": "PermitToWorkOfflineInventory",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      },
+      "post": {
+        "tags": [
+          "PermitToWorkOfflineEndpoints"
+        ],
+        "operationId": "PermitToWorkOfflineEnroll",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermitToWorkOfflineContextDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-OFFLINE-1"
+      }
+    },
+    "/api/v1/permit-to-work-offline/{enrollment}/{action}": {
+      "post": {
+        "tags": [
+          "PermitToWorkOfflineEndpoints"
+        ],
+        "operationId": "PermitToWorkOfflineAction",
+        "parameters": [
+          {
+            "name": "enrollment",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "action",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-OFFLINE-1"
+      }
+    },
+    "/api/v1/permit-to-work-offline/{enrollment}/history": {
+      "get": {
+        "tags": [
+          "PermitToWorkOfflineEndpoints"
+        ],
+        "operationId": "PermitToWorkOfflineHistory",
+        "parameters": [
+          {
+            "name": "enrollment",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/permit-to-work-offline/{enrollment}/conflicts/{command}": {
+      "get": {
+        "tags": [
+          "PermitToWorkOfflineEndpoints"
+        ],
+        "operationId": "PermitToWorkOfflineConflict",
+        "parameters": [
+          {
+            "name": "enrollment",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "command",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PermitToWorkOfflineConflictDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
     "/api/v1/defects/{id}/lifecycle": {
       "get": {
         "tags": [
@@ -103121,7 +103253,8 @@
           "result",
           "resultWhenRecorded",
           "measuredByYou",
-          "recordedAt"
+          "recordedAt",
+          "capturedOffline"
         ],
         "type": "object",
         "properties": {
@@ -103186,6 +103319,9 @@
           "recordedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "capturedOffline": {
+            "type": "boolean"
           }
         }
       },
@@ -103303,7 +103439,8 @@
           "verifiedAt",
           "removedAt",
           "actions",
-          "asset"
+          "asset",
+          "capturedOffline"
         ],
         "type": "object",
         "properties": {
@@ -103362,6 +103499,9 @@
                 "$ref": "#/components/schemas/PermitEquipmentDto"
               }
             ]
+          },
+          "capturedOffline": {
+            "type": "boolean"
           }
         }
       },
@@ -103477,7 +103617,8 @@
           "sourceVersion",
           "equipment",
           "equipmentReadable",
-          "simopsRights"
+          "simopsRights",
+          "offlineDraft"
         ],
         "type": "object",
         "properties": {
@@ -103548,6 +103689,9 @@
             "items": {
               "type": "string"
             }
+          },
+          "offlineDraft": {
+            "type": "string"
           }
         }
       },
@@ -103909,6 +104053,377 @@
           }
         },
         "additionalProperties": false
+      },
+      "PermitToWorkOfflineConflictDto": {
+        "required": [
+          "commandId",
+          "enrollmentId",
+          "permitId",
+          "operation",
+          "currentVersion",
+          "currentRevision",
+          "state",
+          "base",
+          "captured",
+          "server",
+          "gas",
+          "isolation",
+          "choices",
+          "resolved"
+        ],
+        "type": "object",
+        "properties": {
+          "commandId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "enrollmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "permitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "operation": {
+            "type": "string"
+          },
+          "currentVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "currentRevision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "state": {
+            "type": "string"
+          },
+          "base": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PermitContent"
+              }
+            ]
+          },
+          "captured": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PermitContent"
+              }
+            ]
+          },
+          "server": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PermitContent"
+              }
+            ]
+          },
+          "gas": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PermitToWorkOfflineGas"
+              }
+            ]
+          },
+          "isolation": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PermitToWorkOfflineIsolation"
+              }
+            ]
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "resolved": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PermitToWorkOfflineResult"
+              }
+            ]
+          }
+        }
+      },
+      "PermitToWorkOfflineContextDto": {
+        "required": [
+          "id",
+          "tenantId",
+          "actorId",
+          "vesselId",
+          "deviceId",
+          "keyId",
+          "challenge",
+          "policyVersion",
+          "policyDigest",
+          "authorityDigest",
+          "sourceVersion",
+          "operations",
+          "allowedParts",
+          "serverTime",
+          "expiresAt",
+          "retainUntil",
+          "maxRecords",
+          "maxEncryptedBytes",
+          "maxDeviceRecords",
+          "maxDeviceEncryptedBytes"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "tenantId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "deviceId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "keyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "challenge": {
+            "type": "string"
+          },
+          "policyVersion": {
+            "type": "string"
+          },
+          "policyDigest": {
+            "type": "string"
+          },
+          "authorityDigest": {
+            "type": "string"
+          },
+          "sourceVersion": {
+            "type": "string"
+          },
+          "operations": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "allowedParts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "serverTime": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "retainUntil": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "maxRecords": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxEncryptedBytes": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxDeviceRecords": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxDeviceEncryptedBytes": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "PermitToWorkOfflineGas": {
+        "required": [
+          "id",
+          "measuredAt",
+          "location",
+          "o2",
+          "lel",
+          "h2s",
+          "co",
+          "device",
+          "calibrationDueOn"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "measuredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "location": {
+            "type": "string"
+          },
+          "o2": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "lel": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "h2s": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "co": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "device": {
+            "type": "string"
+          },
+          "calibrationDueOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PermitToWorkOfflineIsolation": {
+        "required": [
+          "pointId",
+          "description",
+          "method",
+          "assetId"
+        ],
+        "type": "object",
+        "properties": {
+          "pointId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "description": {
+            "type": "string"
+          },
+          "method": {
+            "type": "string"
+          },
+          "assetId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PermitToWorkOfflineResult": {
+        "required": [
+          "commandId",
+          "operation",
+          "result",
+          "permitId",
+          "baseVersion",
+          "serverVersion",
+          "revision",
+          "state",
+          "parentCommandId",
+          "receivedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "commandId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "operation": {
+            "type": "string"
+          },
+          "result": {
+            "type": "string"
+          },
+          "permitId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "baseVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "serverVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "state": {
+            "type": "string"
+          },
+          "parentCommandId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
       },
       "PermitUpdateCommand": {
         "required": [
@@ -143537,6 +144052,9 @@
     },
     {
       "name": "CertificateRenewalOfflineEndpoints"
+    },
+    {
+      "name": "PermitToWorkOfflineEndpoints"
     },
     {
       "name": "DepartureReadinessEndpoints"

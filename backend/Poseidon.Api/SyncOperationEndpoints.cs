@@ -87,6 +87,7 @@ public static class SyncOperationEndpoints
             SyncOperationReconciliation.CrewWatchGroup => OfflineApplicationEndpoints.ReplayRights(a, vesselId),
             SyncOperationReconciliation.TugPlanWindow => TugEndpoints.SyncRights(h, a, vesselId),
             SyncOperationReconciliation.WorkOrderEvidence => WorkOrderOfflineEndpoints.ReplayRights(a, vesselId),
+            SyncOperationReconciliation.PermitToWorkDraft => PermitToWorkOfflineEndpoints.ReplayRights(a, vesselId),
             _ => DailyOperationsEndpoints.CanWrite(a, SyncOperationReconciliation.DailyKind(d)!, vesselId) && DailyOfflineEndpoints.ShipVisible(a, vessel),
         }, StringComparer.Ordinal);
 
@@ -140,6 +141,18 @@ public static class SyncOperationEndpoints
             Add(new(o.CommandId, SyncOperationReconciliation.WorkOrderEvidence, o.WorkOrderId, o.VesselId, o.Digest, o.Result,
                 orderEnrollments.TryGetValue(o.EnrollmentId, out var e) && WorkOrderOfflineEndpoints.EnrollmentCurrent(h, e)));
             details[(o.CommandId, SyncOperationReconciliation.WorkOrderEvidence)] = (o.Result, o.BaseVersion, o.ServerVersion, o.Revision, o.ParentCommandId, o.ReceivedAt);
+        }
+
+        // OFF-05 permit-to-work offline draft outcomes (own resource namespace).
+        var permits = await db.PermitToWorkOfflineOutcomes.AsNoTracking().Where(o => o.ActorId == a.Id && ids.Contains(o.CommandId)).ToArrayAsync(h.RequestAborted);
+        var permitEnrollmentIds = permits.Select(o => o.EnrollmentId).Distinct().ToArray();
+        var permitEnrollments = await db.PermitToWorkOfflineEnrollments.AsNoTracking().Where(e => e.ActorId == a.Id && permitEnrollmentIds.Contains(e.Id))
+            .ToDictionaryAsync(e => e.Id, h.RequestAborted);
+        foreach (var o in permits)
+        {
+            Add(new(o.CommandId, SyncOperationReconciliation.PermitToWorkDraft, o.PermitId, o.VesselId, o.Digest, o.Result,
+                permitEnrollments.TryGetValue(o.EnrollmentId, out var e) && PermitToWorkOfflineEndpoints.EnrollmentCurrent(h, e)));
+            details[(o.CommandId, SyncOperationReconciliation.PermitToWorkDraft)] = (o.Result, o.BaseVersion, o.ServerVersion, o.Revision, o.ParentCommandId, o.ReceivedAt);
         }
 
         var items = new SyncOperationOutcomeDto[requests!.Length];

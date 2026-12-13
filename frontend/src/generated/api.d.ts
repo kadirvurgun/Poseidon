@@ -10562,6 +10562,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/permit-to-work-offline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PermitToWorkOfflineInventory"];
+        put?: never;
+        post: operations["PermitToWorkOfflineEnroll"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/permit-to-work-offline/{enrollment}/{action}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PermitToWorkOfflineAction"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/permit-to-work-offline/{enrollment}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PermitToWorkOfflineHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/permit-to-work-offline/{enrollment}/conflicts/{command}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["PermitToWorkOfflineConflict"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/defects/{id}/lifecycle": {
         parameters: {
             query?: never;
@@ -28546,6 +28610,7 @@ export interface components {
             measuredByYou: boolean;
             /** Format: date-time */
             recordedAt: string;
+            capturedOffline: boolean;
         };
         PermitHandback: {
             personnelAccounted: string;
@@ -28588,6 +28653,7 @@ export interface components {
             removedAt: null | string;
             actions: string[];
             asset: null | components["schemas"]["PermitEquipmentDto"];
+            capturedOffline: boolean;
         };
         PermitListItemDto: {
             /** Format: uuid */
@@ -28631,6 +28697,7 @@ export interface components {
             equipment: components["schemas"]["PermitEquipmentDto"][];
             equipmentReadable: boolean;
             simopsRights: string[];
+            offlineDraft: string;
         };
         PermitPageDto: {
             items: components["schemas"]["PermitListItemDto"][];
@@ -28717,6 +28784,107 @@ export interface components {
             /** Format: uuid */
             actorId: string;
             role: string;
+        };
+        PermitToWorkOfflineConflictDto: {
+            /** Format: uuid */
+            commandId: string;
+            /** Format: uuid */
+            enrollmentId: string;
+            /** Format: uuid */
+            permitId: string;
+            operation: string;
+            /** Format: uint32 */
+            currentVersion: number;
+            /** Format: int64 */
+            currentRevision: number;
+            state: string;
+            base: null | components["schemas"]["PermitContent"];
+            captured: null | components["schemas"]["PermitContent"];
+            server: null | components["schemas"]["PermitContent"];
+            gas: null | components["schemas"]["PermitToWorkOfflineGas"];
+            isolation: null | components["schemas"]["PermitToWorkOfflineIsolation"];
+            choices: string[];
+            resolved: null | components["schemas"]["PermitToWorkOfflineResult"];
+        };
+        PermitToWorkOfflineContextDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            tenantId: string;
+            /** Format: uuid */
+            actorId: string;
+            /** Format: uuid */
+            vesselId: string;
+            /** Format: uuid */
+            deviceId: string;
+            /** Format: uuid */
+            keyId: string;
+            challenge: string;
+            policyVersion: string;
+            policyDigest: string;
+            authorityDigest: string;
+            sourceVersion: string;
+            operations: string[];
+            allowedParts: string[];
+            /** Format: date-time */
+            serverTime: string;
+            /** Format: date-time */
+            expiresAt: string;
+            /** Format: date-time */
+            retainUntil: string;
+            /** Format: int32 */
+            maxRecords: number;
+            /** Format: int32 */
+            maxEncryptedBytes: number;
+            /** Format: int32 */
+            maxDeviceRecords: number;
+            /** Format: int32 */
+            maxDeviceEncryptedBytes: number;
+        };
+        PermitToWorkOfflineGas: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date-time */
+            measuredAt: string;
+            location: string;
+            /** Format: double */
+            o2: null | number;
+            /** Format: double */
+            lel: null | number;
+            /** Format: double */
+            h2s: null | number;
+            /** Format: double */
+            co: null | number;
+            device: string;
+            /** Format: date */
+            calibrationDueOn: null | string;
+        };
+        PermitToWorkOfflineIsolation: {
+            /** Format: uuid */
+            pointId: string;
+            description: string;
+            method: string;
+            /** Format: uuid */
+            assetId: null | string;
+        };
+        PermitToWorkOfflineResult: {
+            /** Format: uuid */
+            commandId: string;
+            operation: string;
+            result: string;
+            /** Format: uuid */
+            permitId: string;
+            /** Format: uint32 */
+            baseVersion: number;
+            /** Format: uint32 */
+            serverVersion: number;
+            /** Format: int64 */
+            revision: number;
+            state: string;
+            /** Format: uuid */
+            parentCommandId: null | string;
+            /** Format: date-time */
+            receivedAt: string;
         };
         PermitUpdateCommand: {
             /** Format: uint32 */
@@ -61474,6 +61642,108 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    PermitToWorkOfflineInventory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PermitToWorkOfflineEnroll: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermitToWorkOfflineContextDto"];
+                };
+            };
+        };
+    };
+    PermitToWorkOfflineAction: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                enrollment: string;
+                action: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PermitToWorkOfflineHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                enrollment: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    PermitToWorkOfflineConflict: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                enrollment: string;
+                command: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PermitToWorkOfflineConflictDto"];
+                };
             };
         };
     };

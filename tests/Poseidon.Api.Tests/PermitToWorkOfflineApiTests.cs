@@ -1,0 +1,178 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Poseidon.Api;
+using Poseidon.Domain;
+using Poseidon.Persistence;
+using Xunit;
+
+namespace Poseidon.Api.Tests;
+
+// OFF-05 (RAD-001-AC2): permit-to-work drafts prepared offline and replayed safely. Signed idempotent replay (one effect
+// per command, same key + other body refused), server-changed draft -> MaterialConflict in the conflict center with an
+// explicit human resolution, withdrawn PTW write authority, capture outside the issued lease window, offline gas /
+// isolation stored as "captured offline, not verified", and no replay ever leaving DRAFT. FICTIONAL classification
+// references are NOT approved policy. Authored; PostgreSQL execution DEFERRED to CI (no local Docker).
+public sealed partial class DirectoryWorkspaceTests
+{
+    private PermitToWorkOfflineSettings SyntheticPermitOffline(DailyOfflineClock clock, Guid actor) => new() { Policy = new PermitToWorkOfflinePolicy {
+        Version = "fictional-ptw-offline-v1", SourceVersion = PermitToWorkPolicy.SourceVersion, StoragePolicyReference = "FICTIONAL encrypted IndexedDB test only",
+        KeyPolicyReference = "FICTIONAL nonextractable key test only", RetentionPolicyReference = "FICTIONAL isolated fixture retention; no approval", RetentionSeconds = 7200, LeaseSeconds = 600,
+        NotBefore = clock.Current.AddDays(-1), ExpiresAt = clock.Current.AddDays(1), MaxEnrollments = 8, MaxRecords = 32, MaxEncryptedBytes = 262144, MaxDeviceRecords = 64, MaxDeviceEncryptedBytes = 4194304,
+        Fields = PermitToWorkOfflinePolicy.Parts.Select(k => new PermitToWorkOfflineField(k, "FICTIONAL classification; not source approval", "Fictional regression only", "RestrictedOperationalDraft")).ToArray(),
+        Scopes = [new(SeedVessel.TenantId, actor, SeedVessel.Id)] } };
+    private WebApplicationFactory<Program> PermitOfflineHost(DailyOfflineClock clock, Guid actor) => Host().WithWebHostBuilder(b => b.ConfigureTestServices(s => {
+        s.RemoveAll<PermitToWorkOfflineSettings>(); s.AddSingleton(SyntheticPermitOffline(clock, actor)); s.RemoveAll<TimeProvider>(); s.AddSingleton<TimeProvider>(clock); }));
+    private string PermitOfflinePath(Guid? enrollment = null, string action = "") =>
+        "permit-to-work-offline" + (enrollment == null ? "" : $"/{enrollment:D}") + (action.Length == 0 ? "" : "/" + action) + $"?vesselId={SeedVessel.Id:D}";
+    private async Task<PermitToWorkOfflineContextDto> EnrollPermitOffline(HttpClient c)
+    {
+        await Token(c); using var response = await Send(c, PermitOfflinePath(), new { }); Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var e = (await response.Content.ReadFromJsonAsync<PermitToWorkOfflineContextDto>(Ct))!;
+        var key = ECDsa.Create(ECCurve.NamedCurves.nistP256); offlineTestKeys.Add(e.Id, key);
+        var proof = Convert.ToBase64String(key.SignData(Encoding.UTF8.GetBytes($"permit-to-work/{e.VesselId:D}/{e.Id:D}/{e.KeyId:D}/{e.Challenge}"), HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation));
+        using var enrolled = await Send(c, PermitOfflinePath(e.Id, "key"), new { publicKey = Convert.ToBase64String(key.ExportSubjectPublicKeyInfo()), proof });
+        Assert.Equal(HttpStatusCode.OK, enrolled.StatusCode); return e;
+    }
+    private static PermitToWorkOfflineCapture PermitCaptured(PermitToWorkOfflineContextDto e, string operation, Guid permit, DateTimeOffset at, uint version = 0, long revision = 0) =>
+        new(Guid.NewGuid(), permit, e.KeyId, e.DeviceId, e.PolicyVersion, e.PolicyDigest, e.SourceVersion, operation, version, revision, at, 180);
+    private async Task<HttpResponseMessage> DeliverPermit(HttpClient c, PermitToWorkOfflineContextDto e, PermitToWorkOfflineCapture capture)
+    {
+        await Token(c); var body = JsonSerializer.Serialize(capture, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        var digest = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(body)));
+        using var message = new HttpRequestMessage(HttpMethod.Post, "/api/v1/" + PermitOfflinePath(e.Id, "replay")) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
+        message.Headers.Add("Idempotency-Key", capture.CommandId.ToString("D")); message.Headers.Add("X-Offline-Hash", digest);
+        message.Headers.Add("X-Offline-Signature", Convert.ToBase64String(offlineTestKeys[e.Id].SignData(Encoding.UTF8.GetBytes(digest), HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation)));
+        return await c.SendAsync(message, Ct);
+    }
+    private static readonly JsonSerializerOptions PermitWeb = new(JsonSerializerDefaults.Web);
+    private static async Task<PermitToWorkOfflineResult> PermitOutcome(HttpResponseMessage response)
+    {
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return JsonSerializer.Deserialize<PermitToWorkOfflineResult>(await response.Content.ReadAsStringAsync(), PermitWeb)!;
+    }
+    private async Task<PermitDto> PermitRead(HttpClient c, Guid id) => (await c.GetFromJsonAsync<PermitDto>("/api/v1/" + PtwPath($"/{id}"), Ct))!;
+
+    [Fact]
+    [Trait("Requirement", "RAD-001-AC2")]
+    public async Task Offline_permit_draft_is_created_once_replays_the_same_receipt_and_never_leaves_draft()
+    {
+        var clock = new DailyOfflineClock(); var actor = Guid.NewGuid(); await using var host = PermitOfflineHost(clock, actor); using var c = Client(host);
+        HseActor(host.Services, actor, PtwPermissions);
+        var e = await EnrollPermitOffline(c);
+        Assert.Equal(PermitToWorkOfflineRules.Operations, e.Operations); Assert.Equal(PermitToWorkOfflinePolicy.Parts.Order(), e.AllowedParts.Order());
+        var permit = Guid.NewGuid();
+        var create = PermitCaptured(e, PermitToWorkOfflineRules.Create, permit, clock.Current) with {
+            PermitNo = "FICTIONAL-OFF-" + Guid.NewGuid().ToString("N")[..6], Content = PermitContent.Empty with { Title = "FICTIONAL offline hot work", IsolationRequired = "UNKNOWN" } };
+        using var first = await DeliverPermit(c, e, create); var bytes = await first.Content.ReadAsStringAsync(Ct);
+        Assert.Equal(HttpStatusCode.OK, first.StatusCode);
+        var outcome = JsonSerializer.Deserialize<PermitToWorkOfflineResult>(bytes, PermitWeb)!;
+        Assert.Equal((PermitToWorkOfflineRules.Committed, PermitToWorkPolicy.Draft), (outcome.Result, outcome.State));
+        // Lost response / duplicate send: the same signed body returns the same immutable outcome, no second permit.
+        using (var retry = await DeliverPermit(c, e, create)) Assert.Equal(bytes, await retry.Content.ReadAsStringAsync(Ct));
+        await AssertCode(await DeliverPermit(c, e, create with { Content = create.Content! with { Title = "different" } }), HttpStatusCode.Conflict, "offline_command_reused");
+        // A different command for the same id never creates a second permit.
+        await AssertCode(await DeliverPermit(c, e, create with { CommandId = Guid.NewGuid() }), HttpStatusCode.Conflict, "offline_permit_exists");
+        var read = await PermitRead(c, permit);
+        Assert.Equal(("DRAFT", "UNCONFIRMED"), (read.State, read.Authorization));
+        Assert.Equal("UNKNOWN", read.Content.IsolationRequired); // UNKNOWN stays UNKNOWN (POL-DEFAULT-01)
+        Assert.DoesNotContain("APPROVE", read.Actions);
+
+        // Edit, gas and isolation offline: each committed, the permit stays DRAFT, records are "captured offline".
+        var edit = PermitCaptured(e, PermitToWorkOfflineRules.Edit, permit, clock.Current, read.Version, read.Revision) with { Content = read.Content with { Location = "FICTIONAL engine room" } };
+        var edited = await PermitOutcome(await DeliverPermit(c, e, edit));
+        Assert.Equal((PermitToWorkOfflineRules.Committed, PermitToWorkPolicy.Draft), (edited.Result, edited.State));
+        var gas = PermitCaptured(e, PermitToWorkOfflineRules.Gas, permit, clock.Current, edited.ServerVersion, edited.Revision) with {
+            Gas = new(Guid.NewGuid(), clock.Current.AddMinutes(-2), "FICTIONAL tank top", 20.9m, 0m, 0m, 0m, "FICTIONAL meter", DateOnly.FromDateTime(clock.Current.UtcDateTime).AddDays(30)) };
+        var measured = await PermitOutcome(await DeliverPermit(c, e, gas));
+        var isolation = PermitCaptured(e, PermitToWorkOfflineRules.Isolation, permit, clock.Current, measured.ServerVersion, measured.Revision) with {
+            Isolation = new(Guid.NewGuid(), "FICTIONAL breaker 3", "FICTIONAL lock 12", null) };
+        await PermitOutcome(await DeliverPermit(c, e, isolation));
+        var after = await PermitRead(c, permit);
+        Assert.Equal("DRAFT", after.State);
+        Assert.True(Assert.Single(after.GasReadings).CapturedOffline);
+        var point = Assert.Single(after.Isolations); Assert.True(point.CapturedOffline); Assert.Equal("PLANNED", point.State);
+        Assert.NotEqual("OK", after.Gate.Single(g => g.Key == "gas").State); // offline reading is never gate evidence
+        await using var db = Db();
+        Assert.Equal(4, await db.PermitToWorkOfflineOutcomes.CountAsync(o => o.PermitId == permit, Ct));
+        Assert.All(await db.WorkPermitEvents.Where(x => x.PermitId == permit).ToArrayAsync(Ct), x => Assert.Equal("DRAFT", x.State));
+        await Assert.ThrowsAsync<Npgsql.PostgresException>(() => Sql("UPDATE offline.\"PermitToWorkOutcomes\" SET \"Result\" = 'Committed'"));
+        await Assert.ThrowsAsync<Npgsql.PostgresException>(() => Sql("DELETE FROM offline.\"PermitToWorkOutcomes\""));
+    }
+
+    [Fact]
+    [Trait("Requirement", "RAD-001-AC2")]
+    public async Task A_server_changed_permit_is_a_material_conflict_resolved_only_by_an_explicit_human_choice()
+    {
+        var clock = new DailyOfflineClock(); var actor = Guid.NewGuid(); await using var host = PermitOfflineHost(clock, actor); using var c = Client(host);
+        HseActor(host.Services, actor, PtwPermissions); await Token(c);
+        var draft = await RiskOk<PermitDto>(await Send(c, PtwPath(), new PermitCreateCommand(Guid.NewGuid(), "FICTIONAL-PTW-" + Guid.NewGuid().ToString("N")[..6], PermitContent.Empty)));
+        var e = await EnrollPermitOffline(c);
+        var local = PermitCaptured(e, PermitToWorkOfflineRules.Edit, draft.Id, clock.Current, draft.Version, draft.Revision) with { Content = draft.Content with { Title = "FICTIONAL offline title" } };
+        // The server copy moves while the device is offline.
+        var online = await RiskOk<PermitDto>(await Send(c, PtwPath($"/{draft.Id}/draft"), new PermitUpdateCommand(draft.Version, draft.Content with { Title = "FICTIONAL online title" }), update: true));
+        var conflict = await PermitOutcome(await DeliverPermit(c, e, local));
+        Assert.Equal(PermitToWorkOfflineRules.MaterialConflict, conflict.Result);
+        Assert.Equal("FICTIONAL online title", (await PermitRead(c, draft.Id)).Content.Title); // no last-write-wins
+
+        var center = (await c.GetFromJsonAsync<SyncConflictPageDto>($"/api/v1/sync/conflicts?vesselId={SeedVessel.Id:D}", Ct))!;
+        Assert.Contains(center.Items, i => i.Source == "permitToWork" && i.ResourceId == draft.Id && i.CommandId == local.CommandId && i.State == "Open");
+        Assert.Contains(center.Sources, s => s.Source == "permitToWork" && s.State == "Included");
+        var detail = (await c.GetFromJsonAsync<PermitToWorkOfflineConflictDto>("/api/v1/" + PermitOfflinePath(e.Id, $"conflicts/{local.CommandId:D}"), Ct))!;
+        Assert.Equal(("FICTIONAL offline title", "FICTIONAL online title"), (detail.Captured!.Title, detail.Server!.Title));
+        Assert.Equal([PermitToWorkOfflineRules.KeepServer, PermitToWorkOfflineRules.UseCaptured], detail.Choices);
+
+        var resolve = PermitCaptured(e, PermitToWorkOfflineRules.Edit, draft.Id, clock.Current, online.Version, online.Revision) with {
+            ParentCommandId = local.CommandId, ExpectedServerVersion = online.Version, Choice = PermitToWorkOfflineRules.UseCaptured, ReasonCode = PermitToWorkOfflineRules.UseCapturedReason };
+        await AssertCode(await DeliverPermit(c, e, resolve with { CommandId = Guid.NewGuid(), Choice = "lastWriteWins" }), HttpStatusCode.BadRequest, "invalid_offline_command");
+        var resolved = await PermitOutcome(await DeliverPermit(c, e, resolve));
+        Assert.Equal((PermitToWorkOfflineRules.Committed, local.CommandId), (resolved.Result, resolved.ParentCommandId));
+        var current = await PermitRead(c, draft.Id);
+        Assert.Equal(("FICTIONAL offline title", "DRAFT"), (current.Content.Title, current.State));
+        await AssertCode(await DeliverPermit(c, e, resolve with { CommandId = Guid.NewGuid(), ExpectedServerVersion = current.Version, BaseVersion = current.Version }),
+            HttpStatusCode.Conflict, "offline_resolution_exists");
+    }
+
+    [Fact]
+    [Trait("Requirement", "RAD-001-AC2")]
+    public async Task Withdrawn_ptw_authority_and_a_capture_outside_the_issued_lease_are_refused_and_kept_on_the_device()
+    {
+        var clock = new DailyOfflineClock(); var actor = Guid.NewGuid(); await using var host = PermitOfflineHost(clock, actor); using var c = Client(host);
+        HseActor(host.Services, actor, PtwPermissions);
+        var e = await EnrollPermitOffline(c);
+        var outside = PermitCaptured(e, PermitToWorkOfflineRules.Create, Guid.NewGuid(), e.ExpiresAt.AddMinutes(5)) with { PermitNo = "FICTIONAL-OFF-GAP", Content = PermitContent.Empty };
+        await AssertCode(await DeliverPermit(c, e, outside), HttpStatusCode.Conflict, "offline_capture_outside_lease");
+        // The write grant is withdrawn while the device is offline: the replay is refused, nothing is written.
+        HseActor(host.Services, actor, PermitToWorkPolicy.ReadPermission);
+        var create = PermitCaptured(e, PermitToWorkOfflineRules.Create, Guid.NewGuid(), clock.Current) with { PermitNo = "FICTIONAL-OFF-WD", Content = PermitContent.Empty };
+        await AssertCode(await DeliverPermit(c, e, create), HttpStatusCode.Forbidden, "offline_authority_withdrawn");
+        await using var db = Db();
+        Assert.Empty(await db.PermitToWorkOfflineOutcomes.Where(o => o.EnrollmentId == e.Id).ToArrayAsync(Ct));
+        Assert.False(await db.WorkPermits.AnyAsync(p => p.Id == create.PermitId || p.Id == outside.PermitId, Ct));
+        Assert.Contains(await db.Set<SecurityEvent>().ToArrayAsync(Ct), x => x.Action == "PermitToWorkOfflineRequest" && x.Result == "offline_authority_withdrawn");
+    }
+
+    [Fact]
+    [Trait("Requirement", "RAD-001-AC2")]
+    public async Task A_workflow_step_is_never_accepted_as_an_offline_operation()
+    {
+        var clock = new DailyOfflineClock(); var actor = Guid.NewGuid(); await using var host = PermitOfflineHost(clock, actor); using var c = Client(host);
+        HseActor(host.Services, actor, PtwPermissions); await Token(c);
+        var draft = await RiskOk<PermitDto>(await Send(c, PtwPath(), new PermitCreateCommand(Guid.NewGuid(), "FICTIONAL-PTW-" + Guid.NewGuid().ToString("N")[..6], PermitContent.Empty)));
+        var e = await EnrollPermitOffline(c);
+        await using (var db = Db())
+        {
+            // A step name is never an offline operation (closed operation set, 400 before any effect).
+            var step = PermitCaptured(e, "APPROVE", draft.Id, clock.Current, draft.Version, draft.Revision) with { Content = draft.Content };
+            await AssertCode(await DeliverPermit(c, e, step), HttpStatusCode.BadRequest, "invalid_offline_command");
+            Assert.Equal("DRAFT", (await db.WorkPermits.AsNoTracking().SingleAsync(p => p.Id == draft.Id, Ct)).State);
+        }
+    }
+}

@@ -60,6 +60,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
         services.AddSingleton<IDataTrustSignalSource, DataTrustSignalSource>();
         // S10 WP-C DEV-066: absent operator configuration leaves certificate renewal offline drafts unavailable.
         services.AddSingleton(configuration.GetSection("CertificateRenewalOffline").Get<CertificateRenewalOfflineSettings>(o => o.ErrorOnUnknownConfiguration = true) ?? new());
+        services.AddSingleton(configuration.GetSection("PermitToWorkOffline").Get<PermitToWorkOfflineSettings>(o => o.ErrorOnUnknownConfiguration = true) ?? new());
         // S11 WP-D DEV-075: one reader per pilot gate. Not-yet-integrated owners stay DEFERRED (never PASS).
         foreach (var deferred in DeferredPilotGateSource.Defaults()) services.AddSingleton(deferred);
         services.AddSingleton<IPilotGateSource>(new UatPilotGateSource(Poseidon.Domain.UatScenarioCatalog.Ship));
@@ -343,6 +344,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapDataTrust();
             endpoints.MapIndustryAssurance();
             endpoints.MapCertificateRenewalOffline(); // S10 WP-C DEV-066
+            endpoints.MapPermitToWorkOffline(); // OFF-05 RAD-001-AC2
             endpoints.MapDefectLifecycle();
             endpoints.MapServiceReports();
             endpoints.MapVoiceEventDrafts();

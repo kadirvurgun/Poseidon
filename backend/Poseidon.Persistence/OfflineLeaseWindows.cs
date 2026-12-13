@@ -8,7 +8,7 @@ namespace Poseidon.Persistence;
 // What replay enforces per window:
 // - Every module: the claimed capture time must fall inside some recorded window.
 // - Crew only: the window's Grants snapshot AND the current grants must both allow the write.
-// The five other modules (Daily, WorkOrder, SafetyEvent, CertRenewal, Tug) bind authority
+// The other modules (Daily, WorkOrder, SafetyEvent, CertRenewal, Tug, PermitToWork) bind authority
 // only at ENROLLMENT level: their replay requires the enrollment's stored authority/policy
 // digest to equal the current one (EnrollmentCurrent/Fresh/Matches). The per-window
 // AuthorityDigest column is recorded provenance and is NOT read at replay for those modules;
@@ -38,7 +38,7 @@ public sealed class OfflineLeaseWindowRecord : ITenantEntity
 
 public static class OfflineLeaseWindowStorage
 {
-    public static readonly string[] Modules = ["Crew", "Daily", "WorkOrder", "SafetyEvent", "CertRenewal", "Tug"];
+    public static readonly string[] Modules = ["Crew", "Daily", "WorkOrder", "SafetyEvent", "CertRenewal", "Tug", "PermitToWork"];
 
     public static void Configure(ModelBuilder model)
     {
@@ -46,7 +46,7 @@ public static class OfflineLeaseWindowStorage
             b.ToTable("LeaseWindows", "offline", t => {
                 t.HasCheckConstraint("CK_OfflineLeaseWindow_Range", "\"ExpiresAt\" > \"IssuedAt\"");
                 t.HasCheckConstraint("CK_OfflineLeaseWindow_Module",
-                    "\"Module\" IN ('Crew','Daily','WorkOrder','SafetyEvent','CertRenewal','Tug')");
+                    "\"Module\" IN ('Crew','Daily','WorkOrder','SafetyEvent','CertRenewal','Tug','PermitToWork')");
             });
             b.HasKey(x => new { x.TenantId, x.Id });
             b.Property(x => x.Module).HasMaxLength(16);

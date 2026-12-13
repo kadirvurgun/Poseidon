@@ -12,7 +12,7 @@ namespace Poseidon.Api;
 //
 // Legacy enrollments (issued before 20261213030811_OfflineLeaseWindows) have no window rows.
 // Their one currently valid window is derived from the latest Enrolled/Renewed lifecycle event
-// (all six modules record that event in the same request that sets ExpiresAt) up to the
+// (every module records that event in the same request that sets ExpiresAt) up to the
 // enrollment's current ExpiresAt:
 // - PreserveLegacyWindow() records it through the normal audited Issue path (LegacyDerived=true,
 //   deterministic Id) BEFORE a renewal overwrites ExpiresAt, so captures made under the
@@ -24,7 +24,7 @@ namespace Poseidon.Api;
 internal static class OfflineLeaseLedger
 {
     public const string Crew = "Crew", Daily = "Daily", WorkOrder = "WorkOrder", SafetyEvent = "SafetyEvent",
-        CertificateRenewal = "CertRenewal", Tug = "Tug";
+        CertificateRenewal = "CertRenewal", Tug = "Tug", PermitToWork = "PermitToWork";
     public const string OutsideWindowCode = "offline_capture_outside_lease";
     public const string AuthorityWithdrawnCode = "offline_authority_withdrawn";
     private static readonly string[] IssuanceActions = ["Enrolled", "Renewed"];
@@ -55,6 +55,7 @@ internal static class OfflineLeaseLedger
             SafetyEvent => db.SafetyEventOfflineLifecycles.Where(x => x.EnrollmentId == enrollment && x.ActorId == actor && IssuanceActions.Contains(x.Action)).Select(x => x.RecordedAt),
             CertificateRenewal => db.CertificateRenewalOfflineLifecycles.Where(x => x.EnrollmentId == enrollment && x.ActorId == actor && IssuanceActions.Contains(x.Action)).Select(x => x.RecordedAt),
             Tug => db.TugOfflineLifecycles.Where(x => x.EnrollmentId == enrollment && x.ActorId == actor && IssuanceActions.Contains(x.Action)).Select(x => x.RecordedAt),
+            PermitToWork => db.PermitToWorkOfflineLifecycles.Where(x => x.EnrollmentId == enrollment && x.ActorId == actor && IssuanceActions.Contains(x.Action)).Select(x => x.RecordedAt),
             _ => throw new ArgumentOutOfRangeException(nameof(module)),
         };
         return times.OrderByDescending(x => x).Select(x => (DateTimeOffset?)x).FirstOrDefaultAsync(ct);
