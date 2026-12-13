@@ -315,7 +315,12 @@ public static partial class HrEndpoints
         if (cmd.TrainingTypeId != null && row.RequirementId is { } requirementId && await c.Db.CrewCompetenceRequirements.AsNoTracking()
                 .Where(x => x.Id == requirementId).Select(x => x.RequirementType).SingleOrDefaultAsync(c.Ct) is { } requirementType && !TrainingTypePolicy.AppliesTo(requirementType))
             return Outcome.Fail(400, "validation_failed", Errors(("trainingTypeId", TrainingTypePolicy.NotTrainingRequirement)));
-        var (typeId, code, typeFailure) = await PlanTrainingType(c, cmd.TrainingTypeId, cmd.RequirementCode, row.TrainingTypeId);
+        // QA MD-03 #5: an edit without trainingTypeId keeps the item's type while its code text is still that type's code.
+        var chosenType = cmd.TrainingTypeId;
+        if (chosenType == null && row.TrainingTypeId is { } currentType)
+            chosenType = TrainingTypePolicy.RetainedLink(null, currentType,
+                await c.Db.TrainingTypes.AsNoTracking().Where(t => t.Id == currentType).Select(t => t.Code).SingleOrDefaultAsync(c.Ct), cmd.RequirementCode);
+        var (typeId, code, typeFailure) = await PlanTrainingType(c, chosenType, cmd.RequirementCode, row.TrainingTypeId);
         if (typeFailure != null) return typeFailure;
         (row.Title, row.RequirementCode, row.TrainingTypeId, row.DueDate, row.PlannedDate, row.Provider, row.Revision) = (cmd.Title!.Trim(), code, typeId, due, planned, Trimmed(cmd.Provider), checked(row.Revision + 1));
         TrainingEvent(c, row, "Edit", null);

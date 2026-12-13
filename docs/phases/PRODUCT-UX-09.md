@@ -84,7 +84,7 @@ Blocker yok, 1 major, 7 minor.
 2. **Düzeltildi.** Backfill `DbUpdateException` alırsa DbMigrator düşmüyor. Bağlama işlemi tümüyle geri alınıyor, satırlar "İnceleme gerekli" kalıyor ve bir sonraki çalıştırma yeniden deniyor.
 3. **Düzeltildi.** Kapalı kaleme yalnız bağ eklenmesine izin veren istisna artık sadece yönetici içe aktarma bağlamında (sistem aktörü) geçerli. Birim testi güncellendi.
 4. **Düzeltildi.** Boşluk kalemine miras kalan tip, kodu tipin kodu yapıyor. Farklı bir metin gelirse 400 `training_type_code_mismatch` dönüyor. Pasif tipin mirası bilerek izinli: boşluk o gereksinimi adlandırıyor, yeni bir seçim değil.
-5. **Açık.** `trainingTypeId` gönderilmezse bağ kalkıyor; eski önbellekli istemci risk taşıyor.
+5. **Düzeltildi (14.12).** `trainingTypeId` gönderilmeyen düzenleme, gönderilen kod metni hâlâ bağlı tipin koduysa (büyük/küçük harf duyarsız, boş değil) bağı korur; farklı veya boş metin bilinçli serbest metne geçiştir, bağ kalkar (`TrainingTypePolicy.RetainedLink`; matris ve eğitim planı düzenlemesi). Domain 7/7; PG `Matrix_edit_from_a_client_that_sends_no_type…` AUTHORED, DEFERRED.
 6. **Açık.** Tip kodu değişirken veya pasife alınırken eşzamanlı bağlama yarışı var. Kilit ham SQL (`FOR SHARE`) gerektirir; MD-02'deki B4 kararı gibi kabul edilen yarış olarak duruyor.
 7. **Düzeltildi.** Katalogsuz kiracıların plan kalemleri de sayılıyor.
 8. **Açık.** PG test boşlukları: plan kalemi backfill'i, katalogsuz kiracı, silme yarışında 23503, `typeGone` eşlemesi.

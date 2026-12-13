@@ -63,6 +63,25 @@ public sealed partial class DirectoryWorkspaceTests
     [Fact]
     [Trait("Category", "Integration")]
     [Trait("Requirement", "MD-03")]
+    public async Task Matrix_edit_from_a_client_that_sends_no_type_keeps_the_link_while_the_reference_is_still_its_code()
+    {
+        // QA MD-03 #5: an older cached client resends the row without trainingTypeId.
+        await using var host = Host(crewRead: true, crewWrite: true); using var client = Client(host); CrewPlanningActor(host.Services, actorId, CrewPlanningAll); await Token(client);
+        var type = await CreateTrainingType(client, "MD03-KEEP");
+        var linked = TrainingRequirement("MD03-KEEP", type.Id);
+        var saved = await Accepted(client, CrewBase + "/competence-matrix", linked);
+        var kept = await Accepted(client, CrewBase + "/competence-matrix", linked with { TrainingTypeId = null, ExpectedVersion = saved.Version, Reference = "md03-keep", Mandatory = false });
+        var row = (await client.GetFromJsonAsync<CrewCompetenceMatrix>($"/api/v1/{CrewBase}/competence-matrix", Ct))!.Items.Single(r => r.Id == linked.Id);
+        Assert.Equal(("MD03-KEEP", type.Id, "Linked", false), (row.Reference, row.TrainingType!.Id, row.TrainingTypeState, row.Mandatory));
+        // A different text is a deliberate change to free text: the link is dropped and the row needs review, nothing is guessed.
+        await Accepted(client, CrewBase + "/competence-matrix", linked with { TrainingTypeId = null, ExpectedVersion = kept.Version, Reference = "MD03-FREE" });
+        row = (await client.GetFromJsonAsync<CrewCompetenceMatrix>($"/api/v1/{CrewBase}/competence-matrix", Ct))!.Items.Single(r => r.Id == linked.Id);
+        Assert.Equal(("MD03-FREE", null, "ReviewRequired"), (row.Reference, row.TrainingType?.Id, row.TrainingTypeState));
+    }
+
+    [Fact]
+    [Trait("Category", "Integration")]
+    [Trait("Requirement", "MD-03")]
     public async Task Training_plan_item_chooses_an_active_type_of_its_own_tenant_and_keeps_a_deactivated_one()
     {
         Guid active, inactive, foreign;

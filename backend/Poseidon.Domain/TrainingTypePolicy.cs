@@ -95,6 +95,13 @@ public static partial class TrainingTypePolicy
     public static bool CodeMatches(string? text, string typeCode) =>
         string.IsNullOrWhiteSpace(text) || string.Equals(text.Trim(), typeCode, StringComparison.OrdinalIgnoreCase);
 
+    // QA MD-03 #5: an edit that sends no type (an older cached client) keeps the type the record already carries when the code text it
+    // sends is still exactly that type's code (case-insensitive, non-blank). A different or blank text is a deliberate change to free text
+    // and drops the link (shown as ReviewRequired). A type sent explicitly always wins; there is nothing to keep on a new record.
+    public static Guid? RetainedLink(Guid? sent, Guid? current, string? currentCode, string? text) =>
+        sent ?? (current is { } kept && currentCode != null && !string.IsNullOrWhiteSpace(text) &&
+            string.Equals(text.Trim(), currentCode, StringComparison.OrdinalIgnoreCase) ? kept : null);
+
     // Backfill of rows written before the link existed: an exact (ordinal, untransformed) code of a catalog type of the same tenant.
     // Anything else stays unlinked and is shown as ReviewRequired; a catalog entry is never created for it.
     // A plan item made from a matrix gap carries the requirement TYPE word ("TRAINING", ...) as its code; that is never a type code.

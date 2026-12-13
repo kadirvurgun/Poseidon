@@ -378,7 +378,12 @@ public static class CrewComplianceEndpoints
                 // MD-03: a chosen catalog type must be this tenant's and Active (a row keeps the type it already carries, also when
                 // deactivated); the Reference is then the type's code. Without a type the Reference stays free text (review required).
                 var reference = command.Reference;
-                if (command.TrainingTypeId is { } chosen)
+                // QA MD-03 #5: a save without trainingTypeId keeps the row's type while the reference is still that type's code.
+                var typeId = command.TrainingTypeId;
+                if (typeId == null && row?.TrainingTypeId is { } current)
+                    typeId = TrainingTypePolicy.RetainedLink(null, current,
+                        await db.TrainingTypes.AsNoTracking().Where(t => t.Id == current).Select(t => t.Code).SingleOrDefaultAsync(ct), command.Reference);
+                if (typeId is { } chosen)
                 {
                     var (type, rejection) = await TrainingTypeEndpoints.Choose(db, chosen, row?.TrainingTypeId, ct);
                     if (rejection == TrainingTypePolicy.InactiveSelection) return new(await Fail(h, audit, 409, TrainingTypePolicy.InactiveSelection, "trainingTypeId"));
@@ -390,7 +395,7 @@ public static class CrewComplianceEndpoints
                     row = new() { TenantId = actor.TenantId, Id = command.Id, VesselId = vessel, PositionId = command.PositionId, RequirementType = command.RequirementType };
                     db.CrewCompetenceRequirements.Add(row);
                 } else row.Revision = checked(row.Revision + 1);
-                row.Reference = reference; row.TrainingTypeId = command.TrainingTypeId; row.Mandatory = command.Mandatory; row.ValidityMonths = command.ValidityMonths;
+                row.Reference = reference; row.TrainingTypeId = typeId; row.Mandatory = command.Mandatory; row.ValidityMonths = command.ValidityMonths;
                 row.VesselTypeScope = command.VesselTypeScope; row.CargoScope = command.CargoScope; row.CompetenceLinkId = command.CompetenceLinkId;
                 row.FamiliarizationLinkId = command.FamiliarizationLinkId; row.RequiredLevel = command.RequiredLevel; row.RenewalRule = command.RenewalRule;
                 row.RegulatoryReference = command.RegulatoryReference; row.CompanyStandardReference = command.CompanyStandardReference; row.Owner = command.Owner;

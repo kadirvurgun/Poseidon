@@ -115,4 +115,22 @@ public sealed class TrainingTypePolicyTests
         Assert.Equal("ReviewRequired", TrainingTypePolicy.PlanLinkState("FIC-BST", null, "TRAINING"));
         Assert.Equal("Linked", TrainingTypePolicy.PlanLinkState("FIC-BST", id, "CERTIFICATE"));
     }
+
+    [Fact]
+    [Trait("Requirement", "MD-03")]
+    public void An_edit_without_a_type_keeps_the_current_type_only_while_the_text_is_its_code()
+    {
+        Guid current = Guid.Parse("7a000000-0000-0000-0000-000000000001"), sent = Guid.Parse("7a000000-0000-0000-0000-000000000002");
+        // An older cached client resends the code it read: the link is kept (case and surrounding space do not matter).
+        Assert.Equal(current, TrainingTypePolicy.RetainedLink(null, current, "FIC-BST", "FIC-BST"));
+        Assert.Equal(current, TrainingTypePolicy.RetainedLink(null, current, "FIC-BST", " fic-bst "));
+        // A changed or blank text is a deliberate change to free text: the link is dropped (ReviewRequired), never guessed.
+        Assert.Null(TrainingTypePolicy.RetainedLink(null, current, "FIC-BST", "FIC-BST-2"));
+        Assert.Null(TrainingTypePolicy.RetainedLink(null, current, "FIC-BST", "  "));
+        Assert.Null(TrainingTypePolicy.RetainedLink(null, current, "FIC-BST", null));
+        // The current type is gone or there is none: nothing to keep. An explicit choice always wins.
+        Assert.Null(TrainingTypePolicy.RetainedLink(null, current, null, "FIC-BST"));
+        Assert.Null(TrainingTypePolicy.RetainedLink(null, null, null, "FIC-BST"));
+        Assert.Equal(sent, TrainingTypePolicy.RetainedLink(sent, current, "FIC-BST", "OTHER"));
+    }
 }
