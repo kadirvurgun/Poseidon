@@ -90,7 +90,7 @@ public static class RegulatoryQualificationEndpoints
         await h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h, "RegulatoryQualificationRead", "Success", resourceId: rule);
         var actions = new[] { "draft", "review", "qualify", "attest" }.Where(action => Grant(h, a, rule, action, action == "attest" ? vessel : null) != null).ToArray();
         var now = h.UtcNow();
-        var owners = h.RequestServices.GetRequiredService<FederationSettings>().Memberships.Where(m => m.TenantId == a.TenantId && m.ActorKind == "Human" && m.ActorId != Guid.Empty && ActorResolver.TrustedRoleContext(m.RoleReferences) != null)
+        var owners = h.RequestServices.GetRequiredService<FederationSettings>().People(a.TenantId).Where(m => m.ActorKind == "Human" && m.ActorId != Guid.Empty && ActorResolver.TrustedRoleContext(m.RoleReferences) != null)
             .SelectMany(m => m.RegulatoryAuthorities.Where(g => g.RuleId == rule && g.Actions.Contains("own") && g.ValidFrom <= now && now < g.ValidUntil && m.RoleReferences!.Contains(g.RoleId.ToString("D"))).Select(g => new { actorId = m.ActorId, roleId = g.RoleId })).Distinct().Take(100).ToArray();
         return Results.Ok(new { items = events.Take(100).Select(e => Dto(e, head!.Version)), hasMore = events.Length > 100, actions, owners,
             authorities = new[] { "draft", "review", "qualify", "attest" }.Select(action => new { action, authorityId = Grant(h, a, rule, action, action == "attest" ? vessel : null)?.Id }).Where(x => x.authorityId != null).ToArray() });
@@ -204,7 +204,7 @@ public static class RegulatoryQualificationEndpoints
                     DateOnly.FromDateTime(now.UtcDateTime), r.RuleJson == null ? new("DRAFT", "9999-12-31") : ApplicabilityEngine.Parse(r.RuleJson).Lifecycle);
                 if (failure != null) return await Fail(h, 409, failure);
                 if (content.OwnerId != null) {
-                    var owners = h.RequestServices.GetRequiredService<FederationSettings>().Memberships.Where(m => m.TenantId == a.TenantId && m.ActorId == content.OwnerId && m.ActorKind == "Human" &&
+                    var owners = h.RequestServices.GetRequiredService<FederationSettings>().People(a.TenantId).Where(m => m.ActorId == content.OwnerId && m.ActorKind == "Human" &&
                         ActorResolver.TrustedRoleContext(m.RoleReferences)?.Split(',').Contains(content.OwnerRole?.ToString("D")) == true &&
                         m.RegulatoryAuthorities.Any(g => g.RuleId == rule && g.SourceId == r.SourceId && g.SourceRevision == r.SourceRevision && g.RoleId == content.OwnerRole && g.Actions.Contains("own") && g.ValidFrom <= now && now < g.ValidUntil)).ToArray();
                     if (owners.Length != 1) return await Fail(h, 409, "source_owner_authority_required");

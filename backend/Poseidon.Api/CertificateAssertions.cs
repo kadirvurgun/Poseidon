@@ -40,7 +40,7 @@ public static class CertificateAssertions
     private static string BindingHash(CertificateAssertionAuthority g,Guid actor,Guid tenant)=>RegisterStorage.Hash(JsonSerializer.Serialize(new{
         actor,tenant,g.Id,g.VesselId,g.CertificateId,g.RoleId,g.Duty,g.SourceVersion,g.AssignmentReference},CertificateReader.Json));
     internal static bool AssertionAuthorityCurrent(HttpContext h,CertificateVerificationDto verification,Guid vessel) {
-        var members=h.RequestServices.GetRequiredService<FederationSettings>().Appointees().Where(m=>m.ActorId==verification.ActorId && m.TenantId==CertificateEndpoints.Actor(h)?.TenantId).Take(2).ToArray();
+        var members=h.RequestServices.GetRequiredService<FederationSettings>().People(CertificateEndpoints.Actor(h)?.TenantId??Guid.Empty).Where(m=>m.ActorId==verification.ActorId).Take(2).ToArray();
         if(members.Length!=1 || members[0].ActorKind!="Human")return false;
         var member=members[0];var roles=ActorResolver.TrustedRoleContext(member.RoleReferences);var now=CertificateEndpoints.Now(h);
         var configured=member.CertificateAssertionAuthorities??[];if(configured.Length>256)return false;

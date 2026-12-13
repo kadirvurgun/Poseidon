@@ -115,12 +115,24 @@ Branch merged `feature/local-identity-20261209` (SYSADMIN-01/02: `system-admin` 
 - manage.py: every run of `adopt-users` sends all users (no write for adopted ones), stores `appointmentRole` (system-admin, then
   tenant-admin, then lowest id) for approval users and renders their overlay with that role; no role → no overlay (fail closed).
 
-Known limits (open decisions): recorded-act re-validators that re-derive permissions from the configuration entry
-(regulatory attestation currency, crew catalog event currency, operation-equipment/tug-capacity evidence, certificate assertion
-currency) fail closed for database-governed people; owner/people pickers built from configuration entries (control, maintenance,
-tug, certificate renewal/survey owners, management review, safety event people, regulatory source owners, workflow people)
-do not list database-governed people (pre-existing for every invited account). Re-validation keyed by actor id alone does not
-read the database status of a past act's author (same as for operator memberships today).
+### Follow-up 2 (13.12.2026): screen-managed people everywhere
+- `FederationSettings.People(tenant)` (`TenantPeople.cs`): the tenant's operator memberships (unchanged) plus every database-managed
+  person whose single membership is Active, AdminProvisioned, invitation Accepted and not also configured. The entry is resolved
+  like `ActorResolver.Provisioned`: grant snapshot + current system-admin expansion (`GrantPermissions`) + published tenant-role and
+  user-group permissions, trusted allow-list; scope/vessels/company from the grant; role references = bundle role ids; Human; plus
+  the person's appointments overlay duties. Read once per request (HttpContext.Items), per call in background workers, through a
+  read-only tenant-bound context (`TenantPeopleSource`, seam `ITenantPeopleSource`).
+- Pickers now read it: control evidence eligible owners, maintenance owners (`EligibleOwners`), tug owners, certificate renewal and
+  pre-survey owners, management review people (and recommendation owners), safety event people, regulatory source owners,
+  workflow people (`WorkflowPeople`, also the integration activator), work order roles, tug record people (its own DB query removed).
+- Re-validation of recorded acts reads it: crew authority `StillValid`, crew catalog event currency, regulatory attestation currency,
+  certificate assertion currency, operation-equipment and tug-capacity verifier/qualifier currency and their validity lookups. A
+  suspended/revoked/unaccepted person is absent, so its acts are no longer current; operator memberships behave as before.
+- `TenantPeople.TrustedIdentity`: the configured issuer OR the built-in local issuer (Authentication:Oidc:Issuer is a legacy key
+  since IDENTITY-LOCAL-01), a subject, one binding. This also lets local-issuer operator entries pass these checks (they never
+  matched an unset legacy issuer before).
+
+Known limits: the reader issues two permission queries per person (roles, groups); very large tenants (> 2000 people) are cut at 2000.
 
 ## Next
 Push → one bundle PR → CI (PostgreSQL) → independent QA → UAT deploy.

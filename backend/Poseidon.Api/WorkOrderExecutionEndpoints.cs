@@ -144,7 +144,7 @@ public static class WorkOrderExecutionEndpoints
             await Context(h,db,a,vessel,id,records.Length==0?null:Content(rows[0])),await PreparedBy(db,vessel,id,a.Id,h.RequestAborted)));
     }
 
-    internal static string[] Roles(HttpContext h,Guid tenant,Guid actor)=>[..h.RequestServices.GetRequiredService<FederationSettings>().Memberships.Where(m=>m.TenantId==tenant && m.ActorId==actor)
+    internal static string[] Roles(HttpContext h,Guid tenant,Guid actor)=>[..h.RequestServices.GetRequiredService<FederationSettings>().People(tenant).Where(m=>m.ActorId==actor)
         .SelectMany(m=>MembershipRoleBundles.All.Where(b=>(m.RoleReferences??[]).Contains(b.RoleId.ToString("D"),StringComparer.OrdinalIgnoreCase))).Select(b=>b.Code).Distinct()];
     private static async Task<WorkOrderContextDto> Context(HttpContext h,PoseidonDbContext db,TrustedActor a,Guid vessel,Guid id,WorkOrderExecutionContent? content) {
         var risks=new List<WorkOrderRiskDto>();

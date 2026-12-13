@@ -495,4 +495,31 @@ public sealed partial class DirectoryWorkspaceTests
         // The grant revision written by the inviting administrator names that account.
         Assert.All(detail.History, r => Assert.NotNull(r.GrantedBy));
     }
+    // IDENTITY-ADOPT follow-up 2: the people of the tenant (pickers, re-validation of recorded acts) include a screen-managed person
+    // from its database grant while it is active, and drop it once it is suspended. DEFERRED locally (PostgreSQL); CI runs it.
+    [Fact]
+    public async Task Tenant_people_list_an_active_screen_managed_person_and_drop_it_when_suspended()
+    {
+        await using var host = UserAdminHost();
+        using var admin = await Member(host, "synthetic");
+        var issued = await Invited(admin, Create("tenant-people", ["read-only"]));
+        using (var accepted = await LocalAccept(host, issued.InvitationToken, $"fictional-{Guid.NewGuid():N}@example.invalid"))
+            Assert.Equal(HttpStatusCode.OK, accepted.StatusCode);
+        var settings = host.Services.GetRequiredService<FederationSettings>();
+        var tenant = settings.Memberships[0].TenantId;
+        var membership = issued.Membership.Membership.Id;
+        await using (var db = Db())
+        {
+            var account = await db.AccountMemberships.AsNoTracking().Where(m => m.Id == membership).Select(m => m.AccountId).SingleAsync(Ct);
+            var person = Assert.Single(settings.People(tenant), m => m.ActorId == account);
+            Assert.Equal(("Human", Poseidon.Domain.MembershipRoleBundles.Find("read-only")!.RoleId.ToString("D")), (person.ActorKind, Assert.Single(person.RoleReferences!)));
+            Assert.Contains("directory.read", person.Permissions);
+            Assert.DoesNotContain(settings.People(Guid.NewGuid()), m => m.ActorId == account);
+
+            var lifecycle = await MembershipOf(admin, account);
+            using (var suspend = await Post(admin, $"memberships/{lifecycle.Id}/suspend", new { expectedVersion = lifecycle.Version }))
+                Assert.Equal(HttpStatusCode.OK, suspend.StatusCode);
+            Assert.DoesNotContain(settings.People(tenant), m => m.ActorId == account);
+        }
+    }
 }

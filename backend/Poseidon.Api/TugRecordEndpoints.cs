@@ -84,21 +84,13 @@ public static class TugRecordEndpoints
         var a = new TrustedActor(m.ActorId, m.TenantId, ActorResolver.ConfiguredPermissions(m), m.TenantWideRead, m.TenantWideManage, m.VesselGrants ?? []);
         return a.CanReadTug && (a.TenantWideRead || a.TenantWideManage || a.VesselGrants.Any(g => g.VesselId == vessel));
     }
-    // People of this company who can read the tug jobs of this vessel, from the same sources as HumanMembership.Is: a configured human account with exactly one
-    // membership, or an invited account whose single persisted membership is active, came with an accepted invitation and is not also configured.
-    internal static async Task<(Guid Id, string[] Roles)[]> People(HttpContext h, PoseidonDbContext db, Guid tenant, Guid vessel, CancellationToken ct)
+    // People of this company who can read the tug jobs of this vessel: TenantPeople (a configured human account with exactly one
+    // membership, or a screen-managed account whose single membership is active, came with an accepted invitation and is not also configured).
+    internal static Task<(Guid Id, string[] Roles)[]> People(HttpContext h, PoseidonDbContext db, Guid tenant, Guid vessel, CancellationToken ct)
     {
-        var settings = h.RequestServices.GetRequiredService<FederationSettings>(); var members = settings.Memberships.Where(m => m.TenantId == tenant).ToLookup(m => m.ActorId);
-        var configured = ManagementReviewEndpoints.People(h, tenant).Where(p => members[p.Id].All(m => Reader(m, vessel))).Select(p => (p.Id, p.Roles)).ToList();
-        var rows = await db.AccountMemberships.AsNoTracking().Where(m => m.TenantId == tenant && m.Source == ProvisionedGrants.Source && m.Status == "Active" &&
-                !db.AccountMemberships.Any(o => o.AccountId == m.AccountId && o.Id != m.Id) && db.MembershipInvitations.Any(i => i.MembershipId == m.Id && i.Status == "Accepted"))
-            .Join(db.UserAccounts.AsNoTracking(), m => m.AccountId, u => u.Id, (m, u) => new { m.Id, m.AccountId, u.Issuer, u.Subject }).OrderBy(x => x.AccountId).Take(2000).ToArrayAsync(ct);
-        rows = [.. rows.Where(r => r.Subject != null && !members.Contains(r.AccountId) && !settings.Memberships.Any(m => m.Issuer == r.Issuer && m.Subject == r.Subject))];
-        var grants = await ProvisionedGrants.LoadAsync(db, [.. rows.Select(r => r.Id)], ct);
-        foreach (var r in rows)
-            if (grants.GetValueOrDefault(r.Id) is { } g && Reader(new Membership(r.Issuer, r.Subject!, r.AccountId, tenant, g.Permissions, g.TenantWideRead, g.TenantWideManage, g.VesselGrants), vessel))
-                configured.Add((r.AccountId, [.. g.Bundles.Where(b => MembershipRoleBundles.Find(b) != null).Order(StringComparer.Ordinal)]));
-        return [.. configured.OrderBy(p => string.Join(',', p.Roles), StringComparer.Ordinal).ThenBy(p => p.Id)];
+        var members = h.RequestServices.GetRequiredService<FederationSettings>().People(tenant).ToLookup(m => m.ActorId);
+        return Task.FromResult<(Guid Id, string[] Roles)[]>([.. ManagementReviewEndpoints.People(h, tenant).Where(p => members[p.Id].Any() && members[p.Id].All(m => Reader(m, vessel)))
+            .Select(p => (p.Id, p.Roles)).OrderBy(p => string.Join(',', p.Roles), StringComparer.Ordinal).ThenBy(p => p.Id)]);
     }
     internal static async Task<HashSet<Guid>> Readers(HttpContext h, PoseidonDbContext db, Guid tenant, Guid vessel, CancellationToken ct) => [.. (await People(h, db, tenant, vessel, ct)).Select(p => p.Id)];
 
