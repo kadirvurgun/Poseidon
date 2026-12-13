@@ -3943,7 +3943,8 @@
       "person": "Person",
       "nameNotLinked": "No linked person record",
       "grantedByOperator": "Operator command (adopted from configuration)",
-      "revokeConfirm": "The membership is revoked; the person loses access on their next request. This cannot be undone."
+      "revokeConfirm": "The membership is revoked; the person loses access on their next request. This cannot be undone.",
+      "bundle_system-admin": "System administrator"
     },
     "HelpPanel_tsx_copy": {
       "open": "打开页面指南",
@@ -4034,7 +4035,8 @@
       "bundle_shore-ops": "岸基作业 / 拖轮调度员",
       "bundle_regulatory-assurance": "法规 / 保证",
       "bundle_tenant-admin": "租户管理员",
-      "bundle_read-only": "只读"
+      "bundle_read-only": "只读",
+      "bundle_system-admin": "System administrator"
     },
     "SignIn_tsx_copy": {
       "eyebrow": "海事运营",
@@ -9780,7 +9782,9 @@
       "arField_exceeds_grantor_authority": "Includes rights you do not hold yourself.",
       "arField_automated_role_level": "At most Create for an automated role.",
       "arField_unknown_revision": "Unknown revision.",
-      "arField_unknown_role": "Unknown role."
+      "arField_unknown_role": "Unknown role.",
+      "arAuthorCap": "Highest level you can grant in this module: {{level}}. A higher level needs every permission of that level in your own access.",
+      "arAuthorCapHint": "You can only give a role permissions you hold yourself, so the greyed-out levels cannot be chosen. Ask a system administrator if a role needs more."
     },
     "DesignCards_tsx_copy": {
       "unknown": "未知",
@@ -11505,7 +11509,12 @@
       "reason_SupportRequest": "Support request",
       "reason_Troubleshooting": "Troubleshooting",
       "reason_AccessReview": "Access review",
-      "reason_Training": "Training"
+      "reason_Training": "Training",
+      "g_administration": "System administrator",
+      "gh_administration": "Default: another person approves every configuration change (four eyes). When on, a person with the System administrator profile can approve their own role, identity policy, company rule and definition drafts; every self-approval is recorded. Ship/tug safety decisions, permits, human sign-offs and expert verdicts are not affected.",
+      "f_systemAdministratorSelfApproval": "Don't send the system administrator's configuration changes for approval",
+      "h_systemAdministratorSelfApproval": "Covers: role publication, identity policy, company rules and definitions (lists, fields). Turning it on is itself a policy change and needs another administrator the first time.",
+      "ownDraftSelfApproval": "You authored this draft. The identity policy lets the system administrator approve their own changes; your decision is recorded as a self-approval."
     }
   },
   "pairs": {

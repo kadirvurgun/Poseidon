@@ -3943,7 +3943,8 @@
       "person": "Kişi",
       "nameNotLinked": "Kişi kaydı bağlı değil",
       "grantedByOperator": "Operatör komutu (yapılandırmadan devralındı)",
-      "revokeConfirm": "Üyelik iptal edilir; kişi bir sonraki isteğinde erişimini kaybeder. Bu işlem geri alınamaz."
+      "revokeConfirm": "Üyelik iptal edilir; kişi bir sonraki isteğinde erişimini kaybeder. Bu işlem geri alınamaz.",
+      "bundle_system-admin": "Sistem yöneticisi"
     },
     "HelpPanel_tsx_copy": {
       "open": "Sayfa kılavuzunu aç",
@@ -4034,7 +4035,8 @@
       "bundle_shore-ops": "Kıyı operasyon / Römorkör koordinatörü",
       "bundle_regulatory-assurance": "Regülasyon / Güvence",
       "bundle_tenant-admin": "Şirket yöneticisi",
-      "bundle_read-only": "Salt okunur"
+      "bundle_read-only": "Salt okunur",
+      "bundle_system-admin": "Sistem yöneticisi"
     },
     "SignIn_tsx_copy": {
       "eyebrow": "Denizcilik operasyonları",
@@ -9780,7 +9782,9 @@
       "arField_exceeds_grantor_authority": "Sizin sahip olmadığınız yetkileri içeriyor.",
       "arField_automated_role_level": "Otomasyon rolü için en fazla Oluştur.",
       "arField_unknown_revision": "Bilinmeyen revizyon.",
-      "arField_unknown_role": "Bilinmeyen rol."
+      "arField_unknown_role": "Bilinmeyen rol.",
+      "arAuthorCap": "Bu modülde verebileceğiniz en yüksek düzey: {{level}}. Daha yükseği için o düzeyin tüm yetkilerine sizin de sahip olmanız gerekir.",
+      "arAuthorCapHint": "Bir role yalnızca kendi sahip olduğunuz yetkileri verebilirsiniz. Kapalı düzeyler bu nedenle seçilemez; gerekiyorsa sistem yöneticisinden yardım isteyin."
     },
     "DesignCards_tsx_copy": {
       "unknown": "Bilinmiyor",
@@ -11505,7 +11509,12 @@
       "reason_SupportRequest": "Destek talebi",
       "reason_Troubleshooting": "Sorun giderme",
       "reason_AccessReview": "Yetki gözden geçirme",
-      "reason_Training": "Eğitim"
+      "reason_Training": "Eğitim",
+      "g_administration": "Sistem yöneticisi",
+      "gh_administration": "Varsayılan: her yapılandırma değişikliğini başka bir kişi onaylar (dört göz). Açık olduğunda Sistem yöneticisi profili olan kişi kendi rol, kimlik politikası, şirket kuralı ve tanım taslaklarını onaylayabilir; her öz onay kayda geçer. Gemi/römorkör emniyet kararları, izinler, insan onayları ve uzman kararları bundan etkilenmez.",
+      "f_systemAdministratorSelfApproval": "Sistem yöneticisinin yapılandırma değişiklikleri onaya gitmesin",
+      "h_systemAdministratorSelfApproval": "Kapsam: rol yayını, kimlik politikası, şirket kuralları ve tanımlar (listeler, alanlar). Açmak da bir politika değişikliğidir ve ilk seferde başka bir yöneticinin onayını ister.",
+      "ownDraftSelfApproval": "Bu taslağı siz hazırladınız. Kimlik politikası Sistem yöneticisinin kendi değişikliklerini onaylamasına izin veriyor; kararınız öz onay olarak kaydedilir."
     }
   },
   "pairs": {

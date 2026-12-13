@@ -1656,7 +1656,7 @@ export interface paths {
         put?: never;
         /**
          * TenantRoleCreate
-         * @description Creates a tenant role with its first DRAFT revision (role.draft). code ^[A-Z][A-Z0-9_]{2,63}$ is unique in the tenant and never reused; automated marks an AI/automation role, capped at Create. grants maps module keys to None|View|Create|Approve|Manage; the author can only include permissions the author holds (400 exceeds_grantor_authority). A draft grants nothing.
+         * @description Creates a tenant role with its first DRAFT revision (role.draft). code ^[A-Z][A-Z0-9_]{2,63}$ is unique in the tenant and never reused; automated marks an AI/automation role, capped at Create. grants maps module keys to None|View|Create|Approve|Manage; the author can only include permissions the author holds (400 exceeds_grantor_authority on grants and on each grants.<module> it exceeds; the catalog's authorMaxLevels shows the reachable level per module). A draft grants nothing.
          */
         post: operations["TenantRoleCreate"];
         delete?: never;
@@ -1771,7 +1771,7 @@ export interface paths {
         put?: never;
         /**
          * TenantRolePublish
-         * @description Independent four-eyes publication (role.publish, a person). The publisher is not the draft's author (403 publisher_is_author), holds every permission the draft adds (403 exceeds_grantor_authority), and neither publisher nor author is assigned to the role when the draft adds permissions (403 self_elevation). contentHash must be the reviewed draft's hash (409 role_content_changed). The previous published revision becomes SUPERSEDED; assigned members get the new access on their next request.
+         * @description Independent four-eyes publication (role.publish, a person). The publisher is not the draft's author (403 publisher_is_author; waived only for a system administrator when the tenant's identity policy enables SystemAdministratorSelfApproval, recorded as self_approved_by_system_administrator), holds every permission the draft adds (403 exceeds_grantor_authority), and neither publisher nor author is assigned to the role when the draft adds permissions (403 self_elevation). contentHash must be the reviewed draft's hash (409 role_content_changed). The previous published revision becomes SUPERSEDED; assigned members get the new access on their next request.
          */
         post: operations["TenantRolePublish"];
         delete?: never;
@@ -2010,7 +2010,7 @@ export interface paths {
         put?: never;
         /**
          * IdentityPolicyApprove
-         * @description Approves the open draft (identity.policy.approve, a person, not its author: 403 separation_of_duties). The previous approved revision becomes Superseded; the new policy applies to the next sign-in/password change.
+         * @description Approves the open draft (identity.policy.approve, a person, not its author: 403 separation_of_duties, unless the effective policy enables SystemAdministratorSelfApproval and the caller holds the system administrator profile). The previous approved revision becomes Superseded; the new policy applies to the next sign-in/password change.
          */
         post: operations["IdentityPolicyApprove"];
         delete?: never;
@@ -24805,6 +24805,7 @@ export interface components {
             /** Format: int32 */
             impersonationMaxMinutes?: number;
             allowPasswordSignIn?: boolean;
+            systemAdministratorSelfApproval?: boolean;
         };
         IdentityPolicyViewDto: {
             source: string;
@@ -33697,6 +33698,9 @@ export interface components {
             canAssign: boolean;
             /** Format: uuid */
             actorId: string;
+            authorMaxLevels: {
+                [key: string]: string;
+            };
         };
         TenantRoleCreateCommand: {
             code: null | string;

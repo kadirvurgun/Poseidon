@@ -103,9 +103,10 @@ public static class IdentityPolicyWorkflow
     public static bool ValidReason(string? reason) => reason is { Length: > 0 and <= ReasonMax } && reason.Trim().Length > 0 &&
         !reason.Any(c => char.IsControl(c) && c is not ('\n' or '\r'));
 
-    // Approve/reject: another person than the author.
-    public static string? DecisionRefusal(string authorId, string deciderId) =>
-        string.Equals(authorId, deciderId, StringComparison.Ordinal) ? SeparationOfDuties : null;
+    // Approve/reject: another person than the author, unless the tenant lets its system administrator approve its own
+    // configuration (SYSADMIN-02, SystemAdministratorSelfApproval).
+    public static string? DecisionRefusal(string authorId, string deciderId, bool selfApproval = false) =>
+        string.Equals(authorId, deciderId, StringComparison.Ordinal) && !selfApproval ? SeparationOfDuties : null;
 
     // Every property of IdentityPolicySettings, for "the full settings object is required" (no silent default for a missing field).
     public static readonly string[] SettingNames = typeof(IdentityPolicySettings).GetProperties()

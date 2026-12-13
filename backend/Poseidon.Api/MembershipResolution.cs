@@ -46,7 +46,7 @@ internal static class DelegationAuthority
         var config = settings.Memberships.Where(m => m.Issuer == issuer && m.Subject == subject).ToArray();
         // USER-ADMIN-01: an admin-provisioned source (no operator entry) uses its current database grant.
         if (config.Length == 0 && provisioned != null)
-            return new DelegationSource(ActorResolver.TrustedPermissions(provisioned.Permissions), provisioned.ActiveCompanyId,
+            return new DelegationSource(ActorResolver.GrantPermissions(provisioned), provisioned.ActiveCompanyId,
                 provisioned.VesselGrants.Select(v => new DelegatedVessel(v.VesselId, v.CanEdit)).ToArray());
         if (config.Length != 1 || config[0].ActorId != accountId || config[0].TenantId != tenant) return null;
         var m = config[0];
@@ -54,7 +54,7 @@ internal static class DelegationAuthority
             .GroupBy(g => g.VesselId)
             .Select(g => new DelegatedVessel(g.Key, g.All(x => x.CanEdit) && persistedGrants.Any(p => p.VesselId == g.Key && p.CanEdit))).ToArray();
         var company = m.ActiveCompanyId is { } c && c != Guid.Empty && c == persistedCompany ? c : (Guid?)null;
-        return new DelegationSource(ActorResolver.TrustedPermissions(m.Permissions), company, vessels);
+        return new DelegationSource(ActorResolver.ConfiguredPermissions(m), company, vessels);
     }
 }
 

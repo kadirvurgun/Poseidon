@@ -19,10 +19,12 @@ public sealed class MembershipGrantPolicyTests
     [Fact]
     public void Bundles_are_closed_distinct_and_carry_no_decision_authority()
     {
-        Assert.Equal(9, MembershipRoleBundles.All.Count);
+        Assert.Equal(10, MembershipRoleBundles.All.Count);
         Assert.Equal(MembershipRoleBundles.Codes.Length, MembershipRoleBundles.Codes.Distinct().Count());
         Assert.Equal(MembershipRoleBundles.All.Count, MembershipRoleBundles.All.Select(b => b.RoleId).Distinct().Count());
-        foreach (var bundle in MembershipRoleBundles.All)
+        // SYSADMIN-01: the system administrator is the one catalog-resolved bundle; the 13.03 bundles stay decision-free.
+        Assert.Equal([MembershipRoleBundles.SystemAdministratorCode], MembershipRoleBundles.All.Where(b => b.CatalogResolved).Select(b => b.Code));
+        foreach (var bundle in MembershipRoleBundles.All.Where(b => !b.CatalogResolved))
         {
             Assert.Contains("directory.read", bundle.Permissions);
             Assert.Equal(bundle.Permissions.Length, bundle.Permissions.Distinct().Count());
@@ -35,7 +37,7 @@ public sealed class MembershipGrantPolicyTests
         Assert.True(MembershipRoleBundles.IsDecisionAuthority("reward.program.publish"));
         Assert.False(MembershipRoleBundles.IsDecisionAuthority("human.review.read"));
         Assert.Contains("membership.manage", MembershipRoleBundles.Find("tenant-admin")!.Permissions);
-        Assert.DoesNotContain(MembershipRoleBundles.All.Where(b => b.Code != "tenant-admin"), b => b.Permissions.Any(p => p.StartsWith("membership.", StringComparison.Ordinal)));
+        Assert.DoesNotContain(MembershipRoleBundles.All.Where(b => b.Code != "tenant-admin" && !b.CatalogResolved), b => b.Permissions.Any(p => p.StartsWith("membership.", StringComparison.Ordinal)));
         Assert.Equal("membership", MembershipRoleBundles.Module("membership.manage"));
     }
 
@@ -45,6 +47,7 @@ public sealed class MembershipGrantPolicyTests
         var limited = Holding([.. MembershipRoleBundles.Find("read-only")!.Permissions]);
         var bundle = MembershipGrantPolicy.Validate(Request(["master"]), limited, Known);
         Assert.Equal([MembershipGrantPolicy.ExceedsGrantorAuthority], bundle.Errors["bundles"]);
+        Assert.Equal([MembershipGrantPolicy.ExceedsGrantorAuthority], bundle.Errors["bundles.master"]);
         var individual = MembershipGrantPolicy.Validate(Request(["read-only"], ["crew.write"]), limited, Known);
         Assert.Equal([MembershipGrantPolicy.ExceedsGrantorAuthority], individual.Errors["permissions"]);
         var scope = MembershipGrantPolicy.Validate(Request(["read-only"], manage: true), new Grantor(Admin, [.. Known], true, false), Known);
@@ -97,5 +100,48 @@ public sealed class MembershipGrantPolicyTests
     {
         Assert.True(MembershipGrantPolicy.IsSelf(Admin, Admin));
         Assert.False(MembershipGrantPolicy.IsSelf(Admin, Guid.NewGuid()));
+    }
+
+    // SYSADMIN-01 (PO request 13.12.2026): the system administrator expands to the whole catalog minus platform, release gates and expert verdicts.
+    [Fact]
+    public void The_system_administrator_expands_to_the_catalog_without_release_gates_or_expert_verdicts()
+    {
+        string[] catalog = ["directory.read", "membership.manage", "role.publish", "identity.policy.approve", "identity.impersonate", "departure.decide",
+            "hse.ptw.approve", "platform.tenant.manage", "uat.attest", "uat.read", "pilot.gate.decide", "regulatory.review.verdict", "regulatory.qualify",
+            "regulatory.facts.attest", "regulatory.draft.read", "directory.read"];
+        var bundle = MembershipRoleBundles.Find(MembershipRoleBundles.SystemAdministratorCode)!;
+        Assert.True(bundle.CatalogResolved);
+        Assert.Empty(bundle.Permissions);
+        Assert.Equal(["departure.decide", "directory.read", "hse.ptw.approve", "identity.impersonate", "identity.policy.approve", "membership.manage",
+            "regulatory.draft.read", "role.publish"], bundle.Expand(catalog));
+        Assert.Equal(MembershipRoleBundles.Find("master")!.Permissions, MembershipRoleBundles.Find("master")!.Expand(catalog));
+        Assert.True(MembershipRoleBundles.IsSystemAdministrator(["read-only", "system-admin"]));
+        Assert.False(MembershipRoleBundles.IsSystemAdministrator(["tenant-admin"]));
+        Assert.False(MembershipRoleBundles.IsSystemAdministrator(null));
+    }
+
+    [Fact]
+    public void Only_a_grantor_holding_everything_the_system_administrator_expands_to_can_grant_it()
+    {
+        var known = new HashSet<string>(Known.Concat(["role.publish", "identity.policy.approve", "uat.attest", "platform.tenant.manage"]), StringComparer.Ordinal);
+        var expansion = MembershipRoleBundles.SystemAdministratorPermissions(known);
+        Assert.DoesNotContain("uat.attest", expansion);
+        Assert.DoesNotContain("platform.tenant.manage", expansion);
+        // A tenant administrator (membership.manage without the module and decision rights) is refused and the bundle is named.
+        var tenantAdmin = Holding([.. MembershipRoleBundles.Find("tenant-admin")!.Permissions]);
+        var refused = MembershipGrantPolicy.Validate(Request([MembershipRoleBundles.SystemAdministratorCode]), tenantAdmin, known);
+        Assert.Equal([MembershipGrantPolicy.ExceedsGrantorAuthority], refused.Errors["bundles"]);
+        Assert.Equal([MembershipGrantPolicy.ExceedsGrantorAuthority], refused.Errors["bundles.system-admin"]);
+        // Missing one single permission of the expansion is enough to refuse.
+        var almost = Holding([.. expansion.Where(p => p != "role.publish")]);
+        Assert.False(MembershipGrantPolicy.Validate(Request([MembershipRoleBundles.SystemAdministratorCode]), almost, known).Valid);
+        // A system administrator (operator bootstrap) can grant it; the release gates it does not hold are not needed.
+        var granted = MembershipGrantPolicy.Validate(Request([MembershipRoleBundles.SystemAdministratorCode], manage: true), Holding(expansion), known);
+        Assert.True(granted.Valid);
+        Assert.Equal(expansion, granted.EffectivePermissions);
+        Assert.True(granted.Administrator);
+        // It never carries what the grantor did not hold, and individual permissions still follow the ceiling.
+        var withGate = MembershipGrantPolicy.Validate(Request([MembershipRoleBundles.SystemAdministratorCode], ["uat.attest"]), Holding(expansion), known);
+        Assert.Equal([MembershipGrantPolicy.ExceedsGrantorAuthority], withGate.Errors["permissions"]);
     }
 }

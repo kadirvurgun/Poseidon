@@ -12,7 +12,16 @@ namespace Poseidon.Domain;
 // human sign-offs, security suspension, purge approval) are never part of a bundle: they are assigned individually
 // by an administrator who holds them, and appointment-gated actions additionally need the operator-provisioned
 // appointment (TugOperations/Departure/... authorities), which this package never creates.
-public sealed record RoleBundle(string Code, Guid RoleId, string Locator, string[] Permissions);
+public sealed record RoleBundle(string Code, Guid RoleId, string Locator, string[] Permissions)
+{
+    // SYSADMIN-01: true for the system administrator profile, whose permissions are the product permission catalog itself.
+    // The Domain cannot see that catalog (ActorResolver.KnownPermissions, API layer), so Permissions is empty here and
+    // every caller expands the bundle with the catalog it validates against (Expand).
+    public bool CatalogResolved { get; init; }
+
+    /// <summary>The permissions this bundle grants against the given product catalog.</summary>
+    public string[] Expand(IEnumerable<string> catalog) => CatalogResolved ? MembershipRoleBundles.SystemAdministratorPermissions(catalog) : Permissions;
+}
 
 public static class MembershipRoleBundles
 {
@@ -75,7 +84,33 @@ public static class MembershipRoleBundles
         Bundle("read-only", "13.03 paragraph:11-12 (least privilege)",
             "directory.read", "workspace.search", "notification.read", "certificate.read", "equipment.read", "maintenance.read",
             "workorder.read", "defect.read", "daily.noon.read", "daily.deck.read", "daily.engine.read"),
+        // SYSADMIN-01 (product owner request 13.12.2026: "Admin her şeyi yapabilen kullanıcı lazım; sattığımız yerde de sistem
+        // yöneticisi isteyecek"). A built-in profile holding every permission of the product catalog, including identity,
+        // membership and role administration and the decision rights. It is deliberately the one exception to "decision
+        // authority is never bundled"; 13.03 §9 tenant-admin stays the least-privilege option. What it does NOT change:
+        // - the grant ceiling: only a grantor who already holds everything it expands to can grant it, so the first one comes
+        //   from the operator configuration (Authentication:Oidc:Memberships:N:SystemAdministrator, human ActorKind only);
+        // - action-level separation of duties (four-eyes publication, author != approver, self-elevation, data-owner and
+        //   appointment rules): the holder still needs the operator appointments and still cannot approve its own work,
+        //   except the administrative configuration commands a tenant opts into (SystemAdministratorSelfApproval);
+        // - excluded (SystemAdministratorExcluded): installation/platform administration of other tenants, UAT/pilot release
+        //   gates and regulatory expert verdicts/qualifications, which belong to named people, not to an administrator.
+        new RoleBundle(SystemAdministratorCode, RoleId(SystemAdministratorCode), "PO request 13.12.2026 (system administrator)", []) { CatalogResolved = true },
     ];
+
+    public const string SystemAdministratorCode = "system-admin";
+
+    // Never part of the system administrator profile (assigned individually by whoever holds them, if ever).
+    public static bool SystemAdministratorExcluded(string permission) =>
+        permission.StartsWith("platform.", StringComparison.Ordinal) || permission.StartsWith("uat.", StringComparison.Ordinal) ||
+        permission.StartsWith("pilot.", StringComparison.Ordinal) ||
+        permission is "regulatory.review.verdict" or "regulatory.qualify" or "regulatory.facts.attest";
+
+    /// <summary>Every catalog permission except SystemAdministratorExcluded, distinct and ordered.</summary>
+    public static string[] SystemAdministratorPermissions(IEnumerable<string> catalog) =>
+        [.. catalog.Where(p => !string.IsNullOrEmpty(p) && !SystemAdministratorExcluded(p)).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
+
+    public static bool IsSystemAdministrator(IEnumerable<string>? bundles) => bundles?.Contains(SystemAdministratorCode, StringComparer.Ordinal) == true;
 
     public static readonly string[] Codes = [.. All.Select(b => b.Code)];
 
@@ -112,7 +147,7 @@ public sealed record GrantOutcome(Dictionary<string, string[]> Errors, string[] 
 
 public static class MembershipGrantPolicy
 {
-    public const int MaximumBundles = 9;
+    public const int MaximumBundles = 10;
     // IDENTITY-ADOPT: a technical bound above the trusted allow-list size, so an adopted administrator grant (every ordinary
     // permission, most of them individual) stays editable on the screen. Least privilege is enforced by the grantor rule.
     public const int MaximumPermissions = 512;
@@ -147,11 +182,17 @@ public static class MembershipGrantPolicy
         if (!request.TenantWideRead && !request.TenantWideManage && vessels.Length == 0 && !errors.ContainsKey("vesselGrants")) errors["scope"] = ["required"];
         var canonicalBundles = errors.ContainsKey("bundles") ? [] : bundles.Order(StringComparer.Ordinal).ToArray();
         var canonicalIndividual = errors.ContainsKey("permissions") ? [] : individual.Order(StringComparer.Ordinal).ToArray();
-        var effective = canonicalBundles.SelectMany(b => MembershipRoleBundles.Find(b)!.Permissions).Concat(canonicalIndividual)
+        var effective = canonicalBundles.SelectMany(b => MembershipRoleBundles.Find(b)!.Expand(knownPermissions)).Concat(canonicalIndividual)
             .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToArray();
-        // Least privilege: never grant what the administrator does not hold, including tenant-wide scope.
-        if (!errors.ContainsKey("bundles") && canonicalBundles.Any(b => MembershipRoleBundles.Find(b)!.Permissions.Any(p => !grantor.Permissions.Contains(p))))
+        // Least privilege: never grant what the administrator does not hold, including tenant-wide scope. The offending bundles
+        // are named (bundles.<code>) so the form can say which one is out of reach.
+        var exceeding = errors.ContainsKey("bundles") ? [] : canonicalBundles
+            .Where(b => MembershipRoleBundles.Find(b)!.Expand(knownPermissions).Any(p => !grantor.Permissions.Contains(p))).ToArray();
+        if (exceeding.Length > 0)
+        {
             errors["bundles"] = [ExceedsGrantorAuthority];
+            foreach (var b in exceeding) errors["bundles." + b] = [ExceedsGrantorAuthority];
+        }
         if (!errors.ContainsKey("permissions") && canonicalIndividual.Any(p => !grantor.Permissions.Contains(p)))
             errors["permissions"] = [ExceedsGrantorAuthority];
         if (request.TenantWideManage && !grantor.TenantWideManage) errors["tenantWideManage"] = [ExceedsGrantorAuthority];

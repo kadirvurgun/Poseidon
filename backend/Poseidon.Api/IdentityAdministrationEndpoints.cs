@@ -77,7 +77,7 @@ public static class IdentityAdministrationEndpoints
         IdentityCommands.RouteCommand(app.MapPost("/api/v1/identity/policy/draft", (Delegate)(SaveDraft)), "IdentityPolicyDraftSave",
             "Opens or (its author only) updates the one open identity policy draft (identity.policy.manage). settings must contain every IdentityPolicySettings field and pass the closed floors (400 validation_failed); reason 1-1000. Another author's open draft => 409 pending_change_exists. A draft changes nothing until approved.");
         IdentityCommands.RouteCommand(app.MapPost("/api/v1/identity/policy/draft/approve", (Delegate)((HttpContext h) => Decide(h, approve: true))), "IdentityPolicyApprove",
-            "Approves the open draft (identity.policy.approve, a person, not its author: 403 separation_of_duties). The previous approved revision becomes Superseded; the new policy applies to the next sign-in/password change.");
+            "Approves the open draft (identity.policy.approve, a person, not its author: 403 separation_of_duties, unless the effective policy enables SystemAdministratorSelfApproval and the caller holds the system administrator profile). The previous approved revision becomes Superseded; the new policy applies to the next sign-in/password change.");
         IdentityCommands.RouteCommand(app.MapPost("/api/v1/identity/policy/draft/reject", (Delegate)((HttpContext h) => Decide(h, approve: false))), "IdentityPolicyReject",
             "Rejects the open draft (identity.policy.approve, a person, not its author). The effective policy is unchanged.");
     }
@@ -183,7 +183,7 @@ public static class IdentityAdministrationEndpoints
         var shadowed = account != null && settings.Memberships.Any(m => m.Issuer == account.Issuer && m.Subject == account.Subject);
         if (config.Length == 1 && (account == null || shadowed))
         {
-            var granted = ActorResolver.TrustedPermissions(config[0].Permissions);
+            var granted = ActorResolver.ConfiguredPermissions(config[0]);
             return new(accountId, membership.Length == 1 ? membership[0].Id : null, "Configuration", membership.Length == 1 ? membership[0].Status : null,
                 [], [], [.. granted.Order(StringComparer.Ordinal)], [], [], [.. granted.Order(StringComparer.Ordinal)],
                 [.. granted.Where(MembershipRoleBundles.IsDecisionAuthority).Order(StringComparer.Ordinal)]);
@@ -199,11 +199,11 @@ public static class IdentityAdministrationEndpoints
         var groups = (await UserGroupStorage.ForMembershipAsync(db, m.Id, ct)).Select(g => new AccessGroupDto(g.GroupId, g.Code, g.Name, g.Status,
             [.. g.Roles.Select(r => new AccessRoleDto(r.RoleId, r.Code, r.Name, ActorResolver.TrustedPermissions(r.Permissions)))],
             ActorResolver.TrustedPermissions(g.Permissions), ActorResolver.TrustedPermissions(g.Grants))).ToArray();
-        var grantPermissions = grant == null ? [] : ActorResolver.TrustedPermissions(grant.Permissions);
+        var grantPermissions = grant == null ? [] : ActorResolver.GrantPermissions(grant);
         // Same union as MembershipStateReader + ActorResolver.Provisioned (grant ∪ tenant roles ∪ active groups).
         var effective = ActorResolver.TrustedPermissions([.. grantPermissions, .. roles.SelectMany(r => r.Permissions), .. groups.SelectMany(g => g.Grants)])
             .Order(StringComparer.Ordinal).ToArray();
-        var bundles = (grant?.Bundles ?? []).Select(code => new AccessBundleDto(code, MembershipRoleBundles.Find(code)?.Permissions ?? [])).ToArray();
+        var bundles = (grant?.Bundles ?? []).Select(code => new AccessBundleDto(code, MembershipRoleBundles.Find(code)?.Expand(ActorResolver.KnownPermissions) ?? [])).ToArray();
         return new(accountId, m.Id, ProvisionedGrants.Source, m.Status, bundles, grant?.IndividualPermissions ?? [], [.. grantPermissions.Order(StringComparer.Ordinal)],
             roles, groups, effective, [.. grantPermissions.Where(MembershipRoleBundles.IsDecisionAuthority).Order(StringComparer.Ordinal)]);
     }
@@ -219,9 +219,10 @@ public static class IdentityAdministrationEndpoints
         var history = await db.IdentityPolicyRevisions.AsNoTracking().OrderByDescending(r => r.Revision).Take(100).ToArrayAsync(ct);
         var approved = history.FirstOrDefault(r => r.State == "Approved");
         var draft = history.FirstOrDefault(r => r.State == "Draft");
+        var self = draft != null && draft.AuthorId == actor.Id.ToString("D") && await SystemAdministration.SelfApprovalAsync(h, db, actor, ct);
         var blocked = !CanDecidePolicy(actor) ? "not_approver" : draft == null ? "resource_not_found"
-            : IdentityPolicyWorkflow.DecisionRefusal(draft.AuthorId, actor.Id.ToString("D")) ?? (HumanMembership.Is(h, actor) ? null : "human_actor_required");
-        return new(approved == null ? "default" : "approved", approved?.Revision, approved?.ToSettings() ?? LocalIdentityPolicy.Defaults,
+            : IdentityPolicyWorkflow.DecisionRefusal(draft.AuthorId, actor.Id.ToString("D"), self) ?? (HumanMembership.Is(h, actor) ? null : "human_actor_required");
+        return new(approved == null ? "default" : "approved", approved?.Revision, approved?.ToSettings() ?? SystemAdministration.Defaults(h),
             draft == null ? null : RevisionDto(draft), [.. history.Where(r => r.State != "Draft").Select(RevisionDto)],
             CanDraftPolicy(actor) && (draft == null || draft.AuthorId == actor.Id.ToString("D")),
             draft != null && CanDraftPolicy(actor) && draft.AuthorId == actor.Id.ToString("D"), blocked == null, blocked, IdentityPolicyWorkflow.SettingNames);
@@ -281,7 +282,9 @@ public static class IdentityAdministrationEndpoints
             var draft = await ctx.Db.IdentityPolicyRevisions.SingleOrDefaultAsync(r => r.State == "Draft", ctx.Ct);
             if (draft == null || draft.Revision != c.Revision) return IdentityCommands.Outcome.Refuse(404, "resource_not_found");
             var decider = ctx.Actor.Id.ToString("D");
-            if (IdentityPolicyWorkflow.DecisionRefusal(draft.AuthorId, decider) is { } refusal) return IdentityCommands.Outcome.Refuse(403, refusal);
+            // SYSADMIN-02: the tenant may let its system administrator decide its own draft (SystemAdministratorSelfApproval).
+            var self = draft.AuthorId == decider && await SystemAdministration.SelfApprovalAsync(ctx.Http, ctx.Db, ctx.Actor, ctx.Ct);
+            if (IdentityPolicyWorkflow.DecisionRefusal(draft.AuthorId, decider, self) is { } refusal) return IdentityCommands.Outcome.Refuse(403, refusal);
             if (!HumanMembership.Is(ctx.Http, ctx.Actor)) return IdentityCommands.Outcome.Refuse(403, "human_actor_required");
             if (!IdentityCommands.Expect(ctx.Db, draft, c.ExpectedVersion)) return IdentityCommands.Outcome.Refuse(409, "version_conflict");
             if (approve)
@@ -290,7 +293,8 @@ public static class IdentityAdministrationEndpoints
                 if (LocalIdentityPolicy.ValidateSettings(draft.ToSettings()) is { Length: > 0 } invalid) return IdentityCommands.Outcome.Invalid(new() { ["settings"] = invalid });
                 foreach (var previous in await ctx.Db.IdentityPolicyRevisions.Where(r => r.State == "Approved").ToArrayAsync(ctx.Ct)) previous.State = "Superseded";
             }
-            draft.State = approve ? "Approved" : "Rejected"; draft.DecidedBy = decider; draft.DecidedAt = ctx.Now;
+            draft.State = approve ? "Approved" : "Rejected"; draft.DecidedBy = decider; draft.DecidedAt = ctx.Now; draft.SelfApproved = self;
+            if (self) SystemAdministration.MarkSelfApproved(ctx.Http);
             return IdentityCommands.Outcome.Done(Guid.Empty);
         }, async (ctx, _) => await PolicyView(ctx.Http, ctx.Db, ctx.Actor, ctx.Ct));
 }

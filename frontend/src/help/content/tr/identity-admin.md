@@ -13,6 +13,7 @@ Kimlik yönetimi, POSEIDON'un kendi kimlik sistemini yönetir: kullanıcı giri�
 ## Kim kullanır
 - **Kiracı yöneticisi:** girişleri, grupları ve sağlayıcıları yönetir.
 - **Politika onaylayıcısı:** başka bir yöneticinin hazırladığı politika taslağını onaylar veya reddeder.
+- **Sistem yöneticisi:** politikada **Sistem yöneticisinin yapılandırma değişiklikleri onaya gitmesin** açıksa kendi rol, kimlik politikası, şirket kuralı ve tanım taslaklarını kendisi onaylayabilir.
 
 ## Başlamadan önce
 - Her sekme kendi yetkisini ister; yetkiniz olmayan sekme "yetkiniz yok" gösterir.
@@ -31,7 +32,7 @@ Kimlik yönetimi, POSEIDON'un kendi kimlik sistemini yönetir: kullanıcı giri�
 - **Gizli anahtar kayıtlı:** istemci sırrı saklı; değeri hiçbir zaman geri gösterilmez.
 
 ## Yapamazsınız / dikkat
-- Kendi hazırladığınız politika taslağını onaylayamazsınız (dört göz ilkesi).
+- Kendi hazırladığınız politika taslağını onaylayamazsınız (dört göz ilkesi). Tek istisna: politika açıkça izin veriyorsa Sistem yöneticisi profili olan kişi; bu öz onay ayrıca kaydedilir. Bu ayar varsayılan olarak kapalıdır ve gemi/römorkör emniyet kararlarını, izinleri, insan onaylarını ve uzman kararlarını hiçbir zaman kapsamaz.
 - Kendinizde olmayan bir yetkiyi gruba veremez, kendi yetkinizi grup yoluyla yükseltemezsiniz.
 - Başka bir kullanıcı olarak görüntüleme varsayılan olarak kapalıdır; açıksa gerekçe ve süre ister, salt okunurdur ve kaydedilir.
 

@@ -81,7 +81,7 @@ public static class TugRecordEndpoints
     // ---- names ----
     private static bool Reader(Membership m, Guid vessel)
     {
-        var a = new TrustedActor(m.ActorId, m.TenantId, ActorResolver.TrustedPermissions(m.Permissions), m.TenantWideRead, m.TenantWideManage, m.VesselGrants ?? []);
+        var a = new TrustedActor(m.ActorId, m.TenantId, ActorResolver.ConfiguredPermissions(m), m.TenantWideRead, m.TenantWideManage, m.VesselGrants ?? []);
         return a.CanReadTug && (a.TenantWideRead || a.TenantWideManage || a.VesselGrants.Any(g => g.VesselId == vessel));
     }
     // People of this company who can read the tug jobs of this vessel, from the same sources as HumanMembership.Is: a configured human account with exactly one

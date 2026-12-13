@@ -302,8 +302,10 @@ public static partial class MembershipEndpoints
                 : await body(db);
             if (outcome == "Success")
             {
-                // Business change, receipt and EF write audit commit together; no fallible write after commit.
+                // Business change, receipt and EF write audit commit together; no fallible write after commit (the self-approval
+                // event is additional: the committed row already records SelfApproved).
                 await transaction.CommitAsync(h.RequestAborted);
+                await SystemAdministration.AuditCommittedAsync(h, "MembershipCommand", resource);
                 return result;
             }
             await Rollback(transaction); db.ChangeTracker.Clear();

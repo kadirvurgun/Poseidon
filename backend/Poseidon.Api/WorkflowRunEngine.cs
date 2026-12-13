@@ -20,7 +20,7 @@ internal static class WorkflowPeople
     internal static bool Holds(FederationSettings settings, Guid tenant, Guid person, WorkflowStep? step, Guid? vessel = null)
     {
         if (Find(settings, tenant, person) is not { } m) return false;
-        var held = ActorResolver.TrustedPermissions(m.Permissions);
+        var held = ActorResolver.ConfiguredPermissions(m);
         return held.Contains("directory.read") && held.Contains(WorkflowPolicy.ReadPermission) && (step == null ? held.Contains(WorkflowPolicy.TaskPermission) : step.Permission == null || held.Contains(step.Permission)) &&
             (vessel == null || m.TenantWideRead || m.TenantWideManage || (m.VesselGrants ?? []).Any(g => g.VesselId == vessel));
     }

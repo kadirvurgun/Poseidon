@@ -192,7 +192,7 @@ internal sealed class IntegrationRunWorker : BackgroundService
     {
         var wait = IntegrationRuntime.RetryAfter(run.Attempts); IntegrationRunEngine.Move(db, run, wait == null ? IntegrationRuntime.DeadLetter : IntegrationRuntime.RetryWait, code, null, null, now); if (wait != null) run.NextAttemptAt = now + wait;
     }
-    private bool Activator(IntegrationActivation a) => WorkflowPeople.Find(people, a.TenantId, a.ActivatedBy) is { } m && (m.TenantWideRead || m.TenantWideManage) && ActorResolver.TrustedPermissions(m.Permissions).Contains(IntegrationRuntime.Activate);
+    private bool Activator(IntegrationActivation a) => WorkflowPeople.Find(people, a.TenantId, a.ActivatedBy) is { } m && (m.TenantWideRead || m.TenantWideManage) && ActorResolver.ConfiguredPermissions(m).Contains(IntegrationRuntime.Activate);
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         if (!options.WorkerOn) return;

@@ -22,7 +22,7 @@ const catalog = (patch: Record<string, unknown> = {}) => ({
     approvalPermissions: key === 'safety-permit' && level === 'Approve' ? ['hse.ptw.approve'] : [] })) })),
   levels: ['None', 'View', 'Create', 'Approve', 'Manage'], roles: [summary()],
   systemRoles: [{ code: 'master', roleId: tenant, levels: levels({ 'safety-permit': 'Approve', fleet: 'View' }), permissionCount: 40 }],
-  canDraft: true, canPublish: true, canAssign: false, actorId: me, ...patch })
+  canDraft: true, canPublish: true, canAssign: false, actorId: me, authorMaxLevels: levels(Object.fromEntries(roleModules.map(m => [m, 'Manage']))), ...patch })
 const revision = (patch: Record<string, unknown> = {}) => ({ revision: 2, state: 'Draft', grants: levels({ reports: 'View', 'safety-permit': 'View' }), permissions: ['hse.ptw.read'],
   contentHash: hash, reason: 'FICTIONAL add permit view', sourceRevision: 1, authorId: author, createdAt: at, savedAt: at, publishedBy: null, publishedAt: null, version: 9, ...patch })
 const detail = (patch: Record<string, unknown> = {}) => ({ role: summary(), published: revision({ revision: 1, state: 'Published', grants: levels({ reports: 'View' }), permissions: [],
@@ -53,6 +53,8 @@ describe('contract', () => {
     expect(decodeRoleCatalog(catalog()).roles[0].code).toBe('HARBOUR_VIEW')
     expect(decodeRoleDetail(detail()).draft?.revision).toBe(2)
     expect(() => decodeRoleCatalog(catalog({ extra: true }))).toThrow()
+    expect(() => decodeRoleCatalog(catalog({ authorMaxLevels: levels({ reports: 'Everything' }) }))).toThrow()
+    expect(() => decodeRoleCatalog(catalog({ authorMaxLevels: undefined }))).toThrow()
     expect(() => decodeRoleCatalog(catalog({ roles: [summary({ published: levels({ reports: 'Owner' }) })] }))).toThrow()
     expect(() => decodeRoleDetail(detail({ publishBlockedReason: 'because' }))).toThrow()
   })
@@ -130,6 +132,57 @@ describe('role editor', () => {
     await userEvent.click(within(form).getByRole('button', { name: 'Create draft' }))
     await screen.findByTestId('role-detail')
     expect(sent).toEqual({ code: 'BRIDGE_WATCH', name: 'FICTIONAL bridge watch', automated: true, grants: { 'safety-permit': 'Create' }, reason: 'FICTIONAL test role' })
+  })
+
+  // SYSADMIN-01 (PO UAT 13.12.2026 "senden fazla yetki"): levels the author cannot grant in full are disabled with the reason, before saving.
+  it('disables the levels above what the author holds and says why', async () => {
+    replies = { 'memberships/catalog': () => json(userCatalog), 'access/roles': () => json(catalog({ roles: [],
+      authorMaxLevels: levels({ ...Object.fromEntries(roleModules.map(m => [m, 'Manage'])), 'safety-permit': 'Create', personnel: 'None' }) })),
+      [`access/roles/${roleId}`]: () => json(detail()) }
+    render(<AccessMatrixWorkspace/>)
+    await userEvent.click(await screen.findByRole('button', { name: '+ New role' }))
+    const form = screen.getByTestId('role-new')
+    expect(within(form).getByTestId('author-cap-note')).toHaveTextContent('You can only give a role permissions you hold yourself')
+    const permit = within(form).getByRole('radiogroup', { name: 'Level in Safety – Permit to work' })
+    expect(within(permit).getByRole('radio', { name: 'Create' })).toBeEnabled()
+    expect(within(permit).getByRole('radio', { name: 'Approve' })).toBeDisabled()
+    expect(within(permit).getByRole('radio', { name: 'Manage' })).toBeDisabled()
+    expect(within(form).getByTestId('author-cap-safety-permit')).toHaveTextContent('Highest level you can grant in this module: Create.')
+    const personnel = within(form).getByRole('radiogroup', { name: 'Level in Personnel' })
+    expect(within(personnel).getByRole('radio', { name: 'View' })).toBeDisabled()
+    expect(within(personnel).getByRole('radio', { name: 'None' })).toBeEnabled()
+    const reports = within(form).getByRole('radiogroup', { name: 'Level in Reports' })
+    expect(within(reports).getByRole('radio', { name: 'Manage' })).toBeEnabled()
+    expect(within(form).queryByTestId('author-cap-reports')).toBeNull()
+  })
+
+  it('keeps a level the role already has selectable even above the author cap', async () => {
+    replies = { 'memberships/catalog': () => json(userCatalog), 'access/roles': () => json(catalog({ actorId: author,
+      authorMaxLevels: levels({ ...Object.fromEntries(roleModules.map(m => [m, 'Manage'])), reports: 'None' }) })),
+      [`access/roles/${roleId}`]: () => json(detail({ canEditDraft: true, publishBlockedReason: 'publisher_is_author' })) }
+    render(<AccessMatrixWorkspace/>)
+    const panel = await screen.findByTestId('role-detail')
+    const reports = within(panel).getByRole('radiogroup', { name: 'Level in Reports' })
+    expect(within(reports).getByRole('radio', { name: 'View' })).toBeChecked()
+    expect(within(reports).getByRole('radio', { name: 'View' })).toBeEnabled()
+    expect(within(reports).getByRole('radio', { name: 'Create' })).toBeDisabled()
+  })
+
+  it('names the module the server refused for exceeding the author authority', async () => {
+    replies = { 'memberships/catalog': () => json(userCatalog), 'access/roles': init => init?.method === 'POST'
+      ? json({ code: 'validation_failed', errors: { grants: ['exceeds_grantor_authority'], 'grants.safety-permit': ['exceeds_grantor_authority'] } }, 400)
+      : json(catalog({ roles: [] })), [`access/roles/${roleId}`]: () => json(detail()) }
+    render(<AccessMatrixWorkspace/>)
+    await userEvent.click(await screen.findByRole('button', { name: '+ New role' }))
+    const form = screen.getByTestId('role-new')
+    await userEvent.type(within(form).getByRole('textbox', { name: /Role code/ }), 'bridge_watch')
+    await userEvent.type(within(form).getByRole('textbox', { name: /Role name/ }), 'FICTIONAL bridge watch')
+    await userEvent.click(within(within(form).getByRole('radiogroup', { name: 'Level in Safety – Permit to work' })).getByRole('radio', { name: 'Approve' }))
+    await userEvent.type(within(form).getByRole('textbox', { name: /Reason for the change/ }), 'FICTIONAL test role')
+    await userEvent.click(within(form).getByRole('button', { name: 'Create draft' }))
+    const permit = await within(form).findByRole('radiogroup', { name: 'Level in Safety – Permit to work' })
+    await vi.waitFor(() => expect(permit).toHaveAttribute('aria-invalid', 'true'))
+    expect(permit).toHaveTextContent('Includes rights you do not hold yourself.')
   })
 
   it('shows the refusal sentence, not the raw code', async () => {
