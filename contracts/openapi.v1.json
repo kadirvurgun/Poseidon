@@ -28178,6 +28178,38 @@
         "x-poseidon-profile": "NATIVE-READ-1"
       }
     },
+    "/api/v1/work-order-offline/{workOrder}/completion-requests": {
+      "get": {
+        "tags": [
+          "WorkOrderOfflineEndpoints"
+        ],
+        "operationId": "WorkOrderCompletionRequests",
+        "parameters": [
+          {
+            "name": "workOrder",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkOrderCompletionRequestListDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
     "/api/v1/critical-spares": {
       "get": {
         "tags": [
@@ -142830,6 +142862,109 @@
           }
         }
       },
+      "WorkOrderCompletionRequestDto": {
+        "required": [
+          "id",
+          "commandId",
+          "state",
+          "provenance",
+          "requestedByMe",
+          "executionRevision",
+          "evidenceHash",
+          "evaluation",
+          "executionChangedSince",
+          "capturedAt",
+          "receivedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "commandId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "state": {
+            "type": "string"
+          },
+          "provenance": {
+            "type": "string"
+          },
+          "requestedByMe": {
+            "type": "boolean"
+          },
+          "executionRevision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "evidenceHash": {
+            "type": "string"
+          },
+          "evaluation": {
+            "type": "string"
+          },
+          "executionChangedSince": {
+            "type": "boolean"
+          },
+          "capturedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "receivedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "WorkOrderCompletionRequestListDto": {
+        "required": [
+          "workOrderId",
+          "vesselId",
+          "executionState",
+          "executionRevision",
+          "items",
+          "hasMore",
+          "qualification"
+        ],
+        "type": "object",
+        "properties": {
+          "workOrderId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "executionState": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "executionRevision": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkOrderCompletionRequestDto"
+            }
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "qualification": {
+            "type": "string"
+          }
+        }
+      },
       "WorkOrderContextDto": {
         "required": [
           "executedBy",
@@ -143623,6 +143758,10 @@
           "maxDeviceEncryptedBytes": {
             "type": "integer",
             "format": "int32"
+          },
+          "completionRequestAllowed": {
+            "type": "boolean",
+            "default": false
           }
         }
       },

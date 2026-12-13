@@ -26502,6 +26502,84 @@ namespace Poseidon.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Poseidon.Persistence.WorkOrderCompletionRequest", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CapturedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CommandId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("EnrollmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Evaluation")
+                        .IsRequired()
+                        .HasMaxLength(48)
+                        .HasColumnType("character varying(48)");
+
+                    b.Property<string>("EvidenceHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<long>("ExecutionRevision")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ExecutionState")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<Guid?>("PredecessorCommandId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Provenance")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTimeOffset>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<Guid>("VesselId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("WorkOrderId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "ActorId", "CommandId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_WorkOrderCompletionRequest_Command");
+
+                    b.HasIndex("TenantId", "VesselId", "WorkOrderId", "ReceivedAt")
+                        .HasDatabaseName("IX_WorkOrderCompletionRequest_WorkOrder");
+
+                    b.HasIndex("TenantId", "EnrollmentId", "ActorId", "VesselId", "WorkOrderId")
+                        .HasDatabaseName("IX_WorkOrderCompletionRequest_Enrollment");
+
+                    b.ToTable("WorkOrderCompletionRequests", "offline", t =>
+                        {
+                            t.HasCheckConstraint("CK_WorkOrderCompletionRequest_State", "\"State\" = 'PENDING_REVIEW' AND \"Provenance\" = 'OfflineCapturedUnverified' AND \"ExecutionRevision\" > 0 AND \"ExecutionState\" = 'IN_PROGRESS' AND \"Evaluation\" IN ('NO_EVIDENCE_RECORDED','REQUIRED_EVIDENCE_MISSING','REQUIRED_EVIDENCE_POLICY_UNCONFIGURED','EVIDENCE_PRESENT_PENDING_HUMAN_REVIEW')");
+                        });
+                });
+
             modelBuilder.Entity("Poseidon.Persistence.WorkOrderExecution", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -26833,6 +26911,13 @@ namespace Poseidon.Persistence.Migrations
                     b.Property<Guid>("EnrollmentId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Operation")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasDefaultValue("work-order.execution-evidence.v1");
+
                     b.Property<string>("OutcomeJson")
                         .IsRequired()
                         .HasColumnType("text");
@@ -26882,7 +26967,7 @@ namespace Poseidon.Persistence.Migrations
 
                     b.ToTable("WorkOrderOutcomes", "offline", t =>
                         {
-                            t.HasCheckConstraint("CK_WorkOrderOfflineOutcome_State", "\"BaseVersion\" > 0 AND \"ServerVersion\" > 0 AND \"Revision\" > 0 AND \"Result\" IN ('Committed','MaterialConflict','ServerRetained') AND (\"Result\" <> 'ServerRetained' OR \"ParentCommandId\" IS NOT NULL)");
+                            t.HasCheckConstraint("CK_WorkOrderOfflineOutcome_State", "\"BaseVersion\" > 0 AND \"ServerVersion\" > 0 AND \"Revision\" > 0 AND \"Result\" IN ('Committed','MaterialConflict','ServerRetained','CompletionRequested') AND (\"Result\" <> 'ServerRetained' OR \"ParentCommandId\" IS NOT NULL) AND \"Operation\" IN ('work-order.execution-evidence.v1','work-order.completion-request.v1') AND (\"Result\" <> 'Committed' OR \"Operation\" = 'work-order.execution-evidence.v1') AND (\"Result\" <> 'CompletionRequested' OR \"Operation\" = 'work-order.completion-request.v1')");
                         });
                 });
 
@@ -33361,6 +33446,32 @@ namespace Poseidon.Persistence.Migrations
                         .HasForeignKey("TenantId", "VesselId", "PlanId", "PlanRevision")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("FK_WorkOrder_PlanRevision");
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.WorkOrderCompletionRequest", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.WorkOrderOfflineOutcome", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ActorId", "CommandId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_WorkOrderCompletionRequest_Outcome");
+
+                    b.HasOne("Poseidon.Persistence.WorkOrderExecution", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "VesselId", "WorkOrderId")
+                        .HasPrincipalKey("TenantId", "VesselId", "WorkOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_WorkOrderCompletionRequest_Execution");
+
+                    b.HasOne("Poseidon.Persistence.WorkOrderOfflineEnrollment", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "EnrollmentId", "ActorId", "VesselId", "WorkOrderId")
+                        .HasPrincipalKey("TenantId", "Id", "ActorId", "VesselId", "WorkOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_WorkOrderCompletionRequest_Enrollment");
                 });
 
             modelBuilder.Entity("Poseidon.Persistence.WorkOrderExecution", b =>

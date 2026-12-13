@@ -1120,6 +1120,7 @@
     "/api/v1/voice-event-drafts/{id}/safety-event-link",
     "/api/v1/why-engine",
     "/api/v1/work-order-offline/{workOrder}",
+    "/api/v1/work-order-offline/{workOrder}/completion-requests",
     "/api/v1/work-order-offline/{workOrder}/{enrollment}/conflicts/{command}",
     "/api/v1/work-order-offline/{workOrder}/{enrollment}/history",
     "/api/v1/work-order-offline/{workOrder}/{enrollment}/{action}",
