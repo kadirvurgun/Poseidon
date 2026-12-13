@@ -36,3 +36,20 @@ Commit'ler: 83742205 (API), bcf4d887 (web); alt-ajan a51e4eee. Birleştirme sonr
 | `tsc --noEmit` | temiz |
 | vitest TrainingType, VesselRegistry, PartCatalog, Crew, menü, SettingsNav, enterprise, help, i18n | 29 dosya, 1270/1270 |
 | PG: `TrainingTypeTests` (3), `DemoFixtureCommandPostgresTests`, `S1ScopeCoverageTests` (635/598/623) | AUTHORED, **DEFERRED** |
+
+## Bağımsız QA (HEAD 00475ac8) ve düzeltmeler — commit e80e16b5
+QA engelleyici bir sorun bulmadı. Denetim kodlarının hepsi kayıtlı. Kiracı izolasyonu ve yetki modeli parça kataloğuyla aynı. Veritabanı kısıtları domain kurallarıyla uyumlu. QA'nın koştuğu testler: Domain 3/3, Persistence 7/7, vitest 29/29.
+
+| # | Bulgu | Karar |
+|---|---|---|
+| 1 | Matris boşluğundan oluşan İK plan kalemleri `RequirementCode` alanında gereksinim türü kelimesini taşıyor ("TRAINING" vb.). Kodu TRAINING olan bir tip yanlışlıkla kullanımda görünüyordu | **Düzeltildi.** Tür kelimeleri İK planı tarafında hiçbir tipi kullanımda saymaz. Gerçek referans zaten matris satırından kontrol ediliyor |
+| 2 | Kullanım kontrolü yazma işleminden önce koşuyor (yarış) | **Kabul edildi**, kodda belgelendi. Planlanan RESTRICT yabancı anahtarla kapanacak |
+| 3 | Liste her satır için iki sorgu atıyordu | **Düzeltildi.** Sayfa başına kaynak tablo başına tek sorgu |
+| 4 | Pasife alma gerekçesi çok satırlı bir kutu, ama satır sonu reddediliyordu | **Düzeltildi.** Satır sonu ve sekme kabul ediliyor, diğer kontrol karakterleri reddediliyor. Parça kataloğunda aynı sorun var, açık kalan iş olarak kayıtlı |
+| 5 | `problem.codes.code_in_use` dil dosyalarında yoktu | **Düzeltildi**, 17 dile eklendi |
+| 6 | Kullanımdaki tipin kodu formda düzenlenebiliyordu | **Düzeltildi.** Kod salt okunur, gerekçesi gösteriliyor |
+| 7 | Gridde pasif tip için düğme gerekçesi yalnız "Pasif" yazıyor | Açık (düşük) |
+| 8 | Silme 409 aldıktan sonra liste yenilenmiyordu | **Düzeltildi** |
+| 9 | Bilgi notu (`btrim` yalnız boşluk kırpıyor) | Değişiklik yok |
+
+Doğrulama (gerçek): build 0 hata; Domain `TrainingTypePolicyTests` 3/3; API `EndpointProfileRegistry` ve `S1AuditedWriteArchitecture` 7/7; `test_i18n_untranslated` OK; tsc ve eslint temiz; vitest TrainingType, i18n ve request-problem 94/94 (6/6 dahil, güncellenen test ile).
