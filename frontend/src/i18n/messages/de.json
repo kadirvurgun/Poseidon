@@ -641,6 +641,17 @@
         "Restricted": "Person eingeschränkt",
         "Unavailable": "Person nicht verfügbar",
         "NotLinked": "Keine Person verknüpft"
+      },
+      "scopeLabel": "Offene Konflikte nach Schiff",
+      "scopeOwn": "Ihre offenen Konflikte auf den Schiffen in Ihrem Bereich:",
+      "scopeReview": "Offene Konflikte aller Personen auf den Schiffen in Ihrem Bereich (dieselbe Zahl wie das Menü-Abzeichen):",
+      "scopeNone": "Keine offenen Konflikte auf den Schiffen in Ihrem Bereich.",
+      "scopeMore": "Auf mehr Schiffen gibt es offene Konflikte, als hier aufgeführt sind.",
+      "scopeError": "Offene Konflikte pro Schiff konnten nicht gelesen werden. Wählen Sie ein Schiff, um dessen Liste zu sehen.",
+      "scopeCount": "{{count}} offen",
+      "workOrderKinds": {
+        "work-order.execution-evidence.v1": "Nachweiserfassung",
+        "work-order.completion-request.v1": "Abschlussanfrage"
       }
     },
     "CriticalStatePanel_tsx_copy": {

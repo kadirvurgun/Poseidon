@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { ApiError } from './api'
-import { decodeSyncConflictPage, decodeSyncConflictReviewPage, loadSyncConflictReview, loadSyncConflicts } from './sync-conflict-center-api'
+import { decodeSyncConflictPage, decodeSyncConflictReviewPage, decodeSyncConflictScope, loadSyncConflictReview, loadSyncConflictScope, loadSyncConflicts } from './sync-conflict-center-api'
 
 // DEV-035 / T-S4-003 strict index contract (S4-WPE-CC-API-01..05).
 const vessel = '11111111-1111-4111-8111-111111111111'
@@ -80,4 +80,32 @@ it('OFF-08-API-03 sends only the closed vessel/state/offset query and refuses in
   await expect(loadSyncConflictReview(vessel, 'All' as 'Open', 0, new AbortController().signal)).rejects.toThrow(ApiError)
   await expect(loadSyncConflictReview('not-a-guid', 'Open', 0, new AbortController().signal)).rejects.toThrow(ApiError)
   expect(fetch).toHaveBeenCalledTimes(1)
+})
+
+// OFF-07 QA: a work order conflict names its closed operation (evidence capture vs completion request), never null or free text.
+it('OFF-07-QA-API-01 work order conflicts carry the closed operation code as their kind', () => {
+  const wo = (kind: unknown) => page({ sources: page().sources.map(s => s.source === 'workOrderEvidence' ? { ...s, state: 'Included' } : s),
+    items: [item({ source: 'workOrderEvidence', resourceKind: kind })] })
+  expect(decodeSyncConflictPage(wo('work-order.completion-request.v1'), vessel, 0).items[0].resourceKind).toBe('work-order.completion-request.v1')
+  expect(decodeSyncConflictPage(wo('work-order.execution-evidence.v1'), vessel, 0).items).toHaveLength(1)
+  for (const bad of [null, 'work-order.other.v1', 'Noon']) expect(() => decodeSyncConflictPage(wo(bad), vessel, 0)).toThrow(ApiError)
+})
+
+// OFF-08 QA: landing scope (capability + per-vessel open counts, the badge rule).
+const scope = (patch: Record<string, unknown> = {}) => ({ readAt: '2026-11-19T09:00:00Z', canReview: true, basis: 'AllActors',
+  vessels: [{ vesselId: '22222222-2222-4222-8222-222222222222', openCount: 100 }, { vesselId: vessel, openCount: 3 }], hasMore: false, ...patch })
+it('OFF-08-QA-API-01 decodes the exact scope and rejects a basis that disagrees with the capability, bad counts and extra members', () => {
+  expect(decodeSyncConflictScope(scope()).vessels.map(v => v.openCount)).toEqual([100, 3])
+  expect(decodeSyncConflictScope(scope({ canReview: false, basis: 'Own', vessels: [] })).canReview).toBe(false)
+  for (const bad of [scope({ basis: 'Own' }), scope({ canReview: false }), scope({ extra: 1 }), scope({ vessels: [{ vesselId: vessel, openCount: 0 }] }),
+    scope({ vessels: [{ vesselId: vessel, openCount: 101 }] }), scope({ vessels: [{ vesselId: vessel, openCount: 1 }, { vesselId: vessel, openCount: 1 }] }),
+    scope({ vessels: [{ vesselId: vessel, openCount: 1 }, { vesselId: '22222222-2222-4222-8222-222222222222', openCount: 2 }] }),
+    scope({ vessels: [{ vesselId: vessel, openCount: 1, actorId: vessel }] }), scope({ hasMore: true }), scope({ readAt: 'yesterday' })])
+    expect(() => decodeSyncConflictScope(bad)).toThrow(ApiError)
+})
+it('OFF-08-QA-API-02 the scope request carries no selector', async () => {
+  const fetch = vi.fn().mockResolvedValue(new Response(JSON.stringify(scope()), { status: 200 }))
+  vi.stubGlobal('fetch', fetch)
+  await loadSyncConflictScope(new AbortController().signal)
+  expect(fetch).toHaveBeenCalledWith('/api/v1/sync/conflicts/scope', expect.objectContaining({ credentials: 'same-origin' }))
 })

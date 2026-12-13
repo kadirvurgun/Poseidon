@@ -641,6 +641,17 @@
         "Restricted": "Személy korlátozott",
         "Unavailable": "Személy nem elérhető",
         "NotLinked": "Nincs kapcsolt személy"
+      },
+      "scopeLabel": "Nyitott ütközések hajónként",
+      "scopeOwn": "Az Ön nyitott ütközései a hatókörébe tartozó hajókon:",
+      "scopeReview": "Minden személy nyitott ütközései a hatókörébe tartozó hajókon (ugyanaz a szám, mint a menüjelvényen):",
+      "scopeNone": "Nincs nyitott ütközés a hatókörébe tartozó hajókon.",
+      "scopeMore": "Több hajón van nyitott ütközés, mint amennyi itt szerepel.",
+      "scopeError": "A hajónkénti nyitott ütközéseket nem sikerült beolvasni. Válasszon hajót a listája megtekintéséhez.",
+      "scopeCount": "{{count}} nyitott",
+      "workOrderKinds": {
+        "work-order.execution-evidence.v1": "Bizonyítékrögzítés",
+        "work-order.completion-request.v1": "Befejezési kérelem"
       }
     },
     "CriticalStatePanel_tsx_copy": {

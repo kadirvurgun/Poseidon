@@ -641,6 +641,17 @@
         "Restricted": "Kişi kısıtlı",
         "Unavailable": "Kişi bilgisi alınamadı",
         "NotLinked": "Bağlı kişi yok"
+      },
+      "scopeLabel": "Gemiye göre açık çakışmalar",
+      "scopeOwn": "Kapsamınızdaki gemilerde açık çakışmalarınız:",
+      "scopeReview": "Kapsamınızdaki gemilerde tüm kişilerin açık çakışmaları (menü rozetiyle aynı sayı):",
+      "scopeNone": "Kapsamınızdaki gemilerde açık çakışma yok.",
+      "scopeMore": "Burada listelenenden daha fazla gemide açık çakışma var.",
+      "scopeError": "Gemi başına açık çakışmalar okunamadı. Listesini görmek için bir gemi seçin.",
+      "scopeCount": "{{count}} açık",
+      "workOrderKinds": {
+        "work-order.execution-evidence.v1": "Kanıt kaydı",
+        "work-order.completion-request.v1": "Tamamlama talebi"
       }
     },
     "CriticalStatePanel_tsx_copy": {

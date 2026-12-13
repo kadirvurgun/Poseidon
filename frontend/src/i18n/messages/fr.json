@@ -641,6 +641,17 @@
         "Restricted": "Personne restreinte",
         "Unavailable": "Personne indisponible",
         "NotLinked": "Aucune personne liée"
+      },
+      "scopeLabel": "Conflits ouverts par navire",
+      "scopeOwn": "Vos conflits ouverts sur les navires de votre périmètre :",
+      "scopeReview": "Conflits ouverts de toutes les personnes sur les navires de votre périmètre (même nombre que le badge du menu) :",
+      "scopeNone": "Aucun conflit ouvert sur les navires de votre périmètre.",
+      "scopeMore": "D'autres navires ont des conflits ouverts que ceux listés ici.",
+      "scopeError": "Les conflits ouverts par navire n'ont pas pu être lus. Choisissez un navire pour voir sa liste.",
+      "scopeCount": "{{count}} ouvert(s)",
+      "workOrderKinds": {
+        "work-order.execution-evidence.v1": "Saisie de preuve",
+        "work-order.completion-request.v1": "Demande d'achèvement"
       }
     },
     "CriticalStatePanel_tsx_copy": {

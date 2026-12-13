@@ -641,6 +641,17 @@
         "Restricted": "Persona riservata",
         "Unavailable": "Persona non disponibile",
         "NotLinked": "Nessuna persona collegata"
+      },
+      "scopeLabel": "Conflitti aperti per nave",
+      "scopeOwn": "I tuoi conflitti aperti sulle navi del tuo ambito:",
+      "scopeReview": "Conflitti aperti di tutte le persone sulle navi del tuo ambito (lo stesso numero del badge del menu):",
+      "scopeNone": "Nessun conflitto aperto sulle navi del tuo ambito.",
+      "scopeMore": "Ci sono più navi con conflitti aperti di quelle elencate qui.",
+      "scopeError": "Impossibile leggere i conflitti aperti per nave. Scegli una nave per vederne l'elenco.",
+      "scopeCount": "{{count}} aperti",
+      "workOrderKinds": {
+        "work-order.execution-evidence.v1": "Acquisizione evidenze",
+        "work-order.completion-request.v1": "Richiesta di completamento"
       }
     },
     "CriticalStatePanel_tsx_copy": {

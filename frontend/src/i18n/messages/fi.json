@@ -641,6 +641,17 @@
         "Restricted": "Henkilö rajattu",
         "Unavailable": "Henkilö ei saatavilla",
         "NotLinked": "Ei liitettyä henkilöä"
+      },
+      "scopeLabel": "Avoimet ristiriidat aluksittain",
+      "scopeOwn": "Avoimet ristiriitasi laajuutesi aluksilla:",
+      "scopeReview": "Kaikkien henkilöiden avoimet ristiriidat laajuutesi aluksilla (sama määrä kuin valikon merkissä):",
+      "scopeNone": "Laajuutesi aluksilla ei ole avoimia ristiriitoja.",
+      "scopeMore": "Avoimia ristiriitoja on useammalla aluksella kuin tässä luetellaan.",
+      "scopeError": "Avoimia ristiriitoja aluksittain ei voitu lukea. Valitse alus nähdäksesi sen luettelon.",
+      "scopeCount": "{{count}} avoinna",
+      "workOrderKinds": {
+        "work-order.execution-evidence.v1": "Näytön kirjaus",
+        "work-order.completion-request.v1": "Valmistumispyyntö"
       }
     },
     "CriticalStatePanel_tsx_copy": {

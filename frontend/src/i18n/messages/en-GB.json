@@ -641,6 +641,17 @@
         "Restricted": "Person restricted",
         "Unavailable": "Person unavailable",
         "NotLinked": "No person linked"
+      },
+      "scopeLabel": "Open conflicts by vessel",
+      "scopeOwn": "Your open conflicts on the vessels in your scope:",
+      "scopeReview": "Open conflicts of all people on the vessels in your scope (the same count as the menu badge):",
+      "scopeNone": "No open conflicts on the vessels in your scope.",
+      "scopeMore": "More vessels have open conflicts than are listed here.",
+      "scopeError": "Open conflicts per vessel could not be read. Choose a vessel to see its list.",
+      "scopeCount": "{{count}} open",
+      "workOrderKinds": {
+        "work-order.execution-evidence.v1": "Evidence capture",
+        "work-order.completion-request.v1": "Completion request"
       }
     },
     "CriticalStatePanel_tsx_copy": {
