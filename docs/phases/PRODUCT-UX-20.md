@@ -2,7 +2,7 @@
 
 Durum: **AUTHORED_UNVERIFIED**. Yerel hedefli testler geçti. PostgreSQL entegrasyon testleri yazıldı ama koşulmadı (**DEFERRED**, Docker yok). Push yok.
 Kaynak: `docs/requirements/po-rad-20261210.md` RAD-006 (P1, ADAY); PO belgesi L47–L50 ("Gemi adı, bayrak, sahiplik ve işletmeci değişiklikleri geçmişe dönük saklanabilir. Yetkili harici veri kaynaklarıyla entegrasyon…").
-Dal: `feature/product-ux-20261211`. Commit: `546c27ea` (+ S1 sayaçları, yardım, migration ve QA düzeltmeleri aşağıda).
+Dal: `feature/product-ux-20261211`. Commit'ler: `546c27ea` (özellik), `aced68c7` (S1 sayaçları), yardım, QA düzeltmeleri, `136ed7aa` (migration `20261213193634_VesselIdentityHistory` + OpenAPI/api.d.ts).
 
 ## Teslim edilenler
 - **Domain** `VesselIdentityHistoryPolicy`:
@@ -45,5 +45,38 @@ Dal: `feature/product-ux-20261211`. Commit: `546c27ea` (+ S1 sayaçları, yardı
 | `npx tsc -b --noEmit`, eslint (değişen dosyalar) | 0 hata |
 | `py scripts/test_endpoint_profiles.py`, `test_s1_audit_contract.py`, `test_i18n_untranslated.py`, `i18n_untranslated.py` | OK; 0 eksik anahtar |
 
+## Bağımsız QA (13.12.2026, alt-ajan, salt okuma)
+Blocker yok. Güvenlik, kiracı izolasyonu, yalnız-ekleme, idempotency ve audit tarafı doğrulandı.
+1. **Major — OpenAPI ve `api.d.ts` üretilmemişti:** düzeltildi (136ed7aa; 960 yol, yalnız ekleme).
+2. **Toplam ve güncel değer 2000 kayıtta kesiliyordu:** düzeltildi. Toplam gerçek sayı. Güncel değer ve düzeltme bağı yalnız anahtar sütunlu tam kümeden hesaplanıyor.
+3. **Güncel değerler ilk sayfadan türetiliyordu:** düzeltildi. DTO'ya ayrı `current` dizisi eklendi.
+4. **Kaydetme hatası "yüklenemedi" diye görünüyordu:** düzeltildi.
+   - Ayrı kaydetme hatası metni ve çevrimdışı metni eklendi.
+   - `identity_entry_superseded` sonrası liste otomatik yenileniyor.
+   - Oturum yokken açıklama gösteriliyor.
+5. **Ortak `onDirty` başka bölümün çıkış uyarısını siliyordu:** düzeltildi. Kimlik bölümüne ayrı bir parça verildi.
+6. **UTC/yerel "bugün" farkı:** düzeltildi.
+   - İstemci yerel tarihi kullanıyor.
+   - Sunucu "bugün"ü UTC+14 ile hesaplıyor, yani hiçbir yerel bugün reddedilmiyor.
+7. **Açık bırakıldı:**
+   - Sentetik seed fixture yok: kimlik geçmişi beyan verisidir ve demo için gerekli değil.
+   - Malik/işletmeci adı kişi adı olabilir; yalnız-ekleme tabloda silme/saklama politikası açık karardır (KVKK/GDPR).
+   - Bayrak yalnız iki büyük harf olarak doğrulanıyor; ISO listesiyle karşılaştırılmıyor.
+
+## Birleşik doğrulama (b081548e + 136ed7aa, MD-03 ve F3 dahil)
+| Komut | Sonuç |
+|---|---|
+| `dotnet build Poseidon.slnx` | 0 uyarı, 0 hata |
+| `has-pending-model-changes` | "No changes have been made to the model since the last migration." |
+| Domain / Persistence / API (Integration dışı) | 2774/2774, 351/351, 819/819 |
+| `export_openapi.py` + `generate:api` | 960 yol, 1874 şema; yalnız ekleme |
+| `test_endpoint_profiles`, `test_s1_audit_contract`, `test_i18n_untranslated`, `test_bundle_offline_acceptance_fixture` | OK |
+| `i18n_untranslated.py` | 15 dilde 0 eksik |
+| `tsc -b --noEmit` | 0 |
+| vitest: kimlik geçmişi, gemi kaydı, iş emri çevrimdışı, TrainingTypeSelect, HrTalent, CrewCompliance, TrainingType, i18n, code-label | 12 dosya; ilk koşuda 2 zaman aşımı (gerçek WebCrypto, 1 sn bekleme). Bekleme 5 sn yapıldı; tek başına 23/23 (3 koşu). |
+
+Not: `CrewPrivacyRegressionTests`, MD-03'ün `TrainingTypeRefDto.Name` alanını (katalog adı) kişisel alan sanıyordu. Testte açık istisna eklendi.
+
 ## DEFERRED / açık
 - `VesselIdentityHistoryTests` (2 PG testi): yazıldı, koşmadı.
+- Yaptırım taraması sağlayıcısı ve kimlik verisi saklama politikası: açık müşteri/PO kararı.
