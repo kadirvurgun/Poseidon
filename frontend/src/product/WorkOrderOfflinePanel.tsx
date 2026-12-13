@@ -48,7 +48,7 @@ export function WorkOrderOfflinePanel({ vessel, workOrder, state, revision, lang
     } finally { setBusy(false) }
   }
   const prepare = () => guard(async () => {
-    const c = new AbortController(); const value = await WorkOrderOfflineApplication.authorize(vessel, workOrder, null, c.signal)
+    const c = new AbortController(); const value = await WorkOrderOfflineApplication.prepare(vessel, workOrder, c.signal)
     handle.current?.close(); handle.current = value; setApp(value); setDraft(structuredClone(value.context.baseEvidence)); await refresh(value); setStatus(t.offlinePrepared)
   })
   const capture = () => app && draft && guard(async () => { await app.capture(draft); await refresh(app); setStatus(t.offlineQueued) })

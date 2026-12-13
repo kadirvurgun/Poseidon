@@ -156,6 +156,7 @@ export function replayOrder(rows: readonly WorkOrderPending[]) {
   return [...rows].sort((a, b) => Number(isCompletionRow(a)) - Number(isCompletionRow(b)) || (bodyOf(a).capturedAt ?? '').localeCompare(bodyOf(b).capturedAt ?? ''))
 }
 
+type WorkOrderInventory = { items: { id: string; expiresAt: string; retainUntil: string; revokedAt: string | null; policyVersion: string }[] }
 const limits = { plaintextBytes: 1048576, contextBytes: 4096 }
 const database = 'poseidon.offline.work-order.v1'
 export const workOrderOfflineRoot = (vessel: string, workOrder: string, suffix = '') => {
@@ -170,13 +171,26 @@ const slotOf = (c: Pick<WorkOrderOfflineContext, 'tenantId' | 'actorId' | 'vesse
 export class WorkOrderOfflineApplication {
   private closed = false
   private constructor(readonly context: WorkOrderOfflineContext, private keys: KeySlot, private slot: string, private store: OfflineEncryptedRecordStore, private started: OfflineLeaseClock) {}
+  // OFF-10-F1: online only. An existing live enrollment of this device for the work order is renewed, so its sealed queue
+  // (evidence and completion statements) is opened again after a reload instead of being stranded behind a new enrollment.
+  // A server enrollment without keys on this device (another device or cleared storage) or no longer authorized is skipped.
+  static async prepare(vessel: string, workOrder: string, signal: AbortSignal) {
+    const listed = await request<unknown>(workOrderOfflineRoot(vessel, workOrder), signal) as WorkOrderInventory
+    if (!exact(listed, ['items']) || !Array.isArray(listed.items)) return bad()
+    for (const item of listed.items) {
+      if (!item || !isGuid(item.id) || item.revokedAt !== null || !(Date.parse(item.retainUntil) > Date.now())) continue
+      try { return await WorkOrderOfflineApplication.authorize(vessel, workOrder, item.id, signal) }
+      catch (error) { if (!(error instanceof Error && error.message === 'key_lost_data_retained') && !(error instanceof ApiError && (error.status === 403 || error.status === 404))) throw error }
+    }
+    return WorkOrderOfflineApplication.authorize(vessel, workOrder, null, signal)
+  }
   static async authorize(vessel: string, workOrder: string, enrollment: string | null, signal: AbortSignal) {
     const user = await session(signal)
     if (!user.authenticated || !isGuid(user.actorId) || !isGuid(user.tenantId) || !user.csrfToken || enrollment !== null && !isGuid(enrollment)) throw new ApiError(401)
     const started = OfflineLeaseClock.start()
     const ctx = decodeWorkOrderOfflineContext(await request<unknown>(workOrderOfflineRoot(vessel, workOrder, enrollment ? `/${enrollment}/renew` : ''), signal,
       { method: 'POST', headers: { 'X-CSRF-TOKEN': user.csrfToken } }), vessel, workOrder)
-    if (ctx.actorId !== user.actorId || ctx.tenantId !== user.tenantId || signal.aborted) throw new ApiError(403)
+    if (ctx.actorId !== user.actorId || ctx.tenantId !== user.tenantId || signal.aborted || enrollment !== null && ctx.id !== enrollment) throw new ApiError(403)
     await prepareOfflineShell(signal)
     const slot = await slotOf(ctx)
     let keys = await vault<KeySlot | null>((s, done) => { const q = s.get(slot); q.onsuccess = () => done(q.result ?? null) })

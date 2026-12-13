@@ -106,16 +106,20 @@ describe('OFF-07 labels', () => {
 // ---- Device queue end to end: real WebCrypto, fake IndexedDB, scripted server ---------------------------------------------
 type Answer = { status: number; body: unknown }
 let factory: IDBFactory, replay: (c: WorkOrderCapture) => Answer, replayed: WorkOrderCapture[], allowCompletion: boolean, listMore: boolean
+// OFF-10-F1: the server inventory of this actor's enrollments for the work order and the count of fresh enrollments issued.
+let inventory: { id: string; expiresAt: string; retainUntil: string; revokedAt: string | null; policyVersion: string }[], enrolled: number
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
 const recorded = (c: WorkOrderCapture): Answer => ({ status: 200, body: outcome(c.commandId, c.operation === workOrderCompletionOperation ? 'CompletionRequested' : 'Committed',
   { baseVersion: c.baseVersion, serverVersion: 13, revision: 4, parentCommandId: c.parentCommandId ?? null, receivedAt: new Date().toISOString() }) })
 beforeEach(() => {
   factory = new IDBFactory(); vi.stubGlobal('indexedDB', factory); vi.stubGlobal('IDBKeyRange', IDBKeyRange)
   Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: { register: async () => ({ active: {} }) } })
-  replayed = []; replay = recorded; allowCompletion = true; listMore = false
+  replayed = []; replay = recorded; allowCompletion = true; listMore = false; inventory = []; enrolled = 0
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
     const path = url.replace('/api/v1/', '')
     if (path === 'auth/session') return json(200, { authenticated: true, actorId: actor, tenantId: tenant, csrfToken: 'csrf' })
+    if (path === `work-order-offline/${workOrder}?vesselId=${vessel}` && (init?.method ?? 'GET') === 'GET') return json(200, { items: inventory })
+    if (path === `work-order-offline/${workOrder}?vesselId=${vessel}`) enrolled++
     if (path === `work-order-offline/${workOrder}?vesselId=${vessel}` || path === `work-order-offline/${workOrder}/${guid(3)}/renew?vesselId=${vessel}`)
       return json(200, contextJson({ completionRequestAllowed: allowCompletion }))
     if (path === `work-order-offline/${workOrder}/${guid(3)}/key?vesselId=${vessel}`) return json(200, { state: 'KeyEnrolled' })
@@ -220,6 +224,52 @@ describe('OFF-07 screens', () => {
 })
 
 // ---- OFF-07 independent QA fixes ---------------------------------------------------------------------------------------
+// OFF-10-F1: after a reload the panel must reopen the device's existing enrollment (renew) and show its sealed queue, never
+// strand the evidence and completion statement behind a fresh enrollment that cannot read them.
+const live = (id: string, patch: Record<string, unknown> = {}) => ({ id, expiresAt: new Date(Date.now() + 600000).toISOString(),
+  retainUntil: new Date(Date.now() + 7200000).toISOString(), revokedAt: null, policyVersion: 'fictional-wo-v1', ...patch })
+describe('OFF-10-F1 reopening the device queue', () => {
+  it('renews the existing enrollment so the queued evidence and completion statement are readable again', async () => {
+    const first = await WorkOrderOfflineApplication.prepare(vessel, workOrder, new AbortController().signal)
+    expect(enrolled).toBe(1)
+    const evidenceId = await first.capture(evidence); await tick()
+    const completionId = await first.markCompleted()
+    first.close()
+    inventory = [live(guid(3))]
+    const reopened = await WorkOrderOfflineApplication.prepare(vessel, workOrder, new AbortController().signal)
+    expect(enrolled).toBe(1)
+    expect(reopened.context.id).toBe(guid(3))
+    expect((await reopened.captures()).map(r => r.commandId).sort()).toEqual([evidenceId, completionId].sort())
+    reopened.close()
+  })
+  it('skips revoked, expired-retention and key-lost enrollments and enrolls afresh', async () => {
+    inventory = [live(guid(9), { revokedAt: new Date().toISOString() }), live(guid(9), { retainUntil: new Date(Date.now() - 1000).toISOString() }), live(guid(3))]
+    // guid(3) exists on the server but this device holds no key for it (cleared storage / other device): key lost, data retained.
+    const app = await WorkOrderOfflineApplication.prepare(vessel, workOrder, new AbortController().signal)
+    expect(enrolled).toBe(1)
+    expect(await app.captures()).toEqual([])
+    app.close()
+  })
+  it('refuses a renewal answer for a different enrollment than the one asked for', async () => {
+    await expect(WorkOrderOfflineApplication.authorize(vessel, workOrder, guid(4), new AbortController().signal)).rejects.toMatchObject({ status: 404 })
+    vi.mocked(fetch).mockImplementationOnce(async () => json(200, { authenticated: true, actorId: actor, tenantId: tenant, csrfToken: 'csrf' }))
+      .mockImplementationOnce(async () => json(200, contextJson()))
+    await expect(WorkOrderOfflineApplication.authorize(vessel, workOrder, guid(4), new AbortController().signal)).rejects.toMatchObject({ status: 403 })
+  })
+  it('shows the queued completion statement again after a reload when the panel is prepared', async () => {
+    const first = await WorkOrderOfflineApplication.prepare(vessel, workOrder, new AbortController().signal)
+    await first.capture(evidence); await tick(); await first.markCompleted(); first.close()
+    inventory = [live(guid(3))]
+    const user = userEvent.setup()
+    render(<WorkOrderOfflinePanel vessel={vessel} workOrder={workOrder} state="IN_PROGRESS" language="en" t={executionCopy.en}/>)
+    await user.click(screen.getByRole('button', { name: executionCopy.en.offlinePrepare }))
+    const section = await screen.findByRole('region', { name: executionCopy.en.completionHeading })
+    expect(await within(section).findByText('Completed – pending sync')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Mark completed (pending sync)' })).toBeDisabled()
+    expect(enrolled).toBe(1)
+  })
+})
+
 describe('OFF-07 QA #1/#6 predecessor and re-declaration rules', () => {
   const ev = (n: number) => ({ commandId: guid(n), revision: 1, body: JSON.stringify(capture(guid(n), { operation: workOrderOfflineOperation, evidence, capturedAt: '2026-12-13T08:00:00Z' })) })
   const done = (n: number, predecessor?: string) => ({ commandId: guid(n), revision: 1, body: JSON.stringify(capture(guid(n), predecessor ? { predecessorCommandId: predecessor } : {})) })
