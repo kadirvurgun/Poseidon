@@ -2,6 +2,8 @@ using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Poseidon.Api;
@@ -15,8 +17,10 @@ namespace Poseidon.Api.Tests;
 // Actual API host + independently owned PostgreSQL, synthetic grants only. AUTHORED / NOT RUN.
 public sealed partial class DirectoryWorkspaceTests
 {
-    private WebApplicationFactory<Program> RosterDeclarationHost(string version = "synthetic-presence-v1", string onboard = "SyntheticOnboard", bool declare = true) =>
-        Host(crewRead: true, crewWrite: true).WithWebHostBuilder(b => b.ConfigureAppConfiguration((_, c) => c.AddInMemoryCollection(new Dictionary<string, string?> {
+    // gate: false installs the setup-only RAD-004 gate (these tests are about the declaration itself); CrewSuitabilityTests use the real gate.
+    private WebApplicationFactory<Program> RosterDeclarationHost(string version = "synthetic-presence-v1", string onboard = "SyntheticOnboard", bool declare = true, bool gate = false) =>
+        Host(crewRead: true, crewWrite: true).WithWebHostBuilder(b => b.ConfigureTestServices(s => { if (!gate) s.AddScoped<ICrewAssignmentSuitability, SetupOnlySuitabilityGate>(); })
+            .ConfigureAppConfiguration((_, c) => c.AddInMemoryCollection(new Dictionary<string, string?> {
             ["CrewAssignmentPolicy:Version"] = version, ["CrewAssignmentPolicy:TimeZone"] = "UTC",
             ["CrewAssignmentPolicy:EffectiveStatuses:0"] = onboard, ["CrewAssignmentPolicy:PlannedStatuses:0"] = "SyntheticPlanned",
             ["CrewAssignmentPolicy:Provenances:0"] = "UserDeclaredUnverified", ["CrewAssignmentPolicy:RequireSourceObservation"] = "true",

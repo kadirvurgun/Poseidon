@@ -1372,6 +1372,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/vessels/{vessel}/crew/{assignment}/suitability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CrewAssignmentSuitability"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/equipment-hierarchy": {
         parameters: {
             query?: never;
@@ -19432,6 +19448,24 @@ export interface components {
         CredentialStatusCommand: {
             status: null | string;
         };
+        CrewAssignmentSuitabilityView: {
+            /** Format: uuid */
+            vesselId: string;
+            /** Format: uuid */
+            assignmentId: string;
+            /** Format: uuid */
+            positionId: null | string;
+            vesselTypeCode: null | string;
+            window: null | components["schemas"]["CrewEligibilityWindow"];
+            result: string;
+            factors: components["schemas"]["CrewSuitabilityFactor"][];
+            reasons: string[];
+            /** Format: date-time */
+            evaluatedAt: string;
+            decisionRequired: boolean;
+            authority: string;
+            qualifications: string[];
+        };
         CrewAuthorityDto: {
             /** Format: uuid */
             id: string;
@@ -20114,6 +20148,24 @@ export interface components {
             source: string;
             /** @default SYSTEM_DERIVED;BA_DEFINITION_PENDING */
             authority: string;
+        };
+        CrewSuitabilityFactor: {
+            code: string;
+            state: string;
+            reasons: string[];
+            sources: components["schemas"]["CrewSuitabilitySource"][];
+            /** Format: date-time */
+            asOf: string;
+        };
+        CrewSuitabilitySource: {
+            /** Format: uuid */
+            requirementId: string;
+            requirementType: string;
+            state: string;
+            reason: string;
+            /** Format: uuid */
+            recordId: null | string;
+            recordKind: null | string;
         };
         CriticalSpareCount: {
             quantity: string;
@@ -42849,6 +42901,29 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    CrewAssignmentSuitability: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                assignment: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewAssignmentSuitabilityView"];
+                };
             };
         };
     };

@@ -5182,6 +5182,47 @@
         "x-poseidon-profile": "NATIVE-READ-1"
       }
     },
+    "/api/v1/vessels/{vessel}/crew/{assignment}/suitability": {
+      "get": {
+        "tags": [
+          "CrewAssignmentSuitabilityEndpoints"
+        ],
+        "operationId": "CrewAssignmentSuitability",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "assignment",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrewAssignmentSuitabilityView"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
     "/api/v1/equipment-hierarchy": {
       "get": {
         "tags": [
@@ -66519,6 +66560,87 @@
           }
         }
       },
+      "CrewAssignmentSuitabilityView": {
+        "required": [
+          "vesselId",
+          "assignmentId",
+          "positionId",
+          "vesselTypeCode",
+          "window",
+          "result",
+          "factors",
+          "reasons",
+          "evaluatedAt",
+          "decisionRequired",
+          "authority",
+          "qualifications"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assignmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "positionId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "vesselTypeCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "window": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CrewEligibilityWindow"
+              }
+            ]
+          },
+          "result": {
+            "type": "string"
+          },
+          "factors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewSuitabilityFactor"
+            }
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "evaluatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "decisionRequired": {
+            "type": "boolean"
+          },
+          "authority": {
+            "type": "string"
+          },
+          "qualifications": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "CrewAuthorityDto": {
         "required": [
           "id",
@@ -69240,6 +69362,79 @@
           "authority": {
             "type": "string",
             "default": "SYSTEM_DERIVED;BA_DEFINITION_PENDING"
+          }
+        }
+      },
+      "CrewSuitabilityFactor": {
+        "required": [
+          "code",
+          "state",
+          "reasons",
+          "sources",
+          "asOf"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewSuitabilitySource"
+            }
+          },
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CrewSuitabilitySource": {
+        "required": [
+          "requirementId",
+          "requirementType",
+          "state",
+          "reason",
+          "recordId",
+          "recordKind"
+        ],
+        "type": "object",
+        "properties": {
+          "requirementId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "requirementType": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "recordId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "recordKind": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -141757,6 +141952,9 @@
     },
     {
       "name": "CrewAssignmentSelectionEndpoints"
+    },
+    {
+      "name": "CrewAssignmentSuitabilityEndpoints"
     },
     {
       "name": "TechnicalEndpoints"
