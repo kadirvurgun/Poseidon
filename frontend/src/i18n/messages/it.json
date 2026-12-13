@@ -12515,6 +12515,19 @@
       "offline": "Sei offline; lo storico identità viene letto e salvato al ritorno della connessione.",
       "saveFailed": "Impossibile salvare il cambiamento. Riprova.",
       "sessionRequired": "Attendi il caricamento della sessione o accedi di nuovo per salvare."
+    },
+    "TrainingTypeSelect_tsx_copy": {
+      "label": "Tipo di formazione",
+      "choose": "Scegli un tipo di formazione",
+      "loading": "Caricamento dei tipi di formazione…",
+      "error": "Impossibile caricare i tipi di formazione.",
+      "retry": "Riprova",
+      "empty": "Non è ancora definito alcun tipo di formazione attivo.",
+      "define": "Definisci i tipi di formazione",
+      "inactive": "Inattivo",
+      "reviewRequired": "Verifica necessaria: testo libero, non collegato a un tipo di formazione del catalogo",
+      "inactiveRefused": "Questo tipo di formazione è inattivo. Scegli un tipo di formazione attivo.",
+      "recordedText": "Testo registrato"
     }
   },
   "pairs": {

@@ -27,6 +27,8 @@ public sealed record TrainingTypeDeleteCommand(uint? ExpectedVersion);
 public sealed record TrainingTypeDto(Guid Id, string Code, string Name, string Category, int? ValidityMonths, string? Notes, string Status,
     DateTimeOffset? StatusChangedAt, string? StatusReason, long Revision, uint Version, bool CanManage, bool CanDelete);
 public sealed record TrainingTypePageDto(TrainingTypeDto[] Items, int Offset, int Limit, int Total);
+// MD-03 remainder: the catalog type a matrix requirement or HR plan item references, with its status so an inactive type is shown as such.
+public sealed record TrainingTypeRefDto(Guid Id, string Code, string Name, string Status);
 
 public static class TrainingTypeEndpoints
 {
@@ -71,27 +73,53 @@ public static class TrainingTypeEndpoints
         Operation.Create => "Create", Operation.Update => "Update", Operation.Status => "StatusChange", _ => "Delete"
     };
 
-    // Existing records name a training by a code text (no foreign key yet): a crew competence matrix requirement of type TRAINING or
-    // FAMILIARIZATION by its Reference, an HR training plan item by its RequirementCode. Either match (trimmed, case-insensitive,
-    // tenant-wide under the query filter, any vessel, any state) makes the type "in use". A later package that links these records
-    // by id must add a RESTRICT foreign key here.
+    // A type is "in use" when a crew competence matrix requirement or an HR training plan item references it: by its id (MD-03
+    // remainder: RESTRICT foreign key, so the database refuses the delete as well), or - for a row written before the link existed
+    // and still unlinked - by a code text (matrix TRAINING/FAMILIARIZATION Reference, plan item RequirementCode; trimmed,
+    // case-insensitive, tenant-wide under the query filter, any vessel, any state).
     // QA 13.12.2026: a plan item created from a matrix gap carries the requirement TYPE ("TRAINING", "CERTIFICATE", ...) as its
     // RequirementCode; its real reference is the matrix row, already checked. Those type words never mark a catalog type as used.
-    // Known limit (accepted until the FK): the check runs before the write transaction, so a reference saved in between is not blocked.
-    private static async Task<bool> Referenced(PoseidonDbContext db, string code, CancellationToken ct) =>
-        (await ReferencedCodes(db, [code], ct)).Contains(code);
+    // The pre-write check gives the 409 answer; a reference saved in between is caught by the foreign key (delete) and answered the same.
+    private static async Task<bool> Referenced(PoseidonDbContext db, TrainingType type, CancellationToken ct) =>
+        (await ReferencedIds(db, [type], ct)).Contains(type.Id);
 
-    // One query per source table for a whole page (QA 13.12.2026: was two queries per row).
-    private static async Task<HashSet<string>> ReferencedCodes(PoseidonDbContext db, string[] codes, CancellationToken ct)
+    // Two queries per source table for a whole page (linked ids, then legacy code texts); QA 13.12.2026: was two queries per row.
+    private static async Task<HashSet<Guid>> ReferencedIds(PoseidonDbContext db, TrainingType[] types, CancellationToken ct)
     {
-        if (codes.Length == 0) return [];
-        var matrix = await db.CrewCompetenceRequirements
+        if (types.Length == 0) return [];
+        var ids = types.Select(t => t.Id).ToArray();
+        var linked = await db.CrewCompetenceRequirements.Where(x => x.TrainingTypeId != null && ids.Contains(x.TrainingTypeId!.Value))
+            .Select(x => x.TrainingTypeId!.Value).Distinct().ToListAsync(ct);
+        linked.AddRange(await db.HrTrainingPlanItems.Where(x => x.TrainingTypeId != null && ids.Contains(x.TrainingTypeId!.Value))
+            .Select(x => x.TrainingTypeId!.Value).Distinct().ToListAsync(ct));
+        var codes = types.Select(t => t.Code).ToArray();
+        var matrix = await db.CrewCompetenceRequirements.Where(x => x.TrainingTypeId == null)
             .Where(x => x.RequirementType == CrewRequirementTypes.Training || x.RequirementType == CrewRequirementTypes.Familiarization)
             .Select(x => x.Reference.Trim().ToUpper()).Where(r => codes.Contains(r)).Distinct().ToListAsync(ct);
         var planCodes = codes.Where(c => !CrewRequirementTypes.All.Contains(c)).ToArray();
-        var plan = planCodes.Length == 0 ? [] : await db.HrTrainingPlanItems.Where(x => x.RequirementCode != null)
+        var plan = planCodes.Length == 0 ? [] : await db.HrTrainingPlanItems.Where(x => x.TrainingTypeId == null && x.RequirementCode != null)
             .Select(x => x.RequirementCode!.Trim().ToUpper()).Where(r => planCodes.Contains(r)).Distinct().ToListAsync(ct);
-        return [.. matrix, .. plan];
+        var byCode = matrix.Concat(plan).ToHashSet(StringComparer.Ordinal);
+        return [.. linked, .. types.Where(t => byCode.Contains(t.Code)).Select(t => t.Id)];
+    }
+
+    // The referenced types of a page of matrix requirements or plan items, read under the caller's tenant filter.
+    internal static async Task<Dictionary<Guid, TrainingTypeRefDto>> Refs(PoseidonDbContext db, IEnumerable<Guid?> ids, CancellationToken ct)
+    {
+        var wanted = ids.Where(x => x != null).Select(x => x!.Value).Distinct().ToArray();
+        if (wanted.Length == 0) return [];
+        return await db.TrainingTypes.AsNoTracking().Where(t => wanted.Contains(t.Id))
+            .ToDictionaryAsync(t => t.Id, t => new TrainingTypeRefDto(t.Id, t.Code, t.Name, t.Status), ct);
+    }
+
+    // A selection on a matrix requirement or a plan item: the type must be the caller tenant's (the query filter hides any other) and
+    // Active, unless the record already carries it (an existing row keeps a deactivated type). Rejection is a TrainingTypePolicy code.
+    internal static async Task<(TrainingTypeRefDto? Type, string? Rejection)> Choose(PoseidonDbContext db, Guid id, Guid? current, CancellationToken ct)
+    {
+        var found = await db.TrainingTypes.AsNoTracking().Where(t => t.Id == id)
+            .Select(t => new TrainingTypeRefDto(t.Id, t.Code, t.Name, t.Status)).SingleOrDefaultAsync(ct);
+        var rejection = TrainingTypePolicy.SelectionRejection(new TrainingTypeChoice(found != null, found?.Status, current == id));
+        return (rejection == null ? found : null, rejection);
     }
 
     private static TrainingTypeDto Dto(TrustedActor actor, TrainingType t, bool referenced) => new(t.Id, t.Code, t.Name, t.Category, t.ValidityMonths,
@@ -100,7 +128,7 @@ public static class TrainingTypeEndpoints
     private static async Task<TrainingTypeDto?> ReadOne(TrustedActor actor, PoseidonDbContext db, Guid id, CancellationToken ct)
     {
         var row = await db.TrainingTypes.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, ct);
-        return row == null ? null : Dto(actor, row, actor.CanManage && await Referenced(db, row.Code, ct));
+        return row == null ? null : Dto(actor, row, actor.CanManage && await Referenced(db, row, ct));
     }
 
     private static async Task<IResult> Get(Guid id, HttpContext http, PoseidonDbContext db, SecurityAudit audit)
@@ -143,8 +171,8 @@ public static class TrainingTypeEndpoints
         var total = await query.CountAsync(http.RequestAborted);
         var page = await ordered.ThenBy(x => x.Code).ThenBy(x => x.Id).Skip(skip).Take(take).ToArrayAsync(http.RequestAborted);
         var items = new List<TrainingTypeDto>(page.Length);
-        var used = actor.CanManage ? await ReferencedCodes(db, [.. page.Select(x => x.Code)], http.RequestAborted) : [];
-        foreach (var row in page) items.Add(Dto(actor, row, actor.CanManage && used.Contains(row.Code)));
+        var used = actor.CanManage ? await ReferencedIds(db, page, http.RequestAborted) : [];
+        foreach (var row in page) items.Add(Dto(actor, row, actor.CanManage && used.Contains(row.Id)));
         await audit.WriteAsync(http, ReadAction, "Success");
         return Results.Ok(new TrainingTypePageDto([.. items], skip, take, total));
     }
@@ -247,9 +275,9 @@ public static class TrainingTypeEndpoints
         if (target != null && target.Version != version) return await Fail(409, "version_conflict");
         if (operation == Operation.Status && target!.Status == status) return await Fail(409, "status_unchanged");
         if (operation == Operation.Update && target!.Code != code &&
-            !TrainingTypePolicy.CanChangeCode(await Referenced(db, target.Code, http.RequestAborted), target.Code, code!))
+            !TrainingTypePolicy.CanChangeCode(await Referenced(db, target, http.RequestAborted), target.Code, code!))
             return await Fail(409, "code_in_use");
-        if (operation == Operation.Delete && !TrainingTypePolicy.CanDelete(await Referenced(db, target!.Code, http.RequestAborted)))
+        if (operation == Operation.Delete && !TrainingTypePolicy.CanDelete(await Referenced(db, target!, http.RequestAborted)))
             return await Fail(409, "resource_in_use");
         var resource = id ?? Guid.NewGuid();
         await using var transaction = db.Database.CurrentTransaction == null ? await db.Database.BeginTransactionAsync(http.RequestAborted) : null;
@@ -289,6 +317,12 @@ public static class TrainingTypeEndpoints
         {
             if (transaction != null) await transaction.RollbackAsync(CancellationToken.None); db.ChangeTracker.Clear();
             return await Replay() ?? await Fail(409, "duplicate_code");
+        }
+        catch (DbUpdateException ex) when (operation == Operation.Delete && ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation })
+        {
+            // A matrix requirement or plan item linked the type after the pre-write check: the RESTRICT foreign key refused the delete.
+            if (transaction != null) await transaction.RollbackAsync(CancellationToken.None); db.ChangeTracker.Clear();
+            return await Fail(409, "resource_in_use");
         }
         catch (Exception ex) when (PostgresFailure.IsDatabase(ex))
         {

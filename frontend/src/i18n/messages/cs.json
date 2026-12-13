@@ -12515,6 +12515,19 @@
       "offline": "Jste offline; historie identity se načte a uloží po obnovení připojení.",
       "saveFailed": "Změnu nelze uložit. Zkuste to znovu.",
       "sessionRequired": "Pro uložení počkejte na načtení relace nebo se znovu přihlaste."
+    },
+    "TrainingTypeSelect_tsx_copy": {
+      "label": "Typ školení",
+      "choose": "Vyberte typ školení",
+      "loading": "Načítání typů školení…",
+      "error": "Typy školení se nepodařilo načíst.",
+      "retry": "Zkusit znovu",
+      "empty": "Zatím není definován žádný aktivní typ školení.",
+      "define": "Definovat typy školení",
+      "inactive": "Neaktivní",
+      "reviewRequired": "Vyžaduje kontrolu: volný text, nepropojený s typem školení z katalogu",
+      "inactiveRefused": "Tento typ školení je neaktivní. Vyberte aktivní typ školení.",
+      "recordedText": "Zaznamenaný text"
     }
   },
   "pairs": {

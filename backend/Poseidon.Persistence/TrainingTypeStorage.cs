@@ -29,7 +29,29 @@ public static class TrainingTypeStorage
     public static readonly string[] Statuses = ["Active", "Inactive"];
     public static readonly string[] Categories = ["Stcw", "Company", "Familiarization", "Other"];
 
-    internal static void Configure(ModelBuilder model) => model.Entity<TrainingType>(b =>
+    internal static void Configure(ModelBuilder model)
+    {
+        ConfigureCatalog(model);
+        // MD-03 remainder: the matrix requirement and the HR plan item reference the type by a tenant-composite RESTRICT foreign key
+        // (the MD-02 vessel classification pattern): a type of another tenant cannot be referenced and a used type cannot be deleted,
+        // only deactivated. A matrix requirement carries a type only when it is a TRAINING or FAMILIARIZATION requirement.
+        model.Entity<CrewCompetenceRequirement>(b =>
+        {
+            b.ToTable(t => t.HasCheckConstraint("CK_CrewCompetenceRequirement_TrainingType",
+                "\"TrainingTypeId\" IS NULL OR \"RequirementType\" IN ('TRAINING', 'FAMILIARIZATION')"));
+            b.HasOne<TrainingType>().WithMany().HasForeignKey(x => new { x.TenantId, x.TrainingTypeId })
+                .HasConstraintName("FK_CompetenceRequirements_TrainingType").OnDelete(DeleteBehavior.Restrict);
+            b.HasIndex(x => new { x.TenantId, x.TrainingTypeId }).HasDatabaseName("IX_CompetenceRequirements_TrainingType");
+        });
+        model.Entity<HrTrainingPlanItem>(b =>
+        {
+            b.HasOne<TrainingType>().WithMany().HasForeignKey(x => new { x.TenantId, x.TrainingTypeId })
+                .HasConstraintName("FK_TrainingPlanItems_TrainingType").OnDelete(DeleteBehavior.Restrict);
+            b.HasIndex(x => new { x.TenantId, x.TrainingTypeId }).HasDatabaseName("IX_TrainingPlanItems_TrainingType");
+        });
+    }
+
+    private static void ConfigureCatalog(ModelBuilder model) => model.Entity<TrainingType>(b =>
     {
         b.ToTable("TrainingTypes", t =>
         {

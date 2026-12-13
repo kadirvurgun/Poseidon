@@ -12515,6 +12515,19 @@
       "offline": "Çevrimdışısınız; kimlik geçmişi bağlantı gelince okunur ve kaydedilir.",
       "saveFailed": "Değişiklik kaydedilemedi. Tekrar deneyin.",
       "sessionRequired": "Kaydetmek için oturumun yüklenmesini bekleyin veya yeniden giriş yapın."
+    },
+    "TrainingTypeSelect_tsx_copy": {
+      "label": "Eğitim tipi",
+      "choose": "Bir eğitim tipi seçin",
+      "loading": "Eğitim tipleri yükleniyor…",
+      "error": "Eğitim tipleri yüklenemedi.",
+      "retry": "Tekrar dene",
+      "empty": "Henüz tanımlı aktif eğitim tipi yok.",
+      "define": "Eğitim tiplerini tanımla",
+      "inactive": "Pasif",
+      "reviewRequired": "İnceleme gerekli: serbest metin, katalogdaki bir eğitim tipine bağlı değil",
+      "inactiveRefused": "Bu eğitim tipi pasif. Aktif bir eğitim tipi seçin.",
+      "recordedText": "Kayıtlı metin"
     }
   },
   "pairs": {

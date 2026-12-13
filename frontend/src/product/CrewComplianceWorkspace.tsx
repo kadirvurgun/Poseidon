@@ -8,7 +8,7 @@ import { EnterprisePageHeader } from './EnterprisePatterns';
 import { ApiError, session as readSession } from './api';
 import type { Session } from './directory-contract';
 import { positions as crewPositions } from './crew-api';
-import { crewComplianceApi as api, credentialTone, eligibilityTone, recordTexts, requirementTexts, type CommandOutcome, type CompetenceRecord, type CompetenceView, type EligibilityResult, type EvidenceLink, type RecordTexts, type RegisterRow, type Requirement, type RequirementTexts } from './crew-compliance-api';
+import { crewComplianceApi as api, credentialTone, trainingRequirementTypes, eligibilityTone, recordTexts, requirementTexts, type CommandOutcome, type CompetenceRecord, type CompetenceView, type EligibilityResult, type EvidenceLink, type RecordTexts, type RegisterRow, type Requirement, type RequirementTexts } from './crew-compliance-api';
 import { evidenceTypes } from './crew-planning-api';
 import { memberText, planningCopy, ReasonText, showInstant } from './crew-planning-shared';
 import { Facts, PersonName } from './hr-shared';
@@ -18,6 +18,8 @@ import { SystemValue } from '../components/CodeLabel';
 import { MatrixGrid, insightsCopy, type MatrixAxis, type MatrixCell } from '../components/insights';
 import { navigateTo } from './app-navigation';
 import { CrewCertificateOfflinePanel, type OfflineCertificateLabels } from './CrewCertificateOfflinePanel';
+import { TrainingTypeLink, TrainingTypeSelect, trainingTypeSelectCopy, useTrainingTypeOptions } from './TrainingTypeSelect';
+import type { TrainingTypeRef } from './training-types-api';
 
 const own = localizedCopy('CrewCompliance_tsx_copy');
 // The words of this screen win; everything else comes from the shared crew words.
@@ -52,9 +54,10 @@ function useCommand(onDone: () => void) {
     return { busy, failure, fields, done, run };
 }
 function CommandStatus({ t, command }: { t: Copy; command: ReturnType<typeof useCommand> }) {
+    const [language] = useAppLanguage(), types = trainingTypeSelectCopy[language];
     return <>{command.done && <p role="status">{t.done}</p>}{command.failure && <p role="alert">{command.failure === 'outcome_unknown' ? t.unknownOutcome
-        : command.failure === 'version_conflict' || command.failure === 'evaluation_stale' ? t.conflict : t.failed.replace('{{code}}', command.failure)}</p>}
-        {command.fields.length > 0 && <div role="alert"><p>{t.checkFields}</p><ul>{command.fields.map(f => <li key={f} data-field={f}>{label(t, 'f_', f)}</li>)}</ul></div>}</>;
+        : command.failure === 'version_conflict' || command.failure === 'evaluation_stale' ? t.conflict : command.failure === 'training_type_inactive' ? types.inactiveRefused : t.failed.replace('{{code}}', command.failure)}</p>}
+        {command.fields.length > 0 && <div role="alert"><p>{t.checkFields}</p><ul>{command.fields.map(f => <li key={f} data-field={f}>{f === 'trainingTypeId' ? types.label : label(t, 'f_', f)}</li>)}</ul></div>}</>;
 }
 function useLoad<T>(load: (signal: AbortSignal) => Promise<T>, scope: string) {
     const [state, setState] = useState<{ scope: string; value?: T; status?: number } | null>(null), [attempt, retry] = useState(0);
@@ -137,7 +140,7 @@ function Certificates({ t, vessel, language }: { t: Copy; vessel: string; langua
 // ---- DEV-049 training-position / competence matrix ----
 const requirementTypes = ['CERTIFICATE', 'ENDORSEMENT', 'MEDICAL', 'TRAINING', 'COMPETENCE', 'FAMILIARIZATION'];
 type RequirementDraft = { id: string; expectedVersion: number | null; positionId: string; requirementType: string; reference: string; mandatory: boolean; validityMonths: string; vesselTypeScope: string; cargoScope: string;
-    status: string; competenceLinkId: string; familiarizationLinkId: string } & Record<keyof RequirementTexts, string>;
+    status: string; competenceLinkId: string; familiarizationLinkId: string; trainingType: TrainingTypeRef | null } & Record<keyof RequirementTexts, string>;
 // Empty optional fields are left out of the command, as in earlier versions of this form.
 const filled = <K extends string>(keys: readonly K[], from: Record<K, string>): Partial<Record<K, string>> => Object.fromEntries(keys.filter(k => from[k].trim()).map(k => [k, from[k].trim()])) as Partial<Record<K, string>>;
 function Matrix({ t, vessel }: { t: Copy; vessel: string }) {
@@ -146,14 +149,20 @@ function Matrix({ t, vessel }: { t: Copy; vessel: string }) {
     const options = positions.current?.value ?? [];
     const [draft, setDraft] = useState<RequirementDraft | null>(null);
     const command = useCommand(() => { view.reload(); setDraft(null); });
+    // MD-03: a training or familiarization requirement names its training by a type of the tenant catalog, not by typed text.
+    const trainingTypes = useTrainingTypeOptions();
+    const typed = !!draft && trainingRequirementTypes.includes(draft.requirementType);
+    // A saved row that still names its training by free text (review required) may keep it on edit; a new row must choose a type.
+    const original = draft ? view.current?.value?.items.find(r => r.id === draft.id) ?? null : null, current = original?.trainingType ?? null;
+    const typeMissing = typed && !draft.trainingType && (draft.expectedVersion === null || original?.trainingTypeState !== 'ReviewRequired');
     const start = (r: Requirement | null): RequirementDraft => ({ id: r?.id ?? crypto.randomUUID(), expectedVersion: r ? Number(r.version) : null, positionId: r?.positionId ?? options[0].id, requirementType: r?.requirementType ?? 'CERTIFICATE',
         reference: r?.reference ?? '', mandatory: r?.mandatory ?? true, validityMonths: r?.validityMonths?.toString() ?? '', vesselTypeScope: r?.vesselTypeScope ?? '', cargoScope: r?.cargoScope ?? '', status: r?.status ?? 'ACTIVE',
-        competenceLinkId: r?.competenceLinkId ?? '', familiarizationLinkId: r?.familiarizationLinkId ?? '', ...Object.fromEntries(requirementTexts.map(k => [k, r?.[k] ?? ''])) as Record<keyof RequirementTexts, string> });
+        competenceLinkId: r?.competenceLinkId ?? '', familiarizationLinkId: r?.familiarizationLinkId ?? '', trainingType: r?.trainingType ?? null, ...Object.fromEntries(requirementTexts.map(k => [k, r?.[k] ?? ''])) as Record<keyof RequirementTexts, string> });
     const set = (patch: Partial<RequirementDraft>) => setDraft(d => d && { ...d, ...patch });
     const order = !draft?.effectiveFrom || !draft.effectiveTo || draft.effectiveFrom <= draft.effectiveTo;
     const save = () => draft && void command.run({ id: draft.id, expectedVersion: draft.expectedVersion, positionId: draft.positionId, requirementType: draft.requirementType, reference: draft.reference.trim(), mandatory: draft.mandatory, status: draft.status,
         validityMonths: draft.validityMonths ? Number(draft.validityMonths) : null, vesselTypeScope: draft.vesselTypeScope || null, cargoScope: draft.cargoScope || null, competenceLinkId: draft.competenceLinkId || null,
-        familiarizationLinkId: draft.familiarizationLinkId || null, ...filled(requirementTexts, draft) }, (body, csrf, key, signal) => api.saveRequirement(vessel, body, csrf, key, signal));
+        familiarizationLinkId: draft.familiarizationLinkId || null, ...filled(requirementTexts, draft), ...typed && draft.trainingType ? { trainingTypeId: draft.trainingType.id } : {} }, (body, csrf, key, signal) => api.saveRequirement(vessel, body, csrf, key, signal));
     return <Loading t={t} view={view}>{v => { const named = (id: string | null | undefined) => { if (!id) return '—'; const r = v.items.find(x => x.id === id); return r ? `${label(t, 'type_', r.requirementType)}: ${r.reference}` : t.unknown; };
         // A saved link stays selectable, also when the linked requirement is retired.
         const linkSelect = (field: 'competenceLinkId' | 'familiarizationLinkId', type: string) => draft && <label>{label(t, 'f_', field)}<select value={draft[field]} onChange={e => set({ [field]: e.target.value })}><option value="">—</option>
@@ -163,7 +172,8 @@ function Matrix({ t, vessel }: { t: Copy; vessel: string }) {
         {v.items.length > 0 && <PositionMatrix t={t} items={v.items}/>}
         {v.items.length === 0 ? <p>{t.empty}</p> : <div className="matrix-sticky" tabIndex={0} role="region" aria-label={t.titleMatrix}><table className="crew-compliance-table"><thead><tr><th>{t.colPosition}</th><th>{t.colRequirement}</th><th>{t.reference}</th>
             <th>{t.colMandatory}</th><th>{t.f_requiredLevel}</th><th>{t.colValidity}</th><th>{t.f_renewalRule}</th><th>{t.colScope}</th><th>{t.f_owner}</th><th>{t.f_effectiveFrom} – {t.f_effectiveTo}</th><th>{t.status}</th><th/></tr></thead>
-        <tbody>{v.items.map(r => <tr key={r.id} data-requirement={r.id}><td>{r.positionCode ?? t.unknown}</td><td>{label(t, 'type_', r.requirementType)}</td><td><bdi>{r.reference}</bdi>
+        <tbody>{v.items.map(r => <tr key={r.id} data-requirement={r.id}><td>{r.positionCode ?? t.unknown}</td><td>{label(t, 'type_', r.requirementType)}</td><td>
+                {r.trainingTypeState === 'None' ? <bdi>{r.reference}</bdi> : <TrainingTypeLink type={r.trainingType} state={r.trainingTypeState} text={r.reference}/>}
                 {[r.competenceLinkId, r.familiarizationLinkId].some(Boolean) && <p>{t.f_competenceLinkId}: <bdi>{named(r.competenceLinkId)}</bdi> · {t.f_familiarizationLinkId}: <bdi>{named(r.familiarizationLinkId)}</bdi></p>}
                 {(r.regulatoryReference || r.companyStandardReference) && <p>{t.f_regulatoryReference}: <bdi>{r.regulatoryReference ?? '—'}</bdi> · {t.f_companyStandardReference}: <bdi>{r.companyStandardReference ?? '—'}</bdi></p>}
                 {r.notes && <p>{t.f_notes}: <bdi>{r.notes}</bdi></p>}
@@ -174,9 +184,13 @@ function Matrix({ t, vessel }: { t: Copy; vessel: string }) {
         {draft && <form onSubmit={e => { e.preventDefault(); save(); }}>
             <label>{t.colPosition}<select value={draft.positionId} disabled={draft.expectedVersion !== null} onChange={e => set({ positionId: e.target.value, competenceLinkId: '', familiarizationLinkId: '' })}>
                 {[...new Map([...options.map(p => [p.id, p.code] as const), ...v.items.map(r => [r.positionId, r.positionCode ?? r.positionId] as const)]).entries()].map(([id, code]) => <option key={id} value={id}>{code}</option>)}</select></label>
-            <label>{t.colRequirement}<select value={draft.requirementType} disabled={draft.expectedVersion !== null} onChange={e => setDraft({ ...draft, requirementType: e.target.value })}>
+            <label>{t.colRequirement}<select value={draft.requirementType} disabled={draft.expectedVersion !== null} onChange={e => setDraft({ ...draft, requirementType: e.target.value, trainingType: null, reference: '' })}>
                 {requirementTypes.map(x => <option key={x} value={x}>{label(t, 'type_', x)}</option>)}</select></label>
-            <label>{t.reference}<input required maxLength={200} value={draft.reference} onChange={e => setDraft({ ...draft, reference: e.target.value })}/></label>
+            {typed ? <>
+                <TrainingTypeSelect id="matrix-training-type" required={draft.expectedVersion === null} value={draft.trainingType?.id ?? ''} current={current} options={trainingTypes}
+                    onChange={type => set({ trainingType: type, reference: type?.code ?? (original?.trainingTypeState === 'ReviewRequired' ? original.reference : '') })}/>
+                {!draft.trainingType && draft.reference && <p role="note"><TrainingTypeLink type={null} state="ReviewRequired" text={draft.reference}/></p>}</>
+                : <label>{t.reference}<input required maxLength={200} value={draft.reference} onChange={e => setDraft({ ...draft, reference: e.target.value })}/></label>}
             <label><input type="checkbox" checked={draft.mandatory} onChange={e => setDraft({ ...draft, mandatory: e.target.checked })}/>{t.colMandatory}</label>
             <label>{t.colValidity}<input type="number" min={1} max={240} value={draft.validityMonths} onChange={e => setDraft({ ...draft, validityMonths: e.target.value })}/></label>
             <label>{t.vesselScope}<input maxLength={100} value={draft.vesselTypeScope} onChange={e => setDraft({ ...draft, vesselTypeScope: e.target.value })}/></label>
@@ -187,7 +201,7 @@ function Matrix({ t, vessel }: { t: Copy; vessel: string }) {
             <label>{t.f_effectiveTo}<input type="date" min={draft.effectiveFrom || undefined} aria-invalid={!order} value={draft.effectiveTo} onChange={e => set({ effectiveTo: e.target.value })}/></label>
             <label>{t.f_notes}<textarea maxLength={2000} value={draft.notes} onChange={e => set({ notes: e.target.value })}/></label>
             <label>{t.status}<select value={draft.status} onChange={e => setDraft({ ...draft, status: e.target.value })}>{['ACTIVE', 'RETIRED'].map(x => <option key={x} value={x}>{label(t, 'st_', x)}</option>)}</select></label>
-            <Button variant="outline" type="button" onClick={() => setDraft(null)}>{t.cancel}</Button><Button type="submit" disabled={command.busy || !draft.reference.trim() || !order}>{t.save}</Button>
+            <Button variant="outline" type="button" onClick={() => setDraft(null)}>{t.cancel}</Button><Button type="submit" disabled={command.busy || !draft.reference.trim() || typeMissing || !order}>{t.save}</Button>
         </form>}
         <CommandStatus t={t} command={command}/>
     </>; }}</Loading>;

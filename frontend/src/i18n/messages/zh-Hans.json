@@ -12515,6 +12515,19 @@
       "offline": "您处于离线状态；连接恢复后将读取并保存身份历史。",
       "saveFailed": "无法保存变更。请重试。",
       "sessionRequired": "请等待会话加载或重新登录后再保存。"
+    },
+    "TrainingTypeSelect_tsx_copy": {
+      "label": "培训类型",
+      "choose": "选择培训类型",
+      "loading": "正在加载培训类型…",
+      "error": "无法加载培训类型。",
+      "retry": "重试",
+      "empty": "尚未定义任何启用的培训类型。",
+      "define": "定义培训类型",
+      "inactive": "已停用",
+      "reviewRequired": "需要复核：自由文本，未关联到目录中的培训类型",
+      "inactiveRefused": "此培训类型已停用。请选择一个启用的培训类型。",
+      "recordedText": "记录的文本"
     }
   },
   "pairs": {

@@ -253,7 +253,9 @@ public static partial class HrEndpoints
         {
             db.ChangeTracker.Clear();
             var state = PostgresFailure.Provider(error)?.SqlState;
-            if (error is not DbUpdateConcurrencyException && state is not ("23505" or "23P01") && !PostgresFailure.IsSerialization(error))
+            // MD-03: a training type chosen for a plan item that was deleted meanwhile fails its RESTRICT foreign key (23503): a conflict, re-read.
+            var typeGone = state == "23503" && action is "HrTrainingPlanCreate" or "HrTrainingPlanUpdate";
+            if (error is not DbUpdateConcurrencyException && state is not ("23505" or "23P01") && !typeGone && !PostgresFailure.IsSerialization(error))
                 return await Fail(h, CommandAction, 503, "service_unavailable", routeId);
             // A concurrent identical command may have committed first: replay it instead of reporting a conflict.
             try

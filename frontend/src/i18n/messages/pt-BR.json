@@ -12515,6 +12515,19 @@
       "offline": "Você está offline; o histórico de identidade é lido e salvo quando a conexão voltar.",
       "saveFailed": "Não foi possível salvar a mudança. Tente novamente.",
       "sessionRequired": "Aguarde o carregamento da sessão ou entre novamente para salvar."
+    },
+    "TrainingTypeSelect_tsx_copy": {
+      "label": "Tipo de treinamento",
+      "choose": "Escolha um tipo de treinamento",
+      "loading": "Carregando tipos de treinamento…",
+      "error": "Não foi possível carregar os tipos de treinamento.",
+      "retry": "Tentar novamente",
+      "empty": "Ainda não há nenhum tipo de treinamento ativo definido.",
+      "define": "Definir tipos de treinamento",
+      "inactive": "Inativo",
+      "reviewRequired": "Revisão necessária: texto livre, não vinculado a um tipo de treinamento do catálogo",
+      "inactiveRefused": "Este tipo de treinamento está inativo. Escolha um tipo de treinamento ativo.",
+      "recordedText": "Texto registrado"
     }
   },
   "pairs": {

@@ -121,6 +121,8 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
     private static object Field(string field, string? before, string? after, string evidence = "Allowlisted") =>
         new { field, before, after, evidence };
     private static string Fields(params object[] fields) => JsonSerializer.Serialize(fields);
+    // MD-03: the catalog training type id a matrix requirement or plan item references (an id, never the training text).
+    private static string? TrainingTypeRef(object? value) => value is Guid id ? id.ToString("D") : null;
     private static string Number(long value) => value.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     // IDENTITY-LOCAL-01: identity rows expose closed states, counts and owner ids only. Password hashes, TOTP secrets, token and
@@ -391,7 +393,8 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 Field("Revision",entry.State==EntityState.Added?null:Number((long)entry.Property("Revision").OriginalValue!),Number(crewRequirement.Revision)),
                 Field("RequirementType",null,Closed(crewRequirement.RequirementType,Poseidon.Domain.CrewRequirementTypes.All)),
                 Field("Status",entry.State==EntityState.Added?null:Closed((string)entry.Property("Status").OriginalValue!,CrewCompetenceStorage.RequirementStatuses),Closed(crewRequirement.Status,CrewCompetenceStorage.RequirementStatuses)),
-                Field("Mandatory",null,crewRequirement.Mandatory?"true":"false"),Field("Reference",null,null,"ValuesWithheld"),Field("Binding",null,"OwnerReference")));
+                Field("Mandatory",null,crewRequirement.Mandatory?"true":"false"),Field("Reference",null,null,"ValuesWithheld"),
+                Field("TrainingTypeId",entry.State==EntityState.Added?null:TrainingTypeRef(entry.Property("TrainingTypeId").OriginalValue),TrainingTypeRef(crewRequirement.TrainingTypeId)),Field("Binding",null,"OwnerReference")));
         if(entry.Entity is CrewCompetenceRecord crewRecord)
             return new(crewRecord.VesselId,crewRecord.AssignmentId,"CrewCompetenceRecord",entry.State==EntityState.Added?null:(long?)entry.Property("Revision").OriginalValue,crewRecord.Revision,Fields(
                 Field("Revision",entry.State==EntityState.Added?null:Number((long)entry.Property("Revision").OriginalValue!),Number(crewRecord.Revision)),
@@ -2051,7 +2054,8 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 Field("DefinitionId", null, l.DefinitionId?.ToString("D")), Field("Binding", null, "OwnerReference"))),
             HrTrainingPlanItem t => new(null, t.Id, "HrTrainingPlanItem", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, t.Revision, Fields(
                 State(entry, "State", Poseidon.Domain.HrTrainingPlanPolicy.States), State(entry, "VerificationState", Poseidon.Domain.HrTrainingPlanPolicy.VerificationStates),
-                Field("Source", null, Closed(t.Source, Poseidon.Domain.HrTrainingPlanPolicy.Sources)), Field("Title", null, null, "ValuesWithheld"), Field("Dates", null, null, "ValuesWithheld"))),
+                Field("Source", null, Closed(t.Source, Poseidon.Domain.HrTrainingPlanPolicy.Sources)), Field("Title", null, null, "ValuesWithheld"), Field("Dates", null, null, "ValuesWithheld"),
+                Field("TrainingTypeId", entry.State == EntityState.Added ? null : TrainingTypeRef(entry.Property("TrainingTypeId").OriginalValue), TrainingTypeRef(t.TrainingTypeId)))),
             HrTrainingPlanEvent e => new(null, e.ItemId, "HrTrainingPlanEvent", null, e.Revision, Fields(
                 Field("Revision", null, Number(e.Revision)), Field("Action", null, Closed(e.Action, "Create", "Edit", "Schedule", "Complete", "Cancel", "Verify")),
                 Field("State", null, Closed(e.State, Poseidon.Domain.HrTrainingPlanPolicy.States)), Field("Reason", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),

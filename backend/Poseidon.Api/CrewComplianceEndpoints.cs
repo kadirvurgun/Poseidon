@@ -37,11 +37,13 @@ public sealed record CrewCompetenceRequirementCommand([property: JsonRequired] G
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public DateOnly? EffectiveFrom { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public DateOnly? EffectiveTo { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public string? Notes { get; init; }
+    // MD-03: the tenant catalog training type of a TRAINING/FAMILIARIZATION requirement; Reference must then be its code.
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] public Guid? TrainingTypeId { get; init; }
 }
 public sealed record CrewCompetenceRequirementDto(Guid Id, Guid PositionId, string? PositionCode, string RequirementType, string Reference, bool Mandatory,
     int? ValidityMonths, string? VesselTypeScope, string? CargoScope, Guid? CompetenceLinkId, Guid? FamiliarizationLinkId, string Status,
     string Provenance, long Revision, uint Version, DateTimeOffset SavedAt, string? RequiredLevel, string? RenewalRule, string? RegulatoryReference, string? CompanyStandardReference, string? Owner,
-    DateOnly? EffectiveFrom, DateOnly? EffectiveTo, string? Notes);
+    DateOnly? EffectiveFrom, DateOnly? EffectiveTo, string? Notes, TrainingTypeRefDto? TrainingType, string TrainingTypeState);
 public sealed record CrewCompetenceMatrix(Guid VesselId, CrewCompetenceRequirementDto[] Items, bool CanWrite, string[] RequirementTypes, string[] Qualifications);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -332,9 +334,10 @@ public static class CrewComplianceEndpoints
             });
 
     // ---- DEV-049: training-position/competence matrix and gap reasons ----
-    private static CrewCompetenceRequirementDto RequirementDto(CrewCompetenceRequirement r, string? code) => new(r.Id, r.PositionId, code, r.RequirementType, r.Reference,
+    private static CrewCompetenceRequirementDto RequirementDto(CrewCompetenceRequirement r, string? code, IReadOnlyDictionary<Guid, TrainingTypeRefDto> types) => new(r.Id, r.PositionId, code, r.RequirementType, r.Reference,
         r.Mandatory, r.ValidityMonths, r.VesselTypeScope, r.CargoScope, r.CompetenceLinkId, r.FamiliarizationLinkId, r.Status, r.Provenance, r.Revision, r.Version, r.SavedAt,
-        r.RequiredLevel, r.RenewalRule, r.RegulatoryReference, r.CompanyStandardReference, r.Owner, r.EffectiveFrom, r.EffectiveTo, r.Notes);
+        r.RequiredLevel, r.RenewalRule, r.RegulatoryReference, r.CompanyStandardReference, r.Owner, r.EffectiveFrom, r.EffectiveTo, r.Notes,
+        r.TrainingTypeId is { } type ? types.GetValueOrDefault(type) : null, TrainingTypePolicy.MatrixLinkState(r.RequirementType, r.TrainingTypeId));
 
     private static async Task<IResult> Matrix(Guid vessel, HttpContext h, PoseidonDbContext db)
     {
@@ -346,8 +349,9 @@ public static class CrewComplianceEndpoints
         var rows = await db.CrewCompetenceRequirements.AsNoTracking().Where(r => r.VesselId == vessel)
             .OrderBy(r => r.PositionId).ThenBy(r => r.RequirementType).ThenBy(r => r.Reference).Take(500).ToArrayAsync(ct);
         var codes = await db.CrewPositions.AsNoTracking().Where(p => p.VesselId == vessel).ToDictionaryAsync(p => p.Id, p => p.Code, ct);
+        var types = await TrainingTypeEndpoints.Refs(db, rows.Select(r => r.TrainingTypeId), ct);
         await Audit(h, "CrewCompetenceRead", "Success", vessel);
-        return Results.Ok(new CrewCompetenceMatrix(vessel, rows.Select(r => RequirementDto(r, codes.GetValueOrDefault(r.PositionId))).ToArray(),
+        return Results.Ok(new CrewCompetenceMatrix(vessel, rows.Select(r => RequirementDto(r, codes.GetValueOrDefault(r.PositionId), types)).ToArray(),
             CompetenceWrite(actor, vessel), CrewRequirementTypes.All, ["OPERATOR_DECLARED_MATRIX_NOT_APPROVED_CATALOG", "TRAINING_COMPLETION_IS_NOT_COMPETENCE"]));
     }
 
@@ -358,7 +362,8 @@ public static class CrewComplianceEndpoints
                 Code(c.RequiredLevel, 100) && Code(c.RenewalRule, 200) && Code(c.RegulatoryReference, 200) && Code(c.CompanyStandardReference, 200) && Code(c.Owner, 100) && Text(c.Notes, 2000, false) &&
                 !(c.EffectiveFrom != null && c.EffectiveTo != null && c.EffectiveTo < c.EffectiveFrom) &&
                 CrewCompetenceStorage.RequirementStatuses.Contains(c.Status) && c.CompetenceLinkId != c.Id && c.FamiliarizationLinkId != c.Id &&
-                c.CompetenceLinkId != Guid.Empty && c.FamiliarizationLinkId != Guid.Empty,
+                c.CompetenceLinkId != Guid.Empty && c.FamiliarizationLinkId != Guid.Empty &&
+                (c.TrainingTypeId == null || c.TrainingTypeId != Guid.Empty && TrainingTypePolicy.AppliesTo(c.RequirementType)),
             async (actor, command) => {
                 var ct = h.RequestAborted; const string audit = "CrewCompetenceCommand";
                 if (!await db.CrewPositions.AnyAsync(p => p.VesselId == vessel && p.Id == command.PositionId, ct)) return new(await Fail(h, audit, 404, "resource_not_found"));
@@ -370,11 +375,22 @@ public static class CrewComplianceEndpoints
                     return new(await Fail(h, audit, 409, "version_conflict"));
                 if (row != null && (row.PositionId != command.PositionId || row.RequirementType != command.RequirementType))
                     return new(await Fail(h, audit, 400, "invalid_request"));
+                // MD-03: a chosen catalog type must be this tenant's and Active (a row keeps the type it already carries, also when
+                // deactivated); the Reference is then the type's code. Without a type the Reference stays free text (review required).
+                var reference = command.Reference;
+                if (command.TrainingTypeId is { } chosen)
+                {
+                    var (type, rejection) = await TrainingTypeEndpoints.Choose(db, chosen, row?.TrainingTypeId, ct);
+                    if (rejection == TrainingTypePolicy.InactiveSelection) return new(await Fail(h, audit, 409, TrainingTypePolicy.InactiveSelection, "trainingTypeId"));
+                    if (rejection != null) return new(await Fail(h, audit, 400, "linked_resource_unavailable", "trainingTypeId"));
+                    if (!TrainingTypePolicy.CodeMatches(command.Reference, type!.Code)) return new(await Fail(h, audit, 400, "validation_failed", "reference"));
+                    reference = type.Code;
+                }
                 if (row == null) {
                     row = new() { TenantId = actor.TenantId, Id = command.Id, VesselId = vessel, PositionId = command.PositionId, RequirementType = command.RequirementType };
                     db.CrewCompetenceRequirements.Add(row);
                 } else row.Revision = checked(row.Revision + 1);
-                row.Reference = command.Reference; row.Mandatory = command.Mandatory; row.ValidityMonths = command.ValidityMonths;
+                row.Reference = reference; row.TrainingTypeId = command.TrainingTypeId; row.Mandatory = command.Mandatory; row.ValidityMonths = command.ValidityMonths;
                 row.VesselTypeScope = command.VesselTypeScope; row.CargoScope = command.CargoScope; row.CompetenceLinkId = command.CompetenceLinkId;
                 row.FamiliarizationLinkId = command.FamiliarizationLinkId; row.RequiredLevel = command.RequiredLevel; row.RenewalRule = command.RenewalRule;
                 row.RegulatoryReference = command.RegulatoryReference; row.CompanyStandardReference = command.CompanyStandardReference; row.Owner = command.Owner;

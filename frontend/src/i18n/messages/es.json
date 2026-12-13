@@ -12515,6 +12515,19 @@
       "offline": "Está sin conexión; el historial de identidad se lee y se guarda cuando vuelve la conexión.",
       "saveFailed": "No se pudo guardar el cambio. Inténtelo de nuevo.",
       "sessionRequired": "Espere a que cargue la sesión o vuelva a iniciar sesión para guardar."
+    },
+    "TrainingTypeSelect_tsx_copy": {
+      "label": "Tipo de formación",
+      "choose": "Elija un tipo de formación",
+      "loading": "Cargando tipos de formación…",
+      "error": "No se pudieron cargar los tipos de formación.",
+      "retry": "Reintentar",
+      "empty": "Aún no hay ningún tipo de formación activo definido.",
+      "define": "Definir tipos de formación",
+      "inactive": "Inactivo",
+      "reviewRequired": "Revisión necesaria: texto libre, no vinculado a un tipo de formación del catálogo",
+      "inactiveRefused": "Este tipo de formación está inactivo. Elija un tipo de formación activo.",
+      "recordedText": "Texto registrado"
     }
   },
   "pairs": {

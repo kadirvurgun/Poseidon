@@ -4114,6 +4114,9 @@ namespace Poseidon.Persistence.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
 
+                    b.Property<Guid?>("TrainingTypeId")
+                        .HasColumnType("uuid");
+
                     b.Property<int?>("ValidityMonths")
                         .HasColumnType("integer");
 
@@ -4132,6 +4135,9 @@ namespace Poseidon.Persistence.Migrations
 
                     b.HasKey("TenantId", "Id");
 
+                    b.HasIndex("TenantId", "TrainingTypeId")
+                        .HasDatabaseName("IX_CompetenceRequirements_TrainingType");
+
                     b.HasIndex("TenantId", "PositionId", "VesselId");
 
                     b.HasIndex("TenantId", "VesselId", "PositionId", "RequirementType", "Reference")
@@ -4139,6 +4145,8 @@ namespace Poseidon.Persistence.Migrations
 
                     b.ToTable("CompetenceRequirements", "crew", t =>
                         {
+                            t.HasCheckConstraint("CK_CrewCompetenceRequirement_TrainingType", "\"TrainingTypeId\" IS NULL OR \"RequirementType\" IN ('TRAINING', 'FAMILIARIZATION')");
+
                             t.HasCheckConstraint("CK_CrewCompetenceRequirement_Values", "\"RequirementType\" IN ('CERTIFICATE','ENDORSEMENT','MEDICAL','TRAINING','COMPETENCE','FAMILIARIZATION') AND \"Status\" IN ('ACTIVE','RETIRED') AND (\"ValidityMonths\" IS NULL OR \"ValidityMonths\" BETWEEN 1 AND 240) AND \"Revision\">0 AND (\"EffectiveFrom\" IS NULL OR \"EffectiveTo\" IS NULL OR \"EffectiveTo\">=\"EffectiveFrom\")");
                         });
                 });
@@ -10162,6 +10170,9 @@ namespace Poseidon.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<Guid?>("TrainingTypeId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("VerificationState")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -10186,6 +10197,9 @@ namespace Poseidon.Persistence.Migrations
                     b.HasKey("TenantId", "Id");
 
                     b.HasIndex("TenantId", "PersonId");
+
+                    b.HasIndex("TenantId", "TrainingTypeId")
+                        .HasDatabaseName("IX_TrainingPlanItems_TrainingType");
 
                     b.HasIndex("TenantId", "VesselId");
 
@@ -29142,6 +29156,12 @@ namespace Poseidon.Persistence.Migrations
 
             modelBuilder.Entity("Poseidon.Persistence.CrewCompetenceRequirement", b =>
                 {
+                    b.HasOne("Poseidon.Persistence.TrainingType", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "TrainingTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_CompetenceRequirements_TrainingType");
+
                     b.HasOne("Poseidon.Persistence.CrewPosition", null)
                         .WithMany()
                         .HasForeignKey("TenantId", "PositionId", "VesselId")
@@ -30462,6 +30482,12 @@ namespace Poseidon.Persistence.Migrations
                         .HasForeignKey("TenantId", "PersonId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Poseidon.Persistence.TrainingType", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "TrainingTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_TrainingPlanItems_TrainingType");
 
                     b.HasOne("Poseidon.Persistence.Vessel", null)
                         .WithMany()

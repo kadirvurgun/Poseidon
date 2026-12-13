@@ -90,3 +90,27 @@ export async function deleteTrainingType(id: string, expectedVersion: number, cs
     throw new ApiError(response.status, body.code, body.errors, body.correlationId)
   }
 }
+
+// MD-03 remainder: the catalog type a matrix requirement or an HR training plan item references (or null), and its link state:
+// Linked; ReviewRequired when the record names a training by free text only (a person must choose the type); None when no type applies.
+export type TrainingTypeRef = Readonly<{ id: string; code: string; name: string; status: TrainingTypeStatus }>
+export const trainingTypeLinkStates = ['Linked', 'ReviewRequired', 'None'] as const
+export type TrainingTypeLinkState = typeof trainingTypeLinkStates[number]
+export const isTrainingTypeRef = (v: unknown): v is TrainingTypeRef => isObject(v) && Object.keys(v).length === 4 && typeof v.id === 'string' &&
+  typeof v.code === 'string' && typeof v.name === 'string' && (v.status === 'Active' || v.status === 'Inactive')
+export const isTrainingTypeLinkState = (v: unknown): v is TrainingTypeLinkState => typeof v === 'string' && (trainingTypeLinkStates as readonly string[]).includes(v)
+
+/**
+ * Options of a training type select: every type of the tenant (every status, so a record's deactivated type can still be named),
+ * read page by page in code order like the MD-02 classification options. No silent cut: more than the page limit is an error.
+ */
+export const trainingTypeOptionPageLimit = 20
+export async function loadAllTrainingTypes(signal: AbortSignal): Promise<readonly TrainingTypeRow[]> {
+  const rows: TrainingTypeRow[] = []
+  for (let page = 1; page <= trainingTypeOptionPageLimit; page++) {
+    const result = await listTrainingTypes({ q: '', filters: { status: 'all' }, sort: 'code', dir: 'asc', page, pageSize: 100 }, signal)
+    rows.push(...result.items)
+    if (result.items.length === 0 || rows.length >= result.total) return rows
+  }
+  throw new ApiError(502, 'option_limit_exceeded')
+}

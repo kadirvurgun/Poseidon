@@ -12515,6 +12515,19 @@
       "offline": "您處於離線狀態；連線恢復後將讀取並儲存身分歷史。",
       "saveFailed": "無法儲存變更。請重試。",
       "sessionRequired": "請等待工作階段載入或重新登入後再儲存。"
+    },
+    "TrainingTypeSelect_tsx_copy": {
+      "label": "訓練類型",
+      "choose": "選擇訓練類型",
+      "loading": "正在載入訓練類型…",
+      "error": "無法載入訓練類型。",
+      "retry": "重試",
+      "empty": "尚未定義任何啟用的訓練類型。",
+      "define": "定義訓練類型",
+      "inactive": "已停用",
+      "reviewRequired": "需要複核：自由文字，未連結到目錄中的訓練類型",
+      "inactiveRefused": "此訓練類型已停用。請選擇一個啟用的訓練類型。",
+      "recordedText": "記錄的文字"
     }
   },
   "pairs": {

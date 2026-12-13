@@ -12515,6 +12515,19 @@
       "offline": "Offline állapotban van; az előzmények a kapcsolat helyreállásakor töltődnek be és mentődnek.",
       "saveFailed": "A változás nem menthető. Próbálja újra.",
       "sessionRequired": "A mentéshez várja meg a munkamenet betöltését, vagy jelentkezzen be újra."
+    },
+    "TrainingTypeSelect_tsx_copy": {
+      "label": "Képzéstípus",
+      "choose": "Válasszon képzéstípust",
+      "loading": "Képzéstípusok betöltése…",
+      "error": "A képzéstípusokat nem sikerült betölteni.",
+      "retry": "Újrapróbálás",
+      "empty": "Még nincs aktív képzéstípus megadva.",
+      "define": "Képzéstípusok megadása",
+      "inactive": "Inaktív",
+      "reviewRequired": "Ellenőrzés szükséges: szabad szöveg, nincs katalógusbeli képzéstípushoz kapcsolva",
+      "inactiveRefused": "Ez a képzéstípus inaktív. Válasszon aktív képzéstípust.",
+      "recordedText": "Rögzített szöveg"
     }
   },
   "pairs": {
