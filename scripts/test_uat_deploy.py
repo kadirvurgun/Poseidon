@@ -164,10 +164,11 @@ class CapabilityTests(unittest.TestCase):
         roles, catalog, nav = manage.navigation(caps)
         self.assertLessEqual(len(roles), 16)
         self.assertEqual(len(set(roles)), len(roles))
-        covered = [k for m in nav['Mappings'] for k in m['Keys']]
-        self.assertEqual(sorted(covered), sorted(caps['navigationKeys']))
+        self.assertTrue(all(sorted(m['Keys']) == sorted(caps['navigationKeys']) for m in nav['Mappings']))
         self.assertEqual(len(roles), 1, 'UAT shows one menu, not numbered parts')
-        self.assertEqual([r['Reference'] for r in catalog['Roles']], roles)
+        # IDENTITY-ADOPT: the configured lens first, then one whole-menu lens per role bundle for screen-managed users.
+        self.assertEqual([r['Reference'] for r in catalog['Roles']], roles + [manage.bundle_role_id(c) for c, _, _ in manage.ROLE_BUNDLES])
+        self.assertEqual([m['Reference'] for m in nav['Mappings']], [r['Reference'] for r in catalog['Roles']])
         self.assertEqual(roles, manage.navigation(caps)[0], 'role references must be stable across renders')
         self.assertIn(f"IS DISTINCT FROM '{roles[0]}'", (ROOT / 'docs/operations/uat-deployment.md').read_text(encoding='utf-8'))
 
@@ -657,7 +658,7 @@ class AccountTests(HomeTest):
         super().setUp()
         (self.home / 'deployed-tag').write_text('uat-1')
         (self.home / 'capabilities.json').write_text(json.dumps(capabilities()))
-        self.passwords, self.calls, self.fail_at = [], [], None
+        self.passwords, self.calls, self.fail_at, self.adoption = [], [], None, None
         for patch in (mock.patch.object(manage.subprocess, 'run', self.docker), mock.patch('builtins.print', self.printed)):
             patch.start()
             self.addCleanup(patch.stop)
@@ -672,6 +673,13 @@ class AccountTests(HomeTest):
             raise subprocess.CalledProcessError(1, cmd)
         if 'set-password' in cmd:
             self.passwords.append((cmd, input))
+        if 'adopt-configured' in cmd:
+            # Double of IdentityAdoptCommand: entries with appointments stay in the configuration.
+            entries = json.loads(input)
+            kept = [e for e in entries if e.get('DepartureAuthorities')]
+            return subprocess.CompletedProcess(cmd, 0, self.adoption or json.dumps({
+                'adopted': [e['ActorId'] for e in entries if e not in kept], 'alreadyAdopted': [],
+                'keptInConfiguration': [{'actorId': e['ActorId'], 'reason': 'appointments_in_configuration'} for e in kept], 'skipped': []}) + '\n')
         return subprocess.CompletedProcess(cmd, 0, '')
 
     def add(self, profile='po', email=None, name=None):
@@ -686,7 +694,7 @@ class AccountTests(HomeTest):
         value = stdin.rstrip('\n')
         self.assertEqual(stdin, value + '\n')
         self.assertGreaterEqual(len(value), 16)
-        self.assertIn(value, self.output[-1])
+        self.assertTrue(any(value in line for line in self.output))
         arguments = ' '.join(' '.join(c) for c, _ in self.calls)
         self.assertNotIn(value, arguments)
         user = self.users()[0]
@@ -719,6 +727,7 @@ class AccountTests(HomeTest):
                 self.assertEqual(len(self.passwords), 1)
                 again = self.users()
                 self.assertTrue(again[0].pop('passwordIssued'))
+                self.assertEqual(again[0].pop('managed'), 'database')
                 self.assertEqual(again, first, 'the recorded identity must not change')
 
     def test_repeating_a_finished_add_user_keeps_the_password(self):
@@ -751,9 +760,85 @@ class AccountTests(HomeTest):
         users = self.users()
         self.assertTrue(all(u['passwordIssued'] and u['subject'] == u['actorId'] and u['identity'] == 'local' for u in users))
         self.assertEqual([u['email'] for u in users], ['admin1@uat.invalid', 'po1@uat.invalid'])
+        self.assertTrue(all(u['managed'] == 'database' for u in users), 'migrate-local hands every user to the screen')
         manage.migrate_local()   # a repeated run changes nothing
         self.assertEqual(len(self.passwords), 2)
-        self.assertIn('already has a local password', self.output[-1])
+        self.assertIn('every account already has a local password; use reset-password for a new one', self.output)
+        self.assertEqual(sum('adopt-configured' in c for c, _ in self.calls), 1, 'adopted users are not sent again')
+
+    # IDENTITY-ADOPT (PO 13.12.2026): users move from the operator configuration to the screen.
+    def seed_users(self):
+        users = [{'username': 'esra', 'profile': 'admin', 'subject': '00000000-0000-0000-0000-0000000000c1', 'actorId': '00000000-0000-0000-0000-0000000000c1',
+                  'identity': 'local', 'passwordIssued': True},
+                 {'username': 'kadir', 'profile': 'po', 'subject': '00000000-0000-0000-0000-0000000000c2', 'actorId': '00000000-0000-0000-0000-0000000000c2',
+                  'identity': 'local', 'passwordIssued': True},
+                 {'username': 'esra.onay', 'profile': 'onay', 'subject': '00000000-0000-0000-0000-0000000000c3', 'actorId': '00000000-0000-0000-0000-0000000000c3',
+                  'identity': 'local', 'passwordIssued': True}]
+        (self.home / 'state/users.json').write_text(json.dumps(users))
+        (self.home / '.env').write_text('UAT_DOMAIN=uat.example.com\n')
+        return users
+
+    def rendered(self):
+        config = json.loads((self.home / 'config/appsettings.Staging.json').read_text(encoding='utf-8'))
+        return [m['ActorId'] for m in config['Authentication']['Oidc']['Memberships']]
+
+    def test_adopt_writes_the_database_first_then_drops_only_confirmed_users_from_the_configuration(self):
+        users = self.seed_users()
+        manage.render()
+        self.assertEqual(self.rendered(), [u['actorId'] for u in users])
+        manage.adopt_users()
+        adopt = [i for i, (c, _) in enumerate(self.calls) if 'adopt-configured' in c]
+        restart = [i for i, (c, _) in enumerate(self.calls) if '--force-recreate' in c and 'api' in c]
+        self.assertEqual(len(adopt), 1)
+        self.assertTrue(restart and min(restart) > adopt[0], 'the API restarts only after the database was written')
+        cmd, stdin = self.calls[adopt[0]]
+        self.assertEqual(cmd[cmd.index('migrator'):], ['migrator', 'identity', 'adopt-configured', 'DEMO-A'])
+        sent = json.loads(stdin)
+        self.assertEqual([e['ActorId'] for e in sent], [u['actorId'] for u in users])
+        self.assertTrue(all(e['Issuer'] == 'urn:poseidon:local' and e['Subject'] == e['ActorId'] and e['ActorKind'] == 'Human' for e in sent))
+        self.assertNotIn('password', stdin.lower())
+        self.assertEqual([u.get('managed') for u in self.users()], ['database', 'database', None])
+        # The approval user keeps its appointments in the configuration; the others are no longer listed there.
+        self.assertEqual(self.rendered(), [users[2]['actorId']])
+        self.assertIn('user esra.onay: stays in the operator configuration (appointments_in_configuration)', self.output)
+        manage.render()   # idempotent: a later deploy renders the same set
+        self.assertEqual(self.rendered(), [users[2]['actorId']])
+        self.calls.clear()
+        manage.adopt_users()   # the kept user is offered again; nobody else is sent
+        self.assertEqual([e['ActorId'] for e in json.loads(next(i for c, i in self.calls if 'adopt-configured' in c))], [users[2]['actorId']])
+        self.assertFalse([c for c, _ in self.calls if '--force-recreate' in c], 'nothing changed, so no restart')
+
+    def test_a_failed_or_unreadable_adoption_changes_nothing(self):
+        users = self.seed_users()
+        manage.render()
+        self.fail_at = 'adopt-configured'
+        with self.assertRaises(subprocess.CalledProcessError):
+            manage.adopt_users()
+        self.fail_at, self.adoption = None, 'Unhandled exception'
+        with self.assertRaises(SystemExit), mock.patch('sys.stderr'):
+            manage.adopt_users()
+        self.assertEqual(self.users(), users)
+        self.assertEqual(self.rendered(), [u['actorId'] for u in users])
+        self.assertFalse([c for c, _ in self.calls if '--force-recreate' in c])
+
+    def test_a_screen_managed_user_is_changed_on_the_screen_not_with_set_profile(self):
+        self.seed_users()
+        manage.adopt_users()
+        with self.assertRaises(SystemExit):
+            manage.set_profile(mock.Mock(username='kadir', profile='admin'))
+        self.assertTrue(any(line.startswith('managed_on_screen') for line in self.output))
+        manage.list_users(None)
+        self.assertTrue(any(line.startswith('kadir') and line.endswith('screen') for line in self.output))
+        self.assertTrue(any(line.startswith('esra.onay') and line.endswith('configuration') for line in self.output))
+        manage.reset_password(mock.Mock(username='kadir'))   # passwords stay an operator command for every user
+        self.assertEqual(len(self.passwords), 1)
+
+    def test_bundle_role_ids_are_the_api_role_ids(self):
+        source = (ROOT / 'backend/Poseidon.Domain/MembershipGrantPolicy.cs').read_text(encoding='utf-8')
+        self.assertEqual([c for c, _, _ in manage.ROLE_BUNDLES], re.findall(r'Bundle\("([a-z-]+)"', source))
+        # Same vectors as ConfiguredMembershipAdoptionTests.Bundle_role_ids_match_the_uat_navigation_catalog (C#).
+        self.assertEqual(manage.bundle_role_id('tenant-admin'), 'e108751f-c59e-1f4c-c168-1c26309b6c6b')
+        self.assertEqual(manage.bundle_role_id('read-only'), '2cd5297a-7eef-5cea-c322-3d197ddbde94')
 
 
 if __name__ == '__main__':

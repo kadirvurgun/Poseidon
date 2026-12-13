@@ -175,7 +175,18 @@ Ekranlar önceki turda kullandığınız İK ekranlarıdır. Hazırlayan kişi o
   - Komut, tek kullanımlık geçici parolayı yalnız yöneticinin ekranına yazar. Kullanıcı ilk girişte parolasını değiştirir.
   - Parolayı bu belgeye veya bir sohbete yazmayın.
 - **`onay` profili:** inceleme ve onay yetkilerini (`hse.safety_event.review` dahil) ve KURGUSAL gemi görevlerini içerir.
-- **Var olan bir hesabın profilini değiştirmek:** `python3 manage.py set-profile <kullanıcı-adı> --profile onay`
+- **Var olan bir hesabın profilini değiştirmek:** `onay` / `admin-onay` hesapları operatör yapılandırmasında kalır (KURGUSAL görevlendirmeleri oradadır); onlar için `python3 manage.py set-profile <kullanıcı-adı> --profile onay`. Diğer bütün hesaplar (ör. `esra`, `kadir`) 13.12.2026'dan beri veritabanındadır: rol, yetki, şirket, askıya alma, parola sıfırlama ve e-posta **Ayarlar › Organizasyon › Şirketler ve kullanıcılar** ekranından değişir; bu hesaplarda `set-profile` "managed_on_screen" ile reddedilir.
+
+## 5a. Kullanıcıların ekrana taşınması (IDENTITY-ADOPT, 13.12.2026)
+
+- **İstek:** "admin kullanıcısı esra, kadir, esra.onay… hiçbiri gözükmüyor; normal ekrandan tüm kullanıcı, rol, yetki, şirketleri yöneteyim."
+- **Neden görünmüyorlardı:** bu hesaplar sunucudaki operatör yapılandırmasındaydı (`Authentication:Oidc:Memberships`); ekran yalnız veritabanındaki üyelikleri listeler ve yapılandırmadan gelenleri düzenlemez.
+- **Ne yapılır (sunucuda bir kez, `deploy` kullanıcısıyla):** `python3 manage.py adopt-users` (yeni sürümün deploy'undan sonra; `migrate-local` de bunu çalıştırır).
+- **Sonuç:**
+  - `esra`, `kadir` ve onay profili olmayan diğer hesaplar veritabanına devredilir: aynı hesap kimliği, aynı yetkiler, aynı şirket. Bundan sonra ekrandan yönetilir.
+  - `esra.onay` gibi onay hesapları KURGUSAL görevlendirmeleri nedeniyle yapılandırmada kalır ama ekranda **"Operatör yapılandırması"** rozetiyle görünür.
+  - Herkes bir kez yeniden giriş yapar (eski oturumlar kapanır); parola değişmez.
+  - Kişi kaydına bağlı olmayan hesap, yetkili yöneticiye giriş e-postasıyla gösterilir.
 - **T40 akışı:**
   1. `esra` bildirir.
   2. `esra.onay` incelemeyi yazıp onaya gönderir.

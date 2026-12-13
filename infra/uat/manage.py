@@ -8,7 +8,8 @@
   python3 manage.py set-profile ayse.po --profile onay  # change an existing account's profile
   python3 manage.py reset-password ayse.po               # prints a new one-time temporary password
   python3 manage.py list-users
-  python3 manage.py migrate-local                        # once after the Keycloak removal: a temporary password per account
+  python3 manage.py migrate-local                        # once after the Keycloak removal: a temporary password per account, then adopt-users
+  python3 manage.py adopt-users                          # move users from the operator configuration into the database (screen-managed)
   python3 manage.py mail-secrets                         # Mailpit mailbox login (once; deploy.sh runs it)
   python3 manage.py mail-secrets --rotate                # a new mailbox password; recreates mailpit
   python3 manage.py files-secrets                        # S3 secrets for evidence files (once; never rotated; deploy.sh runs it)
@@ -27,6 +28,14 @@ new user's one-time temporary password and a newly created Mailpit mailbox passw
 
 IDENTITY-LOCAL-01: POSEIDON is its own identity provider. Accounts and password hashes live in the POSEIDON database; this
 tool sets passwords through the migrator image ('identity set-password', password on stdin only). There is no Keycloak.
+
+IDENTITY-ADOPT (PO 13.12.2026): users, roles, permissions and companies are managed on the screen (Ayarlar > Organizasyon >
+Şirketler ve kullanıcılar). 'adopt-users' hands every user of users.json to the database ('identity adopt-configured') and
+then stops rendering it into Authentication:Oidc:Memberships ('managed': 'database' in users.json). The database is written
+first and the configuration entry is removed only after the migrator confirmed the user, so an administrator always exists.
+Users the database cannot take over (the approval profiles: their FICTIONAL appointments exist only in the configuration)
+stay operator entries; they are listed on the screen with the "Operatör yapılandırması" badge. No break-glass entry is
+rendered: an operator recovers access with 'add-user <name> --profile admin' (a new administrator, adopted the same way).
 """
 import argparse
 import base64
@@ -154,14 +163,33 @@ def default_profiles(caps: dict) -> dict:
     }
 
 
+# IDENTITY-ADOPT: a database-managed user's role context is the role id of its bundles (MembershipRoleBundles.RoleId), not the
+# configured navigation role. Each bundle gets the same whole-menu lens, so screen-managed users keep their menu.
+# test_uat_deploy checks these codes against backend/Poseidon.Domain/MembershipGrantPolicy.cs.
+ROLE_BUNDLES = (('master', 'Kaptan', 'Master'), ('tug-master', 'Römorkör kaptanı', 'Tug master'), ('dpa-hseq', 'DPA / HSEQ', 'DPA / HSEQ'),
+                ('chief-engineer', 'Başmühendis', 'Chief engineer'), ('crew-oow', 'Vardiya zabiti', 'Officer of the watch'),
+                ('shore-ops', 'Kara operasyonları', 'Shore operations'), ('regulatory-assurance', 'Mevzuat ve güvence', 'Regulatory assurance'),
+                ('tenant-admin', 'Kiracı yöneticisi', 'Tenant administrator'), ('read-only', 'Salt okunur', 'Read only'))
+
+
+def bundle_role_id(code: str) -> str:
+    """MembershipRoleBundles.RoleId: the first 16 bytes of SHA-256 read as a .NET Guid (little-endian fields)."""
+    digest = hashlib.sha256(f'POSEIDON-ROLE-BUNDLE-v1:{code}'.encode('utf-8')).digest()
+    return str(uuid.UUID(bytes_le=digest[:16]))
+
+
 def navigation(caps: dict) -> tuple[list, dict, dict]:
     keys = caps['navigationKeys']
     # One lens with the whole menu. It is presentation only; the server still intersects it with permissions.
     ref = str(uuid.uuid5(uuid.NAMESPACE_URL, ROLE_NAMESPACE + 'all'))
-    label = {'TenantId': TENANT, 'Reference': ref, 'Tr': 'Tüm menüler (UAT)', 'En': 'All menus (UAT)'}
-    mapping = {'TenantId': TENANT, 'Reference': ref, 'Modes': ['Fleet', 'Ship', 'Tug'], 'Keys': list(keys)}
-    version = 'UAT-NAVIGATION-v2'
-    return [ref], {'Version': version, 'Roles': [label]}, {'Version': version, 'Mappings': [mapping]}
+    labels = [{'TenantId': TENANT, 'Reference': ref, 'Tr': 'Tüm menüler (UAT)', 'En': 'All menus (UAT)'}]
+    mappings = [{'TenantId': TENANT, 'Reference': ref, 'Modes': ['Fleet', 'Ship', 'Tug'], 'Keys': list(keys)}]
+    for code, tr, en in ROLE_BUNDLES:
+        bundle = bundle_role_id(code)
+        labels.append({'TenantId': TENANT, 'Reference': bundle, 'Tr': f'{tr} (UAT tüm menüler)', 'En': f'{en} (UAT all menus)'})
+        mappings.append({'TenantId': TENANT, 'Reference': bundle, 'Modes': ['Fleet', 'Ship', 'Tug'], 'Keys': list(keys)})
+    version = 'UAT-NAVIGATION-v3'
+    return [ref], {'Version': version, 'Roles': labels}, {'Version': version, 'Mappings': mappings}
 
 
 def appointments(actor: str, role: str) -> dict:
@@ -546,19 +574,29 @@ def close_directories() -> None:
                 print(f'WARN cannot change the mode of {path.name}/ (owner?)', file=sys.stderr)
 
 
+DATABASE = 'database'   # users.json 'managed': the user was adopted; the screen manages it, the configuration no longer lists it
+
+
+def database_managed(user: dict) -> bool:
+    return user.get('managed') == DATABASE
+
+
+def membership(user: dict, profiles: dict, known: set, roles: list) -> dict:
+    perms = [p for p in profiles[user['profile']] if p in known and not never_opened(p)]
+    return {
+        'Issuer': issuer(), 'Subject': user['subject'], 'ActorId': user['actorId'], 'TenantId': TENANT,
+        'Permissions': perms, 'TenantWideRead': True, 'TenantWideManage': user['profile'] in MANAGE_PROFILES,
+        'VesselGrants': [], 'RoleReferences': roles, 'ActiveCompanyId': COMPANY, 'ActorKind': 'Human',
+        **(appointments(user['actorId'], roles[0]) if user['profile'] in APPROVAL_PROFILES else {})}
+
+
 def render() -> None:
     caps = capabilities()
     profiles = update_profiles(caps)
     known = set(caps['permissions'])
     roles, role_catalog, nav = navigation(caps)
-    memberships = []
-    for user in localize_users():
-        perms = [p for p in profiles[user['profile']] if p in known and not never_opened(p)]
-        memberships.append({
-            'Issuer': issuer(), 'Subject': user['subject'], 'ActorId': user['actorId'], 'TenantId': TENANT,
-            'Permissions': perms, 'TenantWideRead': True, 'TenantWideManage': user['profile'] in MANAGE_PROFILES,
-            'VesselGrants': [], 'RoleReferences': roles, 'ActiveCompanyId': COMPANY, 'ActorKind': 'Human',
-            **(appointments(user['actorId'], roles[0]) if user['profile'] in APPROVAL_PROFILES else {})})
+    # IDENTITY-ADOPT: an adopted user is governed by its database grant; listing it here would shadow that grant again.
+    memberships = [membership(user, profiles, known, roles) for user in localize_users() if not database_managed(user)]
     config = {
         'Logging': {'LogLevel': {'Default': 'Information', 'Microsoft.AspNetCore': 'Warning'}},
         # IDENTITY-LOCAL-01: no external authority. Operator memberships bind local accounts (issuer urn:poseidon:local).
@@ -688,6 +726,8 @@ def add_user(args) -> None:
         return
     print(f'user {args.username} ({args.profile}) created')
     issue_password(users, user)
+    # IDENTITY-ADOPT: the new user is handed to the database at once, so the screen manages it from here on.
+    adopt_users()
 
 
 def issue_password(users: list, user: dict) -> None:
@@ -709,16 +749,61 @@ def reset_password(args) -> None:
 
 def migrate_local(_args=None) -> None:
     """Once after the deploy that removed Keycloak: every account recorded before has no local password yet. Each gets a
-    temporary one (printed once). Accounts that already got one here are skipped, so a repeated run changes nothing."""
+    temporary one (printed once). Accounts that already got one here are skipped, so a repeated run changes nothing.
+    IDENTITY-ADOPT: then every user is handed to the database (adopt-users), so the screen manages it."""
     users = localize_users()
     pending = [u for u in users if not u.get('passwordIssued')]
     if not pending:
         print('every account already has a local password; use reset-password for a new one')
+    else:
+        render()
+        restart_api()
+        for user in pending:
+            issue_password(users, user)
+    adopt_users()
+
+
+def parse_adoption(output: str) -> dict:
+    """The migrator prints one JSON line (account ids and closed reason codes only). Anything else is a failure."""
+    lines = [line for line in output.splitlines() if line.strip()]
+    try:
+        result = json.loads(lines[-1]) if lines else None
+    except json.JSONDecodeError:
+        result = None
+    if not isinstance(result, dict) or not all(isinstance(result.get(k), list) for k in ('adopted', 'alreadyAdopted', 'keptInConfiguration', 'skipped')):
+        fail('adopt_failed: the migrator gave no adoption result; nothing was changed in the configuration')
+    return result
+
+
+def adopt_users(_args=None) -> None:
+    """IDENTITY-ADOPT. Order: (1) the configuration still lists every user and governs it; (2) the migrator writes the
+    database (account, membership, grant, audited as system:operator-cli); (3) only the users it confirmed are marked
+    database-managed and dropped from the configuration; (4) the API restarts and the database grant governs. An
+    interruption before (3) leaves the configuration as it was; a repeated run finds the users already adopted."""
+    users = localize_users()
+    pending = [u for u in users if not database_managed(u)]
+    if not pending:
+        print('every user is managed on the screen (Ayarlar > Organizasyon > Şirketler ve kullanıcılar)')
         return
-    render()
-    restart_api()
+    caps = capabilities()
+    profiles, known = update_profiles(caps), set(caps['permissions'])
+    roles = navigation(caps)[0]
+    entries = [membership(u, profiles, known, roles) for u in pending]
+    # Identity adoption: identity adopt-configured <tenant-code>, the configuration on stdin (it holds no secret).
+    result = parse_adoption(compose('run', '--rm', '-T', 'migrator', 'identity', 'adopt-configured', TENANT_CODE,
+                                    stdin=json.dumps(entries), capture=True))
+    confirmed = {str(x).lower() for x in result['adopted'] + result['alreadyAdopted']}
+    kept = {str(x.get('actorId')).lower(): x.get('reason') for x in result['keptInConfiguration'] + result['skipped'] if isinstance(x, dict)}
     for user in pending:
-        issue_password(users, user)
+        if user['actorId'].lower() in confirmed:
+            user['managed'] = DATABASE
+            print(f"user {user['username']}: managed on the screen now")
+        else:
+            print(f"user {user['username']}: stays in the operator configuration ({kept.get(user['actorId'].lower(), 'not_reported')})")
+    if confirmed & {u['actorId'].lower() for u in pending}:
+        save_users(users)
+        render()
+        restart_api()
 
 
 MAIL_ENV = 'mail.env'
@@ -751,16 +836,20 @@ def set_profile(args) -> None:
     user = next((u for u in users if u['username'] == args.username), None)
     if user is None:
         fail('user_not_found')
+    if database_managed(user):
+        fail('managed_on_screen: change roles and permissions in Ayarlar > Organizasyon > Şirketler ve kullanıcılar')
     user['profile'] = args.profile
     write_private(STATE / 'users.json', json.dumps(users, indent=1), overwrite=True)
     render()
     restart_api()
     print(f'user {args.username} is now {args.profile}')
+    adopt_users()   # a profile without appointments can now be handed to the database
 
 
 def list_users(_args) -> None:
     for u in load_users():
-        print(f"{u['username']:<24} {u['profile']}")
+        where = 'screen' if database_managed(u) else 'configuration'
+        print(f"{u['username']:<24} {u['profile']:<12} {where}")
 
 
 def main() -> None:
@@ -785,6 +874,7 @@ def main() -> None:
     sub.add_parser('render').set_defaults(fn=lambda _a: render())
     sub.add_parser('list-users').set_defaults(fn=list_users)
     sub.add_parser('migrate-local').set_defaults(fn=migrate_local)
+    sub.add_parser('adopt-users').set_defaults(fn=adopt_users)
     p_mail = sub.add_parser('mail-secrets')
     p_mail.add_argument('--rotate', action='store_true')
     p_mail.set_defaults(fn=mail_secrets)

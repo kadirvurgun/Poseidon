@@ -101,4 +101,12 @@ public sealed class ConfiguredMembershipAdoptionTests
         Assert.True(plan.Adoptable);
         Assert.True(plan.IndividualPermissions.Length <= MembershipGrantPolicy.MaximumPermissions);
     }
+
+    // infra/uat/manage.py bundle_role_id gives screen-managed UAT users their menu lens by these ids (test_uat_deploy checks the same vectors).
+    [Fact]
+    public void Bundle_role_ids_match_the_uat_navigation_catalog()
+    {
+        Assert.Equal(Guid.Parse("e108751f-c59e-1f4c-c168-1c26309b6c6b"), MembershipRoleBundles.Find("tenant-admin")!.RoleId);
+        Assert.Equal(Guid.Parse("2cd5297a-7eef-5cea-c322-3d197ddbde94"), MembershipRoleBundles.Find("read-only")!.RoleId);
+    }
 }

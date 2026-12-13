@@ -71,5 +71,31 @@ Two consecutive fix pushes left the PostgreSQL step red → AGENTS.md stop limit
 - LDAP not tested against a real directory; OIDC not tested against real Google/Microsoft tenants (needs customer registration).
 - UAT: run `manage.py migrate-local` once after deploy; the Keycloak database is left in place for rollback.
 
+## IDENTITY-ADOPT (13.12.2026, branch feature/identity-adopt-20261213)
+PO: "admin kullanıcısı esra kadir bunların onay kullanıcı hiçbiri gözükmüyor; keycloak çıksın, normal ekrandan tüm kullanıcı,
+rol, yetki, şirketleri yöneteyim artık." UAT users were operator configuration memberships (manage.py `render()`), so the
+membership screen either did not list them or refused to edit them (`configuration_managed`).
+
+- `identity adopt-configured <tenant-code>` (DbMigrator, `IdentityAdoptCommand`): configuration JSON on stdin; per entry
+  `ConfiguredMembershipAdoption.Plan` (Domain) → account (id = actor id, subject = id), membership, grant revision 1,
+  accepted invitation (random never-shown secret: the HumanMembership proof), all via audited SaveChanges as
+  `system:operator-cli`; one transaction per entry; idempotent. Permissions/scope/company/vessels preserved; the bundle is the
+  largest bundle inside the configured permissions (`tenant-admin` for identity administrators). Not adopted (stay operator
+  entries, lifecycle record imported so they are listed): appointments, non-Human, no fitting bundle, other issuer/subject.
+- Persistence guard: single allowed `ConfigurationImport → AdminProvisioned` source change (ids, issuer, subject, status kept;
+  access revision +1). `AccountMembershipIds.For` shared by API and CLI.
+- `MembershipGrantPolicy.MaximumPermissions` 128 → 512, grant body 16 → 32 KiB (an adopted admin has ~250 individual permissions).
+- API: `loginEmail` on member summaries for credential readers; `GrantRevisionDto.GrantedBy` nullable (system actor).
+  UI: e-mail fallback for unlinked accounts, "Operatör komutu" as grantor. Contract + TS types regenerated.
+- manage.py: `adopt-users` (DB first, then `managed: database` and config removal, then API restart); `migrate-local` and
+  `add-user` run it; `set-profile` refuses screen-managed users; render adds a whole-menu lens per bundle role id
+  (`UAT-NAVIGATION-v3`). No break-glass entry is rendered (recovery: `add-user <new> --profile admin`).
+
+Verification: see the final report of this package (Domain/Persistence unit, frontend vitest/tsc/lint, python unittest run
+locally; `IdentityAdoptCommandPostgresTests` and the API `Member_list_shows_the_login_email_only_to_credential_readers`
+integration test are **DEFERRED to CI** (no local Docker)).
+
+Open: appointments of approval profiles have no database model yet, so those users stay configuration-managed.
+
 ## Next
 Push → one bundle PR → CI (PostgreSQL) → independent QA → UAT deploy.
