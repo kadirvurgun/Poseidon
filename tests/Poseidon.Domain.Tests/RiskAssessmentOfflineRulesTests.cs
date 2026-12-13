@@ -68,9 +68,11 @@ public sealed class RiskAssessmentOfflineRulesTests
         Assert.False(RiskAssessmentOfflineRules.ValidChoice(null, null));
     }
 
+    private static readonly Guid FallHazard = Guid.NewGuid();
     private static RiskControl Control(Guid id, string? effectiveness) => new(id, "FICTIONAL guard rail", "PROPOSED", null, true, [], null, effectiveness, []);
-    private static RiskAssessmentContent Content(params RiskControl[] controls) => new("FICTIONAL", null, null, null, null,
-        [new RiskHazard(Guid.NewGuid(), null, "FICTIONAL fall", [], new(null, null, null), controls, [], new(null, null, null))], null, [], []);
+    private static RiskAssessmentContent Content(params RiskControl[] controls) => ContentIn(FallHazard, controls);
+    private static RiskAssessmentContent ContentIn(Guid hazard, params RiskControl[] controls) => new("FICTIONAL", null, null, null, null,
+        [new RiskHazard(hazard, null, "FICTIONAL fall", [], new(null, null, null), controls, [], new(null, null, null))], null, [], []);
 
     [Fact]
     [Trait("Requirement", "RAD-001-AC3")]
@@ -87,5 +89,57 @@ public sealed class RiskAssessmentOfflineRulesTests
         // A created assessment has no base: any PASS is a new claim.
         Assert.Equal([kept], RiskAssessmentOfflineRules.NewEffectivenessClaims(null, Content(Control(kept, RiskPolicy.Pass))));
         Assert.Empty(RiskAssessmentOfflineRules.NewEffectivenessClaims(null, null));
+    }
+
+    [Fact]
+    [Trait("Requirement", "RAD-001-AC3")]
+    public void A_kept_pass_must_be_the_same_statement_reusing_a_control_id_for_changed_content_is_a_new_claim()
+    {
+        var id = Guid.NewGuid(); var evidence = Guid.NewGuid();
+        var stated = Control(id, RiskPolicy.Pass) with { BarrierRefs = ["FICTIONAL-B1"], BarrierType = "PREVENTIVE", EvidenceRefs = [evidence] };
+        var server = Content(stated);
+        // Unchanged statement (an owner change is not part of it): kept.
+        Assert.Empty(RiskAssessmentOfflineRules.NewEffectivenessClaims(server, Content(stated with { Owner = "FICTIONAL bosun" })));
+        // The same id with changed content is a new PASS statement: refused offline.
+        foreach (var changed in new[] { stated with { Description = "FICTIONAL other barrier" }, stated with { Kind = "EXISTING" }, stated with { Required = false },
+            stated with { BarrierRefs = ["FICTIONAL-B2"] }, stated with { BarrierType = "MITIGATIVE" }, stated with { EvidenceRefs = [] } })
+            Assert.Equal([id], RiskAssessmentOfflineRules.NewEffectivenessClaims(server, Content(changed)));
+        // Moved under another hazard: a new statement about another hazard.
+        Assert.Equal([id], RiskAssessmentOfflineRules.NewEffectivenessClaims(server, ContentIn(Guid.NewGuid(), stated)));
+        // Downgrading is always allowed.
+        Assert.Empty(RiskAssessmentOfflineRules.NewEffectivenessClaims(server, Content(stated with { Description = "FICTIONAL changed", Effectiveness = RiskPolicy.Unknown })));
+    }
+
+    [Fact]
+    [Trait("Requirement", "RAD-001-AC3")]
+    public void A_chained_capture_stands_on_its_predecessor_only_with_the_matching_digest_and_a_newer_predecessor()
+    {
+        var digest = new string('A', 64); var other = new string('B', 64);
+        // Edited from the queued predecessor content (digest declared and equal): the predecessor's outcome is the base.
+        Assert.Equal(OfflineChainBase.PredecessorCommitted, OfflineChainRules.Base(true, 4, digest, digest, 3));
+        Assert.Equal(OfflineChainBase.PredecessorUnapplied, OfflineChainRules.Base(false, 4, digest, digest, 3));
+        // Edited from the server copy (no digest) or another content (other digest): own read, so a moved head conflicts.
+        Assert.Equal(OfflineChainBase.OwnRead, OfflineChainRules.Base(true, 4, digest, null, 3));
+        Assert.Equal(OfflineChainBase.OwnRead, OfflineChainRules.Base(true, 4, digest, other, 3));
+        Assert.Equal(OfflineChainBase.OwnRead, OfflineChainRules.Base(true, 4, digest, digest.ToLowerInvariant(), 3));
+        // QA OFF-06 #2: a predecessor already part of the read (a create committed long ago) is ignored.
+        Assert.Equal(OfflineChainBase.OwnRead, OfflineChainRules.Base(true, 1, digest, digest, 7));
+        Assert.Equal(OfflineChainBase.OwnRead, OfflineChainRules.Base(true, 7, digest, digest, 7));
+        Assert.Equal(RiskAssessmentOfflineRules.MaterialConflict, RiskAssessmentOfflineRules.Result(false, null, 3, 4));
+        Assert.True(OfflineChainRules.ValidDigest(digest)); Assert.False(OfflineChainRules.ValidDigest("abc")); Assert.False(OfflineChainRules.ValidDigest(null));
+    }
+
+    [Fact]
+    [Trait("Requirement", "RAD-001-AC3")]
+    public void Use_captured_never_restores_a_pass_the_current_server_copy_withdrew()
+    {
+        var id = Guid.NewGuid();
+        var stated = Content(Control(id, RiskPolicy.Pass)); var withdrawn = Content(Control(id, RiskPolicy.Unknown));
+        // Base stated PASS, the captured copy keeps it, the server withdrew it since: applying the captured copy is refused.
+        Assert.Equal([id], RiskAssessmentOfflineRules.ResolutionClaims(stated, stated, withdrawn));
+        // Base did not state it, the server states it now: still a new offline statement relative to the base.
+        Assert.Equal([id], RiskAssessmentOfflineRules.ResolutionClaims(withdrawn, stated, stated));
+        Assert.Empty(RiskAssessmentOfflineRules.ResolutionClaims(stated, stated, stated));
+        Assert.Empty(RiskAssessmentOfflineRules.ResolutionClaims(stated, withdrawn, withdrawn));
     }
 }

@@ -26,11 +26,16 @@ public sealed record PermitToWorkOfflineIsolation([property: JsonRequired] Guid 
 // values: the captured values are taken from the recorded conflict, never re-sent. PredecessorCommandId chains several offline
 // captures of one permit made against the same read: the later capture's base is the committed outcome of its predecessor
 // (409 offline_predecessor_pending until that predecessor is recorded; a conflicted predecessor makes this one a conflict too).
+// QA OFF-06 #8 (analogue of OFF-06 #1/#2): a chained draft EDIT replaces the whole content, so it stands on its predecessor only
+// when it declares PredecessorDigest (the X-Offline-Hash of the predecessor's signed body, i.e. it was edited from that queued
+// content); otherwise it is judged against its own read and a moved head conflicts. A gas reading or isolation point adds a row
+// and never replaces content, so it keeps standing on its predecessor. A predecessor not newer than the capture's own read is
+// ignored (OfflineChainRules).
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record PermitToWorkOfflineCapture(Guid CommandId, Guid PermitId, Guid KeyId, Guid DeviceId, string PolicyVersion, string PolicyDigest, string SourceVersion,
     string Operation, uint BaseVersion, long BaseRevision, DateTimeOffset CapturedAt, int OffsetMinutes, string? PermitNo = null, PermitContent? Content = null,
     PermitToWorkOfflineGas? Gas = null, PermitToWorkOfflineIsolation? Isolation = null, Guid? ParentCommandId = null, uint? ExpectedServerVersion = null,
-    string? Choice = null, string? ReasonCode = null, Guid? PredecessorCommandId = null)
+    string? Choice = null, string? ReasonCode = null, Guid? PredecessorCommandId = null, string? PredecessorDigest = null)
 { public override string ToString() => nameof(PermitToWorkOfflineCapture); }
 // State = the permit workflow state after the replay (never changed by it; DRAFT for a created permit).
 public sealed record PermitToWorkOfflineResult(Guid CommandId, string Operation, string Result, Guid PermitId, uint BaseVersion, uint ServerVersion, long Revision, string State,
@@ -273,6 +278,7 @@ public static class PermitToWorkOfflineEndpoints
     {
         if (c.PredecessorCommandId != null && (c.ParentCommandId != null || c.Operation == PermitToWorkOfflineRules.Create || c.PredecessorCommandId == Guid.Empty ||
             c.PredecessorCommandId == c.CommandId)) return false;
+        if (c.PredecessorDigest != null && (c.PredecessorCommandId == null || !OfflineChainRules.ValidDigest(c.PredecessorDigest))) return false;
         if (c.ParentCommandId != null)
             return c.Operation != PermitToWorkOfflineRules.Create && Exactly(c, false, false, false, false) && c.ExpectedServerVersion is > 0 && c.BaseVersion == c.ExpectedServerVersion &&
                 PermitToWorkOfflineRules.ValidChoice(c.Choice, c.ReasonCode);
@@ -358,10 +364,13 @@ public static class PermitToWorkOfflineEndpoints
                     // Chained capture: its effective base is what its predecessor left on the server.
                     var prev = await Outcomes(db, e).AsNoTracking().SingleOrDefaultAsync(o => o.CommandId == prior, ct);
                     if (prev == null) return await Fail(h, 409, "offline_predecessor_pending");
-                    if (prev.PermitId != capture.PermitId || prev.CapturedAt > capture.CapturedAt.ToUniversalTime() ||
-                        prev.Operation != PermitToWorkOfflineRules.Create && prev.BaseVersion != capture.BaseVersion) return await Fail(h, 400, "invalid_offline_command");
-                    if (prev.Result == PermitToWorkOfflineRules.Committed) (baseVersion, baseRevision, effectiveRevision) = (prev.ServerVersion, prev.Revision, prev.Revision);
-                    else
+                    if (prev.PermitId != capture.PermitId || prev.CapturedAt > capture.CapturedAt.ToUniversalTime()) return await Fail(h, 400, "invalid_offline_command");
+                    var chain = OfflineChainRules.Base(prev.Result == PermitToWorkOfflineRules.Committed, prev.ServerVersion, prev.Digest,
+                        capture.Operation == PermitToWorkOfflineRules.Edit ? capture.PredecessorDigest : prev.Digest, capture.BaseVersion);
+                    if (chain != OfflineChainBase.OwnRead && prev.Operation != PermitToWorkOfflineRules.Create && prev.BaseVersion != capture.BaseVersion)
+                        return await Fail(h, 400, "invalid_offline_command");
+                    if (chain == OfflineChainBase.PredecessorCommitted) (baseVersion, baseRevision, effectiveRevision) = (prev.ServerVersion, prev.Revision, prev.Revision);
+                    else if (chain == OfflineChainBase.PredecessorUnapplied)
                     {
                         // The predecessor left nothing on the server (conflict): this capture conflicts too, and the base it was
                         // built on is the predecessor's own captured content (what the person saw on the device), not the old read.

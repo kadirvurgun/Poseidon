@@ -44,6 +44,9 @@ public sealed partial class DirectoryWorkspaceTests
     }
     private static RiskAssessmentOfflineCapture RiskCaptured(RiskAssessmentOfflineContextDto e, string operation, Guid assessment, DateTimeOffset at, uint version = 0, long revision = 0) =>
         new(Guid.NewGuid(), assessment, e.KeyId, e.DeviceId, e.PolicyVersion, e.PolicyDigest, e.SourceVersion, operation, version, revision, at, 180);
+    // The X-Offline-Hash of a capture body: what a chained capture declares as PredecessorDigest (QA OFF-06 #1).
+    private static string RiskDigest(RiskAssessmentOfflineCapture capture) =>
+        Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(capture, new JsonSerializerOptions(JsonSerializerDefaults.Web)))));
     private async Task<HttpResponseMessage> DeliverRisk(HttpClient c, RiskAssessmentOfflineContextDto e, RiskAssessmentOfflineCapture capture)
     {
         await Token(c); var body = JsonSerializer.Serialize(capture, new JsonSerializerOptions(JsonSerializerDefaults.Web));
@@ -88,10 +91,10 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal("UNKNOWN", read.Content.Hazards[0].Controls[0].Effectiveness);
         Assert.False(read.CanReview);
 
-        // Two edits against the same read: the second chains on the first instead of conflicting with it.
+        // Two edits against the same read: the second, edited from the first's queued content (declared digest), chains on it.
         var extra = OfflineHazard();
         var edit = RiskCaptured(e, RiskAssessmentOfflineRules.Edit, id, clock.Current, read.Version, read.Revision) with { Content = read.Content with { Hazards = [.. read.Content.Hazards, extra] }, Links = [] };
-        var second = RiskCaptured(e, RiskAssessmentOfflineRules.Edit, id, clock.Current, read.Version, read.Revision) with { PredecessorCommandId = edit.CommandId,
+        var second = RiskCaptured(e, RiskAssessmentOfflineRules.Edit, id, clock.Current, read.Version, read.Revision) with { PredecessorCommandId = edit.CommandId, PredecessorDigest = RiskDigest(edit),
             Content = read.Content with { Title = "FICTIONAL chained title", Hazards = [.. read.Content.Hazards, extra] }, Links = [] };
         await AssertCode(await DeliverRisk(c, e, second), HttpStatusCode.Conflict, "offline_predecessor_pending");
         Assert.Equal(RiskAssessmentOfflineRules.Committed, (await RiskOfflineOutcome(await DeliverRisk(c, e, edit))).Result);
@@ -169,5 +172,140 @@ public sealed partial class DirectoryWorkspaceTests
         await using var db = Db();
         var row = await db.RiskAssessments.AsNoTracking().SingleAsync(p => p.Id == draft.Id, Ct);
         Assert.Equal(("DRAFT", (long?)null), (row.State, row.ApprovedRevision));
+    }
+
+    // ---- Independent QA OFF-06 follow-up (authored; PostgreSQL execution DEFERRED, no local Docker) ----------------------
+
+    private static RiskHazard PassHazard(Guid control) => new(Guid.NewGuid(), "FICTIONAL step", "FICTIONAL fall from height", ["Injury"], new(null, null, null),
+        [new(control, "FICTIONAL harness", "PROPOSED", null, true, [], null, RiskPolicy.Pass, [])], [], new(null, null, null));
+
+    [Fact]
+    [Trait("Requirement", "RAD-001-AC3")]
+    public async Task A_second_offline_edit_made_from_the_server_copy_never_erases_the_queued_first_edit()
+    {
+        var clock = new DailyOfflineClock(); var actor = Guid.NewGuid(); await using var host = RiskOfflineHost(clock, actor); using var c = Client(host);
+        RiskActor(host.Services, actor, RiskWritePermissions); await Token(c);
+        var draft = await RiskOk<RiskAssessmentDto>(await Send(c, RiskPath(), new RiskAssessmentCreateCommand(Guid.NewGuid(), "FICTIONAL-RA-" + Guid.NewGuid().ToString("N")[..6], OfflineContent(), [])));
+        var e = await EnrollRiskOffline(c);
+        var added = OfflineHazard();
+        var first = RiskCaptured(e, RiskAssessmentOfflineRules.Edit, draft.Id, clock.Current, draft.Version, draft.Revision) with { Content = draft.Content with { Hazards = [added] }, Links = [] };
+        // Edited from the SERVER copy (no H2) although the first edit was queued: no digest, or a digest of another body.
+        var fromServer = RiskCaptured(e, RiskAssessmentOfflineRules.Edit, draft.Id, clock.Current, draft.Version, draft.Revision) with { PredecessorCommandId = first.CommandId,
+            Content = draft.Content with { Title = "FICTIONAL server-copy title" }, Links = [] };
+        var wrongDigest = fromServer with { CommandId = Guid.NewGuid(), PredecessorDigest = new string('A', 64) };
+        Assert.Equal(RiskAssessmentOfflineRules.Committed, (await RiskOfflineOutcome(await DeliverRisk(c, e, first))).Result);
+        Assert.Equal(RiskAssessmentOfflineRules.MaterialConflict, (await RiskOfflineOutcome(await DeliverRisk(c, e, fromServer))).Result);
+        Assert.Equal(RiskAssessmentOfflineRules.MaterialConflict, (await RiskOfflineOutcome(await DeliverRisk(c, e, wrongDigest))).Result);
+        var read = await RiskRead(c, draft.Id);
+        Assert.Equal(added.Id, Assert.Single(read.Content.Hazards).Id); // the first edit is not erased (no last-write-wins)
+        Assert.NotEqual("FICTIONAL server-copy title", read.Content.Title);
+        var detail = (await c.GetFromJsonAsync<RiskAssessmentOfflineConflictDto>("/api/v1/" + RiskOfflinePath(e.Id, $"conflicts/{fromServer.CommandId:D}"), Ct))!;
+        Assert.Equal(added.Id, Assert.Single(detail.Server!.Hazards).Id); Assert.Empty(detail.Captured!.Hazards);
+        await AssertCode(await DeliverRisk(c, e, fromServer with { CommandId = Guid.NewGuid(), PredecessorDigest = "not-a-digest" }), HttpStatusCode.BadRequest, "invalid_offline_command");
+    }
+
+    [Fact]
+    [Trait("Requirement", "RAD-001-AC3")]
+    public async Task An_edit_chained_to_an_offline_create_committed_long_ago_is_judged_on_its_own_read()
+    {
+        var clock = new DailyOfflineClock(); var actor = Guid.NewGuid(); await using var host = RiskOfflineHost(clock, actor); using var c = Client(host);
+        RiskActor(host.Services, actor, RiskWritePermissions);
+        var e = await EnrollRiskOffline(c); var id = Guid.NewGuid();
+        var create = RiskCaptured(e, RiskAssessmentOfflineRules.Create, id, clock.Current) with { AssessmentNo = "FICTIONAL-RAO-" + Guid.NewGuid().ToString("N")[..6], Content = OfflineContent(), Links = [] };
+        Assert.Equal(RiskAssessmentOfflineRules.Committed, (await RiskOfflineOutcome(await DeliverRisk(c, e, create))).Result);
+        var created = await RiskRead(c, id);
+        var online = await RiskOk<RiskAssessmentDto>(await Send(c, RiskPath($"/{id}"), new RiskAssessmentUpdateCommand(created.Version, created.Content with { Title = "FICTIONAL online title" }, []), update: true));
+        // The device read the newer copy and edits it; an old client still names the committed create as predecessor.
+        var edit = RiskCaptured(e, RiskAssessmentOfflineRules.Edit, id, clock.Current, online.Version, online.Revision) with { PredecessorCommandId = create.CommandId,
+            PredecessorDigest = RiskDigest(create), Content = online.Content with { Hazards = [OfflineHazard()] }, Links = [] };
+        Assert.Equal(RiskAssessmentOfflineRules.Committed, (await RiskOfflineOutcome(await DeliverRisk(c, e, edit))).Result);
+        var after = await RiskRead(c, id);
+        Assert.Equal(("FICTIONAL online title", 1), (after.Content.Title, after.Content.Hazards.Length));
+    }
+
+    [Fact]
+    [Trait("Requirement", "RAD-001-AC3")]
+    public async Task Reusing_a_pass_control_id_for_changed_content_is_refused_offline_and_use_captured_never_restores_a_withdrawn_pass()
+    {
+        var clock = new DailyOfflineClock(); var actor = Guid.NewGuid(); await using var host = RiskOfflineHost(clock, actor); using var c = Client(host);
+        RiskActor(host.Services, actor, RiskWritePermissions); await Token(c);
+        var control = Guid.NewGuid();
+        var draft = await RiskOk<RiskAssessmentDto>(await Send(c, RiskPath(), new RiskAssessmentCreateCommand(Guid.NewGuid(), "FICTIONAL-RA-" + Guid.NewGuid().ToString("N")[..6], OfflineContent(PassHazard(control)), [])));
+        var e = await EnrollRiskOffline(c);
+        var hazard = draft.Content.Hazards[0]; var stated = hazard.Controls[0];
+        var reused = RiskCaptured(e, RiskAssessmentOfflineRules.Edit, draft.Id, clock.Current, draft.Version, draft.Revision) with {
+            Content = draft.Content with { Hazards = [hazard with { Controls = [stated with { Description = "FICTIONAL different barrier" }] }] }, Links = [] };
+        await AssertCode(await DeliverRisk(c, e, reused), HttpStatusCode.UnprocessableEntity, "offline_effectiveness_online");
+        // Keeping the same PASS statement unchanged is allowed; the edit conflicts after the server withdrew the PASS online.
+        var kept = RiskCaptured(e, RiskAssessmentOfflineRules.Edit, draft.Id, clock.Current, draft.Version, draft.Revision) with {
+            Content = draft.Content with { Title = "FICTIONAL offline title" }, Links = [] };
+        var withdrawn = await RiskOk<RiskAssessmentDto>(await Send(c, RiskPath($"/{draft.Id}"), new RiskAssessmentUpdateCommand(draft.Version,
+            draft.Content with { Hazards = [hazard with { Controls = [stated with { Effectiveness = RiskPolicy.Unknown }] }] }, []), update: true));
+        Assert.Equal(RiskAssessmentOfflineRules.MaterialConflict, (await RiskOfflineOutcome(await DeliverRisk(c, e, kept))).Result);
+        var useCaptured = RiskCaptured(e, RiskAssessmentOfflineRules.Edit, draft.Id, clock.Current, withdrawn.Version, withdrawn.Revision) with {
+            ParentCommandId = kept.CommandId, ExpectedServerVersion = withdrawn.Version, Choice = RiskAssessmentOfflineRules.UseCaptured, ReasonCode = RiskAssessmentOfflineRules.UseCapturedReason };
+        await AssertCode(await DeliverRisk(c, e, useCaptured), HttpStatusCode.UnprocessableEntity, "offline_effectiveness_online");
+        Assert.Equal(RiskPolicy.Unknown, (await RiskRead(c, draft.Id)).Content.Hazards[0].Controls[0].Effectiveness);
+    }
+
+    [Fact]
+    [Trait("Requirement", "RAD-001-AC3")]
+    public async Task A_rejected_offline_create_is_recovered_as_a_new_draft_with_a_new_number()
+    {
+        var clock = new DailyOfflineClock(); var actor = Guid.NewGuid(); await using var host = RiskOfflineHost(clock, actor); using var c = Client(host);
+        RiskActor(host.Services, actor, RiskWritePermissions); await Token(c);
+        var number = "FICTIONAL-RA-" + Guid.NewGuid().ToString("N")[..6];
+        await RiskOk<RiskAssessmentDto>(await Send(c, RiskPath(), new RiskAssessmentCreateCommand(Guid.NewGuid(), number, OfflineContent(), [])));
+        var e = await EnrollRiskOffline(c);
+        var duplicate = RiskCaptured(e, RiskAssessmentOfflineRules.Create, Guid.NewGuid(), clock.Current) with { AssessmentNo = number, Content = OfflineContent(OfflineHazard()), Links = [] };
+        await AssertCode(await DeliverRisk(c, e, duplicate), HttpStatusCode.Conflict, "duplicate_code");
+        // The device reopens the captured content as a new draft: new id, new number, same hazards.
+        var reopened = RiskCaptured(e, RiskAssessmentOfflineRules.Create, Guid.NewGuid(), clock.Current) with { AssessmentNo = number + "-R", Content = duplicate.Content, Links = [] };
+        Assert.Equal(RiskAssessmentOfflineRules.Committed, (await RiskOfflineOutcome(await DeliverRisk(c, e, reopened))).Result);
+        Assert.Equal(duplicate.Content!.Hazards[0].Id, (await RiskRead(c, reopened.AssessmentId)).Content.Hazards[0].Id);
+        await using var db = Db();
+        Assert.False(await db.RiskAssessments.AnyAsync(r => r.Id == duplicate.AssessmentId, Ct));
+    }
+
+    [Fact]
+    [Trait("Requirement", "RAD-001-AC3")]
+    public async Task Concurrent_replays_of_the_same_command_make_exactly_one_effect()
+    {
+        var clock = new DailyOfflineClock(); var actor = Guid.NewGuid(); await using var host = RiskOfflineHost(clock, actor); using var c = Client(host);
+        RiskActor(host.Services, actor, RiskWritePermissions);
+        var e = await EnrollRiskOffline(c);
+        var create = RiskCaptured(e, RiskAssessmentOfflineRules.Create, Guid.NewGuid(), clock.Current) with { AssessmentNo = "FICTIONAL-RAO-" + Guid.NewGuid().ToString("N")[..6], Content = OfflineContent(), Links = [] };
+        await Token(c);
+        var answers = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => DeliverRisk(c, e, create)));
+        foreach (var answer in answers)
+        {
+            using (answer)
+            {
+                if (answer.StatusCode == HttpStatusCode.OK) Assert.Equal(RiskAssessmentOfflineRules.Committed, JsonSerializer.Deserialize<RiskAssessmentOfflineResult>(await answer.Content.ReadAsStringAsync(Ct), PermitWeb)!.Result);
+                else await AssertCode(answer, HttpStatusCode.Conflict, "offline_retry");
+            }
+        }
+        Assert.Contains(answers, a => a.StatusCode == HttpStatusCode.OK);
+        await using var db = Db();
+        Assert.Equal(1, await db.RiskAssessmentOfflineOutcomes.CountAsync(o => o.CommandId == create.CommandId, Ct));
+        Assert.Equal(1, await db.RiskAssessments.CountAsync(r => r.Id == create.AssessmentId, Ct));
+    }
+
+    [Fact]
+    [Trait("Requirement", "RAD-001-AC3")]
+    public async Task A_revoked_or_lost_risk_enrollment_never_replays_a_capture()
+    {
+        var clock = new DailyOfflineClock(); var actor = Guid.NewGuid(); await using var host = RiskOfflineHost(clock, actor); using var c = Client(host);
+        RiskActor(host.Services, actor, RiskWritePermissions);
+        foreach (var action in new[] { "revoke", "lost" })
+        {
+            var e = await EnrollRiskOffline(c);
+            await Token(c); using (var done = await Send(c, RiskOfflinePath(e.Id, action), new { })) Assert.Equal(HttpStatusCode.OK, done.StatusCode);
+            var create = RiskCaptured(e, RiskAssessmentOfflineRules.Create, Guid.NewGuid(), clock.Current) with { AssessmentNo = "FICTIONAL-RAO-" + action.ToUpperInvariant(), Content = OfflineContent(), Links = [] };
+            await AssertCode(await DeliverRisk(c, e, create), HttpStatusCode.Forbidden, "offline_policy_denied");
+            await using var db = Db();
+            Assert.False(await db.RiskAssessmentOfflineOutcomes.AnyAsync(o => o.EnrollmentId == e.Id, Ct));
+            Assert.False(await db.RiskAssessments.AnyAsync(r => r.Id == create.AssessmentId, Ct));
+        }
     }
 }

@@ -17,13 +17,17 @@ public sealed record RiskAssessmentOfflineContextDto(Guid Id, Guid TenantId, Gui
 { public override string ToString() => nameof(RiskAssessmentOfflineContextDto); }
 // BaseVersion/BaseRevision = the assessment head the device last read (0/0 for a create). A resolution (ParentCommandId) carries
 // no values: the captured values are taken from the recorded conflict, never re-sent. PredecessorCommandId chains several
-// offline edits of one assessment made against the same read: the later capture's base is the committed outcome of its
-// predecessor (409 offline_predecessor_pending until that predecessor is recorded; a conflicted predecessor makes this one a
-// conflict too). Content holds the hazard rows and their control measures; Links are re-pinned by the ordinary command.
+// offline edits of one assessment made against the same read (409 offline_predecessor_pending until that predecessor is
+// recorded). PredecessorDigest (QA OFF-06 #1) is the X-Offline-Hash of the predecessor's signed body: the device declares that
+// its content was edited from the predecessor's captured content. Only then is the predecessor's committed outcome the base
+// (a conflicted predecessor makes this one a conflict too); otherwise the capture is judged against its own read and a moved
+// head is a MaterialConflict (OfflineChainRules). Content holds the hazard rows and their control measures; Links are
+// re-pinned by the ordinary command.
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record RiskAssessmentOfflineCapture(Guid CommandId, Guid AssessmentId, Guid KeyId, Guid DeviceId, string PolicyVersion, string PolicyDigest, string SourceVersion,
     string Operation, uint BaseVersion, long BaseRevision, DateTimeOffset CapturedAt, int OffsetMinutes, string? AssessmentNo = null, RiskAssessmentContent? Content = null,
-    RiskLinkRequest[]? Links = null, Guid? ParentCommandId = null, uint? ExpectedServerVersion = null, string? Choice = null, string? ReasonCode = null, Guid? PredecessorCommandId = null)
+    RiskLinkRequest[]? Links = null, Guid? ParentCommandId = null, uint? ExpectedServerVersion = null, string? Choice = null, string? ReasonCode = null, Guid? PredecessorCommandId = null,
+    string? PredecessorDigest = null)
 { public override string ToString() => nameof(RiskAssessmentOfflineCapture); }
 // State = the assessment state after the replay (never changed by it; DRAFT for a created assessment). ApprovedRevision is
 // never set by a replay (null for every assessment an offline edit may touch).
@@ -265,6 +269,7 @@ public static class RiskAssessmentOfflineEndpoints
     {
         if (c.PredecessorCommandId != null && (c.ParentCommandId != null || c.Operation == RiskAssessmentOfflineRules.Create || c.PredecessorCommandId == Guid.Empty ||
             c.PredecessorCommandId == c.CommandId)) return false;
+        if (c.PredecessorDigest != null && (c.PredecessorCommandId == null || !OfflineChainRules.ValidDigest(c.PredecessorDigest))) return false;
         if (c.ParentCommandId != null)
             return c.Operation == RiskAssessmentOfflineRules.Edit && c.AssessmentNo == null && c.Content == null && c.Links == null && c.ExpectedServerVersion is > 0 &&
                 c.BaseVersion == c.ExpectedServerVersion && RiskAssessmentOfflineRules.ValidChoice(c.Choice, c.ReasonCode);
@@ -340,14 +345,20 @@ public static class RiskAssessmentOfflineEndpoints
             if (head == null) return await Fail(h, 404, "resource_unavailable");
             if (capture.ParentCommandId == null)
             {
+                RiskAssessmentOfflinePrivate? unapplied = null;
                 if (capture.PredecessorCommandId is { } prior)
                 {
-                    // Chained capture: its effective base is what its predecessor left on the server.
+                    // Chained capture (QA OFF-06 #1/#2): built on its predecessor only when it declares the predecessor's digest and
+                    // the predecessor is newer than its own read; otherwise it stands on its own read (a moved head conflicts).
                     var prev = await Outcomes(db, e).AsNoTracking().SingleOrDefaultAsync(o => o.CommandId == prior, ct);
                     if (prev == null) return await Fail(h, 409, "offline_predecessor_pending");
-                    if (prev.AssessmentId != capture.AssessmentId || prev.CapturedAt > capture.CapturedAt.ToUniversalTime() ||
-                        prev.Operation != RiskAssessmentOfflineRules.Create && prev.BaseVersion != capture.BaseVersion) return await Fail(h, 400, "invalid_offline_command");
-                    (baseVersion, baseRevision) = prev.Result == RiskAssessmentOfflineRules.Committed ? (prev.ServerVersion, prev.Revision) : (0u, capture.BaseRevision);
+                    if (prev.AssessmentId != capture.AssessmentId || prev.CapturedAt > capture.CapturedAt.ToUniversalTime()) return await Fail(h, 400, "invalid_offline_command");
+                    var chain = OfflineChainRules.Base(prev.Result == RiskAssessmentOfflineRules.Committed, prev.ServerVersion, prev.Digest, capture.PredecessorDigest, capture.BaseVersion);
+                    if (chain != OfflineChainBase.OwnRead && prev.Operation != RiskAssessmentOfflineRules.Create && prev.BaseVersion != capture.BaseVersion)
+                        return await Fail(h, 400, "invalid_offline_command");
+                    if (chain == OfflineChainBase.PredecessorCommitted) (baseVersion, baseRevision) = (prev.ServerVersion, prev.Revision);
+                    // The predecessor's content never reached the server: conflict, with what the person edited from as the base.
+                    else if (chain == OfflineChainBase.PredecessorUnapplied) { baseVersion = 0; unapplied = Private(h, e, prev.ProtectedContext); }
                 }
                 // The read the device edited must be a real revision of this assessment.
                 var revisions = db.RiskAssessmentRevisions.AsNoTracking().Where(x => x.AssessmentId == head.Id && x.VesselId == e.VesselId);
@@ -359,8 +370,8 @@ public static class RiskAssessmentOfflineEndpoints
                 // The conflict base is what the capture effectively stands on (QA OFF-05 d): for a chained capture, its committed predecessor's revision.
                 var effective = baseRevision == capture.BaseRevision ? read
                     : await revisions.Where(x => x.Revision == baseRevision).Select(x => new { x.ContentJson, x.LinksJson }).SingleOrDefaultAsync(ct) ?? read;
-                values = new(operation, baseRevision, RiskAssessmentEndpoints.Content(effective.ContentJson), capture.Content, RiskAssessmentEndpoints.Content(head.ContentJson),
-                    Requests(RiskAssessmentEndpoints.Links(effective.LinksJson)), capture.Links, Requests(RiskAssessmentEndpoints.Links(head.LinksJson)));
+                values = new(operation, baseRevision, unapplied?.Local ?? RiskAssessmentEndpoints.Content(effective.ContentJson), capture.Content, RiskAssessmentEndpoints.Content(head.ContentJson),
+                    unapplied?.LocalLinks ?? Requests(RiskAssessmentEndpoints.Links(effective.LinksJson)), capture.Links, Requests(RiskAssessmentEndpoints.Links(head.LinksJson)));
             }
             else
             {
@@ -369,9 +380,10 @@ public static class RiskAssessmentOfflineEndpoints
                     return await Fail(h, 409, "offline_conflict_changed");
                 if (await Outcomes(db, e).AnyAsync(o => o.ParentCommandId == parent.CommandId, ct)) return await Fail(h, 409, "offline_resolution_exists");
                 var retained = Private(h, e, parent.ProtectedContext); var server = RiskAssessmentEndpoints.Content(head.ContentJson);
-                // Applying the captured copy never states a PASS that neither its base nor the current server copy states.
+                // QA OFF-06 #5: applying the captured copy never states a PASS that the current server copy does not state (the
+                // server may have withdrawn it since the base), nor one its base did not state.
                 if (capture.Choice == RiskAssessmentOfflineRules.UseCaptured &&
-                    RiskAssessmentOfflineRules.NewEffectivenessClaims(retained.Base, retained.Local).Intersect(RiskAssessmentOfflineRules.NewEffectivenessClaims(server, retained.Local)).Any())
+                    RiskAssessmentOfflineRules.ResolutionClaims(retained.Base, retained.Local, server).Length > 0)
                     return await Fail(h, 422, "offline_effectiveness_online");
                 values = retained with { Server = server, ServerLinks = Requests(RiskAssessmentEndpoints.Links(head.LinksJson)), ReasonCode = capture.ReasonCode };
             }

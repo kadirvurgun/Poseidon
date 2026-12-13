@@ -43,15 +43,33 @@ public static class RiskAssessmentOfflineRules
         choice == KeepServer && reason == KeepServerReason || choice == UseCaptured && reason == UseCapturedReason;
 
     // The controls of the captured content that state PASS although the server copy the device edited (base, null for
-    // a create) did not state PASS for that same control. Any such control refuses the capture (online statement).
+    // a create) did not state PASS for that same statement. Any such control refuses the capture (online statement).
+    // QA OFF-06 #3: a PASS is a statement about one control measure of one hazard. It is "kept" only when the base states
+    // PASS for the same control id under the same hazard AND the content the statement was made about is unchanged
+    // (description, kind, required, barrier references, barrier type, evidence references). Reusing a control id for new
+    // or changed content, or moving it to another hazard, is a new statement and stays online.
     public static Guid[] NewEffectivenessClaims(RiskAssessmentContent? baseContent, RiskAssessmentContent? captured)
     {
         if (captured?.Hazards == null) return [];
-        var stated = (baseContent?.Hazards ?? []).Where(h => h?.Controls != null).SelectMany(h => h.Controls)
-            .Where(c => c != null && c.Effectiveness == RiskPolicy.Pass).Select(c => c.Id).ToHashSet();
-        return [.. captured.Hazards.Where(h => h?.Controls != null).SelectMany(h => h.Controls)
-            .Where(c => c != null && c.Effectiveness == RiskPolicy.Pass && !stated.Contains(c.Id)).Select(c => c.Id)];
+        var stated = new Dictionary<Guid, (Guid Hazard, RiskControl Control)>();
+        foreach (var h in baseContent?.Hazards ?? [])
+            if (h?.Controls != null)
+                foreach (var c in h.Controls)
+                    if (c != null && c.Effectiveness == RiskPolicy.Pass) stated.TryAdd(c.Id, (h.Id, c));
+        return [.. captured.Hazards.Where(h => h?.Controls != null).SelectMany(h => h.Controls.Where(c => c != null && c.Effectiveness == RiskPolicy.Pass &&
+            !(stated.TryGetValue(c.Id, out var s) && s.Hazard == h.Id && SameStatement(s.Control, c))).Select(c => c.Id))];
     }
+
+    // QA OFF-06 #5: applying a captured copy ("useCaptured") never states a PASS that the CURRENT server copy does not state (the
+    // server may have withdrawn it since the base), nor one the base did not state: the union of both refusals.
+    public static Guid[] ResolutionClaims(RiskAssessmentContent? baseContent, RiskAssessmentContent? captured, RiskAssessmentContent? server) =>
+        [.. NewEffectivenessClaims(baseContent, captured).Union(NewEffectivenessClaims(server, captured))];
+
+    // The content a control effectiveness statement was made about (the owner is not part of it).
+    public static bool SameStatement(RiskControl stated, RiskControl captured) =>
+        stated.Description == captured.Description && stated.Kind == captured.Kind && stated.Required == captured.Required &&
+        (stated.BarrierRefs ?? []).SequenceEqual(captured.BarrierRefs ?? [], StringComparer.Ordinal) && stated.BarrierType == captured.BarrierType &&
+        (stated.EvidenceRefs ?? []).SequenceEqual(captured.EvidenceRefs ?? []);
 
     public static bool IsOfflineOperation(string? value) => value != null && Operations.Contains(value, StringComparer.Ordinal);
 }
