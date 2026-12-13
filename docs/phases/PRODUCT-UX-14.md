@@ -48,3 +48,16 @@ Commit'ler: f1a56317 (backend, migration `20261213105903_RiskAssessmentOffline`)
 | vitest (alt-ajan) risk, offline, çakışma, sync, PTW, i18n, tema | 391/392; tek hata OFF-05 409 metinleriydi, birleşik dalda düzeldi |
 | vitest tam (birleşik d99485eb) | **5113/5113, 360 dosya** |
 | PG `RiskAssessmentOfflineApiTests` | **DEFERRED** |
+
+## Bağımsız QA (13.12, alt-ajan, yazar ≠ inceleyici, HEAD d99485eb)
+Durum ve onay korumaları sağlam. Yeniden doğrulama, idempotens ve SERIALIZABLE davranışı doğru. OFF-05'in kusurları OFF-06'da yok. QA'nın koştuğu testler: Domain 14/14, Persistence 3/3, API 3/3, vitest 25/25.
+
+| # | Bulgu | Durum |
+|---|---|---|
+| 1 | **BLOCKER:** ikinci çevrimdışı düzenleme ilkini sessizce siliyor. Düzenleyici sunucu kopyasından açılıyor; zincirleme koruyucu çakışmayı kaldırdığı için son yazan kazanıyor. | Düzeltme alt-ajanda (13.12 15:30). OFF-05'teki benzeri de kontrol ediliyor. |
+| 2 | **Major:** kaydedilmiş bir çevrimdışı oluşturma kaydı kalıcı öncül sayılıyor ve sahte çakışmalar üretiyor. | Düzeltme alt-ajanda |
+| 3 | **Major:** çevrimdışında yeni PASS (etkin) yasağı aynı kontrol kimliği yeniden kullanılarak aşılabiliyor. | Düzeltme alt-ajanda |
+| 4 | **Major:** reddedilen kayıttaki çevrimdışı emek kayboluyor; kayıt yalnız silinebiliyor. | Düzeltme alt-ajanda |
+| 5 | **Minor:** "kendi kopyamı kullan" sunucunun geri çektiği bir PASS'ı geri getirebiliyor. | Düzeltme alt-ajanda |
+| 6 | **Minor:** komut kutusu etiketsiz ve süresiz; onay kararları yeniden teyit istemiyor. | Düzeltme alt-ajanda |
+| 7 | **Minor:** sonucu belirsiz komut (5xx) kutudan düşüyor. | Düzeltme alt-ajanda |
