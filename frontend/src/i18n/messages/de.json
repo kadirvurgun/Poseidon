@@ -12460,6 +12460,19 @@
     },
     "OfflinePolicyChange_ts_copy": {
       "status": "Die Offline-Richtlinie dieses Moduls hat sich geändert. Erneuern Sie die Offline-Registrierung (erneut vorbereiten), um fortzufahren; eingereihte Datensätze bleiben auf diesem Gerät."
+    },
+    "TrainingTypeSelect_tsx_copy": {
+      "label": "Schulungsart",
+      "choose": "Schulungsart auswählen",
+      "loading": "Schulungsarten werden geladen…",
+      "error": "Schulungsarten konnten nicht geladen werden.",
+      "retry": "Erneut versuchen",
+      "empty": "Es ist noch keine aktive Schulungsart definiert.",
+      "define": "Schulungsarten definieren",
+      "inactive": "Inaktiv",
+      "reviewRequired": "Prüfung erforderlich: Freitext, nicht mit einer Schulungsart des Katalogs verknüpft",
+      "inactiveRefused": "Diese Schulungsart ist inaktiv. Wählen Sie eine aktive Schulungsart.",
+      "recordedText": "Erfasster Text"
     }
   },
   "pairs": {

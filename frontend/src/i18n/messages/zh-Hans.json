@@ -12460,6 +12460,19 @@
     },
     "OfflinePolicyChange_ts_copy": {
       "status": "此模块的离线策略已更改。请续订离线登记（重新准备）以继续；队列中的记录保留在此设备上。"
+    },
+    "TrainingTypeSelect_tsx_copy": {
+      "label": "培训类型",
+      "choose": "选择培训类型",
+      "loading": "正在加载培训类型…",
+      "error": "无法加载培训类型。",
+      "retry": "重试",
+      "empty": "尚未定义任何启用的培训类型。",
+      "define": "定义培训类型",
+      "inactive": "已停用",
+      "reviewRequired": "需要复核：自由文本，未关联到目录中的培训类型",
+      "inactiveRefused": "此培训类型已停用。请选择一个启用的培训类型。",
+      "recordedText": "记录的文本"
     }
   },
   "pairs": {

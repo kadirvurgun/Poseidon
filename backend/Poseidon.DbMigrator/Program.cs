@@ -35,3 +35,14 @@ if (args.Length != 0)
 await using var db = new PoseidonDbContext(SeedImporter.Options(connection, data), Guid.Empty, ActorContext.SeedImport(), administrativeImport: true);
 await db.Database.MigrateAsync();
 Console.WriteLine(data is null ? "Migrations applied; no demo data imported." : "Migrations and synthetic seed import completed.");
+// MD-03 remainder: idempotent link of pre-catalog matrix requirements and HR plan items to the same tenant's training type by exact
+// code, through the audited SaveChanges path under an explicit system actor. Unmatched rows stay unlinked (review required).
+await using (var linkDb = new PoseidonDbContext(SeedImporter.Options(connection), Guid.Empty,
+    new ActorContext("system:training-type-link-backfill", "System", Guid.NewGuid().ToString("D"), Source: "Migration"), administrativeImport: true))
+{
+    await using var linkTransaction = await linkDb.Database.BeginTransactionAsync();
+    var linked = await TrainingTypeLinkBackfill.RunAsync(linkDb);
+    await linkTransaction.CommitAsync();
+    Console.WriteLine($"Training type links: {linked.RequirementsLinked} requirement(s) and {linked.PlanItemsLinked} plan item(s) linked; " +
+        $"{linked.RequirementsUnmatched} requirement(s) and {linked.PlanItemsUnmatched} plan item(s) left for review.");
+}

@@ -64,4 +64,51 @@ public sealed class TrainingTypePolicyTests
         Assert.True(TrainingTypePolicy.CanChangeCode(true, "A", "A"));
         Assert.False(TrainingTypePolicy.CanChangeCode(true, "A", "B"));
     }
+
+    [Fact]
+    [Trait("Requirement", "MD-03")]
+    public void A_new_selection_must_be_an_active_type_of_the_tenant_and_a_record_keeps_its_deactivated_type()
+    {
+        Assert.Null(TrainingTypePolicy.SelectionRejection(new(true, "Active", false)));
+        Assert.Equal("training_type_inactive", TrainingTypePolicy.SelectionRejection(new(true, "Inactive", false)));
+        // The type the record already carries stays valid after deactivation (an existing row is never broken).
+        Assert.Null(TrainingTypePolicy.SelectionRejection(new(true, "Inactive", true)));
+        // Another tenant's type is not found under the tenant filter: unknown, never "inactive" (no existence leak).
+        Assert.Equal("unknown_reference", TrainingTypePolicy.SelectionRejection(new(false, null, false)));
+        Assert.True(TrainingTypePolicy.AppliesTo("TRAINING")); Assert.True(TrainingTypePolicy.AppliesTo("FAMILIARIZATION"));
+        Assert.False(TrainingTypePolicy.AppliesTo("CERTIFICATE")); Assert.False(TrainingTypePolicy.AppliesTo("COMPETENCE")); Assert.False(TrainingTypePolicy.AppliesTo(null));
+        Assert.True(TrainingTypePolicy.CodeMatches(null, "FIC-BST")); Assert.True(TrainingTypePolicy.CodeMatches(" fic-bst ", "FIC-BST"));
+        Assert.False(TrainingTypePolicy.CodeMatches("FIC-OTHER", "FIC-BST"));
+    }
+
+    [Fact]
+    [Trait("Requirement", "MD-03")]
+    public void Backfill_links_only_an_exact_code_of_the_same_tenant_and_never_a_requirement_type_word()
+    {
+        var bst = Guid.NewGuid(); var training = Guid.NewGuid();
+        var tenantCodes = new Dictionary<string, Guid>(StringComparer.Ordinal) { ["FIC-BST"] = bst, ["TRAINING"] = training };
+        Assert.Equal(bst, TrainingTypePolicy.BackfillMatch("FIC-BST", tenantCodes));
+        // Exact: a different case or surrounding space is left for a person to review, never guessed.
+        Assert.Null(TrainingTypePolicy.BackfillMatch("fic-bst", tenantCodes));
+        Assert.Null(TrainingTypePolicy.BackfillMatch(" FIC-BST", tenantCodes));
+        Assert.Null(TrainingTypePolicy.BackfillMatch("FIC-UNKNOWN", tenantCodes));
+        Assert.Null(TrainingTypePolicy.BackfillMatch(null, tenantCodes));
+        // A gap plan item carries the requirement type word as its code; it never links a catalog type of that code.
+        Assert.Null(TrainingTypePolicy.BackfillMatch("TRAINING", tenantCodes));
+        Assert.Null(TrainingTypePolicy.BackfillMatch("FIC-BST", new Dictionary<string, Guid>()));
+    }
+
+    [Fact]
+    [Trait("Requirement", "MD-03")]
+    public void Unlinked_training_text_is_review_required_and_never_shown_as_linked()
+    {
+        var id = Guid.NewGuid();
+        Assert.Equal("Linked", TrainingTypePolicy.MatrixLinkState("TRAINING", id));
+        Assert.Equal("ReviewRequired", TrainingTypePolicy.MatrixLinkState("FAMILIARIZATION", null));
+        Assert.Equal("None", TrainingTypePolicy.MatrixLinkState("CERTIFICATE", null));
+        Assert.Equal("Linked", TrainingTypePolicy.PlanLinkState("FIC-BST", id));
+        Assert.Equal("ReviewRequired", TrainingTypePolicy.PlanLinkState("FIC-BST", null));
+        Assert.Equal("None", TrainingTypePolicy.PlanLinkState(null, null));
+        Assert.Equal("None", TrainingTypePolicy.PlanLinkState("training", null));
+    }
 }

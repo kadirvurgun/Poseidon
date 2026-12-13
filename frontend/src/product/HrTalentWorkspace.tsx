@@ -14,6 +14,8 @@ import { Facts, showDay, showInstant } from './ideas-risk-view'
 import { hrApi, type PersonItem, type PersonLabel } from './hr-api'
 import { positionStates, reviewDecisions, reviewStates, splitRefs, talentApi, trainingStates, type Dashboard, type PositionCatalog, type PositionDefinition, type PositionRevision,
   type QualificationList, type QualificationReview, type TrainingGap, type TrainingItem, type TrainingPlan } from './hr-talent-api'
+import { TrainingTypeLink, TrainingTypeSelect, trainingTypeSelectCopy, useTrainingTypeOptions } from './TrainingTypeSelect'
+import type { TrainingTypeRef } from './training-types-api'
 import './ideas-risk.css'
 import './hr-talent.css'
 
@@ -80,6 +82,7 @@ type Send = Commander['send']
 const refusals: readonly string[] = ['version_conflict', 'separation_of_duties', 'human_actor_required', 'invalid_transition', 'hr_position_code_duplicate', 'hr_position_definition_inactive',
   'hr_training_item_open', 'training_schedule_incomplete', 'validation_failed', 'permission_denied', 'resource_not_found']
 function CommandState({ t, command, offline, onReload }: { t: HrTalentCopy; command: Commander; offline: boolean; onReload: () => void }) {
+  const [language] = useAppLanguage()
   if (offline) return <StateMessage kind="offline" title={t.offline}>{t.offlineText}</StateMessage>
   if (command.busy) return <StateMessage kind="loading" title={t.saving}/>
   const { kind, code } = command.issue
@@ -87,7 +90,8 @@ function CommandState({ t, command, offline, onReload }: { t: HrTalentCopy; comm
   if (kind === 'offline') return <StateMessage kind="warning" title={t.sendUnknown} actions={<Button onClick={command.retry}>{t.retry}</Button>}>{t.sendUnknownText}</StateMessage>
   return <StateMessage kind={kind === 'conflict' ? 'warning' : 'error'} title={t.refused} supportCode={code ?? undefined}
     actions={kind === 'conflict' ? <Button variant="outline" onClick={onReload}>{t.reload}</Button> : undefined}>
-    {code !== null && refusals.includes(code) ? (t as Record<string, string>)['refused_' + code] : t.refusedText}</StateMessage>
+    {code === 'training_type_inactive' ? trainingTypeSelectCopy[language].inactiveRefused
+      : code !== null && refusals.includes(code) ? (t as Record<string, string>)['refused_' + code] : t.refusedText}</StateMessage>
 }
 function ReadState({ t, failed, onRetry }: { t: HrTalentCopy; failed: ApiError | null; onRetry: () => void }) {
   if (!failed) return <StateMessage kind="loading" title={t.loading}/>
@@ -301,13 +305,15 @@ function Training({ t, language, data, route, me, go, busy, send }: ViewProps<Tr
 function TrainingRow({ t, language, item, me, busy, send, onPerson }: { t: HrTalentCopy; language: string; item: TrainingItem; me: string | null; busy: boolean; send: Send; onPerson: () => void }) {
   const [open, setOpen] = useState<'Schedule' | 'Cancel' | 'Complete' | 'Edit' | 'history' | null>(null)
   const [planned, setPlanned] = useState(item.plannedDate ?? ''), [provider, setProvider] = useState(item.provider ?? ''), [completedOn, setCompletedOn] = useState(''), [reason, setReason] = useState('')
-  const [due, setDue] = useState(item.dueDate ?? ''), [title, setTitle] = useState(item.title)
+  const [due, setDue] = useState(item.dueDate ?? ''), [title, setTitle] = useState(item.title), [type, setType] = useState<TrainingTypeRef | null>(item.trainingType)
   const step = (path: 'status' | 'completion' | 'verification', action: string, extra: Record<string, unknown> = {}) =>
     send('POST', `training-plan/${item.id}/${path}`, { expectedVersion: item.version, action, ...extra })
-  const save = () => send('PUT', `training-plan/${item.id}`, { expectedVersion: item.version, requirementCode: item.requirementCode, title: orNull(title), dueDate: orNull(due), plannedDate: orNull(planned), provider: orNull(provider) })
+  // MD-03: the edit replaces the item with its training type; without a chosen type the recorded code text is kept as it was.
+  const save = () => send('PUT', `training-plan/${item.id}`, { expectedVersion: item.version, requirementCode: type ? null : item.requirementCode, ...type ? { trainingTypeId: type.id } : {},
+    title: orNull(title), dueDate: orNull(due), plannedDate: orNull(planned), provider: orNull(provider) })
   const cells: ReactNode = <>
     <td><Button variant="link" onClick={onPerson}>{personName(t, item.person)}</Button></td>
-    <td>{item.title}{item.requirementCode && <small> · {item.requirementCode}</small>}<br/><Status t={t} prefix="tst_" code={item.state}/> <Status t={t} prefix="tl_" code={item.timeliness}/></td>
+    <td>{item.title}{(item.trainingType || item.requirementCode) && <small> · <TrainingTypeLink type={item.trainingType} state={item.trainingTypeState} text={item.requirementCode}/></small>}<br/><Status t={t} prefix="tst_" code={item.state}/> <Status t={t} prefix="tl_" code={item.timeliness}/></td>
     <td>{showDay(language, item.dueDate) ?? t.notRecorded}</td><td>{showDay(language, item.plannedDate) ?? t.notRecorded}</td><td>{item.provider ?? t.notRecorded}</td>
     <td>{item.completedOn ? showDay(language, item.completedOn) : t.notCompleted}</td><td><Status t={t} prefix="ver_" code={item.verificationState}/></td>
     <td><Status t={t} prefix="fit_" code={item.fitnessForDuty}/></td></>
@@ -330,7 +336,8 @@ function TrainingRow({ t, language, item, me, busy, send, onPerson }: { t: HrTal
             else step('status', 'Cancel', { reason: orNull(reason) })
             setOpen(null) }}>
           <EnterpriseFormGrid>
-            {open === 'Edit' && <><Input id={`tp-title-${item.id}`} label={t.titleField} value={title} onChange={setTitle} required/><Input id={`tp-due-${item.id}`} label={t.dueDate} type="date" value={due} onChange={setDue}/></>}
+            {open === 'Edit' && <><Input id={`tp-title-${item.id}`} label={t.titleField} value={title} onChange={setTitle} required/><Input id={`tp-due-${item.id}`} label={t.dueDate} type="date" value={due} onChange={setDue}/>
+              <TrainingTypeField id={`tp-type-${item.id}`} value={type} current={item.trainingType} onChange={setType}/></>}
             {(open === 'Edit' || open === 'Schedule') && <><Input id={`tp-planned-${item.id}`} label={t.plannedDate} type="date" value={planned} onChange={setPlanned}/><Input id={`tp-provider-${item.id}`} label={t.provider} value={provider} onChange={setProvider}/></>}
             {open === 'Complete' && <Input id={`tp-done-${item.id}`} label={t.completedOn} type="date" value={completedOn} onChange={setCompletedOn} required/>}
             {open === 'Cancel' && <Input id={`tp-reason-${item.id}`} label={t.reason} value={reason} onChange={setReason} required/>}
@@ -346,16 +353,23 @@ function TrainingRow({ t, language, item, me, busy, send, onPerson }: { t: HrTal
 // Scheduling needs a planned date and a provider on the item (server rule): without them the Schedule button first opens the form that
 // saves both on the item; the Schedule step itself is sent only when both are already recorded.
 
+// MD-03: the training type comes from the tenant catalog (Active types only for a new choice), never typed as a free code.
+function TrainingTypeField({ id, value, current, onChange }: { id: string; value: TrainingTypeRef | null; current: TrainingTypeRef | null; onChange: (type: TrainingTypeRef | null) => void }) {
+  const options = useTrainingTypeOptions()
+  return <TrainingTypeSelect id={id} value={value?.id ?? ''} current={current} options={options} onChange={onChange}/>
+}
+
 function TrainingForm({ t, gap, vessel, busy, onCancel, send }: { t: HrTalentCopy; gap: TrainingGap | null; vessel: string | null; busy: boolean; onCancel: () => void; send: Send }) {
-  const [person, setPerson] = useState<string | null>(gap?.personId ?? null), [title, setTitle] = useState(gap ? gap.reference : ''), [code, setCode] = useState(gap?.reference ?? '')
+  const [person, setPerson] = useState<string | null>(gap?.personId ?? null), [title, setTitle] = useState(gap ? gap.reference : ''), [type, setType] = useState<TrainingTypeRef | null>(null)
   const [due, setDue] = useState(''), [planned, setPlanned] = useState(''), [provider, setProvider] = useState('')
   const ready = person !== null && title.trim() !== ''
   return <form className="ir-panel" aria-label={t.newItem} onSubmit={e => { e.preventDefault(); if (ready) send('POST', 'training-plan', { personId: person, vesselId: gap ? vessel : null,
-    requirementId: gap?.requirementId ?? null, requirementCode: orNull(code), title: orNull(title), dueDate: orNull(due), plannedDate: orNull(planned), provider: orNull(provider) }) }}>
+    // A gap item keeps the matrix reference as its code (the server links the requirement's own training type); a chosen type gives its code.
+    requirementId: gap?.requirementId ?? null, requirementCode: type ? null : gap?.reference ?? null, ...type ? { trainingTypeId: type.id } : {}, title: orNull(title), dueDate: orNull(due), plannedDate: orNull(planned), provider: orNull(provider) }) }}>
     {gap ? <p>{t.person}: <strong>{personName(t, gap.person)}</strong> · {t.source}: {t.src_MatrixGap}</p> : <PersonPicker t={t} value={person} onChange={setPerson}/>}
     <EnterpriseFormGrid>
       <Input id="tp-new-title" label={t.titleField} value={title} onChange={setTitle} required/>
-      <Input id="tp-new-code" label={t.requirementCode} value={code} onChange={setCode}/>
+      <TrainingTypeField id="tp-new-type" value={type} current={null} onChange={setType}/>
       <Input id="tp-new-due" label={t.dueDate} type="date" value={due} onChange={setDue}/>
       <Input id="tp-new-planned" label={t.plannedDate} type="date" value={planned} onChange={setPlanned}/>
       <Input id="tp-new-provider" label={t.provider} value={provider} onChange={setProvider}/>

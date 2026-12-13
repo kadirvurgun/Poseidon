@@ -53,3 +53,23 @@ QA engelleyici bir sorun bulmadı. Denetim kodlarının hepsi kayıtlı. Kiracı
 | 9 | Bilgi notu (`btrim` yalnız boşluk kırpıyor) | Değişiklik yok |
 
 Doğrulama (gerçek): build 0 hata; Domain `TrainingTypePolicyTests` 3/3; API `EndpointProfileRegistry` ve `S1AuditedWriteArchitecture` 7/7; `test_i18n_untranslated` OK; tsc ve eslint temiz; vitest TrainingType, i18n ve request-problem 94/94 (6/6 dahil, güncellenen test ile).
+
+## MD-03 kalan iş — katalogdan seçim ve RESTRICT yabancı anahtar (13.12.2026)
+Durum: **AUTHORED + yerel hedefli testler geçti**. PG entegrasyon testleri DEFERRED (Docker yok). Bağımsız QA yapılmadı.
+- **Şema** (migration `20261213190641_TrainingTypeReferences`, tek migration): `crew.CompetenceRequirements.TrainingTypeId` ve `hr.TrainingPlanItems.TrainingTypeId` (nullable). Kiracı bileşik FK `(TenantId, TrainingTypeId) → core.TrainingTypes(TenantId, Id)`, ON DELETE RESTRICT (MD-02 gemi sınıflandırma kalıbı). Matriste yalnız TRAINING/FAMILIARIZATION gereksinimi tip taşıyabilir (`CK_CrewCompetenceRequirement_TrainingType`).
+- **Sunucu kuralı:** Yeni seçim kiracının **aktif** tipi olmalı. Pasif tip yeni seçimde 409 `training_type_inactive` (SecurityEventCodes'a kayıtlı, 17 dil). Kaydın zaten taşıdığı pasif tip düzenlemede korunur. Başka kiracının tipi bulunmaz (400, varlık sızdırmaz). Tip seçilince kod metni tipin kodudur; farklı metin 400. Kullanımdaki tipin silinmesi önce kontrolle, yarışta FK ile 409 `resource_in_use`.
+- **Geçiş (backfill):** `TrainingTypeLinkBackfill`, DbMigrator her çalıştığında, denetimli SaveChanges ile (sistem aktörü `system:training-type-link-backfill`) bağlanmamış satırları aynı kiracıda **tam kod eşleşmesiyle** bağlar. Eşleşmeyen satır bağlanmaz, "İnceleme gerekli" görünür; katalog kaydı uydurulmaz. İdempotent; revizyon değişmez. Kapalı plan kalemine yalnız bu bağlama izinlidir.
+- **Uyumluluk:** API serbest metni hâlâ kabul eder (eski istemciler). Bu satırlar `ReviewRequired` durumunda gösterilir. Ekranlar yalnız katalogdan seçer. Yeni matris eğitim satırı tip seçmeden kaydedilemez.
+- **Web:** Ortak `TrainingTypeSelect` (tüm sayfalar, kod sırası, yükleniyor/boş/hata+yeniden dene, pasif tip "(Pasif)"). İK eğitim planı ve yetkinlik matrisi formları bu seçimi kullanır.
+
+| Kontrol | Sonuç |
+|---|---|
+| `dotnet build Poseidon.slnx -c Release` | 0 hata, 0 uyarı |
+| Domain `TrainingTypePolicyTests` | 6/6 |
+| Persistence `TrainingTypeFixture`, `MigrationIdOrdering`, `ApiSecurityAuditLiteralCode`, `FleetClassificationFixture` | 20/20 |
+| API `EndpointProfileRegistry`, `S1AuditedWriteArchitecture`, `SerializableTransactionGuard` | 9/9 |
+| `has-pending-model-changes` | değişiklik yok |
+| OpenAPI + `api.d.ts` yeniden üretimi | yalnız yeni alanlar |
+| tsc, eslint (değişen dosyalar) | temiz |
+| vitest TrainingTypeSelect, HrTalent, CrewCompliance, TrainingTypeWorkspace, i18n | 115/115 |
+| PG `TrainingTypeReferenceTests` (3) | AUTHORED, **DEFERRED** |

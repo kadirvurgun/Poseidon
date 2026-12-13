@@ -172,6 +172,7 @@
       "requisition_already_open": "An open requisition already exists for this item.",
       "resource_in_use": "The resource (equipment, person) is in use elsewhere at this time.",
       "code_in_use": "The record is in use; its code cannot be changed.",
+      "training_type_inactive": "Tämä koulutustyyppi ei ole käytössä. Valitse käytössä oleva koulutustyyppi.",
       "review_campaign_open": "An open review campaign already exists.",
       "review_scope_mismatch": "The review scope does not match the vessel type (tug / other).",
       "risk_acknowledgement_exists": "This risk has already been acknowledged.",

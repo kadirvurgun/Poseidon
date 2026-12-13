@@ -12460,6 +12460,19 @@
     },
     "OfflinePolicyChange_ts_copy": {
       "status": "Tämän moduulin offline-käytäntö muuttui. Uusi offline-rekisteröinti (valmistele uudelleen) jatkaaksesi; jonossa olevat tietueet säilyvät tällä laitteella."
+    },
+    "TrainingTypeSelect_tsx_copy": {
+      "label": "Koulutustyyppi",
+      "choose": "Valitse koulutustyyppi",
+      "loading": "Ladataan koulutustyyppejä…",
+      "error": "Koulutustyyppejä ei voitu ladata.",
+      "retry": "Yritä uudelleen",
+      "empty": "Aktiivista koulutustyyppiä ei ole vielä määritetty.",
+      "define": "Määritä koulutustyypit",
+      "inactive": "Ei käytössä",
+      "reviewRequired": "Tarkistus tarvitaan: vapaa teksti, ei linkitetty luettelon koulutustyyppiin",
+      "inactiveRefused": "Tämä koulutustyyppi ei ole käytössä. Valitse käytössä oleva koulutustyyppi.",
+      "recordedText": "Tallennettu teksti"
     }
   },
   "pairs": {

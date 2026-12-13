@@ -1,5 +1,6 @@
 import { ApiError, request } from './api'
 import { isGuid } from './identifiers'
+import { isTrainingTypeLinkState, isTrainingTypeRef, type TrainingTypeLinkState, type TrainingTypeRef } from './training-types-api'
 import type { components } from '../generated/api'
 
 // S7 WP-A (DEV-048/049/050) consumer contract. Generated shapes plus defensive decoders:
@@ -21,7 +22,9 @@ export type CertificateRegister = Omit<S['CrewCertificateRegister'], 'items'> & 
 export type VerificationView = S['CrewCredentialVerificationView']
 export const requirementTexts = ['requiredLevel', 'renewalRule', 'regulatoryReference', 'companyStandardReference', 'owner', 'effectiveFrom', 'effectiveTo', 'notes'] as const
 export type RequirementTexts = Record<(typeof requirementTexts)[number], string | null>
-export type Requirement = S['CrewCompetenceMatrix']['items'][number] & RequirementTexts
+// MD-03: the catalog training type of a TRAINING/FAMILIARIZATION requirement (null when none is linked) and its link state.
+export type Requirement = Omit<S['CrewCompetenceMatrix']['items'][number], 'trainingType' | 'trainingTypeState'> & RequirementTexts &
+  { trainingType: TrainingTypeRef | null; trainingTypeState: TrainingTypeLinkState }
 export type CompetenceMatrix = Omit<S['CrewCompetenceMatrix'], 'items'> & { items: Requirement[] }
 export type EvidenceLink = { kind: 'EVIDENCE' | 'CONTROLLED_DOCUMENT'; id: string; revision: number }
 export const recordTexts = ['currentLevel', 'assessmentMethod', 'objectiveEvidence', 'developmentAction', 'notes'] as const
@@ -29,7 +32,7 @@ export type RecordTexts = Record<(typeof recordTexts)[number], string | null>
 export type CompetenceRecord = S['CrewCompetenceView']['records'][number] & RecordTexts & { evidence: EvidenceLink | null; evidenceLabel: string | null; assessorName: string | null }
 export type CompetenceView = Omit<S['CrewCompetenceView'], 'records' | 'requirements' | 'evidenceOptions'> & { records: CompetenceRecord[]; requirements: { id: string; positionId: string; requirementType: string; reference: string }[]
   evidenceOptions: (EvidenceLink & { label: string })[] }
-export type RequirementCommand = S['CrewCompetenceRequirementCommand'] & Partial<RequirementTexts>
+export type RequirementCommand = S['CrewCompetenceRequirementCommand'] & Partial<RequirementTexts> & { trainingTypeId?: string }
 export type RecordCommand = S['CrewCompetenceRecordCommand'] & Partial<RecordTexts> & { evidence?: EvidenceLink }
 // Read by the existing certificate endpoint of one crew member, which audits who opened the details.
 export type CredentialDetail = { number: string | null; issuer: string | null; limitations: string | null; country: string | null; stcw: string | null }
@@ -45,9 +48,18 @@ const texts = (v: Record<string, unknown>, keys: readonly string[]) => keys.ever
 // A name may appear only when the server says that it is visible.
 const person = (v: Record<string, unknown>) => nameStates.includes(v.nameState as (typeof nameStates)[number]) && texts(v, ['displayName', 'positionCode', 'rank']) && (v.nameState === 'Visible') === (v.displayName !== null)
 const link = (v: unknown): v is EvidenceLink => obj(v) && (v.kind === 'EVIDENCE' || v.kind === 'CONTROLLED_DOCUMENT') && isGuid(v.id) && Number.isSafeInteger(v.revision) && (v.revision as number) > 0
+export const trainingRequirementTypes: readonly string[] = ['TRAINING', 'FAMILIARIZATION']
+// A server without the MD-03 link answers no state: an unlinked training requirement is then review required, never "linked".
+function withTrainingType(r: Record<string, unknown>) {
+  const type = r.trainingType ?? null
+  if (type !== null && !isTrainingTypeRef(type)) throw invalid()
+  const state = r.trainingTypeState ?? (type ? 'Linked' : trainingRequirementTypes.includes(r.requirementType as string) ? 'ReviewRequired' : 'None')
+  if (!isTrainingTypeLinkState(state) || (state === 'Linked') !== (type !== null)) throw invalid()
+  return { ...r, trainingType: type, trainingTypeState: state }
+}
 export function decodeMatrix(v: unknown): CompetenceMatrix {
   if (!obj(v) || !Array.isArray(v.items) || typeof v.canWrite !== 'boolean' || !v.items.every(r => obj(r) && isGuid(r.id) && isGuid(r.positionId) && texts(r, requirementTexts))) throw invalid()
-  return v as unknown as CompetenceMatrix
+  return { ...v, items: (v.items as Record<string, unknown>[]).map(withTrainingType) } as unknown as CompetenceMatrix
 }
 export function decodeCompetence(v: unknown): CompetenceView {
   if (!obj(v) || !Array.isArray(v.records) || !Array.isArray(v.requirements) || !Array.isArray(v.evidenceOptions) ||

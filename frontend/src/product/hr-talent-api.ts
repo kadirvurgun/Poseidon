@@ -1,6 +1,7 @@
 import { request } from './api'
 import { calendar } from './date-validation'
 import { arr, bool, decodeHr, guid, int, labelShape, nul, one, rec, text, time, type Check, type PersonLabel } from './hr-api'
+import { isTrainingTypeRef, trainingTypeLinkStates, type TrainingTypeLinkState, type TrainingTypeRef } from './training-types-api'
 
 // HR-PARTIAL-SCREENS-20261207: closed client contract of /api/v1/hr/position-definitions, /training-plan, /qualification-reviews and
 // /dashboard. An unknown state, an extra member or a decision without a named reviewer is a contract failure (502), never coerced.
@@ -47,7 +48,9 @@ export type TrainingEvent = { revision: number; action: typeof trainingActions[n
 export type TrainingItem = { id: string; personId: string; person: PersonLabel | null; vesselId: string | null; requirementId: string | null; requirementCode: string | null; title: string
   source: typeof trainingSources[number]; dueDate: string | null; plannedDate: string | null; provider: string | null; state: typeof trainingStates[number]; completedOn: string | null
   verificationState: typeof verificationStates[number]; verifiedAt: string | null; fitnessForDuty: 'NotDecidedHere'; timeliness: typeof timeliness[number]; revision: number; version: number
-  allowedActions: ('Edit' | 'Schedule' | 'Cancel' | 'Complete' | 'Verify')[]; history: TrainingEvent[] }
+  allowedActions: ('Edit' | 'Schedule' | 'Cancel' | 'Complete' | 'Verify')[]; history: TrainingEvent[]
+  // MD-03: the catalog training type (null when none is linked) and whether a free-text code needs a person's review.
+  trainingType: TrainingTypeRef | null; trainingTypeState: TrainingTypeLinkState }
 export type TrainingGap = { personId: string; person: PersonLabel | null; assignmentId: string; requirementId: string; requirementType: string; reference: string; positionCode: string | null
   reason: typeof gapReasons[number] }
 export type TrainingPlan = { items: TrainingItem[]; truncated: boolean; gapState: typeof gapStates[number]; gaps: TrainingGap[]; gapsTruncated: boolean; today: string; capabilities: TalentCapabilities }
@@ -55,7 +58,8 @@ const itemShape = rec<TrainingItem>({ id: guid, personId: guid, person: nul(labe
   source: one(trainingSources), dueDate: nul(day), plannedDate: nul(day), provider: nul(text), state: one(trainingStates), completedOn: nul(day),
   verificationState: one(verificationStates), verifiedAt: nul(time), fitnessForDuty: one(['NotDecidedHere'] as const), timeliness: one(timeliness), revision: int, version: int,
   allowedActions: actions(['Edit', 'Schedule', 'Cancel', 'Complete', 'Verify'] as const),
-  history: arr(rec<TrainingEvent>({ revision: int, action: one(trainingActions), state: one(trainingStates), verificationState: one(verificationStates), reason: nul(text), actorId: text, recordedAt: time }), 200) })
+  history: arr(rec<TrainingEvent>({ revision: int, action: one(trainingActions), state: one(trainingStates), verificationState: one(verificationStates), reason: nul(text), actorId: text, recordedAt: time }), 200),
+  trainingType: nul(isTrainingTypeRef as Check<TrainingTypeRef>), trainingTypeState: one(trainingTypeLinkStates) })
 const planShape = rec<TrainingPlan>({ items: arr(itemShape, 500), truncated: bool, gapState: one(gapStates),
   gaps: arr(rec<TrainingGap>({ personId: guid, person: nul(labelShape), assignmentId: guid, requirementId: guid, requirementType: text, reference: text, positionCode: nul(text), reason: one(gapReasons) }), 500),
   gapsTruncated: bool, today: day, capabilities })

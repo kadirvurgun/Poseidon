@@ -12460,6 +12460,19 @@
     },
     "OfflinePolicyChange_ts_copy": {
       "status": "La política sin conexión de este módulo cambió. Renueve la inscripción sin conexión (prepare de nuevo) para continuar; los registros en cola permanecen en este dispositivo."
+    },
+    "TrainingTypeSelect_tsx_copy": {
+      "label": "Tipo de formación",
+      "choose": "Elija un tipo de formación",
+      "loading": "Cargando tipos de formación…",
+      "error": "No se pudieron cargar los tipos de formación.",
+      "retry": "Reintentar",
+      "empty": "Aún no hay ningún tipo de formación activo definido.",
+      "define": "Definir tipos de formación",
+      "inactive": "Inactivo",
+      "reviewRequired": "Revisión necesaria: texto libre, no vinculado a un tipo de formación del catálogo",
+      "inactiveRefused": "Este tipo de formación está inactivo. Elija un tipo de formación activo.",
+      "recordedText": "Texto registrado"
     }
   },
   "pairs": {

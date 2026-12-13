@@ -12460,6 +12460,19 @@
     },
     "OfflinePolicyChange_ts_copy": {
       "status": "Bu modülün çevrimdışı politikası değişti. Devam etmek için çevrimdışı kaydı yenileyin (yeniden hazırlayın); kuyruktaki kayıtlar bu cihazda kalır."
+    },
+    "TrainingTypeSelect_tsx_copy": {
+      "label": "Eğitim tipi",
+      "choose": "Bir eğitim tipi seçin",
+      "loading": "Eğitim tipleri yükleniyor…",
+      "error": "Eğitim tipleri yüklenemedi.",
+      "retry": "Tekrar dene",
+      "empty": "Henüz tanımlı aktif eğitim tipi yok.",
+      "define": "Eğitim tiplerini tanımla",
+      "inactive": "Pasif",
+      "reviewRequired": "İnceleme gerekli: serbest metin, katalogdaki bir eğitim tipine bağlı değil",
+      "inactiveRefused": "Bu eğitim tipi pasif. Aktif bir eğitim tipi seçin.",
+      "recordedText": "Kayıtlı metin"
     }
   },
   "pairs": {

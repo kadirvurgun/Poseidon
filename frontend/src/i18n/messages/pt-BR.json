@@ -12460,6 +12460,19 @@
     },
     "OfflinePolicyChange_ts_copy": {
       "status": "A política offline deste módulo mudou. Renove o registro offline (prepare novamente) para continuar; os registros na fila permanecem neste dispositivo."
+    },
+    "TrainingTypeSelect_tsx_copy": {
+      "label": "Tipo de treinamento",
+      "choose": "Escolha um tipo de treinamento",
+      "loading": "Carregando tipos de treinamento…",
+      "error": "Não foi possível carregar os tipos de treinamento.",
+      "retry": "Tentar novamente",
+      "empty": "Ainda não há nenhum tipo de treinamento ativo definido.",
+      "define": "Definir tipos de treinamento",
+      "inactive": "Inativo",
+      "reviewRequired": "Revisão necessária: texto livre, não vinculado a um tipo de treinamento do catálogo",
+      "inactiveRefused": "Este tipo de treinamento está inativo. Escolha um tipo de treinamento ativo.",
+      "recordedText": "Texto registrado"
     }
   },
   "pairs": {

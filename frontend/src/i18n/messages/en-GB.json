@@ -12460,6 +12460,19 @@
     },
     "OfflinePolicyChange_ts_copy": {
       "status": "The offline policy of this module changed. Renew the offline enrollment (prepare again) to continue; queued records stay on this device."
+    },
+    "TrainingTypeSelect_tsx_copy": {
+      "label": "Training type",
+      "choose": "Choose a training type",
+      "loading": "Loading training types…",
+      "error": "Training types could not be loaded.",
+      "retry": "Try again",
+      "empty": "No active training type is defined yet.",
+      "define": "Define training types",
+      "inactive": "Inactive",
+      "reviewRequired": "Review required: free text, not linked to a catalogue training type",
+      "inactiveRefused": "This training type is inactive. Choose an active training type.",
+      "recordedText": "Recorded text"
     }
   },
   "pairs": {

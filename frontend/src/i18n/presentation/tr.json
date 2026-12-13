@@ -172,6 +172,7 @@
       "requisition_already_open": "Bu kalem için açık bir talep zaten var.",
       "resource_in_use": "Kaynak (ekipman, kişi) bu sırada başka bir işte kullanılıyor.",
       "code_in_use": "Bu kayıt kullanımda; kodu değiştirilemez.",
+      "training_type_inactive": "Bu eğitim tipi pasif. Aktif bir eğitim tipi seçin.",
       "review_campaign_open": "Açık bir gözden geçirme kampanyası zaten var.",
       "review_scope_mismatch": "Gözden geçirme kapsamı gemi türüyle uyuşmuyor (römorkör / diğer).",
       "risk_acknowledgement_exists": "Bu risk zaten onaylanmış (okundu olarak işaretlenmiş).",

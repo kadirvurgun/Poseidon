@@ -20032,6 +20032,8 @@ export interface components {
             /** Format: date */
             effectiveTo?: null | string;
             notes?: null | string;
+            /** Format: uuid */
+            trainingTypeId?: null | string;
         };
         CrewCompetenceRequirementDto: {
             /** Format: uuid */
@@ -20068,6 +20070,8 @@ export interface components {
             /** Format: date */
             effectiveTo: null | string;
             notes: null | string;
+            trainingType: null | components["schemas"]["TrainingTypeRefDto"];
+            trainingTypeState: string;
         };
         CrewCompetenceSignOffCommand: {
             /** Format: int64 */
@@ -25356,6 +25360,8 @@ export interface components {
             dueDate: null | string;
             plannedDate: null | string;
             provider: null | string;
+            /** Format: uuid */
+            trainingTypeId?: null | string;
         };
         HrTrainingPlanDto: {
             items: components["schemas"]["HrTrainingPlanItemDto"][];
@@ -25395,6 +25401,8 @@ export interface components {
             version: number;
             allowedActions: string[];
             history: components["schemas"]["HrTrainingEventDto"][];
+            trainingType: null | components["schemas"]["TrainingTypeRefDto"];
+            trainingTypeState: string;
         };
         HrTrainingPlanStepCommand: {
             /** Format: uint32 */
@@ -25411,6 +25419,8 @@ export interface components {
             dueDate: null | string;
             plannedDate: null | string;
             provider: null | string;
+            /** Format: uuid */
+            trainingTypeId?: null | string;
         };
         HrTransferCreateCommand: {
             /** Format: uuid */
@@ -36010,6 +36020,13 @@ export interface components {
             limit: number;
             /** Format: int32 */
             total: number;
+        };
+        TrainingTypeRefDto: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            status: string;
         };
         TrainingTypeStatusCommand: {
             status: null | string;

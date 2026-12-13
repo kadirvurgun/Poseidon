@@ -114,6 +114,8 @@ public static class SecurityEventCodes
         "transition_not_allowed",
         // MD-03 training types: the code of a referenced type cannot change (text references would break).
         "code_in_use",
+        // MD-03 remainder: a deactivated training type chosen anew on a matrix requirement or HR training plan item.
+        "training_type_inactive",
         "Unauthenticated", "acknowledgment_role_required", "assignment_policy_denied", "attestation_authority_changed",
         "attestation_policy_mismatch", "authoritative_evaluation_unavailable", "catalog_authority_changed", "catalog_version_reused",
         "catalog_incomplete", "invalid_transition", "command_outcome_withheld",

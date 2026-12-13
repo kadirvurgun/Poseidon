@@ -12460,6 +12460,19 @@
     },
     "OfflinePolicyChange_ts_copy": {
       "status": "Offline politika tohto modulu sa zmenila. Na pokračovanie obnovte offline registráciu (pripravte znova); záznamy vo fronte zostávajú v tomto zariadení."
+    },
+    "TrainingTypeSelect_tsx_copy": {
+      "label": "Typ školenia",
+      "choose": "Vyberte typ školenia",
+      "loading": "Načítavajú sa typy školení…",
+      "error": "Typy školení sa nepodarilo načítať.",
+      "retry": "Skúsiť znova",
+      "empty": "Zatiaľ nie je definovaný žiadny aktívny typ školenia.",
+      "define": "Definovať typy školení",
+      "inactive": "Neaktívny",
+      "reviewRequired": "Vyžaduje kontrolu: voľný text, neprepojený s typom školenia z katalógu",
+      "inactiveRefused": "Tento typ školenia je neaktívny. Vyberte aktívny typ školenia.",
+      "recordedText": "Zaznamenaný text"
     }
   },
   "pairs": {

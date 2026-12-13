@@ -74,4 +74,39 @@ public static partial class TrainingTypePolicy
     public static bool CanDelete(bool referenced) => !referenced;
     // Matrix requirements and plan items refer to a training type by its code: a referenced type keeps its code.
     public static bool CanChangeCode(bool referenced, string currentCode, string newCode) => !referenced || currentCode == newCode;
+
+    // ---- MD-03 remainder: choosing a catalog type on a competence matrix requirement or an HR training plan item ----
+    public const string InactiveSelection = "training_type_inactive";
+    public const string UnknownReference = "unknown_reference";
+    public const string CodeMismatch = "training_type_code_mismatch";
+    // Link state shown with a matrix requirement or a plan item: Linked to a catalog type; ReviewRequired when it names a training
+    // by free text only (a person must choose the catalog type, nothing is invented); None when no training type applies.
+    public const string Linked = "Linked", ReviewRequired = "ReviewRequired", NotApplicable = "None";
+
+    // Only training and familiarization requirements of the matrix name a training type.
+    public static bool AppliesTo(string? requirementType) => requirementType is CrewRequirementTypes.Training or CrewRequirementTypes.Familiarization;
+
+    // A new selection must be a type of the caller's tenant (Found) that is Active. The type a record already carries (Current) stays
+    // valid after it was deactivated, so an existing row keeps it; it is never offered for a new selection.
+    public static string? SelectionRejection(TrainingTypeChoice choice) =>
+        !choice.Found ? UnknownReference : !choice.Current && choice.Status != Active ? InactiveSelection : null;
+
+    // With a chosen type the stored code text is the type's code; a different text sent with it is refused rather than overwritten.
+    public static bool CodeMatches(string? text, string typeCode) =>
+        string.IsNullOrWhiteSpace(text) || string.Equals(text.Trim(), typeCode, StringComparison.OrdinalIgnoreCase);
+
+    // Backfill of rows written before the link existed: an exact (ordinal, untransformed) code of a catalog type of the same tenant.
+    // Anything else stays unlinked and is shown as ReviewRequired; a catalog entry is never created for it.
+    // A plan item made from a matrix gap carries the requirement TYPE word ("TRAINING", ...) as its code; that is never a type code.
+    public static Guid? BackfillMatch(string? text, IReadOnlyDictionary<string, Guid> tenantCodes) =>
+        text == null || CrewRequirementTypes.All.Contains(text) ? null : tenantCodes.TryGetValue(text, out var id) ? id : null;
+
+    public static string MatrixLinkState(string requirementType, Guid? trainingTypeId) =>
+        trainingTypeId != null ? Linked : AppliesTo(requirementType) ? ReviewRequired : NotApplicable;
+    public static string PlanLinkState(string? requirementCode, Guid? trainingTypeId) =>
+        trainingTypeId != null ? Linked : requirementCode != null && !CrewRequirementTypes.All.Contains(requirementCode.Trim().ToUpperInvariant()) ? ReviewRequired : NotApplicable;
 }
+
+// The chosen training type as read under the tenant scope: Found=false for an id that is not the tenant's.
+// Current=true when the record already carries this type.
+public sealed record TrainingTypeChoice(bool Found, string? Status, bool Current);

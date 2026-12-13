@@ -28,7 +28,12 @@ const person = { id: other, displayName: 'FICTIONAL Deniz Yilmaz', nameState: 'V
 const item = (over: Record<string, unknown> = {}) => ({ id: id(10), personId: other, person, vesselId: null, requirementId: null, requirementCode: 'FIC-BST', title: 'FICTIONAL basic safety refresher',
   source: 'Manual', dueDate: '2026-12-01', plannedDate: null, provider: null, state: 'Completed', completedOn: '2026-12-02', verificationState: 'NotVerified', verifiedAt: null,
   fitnessForDuty: 'NotDecidedHere', timeliness: 'Closed', revision: 2, version: 7, allowedActions: ['Verify'],
-  history: [{ revision: 2, action: 'Complete', state: 'Completed', verificationState: 'NotVerified', reason: null, actorId: other, recordedAt: at }], ...over })
+  history: [{ revision: 2, action: 'Complete', state: 'Completed', verificationState: 'NotVerified', reason: null, actorId: other, recordedAt: at }],
+  trainingType: null, trainingTypeState: 'ReviewRequired', ...over })
+// MD-03: the tenant training type catalog the plan chooses from (FICTIONAL), one Active and one deactivated type.
+const trainingType = (n: number, code: string, status: 'Active' | 'Inactive') => ({ id: id(n), code, name: `FICTIONAL ${code} course`, category: 'Company', validityMonths: null, notes: null,
+  status, statusChangedAt: status === 'Inactive' ? at : null, statusReason: status === 'Inactive' ? 'FICTIONAL retired' : null, revision: 1, version: 2, canManage: false, canDelete: false })
+const catalog = { items: [trainingType(50, 'FIC-BST', 'Active'), trainingType(51, 'FIC-OLD', 'Inactive')], offset: 0, limit: 100, total: 2 }
 const plan = (over: Record<string, unknown> = {}) => ({ items: [item()], truncated: false, gapState: 'NotPermitted', gaps: [], gapsTruncated: false, today: '2026-12-07', capabilities: caps(), ...over })
 const review = (over: Record<string, unknown> = {}) => ({ id: id(20), personId: other, person, vesselId: null, positionDefinitionId: null, positionCode: null, subject: 'FICTIONAL second officer suitability',
   state: 'Open', openedBy: other, openedAt: at, revision: 1, version: 3, allowedActions: ['Decide'], decisions: [], authority: 'HumanDecisionOnly', ...over })
@@ -89,6 +94,45 @@ describe('HR talent screens', () => {
     await user.type(screen.getByLabelText('Planned date'), '2026-12-20'); await user.type(screen.getByLabelText('Provider'), 'FICTIONAL academy')
     await user.click(save)
     expect(sent[0]).toMatchObject({ method: 'PUT', path: `hr/training-plan/${id(10)}`, body: { expectedVersion: 7, plannedDate: '2026-12-20', provider: 'FICTIONAL academy' } })
+  })
+
+  it('MD-03: plans a gap with a training type chosen from the active catalog only, never a typed code', async () => {
+    const gap = { personId: other, person, assignmentId: id(40), requirementId: id(41), requirementType: 'TRAINING', reference: 'FIC-BST', positionCode: 'FIC.AB', reason: 'NoRecord' }
+    const sent = serve('/app/training-plan', route => route === 'hr/training-plan' ? plan({ items: [], gapState: 'Value', gaps: [gap] })
+      : route.startsWith('training-types?') ? catalog : undefined), user = userEvent.setup()
+    render(<HrTalentWorkspace/>)
+    await user.click(await screen.findByRole('button', { name: 'Put on the plan' }))
+    expect(screen.queryByLabelText('Requirement code')).toBeNull()
+    const select = screen.getByLabelText('Training type')
+    await vi.waitFor(() => expect(select).toBeEnabled())
+    const offered = within(select).getAllByRole('option').map(o => o.textContent)
+    expect(offered).toEqual(['Choose a training type', 'FIC-BST · FICTIONAL FIC-BST course'])
+    await user.selectOptions(select, id(50))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(sent[0]).toMatchObject({ method: 'POST', path: 'hr/training-plan', body: { personId: other, requirementId: id(41), requirementCode: null, trainingTypeId: id(50) } })
+  })
+
+  it('MD-03: shows a deactivated linked type as inactive, free text as review required, and explains an inactive refusal', async () => {
+    const linked = item({ state: 'Planned', completedOn: null, timeliness: 'OnTrack', allowedActions: ['Edit'], requirementCode: 'FIC-OLD', trainingTypeState: 'Linked',
+      trainingType: { id: id(51), code: 'FIC-OLD', name: 'FICTIONAL FIC-OLD course', status: 'Inactive' } })
+    const free = item({ id: id(11), title: 'FICTIONAL free text item', requirementCode: 'FIC-TYPED', allowedActions: [] })
+    const sent = serve('/app/training-plan', route => route === 'hr/training-plan' ? plan({ items: [linked, free] }) : route.startsWith('training-types?') ? catalog : undefined,
+      () => json({ code: 'training_type_inactive', errors: { trainingTypeId: ['training_type_inactive'] } }, 409)), user = userEvent.setup()
+    render(<HrTalentWorkspace/>)
+    const row = (await screen.findByText('FICTIONAL basic safety refresher')).closest('tr')!
+    expect(within(row).getByText('FIC-OLD · FICTIONAL FIC-OLD course (Inactive)')).toBeVisible()
+    const other = screen.getByText('FICTIONAL free text item').closest('tr')!
+    expect(within(other).getByText(/Review required/)).toBeVisible()
+    expect(within(other).getByText('FIC-TYPED')).toBeVisible()
+    await user.click(within(row).getByRole('button', { name: 'Edit' }))
+    const select = screen.getByLabelText('Training type')
+    await vi.waitFor(() => expect(select).toBeEnabled())
+    // The record keeps its deactivated type; it is the only inactive one shown.
+    expect(within(select).getAllByRole('option').map(o => o.textContent)).toEqual(['Choose a training type', 'FIC-BST · FICTIONAL FIC-BST course', 'FIC-OLD · FICTIONAL FIC-OLD course (Inactive)'])
+    expect(select).toHaveValue(id(51))
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    expect(sent[0]).toMatchObject({ method: 'PUT', body: { trainingTypeId: id(51), requirementCode: null } })
+    expect(await screen.findByText('This training type is inactive. Choose an active training type.')).toBeVisible()
   })
 
   it('records a qualification decision only with a reason and, to accept, evidence', async () => {

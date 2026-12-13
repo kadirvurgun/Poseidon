@@ -12460,6 +12460,19 @@
     },
     "OfflinePolicyChange_ts_copy": {
       "status": "A modul offline szabályzata megváltozott. A folytatáshoz újítsa meg az offline regisztrációt (készítse elő újra); a sorban álló rekordok ezen az eszközön maradnak."
+    },
+    "TrainingTypeSelect_tsx_copy": {
+      "label": "Képzéstípus",
+      "choose": "Válasszon képzéstípust",
+      "loading": "Képzéstípusok betöltése…",
+      "error": "A képzéstípusokat nem sikerült betölteni.",
+      "retry": "Újrapróbálás",
+      "empty": "Még nincs aktív képzéstípus megadva.",
+      "define": "Képzéstípusok megadása",
+      "inactive": "Inaktív",
+      "reviewRequired": "Ellenőrzés szükséges: szabad szöveg, nincs katalógusbeli képzéstípushoz kapcsolva",
+      "inactiveRefused": "Ez a képzéstípus inaktív. Válasszon aktív képzéstípust.",
+      "recordedText": "Rögzített szöveg"
     }
   },
   "pairs": {

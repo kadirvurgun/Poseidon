@@ -12460,6 +12460,19 @@
     },
     "OfflinePolicyChange_ts_copy": {
       "status": "La politique hors ligne de ce module a changé. Renouvelez l'enrôlement hors ligne (préparer à nouveau) pour continuer ; les enregistrements en file restent sur cet appareil."
+    },
+    "TrainingTypeSelect_tsx_copy": {
+      "label": "Type de formation",
+      "choose": "Choisissez un type de formation",
+      "loading": "Chargement des types de formation…",
+      "error": "Les types de formation n’ont pas pu être chargés.",
+      "retry": "Réessayer",
+      "empty": "Aucun type de formation actif n’est encore défini.",
+      "define": "Définir les types de formation",
+      "inactive": "Inactif",
+      "reviewRequired": "Vérification requise : texte libre, non lié à un type de formation du catalogue",
+      "inactiveRefused": "Ce type de formation est inactif. Choisissez un type de formation actif.",
+      "recordedText": "Texte enregistré"
     }
   },
   "pairs": {
