@@ -303,6 +303,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapCrewSelection();
             endpoints.MapCredentials();
             endpoints.MapCrewCompliance();
+            endpoints.MapCrewCertificateOffline();
             endpoints.MapCompetencePool();
             endpoints.MapCrewPlanning();
             endpoints.MapCrewAssignmentSuitability();

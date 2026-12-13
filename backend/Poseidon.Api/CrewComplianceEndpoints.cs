@@ -236,7 +236,7 @@ public static class CrewComplianceEndpoints
     }
 
     // ---- DEV-048: credential register + independent human verification assertion ----
-    private static async Task<(CrewCredentialAssertion? Latest, bool Current)> LatestAssertion(HttpContext h, PoseidonDbContext db, Credential c, CancellationToken ct)
+    internal static async Task<(CrewCredentialAssertion? Latest, bool Current)> LatestAssertion(HttpContext h, PoseidonDbContext db, Credential c, CancellationToken ct)
     {
         var latest = await db.CrewCredentialAssertions.AsNoTracking().Where(a => a.VesselId == c.VesselId && a.CredentialId == c.Id)
             .OrderByDescending(a => a.Sequence).FirstOrDefaultAsync(ct);
