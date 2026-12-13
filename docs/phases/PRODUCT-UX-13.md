@@ -64,12 +64,38 @@ QA'nın koştuğu testler: Domain 49/49, Persistence 4/4, API 3/3, vitest 35/35.
 
 | # | Bulgu | Durum |
 |---|---|---|
-| 1 | **Major, emniyet:** çevrimdışı limit dışı gaz ölçümünü, ondan sonra yapılan çevrimdışı normal bir okuma gizliyor. Kapı açılıyor ve çevrimiçi yeniden ölçüm yapılmadan onay verilebiliyor. | Düzeltme alt-ajanda (13.12 14:00) |
-| 2 | **Major:** cihaz kuyruğu iş kuralı kaynaklı 4xx hatalarında sonsuza kadar tıkanıyor. Kayıt silinemiyor; zincirdeki sonraki kayıt öncekini sonsuza dek bekliyor. | Düzeltme alt-ajanda |
-| 3 | **Major:** çakışma görünümü tehlike, kontrol, ekip, risk ve ekipman alanlarını göstermiyor. "Kendi kopyamı uygula" seçilirse çevrimiçi eklenen tehlike sessizce siliniyor. | Düzeltme alt-ajanda |
-| 4 | **Minor:** savunma amaçlı istisnalar denetim kaydı olmadan 500 dönüyor. | Düzeltme alt-ajanda |
-| 5 | **Minor:** gaz ve izolasyon satırında durum metni yanlış ("hâlâ taslak"). | Düzeltme alt-ajanda |
-| 6 | **Minor:** zincirli yakalamada çakışmanın "önce" değeri eski. | Düzeltme alt-ajanda |
-| 7 | **Test boşlukları:** iptal/kayıp sonrası replay, gemi dışı kimlik, eşzamanlı replay, `useCaptured`, uçtan uca gaz engeli. | Düzeltme alt-ajanda (PG testleri yazılacak, DEFERRED) |
+| 1 | **Major, emniyet:** çevrimdışı limit dışı gaz ölçümünü, ondan sonra yapılan çevrimdışı normal bir okuma gizliyor. Kapı açılıyor ve çevrimiçi yeniden ölçüm yapılmadan onay verilebiliyor. | Düzeltildi (751db40c) |
+| 2 | **Major:** cihaz kuyruğu iş kuralı kaynaklı 4xx hatalarında sonsuza kadar tıkanıyor. Kayıt silinemiyor; zincirdeki sonraki kayıt öncekini sonsuza dek bekliyor. | Düzeltildi (751db40c/0af8a4be) |
+| 3 | **Major:** çakışma görünümü tehlike, kontrol, ekip, risk ve ekipman alanlarını göstermiyor. "Kendi kopyamı uygula" seçilirse çevrimiçi eklenen tehlike sessizce siliniyor. | Düzeltildi (751db40c/0af8a4be) |
+| 4 | **Minor:** savunma amaçlı istisnalar denetim kaydı olmadan 500 dönüyor. | Düzeltildi (751db40c/0af8a4be) |
+| 5 | **Minor:** gaz ve izolasyon satırında durum metni yanlış ("hâlâ taslak"). | Düzeltildi (751db40c/0af8a4be) |
+| 6 | **Minor:** zincirli yakalamada çakışmanın "önce" değeri eski. | Düzeltildi (751db40c/0af8a4be) |
+| 7 | **Test boşlukları:** iptal/kayıp sonrası replay, gemi dışı kimlik, eşzamanlı replay, `useCaptured`, uçtan uca gaz engeli. | PG testleri yazıldı, DEFERRED |
 
 OFF-06 alt-ajanına aynı kusurları risk dikeyine taşımaması için uyarı gönderildi.
+
+### QA düzeltmeleri (alt-ajan 751db40c + 0af8a4be)
+- **Gaz kapısı:** en son çevrimiçi okumadan yeni olan herhangi bir çevrimdışı limit dışı okuma kapıyı kapalı tutar. Kapıyı yalnız yeni bir çevrimiçi ölçüm açar.
+- **Kuyruktaki iş kuralı reddi:** iş kuralı kaynaklı 4xx alan kayıt "reddedildi" olur ve cihazda tutulur. Kullanıcı kaydı açıkça tutar ya da siler; kuyruk diğer kayıtlarla devam eder.
+  - Geçici hatalar (ağ, 401/403/408/429/5xx) kaydı bekletir.
+  - Öncülü reddedilen zincir kaydı `offline_predecessor_rejected` ile açık incelemeye düşer.
+- **Çakışma görünümü:** 13 alanın tamamı görünür (tehlike ve kontroller, ekip, risk, ekipman dahil). Kendi kopyası uygulanırsa silinecek sunucu eklemeleri listelenir; onay kutusu işaretlenmeden düğme açılmaz.
+- **Denetimli hata kodu:** savunma istisnaları artık `500 offline_replay_invariant` kodunu denetim kaydıyla döner.
+- **Durum metni ve 409 kodları:** satır durum metni düzeltildi. 3 adet 409 kodunun metni 17 dilde eklendi; `code-label-backend` testi bu kodlar yüzünden tam koşuda kırmızıydı.
+
+Koordinatör doğrulaması (birleştirme sonrası):
+- build 0/0
+- Domain `PermitToWorkOffline*` 50/50
+- Persistence denetim kodu 5/5
+- tsc 0
+- vitest (code-label, PTW, VesselRetired, i18n) 133/133
+
+Alt-ajan doğrulaması:
+- Domain 2698/2698
+- API 771/771
+- Persistence Unit 213/213
+- vitest 683/683
+
+Kalan sınırlar:
+- Alan bazında seçim yapılamıyor. Bunun yerine onay kapısı kullanılıyor; alan bazında seçim için sunucu sözleşmesi değişmeli.
+- Ret kodu metinde ham olarak görünüyor.
