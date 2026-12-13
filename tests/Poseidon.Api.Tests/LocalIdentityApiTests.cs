@@ -20,7 +20,7 @@ namespace Poseidon.Api.Tests;
 // the synthetic test scheme. Synthetic accounts and synthetic passwords created at run time only; nothing is seeded.
 public sealed partial class DirectoryWorkspaceTests
 {
-    private const string LocalPassword = "Synthetic-Local-Pass-2026";
+    private string LocalPassword { get; } = SyntheticSecret.New();
     private readonly Guid localOperator = Guid.NewGuid();
 
     private sealed class RecordingIdentityMail : IIdentityMailTransport
@@ -70,8 +70,9 @@ public sealed partial class DirectoryWorkspaceTests
                 }));
             });
 
-    private async Task LocalCredential(Guid account, string login, bool verified = true, string password = LocalPassword)
+    private async Task LocalCredential(Guid account, string login, bool verified = true, string? password = null)
     {
+        password ??= LocalPassword;
         await using var db = Db();
         var now = DateTimeOffset.UtcNow;
         var hash = new PasswordHashing().Hash(password);
@@ -115,8 +116,11 @@ public sealed partial class DirectoryWorkspaceTests
         return await client.SendAsync(message, Ct);
     }
 
-    private Task<HttpResponseMessage> SignIn(HttpClient client, string login, string password = LocalPassword) =>
-        LocalCommand(client, "/api/v1/auth/password", new { login, password });
+    private Task<HttpResponseMessage> SignIn(HttpClient client, string login, string? password = null)
+    {
+        password ??= LocalPassword;
+        return LocalCommand(client, "/api/v1/auth/password", new { login, password });
+    }
 
     private async Task<string?> Next(HttpResponseMessage response) =>
         (await response.Content.ReadFromJsonAsync<SignInStepDto>(Ct))?.Next;
@@ -143,7 +147,7 @@ public sealed partial class DirectoryWorkspaceTests
 
         using var stranger = Browser(host);
         var codes = new List<string?>();
-        foreach (var (login, password) in new[] { ("nobody@example.invalid", LocalPassword), ("local-operator@example.invalid", "Wrong-Password-2026") })
+        foreach (var (login, password) in new[] { ("nobody@example.invalid", LocalPassword), ("local-operator@example.invalid", SyntheticSecret.New()) })
         {
             using var refused = await SignIn(stranger, login, password);
             Assert.Equal(HttpStatusCode.Unauthorized, refused.StatusCode);
@@ -247,14 +251,15 @@ public sealed partial class DirectoryWorkspaceTests
 
         using (var weak = await LocalCommand(anonymous, "/api/v1/auth/password/reset", new { token, newPassword = "short" }))
             Assert.Equal(HttpStatusCode.BadRequest, weak.StatusCode);
-        using (var reset = await LocalCommand(anonymous, "/api/v1/auth/password/reset", new { token, newPassword = "Another-Synthetic-Pass-2026" }))
+        var replacement = SyntheticSecret.New();
+        using (var reset = await LocalCommand(anonymous, "/api/v1/auth/password/reset", new { token, newPassword = replacement }))
             Assert.True(reset.StatusCode == HttpStatusCode.OK, await reset.Content.ReadAsStringAsync(Ct));
-        using (var again = await LocalCommand(Browser(host), "/api/v1/auth/password/reset", new { token, newPassword = "Third-Synthetic-Pass-2026" }))
+        using (var again = await LocalCommand(Browser(host), "/api/v1/auth/password/reset", new { token, newPassword = SyntheticSecret.New() }))
         { Assert.Equal(HttpStatusCode.BadRequest, again.StatusCode); Assert.Equal("token_invalid", await MembershipCode(again)); }
         // The session opened with the old password is gone; the old password no longer works.
         Assert.False((await before.GetFromJsonAsync<SessionDto>("/api/v1/auth/session", Ct))!.Authenticated);
         using (var old = await SignIn(Browser(host), "reset-operator@example.invalid")) Assert.Equal(HttpStatusCode.Unauthorized, old.StatusCode);
-        using (var fresh = await SignIn(Browser(host), "reset-operator@example.invalid", "Another-Synthetic-Pass-2026")) Assert.Equal(HttpStatusCode.OK, fresh.StatusCode);
+        using (var fresh = await SignIn(Browser(host), "reset-operator@example.invalid", replacement)) Assert.Equal(HttpStatusCode.OK, fresh.StatusCode);
     }
 
     [Fact]

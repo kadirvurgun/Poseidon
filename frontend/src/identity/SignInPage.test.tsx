@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { changeAppLanguage } from '../i18n'
 import { SignInPage, signInNavigation } from './SignInPage'
+import { syntheticSecret } from '../test-secrets'
 
 // IDENTITY-LOCAL-01 WP-E sign-in. Mocked API only (UI behaviour); the server flow is covered by the WP-B API tests.
 type Reply = { status: number; body?: unknown }
@@ -39,12 +40,13 @@ describe('built-in sign-in', () => {
     const user = userEvent.setup()
     render(<SignInPage/>)
     await user.type(await screen.findByLabelText('E-posta'), 'kaptan@example.test')
-    await user.type(screen.getByLabelText('Şifre'), 'uzun-ve-guvenli-sifre')
+    const typed = syntheticSecret()
+    await user.type(screen.getByLabelText('Şifre'), typed)
     await user.click(screen.getByRole('button', { name: 'Oturum aç' }))
     const heading = await screen.findByRole('heading', { level: 1, name: 'İki adımlı doğrulama' })
     await waitFor(() => expect(heading).toHaveFocus())
     const login = posted('auth/password')[0]
-    expect(JSON.parse(String(login.init!.body))).toEqual({ login: 'kaptan@example.test', password: 'uzun-ve-guvenli-sifre' })
+    expect(JSON.parse(String(login.init!.body))).toEqual({ login: 'kaptan@example.test', password: typed })
     expect((login.init!.headers as Record<string, string>)['X-CSRF-TOKEN']).toBe('anon-csrf')
     await user.type(screen.getByLabelText('Uygulamadaki 6 haneli kod'), '123 456')
     await user.click(screen.getByRole('button', { name: 'Doğrula' }))
@@ -121,10 +123,11 @@ describe('built-in sign-in', () => {
     routes['auth/ldap'] = () => ({ status: 200, body: { next: 'done' } })
     await user.click(screen.getByRole('button', { name: 'Merkez AD dizin hesabıyla' }))
     await user.type(await screen.findByLabelText('Kullanıcı adı'), 'kaptan')
-    await user.type(screen.getByLabelText('Şifre'), 'dizin-sifresi')
+    const typed = syntheticSecret()
+    await user.type(screen.getByLabelText('Şifre'), typed)
     await user.click(screen.getByRole('button', { name: 'Oturum aç' }))
     await waitFor(() => expect(posted('auth/ldap')).toHaveLength(1))
-    expect(JSON.parse(String(posted('auth/ldap')[0].init!.body))).toEqual({ providerId: 'l1', username: 'kaptan', password: 'dizin-sifresi' })
+    expect(JSON.parse(String(posted('auth/ldap')[0].init!.body))).toEqual({ providerId: 'l1', username: 'kaptan', password: typed })
   })
 
   it('opens directly at the second factor after an external sign-in and strips the step from the address', async () => {

@@ -20,9 +20,9 @@ public sealed class LocalIdentityUnitTests
     public void A_forced_or_expired_password_change_comes_before_the_second_factor()
     {
         var policy = LocalIdentityPolicy.Defaults with { MfaMode = LocalIdentityPolicy.MfaRequired };
-        Assert.Equal(PendingSignInCookie.StageChangePassword, LocalSignInFlow.Next(policy, Facts(mustChange: true, totp: true), Now).Next);
+        Assert.Equal(PendingSignInCookie.StageChangeCredential, LocalSignInFlow.Next(policy, Facts(mustChange: true, totp: true), Now).Next);
         var aging = policy with { PasswordMaxAgeDays = 90 };
-        Assert.Equal(PendingSignInCookie.StageChangePassword, LocalSignInFlow.Next(aging, Facts(changed: Now.AddDays(-90), totp: true), Now).Next);
+        Assert.Equal(PendingSignInCookie.StageChangeCredential, LocalSignInFlow.Next(aging, Facts(changed: Now.AddDays(-90), totp: true), Now).Next);
         Assert.Equal(PendingSignInCookie.StageMfa, LocalSignInFlow.Next(aging, Facts(changed: Now.AddDays(-89), totp: true), Now).Next);
     }
 

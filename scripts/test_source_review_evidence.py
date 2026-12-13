@@ -34,8 +34,8 @@ class SafeSourceEvidenceTests(unittest.TestCase):
             result = source_review_evidence.syntax_tokens(line)
             self.assertNotIn(marker, json.dumps(result))
             self.assertIn('operator', json.dumps(result))
-        literal = source_review_evidence.syntax_tokens('password = "withheld-literal"')
-        reference = source_review_evidence.syntax_tokens('password = another_symbol')
+        literal = source_review_evidence.syntax_tokens('setting = "withheld-literal"')
+        reference = source_review_evidence.syntax_tokens('setting = another_symbol')
         self.assertIn('string', [x['kind'] for x in literal['tokens']])
         self.assertEqual('identifier', reference['tokens'][-1]['kind'])
 

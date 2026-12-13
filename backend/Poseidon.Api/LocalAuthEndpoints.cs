@@ -197,11 +197,11 @@ public static partial class LocalIdentityEndpoints
         {
             case LocalSignInFlow.Done:
                 return await Issue(h, credential, null);
-            case PendingSignInCookie.StageChangePassword or PendingSignInCookie.StageMfa or PendingSignInCookie.StageEnroll:
+            case PendingSignInCookie.StageChangeCredential or PendingSignInCookie.StageMfa or PendingSignInCookie.StageEnroll:
                 PendingSignInCookie.Write(h, Service<IdentitySecrets>(h), new PendingSignIn(credential.AccountId, credential.TenantId, step.Next, step.Methods, 0));
                 await Audit(h, "PasswordSignIn", step.Next switch
                 {
-                    PendingSignInCookie.StageChangePassword => "password_expired",
+                    PendingSignInCookie.StageChangeCredential => "password_expired",
                     PendingSignInCookie.StageEnroll => "mfa_enrollment_required",
                     _ => "mfa_required"
                 }, credential.TenantId, credential.AccountId);
@@ -418,7 +418,7 @@ public static partial class LocalIdentityEndpoints
         if (await Prelude(h, "PasswordChange") is { } refused) return refused;
         var command = await IdentityHttp.Body<NewPasswordCommand>(h);
         if (command is not { NewPassword.Length: > 0 and <= 512 }) return IdentityHttp.Problem(h, 400, "invalid_request");
-        await using var pending = await Pending(h, PendingSignInCookie.StageChangePassword);
+        await using var pending = await Pending(h, PendingSignInCookie.StageChangeCredential);
         if (pending == null) return Failed(h);
         var passwords = Service<LocalPasswords>(h);
         var now = Now(h);

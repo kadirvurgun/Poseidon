@@ -89,10 +89,11 @@ public sealed partial class DirectoryWorkspaceTests
     }
 
     // IDENTITY-LOCAL-01: invitation acceptance by setting a password, anonymously (antiforgery from the session endpoint).
-    internal const string SyntheticPassword = "Synthetic-Only-Pass-2026";
+    private string SyntheticPassword { get; } = SyntheticSecret.New();
 
-    private async Task<HttpResponseMessage> LocalAccept(WebApplicationFactory<Program> host, string? token, string? email = null, string password = SyntheticPassword)
+    private async Task<HttpResponseMessage> LocalAccept(WebApplicationFactory<Program> host, string? token, string? email = null, string? password = null)
     {
+        password ??= SyntheticPassword;
         var client = host.CreateClient(new() { BaseAddress = new("https://localhost"), AllowAutoRedirect = false });
         var session = await client.GetFromJsonAsync<SessionDto>("/api/v1/auth/session", Ct);
         Assert.False(session!.Authenticated);

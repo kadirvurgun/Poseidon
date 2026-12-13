@@ -63,20 +63,20 @@ internal static class IdentityCommand
         if (!Guid.TryParse(accountText, out var account) || account == Guid.Empty) return Fail("Invalid account id.");
         if (!LocalIdentityPolicy.IsValidLogin(email)) return Fail("Invalid login e-mail.");
         if (await TenantByCode(connection, tenantCode) is not { } tenant) return Fail("Unknown tenant code.");
-        var password = ReadPassword(() => Environment.GetEnvironmentVariable("POSEIDON_BOOTSTRAP_PASSWORD"), Console.In);
-        if (password == null) return Fail("Provide the password in POSEIDON_BOOTSTRAP_PASSWORD or on standard input.");
+        var secretInput = ReadPassword(() => Environment.GetEnvironmentVariable("POSEIDON_BOOTSTRAP_PASSWORD"), Console.In);
+        if (secretInput == null) return Fail("Provide the password in POSEIDON_BOOTSTRAP_PASSWORD or on standard input.");
         await using var db = Context(connection, tenant.Id);
         var policy = (await db.IdentityPolicyRevisions.AsNoTracking().Where(r => r.State == "Approved").OrderByDescending(r => r.Revision).FirstOrDefaultAsync())
             ?.ToSettings() ?? LocalIdentityPolicy.Defaults;
         var login = LocalIdentityPolicy.NormalizeLogin(email);
-        var errors = LocalIdentityPolicy.ValidatePassword(password, policy, login);
+        var errors = LocalIdentityPolicy.ValidatePassword(secretInput, policy, login);
         if (errors.Length > 0) return Fail("Password refused by the identity policy: " + string.Join(", ", errors));
         await using (var locator = new PoseidonDbContext(new DbContextOptionsBuilder<PoseidonDbContext>().UseNpgsql(connection).Options, Guid.Empty, Operator()))
             if (await locator.LocalCredentials.IgnoreQueryFilters().AnyAsync(c => c.LoginName == login && c.AccountId != account) ||
                 await locator.LocalCredentials.IgnoreQueryFilters().AnyAsync(c => c.AccountId == account && c.TenantId != tenant.Id))
                 return Fail("The login or account is already used elsewhere.");
         var now = db.Clock.GetUtcNow();
-        var hash = new PasswordHashing().Hash(password, policy.PasswordMinLength);
+        var hash = new PasswordHashing().Hash(secretInput, policy.PasswordMinLength);
         var credential = await db.LocalCredentials.SingleOrDefaultAsync(c => c.AccountId == account);
         if (credential == null)
         {
