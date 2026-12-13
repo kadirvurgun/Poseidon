@@ -23,7 +23,7 @@ The master data page where you define your company's vessels and tugs. When you 
 1. The list shows the whole fleet with its IMO number, MMSI and call sign. Search looks in code, name, IMO number, MMSI and call sign; **Column filters** select kind and status; click a column header to sort (values not yet recorded sort last).
 2. Use **New**, enter code, name, kind (ship/tug) and company, and save.
 3. On the record, **Edit registry particulars** opens the form for IMO number, MMSI, call sign, port of registry, build year, GT, NT, DWT and, for a tug, bollard pull. Every field is optional; leave unknown values empty. **Edit vessel particulars** opens the regulatory profile, where the values used for applicability (IMO, flag, type, class, tonnage) are entered with their source.
-4. Double-click a row, or select it and press **View**, to open the record; **Edit** changes the code and name.
+4. Double-click a row, or select it and press **View**, to open the record; **Edit** changes the code and name. In **Identity history** on the record page, add name, flag, registered owner, operator, MMSI and call sign changes with the date they took effect; entries are never deleted, and a wrong entry is superseded with **Correct** and a reason. These are declared data; sanctions screening is not configured, so no screening result is shown.
 5. Select a vessel that left service, press **Retire** and write a reason. **Reactivate** on the record page reverses it.
 6. **Export** downloads the list as CSV.
 

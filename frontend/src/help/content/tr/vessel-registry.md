@@ -23,7 +23,7 @@ reviewed: false
 1. Liste tüm filoyu IMO numarası, MMSI ve çağrı işaretiyle gösterir. Arama kutusu kod, ad, IMO numarası, MMSI ve çağrı işareti içinde arar; **Sütun filtreleri** ile tür ve durum seçebilir, sütun başlığına tıklayarak sıralayabilirsiniz (henüz girilmemiş değerler sona dizilir).
 2. **Yeni** ile kod, ad, tür (gemi/römorkör) ve şirket girip kaydedin.
 3. Kayıt açıldığında **Tescil bilgilerini düzenle** ile IMO numarası, MMSI, çağrı işareti, bağlama limanı, inşa yılı, GT, NT, DWT ve römorkörde çekme gücü formunu açın. Tüm alanlar isteğe bağlıdır; bilinmeyeni boş bırakın. **Gemi bilgilerini düzenle** bağlantısı mevzuat profilini açar; uygulanabilirlikte kullanılan IMO, bayrak, tip, klas ve tonaj orada kaynağıyla girilir.
-4. Satıra çift tıklayarak veya seçip **Görüntüle** ile kaydı açın; **Düzenle** ile kod ve adı değiştirin.
+4. Satıra çift tıklayarak veya seçip **Görüntüle** ile kaydı açın; **Düzenle** ile kod ve adı değiştirin. Kayıt sayfasındaki **Kimlik geçmişi** bölümünde ad, bayrak, kayıtlı malik, işletmeci, MMSI ve çağrı işareti değişikliklerini geçerlilik tarihiyle ekleyin; kayıtlar silinmez, yanlış kayıt **Düzelt** ile gerekçeli yeni kayıtla geçersiz kılınır. Bu bilgiler beyandır; yaptırım taraması yapılandırılmadığı için tarama sonucu gösterilmez.
 5. Kullanımdan kalkan gemiyi seçip **Pasife al** deyin ve gerekçe yazın. Gerekirse kayıt sayfasından **Aktifleştir** ile geri alın.
 6. **Dışa aktar** listeyi CSV olarak indirir.
 
