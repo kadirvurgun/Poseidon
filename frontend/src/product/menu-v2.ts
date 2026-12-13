@@ -353,6 +353,8 @@ const extraRows: [key: string, page: string, placement: MenuPlacement][] = [
   // IDENTITY-LOCAL-01: built-in identity administration, tenancy/platform and the user's own account.
   // MD-01: vessel and tug definitions.
   ['vessel-registry', 'vessels-tugs', 'page'], ['fleet-groups', 'fleet-groups-page', 'page'], ['vessel-types', 'vessel-types-page', 'page'], ['part-catalog', 'part-catalog-page', 'page'], ['training-types', 'training-types-page', 'page'], ['setup-checklist', 'setup-checklist-page', 'page'],
+  // OFF-09: offline policies (customer setting) are a tab of the system definitions page (Altyapı).
+  ['offline-policy-settings', 'system-definitions', 'tab'],
   ['ports', 'ports-page', 'page'], ['suppliers', 'suppliers-page', 'page'], ['ptw-work-types', 'ptw-work-types-page', 'page'], ['required-certificates', 'required-certificates-page', 'page'],
   ['identity-admin', 'companies-users', 'tab'], ['platform-admin', 'companies-users', 'tab'], ['account', 'companies-users', 'tab'],
 ]

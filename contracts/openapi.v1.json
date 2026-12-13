@@ -31781,6 +31781,101 @@
         "x-poseidon-profile": "NATIVE-READ-1"
       }
     },
+    "/api/v1/offline-policy-settings": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "Offline modules with the operator upper bound, the approved tenant setting, the effective value and the pending proposal (sync.policy.read).",
+        "operationId": "OfflinePolicySettingsRead",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfflinePolicySettingsDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      },
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "Propose a complete offline module table with a reason (sync.policy.draft). One open proposal per tenant (409 pending_change_exists). Enables nothing until a different person approves it.",
+        "operationId": "OfflinePolicyPropose",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfflinePolicyProposeCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfflinePolicyRevisionDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/offline-policy-settings/{id}/decision": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "APPROVE or REJECT by a person other than the proposer (sync.policy.approve; 403 separation_of_duties), or WITHDRAW by the proposer. contentHash must be the reviewed hash (409 version_conflict). Approval changes every offline policy fingerprint of the tenant: enrollments renew.",
+        "operationId": "OfflinePolicyDecide",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfflinePolicyDecisionCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfflinePolicyRevisionDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
     "/api/v1/defects/{id}/lifecycle": {
       "get": {
         "tags": [
@@ -100834,6 +100929,45 @@
           }
         }
       },
+      "OfflineModuleSetting": {
+        "required": [
+          "module",
+          "enabled",
+          "leaseSeconds",
+          "quota",
+          "classificationReference"
+        ],
+        "type": "object",
+        "properties": {
+          "module": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "leaseSeconds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "quota": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "classificationReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        },
+        "additionalProperties": false
+      },
       "OfflineOutcomeDto": {
         "required": [
           "commandId",
@@ -100885,6 +101019,315 @@
               "string"
             ],
             "format": "uuid"
+          }
+        }
+      },
+      "OfflinePolicyDecisionCommand": {
+        "required": [
+          "expectedVersion",
+          "contentHash",
+          "decision",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "contentHash": {
+            "type": "string"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "OfflinePolicyModuleDto": {
+        "required": [
+          "module",
+          "operatorAvailable",
+          "operatorLeaseSeconds",
+          "operatorQuota",
+          "maxLeaseSeconds",
+          "minQuota",
+          "maxQuota",
+          "approved",
+          "effectiveEnabled",
+          "effectiveLeaseSeconds",
+          "effectiveQuota",
+          "source"
+        ],
+        "type": "object",
+        "properties": {
+          "module": {
+            "type": "string"
+          },
+          "operatorAvailable": {
+            "type": "boolean"
+          },
+          "operatorLeaseSeconds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "operatorQuota": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "maxLeaseSeconds": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "minQuota": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "maxQuota": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "approved": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OfflineModuleSetting"
+              }
+            ]
+          },
+          "effectiveEnabled": {
+            "type": "boolean"
+          },
+          "effectiveLeaseSeconds": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "effectiveQuota": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "source": {
+            "type": "string"
+          }
+        }
+      },
+      "OfflinePolicyProposeCommand": {
+        "required": [
+          "id",
+          "expectedApprovedVersion",
+          "content",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "expectedApprovedVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "uint32"
+          },
+          "content": {
+            "$ref": "#/components/schemas/OfflinePolicySettingContent"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "OfflinePolicyRevisionDto": {
+        "required": [
+          "id",
+          "revision",
+          "version",
+          "state",
+          "content",
+          "hash",
+          "proposalReason",
+          "proposedAt",
+          "proposedByMe",
+          "decidedAt",
+          "decisionReason",
+          "decidedByMe",
+          "supersededAt",
+          "provenance",
+          "canApprove",
+          "canReject",
+          "canWithdraw",
+          "approveBlockedReason"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "state": {
+            "type": "string"
+          },
+          "content": {
+            "$ref": "#/components/schemas/OfflinePolicySettingContent"
+          },
+          "hash": {
+            "type": "string"
+          },
+          "proposalReason": {
+            "type": "string"
+          },
+          "proposedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "proposedByMe": {
+            "type": "boolean"
+          },
+          "decidedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "decisionReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "decidedByMe": {
+            "type": "boolean"
+          },
+          "supersededAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "provenance": {
+            "type": "string"
+          },
+          "canApprove": {
+            "type": "boolean"
+          },
+          "canReject": {
+            "type": "boolean"
+          },
+          "canWithdraw": {
+            "type": "boolean"
+          },
+          "approveBlockedReason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "OfflinePolicySettingContent": {
+        "required": [
+          "modules"
+        ],
+        "type": "object",
+        "properties": {
+          "modules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OfflineModuleSetting"
+            }
+          }
+        },
+        "additionalProperties": false
+      },
+      "OfflinePolicySettingsDto": {
+        "required": [
+          "modules",
+          "approved",
+          "pending",
+          "history",
+          "canPropose",
+          "canApprove",
+          "serverTime"
+        ],
+        "type": "object",
+        "properties": {
+          "modules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OfflinePolicyModuleDto"
+            }
+          },
+          "approved": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OfflinePolicyRevisionDto"
+              }
+            ]
+          },
+          "pending": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OfflinePolicyRevisionDto"
+              }
+            ]
+          },
+          "history": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OfflinePolicyRevisionDto"
+            }
+          },
+          "canPropose": {
+            "type": "boolean"
+          },
+          "canApprove": {
+            "type": "boolean"
+          },
+          "serverTime": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },

@@ -176,6 +176,7 @@
       "review_scope_mismatch": "Gözden geçirme kapsamı gemi türüyle uyuşmuyor (römorkör / diğer).",
       "risk_acknowledgement_exists": "Bu risk zaten onaylanmış (okundu olarak işaretlenmiş).",
       "rw_appeal_open": "Bu ödül için açık bir itiraz var.",
+      "pending_change_exists": "Bu kapsam için onay bekleyen bir öneri zaten var; önce onu sonuçlandırın.",
       "role_synthetic": "Kurgusal örnek rol yayımlanamaz; yalnız gerçek bir şirket rolü yayımlanır.",
       "rw_nomination_not_in_review": "Aday gösterme incelemede değil.",
       "rw_review_conflict": "Kendi aday gösterdiğiniz veya aday olduğunuz kayıtta karar veremezsiniz.",

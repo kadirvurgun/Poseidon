@@ -16,8 +16,13 @@ public sealed record PermitToWorkOfflineField(string Key, string ClassificationR
 // or isolation record after reconnect is an open marine SME decision (rad-001-002-gap §7.6): until then such a
 // record is stored as "captured offline, not verified" and never counts as gate evidence.
 // Gate PTW-OFFLINE-CLASSIFICATION remains open until an authorized privacy/retention decision exists.
-public sealed class PermitToWorkOfflinePolicy
+public sealed class PermitToWorkOfflinePolicy : IOfflineTenantOverlay, IOfflineTenantQuota
 {
+    // OFF-09: digest of the approved tenant setting that restricted this policy (null = operator policy only); part of the fingerprint.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? TenantSetting { get; set; }
+    int IOfflineTenantQuota.TenantQuota { get => MaxRecords; set => MaxRecords = value; }
+
     public const string RequiredPrivacyClass = "RestrictedOperationalDraft";
     public static readonly string[] Parts = ["application", "hazards", "team", "gasMeasurement", "isolationPoint"];
     public string Version { get; set; } = "";
@@ -48,7 +53,7 @@ public sealed class PermitToWorkOfflinePolicy
         Scopes is { Length: > 0 and <= 256 } && Scopes.All(s => s != null && s.TenantId != Guid.Empty && s.ActorId != Guid.Empty && s.VesselId != Guid.Empty) && Scopes.Distinct().Count() == Scopes.Length;
     internal string Fingerprint() => RegisterStorage.Hash(JsonSerializer.Serialize(Snapshot()));
     internal bool Allows(Guid tenant, Guid actor, Guid vessel, DateTimeOffset now) => Configured && now >= NotBefore && now < ExpiresAt && Scopes.Contains(new(tenant, actor, vessel));
-    internal PermitToWorkOfflinePolicy Snapshot() => new() { Version = Version, SourceVersion = SourceVersion, StoragePolicyReference = StoragePolicyReference,
+    internal PermitToWorkOfflinePolicy Snapshot() => new() { TenantSetting = TenantSetting, Version = Version, SourceVersion = SourceVersion, StoragePolicyReference = StoragePolicyReference,
         KeyPolicyReference = KeyPolicyReference, RetentionPolicyReference = RetentionPolicyReference, RetentionSeconds = RetentionSeconds, LeaseSeconds = LeaseSeconds,
         NotBefore = NotBefore, ExpiresAt = ExpiresAt, MaxEnrollments = MaxEnrollments, MaxRecords = MaxRecords, MaxEncryptedBytes = MaxEncryptedBytes,
         MaxDeviceRecords = MaxDeviceRecords, MaxDeviceEncryptedBytes = MaxDeviceEncryptedBytes,

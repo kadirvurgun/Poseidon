@@ -44,7 +44,7 @@ public static class DailyOfflineEndpoints
     private static TrustedActor? Actor(HttpContext h)=>h.RequestServices.GetRequiredService<ActorResolver>().Resolve(h.User);
     private static DateTimeOffset Now(HttpContext h) { var now=h.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow().ToUniversalTime();return now.AddTicks(-(now.Ticks%10)); }
     private static DailyOfflinePolicy? Policy(HttpContext h,string kind,Guid vessel)=>Actor(h) is {} a
-        ? h.RequestServices.GetRequiredService<DailyOfflineSettings>().For(a.TenantId,a.Id,vessel,kind,Now(h)):null;
+        ? OfflineTenantPolicy.Apply(h,a.TenantId,OfflinePolicySettingsPolicy.DailyLogs,h.RequestServices.GetRequiredService<DailyOfflineSettings>().For(a.TenantId,a.Id,vessel,kind,Now(h))):null;
     internal static DailyOfflineDto Capability(HttpContext h,TrustedActor actor,string kind,Guid vessel)=>
         DailyOperationsEndpoints.CanWrite(actor,kind,vessel) && Policy(h,kind,vessel)!=null
             ? new(true,"CONFIGURED_UNVERIFIED",DailyOfflinePolicy.Operation(kind)):new(false,"UNAVAILABLE_POLICY",DailyOfflinePolicy.Operation(kind));

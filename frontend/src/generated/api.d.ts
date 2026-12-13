@@ -10723,6 +10723,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/offline-policy-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Offline modules with the operator upper bound, the approved tenant setting, the effective value and the pending proposal (sync.policy.read). */
+        get: operations["OfflinePolicySettingsRead"];
+        put?: never;
+        /** Propose a complete offline module table with a reason (sync.policy.draft). One open proposal per tenant (409 pending_change_exists). Enables nothing until a different person approves it. */
+        post: operations["OfflinePolicyPropose"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/offline-policy-settings/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** APPROVE or REJECT by a person other than the proposer (sync.policy.approve; 403 separation_of_duties), or WITHDRAW by the proposer. contentHash must be the reviewed hash (409 version_conflict). Approval changes every offline policy fingerprint of the tenant: enrollments renew. */
+        post: operations["OfflinePolicyDecide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/defects/{id}/lifecycle": {
         parameters: {
             query?: never;
@@ -28026,6 +28061,15 @@ export interface components {
         OfflineKeyStatusDto: {
             state: string;
         };
+        OfflineModuleSetting: {
+            module: string;
+            enabled: boolean;
+            /** Format: int32 */
+            leaseSeconds: null | number;
+            /** Format: int32 */
+            quota: null | number;
+            classificationReference: null | string;
+        };
         OfflineOutcomeDto: {
             /** Format: uuid */
             commandId: string;
@@ -28044,6 +28088,81 @@ export interface components {
             receivedAt: string;
             /** Format: uuid */
             parentCommandId: null | string;
+        };
+        OfflinePolicyDecisionCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            contentHash: string;
+            decision: string;
+            reason: string;
+        };
+        OfflinePolicyModuleDto: {
+            module: string;
+            operatorAvailable: boolean;
+            /** Format: int32 */
+            operatorLeaseSeconds: null | number;
+            /** Format: int32 */
+            operatorQuota: null | number;
+            /** Format: int32 */
+            maxLeaseSeconds: number;
+            /** Format: int32 */
+            minQuota: null | number;
+            /** Format: int32 */
+            maxQuota: null | number;
+            approved: null | components["schemas"]["OfflineModuleSetting"];
+            effectiveEnabled: boolean;
+            /** Format: int32 */
+            effectiveLeaseSeconds: null | number;
+            /** Format: int32 */
+            effectiveQuota: null | number;
+            source: string;
+        };
+        OfflinePolicyProposeCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uint32 */
+            expectedApprovedVersion: null | number;
+            content: components["schemas"]["OfflinePolicySettingContent"];
+            reason: string;
+        };
+        OfflinePolicyRevisionDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            state: string;
+            content: components["schemas"]["OfflinePolicySettingContent"];
+            hash: string;
+            proposalReason: string;
+            /** Format: date-time */
+            proposedAt: string;
+            proposedByMe: boolean;
+            /** Format: date-time */
+            decidedAt: null | string;
+            decisionReason: null | string;
+            decidedByMe: boolean;
+            /** Format: date-time */
+            supersededAt: null | string;
+            provenance: string;
+            canApprove: boolean;
+            canReject: boolean;
+            canWithdraw: boolean;
+            approveBlockedReason: null | string;
+        };
+        OfflinePolicySettingContent: {
+            modules: components["schemas"]["OfflineModuleSetting"][];
+        };
+        OfflinePolicySettingsDto: {
+            modules: components["schemas"]["OfflinePolicyModuleDto"][];
+            approved: null | components["schemas"]["OfflinePolicyRevisionDto"];
+            pending: null | components["schemas"]["OfflinePolicyRevisionDto"];
+            history: components["schemas"]["OfflinePolicyRevisionDto"][];
+            canPropose: boolean;
+            canApprove: boolean;
+            /** Format: date-time */
+            serverTime: string;
         };
         OfflineReplayCommand: {
             /** Format: uuid */
@@ -62150,6 +62269,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RiskAssessmentOfflineConflictDto"];
+                };
+            };
+        };
+    };
+    OfflinePolicySettingsRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfflinePolicySettingsDto"];
+                };
+            };
+        };
+    };
+    OfflinePolicyPropose: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OfflinePolicyProposeCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfflinePolicyRevisionDto"];
+                };
+            };
+        };
+    };
+    OfflinePolicyDecide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OfflinePolicyDecisionCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OfflinePolicyRevisionDto"];
                 };
             };
         };

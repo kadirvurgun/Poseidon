@@ -21,6 +21,8 @@ public static class WorkspaceEndpoints
         if (SystemHealthEndpoints.Permitted(actor)) destinations = [.. destinations, new("system-health", "/app/system-health")];
         if (NotificationEndpoints.CanRead(actor)) destinations = [.. destinations, new("notification-escalation", "/app/notification-escalation")];
         if (SyncConflictCenterEndpoints.CanOpen(actor)) destinations = [.. destinations, new("offline-conflict-center", "/app/offline-conflict-center")];
+        // OFF-09: offline policy settings (Altyapı), same predicate as GET /api/v1/offline-policy-settings.
+        if (OfflinePolicySettingEndpoints.CanRead(actor)) destinations = [.. destinations, new("offline-policy-settings", "/app/offline-policy-settings")];
         if (DefectAssetContextReader.CanRead(actor)) destinations = [.. destinations, new("defects", "/app/defects")];
         if (WorkOrderEndpoints.CanRead(actor)) destinations = [.. destinations, new("work-order-center", "/app/work-order-center")];
         // DEV-056/DEV-103: the same server predicates as their endpoints.

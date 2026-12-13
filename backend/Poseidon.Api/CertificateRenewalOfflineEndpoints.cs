@@ -48,7 +48,7 @@ public static class CertificateRenewalOfflineEndpoints
     }
     private static TrustedActor? Actor(HttpContext h)=>CertificateEndpoints.Actor(h);
     private static DateTimeOffset Now(HttpContext h){var now=CertificateEndpoints.Now(h).ToUniversalTime();return now.AddTicks(-(now.Ticks%10));}
-    private static CertificateRenewalOfflinePolicy? Policy(HttpContext h,Guid vessel)=>Actor(h) is {} a?h.RequestServices.GetRequiredService<CertificateRenewalOfflineSettings>().For(a.TenantId,a.Id,vessel,Now(h)):null;
+    private static CertificateRenewalOfflinePolicy? Policy(HttpContext h,Guid vessel)=>Actor(h) is {} a?OfflineTenantPolicy.Apply(h,a.TenantId,OfflinePolicySettingsPolicy.CertificateRenewal,h.RequestServices.GetRequiredService<CertificateRenewalOfflineSettings>().For(a.TenantId,a.Id,vessel,Now(h))):null;
     internal static bool ReplayRights(TrustedActor? a,Guid vessel)=>CertificateRenewalEndpoints.Write(a,vessel) && a!.HasWriteAttribution;
     private static string Rights(TrustedActor a)=>CertificateReader.Rights(a);
     // Navigation/capability projection only: CONFIGURED_UNVERIFIED never means a pilot-approved offline mode.

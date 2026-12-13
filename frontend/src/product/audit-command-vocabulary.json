@@ -197,6 +197,8 @@
     "CompanyRuleDecide": "HUMAN_REVIEW_WORKFLOW",
     "TenantDefinitionSave": "PREPARATION_COMMAND",
     "TenantDefinitionDecide": "HUMAN_REVIEW_WORKFLOW",
+    "OfflinePolicyPropose": "PREPARATION_COMMAND",
+    "OfflinePolicyDecide": "HUMAN_REVIEW_WORKFLOW",
     "DynamicFieldValuesSave": "PREPARATION_COMMAND",
     "ReportDefinitionSave": "PREPARATION_COMMAND",
     "ReportDefinitionArchive": "PREPARATION_COMMAND",

@@ -29,6 +29,9 @@ public static class ControlledDocumentOfflineEndpoints
         if (h.Request.Query.Count != 0) return await ControlledDocumentEndpoints.Fail(h, 400, "invalid_query");
         if (!await ControlledDocumentEndpoints.Scope(db, a!, vessel, ct)) return await ControlledDocumentEndpoints.Fail(h, 404, "resource_not_found");
         var now = h.UtcNow();
+        // OFF-09: the tenant's approved offline policy setting may close the shelf or shorten its validity (never lengthen it).
+        if (OfflineTenantPolicy.SnapshotNotAfter(h, a!.TenantId, OfflinePolicySettingsPolicy.DocumentShelf, now, ControlledDocumentOfflineSnapshotPolicy.NotAfter(now)) is not { } notAfter)
+            return await ControlledDocumentEndpoints.Fail(h, 403, "offline_policy_denied");
         var isps = ControlledDocumentEndpoints.Isps(a);
         // SQL narrows to the eligible set (EFFECTIVE, RELEASED, published by now, undisposed, visible); the named
         // policy re-applies every rule and the quotas. The exact eligible count makes the omitted count honest.
@@ -50,7 +53,7 @@ public static class ControlledDocumentOfflineEndpoints
         var omitted = Math.Max(selection.OmittedCount, total - items.Length);
         await h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h, "ControlledDocumentOfflineSnapshotRead", "Success", resourceId: vessel);
         return Results.Ok(new ControlledDocumentOfflineSnapshotDto(vessel, ControlledDocumentOfflineSnapshotPolicy.Version, now,
-            ControlledDocumentOfflineSnapshotPolicy.NotAfter(now), ControlledDocumentOfflineSnapshotPolicy.MaxItems, ControlledDocumentOfflineSnapshotPolicy.MaxContentBytes,
+            notAfter, ControlledDocumentOfflineSnapshotPolicy.MaxItems, ControlledDocumentOfflineSnapshotPolicy.MaxContentBytes,
             items.Length, selection.ContentBytes, omitted, selection.Truncated || omitted > 0, items));
     }
 }

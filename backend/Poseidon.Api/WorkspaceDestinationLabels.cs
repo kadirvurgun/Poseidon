@@ -146,6 +146,7 @@ internal static class WorkspaceDestinationLabels
         ["system-health"] = ["Sistem sağlığı", "System health"],
         ["notification-escalation"] = ["Bildirimler", "Notifications"],
         ["offline-conflict-center"] = ["Önemli çakışma merkezi", "Material conflict center"],
+        ["offline-policy-settings"] = ["Çevrimdışı politikalar", "Offline policies"],
         ["defects"] = ["Arızalar ve önlemler", "Defects and safeguards"],
         ["work-order-center"] = ["İş emirleri", "Work orders"],
         ["critical-spares"] = ["Kritik yedekler ve talepler", "Critical spares and requisitions"],

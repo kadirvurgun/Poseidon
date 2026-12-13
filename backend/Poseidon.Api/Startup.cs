@@ -63,6 +63,8 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
         services.AddSingleton(configuration.GetSection("PermitToWorkOffline").Get<PermitToWorkOfflineSettings>(o => o.ErrorOnUnknownConfiguration = true) ?? new());
         // OFF-06: absent operator configuration leaves risk assessment offline drafts unavailable.
         services.AddSingleton(configuration.GetSection("RiskAssessmentOffline").Get<RiskAssessmentOfflineSettings>(o => o.ErrorOnUnknownConfiguration = true) ?? new());
+        // OFF-09: per-request reader of the tenant's APPROVED offline policy setting (restricts the operator policies above, never widens them).
+        services.AddScoped<OfflineTenantPolicySource>();
         // S11 WP-D DEV-075: one reader per pilot gate. Not-yet-integrated owners stay DEFERRED (never PASS).
         foreach (var deferred in DeferredPilotGateSource.Defaults()) services.AddSingleton(deferred);
         services.AddSingleton<IPilotGateSource>(new UatPilotGateSource(Poseidon.Domain.UatScenarioCatalog.Ship));
@@ -348,6 +350,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapCertificateRenewalOffline(); // S10 WP-C DEV-066
             endpoints.MapPermitToWorkOffline(); // OFF-05 RAD-001-AC2
             endpoints.MapRiskAssessmentOffline(); // OFF-06 RAD-001-AC3
+            endpoints.MapOfflinePolicySettings(); // OFF-09 offline policies as a customer setting
             endpoints.MapDefectLifecycle();
             endpoints.MapServiceReports();
             endpoints.MapVoiceEventDrafts();

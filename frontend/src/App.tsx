@@ -29,6 +29,7 @@ import { ConfidentialReportingWorkspace } from './product/ConfidentialReportingW
 import { SystemHealthWorkspace } from './product/SystemHealthWorkspace';
 import { NotificationWorkspace } from './product/NotificationWorkspace';
 import { ConflictCenterWorkspace } from './product/ConflictCenterWorkspace';
+import { OfflinePolicySettingsWorkspace } from './product/OfflinePolicySettingsWorkspace';
 import { ShipOperationsWorkspace } from './product/ShipOperationsWorkspace';
 import { CertificateWorkspace } from './product/CertificateWorkspace';
 import { DefectWorkspace } from './product/DefectWorkspace';
@@ -131,6 +132,8 @@ const appRoutes: readonly AppRouteRule[] = [
     ['SystemHealthWorkspace', path => !!(path === '/app/system-health'), () => <SystemHealthWorkspace />],
     ['NotificationWorkspace', path => !!(path === '/app/notification-escalation'), () => <NotificationWorkspace />],
     ['ConflictCenterWorkspace', path => !!(path === '/app/offline-conflict-center'), () => <ConflictCenterWorkspace />],
+    // OFF-09: offline policies as a customer setting (Altyapı).
+    ['OfflinePolicySettingsWorkspace', path => /^\/app\/offline-policy-settings(?:\/new)?\/?$/.test(path), () => <OfflinePolicySettingsWorkspace />],
     // S11 WP-A DEV-070 pilot data reconciliation report and data owner sign-off.
     ['DataReconciliationWorkspace', path => /^\/app\/data-reconciliation\/[0-9a-fA-F-]{36}\/?$/.test(path), () => <DataReconciliationWorkspace />],
     ['TugReadinessWorkspace', path => /^\/app\/tug-(assignment|readiness|equipment-readiness|crew-readiness)(?:\/|$)/.test(path), () => <TugReadinessWorkspace />],

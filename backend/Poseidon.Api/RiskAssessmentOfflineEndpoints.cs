@@ -69,7 +69,7 @@ public static class RiskAssessmentOfflineEndpoints
     }
     private static TrustedActor? Actor(HttpContext h) => RiskCommands.Actor(h);
     private static DateTimeOffset Now(HttpContext h) { var now = RiskCommands.Now(h).ToUniversalTime(); return now.AddTicks(-(now.Ticks % 10)); }
-    private static RiskAssessmentOfflinePolicy? Policy(HttpContext h, Guid vessel) => Actor(h) is { } a ? h.RequestServices.GetRequiredService<RiskAssessmentOfflineSettings>().For(a.TenantId, a.Id, vessel, Now(h)) : null;
+    private static RiskAssessmentOfflinePolicy? Policy(HttpContext h, Guid vessel) => Actor(h) is { } a ? OfflineTenantPolicy.Apply(h, a.TenantId, OfflinePolicySettingsPolicy.RiskAssessment, h.RequestServices.GetRequiredService<RiskAssessmentOfflineSettings>().For(a.TenantId, a.Id, vessel, Now(h))) : null;
     // Shared with the sync reconciliation: identical ordinary risk write rights for the vessel (visibility checked separately).
     internal static bool ReplayRights(TrustedActor? a, Guid vessel) => RiskAssessmentEndpoints.CanWrite(a, vessel);
     internal static string[] Grants(TrustedActor? a, Guid vessel)
