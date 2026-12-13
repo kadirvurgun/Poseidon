@@ -39,7 +39,7 @@ export const settingsCatalog: readonly SettingsCategory[] = [
   { id: 'ai', icon: Sparkles, items: [item('regulatory-ai-governance', '/app/regulatory-ai-governance', { pair: 'pairs.m_13b0000000000004' }), item('poseidon-copilot', '/app/poseidon-copilot', { pair: 'pairs.m_13b0000000000008' })] },
   // The controlled import is opened per vessel (excel-migration/:vessel): the fleet list is the way in.
   { id: 'import', icon: Upload, items: [item('excel-migration', '/app/fleet', { copy: 'itemImport' }, 'fleet')] },
-  { id: 'system', icon: Server, items: [item('system-health', '/app/system-health', { pair: 'pairs.m_4e40e458d82d0a06' }), item('offline-conflict-center', '/app/offline-conflict-center', { pair: 'pairs.m_494839deca172186' }),
+  { id: 'system', icon: Server, items: [item('system-health', '/app/system-health', { pair: 'pairs.m_4e40e458d82d0a06' }), item('offline-conflict-center', '/app/offline-conflict-center', { pair: 'pairs.m_494839deca172186' }), item('offline-policy-settings', '/app/offline-policy-settings', { pair: 'pairs.m_0ff0900000000001' }),
     item('system-branding', '/app/system-branding', { pair: 'pairs.m_c0f1a2b3c4d5e602' }), item('role-uat', '/app/role-uat', { pair: 'pairs.m_5b1e7c9d3a2f4e60' }), item('pilot-gate', '/app/pilot-gate', { pair: 'pairs.m_5b1e7c9d3a2f4e61' })] },
   { id: 'security', icon: ShieldCheck, items: [item('audit', '/app/audit', { pair: 'pairs.m_9f8662ba28b5b4fc' })] },
 ]

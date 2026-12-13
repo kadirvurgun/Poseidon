@@ -257,6 +257,7 @@ const labels: Record<string, {
     'system-health': { tr: sourceText("tr", "pairs.m_4e40e458d82d0a06"), en: sourceText("en", "pairs.m_4e40e458d82d0a06"), icon: Gauge, group: 'workspace' },
     'notification-escalation': { tr: sourceText("tr", "pairs.m_11fcfe7e5ea66ca5"), en: sourceText("en", "pairs.m_11fcfe7e5ea66ca5"), icon: ClipboardList, group: 'workspace' },
     'offline-conflict-center': { tr: sourceText("tr", "pairs.m_494839deca172186"), en: sourceText("en", "pairs.m_494839deca172186"), icon: ClipboardList, group: 'workspace' },
+    'offline-policy-settings': { tr: sourceText("tr", "pairs.m_0ff0900000000001"), en: sourceText("en", "pairs.m_0ff0900000000001"), icon: ClipboardList, group: 'workspace' },
     'position-definitions': { tr: sourceText("tr", "pairs.m_7a1e000000000001"), en: sourceText("en", "pairs.m_7a1e000000000001"), icon: ClipboardList, group: 'operations' },
     'training-plan': { tr: sourceText("tr", "pairs.m_7a1e000000000002"), en: sourceText("en", "pairs.m_7a1e000000000002"), icon: BookOpen, group: 'operations' },
     'crew-qualification-review': { tr: sourceText("tr", "pairs.m_7a1e000000000003"), en: sourceText("en", "pairs.m_7a1e000000000003"), icon: FileCheck2, group: 'operations' },
@@ -379,7 +380,7 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
     const currentLens = roleLens?.owner === session && roleLens.vessel === vessel && roleLens.epoch === navigation.epoch ? roleLens : null;
     // A service-observation utility remains separately granted by the server;
     // selecting a role lens never grants it or hides it from an assigned operator.
-    const menuItems = currentLens ? [...currentLens.items, ...navigation.destinations.filter(item => ['system-health', 'notification-escalation', 'offline-conflict-center', 'user-admin', 'identity-admin', 'platform-admin', 'permission-matrix', 'tenant-configuration', 'system-lookups', 'system-branding', 'role-uat', 'pilot-gate', 'pilot-program'].includes(item.key) && !currentLens.items.some(lens => lens.key === item.key))] : navigation.destinations;
+    const menuItems = currentLens ? [...currentLens.items, ...navigation.destinations.filter(item => ['system-health', 'notification-escalation', 'offline-conflict-center', 'offline-policy-settings', 'user-admin', 'identity-admin', 'platform-admin', 'permission-matrix', 'tenant-configuration', 'system-lookups', 'system-branding', 'role-uat', 'pilot-gate', 'pilot-program'].includes(item.key) && !currentLens.items.some(lens => lens.key === item.key))] : navigation.destinations;
     const menuButton = useRef<HTMLButtonElement>(null);
     // USER-GUIDE-01 UG-1: page guide panel. Opening it issues no API request, command or AI call.
     const helpButton = useRef<HTMLButtonElement>(null);
