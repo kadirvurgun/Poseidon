@@ -51,6 +51,9 @@ public sealed class TrainingTypePolicyTests
         Assert.Empty(TrainingTypePolicy.ValidateStatusChange("Inactive", "FICTIONAL superseded", 2));
         Assert.Empty(TrainingTypePolicy.ValidateStatusChange("Active", null, 2));
         Assert.Equal(["reason_required"], TrainingTypePolicy.ValidateStatusChange("Inactive", "ab", 2)["reason"]);
+        // QA 13.12.2026: the reason box is multi-line; line breaks and tabs pass, other control characters do not.
+        Assert.Empty(TrainingTypePolicy.ValidateStatusChange("Inactive", "FICTIONAL superseded\nby the new course", 2));
+        Assert.Equal(["invalid_length_or_control"], TrainingTypePolicy.ValidateStatusChange("Inactive", "FICTIONAL\u0007bell", 2)["reason"]);
         Assert.Equal(["reason_required"], TrainingTypePolicy.ValidateStatusChange("Inactive", "   ", 2)["reason"]);
         Assert.Equal(["invalid_length_or_control"], TrainingTypePolicy.ValidateStatusChange("Inactive", new string('r', 501), 2)["reason"]);
         Assert.Equal(["unknown_status"], TrainingTypePolicy.ValidateStatusChange("Retired", "FICTIONAL", 2)["status"]);

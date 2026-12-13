@@ -75,10 +75,24 @@ public static class TrainingTypeEndpoints
     // FAMILIARIZATION by its Reference, an HR training plan item by its RequirementCode. Either match (trimmed, case-insensitive,
     // tenant-wide under the query filter, any vessel, any state) makes the type "in use". A later package that links these records
     // by id must add a RESTRICT foreign key here.
+    // QA 13.12.2026: a plan item created from a matrix gap carries the requirement TYPE ("TRAINING", "CERTIFICATE", ...) as its
+    // RequirementCode; its real reference is the matrix row, already checked. Those type words never mark a catalog type as used.
+    // Known limit (accepted until the FK): the check runs before the write transaction, so a reference saved in between is not blocked.
     private static async Task<bool> Referenced(PoseidonDbContext db, string code, CancellationToken ct) =>
-        await db.CrewCompetenceRequirements.AnyAsync(x => (x.RequirementType == CrewRequirementTypes.Training || x.RequirementType == CrewRequirementTypes.Familiarization) &&
-            x.Reference.Trim().ToUpper() == code, ct) ||
-        await db.HrTrainingPlanItems.AnyAsync(x => x.RequirementCode != null && x.RequirementCode.Trim().ToUpper() == code, ct);
+        (await ReferencedCodes(db, [code], ct)).Contains(code);
+
+    // One query per source table for a whole page (QA 13.12.2026: was two queries per row).
+    private static async Task<HashSet<string>> ReferencedCodes(PoseidonDbContext db, string[] codes, CancellationToken ct)
+    {
+        if (codes.Length == 0) return [];
+        var matrix = await db.CrewCompetenceRequirements
+            .Where(x => x.RequirementType == CrewRequirementTypes.Training || x.RequirementType == CrewRequirementTypes.Familiarization)
+            .Select(x => x.Reference.Trim().ToUpper()).Where(r => codes.Contains(r)).Distinct().ToListAsync(ct);
+        var planCodes = codes.Where(c => !CrewRequirementTypes.All.Contains(c)).ToArray();
+        var plan = planCodes.Length == 0 ? [] : await db.HrTrainingPlanItems.Where(x => x.RequirementCode != null)
+            .Select(x => x.RequirementCode!.Trim().ToUpper()).Where(r => planCodes.Contains(r)).Distinct().ToListAsync(ct);
+        return [.. matrix, .. plan];
+    }
 
     private static TrainingTypeDto Dto(TrustedActor actor, TrainingType t, bool referenced) => new(t.Id, t.Code, t.Name, t.Category, t.ValidityMonths,
         t.Notes, t.Status, t.StatusChangedAt, t.StatusReason, t.Revision, t.Version, actor.CanManage, actor.CanManage && TrainingTypePolicy.CanDelete(referenced));
@@ -129,7 +143,8 @@ public static class TrainingTypeEndpoints
         var total = await query.CountAsync(http.RequestAborted);
         var page = await ordered.ThenBy(x => x.Code).ThenBy(x => x.Id).Skip(skip).Take(take).ToArrayAsync(http.RequestAborted);
         var items = new List<TrainingTypeDto>(page.Length);
-        foreach (var row in page) items.Add(Dto(actor, row, actor.CanManage && await Referenced(db, row.Code, http.RequestAborted)));
+        var used = actor.CanManage ? await ReferencedCodes(db, [.. page.Select(x => x.Code)], http.RequestAborted) : [];
+        foreach (var row in page) items.Add(Dto(actor, row, actor.CanManage && used.Contains(row.Code)));
         await audit.WriteAsync(http, ReadAction, "Success");
         return Results.Ok(new TrainingTypePageDto([.. items], skip, take, total));
     }

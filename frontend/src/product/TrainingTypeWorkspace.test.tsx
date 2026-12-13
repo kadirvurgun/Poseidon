@@ -106,10 +106,13 @@ describe('training type page', () => {
     render(<TrainingTypeWorkspace/>)
     const code = await screen.findByLabelText('Kod')
     saveFailure = json({ code: 'code_in_use', errors: { code: ['code_in_use'] } }, 409)
-    await user.clear(code); await user.type(code, 'SYN-OTHER')
+    // QA 13.12.2026: a referenced type (canDelete false) shows its code read-only with the reason before any request.
+    expect(code).toHaveAttribute('readonly')
+    expect(screen.getAllByText('Bu eğitim tipi kullanımda; kodu değiştirilemez.')).not.toHaveLength(0)
+    // The server stays authoritative (a reference saved meanwhile): its 409 is still explained.
     await user.click(screen.getByRole('button', { name: 'Kaydet' }))
     await waitFor(() => expect(calls).toHaveLength(1))
-    expect(calls[0]).toMatchObject({ method: 'PUT', body: { code: 'SYN-OTHER', validityMonths: 60, expectedVersion: 2 } })
+    expect(calls[0]).toMatchObject({ method: 'PUT', body: { validityMonths: 60, expectedVersion: 2 } })
     expect(await screen.findAllByText('Bu eğitim tipi kullanımda; kodu değiştirilemez.')).not.toHaveLength(0)
   })
 

@@ -72,7 +72,12 @@ function TrainingTypeList({ session, go }: { session: api.Session | null; go: (h
     try {
       await deleteTrainingType(row.id, row.version, session.csrfToken, command.keyFor(`${row.id}:${row.version}`), new AbortController().signal)
       command.done(); setNotice({ tone: 'status', text: c.deleted.replace('{{code}}', row.code) }); list.retry()
-    } catch (error) { setNotice({ tone: 'alert', text: trainingTypeFailureText(c, error instanceof api.ApiError ? error : null) }) }
+    } catch (error) {
+      const failure = error instanceof api.ApiError ? error : null
+      setNotice({ tone: 'alert', text: trainingTypeFailureText(c, failure) })
+      // QA 13.12.2026: a 409 (in use / stale version) means the row on screen is out of date; refresh canDelete and the version.
+      if (failure?.status === 409) list.retry()
+    }
   }
   const canCreate = session?.canCreate ?? false
   const commands: GridCommand<TrainingTypeRow>[] = [
@@ -141,11 +146,13 @@ function TrainingTypeForm({ record, csrf, onDirty, onCancel, onSaved }: {
     {hint && <p id={`tt-${name}-hint`} className="vessel-registry__hint">{hint}</p>}
     {errors[name] && <p id={`tt-${name}-error`} role="alert">{errors[name]}</p>}
   </div>
+  // QA 13.12.2026: a referenced type keeps its code (the server refuses code_in_use); show that before the user types.
+  const codeLocked = !!record && !record.canDelete
   const input = (name: DraftKey, max: number, hint = false, inputMode?: 'numeric') => <input id={`tt-${name}`} value={draft[name]} maxLength={max} autoComplete="off"
-    inputMode={inputMode} aria-invalid={!!errors[name] || undefined} aria-describedby={described(name, hint)} onChange={e => set(name, e.target.value)}/>
+    readOnly={name === 'code' && codeLocked || undefined} inputMode={inputMode} aria-invalid={!!errors[name] || undefined} aria-describedby={described(name, hint)} onChange={e => set(name, e.target.value)}/>
   return <form className="vessel-registry__section classification-form" noValidate onSubmit={e => { e.preventDefault(); void submit() }}>
     {failure && <p role="alert">{failure}</p>}
-    {field('code', c.colCode, input('code', 40, true), c.codeHint)}
+    {field('code', c.colCode, input('code', 40, true), codeLocked ? c.codeInUse : c.codeHint)}
     {field('name', c.colName, input('name', 200))}
     {field('category', c.colCategory, <select id="tt-category" value={draft.category} aria-invalid={!!errors.category || undefined}
       aria-describedby={described('category', true)} onChange={e => set('category', e.target.value)}>

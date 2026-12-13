@@ -58,13 +58,14 @@ public static partial class TrainingTypePolicy
     }
 
     // Deactivation carries a reason of 3..500 characters (the record says why it left use); reactivation may carry one.
+    // The reason box is multi-line (QA 13.12.2026): line breaks and tabs are allowed like Notes.
     public static Dictionary<string, string[]> ValidateStatusChange(string? status, string? reason, uint? expectedVersion)
     {
         var errors = ValidateVersion(expectedVersion);
         if (string.IsNullOrEmpty(status)) errors["status"] = ["required"];
         else if (!IsStatus(status)) errors["status"] = ["unknown_status"];
         var text = NormalizeText(reason);
-        if (reason != null && (reason.Length > ReasonLimit || reason.Any(char.IsControl))) errors["reason"] = ["invalid_length_or_control"];
+        if (reason != null && (reason.Length > ReasonLimit || reason.Any(c => char.IsControl(c) && c is not ('\n' or '\r' or '\t')))) errors["reason"] = ["invalid_length_or_control"];
         else if (status == Inactive && (text == null || text.Length < ReasonMinimum)) errors["reason"] = ["reason_required"];
         return errors;
     }
