@@ -202,8 +202,11 @@ public static partial class MembershipEndpoints
         var row = (await AccessRows(db, settings, actor.TenantId, db.AccountMemberships.AsNoTracking().Where(m => m.Id == id), ct)).SingleOrDefault();
         if (row == null) return null;
         var roles = await db.TenantRoleAssignments.AsNoTracking().Where(a => a.MembershipId == id && a.Status == TenantRolePolicy.AssignmentActive)
-            .Join(db.TenantRoles.AsNoTracking(), a => a.RoleId, r => r.Id, (a, r) => new TenantRoleRefDto(a.Id, r.Id, r.Code, r.Name, r.PublishedRevision, a.Version))
-            .OrderBy(x => x.Code).ToArrayAsync(ct);
+            .Join(db.TenantRoles.AsNoTracking(), a => a.RoleId, r => r.Id, (a, r) => new { a, r })
+            // Order on entity columns; EF Core cannot translate an ordering on a constructor-projected record.
+            .OrderBy(x => x.r.Code).ThenBy(x => x.a.Id)
+            .Select(x => new TenantRoleRefDto(x.a.Id, x.r.Id, x.r.Code, x.r.Name, x.r.PublishedRevision, x.a.Version))
+            .ToArrayAsync(ct);
         var blocked = AssignBlocked(actor, row);
         return new(id, roles, ActorResolver.TrustedPermissions(await TenantRoleStorage.EffectivePermissionsAsync(db, id, ct)), blocked == null, blocked);
     }
