@@ -1,4 +1,5 @@
 import { ApiError, request } from './api'
+import { isVesselStatus, type VesselStatus } from './directory-contract'
 import { answersMatch, ruleAnswers, ruleRef, type RuleAnswer, type RuleRef } from './company-rule-api'
 import { timestamp } from './date-validation'
 import { isGuid } from './identifiers'
@@ -32,7 +33,7 @@ export type Moc = { id: string; vesselId: string; mocNo: string; revision: numbe
 export type MocListItem = { id: string; vesselId: string; mocNo: string; title: string | null; type: string | null; state: MocState; temporary: boolean | null; expiryAt: string | null; currentUse: MocUse; savedAt: string
   vesselCode: string; vesselName: string }
 // OP-01: fleet names the reader's vessels and whether a change may be opened there; coverage says when that list was cut.
-export type MocFleetVessel = { id: string; code: string; name: string; kind: string; canWrite: boolean }
+export type MocFleetVessel = { id: string; code: string; name: string; kind: string; canWrite: boolean; status: VesselStatus }
 export type MocPage = { items: MocListItem[]; offset: number; limit: number; hasMore: boolean; canWrite: boolean; types: string[]; approvedRisks: MocRisk[]; vessels: MocVessel[]
   fleet: MocFleetVessel[]; coverage: string[] }
 
@@ -84,7 +85,7 @@ export function decodeMoc(v: unknown, lead: string, id?: string): Moc {
 export function decodeMocPage(v: unknown): MocPage {
   if (!exact(v, ['items', 'offset', 'limit', 'hasMore', 'canWrite', 'types', 'approvedRisks', 'vessels', 'fleet', 'coverage']) || !whole(v.offset, 0) || !whole(v.limit) || !flag(v.hasMore) || !flag(v.canWrite) || !list(v.types, t => one(t, mocTypes)) ||
     !list(v.approvedRisks, risk) || !list(v.vessels, vessel) || !list(v.coverage, filled) ||
-    !list(v.fleet, f => exact(f, ['id', 'code', 'name', 'kind', 'canWrite']) && isGuid(f.id) && filled(f.code) && filled(f.name) && filled(f.kind) && flag(f.canWrite)) ||
+    !list(v.fleet, f => exact(f, ['id', 'code', 'name', 'kind', 'canWrite', 'status']) && isVesselStatus(f.status) && isGuid(f.id) && filled(f.code) && filled(f.name) && filled(f.kind) && flag(f.canWrite)) ||
     !list(v.items, i => exact(i, ['id', 'vesselId', 'mocNo', 'title', 'type', 'state', 'temporary', 'expiryAt', 'currentUse', 'savedAt', 'vesselCode', 'vesselName']) && isGuid(i.id) && isGuid(i.vesselId) &&
       filled(i.vesselCode) && filled(i.vesselName) && filled(i.mocNo) && text(i.title) &&
       (i.type === null || one(i.type, mocTypes)) && one(i.state, mocStates) && (i.temporary === null || flag(i.temporary)) && instant(i.expiryAt) && validUse(i.state, i.currentUse) && timestamp(i.savedAt))) invalid()

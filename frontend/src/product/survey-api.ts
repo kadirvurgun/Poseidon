@@ -1,4 +1,5 @@
 import { ApiError, request } from './api'
+import { isVesselStatus, type VesselStatus } from './directory-contract'
 import { isGuid } from './identifiers'
 import { calendar, timestamp } from './date-validation'
 import type { CertificateFilePin } from './certificate-content'
@@ -27,7 +28,7 @@ export type PreSurveyChecklist = { id: string; vesselId: string; certificateId: 
 export type PreSurveyPage = { items: PreSurveyChecklist[]; offset: number; limit: 25; hasMore: boolean }
 // OP-04: a list row names its vessel; the list page names the reader's vessels (canWrite = may start a checklist there) and its coverage.
 export type PreSurveyListItem = PreSurveyChecklist & { vesselCode: string; vesselName: string }
-export type SurveyOperationVessel = { id: string; code: string; name: string; kind: string; canWrite: boolean }
+export type SurveyOperationVessel = { id: string; code: string; name: string; kind: string; canWrite: boolean; status: VesselStatus }
 export type PreSurveyListPage = { items: PreSurveyListItem[]; offset: number; limit: 25; hasMore: boolean; vessels: SurveyOperationVessel[]; coverage: string[] }
 export type PreSurveyTemplate = { code: string; revision: string; surveyType: string; status: 'STARTER_UNAPPROVED'; items: { itemCode: string; critical: boolean; required: boolean; evidenceRequired: boolean; allowNotApplicable: boolean }[] }
 export type PreSurveyCapabilities = { vesselId: string; canWrite: boolean; canVerify: boolean; ownerOptions: { roleId: string }[]; templates: PreSurveyTemplate[]; canReadPortCalls: boolean; sourceVersion: string; answers: Answer[]; rejectReasons: RejectReason[]; qualification: 'ADVISORY_NOT_SURVEY_APPROVAL' }
@@ -106,7 +107,7 @@ function decodePage(v: unknown, vessel: string, offset: number, id?: string): Pr
   if (new Set(items.map(i => id ? String(i.revision) : i.id)).size !== items.length) fail()
   return { items, offset, limit: 25, hasMore: v.hasMore }
 }
-const operationVessel = (v: unknown): v is SurveyOperationVessel => exact(v, ['id', 'code', 'name', 'kind', 'canWrite']) && isGuid(v.id) && label(v.code) && label(v.name) && one(v.kind, ['Ship', 'Tug'] as const) && typeof v.canWrite === 'boolean'
+const operationVessel = (v: unknown): v is SurveyOperationVessel => exact(v, ['id', 'code', 'name', 'kind', 'canWrite', 'status']) && isVesselStatus(v.status) && isGuid(v.id) && label(v.code) && label(v.name) && one(v.kind, ['Ship', 'Tug'] as const) && typeof v.canWrite === 'boolean'
 // OP-04: the list page. With a vessel every row is of that vessel; without one (vessel null) every row is of a vessel the page names.
 export function decodeListPage(v: unknown, vessel: string | null, offset: number): PreSurveyListPage {
   if (!exact(v, ['items', 'offset', 'limit', 'hasMore', 'vessels', 'coverage']) || !Array.isArray(v.items) || v.items.length > 25 || v.offset !== offset || v.limit !== 25 || typeof v.hasMore !== 'boolean' ||

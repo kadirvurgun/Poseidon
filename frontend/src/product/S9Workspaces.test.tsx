@@ -68,7 +68,7 @@ describe('S9 WP-C wire decoding', () => {
 
 const otherVessel = '00000000-0000-4000-8000-000000000966'
 const fleetPage = () => { const page = voicePageFixture(), item = page.items[0]
-  return { ...page, vessels: [...page.vessels, { id: otherVessel, code: 'FIC-S9-2', name: 'FICTIONAL S9 tug', kind: 'Tug', canWrite: false }],
+  return { ...page, vessels: [...page.vessels, { id: otherVessel, code: 'FIC-S9-2', name: 'FICTIONAL S9 tug', kind: 'Tug', status: 'Active', canWrite: false }],
     items: [item, { ...item, id: '00000000-0000-4000-8000-000000000967', eventType: 'INJURY', vesselId: otherVessel, vesselCode: 'FIC-S9-2', vesselName: 'FICTIONAL S9 tug' }] } }
 
 describe('OP-06 voice event drafts of every vessel', () => {

@@ -19,7 +19,7 @@ function serve(enrolled: boolean) {
     const url = String(input)
     if (url.endsWith('/api/v1/auth/session')) return json(session)
     if (url.endsWith('/api/v1/pilot-metrics/capabilities')) return json(caps(enrolled))
-    if (url.endsWith(`/api/v1/vessels/${vesselId}`)) return json({ id: vesselId, companyId: vesselId, code: 'FICTIONAL', name: 'FICTIONAL TUG', kind: 'Tug', version: 1, canEdit: false })
+    if (url.endsWith(`/api/v1/vessels/${vesselId}`)) return json({ id: vesselId, companyId: vesselId, code: 'FICTIONAL', name: 'FICTIONAL TUG', kind: 'Tug', status: 'Active', version: 1, canEdit: false })
     if (url.endsWith('/api/v1/pilot-metrics/events')) { posted.push(String(init?.body)); return json({ batchId: tenantId, accepted: 1, schemaVersion: 'pilot-event.v1', replayed: false }) }
     return json({ code: 'not_found' }, 404)
   })

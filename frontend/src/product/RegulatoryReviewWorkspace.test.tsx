@@ -29,7 +29,7 @@ const detail = (patch: Record<string, unknown> = {}, items = [item(), limit], qu
   notices: ['NO_UNSOURCED_LIMIT_IS_A_LEGAL_DEFAULT', 'GUIDANCE_IS_NOT_STATUTORY_LAW', 'NO_CLASS_OR_TYPE_APPROVAL_CLAIM', 'REVIEW_NEVER_ACTIVATES_RULES'], replayed: false,
   policyVersion: 'regulatory-sme-review-v1', candidateSourcePlan: 'contracts/sources/pilot-ownership.v1.json', ...patch })
 // OP-04 list contract: rows name their vessel; the list names the reader's vessels and its coverage.
-const vessels = [{ id: vessel, code: 'FICT-TUG-1', name: 'Fictional Tug One', kind: 'Tug', canWrite: false }]
+const vessels = [{ id: vessel, code: 'FICT-TUG-1', name: 'Fictional Tug One', kind: 'Tug', status: 'Active', canWrite: false }]
 const listOf = (items: unknown[], canManage: boolean) => ({ items: items.map(i => ({ ...(i as object), vesselCode: 'FICT-TUG-1', vesselName: 'Fictional Tug One' })), canManage, hasMore: false, vessels, coverage: [] })
 const fetcher = vi.fn()
 let commands: { url: string; init: RequestInit }[] = []

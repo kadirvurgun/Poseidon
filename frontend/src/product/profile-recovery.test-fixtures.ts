@@ -6,7 +6,7 @@ export const profileActor = '10000000-0000-0000-0000-000000000003'
 export const profileOwner = profileTenant+'/'+profileActor
 export const profileRoute = '/api/v1/vessels/'+profileVessel+'/regulatory-profile'
 export const profileContent = (): ProfileContent => ({ ...Object.fromEntries(profileFields.map(([key]) => [key, { state: 'Missing', value: null }])), constructionRecord: null }) as ProfileContent
-export const profileRow = (): Profile => ({ tenantId: profileTenant, vessel: { id: profileVessel, companyId: crypto.randomUUID(), code: 'FICTIONAL-PROFILE', name: 'FICTIONAL isolated profile', kind: 'Ship', version: 7, canEdit: true }, version: 12, revision: 1, provenance: 'Synthetic', savedAt: '2026-11-13T00:00:00Z', content: profileContent() })
+export const profileRow = (): Profile => ({ tenantId: profileTenant, vessel: { id: profileVessel, companyId: crypto.randomUUID(), code: 'FICTIONAL-PROFILE', name: 'FICTIONAL isolated profile', kind: 'Ship', status: 'Active', version: 7, canEdit: true }, version: 12, revision: 1, provenance: 'Synthetic', savedAt: '2026-11-13T00:00:00Z', content: profileContent() })
 export const profileSession = () => ({ authenticated: true, canRead: true, setupRequired: false, tenantId: profileTenant, actorId: profileActor, csrfToken: crypto.randomUUID() })
 export const profileResponse = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
 export function profileTransport() {

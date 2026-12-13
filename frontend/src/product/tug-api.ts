@@ -1,6 +1,7 @@
 import type { Plan, PlanningEvidence } from './tug-planning-api'
 import { decodePlanningEvidence } from './tug-planning-api'
 import { ApiError, request } from './api'
+import { isVesselStatus, type VesselStatus } from './directory-contract'
 import { isGuid } from './identifiers'
 import { timestamp } from './date-validation'
 import { validDecimal } from './profile-api'
@@ -148,7 +149,7 @@ export const tugApi = {
 // evidence are read on the one-tug board and the job record, so nothing here can show a job as ready.
 export type TugFleetJob = Readonly<{ id: string; vesselId: string; vesselCode: string; vesselName: string; jobNumber: string; state: TugJobState; priority: string | null
   jobType: string | null; assistedVessel: string | null; requestedStart: string | null; requestedEnd: string | null; missingCount: number; savedAt: string }>
-export type TugFleetVessel = Readonly<{ id: string; code: string; name: string; kind: 'Tug'; canWrite: boolean }>
+export type TugFleetVessel = Readonly<{ id: string; code: string; name: string; kind: 'Tug'; canWrite: boolean; status: VesselStatus }>
 export type TugFleetPage = Readonly<{ items: TugFleetJob[]; truncated: boolean; canWrite: boolean; fleet: TugFleetVessel[]; coverage: string[] }>
 const fleetJobKeys = ['id', 'vesselId', 'vesselCode', 'vesselName', 'jobNumber', 'state', 'priority', 'jobType', 'assistedVessel', 'requestedStart', 'requestedEnd', 'missingCount', 'savedAt']
 const nullableText = (value: unknown) => value === null || typeof value === 'string' && value.length <= 400
@@ -158,7 +159,7 @@ export function decodeTugFleetPage(value: unknown, vessel?: string): TugFleetPag
   if (!exact(value, ['items', 'truncated', 'canWrite', 'fleet', 'coverage']) || typeof value.truncated !== 'boolean' || typeof value.canWrite !== 'boolean' ||
     !Array.isArray(value.items) || !Array.isArray(value.fleet) || !Array.isArray(value.coverage) || value.items.length > 200 || value.fleet.length > 500) fail()
   const fleet = value.fleet.map(v => {
-    if (!exact(v, ['id', 'code', 'name', 'kind', 'canWrite']) || !isGuid(v.id) || !contextText(v.code) || !contextText(v.name) || v.kind !== 'Tug' || typeof v.canWrite !== 'boolean') fail()
+    if (!exact(v, ['id', 'code', 'name', 'kind', 'canWrite', 'status']) || !isVesselStatus(v.status) || !isGuid(v.id) || !contextText(v.code) || !contextText(v.name) || v.kind !== 'Tug' || typeof v.canWrite !== 'boolean') fail()
     return v as TugFleetVessel
   })
   const items = value.items.map(r => {

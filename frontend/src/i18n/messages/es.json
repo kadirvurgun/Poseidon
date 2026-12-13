@@ -11670,7 +11670,8 @@
       "truncated": "Se muestran los primeros {{count}} registros. Use el filtro de buque para ver más.",
       "allVessels": "Todos los buques",
       "backToAll": "Volver a la lista de todos los buques",
-      "noWritable": "No hay ningún buque para el que pueda abrir un registro."
+      "noWritable": "No hay ningún buque para el que pueda abrir un registro.",
+      "retired": "Inactivo"
     },
     "TugFleet_tsx_copy": {
       "jobs": "Trabajos de remolcador",

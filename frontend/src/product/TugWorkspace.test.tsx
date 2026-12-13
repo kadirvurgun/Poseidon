@@ -83,7 +83,7 @@ describe('T-TUG-001/002/003 UI behavior; mocked API, all execution DEFERRED', ()
         const other = '55555555-5555-5555-5555-555555555555';
         const base = fetcher.getMockImplementation()!;
         fetcher.mockImplementation(async (url: string, init?: RequestInit) => url.includes('/vessels?')
-            ? json({ items: [{ id: other, companyId: tenantId, code: 'SYN-2', name: 'FICTIONAL vessel 2', kind: 'Tug', version: 1, canEdit: false }], offset: 0, limit: 25, hasMore: false })
+            ? json({ items: [{ id: other, companyId: tenantId, code: 'SYN-2', name: 'FICTIONAL vessel 2', kind: 'Tug', status: 'Active', version: 1, canEdit: false }], offset: 0, limit: 25, hasMore: false })
             : base(url, init));
         render(<TugWorkspace />);
         await english();

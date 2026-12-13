@@ -7,7 +7,7 @@ import { openNavigationTestWorkView } from './workspace-navigation.test-fixture'
 // The shared context header has its own API/session tests; this case exercises the real owning draft guard.
 vi.mock('./WorkspaceContextBar', () => ({ WorkspaceContextBar: () => null }))
 const id = '10000000-0000-0000-0000-000000000001'
-const vessel = { id, companyId: '10000000-0000-0000-0000-000000000002', code: 'T1', name: 'Synthetic Tug', kind: 'Tug', version: 1, canEdit: true }
+const vessel = { id, companyId: '10000000-0000-0000-0000-000000000002', code: 'T1', name: 'Synthetic Tug', kind: 'Tug', status: 'Active', version: 1, canEdit: true }
 const response = (body: unknown) => ({ ok: true, status: 200, json: async () => body }) as Response
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); window.history.replaceState(null, '', '/') })
 

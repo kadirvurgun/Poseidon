@@ -8,7 +8,7 @@ import { navigationTestWorkspace, openNavigationTestWorkView } from './workspace
 import { changeAppLanguage } from '../i18n'
 
 const id = '10000000-0000-0000-0000-000000000001'
-const vessel = { id, companyId: '10000000-0000-0000-0000-000000000002', code: 'T1', name: 'Synthetic Tug', kind: 'Tug', version: 1, canEdit: true }
+const vessel = { id, companyId: '10000000-0000-0000-0000-000000000002', code: 'T1', name: 'Synthetic Tug', kind: 'Tug', status: 'Active', version: 1, canEdit: true }
 const vesselPage = (count: number) => Array.from({ length: count }, (_, i) => ({ ...vessel, id: `10000000-0000-0000-0000-${String(i + 1).padStart(12, '0')}`, code: `T${i + 1}` }))
 const now = '2026-11-01T00:00:00Z'
 const href = `/app/fleet/${id}/profile`

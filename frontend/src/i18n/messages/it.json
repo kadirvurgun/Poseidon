@@ -11670,7 +11670,8 @@
       "truncated": "Sono mostrati i primi {{count}} record. Usate il filtro nave per vederne altri.",
       "allVessels": "Tutte le navi",
       "backToAll": "Torna all’elenco di tutte le navi",
-      "noWritable": "Non c’è alcuna nave per cui potete aprire un record."
+      "noWritable": "Non c’è alcuna nave per cui potete aprire un record.",
+      "retired": "Inattivo"
     },
     "TugFleet_tsx_copy": {
       "jobs": "Lavori rimorchiatore",

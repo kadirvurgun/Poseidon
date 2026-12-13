@@ -11670,7 +11670,8 @@
       "truncated": "Mostrando os primeiros {{count}} registros. Use o filtro de navio para ver mais.",
       "allVessels": "Todos os navios",
       "backToAll": "Voltar à lista de todos os navios",
-      "noWritable": "Não há navio para o qual você possa abrir um registro."
+      "noWritable": "Não há navio para o qual você possa abrir um registro.",
+      "retired": "Inativo"
     },
     "TugFleet_tsx_copy": {
       "jobs": "Serviços de rebocador",

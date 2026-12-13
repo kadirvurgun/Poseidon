@@ -9,7 +9,7 @@ const json = (value: unknown, status = 200) => new Response(JSON.stringify(value
 function transport() {
     const state = { actor: defectActor, writable: true, writeStatus: 200, readStatus: 200, assetStatus: 200, sessionDenied: false, denyAfterReceipt: false, linked: false };
     const rows = new Map<string, DefectRecord>([[defectId, defectRecordFixture()]]), receipts = new Map<string, DefectRecord>();
-    const vessel = { id: defectVessel, companyId: defectTenant, code: 'SYN-DEFECT', name: 'Synthetic technical vessel', kind: 'Tug', version: 1, canEdit: true };
+    const vessel = { id: defectVessel, companyId: defectTenant, code: 'SYN-DEFECT', name: 'Synthetic technical vessel', kind: 'Tug', status: 'Active', version: 1, canEdit: true };
     const fetch = vi.fn(async (url: string, init?: RequestInit) => {
         const path = new URL(url, 'https://synthetic.invalid').pathname;
         if (path === '/api/v1/auth/session')

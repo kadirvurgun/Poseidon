@@ -8,7 +8,7 @@ const vesselId = '10000000-0000-0000-0000-000000000001'
 const assetId = '30000000-0000-0000-0000-000000000001'
 const planId = '20000000-0000-0000-0000-000000000001'
 const now = '2026-11-02T00:00:00Z'
-const vessel = { id: vesselId, companyId: assetId, code: 'SYNTHETIC', name: 'FICTIONAL tug', kind: 'Tug', version: 1, canEdit: true }
+const vessel = { id: vesselId, companyId: assetId, code: 'SYNTHETIC', name: 'FICTIONAL tug', kind: 'Tug', status: 'Active', version: 1, canEdit: true }
 const card = { key: `maintenance-plan:${planId}`, priority: 'Review', source: 'MaintenancePlan', reason: 'MaintenanceReviewRequired',
   owner: null, nextAction: 'ReviewMaintenancePlan', href: `/app/maintenance-plan/${vesselId}?id=${planId}`,
   sourceRef: { owner: 'PMS', kind: 'MaintenancePlan', id: planId, revision: 2, savedAt: now } }

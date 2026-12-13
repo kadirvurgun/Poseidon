@@ -22,7 +22,7 @@ const inReview = (over = {}) => moc({ state: 'IN_REVIEW', missing: [], pendingRe
 const page = (over = {}) => ({ items: [{ id: change, vesselId: techVessel, mocNo: 'FICTIONAL-MOC-1', title: null, type: null, state: 'DRAFT', temporary: null, expiryAt: null, currentUse: 'NOT_APPROVED', savedAt: at,
   vesselCode: 'FICTIONAL-V1', vesselName: 'Synthetic Tug' }], offset: 0, limit: 25, hasMore: false,
   canWrite: true, types: ['EQUIPMENT', 'PROCEDURE', 'REGULATION', 'SOFTWARE', 'CREW_ORGANIZATION'], approvedRisks: [], vessels,
-  fleet: [{ ...vessels[0], kind: 'Tug', canWrite: true }], coverage: [], ...over })
+  fleet: [{ ...vessels[0], kind: 'Tug', status: 'Active', canWrite: true }], coverage: [], ...over })
 
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status })
 function open(record: unknown, write: (body: Record<string, unknown>) => Response = () => json(record)) {

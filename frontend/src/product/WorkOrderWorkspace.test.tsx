@@ -9,7 +9,7 @@ const json = (value: unknown, status = 200) => new Response(JSON.stringify(value
 function transport() {
     const state = { actor: workOrderActor, writable: true, writeStatus: 200, refusal: null as unknown, readStatus: 200, planStatus: 200, sessionDenied: false, denyAfterReceipt: false, linked: false };
     const rows = new Map<string, WorkOrderRecord>([[workOrderId, workOrderRecordFixture()]]), receipts = new Map<string, WorkOrderRecord>();
-    const vessel = { id: workOrderVessel, companyId: workOrderTenant, code: 'SYN-WORK-ORDER', name: 'Synthetic technical vessel', kind: 'Tug', version: 1, canEdit: true };
+    const vessel = { id: workOrderVessel, companyId: workOrderTenant, code: 'SYN-WORK-ORDER', name: 'Synthetic technical vessel', kind: 'Tug', status: 'Active', version: 1, canEdit: true };
     const fetch = vi.fn(async (url: string, init?: RequestInit) => {
         const path = new URL(url, 'https://synthetic.invalid').pathname;
         if (path === '/api/v1/auth/session')

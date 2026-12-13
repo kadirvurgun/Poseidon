@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 // Browser editor/transport contract with synthetic routed API; no external IdP claim.
 test('profile exact decimal save and malformed background history recovery retain edits', async ({ page }) => {
-    const vessel = { id: '10000000-0000-0000-0000-000000000001', companyId: '10000000-0000-0000-0000-000000000002', code: 'S1', name: 'Synthetic Ship', kind: 'Ship', version: 1, canEdit: true };
+    const vessel = { id: '10000000-0000-0000-0000-000000000001', companyId: '10000000-0000-0000-0000-000000000002', code: 'S1', name: 'Synthetic Ship', kind: 'Ship', status: 'Active', version: 1, canEdit: true };
     const keys = ['imo', 'flag', 'shipType', 'classSociety', 'classNumber', 'gt', 'nt', 'dwt', 'loa', 'breadth', 'draft', 'buildDate', 'tradingArea', 'cargoContext', 'declaration', 'sourceReference', 'sourceObservedAt', 'mainPropulsionKw', 'contractForConstructionDate', 'constructionRecordReference'];
     const content: Record<string, unknown> = { ...Object.fromEntries(keys.map(key => [key, { state: 'Missing', value: null }])), constructionRecord: null };
     content.gt = { state: 'Known', value: '9007199254740993' };
@@ -21,7 +21,7 @@ test('profile exact decimal save and malformed background history recovery retai
             const selected = url.includes('/context/' + vessel.id);
             body = { tenantId: profile.tenantId, actorId: '10000000-0000-0000-0000-000000000004', roleContext: { state: 'Missing', catalogVersion: null, roles: [] },
                 company: selected ? { id: vessel.companyId, code: 'SYN-CO', name: 'Synthetic company' } : null,
-                vessel: selected ? { id: vessel.id, companyId: vessel.companyId, code: vessel.code, name: vessel.name, kind: vessel.kind } : null };
+                vessel: selected ? { id: vessel.id, companyId: vessel.companyId, code: vessel.code, name: vessel.name, kind: vessel.kind, status: 'Active' } : null };
         }
         else if (url.includes('/workspace/lenses')) {
             const selected = url.includes('/lenses/' + vessel.id);

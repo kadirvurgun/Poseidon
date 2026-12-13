@@ -2,6 +2,7 @@ import { isGuid as guid } from './identifiers'
 import { calendar, timestamp } from './date-validation'
 import { ApiError, request, session } from './api'
 import { profileFields } from './profile-contract'
+import { isVesselStatus } from './directory-contract'
 import type { Profile, ProfileCommand, ProfileHistory, ProfileContent } from './profile-contract'
 
 // All untrusted JSON is checked before components see it.
@@ -39,7 +40,7 @@ function validContent(v: unknown): boolean {
 function decodeProfile(value: unknown, id: string): Profile {
   if (!object(value) || !guid(value.tenantId) || !object(value.vessel) || !guid(value.vessel.id) || value.vessel.id !== id ||
     !guid(value.vessel.companyId) || !text(value.vessel.code, 64) || !text(value.vessel.name, 200) ||
-    (value.vessel.kind !== 'Ship' && value.vessel.kind !== 'Tug') || typeof value.vessel.canEdit !== 'boolean' || !integer(value.vessel.version, 1, 4294967295) ||
+    (value.vessel.kind !== 'Ship' && value.vessel.kind !== 'Tug') || typeof value.vessel.canEdit !== 'boolean' || !isVesselStatus(value.vessel.status) || !integer(value.vessel.version, 1, 4294967295) ||
     !integer(value.version, 0, 4294967295) || !integer(value.revision, 0) || !provenance(value.provenance) || !validContent(value.content) ||
     (value.revision === 0 ? value.version !== 0 || value.savedAt !== null || value.provenance !== 'Missing' : value.version === 0 || !timestamp(value.savedAt))) throw new ApiError(502, 'invalid_contract')
   return value as Profile

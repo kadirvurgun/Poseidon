@@ -67,7 +67,7 @@ describe('DEV-104 batch verification refusal', () => {
 describe('OP-04 pre-survey list contract', () => {
   const other = '22222222-2222-4222-8222-222222222222'
   const named = { ...checklistFixture(), vesselCode: 'FICT-1', vesselName: 'Fictional One' }
-  const page = { items: [named], offset: 0, limit: 25, hasMore: false, vessels: [{ id: surveyVessel, code: 'FICT-1', name: 'Fictional One', kind: 'Ship', canWrite: true }], coverage: [] }
+  const page = { items: [named], offset: 0, limit: 25, hasMore: false, vessels: [{ id: surveyVessel, code: 'FICT-1', name: 'Fictional One', kind: 'Ship', status: 'Active', canWrite: true }], coverage: [] }
   it('accepts named rows on the vessel-scoped and the all-vessel page', () => {
     expect(decodeListPage(page, surveyVessel, 0).items[0]).toMatchObject({ vesselCode: 'FICT-1', vesselName: 'Fictional One' })
     expect(decodeListPage({ ...page, coverage: ['VesselScopeLimitExceeded'] }, null, 0).coverage).toEqual(['VesselScopeLimitExceeded'])

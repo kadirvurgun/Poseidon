@@ -11670,7 +11670,8 @@
       "truncated": "Az első {{count}} rekord látható. Továbbiakhoz használja a hajószűrőt.",
       "allVessels": "Összes hajó",
       "backToAll": "Vissza az összes hajó listájához",
-      "noWritable": "Nincs olyan hajó, amelyhez rekordot nyithatna."
+      "noWritable": "Nincs olyan hajó, amelyhez rekordot nyithatna.",
+      "retired": "Inaktív"
     },
     "TugFleet_tsx_copy": {
       "jobs": "Vontatóhajó-munkák",

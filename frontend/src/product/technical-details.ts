@@ -1,6 +1,7 @@
 import type { Locale } from '../i18n'
 import { localizedCopy } from '../i18n/messages'
 import { ApiError, request } from './api'
+import { isVesselStatus, type VesselStatus } from './directory-contract'
 import { arr, bool, guid, int, nul, one, rec, text, time, type Check } from './hr-api'
 import { calendar } from './date-validation'
 import { isReferenceToken } from './record-reference-api'
@@ -29,7 +30,7 @@ export type JobInForce = { revision: number; details: JobDetails; savedAt: strin
 export type Job = { id: string; code: string; title: string; revision: number; state: typeof jobStates[number]; details: JobDetails; missing: string[]; provenance: string; savedAt: string | null; canDecide: boolean; inForce: JobInForce | null
   vesselId: string; vesselCode: string; vesselName: string }
 // OP-02: vesselId is null when the pool lists every vessel in scope; vessels names them with the create predicate per vessel.
-export type OperationVessel = { id: string; code: string; name: string; kind: string; canWrite: boolean }
+export type OperationVessel = { id: string; code: string; name: string; kind: string; canWrite: boolean; status: VesselStatus }
 export type JobPool = { vesselId: string | null; items: Job[]; canWrite: boolean; hasMore: boolean; canReadHistory: boolean; vessels: OperationVessel[]; coverage: string[] }
 export type JobHistoryEntry = { revision: number; action: 'SAVE' | 'PUBLISH' | 'RETIRE'; state: typeof historyStates[number]; details: JobDetails; reason: string | null; by: string[]; savedAt: string }
 export type JobHistory = { vesselId: string; jobId: string; items: JobHistoryEntry[]; hasMore: boolean }
@@ -45,7 +46,7 @@ const jobDetails = rec<JobDetails>({ jobType: nul(one(jobTypes)), maintenanceStr
   requiredRanks: nul(arr(pin, 20)), requiredCompetences: nul(arr(pin, 20)), requiredSpares: nul(arr(pin, 100)), requiredTools: nul(arr(text, 50)) })
 const job = rec<Job>({ id: guid, code: text, title: text, revision: int, state: one(jobStates), details: jobDetails, missing: arr(text, 20), provenance: text, savedAt: nul(time), canDecide: bool, inForce: nul(rec<JobInForce>({ revision: int, details: jobDetails, savedAt: time })),
   vesselId: guid, vesselCode: text, vesselName: text })
-export const operationVessel = rec<OperationVessel>({ id: guid, code: text, name: text, kind: text, canWrite: bool })
+export const operationVessel = rec<OperationVessel>({ id: guid, code: text, name: text, kind: text, canWrite: bool, status: isVesselStatus })
 const pool = rec<JobPool>({ vesselId: nul(guid), items: arr(job, 2000), canWrite: bool, hasMore: bool, canReadHistory: bool, vessels: arr(operationVessel, 1000), coverage: arr(text, 10) })
 const history = rec<JobHistory>({ vesselId: guid, jobId: guid, items: arr(rec<JobHistoryEntry>({ revision: int, action: one(['SAVE', 'PUBLISH', 'RETIRE']), state: one(historyStates), details: jobDetails, reason: nul(longText), by: arr(text, 50), savedAt: time }), 200), hasMore: bool })
 

@@ -1,4 +1,5 @@
 import { ApiError, request } from './api'
+import { isVesselStatus, type VesselStatus } from './directory-contract'
 import { isGuid } from './identifiers'
 import { isReferenceToken } from './record-reference-api'
 import { timestamp } from './date-validation'
@@ -8,7 +9,7 @@ export type ShipOperationOriginPin = { kind: 'Noon' | 'Engine'; id: string; revi
 export type ShipOpsRecord = { id: string; vesselId: string; kind: ShipOpsKind; revision: number; version: number; fields: ShipOpsFields; state: 'DRAFT'; provenance: 'UserDeclaredUnverified' | 'SyntheticUnverified'; savedAt: string; hash: string; sourceVersion: string; blockers: string[]; currentRevision: boolean; canEdit: boolean; origin: ShipOperationOriginPin | null }
 export type ShipOpsCapabilities = { vesselId: string; kind: ShipOpsKind; canRead: boolean; canWrite: boolean; canReview: false; canSubmit: false; schema: ShipOpsFieldDefinition[]; sourceVersion: string; offline: ShipOpsOffline }
 // OP-05: fleet names the reader's Ships with the server's create predicate per Ship; coverage says when an all-vessel page was cut or withheld rows.
-export type ShipOpsVessel = { id: string; code: string; name: string; kind: 'Ship'; canWrite: boolean }
+export type ShipOpsVessel = { id: string; code: string; name: string; kind: 'Ship'; canWrite: boolean; status: VesselStatus }
 export type ShipOpsPage = { items: ShipOpsRecord[]; offset: number; limit: 25; hasMore: boolean; canWrite: boolean; sourceVersion: string; offline: ShipOpsOffline; fleet: ShipOpsVessel[]; coverage: ShipOpsCoverage[] }
 export const shipOpsCoverageCodes = ['VesselScopeLimitExceeded', 'ShipOperationsWithheld'] as const
 export type ShipOpsCoverage = typeof shipOpsCoverageCodes[number]
@@ -87,7 +88,7 @@ function page(value: unknown, vessel: string, kind: ShipOpsKind, offset: number,
 }
 function fleet(value: unknown): ShipOpsVessel[] {
   if (!Array.isArray(value) || value.length > 500) fail()
-  for (const v of value) if (!exact(v, ['id', 'code', 'name', 'kind', 'canWrite']) || !isGuid(v.id) || !text(v.code, 200) || !text(v.name, 400) || v.kind !== 'Ship' || typeof v.canWrite !== 'boolean') fail()
+  for (const v of value) if (!exact(v, ['id', 'code', 'name', 'kind', 'canWrite', 'status']) || !isVesselStatus(v.status) || !isGuid(v.id) || !text(v.code, 200) || !text(v.name, 400) || v.kind !== 'Ship' || typeof v.canWrite !== 'boolean') fail()
   if (new Set(value.map(v => (v as ShipOpsVessel).id)).size !== value.length) fail()
   return value as ShipOpsVessel[]
 }

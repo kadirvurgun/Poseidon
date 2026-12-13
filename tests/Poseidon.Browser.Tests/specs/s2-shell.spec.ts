@@ -6,8 +6,8 @@ const actorId = '10000000-0000-0000-0000-000000000099';
 const masterRole = '20000000-0000-0000-0000-000000000001';
 const engineerRole = '20000000-0000-0000-0000-000000000002';
 const vessels = [
-    { id: '30000000-0000-0000-0000-000000000001', companyId: tenantId, code: 'SYN-A', name: 'FICTIONAL Alpha', kind: 'Ship', version: 1, canEdit: true },
-    { id: '30000000-0000-0000-0000-000000000002', companyId: tenantId, code: 'SYN-B', name: 'FICTIONAL Beta', kind: 'Ship', version: 1, canEdit: true },
+    { id: '30000000-0000-0000-0000-000000000001', companyId: tenantId, code: 'SYN-A', name: 'FICTIONAL Alpha', kind: 'Ship', status: 'Active', version: 1, canEdit: true },
+    { id: '30000000-0000-0000-0000-000000000002', companyId: tenantId, code: 'SYN-B', name: 'FICTIONAL Beta', kind: 'Ship', status: 'Active', version: 1, canEdit: true },
 ];
 const roles = [
     { reference: masterRole, tr: 'KURGUSAL kaptan', en: 'FICTIONAL Master' },

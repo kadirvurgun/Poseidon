@@ -18,7 +18,7 @@ function transport(write: (init: RequestInit) => Promise<Response> = async init 
   let current: ReturnType<typeof row> | null = null
   const fetch = vi.fn(async (url: string, init?: RequestInit) => {
     if (init?.method) { const result = await write(init); if (result.ok) current = await result.json(); return result }
-    if (url.includes('/vessels?')) return response({ items: [{ id: vessel, name: 'FICTIONAL vessel', companyId: id, code: 'F1', kind: 'Ship', version: 1, canEdit: true }], offset: 0, limit: 25, hasMore: false })
+    if (url.includes('/vessels?')) return response({ items: [{ id: vessel, name: 'FICTIONAL vessel', companyId: id, code: 'F1', kind: 'Ship', status: 'Active', version: 1, canEdit: true }], offset: 0, limit: 25, hasMore: false })
     if (denied) return response({}, 403)
     if (url.includes('/owners?')) return response({ items: [] })
     if (url.includes('/orphans?')) return response({ available: false, reason: 'AUTHORITATIVE_APPLICABILITY_UNAVAILABLE', draftCriticalOrphans: [], uncontrolledObligations: [], offset: 0, hasMore: false })
@@ -89,7 +89,7 @@ describe('CE TR/EN accessible draft behavior authored / NOT RUN', () => {
       }
       if (init?.method) { parentWrites++; return response({ ...evidence, revision: 2, version: 6 }); }
       if (url.includes('/regulatory-source-governance/')) { acknowledgmentReads++; return acknowledgment; }
-      if (url.includes('/vessels?')) return response({ items: [{ id: vessel, name: 'FICTIONAL vessel', companyId: id, code: 'F1', kind: 'Ship', version: 1, canEdit: true }], offset: 0, limit: 25, hasMore: false })
+      if (url.includes('/vessels?')) return response({ items: [{ id: vessel, name: 'FICTIONAL vessel', companyId: id, code: 'F1', kind: 'Ship', status: 'Active', version: 1, canEdit: true }], offset: 0, limit: 25, hasMore: false })
       if (url.includes('/owners?')) return response({ items: [] })
       if (url.includes('/orphans?')) return response({ available: false, reason: 'AUTHORITATIVE_APPLICABILITY_UNAVAILABLE', draftCriticalOrphans: [], uncontrolledObligations: [], offset: 0, hasMore: false })
       if (url.includes('/rules') || url.includes('/requirement-drafts')) return response({ items: [], offset: 0, limit: 25, hasMore: false })

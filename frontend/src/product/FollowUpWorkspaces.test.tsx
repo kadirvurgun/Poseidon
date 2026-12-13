@@ -33,8 +33,8 @@ const detail = (over = {}, r = {}) => ({ vesselId: vessel, row: row(r), text: 'F
   people, owners: people, steps: ['BEGIN', 'CANCEL'], canPlan: true, sourceVersion: '17.01:s34', ...over })
 const report = { id: id(11), revision: 3, reference: 'FICTIONAL-SR-1', serviceProvider: 'FICTIONAL yard', text: 'FICTIONAL replace the seal' }
 const inbox = (over = {}) => ({ schemaVersion: 'recommendation-inbox.v1', vesselId: vessel, asOf: at, items: [row()], offset: 0, limit: 50, hasMore: false, canWrite: true, reportsReadable: true, reports: [report], people, aiOrigin: 'NOT_CONFIGURED',
-  vessels: [{ id: vessel, code: 'FIC-1', name: 'FICTIONAL ship', kind: 'Ship', canWrite: true }], coverage: [], ...over })
-const otherVessel = id(40), fleetVessels = [{ id: vessel, code: 'FIC-1', name: 'FICTIONAL ship', kind: 'Ship', canWrite: true }, { id: otherVessel, code: 'FIC-2', name: 'FICTIONAL tug', kind: 'Tug', canWrite: true }]
+  vessels: [{ id: vessel, code: 'FIC-1', name: 'FICTIONAL ship', kind: 'Ship', status: 'Active', canWrite: true }], coverage: [], ...over })
+const otherVessel = id(40), fleetVessels = [{ id: vessel, code: 'FIC-1', name: 'FICTIONAL ship', kind: 'Ship', status: 'Active', canWrite: true }, { id: otherVessel, code: 'FIC-2', name: 'FICTIONAL tug', kind: 'Tug', status: 'Active', canWrite: true }]
 
 describe('recommendation-inbox', () => {
   const show = (record: unknown, list = inbox(), write: (s: Sent) => Response = () => json(record), path = `/app/recommendation-inbox/${vessel}?id=${id(10)}`) => {

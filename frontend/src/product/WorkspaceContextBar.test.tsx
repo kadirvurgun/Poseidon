@@ -20,7 +20,7 @@ function context(selected = vessel, who = actor): WorkspaceContext {
   return { tenantId: tenant, actorId: who, roleContext: { state: 'Configured', catalogVersion: 'synthetic-v1',
     roles: [{ reference: second, tr: 'KURGUSAL yerel rol', en: 'FICTIONAL local role' }] },
     company: { id: company, code: 'SYN-CO', name: selected === vessel ? 'FICTIONAL old company' : 'FICTIONAL new company' },
-    vessel: { id: selected, companyId: tenant, code: selected === vessel ? 'FICTIONAL-OLD' : 'FICTIONAL-NEW', name: 'Synthetic vessel', kind: 'Ship' } }
+    vessel: { id: selected, companyId: tenant, code: selected === vessel ? 'FICTIONAL-OLD' : 'FICTIONAL-NEW', name: 'Synthetic vessel', kind: 'Ship', status: 'Active' } }
 }
 function deferred<T>() {
   let resolve!: (value: T) => void

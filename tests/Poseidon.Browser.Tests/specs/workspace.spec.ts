@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 // Synthetic browser transport only. API/PostgreSQL authorization is verified in WorkspaceTests.cs.
 test('workspace URL history, dirty cancel/discard and responsive drawer work with keyboard', async ({ page }) => {
-    const vessel = { id: '10000000-0000-0000-0000-000000000001', companyId: '10000000-0000-0000-0000-000000000002', code: 'T1', name: 'Synthetic Tug', kind: 'Tug', version: 1, canEdit: true };
+    const vessel = { id: '10000000-0000-0000-0000-000000000001', companyId: '10000000-0000-0000-0000-000000000002', code: 'T1', name: 'Synthetic Tug', kind: 'Tug', status: 'Active', version: 1, canEdit: true };
     await page.route('**/api/v1/**', async (route) => {
         const url = route.request().url();
         const body = url.includes('auth/session') ? { authenticated: true, canRead: true, canReadCompanies: false, canCreate: false, canSearch: true, tenantId: vessel.id, actorId: vessel.companyId, csrfToken: 'synthetic' }

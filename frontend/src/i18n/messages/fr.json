@@ -11670,7 +11670,8 @@
       "truncated": "Affichage des {{count}} premiers enregistrements. Utilisez le filtre navire pour en voir plus.",
       "allVessels": "Tous les navires",
       "backToAll": "Retour à la liste de tous les navires",
-      "noWritable": "Aucun navire pour lequel vous pouvez créer un enregistrement."
+      "noWritable": "Aucun navire pour lequel vous pouvez créer un enregistrement.",
+      "retired": "Inactif"
     },
     "TugFleet_tsx_copy": {
       "jobs": "Missions de remorquage",

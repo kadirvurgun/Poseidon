@@ -14,7 +14,7 @@ function transport(reviewStatus = 200) {
     if (path === '/api/v1/hse/risk-methods') return json({ items: [], canWrite: false, canPublish: false })
     if (path === '/api/v1/hse/risk-assessments' && !init?.method) return json({ items: [{ id: riskId, assessmentNo: 'FICTIONAL-RA-1', title: 'FICTIONAL mast work', state: 'IN_REVIEW',
       revision: 2, stopWorkRequired: null, approvedRevision: null, savedAt: '2026-11-20T00:00:00Z', provenance: 'UserDeclaredUnverified', vesselId: riskVessel, vesselCode: 'FICTIONAL-T1', vesselName: 'Synthetic Tug' }], offset: 0, limit: 25, hasMore: false, canWrite: true,
-      vessels: [{ id: riskVessel, code: 'FICTIONAL-T1', name: 'Synthetic Tug', kind: 'Tug', canWrite: true }], coverage: [] })
+      vessels: [{ id: riskVessel, code: 'FICTIONAL-T1', name: 'Synthetic Tug', kind: 'Tug', status: 'Active', canWrite: true }], coverage: [] })
     if (path === '/api/v1/hse/risk-assessments/' + riskId && !init?.method) return json(riskAssessmentFixture())
     if (path.endsWith('/review')) return reviewStatus === 200 ? json(riskAssessmentFixture({ state: 'RETURNED', canReview: false, revision: 3, version: 8 }))
       : json({ code: 'version_conflict', correlationId: 'x' }, reviewStatus)

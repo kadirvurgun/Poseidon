@@ -3,13 +3,19 @@ import { EntityGrid, useGridQueryState, usePatternText, type GridColumn, type Gr
 import { Button } from '../components/ui/button'
 import type { Locale } from '../i18n'
 import { localizedCopy } from '../i18n/messages'
+import type { VesselStatus } from './directory-contract'
 
 // OP-01 (docs/analysis/product-ux-gap-20261211.md §2.2): an operation page opens on its records across every vessel the reader
 // can see, with a vessel column and filter. New asks for the vessel first (only vessels the server says the reader may write on)
 // and then opens that vessel's form; the record view stays the module's own vessel page.
+// B1: a Retired ("Pasif") vessel is marked in the filter and the vessel column and is never offered for New; its history stays listed.
 const copy = localizedCopy('OperationGrid_tsx_copy')
 export const operationCopy = (language: Locale) => copy[language]
-export type OperationVessel = Readonly<{ id: string; code: string; name: string; canWrite: boolean }>
+export type OperationVessel = Readonly<{ id: string; code: string; name: string; canWrite: boolean; status: VesselStatus | string }>
+/** The vessels New may target: the server's create predicate AND an active vessel (a retired one takes no new record). */
+export const newRecordVessels = <V extends OperationVessel>(vessels: readonly V[]): V[] => vessels.filter(v => v.canWrite && v.status === 'Active')
+export const operationVesselLabel = (v: Pick<OperationVessel, 'code' | 'name' | 'status'>, language: Locale) =>
+  `${v.code} · ${v.name}${v.status === 'Retired' ? ` (${copy[language].retired})` : ''}`
 export type OperationRow = Readonly<{ id: string; vesselId: string; vesselCode: string; vesselName: string }>
 
 export function OperationGrid<T extends OperationRow>({ id, label, language, rows, vessels, columns, rowLabel, truncated, onOpen, onNew, emptyText, loading, error, onRetry }: {
@@ -19,12 +25,13 @@ export function OperationGrid<T extends OperationRow>({ id, label, language, row
   const c = copy[language], pt = usePatternText(language)
   const [query, setQuery] = useGridQueryState()
   const [choosing, setChoosing] = useState(false)
-  const writable = vessels.filter(v => v.canWrite)
+  const writable = newRecordVessels(vessels)
+  const retired = useMemo(() => new Set(vessels.filter(v => v.status === 'Retired').map(v => v.id)), [vessels])
   const all = useMemo<GridColumn<T>[]>(() => [
-    { key: 'vessel', header: c.vessel, value: r => r.vesselId, cell: r => `${r.vesselCode} · ${r.vesselName}`, sortable: true,
-      filter: { kind: 'select', options: vessels.map(v => ({ value: v.id, label: `${v.code} · ${v.name}` })) } },
+    { key: 'vessel', header: c.vessel, value: r => r.vesselId, cell: r => `${r.vesselCode} · ${r.vesselName}${retired.has(r.vesselId) ? ` (${c.retired})` : ''}`, sortable: true,
+      filter: { kind: 'select', options: vessels.map(v => ({ value: v.id, label: operationVesselLabel(v, language) })) } },
     ...columns,
-  ], [c, vessels, columns])
+  ], [c, vessels, columns, retired, language])
   const commands: GridCommand<T>[] = [
     ...(onNew ? [{ key: 'new', kind: 'new' as const, disabledReason: () => writable.length === 0 ? c.noWritable : null,
       run: () => { if (writable.length === 1) onNew(writable[0].id); else setChoosing(true) } }] : []),

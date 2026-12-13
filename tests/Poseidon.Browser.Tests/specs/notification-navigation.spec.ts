@@ -4,7 +4,7 @@ import { notificationInbox, notificationPreference, noticeSource, noticeVessel }
 // authority or delivery. Authored; execution is deferred to the actual PR gate.
 test('notification preference discard navigates once without a second browser unload confirmation', async ({ page }) => {
     let writes = 0;
-    const vessel = { id: noticeVessel, companyId: noticeSource, code: 'SYN', name: 'FICTIONAL notification vessel', kind: 'Ship', version: 1, canEdit: false };
+    const vessel = { id: noticeVessel, companyId: noticeSource, code: 'SYN', name: 'FICTIONAL notification vessel', kind: 'Ship', status: 'Active', version: 1, canEdit: false };
     await page.route('**/api/v1/**', async (route) => {
         const request = route.request(), path = new URL(request.url()).pathname;
         if (request.method() !== 'GET') {

@@ -48,6 +48,7 @@
   "business": "This action is not possible in the record's current state.",
   "codes": {
    "tug_assignment_active_exists": "This job already has an active tug assignment proposal. Withdraw or complete it before proposing another.",
+   "vessel_retired": "Esta embarcação está inativa (desativada). Os registros existentes continuam legíveis, mas nenhum novo registro pode ser aberto para ela. Se necessário, reative a embarcação no cadastro de embarcações.",
    "invalid_state": "This action is not possible in the record's current state. Check the record state.",
    "invalid_transition": "The record cannot move to this step from its current state.",
    "idempotency_key_reused": "This request was already sent with different content. Reload the page and try again.",

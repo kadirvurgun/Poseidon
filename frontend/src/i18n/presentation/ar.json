@@ -48,6 +48,7 @@
   "business": "This action is not possible in the record's current state.",
   "codes": {
    "tug_assignment_active_exists": "This job already has an active tug assignment proposal. Withdraw or complete it before proposing another.",
+   "vessel_retired": "هذه السفينة غير نشطة (خارج الخدمة). تبقى سجلاتها الحالية قابلة للقراءة، لكن لا يمكن فتح سجل جديد لها. أعد تفعيل السفينة في سجل السفن عند الحاجة.",
    "invalid_state": "This action is not possible in the record's current state. Check the record state.",
    "invalid_transition": "The record cannot move to this step from its current state.",
    "idempotency_key_reused": "This request was already sent with different content. Reload the page and try again.",

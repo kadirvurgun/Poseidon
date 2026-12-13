@@ -28,7 +28,7 @@ test('Today Tug draft Why is scoped to its job and withdraws the feed after revo
                         plannedStart: null, plannedEnd: null, assignedTugs: [], currentOwnerRoleId: null, evidence: null } } });
             return;
         }
-        await route.fulfill({ json: { vessel: { id: vesselId, companyId: jobId, code: 'TT', name: 'FICTIONAL Tug', kind: 'Tug', version: 1, canEdit: false },
+        await route.fulfill({ json: { vessel: { id: vesselId, companyId: jobId, code: 'TT', name: 'FICTIONAL Tug', kind: 'Tug', status: 'Active', version: 1, canEdit: false },
                 readAt: now, coverage: ['RegulatoryDraft', 'OperationalTasks', 'SafetyDecisions', 'Permits', 'EvidenceVerification', 'TechnicalMaintenance', 'TugPlanning']
                     .map((source, i) => ({ source, status: i === 0 ? 'Missing' : i === 6 ? 'Available' : 'Unavailable' })),
                 cards: { items: [card, draft], offset: 0, limit: 25, hasMore: false }, viewState: 'Partial' } });
@@ -52,7 +52,7 @@ test('Today Tug draft Why is scoped to its job and withdraws the feed after revo
 // Mocked transport: UI/keyboard/mobile evidence only. Real authorization is in TodayTests.cs.
 test('Today honest coverage, Why reauthorization, refresh and offline on desktop/mobile', async ({ page }) => {
     const id = '10000000-0000-0000-0000-000000000001';
-    const vessel = { id, companyId: '10000000-0000-0000-0000-000000000002', code: 'T1', name: 'Synthetic Tug', kind: 'Tug', version: 1, canEdit: false };
+    const vessel = { id, companyId: '10000000-0000-0000-0000-000000000002', code: 'T1', name: 'Synthetic Tug', kind: 'Tug', status: 'Active', version: 1, canEdit: false };
     const now = '2026-11-01T00:00:00Z';
     const href = `/app/fleet/${id}/profile`;
     let reads = 0;
@@ -100,7 +100,7 @@ test('Today honest coverage, Why reauthorization, refresh and offline on desktop
 test('Today maintenance explanation binds to its own card and clears the feed after current permission denial', async ({ page }) => {
     const id = '10000000-0000-0000-0000-000000000001', planId = '20000000-0000-0000-0000-000000000001';
     const assetId = '30000000-0000-0000-0000-000000000001', now = '2026-11-02T00:00:00Z';
-    const vessel = { id, companyId: assetId, code: 'SYNTHETIC', name: 'FICTIONAL tug', kind: 'Tug', version: 1, canEdit: false };
+    const vessel = { id, companyId: assetId, code: 'SYNTHETIC', name: 'FICTIONAL tug', kind: 'Tug', status: 'Active', version: 1, canEdit: false };
     const card = { key: `maintenance-plan:${planId}`, priority: 'Review', source: 'MaintenancePlan', reason: 'MaintenanceReviewRequired', owner: null,
         nextAction: 'ReviewMaintenancePlan', href: `/app/maintenance-plan/${id}?id=${planId}`, sourceRef: { owner: 'PMS', kind: 'MaintenancePlan', id: planId, revision: 2, savedAt: now } };
     const draft = { key: 'regulatory-draft', priority: 'Advisory', source: 'RegulatoryDraft', reason: 'DraftUnverified', owner: null,
@@ -154,7 +154,7 @@ test('Today maintenance explanation binds to its own card and clears the feed af
 test('DEV-023 Today item names its owning source, authorized next action and deterministic partial/error states', async ({ page }) => {
     const id = '40000000-0000-0000-0000-000000000001', planId = '40000000-0000-0000-0000-000000000002';
     const now = '2026-11-18T08:00:00Z', saved = '2026-11-17T21:15:00Z';
-    const vessel = { id, companyId: planId, code: 'SYN-23', name: 'FICTIONAL Today tug', kind: 'Tug', version: 1, canEdit: false };
+    const vessel = { id, companyId: planId, code: 'SYN-23', name: 'FICTIONAL Today tug', kind: 'Tug', status: 'Active', version: 1, canEdit: false };
     const card = { key: `maintenance-plan:${planId}`, priority: 'Attention', source: 'MaintenancePlan', reason: 'MaintenanceDue', owner: null,
         nextAction: 'ViewMaintenancePlan', href: `/app/maintenance-plan/${id}?id=${planId}`,
         sourceRef: { owner: 'PMS', kind: 'MaintenancePlan', id: planId, revision: 4, savedAt: saved } };

@@ -11670,7 +11670,8 @@
       "truncated": "僅顯示前 {{count}} 筆記錄。使用船舶篩選查看更多。",
       "allVessels": "全部船舶",
       "backToAll": "返回全部船舶清單",
-      "noWritable": "沒有您可以建立記錄的船舶。"
+      "noWritable": "沒有您可以建立記錄的船舶。",
+      "retired": "停用"
     },
     "TugFleet_tsx_copy": {
       "jobs": "拖船作業",

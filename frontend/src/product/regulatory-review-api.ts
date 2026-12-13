@@ -1,4 +1,5 @@
 import { ApiError, request } from './api'
+import { isVesselStatus, type VesselStatus } from './directory-contract'
 import { isGuid } from './identifiers'
 import { timestamp } from './date-validation'
 import type { Command } from './tug-readiness-api'
@@ -32,7 +33,7 @@ export type ReviewDetail = { campaign: ReviewSummary; items: ReviewItem[]; owner
 // OP-04: a list row names its vessel; the list names the reader's vessels (canWrite = may open a review there, kind fitting the scope),
 // says when more than 20 reviews exist (hasMore) and its coverage.
 export type ReviewListItem = ReviewSummary & { vesselCode: string; vesselName: string }
-export type ReviewOperationVessel = { id: string; code: string; name: string; kind: 'Ship' | 'Tug'; canWrite: boolean }
+export type ReviewOperationVessel = { id: string; code: string; name: string; kind: 'Ship' | 'Tug'; canWrite: boolean; status: VesselStatus }
 export type ReviewList = { items: ReviewListItem[]; canManage: boolean; hasMore: boolean; vessels: ReviewOperationVessel[]; coverage: string[] }
 
 const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
@@ -91,7 +92,7 @@ export function decodeReviewDetail(v: unknown, vessel: string): ReviewDetail {
 }
 
 const label = (v: unknown) => typeof v === 'string' && v.length > 0 && v.length <= 200
-const operationVessel = (v: unknown) => object(v) && isGuid(v.id) && label(v.code) && label(v.name) && oneOf(v.kind, ['Ship', 'Tug'] as const) && typeof v.canWrite === 'boolean'
+const operationVessel = (v: unknown) => object(v) && isGuid(v.id) && label(v.code) && label(v.name) && oneOf(v.kind, ['Ship', 'Tug'] as const) && typeof v.canWrite === 'boolean' && isVesselStatus(v.status)
 // With a vessel every row is of that vessel; without one (vessel null, OP-04) every row is of a vessel the list names, and of the asked scope.
 export function decodeReviewList(v: unknown, vessel: string | null, scope: ReviewScope | null = null): ReviewList {
   if (!object(v) || !list(v.items, 20) || typeof v.canManage !== 'boolean' || typeof v.hasMore !== 'boolean' || !list(v.vessels, 500) || !v.vessels.every(operationVessel) ||

@@ -8,7 +8,7 @@ const other = '10000000-0000-0000-0000-000000000004'
 const response = () => ({ tenantId: tenant, actorId: actor, roleContext: { state: 'Configured', catalogVersion: 'synthetic-v1',
   roles: [{ reference: other, tr: 'KURGUSAL rol', en: 'FICTIONAL role' }] },
   company: { id: actor, code: 'SYN-CO', name: 'FICTIONAL active company' },
-  vessel: { id: vessel, companyId: other, code: 'FICTIONAL', name: 'Synthetic vessel', kind: 'Ship' } })
+  vessel: { id: vessel, companyId: other, code: 'FICTIONAL', name: 'Synthetic vessel', kind: 'Ship', status: 'Active' } })
 const stub = (value: unknown) => vi.stubGlobal('fetch', vi.fn().mockResolvedValue({ ok: true, json: async () => value }))
 const load = () => loadWorkspaceContext(tenant, actor, vessel, new AbortController().signal)
 afterEach(() => vi.unstubAllGlobals())

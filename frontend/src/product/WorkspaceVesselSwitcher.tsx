@@ -14,6 +14,7 @@ import { regulatoryScreenKeys } from './workspace-lens-api';
 import { vesselHref } from './route-registry';
 import './workspace-vessel-switcher.css';
 import { presentTitle } from '../lib/synthetic-text';
+import { operationCopy } from './OperationGrid';
 type Props = {
     session: Session;
     vessel: string | null;
@@ -34,6 +35,7 @@ export const switchDenialKey: Record<SwitchDenial, string> = {
     unavailable: 'pairs.m_3a8d042ee60783dc',
 };
 // A context switch carries no form/entity ID from the old vessel into the new one.
+// B1: a retired vessel stays selectable (its history is read there) and is marked "Pasif"/"Inactive"; new records are refused on it.
 export function vesselContextHref(path: string, vessel: string, kind: 'Ship' | 'Tug') {
     if (!isGuid(vessel))
         throw new api.ApiError(400, 'invalid_context');
@@ -208,7 +210,7 @@ export function WorkspaceVesselSwitcher({ session, vessel, language, onClose, on
       {choosing?.state === 'denied' && <p role="alert">{localizedText(en, "pairs.m_09c28a05eb60c775")} {localizedText(en, switchDenialKey[choosing.reason ?? 'unavailable'])}</p>}
       {choosing?.state === 'checking' && <p role="status">{localizedText(en, "pairs.m_62efeb5e3f768a57")}</p>}
       {!current.data.items.length && <p role="status">{localizedText(en, "pairs.m_ae517ef119c87e49")}</p>}
-      <ul className="vessel-switch-results">{current.data.items.map(row => { const Icon = row.kind === 'Tug' ? Anchor : Ship; const selected = row.id.toLowerCase() === vessel?.toLowerCase(); return <li key={row.id}><button type="button" disabled={choosing?.state === 'checking' || selected} onClick={() => void choose(row.id)} aria-label={`${row.code} · ${row.name} · ${row.kind === 'Tug' ? (localizedText(en, "pairs.m_306aaabcb4e04a9f")) : (localizedText(en, "pairs.m_bb1dbfbac5d5c650"))}`}><Icon aria-hidden="true"/><span><strong>{row.code} · {presentTitle(row.name)}</strong><small>{row.kind === 'Tug' ? (localizedText(en, "pairs.m_306aaabcb4e04a9f")) : (localizedText(en, "pairs.m_bb1dbfbac5d5c650"))}{selected && ` · ${localizedText(en, "pairs.m_566583a89f579f0f")}`}</small></span><ArrowUpRight aria-hidden="true"/></button></li>; })}</ul>
+      <ul className="vessel-switch-results">{current.data.items.map(row => { const Icon = row.kind === 'Tug' ? Anchor : Ship; const selected = row.id.toLowerCase() === vessel?.toLowerCase(); const retired = row.status === 'Retired' ? ` · ${operationCopy(language).retired}` : ''; return <li key={row.id} data-status={row.status}><button type="button" disabled={choosing?.state === 'checking' || selected} onClick={() => void choose(row.id)} aria-label={`${row.code} · ${row.name} · ${row.kind === 'Tug' ? (localizedText(en, "pairs.m_306aaabcb4e04a9f")) : (localizedText(en, "pairs.m_bb1dbfbac5d5c650"))}${retired}`}><Icon aria-hidden="true"/><span><strong>{row.code} · {presentTitle(row.name)}</strong><small>{row.kind === 'Tug' ? (localizedText(en, "pairs.m_306aaabcb4e04a9f")) : (localizedText(en, "pairs.m_bb1dbfbac5d5c650"))}{retired}{selected && ` · ${localizedText(en, "pairs.m_566583a89f579f0f")}`}</small></span><ArrowUpRight aria-hidden="true"/></button></li>; })}</ul>
       <div className="vessel-switch-pagination"><Button variant="outline" disabled={!offset || choosing?.state === 'checking'} onClick={() => setOffset(n => Math.max(0, n - 25))}>{localizedText(en, "pairs.m_3ebc6aea5e3f139e")}</Button><Button variant="outline" disabled={!current.data.hasMore || offset >= 100000 || choosing?.state === 'checking'} onClick={() => setOffset(n => n + 25)}>{localizedText(en, "pairs.m_1062ab19d3959cdd")}</Button></div>
     </>}
   </dialog>;
