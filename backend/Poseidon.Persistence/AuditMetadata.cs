@@ -318,6 +318,18 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 Fields(Field("Binding",null,"OwnerReference"),Field("Operation",null,Closed(ptwOutcome.Operation,Poseidon.Domain.PermitToWorkOfflineRules.Operations)),
                     Field("Outcome",null,Closed(ptwOutcome.Result,Poseidon.Domain.PermitToWorkOfflineRules.Results)),
                     Field("ReasonCode",null,ptwOutcome.ParentCommandId==null?null:ptwOutcome.Result=="ServerRetained"?"CURRENT_SERVER_RETAINED":"INPUT_CORRECTED")));
+        // OFF-06: risk assessment offline lineage; closed codes only, protected draft values withheld.
+        if(entry.Entity is RiskAssessmentOfflineEnrollment raEnrollment)
+            return new(raEnrollment.VesselId,raEnrollment.Id,"RiskAssessmentOfflineEnrollment",null,null,
+                Fields(Field("Binding",entry.State==EntityState.Added?null:"OwnerReference","OwnerReference")));
+        if(entry.Entity is RiskAssessmentOfflineLifecycle raLifecycle)
+            return new(raLifecycle.VesselId,raLifecycle.EnrollmentId,"RiskAssessmentOfflineLifecycle",null,null,
+                Fields(Field("Binding",null,"OwnerReference"),Field("Lifecycle",null,Closed(raLifecycle.Action,RiskAssessmentOfflineStorage.LifecycleActions))));
+        if(entry.Entity is RiskAssessmentOfflineOutcome raOutcome)
+            return new(raOutcome.VesselId,raOutcome.AssessmentId,"RiskAssessmentOfflineOutcome",null,raOutcome.Revision,
+                Fields(Field("Binding",null,"OwnerReference"),Field("Operation",null,Closed(raOutcome.Operation,Poseidon.Domain.RiskAssessmentOfflineRules.Operations)),
+                    Field("Outcome",null,Closed(raOutcome.Result,Poseidon.Domain.RiskAssessmentOfflineRules.Results)),
+                    Field("ReasonCode",null,raOutcome.ParentCommandId==null?null:raOutcome.Result=="ServerRetained"?"CURRENT_SERVER_RETAINED":"INPUT_CORRECTED")));
         if(entry.Entity is CriticalSpare spare)
             return new(spare.VesselId,spare.Id,"CriticalSpare",entry.State==EntityState.Added?null:(long?)entry.Property("Revision").OriginalValue,spare.Revision,
                 Fields(Field("Revision",entry.State==EntityState.Added?null:Number((long)entry.Property("Revision").OriginalValue!),Number(spare.Revision)),Field("Binding",null,"OwnerReference")));
