@@ -6,24 +6,26 @@ using Poseidon.Security;
 // IDENTITY-LOCAL-01 WP-B: operator bootstrap of the built-in identity provider (first administrator password, tenants,
 // tenancy mode). Runs on the server with the database secret; every write is a tenant-scoped, audited SaveChanges
 // attributed to system:operator-cli. The password is read from POSEIDON_BOOTSTRAP_PASSWORD or standard input, never from
-// a process argument, and is never printed. This tool creates no account, membership or grant: the account id must be an
+// a process argument, and is never printed. set-password creates no account, membership or grant: the account id must be an
 // existing database account or an operator membership (Authentication:Oidc:Memberships, Issuer urn:poseidon:local,
-// Subject = account id).
+// Subject = account id). adopt-configured (IDENTITY-ADOPT, IdentityAdoptCommand) turns such operator memberships into
+// database-managed ones that the administration screen edits.
 internal static class IdentityCommand
 {
     public const string Flag = "identity";
     public const string Usage =
         "Usage: identity set-password <tenant-code> <account-id> <login-email> [--must-change]\n" +
         "       identity create-tenant <tenant-code> <name>\n" +
-        "       identity platform <SingleTenant|MultiTenant> <default-tenant-code>";
+        "       identity platform <SingleTenant|MultiTenant> <default-tenant-code>\n" +
+        "       identity adopt-configured <tenant-code>   (configuration JSON on standard input)";
 
     private static ActorContext Operator() => new("system:operator-cli", "System", Guid.NewGuid().ToString(), Source: "OperatorCli");
 
-    private static PoseidonDbContext Context(string connection, Guid tenant) =>
+    internal static PoseidonDbContext Context(string connection, Guid tenant) =>
         new(new DbContextOptionsBuilder<PoseidonDbContext>().UseNpgsql(connection).Options, tenant, Operator());
 
     // The tenant lookup by code is an operator action on the server, not a request input.
-    private static async Task<Tenant?> TenantByCode(string connection, string code)
+    internal static async Task<Tenant?> TenantByCode(string connection, string code)
     {
         await using var locator = new PoseidonDbContext(new DbContextOptionsBuilder<PoseidonDbContext>().UseNpgsql(connection).Options, Guid.Empty, Operator());
         return await locator.Tenants.IgnoreQueryFilters().AsNoTracking().SingleOrDefaultAsync(t => t.Code == code);
@@ -38,11 +40,12 @@ internal static class IdentityCommand
                 await SetPasswordAsync(connection, args[2], args[3], args[4], args.Length == 6),
             "create-tenant" when args.Length == 4 => await CreateTenantAsync(connection, args[2], args[3]),
             "platform" when args.Length == 4 => await PlatformAsync(connection, args[2], args[3]),
+            IdentityAdoptCommand.Verb when args.Length == 3 => await IdentityAdoptCommand.RunAsync(connection, args[2], Console.In, Console.Out),
             _ => Fail(Usage)
         };
     }
 
-    private static int Fail(string message)
+    internal static int Fail(string message)
     {
         Console.Error.WriteLine(message);
         return 2;

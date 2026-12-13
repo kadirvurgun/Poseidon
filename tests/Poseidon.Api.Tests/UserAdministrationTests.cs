@@ -438,7 +438,7 @@ public sealed partial class DirectoryWorkspaceTests
         var detail = (await admin.GetFromJsonAsync<MembershipAccessDto>($"/api/v1/memberships/{target.Id}/access", Ct))!;
         Assert.Equal(named.NameState, detail.Membership.NameState);
         Assert.NotNull(detail.People);
-        Assert.All(detail.History.Where(r => r.GrantedBy != Guid.Empty), r => Assert.Contains(detail.People!, p => p.AccountId == r.GrantedBy));
+        Assert.All(detail.History.Where(r => r.GrantedBy != null), r => Assert.Contains(detail.People!, p => p.AccountId == r.GrantedBy));
     }
 
     // UAT5-SCREENS-20261207 (PO T20/T28/T34): the shared account label read discloses nothing without personnel-link rights,
@@ -467,5 +467,32 @@ public sealed partial class DirectoryWorkspaceTests
         settings.Memberships[0] = settings.Memberships[0] with { Permissions = [.. settings.Memberships[0].Permissions, "hr.employment.read"] };
         var linked = (await admin.GetFromJsonAsync<AccountPersonLabelListDto>($"/api/v1/people/accounts?id={unknown:D}", Ct))!;
         Assert.Equal("NotLinked", Assert.Single(linked.Items).NameState);
+    }
+
+    // IDENTITY-ADOPT (PO 13.12.2026): an account without a linked person is recognisable by its sign-in e-mail, but only for a
+    // caller who may read credentials anyway (identity.account.read/manage, tenant-wide); everyone else gets null.
+    [Fact]
+    [Trait("Requirement", "IDENTITY-LOCAL-01")]
+    public async Task Member_list_shows_the_login_email_only_to_credential_readers()
+    {
+        await using var host = UserAdminHost();
+        using var admin = await Member(host, "synthetic");
+        var email = $"fictional-{Guid.NewGuid():N}@example.invalid";
+        var issued = await Invited(admin, Create("login-email", ["read-only"]));
+        using (var accepted = await LocalAccept(host, issued.InvitationToken, email))
+            Assert.Equal(HttpStatusCode.OK, accepted.StatusCode);
+        var id = issued.Membership.Membership.Id;
+        var hidden = (await admin.GetFromJsonAsync<MembershipAccessPageDto>("/api/v1/memberships/access?limit=100", Ct))!;
+        Assert.All(hidden.Items, x => Assert.Null(x.LoginEmail));
+        Assert.Null((await admin.GetFromJsonAsync<MembershipAccessDto>($"/api/v1/memberships/{id}/access", Ct))!.Membership.LoginEmail);
+
+        var settings = host.Services.GetRequiredService<FederationSettings>();
+        settings.Memberships[0] = settings.Memberships[0] with { Permissions = [.. settings.Memberships[0].Permissions, "identity.account.read"] };
+        var shown = (await admin.GetFromJsonAsync<MembershipAccessPageDto>("/api/v1/memberships/access?limit=100", Ct))!;
+        Assert.Equal(email, Assert.Single(shown.Items, x => x.Id == id).LoginEmail);
+        var detail = (await admin.GetFromJsonAsync<MembershipAccessDto>($"/api/v1/memberships/{id}/access", Ct))!;
+        Assert.Equal(email, detail.Membership.LoginEmail);
+        // The grant revision written by the inviting administrator names that account.
+        Assert.All(detail.History, r => Assert.NotNull(r.GrantedBy));
     }
 }

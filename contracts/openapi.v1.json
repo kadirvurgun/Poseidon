@@ -77168,7 +77168,10 @@
             "format": "int32"
           },
           "grantedBy": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "uuid"
           },
           "createdAt": {
@@ -93419,6 +93422,12 @@
           "nameState": {
             "type": "string",
             "default": "Unavailable"
+          },
+          "loginEmail": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

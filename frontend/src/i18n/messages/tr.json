@@ -3942,6 +3942,7 @@
       "err_out_of_range": "İzin verilen aralığın dışında",
       "person": "Kişi",
       "nameNotLinked": "Kişi kaydı bağlı değil",
+      "grantedByOperator": "Operatör komutu (yapılandırmadan devralındı)",
       "revokeConfirm": "Üyelik iptal edilir; kişi bir sonraki isteğinde erişimini kaybeder. Bu işlem geri alınamaz."
     },
     "HelpPanel_tsx_copy": {

@@ -96,8 +96,7 @@ public static partial class MembershipEndpoints
 
     private static TrustedActor Actor(HttpContext h) => h.RequestServices.GetRequiredService<ActorResolver>().Resolve(h.User)!;
 
-    internal static Guid MembershipIdFor(Guid tenant, Guid actor) =>
-        new(SHA256.HashData(tenant.ToByteArray().Concat(actor.ToByteArray()).Concat(Encoding.UTF8.GetBytes("POSEIDON-MEMBERSHIP-v1")).ToArray()).AsSpan(0, 16));
+    internal static Guid MembershipIdFor(Guid tenant, Guid actor) => AccountMembershipIds.For(tenant, actor);
 
     // Current active tenant identity administrators: operator grant (membership.manage, tenant-wide
     // manage, trusted role, directory.read) AND a persisted Active state when one exists.

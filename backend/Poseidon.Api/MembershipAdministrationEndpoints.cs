@@ -27,10 +27,15 @@ public sealed record MembershipAccessSummaryDto(Guid Id, Guid AccountId, string 
     // USER-ADMIN-03: e-mail delivery of the latest invitation (QUEUED | SENT | FAILED | NOT_CONFIGURED | CANCELLED); null = no e-mail requested.
     string? InvitationDeliveryState = null,
     // UAT5-SCREENS-20261207: the person behind the account (AccountPersonLabels). Command results carry Unavailable; the reads resolve it.
-    string? DisplayName = null, string NameState = AccountPersonLabels.Unavailable);
+    string? DisplayName = null, string NameState = AccountPersonLabels.Unavailable,
+    // IDENTITY-ADOPT (PO 13.12.2026): the sign-in e-mail of the account's local credential, so an account without a linked person
+    // is still recognisable. Only for callers who may read credentials (identity.account.read/manage, tenant-wide): the same
+    // value GET /api/v1/identity/accounts/{id}/credential returns them; null otherwise and in command results.
+    string? LoginEmail = null);
 public sealed record MembershipAccessPageDto(MembershipAccessSummaryDto[] Items, int Offset, int Limit, bool HasMore, int Total);
+// GrantedBy: the granting account; null when the revision was written by a system actor (IDENTITY-ADOPT: the operator CLI).
 public sealed record GrantRevisionDto(int Revision, string[] Bundles, string[] IndividualPermissions, int PermissionCount, bool TenantWideRead,
-    bool TenantWideManage, Guid? ActiveCompanyId, int VesselGrantCount, Guid GrantedBy, DateTimeOffset CreatedAt);
+    bool TenantWideManage, Guid? ActiveCompanyId, int VesselGrantCount, Guid? GrantedBy, DateTimeOffset CreatedAt);
 // EditBlockedReason: self_modification | configuration_managed | revoked | not_manager | null.
 public sealed record MembershipAccessDto(MembershipAccessSummaryDto Membership, string[] IndividualPermissions, string[] Permissions,
     Guid? ActiveCompanyId, VesselGrant[] VesselGrants, bool Editable, string? EditBlockedReason, GrantRevisionDto[] History,
@@ -53,7 +58,8 @@ public sealed record MembershipGrantCommand(long? ExpectedVersion, string[]? Bun
 
 public static partial class MembershipEndpoints
 {
-    private const int GrantBodyLimit = 16384;
+    // IDENTITY-ADOPT: room for up to MaximumPermissions (512) individual permissions of an adopted administrator grant.
+    private const int GrantBodyLimit = 32768;
     private static readonly HashSet<string> Known = new(ActorResolver.KnownPermissions, StringComparer.Ordinal);
 
     private static void MapMembershipAdministration(IEndpointRouteBuilder app)
@@ -140,7 +146,7 @@ public static partial class MembershipEndpoints
             .Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.Count, ct);
         var revisions = history.Select(g => new GrantRevisionDto(g.Revision, MembershipGrantPolicy.Split(g.Bundles), MembershipGrantPolicy.Split(g.IndividualPermissions),
             MembershipGrantPolicy.Split(g.Permissions).Length, g.TenantWideRead, g.TenantWideManage, g.ActiveCompanyId, counts.GetValueOrDefault(g.Revision),
-            Guid.TryParse(g.GrantedBy, out var by) ? by : Guid.Empty, g.CreatedAt)).ToArray();
+            Guid.TryParseExact(g.GrantedBy, "D", out var by) && by != Guid.Empty ? by : null, g.CreatedAt)).ToArray();
         string? blocked = !CanManageMemberships(actor) ? "not_manager" : MembershipGrantPolicy.IsSelf(actor.Id, row.Membership.AccountId) ? MembershipGrantPolicy.SelfModification
             : row.Config != null ? MembershipGrantPolicy.ConfigurationManaged : row.Shadowed ? ConfigurationShadowed
             : row.Grant == null ? MembershipGrantPolicy.ConfigurationManaged : row.Membership.Status == "Revoked" ? "revoked" : null;
@@ -158,10 +164,24 @@ public static partial class MembershipEndpoints
             company = g.ActiveCompanyId; vessels = g.VesselGrants;
         }
         if (names == null) return new(summary, individual, permissions, company, vessels, blocked == null, blocked, revisions);
-        var labels = await AccountPersonLabels.ResolveAsync(names, db, actor, [summary.AccountId, .. revisions.Select(r => r.GrantedBy)], ct);
+        var grantors = revisions.Select(r => r.GrantedBy).OfType<Guid>().ToArray();
+        var labels = await AccountPersonLabels.ResolveAsync(names, db, actor, [summary.AccountId, .. grantors], ct);
         var own = labels.GetValueOrDefault(summary.AccountId);
-        return new(summary with { DisplayName = own?.DisplayName, NameState = own?.NameState ?? AccountPersonLabels.Unavailable }, individual, permissions, company,
-            vessels, blocked == null, blocked, revisions, [.. revisions.Select(r => r.GrantedBy).Where(x => x != Guid.Empty).Distinct().Order().Select(x => labels[x])]);
+        var emails = await LoginEmails(db, actor, [summary.AccountId], ct);
+        return new(summary with { DisplayName = own?.DisplayName, NameState = own?.NameState ?? AccountPersonLabels.Unavailable,
+                LoginEmail = emails.GetValueOrDefault(summary.AccountId) }, individual, permissions, company,
+            vessels, blocked == null, blocked, revisions, [.. grantors.Distinct().Order().Select(x => labels[x])]);
+    }
+
+    // IDENTITY-ADOPT: sign-in e-mails of local credentials (tenant query filter) for callers who may read credentials; empty otherwise.
+    internal static bool MayReadLoginEmail(TrustedActor a) => (a.TenantWideRead || a.TenantWideManage) &&
+        (a.Permissions.Contains("identity.account.read") || a.Permissions.Contains("identity.account.manage"));
+
+    private static async Task<Dictionary<Guid, string>> LoginEmails(PoseidonDbContext db, TrustedActor actor, Guid[] accounts, CancellationToken ct)
+    {
+        if (accounts.Length == 0 || !MayReadLoginEmail(actor)) return [];
+        return await db.LocalCredentials.AsNoTracking().Where(c => accounts.Contains(c.AccountId))
+            .Select(c => new { c.AccountId, c.Email }).ToDictionaryAsync(c => c.AccountId, c => c.Email, ct);
     }
 
     private static async Task<IResult> Catalog(HttpContext h, PoseidonDbContext db, FederationSettings settings, SecurityAudit audit)
@@ -217,7 +237,9 @@ public static partial class MembershipEndpoints
         var now = db.Clock.GetUtcNow();
         var summaries = ids.Where(rows.ContainsKey).Select(id => Summary(rows[id], admins, actor.Id, now)).ToArray();
         var labels = await AccountPersonLabels.ResolveAsync(h, db, actor, summaries.Select(x => x.AccountId), h.RequestAborted);
-        var page = summaries.Select(x => labels.GetValueOrDefault(x.AccountId) is { } l ? x with { DisplayName = l.DisplayName, NameState = l.NameState } : x).ToArray();
+        var emails = await LoginEmails(db, actor, [.. summaries.Select(x => x.AccountId)], h.RequestAborted);
+        var page = summaries.Select(x => labels.GetValueOrDefault(x.AccountId) is { } l ? x with { DisplayName = l.DisplayName, NameState = l.NameState } : x)
+            .Select(x => x with { LoginEmail = emails.GetValueOrDefault(x.AccountId) }).ToArray();
         await audit.WriteAsync(h, "MembershipRead", "Success");
         return Results.Ok(new MembershipAccessPageDto(page, skip, take, total > skip + take, total));
     }

@@ -113,7 +113,9 @@ public sealed record GrantOutcome(Dictionary<string, string[]> Errors, string[] 
 public static class MembershipGrantPolicy
 {
     public const int MaximumBundles = 9;
-    public const int MaximumPermissions = 128;
+    // IDENTITY-ADOPT: a technical bound above the trusted allow-list size, so an adopted administrator grant (every ordinary
+    // permission, most of them individual) stays editable on the screen. Least privilege is enforced by the grantor rule.
+    public const int MaximumPermissions = 512;
     public const int MaximumVessels = 64;
     public const string SelfModification = "self_modification";
     public const string ExceedsGrantorAuthority = "exceeds_grantor_authority";
