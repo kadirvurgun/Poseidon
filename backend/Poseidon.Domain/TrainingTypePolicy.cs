@@ -103,8 +103,12 @@ public static partial class TrainingTypePolicy
 
     public static string MatrixLinkState(string requirementType, Guid? trainingTypeId) =>
         trainingTypeId != null ? Linked : AppliesTo(requirementType) ? ReviewRequired : NotApplicable;
-    public static string PlanLinkState(string? requirementCode, Guid? trainingTypeId) =>
-        trainingTypeId != null ? Linked : requirementCode != null && !CrewRequirementTypes.All.Contains(requirementCode.Trim().ToUpperInvariant()) ? ReviewRequired : NotApplicable;
+    // QA MD-03 #1: a plan item made from a matrix gap of a certificate, medical, endorsement or competence requirement names no training
+    // type (its code is e.g. a certificate reference): NotApplicable, never ReviewRequired, and no type may be chosen for it.
+    public static string PlanLinkState(string? requirementCode, Guid? trainingTypeId, string? requirementType = null) =>
+        trainingTypeId != null ? Linked : requirementType != null && !AppliesTo(requirementType) ? NotApplicable
+            : requirementCode != null && !CrewRequirementTypes.All.Contains(requirementCode.Trim().ToUpperInvariant()) ? ReviewRequired : NotApplicable;
+    public const string NotTrainingRequirement = "not_training_requirement";
 }
 
 // The chosen training type as read under the tenant scope: Found=false for an id that is not the tenant's.

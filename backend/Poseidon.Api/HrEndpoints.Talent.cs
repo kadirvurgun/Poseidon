@@ -276,9 +276,20 @@ public static partial class HrEndpoints
         if (requirement != null && await c.Db.HrTrainingPlanItems.AnyAsync(x => x.PersonId == cmd.PersonId && x.RequirementId == requirement.Id && HrTrainingPlanPolicy.OpenStates.Contains(x.State), c.Ct))
             return Outcome.Fail(409, "hr_training_item_open");
         // MD-03: a chosen catalog type (same tenant, Active) gives the code; a gap item inherits the matrix requirement's type.
+        if (cmd.TrainingTypeId != null && requirement != null && !TrainingTypePolicy.AppliesTo(requirement.RequirementType))
+            return Outcome.Fail(400, "validation_failed", Errors(("trainingTypeId", TrainingTypePolicy.NotTrainingRequirement)));
         var (typeId, code, typeFailure) = await PlanTrainingType(c, cmd.TrainingTypeId, cmd.RequirementCode, null);
         if (typeFailure != null) return typeFailure;
-        if (typeId == null && requirement?.TrainingTypeId is { } inherited) typeId = inherited;
+        // QA MD-03 #4: an inherited type keeps the invariant "a linked item's code is its type's code"; a different text is refused.
+        // The requirement's type is inherited even when it was deactivated since: the gap names that requirement, not a new choice.
+        if (typeId == null && requirement?.TrainingTypeId is { } inherited)
+        {
+            var inheritedCode = await c.Db.TrainingTypes.AsNoTracking().Where(t => t.Id == inherited).Select(t => t.Code).SingleOrDefaultAsync(c.Ct);
+            if (inheritedCode == null) return Outcome.Fail(409, "version_conflict");
+            if (!TrainingTypePolicy.CodeMatches(code, inheritedCode))
+                return Outcome.Fail(400, "validation_failed", Errors(("requirementCode", TrainingTypePolicy.CodeMismatch)));
+            (typeId, code) = (inherited, inheritedCode);
+        }
         var row = new HrTrainingPlanItem { TenantId = c.Actor.TenantId, Id = Guid.NewGuid(), PersonId = cmd.PersonId!.Value, VesselId = cmd.VesselId, RequirementId = requirement?.Id,
             TrainingTypeId = typeId, RequirementCode = code ?? requirement?.RequirementType, Title = title!.Trim(), Source = requirement != null ? HrTrainingPlanPolicy.MatrixGap : HrTrainingPlanPolicy.Manual,
             DueDate = due, PlannedDate = planned, Provider = Trimmed(cmd.Provider), CreatedBy = c.ActorId, CreatedAt = c.Now };
@@ -301,6 +312,9 @@ public static partial class HrEndpoints
         // A scheduled item keeps its date and provider; clearing them goes through a cancellation and a new plan item.
         if (row.State == HrTrainingPlanPolicy.Scheduled && (planned == null || Trimmed(cmd.Provider) == null)) return Outcome.Fail(409, "training_schedule_incomplete");
         // The edit replaces the whole item, its training type included: the type it already carries stays valid even when deactivated.
+        if (cmd.TrainingTypeId != null && row.RequirementId is { } requirementId && await c.Db.CrewCompetenceRequirements.AsNoTracking()
+                .Where(x => x.Id == requirementId).Select(x => x.RequirementType).SingleOrDefaultAsync(c.Ct) is { } requirementType && !TrainingTypePolicy.AppliesTo(requirementType))
+            return Outcome.Fail(400, "validation_failed", Errors(("trainingTypeId", TrainingTypePolicy.NotTrainingRequirement)));
         var (typeId, code, typeFailure) = await PlanTrainingType(c, cmd.TrainingTypeId, cmd.RequirementCode, row.TrainingTypeId);
         if (typeFailure != null) return typeFailure;
         (row.Title, row.RequirementCode, row.TrainingTypeId, row.DueDate, row.PlannedDate, row.Provider, row.Revision) = (cmd.Title!.Trim(), code, typeId, due, planned, Trimmed(cmd.Provider), checked(row.Revision + 1));
@@ -359,7 +373,7 @@ public static partial class HrEndpoints
     }
 
     private static HrTrainingPlanItemDto TrainingItemDto(HttpContext h, TrustedActor a, HrTrainingPlanItem x, HrPersonLabelDto? person, HrTrainingEventDto[] history, DateOnly today,
-        IReadOnlyDictionary<Guid, TrainingTypeRefDto> types)
+        IReadOnlyDictionary<Guid, TrainingTypeRefDto> types, IReadOnlyDictionary<Guid, string> requirementTypes)
     {
         var (plan, record) = (Writes(a, "training.plan"), Writes(a, "training.record"));
         var verify = Decides(h, a, "training.verify") && HrTrainingPlanPolicy.VerifyRejection(x.State, x.VerificationState, x.CompletedBy, a.Id.ToString()) == null;
@@ -367,7 +381,15 @@ public static partial class HrEndpoints
         return new(x.Id, x.PersonId, person, x.VesselId, x.RequirementId, x.RequirementCode, x.Title, x.Source, DayOrNull(x.DueDate), DayOrNull(x.PlannedDate), x.Provider, x.State,
             DayOrNull(x.CompletedOn), x.VerificationState, x.VerifiedAt, HrTrainingPlanPolicy.FitnessForDuty, HrTrainingPlanPolicy.TimelinessOf(x.State, x.DueDate, today), x.Revision, x.Version,
             Actions((plan && open, "Edit"), (plan && x.State == HrTrainingPlanPolicy.Planned, "Schedule"), (plan && open, "Cancel"), (record && open, "Complete"), (verify, "Verify")), history,
-            x.TrainingTypeId is { } type ? types.GetValueOrDefault(type) : null, TrainingTypePolicy.PlanLinkState(x.RequirementCode, x.TrainingTypeId));
+            x.TrainingTypeId is { } type ? types.GetValueOrDefault(type) : null, TrainingTypePolicy.PlanLinkState(x.RequirementCode, x.TrainingTypeId,
+                x.RequirementId is { } requirement ? requirementTypes.GetValueOrDefault(requirement) : null));
+    }
+    // The matrix requirement type behind gap items (tenant query filter); only the closed type word is read.
+    private static async Task<IReadOnlyDictionary<Guid, string>> RequirementTypes(PoseidonDbContext db, IEnumerable<Guid?> ids, CancellationToken ct)
+    {
+        var wanted = ids.OfType<Guid>().Distinct().ToArray();
+        return wanted.Length == 0 ? new Dictionary<Guid, string>()
+            : await db.CrewCompetenceRequirements.AsNoTracking().Where(x => wanted.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.RequirementType, ct);
     }
     private static async Task<object?> TrainingItemRepresentation(Ctx c, Guid id)
     {
@@ -375,7 +397,7 @@ public static partial class HrEndpoints
         var history = await c.Db.HrTrainingPlanEvents.AsNoTracking().Where(x => x.ItemId == id).OrderByDescending(x => x.Revision).Take(TalentPage)
             .Select(x => new HrTrainingEventDto(x.Revision, x.Action, x.State, x.VerificationState, x.Reason, x.ActorId, x.RecordedAt)).ToArrayAsync(c.Ct);
         return TrainingItemDto(c.Http, c.Actor, row, (await Labels(c.Http, c.Actor, [row.PersonId])).GetValueOrDefault(row.PersonId), history, Today(c.Now),
-            await TrainingTypeEndpoints.Refs(c.Db, [row.TrainingTypeId], c.Ct));
+            await TrainingTypeEndpoints.Refs(c.Db, [row.TrainingTypeId], c.Ct), await RequirementTypes(c.Db, [row.RequirementId], c.Ct));
     }
 
     private static async Task<IResult> ListTrainingPlan(HttpContext h)
@@ -394,8 +416,9 @@ public static partial class HrEndpoints
         var (gapState, gaps, gapsTruncated) = f.ContainsKey("vesselId") ? await TrainingGaps(h, actor!, db, vessel, today, ct) : ("NotRequested", Array.Empty<HrTrainingGapDto>(), false);
         var names = await Labels(h, actor!, shown.Select(x => x.PersonId).Concat(gaps.Select(x => x.PersonId)));
         var types = await TrainingTypeEndpoints.Refs(db, shown.Select(x => x.TrainingTypeId), ct);
+        var requirementTypes = await RequirementTypes(db, shown.Select(x => x.RequirementId), ct);
         await h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h, ReadAction, "Success");
-        return Results.Ok(new HrTrainingPlanDto(shown.Select(x => TrainingItemDto(h, actor!, x, names.GetValueOrDefault(x.PersonId), [.. history[x.Id].OrderByDescending(e => e.Revision)], today, types)).ToArray(),
+        return Results.Ok(new HrTrainingPlanDto(shown.Select(x => TrainingItemDto(h, actor!, x, names.GetValueOrDefault(x.PersonId), [.. history[x.Id].OrderByDescending(e => e.Revision)], today, types, requirementTypes)).ToArray(),
             rows.Length > TalentPage, gapState, gaps.Select(x => x with { Person = names.GetValueOrDefault(x.PersonId) }).ToArray(), gapsTruncated, Day(today), TalentCapabilities(h, actor!)));
     }
 

@@ -29,10 +29,16 @@ public static class TrainingTypeLinkBackfill
                 else requirementsUnmatched++;
             }
             var items = await db.HrTrainingPlanItems.Where(i => i.TenantId == tenant && i.TrainingTypeId == null && i.RequirementCode != null).ToArrayAsync(ct);
+            // QA MD-03 #1: a gap item of a non-training requirement (certificate, medical, ...) is never linked or counted.
+            var gapIds = items.Where(i => i.RequirementId != null).Select(i => i.RequirementId!.Value).Distinct().ToArray();
+            var gapTypes = await db.CrewCompetenceRequirements.AsNoTracking().Where(r => r.TenantId == tenant && gapIds.Contains(r.Id))
+                .ToDictionaryAsync(r => r.Id, r => r.RequirementType, ct);
             foreach (var item in items)
             {
+                var requirementType = item.RequirementId is { } rid ? gapTypes.GetValueOrDefault(rid) : null;
+                if (requirementType != null && !TrainingTypePolicy.AppliesTo(requirementType)) continue;
                 if (TrainingTypePolicy.BackfillMatch(item.RequirementCode, codes) is { } id) { item.TrainingTypeId = id; itemsLinked++; }
-                else if (TrainingTypePolicy.PlanLinkState(item.RequirementCode, null) == TrainingTypePolicy.ReviewRequired) itemsUnmatched++;
+                else if (TrainingTypePolicy.PlanLinkState(item.RequirementCode, null, requirementType) == TrainingTypePolicy.ReviewRequired) itemsUnmatched++;
             }
             await db.SaveChangesAsync(ct);
             db.ChangeTracker.Clear();
@@ -40,6 +46,10 @@ public static class TrainingTypeLinkBackfill
         // Unlinked rows of tenants without any catalog type are still review required; they are counted, never linked.
         requirementsUnmatched += await db.CrewCompetenceRequirements.CountAsync(r => !tenants.Contains(r.TenantId) && r.TrainingTypeId == null &&
             (r.RequirementType == CrewRequirementTypes.Training || r.RequirementType == CrewRequirementTypes.Familiarization), ct);
+        // QA MD-03 #7: plan items of such tenants are counted too (manual items whose code names a training; gap items are judged above).
+        itemsUnmatched += (await db.HrTrainingPlanItems.AsNoTracking().Where(i => !tenants.Contains(i.TenantId) && i.TrainingTypeId == null &&
+                i.RequirementCode != null && i.RequirementId == null).Select(i => i.RequirementCode).ToArrayAsync(ct))
+            .Count(code => TrainingTypePolicy.PlanLinkState(code, null) == TrainingTypePolicy.ReviewRequired);
         return new(requirementsLinked, itemsLinked, requirementsUnmatched, itemsUnmatched);
     }
 }

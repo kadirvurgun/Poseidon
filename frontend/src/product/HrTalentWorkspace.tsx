@@ -337,7 +337,8 @@ function TrainingRow({ t, language, item, me, busy, send, onPerson }: { t: HrTal
             setOpen(null) }}>
           <EnterpriseFormGrid>
             {open === 'Edit' && <><Input id={`tp-title-${item.id}`} label={t.titleField} value={title} onChange={setTitle} required/><Input id={`tp-due-${item.id}`} label={t.dueDate} type="date" value={due} onChange={setDue}/>
-              <TrainingTypeField id={`tp-type-${item.id}`} value={type} current={item.trainingType} onChange={setType}/></>}
+              {/* QA MD-03 #1: a gap item of a certificate/medical/endorsement/competence requirement names no training type. */}
+              {!(item.requirementId && item.trainingTypeState === 'None' && !item.trainingType) && <TrainingTypeField id={`tp-type-${item.id}`} value={type} current={item.trainingType} onChange={setType}/>}</>}
             {(open === 'Edit' || open === 'Schedule') && <><Input id={`tp-planned-${item.id}`} label={t.plannedDate} type="date" value={planned} onChange={setPlanned}/><Input id={`tp-provider-${item.id}`} label={t.provider} value={provider} onChange={setProvider}/></>}
             {open === 'Complete' && <Input id={`tp-done-${item.id}`} label={t.completedOn} type="date" value={completedOn} onChange={setCompletedOn} required/>}
             {open === 'Cancel' && <Input id={`tp-reason-${item.id}`} label={t.reason} value={reason} onChange={setReason} required/>}
@@ -369,7 +370,7 @@ function TrainingForm({ t, gap, vessel, busy, onCancel, send }: { t: HrTalentCop
     {gap ? <p>{t.person}: <strong>{personName(t, gap.person)}</strong> · {t.source}: {t.src_MatrixGap}</p> : <PersonPicker t={t} value={person} onChange={setPerson}/>}
     <EnterpriseFormGrid>
       <Input id="tp-new-title" label={t.titleField} value={title} onChange={setTitle} required/>
-      <TrainingTypeField id="tp-new-type" value={type} current={null} onChange={setType}/>
+      {(!gap || ['TRAINING', 'FAMILIARIZATION'].includes(gap.requirementType)) && <TrainingTypeField id="tp-new-type" value={type} current={null} onChange={setType}/>}
       <Input id="tp-new-due" label={t.dueDate} type="date" value={due} onChange={setDue}/>
       <Input id="tp-new-planned" label={t.plannedDate} type="date" value={planned} onChange={setPlanned}/>
       <Input id="tp-new-provider" label={t.provider} value={provider} onChange={setProvider}/>

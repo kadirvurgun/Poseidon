@@ -110,5 +110,9 @@ public sealed class TrainingTypePolicyTests
         Assert.Equal("ReviewRequired", TrainingTypePolicy.PlanLinkState("FIC-BST", null));
         Assert.Equal("None", TrainingTypePolicy.PlanLinkState(null, null));
         Assert.Equal("None", TrainingTypePolicy.PlanLinkState("training", null));
+        // QA #1: a gap item of a certificate (or medical, endorsement, competence) requirement is not a training: None, never ReviewRequired.
+        Assert.Equal("None", TrainingTypePolicy.PlanLinkState("STCW-II/1", null, "CERTIFICATE"));
+        Assert.Equal("ReviewRequired", TrainingTypePolicy.PlanLinkState("FIC-BST", null, "TRAINING"));
+        Assert.Equal("Linked", TrainingTypePolicy.PlanLinkState("FIC-BST", id, "CERTIFICATE"));
     }
 }

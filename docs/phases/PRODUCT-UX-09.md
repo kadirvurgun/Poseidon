@@ -73,3 +73,20 @@ Durum: **AUTHORED + yerel hedefli testler geçti**. PG entegrasyon testleri DEFE
 | tsc, eslint (değişen dosyalar) | temiz |
 | vitest TrainingTypeSelect, HrTalent, CrewCompliance, TrainingTypeWorkspace, i18n | 115/115 |
 | PG `TrainingTypeReferenceTests` (3) | AUTHORED, **DEFERRED** |
+
+### MD-03 kalan iş — bağımsız QA (13.12.2026, alt-ajan, salt okuma) ve düzeltmeler
+Blocker yok, 1 major, 7 minor.
+1. **Major — düzeltildi.** Sertifika, sağlık, onay ve yetkinlik boşluğundan açılan plan kalemleri yanlışlıkla "İnceleme gerekli" görünüyor ve eğitim tipi seçilebiliyordu.
+   - Durum artık gereksinim tipine göre hesaplanıyor (`PlanLinkState(code, type, requirementType)`). Bu kalemler `None` görünüyor.
+   - Sunucu bu kalemde tip seçimini 400 `not_training_requirement` ile reddediyor.
+   - Backfill bu kalemleri ne bağlıyor ne sayıyor.
+   - Arayüz bu kalemlerde tip seçiciyi göstermiyor.
+2. **Düzeltildi.** Backfill `DbUpdateException` alırsa DbMigrator düşmüyor. Bağlama işlemi tümüyle geri alınıyor, satırlar "İnceleme gerekli" kalıyor ve bir sonraki çalıştırma yeniden deniyor.
+3. **Düzeltildi.** Kapalı kaleme yalnız bağ eklenmesine izin veren istisna artık sadece yönetici içe aktarma bağlamında (sistem aktörü) geçerli. Birim testi güncellendi.
+4. **Düzeltildi.** Boşluk kalemine miras kalan tip, kodu tipin kodu yapıyor. Farklı bir metin gelirse 400 `training_type_code_mismatch` dönüyor. Pasif tipin mirası bilerek izinli: boşluk o gereksinimi adlandırıyor, yeni bir seçim değil.
+5. **Açık.** `trainingTypeId` gönderilmezse bağ kalkıyor; eski önbellekli istemci risk taşıyor.
+6. **Açık.** Tip kodu değişirken veya pasife alınırken eşzamanlı bağlama yarışı var. Kilit ham SQL (`FOR SHARE`) gerektirir; MD-02'deki B4 kararı gibi kabul edilen yarış olarak duruyor.
+7. **Düzeltildi.** Katalogsuz kiracıların plan kalemleri de sayılıyor.
+8. **Açık.** PG test boşlukları: plan kalemi backfill'i, katalogsuz kiracı, silme yarışında 23503, `typeGone` eşlemesi.
+
+Doğrulama: build 0/0; Domain `TrainingTypePolicyTests` 6/6; Persistence `TrainingTypeFixtureTests` 5/5; API Integration dışı 819/819; Persistence Integration dışı 351/351; tsc 0; eslint 0; vitest HrTalent, TrainingTypeSelect ve CrewCompliance 28/28. PG testleri DEFERRED.

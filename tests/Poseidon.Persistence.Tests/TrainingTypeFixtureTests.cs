@@ -94,7 +94,14 @@ public sealed class TrainingTypeFixtureTests
         using (var db = new PoseidonDbContext(SeedImporter.Options("Host=127.0.0.1;Port=1;Database=unreachable_guard_test;Username=unused"), tenant, new ActorContext("user", "User", "request")))
         {
             var row = Closed(); db.Attach(row); row.TrainingTypeId = Guid.NewGuid();
-            // The guard lets the link through; the unreachable database is what stops this unit test.
+            // QA #3: a user (non-administrative) context may not add even the bare link to a closed item.
+            Assert.Contains("closed training plan item", Assert.Throws<InvalidOperationException>(() => db.SaveChanges()).Message, StringComparison.Ordinal);
+        }
+        using (var db = new PoseidonDbContext(SeedImporter.Options("Host=127.0.0.1;Port=1;Database=unreachable_guard_test;Username=unused"), Guid.Empty,
+            new ActorContext("system:training-type-link-backfill", "System", Guid.NewGuid().ToString("D"), Source: "Migration"), administrativeImport: true))
+        {
+            var row = Closed(); db.Attach(row); row.TrainingTypeId = Guid.NewGuid();
+            // The guard lets the backfill link through; the unreachable database is what stops this unit test.
             var error = Record.Exception(() => db.SaveChanges());
             Assert.DoesNotContain("closed training plan item", error?.Message ?? "", StringComparison.Ordinal);
         }

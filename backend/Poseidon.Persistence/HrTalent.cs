@@ -156,7 +156,8 @@ internal static class HrTalentStorage
             throw new InvalidOperationException("A position link keeps its crew position.");
     }
 
-    private static bool LinkOnly(EntityEntry e) => e.Property("TrainingTypeId").IsModified && e.Property("TrainingTypeId").OriginalValue == null &&
+    // QA MD-03 #3: only the administrative backfill context (DbMigrator, system actor) may add the link to a closed item.
+    private static bool LinkOnly(EntityEntry e) => e.Context is PoseidonDbContext { IsAdministrativeImport: true } && e.Property("TrainingTypeId").IsModified && e.Property("TrainingTypeId").OriginalValue == null &&
         e.Property("TrainingTypeId").CurrentValue != null && e.Properties.All(p => !p.IsModified || p.Metadata.Name is "TrainingTypeId" or "Version");
 
     internal static void Configure(ModelBuilder model)

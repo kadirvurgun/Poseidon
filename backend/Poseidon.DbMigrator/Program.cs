@@ -40,9 +40,19 @@ Console.WriteLine(data is null ? "Migrations applied; no demo data imported." : 
 await using (var linkDb = new PoseidonDbContext(SeedImporter.Options(connection), Guid.Empty,
     new ActorContext("system:training-type-link-backfill", "System", Guid.NewGuid().ToString("D"), Source: "Migration"), administrativeImport: true))
 {
-    await using var linkTransaction = await linkDb.Database.BeginTransactionAsync();
-    var linked = await TrainingTypeLinkBackfill.RunAsync(linkDb);
-    await linkTransaction.CommitAsync();
-    Console.WriteLine($"Training type links: {linked.RequirementsLinked} requirement(s) and {linked.PlanItemsLinked} plan item(s) linked; " +
-        $"{linked.RequirementsUnmatched} requirement(s) and {linked.PlanItemsUnmatched} plan item(s) left for review.");
+    // QA MD-03 #2: the migrations are already committed here. A concurrent API write (row version) or a type deleted meanwhile
+    // rolls the whole link transaction back and leaves every row unlinked (shown as review required): safe, reported, not a failed
+    // migration. The next DbMigrator run retries; nothing is half-linked.
+    try
+    {
+        await using var linkTransaction = await linkDb.Database.BeginTransactionAsync();
+        var linked = await TrainingTypeLinkBackfill.RunAsync(linkDb);
+        await linkTransaction.CommitAsync();
+        Console.WriteLine($"Training type links: {linked.RequirementsLinked} requirement(s) and {linked.PlanItemsLinked} plan item(s) linked; " +
+            $"{linked.RequirementsUnmatched} requirement(s) and {linked.PlanItemsUnmatched} plan item(s) left for review.");
+    }
+    catch (Microsoft.EntityFrameworkCore.DbUpdateException error)
+    {
+        Console.WriteLine($"Training type links not applied this run ({error.GetType().Name}); rows stay unlinked for review. Rerun DbMigrator to retry.");
+    }
 }
