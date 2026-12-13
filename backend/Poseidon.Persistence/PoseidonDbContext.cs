@@ -183,6 +183,8 @@ public sealed class PoseidonDbContext(
     public DbSet<VesselType> VesselTypes => Set<VesselType>();
     public DbSet<PartCatalogItem> PartCatalogItems => Set<PartCatalogItem>();
     public DbSet<TrainingType> TrainingTypes => Set<TrainingType>();
+    // RAD-006: append-only declared vessel identity history (name, flag, owner, operator, MMSI, call sign).
+    public DbSet<VesselIdentityEntry> VesselIdentityEntries => Set<VesselIdentityEntry>();
     public DbSet<VesselProfile> VesselProfiles => Set<VesselProfile>();
     public DbSet<TugProfile> TugProfiles => Set<TugProfile>();
     public DbSet<AuditEvent> AuditEvents => Set<AuditEvent>();
@@ -1117,6 +1119,8 @@ public sealed class PoseidonDbContext(
         // MD-03 tenant training type catalog.
         TrainingTypeStorage.Configure(model);
         model.Entity<TrainingType>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        VesselIdentityHistoryStorage.Configure(model);
+        model.Entity<VesselIdentityEntry>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<VesselProfile>(b =>
         {
             b.HasKey(x => new { x.TenantId, x.VesselId });
@@ -1326,7 +1330,7 @@ public sealed class PoseidonDbContext(
         "PartCatalogCreate" or "PartCatalogUpdate" or "PartCatalogStatusChange" => TenantResource(PartCatalogItems, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
         // MD-03: a deleted training type is gone when its receipt is written; ownership was checked under the tenant filter before delete.
         "TrainingTypeCreate" or "TrainingTypeUpdate" or "TrainingTypeStatusChange" => TenantResource(TrainingTypes, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
-        "VesselCreate" or "VesselUpdate" or "VesselStatusChange" or "VesselClassificationChange" or "VesselParticularsChange" => OwnedVessel(Vessels, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.Id, asynchronous, ct),
+        "VesselCreate" or "VesselUpdate" or "VesselStatusChange" or "VesselClassificationChange" or "VesselParticularsChange" or "VesselIdentityRecord" => OwnedVessel(Vessels, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.Id, asynchronous, ct),
         "ProfileSave" => OwnedVessel(RegulatoryDrafts, x => x.TenantId == r.TenantId && x.VesselId == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "CrewCatalogSave" => OwnedVessel(CrewCatalogHeads, x => x.TenantId == r.TenantId && x.VesselId == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "CrewSave" => OwnedVessel(CrewAssignments, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
@@ -1598,6 +1602,8 @@ public sealed class PoseidonDbContext(
             throw new InvalidOperationException("Tug offline enrollment identity is immutable.");
         if (changes.Any(e => e.Entity is OfflineLeaseWindowRecord && e.State != EntityState.Added))
             throw new InvalidOperationException("Offline lease window history is immutable.");
+        if (changes.Any(e => e.Entity is VesselIdentityEntry && e.State != EntityState.Added))
+            throw new InvalidOperationException("Vessel identity history is append-only.");
         if (changes.Any(e => e.Entity is OfflineOutcome or OfflineLifecycle && e.State != EntityState.Added))
             throw new InvalidOperationException("Offline lineage is immutable.");
         if (changes.Any(e => e.Entity is OfflineEnrollment && (e.State == EntityState.Deleted || e.State == EntityState.Modified &&

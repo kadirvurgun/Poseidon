@@ -48,6 +48,7 @@ public sealed class DirectoryAuthorizationResultHandler : IAuthorizationMiddlewa
             "ListCompanies" or "GetCompany" => "CompaniesRead",
             "ListVessels" or "GetVessel" => "VesselsRead",
             "ListVesselRegistry" or "GetVesselRegistryRow" => "VesselRegistryRead",
+            "GetVesselIdentityHistory" => "VesselIdentityRead",
             "ListCompanyRegistry" or "GetCompanyRegistryRow" => "CompanyRegistryRead",
             "ListFleetGroups" or "GetFleetGroup" => "FleetGroupRead",
             "ListVesselTypes" or "GetVesselType" => "VesselTypeRead",

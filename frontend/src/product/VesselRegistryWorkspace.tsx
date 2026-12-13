@@ -7,6 +7,7 @@ import * as api from './api'
 import { DirectoryEditor } from './DirectoryEditor'
 import { EntityBackLink, EntityWorkspace, failureKind, useCommandKey, useRecord, useServerList } from './EntityWorkspace'
 import { EnterprisePageHeader } from './EnterprisePatterns'
+import { VesselIdentityHistorySection } from './VesselIdentityHistorySection'
 import { listClassification, type ClassificationResource, type ClassificationRow } from './classification-api'
 import { listRegistry, particularsDraft, readParticulars, registryRow, setRegistryParticulars, setVesselClassification, setVesselStatus,
   type ParticularsDraft, type ParticularsField, type RegistryRef, type RegistryRow } from './vessel-registry-api'
@@ -206,6 +207,7 @@ function RegistryRecord({ id, edit, retire, session, go, onDirty }: { id: string
       </dl>
     </section>
     <RegistryParticularsView row={r} go={go}/>
+    <VesselIdentityHistorySection vesselId={r.id} session={session} onDirty={onDirty}/>
     <ClassificationSection row={r} session={session} onSaved={updated => setRow({ state: 'ready', data: updated })} onDirty={onDirty}/>
     <section className="vessel-registry__section" aria-labelledby="vr-particulars">
       <h2 id="vr-particulars">{c.particularsTitle}</h2>

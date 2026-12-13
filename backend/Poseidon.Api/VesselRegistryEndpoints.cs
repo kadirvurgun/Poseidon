@@ -50,6 +50,7 @@ public static class VesselRegistryEndpoints
             .Accepts<VesselStatusCommand>("application/json").Produces<VesselRegistryRowDto>()
             .ProducesProblem(400).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409).Produces(401).Produces(503);
         app.MapVesselRegistryParticulars();
+        app.MapVesselIdentityHistory();
     }
 
     private static TrustedActor Actor(HttpContext http) => http.RequestServices.GetRequiredService<ActorResolver>().Resolve(http.User)!;

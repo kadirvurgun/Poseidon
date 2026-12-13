@@ -636,6 +636,7 @@
     "ChangePartCatalogItemStatus": "PREPARATION_COMMAND",
     "DeletePartCatalogItem": "PREPARATION_COMMAND",
     "ChangeVesselRegistryParticulars": "PREPARATION_COMMAND",
+    "RecordVesselIdentityEntry": "PREPARATION_COMMAND",
     "CreateTrainingType": "PREPARATION_COMMAND",
     "UpdateTrainingType": "PREPARATION_COMMAND",
     "ChangeTrainingTypeStatus": "PREPARATION_COMMAND",

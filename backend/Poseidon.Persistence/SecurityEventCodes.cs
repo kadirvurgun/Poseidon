@@ -35,6 +35,8 @@ public static class SecurityEventCodes
         "VesselTypeRead", "VesselTypeCreate", "VesselTypeUpdate", "VesselTypeStatusChange", "VesselTypeDelete", "VesselClassificationChange",
         // MD-01 registry particulars (IMO, MMSI, call sign, tonnages, build year, port of registry, bollard pull).
         "VesselParticularsChange",
+        // RAD-006 vessel identity history (declared, append-only).
+        "VesselIdentityRecord", "VesselIdentityRead",
         // MD-04 tenant part catalog.
         "PartCatalogRead", "PartCatalogCreate", "PartCatalogUpdate", "PartCatalogStatusChange", "PartCatalogDelete",
         // MD-03 tenant training type catalog.
@@ -110,6 +112,8 @@ public static class SecurityEventCodes
         "crew_assignment_not_eligible_advisory",
         // MD-01 registry particulars: the IMO number is already recorded on another vessel of the tenant.
         "duplicate_imo",
+        // RAD-006 identity history: a correction names an entry that is already corrected, or one of another vessel/attribute.
+        "identity_entry_superseded", "identity_entry_mismatch",
         // MD-04 equipment lifecycle: a refused state transition (found 13.12.2026 by the local Fail helper scan; was a 503).
         "transition_not_allowed",
         // MD-03 training types: the code of a referenced type cannot change (text references would break).

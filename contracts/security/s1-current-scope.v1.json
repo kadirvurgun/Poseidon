@@ -1508,6 +1508,23 @@
       ]
     },
     {
+      "operationId": "RecordVesselIdentityEntry",
+      "method": "POST",
+      "routePattern": "/api/v1/vessels/{id:guid}/identity-history",
+      "family": "Directory",
+      "scope": "Vessel",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "DirectoryWrite",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
       "operationId": "ChangeVesselRegistryParticulars",
       "method": "POST",
       "routePattern": "/api/v1/vessels/{id:guid}/registry-particulars",

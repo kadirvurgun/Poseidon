@@ -124,9 +124,10 @@ public sealed partial class DirectoryWorkspaceTests
         // catalog create/update/status/delete.
         // MD-01 registry particulars adds 1 (POST /api/v1/vessels/{id}/registry-particulars).
         // MD-03 adds 4: tenant training type create/update/status/delete.
-        Assert.Equal(635, observed.Count);
-        Assert.Equal(598, observed.Count(x => x.IsCritical));
-        Assert.Equal(623, S1SecurityContract.CriticalOperationIds.Count);
+        // RAD-006 adds 1: vessel identity history entry (POST /api/v1/vessels/{id}/identity-history).
+        Assert.Equal(636, observed.Count);
+        Assert.Equal(599, observed.Count(x => x.IsCritical));
+        Assert.Equal(624, S1SecurityContract.CriticalOperationIds.Count);
         Assert.Equal(37, observed.Count(x => !x.IsCritical));
         // Anonymous commands are exactly the explicit identity operations; the only critical one derives its tenant and attribution
         // from the server-located invitation row (Startup S1 gate exemption).

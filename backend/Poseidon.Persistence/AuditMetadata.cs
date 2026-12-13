@@ -202,6 +202,12 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
         if (ImportReconciliationProjection(entry) is { } reconciliation) return reconciliation;
         if (PilotGateProjection(entry) is { } pilotGate) return pilotGate;
         if (PilotProgramProjection(entry) is { } pilotProgram) return pilotProgram;
+        // RAD-006: closed attribute and correction marker only; the declared value, source and note are withheld.
+        if (entry.Entity is VesselIdentityEntry identityEntry)
+            return new(identityEntry.VesselId, identityEntry.Id, "VesselIdentityEntry", null, null, Fields(
+                Field("Attribute", null, Closed(identityEntry.Attribute, Poseidon.Domain.VesselIdentityHistoryPolicy.Attributes)),
+                Field("Value", null, null, "ValuesWithheld"), Field("Correction", null, identityEntry.SupersedesId == null ? "None" : "Supersedes"),
+                Field("Provenance", null, "Declared")));
         if(entry.Entity is Defect defect)
             return new(defect.VesselId,defect.Id,"Defect",entry.State==EntityState.Added?null:(long?)entry.Property("Revision").OriginalValue,defect.Revision,
                 Fields(Field("Revision",entry.State==EntityState.Added?null:Number((long)entry.Property("Revision").OriginalValue!),Number(defect.Revision)),Field("Binding",null,"OwnerReference")));
@@ -892,9 +898,9 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             CrewAssignment c => c.VesselId, CrewAssignmentRevision c => c.VesselId, CrewPosition c => c.VesselId,
             Document d => d.VesselId, DocumentVersion d => d.VesselId,
             FileStage f => f.VesselId, StoredFile f => f.VesselId,
-            Vessel v => v.Id, VesselProfile p => p.VesselId, TugProfile p => p.VesselId,
+            Vessel v => v.Id, VesselProfile p => p.VesselId, TugProfile p => p.VesselId, VesselIdentityEntry e => e.VesselId,
             RegulatoryDraft d => d.VesselId, RegulatoryDraftRevision r => r.VesselId,
-            CommandReceipt r when r.Action is "ProfileSave" or "VesselCreate" or "VesselUpdate" or "VesselStatusChange" or "VesselClassificationChange" or "VesselParticularsChange" => r.ResourceId,
+            CommandReceipt r when r.Action is "ProfileSave" or "VesselCreate" or "VesselUpdate" or "VesselStatusChange" or "VesselClassificationChange" or "VesselParticularsChange" or "VesselIdentityRecord" => r.ResourceId,
             _ => parentVessel
         };
         Guid? resource = entry.Entity switch {
