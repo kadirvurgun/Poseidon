@@ -24,11 +24,13 @@ export type PolicySettings = {
   passwordHistory: number; passwordMaxAgeDays: number; lockoutThreshold: number; lockoutMinutes: number; resetTokenMinutes: number; verificationTokenHours: number
   requireVerifiedEmail: boolean; mfaMode: MfaMode; allowTotp: boolean; allowEmailOtp: boolean; sessionMinutes: number; impersonationEnabled: boolean
   impersonationMaxMinutes: number; allowPasswordSignIn: boolean
+  // SYSADMIN-02: the tenant lets its system administrator approve its own administrative configuration (default off).
+  systemAdministratorSelfApproval: boolean
 }
 export const numberSettings = ['passwordMinLength', 'passwordMaxLength', 'passwordHistory', 'passwordMaxAgeDays', 'lockoutThreshold', 'lockoutMinutes',
   'resetTokenMinutes', 'verificationTokenHours', 'sessionMinutes', 'impersonationMaxMinutes'] as const
 export const booleanSettings = ['requireUppercase', 'requireLowercase', 'requireDigit', 'requireSymbol', 'requireVerifiedEmail', 'allowTotp', 'allowEmailOtp',
-  'impersonationEnabled', 'allowPasswordSignIn'] as const
+  'impersonationEnabled', 'allowPasswordSignIn', 'systemAdministratorSelfApproval'] as const
 /** Closed floors of LocalIdentityPolicy.ValidateSettings (the server repeats them). */
 export const settingRanges: Record<typeof numberSettings[number], [number, number]> = {
   passwordMinLength: [8, 64], passwordMaxLength: [64, 256], passwordHistory: [0, 24], passwordMaxAgeDays: [0, 730], lockoutThreshold: [3, 20],
@@ -37,7 +39,7 @@ export const settingRanges: Record<typeof numberSettings[number], [number, numbe
 export const defaultPolicy: PolicySettings = { passwordMinLength: 12, passwordMaxLength: 128, requireUppercase: false, requireLowercase: false, requireDigit: false,
   requireSymbol: false, passwordHistory: 5, passwordMaxAgeDays: 0, lockoutThreshold: 5, lockoutMinutes: 15, resetTokenMinutes: 30, verificationTokenHours: 48,
   requireVerifiedEmail: true, mfaMode: 'Optional', allowTotp: true, allowEmailOtp: true, sessionMinutes: 30, impersonationEnabled: false, impersonationMaxMinutes: 30,
-  allowPasswordSignIn: true }
+  allowPasswordSignIn: true, systemAdministratorSelfApproval: false }
 
 /** Client copy of the server floors: the list of closed codes the server would return for these settings. */
 export function validatePolicy(s: PolicySettings): string[] {

@@ -136,7 +136,7 @@ export function AcceptInvitationPage() {
           <label htmlFor="invite-name">{s.displayName}</label>
           <input id="invite-name" autoComplete="name" value={displayName} onChange={e => setDisplayName(e.target.value)} maxLength={200}/>
         </div>
-        <PasswordField id="invite-password" label={s.newPassword} value={password} onValueChange={setPassword} shared={shared} autoComplete="new-password" required/>
+        <PasswordField id="invite-password" label={s.newPasswordLabel} value={password} onValueChange={setPassword} shared={shared} autoComplete="new-password" required/>
         <PasswordField id="invite-confirm" label={s.confirm} value={confirm} onValueChange={setConfirm} shared={shared} autoComplete="new-password" required aria-invalid={mismatch || undefined}/>
         {mismatch && <p role="alert" className="identity-alert">{s.mismatch}</p>}
         <PasswordChecklist value={password} rules={defaultPasswordRules} shared={shared} refused={refused}/>

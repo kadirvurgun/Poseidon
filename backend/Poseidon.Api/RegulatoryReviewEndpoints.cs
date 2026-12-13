@@ -51,7 +51,7 @@ internal static class RegulatoryReviewAccess
     internal static bool Human(HttpContext h, TrustedActor a) => HumanMembership.Is(h, a);
 
     internal static RegulatoryReviewerAuthority[] Reviewers(FederationSettings settings, TrustedActor? a, string scope, DateTimeOffset now) {
-        if (a == null || !CanReview(a) || a.RoleContext == null || HumanMembership.Configured(settings, a) is not { } member) return [];
+        if (a == null || !CanReview(a) || a.RoleContext == null || HumanMembership.Appointee(settings, a) is not { } member) return [];
         var grants = member.RegulatoryReviewerAuthorities ?? [];
         if (grants.Length > 64) return [];
         var roles = a.RoleContext.Split(',');

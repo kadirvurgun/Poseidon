@@ -140,45 +140,47 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 Field("EmailVerified", null, Flag(c.EmailVerifiedAt != null)), Field("MustChangePassword", null, Flag(c.MustChangePassword)),
                 Field("FailedAttempts", Before(nameof(LocalCredential.FailedAttempts)), Number(c.FailedAttempts)),
                 Field("LockedOut", null, Flag(c.LockoutEndsAt != null)), Field("TotpEnabled", null, Flag(c.TotpEnabledAt != null)),
-                Field("EmailOtpEnabled", null, Flag(c.EmailOtpEnabled)), Field("Binding", null, "OwnerReference"))),
-            PasswordHistoryEntry h => new(null, h.AccountId, "PasswordHistory", null, null, Fields(Field("PasswordHash", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
-            RecoveryCode r => new(null, r.AccountId, "RecoveryCode", null, null, Fields(Field("CodeHash", null, null, "ValuesWithheld"), Field("Used", null, Flag(r.UsedAt != null)), Field("Binding", null, "OwnerReference"))),
+                Field("EmailOtpEnabled", null, Flag(c.EmailOtpEnabled)), Field("Binding", entry.State == EntityState.Added ? null : "OwnerReference", "OwnerReference"))),
+            PasswordHistoryEntry h => new(null, h.AccountId, "PasswordHistory", null, null, Fields(Field("PasswordHash", null, null, "ValuesWithheld"), Field("Binding", entry.State == EntityState.Added ? null : "OwnerReference", "OwnerReference"))),
+            RecoveryCode r => new(null, r.AccountId, "RecoveryCode", null, null, Fields(Field("CodeHash", null, null, "ValuesWithheld"), Field("Used", null, Flag(r.UsedAt != null)), Field("Binding", entry.State == EntityState.Added ? null : "OwnerReference", "OwnerReference"))),
             IdentityToken t => new(null, t.AccountId, "IdentityToken", null, null, Fields(Field("Purpose", null, Closed(t.Purpose, LocalIdentityPolicy.TokenPurposes)),
-                Field("TokenHash", null, null, "ValuesWithheld"), Field("Consumed", null, Flag(t.ConsumedAt != null)), Field("Attempts", null, Number(t.Attempts)), Field("Binding", null, "OwnerReference"))),
+                Field("TokenHash", null, null, "ValuesWithheld"), Field("Consumed", null, Flag(t.ConsumedAt != null)), Field("Attempts", null, Number(t.Attempts)), Field("Binding", entry.State == EntityState.Added ? null : "OwnerReference", "OwnerReference"))),
             UserSession s => new(null, s.AccountId, "UserSession", null, null, Fields(Field("SessionId", null, s.Id.ToString("D")),
                 Field("Method", null, Closed(s.Method, LocalIdentityPolicy.SignInMethods)), Field("MfaMethod", null, s.MfaMethod is { } m ? Closed(m, LocalIdentityPolicy.MfaMethods) : null),
                 Field("Revoked", null, Flag(s.RevokedAt != null)), Field("RevocationReason", null, s.RevocationReason is { } rr ? Closed(rr, LocalIdentityPolicy.SessionRevocationReasons) : null),
-                Field("ImpersonationId", null, s.ImpersonationId?.ToString("D")), Field("ClientLabel", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
+                Field("ImpersonationId", null, s.ImpersonationId?.ToString("D")), Field("ClientLabel", null, null, "ValuesWithheld"), Field("Binding", entry.State == EntityState.Added ? null : "OwnerReference", "OwnerReference"))),
             ImpersonationRecord i => new(null, i.TargetAccountId, "Impersonation", null, null, Fields(Field("ImpersonationId", null, i.Id.ToString("D")),
                 Field("ImpersonatorAccountId", null, i.ImpersonatorAccountId.ToString("D")), Field("TargetAccountId", null, i.TargetAccountId.ToString("D")),
                 Field("ReasonCode", null, Closed(i.ReasonCode, LocalIdentityPolicy.ImpersonationReasons)), Field("Reference", null, null, "ValuesWithheld"),
-                Field("Ended", null, Flag(i.EndedAt != null)), Field("EndReason", null, i.EndReason is { } er ? Closed(er, LocalIdentityStorage.ImpersonationEndReasons) : null))),
+                Field("Ended", null, Flag(i.EndedAt != null)), Field("EndReason", null, i.EndReason is { } er ? Closed(er, LocalIdentityStorage.ImpersonationEndReasons) : null), Field("Binding", entry.State == EntityState.Added ? null : "OwnerReference", "OwnerReference"))),
             IdentityProvider p => new(null, p.Id, "IdentityProvider", null, null, Fields(Field("Kind", null, Closed(p.Kind, LocalIdentityPolicy.ProviderKinds)),
                 Field("Enabled", Before(nameof(IdentityProvider.Enabled)), Flag(p.Enabled)), Field("Endpoint", null, null, "ValuesWithheld"),
-                Field("ClientId", null, null, "ValuesWithheld"), Field("Secret", null, null, "ValuesWithheld"), Field("SecretSet", null, Flag(p.ProtectedSecret != null)))),
+                Field("ClientId", null, null, "ValuesWithheld"), Field("Secret", null, null, "ValuesWithheld"), Field("SecretSet", null, Flag(p.ProtectedSecret != null)), Field("Binding", entry.State == EntityState.Added ? null : "OwnerReference", "OwnerReference"))),
             ExternalLogin l => new(null, l.AccountId, "ExternalLogin", null, null, Fields(Field("ProviderId", null, l.ProviderId.ToString("D")),
-                Field("Subject", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
-            IdentityPolicyRevision r => new(null, null, "IdentityPolicy", null, r.Revision, Fields(Field("Revision", null, Number(r.Revision)),
+                Field("Subject", null, null, "ValuesWithheld"), Field("Binding", entry.State == EntityState.Added ? null : "OwnerReference", "OwnerReference"))),
+            // The tenant identity policy has one revision chain per tenant: the tenant is its resource.
+            IdentityPolicyRevision r => new(null, r.TenantId, "IdentityPolicy", entry.State == EntityState.Added ? null : r.Revision, r.Revision, Fields(Field("Revision", null, Number(r.Revision)),
                 Field("State", Before(nameof(IdentityPolicyRevision.State)), Closed(r.State, LocalIdentityStorage.PolicyStates)),
                 Field("MfaMode", null, Closed(r.MfaMode, LocalIdentityPolicy.MfaModes)), Field("PasswordMinLength", null, Number(r.PasswordMinLength)),
                 Field("LockoutThreshold", null, Number(r.LockoutThreshold)), Field("ImpersonationEnabled", null, Flag(r.ImpersonationEnabled)),
-                Field("Reason", null, null, "ValuesWithheld"))),
+                Field("SystemAdministratorSelfApproval", null, Flag(r.SystemAdministratorSelfApproval)), Field("SelfApproved", null, Flag(r.SelfApproved)),
+                Field("Reason", null, null, "ValuesWithheld"), Field("Binding", entry.State == EntityState.Added ? null : "OwnerReference", "OwnerReference"))),
             AccountProfile a => new(null, a.AccountId, "AccountProfile", null, null, Fields(Field("DisplayName", null, null, "ValuesWithheld"),
                 Field("Language", null, a.Language is { } lang ? Closed(lang, LocalIdentityPolicy.Languages) : null), Field("TimeZone", null, null, "ValuesWithheld"),
                 Field("PositionId", null, a.PositionId?.ToString("D")), Field("JobTitleId", null, a.JobTitleId?.ToString("D")), Field("CompanyId", null, a.CompanyId?.ToString("D")),
-                Field("Avatar", null, null, "ValuesWithheld"), Field("AvatarSet", null, Flag(a.Avatar != null)), Field("Binding", null, "OwnerReference"))),
-            JobTitle j => new(null, j.Id, "JobTitle", null, null, Fields(Field("Status", Before(nameof(JobTitle.Status)), Closed(j.Status, LocalIdentityStorage.CatalogStatuses)), Field("Name", null, null, "ValuesWithheld"))),
+                Field("Avatar", null, null, "ValuesWithheld"), Field("AvatarSet", null, Flag(a.Avatar != null)), Field("Binding", entry.State == EntityState.Added ? null : "OwnerReference", "OwnerReference"))),
+            JobTitle j => new(null, j.Id, "JobTitle", null, null, Fields(Field("Status", Before(nameof(JobTitle.Status)), Closed(j.Status, LocalIdentityStorage.CatalogStatuses)), Field("Name", null, null, "ValuesWithheld"), Field("Binding", entry.State == EntityState.Added ? null : "OwnerReference", "OwnerReference"))),
             UserGroup g => new(null, g.Id, "UserGroup", null, null, Fields(Field("Status", Before(nameof(UserGroup.Status)), Closed(g.Status, LocalIdentityStorage.CatalogStatuses)),
-                Field("Name", null, null, "ValuesWithheld"), Field("Description", null, null, "ValuesWithheld"))),
-            UserGroupMember m => new(null, m.GroupId, "UserGroupMember", null, null, Fields(Field("MembershipId", null, m.MembershipId.ToString("D")), Field("Binding", null, "OwnerReference"))),
-            UserGroupRole gr => new(null, gr.GroupId, "UserGroupRole", null, null, Fields(Field("RoleId", null, gr.RoleId.ToString("D")), Field("Binding", null, "OwnerReference"))),
-            UserGroupPermission gp => new(null, gp.GroupId, "UserGroupPermission", null, null, Fields(Field("Permission", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
+                Field("Name", null, null, "ValuesWithheld"), Field("Description", null, null, "ValuesWithheld"), Field("Binding", entry.State == EntityState.Added ? null : "OwnerReference", "OwnerReference"))),
+            UserGroupMember m => new(null, m.GroupId, "UserGroupMember", null, null, Fields(Field("MembershipId", null, m.MembershipId.ToString("D")), Field("Binding", entry.State == EntityState.Added ? null : "OwnerReference", "OwnerReference"))),
+            UserGroupRole gr => new(null, gr.GroupId, "UserGroupRole", null, null, Fields(Field("RoleId", null, gr.RoleId.ToString("D")), Field("Binding", entry.State == EntityState.Added ? null : "OwnerReference", "OwnerReference"))),
+            UserGroupPermission gp => new(null, gp.GroupId, "UserGroupPermission", null, null, Fields(Field("Permission", null, null, "ValuesWithheld"), Field("Binding", entry.State == EntityState.Added ? null : "OwnerReference", "OwnerReference"))),
             IdentityMail mail => new(null, mail.AccountId, "IdentityMail", null, null, Fields(Field("Kind", null, Closed(mail.Kind, LocalIdentityStorage.MailKinds)),
                 Field("State", Before(nameof(IdentityMail.State)), Closed(mail.State, LocalIdentityStorage.MailStates)), Field("Attempts", null, Number(mail.Attempts)),
-                Field("Payload", null, null, "ValuesWithheld"))),
+                Field("Payload", null, null, "ValuesWithheld"), Field("Binding", entry.State == EntityState.Added ? null : "OwnerReference", "OwnerReference"))),
             PlatformSetting ps => new(null, ps.DefaultTenantId, "PlatformSetting", null, null, Fields(
                 Field("TenancyMode", Before(nameof(PlatformSetting.TenancyMode)), Closed(ps.TenancyMode, LocalIdentityStorage.TenancyModes)),
-                Field("DefaultTenantId", Before(nameof(PlatformSetting.DefaultTenantId)), ps.DefaultTenantId.ToString("D")))),
+                Field("DefaultTenantId", Before(nameof(PlatformSetting.DefaultTenantId)), ps.DefaultTenantId.ToString("D")), Field("Binding", entry.State == EntityState.Added ? null : "OwnerReference", "OwnerReference"))),
             _ => null
         };
     }
@@ -647,6 +649,10 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 Field("Bundles", null, string.Join(',', Poseidon.Domain.MembershipGrantPolicy.Split(grantRevision.Bundles).Select(b => Closed(b, [.. Poseidon.Domain.MembershipRoleBundles.Codes])))),
                 Field("Permissions", null, null, "ValuesWithheld"),
                 Field("PermissionCount", null, Number(Poseidon.Domain.MembershipGrantPolicy.Split(grantRevision.Permissions).Length)),
+                // SYSADMIN-01: high-risk grant classification (closed values): the system administrator profile, otherwise any decision authority.
+                Field("HighRiskGrant", null, Poseidon.Domain.MembershipRoleBundles.IsSystemAdministrator(Poseidon.Domain.MembershipGrantPolicy.Split(grantRevision.Bundles))
+                    ? "SystemAdministrator" : Poseidon.Domain.MembershipGrantPolicy.Split(grantRevision.Permissions).Any(Poseidon.Domain.MembershipRoleBundles.IsDecisionAuthority)
+                    ? "DecisionAuthority" : "None"),
                 Field("TenantWideRead", null, grantRevision.TenantWideRead ? "true" : "false"),
                 Field("TenantWideManage", null, grantRevision.TenantWideManage ? "true" : "false"),
                 Field("CompanyId", null, grantRevision.ActiveCompanyId?.ToString("D")),
@@ -714,6 +720,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 Field("PermissionCount", added ? null : Number(Poseidon.Domain.MembershipGrantPolicy.Split((string)entry.Property(nameof(TenantRoleRevision.Permissions)).OriginalValue!).Length),
                     Number(Poseidon.Domain.MembershipGrantPolicy.Split(roleRevision.Permissions).Length)),
                 Field("SourceRevision", null, roleRevision.SourceRevision is { } source ? Number(source) : null),
+                Field("SelfApproved", null, roleRevision.SelfApproved ? "true" : "false"),
                 Field("ContentHash", null, null, "RevisionReference"), Field("Reason", null, null, "ValuesWithheld"),
                 Field("Binding", OwnerBinding(), "OwnerReference")));
         }
@@ -1248,7 +1255,8 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             // UAT4-NOTIFY: closed topic/kind and read state only; recipient, record state, link and key are withheld.
             InboxNotice n => new(n.VesselId, n.Id, "InboxNotice", null, null, Fields(
                 Field("Topic", null, Closed(n.Topic, Poseidon.Domain.WorkflowNoticePolicy.Topics)), Field("RecordKind", null, Closed(n.RecordKind, Poseidon.Domain.WorkflowNoticePolicy.Kinds)),
-                Field("ReadState", entry.State == EntityState.Added ? null : "Unread", n.ReadAt == null ? "Unread" : "Read"), Field("Recipient", null, null, "ValuesWithheld"))),
+                Field("ReadState", entry.State == EntityState.Added ? null : "Unread", n.ReadAt == null ? "Unread" : "Read"), Field("Recipient", null, null, "ValuesWithheld"),
+                Field("Binding", entry.State == EntityState.Added ? null : "OwnerReference", "OwnerReference"))),
             // OFF-09: closed state and revision only; the module values and the reasons are a revision reference, never copied.
             OfflinePolicySetting o => new(null, o.Id, "OfflinePolicySetting", entry.State == EntityState.Added ? null : o.Revision, o.Revision, Fields(
                 Field("Revision", null, Number(o.Revision)),
@@ -1256,7 +1264,8 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 Field("ContentJson", null, null, "RevisionReference"))),
             TenantDefinition d => new(null, d.Id, "TenantDefinition", entry.State == EntityState.Added ? null : d.Revision, d.Revision, Fields(
                 Field("Kind", null, Closed(d.Kind, Poseidon.Domain.TenantDefinitionPolicy.Kinds)), Field("Revision", null, Number(d.Revision)),
-                Field("State", BeforeState(Poseidon.Domain.TenantDefinitionPolicy.States), Closed(d.State, Poseidon.Domain.TenantDefinitionPolicy.States)), Field("ContentJson", null, null, "RevisionReference"))),
+                Field("State", BeforeState(Poseidon.Domain.TenantDefinitionPolicy.States), Closed(d.State, Poseidon.Domain.TenantDefinitionPolicy.States)), Field("ContentJson", null, null, "RevisionReference"),
+                Field("SelfApproved", null, d.SelfApproved ? "true" : "false"))),
             DynamicFieldValueSet v => new(v.VesselId, v.RecordId, "DynamicFieldValues", Before(), v.Revision, Fields(
                 Field("RecordType", null, Closed(v.RecordType, Poseidon.Domain.TenantDefinitionPolicy.RecordTypes)), Field("Revision", Before() is { } b ? Number(b) : null, Number(v.Revision)),
                 Field("FieldSetRevision", null, Number(v.FieldSetRevision)), Field("Values", null, null, "ValuesWithheld"))),
@@ -1374,7 +1383,8 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             // Company rules: kind, revision and state only; the text stays in the revision itself.
             CompanyRule x => new(null, x.Id, "CompanyRule", entry.State == EntityState.Added ? null : x.Revision, x.Revision, Fields(
                 Field("Kind", null, Closed(x.Kind, Poseidon.Domain.CompanyRulePolicy.Kinds)), Field("Revision", null, Number(x.Revision)),
-                Field("State", BeforeState("State", Poseidon.Domain.CompanyRulePolicy.States), Closed(x.State, Poseidon.Domain.CompanyRulePolicy.States)), Field("ContentJson", null, null, "RevisionReference"))),
+                Field("State", BeforeState("State", Poseidon.Domain.CompanyRulePolicy.States), Closed(x.State, Poseidon.Domain.CompanyRulePolicy.States)), Field("ContentJson", null, null, "RevisionReference"),
+                Field("SelfApproved", null, x.SelfApproved ? "true" : "false"))),
             // Learning cards: closed codes only. Lesson, reasons and people are never copied, and a snapshot never shows its values here.
             LearningCard x => new(null, x.Id, "LearningCard", Before("Revision"), x.Revision, Fields(
                 Field("Revision", Before("Revision") is { } r ? Number(r) : null, Number(x.Revision)), Field("State", BeforeState("State", Poseidon.Domain.LearningCardPolicy.States), Closed(x.State, Poseidon.Domain.LearningCardPolicy.States)),

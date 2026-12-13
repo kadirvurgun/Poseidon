@@ -131,7 +131,7 @@ internal sealed partial class CommandDashboardReader
     private async Task<CommandSectionDto> AuditPacks(CommandSectionDefinition d)
     {
         if (selected is not { } vessel) return Empty(d, CommandDashboards.NeedsVessel, "VESSEL_REQUIRED");
-        if (AuditReadyEndpoints.Readers(http.RequestServices.GetRequiredService<FederationSettings>().Memberships, actor, vessel, now).Length == 0)
+        if (AuditReadyEndpoints.Readers(http.RequestServices.GetRequiredService<FederationSettings>().Appointees(), actor, vessel, now).Length == 0)
             return Empty(d, CommandDashboards.Unavailable, "SOURCE_WITHHELD", all.Length);
         var packs = db.AuditPackManifests.AsNoTracking().Where(x => x.VesselId == vessel);
         return await Rows(d, all, packs.Select(x => x.VesselId), packs.OrderByDescending(x => x.CreatedAt).ThenBy(x => x.Id)

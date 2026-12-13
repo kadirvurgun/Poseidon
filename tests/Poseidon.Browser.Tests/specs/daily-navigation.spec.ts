@@ -42,8 +42,11 @@ async function openDraft(page: Page) {
     await expect(page).toHaveURL(new RegExp(`/app/noon-report/${dailyVessel}$`));
     await page.getByRole('button', { name: 'New draft', exact: true }).click();
     const form = page.getByRole('form', { name: 'Daily declaration form' });
-    await form.getByLabel('Weather / sea summary — Data state').selectOption('Known');
-    await form.getByLabel('Weather / sea summary', { exact: true }).fill('Retained daily declaration');
+    // T10 (PO UAT 07.12.2026): typing a value makes the field Known; there is no separate data-state select any more.
+    const weather = form.getByLabel('Weather / sea summary', { exact: true });
+    await weather.fill('Retained daily declaration');
+    await expect(form.locator('.daily-field', { has: page.getByRole('textbox', { name: 'Weather / sea summary', exact: true }) })).toHaveAttribute('data-state', 'Known');
+    await expect(form.getByLabel('Weather / sea summary — Unknown', { exact: true })).not.toBeChecked();
     return { form, protectedUrl: page.url(), writes: () => writes };
 }
 test('daily Chrome navigation keeps edits or discards once without a second native unload prompt', async ({ page }) => {

@@ -179,11 +179,15 @@ public sealed class IdentityPolicyRevision : ITenantEntity
     public bool ImpersonationEnabled { get; set; }
     public int ImpersonationMaxMinutes { get; set; }
     public bool AllowPasswordSignIn { get; set; }
+    // SYSADMIN-02: tenant opt-in for the system administrator's self-approval of administrative configuration (default false).
+    public bool SystemAdministratorSelfApproval { get; set; }
     public required string Reason { get; set; }
     public required string AuthorId { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public string? DecidedBy { get; set; }
     public DateTimeOffset? DecidedAt { get; set; }
+    // SYSADMIN-02: true when the tenant's system administrator approved its own work (SystemAdministratorSelfApproval); set only with the approval.
+    public bool SelfApproved { get; set; }
     public uint Version { get; set; }
 
     public IdentityPolicySettings ToSettings() => new()
@@ -193,7 +197,8 @@ public sealed class IdentityPolicyRevision : ITenantEntity
         PasswordMaxAgeDays = PasswordMaxAgeDays, LockoutThreshold = LockoutThreshold, LockoutMinutes = LockoutMinutes,
         ResetTokenMinutes = ResetTokenMinutes, VerificationTokenHours = VerificationTokenHours, RequireVerifiedEmail = RequireVerifiedEmail,
         MfaMode = MfaMode, AllowTotp = AllowTotp, AllowEmailOtp = AllowEmailOtp, SessionMinutes = SessionMinutes,
-        ImpersonationEnabled = ImpersonationEnabled, ImpersonationMaxMinutes = ImpersonationMaxMinutes, AllowPasswordSignIn = AllowPasswordSignIn
+        ImpersonationEnabled = ImpersonationEnabled, ImpersonationMaxMinutes = ImpersonationMaxMinutes, AllowPasswordSignIn = AllowPasswordSignIn,
+        SystemAdministratorSelfApproval = SystemAdministratorSelfApproval
     };
 
     public void Apply(IdentityPolicySettings s)
@@ -204,6 +209,7 @@ public sealed class IdentityPolicyRevision : ITenantEntity
         ResetTokenMinutes = s.ResetTokenMinutes; VerificationTokenHours = s.VerificationTokenHours; RequireVerifiedEmail = s.RequireVerifiedEmail;
         MfaMode = s.MfaMode; AllowTotp = s.AllowTotp; AllowEmailOtp = s.AllowEmailOtp; SessionMinutes = s.SessionMinutes;
         ImpersonationEnabled = s.ImpersonationEnabled; ImpersonationMaxMinutes = s.ImpersonationMaxMinutes; AllowPasswordSignIn = s.AllowPasswordSignIn;
+        SystemAdministratorSelfApproval = s.SystemAdministratorSelfApproval;
     }
 }
 
@@ -450,7 +456,8 @@ public static class LocalIdentityStorage
                 In("State", PolicyStates) + " AND " + In("MfaMode", LocalIdentityPolicy.MfaModes) + " AND \"Revision\" >= 1 AND " +
                 "\"PasswordMinLength\" BETWEEN 8 AND 64 AND \"PasswordMaxLength\" BETWEEN 64 AND 256 AND \"LockoutThreshold\" BETWEEN 3 AND 20 AND " +
                 "\"SessionMinutes\" BETWEEN 5 AND 720 AND length(\"Reason\") BETWEEN 1 AND 1000 AND " +
-                "((\"State\" = 'Draft' AND \"DecidedBy\" IS NULL) OR (\"State\" = 'Superseded') OR (\"State\" IN ('Approved','Rejected') AND \"DecidedBy\" IS NOT NULL AND \"DecidedBy\" <> \"AuthorId\"))"));
+                "((\"State\" = 'Draft' AND \"DecidedBy\" IS NULL) OR (\"State\" = 'Superseded') OR (\"State\" IN ('Approved','Rejected') AND \"DecidedBy\" IS NOT NULL AND (\"DecidedBy\" <> \"AuthorId\" OR \"SelfApproved\"))) AND " +
+                "(NOT \"SelfApproved\" OR \"DecidedBy\" = \"AuthorId\")"));
             b.HasKey(x => new { x.TenantId, x.Revision });
             b.HasIndex(x => x.TenantId).IsUnique().HasFilter("\"State\" = 'Draft'").HasDatabaseName("IX_IdentityPolicyRevisions_Draft");
             b.Property(x => x.State).HasMaxLength(16);
@@ -608,8 +615,9 @@ public static class LocalIdentityStorage
                         var allowed = before == "Draft" || before == "Approved" && p.State == "Superseded" &&
                             entry.Properties.All(x => !x.IsModified || x.Metadata.Name is nameof(IdentityPolicyRevision.State) or nameof(IdentityPolicyRevision.Version));
                         if (!allowed) throw new InvalidOperationException("A decided identity policy revision is immutable.");
-                        if (before == "Draft" && p.State is "Approved" or "Rejected" && (p.DecidedBy == null || p.DecidedBy == p.AuthorId))
+                        if (before == "Draft" && p.State is "Approved" or "Rejected" && (p.DecidedBy == null || (p.DecidedBy == p.AuthorId) != p.SelfApproved))
                             throw new InvalidOperationException("An identity policy revision is decided by another administrator.");
+                        if (p.SelfApproved && p.State == "Draft") throw new InvalidOperationException("Only a decision records a self-approval.");
                     }
                     break;
                 case PlatformSetting ps:

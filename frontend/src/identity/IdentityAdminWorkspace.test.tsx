@@ -9,6 +9,7 @@ import { ProviderForm } from './admin/ProvidersTab'
 import { identityAdminCopy } from './admin/admin-shared'
 import { decodePolicy, decodeProviders, defaultPolicy, validatePolicy, type Provider } from './identity-admin-api'
 import type { IdentitySession } from './identity-http'
+import { syntheticSecret } from '../test-secrets'
 
 // IDENTITY-LOCAL-01 WP-E identity administration UI. Mocked API only (synthetic ids, no credential or secret value exists).
 const actorId = '44444444-4444-4444-8444-444444444444', otherId = '99999999-9999-4999-8999-999999999999', tenantId = '55555555-5555-4555-8555-555555555555'
@@ -96,6 +97,30 @@ it('maker-checker: another administrator approves the draft with its revision an
   expect(posts[0].headers['Idempotency-Key']).toMatch(/^[0-9a-f-]{36}$/)
 })
 
+// SYSADMIN-02 (PO 13.12.2026): with the tenant's self-approval switch on, the server lets the system administrator decide their own draft.
+it('self-approval: the system administrator decides their own draft when the server allows it, and is told it is recorded', async () => {
+  routes = { 'identity/policy': () => json(policy({ draft: draft(actorId), canEditDraft: true, canDecide: true, decisionBlockedReason: null })) }
+  render(<PolicyTab language="en" session={session}/>)
+  const panel = await screen.findByTestId('policy-draft')
+  expect(within(panel).queryByText(t.ownDraftBlocked)).toBeNull()
+  expect(within(panel).getByText(t.ownDraftSelfApproval)).toBeInTheDocument()
+  await userEvent.click(within(panel).getByRole('button', { name: t.approve }))
+  await waitFor(() => expect(posts).toHaveLength(1))
+  expect(posts[0].url).toBe('/api/v1/identity/policy/draft/approve')
+})
+
+it('offers the self-approval switch, off by default, and sends it with the other settings', async () => {
+  routes = { 'identity/policy': () => json(policy()) }
+  render(<PolicyTab language="en" session={session}/>)
+  const flag = await screen.findByLabelText(t.f_systemAdministratorSelfApproval)
+  expect(flag).not.toBeChecked()
+  await userEvent.click(flag)
+  await userEvent.type(screen.getByLabelText(t.policyReason), 'One administrator sets up the tenant')
+  await userEvent.click(screen.getByRole('button', { name: t.saveDraft }))
+  await waitFor(() => expect(posts).toHaveLength(1))
+  expect(posts[0].body).toEqual({ settings: { ...defaultPolicy, systemAdministratorSelfApproval: true }, reason: 'One administrator sets up the tenant' })
+})
+
 it('saves a new draft with every setting and a reason, refusing out-of-range values before sending', async () => {
   routes = { 'identity/policy': () => json(policy()) }
   render(<PolicyTab language="en" session={session}/>)
@@ -164,7 +189,7 @@ function provider(patch: Partial<Provider> = {}): Provider {
 it('provider secret is write-only: never prefilled, kept when empty, removed only with clear', async () => {
   const saved = vi.fn()
   render(<ProviderForm provider={provider()} t={t} language="en" onClose={() => undefined} onSaved={saved}/>)
-  const secret = screen.getByLabelText(t.clientSecret) as HTMLInputElement
+  const secret = screen.getByLabelText(t.clientSecretLabel) as HTMLInputElement
   expect(secret.value).toBe('')
   expect(secret.type).toBe('password')
   expect(screen.getByText(new RegExp(t.secretStored))).toBeInTheDocument()
@@ -194,10 +219,11 @@ it('a new Google provider prefills the authority and sends the typed secret once
   expect(screen.getByLabelText(t.authority)).toHaveValue('https://login.microsoftonline.com/tenant-a/v2.0')
   await userEvent.type(screen.getByLabelText(t.code), 'ms')
   await userEvent.type(screen.getByLabelText(t.providerDisplayName), 'Microsoft')
-  await userEvent.type(screen.getByLabelText(t.clientSecret), 'synthetic-secret')
+  const clientSecret = syntheticSecret()
+  await userEvent.type(screen.getByLabelText(t.clientSecretLabel), clientSecret)
   await userEvent.click(screen.getByRole('button', { name: 'Save' }))
   await waitFor(() => expect(posts).toHaveLength(1))
   expect(posts[0].url).toBe('/api/v1/identity/providers')
-  expect(posts[0].body).toMatchObject({ kind: 'Microsoft', code: 'MS', clientSecret: 'synthetic-secret', directoryTenant: 'tenant-a' })
-  expect(screen.getByLabelText(t.clientSecret)).toHaveValue('')
+  expect(posts[0].body).toMatchObject({ kind: 'Microsoft', code: 'MS', clientSecret, directoryTenant: 'tenant-a' })
+  expect(screen.getByLabelText(t.clientSecretLabel)).toHaveValue('')
 })

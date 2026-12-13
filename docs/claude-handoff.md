@@ -3,6 +3,14 @@
 STATUS: IN_PROGRESS
 Güncelleme: 2026-11-18 (Claude Opus 5.5, Codex'ten devralma oturumu)
 
+## Durduruldu (11.12.2026, kullanıcı isteği) — kaldığın yer
+- Dal `feature/local-identity-20261209` (PR #72), worktree `.runtime/worktrees/local-identity`.
+- Son push c550fdb9 (CI sonucu henüz okunmadı). Yerelde push edilmemiş: 63c82dd0 (TenantRole testi Ok<T> yardımcısı durum/kodu kapı formatında raporlar).
+- CI ilerleme: PG 9→3 kırmızı. c550fdb9 düzeltmeleri: external-logins sorgusu (EF çeviri 500), impersonation testinde operatör yetkisi, istemci gizli bilgi taraması için çeviri anahtarları (yerel tarama 0 bulgu).
+- Kalan: `A_tenant_role_is_published...` (base'de de kırmızı; 63c82dd0 ile neden görünecek), repo gizli bilgi taraması insan pini (`POSEIDON_SOURCE_REVIEW_SHA256`).
+- Devam: c550fdb9 CI sonucunu oku → `api-gate-part-*` artefaktı + `endpoint-profile-failures.json` → 63c82dd0 ile birlikte tek push → yeşilse docs + bağımsız QA + UAT (`manage.py migrate-local`).
+- Kota bekçisi durduruldu; devamda yeniden kur.
+
 ## Aktif çalışma (10.12.2026)
 - Dal: `feature/local-identity-20261209` (worktree `.runtime/worktrees/local-identity`) — IDENTITY-LOCAL-01, Keycloak kaldırıldı, yerleşik kimlik.
 - Yerel kapı geçti (bkz. `docs/phases/IDENTITY-LOCAL-01.md`); sıradaki: PR + CI (PostgreSQL) + bağımsız QA + UAT dağıtımı (`manage.py migrate-local` bir kez).

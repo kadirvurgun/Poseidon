@@ -141,6 +141,7 @@ internal static class RiskCommands
             return Results.Json(new { code = failure.Code, errors, correlationId = h.TraceIdentifier }, statusCode: failure.Status);
         }
         if (failure != null) return await Fail(h, auditAction, failure.Status, failure.Code!, resource, failure.Missing);
+        await SystemAdministration.AuditCommittedAsync(h, auditAction, committed);
         try { return await Fresh(committed!.Value); }
         catch (Exception ex) when (ex is AuditUnavailableException || PostgresFailure.IsDatabase(ex))
         { return Results.Json(new { code = "command_outcome_withheld", correlationId = h.TraceIdentifier }, statusCode: 503); }

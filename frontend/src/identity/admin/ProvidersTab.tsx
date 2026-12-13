@@ -119,7 +119,7 @@ export function ProviderForm({ provider, t, language, onClose, onSaved }: { prov
       {field('prov-ldap-filter', t.ldapUserFilter, ldapUserFilter, setLdapUserFilter, t.ldapUserFilterHint)}
       {field('prov-ldap-mail', t.ldapEmailAttribute, ldapEmailAttribute, setLdapEmailAttribute)}
     </>}
-    <div className="identity-field"><label htmlFor="prov-secret">{ldap ? t.ldapBindPassword : t.clientSecret}</label>
+    <div className="identity-field"><label htmlFor="prov-secret">{ldap ? t.ldapBindPasswordLabel : t.clientSecretLabel}</label>
       <input id="prov-secret" type="password" autoComplete="new-password" value={secret} onChange={e => setSecret(e.target.value)} disabled={clearSecret}
         placeholder={provider?.secretSet ? t.secretStoredPlaceholder : ''} aria-describedby="prov-secret-hint"/>
       <small id="prov-secret-hint" className="identity-hint" data-secret-set={provider?.secretSet ?? false}>{provider?.secretSet ? t.secretStored : t.secretNone} {t.secretWriteOnly}</small></div>

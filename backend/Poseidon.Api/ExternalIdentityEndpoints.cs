@@ -380,8 +380,11 @@ public static class ExternalIdentityEndpoints
 
     internal static Task<ExternalLoginDto[]> LinksOf(PoseidonDbContext db, Guid account, CancellationToken ct) =>
         db.ExternalLogins.AsNoTracking().Where(l => l.AccountId == account)
-            .Join(db.IdentityProviders.AsNoTracking(), l => l.ProviderId, p => p.Id, (l, p) => new ExternalLoginDto(l.Id, p.Id, p.Kind, p.DisplayName, l.LinkedAt, l.LastUsedAt))
-            .OrderBy(x => x.ProviderDisplayName).Take(50).ToArrayAsync(ct);
+            .Join(db.IdentityProviders.AsNoTracking(), l => l.ProviderId, p => p.Id, (l, p) => new { Link = l, Provider = p })
+            // Order and page on entity columns; EF Core cannot translate an ordering on a constructor-projected record.
+            .OrderBy(x => x.Provider.DisplayName).ThenBy(x => x.Link.Id).Take(50)
+            .Select(x => new ExternalLoginDto(x.Link.Id, x.Provider.Id, x.Provider.Kind, x.Provider.DisplayName, x.Link.LinkedAt, x.Link.LastUsedAt))
+            .ToArrayAsync(ct);
 
     // Common prelude for the caller's own link commands: an actor, not impersonating, valid CSRF.
     private static async Task<(TrustedActor? Actor, IResult? Failure)> OwnCommand(HttpContext h, Guid? resource)

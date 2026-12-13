@@ -12,6 +12,7 @@ The Users and permissions page manages the **memberships** in your workspace. It
 
 ## Who uses it
 - **Tenant administrator:** assigns user, role, vessel and object scope with least privilege, invites new members and manages delegations and suspension (13.03 §9).
+- **System administrator:** the built-in profile holding every product permission (role bundle **System administrator**). Only someone who holds all of its permissions can grant it; the first one is set up at installation. Pilot/UAT gates and expert verdicts are not part of it, and appointments and four-eyes rules still apply. Use **Tenant administrator** when least privilege is needed.
 - Other users with membership read access can view the list but not change it.
 - The **invited person** only opens the invitation link; they never see this page.
 

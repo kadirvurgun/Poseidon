@@ -117,7 +117,7 @@ public static class TenantDefinitionEndpoints
         g.MapPost("", (HttpContext h, PoseidonDbContext db) => RiskCommands.Run<TenantDefinitionCommand>(h, db, "TenantDefinitionSave", Command, false, null, null, (a, _) => CanDraft(h, a), c => c.Id, Save, Fresh(h)))
             .WithName("TenantDefinitionSave").Accepts<TenantDefinitionCommand>("application/json").Produces<TenantDefinitionDto>();
         g.MapPost("/{id:guid}/decision", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<TenantDefinitionDecisionCommand>(h, db, "TenantDefinitionDecide", Command, false, id, null,
-                (a, _) => CanApprove(h, a), _ => id, Decide, Fresh(h)))
+                (a, _) => CanApprove(h, a), _ => id, c => Decide(c, h), Fresh(h)))
             .WithName("TenantDefinitionDecide").Accepts<TenantDefinitionDecisionCommand>("application/json").Produces<TenantDefinitionDto>().Produces<RiskFailure>(422);
         var v = app.MapGroup("/api/v1/dynamic-field-values").RequireAuthorization("DirectoryRead");
         v.MapGet("/{recordType}/{id:guid}", (string recordType, Guid id, HttpContext h, PoseidonDbContext db) => ReadValues(recordType, id, h, db))
@@ -187,14 +187,17 @@ public static class TenantDefinitionEndpoints
         return RiskOutcome.Ok(row.Id, row.Revision);
     }
 
-    private static async Task<RiskOutcome> Decide(RiskContext<TenantDefinitionDecisionCommand> c)
+    private static async Task<RiskOutcome> Decide(RiskContext<TenantDefinitionDecisionCommand> c, HttpContext h)
     {
         var cmd = c.Command; var row = await c.Db.TenantDefinitions.SingleOrDefaultAsync(r => r.Id == c.RouteId, c.Ct);
         if (row == null) return RiskOutcome.Fail(404, "resource_not_found");
         if (row.Version != cmd.ExpectedVersion || row.Hash != cmd.ContentHash) return RiskOutcome.Fail(409, "version_conflict");
         var content = DynamicFieldGate.Content(row); var missing = await Missing(c.Db, row, content, c.Ct);
         var from = cmd.EffectiveFrom?.ToUniversalTime() ?? c.Now;
-        if (TenantDefinitionPolicy.Decide(row.State, cmd.Decision, cmd.Reason, c.Actor.Id, RiskCommands.AuthorIds(row.AuthorsJson), missing, cmd.EffectiveFrom, c.Now) is { } failure)
+        // SYSADMIN-02: the tenant may let its system administrator publish its own definition (SystemAdministratorSelfApproval).
+        var authors = RiskCommands.AuthorIds(row.AuthorsJson);
+        var self = cmd.Decision == "PUBLISH" && authors.Contains(c.Actor.Id) && await SystemAdministration.SelfApprovalAsync(h, c.Db, c.Actor, c.Ct);
+        if (TenantDefinitionPolicy.Decide(row.State, cmd.Decision, cmd.Reason, c.Actor.Id, authors, missing, cmd.EffectiveFrom, c.Now, self) is { } failure)
             return RiskOutcome.Fail(failure switch { "invalid_request" => 400, "separation_of_duties" => 403, "definition_incomplete" => 422, _ => 409 }, failure, failure == "definition_incomplete" ? missing : null);
         if (cmd.Decision == "WITHDRAW") { row.State = TenantDefinitionPolicy.Withdrawn; row.EndedBy = c.Actor.Id; row.EndedAt = c.Now; row.EndReason = cmd.Reason; }
         else
@@ -211,24 +214,28 @@ public static class TenantDefinitionEndpoints
                 await c.Db.SaveChangesAsync(c.Ct);
             }
             row.State = TenantDefinitionPolicy.Published; row.ApprovedBy = c.Actor.Id; row.ApprovedAt = c.Now; row.ApprovalReason = cmd.Reason; row.EffectiveFrom = from;
+            row.SelfApproved = self;
+            if (self) SystemAdministration.MarkSelfApproved(h);
         }
         await c.Db.SaveChangesAsync(c.Ct);
         return RiskOutcome.Ok(row.Id, row.Revision);
     }
 
-    private static TenantDefinitionDto Dto(HttpContext h, TrustedActor a, TenantDefinition r, string[] missing, string[] used, DateTimeOffset now)
+    // self: SystemAdministration.SelfApprovalAsync for this request (SYSADMIN-02).
+    private static TenantDefinitionDto Dto(HttpContext h, TrustedActor a, TenantDefinition r, string[] missing, string[] used, DateTimeOffset now, bool self)
     {
         var content = DynamicFieldGate.Content(r); var authors = RiskCommands.AuthorIds(r.AuthorsJson); var reason = new string('x', 10); var approve = CanApprove(h, a);
         return new(r.Id, r.Kind, r.Code, r.Revision, r.Version, r.State, content, r.Hash, r.State == TenantDefinitionPolicy.Draft ? missing : [], r.SavedAt, r.Provenance, r.ApprovedAt,
             r.EffectiveFrom, r.EffectiveTo, TenantDefinitionPolicy.InForce(r.State, r.EffectiveFrom, r.EffectiveTo, now), used,
             r.State == TenantDefinitionPolicy.Draft && CanDraft(h, a),
-            approve && TenantDefinitionPolicy.Decide(r.State, "PUBLISH", reason, a.Id, authors, missing, null, now) == null,
+            approve && TenantDefinitionPolicy.Decide(r.State, "PUBLISH", reason, a.Id, authors, missing, null, now, self) == null,
             approve && TenantDefinitionPolicy.Decide(r.State, "WITHDRAW", reason, a.Id, authors, missing, null, now) == null);
     }
     private static Func<PoseidonDbContext, TrustedActor, Guid?, Guid, CancellationToken, Task<object?>> Fresh(HttpContext h) => async (db, a, _, id, ct) =>
     {
         if (await db.TenantDefinitions.AsNoTracking().SingleOrDefaultAsync(r => r.Id == id, ct) is not { } row) return null;
-        return Dto(h, a, row, await Missing(db, row, DynamicFieldGate.Content(row), ct), await Used(db, row.Kind, row.Code, ct), RiskCommands.Now(h));
+        return Dto(h, a, row, await Missing(db, row, DynamicFieldGate.Content(row), ct), await Used(db, row.Kind, row.Code, ct), RiskCommands.Now(h),
+            await SystemAdministration.SelfApprovalAsync(h, db, a, ct));
     };
 
     private static async Task<IResult> List(HttpContext h, PoseidonDbContext db)
@@ -247,7 +254,8 @@ public static class TenantDefinitionEndpoints
             : (await db.DynamicFieldUses.AsNoTracking().Select(u => new { Code = u.RecordType, Item = u.FieldKey }).Distinct().ToArrayAsync(ct))
                 .GroupBy(x => x.Code).ToDictionary(x => x.Key, x => x.Select(y => y.Item).Order(StringComparer.Ordinal).ToArray());
         var items = new List<TenantDefinitionDto>();
-        foreach (var r in rows) items.Add(Dto(h, a, r, r.State == TenantDefinitionPolicy.Draft ? await Missing(db, r, DynamicFieldGate.Content(r), ct) : [], uses.GetValueOrDefault(r.Code) ?? [], now));
+        var self = await SystemAdministration.SelfApprovalAsync(h, db, a, ct);
+        foreach (var r in rows) items.Add(Dto(h, a, r, r.State == TenantDefinitionPolicy.Draft ? await Missing(db, r, DynamicFieldGate.Content(r), ct) : [], uses.GetValueOrDefault(r.Code) ?? [], now, self));
         await RiskCommands.Audit(h, Read, "Success");
         return Results.Json(new TenantDefinitionListDto(kind, [.. items], [.. TenantDefinitionPolicy.SystemLists.Select(x => new SystemListDto(x.Key, x.Value))],
             kind == TenantDefinitionPolicy.SeverityPolicy ? [SafetyEventSeverityPolicy.Code] : TenantDefinitionPolicy.RecordTypes, TenantDefinitionPolicy.FieldTypes, CanDraft(h, a), CanApprove(h, a),

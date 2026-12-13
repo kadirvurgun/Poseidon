@@ -2432,6 +2432,9 @@ namespace Poseidon.Persistence.Migrations
                     b.Property<DateTimeOffset>("SavedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<bool>("SelfApproved")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("State")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -2454,7 +2457,7 @@ namespace Poseidon.Persistence.Migrations
 
                     b.ToTable("CompanyRules", "config", t =>
                         {
-                            t.HasCheckConstraint("CK_CompanyRule_State", "\"Revision\">0 AND \"Kind\" IN ('MOC_IMPACT_METHOD','ARRIVAL_CHECKLIST','VOYAGE_CLOSURE_RULE','GOVERNANCE_REVIEW_POLICY','GOVERNANCE_MANDATE_POLICY','GOVERNANCE_INDEPENDENCE_POLICY','CARGO_RULE_SET','SAFETY_CULTURE_METHOD','CUSTOMER_VALUE_METHOD','COPILOT_USE_RULE','CONFIDENTIAL_REPORTING_RULE','PORT_LIST','SUPPLIER_LIST','CYBER_SEVERITY_SCALE','CYBER_RESPONSE_METHOD','CYBER_CLOSURE_RULE','CYBER_REQUIRED_CONTROLS','CREW_HANDOVER_RULE','REQUIRED_CERTIFICATES','REQUIRED_EVIDENCE','DRILL_INTERVAL_RULE','TUG_JOB_CLOSURE_RULE','RECORD_BOOK_CODES','LOADLINE_METHODS','PTW_WORK_TYPES','PTW_GAS_LIMITS','IDEA_EVALUATION_METHOD','RISK_REVIEW_INTERVAL') AND \"State\" IN ('DRAFT','APPROVED','SUPERSEDED','WITHDRAWN') AND \"Provenance\" IN ('UserDeclaredUnverified','SyntheticUnverified') AND (\"ApprovedBy\" IS NULL)=(\"ApprovedAt\" IS NULL) AND (\"ApprovedBy\" IS NULL)=(\"ApprovalReason\" IS NULL) AND (\"EndedBy\" IS NULL)=(\"EndedAt\" IS NULL) AND (\"EndedBy\" IS NULL)=(\"EndReason\" IS NULL) AND (\"State\" NOT IN ('APPROVED','SUPERSEDED') OR \"ApprovedBy\" IS NOT NULL) AND (\"State\"<>'DRAFT' OR \"ApprovedBy\" IS NULL) AND (\"State\" IN ('SUPERSEDED','WITHDRAWN'))=(\"EndedBy\" IS NOT NULL) AND (\"ApprovedBy\" IS NULL OR position(\"ApprovedBy\"::text in \"AuthorsJson\")=0 AND \"ApprovedBy\"<>'00000000-0000-0000-0000-000000000000'::uuid)");
+                            t.HasCheckConstraint("CK_CompanyRule_State", "\"Revision\">0 AND \"Kind\" IN ('MOC_IMPACT_METHOD','ARRIVAL_CHECKLIST','VOYAGE_CLOSURE_RULE','GOVERNANCE_REVIEW_POLICY','GOVERNANCE_MANDATE_POLICY','GOVERNANCE_INDEPENDENCE_POLICY','CARGO_RULE_SET','SAFETY_CULTURE_METHOD','CUSTOMER_VALUE_METHOD','COPILOT_USE_RULE','CONFIDENTIAL_REPORTING_RULE','PORT_LIST','SUPPLIER_LIST','CYBER_SEVERITY_SCALE','CYBER_RESPONSE_METHOD','CYBER_CLOSURE_RULE','CYBER_REQUIRED_CONTROLS','CREW_HANDOVER_RULE','REQUIRED_CERTIFICATES','REQUIRED_EVIDENCE','DRILL_INTERVAL_RULE','TUG_JOB_CLOSURE_RULE','RECORD_BOOK_CODES','LOADLINE_METHODS','PTW_WORK_TYPES','PTW_GAS_LIMITS','IDEA_EVALUATION_METHOD','RISK_REVIEW_INTERVAL') AND \"State\" IN ('DRAFT','APPROVED','SUPERSEDED','WITHDRAWN') AND \"Provenance\" IN ('UserDeclaredUnverified','SyntheticUnverified') AND (\"ApprovedBy\" IS NULL)=(\"ApprovedAt\" IS NULL) AND (\"ApprovedBy\" IS NULL)=(\"ApprovalReason\" IS NULL) AND (\"EndedBy\" IS NULL)=(\"EndedAt\" IS NULL) AND (\"EndedBy\" IS NULL)=(\"EndReason\" IS NULL) AND (\"State\" NOT IN ('APPROVED','SUPERSEDED') OR \"ApprovedBy\" IS NOT NULL) AND (\"State\"<>'DRAFT' OR \"ApprovedBy\" IS NULL) AND (\"State\" IN ('SUPERSEDED','WITHDRAWN'))=(\"EndedBy\" IS NOT NULL) AND (\"ApprovedBy\" IS NULL OR (position(\"ApprovedBy\"::text in \"AuthorsJson\")=0 OR \"SelfApproved\") AND \"ApprovedBy\"<>'00000000-0000-0000-0000-000000000000'::uuid) AND (NOT \"SelfApproved\" OR \"ApprovedBy\" IS NOT NULL)");
                         });
                 });
 
@@ -10802,6 +10805,9 @@ namespace Poseidon.Persistence.Migrations
                     b.Property<int>("ResetTokenMinutes")
                         .HasColumnType("integer");
 
+                    b.Property<bool>("SelfApproved")
+                        .HasColumnType("boolean");
+
                     b.Property<int>("SessionMinutes")
                         .HasColumnType("integer");
 
@@ -10809,6 +10815,9 @@ namespace Poseidon.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
+
+                    b.Property<bool>("SystemAdministratorSelfApproval")
+                        .HasColumnType("boolean");
 
                     b.Property<int>("VerificationTokenHours")
                         .HasColumnType("integer");
@@ -10828,7 +10837,7 @@ namespace Poseidon.Persistence.Migrations
 
                     b.ToTable("IdentityPolicyRevisions", "identity", t =>
                         {
-                            t.HasCheckConstraint("CK_IdentityPolicyRevisions_Closed", "\"State\" IN ('Draft','Approved','Rejected','Superseded') AND \"MfaMode\" IN ('Off','Optional','Required','RequiredForAdmins') AND \"Revision\" >= 1 AND \"PasswordMinLength\" BETWEEN 8 AND 64 AND \"PasswordMaxLength\" BETWEEN 64 AND 256 AND \"LockoutThreshold\" BETWEEN 3 AND 20 AND \"SessionMinutes\" BETWEEN 5 AND 720 AND length(\"Reason\") BETWEEN 1 AND 1000 AND ((\"State\" = 'Draft' AND \"DecidedBy\" IS NULL) OR (\"State\" = 'Superseded') OR (\"State\" IN ('Approved','Rejected') AND \"DecidedBy\" IS NOT NULL AND \"DecidedBy\" <> \"AuthorId\"))");
+                            t.HasCheckConstraint("CK_IdentityPolicyRevisions_Closed", "\"State\" IN ('Draft','Approved','Rejected','Superseded') AND \"MfaMode\" IN ('Off','Optional','Required','RequiredForAdmins') AND \"Revision\" >= 1 AND \"PasswordMinLength\" BETWEEN 8 AND 64 AND \"PasswordMaxLength\" BETWEEN 64 AND 256 AND \"LockoutThreshold\" BETWEEN 3 AND 20 AND \"SessionMinutes\" BETWEEN 5 AND 720 AND length(\"Reason\") BETWEEN 1 AND 1000 AND ((\"State\" = 'Draft' AND \"DecidedBy\" IS NULL) OR (\"State\" = 'Superseded') OR (\"State\" IN ('Approved','Rejected') AND \"DecidedBy\" IS NOT NULL AND (\"DecidedBy\" <> \"AuthorId\" OR \"SelfApproved\"))) AND (NOT \"SelfApproved\" OR \"DecidedBy\" = \"AuthorId\")");
                         });
                 });
 
@@ -22221,6 +22230,9 @@ namespace Poseidon.Persistence.Migrations
                     b.Property<DateTimeOffset>("SavedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<bool>("SelfApproved")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("State")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -22243,7 +22255,7 @@ namespace Poseidon.Persistence.Migrations
 
                     b.ToTable("TenantDefinitions", "config", t =>
                         {
-                            t.HasCheckConstraint("CK_TenantDefinition_State", "\"Revision\">0 AND \"Kind\" IN ('LOOKUP_LIST','FIELD_SET','SEVERITY_POLICY') AND \"State\" IN ('DRAFT','PUBLISHED','SUPERSEDED','WITHDRAWN') AND \"Provenance\" IN ('UserDeclaredUnverified','SyntheticUnverified') AND (\"ApprovedBy\" IS NULL)=(\"ApprovedAt\" IS NULL) AND (\"ApprovedBy\" IS NULL)=(\"ApprovalReason\" IS NULL) AND (\"ApprovedBy\" IS NULL)=(\"EffectiveFrom\" IS NULL) AND (\"EndedBy\" IS NULL)=(\"EndedAt\" IS NULL) AND (\"EndedBy\" IS NULL)=(\"EndReason\" IS NULL) AND (\"State\" NOT IN ('PUBLISHED','SUPERSEDED') OR \"ApprovedBy\" IS NOT NULL) AND (\"State\"<>'DRAFT' OR \"ApprovedBy\" IS NULL) AND (\"State\" IN ('SUPERSEDED','WITHDRAWN'))=(\"EndedBy\" IS NOT NULL) AND (\"EffectiveTo\" IS NULL OR \"EffectiveTo\">=\"EffectiveFrom\") AND (\"ApprovedBy\" IS NULL OR position(\"ApprovedBy\"::text in \"AuthorsJson\")=0 AND \"ApprovedBy\"<>'00000000-0000-0000-0000-000000000000'::uuid)");
+                            t.HasCheckConstraint("CK_TenantDefinition_State", "\"Revision\">0 AND \"Kind\" IN ('LOOKUP_LIST','FIELD_SET','SEVERITY_POLICY') AND \"State\" IN ('DRAFT','PUBLISHED','SUPERSEDED','WITHDRAWN') AND \"Provenance\" IN ('UserDeclaredUnverified','SyntheticUnverified') AND (\"ApprovedBy\" IS NULL)=(\"ApprovedAt\" IS NULL) AND (\"ApprovedBy\" IS NULL)=(\"ApprovalReason\" IS NULL) AND (\"ApprovedBy\" IS NULL)=(\"EffectiveFrom\" IS NULL) AND (\"EndedBy\" IS NULL)=(\"EndedAt\" IS NULL) AND (\"EndedBy\" IS NULL)=(\"EndReason\" IS NULL) AND (\"State\" NOT IN ('PUBLISHED','SUPERSEDED') OR \"ApprovedBy\" IS NOT NULL) AND (\"State\"<>'DRAFT' OR \"ApprovedBy\" IS NULL) AND (\"State\" IN ('SUPERSEDED','WITHDRAWN'))=(\"EndedBy\" IS NOT NULL) AND (\"EffectiveTo\" IS NULL OR \"EffectiveTo\">=\"EffectiveFrom\") AND (\"ApprovedBy\" IS NULL OR (position(\"ApprovedBy\"::text in \"AuthorsJson\")=0 OR \"SelfApproved\") AND \"ApprovedBy\"<>'00000000-0000-0000-0000-000000000000'::uuid) AND (NOT \"SelfApproved\" OR \"ApprovedBy\" IS NOT NULL)");
                         });
                 });
 
@@ -22443,6 +22455,9 @@ namespace Poseidon.Persistence.Migrations
                     b.Property<DateTimeOffset>("SavedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<bool>("SelfApproved")
+                        .HasColumnType("boolean");
+
                     b.Property<int?>("SourceRevision")
                         .HasColumnType("integer");
 
@@ -22471,7 +22486,7 @@ namespace Poseidon.Persistence.Migrations
 
                     b.ToTable("TenantRoleRevisions", "identity", t =>
                         {
-                            t.HasCheckConstraint("CK_TenantRoleRevisions_Closed", "\"Revision\" >= 1 AND \"State\" IN ('Draft','Published','Superseded','Discarded') AND length(\"ContentHash\") = 64 AND length(\"Reason\") BETWEEN 1 AND 1000 AND length(\"AuthorId\") > 0 AND (\"SourceRevision\" IS NULL OR \"SourceRevision\" >= 1) AND ((\"State\" = 'Draft' AND \"PublishedBy\" IS NULL AND \"PublishedAt\" IS NULL AND \"ClosedAt\" IS NULL) OR (\"State\" = 'Discarded' AND \"PublishedBy\" IS NULL AND \"ClosedAt\" IS NOT NULL) OR (\"State\" IN ('Published','Superseded') AND \"PublishedBy\" IS NOT NULL AND \"PublishedAt\" IS NOT NULL AND \"PublishedBy\" <> \"AuthorId\" AND length(\"Grants\") > 0))");
+                            t.HasCheckConstraint("CK_TenantRoleRevisions_Closed", "\"Revision\" >= 1 AND \"State\" IN ('Draft','Published','Superseded','Discarded') AND length(\"ContentHash\") = 64 AND length(\"Reason\") BETWEEN 1 AND 1000 AND length(\"AuthorId\") > 0 AND (\"SourceRevision\" IS NULL OR \"SourceRevision\" >= 1) AND ((\"State\" = 'Draft' AND \"PublishedBy\" IS NULL AND \"PublishedAt\" IS NULL AND \"ClosedAt\" IS NULL) OR (\"State\" = 'Discarded' AND \"PublishedBy\" IS NULL AND \"ClosedAt\" IS NOT NULL) OR (\"State\" IN ('Published','Superseded') AND \"PublishedBy\" IS NOT NULL AND \"PublishedAt\" IS NOT NULL AND (\"PublishedBy\" <> \"AuthorId\" OR \"SelfApproved\") AND length(\"Grants\") > 0)) AND (NOT \"SelfApproved\" OR \"PublishedBy\" = \"AuthorId\")");
                         });
                 });
 

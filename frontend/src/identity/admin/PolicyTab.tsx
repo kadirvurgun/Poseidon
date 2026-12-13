@@ -21,6 +21,8 @@ const groups: Group[] = [
   { key: 'mfa', numbers: [], flags: ['allowTotp', 'allowEmailOtp'], mfa: true },
   { key: 'session', numbers: ['sessionMinutes'], flags: ['allowPasswordSignIn'] },
   { key: 'impersonation', numbers: ['impersonationMaxMinutes'], flags: ['impersonationEnabled'] },
+  // SYSADMIN-02 (PO 13.12.2026): off by default; when on, the system administrator approves its own configuration (recorded as such).
+  { key: 'administration', numbers: [], flags: ['systemAdministratorSelfApproval'] },
 ]
 const allKeys = [...numberSettings, ...booleanSettings, 'mfaMode'] as const
 const changed = (a: PolicySettings, b: PolicySettings) => allKeys.filter(k => a[k] !== b[k])
@@ -45,6 +47,8 @@ function PolicyBody({ v, t, language, actorId, reload }: { v: PolicyView; t: Adm
   const [reason, setReason] = useState(draft && v.canEditDraft ? draft.reason : '')
   const invalid = validatePolicy(form)
   const ownDraft = !!draft && sameId(draft.authorId, actorId)
+  // SYSADMIN-02: the server allows deciding an own draft only for a system administrator of a tenant that enabled self-approval.
+  const selfApproval = ownDraft && v.canDecide
   const set = <K extends keyof PolicySettings>(k: K, value: PolicySettings[K]) => setForm(f => ({ ...f, [k]: value }))
   const save = async () => {
     if (invalid.length || !reason.trim()) return
@@ -67,11 +71,12 @@ function PolicyBody({ v, t, language, actorId, reload }: { v: PolicyView; t: Adm
         return diff.length === 0 ? <p>{t.policyNoChanges}</p> : <table className="identity-table"><thead><tr><th scope="col">{t.policySetting}</th><th scope="col">{t.policyNow}</th><th scope="col">{t.policyProposed}</th></tr></thead>
           <tbody>{diff.map(k => <tr key={k} data-setting={k}><td>{word(t, 'f_' + k) ?? k}</td><td>{show(t, k, v.effective[k])}</td><td><strong>{show(t, k, draft.settings[k])}</strong></td></tr>)}</tbody></table> })()}
       <p className="identity-note" data-testid="maker-checker">{t.makerChecker}</p>
-      {ownDraft && <p className="identity-alert" data-state="own-draft">{t.ownDraftBlocked}</p>}
+      {ownDraft && !selfApproval && <p className="identity-alert" data-state="own-draft">{t.ownDraftBlocked}</p>}
+      {selfApproval && <p className="identity-note" data-state="self-approval">{t.ownDraftSelfApproval}</p>}
       {!ownDraft && !v.canDecide && <p className="identity-hint" data-state="no-decide">{word(t, 'blocked_' + v.decisionBlockedReason) ?? t.cannotDecide}</p>}
       <div className="identity-actions">
-        <Button type="button" disabled={cmd.busy || ownDraft || !v.canDecide} onClick={() => void decide(true)}>{t.approve}</Button>
-        <ConfirmAction variant="destructive" language={language} disabled={cmd.busy || ownDraft || !v.canDecide} label={t.reject} description={t.rejectConfirm} onConfirm={() => void decide(false)}/>
+        <Button type="button" disabled={cmd.busy || ownDraft && !selfApproval || !v.canDecide} onClick={() => void decide(true)}>{t.approve}</Button>
+        <ConfirmAction variant="destructive" language={language} disabled={cmd.busy || ownDraft && !selfApproval || !v.canDecide} label={t.reject} description={t.rejectConfirm} onConfirm={() => void decide(false)}/>
       </div>
     </section>}
     {editable ? <form className="identity-form" aria-label={t.policyForm} onSubmit={e => { e.preventDefault(); void save() }}>

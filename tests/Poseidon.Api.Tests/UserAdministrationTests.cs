@@ -438,7 +438,7 @@ public sealed partial class DirectoryWorkspaceTests
         var detail = (await admin.GetFromJsonAsync<MembershipAccessDto>($"/api/v1/memberships/{target.Id}/access", Ct))!;
         Assert.Equal(named.NameState, detail.Membership.NameState);
         Assert.NotNull(detail.People);
-        Assert.All(detail.History.Where(r => r.GrantedBy != Guid.Empty), r => Assert.Contains(detail.People!, p => p.AccountId == r.GrantedBy));
+        Assert.All(detail.History.Where(r => r.GrantedBy != null), r => Assert.Contains(detail.People!, p => p.AccountId == r.GrantedBy));
     }
 
     // UAT5-SCREENS-20261207 (PO T20/T28/T34): the shared account label read discloses nothing without personnel-link rights,
@@ -467,5 +467,59 @@ public sealed partial class DirectoryWorkspaceTests
         settings.Memberships[0] = settings.Memberships[0] with { Permissions = [.. settings.Memberships[0].Permissions, "hr.employment.read"] };
         var linked = (await admin.GetFromJsonAsync<AccountPersonLabelListDto>($"/api/v1/people/accounts?id={unknown:D}", Ct))!;
         Assert.Equal("NotLinked", Assert.Single(linked.Items).NameState);
+    }
+
+    // IDENTITY-ADOPT (PO 13.12.2026): an account without a linked person is recognisable by its sign-in e-mail, but only for a
+    // caller who may read credentials anyway (identity.account.read/manage, tenant-wide); everyone else gets null.
+    [Fact]
+    [Trait("Requirement", "IDENTITY-LOCAL-01")]
+    public async Task Member_list_shows_the_login_email_only_to_credential_readers()
+    {
+        await using var host = UserAdminHost();
+        using var admin = await Member(host, "synthetic");
+        var email = $"fictional-{Guid.NewGuid():N}@example.invalid";
+        var issued = await Invited(admin, Create("login-email", ["read-only"]));
+        using (var accepted = await LocalAccept(host, issued.InvitationToken, email))
+            Assert.Equal(HttpStatusCode.OK, accepted.StatusCode);
+        var id = issued.Membership.Membership.Id;
+        var hidden = (await admin.GetFromJsonAsync<MembershipAccessPageDto>("/api/v1/memberships/access?limit=100", Ct))!;
+        Assert.All(hidden.Items, x => Assert.Null(x.LoginEmail));
+        Assert.Null((await admin.GetFromJsonAsync<MembershipAccessDto>($"/api/v1/memberships/{id}/access", Ct))!.Membership.LoginEmail);
+
+        var settings = host.Services.GetRequiredService<FederationSettings>();
+        settings.Memberships[0] = settings.Memberships[0] with { Permissions = [.. settings.Memberships[0].Permissions, "identity.account.read"] };
+        var shown = (await admin.GetFromJsonAsync<MembershipAccessPageDto>("/api/v1/memberships/access?limit=100", Ct))!;
+        Assert.Equal(email, Assert.Single(shown.Items, x => x.Id == id).LoginEmail);
+        var detail = (await admin.GetFromJsonAsync<MembershipAccessDto>($"/api/v1/memberships/{id}/access", Ct))!;
+        Assert.Equal(email, detail.Membership.LoginEmail);
+        // The grant revision written by the inviting administrator names that account.
+        Assert.All(detail.History, r => Assert.NotNull(r.GrantedBy));
+    }
+    // IDENTITY-ADOPT follow-up 2: the people of the tenant (pickers, re-validation of recorded acts) include a screen-managed person
+    // from its database grant while it is active, and drop it once it is suspended. DEFERRED locally (PostgreSQL); CI runs it.
+    [Fact]
+    public async Task Tenant_people_list_an_active_screen_managed_person_and_drop_it_when_suspended()
+    {
+        await using var host = UserAdminHost();
+        using var admin = await Member(host, "synthetic");
+        var issued = await Invited(admin, Create("tenant-people", ["read-only"]));
+        using (var accepted = await LocalAccept(host, issued.InvitationToken, $"fictional-{Guid.NewGuid():N}@example.invalid"))
+            Assert.Equal(HttpStatusCode.OK, accepted.StatusCode);
+        var settings = host.Services.GetRequiredService<FederationSettings>();
+        var tenant = settings.Memberships[0].TenantId;
+        var membership = issued.Membership.Membership.Id;
+        await using (var db = Db())
+        {
+            var account = await db.AccountMemberships.AsNoTracking().Where(m => m.Id == membership).Select(m => m.AccountId).SingleAsync(Ct);
+            var person = Assert.Single(settings.People(tenant), m => m.ActorId == account);
+            Assert.Equal(("Human", Poseidon.Domain.MembershipRoleBundles.Find("read-only")!.RoleId.ToString("D")), (person.ActorKind, Assert.Single(person.RoleReferences!)));
+            Assert.Contains("directory.read", person.Permissions);
+            Assert.DoesNotContain(settings.People(Guid.NewGuid()), m => m.ActorId == account);
+
+            var lifecycle = await MembershipOf(admin, account);
+            using (var suspend = await Post(admin, $"memberships/{lifecycle.Id}/suspend", new { expectedVersion = lifecycle.Version }))
+                Assert.Equal(HttpStatusCode.OK, suspend.StatusCode);
+            Assert.DoesNotContain(settings.People(tenant), m => m.ActorId == account);
+        }
     }
 }

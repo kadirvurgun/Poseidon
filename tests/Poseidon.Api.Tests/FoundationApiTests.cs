@@ -109,6 +109,12 @@ public sealed class FoundationApiTests : IAsyncLifetime
         var session = await client.GetFromJsonAsync<SessionDto>("/api/v1/auth/session", TestContext.Current.CancellationToken);
         // IDENTITY-LOCAL-01: the built-in sign-in needs no external setup; anonymous callers get an antiforgery token.
         Assert.False(session!.SetupRequired); Assert.False(session.Authenticated); Assert.False(string.IsNullOrEmpty(session.CsrfToken));
+        // Without HTTPS the Secure (__Host-) session and antiforgery cookies cannot work: setup required, no token, never a 500.
+        using (var plain = host.CreateClient(new() { BaseAddress = new("http://localhost"), AllowAutoRedirect = false }))
+        {
+            var insecure = (await plain.GetFromJsonAsync<SessionDto>("/api/v1/auth/session", TestContext.Current.CancellationToken))!;
+            Assert.True(insecure.SetupRequired); Assert.False(insecure.Authenticated); Assert.Equal("", insecure.CsrfToken);
+        }
         Assert.Equal("SingleTenant", session.TenancyMode);
         using var login = await client.GetAsync("/api/v1/auth/login", TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.Redirect, login.StatusCode);

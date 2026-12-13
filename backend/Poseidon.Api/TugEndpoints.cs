@@ -56,8 +56,8 @@ public static partial class TugEndpoints
         return Results.Json(new { code = "validation_failed", errors, correlationId = h.TraceIdentifier }, statusCode: 400);
     }
     private static IQueryable<Vessel> Tugs(PoseidonDbContext db, TrustedActor a) => a.Scope(db.Vessels).Where(v => v.Kind == VesselKind.Tug);
-    internal static Guid[] Owners(HttpContext h, Guid vessel) => h.RequestServices.GetRequiredService<FederationSettings>().Memberships
-        .Where(m => m.TenantId == Actor(h).TenantId && m.ActorId != Guid.Empty && m.Permissions.Contains("tug.owner.eligible") &&
+    internal static Guid[] Owners(HttpContext h, Guid vessel) => h.RequestServices.GetRequiredService<FederationSettings>().People(Actor(h).TenantId)
+        .Where(m => m.ActorId != Guid.Empty && m.Permissions.Contains("tug.owner.eligible") &&
             m.Permissions.Contains("tug.read") && m.Permissions.Contains("mode.tug") && m.Permissions.Contains("directory.read") &&
             (m.TenantWideManage || m.TenantWideRead || (m.VesselGrants ?? []).Any(g => g.VesselId == vessel)) && ActorResolver.TrustedRoleContext(m.RoleReferences) != null)
         .SelectMany(m => m.RoleReferences!).Select(Guid.Parse).Distinct().Order().ToArray();

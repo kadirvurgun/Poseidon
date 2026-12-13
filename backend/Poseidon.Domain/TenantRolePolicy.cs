@@ -187,11 +187,12 @@ public static partial class TenantRolePolicy
     /// holds every permission the revision adds, and neither the publisher nor the author may benefit from an increase (assigned to the role).
     /// A pure reduction (nothing added) is not an increase.
     /// </summary>
+    /// selfApproval (SYSADMIN-02, SystemAdministratorSelfApproval) waives only "publisher is the author"; every other rule stays.
     public static string? PublishRefusal(Guid publisher, Guid author, bool publisherHuman, bool publisherAssigned, bool authorAssigned,
-        IReadOnlyCollection<string> added, IReadOnlySet<string> publisherPermissions)
+        IReadOnlyCollection<string> added, IReadOnlySet<string> publisherPermissions, bool selfApproval = false)
     {
         if (!publisherHuman) return PublisherNotHuman;
-        if (publisher == author) return PublisherIsAuthor;
+        if (publisher == author && !selfApproval) return PublisherIsAuthor;
         if (added.Count > 0 && (publisherAssigned || authorAssigned)) return SelfElevation;
         if (added.Any(p => !publisherPermissions.Contains(p))) return ExceedsAuthority;
         return null;
@@ -199,4 +200,36 @@ public static partial class TenantRolePolicy
 
     /// <summary>The author may only add permissions that the author currently holds (54.02 paragraph 156).</summary>
     public static bool WithinAuthorCeiling(IReadOnlyCollection<string> added, IReadOnlySet<string> authorPermissions) => added.All(authorPermissions.Contains);
+
+    /// <summary>
+    /// SYSADMIN-01 (PO UAT 13.12.2026, role editor "senden fazla yetki"): per module, the highest level whose permissions the author holds
+    /// in full, so the editor can disable the levels the server would refuse instead of letting the author find out on save. Levels are
+    /// cumulative, so the first level with a missing permission caps the module. A level with no catalog permission of its own adds nothing
+    /// and does not cap. Presentation aid only: the save still runs WithinAuthorCeiling against the added permissions.
+    /// </summary>
+    public static Dictionary<string, AccessLevel> AuthorMaxLevels(IEnumerable<string> catalog, IReadOnlySet<string> authorPermissions, bool automated = false)
+    {
+        var all = catalog.ToArray();
+        var result = new Dictionary<string, AccessLevel>(StringComparer.Ordinal);
+        foreach (var module in Modules)
+        {
+            var max = AccessLevel.None;
+            foreach (var level in new[] { AccessLevel.View, AccessLevel.Create, AccessLevel.Approve, AccessLevel.Manage })
+            {
+                if (automated && level > AccessLevel.Create) break;
+                var needed = Permissions(new Dictionary<string, AccessLevel> { [module] = level }, all, automated);
+                if (!needed.All(authorPermissions.Contains)) break;
+                max = level;
+            }
+            result[module] = max;
+        }
+        return result;
+    }
+
+    /// <summary>The modules (in display order) of added permissions the author does not hold: the server names them as grants.&lt;module&gt;.</summary>
+    public static string[] ExceedingModules(IEnumerable<string> added, IReadOnlySet<string> authorPermissions)
+    {
+        var missing = added.Where(p => !authorPermissions.Contains(p)).Select(p => Classify(p)?.Module).OfType<string>().ToHashSet(StringComparer.Ordinal);
+        return [.. Modules.Where(missing.Contains)];
+    }
 }

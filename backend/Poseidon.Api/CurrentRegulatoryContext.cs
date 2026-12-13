@@ -19,10 +19,10 @@ internal static class CurrentRegulatoryContext
     internal static bool AttestationCurrent(FederationSettings settings, RegulatoryFactAttestation e, DateTimeOffset now)
     {
         if (e.ValidUntil <= now || e.SavedAt > now) return false;
-        var members = settings.Memberships.Where(m => m.ActorId == e.ActorId && m.TenantId == e.TenantId).ToArray();
+        var members = settings.People(e.TenantId).Where(m => m.ActorId == e.ActorId).ToArray();
         if (members.Length != 1 || members[0].ActorKind != "Human") return false;
         var m = members[0];
-        if (m.Issuer != settings.Issuer || string.IsNullOrWhiteSpace(m.Subject) || settings.Memberships.Count(x => x.Issuer == m.Issuer && x.Subject == m.Subject) != 1) return false;
+        if (!TenantPeople.TrustedIdentity(settings, m)) return false;
         if (JsonSerializer.Deserialize<string[]>(e.FieldsJson)?.Contains("vessel.contractForConstructionDate") == true && !m.Permissions.Contains("file.read")) return false;
         if (!new[] { "directory.read", "directory.write", "regulatory.draft.read", "regulatory.facts.attest" }.All(m.Permissions.Contains) ||
             !(m.TenantWideRead || m.TenantWideManage) || !(m.TenantWideManage || m.VesselGrants?.Any(g => g.VesselId == e.VesselId && g.CanEdit) == true) ||

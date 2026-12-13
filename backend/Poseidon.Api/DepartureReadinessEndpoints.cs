@@ -33,7 +33,7 @@ internal static class DepartureAuthorities
     // principals fail closed even when an appointment is (mis)configured for them.
     internal static DepartureAuthority[] Resolve(FederationSettings settings, TrustedActor? actor, Guid vessel, DateTimeOffset now) {
         if (actor == null || !CanDecide(actor, vessel) || actor.RoleContext == null) return [];
-        var members = settings.Memberships.Where(m => m.ActorId == actor.Id && m.TenantId == actor.TenantId).ToArray();
+        var members = settings.Appointees().Where(m => m.ActorId == actor.Id && m.TenantId == actor.TenantId).ToArray();
         if (members.Length != 1 || !string.Equals(members[0].ActorKind, "Human", StringComparison.Ordinal)) return [];
         var grants = members[0].DepartureAuthorities ?? [];
         if (grants.Length > 256) return [];

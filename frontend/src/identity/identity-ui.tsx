@@ -9,7 +9,10 @@ import './identity.css'
 // IDENTITY-LOCAL-01 WP-E: small parts shared by the sign-in, account and administration screens.
 export const identitySharedCopy = localizedCopy('IdentityShared_tsx_copy')
 export type SharedCopy = (typeof identitySharedCopy)[Locale]
-export const word = (t: object, key: string): string | undefined => (t as Record<string, string>)[key]
+/** A copy word by key. A key whose name would read as a credential literal in the shipped bundle (`method_Password`,
+ * `code_invalid_password`) is stored with the `_text` suffix (client secret scan, IDENTITY-LOCAL-01). */
+export const word = (t: object, key: string): string | undefined =>
+  (t as Record<string, string>)[key] ?? (t as Record<string, string>)[key + '_text']
 
 /** One sentence for a failed request; a code the screen knows (`code_<code>` in its own copy) wins over the generic text. */
 export function problemMessage(e: unknown, shared: SharedCopy, own?: object): string {

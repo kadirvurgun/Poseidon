@@ -13,6 +13,7 @@ Identity administration manages POSEIDON's own identity system: user sign-ins, u
 ## Who uses it
 - **Tenant administrator:** manages sign-ins, groups and providers.
 - **Policy approver:** approves or rejects a policy draft prepared by another administrator.
+- **System administrator:** when the policy turns on **Don't send the system administrator's configuration changes for approval**, approves their own role, identity policy, company rule and definition drafts.
 
 ## Before you start
 - Each tab needs its own permission; a tab you may not use says so.
@@ -31,7 +32,7 @@ Identity administration manages POSEIDON's own identity system: user sign-ins, u
 - **Secret stored:** a client secret is kept; its value is never shown again.
 
 ## What you cannot do / caution
-- You cannot approve a policy draft you prepared yourself (four-eyes principle).
+- You cannot approve a policy draft you prepared yourself (four-eyes principle). The one exception is a person with the System administrator profile when the policy explicitly allows it; such a self-approval is recorded separately. The setting is off by default and never covers ship/tug safety decisions, permits, human sign-offs or expert verdicts.
 - You cannot give a group a permission you do not hold, or raise your own access through a group.
 - Viewing as another user is off by default; when on it needs a reason and a time limit, is read-only and is recorded.
 

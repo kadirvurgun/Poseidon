@@ -46,7 +46,7 @@ internal static class DelegationAuthority
         var config = settings.Memberships.Where(m => m.Issuer == issuer && m.Subject == subject).ToArray();
         // USER-ADMIN-01: an admin-provisioned source (no operator entry) uses its current database grant.
         if (config.Length == 0 && provisioned != null)
-            return new DelegationSource(ActorResolver.TrustedPermissions(provisioned.Permissions), provisioned.ActiveCompanyId,
+            return new DelegationSource(ActorResolver.GrantPermissions(provisioned), provisioned.ActiveCompanyId,
                 provisioned.VesselGrants.Select(v => new DelegatedVessel(v.VesselId, v.CanEdit)).ToArray());
         if (config.Length != 1 || config[0].ActorId != accountId || config[0].TenantId != tenant) return null;
         var m = config[0];
@@ -54,7 +54,7 @@ internal static class DelegationAuthority
             .GroupBy(g => g.VesselId)
             .Select(g => new DelegatedVessel(g.Key, g.All(x => x.CanEdit) && persistedGrants.Any(p => p.VesselId == g.Key && p.CanEdit))).ToArray();
         var company = m.ActiveCompanyId is { } c && c != Guid.Empty && c == persistedCompany ? c : (Guid?)null;
-        return new DelegationSource(ActorResolver.TrustedPermissions(m.Permissions), company, vessels);
+        return new DelegationSource(ActorResolver.ConfiguredPermissions(m), company, vessels);
     }
 }
 
@@ -138,12 +138,20 @@ public static class MembershipSession
 //    interactive, IdP-validated sign-in used a single-use token. The database holds Human accounts only, and service
 //    identities have no interactive sign-in (52.02 paragraph:136, 219-221).
 // Both kinds together, several entries, a conflict, an inactive membership or no accepted invitation is not a person.
-// Appointments (decision authorities) stay in the operator configuration; this rule grants none.
+// Appointments (decision authorities) stay operator data (memberships or appointments overlays); this rule grants none.
 internal static class HumanMembership
 {
     internal static Membership? Configured(FederationSettings settings, TrustedActor a)
     {
         var members = settings.Memberships.Where(m => m.TenantId == a.TenantId && m.ActorId == a.Id).Take(2).ToArray();
+        return members.Length == 1 && string.Equals(members[0].ActorKind, "Human", StringComparison.Ordinal) ? members[0] : null;
+    }
+
+    // The single appointment entry of this person (operator membership or appointments overlay, FederationSettings.Appointees).
+    // Appointment readers use it; it says nothing about identity, permissions or being a person (Is).
+    internal static Membership? Appointee(FederationSettings settings, TrustedActor a)
+    {
+        var members = settings.Appointees().Where(m => m.TenantId == a.TenantId && m.ActorId == a.Id).Take(2).ToArray();
         return members.Length == 1 && string.Equals(members[0].ActorKind, "Human", StringComparison.Ordinal) ? members[0] : null;
     }
 

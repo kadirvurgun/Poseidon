@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { AcceptInvitationPage } from './AcceptInvitationPage'
 import { changeAppLanguage } from '../i18n'
 import { signInNavigation } from '../identity/SignInPage'
+import { syntheticSecret } from '../test-secrets'
 
 // USER-ADMIN-02 + IDENTITY-LOCAL-01 accept page: anonymous preview -> set e-mail, password and name -> accept (signs in).
 // Mocked API only (UI behaviour); the real binding is proven by the API tests.
@@ -49,12 +50,13 @@ it('previews anonymously, then creates the login with e-mail, password and name 
   expect(submit).toBeDisabled()
   await user.type(screen.getByLabelText('E-mail'), 'new.user@example.test')
   await user.type(screen.getByLabelText('Your full name'), 'Deniz Kaya')
-  await user.type(screen.getByLabelText('New password'), 'a-long-new-password')
-  await user.type(screen.getByLabelText('New password (again)'), 'a-long-new-password')
+  const typed = syntheticSecret()
+  await user.type(screen.getByLabelText('New password'), typed)
+  await user.type(screen.getByLabelText('New password (again)'), typed)
   await user.click(submit)
   await waitFor(() => expect(signInNavigation.go).toHaveBeenCalledWith('/app'))
   const accept = posts.find(p => p.url.endsWith('auth/invitation/accept'))!
-  expect(JSON.parse(String(accept.init.body))).toEqual({ token, email: 'new.user@example.test', password: 'a-long-new-password', displayName: 'Deniz Kaya' })
+  expect(JSON.parse(String(accept.init.body))).toEqual({ token, email: 'new.user@example.test', password: typed, displayName: 'Deniz Kaya' })
   expect(sessionStorage.getItem('poseidon.invitation')).toBeNull()
 })
 
@@ -64,8 +66,9 @@ it('shows password policy refusals next to the form', async () => {
   render(<AcceptInvitationPage/>)
   await screen.findByRole('region', { name: 'This invitation grants' })
   await user.type(screen.getByLabelText('E-mail'), 'new.user@example.test')
-  await user.type(screen.getByLabelText('New password'), 'new.user-password')
-  await user.type(screen.getByLabelText('New password (again)'), 'new.user-password')
+  const refused = syntheticSecret()
+  await user.type(screen.getByLabelText('New password'), refused)
+  await user.type(screen.getByLabelText('New password (again)'), refused)
   await user.click(screen.getByRole('button', { name: 'Create account and sign in' }))
   expect(await screen.findByText('Does not contain your name or e-mail address')).toBeVisible()
   expect(signInNavigation.go).not.toHaveBeenCalled()

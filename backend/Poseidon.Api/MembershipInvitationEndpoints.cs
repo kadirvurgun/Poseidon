@@ -463,7 +463,7 @@ public static partial class MembershipEndpoints
         // The write is attributed to the account being bound (server-derived from the matched invitation, never a request
         // value) with the invited grant's role context, inside the token's tenant only.
         var actorContext = new ActorContext(accountId.ToString(), "User", h.TraceIdentifier, string.Join(',', ActorResolver.TrustedPermissions(grant.Permissions).Order(StringComparer.Ordinal)),
-            "InvitationAcceptance", grant.RoleContext);
+            IdentityHttp.WebSource(h, grant.RoleContext, "InvitationAcceptance"), grant.RoleContext, S1SecurityContract.Command(h));
         var hashing = h.RequestServices.GetRequiredService<Poseidon.Security.PasswordHashing>();
         await using var db = InvitationContext(h, request.Tenant, actorContext);
         await using var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, h.RequestAborted);

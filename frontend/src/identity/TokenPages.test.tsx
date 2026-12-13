@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { changeAppLanguage } from '../i18n'
 import { ResetPasswordPage, VerifyEmailPage } from './TokenPages'
+import { syntheticSecret } from '../test-secrets'
 
 // IDN-04: the token is read from the fragment and the fragment is cleared before the first request.
 const json = (status: number, body?: unknown) => new Response(body === undefined ? null : JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -27,13 +28,14 @@ describe('reset password page', () => {
     const user = userEvent.setup()
     render(<ResetPasswordPage/>)
     expect(window.location.hash).toBe('')
-    await user.type(screen.getByLabelText('Yeni şifre'), 'uzun-bir-yeni-sifre')
+    const newPassword = syntheticSecret()
+    await user.type(screen.getByLabelText('Yeni şifre'), newPassword)
     expect(screen.getByTestId('password-checklist').querySelector('[data-code="password_too_short"]')).toHaveAttribute('data-met', 'true')
-    await user.type(screen.getByLabelText('Yeni şifre (tekrar)'), 'uzun-bir-yeni-sifre')
+    await user.type(screen.getByLabelText('Yeni şifre (tekrar)'), newPassword)
     await user.click(screen.getByRole('button', { name: 'Şifreyi kaydet' }))
     expect(await screen.findByText('Şifreniz değişti. Yeni şifrenizle oturum açabilirsiniz.')).toBeVisible()
     const reset = seen.find(s => s.url.endsWith('auth/password/reset'))!
-    expect(JSON.parse(reset.body!)).toEqual({ token: 'abc.DEF-123_x', newPassword: 'uzun-bir-yeni-sifre' })
+    expect(JSON.parse(reset.body!)).toEqual({ token: 'abc.DEF-123_x', newPassword })
     expect(seen.every(s => !s.href.includes('token'))).toBe(true)
     expect(screen.getByRole('link', { name: 'Oturum açmaya dön' })).toHaveAttribute('href', '/app/sign-in')
   })

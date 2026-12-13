@@ -1,6 +1,6 @@
 # IDENTITY-LOCAL-01 — Yerleşik kimlik yönetimi (Keycloak kaldırıldı)
 
-State: **AUTHORED, local non-Docker gate PASS (see table); PostgreSQL integration tests DEFERRED to CI; independent QA pending**
+State: **AUTHORED; CI PostgreSQL gate RED (3/1506 failing, 1 pre-existing on base) — CI stop limit reached, awaiting user; independent QA pending**
 (locally validated bundle, not a sprint or release gate; canonical count unchanged 114/121, 932/970 SP).
 Branch `feature/local-identity-20261209`. Task contract: [docs/tasks/IDENTITY-LOCAL-01.md](../tasks/IDENTITY-LOCAL-01.md).
 User decision 09.12.2026: no Keycloak (cost, complexity); POSEIDON is its own identity provider. Multi-tenancy is an installation
@@ -53,6 +53,14 @@ setting (SaaS = MultiTenant, on-prem = SingleTenant).
 | PostgreSQL integration (LocalIdentityApiTests, ExternalIdentityApiTests, IdentityOrganizationApiTests, migrated invitation/user-admin tests, S1 sweeps, profile enforcement, seed fixture) | **DEFERRED to CI** |
 | Browser/Playwright journeys | **DEFERRED** |
 
+## CI (PR #72, 10–11.12.2026)
+| Commit | PostgreSQL API gate | Other red steps |
+|---|---|---|
+| 756665d9 (migration no longer re-adds `DecidedAsDeputy`) | 9/1506 failed (schema now migrates) | offline manual generator (`manual_role_unmapped:platform-admin`), repository secret scan (human review pin) |
+| 3c9d22b1 (tests aligned with local identity rules; manual role mapping) | 3/1506 failed: `A_tenant_role_is_published_by_another_person_and_changes_only_its_assigned_member` (also red on base run 47985435426), `Sessions_are_revocable_and_an_impersonated_session_is_read_only_and_audited` (LocalIdentityApiTests.cs:265 → UserAdministrationInvitationTests.cs:27, invitation POST not 200), `Registered_command_and_read_profiles_are_enforced_by_the_actual_host` (EndpointProfileRegistryTests.cs:206) | repository + client bundle secret scan (`frontend/dist`: 201 findings; needs the human-reviewed exception pin), PG merge |
+
+Two consecutive fix pushes left the PostgreSQL step red → AGENTS.md stop limit; no further pushes until the user decides. Raw test output is not persisted by the gate, so the remaining causes are hypotheses: the impersonation test's admin (synthetic, with a re-pointed auth scheme) likely lacks a permission the read-only invitation now requires; the profile probe still has at least one new endpoint whose response does not match its profile.
+
 ## Known gaps and risks
 - `reviewed_secret_scan.py` needs the human-reviewed pin (`POSEIDON_SOURCE_REVIEW_SHA256`); the plain scan reports new
   `credential-literal`/`db-password` pattern hits in test fixtures, i18n copy ("şifre"/"password" words) and the CLI/manage.py stdin
@@ -62,6 +70,69 @@ setting (SaaS = MultiTenant, on-prem = SingleTenant).
 - Groups widen access only for admin-provisioned memberships; a new tenant has no administrator until the operator CLI sets one.
 - LDAP not tested against a real directory; OIDC not tested against real Google/Microsoft tenants (needs customer registration).
 - UAT: run `manage.py migrate-local` once after deploy; the Keycloak database is left in place for rollback.
+
+## IDENTITY-ADOPT (13.12.2026, branch feature/identity-adopt-20261213)
+PO: "admin kullanıcısı esra kadir bunların onay kullanıcı hiçbiri gözükmüyor; keycloak çıksın, normal ekrandan tüm kullanıcı,
+rol, yetki, şirketleri yöneteyim artık." UAT users were operator configuration memberships (manage.py `render()`), so the
+membership screen either did not list them or refused to edit them (`configuration_managed`).
+
+- `identity adopt-configured <tenant-code>` (DbMigrator, `IdentityAdoptCommand`): configuration JSON on stdin; per entry
+  `ConfiguredMembershipAdoption.Plan` (Domain) → account (id = actor id, subject = id), membership, grant revision 1,
+  accepted invitation (random never-shown secret: the HumanMembership proof), all via audited SaveChanges as
+  `system:operator-cli`; one transaction per entry; idempotent. Permissions/scope/company/vessels preserved; the bundle is the
+  largest bundle inside the configured permissions (`tenant-admin` for identity administrators). Not adopted (stay operator
+  entries, lifecycle record imported so they are listed): non-Human, no fitting bundle, other issuer/subject (appointments: see the follow-up below).
+- Persistence guard: single allowed `ConfigurationImport → AdminProvisioned` source change (ids, issuer, subject, status kept;
+  access revision +1). `AccountMembershipIds.For` shared by API and CLI.
+- `MembershipGrantPolicy.MaximumPermissions` 128 → 512, grant body 16 → 32 KiB (an adopted admin has ~250 individual permissions).
+- API: `loginEmail` on member summaries for credential readers; `GrantRevisionDto.GrantedBy` nullable (system actor).
+  UI: e-mail fallback for unlinked accounts, "Operatör komutu" as grantor. Contract + TS types regenerated.
+- manage.py: `adopt-users` (DB first, then `managed: database` and config removal, then API restart); `migrate-local` and
+  `add-user` run it; `set-profile` refuses screen-managed users; render adds a whole-menu lens per bundle role id
+  (`UAT-NAVIGATION-v3`). No break-glass entry is rendered (recovery: `add-user <new> --profile admin`).
+
+Verification: see the final report of this package (Domain/Persistence unit, frontend vitest/tsc/lint, python unittest run
+locally; `IdentityAdoptCommandPostgresTests` and the API `Member_list_shows_the_login_email_only_to_credential_readers`
+integration test are **DEFERRED to CI** (no local Docker)).
+
+### Follow-up (13.12.2026): approval accounts are adopted too
+The PO's complaint names esra/kadir (`admin-onay`) and esra.onay (`onay`); the first cut kept exactly those in the configuration.
+Branch merged `feature/local-identity-20261209` (SYSADMIN-01/02: `system-admin` bundle, `SystemAdministrator` switch).
+
+- Appointments overlay (`AppointmentOverlay`, `Authentication:Oidc:AppointmentOverlays`): duty data only (no permission, scope,
+  role reference, company, vessel grant or `SystemAdministrator` member; the section binds with `ErrorOnUnknownConfiguration`).
+  Start-up refuses a non-human, incomplete or duplicate overlay and one whose identity/actor also has an operator membership
+  (`AppointmentOverlays.Problem`); `FictionalAppointments` also scans the overlay section.
+- Identity paths (ActorResolver, HumanMembership.Is, administrator count, delegation ceiling, member list marks, sign-in) keep
+  reading `FederationSettings.Memberships` only, so an overlay never authenticates, grants or shadows. Appointment readers
+  (departure, ship-ops, tug operations, crew, crew catalog, data owner, daily review, certificate assertion, human review/trace,
+  regulatory qualification/reviewer, pilot gate/program, and their re-validation of recorded acts) read `Appointees()`
+  (memberships ∪ overlays) and keep requiring the live actor's own permission and role context. A database actor exists only
+  while its membership is Active, so suspension/revocation makes the overlay unusable for new acts.
+- Adoption: appointments are no skip reason; the `SystemAdministrator` switch maps to the `system-admin` bundle (excluded
+  permissions stay individual; effective set unchanged); `ChooseBundle` never picks a catalog-resolved bundle (an empty fixed list
+  would be a vacuous subset). The CLI reports `roles` (bundle role ids of the current grant) per database-governed account.
+- manage.py: every run of `adopt-users` sends all users (no write for adopted ones), stores `appointmentRole` (system-admin, then
+  tenant-admin, then lowest id) for approval users and renders their overlay with that role; no role → no overlay (fail closed).
+
+### Follow-up 2 (13.12.2026): screen-managed people everywhere
+- `FederationSettings.People(tenant)` (`TenantPeople.cs`): the tenant's operator memberships (unchanged) plus every database-managed
+  person whose single membership is Active, AdminProvisioned, invitation Accepted and not also configured. The entry is resolved
+  like `ActorResolver.Provisioned`: grant snapshot + current system-admin expansion (`GrantPermissions`) + published tenant-role and
+  user-group permissions, trusted allow-list; scope/vessels/company from the grant; role references = bundle role ids; Human; plus
+  the person's appointments overlay duties. Read once per request (HttpContext.Items), per call in background workers, through a
+  read-only tenant-bound context (`TenantPeopleSource`, seam `ITenantPeopleSource`).
+- Pickers now read it: control evidence eligible owners, maintenance owners (`EligibleOwners`), tug owners, certificate renewal and
+  pre-survey owners, management review people (and recommendation owners), safety event people, regulatory source owners,
+  workflow people (`WorkflowPeople`, also the integration activator), work order roles, tug record people (its own DB query removed).
+- Re-validation of recorded acts reads it: crew authority `StillValid`, crew catalog event currency, regulatory attestation currency,
+  certificate assertion currency, operation-equipment and tug-capacity verifier/qualifier currency and their validity lookups. A
+  suspended/revoked/unaccepted person is absent, so its acts are no longer current; operator memberships behave as before.
+- `TenantPeople.TrustedIdentity`: the configured issuer OR the built-in local issuer (Authentication:Oidc:Issuer is a legacy key
+  since IDENTITY-LOCAL-01), a subject, one binding. This also lets local-issuer operator entries pass these checks (they never
+  matched an unset legacy issuer before).
+
+Known limits: the reader issues two permission queries per person (roles, groups); very large tenants (> 2000 people) are cut at 2000.
 
 ## Next
 Push → one bundle PR → CI (PostgreSQL) → independent QA → UAT deploy.
