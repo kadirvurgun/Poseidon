@@ -264,14 +264,14 @@ public static class IdentityAdministrationEndpoints
                 if (draft.AuthorId != author) return IdentityCommands.Outcome.Refuse(409, IdentityPolicyWorkflow.DraftExists);
                 if (!IdentityCommands.Expect(ctx.Db, draft, c.ExpectedVersion)) return IdentityCommands.Outcome.Refuse(409, "version_conflict");
                 draft.Apply(settings!); draft.Reason = c.Reason!;
-                return IdentityCommands.Outcome.Done(Guid.Empty);
+                return IdentityCommands.Outcome.Done(ctx.Actor.TenantId);
             }
             var next = (await ctx.Db.IdentityPolicyRevisions.MaxAsync(r => (int?)r.Revision, ctx.Ct) ?? 0) + 1;
             var revision = new IdentityPolicyRevision { TenantId = ctx.Actor.TenantId, Revision = next, State = "Draft", MfaMode = settings!.MfaMode,
                 Reason = c.Reason!, AuthorId = author, CreatedAt = ctx.Now };
             revision.Apply(settings);
             ctx.Db.IdentityPolicyRevisions.Add(revision);
-            return IdentityCommands.Outcome.Done(Guid.Empty);
+            return IdentityCommands.Outcome.Done(ctx.Actor.TenantId);
         }, async (ctx, _) => await PolicyView(ctx.Http, ctx.Db, ctx.Actor, ctx.Ct));
 
     private static Task<IResult> Decide(HttpContext h, bool approve) =>
@@ -295,6 +295,6 @@ public static class IdentityAdministrationEndpoints
             }
             draft.State = approve ? "Approved" : "Rejected"; draft.DecidedBy = decider; draft.DecidedAt = ctx.Now; draft.SelfApproved = self;
             if (self) SystemAdministration.MarkSelfApproved(ctx.Http);
-            return IdentityCommands.Outcome.Done(Guid.Empty);
+            return IdentityCommands.Outcome.Done(ctx.Actor.TenantId);
         }, async (ctx, _) => await PolicyView(ctx.Http, ctx.Db, ctx.Actor, ctx.Ct));
 }

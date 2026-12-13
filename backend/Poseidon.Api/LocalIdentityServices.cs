@@ -293,7 +293,22 @@ public static class IdentityHttp
     }
 
     public static ActorContext UserActor(HttpContext h, TrustedActor actor, string source) =>
-        new(actor.Id.ToString("D"), "User", h.TraceIdentifier, actor.AuditCapabilities, source, actor.RoleContext, S1SecurityContract.Command(h));
+        new(actor.Id.ToString("D"), "User", h.TraceIdentifier, actor.AuditCapabilities, WebSource(h, actor.RoleContext, source), actor.RoleContext, S1SecurityContract.Command(h));
+
+    // A request that matches an S1 critical-write operation is a current web command: its rows carry Source "WebCommand"
+    // with the command provenance, like every other audited web write (PoseidonDbContext enforces User + command + a
+    // trusted role snapshot for that source). Other identity requests (sign-in, token use, security observations) keep
+    // their own source. A role context that is not a trusted snapshot keeps the fallback so the write is never refused here.
+    public static string WebSource(HttpContext h, string? roleContext, string fallback) =>
+        S1SecurityContract.Command(h) != null && TrustedRoleSnapshot(roleContext) ? "WebCommand" : fallback;
+
+    private static bool TrustedRoleSnapshot(string? value)
+    {
+        if (value is not { Length: > 0 and <= 600 }) return false;
+        var roles = value.Split(',');
+        return roles.Length is > 0 and <= 16 && roles.All(x => x.Length == 36 && Guid.TryParseExact(x, "D", out var id) && id != Guid.Empty) &&
+            roles.Distinct(StringComparer.OrdinalIgnoreCase).Count() == roles.Length;
+    }
 
     // Link origin for mails: the operator-configured https origin (InvitationDelivery:PublicBaseUrl), never the request Host.
     public static string? Link(HttpContext h, string path, string token)
