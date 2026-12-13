@@ -105,7 +105,7 @@ internal static class TugCrewReadinessReader
             current.Subject.AssignmentRevision != assignment.Revision || current.Subject.AssignmentVersion != assignment.Version ||
             current.Subject.PositionId != position.Id || current.Subject.PositionVersion != position.Version || current.Subject.From == null || current.Subject.To == null ||
             current.Subject.From > fromDate || current.Subject.To <= toDate || current.Until <= horizon) return (null, null);
-        var until = new[] { current.Until, settings.Memberships.Single(m => m.TenantId == q.TenantId && m.ActorId == q.ActorId)
+        var until = new[] { current.Until, settings.Appointees().Single(m => m.TenantId == q.TenantId && m.ActorId == q.ActorId)
             .RegulatoryAuthorities.Single(g => g.Id == q.AuthorityId).ValidUntil }.Min();
         var input = RegulatoryQualificationEndpoints.Content(q).Inputs!.Single(i => i.Field == "crew.requiredRoleEligible");
         if (input.MaxAgeHours != null) until = new[] { until, current.ObservedAt.AddHours(input.MaxAgeHours.Value) }.Min();

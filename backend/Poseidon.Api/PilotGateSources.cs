@@ -28,7 +28,7 @@ internal static class PilotAccess
     internal static bool Human(HttpContext h, TrustedActor a) => HumanMembership.Is(h, a);
 
     internal static PilotGateAuthority[] Resolve(FederationSettings settings, TrustedActor? actor, DateTimeOffset now) {
-        if (actor == null || !Decide(actor) || actor.RoleContext == null || HumanMembership.Configured(settings, actor) is not { } member) return [];
+        if (actor == null || !Decide(actor) || actor.RoleContext == null || HumanMembership.Appointee(settings, actor) is not { } member) return [];
         var grants = member.PilotGateAuthorities ?? [];
         if (grants.Length > 64) return [];
         var roles = actor.RoleContext.Split(',');

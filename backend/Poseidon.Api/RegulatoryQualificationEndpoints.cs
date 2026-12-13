@@ -30,7 +30,7 @@ public static class RegulatoryQualificationEndpoints
     private static RegulatoryAuthority? Grant(HttpContext h, TrustedActor a, Guid rule, string action, Guid? vessel = null)
     {
         var now = h.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow();
-        var memberships = h.RequestServices.GetRequiredService<FederationSettings>().Memberships.Where(m => m.ActorId == a.Id && m.TenantId == a.TenantId).ToArray();
+        var memberships = h.RequestServices.GetRequiredService<FederationSettings>().Appointees().Where(m => m.ActorId == a.Id && m.TenantId == a.TenantId).ToArray();
         if (!a.CanReadRegulatory || !a.HasWriteAttribution || !a.Permissions.Contains(action == "attest" ? "regulatory.facts.attest" : "regulatory.qualify") ||
             memberships.Length != 1 || memberships[0].ActorKind != "Human") return null;
         var grants = memberships[0].RegulatoryAuthorities;

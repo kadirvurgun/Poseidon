@@ -69,13 +69,13 @@ internal static class QualifiedOwningDocumentReader
         var outcome = JsonSerializer.Deserialize<EvaluationDto>(evaluated.ResultJson, RegulatoryQualificationEndpoints.Json)!;
         if (!outcome.Authoritative || outcome.Conflicts.Length != 0 || requirements.Any(p => !outcome.Results.Any(r => r.RuleId == p.RuleId && r.Revision == p.RuleRevision && r.Prediction.Authoritative && r.Prediction.Result == "APPLICABLE"))) return null;
         var sourcePins = new List<string>(); var until = new List<DateTimeOffset> { content.ValidUntil.Value, content.FreshUntil.Value, verification.ValidUntil.Value };
-        until.Add(settings.Memberships.Single(m => m.TenantId == row.TenantId && m.ActorId == verification.ActorId).HumanAuthorities.Single(g => g.Id == verification.AuthorityId).ValidUntil);
+        until.Add(settings.Appointees().Single(m => m.TenantId == row.TenantId && m.ActorId == verification.ActorId).HumanAuthorities.Single(g => g.Id == verification.AuthorityId).ValidUntil);
         foreach (var pin in requirements) {
             var rule = await db.RuleRevisions.AsNoTracking().SingleOrDefaultAsync(r => r.Id == pin.RuleId && r.Revision == pin.RuleRevision, ct);
             if (rule == null || !await db.RuleDrafts.AnyAsync(r => r.Id == rule.Id && r.Revision == rule.Revision, ct)) return null;
             var q = await CurrentRegulatoryContext.Qualification(db, rule, ct);
             if (q?.State != "IN_FORCE" || !TugOwnedCapacityConsumer.CurrentQualifier(settings, q, now, now)) return null;
-            until.Add(settings.Memberships.Single(m => m.TenantId == row.TenantId && m.ActorId == q.ActorId).RegulatoryAuthorities.Single(g => g.Id == q.AuthorityId).ValidUntil);
+            until.Add(settings.Appointees().Single(m => m.TenantId == row.TenantId && m.ActorId == q.ActorId).RegulatoryAuthorities.Single(g => g.Id == q.AuthorityId).ValidUntil);
             var control = RegulatoryQualificationEndpoints.Content(q).Control;
             var owningPolicy = RegulatoryQualificationEndpoints.Content(q).OwningDocuments?.SingleOrDefault(p => p.DocumentKind == kind);
             if (kind != null && (owningPolicy == null || owningPolicy.VerifierRole != verification.RoleId || owningPolicy.AuthorRole != content.OwnerRole ||

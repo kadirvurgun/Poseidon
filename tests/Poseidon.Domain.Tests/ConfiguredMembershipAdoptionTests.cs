@@ -12,10 +12,10 @@ public sealed class ConfiguredMembershipAdoptionTests
     private static readonly string[] Admin = [.. MembershipRoleBundles.Find("tenant-admin")!.Permissions, .. MembershipRoleBundles.Find("read-only")!.Permissions,
         "crew.read", "hr.person.read", "tug.read", "mode.tug"];
 
-    private static ConfiguredMembershipEntry Entry(string[]? permissions = null, bool manage = true, string kind = "Human", bool appointments = false,
+    private static ConfiguredMembershipEntry Entry(string[]? permissions = null, bool manage = true, string kind = "Human", bool systemAdministrator = false,
         string? subject = null, string issuer = LocalIdentityPolicy.LocalIssuer, Guid? tenant = null, bool read = true, VesselAccess[]? vessels = null) =>
         new(issuer, subject ?? Actor.ToString("D"), Actor, tenant ?? Tenant, permissions ?? Admin, read, manage, vessels,
-            Guid.Parse("20000000-0000-0000-0000-000000000001"), kind, appointments);
+            Guid.Parse("20000000-0000-0000-0000-000000000001"), kind, systemAdministrator);
 
     [Fact]
     public void An_administrator_keeps_exactly_its_configured_permissions_under_the_tenant_admin_bundle()
@@ -56,7 +56,6 @@ public sealed class ConfiguredMembershipAdoptionTests
     [InlineData("not_local_issuer")]
     [InlineData("subject_not_account_id")]
     [InlineData("not_human")]
-    [InlineData("appointments_in_configuration")]
     [InlineData("directory_read_required")]
     [InlineData("scope_required")]
     [InlineData("no_role_bundle")]
@@ -69,7 +68,6 @@ public sealed class ConfiguredMembershipAdoptionTests
             "not_local_issuer" => Entry(issuer: "https://keycloak.invalid/realms/x"),
             "subject_not_account_id" => Entry(subject: "kc-subject-1"),
             "not_human" => Entry(kind: "Service"),
-            "appointments_in_configuration" => Entry(appointments: true),
             "directory_read_required" => Entry(["crew.read", "tug.read"]),
             "scope_required" => Entry(manage: false, read: false),
             "no_role_bundle" => Entry(["directory.read", "crew.read"]),
@@ -100,6 +98,46 @@ public sealed class ConfiguredMembershipAdoptionTests
         var plan = ConfiguredMembershipAdoption.Plan(Entry(many), Tenant);
         Assert.True(plan.Adoptable);
         Assert.True(plan.IndividualPermissions.Length <= MembershipGrantPolicy.MaximumPermissions);
+    }
+
+    // Follow-up 13.12.2026: an approval account (appointments in the configuration) is adopted like any other; appointments are
+    // no skip reason any more (they move to an appointments overlay, never into the grant).
+    [Fact]
+    public void Appointments_are_no_reason_to_stay_in_the_configuration()
+    {
+        Assert.DoesNotContain("appointments_in_configuration", ConfiguredMembershipAdoption.SkipReasons);
+        Assert.True(ConfiguredMembershipAdoption.Plan(Entry(), Tenant).Adoptable);
+    }
+
+    // SYSADMIN-01 switch -> system-admin bundle; the excluded permissions the operator configured stay individual, so the
+    // effective set is exactly the configured one (the runtime adds the same catalog expansion to both).
+    [Fact]
+    public void The_system_administrator_switch_becomes_the_system_admin_bundle_without_widening_the_grant()
+    {
+        string[] configured = [.. Admin, "uat.release.gate", "regulatory.review.verdict", "membership.manage"];
+        var plan = ConfiguredMembershipAdoption.Plan(Entry(configured, systemAdministrator: true), Tenant);
+        Assert.True(plan.Adoptable);
+        Assert.Equal([MembershipRoleBundles.SystemAdministratorCode], plan.Bundles);
+        Assert.Equal(configured.Distinct().Order(StringComparer.Ordinal), plan.EffectivePermissions);
+        Assert.Equal(["regulatory.review.verdict", "uat.release.gate"], plan.IndividualPermissions);
+        Assert.All(plan.IndividualPermissions, p => Assert.True(MembershipRoleBundles.SystemAdministratorExcluded(p)));
+        Assert.True(plan.Administrator);
+    }
+
+    [Fact]
+    public void Without_the_switch_the_catalog_resolved_bundle_is_never_chosen()
+    {
+        // Its fixed list is empty, so "contained in the configured permissions" would be vacuous and widen the grant to the catalog.
+        Assert.Null(ConfiguredMembershipAdoption.ChooseBundle(["directory.read", "crew.read"], tenantWideManage: true));
+        Assert.NotEqual(MembershipRoleBundles.SystemAdministratorCode, ConfiguredMembershipAdoption.ChooseBundle(Admin, tenantWideManage: true)!.Code);
+        var plan = ConfiguredMembershipAdoption.Plan(Entry(["directory.read", "crew.read"]), Tenant);
+        Assert.Equal("no_role_bundle", plan.Skip);
+    }
+
+    [Fact]
+    public void The_switch_does_not_count_for_a_non_human_entry()
+    {
+        Assert.Equal("not_human", ConfiguredMembershipAdoption.Plan(Entry(kind: "Service", systemAdministrator: true), Tenant).Skip);
     }
 
     // infra/uat/manage.py bundle_role_id gives screen-managed UAT users their menu lens by these ids (test_uat_deploy checks the same vectors).

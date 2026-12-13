@@ -17,6 +17,13 @@ public sealed class FederationSettings
     public string? ClientSecret { get; set; }
     public string? ClientSecretReference { get; set; }
     public Membership[] Memberships { get; set; } = [];
+    // IDENTITY-ADOPT follow-up: appointment (duty) data of database-governed people; never an identity source (AppointmentOverlays).
+    public AppointmentOverlay[] AppointmentOverlays { get; set; } = [];
+
+    /// <summary>Where appointment readers look for a person's operator appointments: the operator memberships plus the
+    /// appointments overlays. Identity, permission, administrator and shadowing rules read <see cref="Memberships"/> only.</summary>
+    public Membership[] Appointees() => AppointmentOverlays is not { Length: > 0 } overlays ? Memberships
+        : [.. Memberships, .. overlays.Where(o => o != null).Select(o => o.AsAppointee())];
 }
 
 // Provisioned by the server operator, never populated from request binding or IdP role claims.
@@ -313,6 +320,7 @@ public static class FoundationIdentity
         FictionalAppointments.Refuse(configuration, environment);
         var settings = configuration.GetSection("Authentication:Oidc").Get<FederationSettings>(o => o.ErrorOnUnknownConfiguration = true) ?? new();
         settings.ClientSecret = OperatorSecretReferences.Oidc(settings, environment);
+        AppointmentOverlays.Refuse(settings);
         services.AddSingleton(settings);
         services.AddSingleton<ActorResolver>();
         services.AddSingleton<MembershipStateReader>();

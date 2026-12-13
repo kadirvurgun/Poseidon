@@ -12,11 +12,14 @@ using Poseidon.Persistence;
 // secret. Ordering (no moment without an administrator): this command writes the database FIRST while the configuration
 // still governs every listed identity; only after it reports an entry as adopted does the operator remove that entry from
 // the configuration and restart the API, from which point the database grant governs. An entry that cannot be adopted
-// (appointments, service identity, no fitting role bundle, ...) stays an operator entry; its lifecycle record is imported
-// (as the screen's "import" does) so it is listed with the "Operatör yapılandırması" badge and nobody is invisible.
+// (service identity, no fitting role bundle, ...) stays an operator entry; its lifecycle record is imported (as the screen's
+// "import" does) so it is listed with the "Operatör yapılandırması" badge and nobody is invisible. Appointments do not block
+// adoption: the operator moves them to Authentication:Oidc:AppointmentOverlays (duty data only, never an identity source).
 //
 // Idempotent: an adopted account is reported as already adopted; nothing is written twice. Output: one JSON line with
-// account ids and closed reason codes only (no issuer, subject, e-mail, name or permission).
+// account ids, closed reason codes and, for database-governed accounts, the role ids of their current grant (the role an
+// overlay appointment must name, because a database actor's role context is its bundles' role ids). No issuer, subject,
+// e-mail, name or permission is printed.
 internal static class IdentityAdoptCommand
 {
     public const string Verb = "adopt-configured";
@@ -26,9 +29,7 @@ internal static class IdentityAdoptCommand
         BoundElsewhere = "identity_bound_other_tenant", InvalidEntry = "invalid_configuration";
 
     internal sealed record Input(ConfiguredMembershipEntry Entry, string? RoleContext);
-    internal sealed record Outcome(Guid ActorId, string Result, string? Reason);
-
-    private static readonly string[] AppointmentArrays = ["HumanTraceReaders"];
+    internal sealed record Outcome(Guid ActorId, string Result, string? Reason, string[]? RoleIds = null);
 
     // Parses the configuration JSON. Unknown members are ignored (the configuration has more keys than the grant); a member
     // that is not the expected type makes the entry invalid rather than guessing.
@@ -61,18 +62,16 @@ internal static class IdentityAdoptCommand
     private static Input ParseOne(JsonElement e)
     {
         if (e.ValueKind != JsonValueKind.Object)
-            return new(new ConfiguredMembershipEntry(null, null, Guid.Empty, Guid.Empty, null, false, false, null, null, null, false), null);
+            return new(new ConfiguredMembershipEntry(null, null, Guid.Empty, Guid.Empty, null, false, false, null, null, null), null);
         var permissions = Property(e, "Permissions") is { ValueKind: JsonValueKind.Array } p
             ? p.EnumerateArray().Select(x => x.ValueKind == JsonValueKind.String ? x.GetString() ?? "" : "").ToArray() : null;
         var vessels = Property(e, "VesselGrants") is { ValueKind: JsonValueKind.Array } v
             ? v.EnumerateArray().Where(x => x.ValueKind == JsonValueKind.Object).Select(x => new VesselAccess(IdOf(x, "VesselId"), Flag(x, "CanEdit"))).ToArray() : null;
-        var appointments = e.EnumerateObject().Any(x => (x.Name.EndsWith("Authorities", StringComparison.OrdinalIgnoreCase) ||
-            AppointmentArrays.Contains(x.Name, StringComparer.OrdinalIgnoreCase)) && x.Value.ValueKind == JsonValueKind.Array && x.Value.GetArrayLength() > 0);
         var roles = Property(e, "RoleReferences") is { ValueKind: JsonValueKind.Array } r
             ? RoleContext(r.EnumerateArray().Select(x => x.ValueKind == JsonValueKind.String ? x.GetString() : null).ToArray()) : null;
         var company = IdOf(e, "ActiveCompanyId");
         return new(new ConfiguredMembershipEntry(Text(e, "Issuer"), Text(e, "Subject"), IdOf(e, "ActorId"), IdOf(e, "TenantId"), permissions,
-            Flag(e, "TenantWideRead"), Flag(e, "TenantWideManage"), vessels, company == Guid.Empty ? null : company, Text(e, "ActorKind"), appointments), roles);
+            Flag(e, "TenantWideRead"), Flag(e, "TenantWideManage"), vessels, company == Guid.Empty ? null : company, Text(e, "ActorKind"), Flag(e, "SystemAdministrator")), roles);
     }
 
     // Same normalization as ActorResolver.TrustedRoleContext (1-16 distinct canonical GUIDs, sorted); anything else is no role.
@@ -102,6 +101,7 @@ internal static class IdentityAdoptCommand
         {
             adopted = outcomes.Where(o => o.Result == Adopted).Select(o => o.ActorId),
             alreadyAdopted = outcomes.Where(o => o.Result == AlreadyAdopted).Select(o => o.ActorId),
+            roles = outcomes.Where(o => o.Result is Adopted or AlreadyAdopted).Select(o => new { actorId = o.ActorId, roleIds = o.RoleIds ?? [] }),
             keptInConfiguration = outcomes.Where(o => o.Result is Imported or AlreadyImported).Select(o => new { actorId = o.ActorId, reason = o.Reason }),
             skipped = outcomes.Where(o => o.Result == Skipped).Select(o => new { actorId = o.ActorId, reason = o.Reason })
         }));
@@ -124,8 +124,13 @@ internal static class IdentityAdoptCommand
             if (account != null && memberships.Length != 1) return new(e.ActorId, Skipped, ActorConflict);
             var membership = memberships.SingleOrDefault();
             if (account?.Source == "AdminProvisioned")
-                return membership!.Source == "AdminProvisioned" && await db.MembershipGrantRevisions.AnyAsync(g => g.MembershipId == membership.Id)
-                    ? new(e.ActorId, AlreadyAdopted, null) : new(e.ActorId, Skipped, ActorConflict);
+            {
+                // The current grant may have been edited on the screen since: report the role ids of its latest revision.
+                var latest = membership!.Source == "AdminProvisioned"
+                    ? await db.MembershipGrantRevisions.Where(g => g.MembershipId == membership.Id).OrderByDescending(g => g.Revision).Select(g => g.Bundles).FirstOrDefaultAsync()
+                    : null;
+                return latest != null ? new(e.ActorId, AlreadyAdopted, null, RoleIds(MembershipGrantPolicy.Split(latest))) : new(e.ActorId, Skipped, ActorConflict);
+            }
             if (account != null && account.Source != "ConfigurationImport") return new(e.ActorId, Skipped, ActorConflict);
             if (membership?.Status == "Revoked") return new(e.ActorId, AlreadyImported, Revoked);
             // Unknown company/vessel references narrow the grant; nothing is invented (same rule as the screen's import).
@@ -180,7 +185,7 @@ internal static class IdentityAdoptCommand
             invitation.ClosedAt = now;
             await db.SaveChangesAsync();
             await transaction.CommitAsync();
-            return new(e.ActorId, Adopted, null);
+            return new(e.ActorId, Adopted, null, RoleIds(plan.Bundles));
         }
         catch (DbUpdateException ex) when (PostgresFailure.Provider(ex) is { SqlState: "23505" } unique &&
             unique.ConstraintName is "IX_Accounts_IssuerSubject" or "AK_Accounts_Id")
@@ -192,6 +197,10 @@ internal static class IdentityAdoptCommand
     }
 
     internal const string OperatorCli = "system:operator-cli";
+
+    // The role context of a database grant (ProvisionedGrant.RoleContext): its bundles' role ids, canonical and sorted.
+    internal static string[] RoleIds(IEnumerable<string> bundles) =>
+        [.. bundles.Select(MembershipRoleBundles.Find).OfType<RoleBundle>().Select(b => b.RoleId.ToString("D")).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
 
     // The screen's import (MembershipEndpoints.Import): a lifecycle record of a configuration-governed membership, so it is listed.
     private static void AddImported(PoseidonDbContext db, Guid tenant, Input item, Guid? company, Guid[] knownVessels, DateTimeOffset now)

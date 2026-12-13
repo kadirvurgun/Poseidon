@@ -15,7 +15,7 @@ internal static class ShipOpsLifecycleAuthority
         if (actor == null || !actor.HasWriteAttribution || actor.RoleContext == null) return [];
         var duties = scope == ShipOperationsLifecycle.SofScope ? ShipOperationsLifecycle.SofDuties : scope == ShipOperationsLifecycle.DowntimeScope ? ShipOperationsLifecycle.DowntimeDuties
             : scope == ArrivalAssessmentPolicy.Scope ? ArrivalAssessmentPolicy.Duties : [];
-        var members = h.RequestServices.GetRequiredService<FederationSettings>().Memberships.Where(m => m.ActorId == actor.Id && m.TenantId == actor.TenantId).ToArray();
+        var members = h.RequestServices.GetRequiredService<FederationSettings>().Appointees().Where(m => m.ActorId == actor.Id && m.TenantId == actor.TenantId).ToArray();
         if (members.Length != 1 || members[0].ActorKind != "Human") return [];
         var grants = members[0].ShipOperationsAuthorities ?? [];
         if (grants.Length > 256) return [];

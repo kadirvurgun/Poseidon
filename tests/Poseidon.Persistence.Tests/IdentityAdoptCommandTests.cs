@@ -14,12 +14,13 @@ public sealed class IdentityAdoptCommandTests
     internal const string TenantText = "10000000-0000-0000-0000-000000000001";
     internal static readonly Guid Tenant = Guid.Parse(TenantText);
 
-    internal static object Member(Guid actor, string[] permissions, bool manage, string kind = "Human", object? extra = null, string? subject = null) => new Dictionary<string, object?>
+    internal static object Member(Guid actor, string[] permissions, bool manage, string kind = "Human", object? extra = null, string? subject = null,
+        bool systemAdministrator = false) => new Dictionary<string, object?>
     {
         ["Issuer"] = "urn:poseidon:local", ["Subject"] = subject ?? actor.ToString("D"), ["ActorId"] = actor.ToString("D"), ["TenantId"] = TenantText,
         ["Permissions"] = permissions, ["TenantWideRead"] = true, ["TenantWideManage"] = manage, ["VesselGrants"] = Array.Empty<object>(),
         ["RoleReferences"] = new[] { "6a2f0e4c-5d1b-5f37-9c1e-1a2b3c4d5e6f" }, ["ActiveCompanyId"] = "20000000-0000-0000-0000-000000000001",
-        ["ActorKind"] = kind, ["DepartureAuthorities"] = extra ?? Array.Empty<object>()
+        ["ActorKind"] = kind, ["DepartureAuthorities"] = extra ?? Array.Empty<object>(), ["SystemAdministrator"] = systemAdministrator
     };
 
     [Fact]
@@ -34,7 +35,7 @@ public sealed class IdentityAdoptCommandTests
             Assert.Equal((actor, Tenant, "urn:poseidon:local", "Human"), (parsed.Entry.ActorId, parsed.Entry.TenantId, parsed.Entry.Issuer, parsed.Entry.ActorKind));
             Assert.Equal(["directory.read"], parsed.Entry.Permissions!);
             Assert.True(parsed.Entry.TenantWideManage);
-            Assert.False(parsed.Entry.HasAppointments);
+            Assert.False(parsed.Entry.SystemAdministrator);
             Assert.Equal("6a2f0e4c-5d1b-5f37-9c1e-1a2b3c4d5e6f", parsed.RoleContext);
         }
         Assert.Empty(IdentityAdoptCommand.Parse("{\"Logging\":{}}"));
@@ -42,10 +43,21 @@ public sealed class IdentityAdoptCommandTests
     }
 
     [Fact]
-    public void Any_non_empty_appointment_list_marks_the_entry()
+    public void The_system_administrator_switch_is_read_and_appointments_are_not_part_of_the_entry()
     {
-        var parsed = IdentityAdoptCommand.Parse(JsonSerializer.Serialize(new[] { Member(Guid.NewGuid(), ["directory.read"], false, extra: new[] { new { Id = Guid.NewGuid() } }) }));
-        Assert.True(Assert.Single(parsed).Entry.HasAppointments);
+        var parsed = Assert.Single(IdentityAdoptCommand.Parse(JsonSerializer.Serialize(new[] {
+            Member(Guid.NewGuid(), ["directory.read"], true, extra: new[] { new { Id = Guid.NewGuid() } }, systemAdministrator: true) })));
+        Assert.True(parsed.Entry.SystemAdministrator);
+        Assert.True(Poseidon.Domain.ConfiguredMembershipAdoption.Plan(parsed.Entry, Tenant) is { Skip: not "appointments_in_configuration" });
+    }
+
+    [Fact]
+    public void The_reported_roles_are_the_role_context_of_the_grant_bundles()
+    {
+        var admin = Poseidon.Domain.MembershipRoleBundles.Find("tenant-admin")!.RoleId.ToString("D");
+        var root = Poseidon.Domain.MembershipRoleBundles.Find("system-admin")!.RoleId.ToString("D");
+        Assert.Equal(new[] { admin, root }.Order(StringComparer.Ordinal), IdentityAdoptCommand.RoleIds(["tenant-admin", "system-admin", "tenant-admin", "unknown"]));
+        Assert.Empty(IdentityAdoptCommand.RoleIds([]));
     }
 
     [Fact]
@@ -118,6 +130,10 @@ public sealed class IdentityAdoptCommandPostgresTests : IAsyncLifetime
     public async ValueTask DisposeAsync() => await container.DisposeAsync();
 
     private static readonly string[] AdminPermissions = [.. Poseidon.Domain.MembershipRoleBundles.Find("tenant-admin")!.Permissions, "crew.read", "tug.read"];
+    private static readonly string[] RootPermissions = [.. AdminPermissions, "uat.release.gate"];
+    private static string[] RoleIdsOf(string bundle) => [Poseidon.Domain.MembershipRoleBundles.Find(bundle)!.RoleId.ToString("D")];
+    private static string[] Roles(JsonElement result, Guid actor) => [.. result.GetProperty("roles").EnumerateArray()
+        .Single(x => x.GetProperty("actorId").GetGuid() == actor).GetProperty("roleIds").EnumerateArray().Select(x => x.GetString()!)];
     private static readonly string[] PoPermissions = [.. Poseidon.Domain.MembershipRoleBundles.Find("read-only")!.Permissions, "membership.read", "crew.read"];
 
     private static async Task<JsonElement> Run(string connection, string json)
@@ -140,7 +156,7 @@ public sealed class IdentityAdoptCommandPostgresTests : IAsyncLifetime
         await using (var setup = new PoseidonDbContext(SeedImporter.Options(connection, seed), Guid.Empty, ActorContext.SeedImport(), administrativeImport: true))
             await setup.Database.MigrateAsync(ct);
         var tenant = IdentityAdoptCommandTests.Tenant;
-        Guid admin = Guid.NewGuid(), po = Guid.NewGuid(), onay = Guid.NewGuid(), service = Guid.NewGuid(), twice = Guid.NewGuid();
+        Guid admin = Guid.NewGuid(), po = Guid.NewGuid(), onay = Guid.NewGuid(), service = Guid.NewGuid(), twice = Guid.NewGuid(), root = Guid.NewGuid();
         // po was imported earlier from the configuration (the screen's import) and suspended since: the status survives.
         await using (var earlier = new PoseidonDbContext(SeedImporter.Options(connection), tenant, new ActorContext("system:test", "System", "setup")))
         {
@@ -157,13 +173,17 @@ public sealed class IdentityAdoptCommandPostgresTests : IAsyncLifetime
             IdentityAdoptCommandTests.Member(admin, AdminPermissions, true),
             IdentityAdoptCommandTests.Member(po, PoPermissions, false),
             IdentityAdoptCommandTests.Member(onay, PoPermissions, false, extra: new[] { new { Id = Guid.NewGuid() } }),
+            // admin-onay in UAT: the SYSADMIN-01 switch and appointments.
+            IdentityAdoptCommandTests.Member(root, RootPermissions, true, extra: new[] { new { Id = Guid.NewGuid() } }, systemAdministrator: true),
             IdentityAdoptCommandTests.Member(service, PoPermissions, false, kind: "Service"),
             IdentityAdoptCommandTests.Member(twice, PoPermissions, false), IdentityAdoptCommandTests.Member(twice, PoPermissions, false),
         });
 
         var first = await Run(connection, json);
-        Assert.Equal(new[] { admin, po }.Order(), Ids(first, "adopted").Order());
-        Assert.Contains((onay, "appointments_in_configuration"), Reasons(first, "keptInConfiguration"));
+        // Follow-up 13.12.2026: the approval accounts (appointments in the configuration) are adopted too.
+        Assert.Equal(new[] { admin, po, onay, root }.Order(), Ids(first, "adopted").Order());
+        Assert.Equal(RoleIdsOf("system-admin"), Roles(first, root));
+        Assert.Equal(RoleIdsOf("read-only"), Roles(first, onay));
         Assert.Contains((service, "not_human"), Reasons(first, "keptInConfiguration"));
         Assert.Equal([(twice, "duplicate_configuration"), (twice, "duplicate_configuration")], Reasons(first, "skipped"));
 
@@ -182,17 +202,26 @@ public sealed class IdentityAdoptCommandPostgresTests : IAsyncLifetime
         Assert.Equal("AdminProvisioned", (await db.UserAccounts.SingleAsync(a => a.Id == po, ct)).Source);
         Assert.Equal("read-only", (await db.MembershipGrantRevisions.SingleAsync(g => g.MembershipId == poMembership.Id, ct)).Bundles);
 
-        // Kept entries are listed (configuration-managed lifecycle record) and carry no database grant.
+        // The approval account is database-managed; its appointments are not in the grant (they move to an appointments overlay).
         var onayMembership = await db.AccountMemberships.SingleAsync(m => m.AccountId == onay, ct);
-        Assert.Equal("ConfigurationImport", onayMembership.Source);
-        Assert.False(await db.MembershipGrantRevisions.AnyAsync(g => g.MembershipId == onayMembership.Id, ct));
+        Assert.Equal("AdminProvisioned", onayMembership.Source);
+        Assert.Equal("read-only", (await db.MembershipGrantRevisions.SingleAsync(g => g.MembershipId == onayMembership.Id, ct)).Bundles);
+        // The system administrator switch became the system-admin bundle; the excluded permissions it listed stay individual.
+        var rootGrant = await db.MembershipGrantRevisions.SingleAsync(g => g.MembershipId == AccountMembershipIds.For(tenant, root), ct);
+        Assert.Equal(("system-admin", "uat.release.gate", Poseidon.Domain.MembershipGrantPolicy.Canonical(RootPermissions)),
+            (rootGrant.Bundles, rootGrant.IndividualPermissions, rootGrant.Permissions));
+        // A kept entry is listed (configuration-managed lifecycle record) and carries no database grant.
+        var serviceMembership = await db.AccountMemberships.SingleAsync(m => m.AccountId == service, ct);
+        Assert.Equal("ConfigurationImport", serviceMembership.Source);
+        Assert.False(await db.MembershipGrantRevisions.AnyAsync(g => g.MembershipId == serviceMembership.Id, ct));
         Assert.False(await db.UserAccounts.AnyAsync(a => a.Id == twice, ct));
 
         var audits = await db.AuditEvents.IgnoreQueryFilters().CountAsync(a => a.ActorId == "system:operator-cli", ct);
         Assert.True(audits > 0);
         var second = await Run(connection, json);
         Assert.Empty(Ids(second, "adopted"));
-        Assert.Equal(new[] { admin, po }.Order(), Ids(second, "alreadyAdopted").Order());
+        Assert.Equal(new[] { admin, po, onay, root }.Order(), Ids(second, "alreadyAdopted").Order());
+        Assert.Equal(RoleIdsOf("system-admin"), Roles(second, root));
         Assert.Equal(audits, await db.AuditEvents.IgnoreQueryFilters().CountAsync(a => a.ActorId == "system:operator-cli", ct));
 
         // Identity stays immutable after adoption.

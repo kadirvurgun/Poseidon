@@ -138,12 +138,20 @@ public static class MembershipSession
 //    interactive, IdP-validated sign-in used a single-use token. The database holds Human accounts only, and service
 //    identities have no interactive sign-in (52.02 paragraph:136, 219-221).
 // Both kinds together, several entries, a conflict, an inactive membership or no accepted invitation is not a person.
-// Appointments (decision authorities) stay in the operator configuration; this rule grants none.
+// Appointments (decision authorities) stay operator data (memberships or appointments overlays); this rule grants none.
 internal static class HumanMembership
 {
     internal static Membership? Configured(FederationSettings settings, TrustedActor a)
     {
         var members = settings.Memberships.Where(m => m.TenantId == a.TenantId && m.ActorId == a.Id).Take(2).ToArray();
+        return members.Length == 1 && string.Equals(members[0].ActorKind, "Human", StringComparison.Ordinal) ? members[0] : null;
+    }
+
+    // The single appointment entry of this person (operator membership or appointments overlay, FederationSettings.Appointees).
+    // Appointment readers use it; it says nothing about identity, permissions or being a person (Is).
+    internal static Membership? Appointee(FederationSettings settings, TrustedActor a)
+    {
+        var members = settings.Appointees().Where(m => m.TenantId == a.TenantId && m.ActorId == a.Id).Take(2).ToArray();
         return members.Length == 1 && string.Equals(members[0].ActorKind, "Human", StringComparison.Ordinal) ? members[0] : null;
     }
 

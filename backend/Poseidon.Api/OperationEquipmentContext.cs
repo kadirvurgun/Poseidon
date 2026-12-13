@@ -79,7 +79,7 @@ internal static class OperationEquipmentContext
         void Set(string field, object? value, string hash, DateTimeOffset observed, DateTimeOffset until) {
             var input = policy.Inputs?.SingleOrDefault(i => i.Field == field);
             if (value == null || input?.Basis != "HumanAttested" || !TugOwnedCapacityConsumer.CurrentQualifier(settings, qualification, now, now)) return;
-            until = new[] { until, settings.Memberships.Single(m => m.TenantId == qualification.TenantId && m.ActorId == qualification.ActorId).RegulatoryAuthorities.Single(g => g.Id == qualification.AuthorityId).ValidUntil }.Min();
+            until = new[] { until, settings.Appointees().Single(m => m.TenantId == qualification.TenantId && m.ActorId == qualification.ActorId).RegulatoryAuthorities.Single(g => g.Id == qualification.AuthorityId).ValidUntil }.Min();
             if (input.MaxAgeHours != null) until = new[] { until, observed.AddHours(input.MaxAgeHours.Value) }.Min();
             if (until <= now) return;
             facts[field] = new(ApplicabilityEngine.Fields[field], "Known", JsonSerializer.SerializeToElement(value), "QualifiedOwningDocument", hash, observed, until);
@@ -125,10 +125,10 @@ internal static class OperationEquipmentContext
             Set(field, OperationEquipmentInputs.Map(policy.LiteralBindings, field, raw), hash, observed, expiry);
     }
     internal static bool CurrentVerifier(FederationSettings settings, HumanReviewEvent e, string kind, DateTimeOffset now) {
-        var members = settings.Memberships.Where(m => m.ActorId == e.ActorId && m.TenantId == e.TenantId).ToArray();
+        var members = settings.Appointees().Where(m => m.ActorId == e.ActorId && m.TenantId == e.TenantId).ToArray();
         if (members.Length != 1 || members[0].ActorKind != "Human") return false;
         var m = members[0];
-        if (m.Issuer != settings.Issuer || string.IsNullOrWhiteSpace(m.Subject) || settings.Memberships.Count(x => x.Issuer == m.Issuer && x.Subject == m.Subject) != 1 ||
+        if (m.Issuer != settings.Issuer || string.IsNullOrWhiteSpace(m.Subject) || settings.Appointees().Count(x => x.Issuer == m.Issuer && x.Subject == m.Subject) != 1 ||
             !new[] { "human.verify", "human.review.read", "directory.read", "directory.write", "control.read", "evidence.read", "file.read", "applicability.read", "regulatory.draft.read", "equipment.read" }.All(m.Permissions.Contains) ||
             !(m.TenantWideRead || m.TenantWideManage) || !(m.TenantWideManage || m.VesselGrants?.Any(g => g.VesselId == e.VesselId && g.CanEdit) == true) ||
             kind == "CrewRoleAssessment" && !ComplianceInputContext.CrewPermissions.All(m.Permissions.Contains) ||
