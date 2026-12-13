@@ -7,7 +7,8 @@
       "expired": "Offline pronájem vypršel: pouze čtení. Čekající záznamy zůstávají zachovány; pro zápis se připojte a obnovte.",
       "clock": "Hodiny zařízení se změnily nebo zařízení bylo v režimu spánku: offline zápis je uzavřen až do online obnovení.",
       "notEntitled": "K této akci nemáte oprávnění (poslední synchronizovaná kopie oprávnění: {{at}}).",
-      "none": "Na tomto zařízení není offline kopie oprávnění: offline zápis je uzavřen."
+      "none": "Na tomto zařízení není offline kopie oprávnění: offline zápis je uzavřen.",
+      "closed": "Offline zápis je na tomto zařízení uzavřen (relace odebrána, obnovena jinde nebo zrušena). Pro zápis se připojte a znovu se autorizujte."
     },
     "ShipOpsLifecyclePanel_tsx_copy": {
       "sofTitle": "Finalizace Statement of Facts",
@@ -11996,6 +11997,16 @@
       "deactivateHint": "Neaktivní typ školení se nemaže; záznamy, které používají jeho kód, si jej ponechají.",
       "boundary": "Typ školení není schválený katalog STCW, schválení kurzu ani záznam o absolvování a neříká nic o odborné způsobilosti nebo způsobilosti kohokoli ke službě.",
       "categoryStcw": "STCW"
+    },
+    "OfflineRefusal_tsx_copy": {
+      "title": "Odmítnuto serverem",
+      "outsideLease": "Odmítnuto: tento záznam byl pořízen mimo jakékoli offline oprávnění platné v té době. Nic nebylo použito. Záznam zůstává v tomto zařízení.",
+      "authorityWithdrawn": "Odmítnuto: vaše oprávnění k této akci bylo odebráno. Nic nebylo použito. Záznam zůstává v tomto zařízení.",
+      "keep": "Ponechat v zařízení",
+      "kept": "Ponecháno v tomto zařízení. Nebude automaticky znovu odesláno.",
+      "discard": "Odstranit ze zařízení",
+      "confirm": "Rozumím, že odstranění tento záznam trvale smaže z tohoto zařízení.",
+      "status": "Server záznam odmítl: nic nebylo použito a záznam zůstává v tomto zařízení. Zvolte ponechat, nebo odstranit."
     }
   },
   "pairs": {

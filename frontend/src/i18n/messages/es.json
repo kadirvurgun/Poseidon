@@ -7,7 +7,8 @@
       "expired": "Concesión sin conexión vencida: solo lectura. Los registros pendientes se conservan; conéctese y renueve para escribir.",
       "clock": "El reloj del dispositivo cambió o el dispositivo estuvo en reposo: la escritura sin conexión está cerrada hasta una actualización en línea.",
       "notEntitled": "No está autorizado para esta acción (última copia de autorización sincronizada: {{at}}).",
-      "none": "No hay copia de autorización sin conexión en este dispositivo: la escritura sin conexión está cerrada."
+      "none": "No hay copia de autorización sin conexión en este dispositivo: la escritura sin conexión está cerrada.",
+      "closed": "La escritura sin conexión está cerrada en este dispositivo (sesión retirada, renovada en otro lugar o revocada). Conéctese y vuelva a autorizar para escribir."
     },
     "ShipOpsLifecyclePanel_tsx_copy": {
       "sofTitle": "Finalización del Statement of Facts",
@@ -11996,6 +11997,16 @@
       "deactivateHint": "Un tipo de formación inactivo no se elimina; los registros que usan su código lo conservan.",
       "boundary": "Un tipo de formación no es un catálogo STCW aprobado, ni una homologación de curso, ni un registro de formación completada, y no dice nada sobre la competencia o la aptitud para el servicio de nadie.",
       "categoryStcw": "STCW"
+    },
+    "OfflineRefusal_tsx_copy": {
+      "title": "Rechazado por el servidor",
+      "outsideLease": "Rechazado: este registro se capturó fuera de cualquier autorización sin conexión válida en ese momento. No se aplicó nada. El registro se conserva en este dispositivo.",
+      "authorityWithdrawn": "Rechazado: se retiró su autorización para esta acción. No se aplicó nada. El registro se conserva en este dispositivo.",
+      "keep": "Conservar en el dispositivo",
+      "kept": "Conservado en este dispositivo. No se volverá a enviar automáticamente.",
+      "discard": "Descartar del dispositivo",
+      "confirm": "Entiendo que descartar elimina permanentemente este registro de este dispositivo.",
+      "status": "El servidor rechazó un registro: no se aplicó nada y se conserva en este dispositivo. Elija conservarlo o descartarlo."
     }
   },
   "pairs": {

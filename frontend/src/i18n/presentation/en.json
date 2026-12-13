@@ -220,7 +220,9 @@
    "second_person_required": "This step must be recorded by a different person than the previous step.",
    "transition_evidence_required": "Enter the evidence source locator and a note for this step.",
    "primary_source_required": "Link the primary source text (issuing body, locator) before formal adoption. Without it the record can advance at most to Approved in principle.",
-   "duplicate_imo": "Another vessel already has this IMO number. Check the number or the other vessel's record."
+   "duplicate_imo": "Another vessel already has this IMO number. Check the number or the other vessel's record.",
+   "offline_capture_outside_lease": "The record was captured outside any offline lease that was valid at that time; nothing was applied.",
+   "offline_authority_withdrawn": "Your authority for this offline action was withdrawn; nothing was applied."
   }
  },
  "code": {

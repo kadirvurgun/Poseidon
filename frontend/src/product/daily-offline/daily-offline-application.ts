@@ -8,6 +8,7 @@ import { offlineKeys as exact } from '../offline-capture-contract'
 import type { DailyKind, DailyFields } from '../daily-report-fields'
 import { badDailyOffline as bad, decodeDailyOfflineContext, decodeDailyCapture, decodeDailyOutcome, decodeDailyConflict, utc,
   type DailyOfflineContext, type DailyPending, type DailyConflict, type DailyInventoryItem, type DailyOfflineOutcome } from './daily-offline-contract'
+import { envelopeRefusal, OfflineRefusedError, refusalGuard, type OfflineRefusalCode } from '../offline-refusal'
 import { OfflineLeaseClock, type OfflineLeaseState } from '../offline-lease-clock'
 
 export const dailyCipherContext = (context: DailyOfflineContext, commandId: string) => ({
@@ -92,9 +93,9 @@ export class DailyOfflineApplication {
     } })
     this.requireActive()
   }
-  private async write(id: string, body: string, revision: number | null, outcome?: DailyOfflineOutcome) {
+  private async write(id: string, body: string, revision: number | null, outcome?: DailyOfflineOutcome, refusal?: OfflineRefusalCode) {
     await this.reserve()
-    const sealed = await sealOfflineRecord(crypto, this.keys.key, this.aad(id), new TextEncoder().encode(JSON.stringify({ body, ...(outcome ? { outcome } : {}) })), limits)
+    const sealed = await sealOfflineRecord(crypto, this.keys.key, this.aad(id), new TextEncoder().encode(JSON.stringify({ body, ...(outcome ? { outcome } : {}), ...(refusal ? { refusal } : {}) })), limits)
     this.requireActive(); await this.store.put(id, sealed, revision)
   }
   async captures(): Promise<DailyPending[]> {
@@ -105,9 +106,10 @@ export class DailyOfflineApplication {
       if (row.commandId === this.context.id) continue
       const stored = await this.store.read(row.commandId); if (!stored) continue
       const value: unknown = JSON.parse(new TextDecoder().decode(await openOfflineRecord(crypto, this.keys.key, this.aad(row.commandId), stored.sealed, limits)))
-      if (!exact(value, ['body'], ['outcome']) || typeof value.body !== 'string') return bad()
+      if (!exact(value, ['body'], ['outcome', 'refusal']) || typeof value.body !== 'string') return bad()
+      const refusal = envelopeRefusal(value)
       const command = decodeDailyCapture(JSON.parse(value.body), this.context, row.commandId)
-      values.push({ commandId: row.commandId, revision: row.revision, body: value.body, ...(value.outcome === undefined ? {} : { outcome: decodeDailyOutcome(value.outcome, this.context, command) }) })
+      values.push({ commandId: row.commandId, revision: row.revision, body: value.body, ...(value.outcome === undefined ? {} : { outcome: decodeDailyOutcome(value.outcome, this.context, command) }), ...(refusal ? { refusal } : {}) })
       this.requireActive()
     }
     this.requireActive(); return values
@@ -126,13 +128,15 @@ export class DailyOfflineApplication {
   async replay(capture: DailyPending, signal: AbortSignal) {
     this.requireActive(); const stored = (await this.captures()).find(c => c.commandId === capture.commandId)
     if (!stored || stored.revision !== capture.revision || stored.body !== capture.body) return bad()
+    // OFF-01: a server refusal is terminal on this device; never re-sent, kept until an explicit keep/discard.
+    if (stored.refusal) throw new OfflineRefusedError(stored.refusal)
     const user = await session(signal)
     if (!user.authenticated || user.actorId !== this.context.actorId || user.tenantId !== this.context.tenantId || !user.csrfToken) { this.close(); throw new ApiError(403) }
     const digest = (await hash(stored.body)).toUpperCase(); await this.reserve()
     const signature = base64(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, this.keys.signing.privateKey, new TextEncoder().encode(digest)))
     this.requireActive()
-    const value = decodeDailyOutcome(await request<unknown>(dailyOfflineRoot(this.context.kind, this.context.vesselId, this.context.recordId, `/${this.context.id}/replay`), signal,
-      { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': user.csrfToken, 'Idempotency-Key': stored.commandId, 'X-Offline-Hash': digest, 'X-Offline-Signature': signature }, body: stored.body }), this.context, decodeDailyCapture(JSON.parse(stored.body), this.context, stored.commandId))
+    const value = decodeDailyOutcome(await refusalGuard(stored, () => request<unknown>(dailyOfflineRoot(this.context.kind, this.context.vesselId, this.context.recordId, `/${this.context.id}/replay`), signal,
+      { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': user.csrfToken, 'Idempotency-Key': stored.commandId, 'X-Offline-Hash': digest, 'X-Offline-Signature': signature }, body: stored.body }), refusal => this.write(stored.commandId, stored.body, stored.revision, undefined, refusal)), this.context, decodeDailyCapture(JSON.parse(stored.body), this.context, stored.commandId))
     this.requireActive(); if (signal.aborted) throw new Error('response_withdrawn')
     await this.write(stored.commandId, stored.body, stored.revision, value); return value
   }
@@ -140,7 +144,7 @@ export class DailyOfflineApplication {
   // server's durable outcomes without re-signing or re-sending. Unproven captures stay pending.
   async reconcile(signal: AbortSignal): Promise<ReadonlyMap<string, SyncState>> {
     this.requireActive()
-    const pending = (await this.captures()).filter(row => !row.outcome).slice(0, maxSyncOperations)
+    const pending = (await this.captures()).filter(row => !row.outcome && !row.refusal).slice(0, maxSyncOperations)
     const states = new Map<string, SyncState>()
     if (pending.length === 0) return states
     const domain = `Daily${this.context.kind}` as 'DailyNoon' | 'DailyDeck' | 'DailyEngine'

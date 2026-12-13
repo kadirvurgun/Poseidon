@@ -7,7 +7,8 @@
       "expired": "Offline-käyttöaika päättyi: vain luku. Odottavat tietueet säilyvät; kirjoittaaksesi siirry verkkoon ja uusi.",
       "clock": "Laitteen kello muuttui tai laite oli lepotilassa: offline-kirjoitus on suljettu verkossa tehtävään päivitykseen asti.",
       "notEntitled": "Sinulla ei ole oikeutta tähän toimintoon (viimeksi synkronoitu käyttöoikeuskopio: {{at}}).",
-      "none": "Tällä laitteella ei ole offline-käyttöoikeuskopiota: offline-kirjoitus on suljettu."
+      "none": "Tällä laitteella ei ole offline-käyttöoikeuskopiota: offline-kirjoitus on suljettu.",
+      "closed": "Offline-kirjoitus on suljettu tällä laitteella (istunto peruttu, uusittu muualla tai mitätöity). Siirry verkkoon ja valtuuta uudelleen kirjoittaaksesi."
     },
     "ShipOpsLifecyclePanel_tsx_copy": {
       "sofTitle": "Statement of Factsin viimeistely",
@@ -11996,6 +11997,16 @@
       "deactivateHint": "Käytöstä poistettua koulutustyyppiä ei poisteta; sen koodia käyttävät tietueet säilyttävät sen.",
       "boundary": "Koulutustyyppi ei ole hyväksytty STCW-luettelo, kurssihyväksyntä tai suoritusmerkintä, eikä se kerro kenenkään pätevyydestä tai palveluskelpoisuudesta.",
       "categoryStcw": "STCW"
+    },
+    "OfflineRefusal_tsx_copy": {
+      "title": "Palvelin hylkäsi",
+      "outsideLease": "Hylätty: tämä tietue tallennettiin minkään tuolloin voimassa olleen offline-luvan ulkopuolella. Mitään ei sovellettu. Tietue säilyy tällä laitteella.",
+      "authorityWithdrawn": "Hylätty: oikeutesi tähän toimintoon on peruttu. Mitään ei sovellettu. Tietue säilyy tällä laitteella.",
+      "keep": "Säilytä laitteella",
+      "kept": "Säilytetty tällä laitteella. Sitä ei lähetetä automaattisesti uudelleen.",
+      "discard": "Hylkää laitteelta",
+      "confirm": "Ymmärrän, että hylkääminen poistaa tämän tietueen pysyvästi tältä laitteelta.",
+      "status": "Palvelin hylkäsi tietueen: mitään ei sovellettu ja tietue säilyy tällä laitteella. Valitse säilytä tai hylkää."
     }
   },
   "pairs": {

@@ -7,7 +7,8 @@
       "expired": "Concessione offline scaduta: sola lettura. I record in sospeso vengono conservati; andare online e rinnovare per scrivere.",
       "clock": "L'orologio del dispositivo è cambiato o il dispositivo era in sospensione: la scrittura offline è chiusa fino a un aggiornamento online.",
       "notEntitled": "Non sei autorizzato a questa azione (ultima copia di autorizzazione sincronizzata: {{at}}).",
-      "none": "Nessuna copia di autorizzazione offline su questo dispositivo: la scrittura offline è chiusa."
+      "none": "Nessuna copia di autorizzazione offline su questo dispositivo: la scrittura offline è chiusa.",
+      "closed": "La scrittura offline è chiusa su questo dispositivo (sessione ritirata, rinnovata altrove o revocata). Vai online e autorizza di nuovo per scrivere."
     },
     "ShipOpsLifecyclePanel_tsx_copy": {
       "sofTitle": "Finalizzazione dello Statement of Facts",
@@ -11996,6 +11997,16 @@
       "deactivateHint": "Un tipo di formazione inattivo non viene eliminato; i record che usano il suo codice lo mantengono.",
       "boundary": "Un tipo di formazione non è un catalogo STCW approvato, un'approvazione di corso o un record di completamento, e non dice nulla sulla competenza o sull'idoneità al servizio di nessuno.",
       "categoryStcw": "STCW"
+    },
+    "OfflineRefusal_tsx_copy": {
+      "title": "Rifiutato dal server",
+      "outsideLease": "Rifiutato: questo record è stato acquisito al di fuori di qualsiasi autorizzazione offline valida in quel momento. Non è stato applicato nulla. Il record resta su questo dispositivo.",
+      "authorityWithdrawn": "Rifiutato: la tua autorizzazione per questa azione è stata ritirata. Non è stato applicato nulla. Il record resta su questo dispositivo.",
+      "keep": "Conserva sul dispositivo",
+      "kept": "Conservato su questo dispositivo. Non verrà reinviato automaticamente.",
+      "discard": "Elimina dal dispositivo",
+      "confirm": "Comprendo che l'eliminazione cancella definitivamente questo record da questo dispositivo.",
+      "status": "Il server ha rifiutato un record: non è stato applicato nulla e resta su questo dispositivo. Scegli se conservarlo o eliminarlo."
     }
   },
   "pairs": {

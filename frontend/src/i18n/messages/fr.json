@@ -7,7 +7,8 @@
       "expired": "Bail hors ligne expiré : lecture seule. Les enregistrements en attente sont conservés ; passez en ligne et renouvelez pour écrire.",
       "clock": "L'horloge de l'appareil a changé ou l'appareil était en veille : l'écriture hors ligne est fermée jusqu'à une actualisation en ligne.",
       "notEntitled": "Vous n'êtes pas autorisé à effectuer cette action (dernière copie d'autorisation synchronisée : {{at}}).",
-      "none": "Aucune copie d'autorisation hors ligne sur cet appareil : l'écriture hors ligne est fermée."
+      "none": "Aucune copie d'autorisation hors ligne sur cet appareil : l'écriture hors ligne est fermée.",
+      "closed": "L'écriture hors ligne est fermée sur cet appareil (session retirée, renouvelée ailleurs ou révoquée). Passez en ligne et autorisez à nouveau pour écrire."
     },
     "ShipOpsLifecyclePanel_tsx_copy": {
       "sofTitle": "Finalisation du Statement of Facts",
@@ -11996,6 +11997,16 @@
       "deactivateHint": "Un type de formation inactif n'est pas supprimé ; les enregistrements qui utilisent son code le conservent.",
       "boundary": "Un type de formation n'est ni un catalogue STCW approuvé, ni un agrément de cours, ni un enregistrement de formation suivie, et ne dit rien de la compétence ou de l'aptitude au service de quiconque.",
       "categoryStcw": "STCW"
+    },
+    "OfflineRefusal_tsx_copy": {
+      "title": "Refusé par le serveur",
+      "outsideLease": "Refusé : cet enregistrement a été saisi en dehors de toute autorisation hors ligne valide à ce moment-là. Rien n'a été appliqué. L'enregistrement est conservé sur cet appareil.",
+      "authorityWithdrawn": "Refusé : votre autorisation pour cette action a été retirée. Rien n'a été appliqué. L'enregistrement est conservé sur cet appareil.",
+      "keep": "Conserver sur l'appareil",
+      "kept": "Conservé sur cet appareil. Il ne sera pas renvoyé automatiquement.",
+      "discard": "Supprimer de l'appareil",
+      "confirm": "Je comprends que la suppression efface définitivement cet enregistrement de cet appareil.",
+      "status": "Le serveur a refusé un enregistrement : rien n'a été appliqué et il est conservé sur cet appareil. Choisissez de le conserver ou de le supprimer."
     }
   },
   "pairs": {

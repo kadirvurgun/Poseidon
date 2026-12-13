@@ -8,6 +8,8 @@ import type { CertificateRenewalContent } from './certificate-content'
 import { projectRenewalQueue, RenewalOfflineApplication, type RenewalConflict, type RenewalPending } from './certificate-renewal-offline'
 import { syncPilotJourney, type PilotLedger } from './pilot-offline-journey'
 import { SystemValue } from '../components/CodeLabel'
+import { OfflineRefusedError } from './offline-refusal'
+import { OfflineRefusedRecords, offlineRefusalStatus } from './OfflineRefusalNotice'
 
 export const s10Copy = localizedCopy('S10Wpc_tsx_copy')
 type Copy = (typeof s10Copy)['en']['renewalOffline']
@@ -35,6 +37,7 @@ export function CertificateRenewalOfflinePanel({ vessel, renewal, language, onSy
     try { await action() }
     catch (error) {
       const message = error instanceof Error ? error.message : ''
+      if (error instanceof OfflineRefusedError) { if (handle.current) await refresh(handle.current).catch(() => undefined); setStatus(offlineRefusalStatus(language)); return }
       setStatus(message === 'reauthorization_required_data_retained' ? t.reauthorize : message === 'key_lost_data_retained' ? t.keyLost
         : error && typeof error === 'object' && 'status' in error && (error as { status: number }).status === 403 ? t.unavailable : t.failed)
     } finally { setBusy(false) }
@@ -47,7 +50,7 @@ export function CertificateRenewalOfflinePanel({ vessel, renewal, language, onSy
   const sync = () => app && guard(async () => {
     const c = new AbortController()
     const [result] = await syncPilotJourney([{ flow: 'certificateRenewal', captures: () => app.captures(), replay: row => app.replay(row as RenewalPending, c.signal) }], c.signal, () => navigator.onLine)
-    setLedger(result); await refresh(app); setStatus(result.conflicts > 0 ? t.conflictRecorded : result.pending > 0 ? t.stillPending : t.synced); onSynced?.()
+    setLedger(result); await refresh(app); setStatus(result.refused > 0 ? offlineRefusalStatus(language) : result.conflicts > 0 ? t.conflictRecorded : result.pending > 0 ? t.stillPending : t.synced); onSynced?.()
   })
   const review = (commandId: string) => app && guard(async () => { const c = new AbortController(); setConflict(await app.conflict(commandId, c.signal)) })
   const resolve = (choice: 'keepServer' | 'useCaptured') => app && conflict && guard(async () => {
@@ -73,6 +76,8 @@ export function CertificateRenewalOfflinePanel({ vessel, renewal, language, onSy
         <EnterpriseActions><Button type="submit" disabled={busy}>{t.capture}</Button><Button variant="outline" type="button" disabled={busy || !online || queue.pending === 0} onClick={() => void sync()}>{t.sync}</Button></EnterpriseActions>
       </form>}
       {ledger && <p data-testid="renewal-offline-ledger">{t.ledger.replace('{committed}', String(ledger.committed)).replace('{conflicts}', String(ledger.conflicts)).replace('{pending}', String(ledger.pending)).replace('{lost}', String(ledger.lost))}</p>}
+      <OfflineRefusedRecords rows={rows} language={language} busy={busy} onDiscard={commandId => guard(async () => {
+        const row = rows.find(r => r.commandId === commandId); if (row) { await app.discard(row, true); await refresh(app) } })}/>
       {queue.conflicts.length > 0 && <ul aria-label={t.conflicts}>{queue.conflicts.map(command => <li key={command}><SystemValue value={command.slice(0, 8)}/> <Button variant="outline" disabled={busy || !online} onClick={() => void review(command)}>{t.review}</Button></li>)}</ul>}
       {conflict && <div role="region" aria-label={t.conflictHeading}>
         <h4>{t.conflictHeading}</h4><p>{t.conflictHelp}</p>

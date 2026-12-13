@@ -220,7 +220,9 @@
    "second_person_required": "Tämän vaiheen on tallennettava eri henkilö kuin edellisen vaiheen.",
    "transition_evidence_required": "Anna tälle vaiheelle näytön lähteen viite ja huomautus.",
    "primary_source_required": "Liitä ensisijainen teksti (julkaiseva elin, viite) ennen virallista hyväksyntää. Ilman sitä tietue voi edetä enintään tilaan ”Hyväksytty periaatteessa”.",
-   "duplicate_imo": "Tämä IMO-numero on jo kirjattu toiselle alukselle. Tarkista numero tai toisen aluksen tiedot."
+   "duplicate_imo": "Tämä IMO-numero on jo kirjattu toiselle alukselle. Tarkista numero tai toisen aluksen tiedot.",
+   "offline_capture_outside_lease": "Tietue tallennettiin minkään tuolloin voimassa olleen offline-luvan ulkopuolella; mitään ei sovellettu.",
+   "offline_authority_withdrawn": "Oikeutesi tähän offline-toimintoon on peruttu; mitään ei sovellettu."
   }
  },
  "code": {

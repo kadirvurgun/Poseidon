@@ -8,7 +8,9 @@ import { orderReplayQueue, type SyncState } from './sync-operations';
 import { useEffectEvent, useCallback, useEffect, useRef, useState } from 'react';
 import { ApiError } from './api';
 import { OfflineConflictReview, type OfflineConflictResolution, type OfflineConflictValue } from './OfflineConflictReview';
-import { OfflineAuthorityBadge } from './OfflineAuthorityBadge';
+import { OfflineAuthorityBadge, offlineWritesOpen } from './OfflineAuthorityBadge';
+import { OfflineRefusedError } from './offline-refusal';
+import { OfflineRefusedRecords, offlineRefusalStatus, offlineRefusalTitle } from './OfflineRefusalNotice';
 import { crewOfflineWriteGrants, offlineAuthorityAllows, type OfflineAuthoritySnapshot } from './offline-authority';
 import type { OfflineLeaseState } from './offline-lease-clock';
 import { OfflineApplication, inventory, discardLostCaptures, prepareOfflineShell, type OfflineInventory, type PendingCapture, type OfflineConflictDetail, type OfflineOutcome } from './offline-application';
@@ -22,7 +24,7 @@ export function OfflineApplicationPanel({ vessel, assignment, language, onDirty 
     const app = useRef<OfflineApplication | null>(null), generation = useRef(0), request = useRef<AbortController | null>(null);
     const [contexts, setContexts] = useState<OfflineInventory['items']>([]), [selected, setSelected] = useState('');
     const [active, setActive] = useState(false), [online, setOnline] = useState(navigator.onLine), [busy, setBusy] = useState(false);
-    const [status, setStatus] = useState<'locked' | 'ready' | 'retained' | 'failed' | 'denied' | 'keyLost'>('locked');
+    const [status, setStatus] = useState<'locked' | 'ready' | 'retained' | 'failed' | 'denied' | 'keyLost' | 'refused'>('locked');
     const [captures, setCaptures] = useState<PendingCapture[]>([]), [watch, setWatch] = useState(''), [dirty, setDirty] = useState(false);
     const [snapshot, setSnapshot] = useState<{
         watchGroup: string | null;
@@ -126,6 +128,16 @@ export function OfflineApplicationPanel({ vessel, assignment, language, onDirty 
         catch (error) {
             if (current !== generation.current || controller.signal.aborted)
                 return;
+            if (error instanceof OfflineRefusedError) {
+                // OFF-01: terminal server refusal. Nothing applied; the record stays on the device with its
+                // refusal marker for an explicit keep/discard. Not an unknown outcome and never retried.
+                const value = app.current;
+                try { if (value) setCaptures(await value.captures()); }
+                catch { /* the refused record stays sealed on the device; the list refreshes on next authorization */ }
+                setStatus('refused');
+                setUncertain(false);
+                return;
+            }
             if (error instanceof ApiError && [401, 403, 404].includes(error.status)) {
                 withdraw();
                 setWatch('');
@@ -276,6 +288,8 @@ export function OfflineApplicationPanel({ vessel, assignment, language, onDirty 
     const entitled = live && offlineAuthorityAllows(authorizedContext.authority, crewOfflineWriteGrants);
     const authorityView = { authority: live ? authorizedContext.authority : lastAuthority, lease: leaseState,
         allowed: entitled, remainingMs: live ? leaseRemaining : 0 };
+    // OFF-01 QA: capture needs entitlement AND an active, unexpired lease (closed/expired/clock mismatch block it).
+    const writable = live && offlineWritesOpen(authorityView);
     const before: OfflineConflictValue = conflict?.base.kind === 'known' && typeof conflict.base.text === 'string' ? { kind: 'known', text: conflict.base.text }
         : conflict?.base.kind === 'missing' ? { kind: 'missing' } : conflict?.base.kind === 'withheld' ? { kind: 'withheld' } : { kind: 'unknown' };
     const displayedConflict = conflict ? { ...conflict, fields: conflict.fields.map(field => field.key === 'watch_group' ? { ...field, before } : field) } : null;
@@ -283,12 +297,13 @@ export function OfflineApplicationPanel({ vessel, assignment, language, onDirty 
     const replayOrder = new Map(orderReplayQueue(captures.map(row => {
         const metadata = captureDisplayMetadata(row);
         return { operationId: row.commandId, resourceKey: assignment, capturedAt: metadata?.capturedAt ?? '', outcome: row.outcome ?? null,
-            sync: syncStates.get(row.commandId) ?? null, parentOperationId: metadata?.parentCommandId ?? null };
+            sync: syncStates.get(row.commandId) ?? null, parentOperationId: metadata?.parentCommandId ?? null, refused: !!row.refusal };
     })).map(entry => [entry.op.operationId, entry]));
     return <section className="offline-workspace" aria-label={localizedText(en, "pairs.m_bd180a669347ef89")}>
     <h2>{localizedText(en, "pairs.m_bd180a669347ef89")}</h2>
     <p>{localizedText(en, "pairs.m_9470d5c16338e443")}</p>
-    <p role="status">{status === 'ready' && entitled ? (localizedText(en, "pairs.m_837552dcbf5b818c"))
+    <p role="status">{status === 'ready' && writable ? (localizedText(en, "pairs.m_837552dcbf5b818c"))
+            : status === 'refused' ? offlineRefusalStatus(language)
             : status === 'denied' ? (localizedText(en, "pairs.m_a868e311619c3e44"))
                 : status === 'keyLost' ? (localizedText(en, "pairs.m_628a5203868d75fb"))
                     : status === 'failed' ? (localizedText(en, "pairs.m_1bdf5c0cb043fd87"))
@@ -307,13 +322,13 @@ export function OfflineApplicationPanel({ vessel, assignment, language, onDirty 
       <label>{localizedText(en, "pairs.m_ea6ab47f16ab30fc")}<select value={watch} disabled={busy} onChange={e => { setWatch(e.target.value); setDirty(true); }}>
         <option value="">{localizedText(en, "pairs.m_a5a7675bd7000dbd")}</option>{authorizedContext?.watchGroups.map(v => <option key={v}>{v}</option>)}
       </select></label>
-      <EnterpriseActions aria-label={localizedText(en, "pairs.m_04ba784116a2cf40")}><Button variant="outline" disabled={busy} onClick={() => { setWatch(snapshot.watchGroup ?? ''); setDirty(false); }}>{localizedText(en, "pairs.m_391bd1f8046032b2")}</Button><Button disabled={busy || !entitled} onClick={() => void capture()}>{localizedText(en, "pairs.m_6935dec4c224fffd")}</Button></EnterpriseActions>
+      <EnterpriseActions aria-label={localizedText(en, "pairs.m_04ba784116a2cf40")}><Button variant="outline" disabled={busy} onClick={() => { setWatch(snapshot.watchGroup ?? ''); setDirty(false); }}>{localizedText(en, "pairs.m_391bd1f8046032b2")}</Button><Button disabled={busy || !writable} onClick={() => void capture()}>{localizedText(en, "pairs.m_6935dec4c224fffd")}</Button></EnterpriseActions>
       <OfflineQueueSummary captures={captures} language={language}/><ul className="offline-capture-list" aria-label={localizedText(en, "pairs.m_dccad8ac57ececd7")}>{captures.map((row, index) => { const order = replayOrder.get(row.commandId); return <li key={row.commandId}>
-        {localizedText(en, "pairs.m_78fd146a51f0c965")} {index + 1} · {row.outcome?.result ?? (localizedText(en, "pairs.m_e2f96a34d108961d"))}
+        {localizedText(en, "pairs.m_78fd146a51f0c965")} {index + 1} · {row.outcome?.result ?? (row.refusal ? offlineRefusalTitle(language) : localizedText(en, "pairs.m_e2f96a34d108961d"))}
         <OfflineCaptureMetadata capture={row} language={language}/><EnterpriseActions align="start" aria-label={localizedText(en, "pairs.m_6554165b4d2b56b4")}>
         {order?.state === 'blocked' && <p role="status">{localizedText(en, "pairs.m_e9537921034aa833")}</p>}
-        {order?.state === 'rejected' && <p role="alert">{localizedText(en, "pairs.m_4aff1a1251fdec46")}</p>}
-        <Button variant="outline" disabled={busy || !online || order?.state === 'blocked' || order?.state === 'rejected'} onClick={() => void replay(row)}>{localizedText(en, "pairs.m_e02b437f8d432d05")}</Button>
+        {order?.state === 'rejected' && !row.refusal && <p role="alert">{localizedText(en, "pairs.m_4aff1a1251fdec46")}</p>}
+        <Button variant="outline" disabled={busy || !online || !!row.refusal || order?.state === 'blocked' || order?.state === 'rejected'} onClick={() => void replay(row)}>{localizedText(en, "pairs.m_e02b437f8d432d05")}</Button>
         {row.outcome?.result === 'MaterialConflict' && <Button variant="outline" disabled={busy || !online} onClick={() => void review(row.commandId)}>{localizedText(en, "pairs.m_81941c7b2d89edfc")}</Button>}
         <Button variant="outline" disabled={busy || !confirmDiscard} onClick={() => void run(async (signal, current) => {
                     const value = app.current;
@@ -327,6 +342,15 @@ export function OfflineApplicationPanel({ vessel, assignment, language, onDirty 
                     }
                 })}>{localizedText(en, "pairs.m_63ed17a59e454a9a")}</Button></EnterpriseActions>
       </li>; })}</ul>
+      <OfflineRefusedRecords rows={captures} language={language} busy={busy} onDiscard={commandId => run(async (signal, current) => {
+                const value = app.current, row = captures.find(x => x.commandId === commandId);
+                if (!value || !row)
+                    return;
+                await value.discard(row, true);
+                const rows = await value.captures();
+                if (fresh(current, signal))
+                    setCaptures(rows);
+            })}/>
       <Button variant="outline" disabled={busy || !online} onClick={() => void loadHistory(0)}>{localizedText(en, "pairs.m_85c3e973e82bad0a")}</Button>
       <ul aria-label={localizedText(en, "pairs.m_67a98367864a0460")}>{history.map((o, i) => <li key={o.commandId}>{i + 1} · {o.result} · {o.revision} · {o.receivedAt}{o.parentCommandId ? (localizedText(en, "pairs.m_29690a213331d2e9")) : ''}</li>)}</ul>
       <EnterprisePagination label={localizedText(en, "pairs.m_2464b5f3c1b53ac1")} previous={localizedText(en, "pairs.m_9a38c6be24d2da85")} next={localizedText(en, "pairs.m_98acb984cf8d64d0")} previousDisabled={busy || !online || historyOffset === 0} nextDisabled={busy || !online || !historyMore} onPrevious={() => void loadHistory(Math.max(0, historyOffset - 25))} onNext={() => void loadHistory(historyOffset + 25)}/>

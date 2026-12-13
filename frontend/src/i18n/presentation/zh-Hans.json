@@ -220,7 +220,9 @@
    "second_person_required": "此步骤必须由与上一步不同的人记录。",
    "transition_evidence_required": "请为此步骤输入证据来源位置和一条说明。",
    "primary_source_required": "正式通过前请关联原始文本（发布机构、位置）。否则此记录最多只能推进到“原则上批准”。",
-   "duplicate_imo": "此 IMO 编号已登记在另一艘船上。请核对编号或另一艘船的记录。"
+   "duplicate_imo": "此 IMO 编号已登记在另一艘船上。请核对编号或另一艘船的记录。",
+   "offline_capture_outside_lease": "该记录的采集时间不在当时任何有效的离线授权期内；未应用任何内容。",
+   "offline_authority_withdrawn": "您对此离线操作的权限已被撤回；未应用任何内容。"
   }
  },
  "code": {

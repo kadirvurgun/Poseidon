@@ -6,6 +6,7 @@ import { OfflineEncryptedRecordStore } from './offline-record-store'
 import { offlineKeys as exact, offlineInteger as integer, offlineTime as utc } from './offline-capture-contract'
 import { decodeRenewalContent } from './certificates-api'
 import type { CertificateRenewalContent } from './certificate-content'
+import { envelopeRefusal, OfflineRefusedError, refusalGuard, type OfflineRefusalCode } from './offline-refusal'
 import { OfflineLeaseClock, type OfflineLeaseState } from './offline-lease-clock'
 
 // S10 WP-C DEV-066 (18.01 sheet:Backlog/row:67) pilot offline journey flow 1: certificate renewal draft.
@@ -23,7 +24,7 @@ export type RenewalOfflineContext = { id: string; tenantId: string; actorId: str
   maxRecords: number; maxEncryptedBytes: number; maxDeviceRecords: number; maxDeviceEncryptedBytes: number }
 export type RenewalOfflineOutcome = { commandId: string; result: 'Committed' | 'MaterialConflict' | 'ServerRetained'; renewalId: string; baseVersion: number; serverVersion: number
   revision: number; parentCommandId: string | null; receivedAt: string }
-export type RenewalPending = { commandId: string; revision: number; body: string; outcome?: RenewalOfflineOutcome }
+export type RenewalPending = { commandId: string; revision: number; body: string; outcome?: RenewalOfflineOutcome; refusal?: OfflineRefusalCode }
 export type RenewalConflict = { commandId: string; enrollmentId: string; renewalId: string; currentVersion: number; state: string; base: CertificateRenewalContent
   captured: CertificateRenewalContent; server: CertificateRenewalContent; choices: ('keepServer' | 'useCaptured')[]; resolved: RenewalOfflineOutcome | null }
 
@@ -78,7 +79,9 @@ export function decodeRenewalConflict(v: unknown, c: RenewalOfflineContext, id: 
 export function projectRenewalQueue(rows: readonly RenewalPending[]) {
   const resolved = new Set(rows.flatMap(row => { try { const body = JSON.parse(row.body) as { parentCommandId?: string }
     return row.outcome && row.outcome.result !== 'MaterialConflict' && body.parentCommandId ? [body.parentCommandId] : [] } catch { return [] } }))
-  return { resolved, pending: rows.filter(row => !row.outcome || row.outcome.result === 'MaterialConflict' && !resolved.has(row.commandId)).length,
+  // OFF-01: a refused capture is neither pending nor committed; it waits for an explicit keep/discard.
+  return { resolved, pending: rows.filter(row => !row.outcome && !row.refusal || row.outcome?.result === 'MaterialConflict' && !resolved.has(row.commandId)).length,
+    refused: rows.filter(row => !!row.refusal).map(row => row.commandId),
     conflicts: rows.filter(row => row.outcome?.result === 'MaterialConflict' && !resolved.has(row.commandId)).map(row => row.commandId),
     committed: rows.filter(row => row.outcome && row.outcome.result !== 'MaterialConflict').length }
 }
@@ -142,9 +145,9 @@ export class RenewalOfflineApplication {
     await vault<void>((s, done) => { const q = s.get(this.slot); q.onsuccess = () => { const row = q.result as KeySlot | undefined
       if (!row || row.invocations >= 4096) { s.transaction.abort(); return } s.put({ ...row, invocations: row.invocations + 1 }); done(undefined) } })
   }
-  private async write(id: string, body: string, revision: number | null, outcome?: RenewalOfflineOutcome) {
+  private async write(id: string, body: string, revision: number | null, outcome?: RenewalOfflineOutcome, refusal?: OfflineRefusalCode) {
     await this.reserve()
-    const sealed = await sealOfflineRecord(crypto, this.keys.key, this.aad(id), new TextEncoder().encode(JSON.stringify({ body, ...(outcome ? { outcome } : {}) })), limits)
+    const sealed = await sealOfflineRecord(crypto, this.keys.key, this.aad(id), new TextEncoder().encode(JSON.stringify({ body, ...(outcome ? { outcome } : {}), ...(refusal ? { refusal } : {}) })), limits)
     this.requireActive(); await this.store.put(id, sealed, revision)
   }
   async captures(): Promise<RenewalPending[]> {
@@ -153,9 +156,10 @@ export class RenewalOfflineApplication {
       if (row.commandId === this.context.id) continue
       const stored = await this.store.read(row.commandId); if (!stored) continue
       const value: unknown = JSON.parse(new TextDecoder().decode(await openOfflineRecord(crypto, this.keys.key, this.aad(row.commandId), stored.sealed, limits)))
-      if (!exact(value, ['body'], ['outcome']) || typeof value.body !== 'string') return bad()
+      if (!exact(value, ['body'], ['outcome', 'refusal']) || typeof value.body !== 'string') return bad()
+      const refusal = envelopeRefusal(value)
       const command = decodeRenewalCapture(JSON.parse(value.body), this.context, row.commandId)
-      values.push({ commandId: row.commandId, revision: row.revision, body: value.body, ...(value.outcome === undefined ? {} : { outcome: decodeRenewalOutcome(value.outcome, this.context.renewalId, command) }) })
+      values.push({ commandId: row.commandId, revision: row.revision, body: value.body, ...(value.outcome === undefined ? {} : { outcome: decodeRenewalOutcome(value.outcome, this.context.renewalId, command) }), ...(refusal ? { refusal } : {}) })
     }
     return values
   }
@@ -174,12 +178,14 @@ export class RenewalOfflineApplication {
   async replay(capture: RenewalPending, signal: AbortSignal) {
     this.requireActive(); const stored = (await this.captures()).find(c => c.commandId === capture.commandId)
     if (!stored || stored.revision !== capture.revision || stored.body !== capture.body) return bad()
+    // OFF-01: a server refusal is terminal on this device; never re-sent, kept until an explicit keep/discard.
+    if (stored.refusal) throw new OfflineRefusedError(stored.refusal)
     const user = await session(signal)
     if (!user.authenticated || user.actorId !== this.context.actorId || user.tenantId !== this.context.tenantId || !user.csrfToken) { this.close(); throw new ApiError(403) }
     const bodyDigest = (await hash(stored.body)).toUpperCase(); await this.reserve()
     const signature = base64(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, this.keys.signing.privateKey, new TextEncoder().encode(bodyDigest)))
-    const value = decodeRenewalOutcome(await request<unknown>(renewalOfflineRoot(this.context.vesselId, this.context.renewalId, `/${this.context.id}/replay`), signal,
-      { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': user.csrfToken, 'Idempotency-Key': stored.commandId, 'X-Offline-Hash': bodyDigest, 'X-Offline-Signature': signature }, body: stored.body }),
+    const value = decodeRenewalOutcome(await refusalGuard(stored, () => request<unknown>(renewalOfflineRoot(this.context.vesselId, this.context.renewalId, `/${this.context.id}/replay`), signal,
+      { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': user.csrfToken, 'Idempotency-Key': stored.commandId, 'X-Offline-Hash': bodyDigest, 'X-Offline-Signature': signature }, body: stored.body }), refusal => this.write(stored.commandId, stored.body, stored.revision, undefined, refusal)),
       this.context.renewalId, decodeRenewalCapture(JSON.parse(stored.body), this.context, stored.commandId))
     if (signal.aborted) throw new Error('response_withdrawn')
     await this.write(stored.commandId, stored.body, stored.revision, value); return value

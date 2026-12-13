@@ -7,6 +7,8 @@ import { validEvidence, type Evidence, type ExecutionState } from './work-order-
 import { projectWorkOrderQueue, WorkOrderOfflineApplication, type WorkOrderConflict, type WorkOrderPending } from './work-order-offline'
 import { EvidenceEditor, type ExecutionCopy } from './WorkOrderExecutionPanel'
 import { SystemValue } from '../components/CodeLabel'
+import { OfflineRefusedError } from './offline-refusal'
+import { OfflineRefusedRecords, offlineRefusalStatus } from './OfflineRefusalNotice'
 
 // DEV-057 / T-S8-006 offline evidence capture. Captures are sealed into the encrypted device queue
 // BEFORE any network attempt; reconnect first reconciles receipts (DEV-034) and then replays the exact
@@ -29,6 +31,7 @@ export function WorkOrderOfflinePanel({ vessel, workOrder, state, language, t, o
     try { await action() }
     catch (error) {
       const message = error instanceof Error ? error.message : ''
+      if (error instanceof OfflineRefusedError) { if (handle.current) await refresh(handle.current).catch(() => undefined); setStatus(offlineRefusalStatus(language)); return }
       setStatus(message === 'reauthorization_required_data_retained' ? t.offlineReauthorize : message === 'key_lost_data_retained' ? t.offlineKeyLost : t.offlineFailed)
     } finally { setBusy(false) }
   }
@@ -40,8 +43,12 @@ export function WorkOrderOfflinePanel({ vessel, workOrder, state, language, t, o
   const sync = () => app && guard(async () => {
     const c = new AbortController()
     await app.reconcile(c.signal)
-    for (const row of (await app.captures()).filter(r => !r.outcome)) await app.replay(row, c.signal)
-    await refresh(app); setStatus(t.offlineSynced); onSynced?.()
+    // OFF-01: refused records are terminal (never re-sent); a refusal does not stop the other captures.
+    let refused = false
+    for (const row of (await app.captures()).filter(r => !r.outcome && !r.refusal)) {
+      try { await app.replay(row, c.signal) } catch (error) { if (!(error instanceof OfflineRefusedError)) throw error; refused = true }
+    }
+    await refresh(app); setStatus(refused ? offlineRefusalStatus(language) : t.offlineSynced); onSynced?.()
   })
   const review = (commandId: string) => app && guard(async () => { setConflict(await app.conflict(commandId, new AbortController().signal)) })
   const resolve = (choice: 'keepServer' | 'useCaptured') => app && conflict && guard(async () => {
@@ -68,6 +75,8 @@ export function WorkOrderOfflinePanel({ vessel, workOrder, state, language, t, o
       </form>}
       {queue.conflicts.length > 0 && <div role="note"><p>{t.offlineConflictNote} <a href={`/app/offline-conflict-center/${vessel}`}>{t.offlineConflictCenter}</a></p>
         <ul>{queue.conflicts.map(id => <li key={id}><SystemValue value={id.slice(0, 8)}/> <Button type="button" variant="outline" size="sm" disabled={busy || !online} onClick={() => void review(id)}>{t.offlineReview}</Button></li>)}</ul></div>}
+      <OfflineRefusedRecords rows={rows} language={language} busy={busy} onDiscard={commandId => guard(async () => {
+        const row = rows.find(r => r.commandId === commandId); if (row) { await app.discard(row, true); await refresh(app) } })}/>
       {conflict && <section aria-label={t.offlineReview} className="work-order-offline__conflict">
         <p>{t.offlineServerValue}: {conflict.server.readings.map(r => `${r.code}=${r.value}`).join(', ') || '—'}</p>
         <p>{t.offlineCapturedValue}: {conflict.captured.readings.map(r => `${r.code}=${r.value}`).join(', ') || '—'}</p>

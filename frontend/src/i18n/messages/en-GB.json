@@ -7,7 +7,8 @@
       "expired": "Offline lease expired: read only. Pending records are kept; go online and renew to write.",
       "clock": "Device clock changed or the device slept: offline writes are closed until an online refresh.",
       "notEntitled": "You are not authorised for this action (last synchronised authority copy: {{at}}).",
-      "none": "No offline authority copy on this device: offline writes are closed."
+      "none": "No offline authority copy on this device: offline writes are closed.",
+      "closed": "Offline writes are closed on this device (session withdrawn, renewed elsewhere or revoked). Go online and authorize again to write."
     },
     "ShipOpsLifecyclePanel_tsx_copy": {
       "sofTitle": "Statement of Facts finalisation",
@@ -11996,6 +11997,16 @@
       "deactivateHint": "An inactive training type is not deleted; records that use its code keep it.",
       "boundary": "A training type is not an approved STCW catalogue, a course approval or a completion record, and says nothing about anyone's competence or fitness for duty.",
       "categoryStcw": "STCW"
+    },
+    "OfflineRefusal_tsx_copy": {
+      "title": "Refused by the server",
+      "outsideLease": "Refused: this record was captured outside any offline lease that was valid at that time. Nothing was applied. The record is kept on this device.",
+      "authorityWithdrawn": "Refused: your authority for this action was withdrawn. Nothing was applied. The record is kept on this device.",
+      "keep": "Keep on device",
+      "kept": "Kept on this device. It will not be sent again automatically.",
+      "discard": "Discard from device",
+      "confirm": "I understand that discarding permanently deletes this record from this device.",
+      "status": "The server refused a record: nothing was applied and it is kept on this device. Choose to keep or discard it."
     }
   },
   "pairs": {

@@ -7,7 +7,8 @@
       "expired": "Az offline bérlet lejárt: csak olvasás. A függő rekordok megmaradnak; az íráshoz menjen online és újítsa meg.",
       "clock": "Az eszköz órája megváltozott vagy az eszköz alvó módban volt: az offline írás online frissítésig zárva.",
       "notEntitled": "Nincs jogosultsága ehhez a művelethez (utoljára szinkronizált jogosultsági másolat: {{at}}).",
-      "none": "Ezen az eszközön nincs offline jogosultsági másolat: az offline írás zárva."
+      "none": "Ezen az eszközön nincs offline jogosultsági másolat: az offline írás zárva.",
+      "closed": "Az offline írás ezen az eszközön le van zárva (a munkamenet visszavonva, máshol megújítva vagy érvénytelenítve). Az íráshoz lépjen online, és engedélyezzen újra."
     },
     "ShipOpsLifecyclePanel_tsx_copy": {
       "sofTitle": "Statement of Facts véglegesítése",
@@ -11996,6 +11997,16 @@
       "deactivateHint": "Az inaktív képzéstípus nem törlődik; a kódját használó rekordok megtartják.",
       "boundary": "A képzéstípus nem jóváhagyott STCW-katalógus, nem tanfolyam-jóváhagyás és nem teljesítési rekord, és semmit nem mond senki kompetenciájáról vagy szolgálatra való alkalmasságáról.",
       "categoryStcw": "STCW"
+    },
+    "OfflineRefusal_tsx_copy": {
+      "title": "A szerver elutasította",
+      "outsideLease": "Elutasítva: ez a rekord az akkor érvényes offline engedélyek egyikén belül sem készült. Semmi sem lett alkalmazva. A rekord ezen az eszközön marad.",
+      "authorityWithdrawn": "Elutasítva: a jogosultságát ehhez a művelethez visszavonták. Semmi sem lett alkalmazva. A rekord ezen az eszközön marad.",
+      "keep": "Megtartás az eszközön",
+      "kept": "Megtartva ezen az eszközön. Nem lesz automatikusan újraküldve.",
+      "discard": "Törlés az eszközről",
+      "confirm": "Tudomásul veszem, hogy a törlés véglegesen eltávolítja ezt a rekordot erről az eszközről.",
+      "status": "A szerver elutasított egy rekordot: semmi sem lett alkalmazva, és a rekord ezen az eszközön marad. Válassza a megtartást vagy a törlést."
     }
   },
   "pairs": {

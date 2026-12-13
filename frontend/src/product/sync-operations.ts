@@ -65,6 +65,8 @@ export type QueuedOperation = Readonly<{
   outcome?: Readonly<{ result: string }> | null; sync?: SyncState | null
   // Explicit human resolution of a retained conflict (immutable parent lineage).
   parentOperationId?: string | null
+  // OFF-01: terminally refused by the server (outside lease / authority withdrawn); kept on device, never sent.
+  refused?: boolean | null
 }>
 
 export function queueDisplayState(op: QueuedOperation): Exclude<QueueDisplayState, 'blocked'> {
@@ -87,6 +89,8 @@ export function orderReplayQueue<T extends QueuedOperation>(ops: readonly T[]): 
   const blocked = new Set<string>()
   const resolving = new Set(ops.map(op => op.parentOperationId).filter((id): id is string => typeof id === 'string'))
   return sorted.map(op => {
+    // A refused capture can never apply, so it neither blocks a newer capture nor is ever sendable.
+    if (op.refused) return { op, state: 'rejected' as const, sendable: false }
     const state = queueDisplayState(op)
     if (blocked.has(op.resourceKey) && state === 'pending') return { op, state: 'blocked' as const, sendable: false }
     // A conflict whose explicit resolution is queued no longer holds the resource;
@@ -103,7 +107,7 @@ export function orderReplayQueue<T extends QueuedOperation>(ops: readonly T[]): 
 
 // Panel helper: derive ordering inputs from the frozen body without rewriting it.
 // Malformed bodies sort last and stay pending; nothing here supplies replay values.
-export function replayGate(rows: readonly { commandId: string; body: string; outcome?: Readonly<{ result: string }> | null }[],
+export function replayGate(rows: readonly { commandId: string; body: string; outcome?: Readonly<{ result: string }> | null; refusal?: string }[],
   resourceKey: string, states: ReadonlyMap<string, SyncState>): ReadonlyMap<string, { state: QueueDisplayState; sendable: boolean }> {
   const ops = rows.map(row => {
     let capturedAt = '', parentOperationId: string | null = null
@@ -115,7 +119,7 @@ export function replayGate(rows: readonly { commandId: string; body: string; out
         if (isGuid(v.parentCommandId)) parentOperationId = v.parentCommandId
       }
     } catch { /* malformed body: remains pending, ordered last */ }
-    return { operationId: row.commandId, resourceKey, capturedAt, outcome: row.outcome ?? null, sync: states.get(row.commandId) ?? null, parentOperationId }
+    return { operationId: row.commandId, resourceKey, capturedAt, outcome: row.outcome ?? null, sync: states.get(row.commandId) ?? null, parentOperationId, refused: !!row.refusal }
   })
   return new Map(orderReplayQueue(ops).map(entry => [entry.op.operationId, { state: entry.state, sendable: entry.sendable }]))
 }

@@ -220,7 +220,9 @@
    "second_person_required": "Este paso debe registrarlo una persona distinta de la del paso anterior.",
    "transition_evidence_required": "Introduzca la referencia de la fuente de evidencia y una nota para este paso.",
    "primary_source_required": "Vincule el texto primario (organismo emisor, referencia) antes de la adopción formal. Sin él, el registro puede avanzar como máximo hasta «Aprobado en principio».",
-   "duplicate_imo": "Este número OMI ya está registrado en otro buque. Revise el número o el registro del otro buque."
+   "duplicate_imo": "Este número OMI ya está registrado en otro buque. Revise el número o el registro del otro buque.",
+   "offline_capture_outside_lease": "El registro se capturó fuera de cualquier autorización sin conexión válida en ese momento; no se aplicó nada.",
+   "offline_authority_withdrawn": "Se retiró su autorización para esta acción sin conexión; no se aplicó nada."
   }
  },
  "code": {

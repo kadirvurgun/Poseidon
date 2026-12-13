@@ -13,6 +13,8 @@ import {
   type SafetyEvent,
 } from './safety-events-api';
 import { projectSafetyQueue, SafetyEventOfflineApplication, type SafetyPending } from './safety-event-offline';
+import { OfflineRefusedError } from './offline-refusal';
+import { OfflineRefusedRecords, offlineRefusalStatus } from './OfflineRefusalNotice';
 import { useHrData } from './hr-shared';
 import { fieldsCopy, personText, SafetyEventEvidence } from './SafetyEventEvidence';
 import { evidenceApi, type SafetyPerson } from './safety-event-files-api';
@@ -168,7 +170,7 @@ export function SafetyEventsWorkspace() {
             : <EventList t={t} page={page} mine={mine} setMine={setMine} open={id => go({ vessel: route.vessel, event: id })} group={route.group} setGroup={group => go({ vessel: route.vessel, group })}
               create={() => go({ vessel: route.vessel, creating: true })}/>}
         {!event && !route.creating && can.canReport && <FollowUpPanel t={t} csrf={user?.csrfToken ?? null} busy={busy || offline}/>}
-        {!event && can.canReport && <OfflinePanel t={t} vessel={route.vessel} available={can.offline.available} online={!offline} onSynced={() => setReload(n => n + 1)}/>}
+        {!event && can.canReport && <OfflinePanel t={t} language={lang} vessel={route.vessel} available={can.offline.available} online={!offline} onSynced={() => setReload(n => n + 1)}/>}
       </>}
     </main></div>;
 }
@@ -536,7 +538,7 @@ export function FollowUpPanel({ t, csrf, busy }: { t: Copy; csrf: string | null;
   </section>;
 }
 
-function OfflinePanel({ t, vessel, available, online, onSynced }: { t: Copy; vessel: string; available: boolean; online: boolean; onSynced: () => void }) {
+function OfflinePanel({ t, language, vessel, available, online, onSynced }: { t: Copy; language: AppLocale; vessel: string; available: boolean; online: boolean; onSynced: () => void }) {
   const [app, setApp] = useState<SafetyEventOfflineApplication | null>(null), [rows, setRows] = useState<SafetyPending[]>([]), [draft, setDraft] = useState(emptyDraft());
   const [status, setStatus] = useState<string | null>(null), [busy, setBusy] = useState(false); const handle = useRef<SafetyEventOfflineApplication | null>(null);
   useEffect(() => () => handle.current?.close(), []);
@@ -544,6 +546,7 @@ function OfflinePanel({ t, vessel, available, online, onSynced }: { t: Copy; ves
     setBusy(true); setStatus(null);
     try { await action(); } catch (e) {
       const m = e instanceof Error ? e.message : '';
+      if (e instanceof OfflineRefusedError) { if (handle.current) setRows(await handle.current.captures().catch(() => rows)); setStatus(offlineRefusalStatus(language)); return; }
       setStatus(m === 'reauthorization_required_data_retained' ? t.offlineReauthorize : m === 'key_lost_data_retained' ? t.offlineKeyLost : t.offlineFailed);
     } finally { setBusy(false); }
   };
@@ -558,9 +561,15 @@ function OfflinePanel({ t, vessel, available, online, onSynced }: { t: Copy; ves
         <DraftEditor t={t} value={draft} onChange={setDraft} disabled={busy}/>
         <Button type="button" disabled={busy} onClick={() => void guard(async () => { await app.capture(draft); setDraft(emptyDraft()); await refresh(app); setStatus(t.offlineQueued); })}>{t.offlineCapture}</Button>{' '}
         <Button type="button" variant="outline" disabled={busy || !online || queue.pending === 0} onClick={() => void guard(async () => {
-          for (const row of (await app.captures()).filter(r => !r.outcome)) await app.replay(row, new AbortController().signal);
-          await refresh(app); setStatus(t.offlineSynced); onSynced(); })}>{t.offlineSync}</Button>{' '}
+          // OFF-01: refused records are terminal (never re-sent); a refusal does not stop the other captures.
+          let refused = false;
+          for (const row of (await app.captures()).filter(r => !r.outcome && !r.refusal)) {
+            try { await app.replay(row, new AbortController().signal); } catch (error) { if (!(error instanceof OfflineRefusedError)) throw error; refused = true; }
+          }
+          await refresh(app); setStatus(refused ? offlineRefusalStatus(language) : t.offlineSynced); onSynced(); })}>{t.offlineSync}</Button>{' '}
         <Button type="button" variant="ghost" disabled={busy || !online} onClick={() => void guard(async () => { await app.revoke(false, new AbortController().signal); setApp(null); handle.current = null; setStatus(t.offlineRevoked); })}>{t.offlineRevoke}</Button>
+        <OfflineRefusedRecords rows={rows} language={language} busy={busy} onDiscard={commandId => guard(async () => {
+          const row = rows.find(r => r.commandId === commandId); if (row) { await app.discard(row, true); await refresh(app); } })}/>
         {queue.committed.length > 0 && <ul aria-label={t.offlineSynced}>{queue.committed.map(o => <li key={o.commandId}>{o.eventNo}</li>)}</ul>}
       </>}
   </section>;

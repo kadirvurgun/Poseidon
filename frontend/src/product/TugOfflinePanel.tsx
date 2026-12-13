@@ -9,6 +9,8 @@ import { ApiError } from './api';
 import { prepareOfflineShell } from './offline-application';
 import { replayGate, type SyncState } from './sync-operations';
 import { SyncQueueNotice } from './SyncQueueNotice';
+import { OfflineRefusedError } from './offline-refusal';
+import { OfflineRefusedRecords, offlineRefusalStatus, offlineRefusalTitle } from './OfflineRefusalNotice';
 import { TugOfflineApplication, tugOfflineInventory, reportTugLostKey, type TugConflict, type TugPending } from './tug-offline';
 export function TugOfflinePanel({ job, vessel, language, onDirty }: {
     job: string;
@@ -111,6 +113,13 @@ export function TugOfflinePanel({ job, vessel, language, onDirty }: {
         catch (e) {
             if (!current())
                 return;
+            if (e instanceof OfflineRefusedError) {
+                // OFF-01: terminal refusal; nothing applied, record kept on the device for keep/discard.
+                try { const rows = await handle.current?.captures(); if (rows && current()) setPending(rows); }
+                catch { /* stays sealed on the device */ }
+                setState('refused');
+                return;
+            }
             if (e instanceof ApiError && [401, 403, 404].includes(e.status)) {
                 handle.current?.close();
                 handle.current = null;
@@ -180,7 +189,7 @@ export function TugOfflinePanel({ job, vessel, language, onDirty }: {
     return <section className="offline-workspace" aria-label={localizedText(en, "pairs.m_8100a2d4355f0baa")}>
     <h4>{localizedText(en, "pairs.m_8100a2d4355f0baa")}</h4>
     <p>{localizedText(en, "pairs.m_089ef33386621e11")}</p>
-    <p role="status">{state === 'active' ? (localizedText(en, "pairs.m_3966b8b7f23cdc8f")) : state === 'denied' ? (localizedText(en, "pairs.m_19f8e3d65b84d630")) : state === 'uncertain' ? (localizedText(en, "pairs.m_dfc256e5ef9b2f85")) : (localizedText(en, "pairs.m_7720acf50c3752ab"))}</p>
+    <p role="status">{state === 'active' ? (localizedText(en, "pairs.m_3966b8b7f23cdc8f")) : state === 'denied' ? (localizedText(en, "pairs.m_19f8e3d65b84d630")) : state === 'uncertain' ? (localizedText(en, "pairs.m_dfc256e5ef9b2f85")) : state === 'refused' ? offlineRefusalStatus(language) : (localizedText(en, "pairs.m_7720acf50c3752ab"))}</p>
     {!app && <><label>{localizedText(en, "pairs.m_c84a75d3bede4faa")}<select value={enrollment} disabled={busy} onChange={e => setEnrollment(e.target.value)}><option value="">{localizedText(en, "pairs.m_bf4d6b0b74f4a618")}</option>{inventory.filter(e => !e.revokedAt).map(e => <option key={e.id} value={e.id}>{e.id}</option>)}</select></label>
       <Button variant="outline" disabled={busy || !online} onClick={() => void work(authorize)}>{localizedText(en, "pairs.m_7752e7a2d18db075")}</Button>
       {state === 'keyLost' && <><p role="alert">{localizedText(en, "pairs.m_09ab69bab1b56f71")}</p><Button variant="outline" disabled={busy || !online || !enrollment} onClick={() => void work(async (current) => { await reportTugLostKey(job, vessel, enrollment, scope.current.signal); if (current())
@@ -195,8 +204,8 @@ export function TugOfflinePanel({ job, vessel, language, onDirty }: {
         <label>{localizedText(en, "pairs.m_b5896013c8b89991")}<input type="datetime-local" step="1" value={end} onChange={e => { setEnd(e.target.value); setDirty(true); }}/></label></EnterpriseFormGrid>
       <EnterpriseActions aria-label={localizedText(en, "pairs.m_04ba784116a2cf40")}><Button type="submit" disabled={busy}>{localizedText(en, "pairs.m_c06237d67b5bdf8e")}</Button></EnterpriseActions></form>
       {pending.length === 0 && <p>{localizedText(en, "pairs.m_b12762cacd67e426")}</p>}
-      <OfflineQueueSummary captures={pending} language={language}/><ol className="offline-capture-list">{pending.map(p => { const order = replayOrder.get(p.commandId); return <li key={p.commandId}>{p.commandId} · {p.outcome?.result === 'Committed' ? (localizedText(en, "pairs.m_7eec2adba8b1cdfb")) : p.outcome ? (localizedText(en, "pairs.m_7c7b4472a50a0056")) : (localizedText(en, "pairs.m_c85b0869794fddb8"))}
-        <OfflineCaptureMetadata capture={p} language={language}/><SyncQueueNotice state={order?.state} en={en}/><EnterpriseActions align="start" aria-label={localizedText(en, "pairs.m_6554165b4d2b56b4")}><Button variant="outline" disabled={busy || !online || order?.state === 'blocked' || order?.state === 'rejected'} onClick={() => void work(async (current) => { await app.replay(p, scope.current.signal); if (!current())
+      <OfflineQueueSummary captures={pending} language={language}/><ol className="offline-capture-list">{pending.map(p => { const order = replayOrder.get(p.commandId); return <li key={p.commandId}>{p.commandId} · {p.outcome?.result === 'Committed' ? (localizedText(en, "pairs.m_7eec2adba8b1cdfb")) : p.outcome ? (localizedText(en, "pairs.m_7c7b4472a50a0056")) : p.refusal ? offlineRefusalTitle(language) : (localizedText(en, "pairs.m_c85b0869794fddb8"))}
+        <OfflineCaptureMetadata capture={p} language={language}/>{!p.refusal && <SyncQueueNotice state={order?.state} en={en}/>}<EnterpriseActions align="start" aria-label={localizedText(en, "pairs.m_6554165b4d2b56b4")}><Button variant="outline" disabled={busy || !online || !!p.refusal || order?.state === 'blocked' || order?.state === 'rejected'} onClick={() => void work(async (current) => { await app.replay(p, scope.current.signal); if (!current())
                 return; const rows = await app.captures(); if (current()) {
                 setPending(rows);
                 setSyncStates(previous => { const next = new Map(previous); next.delete(p.commandId); return next; });
@@ -205,6 +214,10 @@ export function TugOfflinePanel({ job, vessel, language, onDirty }: {
         {p.outcome?.result === 'MaterialConflict' && <Button variant="outline" disabled={busy} onClick={() => void work(async (current) => { const v = await app.conflict(p.commandId, scope.current.signal); if (current())
                 setConflict(v); })}>{localizedText(en, "pairs.m_72beb0ccb90927ac")}</Button>}</EnterpriseActions>
       </li>; })}</ol>
+      <OfflineRefusedRecords rows={pending} language={language} busy={busy} onDiscard={commandId => work(async (current) => {
+            const row = pending.find(x => x.commandId === commandId); if (!row) return;
+            await app.discard(row, true); const rows = await app.captures(); if (current()) setPending(rows);
+        })}/>
       {conflict && <article aria-label={localizedText(en, "pairs.m_18a5e934d3ff952e")}><p>{localizedText(en, "pairs.m_79776c1186a28b3b")}</p><dl className="offline-window-comparison">{[conflict.base, conflict.captured, conflict.server].map((v, i) => <div key={i}><dt>{[localizedText(language, 'pairs.m_5eb8aabea964097a'), localizedText(language, 'pairs.m_b9441f91545d6179'), presentationLabel(language, 'currentServer')][i]}</dt><dd>{v.plannedStart ?? '—'} / {v.plannedEnd ?? '—'}</dd></div>)}</dl><EnterpriseActions align="start" aria-label={localizedText(en, "pairs.m_3f91f6fcc0796342")}>
         {(['keepServer', 'useCaptured'] as const).filter(c => conflict.choices.includes(c)).map(choice => <Button variant="outline" key={choice} disabled={busy} onClick={() => void work(async (current) => { const rows = await app.capture(choice === 'keepServer' ? conflict.server : conflict.captured, { conflict, choice }); if (current()) {
                 setPending(rows);

@@ -7,7 +7,8 @@
       "expired": "Çevrimdışı kira süresi doldu: yalnız okuma. Bekleyen kayıtlar korunur; yazmak için çevrimiçi olup yenileyin.",
       "clock": "Cihaz saati değişti veya cihaz uyku modundaydı: çevrimiçi yenilemeye kadar çevrimdışı yazma kapalı.",
       "notEntitled": "Bu işlem için yetkiniz yok (son senkron yetki kopyası: {{at}}).",
-      "none": "Bu cihazda çevrimdışı yetki kopyası yok: çevrimdışı yazma kapalı."
+      "none": "Bu cihazda çevrimdışı yetki kopyası yok: çevrimdışı yazma kapalı.",
+      "closed": "Bu cihazda çevrimdışı yazma kapalı (oturum geri çekildi, başka yerde yenilendi veya iptal edildi). Yazmak için çevrimiçi olun ve yeniden yetkilendirin."
     },
     "ShipOpsLifecyclePanel_tsx_copy": {
       "sofTitle": "Statement of Facts kesinleştirme",
@@ -11996,6 +11997,16 @@
       "deactivateHint": "Pasif eğitim tipi silinmez; kodunu kullanan kayıtlar onu korur.",
       "boundary": "Eğitim tipi onaylı bir STCW kataloğu, kurs onayı veya tamamlama kaydı değildir; kimsenin yetkinliği veya göreve uygunluğu hakkında bir şey söylemez.",
       "categoryStcw": "STCW"
+    },
+    "OfflineRefusal_tsx_copy": {
+      "title": "Sunucu tarafından reddedildi",
+      "outsideLease": "Reddedildi: bu kayıt, o anda geçerli hiçbir çevrimdışı kira süresi içinde alınmamış. Hiçbir şey uygulanmadı. Kayıt bu cihazda tutuluyor.",
+      "authorityWithdrawn": "Reddedildi: bu işlem için yetkiniz geri alındı. Hiçbir şey uygulanmadı. Kayıt bu cihazda tutuluyor.",
+      "keep": "Cihazda tut",
+      "kept": "Bu cihazda tutuluyor. Otomatik olarak yeniden gönderilmeyecek.",
+      "discard": "Cihazdan sil",
+      "confirm": "Silmenin bu kaydı bu cihazdan kalıcı olarak kaldıracağını anlıyorum.",
+      "status": "Sunucu bir kaydı reddetti: hiçbir şey uygulanmadı ve kayıt bu cihazda tutuluyor. Tutmayı ya da silmeyi seçin."
     }
   },
   "pairs": {

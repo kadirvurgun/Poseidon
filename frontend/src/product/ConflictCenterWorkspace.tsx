@@ -12,6 +12,8 @@ import { isGuid } from './identifiers'
 import { decodeTodayVessels } from './today-api'
 import { useWorkspaceRevalidation } from './use-workspace-revalidation'
 import { conflictPageSize, loadSyncConflicts, type SyncConflictItem, type SyncConflictPage } from './sync-conflict-center-api'
+import { OfflineRefusedError, type OfflineRefusalCode } from './offline-refusal'
+import { offlineRefusalStatus, offlineRefusalText } from './OfflineRefusalNotice'
 import { classifyReviewFailure, openCrewConflictReview, type ConflictReviewFailure, type ConflictReviewSession, type ResolutionResult } from './conflict-center-resolver'
 import { OfflineConflictReview, type OfflineConflictResolution, type OfflineConflictValue } from './OfflineConflictReview'
 import './offline-enterprise.css'
@@ -142,7 +144,7 @@ function ConflictList({ vessel, language, refresh, online }: { vessel: string; l
 }
 
 type Operation = 'idle' | 'submitting' | 'outcomeUnknown' | 'failed'
-type Receipt = ResolutionResult | { kind: 'discarded' } | { kind: 'serverChanged' }
+type Receipt = ResolutionResult | { kind: 'discarded' } | { kind: 'serverChanged' } | { kind: 'refused'; refusal: OfflineRefusalCode }
 const asValue = (value: { kind: string; text?: string } | undefined): OfflineConflictValue =>
   value?.kind === 'known' && typeof value.text === 'string' ? { kind: 'known', text: value.text } : value?.kind === 'withheld' ? { kind: 'withheld' } : value?.kind === 'missing' ? { kind: 'missing' } : { kind: 'unknown' }
 
@@ -173,6 +175,8 @@ function ConflictReviewPane({ vessel, item, language, online, onClose }: { vesse
       if (error instanceof api.ApiError && error.status === 409 && error.code === 'offline_conflict_changed') {
         setOperation('idle'); setReceipt({ kind: 'serverChanged' }); return
       }
+      // OFF-01 terminal refusal: nothing applied; not an unknown outcome, never re-sent.
+      if (error instanceof OfflineRefusedError) { setOperation('idle'); setReceipt({ kind: 'refused', refusal: error.refusal }); return }
       // Lost response / dropped network after the frozen command was persisted: outcome is UNKNOWN, not failed or saved.
       setOperation(s.pendingResolution ? 'outcomeUnknown' : 'failed')
       if (classifyReviewFailure(error) === 'denied') setState({ failure: 'denied' })
@@ -190,9 +194,10 @@ function ConflictReviewPane({ vessel, item, language, online, onClose }: { vesse
     <h2 id={heading}>{t.reviewHeading}</h2>
     {!supported ? <p role="status">{t.ownerOnly}</p>
       : !state ? <p role="status" aria-live="polite">{t.opening}</p>
-      : state.failure ? <p role="alert">{state.failure === 'otherDevice' ? t.otherDevice : state.failure === 'denied' ? t.reviewDenied : t.reviewError}</p>
+      : state.failure ? <p role="alert">{state.failure === 'otherDevice' ? t.otherDevice : state.failure === 'denied' ? t.reviewDenied : state.failure === 'refused' ? offlineRefusalStatus(language) : t.reviewError}</p>
       : receipt ? <div role="status" aria-live="polite">
           {receipt.kind === 'committed' ? <p>{t.resolved} <SystemValue value={receipt.outcome.commandId}/>. {t.receiptNotApproval}</p>
+            : receipt.kind === 'refused' ? <p role="alert">{offlineRefusalText(receipt.refusal, language)}</p>
             : receipt.kind === 'conflictAgain' ? <p>{t.conflictAgain}</p> : receipt.kind === 'serverChanged' ? <p>{t.serverChanged}</p> : <p>{t.discarded}</p>}
         </div>
       : conflict && <>

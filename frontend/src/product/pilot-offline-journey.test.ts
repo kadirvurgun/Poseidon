@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { classifyPilotReplayFailure, projectPilotRows, syncPilotJourney, type PilotFlow, type PilotFlowAdapter, type PilotOutcome, type PilotRow } from './pilot-offline-journey'
+import { OfflineRefusedError } from './offline-refusal'
 import { AttachmentRetryQueue, attachmentIdempotencyKey, classifyAttachmentFailure, sha256Hex, type AttachmentIntent, type AttachmentTransport, type StagedFile } from './attachment-retry'
 
 // S10 WP-C DEV-066 (18.01 sheet:Backlog/row:67) full pilot offline journey; extends the DEV-038 chaos pack
@@ -65,6 +66,25 @@ describe('DEV-066 pilot offline journey across three flows', () => {
     expect(classifyPilotReplayFailure(Object.assign(new Error(), { status: 503, code: 'offline_retry' }))).toBe('retry')
     expect(classifyPilotReplayFailure(new Error('reauthorization_required_data_retained'))).toBe('reauthorize')
     expect(projectPilotRows('safetyEvent', [{ commandId: 'a', body: 'not-json' }])).toMatchObject({ pending: 1, committed: 0 })
+  })
+  it('OFF-01: a lease/authority refusal is terminal: kept on the device, never re-sent, neither pending nor committed', async () => {
+    const order = new ScriptedFlow('workOrderEvidence'); const refused = order.capture(); order.capture()
+    // The client persists the refusal marker on the sealed record before throwing (see offline-refusal.ts).
+    const replay = order.replay.bind(order); let sent = 0
+    order.replay = async (row: PilotRow) => {
+      sent++
+      if (row.commandId === refused) { order.rows.find(r => r.commandId === refused)!.refusal = 'offline_capture_outside_lease'; throw new OfflineRefusedError('offline_capture_outside_lease') }
+      return replay(row)
+    }
+    const [first] = await syncPilotJourney([order], signal(), () => true)
+    expect(first).toMatchObject({ attempted: 2, committed: 1, pending: 0, refused: 1, lost: 0, retained: 2 }); expect(first.failures.refused).toBe(1)
+    const [second] = await syncPilotJourney([order], signal(), () => true)
+    expect(second).toMatchObject({ attempted: 0, refused: 1, pending: 0, lost: 0 }); expect(sent).toBe(2); expect(order.effects).toBe(1)
+    for (const error of [Object.assign(new Error(), { status: 409, code: 'offline_capture_outside_lease' }), Object.assign(new Error(), { status: 403, code: 'offline_authority_withdrawn' }),
+      new OfflineRefusedError('offline_authority_withdrawn')]) expect(classifyPilotReplayFailure(error)).toBe('refused')
+    // Same codes with another status are not a refusal and never mask a reauthorization need.
+    expect(classifyPilotReplayFailure(Object.assign(new Error(), { status: 403, code: 'offline_capture_outside_lease' }))).toBe('rejected')
+    expect(classifyPilotReplayFailure(Object.assign(new Error(), { status: 401, code: 'unauthenticated' }))).toBe('reauthorize')
   })
 })
 

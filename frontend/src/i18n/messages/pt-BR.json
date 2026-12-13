@@ -7,7 +7,8 @@
       "expired": "Concessão offline expirada: somente leitura. Os registros pendentes são mantidos; fique online e renove para gravar.",
       "clock": "O relógio do dispositivo mudou ou o dispositivo entrou em repouso: a gravação offline fica fechada até uma atualização online.",
       "notEntitled": "Você não tem autorização para esta ação (última cópia de autorização sincronizada: {{at}}).",
-      "none": "Não há cópia de autorização offline neste dispositivo: a gravação offline está fechada."
+      "none": "Não há cópia de autorização offline neste dispositivo: a gravação offline está fechada.",
+      "closed": "A gravação offline está fechada neste dispositivo (sessão retirada, renovada em outro lugar ou revogada). Fique online e autorize novamente para gravar."
     },
     "ShipOpsLifecyclePanel_tsx_copy": {
       "sofTitle": "Finalização do Statement of Facts",
@@ -11996,6 +11997,16 @@
       "deactivateHint": "Um tipo de treinamento inativo não é excluído; os registros que usam o código o mantêm.",
       "boundary": "Um tipo de treinamento não é um catálogo STCW aprovado, uma aprovação de curso ou um registro de conclusão, e não diz nada sobre a competência ou a aptidão para o serviço de ninguém.",
       "categoryStcw": "STCW"
+    },
+    "OfflineRefusal_tsx_copy": {
+      "title": "Recusado pelo servidor",
+      "outsideLease": "Recusado: este registro foi capturado fora de qualquer autorização offline válida naquele momento. Nada foi aplicado. O registro é mantido neste dispositivo.",
+      "authorityWithdrawn": "Recusado: sua autorização para esta ação foi retirada. Nada foi aplicado. O registro é mantido neste dispositivo.",
+      "keep": "Manter no dispositivo",
+      "kept": "Mantido neste dispositivo. Não será reenviado automaticamente.",
+      "discard": "Descartar do dispositivo",
+      "confirm": "Entendo que descartar exclui permanentemente este registro deste dispositivo.",
+      "status": "O servidor recusou um registro: nada foi aplicado e ele é mantido neste dispositivo. Escolha manter ou descartar."
     }
   },
   "pairs": {

@@ -7,7 +7,8 @@
       "expired": "Offline-Lease abgelaufen: nur Lesen. Ausstehende Einträge bleiben erhalten; zum Schreiben online gehen und erneuern.",
       "clock": "Geräteuhr geändert oder Gerät im Ruhezustand: Offline-Schreiben bis zur Online-Aktualisierung gesperrt.",
       "notEntitled": "Sie sind für diese Aktion nicht berechtigt (zuletzt synchronisierte Berechtigungskopie: {{at}}).",
-      "none": "Keine Offline-Berechtigungskopie auf diesem Gerät: Offline-Schreiben ist gesperrt."
+      "none": "Keine Offline-Berechtigungskopie auf diesem Gerät: Offline-Schreiben ist gesperrt.",
+      "closed": "Offline-Schreiben ist auf diesem Gerät geschlossen (Sitzung entzogen, anderswo erneuert oder widerrufen). Gehen Sie online und autorisieren Sie erneut, um zu schreiben."
     },
     "ShipOpsLifecyclePanel_tsx_copy": {
       "sofTitle": "Abschluss des Statement of Facts",
@@ -11996,6 +11997,16 @@
       "deactivateHint": "Eine inaktive Schulungsart wird nicht gelöscht; Datensätze, die ihren Code verwenden, behalten ihn.",
       "boundary": "Eine Schulungsart ist kein genehmigter STCW-Katalog, keine Kurszulassung und kein Abschlussnachweis und sagt nichts über die Kompetenz oder Diensttauglichkeit einer Person aus.",
       "categoryStcw": "STCW"
+    },
+    "OfflineRefusal_tsx_copy": {
+      "title": "Vom Server abgelehnt",
+      "outsideLease": "Abgelehnt: Dieser Datensatz wurde außerhalb jeder damals gültigen Offline-Freigabe erfasst. Nichts wurde übernommen. Der Datensatz bleibt auf diesem Gerät.",
+      "authorityWithdrawn": "Abgelehnt: Ihre Berechtigung für diese Aktion wurde entzogen. Nichts wurde übernommen. Der Datensatz bleibt auf diesem Gerät.",
+      "keep": "Auf dem Gerät behalten",
+      "kept": "Auf diesem Gerät behalten. Er wird nicht automatisch erneut gesendet.",
+      "discard": "Vom Gerät verwerfen",
+      "confirm": "Mir ist bewusst, dass das Verwerfen diesen Datensatz dauerhaft von diesem Gerät löscht.",
+      "status": "Der Server hat einen Datensatz abgelehnt: Nichts wurde übernommen, er bleibt auf diesem Gerät. Wählen Sie Behalten oder Verwerfen."
     }
   },
   "pairs": {

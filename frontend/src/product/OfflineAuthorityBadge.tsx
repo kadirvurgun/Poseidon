@@ -9,8 +9,8 @@ const fill = (template: string, values: Record<string, string>) =>
 
 // OFF-01 shared offline authority state. Writes are presented as open ONLY when a lease is
 // active AND the last synchronized authority copy allows the action. Missing copy, expired
-// lease, clock mismatch and "not entitled" each get an explicit closed-state message; an
-// unknown state is never shown as ready.
+// lease, clock mismatch, a withdrawn/closed device session and "not entitled" each get an explicit
+// closed-state message; an unknown state is never shown as ready. 'none' means there is truly no copy.
 export type OfflineAuthorityView = Readonly<{
   authority: OfflineAuthoritySnapshot | null
   lease: OfflineLeaseState | 'closed' | null
@@ -26,8 +26,9 @@ export function OfflineAuthorityBadge({ view, language }: { view: OfflineAuthori
   const t = copy[language]
   const when = (value: string) => new Date(value).toLocaleString(language)
   const synced = view.authority ? fill(t.synced, { at: when(view.authority.issuedAt) }) : null
-  let state: 'open' | 'expired' | 'clock' | 'notEntitled' | 'none'
-  if (!view.authority || view.lease === null || view.lease === 'closed') state = 'none'
+  let state: 'open' | 'expired' | 'clock' | 'notEntitled' | 'closed' | 'none'
+  if (!view.authority) state = view.lease === 'closed' ? 'closed' : 'none'
+  else if (view.lease === null || view.lease === 'closed') state = 'closed'
   else if (view.lease === 'clock_mismatch') state = 'clock'
   else if (view.lease !== 'active' || view.remainingMs <= 0) state = 'expired'
   else if (!view.allowed) state = 'notEntitled'

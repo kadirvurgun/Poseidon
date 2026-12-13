@@ -220,7 +220,9 @@
    "second_person_required": "Questo passo deve essere registrato da una persona diversa da quella del passo precedente.",
    "transition_evidence_required": "Inserisci il riferimento della fonte di prova e una nota per questo passo.",
    "primary_source_required": "Collega il testo primario (ente emittente, riferimento) prima dell’adozione formale. Senza di esso il record può avanzare al massimo fino ad «Approvato in linea di principio».",
-   "duplicate_imo": "Questo numero IMO è già registrato su un'altra nave. Controllate il numero o la scheda dell'altra nave."
+   "duplicate_imo": "Questo numero IMO è già registrato su un'altra nave. Controllate il numero o la scheda dell'altra nave.",
+   "offline_capture_outside_lease": "Il record è stato acquisito al di fuori di qualsiasi autorizzazione offline valida in quel momento; non è stato applicato nulla.",
+   "offline_authority_withdrawn": "La tua autorizzazione per questa azione offline è stata ritirata; non è stato applicato nulla."
   }
  },
  "code": {

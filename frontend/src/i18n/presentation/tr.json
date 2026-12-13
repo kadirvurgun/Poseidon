@@ -220,7 +220,9 @@
    "second_person_required": "Bu adımı bir önceki adımı kaydedenden farklı bir kişi kaydetmelidir.",
    "transition_evidence_required": "Bu adım için kanıt kaynağı konumunu ve bir not girin.",
    "primary_source_required": "Resmî kabulden önce birincil kaynak metnini (yayımlayan kuruluş, konum) bağlayın. Bu olmadan kayıt en fazla Prensipte onay aşamasına ilerleyebilir.",
-   "duplicate_imo": "Bu IMO numarası başka bir gemide kayıtlı. Numarayı veya diğer geminin kaydını kontrol edin."
+   "duplicate_imo": "Bu IMO numarası başka bir gemide kayıtlı. Numarayı veya diğer geminin kaydını kontrol edin.",
+   "offline_capture_outside_lease": "Kayıt, o anda geçerli hiçbir çevrimdışı kira süresi içinde alınmamış; hiçbir şey uygulanmadı.",
+   "offline_authority_withdrawn": "Bu çevrimdışı işlem için yetkiniz geri alındı; hiçbir şey uygulanmadı."
   }
  },
  "code": {

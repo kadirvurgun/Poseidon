@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from './api'
+import { OfflineRefusedError } from './offline-refusal'
 import { OfflineApplicationPanel } from './OfflineApplicationPanel'
 import { formatInstant } from '../lib/datetime'
 
@@ -259,5 +260,49 @@ describe('OFF-01 offline authority copy and clock sanity in the crew panel', () 
   it('before any authorization no copy is shown as ready', () => {
     render(<OfflineApplicationPanel {...props} />)
     expect(screen.getByText('No offline authority copy on this device: offline writes are closed.')).toHaveAttribute('role', 'alert')
+  })
+})
+
+describe('OFF-01 QA: terminal server refusal and lease-gated capture in the crew panel', () => {
+  it('a refused replay is a terminal refused state with keep/discard, never "outcome unknown", and is not re-sent', async () => {
+    const refused = { ...pending, revision: 2, refusal: 'offline_capture_outside_lease' as const }
+    app.captures.mockResolvedValueOnce([pending]).mockResolvedValue([refused])
+    app.replay.mockRejectedValue(new OfflineRefusedError('offline_capture_outside_lease'))
+    render(<OfflineApplicationPanel {...props} />); await authorize()
+    await userEvent.click(screen.getByRole('button', { name: 'Replay / check original outcome' }))
+    await screen.findByText(/The server refused a record: nothing was applied and it is kept on this device/)
+    expect(screen.queryByText(/Request failed or outcome unknown/)).not.toBeInTheDocument()
+    expect(screen.getByText(/Refused: this record was captured outside any offline lease that was valid at that time/)).toHaveAttribute('role', 'alert')
+    expect(app.close).not.toHaveBeenCalled(); expect(app.discard).not.toHaveBeenCalled()
+    // Replay is closed for the refused record: no retry loop from the UI either.
+    expect(screen.getByRole('button', { name: 'Replay / check original outcome' })).toBeDisabled()
+    expect(app.replay).toHaveBeenCalledOnce()
+    const section = screen.getByTestId('offline-refused-records')
+    await userEvent.click(within(section).getByRole('button', { name: 'Keep on device' }))
+    expect(within(section).getByText('Kept on this device. It will not be sent again automatically.')).toBeVisible()
+    expect(app.discard).not.toHaveBeenCalled()
+    const discard = within(section).getByRole('button', { name: 'Discard from device' })
+    expect(discard).toBeDisabled()
+    await userEvent.click(within(section).getByRole('checkbox', { name: /discarding permanently deletes this record/ }))
+    await userEvent.click(discard)
+    await waitFor(() => expect(app.discard).toHaveBeenCalledWith(refused, true))
+  })
+  it('an authority-withdrawn refusal explains the withdrawn authority and keeps the local store', async () => {
+    const refused = { ...pending, revision: 2, refusal: 'offline_authority_withdrawn' as const }
+    app.captures.mockResolvedValueOnce([pending]).mockResolvedValue([refused])
+    app.replay.mockRejectedValue(new OfflineRefusedError('offline_authority_withdrawn'))
+    render(<OfflineApplicationPanel {...props} />); await authorize()
+    await userEvent.click(screen.getByRole('button', { name: 'Replay / check original outcome' }))
+    await screen.findByText(/Refused: your authority for this action was withdrawn/)
+    expect(screen.queryByText('Current access denied. Local encrypted data retained.')).not.toBeInTheDocument()
+    expect(app.close).not.toHaveBeenCalled(); expect(app.discard).not.toHaveBeenCalled()
+  })
+  it('capture stays closed when the copy is entitled but the lease is not active', async () => {
+    app.leaseState.mockReturnValue('clock_mismatch')
+    render(<OfflineApplicationPanel {...props} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Authorize / renew / recover' }))
+    const capture = await screen.findByRole('button', { name: 'Capture encrypted draft' })
+    expect(capture).toBeDisabled()
+    expect(screen.queryByText('Encrypted capture available for this authorization.')).not.toBeInTheDocument()
   })
 })

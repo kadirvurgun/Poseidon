@@ -7,6 +7,7 @@ import type { OfflineConflict, OfflineConflictResolution } from './OfflineConfli
 import { decodeOfflineCapture, decodeOfflineSnapshot, offlineKeys, offlineOperation as operation, offlineSource as source,
   offlineInteger as integer, offlineTime as time, invalidOffline as bad, type OfflineCaptureBody } from './offline-capture-contract'
 import { OfflineLeaseClock, type OfflineLeaseState } from './offline-lease-clock'
+import { envelopeRefusal, OfflineRefusedError, refusalGuard, type OfflineRefusalCode } from './offline-refusal'
 import { crewOfflineWriteGrants, decodeOfflineAuthority, offlineAuthorityAllows, OfflineAuthorityError, type OfflineAuthoritySnapshot } from './offline-authority'
 
 // Hand-authored transport: locked OpenAPI generation remains deferred to the bundle gate.
@@ -23,7 +24,7 @@ export type OfflineInventory = { items: { id: string; revokedAt: string | null; 
 export type OfflineHistory = { items: OfflineOutcome[]; offset: number; hasMore: boolean }
 export type OfflineConflictDetail = OfflineConflict & { base: { kind: string; text?: string }; currentVersion: number; resolved: OfflineOutcome | null
   resolvedValue?: { kind: string; text?: string } | null; resolutionReason?: string | null; resolvedBy?: string | null }
-export type PendingCapture = { commandId: string; revision: number; body: string; outcome?: OfflineOutcome }
+export type PendingCapture = { commandId: string; revision: number; body: string; outcome?: OfflineOutcome; refusal?: OfflineRefusalCode }
 const limits = { plaintextBytes: 4096, contextBytes: 2048 }
 export async function prepareOfflineShell(signal: AbortSignal) {
   if (!('serviceWorker' in navigator)) throw new Error('offline_restart_unavailable')
@@ -209,9 +210,9 @@ export class OfflineApplication {
       }
     })
   }
-  private async write(commandId: string, body: string, expected: number | null, outcome?: OfflineOutcome) {
+  private async write(commandId: string, body: string, expected: number | null, outcome?: OfflineOutcome, refusal?: OfflineRefusalCode) {
     this.requireActive(); await this.reserve()
-    const sealed = await sealOfflineRecord(crypto, this.key, this.aad(commandId), new TextEncoder().encode(JSON.stringify({ body, outcome })), limits)
+    const sealed = await sealOfflineRecord(crypto, this.key, this.aad(commandId), new TextEncoder().encode(JSON.stringify({ body, outcome, refusal })), limits)
     this.requireActive(); return this.store.put(commandId, sealed, expected)
   }
   async captures(): Promise<PendingCapture[]> {
@@ -223,10 +224,11 @@ export class OfflineApplication {
       const record = await this.store.read(row.commandId); if (!record) continue
       const bytes = await openOfflineRecord(crypto, this.key, this.aad(row.commandId), record.sealed, limits)
       this.requireActive(); const value: unknown = JSON.parse(new TextDecoder().decode(bytes))
-      if (!offlineKeys(value, ['body'], ['outcome']) || typeof value.body !== 'string') return bad()
+      if (!offlineKeys(value, ['body'], ['outcome', 'refusal']) || typeof value.body !== 'string') return bad()
       const body = decodeOfflineCapture(JSON.parse(value.body), row.commandId, this.context)
       const outcome = value.outcome === undefined ? undefined : captureOutcome(value.outcome, body)
-      values.push({ commandId: row.commandId, revision: row.revision, body: value.body, ...(outcome ? { outcome } : {}) })
+      const refusal = envelopeRefusal(value)
+      values.push({ commandId: row.commandId, revision: row.revision, body: value.body, ...(outcome ? { outcome } : {}), ...(refusal ? { refusal } : {}) })
     }
     return values
   }
@@ -260,6 +262,8 @@ export class OfflineApplication {
     // retries. A caller-supplied object cannot widen the supported field contract.
     const stored = (await this.captures()).find(row => row.commandId === capture.commandId)
     if (!stored || stored.revision !== capture.revision || stored.body !== capture.body) return bad()
+    // OFF-01: a server refusal is terminal on this device; never re-sent, kept until an explicit keep/discard.
+    if (stored.refusal) throw new OfflineRefusedError(stored.refusal)
     // Every submission explicitly checks the CURRENT signed session. No background timer retries.
     const user = await session(signal)
     if (!user.authenticated || user.actorId !== this.context.actorId || user.tenantId !== this.context.tenantId) { this.close(); throw new ApiError(403) }
@@ -267,9 +271,9 @@ export class OfflineApplication {
     await this.reserve() // signing invocations share the durable key budget
     const signature = base64(await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, this.signing.privateKey, new TextEncoder().encode(digest)))
     this.requireActive()
-    const result = captureOutcome(await request<unknown>(`${offlineRoot(this.context.vesselId, this.context.assignmentId)}/${this.context.id}/replay`, signal, {
+    const result = captureOutcome(await refusalGuard(stored, () => request<unknown>(`${offlineRoot(this.context.vesselId, this.context.assignmentId)}/${this.context.id}/replay`, signal, {
       method: 'POST', headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': user.csrfToken, 'X-Offline-Hash': digest, 'X-Offline-Signature': signature }, body: capture.body,
-    }), decodeOfflineCapture(JSON.parse(capture.body), capture.commandId, this.context))
+    }), refusal => this.write(capture.commandId, capture.body, capture.revision, undefined, refusal)), decodeOfflineCapture(JSON.parse(capture.body), capture.commandId, this.context))
     this.requireActive(); if (signal.aborted || result.commandId !== capture.commandId) throw new Error('response_withdrawn')
     await this.write(capture.commandId, capture.body, capture.revision, result)
     return result
@@ -280,7 +284,7 @@ export class OfflineApplication {
   // not proven by a receipt stays pending; key/payload mismatches are reported, never saved.
   async reconcile(signal: AbortSignal): Promise<ReadonlyMap<string, SyncState>> {
     this.requireActive()
-    const pending = (await this.captures()).filter(row => !row.outcome).slice(0, maxSyncOperations)
+    const pending = (await this.captures()).filter(row => !row.outcome && !row.refusal).slice(0, maxSyncOperations)
     const states = new Map<string, SyncState>()
     if (pending.length === 0) return states
     const refs = await Promise.all(pending.map(async row => ({ operationId: row.commandId, domain: 'CrewWatchGroup' as const,
