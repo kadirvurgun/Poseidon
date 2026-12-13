@@ -48,3 +48,18 @@ Commit'ler: 458397a2 (backend), 9d14c705 (web); alt-ajan a6b3ba44, dalda birleş
 - Bağımsız QA.
 - RAD-006 kimlik geçmişi (IMO temelli).
 - Yardım ekran görüntüleri yenilenmedi.
+
+## Bağımsız QA (HEAD 0c8a7f0c) ve düzeltmeler — commit 5113ae66
+| # | Bulgu | Karar |
+|---|---|---|
+| 1 (engelleyici) | `duplicate_imo` denetim izin listesinde yoktu; 409 yerine 503 dönüyordu | **Düzeltildi.** Kod kaydedildi. Yeni statik test, denetim yazan yerel `Fail(status, "code")` yardımcılarını tarıyor. Test MD-04'te de kayıtsız `transition_not_allowed` buldu (ekipman yaşam döngüsü 409 → 503); o da kaydedildi |
+| 2 (orta) | Düzenleme sayfasında temel bilgiler kaydedilince dizin düzenleyicisinin sürümü eskiyordu; iki formun kirli bayrağı ortaktı | **Düzeltildi.** Sürüm, alanlar sıfırlanmadan sessizce yenileniyor. Her formun kendi kirli bayrağı var |
+| 3 | Tekrarlı IMO kontrolü kiracı genelinde yapılıyor; görünmeyen bir gemide aynı IMO'nun kayıtlı olduğu anlaşılabiliyor (hangi gemi olduğu anlaşılmıyor) | **Kabul.** Bir IMO numarası tek gemiyi tanımlar; yalnız kiracı içi |
+| 4 | Değişmeyen kayıt, denetimde IMO değişikliği olarak görünüyordu | **Düzeltildi.** Yalnız değeri değişen alanlar listeleniyor |
+| 5 | Sondaki satır sonu veya sekme bağlama limanını reddediyordu | **Düzeltildi** (sunucu ve istemci) |
+| 6 | İstemci `ß`'yi `SS`'ye çeviriyordu | **Düzeltildi.** Yalnız ASCII büyütülüyor; sunucu gibi reddediyor |
+| 7–8 | Bilgi notları | Kod değişikliği yok |
+
+Doğrulama (gerçek): Persistence `ApiSecurityAuditLiteralCode` + `ControlledDocumentSecurityCode` 7/7. Yeni test düzeltmeden önce kırmızıydı (`EquipmentLifecycleEndpoints.cs: transition_not_allowed`). Domain `VesselRegistryParticularsPolicyTests` 36/36. API `EndpointProfileRegistry` + `S1AuditedWriteArchitecture` 7/7. tsc ve eslint temiz. vitest VesselRegistry 15/15.
+
+Test boşluğu: düzenleme sayfasında önce temel bilgileri, ardından dizin bilgilerini kaydeden bir web testi yok.
