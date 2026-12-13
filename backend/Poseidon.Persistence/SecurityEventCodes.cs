@@ -108,6 +108,8 @@ public static class SecurityEventCodes
         "duplicate_imo",
         // MD-04 equipment lifecycle: a refused state transition (found 13.12.2026 by the local Fail helper scan; was a 503).
         "transition_not_allowed",
+        // MD-03 training types: the code of a referenced type cannot change (text references would break).
+        "code_in_use",
         "Unauthenticated", "acknowledgment_role_required", "assignment_policy_denied", "attestation_authority_changed",
         "attestation_policy_mismatch", "authoritative_evaluation_unavailable", "catalog_authority_changed", "catalog_version_reused",
         "catalog_incomplete", "invalid_transition", "command_outcome_withheld",
