@@ -306,6 +306,18 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             return new(renewalOutcome.VesselId,renewalOutcome.RenewalId,"CertificateRenewalOfflineOutcome",null,renewalOutcome.Revision,
                 Fields(Field("Binding",null,"OwnerReference"),Field("Outcome",null,Closed(renewalOutcome.Result,CertificateRenewalOfflineStorage.Results)),
                     Field("ReasonCode",null,renewalOutcome.ParentCommandId==null?null:renewalOutcome.Result=="ServerRetained"?"CURRENT_SERVER_RETAINED":"INPUT_CORRECTED")));
+        // OFF-05: permit-to-work offline lineage; closed codes only, protected draft/measurement values withheld.
+        if(entry.Entity is PermitToWorkOfflineEnrollment ptwEnrollment)
+            return new(ptwEnrollment.VesselId,ptwEnrollment.Id,"PermitToWorkOfflineEnrollment",null,null,
+                Fields(Field("Binding",entry.State==EntityState.Added?null:"OwnerReference","OwnerReference")));
+        if(entry.Entity is PermitToWorkOfflineLifecycle ptwLifecycle)
+            return new(ptwLifecycle.VesselId,ptwLifecycle.EnrollmentId,"PermitToWorkOfflineLifecycle",null,null,
+                Fields(Field("Binding",null,"OwnerReference"),Field("Lifecycle",null,Closed(ptwLifecycle.Action,PermitToWorkOfflineStorage.LifecycleActions))));
+        if(entry.Entity is PermitToWorkOfflineOutcome ptwOutcome)
+            return new(ptwOutcome.VesselId,ptwOutcome.PermitId,"PermitToWorkOfflineOutcome",null,ptwOutcome.Revision,
+                Fields(Field("Binding",null,"OwnerReference"),Field("Operation",null,Closed(ptwOutcome.Operation,Poseidon.Domain.PermitToWorkOfflineRules.Operations)),
+                    Field("Outcome",null,Closed(ptwOutcome.Result,Poseidon.Domain.PermitToWorkOfflineRules.Results)),
+                    Field("ReasonCode",null,ptwOutcome.ParentCommandId==null?null:ptwOutcome.Result=="ServerRetained"?"CURRENT_SERVER_RETAINED":"INPUT_CORRECTED")));
         if(entry.Entity is CriticalSpare spare)
             return new(spare.VesselId,spare.Id,"CriticalSpare",entry.State==EntityState.Added?null:(long?)entry.Property("Revision").OriginalValue,spare.Revision,
                 Fields(Field("Revision",entry.State==EntityState.Added?null:Number((long)entry.Property("Revision").OriginalValue!),Number(spare.Revision)),Field("Binding",null,"OwnerReference")));
@@ -1317,9 +1329,11 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             WorkPermitIsolation x => new(x.VesselId, x.PermitId, "WorkPermitIsolation",
                 entry.State == EntityState.Added ? null : PermitRevision(x)?.Before, PermitRevision(x)?.After, Fields(
                 Field("State", BeforeState("State", Poseidon.Domain.PermitToWorkPolicy.IsolationStates), Closed(x.State, Poseidon.Domain.PermitToWorkPolicy.IsolationStates)),
-                Field("Description", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
+                Field("Description", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"),
+                Field("Provenance", null, x.CapturedOffline ? "CapturedOfflineUnverified" : "Online"))),
             WorkPermitGasReading x => new(x.VesselId, x.PermitId, "WorkPermitGasReading", null, null, Fields(
-                Field("Result", null, Closed(x.Result, Poseidon.Domain.PermitToWorkPolicy.GasResults)), Field("Values", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
+                Field("Result", null, Closed(x.Result, Poseidon.Domain.PermitToWorkPolicy.GasResults)), Field("Values", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"),
+                Field("Provenance", null, x.CapturedOffline ? "CapturedOfflineUnverified" : "Online"))),
             // SIMOPS review record (50.01 Rev3 paragraphs 176-177, 831-838): closed state/decision codes, revisions and the frozen membership hash
             // only. Coordination text, measures and reasons are never copied.
             SimopsReview x => new(x.VesselId, x.Id, "SimopsReview", Before("Revision"), x.Revision, Fields(

@@ -77,6 +77,8 @@ public static class SecurityEventCodes
         "AuditPackRead", "AuditPackCommand", "DataTrustRead", "AssuranceRead", "AssuranceCommand",
         // S10 WP-C DEV-066 certificate renewal offline draft capture.
         "CertificateRenewalOfflineRead", "CertificateRenewalOfflineRequest",
+        // OFF-05 (RAD-001-AC2) permit-to-work offline draft / measurement capture.
+        "PermitToWorkOfflineRead", "PermitToWorkOfflineRequest",
         // S11 WP-A DEV-069 / DEV-070.
         "ImportProvenanceRead", "ImportReconciliationRead", "ImportReconciliationCommand",
         // S11 WP-B DEV-072.
@@ -190,6 +192,8 @@ public static class SecurityEventCodes
         "diff_changed", "media_type_unavailable", "pack_scope_empty",
         // S10 WP-B DEV-092.
         "offline_snapshot_unavailable",
+        // OFF-05 (RAD-001-AC2): offline permit create on an existing id; offline capture on a permit state that admits no offline write.
+        "offline_permit_exists", "permit_state_locked", "offline_predecessor_pending",
         // S11 WP-A DEV-069 / DEV-070.
         "invalid_decision", "invalid_exception", "invalid_sample", "reconciliation_superseded", "reconciliation_stale", "reconciliation_open_items",
         "reconciliation_exceptions_required", "reconciliation_batch_unavailable", "data_owner_authority_required",

@@ -69,6 +69,9 @@ public sealed class WorkPermitIsolation : ITenantEntity
     public DateTimeOffset? VerifiedAt { get; set; }
     public Guid? RemovedBy { get; set; }
     public DateTimeOffset? RemovedAt { get; set; }
+    // OFF-05: added from an offline capture (PermitToWorkOfflineRules.Isolation). Stored, never verified by itself:
+    // the point stays PLANNED until a person applies and another verifies it online.
+    public bool CapturedOffline { get; set; }
     public uint Version { get; set; }
 }
 public sealed class WorkPermitGasReading : ITenantEntity
@@ -89,6 +92,9 @@ public sealed class WorkPermitGasReading : ITenantEntity
     public Guid? RuleId { get; set; }
     public long? RuleRevision { get; set; }
     public string Result { get; set; } = "NO_LIMITS";
+    // OFF-05: measured and captured without a connection ("captured offline, not verified"). Never gate evidence:
+    // the permit gate and stage read only online readings; verification stays an online human action (§7.6).
+    public bool CapturedOffline { get; set; }
     public Guid ActorId { get; set; }
     public DateTimeOffset RecordedAt { get; set; }
 }
@@ -239,7 +245,7 @@ internal static class PermitToWorkStorage
             (e.Property("VesselId").IsModified || e.Property("PermitNo").IsModified || (long)e.Property("Revision").CurrentValue! != (long)e.Property("Revision").OriginalValue! + 1))))
             throw new InvalidOperationException("A permit stays with its vessel and number; add one revision instead of changing or deleting.");
         if (changes.Any(e => e.Entity is WorkPermitIsolation && (e.State == EntityState.Deleted || e.State == EntityState.Modified &&
-            e.Properties.Any(p => p.IsModified && p.OriginalValue != null && p.Metadata.Name is "PermitId" or "VesselId" or "Description" or "Method" or "AssetId" or "AddedBy" or "AppliedBy" or "AppliedAt" or "VerifiedBy" or "VerifiedAt" or "RemovedBy" or "RemovedAt"))))
+            (e.Property("CapturedOffline").IsModified || e.Properties.Any(p => p.IsModified && p.OriginalValue != null && p.Metadata.Name is "PermitId" or "VesselId" or "Description" or "Method" or "AssetId" or "AddedBy" or "AppliedBy" or "AppliedAt" or "VerifiedBy" or "VerifiedAt" or "RemovedBy" or "RemovedAt")))))
             throw new InvalidOperationException("An isolation point records who applied, verified and removed it once; it is never rewritten or deleted.");
         if (changes.Any(e => e.Entity is SimopsReviewEvent && e.State != EntityState.Added))
             throw new InvalidOperationException("SIMOPS review events are append-only.");
