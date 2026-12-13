@@ -39,7 +39,8 @@ public sealed partial class DirectoryWorkspaceTests
     public async Task Provider_administration_requires_identity_provider_manage_and_never_returns_secrets()
     {
         var idp = new ExternalIdentityProtocolTests.FakeIdp();
-        var google = new { kind = "Google", code = "GOOGLE", displayName = "Google", enabled = true, clientId = "client-1", clientSecret = "synthetic-secret-value" };
+        var clientSecret = SyntheticSecret.New();
+        var google = new { kind = "Google", code = "GOOGLE", displayName = "Google", enabled = true, clientId = "client-1", clientSecret };
         await using (var denied = ExternalIdentityHost(idp, providerAdmin: false))
         {
             using var admin = await Member(denied, "synthetic");
@@ -62,7 +63,7 @@ public sealed partial class DirectoryWorkspaceTests
         using var created = await SendJson(manager, HttpMethod.Post, "/api/v1/identity/providers", google);
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         var raw = await created.Content.ReadAsStringAsync(Ct);
-        Assert.DoesNotContain("synthetic-secret-value", raw);
+        Assert.DoesNotContain(clientSecret, raw);
         var dto = JsonSerializer.Deserialize<IdentityProviderDto>(raw, new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
         Assert.True(dto.SecretSet);
         Assert.Equal("https://accounts.google.com", dto.Authority);
@@ -98,7 +99,7 @@ public sealed partial class DirectoryWorkspaceTests
         await using var host = ExternalIdentityHost(idp, providerAdmin: true);
         using var manager = await Member(host, "synthetic");
         using var created = await SendJson(manager, HttpMethod.Post, "/api/v1/identity/providers",
-            new { kind = "Oidc", code = "FAKE", displayName = "Fake IdP", enabled = true, authority = "https://idp.test", clientId = "client-1", clientSecret = "synthetic-secret" });
+            new { kind = "Oidc", code = "FAKE", displayName = "Fake IdP", enabled = true, authority = "https://idp.test", clientId = "client-1", clientSecret = SyntheticSecret.New() });
         Assert.Equal(HttpStatusCode.Created, created.StatusCode);
         var provider = (await created.Content.ReadFromJsonAsync<IdentityProviderDto>(Ct))!;
         var options = (await host.CreateClient(new() { BaseAddress = new("https://localhost") }).GetFromJsonAsync<SignInOptionsDto>(

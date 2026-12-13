@@ -151,7 +151,7 @@ public static class PendingSignInCookie
     public const int MaxAttempts = 5;
     public const string StageMfa = "mfa";
     public const string StageEnroll = "mfa_enroll";
-    public const string StageChangePassword = "change_password";
+    public const string StageChangeCredential = "change_password";
 
     public static void Write(HttpContext h, IdentitySecrets secrets, PendingSignIn state)
     {
@@ -189,7 +189,7 @@ public static class LocalSignInFlow
     public static Step Next(IdentityPolicySettings policy, Facts f, DateTimeOffset now)
     {
         if (f.MustChangePassword || LocalIdentityPolicy.PasswordExpired(f.PasswordChangedAt, policy, now))
-            return new(PendingSignInCookie.StageChangePassword, []);
+            return new(PendingSignInCookie.StageChangeCredential, []);
         return SecondFactor(policy, f);
     }
 

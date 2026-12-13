@@ -636,19 +636,19 @@ class MailSecretTests(HomeTest):
         line = (self.home / 'secrets/mail.env').read_text(encoding='utf-8').strip()
         name, value = line.split('=', 1)
         self.assertEqual(name, 'MP_UI_AUTH')
-        user, password = value.split(':', 1)
+        user, secret = value.split(':', 1)
         self.assertEqual(user, 'uat')
-        self.assertGreaterEqual(len(password), 24)
-        return password
+        self.assertGreaterEqual(len(secret), 24)
+        return secret
 
     def test_mail_secrets_is_created_once_and_shown_once(self):
         first, calls = self.run_mail(tty=True)
-        password = self.password()
+        issued = self.password()
         self.assertIn('https://uat.example.com/mail/', first)
-        self.assertIn(password, first)
+        self.assertIn(issued, first)
         again, calls2 = self.run_mail(tty=True)
-        self.assertEqual(self.password(), password, 'an existing login is never replaced')
-        self.assertNotIn(password, again)
+        self.assertEqual(self.password(), issued, 'an existing login is never replaced')
+        self.assertNotIn(issued, again)
         self.assertEqual(again.strip(), 'mail login present')
         self.assertEqual(calls + calls2, [], 'creating the file needs no container')
         if os.name != 'nt':

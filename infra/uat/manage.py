@@ -744,14 +744,14 @@ def mail_secrets(args=None) -> None:
         os.chmod(path, 0o600)
         print('mail login present')
         return
-    password = secrets.token_urlsafe(18)
-    write_private(path, f'MP_UI_AUTH={MAIL_UI_USER}:{password}\n', overwrite=rotate)
+    mailbox_secret = secrets.token_urlsafe(18)
+    write_private(path, f'MP_UI_AUTH={MAIL_UI_USER}:{mailbox_secret}\n', overwrite=rotate)
     close_directories()
     if rotate:
         compose('up', '-d', '--force-recreate', '--no-deps', 'mailpit')
     print(f'mailbox (SYNTHETIC UAT, every mail is caught here): https://{domain()}/mail/ user {MAIL_UI_USER}')
     if sys.stdout.isatty():
-        print(f'mailbox password (shown once): {password}')
+        print(f'mailbox password (shown once): {mailbox_secret}')
     else:
         print('mailbox password: not shown in a log; read it on the host from secrets/mail.env')
 

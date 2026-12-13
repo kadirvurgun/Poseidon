@@ -9,6 +9,7 @@ import { ProviderForm } from './admin/ProvidersTab'
 import { identityAdminCopy } from './admin/admin-shared'
 import { decodePolicy, decodeProviders, defaultPolicy, validatePolicy, type Provider } from './identity-admin-api'
 import type { IdentitySession } from './identity-http'
+import { syntheticSecret } from '../test-secrets'
 
 // IDENTITY-LOCAL-01 WP-E identity administration UI. Mocked API only (synthetic ids, no credential or secret value exists).
 const actorId = '44444444-4444-4444-8444-444444444444', otherId = '99999999-9999-4999-8999-999999999999', tenantId = '55555555-5555-4555-8555-555555555555'
@@ -218,10 +219,11 @@ it('a new Google provider prefills the authority and sends the typed secret once
   expect(screen.getByLabelText(t.authority)).toHaveValue('https://login.microsoftonline.com/tenant-a/v2.0')
   await userEvent.type(screen.getByLabelText(t.code), 'ms')
   await userEvent.type(screen.getByLabelText(t.providerDisplayName), 'Microsoft')
-  await userEvent.type(screen.getByLabelText(t.clientSecretLabel), 'synthetic-secret')
+  const clientSecret = syntheticSecret()
+  await userEvent.type(screen.getByLabelText(t.clientSecretLabel), clientSecret)
   await userEvent.click(screen.getByRole('button', { name: 'Save' }))
   await waitFor(() => expect(posts).toHaveLength(1))
   expect(posts[0].url).toBe('/api/v1/identity/providers')
-  expect(posts[0].body).toMatchObject({ kind: 'Microsoft', code: 'MS', clientSecret: 'synthetic-secret', directoryTenant: 'tenant-a' })
+  expect(posts[0].body).toMatchObject({ kind: 'Microsoft', code: 'MS', clientSecret, directoryTenant: 'tenant-a' })
   expect(screen.getByLabelText(t.clientSecretLabel)).toHaveValue('')
 })
