@@ -23,12 +23,14 @@ public sealed record PermitToWorkOfflineGas([property: JsonRequired] Guid Id, [p
 public sealed record PermitToWorkOfflineIsolation([property: JsonRequired] Guid PointId, [property: JsonRequired] string Description, [property: JsonRequired] string Method, Guid? AssetId)
 { public override string ToString() => nameof(PermitToWorkOfflineIsolation); }
 // BaseVersion/BaseRevision = the permit head the device last read (0/0 for a create). A resolution (ParentCommandId) carries no
-// values: the captured values are taken from the recorded conflict, never re-sent.
+// values: the captured values are taken from the recorded conflict, never re-sent. PredecessorCommandId chains several offline
+// captures of one permit made against the same read: the later capture's base is the committed outcome of its predecessor
+// (409 offline_predecessor_pending until that predecessor is recorded; a conflicted predecessor makes this one a conflict too).
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record PermitToWorkOfflineCapture(Guid CommandId, Guid PermitId, Guid KeyId, Guid DeviceId, string PolicyVersion, string PolicyDigest, string SourceVersion,
     string Operation, uint BaseVersion, long BaseRevision, DateTimeOffset CapturedAt, int OffsetMinutes, string? PermitNo = null, PermitContent? Content = null,
     PermitToWorkOfflineGas? Gas = null, PermitToWorkOfflineIsolation? Isolation = null, Guid? ParentCommandId = null, uint? ExpectedServerVersion = null,
-    string? Choice = null, string? ReasonCode = null)
+    string? Choice = null, string? ReasonCode = null, Guid? PredecessorCommandId = null)
 { public override string ToString() => nameof(PermitToWorkOfflineCapture); }
 // State = the permit workflow state after the replay (never changed by it; DRAFT for a created permit).
 public sealed record PermitToWorkOfflineResult(Guid CommandId, string Operation, string Result, Guid PermitId, uint BaseVersion, uint ServerVersion, long Revision, string State,
@@ -263,6 +265,8 @@ public static class PermitToWorkOfflineEndpoints
     // The closed shape of each offline operation; a resolution carries no values.
     private static bool ValidShape(PermitToWorkOfflineCapture c)
     {
+        if (c.PredecessorCommandId != null && (c.ParentCommandId != null || c.Operation == PermitToWorkOfflineRules.Create || c.PredecessorCommandId == Guid.Empty ||
+            c.PredecessorCommandId == c.CommandId)) return false;
         if (c.ParentCommandId != null)
             return c.Operation != PermitToWorkOfflineRules.Create && Exactly(c, false, false, false, false) && c.ExpectedServerVersion is > 0 && c.BaseVersion == c.ExpectedServerVersion &&
                 PermitToWorkOfflineRules.ValidChoice(c.Choice, c.ReasonCode);
@@ -329,6 +333,7 @@ public static class PermitToWorkOfflineEndpoints
         }
         var head = await db.WorkPermits.SingleOrDefaultAsync(r => r.Id == capture.PermitId && r.VesselId == e.VesselId, ct);
         PermitToWorkOfflinePrivate values; PermitToWorkOfflineOutcome? parent = null; var operation = capture.Operation;
+        uint baseVersion = capture.BaseVersion; var baseRevision = capture.BaseRevision;
         if (capture.Operation == PermitToWorkOfflineRules.Create)
         {
             // A create never conflicts: an existing id is refused (the device keeps its capture for an explicit decision).
@@ -340,10 +345,19 @@ public static class PermitToWorkOfflineEndpoints
             if (head == null) return await Fail(h, 404, "resource_unavailable");
             if (capture.ParentCommandId == null)
             {
+                if (capture.PredecessorCommandId is { } prior)
+                {
+                    // Chained capture: its effective base is what its predecessor left on the server.
+                    var prev = await Outcomes(db, e).AsNoTracking().SingleOrDefaultAsync(o => o.CommandId == prior, ct);
+                    if (prev == null) return await Fail(h, 409, "offline_predecessor_pending");
+                    if (prev.PermitId != capture.PermitId || prev.CapturedAt > capture.CapturedAt.ToUniversalTime() ||
+                        prev.Operation != PermitToWorkOfflineRules.Create && prev.BaseVersion != capture.BaseVersion) return await Fail(h, 400, "invalid_offline_command");
+                    (baseVersion, baseRevision) = prev.Result == PermitToWorkOfflineRules.Committed ? (prev.ServerVersion, prev.Revision) : (0u, capture.BaseRevision);
+                }
                 // The base the device edited must be a real revision of this permit (its content is kept for the conflict view).
                 var baseRow = await db.WorkPermitEvents.AsNoTracking().Where(x => x.PermitId == head.Id && x.VesselId == e.VesselId && x.Revision == capture.BaseRevision)
                     .Select(x => x.ContentJson).SingleOrDefaultAsync(ct);
-                if (baseRow == null || capture.BaseRevision > head.Revision || head.Version == capture.BaseVersion && head.Revision != capture.BaseRevision) return await Fail(h, 409, "offline_conflict_changed");
+                if (baseRow == null || capture.BaseRevision > head.Revision || head.Version == baseVersion && head.Revision != baseRevision) return await Fail(h, 409, "offline_conflict_changed");
                 values = new(operation, capture.BaseRevision, PermitToWorkEndpoints.Content(baseRow), capture.Content, PermitToWorkEndpoints.Content(head.ContentJson), capture.Gas, capture.Isolation);
             }
             else
@@ -358,7 +372,7 @@ public static class PermitToWorkOfflineEndpoints
         }
         var before = head?.State;
         var result = operation == PermitToWorkOfflineRules.Create ? PermitToWorkOfflineRules.Committed
-            : PermitToWorkOfflineRules.Result(capture.ParentCommandId != null, capture.Choice, capture.BaseVersion, head!.Version);
+            : PermitToWorkOfflineRules.Result(capture.ParentCommandId != null, capture.Choice, baseVersion, head!.Version);
         uint serverVersion = head?.Version ?? 0; long revision = head?.Revision ?? 0; var state = before ?? PermitToWorkPolicy.Draft;
         if (result == PermitToWorkOfflineRules.Committed)
         {

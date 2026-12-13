@@ -89,12 +89,14 @@ public sealed partial class DirectoryWorkspaceTests
         var edit = PermitCaptured(e, PermitToWorkOfflineRules.Edit, permit, clock.Current, read.Version, read.Revision) with { Content = read.Content with { Location = "FICTIONAL engine room" } };
         var edited = await PermitOutcome(await DeliverPermit(c, e, edit));
         Assert.Equal((PermitToWorkOfflineRules.Committed, PermitToWorkPolicy.Draft), (edited.Result, edited.State));
-        var gas = PermitCaptured(e, PermitToWorkOfflineRules.Gas, permit, clock.Current, edited.ServerVersion, edited.Revision) with {
+        // Later captures against the same read chain on their predecessor instead of conflicting with it.
+        var gas = PermitCaptured(e, PermitToWorkOfflineRules.Gas, permit, clock.Current, read.Version, read.Revision) with { PredecessorCommandId = edit.CommandId,
             Gas = new(Guid.NewGuid(), clock.Current.AddMinutes(-2), "FICTIONAL tank top", 20.9m, 0m, 0m, 0m, "FICTIONAL meter", DateOnly.FromDateTime(clock.Current.UtcDateTime).AddDays(30)) };
-        var measured = await PermitOutcome(await DeliverPermit(c, e, gas));
-        var isolation = PermitCaptured(e, PermitToWorkOfflineRules.Isolation, permit, clock.Current, measured.ServerVersion, measured.Revision) with {
+        var isolation = PermitCaptured(e, PermitToWorkOfflineRules.Isolation, permit, clock.Current, read.Version, read.Revision) with { PredecessorCommandId = gas.CommandId,
             Isolation = new(Guid.NewGuid(), "FICTIONAL breaker 3", "FICTIONAL lock 12", null) };
-        await PermitOutcome(await DeliverPermit(c, e, isolation));
+        await AssertCode(await DeliverPermit(c, e, isolation), HttpStatusCode.Conflict, "offline_predecessor_pending");
+        Assert.Equal(PermitToWorkOfflineRules.Committed, (await PermitOutcome(await DeliverPermit(c, e, gas))).Result);
+        Assert.Equal(PermitToWorkOfflineRules.Committed, (await PermitOutcome(await DeliverPermit(c, e, isolation))).Result);
         var after = await PermitRead(c, permit);
         Assert.Equal("DRAFT", after.State);
         Assert.True(Assert.Single(after.GasReadings).CapturedOffline);
