@@ -525,6 +525,10 @@ seeded: each of them is a record of a person. `CompanyRuleFixtures` adds one una
 criteria, anonymous sending allowed) and `RISK_REVIEW_INTERVAL` (hot work and enclosed space 180 days, maintenance 365 days); nothing can be
 evaluated and no review date exists until a second account approves them. Add-missing only.
 
+`CompanyRuleFixtures` also adds one unapproved FICTIONAL `CYBER_INVENTORY_RULE` draft (QA RAD-005 m1/m2) with a title and a basis only: no age limit
+for the last check of a digital system and no allowed dotted software version. No number of days is invented; until the company enters its own and a
+second account approves it, no inventory entry is old and a four-part dotted version stays refused as a network address. Add-missing only.
+
 ## HR-PARTIAL-SCREENS — position catalog, training plan item, qualification review (`hr.PositionDefinitions`, `hr.TrainingPlanItems`, `hr.QualificationReviews`), opt-in
 
 `HrTalentFixtures` is loaded only with `--demo-fixtures`. Per seeded tenant it adds one FICTIONAL catalog position `FIC-DECK-RATING` (Active,

@@ -73708,6 +73708,27 @@
             "items": {
               "type": "string"
             }
+          },
+          "inventoryRule": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CompanyRuleRefDto"
+              }
+            ]
+          },
+          "verificationMaxAgeDays": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "dottedVersionsAllowed": {
+            "type": "boolean",
+            "default": false
           }
         }
       },

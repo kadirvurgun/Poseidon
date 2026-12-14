@@ -112,6 +112,8 @@ public static class CompanyRuleFixtures
         CompanyRulePolicy.RiskReview => CompanyRuleContent.Empty with { Title = "FICTIONAL risk review intervals", Basis = Basis, Items =
             [new("HOT", "FICTIONAL hot work review", "HOT_WORK", null, null, IntervalDays: 180), new("ENCLOSED", "FICTIONAL enclosed space review", "ENCLOSED_SPACE", null, null, IntervalDays: 180),
              new("MAINT", "FICTIONAL maintenance review", "MAINTENANCE", null, null, IntervalDays: 365)] },
+        // QA RAD-005 m1/m2: a draft with no age limit and no allowed case. No day count is invented; the company enters its own and another person approves it.
+        CompanyRulePolicy.CyberInventory => CompanyRuleContent.Empty with { Title = "FICTIONAL cyber inventory rule", Basis = Basis },
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
 

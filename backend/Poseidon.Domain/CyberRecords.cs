@@ -38,6 +38,13 @@ public static partial class CyberTextPolicy
         return null;
     }
 
+    // QA RAD-005 m1: a company whose approved CYBER_INVENTORY_RULE allows DOTTED_SOFTWARE_VERSION may record a four-part version ("2.1.0.4") in the
+    // software version field. Only a bare dotted quad is let through; a prefix ("10.0.0.0/24"), IPv6, MAC, port, secret or exploit text is refused as
+    // before, and every other field keeps the full network check.
+    public static string? VersionRefusal(string? version, bool dottedAllowed) => Refusal(dottedAllowed && version != null ? DottedQuad().Replace(version, "v") : version);
+
+    [GeneratedRegex(@"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.]*\d)(?!\s*/)", RegexOptions.CultureInvariant, 250)]
+    private static partial Regex DottedQuad();
     [GeneratedRegex(@"(?:\b(?:passwords?|passwd|pwd|passphrase|pin ?code|api[ _-]?key|access[ _-]?key|client[ _-]?secret|secret|token)\b|\b(?:parola|şifre|sifre|gizli anahtar)(?:sı|si|mız|miz)?\b)\s*(?:[:=]|is\b|->)\s*\S|\bbearer\s+\S{12,}|://[^/\s:@]+:[^/\s@]+@",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, 250)]
     private static partial Regex SecretForm();
@@ -74,7 +81,16 @@ public static class CyberAssetPolicy
     public static readonly string[] Reviews = [ReviewRequired, DeclaredComplete];
     // QA RAD-005 M1: the source (L45) names type approvals and the maker/model of each device; an undeclared one is UNKNOWN, not "complete".
     public static readonly string[] InventoryFields = ["deviceClass", "itOt", "criticality", "manufacturer", "model", "softwareVersion", "typeApproval", "connectionState", "lastVerifiedOn"];
-    public static string[] InventoryGaps(CyberAssetContent c)
+    // QA RAD-005 m2: the last check is older than the company's approved limit (CYBER_INVENTORY_RULE). Without an approved limit no check is old.
+    public const string LastVerifiedStale = "lastVerifiedStale";
+    public static readonly string[] InventoryGapCodes = [.. InventoryFields, LastVerifiedStale];
+    // The company's inventory rule as the inventory reads it. Null content: no approved rule, so no age limit and no dotted versions.
+    public sealed record InventoryRule(int? MaxAgeDays, bool DottedVersions);
+    public static InventoryRule Rule(CompanyRuleContent? approved) => approved == null ? new(null, false) :
+        new(approved.Items.FirstOrDefault(i => i.Area == CompanyRulePolicy.VerificationMaxAge)?.IntervalDays, approved.AcceptableAreas.Contains(CompanyRulePolicy.DottedVersions));
+    // Older than the limit: more than maxAgeDays whole days before today. A day exactly maxAgeDays ago still counts.
+    public static bool Stale(DateOnly? lastVerifiedOn, int? maxAgeDays, DateOnly today) => lastVerifiedOn is { } day && maxAgeDays is { } days && day.AddDays(days) < today;
+    public static string[] InventoryGaps(CyberAssetContent c, int? maxAgeDays = null, DateOnly? today = null)
     {
         var gaps = new List<string>();
         if (c.DeviceClass == null) gaps.Add("deviceClass");
@@ -86,9 +102,10 @@ public static class CyberAssetPolicy
         if (string.IsNullOrWhiteSpace(c.TypeApproval)) gaps.Add("typeApproval");
         if (c.ConnectionState == null) gaps.Add("connectionState");
         if (c.LastVerifiedOn == null) gaps.Add("lastVerifiedOn");
+        else if (today is { } now && Stale(c.LastVerifiedOn, maxAgeDays, now)) gaps.Add(LastVerifiedStale);
         return [.. gaps];
     }
-    public static string InventoryReview(CyberAssetContent c) => InventoryGaps(c).Length == 0 ? DeclaredComplete : ReviewRequired;
+    public static string InventoryReview(CyberAssetContent c, int? maxAgeDays = null, DateOnly? today = null) => InventoryGaps(c, maxAgeDays, today).Length == 0 ? DeclaredComplete : ReviewRequired;
     // The RAD-005 fields are valid: closed choices, a day that is not after today and no future check.
     public static bool ValidInventory(CyberAssetContent c, DateOnly today) => (c.DeviceClass == null || DeviceClasses.Contains(c.DeviceClass)) &&
         (c.ConnectionState == null || ConnectionStates.Contains(c.ConnectionState)) && (c.LastVerifiedOn == null || c.LastVerifiedOn <= today && c.LastVerifiedOn >= new DateOnly(1990, 1, 1));

@@ -40,9 +40,11 @@ public static class CompanyRulePolicy
         // PTW (50.01 Rev3 paragraph 152, N20, N31, PF02): the work types and the gas thresholds/retest interval are the company's, never a product default.
         PtwWorkTypes = "PTW_WORK_TYPES", PtwGasLimits = "PTW_GAS_LIMITS",
         // v6 IDEA-01..07 and RISK-06/07: the sources name no scoring criteria, anonymity rule or review interval; the company writes them.
-        IdeaMethod = "IDEA_EVALUATION_METHOD", RiskReview = "RISK_REVIEW_INTERVAL";
+        IdeaMethod = "IDEA_EVALUATION_METHOD", RiskReview = "RISK_REVIEW_INTERVAL",
+        // QA RAD-005 m1/m2: the source names no age for the last check of a digital system and no exception for dotted firmware versions; the company sets both.
+        CyberInventory = "CYBER_INVENTORY_RULE";
     public static readonly string[] Kinds = [MocImpact, Arrival, VoyageClosure, Review, Mandate, Independence, Cargo, Culture, Value, Copilot, Reporting, Ports, Suppliers,
-        CyberSeverity, CyberResponse, CyberClosure, CyberControls, CrewHandover, Certificates, Evidence, Drills, TugClosure, RecordCodes, LoadLineMethods, PtwWorkTypes, PtwGasLimits, IdeaMethod, RiskReview];
+        CyberSeverity, CyberResponse, CyberClosure, CyberControls, CrewHandover, Certificates, Evidence, Drills, TugClosure, RecordCodes, LoadLineMethods, PtwWorkTypes, PtwGasLimits, IdeaMethod, RiskReview, CyberInventory];
     // Lists of the company: a code and a name per entry, no question and no answer.
     // 62.01 paragraph:340 and 2461-2467: a draft is compared only under an approved method; the source names its shape but no approved method, so the company lists the ones it approved.
     public static bool IsList(string kind) => kind is Ports or Suppliers or CyberControls or Certificates or Evidence or RecordCodes or LoadLineMethods or PtwWorkTypes;
@@ -86,25 +88,29 @@ public static class CompanyRulePolicy
     public const string AllVessels = "ALL_VESSELS", Ships = "SHIPS", Tugs = "TUGS";
     public static readonly string[] CertificateAreas = [AllVessels, Ships, Tugs];
     public const int MaxObjectiveMinutes = 365 * 24 * 60;
+    // CYBER_INVENTORY_RULE: at most one item, the largest age in days of the last check of a digital system; and, as an allowed case, four-part dotted
+    // software versions ("2.1.0.4") in the software version field only. No item: no age limit. Nothing listed: dotted versions stay refused.
+    public const string VerificationMaxAge = "VERIFICATION_MAX_AGE", DottedVersions = "DOTTED_SOFTWARE_VERSION";
+    public static readonly string[] InventoryAreas = [VerificationMaxAge], InventoryAllowed = [DottedVersions];
 
     // The areas an item of this kind may name. Null: the kind has no areas.
     public static string[]? Areas(string kind) => kind switch { MocImpact => MocAreas, Arrival => ArrivalComponents, Cargo => CargoAreas, Culture => SafetyCulturePolicy.Measures, Value => CustomerValuePolicy.Measures, Reporting => ReportingAreas,
         CyberSeverity => SeverityAreas, CyberResponse => ResponseAreas, CyberClosure => ClosureAreas, CyberControls => ControlAreas, Certificates => CertificateAreas, Drills => SafetyRecordPolicy.Scenarios,
         // The source names no codes of the record books (62.02 paragraph:286-306): the company writes the ones of its books.
-        RecordCodes => ShipRecordPolicy.Books, PtwGasLimits => PermitToWorkPolicy.GasLimitAreas, RiskReview => RiskPolicy.WorkTypes, _ => null };
+        RecordCodes => ShipRecordPolicy.Books, PtwGasLimits => PermitToWorkPolicy.GasLimitAreas, RiskReview => RiskPolicy.WorkTypes, CyberInventory => InventoryAreas, _ => null };
     // What may be listed as covered: components a Master may accept, forms of cargo, counted kinds of reports, or record groups the assistant may use.
     public static string[] Covered(string kind) => kind switch { Arrival => ArrivalComponents, Cargo => CargoForms, Culture => SafetyCulturePolicy.Categories, Copilot => CopilotPolicy.Groups,
         // Systems of these levels need a restore test; sources an approver may accept as unknown.
         CyberControls => SeverityAreas, CrewHandover => CrewSources,
         // Whether an idea may be sent without the name of its submitter being shown.
-        IdeaMethod => IdeaPolicy.Covered, _ => [] };
+        IdeaMethod => IdeaPolicy.Covered, CyberInventory => InventoryAllowed, _ => [] };
     // Inputs of a review, papers a ready cargo needs, or the answer services the company allows.
     public static string[] Inputs(string kind) => kind switch { Review => ManagementReviewPolicy.InputKinds, Cargo => CargoCasePolicy.Purposes, Copilot => CopilotPolicy.Providers, _ => [] };
     public static string[] ApprovalsOf(string kind) => kind switch { Mandate => Approvals, Cargo => CargoApprovals, CyberResponse => ResponseApprovals, CyberClosure => ClosureApprovals, _ => [] };
     private static bool HasItems(string kind) => kind is MocImpact or Arrival or VoyageClosure or Review or Cargo or Culture or Value or Reporting or CyberSeverity or CyberResponse or CyberClosure or CrewHandover or Drills or TugClosure or PtwGasLimits or IdeaMethod or RiskReview || IsList(kind);
     private static bool Measured(string kind) => kind is Culture or Value;
     // Texts, definitions and list entries are no questions: nobody answers them, so none of them is required.
-    private static bool Asked(string kind) => kind != Review && kind != Reporting && kind != CyberSeverity && kind != Drills && kind != PtwGasLimits && kind != IdeaMethod && kind != RiskReview && !Measured(kind) && !IsList(kind);
+    private static bool Asked(string kind) => kind != Review && kind != Reporting && kind != CyberSeverity && kind != Drills && kind != PtwGasLimits && kind != IdeaMethod && kind != RiskReview && kind != CyberInventory && !Measured(kind) && !IsList(kind);
     private static bool MayNotApply(string kind) => kind is Arrival or VoyageClosure or Cargo or CyberResponse or CyberClosure or CrewHandover or TugClosure;
     private static bool Minimum(string kind, int value) => kind switch { Review or Value => value is >= 1 and <= ManagementReviewPolicy.MaxPeople, Culture => value is >= SafetyCulturePolicy.MinimumGroup and <= ManagementReviewPolicy.MaxPeople, _ => false };
     private static bool Validity(string kind, int value) => value >= 5 && value <= (kind switch { Arrival => MaxValidityMinutes, Cargo or CyberResponse or CyberClosure or CrewHandover => MaxCargoValidityMinutes, _ => 0 });
@@ -117,9 +123,9 @@ public static class CompanyRulePolicy
 
     public static bool ValidDraft(string kind, CompanyRuleContent? c) => Kinds.Contains(kind) && c is { Items: not null, AcceptableAreas: not null, RequiredInputs: not null, Mandates: not null } &&
         (c.Title == null || RiskPolicy.TextShort(c.Title)) && (c.Basis == null || RiskPolicy.TextLong(c.Basis)) &&
-        c.Items.Length <= (IsList(kind) ? MaxListItems : HasItems(kind) ? MaxItems : 0) && c.Items.All(i => i != null && ManagementReviewPolicy.Key(i.Key) && (i.Text == null || RiskPolicy.TextShort(i.Text)) &&
+        c.Items.Length <= (IsList(kind) ? MaxListItems : HasItems(kind) ? MaxItems : kind == CyberInventory ? 1 : 0) && c.Items.All(i => i != null && ManagementReviewPolicy.Key(i.Key) && (i.Text == null || RiskPolicy.TextShort(i.Text)) &&
             (i.Area == null || Areas(kind)?.Contains(i.Area) == true) && (i.AllowNotApplicable == null || MayNotApply(kind)) && (i.Required == null || Asked(kind)) && (i.Control == null || kind == Evidence && RiskPolicy.TextShort(i.Control)) &&
-            (i.IntervalDays == null || kind is Drills or RiskReview && i.IntervalDays is >= 1 and <= MaxIntervalDays) &&
+            (i.IntervalDays == null || kind is Drills or RiskReview or CyberInventory && i.IntervalDays is >= 1 and <= MaxIntervalDays) &&
             (kind != PtwGasLimits || i.Text == null || PermitToWorkPolicy.Decimal(i.Text, out _))) && Unique(c.Items.Select(i => i.Key)) &&
         c.AcceptableAreas.Length <= Covered(kind).Length && c.AcceptableAreas.All(Covered(kind).Contains) && Unique(c.AcceptableAreas) &&
         (c.ValidityMinutes == null || Validity(kind, c.ValidityMinutes.Value)) && (c.RequireDeparture == null || kind == VoyageClosure) &&
@@ -138,7 +144,7 @@ public static class CompanyRulePolicy
         if (c.Title == null) missing.Add("title");
         if (c.Basis == null) missing.Add("basis");
         if (HasItems(kind) && c.Items.Length == 0) missing.Add("items");
-        if (c.Items.Any(i => i.Text == null || kind == Evidence && i.Control == null || Areas(kind) != null && i.Area == null || Asked(kind) && i.Required == null || MayNotApply(kind) && i.AllowNotApplicable == null || kind is Drills or RiskReview && i.IntervalDays == null)) missing.Add("item_incomplete");
+        if (c.Items.Any(i => i.Text == null || kind == Evidence && i.Control == null || Areas(kind) != null && i.Area == null || Asked(kind) && i.Required == null || MayNotApply(kind) && i.AllowNotApplicable == null || kind is Drills or RiskReview or CyberInventory && i.IntervalDays == null)) missing.Add("item_incomplete");
         if (Asked(kind) && c.Items.Length > 0 && c.Items.All(i => i.Required != true)) missing.Add("required_item");
         if (kind == MocImpact && MocAreas.Any(a => c.Items.All(i => i.Area != a))) missing.Add("areas");
         if (kind == Arrival && ArrivalAreas.Any(a => c.Items.All(i => i.Area != a))) missing.Add("areas");
