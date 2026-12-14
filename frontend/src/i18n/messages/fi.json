@@ -7622,7 +7622,13 @@
       "serverDefaultNamed": "Server default ({{model}})",
       "modelUnavailable": "no longer offered by the server",
       "modelHint": "Only the models of the answer service configured on this server can be chosen. Without a choice the server default answers.",
-      "noModels": "The answer service of this server has no models to choose from. The server default is used."
+      "noModels": "The answer service of this server has no models to choose from. The server default is used.",
+      "kind_CYBER_INVENTORY_RULE": "Kyberinventaarion sääntö",
+      "ar_VERIFICATION_MAX_AGE": "Viimeisen tarkastuksen enimmäisikä",
+      "ar_DOTTED_SOFTWARE_VERSION": "Nelijakoiset pisteelliset ohjelmistoversiot (esim. 2.1.0.4)",
+      "inventoryAllowed": "Sallitut tapaukset",
+      "maxAgeDays": "Enimmäisikä päivinä",
+      "inventoryHint": "Anna enintään yksi ikäraja. Ilman rajaa viimeistä tarkastusta ei koskaan pidetä vanhana. Pisteellisten versioiden poikkeus koskee vain ohjelmistoversion kenttää; muut kentät säilyttävät verkko-osoitteiden tarkistuksen ja kaikki kentät salaisuuksien tarkistuksen."
     },
     "HrRule_tsx_copy": {
       "settings": "Asetukset",
@@ -12693,7 +12699,15 @@
       "you": "sinä",
       "gapsTitle": "Avoinna tarkastukselle",
       "equipmentWithheld": "Ei näkyvissä oikeuksillasi.",
-      "vesselLimit": "Aluksia on enemmän kuin yksi luettelo voi lukea; valitse alus rajataksesi luetteloa."
+      "vesselLimit": "Aluksia on enemmän kuin yksi luettelo voi lukea; valitse alus rajataksesi luetteloa.",
+      "gap_lastVerifiedStale": "viimeinen tarkastus vanhempi kuin yrityksen raja",
+      "ruleTitle": "Yrityksen inventaariosääntö",
+      "openRules": "Avaa yrityksen säännöt",
+      "maxAgeNone": "Viimeiselle tarkastukselle ei ole ikärajaa: vanha tarkastuspäivä ei tee merkinnästä tarkistettavaa.",
+      "maxAgeSet": "Viimeinen tarkastus saa olla enintään {{days}} päivää vanha (yrityksen sääntö r{{revision}}). Vanhempi tarkastus tekee merkinnästä tarkistettavan.",
+      "dottedAllowed": "Ohjelmistoversion kentässä sallitaan nelijakoiset versiot, kuten 2.1.0.4.",
+      "dottedRefused": "Nelijakoiset versiot, kuten 2.1.0.4, hylätään verkko-osoitteina (yrityksen sääntö ei salli niitä).",
+      "softwareHintDotted": "Kuten laite näyttää, esim. v4.12 build 7 tai 2.1.0.4. Muut verkkotiedot hylätään."
     },
     "EmissionApplicabilityWorkspace_tsx_copy": {
       "eyebrow": "Vaatimustenmukaisuus",

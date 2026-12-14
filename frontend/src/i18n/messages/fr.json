@@ -7622,7 +7622,13 @@
       "serverDefaultNamed": "Server default ({{model}})",
       "modelUnavailable": "no longer offered by the server",
       "modelHint": "Only the models of the answer service configured on this server can be chosen. Without a choice the server default answers.",
-      "noModels": "The answer service of this server has no models to choose from. The server default is used."
+      "noModels": "The answer service of this server has no models to choose from. The server default is used.",
+      "kind_CYBER_INVENTORY_RULE": "Règle d'inventaire cyber",
+      "ar_VERIFICATION_MAX_AGE": "Ancienneté maximale du dernier contrôle",
+      "ar_DOTTED_SOFTWARE_VERSION": "Versions logicielles à quatre parties avec points (ex. 2.1.0.4)",
+      "inventoryAllowed": "Cas autorisés",
+      "maxAgeDays": "Ancienneté maximale en jours",
+      "inventoryHint": "Saisissez au plus une limite d'ancienneté. Sans limite, un dernier contrôle n'est jamais considéré comme ancien. L'exception des versions à points ne vaut que pour le champ version logicielle ; les autres champs gardent le contrôle des adresses réseau et tous les champs celui des secrets."
     },
     "HrRule_tsx_copy": {
       "settings": "Paramètres",
@@ -12693,7 +12699,15 @@
       "you": "vous",
       "gapsTitle": "Points à revoir",
       "equipmentWithheld": "Non visible avec vos autorisations.",
-      "vesselLimit": "Il existe plus de navires qu’une liste ne peut en lire ; choisissez un navire pour restreindre la liste."
+      "vesselLimit": "Il existe plus de navires qu’une liste ne peut en lire ; choisissez un navire pour restreindre la liste.",
+      "gap_lastVerifiedStale": "dernier contrôle plus ancien que la limite de l'entreprise",
+      "ruleTitle": "Règle de l'entreprise pour l'inventaire",
+      "openRules": "Ouvrir les règles de l'entreprise",
+      "maxAgeNone": "Aucune limite d'ancienneté n'est définie pour le dernier contrôle : un ancien jour de contrôle ne rend pas l'entrée à revoir.",
+      "maxAgeSet": "Le dernier contrôle peut dater d'au plus {{days}} jours (règle de l'entreprise r{{revision}}). Un contrôle plus ancien rend l'entrée à revoir.",
+      "dottedAllowed": "Les versions logicielles à quatre parties comme 2.1.0.4 sont autorisées dans le champ version logicielle.",
+      "dottedRefused": "Les versions logicielles à quatre parties comme 2.1.0.4 sont refusées comme adresses réseau (la règle de l'entreprise ne les autorise pas).",
+      "softwareHintDotted": "Tel qu'affiché par l'appareil, ex. v4.12 build 7 ou 2.1.0.4. Les autres détails réseau sont refusés."
     },
     "EmissionApplicabilityWorkspace_tsx_copy": {
       "eyebrow": "Conformité",

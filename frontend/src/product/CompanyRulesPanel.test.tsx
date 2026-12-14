@@ -23,6 +23,15 @@ it('enters required controls with their use, the targets and the age limit', asy
   fireEvent.click(within(form).getByRole('checkbox', { name: 'High', hidden: true })); fireEvent.submit(form)
   await waitFor(() => expect(sent[0]?.body).toMatchObject({ kind: 'CYBER_REQUIRED_CONTROLS', content: { items: [{ key: 'FIC-C1', area: 'ACCESS_REVIEW', required: null }], acceptableAreas: ['HIGH'], periodMonths: 6, recoveryMinutes: 240, dataLossMinutes: 60 } }))
 })
+// QA RAD-005 m1/m2: one age limit in days and the dotted version case; nothing is preset.
+it('enters the cyber inventory rule with at most one age limit and the dotted version case', async () => {
+  const sent = await start(); await openKind('Cyber inventory rule'); const form = await screen.findByRole('form', { name: 'Enter a new version: Cyber inventory rule', hidden: true }), set = (name: RegExp, value: string) => fireEvent.change(within(form).getByLabelText(name), { target: { value } })
+  expect(within(form).getByRole('checkbox', { name: 'Four-part dotted software versions (e.g. 2.1.0.4)', hidden: true })).not.toBeChecked()
+  fireEvent.click(within(form).getByRole('button', { name: 'Add interval', hidden: true })); expect(within(form).queryByRole('button', { name: 'Add interval', hidden: true })).toBeNull()
+  set(/^Basis for the interval/, 'FICTIONAL yearly check'); set(/^Area/, 'VERIFICATION_MAX_AGE'); set(/^Largest age in days/, '365')
+  fireEvent.click(within(form).getByRole('checkbox', { name: 'Four-part dotted software versions (e.g. 2.1.0.4)', hidden: true })); fireEvent.submit(form)
+  await waitFor(() => expect(sent[0]?.body).toMatchObject({ kind: 'CYBER_INVENTORY_RULE', content: { items: [{ area: 'VERIFICATION_MAX_AGE', intervalDays: 365, required: null }], acceptableAreas: ['DOTTED_SOFTWARE_VERSION'] } }))
+})
 it('enters required evidence with the title of its control and no area', async () => {
   const sent = await start(); await openKind('Required evidence list'); const form = await screen.findByRole('form', { name: 'Enter a new version: Required evidence list', hidden: true }), set = (name: RegExp, value: string) => fireEvent.change(within(form).getByLabelText(name), { target: { value } })
   fireEvent.click(within(form).getByRole('button', { name: 'Add entry', hidden: true })); set(/^Code/, 'FIC-E1'); set(/Title of the control/, 'FICTIONAL control '); set(/Title of the evidence/, 'FICTIONAL evidence'); expect(within(form).queryByLabelText(/^Area/)).toBeNull(); fireEvent.submit(form)

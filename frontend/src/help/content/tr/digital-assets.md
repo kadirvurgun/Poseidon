@@ -18,17 +18,19 @@ Görebildiğiniz her geminin dijital altyapısını tek listede tutarsınız: a�
 ## Başlamadan önce
 - Listeyi görmek için siber varlık okuma, kayıt eklemek ve değiştirmek için siber varlık yazma ve geminin düzenleme yetkisi gerekir.
 - Bağlı ekipman seçimi yalnız ekipman sicilini okuma yetkiniz varsa sunulur ve isteğe bağlıdır.
+- Son kontrolün en fazla kaç gün eski olabileceği ve yazılım sürümünde 2.1.0.4 gibi dört parçalı sürümlere izin verilip verilmeyeceği şirket kuralıdır (**Siber envanter kuralı**, Parametreler ve sistem tanımları › Şirket kuralları sekmesi). Kuralı bir kişi girer, başka bir kişi onaylar. Liste sayfası onaylı kuralı ve eşiği gösterir; kural yoksa "eşik tanımlı değil" yazar ve hiçbir gün sayısı varsayılmaz.
 
 ## Adım adım
 1. Liste görebildiğiniz tüm gemilerin kayıtlarını gemi sütunuyla gösterir; gemi, cihaz sınıfı, bağlantı durumu, kritiklik, inceleme ve durum filtrelerini kullanın.
 2. **Yeni** ile önce gemiyi seçin, sonra kod ve ad girin. Diğer alanlar isteğe bağlıdır.
 3. Bilmediğiniz alanı boş bırakın: "Bilinmiyor" olarak kalır ve sizin yerinize doldurulmaz.
-4. Yazılım sürümünü cihazda göründüğü gibi yazın; ağ adresine benzeyen değer reddedilir.
+4. Yazılım sürümünü cihazda göründüğü gibi yazın; ağ adresine benzeyen değer reddedilir. Şirket kuralı izin veriyorsa yalnız bu alanda 2.1.0.4 gibi dört parçalı sürüm kabul edilir; "/24" gibi ön ek, IPv6, MAC, port ve parola yine reddedilir.
 5. Bir satırı açıp **Düzenle** ile bilgileri değiştirin; son kontrol tarihi bugünden ileri olamaz.
 6. Artık kullanılmayan kaydı **Pasife al** ile en az 10 karakterlik gerekçe girerek pasife alın; gerekirse kayıt sayfasında **Geri al** ile geri açın.
 
 ## Durumlar ne anlama gelir
 - **İnceleme gerekli:** cihaz sınıfı, BT/OT, kritiklik, üretici, model, yazılım sürümü, tip onayı, bağlantı durumu veya son kontrol tarihinden en az biri beyan edilmemiş.
+- **İnceleme gerekli — son kontrol şirket sınırından eski:** onaylı kural bir yaş sınırı koymuş ve son kontrol günü bu sınırdan eski. Sınır yoksa bu sebep hiç görünmez.
 - **Beyan tamamlandı:** bu alanların hepsini bir kişi doldurmuş. Sistemin güvenli, onaylı veya hazır olduğu anlamına gelmez.
 - **Bilinmiyor:** alan beyan edilmemiş; "hayır" veya "uygun değil" sayılmaz.
 - **Envanterde / Pasif:** kayıt kullanımda ya da pasife alınmış; pasif kayıt geçmişte ve onu anan vakalarda kalır.

@@ -7622,7 +7622,13 @@
       "serverDefaultNamed": "Server default ({{model}})",
       "modelUnavailable": "no longer offered by the server",
       "modelHint": "Only the models of the answer service configured on this server can be chosen. Without a choice the server default answers.",
-      "noModels": "The answer service of this server has no models to choose from. The server default is used."
+      "noModels": "The answer service of this server has no models to choose from. The server default is used.",
+      "kind_CYBER_INVENTORY_RULE": "网络资产清单规则",
+      "ar_VERIFICATION_MAX_AGE": "最近检查的最长期限",
+      "ar_DOTTED_SOFTWARE_VERSION": "四段点分软件版本（如 2.1.0.4）",
+      "inventoryAllowed": "允许的情形",
+      "maxAgeDays": "最长天数",
+      "inventoryHint": "最多输入一个期限。没有期限时，最近检查永远不会被视为过期。点分版本的例外只适用于软件版本字段；其他字段仍检查网络地址，所有字段仍检查机密信息。"
     },
     "HrRule_tsx_copy": {
       "settings": "设置",
@@ -12693,7 +12699,15 @@
       "you": "您",
       "gapsTitle": "待审查项",
       "equipmentWithheld": "以您的权限不可见。",
-      "vesselLimit": "船舶数量超过一个列表可读取的范围；请选择船舶以缩小列表。"
+      "vesselLimit": "船舶数量超过一个列表可读取的范围；请选择船舶以缩小列表。",
+      "gap_lastVerifiedStale": "最近检查早于公司期限",
+      "ruleTitle": "清单的公司规则",
+      "openRules": "打开公司规则",
+      "maxAgeNone": "未为最近检查设定期限：较早的检查日期不会使条目需要复核。",
+      "maxAgeSet": "最近检查最多可为 {{days}} 天前（公司规则 r{{revision}}）。更早的检查会使条目需要复核。",
+      "dottedAllowed": "软件版本字段允许 2.1.0.4 这样的四段版本。",
+      "dottedRefused": "2.1.0.4 这样的四段版本会被视为网络地址而拒绝（公司规则不允许）。",
+      "softwareHintDotted": "按设备显示填写，例如 v4.12 build 7 或 2.1.0.4。其他网络信息会被拒绝。"
     },
     "EmissionApplicabilityWorkspace_tsx_copy": {
       "eyebrow": "合规",

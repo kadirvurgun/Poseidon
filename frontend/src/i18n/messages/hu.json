@@ -7622,7 +7622,13 @@
       "serverDefaultNamed": "Server default ({{model}})",
       "modelUnavailable": "no longer offered by the server",
       "modelHint": "Only the models of the answer service configured on this server can be chosen. Without a choice the server default answers.",
-      "noModels": "The answer service of this server has no models to choose from. The server default is used."
+      "noModels": "The answer service of this server has no models to choose from. The server default is used.",
+      "kind_CYBER_INVENTORY_RULE": "Kiberleltár-szabály",
+      "ar_VERIFICATION_MAX_AGE": "Az utolsó ellenőrzés legnagyobb kora",
+      "ar_DOTTED_SOFTWARE_VERSION": "Négyrészes, pontozott szoftververziók (pl. 2.1.0.4)",
+      "inventoryAllowed": "Megengedett esetek",
+      "maxAgeDays": "Legnagyobb kor napokban",
+      "inventoryHint": "Legfeljebb egy korhatárt adjon meg. Korhatár nélkül az utolsó ellenőrzés soha nem számít réginek. A pontozott verziók kivétele csak a szoftververzió mezőre vonatkozik; a többi mező megtartja a hálózati cím ellenőrzését, minden mező pedig a titkos adatok ellenőrzését."
     },
     "HrRule_tsx_copy": {
       "settings": "Beállítások",
@@ -12693,7 +12699,15 @@
       "you": "Ön",
       "gapsTitle": "Felülvizsgálatra nyitott",
       "equipmentWithheld": "Az Ön jogosultságaival nem látható.",
-      "vesselLimit": "Több hajó van, mint amennyit egy lista beolvashat; válasszon hajót a lista szűkítéséhez."
+      "vesselLimit": "Több hajó van, mint amennyit egy lista beolvashat; válasszon hajót a lista szűkítéséhez.",
+      "gap_lastVerifiedStale": "az utolsó ellenőrzés régebbi a vállalati határnál",
+      "ruleTitle": "Vállalati szabály a leltárhoz",
+      "openRules": "Vállalati szabályok megnyitása",
+      "maxAgeNone": "Az utolsó ellenőrzésre nincs korhatár megadva: egy régi ellenőrzési nap nem teszi felülvizsgálandóvá a bejegyzést.",
+      "maxAgeSet": "Az utolsó ellenőrzés legfeljebb {{days}} napos lehet (vállalati szabály r{{revision}}). Régebbi ellenőrzés felülvizsgálandóvá teszi a bejegyzést.",
+      "dottedAllowed": "A szoftververzió mezőben megengedettek a 2.1.0.4-hez hasonló négyrészes verziók.",
+      "dottedRefused": "A 2.1.0.4-hez hasonló négyrészes verziókat hálózati címként elutasítjuk (a vállalati szabály nem engedi).",
+      "softwareHintDotted": "Ahogy az eszköz mutatja, pl. v4.12 build 7 vagy 2.1.0.4. Más hálózati adatokat elutasítunk."
     },
     "EmissionApplicabilityWorkspace_tsx_copy": {
       "eyebrow": "Megfelelés",

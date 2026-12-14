@@ -6,10 +6,12 @@ import { arr, bool, decodeHr, guid, int, nul, one, rec, text, time, type Check, 
 export const ruleKinds = ['MOC_IMPACT_METHOD', 'ARRIVAL_CHECKLIST', 'VOYAGE_CLOSURE_RULE', 'GOVERNANCE_REVIEW_POLICY', 'GOVERNANCE_MANDATE_POLICY', 'GOVERNANCE_INDEPENDENCE_POLICY',
   'CARGO_RULE_SET', 'SAFETY_CULTURE_METHOD', 'CUSTOMER_VALUE_METHOD', 'COPILOT_USE_RULE', 'CONFIDENTIAL_REPORTING_RULE', 'PORT_LIST', 'SUPPLIER_LIST',
   'CYBER_SEVERITY_SCALE', 'CYBER_RESPONSE_METHOD', 'CYBER_CLOSURE_RULE', 'CYBER_REQUIRED_CONTROLS', 'CREW_HANDOVER_RULE', 'REQUIRED_CERTIFICATES', 'REQUIRED_EVIDENCE', 'DRILL_INTERVAL_RULE', 'TUG_JOB_CLOSURE_RULE',
-  'RECORD_BOOK_CODES', 'LOADLINE_METHODS', 'PTW_WORK_TYPES', 'PTW_GAS_LIMITS', 'IDEA_EVALUATION_METHOD', 'RISK_REVIEW_INTERVAL'] as const
+  'RECORD_BOOK_CODES', 'LOADLINE_METHODS', 'PTW_WORK_TYPES', 'PTW_GAS_LIMITS', 'IDEA_EVALUATION_METHOD', 'RISK_REVIEW_INTERVAL', 'CYBER_INVENTORY_RULE'] as const
 // IDEAS-RISK: the work types a review interval is set for (RiskPolicy.WorkTypes) and the one choice of the idea criteria.
 export const riskReviewAreas = ['MAINTENANCE', 'HOT_WORK', 'ENCLOSED_SPACE', 'BUNKERING', 'CARGO', 'NAVIGATION', 'TOWAGE', 'OTHER'] as const
 export const ideaCovered = ['ANONYMOUS_SUBMISSION'] as const
+// QA RAD-005 m1/m2: at most one age limit (days) of the last check of a digital system, and the dotted software version case.
+export const inventoryAreas = ['VERIFICATION_MAX_AGE'] as const, inventoryAllowed = ['DOTTED_SOFTWARE_VERSION'] as const
 // 61.02 §6: the emergencies a drill interval can be set for.
 export const emergencyScenarios = ['FIRE', 'COLLISION', 'GROUNDING', 'FLOODING', 'POLLUTION', 'MOB', 'BLACKOUT', 'STEERING_FAILURE', 'ABANDON_SHIP', 'MEDICAL', 'SECURITY'] as const
 export const maxIntervalDays = 1830
@@ -43,7 +45,7 @@ export const severityLevels = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] as const, re
 export const restorationAreas: readonly string[] = ['IMPACT', 'RESTORATION'], closingAreas: readonly string[] = ['MONITORING', 'PERSONAL_DATA', 'RETENTION']
 const closureAreas = ['IMPACT', 'RESTORATION', 'MONITORING', 'PERSONAL_DATA', 'RETENTION'] as const, controlAreas = ['CONTROL', 'ACCESS_REVIEW'] as const, vesselAreas = ['ALL_VESSELS', 'SHIPS', 'TUGS'] as const, crewSources = ['SUITABILITY', 'TRAVEL'] as const
 const cyberApprovals = ['CYBER_CONTAINMENT', 'CYBER_OT_AUTHORISATION', 'CYBER_NO_CONTAINMENT'] as const, closureApprovals = ['CYBER_RESTORATION', 'CYBER_CLOSURE'] as const
-type Choices = { areas?: readonly string[]; covered?: readonly string[]; inputs?: readonly string[]; approvals?: readonly string[]; validity?: number; minimum?: number; measured?: true; aged?: true; objectives?: true; control?: true; required?: true; notApplicable?: true; interval?: true }
+type Choices = { areas?: readonly string[]; covered?: readonly string[]; inputs?: readonly string[]; approvals?: readonly string[]; validity?: number; minimum?: number; measured?: true; aged?: true; objectives?: true; control?: true; required?: true; notApplicable?: true; interval?: true; maxItems?: number }
 // What each kind asks for. A list that is not named here stays empty for that kind.
 export const ruleShape: Record<RuleKind, Choices> = {
   MOC_IMPACT_METHOD: { areas: mocAreas, required: true }, ARRIVAL_CHECKLIST: { areas: arrivalAreas, covered: arrivalAreas, validity: 10080, required: true, notApplicable: true }, VOYAGE_CLOSURE_RULE: { required: true, notApplicable: true },
@@ -57,6 +59,7 @@ export const ruleShape: Record<RuleKind, Choices> = {
   REQUIRED_CERTIFICATES: { areas: vesselAreas }, REQUIRED_EVIDENCE: { control: true }, DRILL_INTERVAL_RULE: { areas: emergencyScenarios, interval: true }, TUG_JOB_CLOSURE_RULE: { required: true, notApplicable: true },
   RECORD_BOOK_CODES: { areas: recordBooks }, LOADLINE_METHODS: {}, PTW_WORK_TYPES: {}, PTW_GAS_LIMITS: { areas: gasLimitAreas },
   IDEA_EVALUATION_METHOD: { covered: ideaCovered }, RISK_REVIEW_INTERVAL: { areas: riskReviewAreas, interval: true },
+  CYBER_INVENTORY_RULE: { areas: inventoryAreas, covered: inventoryAllowed, interval: true, maxItems: 1 },
 }
 export const everyHolder = 'PERMISSION_HOLDER'
 export const checkAnswers = ['YES', 'NO', 'UNKNOWN', 'NOT_APPLICABLE'] as const
@@ -72,7 +75,7 @@ const key: Check<string> = (v): v is string => typeof v === 'string' && ruleKey.
 const hash: Check<string> = (v): v is string => typeof v === 'string' && /^[A-Fa-f0-9]{64}$/.test(v)
 export type RuleItem = { key: string; text: string | null; area: string | null; required: boolean | null; allowNotApplicable: boolean | null; control?: string | null; intervalDays?: number | null }
 const item0 = extra<Omit<RuleItem, 'intervalDays'>>(['control'], nul(text), { key, text: nul(text), area: nul(one([...mocAreas, ...arrivalAreas, ...cargoAreas, ...cultureMeasures, ...valueMeasures, ...reportingAreas,
-  ...severityLevels, ...responseAreas, ...closureAreas, ...controlAreas, ...vesselAreas, ...emergencyScenarios, ...recordBooks, ...gasLimitAreas, ...riskReviewAreas])), required: nul(bool), allowNotApplicable: nul(bool) } as never)
+  ...severityLevels, ...responseAreas, ...closureAreas, ...controlAreas, ...vesselAreas, ...emergencyScenarios, ...recordBooks, ...gasLimitAreas, ...riskReviewAreas, ...inventoryAreas])), required: nul(bool), allowNotApplicable: nul(bool) } as never)
 // Only a drill interval has days; the server leaves the field out everywhere else.
 const item: Check<RuleItem> = (v): v is RuleItem => {
   if (typeof v !== 'object' || v === null || !('intervalDays' in v)) return item0(v)
@@ -87,7 +90,7 @@ export type RuleContent = { title: string | null; basis: string | null; items: R
   model?: string | null }
 const period: Check<number> = (v): v is number => typeof v === 'number' && (periods as readonly number[]).includes(v)
 // Every kind's own choices (ruleShape covered); the idea criteria's ANONYMOUS_SUBMISSION was missing and broke the whole list.
-const covered = arr(one([...arrivalAreas, ...cargoForms, ...cultureReports, ...copilotGroups, ...severityLevels, ...crewSources, ...ideaCovered]), 10)
+const covered = arr(one([...arrivalAreas, ...cargoForms, ...cultureReports, ...copilotGroups, ...severityLevels, ...crewSources, ...ideaCovered, ...inventoryAllowed]), 10)
 const content0 = extra<Omit<RuleContent, 'model'>>(['recoveryMinutes', 'dataLossMinutes'], nul(int), { title: nul(text), basis: nul(long), items: arr(item, 500), acceptableAreas: covered, validityMinutes: nul(int), requireDeparture: nul(bool), minimumPresent: nul(int),
   requiredInputs: arr(one([...ruleInputs, ...cargoPapers, ...answerServices]), 20), mandates: arr(mandate, 200), chairMayApproveMinutes: nul(bool), participantMayDecide: nul(bool), verifierMayEvaluate: nul(bool), periodMonths: nul(period) } as never)
 // The same characters the server allows (CopilotPolicy.ValidModel); whether the model is offered is said by the catalogue.

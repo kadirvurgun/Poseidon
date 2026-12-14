@@ -7622,7 +7622,13 @@
       "serverDefaultNamed": "Server default ({{model}})",
       "modelUnavailable": "no longer offered by the server",
       "modelHint": "Only the models of the answer service configured on this server can be chosen. Without a choice the server default answers.",
-      "noModels": "The answer service of this server has no models to choose from. The server default is used."
+      "noModels": "The answer service of this server has no models to choose from. The server default is used.",
+      "kind_CYBER_INVENTORY_RULE": "Cyber inventory rule",
+      "ar_VERIFICATION_MAX_AGE": "Largest age of the last check",
+      "ar_DOTTED_SOFTWARE_VERSION": "Four-part dotted software versions (e.g. 2.1.0.4)",
+      "inventoryAllowed": "Allowed cases",
+      "maxAgeDays": "Largest age in days",
+      "inventoryHint": "Enter at most one age limit. Without a limit a last check is never treated as old. The dotted version case applies to the software version field only; every other field keeps the network address check and every field keeps the secret check."
     },
     "HrRule_tsx_copy": {
       "settings": "Settings",
@@ -12693,7 +12699,15 @@
       "you": "you",
       "gapsTitle": "Open for review",
       "equipmentWithheld": "Not visible with your permissions.",
-      "vesselLimit": "More vessels exist than one list can read; choose a vessel to narrow the list."
+      "vesselLimit": "More vessels exist than one list can read; choose a vessel to narrow the list.",
+      "gap_lastVerifiedStale": "last check older than the company limit",
+      "ruleTitle": "Company rule for the inventory",
+      "openRules": "Open company rules",
+      "maxAgeNone": "No age limit is defined for the last check: an old check day does not make an entry review-required.",
+      "maxAgeSet": "The last check may be at most {{days}} days old (company rule r{{revision}}). An older check makes the entry review-required.",
+      "dottedAllowed": "Four-part software versions such as 2.1.0.4 are allowed in the software version field.",
+      "dottedRefused": "Four-part software versions such as 2.1.0.4 are refused as network addresses (the company rule does not allow them).",
+      "softwareHintDotted": "As shown by the device, e.g. v4.12 build 7 or 2.1.0.4. Other network details are refused."
     },
     "EmissionApplicabilityWorkspace_tsx_copy": {
       "eyebrow": "Compliance",

@@ -7622,7 +7622,13 @@
       "serverDefaultNamed": "Server default ({{model}})",
       "modelUnavailable": "no longer offered by the server",
       "modelHint": "Only the models of the answer service configured on this server can be chosen. Without a choice the server default answers.",
-      "noModels": "The answer service of this server has no models to choose from. The server default is used."
+      "noModels": "The answer service of this server has no models to choose from. The server default is used.",
+      "kind_CYBER_INVENTORY_RULE": "Regola dell'inventario cyber",
+      "ar_VERIFICATION_MAX_AGE": "Età massima dell'ultimo controllo",
+      "ar_DOTTED_SOFTWARE_VERSION": "Versioni software in quattro parti con punti (es. 2.1.0.4)",
+      "inventoryAllowed": "Casi ammessi",
+      "maxAgeDays": "Età massima in giorni",
+      "inventoryHint": "Inserire al massimo un limite di età. Senza limite un ultimo controllo non è mai considerato vecchio. L'eccezione delle versioni con punti vale solo per il campo versione software; gli altri campi mantengono il controllo degli indirizzi di rete e tutti i campi quello dei segreti."
     },
     "HrRule_tsx_copy": {
       "settings": "Impostazioni",
@@ -12693,7 +12699,15 @@
       "you": "tu",
       "gapsTitle": "Da rivedere",
       "equipmentWithheld": "Non visibile con i tuoi permessi.",
-      "vesselLimit": "Esistono più navi di quante un elenco possa leggerne; scegli una nave per restringere l’elenco."
+      "vesselLimit": "Esistono più navi di quante un elenco possa leggerne; scegli una nave per restringere l’elenco.",
+      "gap_lastVerifiedStale": "ultimo controllo più vecchio del limite dell'azienda",
+      "ruleTitle": "Regola dell'azienda per l'inventario",
+      "openRules": "Apri le regole dell'azienda",
+      "maxAgeNone": "Nessun limite di età è definito per l'ultimo controllo: un giorno di controllo vecchio non rende la voce da rivedere.",
+      "maxAgeSet": "L'ultimo controllo può avere al massimo {{days}} giorni (regola dell'azienda r{{revision}}). Un controllo più vecchio rende la voce da rivedere.",
+      "dottedAllowed": "Le versioni software in quattro parti come 2.1.0.4 sono ammesse nel campo versione software.",
+      "dottedRefused": "Le versioni software in quattro parti come 2.1.0.4 sono rifiutate come indirizzi di rete (la regola dell'azienda non le ammette).",
+      "softwareHintDotted": "Come mostrato dal dispositivo, es. v4.12 build 7 o 2.1.0.4. Altri dettagli di rete sono rifiutati."
     },
     "EmissionApplicabilityWorkspace_tsx_copy": {
       "eyebrow": "Conformità",

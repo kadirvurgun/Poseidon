@@ -21,7 +21,12 @@ const completeRow = { vesselId: shipB, vesselCode: 'FIC-B', vesselName: 'FICTION
 const vessels = [{ id: shipA, code: 'FIC-A', name: 'FICTIONAL Alpha', kind: 'Ship', canWrite: true, status: 'Active' }, { id: shipB, code: 'FIC-B', name: 'FICTIONAL Bravo', kind: 'Tug', canWrite: false, status: 'Active' },
   { id: retiredShip, code: 'FIC-R', name: 'FICTIONAL Retired', kind: 'Ship', canWrite: true, status: 'Retired' }]
 const page = (patch: Record<string, unknown> = {}) => ({ items: [unknownRow, completeRow], truncated: false, equipmentState: 'WITHHELD', vessels, coverage: [], canWrite: true,
-  deviceClasses: ['NETWORK_DEVICE'], connectionStates: ['CONNECTED'], criticalities: ['UNKNOWN'], ...patch })
+  deviceClasses: ['NETWORK_DEVICE'], connectionStates: ['CONNECTED'], criticalities: ['UNKNOWN'], inventoryRule: null, verificationMaxAgeDays: null, dottedVersionsAllowed: false, ...patch })
+// QA RAD-005 m1/m2: the approved company rule (FICTIONAL) with an age limit and the dotted version case.
+const inventoryRule = { id: '88888888-8888-4888-8888-888888888881', kind: 'CYBER_INVENTORY_RULE', revision: 3, state: 'APPROVED', title: 'FICTIONAL inventory rule', basis: 'FICTIONAL basis',
+  items: [{ key: 'MAX-AGE', text: 'FICTIONAL yearly check', area: 'VERIFICATION_MAX_AGE', required: null, allowNotApplicable: null, intervalDays: 365 }], acceptableAreas: ['DOTTED_SOFTWARE_VERSION'],
+  validityMinutes: null, requireDeparture: null, approvedAt: at }
+const staleRow = { ...completeRow, vesselId: shipA, asset: { ...completeRow.asset, inventoryReview: 'REVIEW_REQUIRED', inventoryGaps: ['lastVerifiedStale'] } }
 let reply: () => Response
 let calls: { url: string; body: Record<string, unknown>; headers: Record<string, string> }[] = []
 let saveFailure: Response | null = null
@@ -52,6 +57,16 @@ describe('digital asset contract', () => {
     await expect(listDigitalAssets(new AbortController().signal)).rejects.toMatchObject({ status: 502 })
     reply = () => json(page({ items: [{ ...unknownRow, vesselId: '99999999-9999-4999-8999-999999999999' }] }))
     await expect(listDigitalAssets(new AbortController().signal)).rejects.toMatchObject({ status: 502 })
+  })
+  it('accepts the age limit and the dotted case only together with the approved inventory rule', async () => {
+    reply = () => json(page({ items: [staleRow], inventoryRule, verificationMaxAgeDays: 365, dottedVersionsAllowed: true }))
+    const decoded = await listDigitalAssets(new AbortController().signal)
+    expect(decoded.items[0].asset.inventoryGaps).toEqual(['lastVerifiedStale']); expect(decoded.verificationMaxAgeDays).toBe(365)
+    for (const bad of [{ verificationMaxAgeDays: 365 }, { dottedVersionsAllowed: true }, { inventoryRule: { ...inventoryRule, kind: 'RISK_REVIEW_INTERVAL' } }, { inventoryRule, verificationMaxAgeDays: 0 },
+      { items: [{ ...staleRow, asset: { ...staleRow.asset, inventoryGaps: ['lastVerifiedLate'] } }] }]) {
+      reply = () => json(page(bad))
+      await expect(listDigitalAssets(new AbortController().signal)).rejects.toMatchObject({ status: 502 })
+    }
   })
   it('sends an empty field as null and keeps the fields this page does not edit', () => {
     const saved = content({ deviceClass: 'SERVER' }) as Parameters<typeof draftOf>[0]
@@ -129,6 +144,29 @@ describe('digital asset page', () => {
     await waitFor(() => expect(calls).toHaveLength(1))
     expect(calls[0].url).toContain(`/vessels/${shipA}/cyber-assets/${unknownId}/state`)
     expect(calls[0].body).toEqual({ expectedVersion: 5, action: 'RETIRE', reason: 'FICTIONAL replaced by a new switch' })
+  })
+
+  it('says that no age limit is defined and that dotted versions are refused while the company has no rule', async () => {
+    history.replaceState(null, '', '/app/digital-assets')
+    render(<DigitalAssetsWorkspace/>)
+    const note = await screen.findByTestId('digital-asset-rule')
+    expect(note).toHaveAttribute('data-max-age', 'none')
+    expect(note).toHaveTextContent('No age limit is defined for the last check')
+    expect(note).toHaveTextContent('are refused as network addresses')
+    expect(within(note).getByRole('link', { name: 'Open company rules' })).toHaveAttribute('href', '/app/tenant-configuration/rules')
+  })
+
+  it('shows the approved limit, the stale reason of a record and the dotted hint in the form', async () => {
+    const user = userEvent.setup()
+    reply = () => json(page({ items: [staleRow], inventoryRule, verificationMaxAgeDays: 365, dottedVersionsAllowed: true }))
+    history.replaceState(null, '', `/app/digital-assets/${completeId}`)
+    render(<DigitalAssetsWorkspace/>)
+    expect(await screen.findByTestId('digital-asset-gaps')).toHaveTextContent('last check older than the company limit')
+    const note = screen.getByTestId('digital-asset-rule')
+    expect(note).toHaveTextContent('The last check may be at most 365 days old (company rule r3).')
+    expect(note).toHaveTextContent('are allowed in the software version field')
+    await user.click(screen.getByRole('button', { name: /edit/i }))
+    expect(await screen.findByText('As shown by the device, e.g. v4.12 build 7 or 2.1.0.4. Other network details are refused.')).toBeInTheDocument()
   })
 
   it('offers no edit on a vessel the reader may not write', async () => {

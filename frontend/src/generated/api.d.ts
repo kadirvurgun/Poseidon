@@ -21210,6 +21210,11 @@ export interface components {
             deviceClasses: string[];
             connectionStates: string[];
             criticalities: string[];
+            inventoryRule?: null | components["schemas"]["CompanyRuleRefDto"];
+            /** Format: int32 */
+            verificationMaxAgeDays?: null | number;
+            /** @default false */
+            dottedVersionsAllowed: boolean;
         };
         CyberIncidentCommand: {
             /** Format: uuid */

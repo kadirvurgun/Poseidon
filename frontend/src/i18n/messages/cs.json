@@ -7622,7 +7622,13 @@
       "serverDefaultNamed": "Server default ({{model}})",
       "modelUnavailable": "no longer offered by the server",
       "modelHint": "Only the models of the answer service configured on this server can be chosen. Without a choice the server default answers.",
-      "noModels": "The answer service of this server has no models to choose from. The server default is used."
+      "noModels": "The answer service of this server has no models to choose from. The server default is used.",
+      "kind_CYBER_INVENTORY_RULE": "Pravidlo kybernetického inventáře",
+      "ar_VERIFICATION_MAX_AGE": "Nejvyšší stáří poslední kontroly",
+      "ar_DOTTED_SOFTWARE_VERSION": "Čtyřdílné verze softwaru s tečkami (např. 2.1.0.4)",
+      "inventoryAllowed": "Povolené případy",
+      "maxAgeDays": "Nejvyšší stáří ve dnech",
+      "inventoryHint": "Zadejte nejvýše jeden limit stáří. Bez limitu se poslední kontrola nikdy nepovažuje za starou. Výjimka pro verze s tečkami platí jen pro pole verze softwaru; ostatní pole zachovávají kontrolu síťových adres a všechna pole kontrolu tajných údajů."
     },
     "HrRule_tsx_copy": {
       "settings": "Nastavení",
@@ -12693,7 +12699,15 @@
       "you": "vy",
       "gapsTitle": "Otevřeno ke kontrole",
       "equipmentWithheld": "S vašimi oprávněními není viditelné.",
-      "vesselLimit": "Plavidel je více, než jeden seznam dokáže načíst; vyberte plavidlo pro zúžení seznamu."
+      "vesselLimit": "Plavidel je více, než jeden seznam dokáže načíst; vyberte plavidlo pro zúžení seznamu.",
+      "gap_lastVerifiedStale": "poslední kontrola starší než limit společnosti",
+      "ruleTitle": "Pravidlo společnosti pro inventář",
+      "openRules": "Otevřít pravidla společnosti",
+      "maxAgeNone": "Pro poslední kontrolu není stanoven limit stáří: starý den kontroly nevyžaduje přezkoumání záznamu.",
+      "maxAgeSet": "Poslední kontrola smí být stará nejvýše {{days}} dní (pravidlo společnosti r{{revision}}). Starší kontrola vyžaduje přezkoumání záznamu.",
+      "dottedAllowed": "V poli verze softwaru jsou povoleny čtyřdílné verze jako 2.1.0.4.",
+      "dottedRefused": "Čtyřdílné verze jako 2.1.0.4 jsou odmítnuty jako síťové adresy (pravidlo společnosti je nepovoluje).",
+      "softwareHintDotted": "Jak ukazuje zařízení, např. v4.12 build 7 nebo 2.1.0.4. Jiné síťové údaje jsou odmítnuty."
     },
     "EmissionApplicabilityWorkspace_tsx_copy": {
       "eyebrow": "Shoda",

@@ -7622,7 +7622,13 @@
       "serverDefaultNamed": "Server default ({{model}})",
       "modelUnavailable": "no longer offered by the server",
       "modelHint": "Only the models of the answer service configured on this server can be chosen. Without a choice the server default answers.",
-      "noModels": "The answer service of this server has no models to choose from. The server default is used."
+      "noModels": "The answer service of this server has no models to choose from. The server default is used.",
+      "kind_CYBER_INVENTORY_RULE": "قاعدة جرد الأمن السيبراني",
+      "ar_VERIFICATION_MAX_AGE": "أقصى عمر لآخر فحص",
+      "ar_DOTTED_SOFTWARE_VERSION": "إصدارات برمجيات رباعية الأجزاء بنقاط (مثل 2.1.0.4)",
+      "inventoryAllowed": "الحالات المسموح بها",
+      "maxAgeDays": "أقصى عمر بالأيام",
+      "inventoryHint": "أدخل حدًا واحدًا على الأكثر للعمر. من دون حد لا يُعد آخر فحص قديمًا أبدًا. استثناء الإصدارات بالنقاط يخص حقل إصدار البرمجيات فقط؛ تبقى بقية الحقول خاضعة لفحص عناوين الشبكة وكل الحقول لفحص الأسرار."
     },
     "HrRule_tsx_copy": {
       "settings": "الإعدادات",
@@ -12693,7 +12699,15 @@
       "you": "أنت",
       "gapsTitle": "مفتوح للمراجعة",
       "equipmentWithheld": "غير مرئي بصلاحياتك.",
-      "vesselLimit": "توجد سفن أكثر مما تستطيع قائمة واحدة قراءته؛ اختر سفينة لتضييق القائمة."
+      "vesselLimit": "توجد سفن أكثر مما تستطيع قائمة واحدة قراءته؛ اختر سفينة لتضييق القائمة.",
+      "gap_lastVerifiedStale": "آخر فحص أقدم من حد الشركة",
+      "ruleTitle": "قاعدة الشركة للجرد",
+      "openRules": "فتح قواعد الشركة",
+      "maxAgeNone": "لا يوجد حد لعمر آخر فحص: يوم فحص قديم لا يجعل السجل بحاجة إلى مراجعة.",
+      "maxAgeSet": "يجوز أن يكون عمر آخر فحص {{days}} يومًا على الأكثر (قاعدة الشركة r{{revision}}). الفحص الأقدم يجعل السجل بحاجة إلى مراجعة.",
+      "dottedAllowed": "يُسمح بإصدارات البرمجيات رباعية الأجزاء مثل 2.1.0.4 في حقل إصدار البرمجيات.",
+      "dottedRefused": "تُرفض إصدارات البرمجيات رباعية الأجزاء مثل 2.1.0.4 بوصفها عناوين شبكة (قاعدة الشركة لا تسمح بها).",
+      "softwareHintDotted": "كما يعرضه الجهاز، مثل v4.12 build 7 أو 2.1.0.4. تُرفض تفاصيل الشبكة الأخرى."
     },
     "EmissionApplicabilityWorkspace_tsx_copy": {
       "eyebrow": "الامتثال",

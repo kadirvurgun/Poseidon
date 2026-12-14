@@ -1,5 +1,6 @@
 import { request } from './api'
-import { arr, bool, decodeHr, guid, int, one, rec, text, type Check } from './hr-api'
+import { arr, bool, decodeHr, guid, int, nul, one, rec, text, type Check } from './hr-api'
+import { ruleRef, type RuleRef } from './company-rule-api'
 import { connectionStates, criticalities, cyberApi, cyberAssetShape, deviceClasses, digitalFields, itOtClasses, type AssetContent, type CyberAsset } from './cyber-records-api'
 
 // RAD-005 (docs/requirements/po-rad-20261210.md, PO source L43-L46): the digital infrastructure inventory of every vessel in the reader's
@@ -10,12 +11,15 @@ export type FleetVessel = { id: string; code: string; name: string; kind: string
 const vessel = rec<FleetVessel>({ id: guid, code: text, name: text, kind: text, canWrite: bool, status: one(['Active', 'Retired']) })
 export type DigitalAssetRow = { vesselId: string; vesselCode: string; vesselName: string; asset: CyberAsset }
 const row = rec<DigitalAssetRow>({ vesselId: guid, vesselCode: text, vesselName: text, asset: cyberAssetShape })
+// QA RAD-005 m1/m2: inventoryRule is the approved CYBER_INVENTORY_RULE (null: none). verificationMaxAgeDays null: no age limit, a check is never "old".
 export type DigitalAssetPage = { items: DigitalAssetRow[]; truncated: boolean; equipmentState: 'AVAILABLE' | 'WITHHELD'; vessels: FleetVessel[]; coverage: string[]; canWrite: boolean
-  deviceClasses: string[]; connectionStates: string[]; criticalities: string[] }
+  deviceClasses: string[]; connectionStates: string[]; criticalities: string[]; inventoryRule: RuleRef | null; verificationMaxAgeDays: number | null; dottedVersionsAllowed: boolean }
 const page0 = rec<DigitalAssetPage>({ items: arr(row, 500), truncated: bool, equipmentState: one(['AVAILABLE', 'WITHHELD']), vessels: arr(vessel, 500), coverage: arr(text, 10), canWrite: bool,
-  deviceClasses: arr(text, 20), connectionStates: arr(text, 10), criticalities: arr(text, 10) })
-// Every row names a vessel of the list and is a vessel system, never a company one.
-const page: Check<DigitalAssetPage> = (v): v is DigitalAssetPage => page0(v) && v.items.every(i => i.asset.companyId === null && v.vessels.some(x => x.id === i.vesselId))
+  deviceClasses: arr(text, 20), connectionStates: arr(text, 10), criticalities: arr(text, 10), inventoryRule: nul(ruleRef), verificationMaxAgeDays: nul(int), dottedVersionsAllowed: bool })
+// Every row names a vessel of the list and is a vessel system, never a company one. A limit or an allowed case comes only with the approved rule it belongs to.
+const page: Check<DigitalAssetPage> = (v): v is DigitalAssetPage => page0(v) && v.items.every(i => i.asset.companyId === null && v.vessels.some(x => x.id === i.vesselId)) &&
+  (v.inventoryRule === null || v.inventoryRule.kind === 'CYBER_INVENTORY_RULE') && (v.inventoryRule !== null || v.verificationMaxAgeDays === null && !v.dottedVersionsAllowed) &&
+  (v.verificationMaxAgeDays === null || v.verificationMaxAgeDays >= 1)
 
 export type Outcome = { id: string; revision: number; version: number; replayed: boolean }
 const outcome = rec<Outcome>({ id: guid, revision: int, version: int, replayed: bool })

@@ -33,6 +33,8 @@ export const deviceClasses = ['NETWORK_DEVICE', 'SERVER', 'WORKSTATION', 'OT_CON
 export const connectionStates = ['CONNECTED', 'DISCONNECTED', 'STANDALONE'] as const
 export const inventoryReviews = ['REVIEW_REQUIRED', 'DECLARED_COMPLETE'] as const
 export const inventoryFields = ['deviceClass', 'itOt', 'criticality', 'manufacturer', 'model', 'softwareVersion', 'typeApproval', 'connectionState', 'lastVerifiedOn'] as const
+// QA RAD-005 m2: the last check is older than the company's approved limit (CYBER_INVENTORY_RULE); without a limit the server never sends it.
+export const inventoryGapCodes = [...inventoryFields, 'lastVerifiedStale'] as const
 const day: Check<string> = (v): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
 export type DigitalFields = { deviceClass: typeof deviceClasses[number] | null; manufacturer: string | null; model: string | null; softwareVersion: string | null; typeApproval: string | null
   connectionState: typeof connectionStates[number] | null; lastVerifiedOn: string | null }
@@ -43,9 +45,9 @@ const assetContent = rec<AssetContent>({ code: text, name: text, function: nul(t
   deviceClass: nul(one(deviceClasses)), manufacturer: nul(text), model: nul(text), softwareVersion: nul(text), typeApproval: nul(text), connectionState: nul(one(connectionStates)), lastVerifiedOn: nul(day) })
 const assetStates = one(['DECLARED', 'RETIRED'])
 export type CyberAsset = { id: string; companyId: string | null; state: 'DECLARED' | 'RETIRED'; revision: number; version: number; content: AssetContent; equipmentState: 'NOT_LINKED' | 'LINKED' | 'WITHHELD'; equipmentLabel: string | null; savedAt: string
-  inventoryReview: typeof inventoryReviews[number]; inventoryGaps: typeof inventoryFields[number][] }
+  inventoryReview: typeof inventoryReviews[number]; inventoryGaps: typeof inventoryGapCodes[number][] }
 const asset0 = rec<CyberAsset>({ id: guid, companyId: nul(guid), state: assetStates, revision: int, version: int, content: assetContent, equipmentState: one(['NOT_LINKED', 'LINKED', 'WITHHELD']), equipmentLabel: nul(text), savedAt: time,
-  inventoryReview: one(inventoryReviews), inventoryGaps: arr(one(inventoryFields), inventoryFields.length) })
+  inventoryReview: one(inventoryReviews), inventoryGaps: arr(one(inventoryGapCodes), inventoryGapCodes.length) })
 // An entry is DECLARED_COMPLETE only with no open field; an UNKNOWN never reads as complete.
 const asset: Check<CyberAsset> = (v): v is CyberAsset => asset0(v) && (v.equipmentState === 'LINKED') === (v.content.equipmentId !== null) &&
   (v.inventoryReview === 'DECLARED_COMPLETE') === (v.inventoryGaps.length === 0)
