@@ -205,6 +205,45 @@ public sealed partial class DirectoryWorkspaceTests
 
     [Fact]
     [Trait("Requirement", "RAD-001-AC2")]
+    public async Task Renew_issues_a_new_audited_lease_window_and_cleanup_follows_a_lost_key()
+    {
+        var clock = new DailyOfflineClock(); var actor = Guid.NewGuid(); await using var host = PermitOfflineHost(clock, actor); using var c = Client(host);
+        HseActor(host.Services, actor, PtwPermissions);
+        var e = await EnrollPermitOffline(c);
+        // Renew returns a fresh context for the same enrollment and key; revoke then ends capture.
+        await Token(c);
+        using (var renewed = await Send(c, PermitOfflinePath(e.Id, "renew"), new { }))
+        {
+            Assert.Equal(HttpStatusCode.OK, renewed.StatusCode);
+            var context = (await renewed.Content.ReadFromJsonAsync<PermitToWorkOfflineContextDto>(Ct))!;
+            Assert.Equal((e.Id, e.KeyId), (context.Id, context.KeyId)); Assert.True(context.ExpiresAt >= e.ExpiresAt);
+        }
+        using (var revoked = await Send(c, PermitOfflinePath(e.Id, "revoke"), new { })) Assert.Equal(HttpStatusCode.OK, revoked.StatusCode);
+        var create = PermitCaptured(e, PermitToWorkOfflineRules.Create, Guid.NewGuid(), clock.Current) with { PermitNo = "FICTIONAL-OFF-RNW", Content = PermitContent.Empty };
+        await AssertCode(await DeliverPermit(c, e, create), HttpStatusCode.Forbidden, "offline_policy_denied");
+        // Lost key and cleanup on a second enrollment (cleanup is data protection, not a write grant).
+        var second = await EnrollPermitOffline(c); await Token(c);
+        using (var lost = await Send(c, PermitOfflinePath(second.Id, "lost"), new { })) Assert.Equal(HttpStatusCode.OK, lost.StatusCode);
+        using (var cleanup = await Send(c, PermitOfflinePath(second.Id, "cleanup"), new { }))
+        {
+            Assert.Equal(HttpStatusCode.OK, cleanup.StatusCode);
+            Assert.Equal(second.Id, JsonDocument.Parse(await cleanup.Content.ReadAsStringAsync(Ct)).RootElement.GetProperty("id").GetGuid());
+        }
+        await using var db = Db();
+        Assert.Contains("Renewed", await db.PermitToWorkOfflineLifecycles.Where(l => l.EnrollmentId == e.Id).Select(l => l.Action).ToArrayAsync(Ct));
+        Assert.Equal(new[] { "CleanupAllowed", "Enrolled", "KeyEnrolled", "KeyLost" },
+            (await db.PermitToWorkOfflineLifecycles.Where(l => l.EnrollmentId == second.Id).Select(l => l.Action).ToArrayAsync(Ct)).Order());
+        // The renewal appended one window (never rewrote the enrollment's) and its audit row carries closed provenance only.
+        var windows = await db.OfflineLeaseWindows.Where(w => w.Module == "PermitToWork" && (w.EnrollmentId == e.Id || w.EnrollmentId == second.Id)).ToArrayAsync(Ct);
+        Assert.Equal(windows.Count(w => w.EnrollmentId == second.Id) + 1, windows.Count(w => w.EnrollmentId == e.Id));
+        var windowAudit = await db.AuditEvents.Where(a => a.EntityType == nameof(OfflineLeaseWindowRecord) && a.ResourceId == e.Id).ToArrayAsync(Ct);
+        Assert.NotEmpty(windowAudit);
+        Assert.All(windowAudit, a => { Assert.Equal("Added", a.Action); Assert.Contains("ServerOwnedContext", a.ChangeSummary); Assert.DoesNotContain(e.AuthorityDigest, a.ChangeSummary); });
+        Assert.False(await db.WorkPermits.AnyAsync(p => p.Id == create.PermitId, Ct));
+    }
+
+    [Fact]
+    [Trait("Requirement", "RAD-001-AC2")]
     public async Task A_permit_or_asset_of_another_vessel_in_the_payload_is_refused_and_writes_nothing()
     {
         var clock = new DailyOfflineClock(); var actor = Guid.NewGuid(); await using var host = PermitOfflineHost(clock, actor); using var c = Client(host);

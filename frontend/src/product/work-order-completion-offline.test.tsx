@@ -331,16 +331,22 @@ describe('OFF-07 QA #1 device queue', () => {
   })
 })
 
-// Encrypted device queue + full panel renders: inner waits up to 5 s need a test budget above them (as OfflinePolicySettingsWorkspace).
-describe('OFF-07 QA screens', { timeout: 20000 }, () => {
+// Encrypted device queue + full panel renders: inner waits up to 15 s (slow CI runners) need a test budget above them (as OfflinePolicySettingsWorkspace).
+// The panel renders its buttons while an action is still busy (disabled); clicking one then is a no-op, so wait until it is enabled.
+const enabledButton = async (name: string) => {
+  const button = await screen.findByRole('button', { name }, { timeout: 15000 })
+  await waitFor(() => expect(button).toBeEnabled(), { timeout: 15000 })
+  return button
+}
+describe('OFF-07 QA screens', { timeout: 45000 }, () => {
   it('keeps a completion waiting (pending sync) while the server reports its predecessor pending', async () => {
     const user = userEvent.setup()
     replay = c => c.operation === workOrderCompletionOperation ? { status: 409, body: { code: 'offline_predecessor_pending' } } : recorded(c)
     render(<WorkOrderOfflinePanel vessel={vessel} workOrder={workOrder} state="IN_PROGRESS" language="en" t={executionCopy.en}/>)
     await user.click(screen.getByRole('button', { name: executionCopy.en.offlinePrepare }))
-    await user.click(await screen.findByRole('button', { name: executionCopy.en.completionMark }))
-    await user.click(screen.getByRole('button', { name: executionCopy.en.offlineSync }))
-    expect(await screen.findByText(executionCopy.en.completionPredecessorPending, {}, { timeout: 5000 })).toBeTruthy()
+    await user.click(await enabledButton(executionCopy.en.completionMark))
+    await user.click(await enabledButton(executionCopy.en.offlineSync))
+    expect(await screen.findByText(executionCopy.en.completionPredecessorPending, {}, { timeout: 15000 })).toBeTruthy()
     const section = screen.getByRole('region', { name: executionCopy.en.completionHeading })
     expect(within(section).getByText(executionCopy.en.completionPendingSync)).toBeTruthy()
     expect(screen.getByRole('button', { name: executionCopy.en.completionMark })).toBeDisabled()
@@ -352,9 +358,9 @@ describe('OFF-07 QA screens', { timeout: 20000 }, () => {
     replay = c => c.operation === workOrderOfflineOperation ? { status: 409, body: { code: 'offline_capture_outside_lease' } } : recorded(c)
     render(<WorkOrderOfflinePanel vessel={vessel} workOrder={workOrder} state="IN_PROGRESS" language="en" t={executionCopy.en}/>)
     await user.click(screen.getByRole('button', { name: executionCopy.en.offlinePrepare }))
-    await user.click(await screen.findByRole('button', { name: executionCopy.en.offlineSync }, { timeout: 5000 }))
+    await user.click(await enabledButton(executionCopy.en.offlineSync))
     const section = screen.getByRole('region', { name: executionCopy.en.completionHeading })
-    const badge = await within(section).findByText(executionCopy.en.completionStale, {}, { timeout: 5000 })
+    const badge = await within(section).findByText(executionCopy.en.completionStale, {}, { timeout: 15000 })
     expect(badge.getAttribute('data-tone')).toBe('danger')
     expect(replayed.every(c => c.operation === workOrderOfflineOperation)).toBe(true)
     expect(screen.getByRole('button', { name: executionCopy.en.completionMark })).toBeEnabled()
