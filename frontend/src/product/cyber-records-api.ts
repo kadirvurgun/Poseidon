@@ -81,7 +81,7 @@ const control0 = rec<CyberControl>({ id: guid, state: one(controlStates), revisi
 const control: Check<CyberControl> = (v): v is CyberControl => control0(v) && (v.state !== 'APPROVED' || v.reviewedRevision === v.revision)
 // The approved company list with the targets of a restore test.
 export type RequiredList = { rule: RuleRef; recoveryMinutes: number; dataLossMinutes: number; periodMonths: number }
-const requiredList = nul(rec<RequiredList>({ rule: refOf('CYBER_REQUIRED_CONTROLS'), recoveryMinutes: int, dataLossMinutes: int, periodMonths: int }))
+export const requiredList = nul(rec<RequiredList>({ rule: refOf('CYBER_REQUIRED_CONTROLS'), recoveryMinutes: int, dataLossMinutes: int, periodMonths: int }))
 export type ControlList = { vesselId: string; items: CyberControl[]; truncated: boolean; assets: AssetOption[]; evidenceState: ReadState; evidence: Option[]; canWrite: boolean; canReview: boolean; required: RequiredList | null }
 const controlList = rec<ControlList>({ vesselId: guid, items: arr(control, 100), truncated: bool, assets: assetOptions, evidenceState: readState, evidence: options, canWrite: bool, canReview: bool, required: requiredList })
 export type ControlView = { control: CyberControl; history: Step<ControlContent>[]; historyTruncated: boolean; canWrite: boolean; canReview: boolean }
@@ -89,7 +89,7 @@ const controlView = rec<ControlView>({ control, history: arr(step(one(controlSta
 
 export type RestoreContent = { summary: string; backupCapturedAt: string; failureAt: string; startedAt: string; completedAt: string; dataRestoredThrough: string | null; dataUnknownReason: string | null; integrity: typeof integrities[number]; coverage: typeof coverages[number] }
 const restoreContent = rec<RestoreContent>({ summary: long, backupCapturedAt: time, failureAt: time, startedAt: time, completedAt: time, dataRestoredThrough: nul(time), dataUnknownReason: nul(text), integrity: one(integrities), coverage: one(coverages) })
-const minutes: Check<number> = (v): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0
+export const minutes: Check<number> = (v): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0
 export type RestoreTest = { id: string; assetId: string; state: 'RECORDED' | 'VERIFIED' | 'RETURNED'; outcome: 'PASS' | 'FAIL' | 'UNKNOWN'; content: RestoreContent; recoveryMinutes: number; dataLossMinutes: number | null; recordedByYou: boolean; recordedAt: string
   verifyReason: string | null; verifiedAt: string | null; version: number }
 const restoreTest0 = rec<RestoreTest>({ id: guid, assetId: guid, state: one(['RECORDED', 'VERIFIED', 'RETURNED']), outcome: one(['PASS', 'FAIL', 'UNKNOWN']), content: restoreContent, recoveryMinutes: minutes, dataLossMinutes: nul(minutes), recordedByYou: bool,

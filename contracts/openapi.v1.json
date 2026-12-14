@@ -6623,6 +6623,50 @@
         "x-poseidon-profile": "NATIVE-READ-1"
       }
     },
+    "/api/v1/cyber-restore-tests": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "description": "Restore tests (CYP-006) of every vessel in the reader's scope. Query: vessel, q, outcome (PASS|FAIL|UNKNOWN), state (RECORDED|VERIFIED|RETURNED), sort (completedAt|recordedAt|vessel|asset|outcome|state|recoveryMinutes|dataLossMinutes), dir (asc|desc), page, pageSize (1-500). Unknown or repeated key => 400 invalid_query.",
+        "operationId": "CyberFleetRestoreTestList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CyberFleetRestoreTestPage"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/cyber-resilience": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "description": "One row per vessel in the reader's scope: systems that need a restore test under the approved company list, and how many pass, failed, are overdue, missing, not confirmed or unknown. Without an approved list a vessel is NOT_CONFIGURED (review required). Query: vessel.",
+        "operationId": "CyberResilienceOverview",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CyberResilienceOverview"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
     "/api/v1/equipment-hierarchy": {
       "get": {
         "tags": [
@@ -73732,6 +73776,186 @@
           }
         }
       },
+      "CyberFleetRestoreTestDto": {
+        "required": [
+          "id",
+          "vesselId",
+          "vesselCode",
+          "vesselName",
+          "assetId",
+          "assetCode",
+          "assetName",
+          "state",
+          "outcome",
+          "recoveryMinutes",
+          "dataLossMinutes",
+          "targetRecoveryMinutes",
+          "targetDataLossMinutes",
+          "newest",
+          "required",
+          "overdue",
+          "completedAt",
+          "dueAt",
+          "recordedAt",
+          "verifiedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "assetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assetCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "assetName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "state": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "recoveryMinutes": {
+            "type": "number",
+            "format": "double"
+          },
+          "dataLossMinutes": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "targetRecoveryMinutes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "targetDataLossMinutes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "newest": {
+            "type": "boolean"
+          },
+          "required": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "overdue": {
+            "type": "boolean"
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "dueAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "verifiedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "CyberFleetRestoreTestPage": {
+        "required": [
+          "items",
+          "total",
+          "page",
+          "pageSize",
+          "truncated",
+          "vessels",
+          "coverage",
+          "required"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CyberFleetRestoreTestDto"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "vessels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationVesselDto"
+            }
+          },
+          "coverage": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "required": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CyberRequiredListDto"
+              }
+            ]
+          }
+        }
+      },
       "CyberIncidentCommand": {
         "required": [
           "id",
@@ -74312,6 +74536,154 @@
           },
           "periodMonths": {
             "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "CyberResilienceOverview": {
+        "required": [
+          "asOf",
+          "items",
+          "vessels",
+          "coverage",
+          "required",
+          "incidentsState"
+        ],
+        "type": "object",
+        "properties": {
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CyberResilienceVesselDto"
+            }
+          },
+          "vessels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationVesselDto"
+            }
+          },
+          "coverage": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "required": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CyberRequiredListDto"
+              }
+            ]
+          },
+          "incidentsState": {
+            "type": "string"
+          }
+        }
+      },
+      "CyberResilienceVesselDto": {
+        "required": [
+          "vesselId",
+          "vesselCode",
+          "vesselName",
+          "kind",
+          "vesselStatus",
+          "status",
+          "reviewRequired",
+          "requiredSystems",
+          "passing",
+          "failed",
+          "overdue",
+          "missing",
+          "notConfirmed",
+          "unknown",
+          "unclassified",
+          "newestTestAt",
+          "nextDueAt",
+          "openIncidents"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "vesselStatus": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "reviewRequired": {
+            "type": "boolean"
+          },
+          "requiredSystems": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "passing": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "failed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "overdue": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "missing": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "notConfirmed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unknown": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unclassified": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "newestTestAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "nextDueAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "openIncidents": {
+            "type": [
+              "null",
+              "integer"
+            ],
             "format": "int32"
           }
         }

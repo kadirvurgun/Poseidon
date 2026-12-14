@@ -85,6 +85,8 @@ public static class WorkspaceEndpoints
         if (CriticalSpareEndpoints.CanRead(actor)) destinations = [.. destinations, new("critical-spares", "/app/critical-spares")];
         // RAD-005: same server predicate as GET /api/v1/cyber-assets (cyber.asset.read).
         if (CyberAccess.ReadsAssets(actor)) destinations = [.. destinations, new("digital-assets", "/app/digital-assets")];
+        // RAD-003-B: same server predicate as GET /api/v1/cyber-resilience and /cyber-restore-tests (cyber.asset.read + cyber.control.read).
+        if (CyberAccess.ReadsControls(actor)) destinations = [.. destinations, new("cyber-resilience", "/app/cyber-resilience")];
         // S8 WP-D DEV-107: same server predicate as GET /api/v1/hse/high-risk-work.
         if (HighRiskWorkEndpoints.CanRead(actor)) destinations = [.. destinations, new("high-risk-work", "/app/high-risk-work")];
         // PTW: same server predicate as GET /api/v1/hse/permits (hse.ptw.read).

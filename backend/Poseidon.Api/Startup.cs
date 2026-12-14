@@ -325,6 +325,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapCyberControls();
             endpoints.MapCyberIncidents();
             endpoints.MapCyberRestoreTests();
+            endpoints.MapCyberResilience(); // RAD-003-B fleet restore tests and resilience overview
             endpoints.MapCargoCases(); // SCREENS-CARGO 62.03, 61.02 section 17
             endpoints.MapImports();
             endpoints.MapLegacyCrewImports();
