@@ -2,7 +2,7 @@
 
 STATUS: IN_PROGRESS
 Güncelleme: 2026-12-14 06:25 (zamanlanmış oturum 02:40)
-in_progress: yok (14.12 06:25 oturumu kapandı)
+in_progress: 2026-12-14 07:50 oturumu (RAD-003 A/B/C alt-ajanlarda)
 
 ## Görev
 Kullanıcı 11.12.2026: uygulamayı profesyonel satılabilir hale getir. Menü İşlemler/Raporlar/Tanımlamalar/Altyapı; her işlem sayfası önce grid (filtre, sırala, sayfala, Yeni/Görüntüle/Düzenle/Sil); müşteri kendi ana verisini (gemi vb.) tanımlayabilsin. 5 saatlik zamanlanmış oturumlarla devam.
