@@ -11937,6 +11937,7 @@
       "notFound": "Registro não encontrado.",
       "duplicateCode": "Este código já está em uso.",
       "statusUnchanged": "O registro já está nesta situação.",
+      "equipmentTypeInactive": "Este tipo de equipamento está inativo e não pode ser escolhido novamente. Escolha um tipo ativo.",
       "validation": "Verifique os valores informados.",
       "required": "Obrigatório.",
       "invalidCode": "O código deve começar com maiúscula ou dígito e conter só maiúsculas, dígitos, hífen, ponto e sublinhado (no máximo 40).",

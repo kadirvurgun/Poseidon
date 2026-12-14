@@ -2202,7 +2202,7 @@
           "Poseidon.Api"
         ],
         "summary": "CreatePartCatalogItem",
-        "description": "Create a catalog part (code unique per tenant ⇒ 409 duplicate_code). Tenant-wide directory manager only; antiforgery and a 16–80 character Idempotency-Key required; updates, status changes and deletes require expectedVersion (stale ⇒ 409 version_conflict). Replay returns the fresh representation.",
+        "description": "Create a catalog part (code unique per tenant ⇒ 409 duplicate_code). equipmentTypeId chooses a type of the tenant's equipment type catalog: an unknown id ⇒ 400 linked_resource_unavailable, a deactivated type not already on the part ⇒ 409 equipment_type_inactive, an equipmentType text naming another type ⇒ 400 validation_failed; without equipmentTypeId the part keeps its link only while the text still names that type. Tenant-wide directory manager only; antiforgery and a 16–80 character Idempotency-Key required; updates, status changes and deletes require expectedVersion (stale ⇒ 409 version_conflict). Replay returns the fresh representation.",
         "operationId": "CreatePartCatalogItem",
         "parameters": [
           {
@@ -2375,7 +2375,7 @@
           "Poseidon.Api"
         ],
         "summary": "UpdatePartCatalogItem",
-        "description": "Edit a catalog part. Tenant-wide directory manager only; antiforgery and a 16–80 character Idempotency-Key required; updates, status changes and deletes require expectedVersion (stale ⇒ 409 version_conflict). Replay returns the fresh representation.",
+        "description": "Edit a catalog part. equipmentTypeId chooses a type of the tenant's equipment type catalog: an unknown id ⇒ 400 linked_resource_unavailable, a deactivated type not already on the part ⇒ 409 equipment_type_inactive, an equipmentType text naming another type ⇒ 400 validation_failed; without equipmentTypeId the part keeps its link only while the text still names that type. Tenant-wide directory manager only; antiforgery and a 16–80 character Idempotency-Key required; updates, status changes and deletes require expectedVersion (stale ⇒ 409 version_conflict). Replay returns the fresh representation.",
         "operationId": "UpdatePartCatalogItem",
         "parameters": [
           {
@@ -3520,7 +3520,7 @@
           "Poseidon.Api"
         ],
         "summary": "DeleteEquipmentType",
-        "description": "Delete an unused equipment type; a type that an equipment record references ⇒ 409 resource_in_use (deactivate it instead). Tenant-wide directory manager only; antiforgery and a 16–80 character Idempotency-Key required; updates, status changes and deletes require expectedVersion (stale ⇒ 409 version_conflict). Replay returns the fresh representation.",
+        "description": "Delete an unused equipment type; a type that an equipment record or a catalog part references ⇒ 409 resource_in_use (deactivate it instead). Tenant-wide directory manager only; antiforgery and a 16–80 character Idempotency-Key required; updates, status changes and deletes require expectedVersion (stale ⇒ 409 version_conflict). Replay returns the fresh representation.",
         "operationId": "DeleteEquipmentType",
         "parameters": [
           {
@@ -104609,6 +104609,13 @@
               "null",
               "string"
             ]
+          },
+          "equipmentTypeId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         },
         "additionalProperties": false
@@ -104645,7 +104652,9 @@
           "revision",
           "version",
           "canManage",
-          "canDelete"
+          "canDelete",
+          "equipmentTypeId",
+          "equipmentTypeLinkState"
         ],
         "type": "object",
         "properties": {
@@ -104715,6 +104724,16 @@
           },
           "canDelete": {
             "type": "boolean"
+          },
+          "equipmentTypeId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "equipmentTypeLinkState": {
+            "type": "string"
           }
         }
       },
@@ -104838,6 +104857,13 @@
               "integer"
             ],
             "format": "uint32"
+          },
+          "equipmentTypeId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         },
         "additionalProperties": false

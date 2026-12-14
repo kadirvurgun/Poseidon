@@ -48,4 +48,19 @@ public sealed class EquipmentTypeContractTests
         var chosen = JsonSerializer.Deserialize<EquipmentCommand>($$"""{"id":"{{id}}","baseVersion":null,"parentId":null,"code":"ME-1","name":"FICTIONAL","level":"Equipment","systemFamily":null,"equipmentType":null,"criticality":null,"maker":null,"model":null,"serialNumber":null,"location":null,"commissionDate":null,"responsibleRoleId":null,"notes":null,"equipmentTypeId":"{{type}}"}""", Web)!;
         Assert.Equal(type, chosen.EquipmentTypeId);
     }
+    [Fact]
+    [Trait("Requirement", "MD-04")]
+    public void Part_catalog_commands_bind_an_optional_type_id_and_register_the_link_refusals()
+    {
+        // An older client without equipmentTypeId still binds; a type id binds when sent; unknown members stay refused.
+        var legacy = JsonSerializer.Deserialize<PartCatalogUpdateCommand>("""{"code":"F-1","name":"FICTIONAL","unit":"pcs","equipmentType":"Pump","expectedVersion":3}""", Web)!;
+        Assert.Equal(("Pump", (Guid?)null), (legacy.EquipmentType, legacy.EquipmentTypeId));
+        var type = Guid.NewGuid();
+        var chosen = JsonSerializer.Deserialize<PartCatalogCreateCommand>($$"""{"code":"F-1","name":"FICTIONAL","unit":"pcs","equipmentTypeId":"{{type}}"}""", Web)!;
+        Assert.Equal(type, chosen.EquipmentTypeId);
+        Assert.Throws<JsonException>(() => JsonSerializer.Deserialize<PartCatalogCreateCommand>("""{"code":"F-1","name":"B","unit":"pcs","equipmentTypeLinkState":"Linked"}""", Web));
+        foreach (var action in new[] { "PartCatalogCreate", "PartCatalogUpdate" })
+            foreach (var code in new[] { "equipment_type_inactive", "linked_resource_unavailable", "validation_failed" })
+                Assert.True(SecurityEventCodes.Allows(action, code), action + "/" + code);
+    }
 }

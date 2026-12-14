@@ -11937,6 +11937,7 @@
       "notFound": "Kayıt bulunamadı.",
       "duplicateCode": "Bu kod zaten kullanılıyor.",
       "statusUnchanged": "Kayıt zaten bu durumda.",
+      "equipmentTypeInactive": "Bu ekipman tipi pasif; yeniden seçilemez. Aktif bir tip seçin.",
       "validation": "Girilen bilgileri kontrol edin.",
       "required": "Zorunlu alan.",
       "invalidCode": "Kod büyük harf veya rakamla başlamalı; yalnız büyük harf, rakam, tire, nokta ve alt çizgi içerebilir (en fazla 40).",

@@ -359,7 +359,7 @@ export interface paths {
         put?: never;
         /**
          * CreatePartCatalogItem
-         * @description Create a catalog part (code unique per tenant ⇒ 409 duplicate_code). Tenant-wide directory manager only; antiforgery and a 16–80 character Idempotency-Key required; updates, status changes and deletes require expectedVersion (stale ⇒ 409 version_conflict). Replay returns the fresh representation.
+         * @description Create a catalog part (code unique per tenant ⇒ 409 duplicate_code). equipmentTypeId chooses a type of the tenant's equipment type catalog: an unknown id ⇒ 400 linked_resource_unavailable, a deactivated type not already on the part ⇒ 409 equipment_type_inactive, an equipmentType text naming another type ⇒ 400 validation_failed; without equipmentTypeId the part keeps its link only while the text still names that type. Tenant-wide directory manager only; antiforgery and a 16–80 character Idempotency-Key required; updates, status changes and deletes require expectedVersion (stale ⇒ 409 version_conflict). Replay returns the fresh representation.
          */
         post: operations["CreatePartCatalogItem"];
         delete?: never;
@@ -378,7 +378,7 @@ export interface paths {
         get: operations["GetPartCatalogItem"];
         /**
          * UpdatePartCatalogItem
-         * @description Edit a catalog part. Tenant-wide directory manager only; antiforgery and a 16–80 character Idempotency-Key required; updates, status changes and deletes require expectedVersion (stale ⇒ 409 version_conflict). Replay returns the fresh representation.
+         * @description Edit a catalog part. equipmentTypeId chooses a type of the tenant's equipment type catalog: an unknown id ⇒ 400 linked_resource_unavailable, a deactivated type not already on the part ⇒ 409 equipment_type_inactive, an equipmentType text naming another type ⇒ 400 validation_failed; without equipmentTypeId the part keeps its link only while the text still names that type. Tenant-wide directory manager only; antiforgery and a 16–80 character Idempotency-Key required; updates, status changes and deletes require expectedVersion (stale ⇒ 409 version_conflict). Replay returns the fresh representation.
          */
         put: operations["UpdatePartCatalogItem"];
         post?: never;
@@ -514,7 +514,7 @@ export interface paths {
         post?: never;
         /**
          * DeleteEquipmentType
-         * @description Delete an unused equipment type; a type that an equipment record references ⇒ 409 resource_in_use (deactivate it instead). Tenant-wide directory manager only; antiforgery and a 16–80 character Idempotency-Key required; updates, status changes and deletes require expectedVersion (stale ⇒ 409 version_conflict). Replay returns the fresh representation.
+         * @description Delete an unused equipment type; a type that an equipment record or a catalog part references ⇒ 409 resource_in_use (deactivate it instead). Tenant-wide directory manager only; antiforgery and a 16–80 character Idempotency-Key required; updates, status changes and deletes require expectedVersion (stale ⇒ 409 version_conflict). Replay returns the fresh representation.
          */
         delete: operations["DeleteEquipmentType"];
         options?: never;
@@ -28929,6 +28929,8 @@ export interface components {
             unit: null | string;
             equipmentType: null | string;
             notes: null | string;
+            /** Format: uuid */
+            equipmentTypeId?: null | string;
         };
         PartCatalogDeleteCommand: {
             /** Format: uint32 */
@@ -28954,6 +28956,9 @@ export interface components {
             version: number;
             canManage: boolean;
             canDelete: boolean;
+            /** Format: uuid */
+            equipmentTypeId: null | string;
+            equipmentTypeLinkState: string;
         };
         PartCatalogPageDto: {
             items: components["schemas"]["PartCatalogItemDto"][];
@@ -28980,6 +28985,8 @@ export interface components {
             notes: null | string;
             /** Format: uint32 */
             expectedVersion: null | number;
+            /** Format: uuid */
+            equipmentTypeId?: null | string;
         };
         PassportSourceDto: {
             /** Format: uuid */

@@ -14,7 +14,8 @@ public static partial class PartCatalogPolicy
     public const int MakerLimit = 120;
     public const int MakerPartNumberLimit = 80;
     public const int UnitLimit = 16;
-    public const int EquipmentTypeLimit = 120;
+    // The equipment type text is the linked catalog type's name (EquipmentTypePolicy.NameLimit) or a pre-catalog free text.
+    public const int EquipmentTypeLimit = EquipmentTypePolicy.NameLimit;
     public const int NotesLimit = 1000;
     public const int ReasonMinimum = 3;
     public const int ReasonLimit = 500;

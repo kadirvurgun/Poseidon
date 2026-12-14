@@ -12,13 +12,18 @@ const partId = '66666666-6666-4666-8666-666666666666', usedId = '77777777-7777-4
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
 const part = (patch: Record<string, unknown> = {}) => ({ id: partId, code: 'SYN-FLT', name: 'Kurgusal filtre', maker: 'Kurgusal Ltd', makerPartNumber: 'FICT-1',
   unit: 'adet', equipmentType: null, notes: null, status: 'Active', statusChangedAt: null, statusReason: null, revision: 1, version: 2,
-  canManage: true, canDelete: true, ...patch })
-const used = part({ id: usedId, code: 'SYN-GSK', name: 'Kurgusal conta', canDelete: false })
+  canManage: true, canDelete: true, equipmentTypeId: null, equipmentTypeLinkState: 'None', ...patch })
+const used = part({ id: usedId, code: 'SYN-GSK', name: 'Kurgusal conta', canDelete: false, equipmentType: 'Eski pompa metni', equipmentTypeLinkState: 'ReviewRequired' })
+const pumpId = '88888888-8888-4888-8888-888888888888', winchId = '99999999-9999-4999-8999-999999999999'
+const equipmentType = (id: string, code: string, name: string, status = 'Active') => ({ id, code, name, category: null, description: null, status,
+  statusChangedAt: status === 'Inactive' ? '2026-12-01T00:00:00Z' : null, statusReason: status === 'Inactive' ? 'KURGUSAL' : null, revision: 1, version: 1, canManage: true, canDelete: false })
+let mutate: ((url: string) => Response | null) | null = null
 const fetcher = vi.fn()
 let calls: { url: string; method: string; body: unknown; headers: Record<string, string> }[] = []
 beforeEach(async () => {
   await changeAppLanguage('tr', false)
   calls = []
+  mutate = null
   fetcher.mockReset()
   fetcher.mockImplementation(async (url: string, init?: RequestInit) => {
     if (url.endsWith('auth/session')) return json({ authenticated: true, canRead: true, canReadCompanies: true, canCreate: true, canSearch: false,
@@ -27,10 +32,14 @@ beforeEach(async () => {
     const method = init?.method ?? 'GET'
     if (method !== 'GET') {
       calls.push({ url, method, body: init?.body ? JSON.parse(String(init.body)) : null, headers: init?.headers as Record<string, string> })
+      const refused = mutate?.(url); if (refused) return refused
       if (method === 'DELETE') return new Response(null, { status: 204 })
       return json(url.endsWith('/status') ? part({ status: 'Inactive', statusReason: 'Kurgusal gerekçe', statusChangedAt: '2026-12-12T10:00:00Z', version: 4 }) : part({ version: 3 }))
     }
+    if (url.includes('/equipment-types?')) return json({ items: [equipmentType(pumpId, 'KRG-PUMP', 'Kurgusal pompa'),
+      equipmentType(winchId, 'KRG-WINCH', 'Kurgusal vinç', 'Inactive')], offset: 0, limit: 100, total: 2 })
     if (url.includes('/part-catalog?')) return json({ items: [part(), used], offset: 0, limit: 25, total: 2 })
+    if (url.endsWith(`/part-catalog/${usedId}`)) return json(used)
     if (url.endsWith(`/part-catalog/${partId}`)) return json(part())
     return json({}, 404)
   })
@@ -46,9 +55,17 @@ describe('part catalog contract', () => {
     expect(decodePartPage({ items: [part()], offset: 0, limit: 25, total: 1 }).items[0].code).toBe('SYN-FLT')
     expect(() => decodePartPage({ items: [part({ status: 'Retired' })], offset: 0, limit: 25, total: 1 })).toThrow()
     expect(() => decodePartPage({ items: [part({ unit: null })], offset: 0, limit: 25, total: 1 })).toThrow()
-    const draft = { code: 'SYN-X', name: ' X ', maker: ' ', makerPartNumber: '', unit: ' adet ', equipmentType: '', notes: '' }
-    expect(partBody(draft, null)).toEqual({ code: 'SYN-X', name: 'X', maker: null, makerPartNumber: null, unit: 'adet', equipmentType: null, notes: null })
+    const draft = { code: 'SYN-X', name: ' X ', maker: ' ', makerPartNumber: '', unit: ' adet ', equipmentType: '', equipmentTypeId: null, notes: '' }
+    expect(partBody(draft, null)).toEqual({ code: 'SYN-X', name: 'X', maker: null, makerPartNumber: null, unit: 'adet', equipmentType: null, equipmentTypeId: null, notes: null })
     expect(partBody(draft, 7)).toMatchObject({ expectedVersion: 7 })
+  })
+  it('decodes the equipment type link strictly: a closed link state that agrees with the type id', () => {
+    const page = (patch: Record<string, unknown>) => ({ items: [part(patch)], offset: 0, limit: 25, total: 1 })
+    expect(decodePartPage(page({ equipmentTypeId: pumpId, equipmentType: 'Kurgusal pompa', equipmentTypeLinkState: 'Linked' })).items[0].equipmentTypeId).toBe(pumpId)
+    expect(() => decodePartPage(page({ equipmentTypeLinkState: 'Linked' }))).toThrow()
+    expect(() => decodePartPage(page({ equipmentTypeId: pumpId, equipmentTypeLinkState: 'ReviewRequired' }))).toThrow()
+    expect(() => decodePartPage(page({ equipmentTypeLinkState: 'NotApplicable' }))).toThrow()
+    expect(() => decodePartPage(page({ equipmentTypeLinkState: undefined }))).toThrow()
   })
   it('has a menu place under Tanımlamalar', () => {
     expect(menuPlace('part-catalog')?.section.key).toBe('definitions')
@@ -104,5 +121,47 @@ describe('part catalog page', () => {
     await user.click(within(section).getByRole('button', { name: 'Pasife al' }))
     await waitFor(() => expect(calls).toHaveLength(1))
     expect(calls[0].body).toEqual({ status: 'Inactive', reason: 'abc', expectedVersion: 2 })
+  })
+
+  it('shows unlinked free text as review required in the grid, never as a type', async () => {
+    history.replaceState(null, '', '/app/part-catalog')
+    render(<PartCatalogWorkspace/>)
+    const grid = await screen.findByRole('table')
+    const row = (await within(grid).findByText('SYN-GSK')).closest('tr')!
+    expect(within(row).getByText('Eski pompa metni')).toBeInTheDocument()
+    expect(within(row).getByText('İnceleme gerekli')).toHaveAttribute('data-equipment-type', 'review')
+    const plain = within(grid).getByText('SYN-FLT').closest('tr')!
+    expect(within(plain).queryByText('İnceleme gerekli')).toBeNull()
+  })
+
+  it('chooses an active catalog type (never an inactive one) and clearing it restores the recorded free text', async () => {
+    const user = userEvent.setup()
+    history.replaceState(null, '', `/app/part-catalog/${usedId}/edit`)
+    render(<PartCatalogWorkspace/>)
+    const select = await screen.findByLabelText('Ekipman tipi')
+    await waitFor(() => expect(select).toBeEnabled())
+    expect(screen.getByText('Eski pompa metni')).toBeInTheDocument()
+    expect(within(select).getAllByRole('option').map(o => o.getAttribute('value'))).toEqual(['', pumpId])
+    await user.selectOptions(select, pumpId)
+    expect(screen.queryByText('Eski pompa metni')).toBeNull()
+    await user.selectOptions(select, '')
+    expect(screen.getByText('Eski pompa metni')).toBeInTheDocument()
+    await user.selectOptions(select, pumpId)
+    await user.click(screen.getByRole('button', { name: 'Kaydet' }))
+    await waitFor(() => expect(calls).toHaveLength(1))
+    expect(calls[0]).toMatchObject({ method: 'PUT', body: { equipmentTypeId: pumpId, equipmentType: 'Kurgusal pompa', expectedVersion: 2 } })
+  })
+
+  it('reports a type that was deactivated meanwhile (409 equipment_type_inactive) and stays on the form', async () => {
+    const user = userEvent.setup()
+    mutate = () => json({ code: 'equipment_type_inactive', errors: { equipmentTypeId: ['equipment_type_inactive'] } }, 409)
+    history.replaceState(null, '', `/app/part-catalog/${partId}/edit`)
+    render(<PartCatalogWorkspace/>)
+    const select = await screen.findByLabelText('Ekipman tipi')
+    await waitFor(() => expect(select).toBeEnabled())
+    await user.selectOptions(select, pumpId)
+    await user.click(screen.getByRole('button', { name: 'Kaydet' }))
+    expect((await screen.findAllByText('Bu ekipman tipi pasif; yeniden seçilemez. Aktif bir tip seçin.')).length).toBeGreaterThan(0)
+    expect(window.location.pathname).toBe(`/app/part-catalog/${partId}/edit`)
   })
 })

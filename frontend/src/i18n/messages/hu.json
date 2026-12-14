@@ -11937,6 +11937,7 @@
       "notFound": "A rekord nem található.",
       "duplicateCode": "Ez a kód már használatban van.",
       "statusUnchanged": "A rekord már ebben az állapotban van.",
+      "equipmentTypeInactive": "Ez a berendezéstípus inaktív, újra nem választható. Válasszon aktív típust.",
       "validation": "Ellenőrizze a megadott értékeket.",
       "required": "Kötelező.",
       "invalidCode": "A kód nagybetűvel vagy számjeggyel kezdődjön, és csak nagybetűt, számjegyet, kötőjelet, pontot és aláhúzást tartalmazhat (legfeljebb 40).",

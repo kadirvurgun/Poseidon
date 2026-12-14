@@ -8,7 +8,7 @@ screenshots: []
 reviewed: false
 ---
 ## Bu sayfa ne işe yarar
-Şirketinizin ekipman tipi kataloğunu tanımlarsınız: kod, ad ve kullanıyorsanız kategori ile açıklama (örneğin ana makine, jeneratör, pompa, vinç, çekme vinci). Katalog kiracı geneldir; gemiye bağlı değildir. Ekipman hiyerarşisindeki ekipman kayıtları tiplerini bu listeden seçer.
+Şirketinizin ekipman tipi kataloğunu tanımlarsınız: kod, ad ve kullanıyorsanız kategori ile açıklama (örneğin ana makine, jeneratör, pompa, vinç, çekme vinci). Katalog kiracı geneldir; gemiye bağlı değildir. Ekipman hiyerarşisindeki ekipman kayıtları ve parça kataloğundaki parçalar tiplerini bu listeden seçer.
 
 ## Kim kullanır
 - **Kiracı yöneticisi / teknik süperintendent:** ekipman tipi ekler, düzenler, siler veya pasife alır.
@@ -29,7 +29,7 @@ reviewed: false
 ## Durumlar ne anlama gelir
 - **Aktif:** ekipman tipi ekipmanlar için seçilebilir.
 - **Pasif:** ekipman tipi silinmez; onu kullanan ekipman tipi korur, ancak tip yeni seçimde sunulmaz.
-- **Kullanımda:** en az bir ekipman kaydı tipi kullanıyor. Silinemez.
+- **Kullanımda:** en az bir ekipman kaydı veya katalog parçası tipi kullanıyor (kodu ya da adıyla birebir aynı bağsız metin de sayılır). Silinemez.
 - **İnceleme gerekli:** bir ekipman kaydı katalogdan önce yazılmış ve tam olarak tek bir katalog tipiyle eşleşmeyen serbest metin bir tip taşıyor. Katalog tipini bir kişi seçmelidir; tahmin yapılmaz.
 
 ## Yapamazsınız / dikkat

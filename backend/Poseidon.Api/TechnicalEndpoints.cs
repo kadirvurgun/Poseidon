@@ -175,24 +175,13 @@ public static class TechnicalEndpoints
             if (await DailyOperationsEndpoints.References(h).RefusedLink(new(db, Actor(h), vessel, "Asset", h.UtcNow(), links), links, (asset.Details ?? new()).References(), ct) is { } refused) return await Fail(h, 400, "linked_resource_unavailable", refused);
             await EnsureOwner(db, vessel, command.ResponsibleRoleId, ct);
             // MD-03: the catalog type. Read inside the SERIALIZABLE transaction, so a concurrent deactivation or delete of the type conflicts.
-            var typeText = command.EquipmentType; Guid? typeId = null;
-            if (command.EquipmentTypeId is { } chosen) {
-                var (type, rejection) = await EquipmentTypeEndpoints.Choose(db, chosen, asset.EquipmentTypeId, ct);
-                if (rejection == EquipmentTypePolicy.InactiveSelection) return await Fail(h, 409, "equipment_type_inactive", "equipmentTypeId");
-                if (type == null) return await Fail(h, 400, "linked_resource_unavailable", "equipmentTypeId");
-                // A text that names another type is refused rather than overwritten; a blank text becomes the type's name.
-                // QA M1: re-sending the current link with the record's stored (pre-rename) text is accepted and refreshed to the current name.
-                var staleOwn = asset.EquipmentTypeId == type.Id && EquipmentTypePolicy.IsStoredText(typeText, asset.EquipmentType);
-                if (!staleOwn && !EquipmentTypePolicy.TextMatches(typeText, type.Code, type.Name)) return await Fail(h, 400, "validation_failed", "equipmentType");
-                typeText = string.IsNullOrWhiteSpace(typeText) || staleOwn && !EquipmentTypePolicy.TextMatches(typeText, type.Code, type.Name) ? type.Name : typeText; typeId = type.Id;
-            }
-            else if (asset.EquipmentTypeId is { } linked &&
-                await db.EquipmentTypes.AsNoTracking().Where(t => t.Id == linked).Select(t => new { t.Code, t.Name }).SingleOrDefaultAsync(ct) is { } current &&
-                (EquipmentTypePolicy.KeepsLink(typeText, current.Code, current.Name) || EquipmentTypePolicy.IsStoredText(typeText, asset.EquipmentType)))
-            {
-                typeId = linked;
-                if (!EquipmentTypePolicy.TextMatches(typeText, current.Code, current.Name)) typeText = current.Name;
-            }
+            // A text that names another type is refused rather than overwritten; a blank text becomes the type's name. QA M1: re-sending the
+            // current link with the record's stored (pre-rename) text is accepted and refreshed to the current name (EquipmentTypePolicy.ResolveLink).
+            var link = await EquipmentTypeEndpoints.ResolveLink(db, command.EquipmentTypeId, command.EquipmentType, asset.EquipmentTypeId, asset.EquipmentType, ct);
+            if (link.Rejection == EquipmentTypePolicy.InactiveSelection) return await Fail(h, 409, "equipment_type_inactive", "equipmentTypeId");
+            if (link.Rejection == EquipmentTypePolicy.UnknownReference) return await Fail(h, 400, "linked_resource_unavailable", "equipmentTypeId");
+            if (link.Rejection != null) return await Fail(h, 400, "validation_failed", "equipmentType");
+            var (typeText, typeId) = (link.Text, link.Id);
             // MD-04: the save never changes the lifecycle state; activated equipment keeps its identity fields (code, name).
             if (asset.Status != EquipmentLifecyclePolicy.Draft && EquipmentLifecyclePolicy.MissingIdentity(command.Code, command.Name) is [var missing, ..])
                 return await Fail(h, 422, "required_fields_missing", missing);

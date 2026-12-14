@@ -11937,6 +11937,7 @@
       "notFound": "Záznam sa nenašiel.",
       "duplicateCode": "Tento kód sa už používa.",
       "statusUnchanged": "Záznam už má tento stav.",
+      "equipmentTypeInactive": "Tento typ zariadenia je neaktívny a nemožno ho znova zvoliť. Zvoľte aktívny typ.",
       "validation": "Skontrolujte zadané hodnoty.",
       "required": "Povinné pole.",
       "invalidCode": "Kód musí začínať veľkým písmenom alebo číslicou a smie obsahovať len veľké písmená, číslice, pomlčku, bodku a podčiarkovník (najviac 40).",

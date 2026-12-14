@@ -15076,8 +15076,11 @@ namespace Poseidon.Persistence.Migrations
                         .HasColumnType("character varying(40)");
 
                     b.Property<string>("EquipmentType")
-                        .HasMaxLength(120)
-                        .HasColumnType("character varying(120)");
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid?>("EquipmentTypeId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Maker")
                         .HasMaxLength(120)
@@ -15129,6 +15132,9 @@ namespace Poseidon.Persistence.Migrations
                     b.HasIndex("TenantId", "Code")
                         .IsUnique()
                         .HasDatabaseName("IX_PartCatalogItems_Code");
+
+                    b.HasIndex("TenantId", "EquipmentTypeId")
+                        .HasDatabaseName("IX_PartCatalogItems_EquipmentType");
 
                     b.ToTable("PartCatalogItems", "core", t =>
                         {
@@ -31665,6 +31671,12 @@ namespace Poseidon.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("FK_PartCatalogItems_Tenant");
+
+                    b.HasOne("Poseidon.Persistence.EquipmentType", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "EquipmentTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_PartCatalogItems_EquipmentType");
                 });
 
             modelBuilder.Entity("Poseidon.Persistence.PasswordHistoryEntry", b =>

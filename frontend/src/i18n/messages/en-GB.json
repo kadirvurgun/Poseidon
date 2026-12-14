@@ -11937,6 +11937,7 @@
       "notFound": "Record not found.",
       "duplicateCode": "This code is already used.",
       "statusUnchanged": "The record already has this status.",
+      "equipmentTypeInactive": "This equipment type is inactive and cannot be chosen anew. Choose an active type.",
       "validation": "Check the values you entered.",
       "required": "Required.",
       "invalidCode": "The code must start with a capital letter or digit and may contain only capitals, digits, hyphen, dot and underscore (40 at most).",

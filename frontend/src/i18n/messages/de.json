@@ -11937,6 +11937,7 @@
       "notFound": "Datensatz nicht gefunden.",
       "duplicateCode": "Dieser Code wird bereits verwendet.",
       "statusUnchanged": "Der Datensatz hat diesen Status bereits.",
+      "equipmentTypeInactive": "Dieser Ausrüstungstyp ist inaktiv und kann nicht neu gewählt werden. Wählen Sie einen aktiven Typ.",
       "validation": "Prüfen Sie Ihre Eingaben.",
       "required": "Pflichtfeld.",
       "invalidCode": "Der Code muss mit Großbuchstabe oder Ziffer beginnen und darf nur Großbuchstaben, Ziffern, Bindestrich, Punkt und Unterstrich enthalten (höchstens 40).",

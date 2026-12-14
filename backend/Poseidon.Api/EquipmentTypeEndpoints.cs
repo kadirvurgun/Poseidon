@@ -57,7 +57,7 @@ public static class EquipmentTypeEndpoints
             .Accepts<EquipmentTypeStatusCommand>("application/json").Produces<EquipmentTypeDto>();
         Command(app.MapDelete("/api/v1/equipment-types/{id:guid}", (Guid id, HttpContext http, [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey,
                 [FromHeader(Name = "X-CSRF-TOKEN")] string? csrfToken) => Execute(http, Operation.Delete, id)),
-            "DeleteEquipmentType", "Delete an unused equipment type; a type that an equipment record references ⇒ 409 resource_in_use (deactivate it instead).")
+            "DeleteEquipmentType", "Delete an unused equipment type; a type that an equipment record or a catalog part references ⇒ 409 resource_in_use (deactivate it instead).")
             .Accepts<EquipmentTypeDeleteCommand>("application/json").Produces(204);
     }
 
@@ -71,7 +71,7 @@ public static class EquipmentTypeEndpoints
         Operation.Create => "Create", Operation.Update => "Update", Operation.Status => "StatusChange", _ => "Delete"
     };
 
-    // A type is "in use" when an equipment record of the tenant (any vessel, any lifecycle state) references it: by its id (RESTRICT
+    // A type is "in use" when an equipment record (any vessel, any lifecycle state) or a part catalog item of the tenant references it: by its id (RESTRICT
     // foreign key, so the database refuses the delete as well), or - for a record written before the catalog existed and still
     // unlinked - by a free text exactly equal to the type's code or name (the backfill rule), which the DbMigrator backfill may still link.
     // The pre-write check gives the 409 answer; a reference saved in between is caught by the foreign key (delete) and answered the same.
@@ -81,21 +81,30 @@ public static class EquipmentTypeEndpoints
         var ids = types.Select(t => t.Id).ToArray();
         var linked = await db.Assets.Where(x => x.EquipmentTypeId != null && ids.Contains(x.EquipmentTypeId!.Value))
             .Select(x => x.EquipmentTypeId!.Value).Distinct().ToListAsync(ct);
+        // MD-04: a part catalog item references a type the same way (RESTRICT foreign key, backfill of unlinked texts).
+        linked.AddRange(await db.PartCatalogItems.Where(x => x.EquipmentTypeId != null && ids.Contains(x.EquipmentTypeId!.Value))
+            .Select(x => x.EquipmentTypeId!.Value).Distinct().ToListAsync(ct));
         // QA minor 4: the same exact (ordinal, untransformed) code-or-name rule as EquipmentTypePolicy.BackfillMatch, so a type the
         // backfill could still link is in use and a text the backfill never links does not pin a type forever.
         var keys = types.Select(t => t.Code).Concat(types.Select(t => t.Name)).Distinct(StringComparer.Ordinal).ToArray();
         var texts = (await db.Assets.Where(x => x.EquipmentTypeId == null && x.EquipmentType != null && keys.Contains(x.EquipmentType))
             .Select(x => x.EquipmentType!).Distinct().ToListAsync(ct)).ToHashSet(StringComparer.Ordinal);
+        texts.UnionWith(await db.PartCatalogItems.Where(x => x.EquipmentTypeId == null && x.EquipmentType != null && keys.Contains(x.EquipmentType))
+            .Select(x => x.EquipmentType!).Distinct().ToListAsync(ct));
         return [.. linked, .. types.Where(t => texts.Contains(t.Code) || texts.Contains(t.Name)).Select(t => t.Id)];
     }
 
-    // A selection on an equipment record: the type must be the caller tenant's (the query filter hides any other) and Active, unless the
-    // record already carries it (an existing record keeps a deactivated type). Rejection is an EquipmentTypePolicy code.
-    internal static async Task<(EquipmentType? Type, string? Rejection)> Choose(PoseidonDbContext db, Guid id, Guid? current, CancellationToken ct)
+    // MD-03/MD-04: a selection must be the caller tenant's type and Active, unless the record already carries it (an existing record keeps
+    // a deactivated type). The link of a record that names an equipment type (equipment save, part catalog create/update), decided by
+    // EquipmentTypePolicy.ResolveLink from the chosen and present types as read under the caller's tenant (the query filter hides any other).
+    internal static async Task<EquipmentTypeLinkResolution> ResolveLink(PoseidonDbContext db, Guid? chosenId, string? text, Guid? currentId,
+        string? storedText, CancellationToken ct)
     {
-        var found = await db.EquipmentTypes.AsNoTracking().SingleOrDefaultAsync(t => t.Id == id, ct);
-        var rejection = EquipmentTypePolicy.SelectionRejection(new EquipmentTypeChoice(found != null, found?.Status, current == id));
-        return (rejection == null ? found : null, rejection);
+        var ids = new[] { chosenId, currentId }.Where(x => x != null).Select(x => x!.Value).Distinct().ToArray();
+        var rows = ids.Length == 0 ? [] : await db.EquipmentTypes.AsNoTracking().Where(t => ids.Contains(t.Id))
+            .Select(t => new EquipmentTypeReference(t.Id, t.Code, t.Name, t.Status)).ToArrayAsync(ct);
+        return EquipmentTypePolicy.ResolveLink(chosenId, rows.SingleOrDefault(t => t.Id == chosenId), text, currentId,
+            rows.SingleOrDefault(t => t.Id == currentId), storedText);
     }
 
     private static EquipmentTypeDto Dto(TrustedActor actor, EquipmentType t, bool referenced) => new(t.Id, t.Code, t.Name, t.Category, t.Description,
@@ -292,7 +301,7 @@ public static class EquipmentTypeEndpoints
         }
         catch (DbUpdateException ex) when (operation == Operation.Delete && ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation })
         {
-            // An equipment record linked the type after the pre-write check: the RESTRICT foreign key refused the delete.
+            // An equipment record or catalog part linked the type after the pre-write check: the RESTRICT foreign key refused the delete.
             if (transaction != null) await transaction.RollbackAsync(CancellationToken.None); db.ChangeTracker.Clear();
             return await Fail(409, "resource_in_use");
         }

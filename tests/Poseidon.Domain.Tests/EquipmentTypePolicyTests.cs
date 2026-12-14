@@ -120,4 +120,32 @@ public sealed class EquipmentTypePolicyTests
         Assert.False(EquipmentTypePolicy.IsStoredText(null, "Main engine"));
         Assert.False(EquipmentTypePolicy.IsStoredText("Main engine", null));
     }
+    [Fact]
+    [Trait("Requirement", "MD-04")]
+    public void Resolve_link_chooses_an_active_type_keeps_the_current_one_and_never_retypes_by_text()
+    {
+        var pump = new EquipmentTypeReference(Guid.NewGuid(), "FIC-PUMP", "Pump", "Active");
+        var winch = new EquipmentTypeReference(Guid.NewGuid(), "FIC-WINCH", "Winch", "Inactive");
+        // A new choice: blank text becomes the name; the code or name (any case) is kept; another text is refused.
+        Assert.Equal(new EquipmentTypeLinkResolution(pump.Id, "Pump", null), EquipmentTypePolicy.ResolveLink(pump.Id, pump, null, null, null, null));
+        Assert.Equal(new EquipmentTypeLinkResolution(pump.Id, "fic-pump", null), EquipmentTypePolicy.ResolveLink(pump.Id, pump, "fic-pump", null, null, null));
+        Assert.Equal(EquipmentTypePolicy.TextMismatch, EquipmentTypePolicy.ResolveLink(pump.Id, pump, "Generator", null, null, null).Rejection);
+        // An unknown id (another tenant's) and a deactivated type chosen anew are refused; the record's own deactivated type is kept.
+        Assert.Equal(EquipmentTypePolicy.UnknownReference, EquipmentTypePolicy.ResolveLink(Guid.NewGuid(), null, null, null, null, null).Rejection);
+        Assert.Equal(EquipmentTypePolicy.InactiveSelection, EquipmentTypePolicy.ResolveLink(winch.Id, winch, null, pump.Id, pump, "Pump").Rejection);
+        Assert.Equal(new EquipmentTypeLinkResolution(winch.Id, "Winch", null), EquipmentTypePolicy.ResolveLink(winch.Id, winch, "Winch", winch.Id, winch, "Winch"));
+        // After a rename the stored (old) text with the same id is accepted and refreshed to the current name.
+        var renamed = pump with { Name = "Bilge pump" };
+        Assert.Equal(new EquipmentTypeLinkResolution(pump.Id, "Bilge pump", null), EquipmentTypePolicy.ResolveLink(pump.Id, renamed, "Pump", pump.Id, renamed, "Pump"));
+        // No id (older client, import): the link stays while the text still names the type or is the stored text.
+        Assert.Equal(new EquipmentTypeLinkResolution(pump.Id, "FIC-PUMP", null), EquipmentTypePolicy.ResolveLink(null, null, "FIC-PUMP", pump.Id, pump, "Pump"));
+        Assert.Equal(new EquipmentTypeLinkResolution(pump.Id, "Bilge pump", null), EquipmentTypePolicy.ResolveLink(null, null, "Pump", pump.Id, renamed, "Pump"));
+        // A different or blank text drops the link and keeps the text: review required (or nothing recorded), never another type.
+        var dropped = EquipmentTypePolicy.ResolveLink(null, null, "Generator", pump.Id, pump, "Pump");
+        Assert.Equal(new EquipmentTypeLinkResolution(null, "Generator", null), dropped);
+        Assert.Equal(EquipmentTypePolicy.ReviewRequired, EquipmentTypePolicy.LinkState(dropped.Id, dropped.Text));
+        Assert.Equal(new EquipmentTypeLinkResolution(null, null, null), EquipmentTypePolicy.ResolveLink(null, null, null, pump.Id, pump, "Pump"));
+        // A free text that names a type is not linked by a save without an id: only the backfill links by text.
+        Assert.Equal(new EquipmentTypeLinkResolution(null, "FIC-PUMP", null), EquipmentTypePolicy.ResolveLink(null, null, "FIC-PUMP", null, null, null));
+    }
 }

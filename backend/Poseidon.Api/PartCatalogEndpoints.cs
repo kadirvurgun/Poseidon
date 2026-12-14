@@ -14,18 +14,24 @@ namespace Poseidon.Api;
 // MD-04 "Tanımlamalar › Parça kataloğu": the tenant's part master data (grid + New/View/Edit/Delete, deactivate/reactivate).
 // Modelled on MD-02 (FleetClassificationEndpoints): tenant-wide directory manager writes, CSRF, Idempotency-Key receipts,
 // expectedVersion, audited SaveChanges only. A used part is deactivated, never deleted (409 resource_in_use).
+// MD-03/MD-04: the equipment type is chosen from the tenant catalog (EquipmentTypeId, EquipmentTypePolicy.ResolveLink, the equipment
+// record's rule): an Active type for a new choice (deactivated ⇒ 409 equipment_type_inactive), a record keeps its deactivated type, and
+// an older client that sends no id keeps the link while its text still names the type. Unlinked free text is review required.
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record PartCatalogCreateCommand(string? Code, string? Name, string? Maker, string? MakerPartNumber, string? Unit, string? EquipmentType, string? Notes);
+public sealed record PartCatalogCreateCommand(string? Code, string? Name, string? Maker, string? MakerPartNumber, string? Unit, string? EquipmentType, string? Notes,
+    Guid? EquipmentTypeId = null);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record PartCatalogUpdateCommand(string? Code, string? Name, string? Maker, string? MakerPartNumber, string? Unit, string? EquipmentType, string? Notes,
-    uint? ExpectedVersion);
+    uint? ExpectedVersion, Guid? EquipmentTypeId = null);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record PartCatalogStatusCommand(string? Status, string? Reason, uint? ExpectedVersion);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record PartCatalogDeleteCommand(uint? ExpectedVersion);
 
+// EquipmentTypeLinkState: Linked | ReviewRequired (free text, no catalog type) | None (no type recorded; unknown, never "not applicable").
 public sealed record PartCatalogItemDto(Guid Id, string Code, string Name, string? Maker, string? MakerPartNumber, string Unit, string? EquipmentType,
-    string? Notes, string Status, DateTimeOffset? StatusChangedAt, string? StatusReason, long Revision, uint Version, bool CanManage, bool CanDelete);
+    string? Notes, string Status, DateTimeOffset? StatusChangedAt, string? StatusReason, long Revision, uint Version, bool CanManage, bool CanDelete,
+    Guid? EquipmentTypeId, string EquipmentTypeLinkState);
 public sealed record PartCatalogPageDto(PartCatalogItemDto[] Items, int Offset, int Limit, int Total);
 
 public static class PartCatalogEndpoints
@@ -34,6 +40,10 @@ public static class PartCatalogEndpoints
     private const string ReadAction = "PartCatalogRead";
     private const string CommandDescription = "Tenant-wide directory manager only; antiforgery and a 16–80 character Idempotency-Key required; " +
         "updates, status changes and deletes require expectedVersion (stale ⇒ 409 version_conflict). Replay returns the fresh representation.";
+
+    private const string TypeDescription = "equipmentTypeId chooses a type of the tenant's equipment type catalog: an unknown id ⇒ 400 " +
+        "linked_resource_unavailable, a deactivated type not already on the part ⇒ 409 equipment_type_inactive, an equipmentType text naming another type ⇒ " +
+        "400 validation_failed; without equipmentTypeId the part keeps its link only while the text still names that type.";
 
     public static void MapPartCatalog(this IEndpointRouteBuilder app)
     {
@@ -45,10 +55,10 @@ public static class PartCatalogEndpoints
             .Produces<PartCatalogItemDto>().Produces(401).Produces(403).Produces(404).Produces(503);
         Command(app.MapPost("/api/v1/part-catalog", (HttpContext http, [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey,
                 [FromHeader(Name = "X-CSRF-TOKEN")] string? csrfToken) => Execute(http, Operation.Create, null)),
-            "CreatePartCatalogItem", "Create a catalog part (code unique per tenant ⇒ 409 duplicate_code).").Accepts<PartCatalogCreateCommand>("application/json").Produces<PartCatalogItemDto>();
+            "CreatePartCatalogItem", "Create a catalog part (code unique per tenant ⇒ 409 duplicate_code). " + TypeDescription).Accepts<PartCatalogCreateCommand>("application/json").Produces<PartCatalogItemDto>();
         Command(app.MapPut("/api/v1/part-catalog/{id:guid}", (Guid id, HttpContext http, [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey,
                 [FromHeader(Name = "X-CSRF-TOKEN")] string? csrfToken) => Execute(http, Operation.Update, id)),
-            "UpdatePartCatalogItem", "Edit a catalog part.").Accepts<PartCatalogUpdateCommand>("application/json").Produces<PartCatalogItemDto>();
+            "UpdatePartCatalogItem", "Edit a catalog part. " + TypeDescription).Accepts<PartCatalogUpdateCommand>("application/json").Produces<PartCatalogItemDto>();
         Command(app.MapPost("/api/v1/part-catalog/{id:guid}/status", (Guid id, HttpContext http, [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey,
                 [FromHeader(Name = "X-CSRF-TOKEN")] string? csrfToken) => Execute(http, Operation.Status, id)),
             "ChangePartCatalogItemStatus", "Deactivate (reason of 3–500 characters) or reactivate a catalog part; same status ⇒ 409 status_unchanged.")
@@ -75,7 +85,7 @@ public static class PartCatalogEndpoints
 
     private static PartCatalogItemDto Dto(TrustedActor actor, PartCatalogItem p, bool referenced) => new(p.Id, p.Code, p.Name, p.Maker, p.MakerPartNumber,
         p.Unit, p.EquipmentType, p.Notes, p.Status, p.StatusChangedAt, p.StatusReason, p.Revision, p.Version, actor.CanManage,
-        actor.CanManage && PartCatalogPolicy.CanDelete(referenced));
+        actor.CanManage && PartCatalogPolicy.CanDelete(referenced), p.EquipmentTypeId, EquipmentTypePolicy.LinkState(p.EquipmentTypeId, p.EquipmentType));
 
     private static async Task<PartCatalogItemDto?> ReadOne(TrustedActor actor, PoseidonDbContext db, Guid id, CancellationToken ct)
     {
@@ -171,6 +181,7 @@ public static class PartCatalogEndpoints
         catch (AntiforgeryValidationException) { return await Fail(403, "csrf_invalid"); }
         if (!http.Request.HasJsonContentType() || http.Request.ContentLength is > 8192) return await Fail(400, "invalid_request");
         string? code = null, name = null, maker = null, number = null, unit = null, type = null, notes = null, status = null, reason = null; uint? version = null;
+        Guid? typeId = null;
         Dictionary<string, string[]> errors;
         try
         {
@@ -178,11 +189,11 @@ public static class PartCatalogEndpoints
             {
                 case Operation.Create:
                     var create = await Body<PartCatalogCreateCommand>(http); if (create == null) return await Fail(400, "invalid_request");
-                    (code, name, maker, number, unit, type, notes) = (create.Code, create.Name, create.Maker, create.MakerPartNumber, create.Unit, create.EquipmentType, create.Notes);
+                    (code, name, maker, number, unit, type, notes, typeId) = (create.Code, create.Name, create.Maker, create.MakerPartNumber, create.Unit, create.EquipmentType, create.Notes, create.EquipmentTypeId);
                     errors = PartCatalogPolicy.Validate(code, name, maker, number, unit, type, notes, null, false); break;
                 case Operation.Update:
                     var update = await Body<PartCatalogUpdateCommand>(http); if (update == null) return await Fail(400, "invalid_request");
-                    (code, name, maker, number, unit, type, notes, version) = (update.Code, update.Name, update.Maker, update.MakerPartNumber, update.Unit, update.EquipmentType, update.Notes, update.ExpectedVersion);
+                    (code, name, maker, number, unit, type, notes, version, typeId) = (update.Code, update.Name, update.Maker, update.MakerPartNumber, update.Unit, update.EquipmentType, update.Notes, update.ExpectedVersion, update.EquipmentTypeId);
                     errors = PartCatalogPolicy.Validate(code, name, maker, number, unit, type, notes, version, true); break;
                 case Operation.Status:
                     var change = await Body<PartCatalogStatusCommand>(http); if (change == null) return await Fail(400, "invalid_request");
@@ -195,6 +206,7 @@ public static class PartCatalogEndpoints
             }
         }
         catch (JsonException) { return await Fail(400, "invalid_request"); }
+        if (typeId == Guid.Empty) errors["equipmentTypeId"] = ["invalid_reference"];
         if (errors.Count > 0) return await Fail(400, "validation_failed", errors);
         code = code == null ? null : PartCatalogPolicy.NormalizeCode(code); name = name?.Trim(); unit = unit?.Trim();
         maker = PartCatalogPolicy.NormalizeText(maker); number = PartCatalogPolicy.NormalizeText(number); type = PartCatalogPolicy.NormalizeText(type);
@@ -202,7 +214,7 @@ public static class PartCatalogEndpoints
         var key = Key(http);
         if (key == null) return await Fail(400, "invalid_idempotency_key");
         var fingerprint = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(
-            JsonSerializer.Serialize(new { action, id, code, name, maker, number, unit, type, notes, status, reason, version }))));
+            JsonSerializer.Serialize(new { action, id, code, name, maker, number, unit, type, typeId, notes, status, reason, version }))));
         var db = http.RequestServices.GetRequiredService<PoseidonDbContext>();
 
         async Task<IResult?> Replay()
@@ -229,6 +241,14 @@ public static class PartCatalogEndpoints
         if (operation == Operation.Status && target!.Status == status) return await Fail(409, "status_unchanged");
         if (operation == Operation.Delete && !PartCatalogPolicy.CanDelete(await Referenced(db, id!.Value, http.RequestAborted)))
             return await Fail(409, "resource_in_use");
+        EquipmentTypeLinkResolution? link = null;
+        if (operation is Operation.Create or Operation.Update)
+        {
+            link = await EquipmentTypeEndpoints.ResolveLink(db, typeId, type, target?.EquipmentTypeId, target?.EquipmentType, http.RequestAborted);
+            if (link.Rejection == EquipmentTypePolicy.InactiveSelection) return await Fail(409, "equipment_type_inactive", new() { ["equipmentTypeId"] = ["equipment_type_inactive"] });
+            if (link.Rejection == EquipmentTypePolicy.UnknownReference) return await Fail(400, "linked_resource_unavailable", new() { ["equipmentTypeId"] = ["unknown_reference"] });
+            if (link.Rejection != null) return await Fail(400, "validation_failed", new() { ["equipmentType"] = ["equipment_type_text_mismatch"] });
+        }
         var resource = id ?? Guid.NewGuid();
         await using var transaction = db.Database.CurrentTransaction == null ? await db.Database.BeginTransactionAsync(http.RequestAborted) : null;
         try
@@ -237,11 +257,11 @@ public static class PartCatalogEndpoints
             {
                 case Operation.Create:
                     db.PartCatalogItems.Add(new PartCatalogItem { TenantId = actor.TenantId, Id = resource, Code = code!, Name = name!, Maker = maker,
-                        MakerPartNumber = number, Unit = unit!, EquipmentType = type, Notes = notes });
+                        MakerPartNumber = number, Unit = unit!, EquipmentType = link!.Text, EquipmentTypeId = link.Id, Notes = notes });
                     break;
                 case Operation.Update:
                     target!.Code = code!; target.Name = name!; target.Maker = maker; target.MakerPartNumber = number; target.Unit = unit!;
-                    target.EquipmentType = type; target.Notes = notes; target.Revision = checked(target.Revision + 1);
+                    target.EquipmentType = link!.Text; target.EquipmentTypeId = link.Id; target.Notes = notes; target.Revision = checked(target.Revision + 1);
                     break;
                 case Operation.Status:
                     target!.Status = status!; target.StatusChangedAt = http.UtcNow(); target.StatusReason = reason;
@@ -270,9 +290,11 @@ public static class PartCatalogEndpoints
         }
         catch (DbUpdateException ex) when (ex.InnerException is PostgresException { SqlState: PostgresErrorCodes.ForeignKeyViolation })
         {
-            // A later reference took this part between the check and the delete: the FK keeps it.
+            // Delete: a later reference took this part between the check and the delete; the FK keeps it. Create/update: the chosen
+            // equipment type was deleted after it was read; the FK refused the link.
             if (transaction != null) await transaction.RollbackAsync(CancellationToken.None); db.ChangeTracker.Clear();
-            return await Fail(409, "resource_in_use");
+            return operation == Operation.Delete ? await Fail(409, "resource_in_use")
+                : await Fail(400, "linked_resource_unavailable", new() { ["equipmentTypeId"] = ["unknown_reference"] });
         }
         catch (Exception ex) when (PostgresFailure.IsDatabase(ex))
         {

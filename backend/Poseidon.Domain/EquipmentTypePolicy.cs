@@ -109,6 +109,34 @@ public static partial class EquipmentTypePolicy
     public static bool IsStoredText(string? text, string? storedText) =>
         !string.IsNullOrWhiteSpace(text) && storedText != null && string.Equals(text.Trim(), storedText.Trim(), StringComparison.OrdinalIgnoreCase);
 
+    // A text sent with a chosen type that names another type (400 validation_failed on the text field).
+    public const string TextMismatch = "equipment_type_text_mismatch";
+
+    // MD-03/MD-04: the one link rule of every record that names an equipment type (equipment record, part catalog item). chosenId is the
+    // type the request names (null for imports and older clients), chosen/current are the chosen and the record's present type as read in
+    // the caller's tenant (null when not found), storedText the record's text before this save.
+    // - A chosen type must be the tenant's (UnknownReference) and Active unless the record already carries it (InactiveSelection); a text
+    //   naming another type is refused (TextMismatch); a blank text, or the record's stored pre-rename text, becomes the type's name.
+    // - Without a chosen type the present link is kept only while the text still names it (or is the stored text); otherwise the record
+    //   is unlinked and keeps the text (review required). Nothing is ever linked by text here: only the backfill does that.
+    public static EquipmentTypeLinkResolution ResolveLink(Guid? chosenId, EquipmentTypeReference? chosen, string? text, Guid? currentId,
+        EquipmentTypeReference? current, string? storedText)
+    {
+        if (chosenId is { } id)
+        {
+            var rejection = SelectionRejection(new EquipmentTypeChoice(chosen != null && chosen.Id == id, chosen?.Status, currentId == id));
+            if (rejection != null) return new(null, null, rejection);
+            var staleOwn = currentId == id && IsStoredText(text, storedText);
+            var matches = TextMatches(text, chosen!.Code, chosen.Name);
+            if (!staleOwn && !matches) return new(null, null, TextMismatch);
+            return new(id, string.IsNullOrWhiteSpace(text) || !matches ? chosen.Name : text, null);
+        }
+        if (currentId is { } linked && current != null && current.Id == linked &&
+            (KeepsLink(text, current.Code, current.Name) || IsStoredText(text, storedText)))
+            return new(linked, TextMatches(text, current.Code, current.Name) ? text : current.Name, null);
+        return new(null, text, null);
+    }
+
     public static string LinkState(Guid? equipmentTypeId, string? text) =>
         equipmentTypeId != null ? Linked : string.IsNullOrWhiteSpace(text) ? NotRecorded : ReviewRequired;
 
@@ -123,6 +151,12 @@ public static partial class EquipmentTypePolicy
         return matches.Length == 1 ? matches[0] : null;
     }
 }
+
+// The catalog type as read under the tenant scope, for ResolveLink.
+public sealed record EquipmentTypeReference(Guid Id, string Code, string Name, string Status);
+
+// The outcome of ResolveLink: the link and text to store, or a rejection code (InactiveSelection, UnknownReference, TextMismatch).
+public sealed record EquipmentTypeLinkResolution(Guid? Id, string? Text, string? Rejection);
 
 // The chosen equipment type as read under the tenant scope: Found=false for an id that is not the tenant's.
 // Current=true when the record already carries this type.

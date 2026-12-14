@@ -11937,6 +11937,7 @@
       "notFound": "Tietuetta ei löydy.",
       "duplicateCode": "Koodi on jo käytössä.",
       "statusUnchanged": "Tietueella on jo tämä tila.",
+      "equipmentTypeInactive": "Tämä laitetyyppi on passiivinen, eikä sitä voi valita uudelleen. Valitse aktiivinen tyyppi.",
       "validation": "Tarkista syöttämäsi arvot.",
       "required": "Pakollinen.",
       "invalidCode": "Koodin on alettava isolla kirjaimella tai numerolla, ja siinä saa olla vain isoja kirjaimia, numeroita, väliviiva, piste ja alaviiva (enintään 40).",

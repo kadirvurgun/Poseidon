@@ -64,6 +64,23 @@ public sealed class EquipmentTypeFixtureTests
     }
 
     [Fact]
+    [Trait("Requirement", "MD-04")]
+    public void Catalog_part_references_the_type_tenant_bound_and_restricts_delete()
+    {
+        using var db = ModelOnly();
+        var entity = db.Model.FindEntityType(typeof(PartCatalogItem))!;
+        var fk = entity.GetForeignKeys().Single(f => f.PrincipalEntityType.ClrType == typeof(EquipmentType));
+        Assert.Equal(["TenantId", "EquipmentTypeId"], fk.Properties.Select(p => p.Name));
+        Assert.Equal(["TenantId", "Id"], fk.PrincipalKey.Properties.Select(p => p.Name));
+        Assert.Equal(DeleteBehavior.Restrict, fk.DeleteBehavior);
+        Assert.Equal("FK_PartCatalogItems_EquipmentType", fk.GetConstraintName());
+        Assert.True(fk.Properties[1].IsNullable);
+        // The free text stays (review required when unlinked) and holds any catalog type name.
+        Assert.Equal(EquipmentTypePolicy.NameLimit, entity.FindProperty(nameof(PartCatalogItem.EquipmentType))!.GetMaxLength());
+        Assert.Contains(entity.GetIndexes(), i => i.Properties.Select(p => p.Name).SequenceEqual(["TenantId", "EquipmentTypeId"]));
+    }
+
+    [Fact]
     [Trait("Requirement", "MD-03")]
     public async Task Backfill_runs_only_on_an_administrative_import_context()
     {

@@ -33,6 +33,10 @@ public sealed class PartCatalogPolicyTests
         Assert.Equal(["invalid_length_or_control"], Valid(maker: new string('m', 121))["maker"]);
         Assert.Equal(["invalid_length_or_control"], Valid(number: new string('p', 81))["makerPartNumber"]);
         Assert.Equal(["invalid_length_or_control"], Valid(type: "a\u0007b")["equipmentType"]);
+        // MD-03/MD-04: a linked part stores its catalog type's name, so the text holds any type name (and no more).
+        Assert.Equal(EquipmentTypePolicy.NameLimit, PartCatalogPolicy.EquipmentTypeLimit);
+        Assert.Empty(Valid(type: new string('t', EquipmentTypePolicy.NameLimit)));
+        Assert.Equal(["invalid_length_or_control"], Valid(type: new string('t', EquipmentTypePolicy.NameLimit + 1))["equipmentType"]);
         Assert.Equal(["invalid_length_or_control"], Valid(notes: new string('n', 1001))["notes"]);
         Assert.Equal(["invalid_length_or_control"], Valid(notes: "bell\u0007")["notes"]);
         Assert.Equal(["required_version"], Valid(update: true)["expectedVersion"]);
