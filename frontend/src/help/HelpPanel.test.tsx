@@ -36,12 +36,14 @@ async function openedGuide() {
   await within(dialog).findByRole('heading', { name: 'What this page is for' }, guideLoad)
   return dialog
 }
+// DESIGN-02: Bugün leads the sidebar as flat page links (no area button), so readiness is its page link.
+const navigationReady = () => waitFor(() => expect(document.querySelector('.app-nav__leading [data-page="today"]')).not.toBeNull())
 afterEach(() => { vi.restoreAllMocks(); history.replaceState(null, '', '/') })
 
 describe('page help panel', () => {
   it('opens beside the page title without any request, shows the draft label and returns focus on Escape', async () => {
     const { fetcher } = mount('/app/today')
-    await screen.findByRole('button', { name: 'Today area' })
+    await navigationReady()
     const before = fetcher.mock.calls.length
     const button = trigger()
     // DESIGN-01: the page help trigger sits with the top-bar actions (notices · help · language · user menu).
@@ -63,7 +65,7 @@ describe('page help panel', () => {
 
   it('opens with Shift+? but never while the user types in a field', async () => {
     mount('/app/today')
-    await screen.findByRole('button', { name: 'Today area' })
+    await navigationReady()
     const field = screen.getByRole('textbox', { name: 'Notes' })
     field.focus()
     fireEvent.keyDown(field, { key: '?', shiftKey: true })
@@ -74,7 +76,7 @@ describe('page help panel', () => {
 
   it('ignores Shift+? in a contentEditable region and while another modal is open', async () => {
     mount('/app/today')
-    await screen.findByRole('button', { name: 'Today area' })
+    await navigationReady()
     const editor = document.createElement('div')
     editor.contentEditable = 'true'
     // jsdom does not derive isContentEditable from the attribute; a browser does.
@@ -101,7 +103,7 @@ describe('page help panel', () => {
     Object.defineProperty(navigator, 'sendBeacon', { value: beacon, configurable: true })
     try {
       const { fetcher } = mount('/app/today')
-      await screen.findByRole('button', { name: 'Today area' })
+      await navigationReady()
       const before = fetcher.mock.calls.length
       await userEvent.click(trigger())
       const dialog = await openedGuide()
@@ -115,7 +117,7 @@ describe('page help panel', () => {
 
   it('traps Tab inside the panel and keeps the background inert', async () => {
     mount('/app/today')
-    await screen.findByRole('button', { name: 'Today area' })
+    await navigationReady()
     await userEvent.click(trigger())
     const dialog = await openedGuide()
     expect(screen.getByRole('button', { name: 'Work action', hidden: true }).closest('[inert]')).not.toBeNull()
@@ -131,7 +133,7 @@ describe('page help panel', () => {
 
   it('lists only related pages the caller can open, never naming or counting hidden ones (D3)', async () => {
     const { onNavigate } = mount('/app/today')
-    await screen.findByRole('button', { name: 'Today area' })
+    await navigationReady()
     await userEvent.click(trigger())
     const dialog = await openedGuide()
     const related = within(dialog).getByRole('heading', { name: 'Related pages' }).closest('section')!
@@ -144,7 +146,7 @@ describe('page help panel', () => {
 
   it('shows every granted related destination when the navigation contains them', async () => {
     mount('/app/today', { destinations: [{ key: 'today', href: '/app/today' }, { key: 'fleet', href: '/app/fleet' }, { key: 'tug-job-board', href: '/app/tug-job-board' }, { key: 'sources', href: '/app/sources' }], canSearch: false, canWriteRegulatory: false })
-    await screen.findByRole('button', { name: 'Today area' })
+    await navigationReady()
     await userEvent.click(trigger())
     const dialog = await openedGuide()
     const related = within(dialog).getByRole('heading', { name: 'Related pages' }).closest('section')!
@@ -154,7 +156,7 @@ describe('page help panel', () => {
   it('shows a neutral pending state for a page without a guide and the Why/AI tabs make no call', async () => {
     // A real page outside the navigation contract has no guide key; every destination key now has (or will have) a guide.
     const { fetcher } = mount('/app/data-reconciliation')
-    await screen.findByRole('button', { name: 'Today area' })
+    await navigationReady()
     const before = fetcher.mock.calls.length
     await userEvent.click(trigger())
     const dialog = await screen.findByRole('dialog', { name: /Help/ })
@@ -170,7 +172,7 @@ describe('page help panel', () => {
 
   it('points the Why tab to the page own Why view on a page that has one', async () => {
     mount('/app/today')
-    await screen.findByRole('button', { name: 'Today area' })
+    await navigationReady()
     await userEvent.click(trigger())
     const dialog = await openedGuide()
     await userEvent.click(within(dialog).getByRole('tab', { name: 'Why' }))
@@ -180,7 +182,7 @@ describe('page help panel', () => {
   it('uses the full-page layout at phone width', async () => {
     vi.stubGlobal('matchMedia', vi.fn((query: string) => ({ matches: query === '(max-width: 767px)', media: query, addEventListener: vi.fn(), removeEventListener: vi.fn() })))
     mount('/app/today')
-    await screen.findByRole('button', { name: 'Today area' })
+    await navigationReady()
     await userEvent.click(trigger())
     const dialog = await openedGuide()
     expect(dialog).toHaveClass('help-panel--page')
@@ -189,7 +191,7 @@ describe('page help panel', () => {
 
   it('uses the side layout on desktop and renders the Turkish guide', async () => {
     mount('/app/today', restricted, 'tr')
-    await screen.findByRole('button', { name: 'Bugün alanı' })
+    await navigationReady()
     await userEvent.click(trigger('Sayfa kılavuzunu aç'))
     const dialog = await screen.findByRole('dialog', { name: /Yardım/ })
     expect(await within(dialog).findByRole('heading', { name: 'Bu sayfa ne işe yarar' }, guideLoad)).toBeVisible()
@@ -230,7 +232,7 @@ describe('page help panel', () => {
 
   it('shows the generated screenshot under each captured step, lazily and without an API request (UG-2)', async () => {
     const { fetcher } = mount('/app/today')
-    await screen.findByRole('button', { name: 'Today area' })
+    await navigationReady()
     const before = fetcher.mock.calls.length
     await userEvent.click(trigger())
     const dialog = await openedGuide()
@@ -247,7 +249,7 @@ describe('page help panel', () => {
 
   it('offers the mobile capture for the full-page mobile panel and the desktop capture otherwise (UG-2, 65.03 p57-59)', async () => {
     mount('/app/today')
-    await screen.findByRole('button', { name: 'Today area' })
+    await navigationReady()
     await userEvent.click(trigger())
     const dialog = await openedGuide()
     const step = within(dialog).getByRole('heading', { name: 'Step by step' }).closest('section')!
@@ -267,7 +269,7 @@ describe('page help panel', () => {
   it('shows a neutral placeholder instead of the screenshot while offline (UG-2 / UG-DOC-04)', async () => {
     vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
     mount('/app/today')
-    await screen.findByRole('button', { name: 'Today area' })
+    await navigationReady()
     await userEvent.click(trigger())
     const dialog = await openedGuide()
     const step = within(dialog).getByRole('heading', { name: 'Step by step' }).closest('section')!
