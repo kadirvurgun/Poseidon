@@ -268,7 +268,7 @@ export function ProductApp() {
                     guard(() => { navigateTo(anchor.href); });
             }
         }}>
-    <EnterpriseChrome session={route.invalid ? null : user} vessel={tab === 'fleet' || tab === 'today' ? selected : null} language={language} onLanguageChange={setLanguage} onNavigate={follow} title={heading} mainId="product-main" drawer={drawer} onDrawerChange={setDrawer} parentManagesFocus/>
+    <EnterpriseChrome session={route.invalid ? null : user} vessel={tab === 'fleet' || tab === 'today' ? selected : null} language={language} onLanguageChange={setLanguage} onNavigate={follow} title={heading} mainId="product-main" drawer={drawer} onDrawerChange={setDrawer} parentManagesFocus guardSignOut={action => guard(action)}/>
     <main id="product-main" tabIndex={-1} inert={drawer}>
 
       <EnterprisePageHeader eyebrow={localizedText(language, "pairs.m_a1f7d5bcd8d64885")} title={heading} description={passportOpen ? (localizedText(language, "pairs.m_28f9d1d3c71cf16c")) : formMode ? (localizedText(language, "pairs.m_39eb1567220082da")) : t.intro} actionsLabel={localizedText(language, "pairs.m_18eedcbac7ec94d9")} actions={canCreateRecord ? <Button disabled={saving} onClick={() => guard(() => { closeEditor(); move({ tab, selected: null, profile: false }); setNotice(''); setEditor({ instanceKey: crypto.randomUUID(), resource: tab === 'companies' ? 'companies' : 'vessels' }); })}><Plus aria-hidden="true"/>{et.create}</Button> : (profileOpen || passportOpen) && selected && canRead ? <Button variant="outline" disabled={saving} onClick={() => guard(() => { closeEditor(); move({ tab, selected, profile: false }); })}>{localizedText(language, "pairs.m_09d51047be4de855")}</Button> : undefined}/>

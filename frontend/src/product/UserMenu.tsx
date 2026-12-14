@@ -20,8 +20,10 @@ const plainClick = (event: ReactMouseEvent) => !(event.button !== 0 || event.met
  * A disclosure, not an ARIA menu: Tab moves through it, Escape closes it.
  * Presentation only: it grants nothing and hides no page.
  */
-export function UserMenu({ session, language, onNavigate, helpHref }: {
+export function UserMenu({ session, language, onNavigate, helpHref, guardSignOut }: {
   session: Session; language: AppLocale; onNavigate: (href: string) => void; helpHref?: string
+  /** The page's unsaved-draft guard; sign-out runs only after it allows leaving. */
+  guardSignOut?: (signOut: () => void) => void
 }) {
   const [open, setOpen] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -58,7 +60,7 @@ export function UserMenu({ session, language, onNavigate, helpHref }: {
       {helpHref && <a className="user-menu__item" href={helpHref} onClick={go(helpHref)}><BookOpen aria-hidden="true"/>{helpCenterCopy[language].title}</a>}
       <div className="user-menu__section"><AppearanceControls language={language}/></div>
       <div className="user-menu__separator" role="presentation"/>
-      <button type="button" className="user-menu__item enterprise-signout" onClick={() => { if (!submitSignOut(session.csrfToken)) setFailed(true); }}>
+      <button type="button" className="user-menu__item enterprise-signout" onClick={() => { const signOut = () => { if (!submitSignOut(session.csrfToken)) setFailed(true); }; if (guardSignOut) guardSignOut(signOut); else signOut(); }}>
         <LogOut aria-hidden="true"/>{signOutCopy[language].signout}</button>
       {failed && <span role="alert" className="sr-only">{signOutCopy[language].signoutFailed}</span>}
     </div>

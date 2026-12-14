@@ -342,9 +342,11 @@ type Props = {
     drawer?: boolean;
     onDrawerChange?: (open: boolean) => void;
     parentManagesFocus?: boolean;
+    /** Runs sign-out through the page's unsaved-draft guard (DESIGN-01: sign-out moved into the user menu). */
+    guardSignOut?: (signOut: () => void) => void;
 };
 let rememberedNavScroll = 0;
-export function EnterpriseChrome({ session, vessel = null, language, onLanguageChange, onNavigate, title, mainId, drawer: controlledDrawer, onDrawerChange, parentManagesFocus = false }: Props) {
+export function EnterpriseChrome({ session, vessel = null, language, onLanguageChange, onNavigate, title, mainId, drawer: controlledDrawer, onDrawerChange, parentManagesFocus = false, guardSignOut }: Props) {
     const en = language === 'en';
     const navigation = useEnterpriseNavigation(session);
     const owner = menuOwner(session?.authenticated ? session : null);
@@ -529,7 +531,7 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
         <NoticeBell session={session} language={language} onNavigate={href => move(href)}/>
         {helpTrigger}
         <LanguageSelector locale={language} onChange={onLanguageChange} className="app-topbar__language" />
-        {session?.authenticated ? <UserMenu session={session} language={language} onNavigate={href => move(href)} helpHref={session.canRead ? '/app/help' : undefined}/> : <AppearanceControls language={language} />}
+        {session?.authenticated ? <UserMenu session={session} language={language} onNavigate={href => move(href)} helpHref={session.canRead ? '/app/help' : undefined} guardSignOut={guardSignOut}/> : <AppearanceControls language={language} />}
       </div>
       </div>
       <div className="menu-v2-page-bar">
