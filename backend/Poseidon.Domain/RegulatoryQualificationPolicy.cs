@@ -88,7 +88,7 @@ public static class RegulatoryQualificationPolicy
             try { if (Convert.FromBase64String(c.SourceBytesBase64).Length is < 1 or > 2097152) throw new ArgumentException("source_size"); }
             catch (FormatException) { throw new ArgumentException("source_encoding"); }
         }
-        if (c.Inputs is { } inputs && (inputs.Length > 23 || inputs.Any(p => p == null || !ApplicabilityEngine.Fields.ContainsKey(p.Field) ||
+        if (c.Inputs is { } inputs && (inputs.Length > ApplicabilityEngine.Fields.Count || inputs.Any(p => p == null || !ApplicabilityEngine.Fields.ContainsKey(p.Field) ||
             p.Basis is not ("Declared" or "HumanAttested" or "ProviderVerified") || p.MaxAgeHours is <= 0 or > 87600) || inputs.Select(p => p.Field).Distinct().Count() != inputs.Length))
             throw new ArgumentException("invalid_input_policy");
         // 09.02 Input Catalog6/8 explicitly requires a verified vessel profile.

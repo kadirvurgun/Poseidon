@@ -12736,7 +12736,7 @@
       "invalidAddress": "此地址无效。",
       "backToFleet": "返回全部船舶",
       "asOf": "评估时间",
-      "truncated": "仅列出前 200 艘船舶；请使用类别筛选缩小范围。",
+      "truncated": "仅列出前 200 艘船舶；其余船舶未显示在此列表中。",
       "noProfile": "此船舶未记录法规档案。",
       "inputs": "使用的输入",
       "inputField": "输入",
@@ -12776,7 +12776,13 @@
       "reason_Unknown": "未知",
       "reason_Conflicting": "值相互冲突",
       "reason_Stale": "已过时",
-      "reason_Unverified": "未核实"
+      "reason_Unverified": "未核实",
+      "knowledge_Stale": "已过期",
+      "reason_NotYetObserved": "尚未观测",
+      "reason_InvalidType": "类型错误",
+      "reason_InvalidValue": "值无效",
+      "reason_EmptyNotAuthoritative": "为空，未确认完整",
+      "blocker_SOURCE_CONFLICT": "两条生效规则均适用于此制度（来源冲突）；需要审核"
     }
   },
   "pairs": {

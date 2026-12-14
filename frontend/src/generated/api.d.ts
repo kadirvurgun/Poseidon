@@ -23123,6 +23123,7 @@ export interface components {
             sourceVerificationStatus: string;
             exampleOnly: boolean;
             criteria: components["schemas"]["EmissionCriterion"][];
+            blockers: string[];
         };
         EmissionRegimeResult: {
             regime: string;

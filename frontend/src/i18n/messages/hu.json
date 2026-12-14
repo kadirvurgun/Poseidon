@@ -12736,7 +12736,7 @@
       "invalidAddress": "Ez a cím érvénytelen.",
       "backToFleet": "Vissza az összes hajóhoz",
       "asOf": "Értékelés ideje",
-      "truncated": "Csak az első 200 hajó látható; szűkítsen a fajta szűrővel.",
+      "truncated": "Csak az első 200 hajó szerepel a listában; a többi hajó nem jelenik meg itt.",
       "noProfile": "Ehhez a hajóhoz nincs rögzített szabályozási profil.",
       "inputs": "Felhasznált bemenetek",
       "inputField": "Bemenet",
@@ -12776,7 +12776,13 @@
       "reason_Unknown": "ismeretlen",
       "reason_Conflicting": "ellentmondó értékek",
       "reason_Stale": "elavult",
-      "reason_Unverified": "nem ellenőrzött"
+      "reason_Unverified": "nem ellenőrzött",
+      "knowledge_Stale": "Elavult",
+      "reason_NotYetObserved": "még nem megfigyelt",
+      "reason_InvalidType": "hibás típus",
+      "reason_InvalidValue": "érvénytelen érték",
+      "reason_EmptyNotAuthoritative": "üres, teljessége nincs megerősítve",
+      "blocker_SOURCE_CONFLICT": "Két hatályos szabály vonatkozik erre a rendszerre (forrásütközés); felülvizsgálat szükséges"
     }
   },
   "pairs": {

@@ -12736,7 +12736,7 @@
       "invalidAddress": "Diese Adresse ist ungültig.",
       "backToFleet": "Zurück zu allen Schiffen",
       "asOf": "Bewertet am",
-      "truncated": "Nur die ersten 200 Schiffe werden gelistet; grenzen Sie mit dem Artfilter ein.",
+      "truncated": "Nur die ersten 200 Schiffe werden aufgeführt; die übrigen Schiffe sind in dieser Liste nicht enthalten.",
       "noProfile": "Für dieses Schiff ist kein regulatorisches Profil erfasst.",
       "inputs": "Verwendete Eingaben",
       "inputField": "Eingabe",
@@ -12776,7 +12776,13 @@
       "reason_Unknown": "unbekannt",
       "reason_Conflicting": "widersprüchliche Werte",
       "reason_Stale": "veraltet",
-      "reason_Unverified": "nicht verifiziert"
+      "reason_Unverified": "nicht verifiziert",
+      "knowledge_Stale": "Veraltet",
+      "reason_NotYetObserved": "noch nicht beobachtet",
+      "reason_InvalidType": "falscher Typ",
+      "reason_InvalidValue": "ungültiger Wert",
+      "reason_EmptyNotAuthoritative": "leer, Vollständigkeit nicht bestätigt",
+      "blocker_SOURCE_CONFLICT": "Zwei geltende Regeln beanspruchen dieses Regime (Quellenkonflikt); Prüfung erforderlich"
     }
   },
   "pairs": {

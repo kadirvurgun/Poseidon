@@ -81078,7 +81078,8 @@
           "sourceLocator",
           "sourceVerificationStatus",
           "exampleOnly",
-          "criteria"
+          "criteria",
+          "blockers"
         ],
         "type": "object",
         "properties": {
@@ -81120,6 +81121,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/EmissionCriterion"
+            }
+          },
+          "blockers": {
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           }
         }

@@ -32,3 +32,15 @@ Kaynak: `docs/analysis/rad-012-emission-applicability-20261214.md`; `docs/requir
 - Türkçe serbest gemi tipi metni UNKNOWN olur (kontrollü sözlük İngilizce kodlar).
 - Kiracı kuralı eşlemesi `RuleJson` üzerinde LIKE ile ruleId; `RegulatoryQualificationPolicy` girdi sınırı 23 iken katalog 24 alan (açık).
 - Filo okuması gemi başına bağlam çözümler (sayfa başına en fazla 25 sorgu); ilk 200 gemi, "kısaltıldı" uyarısı.
+
+## Bağımsız QA düzeltmeleri (14.12.2026)
+- **B1:** IN_FORCE rejimde girdiler kanonik RAD-015 yolundan (`CurrentRegulatoryContext.Facts`, sonra emisyon adaptörü) çözülür; Unverified→Known gösterge yükseltmesi yalnız aday kuralda. Zorunlu kontrol için doğrulanmamış girdi olmaması şart.
+- **M1:** `ApplicabilityEngine.AdapterVersion` = `controlled-input-catalog-v2` (24 alan); `AdapterVersionV1` (23 alan) korunur. Web çözücüsü kayıtlı sürüme göre alan kümesini doğrular (v1=23, v2=24), dış/iç sürüm eşleşmeli. Not: 504b1940 ile bu düzeltme arasında v1 etiketiyle 24 alanlı kayıt oluşturulduysa (UAT), web artık onu okumaz.
+- **M2:** Kural JSON yaşam döngüsü yerine niteleme durumu (`QualifiedLifecycle`, kanonik `Supersedes` biçimi); rejim listesi ve satır durumu aynı `RegimeStatus` işlevinden türer.
+- **M3:** False yalnız doğrulanmamış girdiye dayanıyorsa sonuç UNKNOWN + inceleme (aynı kural yükseltmesiz değerlendirildiğinde de False olmalı).
+- **m1:** Girdi politikası sınırı `ApplicabilityEngine.Fields.Count`.
+- **m2:** Aynı ruleId'li iki IN_FORCE baş → `SOURCE_CONFLICT` engeli (rejim + satır), filoda görünür not.
+- **m5:** "Kısaltıldı" metni düzeltildi (istemci tür filtresiyle sunucu okumasını daraltmaz).
+- **m6:** Kapalı sözleşme (fazladan anahtar reddi), CANDIDATE/UNKNOWN + `reviewRequired:false` reddi, tamsayı `ruleVersion`, satır durumu = rejim durumu.
+- **m7:** 17 dilde `knowledge_Stale`, `reason_NotYetObserved|InvalidType|InvalidValue|EmptyNotAuthoritative`, `blocker_SOURCE_CONFLICT`.
+- PG: kiracı kuralı DRAFT JSON + niteleme IN_FORCE (doğrulanmamış GT → zorunlu değil), başka kiracıya sızmama, iki IN_FORCE çelişkisi — AUTHORED, **DEFERRED** (Docker yok).

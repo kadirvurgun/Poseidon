@@ -12736,7 +12736,7 @@
       "invalidAddress": "此位址無效。",
       "backToFleet": "返回所有船舶",
       "asOf": "評估時間",
-      "truncated": "僅列出前 200 艘船舶；請使用類別篩選縮小範圍。",
+      "truncated": "僅列出前 200 艘船舶；其餘船舶未顯示在此清單中。",
       "noProfile": "此船舶未記錄法規檔案。",
       "inputs": "使用的輸入",
       "inputField": "輸入",
@@ -12776,7 +12776,13 @@
       "reason_Unknown": "未知",
       "reason_Conflicting": "值相互衝突",
       "reason_Stale": "已過時",
-      "reason_Unverified": "未核實"
+      "reason_Unverified": "未核實",
+      "knowledge_Stale": "已過期",
+      "reason_NotYetObserved": "尚未觀測",
+      "reason_InvalidType": "類型錯誤",
+      "reason_InvalidValue": "值無效",
+      "reason_EmptyNotAuthoritative": "為空，未確認完整",
+      "blocker_SOURCE_CONFLICT": "兩條生效規則均適用於此制度（來源衝突）；需要審核"
     }
   },
   "pairs": {

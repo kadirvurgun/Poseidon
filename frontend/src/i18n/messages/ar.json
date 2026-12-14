@@ -12736,7 +12736,7 @@
       "invalidAddress": "هذا العنوان غير صالح.",
       "backToFleet": "العودة إلى كل السفن",
       "asOf": "وقت التقييم",
-      "truncated": "تُعرض أول 200 سفينة فقط؛ استخدم مرشح النوع.",
+      "truncated": "يتم عرض أول 200 سفينة فقط؛ السفن المتبقية غير معروضة في هذه القائمة.",
       "noProfile": "لا يوجد ملف تنظيمي مسجل لهذه السفينة.",
       "inputs": "المدخلات المستخدمة",
       "inputField": "المدخل",
@@ -12776,7 +12776,13 @@
       "reason_Unknown": "غير معروف",
       "reason_Conflicting": "قيم متعارضة",
       "reason_Stale": "قديم",
-      "reason_Unverified": "غير متحقق"
+      "reason_Unverified": "غير متحقق",
+      "knowledge_Stale": "قديم",
+      "reason_NotYetObserved": "لم تتم ملاحظته بعد",
+      "reason_InvalidType": "نوع غير صحيح",
+      "reason_InvalidValue": "قيمة غير صالحة",
+      "reason_EmptyNotAuthoritative": "فارغ، لم يتم تأكيد اكتماله",
+      "blocker_SOURCE_CONFLICT": "قاعدتان ساريتان تخصان هذا النظام (تعارض في المصادر)؛ المراجعة مطلوبة"
     }
   },
   "pairs": {

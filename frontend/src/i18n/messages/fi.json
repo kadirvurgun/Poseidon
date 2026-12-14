@@ -12736,7 +12736,7 @@
       "invalidAddress": "Osoite ei kelpaa.",
       "backToFleet": "Takaisin kaikkiin aluksiin",
       "asOf": "Arvioitu",
-      "truncated": "Vain ensimmäiset 200 alusta näytetään; rajaa lajisuodattimella.",
+      "truncated": "Vain ensimmäiset 200 alusta näytetään; muut alukset eivät näy tässä luettelossa.",
       "noProfile": "Tälle alukselle ei ole kirjattu sääntelyprofiilia.",
       "inputs": "Käytetyt syötteet",
       "inputField": "Syöte",
@@ -12776,7 +12776,13 @@
       "reason_Unknown": "tuntematon",
       "reason_Conflicting": "ristiriitaiset arvot",
       "reason_Stale": "vanhentunut",
-      "reason_Unverified": "varmentamaton"
+      "reason_Unverified": "varmentamaton",
+      "knowledge_Stale": "Vanhentunut",
+      "reason_NotYetObserved": "ei vielä havaittu",
+      "reason_InvalidType": "väärä tyyppi",
+      "reason_InvalidValue": "virheellinen arvo",
+      "reason_EmptyNotAuthoritative": "tyhjä, täydellisyyttä ei vahvistettu",
+      "blocker_SOURCE_CONFLICT": "Kaksi voimassa olevaa sääntöä koskee tätä järjestelmää (lähderistiriita); tarkistus tarvitaan"
     }
   },
   "pairs": {
