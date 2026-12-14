@@ -18950,7 +18950,7 @@
     "canonical_counts_changed": false
   },
   "identity_local_01_20261209": {
-    "status": "CI_RED_STOP_LIMIT",
+    "status": "MERGED_CI_GREEN_DEPLOYED_UAT_QA_PENDING",
     "branch": "feature/local-identity-20261209",
     "phase_report": "docs/phases/IDENTITY-LOCAL-01.md",
     "task": "docs/tasks/IDENTITY-LOCAL-01.md",
@@ -18964,10 +18964,10 @@
       "frontend_tsc_lint": "PASS",
       "frontend_vitest": "4788/4797 (9 offline-shell tests fail under local Node 22; CI uses Node 26)"
     },
-    "postgres_tests": "DEFERRED_TO_CI",
+    "postgres_tests": "PASS in CI (16c5b1fd)",
     "independent_qa": "PENDING",
-    "required_ci": "RED",
-    "secret_scan": "needs human review pin",
+    "required_ci": "GREEN (PR #72 head 16c5b1fd, push + pull_request)",
+    "secret_scan": "PASS in CI (credential-shaped test text removed)",
     "uat_deploy": "NOT_DEPLOYED",
     "canonical_counts_changed": false,
     "ci": {
@@ -18977,7 +18977,10 @@
         "3c9d22b1": "pg 3/1506 failed (1 pre-existing); client+repository secret scan need human pin"
       },
       "stop_limit_reached": true
-    }
+    },
+    "merged": "PR #72 -> integration/po-uat2-20261207 @ 96b57f75 (14.12.2026)",
+    "uat": "uat-20261214-96b57f7 deployed 14.12.2026 with PR #73 fixes (postgres --wait, aspnet migrator base); migrate-local + adopt-users: kadir, esra, esra.onay screen-managed; admin (system administrator) created",
+    "security_review": "anonymous identity routes registered in pre_pilot_security_gate with PO approval 14.12.2026; human security review required before pilot/production"
   },
   "product_ux_20261212": {
     "status": "LOCAL_BUNDLE_NOT_ACCEPTED",

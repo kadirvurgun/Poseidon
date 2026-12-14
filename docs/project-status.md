@@ -2,7 +2,8 @@
 
 
 
-## IDENTITY-LOCAL-01 — Yerleşik kimlik yönetimi, Keycloak kaldırıldı; yerel paket, kabul edilmedi (10.12.2026)
+## IDENTITY-LOCAL-01 — Yerleşik kimlik yönetimi, Keycloak kaldırıldı; CI yeşil, birleşti, UAT'ta; bağımsız QA bekliyor (14.12.2026)
+- 14.12.2026: PR #72 CI yeşil (16c5b1fd), integration'a birleşti (96b57f75); UAT `uat-20261214-96b57f7` (PR #73 deploy düzeltmeleri ile). Kullanıcılar taşındı, sistem yöneticisi `admin` açıldı. Giriş öncesi açık kimlik adresleri PO onayıyla güvenlik kapısına kaydedildi; pilot öncesi insan güvenlik incelemesi gerekir. Ayrıntı: `docs/phases/IDENTITY-LOCAL-01.md`.
 - Kullanıcı kararı (09.12.2026): Keycloak yok. Şifre/MFA (uygulama + e-posta + kurtarma kodu), kilitleme, sıfırlama, e-posta doğrulama, oturumlar, Google/Microsoft/OIDC/LDAP, profil (dil, resim), ünvan, kullanıcı grupları + rol/yetki bağlantıları, kimlik politikası (yazan ≠ onaylayan), login-as (salt okunur), kiracılık modu (SaaS/on-prem).
 - Yerel kapı: Release derleme; Domain 2448/2448, Persistence 310/310, API 752/752; UAT betikleri 46/46; ön yüz tsc/lint temiz, vitest 4788/4797 (9 hata yerel Node 22 kaynaklı çevrimdışı kabuk testi). CI (PR #72, 3c9d22b1): PostgreSQL 1503/1506 — 3 kırmızı (1'i base'de de kırmızı); gizli bilgi taramaları insan onayı bekliyor. CI durma sınırına ulaşıldı, kullanıcı kararı bekleniyor. Ayrıntı: `docs/phases/IDENTITY-LOCAL-01.md`.
 ## PRODUCT-UX-19/20 + MD-03 eki — OFF-10 bulguları, RAD-006 gemi kimlik geçmişi, eğitim tipi katalog FK; yerel paket, push edilmedi, kabul edilmedi (13.12.2026)
