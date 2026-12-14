@@ -8,6 +8,8 @@ import { validAssetDetails, type AssetDetails } from './technical-details'
 export type Asset = {
   id: string; vesselId: string; parentId: string | null; code: string | null; name: string | null;
   level: string; systemFamily: string | null; equipmentType: string | null; criticality: string | null;
+  // MD-03: the tenant catalog equipment type; null with an equipmentType text = review required (free text only).
+  equipmentTypeId?: string | null;
   maker: string | null; model: string | null; serialNumber: string | null; location: string | null;
   commissionDate: string | null; responsibleRoleId: string | null; notes: string | null;
   status: string; provenance: string; revision: number; version: number;

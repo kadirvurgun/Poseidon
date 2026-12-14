@@ -540,3 +540,36 @@ it('names the drawing that the server refused and keeps the equipment draft', as
     render(<TechnicalWorkspace />); await english(); await addEquipment(); await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
     expect(await screen.findByText(/^Drawing.*: The linked record is not available to you/)).toBeVisible(); expect(screen.getByLabelText('Equipment name')).toHaveValue('FICTIONAL private draft');
 });
+describe('MD-03 equipment type catalog in the equipment form (mock UI only)', () => {
+    const typeId = '44444444-4444-4444-8444-444444444441', oldId = '44444444-4444-4444-8444-444444444442';
+    const type = (id: string, code: string, name: string, status = 'Active') => ({ id, code, name, category: null, description: null, status,
+        statusChangedAt: status === 'Inactive' ? '2026-12-01T00:00:00Z' : null, statusReason: status === 'Inactive' ? 'FICTIONAL' : null, revision: 1, version: 1, canManage: false, canDelete: false });
+    const withCatalog = () => {
+        const base = fetcher.getMockImplementation()!;
+        fetcher.mockImplementation(async (url: string, init?: RequestInit) => url.includes('/equipment-types?')
+            ? json({ items: [type(typeId, 'FIC-PUMP', 'FICTIONAL pump type'), type(oldId, 'FIC-OLD', 'FICTIONAL retired type', 'Inactive')], offset: 0, limit: 100, total: 2 })
+            : base(url, init));
+    };
+    it('sends the chosen active catalog type with its name and never offers an inactive type anew', async () => {
+        withCatalog();
+        render(<TechnicalWorkspace />); await english(); await addEquipment();
+        const select = await screen.findByLabelText('Equipment type');
+        await waitFor(() => expect(select).toBeEnabled());
+        expect(within(select).queryByText(/FIC-OLD/)).toBeNull();
+        await userEvent.selectOptions(select, typeId);
+        await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+        await waitFor(() => expect(posts()).toHaveLength(1));
+        expect(JSON.parse(posts()[0][1].body as string)).toMatchObject({ equipmentTypeId: typeId, equipmentType: 'FICTIONAL pump type' });
+    });
+    it('explains a 409 for a deactivated type and keeps the draft', async () => {
+        withCatalog();
+        mutate = async () => json({ code: 'equipment_type_inactive', errors: { equipmentTypeId: ['equipment_type_inactive'] } }, 409);
+        render(<TechnicalWorkspace />); await english(); await addEquipment();
+        const select = await screen.findByLabelText('Equipment type');
+        await waitFor(() => expect(select).toBeEnabled());
+        await userEvent.selectOptions(select, typeId);
+        await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+        expect(await screen.findByText('The equipment type is inactive; choose an active one.')).toBeVisible();
+        expect(screen.getByLabelText('Equipment name')).toHaveValue('FICTIONAL private draft');
+    });
+});
