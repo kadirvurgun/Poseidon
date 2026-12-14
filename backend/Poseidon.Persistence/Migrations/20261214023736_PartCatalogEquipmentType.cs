@@ -65,17 +65,8 @@ namespace Poseidon.Persistence.Migrations
                 schema: "core",
                 table: "PartCatalogItems");
 
-            migrationBuilder.AlterColumn<string>(
-                name: "EquipmentType",
-                schema: "core",
-                table: "PartCatalogItems",
-                type: "character varying(120)",
-                maxLength: 120,
-                nullable: true,
-                oldClrType: typeof(string),
-                oldType: "character varying(200)",
-                oldMaxLength: 200,
-                oldNullable: true);
+            // QA PRODUCT-UX-21: the column is not narrowed back to 120. A type name of 121-200 characters written after Up would make
+            // the rollback fail with 22001; a wider column than the earlier model is harmless and keeps the data.
         }
     }
 }

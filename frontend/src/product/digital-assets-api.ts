@@ -18,8 +18,10 @@ const page0 = rec<DigitalAssetPage>({ items: arr(row, 500), truncated: bool, equ
   deviceClasses: arr(text, 20), connectionStates: arr(text, 10), criticalities: arr(text, 10), inventoryRule: nul(ruleRef), verificationMaxAgeDays: nul(int), dottedVersionsAllowed: bool })
 // Every row names a vessel of the list and is a vessel system, never a company one. A limit or an allowed case comes only with the approved rule it belongs to.
 const page: Check<DigitalAssetPage> = (v): v is DigitalAssetPage => page0(v) && v.items.every(i => i.asset.companyId === null && v.vessels.some(x => x.id === i.vesselId)) &&
-  (v.inventoryRule === null || v.inventoryRule.kind === 'CYBER_INVENTORY_RULE') && (v.inventoryRule !== null || v.verificationMaxAgeDays === null && !v.dottedVersionsAllowed) &&
-  (v.verificationMaxAgeDays === null || v.verificationMaxAgeDays >= 1)
+  (v.inventoryRule === null || v.inventoryRule.kind === 'CYBER_INVENTORY_RULE' && v.inventoryRule.state === 'APPROVED') &&
+  (v.inventoryRule !== null || v.verificationMaxAgeDays === null && !v.dottedVersionsAllowed) &&
+  // Same bounds as the server rule (CompanyRulePolicy.MaxIntervalDays).
+  (v.verificationMaxAgeDays === null || v.verificationMaxAgeDays >= 1 && v.verificationMaxAgeDays <= 1830)
 
 export type Outcome = { id: string; revision: number; version: number; replayed: boolean }
 const outcome = rec<Outcome>({ id: guid, revision: int, version: int, replayed: bool })

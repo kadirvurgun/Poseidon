@@ -62,7 +62,7 @@ describe('digital asset contract', () => {
     reply = () => json(page({ items: [staleRow], inventoryRule, verificationMaxAgeDays: 365, dottedVersionsAllowed: true }))
     const decoded = await listDigitalAssets(new AbortController().signal)
     expect(decoded.items[0].asset.inventoryGaps).toEqual(['lastVerifiedStale']); expect(decoded.verificationMaxAgeDays).toBe(365)
-    for (const bad of [{ verificationMaxAgeDays: 365 }, { dottedVersionsAllowed: true }, { inventoryRule: { ...inventoryRule, kind: 'RISK_REVIEW_INTERVAL' } }, { inventoryRule, verificationMaxAgeDays: 0 },
+    for (const bad of [{ verificationMaxAgeDays: 365 }, { dottedVersionsAllowed: true }, { inventoryRule: { ...inventoryRule, kind: 'RISK_REVIEW_INTERVAL' } }, { inventoryRule, verificationMaxAgeDays: 0 }, { inventoryRule, verificationMaxAgeDays: 1831 }, { inventoryRule: { ...inventoryRule, state: 'WITHDRAWN' } },
       { items: [{ ...staleRow, asset: { ...staleRow.asset, inventoryGaps: ['lastVerifiedLate'] } }] }]) {
       reply = () => json(page(bad))
       await expect(listDigitalAssets(new AbortController().signal)).rejects.toMatchObject({ status: 502 })
