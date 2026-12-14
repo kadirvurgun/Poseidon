@@ -49,6 +49,7 @@ internal static class WorkspaceDestinationLabels
         ["requirement-master"] = ["Gereksinim ana kaydı", "Requirement master"],
         ["regulatory-trace"] = ["Mevzuat izlenebilirliği", "Regulatory traceability"],
         ["applicability"] = ["Uygulanabilirlik", "Applicability"],
+        ["emission-applicability"] = ["Emisyon uygulanabilirliği", "Emission applicability"],
         ["regulatory-source-governance"] = ["Mevzuat kaynak yönetişimi", "Regulatory source governance"],
         ["ism-requirements"] = ["ISM gereksinim kütüphanesi", "ISM requirement library"],
         ["ism-atomic"] = ["ISM atomik kontrolleri", "ISM atomic controls"],

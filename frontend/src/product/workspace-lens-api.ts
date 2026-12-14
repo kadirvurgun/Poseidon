@@ -78,6 +78,7 @@ export const lensLabels: Record<string, readonly [
     'requirement-master': [sourceText("tr", "pairs.m_7c1d2e9a4b6f3006"), sourceText("en", "pairs.m_7c1d2e9a4b6f3006")],
     'regulatory-trace': [sourceText("tr", "pairs.m_7c1d2e9a4b6f3007"), sourceText("en", "pairs.m_7c1d2e9a4b6f3007")],
     'applicability': [sourceText("tr", "pairs.m_7c1d2e9a4b6f3008"), sourceText("en", "pairs.m_7c1d2e9a4b6f3008")],
+    'emission-applicability': [sourceText("tr", "pairs.m_e1a5000000000001"), sourceText("en", "pairs.m_e1a5000000000001")],
     'regulatory-source-governance': [sourceText("tr", "pairs.m_7c1d2e9a4b6f3009"), sourceText("en", "pairs.m_7c1d2e9a4b6f3009")],
     'ism-requirements': [sourceText("tr", "pairs.m_7c1d2e9a4b6f300a"), sourceText("en", "pairs.m_7c1d2e9a4b6f300a")],
     'ism-atomic': [sourceText("tr", "pairs.m_7c1d2e9a4b6f300b"), sourceText("en", "pairs.m_7c1d2e9a4b6f300b")],

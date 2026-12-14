@@ -3930,6 +3930,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/emission-applicability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Fleet emission applicability (RAD-012): vessel x regime outcome APPLIES|DOES_NOT_APPLY|UNKNOWN for the vessels in the reader's scope, 25 vessels per page in code order. Filters: regime (FUELEU_MARITIME|EU_ETS|EU_MRV|IMO_DCS|IMO_CII), outcome, kind (SHIP|TUG), offset. Any other or repeated key => 400 invalid_query. Regimes are DRAFT candidates unless the tenant's own rule is IN_FORCE through RAD-015; no emission is computed. */
+        get: operations["ListEmissionApplicability"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/emission-applicability/vessels/{vesselId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description One vessel's emission applicability with the inputs used (knowledge and provenance) and the reason tree of every regime. A vessel outside the reader's scope => 404 resource_not_found. */
+        get: operations["GetVesselEmissionApplicability"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/regulatory-source-governance/{rule}": {
         parameters: {
             query?: never;
@@ -23048,6 +23082,103 @@ export interface components {
             truncated: boolean;
             canWrite: boolean;
             qualifications: string[];
+        };
+        EmissionCriterion: {
+            field: string;
+            operator: string;
+            value: null | components["schemas"]["JsonElement"];
+            verification: string;
+        };
+        EmissionFleetDto: {
+            /** Format: date-time */
+            asOf: string;
+            regimes: components["schemas"]["EmissionRegimeDto"][];
+            vessels: components["schemas"]["EmissionVesselDto"][];
+            items: components["schemas"]["EmissionRowDto"][];
+            /** Format: int32 */
+            offset: number;
+            /** Format: int32 */
+            limit: number;
+            hasMore: boolean;
+            /** @default false */
+            computed: boolean;
+        };
+        EmissionInputDto: {
+            field: string;
+            knowledge: string;
+            value: components["schemas"]["JsonElement"];
+            provenance: string;
+        };
+        EmissionRegimeDto: {
+            code: string;
+            ruleId: string;
+            /** Format: int32 */
+            ruleVersion: number;
+            titleTr: string;
+            titleEn: string;
+            status: string;
+            lifecycle: string;
+            sourceId: string;
+            sourceLocator: string;
+            sourceVerificationStatus: string;
+            exampleOnly: boolean;
+            criteria: components["schemas"]["EmissionCriterion"][];
+        };
+        EmissionRegimeResult: {
+            regime: string;
+            ruleId: string;
+            /** Format: int32 */
+            ruleVersion: number;
+            outcome: string;
+            status: string;
+            lifecycle: string;
+            reviewRequired: boolean;
+            mandatoryControl: boolean;
+            unknownInputs: string[];
+            unverifiedInputs: string[];
+            blockers: string[];
+            reason: components["schemas"]["PredicateReason"];
+            criteria: components["schemas"]["EmissionCriterion"][];
+            sourceId: string;
+            sourceLocator: string;
+            sourceVerificationStatus: string;
+            exampleOnly: boolean;
+        };
+        EmissionRowDto: {
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            kind: string;
+            vesselStatus: string;
+            regime: string;
+            outcome: string;
+            status: string;
+            reviewRequired: boolean;
+            mandatoryControl: boolean;
+            unknownInputs: string[];
+            unverifiedInputs: string[];
+            blockers: string[];
+        };
+        EmissionVesselDetailDto: {
+            /** Format: date-time */
+            asOf: string;
+            vessel: components["schemas"]["EmissionVesselDto"];
+            /** Format: int64 */
+            profileRevision: null | number;
+            inputs: components["schemas"]["EmissionInputDto"][];
+            regimes: components["schemas"]["EmissionRegimeDto"][];
+            results: components["schemas"]["EmissionRegimeResult"][];
+            /** @default false */
+            computed: boolean;
+        };
+        EmissionVesselDto: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            kind: string;
+            status: string;
         };
         EndpointOptionDto: {
             /** Format: uuid */
@@ -52801,6 +52932,111 @@ export interface operations {
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    ListEmissionApplicability: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmissionFleetDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GetVesselEmissionApplicability: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vesselId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EmissionVesselDetailDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Service Unavailable */
             503: {

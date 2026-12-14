@@ -70,6 +70,8 @@ const screens: Record<string, RouteEntry> = {
   'equipment-types': none,
   // RAD-005: the digital infrastructure inventory owns its address (/new?vessel=, /<id>, /<id>/edit, grid query).
   'digital-assets': none,
+  // RAD-012: the emission applicability page owns its address (grid query, /<vessel>).
+  'emission-applicability': none,
   'setup-checklist': none,
   // MD-03: company lists (ports, suppliers, permit work types, required certificates) as Definitions pages.
   ports: none, suppliers: none, 'ptw-work-types': none, 'required-certificates': none,
