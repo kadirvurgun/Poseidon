@@ -32,3 +32,11 @@ Kaynak: `docs/analysis/rad-012-emission-applicability-20261214.md`; `docs/requir
 - Türkçe serbest gemi tipi metni UNKNOWN olur (kontrollü sözlük İngilizce kodlar).
 - Kiracı kuralı eşlemesi `RuleJson` üzerinde LIKE ile ruleId; `RegulatoryQualificationPolicy` girdi sınırı 23 iken katalog 24 alan (açık).
 - Filo okuması gemi başına bağlam çözümler (sayfa başına en fazla 25 sorgu); ilk 200 gemi, "kısaltıldı" uyarısı.
+
+## Bağımsız QA (14.12 05:20, alt-ajan, salt okuma)
+1 blocker, 3 major, 7 minor. Düzeltme alt-ajanda (sonucu bu bölüme eklenecek).
+- **B1:** IN_FORCE yolunda doğrulanmamış (beyan) girdi Known sayılıp zorunlu kontrol üretebiliyor; kanonik `CurrentRegulatoryContext.Facts` girdi politikası atlanıyor.
+- **M1:** `voyage.euPortCall` sonrası web decoder 23 alanlı eski değişmez değerlendirme anlık görüntülerini geçersiz sayıyor; `AdapterVersion` artırılmamış.
+- **M2:** Kural JSON'undaki yaşam döngüsü RAD-015 niteleme durumunun önüne geçiyor; aynı yanıtta rejim durumu çelişebiliyor.
+- **M3:** Yalnız beyan edilmiş eşik altı GT kesin "Uygulanmaz" üretiyor (POL-DEFAULT-01 sınırı).
+- Minor: niteleme girdi sınırı 23 (katalog 24), iki IN_FORCE kural iptalinde engel kodu yok, kind filtresi/kısaltma metni, decoder kapalı değil, 5 i18n anahtarı eksik, `CurrentQualifier` tutarlılık notu, LIKE eşlemesi (sızıntı yok).
