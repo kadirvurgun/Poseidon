@@ -591,8 +591,12 @@
       "noMatch": "Kein Datensatz entspricht der Suche oder dem Filter.",
       "empty": "Noch keine Datensätze.",
       "selectRow": "{{label}} auswählen",
-      "rowHint": "Doppelklicken Sie auf eine Zeile oder drücken Sie die Eingabetaste, um den Datensatz zu öffnen."
-    }
+      "rowHint": "Doppelklicken Sie auf eine Zeile oder drücken Sie die Eingabetaste, um den Datensatz zu öffnen.",
+      "columns": "Spalten",
+      "rowActions": "Aktionen für {{label}}",
+      "rowActionsHeader": "Aktionen"
+    },
+    "viewOptions": "Ansichtsoptionen"
   },
   "person": {
     "unnamed": "Person ohne erfassten Namen",

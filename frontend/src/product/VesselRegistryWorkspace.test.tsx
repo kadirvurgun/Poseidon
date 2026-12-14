@@ -97,7 +97,8 @@ describe('VesselRegistryWorkspace', () => {
     await screen.findByRole('row', { name: 'SYN-SHIP-01 Sentetik Ege' })
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Yeni' })).not.toBeInTheDocument())
     expect(new URL(listUrls.at(-1)!, 'http://x').searchParams.get('q')).toBe('ege')
-    await userEvent.click(screen.getByRole('button', { name: 'Sütun filtreleri' }))
+    // DESIGN-01: the toolbar's column-filter button is labelled "Filtre".
+    await userEvent.click(screen.getByRole('button', { name: 'Filtre' }))
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Durum filtresi' }), 'Retired')
     await waitFor(() => expect(new URL(listUrls.at(-1)!, 'http://x').searchParams.get('status')).toBe('Retired'))
     expect(new URLSearchParams(window.location.search).get('f.status')).toBe('Retired')

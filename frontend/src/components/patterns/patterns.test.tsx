@@ -111,11 +111,13 @@ describe('DataTable', () => {
     expect(region.firstElementChild?.tagName).toBe('TABLE')
     expect(region).toHaveAttribute('tabindex', '0')
   })
-  it('switches comfortable / compact density and keeps it on this device', async () => {
+  it('switches comfortable / compact density from the view options and keeps it on this device', async () => {
     const user = userEvent.setup()
     const { unmount } = render(<DataTable id="t2" label="L">{table}</DataTable>)
     const frame = document.querySelector('[data-slot="data-table"]')!
     expect(frame).toHaveAttribute('data-density', 'comfortable')
+    // DESIGN-01: the density switch lives in the view-options popover of the toolbar.
+    await user.click(screen.getByRole('button', { name: 'Görünüm seçenekleri' }))
     await user.click(screen.getByRole('radio', { name: 'Sıkı' }))
     expect(frame).toHaveAttribute('data-density', 'compact')
     expect(JSON.parse(localStorage.getItem('poseidon.view.t2')!)).toEqual({ density: 'compact' })

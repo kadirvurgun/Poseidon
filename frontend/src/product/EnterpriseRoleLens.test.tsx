@@ -31,7 +31,8 @@ it('DEV-022 selects the first genuine role and replaces the primary sidebar when
   // UAT2 menu v2: the crew roster is the "Crew" page of the People section; the role view selector sits in the top bar.
   const people = await within(nav).findByRole('button', { name: 'People area' })
   await openNavigationTestWorkView(user)
-  await user.click(people)
+  // DESIGN-01: the area of the open page starts expanded in the single sidebar.
+  expect(people).toHaveAttribute('aria-expanded', 'true')
   const crew = within(nav).getByRole('button', { name: 'Crew' })
   expect(crew).toHaveAttribute('aria-current', 'page')
   const lens = screen.getByRole('combobox', { name: 'Menu lens' })

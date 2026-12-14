@@ -1,0 +1,235 @@
+/* DESIGN-01 (14.12.2026, PO: "düzgün profesyonel bir tasarım"): the application frame.
+   One light sidebar (240px, collapsible to 64px icons) with the work areas as collapsible groups, one 56px top bar
+   (location · search · context · notices · help · language · user menu) and the page tabs as an underline row beneath it.
+   Loaded after enterprise.css, design-shell.css and enterprise-rail.css. Presentation only: every colour is a theme token
+   (light, dark, every palette and the theme builder); no menu data, permission or state meaning changes here.
+   Native buttons use :is(button, #d2) (id-level specificity, never matches an id) so the shell-wide native button rule
+   (.enterprise-shell button:not([data-slot])) does not restyle them. */
+
+.product-shell.enterprise-shell { --sidebar-width: 248px; --topbar-height: 56px; background: var(--background); }
+.product-shell.enterprise-shell:has(.app-nav[data-collapsed]) { --sidebar-width: 64px; }
+.product-shell.enterprise-shell > main { padding: 24px 32px 48px; max-width: 1480px; }
+
+/* ---- Type: calm headings ---- */
+.enterprise-shell h1 { font-size: 24px; line-height: 1.25; font-weight: 600; letter-spacing: -.3px; margin: 0; }
+.enterprise-shell h2 { font-size: 16px; line-height: 1.4; font-weight: 600; letter-spacing: -.1px; }
+.enterprise-shell h3, .enterprise-shell h4 { font-size: 14px; }
+
+/* ---- Sidebar ---- */
+.product-shell.enterprise-shell .enterprise-sidebar { width: var(--sidebar-width); background: var(--nav); color: var(--nav-foreground); border-inline-end: 1px solid var(--nav-border); overflow: hidden; }
+.product-shell.enterprise-shell .enterprise-brand-row { min-height: var(--topbar-height); padding: 0 16px; border-bottom: 1px solid var(--nav-border); }
+.product-shell.enterprise-shell .enterprise-brand { gap: 10px; color: var(--nav-foreground); font-size: 15px; font-weight: 700; letter-spacing: 1.6px; }
+.product-shell.enterprise-shell .enterprise-brand-mark { flex: 0 0 30px; width: 30px; height: 30px; }
+.product-shell.enterprise-shell .enterprise-brand small { font-size: 10px; font-weight: 500; letter-spacing: .2px; color: var(--nav-muted-foreground); }
+.product-shell.enterprise-shell .enterprise-sidebar :focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.product-shell.enterprise-shell .enterprise-nav-scroll { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; padding: 8px; overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--nav-border) transparent; }
+.app-nav { display: flex; flex-direction: column; flex: 1 1 auto; gap: 4px; min-height: 0; }
+.app-nav__list { display: grid; gap: 1px; margin: 0; padding: 0; list-style: none; }
+.app-nav__foot { display: grid; gap: 1px; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--nav-border); }
+
+.product-shell.enterprise-shell .app-nav .app-nav__trigger[data-slot="button"] { position: relative; display: flex; justify-content: flex-start; align-items: center; gap: 10px; width: 100%; --button-height: 34px; min-height: 34px; padding: 0 8px; border: 0; border-radius: var(--radius-field); background: transparent; color: var(--nav-foreground); font-size: 13px; font-weight: 500; text-align: start; box-shadow: none; }
+.product-shell.enterprise-shell .app-nav .app-nav__trigger > svg:first-child { width: 18px; height: 18px; color: var(--nav-muted-foreground); }
+.product-shell.enterprise-shell .app-nav .app-nav__trigger:hover { background: var(--nav-hover); color: var(--nav-foreground); }
+.product-shell.enterprise-shell .app-nav .app-nav__trigger[data-current="true"] { color: var(--nav-foreground); font-weight: 600; }
+.product-shell.enterprise-shell .app-nav .app-nav__trigger[data-current="true"] > svg:first-child { color: var(--nav-primary); }
+.app-nav__label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app-nav__chevron { width: 14px !important; height: 14px !important; color: var(--nav-muted-foreground); transition: transform .15s; }
+.app-nav__trigger[aria-expanded="true"] .app-nav__chevron { transform: rotate(90deg); }
+:root[dir="rtl"] .app-nav__chevron { transform: rotate(180deg); }
+:root[dir="rtl"] .app-nav__trigger[aria-expanded="true"] .app-nav__chevron { transform: rotate(90deg); }
+
+.app-nav__pages { display: grid; gap: 2px; padding: 2px 0 6px; }
+.app-nav__pages[hidden] { display: none; }
+.app-nav__pages-title { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.app-nav .enterprise-nav-subgroup { display: grid; gap: 1px; margin: 0; }
+.app-nav .enterprise-nav-subgroup + .enterprise-nav-subgroup { margin-top: 4px; }
+.app-nav .enterprise-nav-subgroup-title { margin: 6px 8px 2px 36px; font-family: var(--font-sans); font-size: 11px; font-weight: 600; letter-spacing: .2px; text-transform: none; color: var(--nav-muted-foreground); }
+.product-shell.enterprise-shell .app-nav ul.enterprise-nav-group-content { display: grid; gap: 1px; margin: 0; padding: 0; list-style: none; }
+.product-shell.enterprise-shell .app-nav .enterprise-nav-item[data-slot="button"] { display: flex; justify-content: flex-start; align-items: center; gap: 8px; width: 100%; --button-height: 32px; min-height: 32px; padding: 0 8px 0 36px; border: 0; border-radius: var(--radius-field); background: transparent; color: var(--nav-foreground); font-size: 13px; font-weight: 400; box-shadow: none; }
+.product-shell.enterprise-shell .app-nav .enterprise-nav-item[data-slot="button"]:hover { background: var(--nav-hover); color: var(--nav-foreground); }
+.product-shell.enterprise-shell .app-nav .enterprise-nav-item[data-slot="button"][aria-current="page"] { background: var(--nav-current); color: var(--nav-current-foreground); font-weight: 600; box-shadow: inset 2px 0 0 var(--nav-primary); }
+:root[dir="rtl"] .product-shell.enterprise-shell .app-nav .enterprise-nav-item[data-slot="button"][aria-current="page"] { box-shadow: inset -2px 0 0 var(--nav-primary); }
+.app-nav .enterprise-nav-item > span:first-child { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.app-nav .enterprise-nav-filter-hint { margin: 4px 8px 4px 36px; font-size: 11px; line-height: 1.45; color: var(--nav-muted-foreground); }
+.product-shell.enterprise-shell .app-nav .enterprise-nav-loading { padding: 8px; font-size: 12px; color: var(--nav-muted-foreground); }
+
+/* Count badges: the number, or "?" (dashed, neutral) when the count could not be read; never a good/green state. */
+.product-shell.enterprise-shell .app-nav .enterprise-count-badge { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; font-size: 11px; font-weight: 600; line-height: 1; background: var(--muted); color: var(--foreground); border: 0; }
+.product-shell.enterprise-shell .app-nav .enterprise-count-badge[data-state="UNKNOWN"] { background: var(--unknown-surface); color: var(--unknown-text); border: 1px dashed var(--unknown-border); }
+
+/* Help centre link and the collapse toggle at the foot. */
+.product-shell.enterprise-shell .app-nav__foot .enterprise-help-center-link { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px; min-height: 34px; margin: 0; padding: 0 8px; border-radius: var(--radius-field); color: var(--nav-foreground); font-size: 13px; font-weight: 500; text-decoration: none; background: transparent; }
+.product-shell.enterprise-shell .app-nav__foot .enterprise-help-center-link > svg { width: 18px; height: 18px; color: var(--nav-muted-foreground); }
+.product-shell.enterprise-shell .app-nav__foot .enterprise-help-center-link:hover { background: var(--nav-hover); }
+.product-shell.enterprise-shell .app-nav__foot .enterprise-help-center-link[aria-current="page"] { background: var(--nav-current); color: var(--nav-current-foreground); }
+.product-shell.enterprise-shell .app-nav__foot .enterprise-help-center-link .enterprise-rail-label { flex: 1; text-align: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.product-shell.enterprise-shell .app-nav .app-nav__collapse[data-slot="button"] { display: flex; justify-content: flex-start; gap: 10px; width: 100%; --button-height: 34px; min-height: 34px; padding: 0 8px; border: 0; border-radius: var(--radius-field); background: transparent; color: var(--nav-muted-foreground); font-size: 13px; font-weight: 500; box-shadow: none; }
+.product-shell.enterprise-shell .app-nav .app-nav__collapse[data-slot="button"]:hover { background: var(--nav-hover); color: var(--nav-foreground); }
+.app-nav__collapse > svg { width: 18px; height: 18px; }
+
+/* Collapsed to icons: labels are visually hidden (names stay in aria-label/title), an area opens a flyout beside it. */
+@media (min-width: 901px) {
+  .product-shell.enterprise-shell .enterprise-sidebar:has(.app-nav[data-collapsed]) { overflow: visible; }
+  .enterprise-sidebar:has(.app-nav[data-collapsed]) .enterprise-nav-scroll { overflow: visible; }
+  .enterprise-sidebar:has(.app-nav[data-collapsed]) .enterprise-brand-row { justify-content: center; padding: 0; }
+  .enterprise-sidebar:has(.app-nav[data-collapsed]) .enterprise-brand { flex: 0 0 auto; justify-content: center; }
+  .enterprise-sidebar:has(.app-nav[data-collapsed]) .enterprise-brand > span:not(.enterprise-brand-mark),
+  .app-nav[data-collapsed] :is(.app-nav__label, .enterprise-rail-label) { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .app-nav[data-collapsed] .app-nav__chevron { display: none; }
+  .product-shell.enterprise-shell .app-nav[data-collapsed] :is(.app-nav__trigger, .app-nav__collapse)[data-slot="button"],
+  .product-shell.enterprise-shell .app-nav[data-collapsed] .app-nav__foot .enterprise-help-center-link { justify-content: center; padding: 0; min-height: 40px; }
+  .app-nav[data-collapsed] .app-nav__trigger > .enterprise-count-badge { position: absolute; top: 1px; inset-inline-end: 4px; transform: scale(.85); }
+  .app-nav[data-collapsed] .app-nav__area { position: relative; }
+  .app-nav[data-collapsed] .app-nav__pages:not([hidden]) { position: absolute; z-index: 40; top: 0; inset-inline-start: calc(100% + 12px); width: 260px; max-height: min(70vh, 560px); overflow-y: auto; padding: 8px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--popover); box-shadow: var(--shadow-popover); }
+  .app-nav[data-collapsed] .app-nav__pages-title { position: static; width: auto; height: auto; margin: 2px 8px 6px; overflow: visible; clip-path: none; font-size: 13px; font-weight: 600; color: var(--popover-foreground); }
+  .product-shell.enterprise-shell .app-nav[data-collapsed] .enterprise-nav-item[data-slot="button"] { padding-inline-start: 8px; }
+  .app-nav[data-collapsed] .enterprise-nav-subgroup-title, .app-nav[data-collapsed] .enterprise-nav-filter-hint { margin-inline-start: 8px; }
+}
+
+/* ---- Top bar ---- */
+.enterprise-shell .enterprise-topbar.app-topbar { display: block; min-height: 0; padding: 0; gap: 0; background: var(--card); border-bottom: 1px solid var(--border); backdrop-filter: none; }
+.app-topbar__row { display: flex; align-items: center; gap: 12px; min-height: var(--topbar-height); padding: 0 24px; min-width: 0; }
+.app-topbar__location { flex: 1 1 auto; min-width: 160px; display: flex; align-items: center; }
+.app-topbar .enterprise-breadcrumb { display: flex; align-items: center; gap: 4px; min-height: 0; min-width: 0; font-size: 13px; }
+.app-topbar .enterprise-breadcrumb > span { font-family: var(--font-sans); font-size: 13px; letter-spacing: 0; color: var(--muted-foreground); }
+.app-topbar .menu-v2-location ol { flex-wrap: nowrap; gap: 6px; min-width: 0; font-size: 13px; }
+.app-topbar .menu-v2-location li { white-space: nowrap; }
+.app-topbar .menu-v2-location li:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.app-topbar .menu-v2-location nav { min-width: 0; }
+.enterprise-shell .app-topbar .menu-v2-location a { padding: 0; border-radius: 0; font-weight: 600; color: var(--foreground); }
+.enterprise-shell .app-topbar .menu-v2-favorite[data-slot="button"] { --button-height: 28px; color: var(--muted-foreground); }
+.enterprise-shell .app-topbar .enterprise-search-trigger[data-slot="button"] { flex: 0 1 300px; min-width: 150px; height: 36px; --button-height: 36px; justify-content: flex-start; gap: 8px; padding: 0 6px 0 10px; border: 1px solid var(--border); border-radius: var(--radius-field); background: var(--background); color: var(--muted-foreground); font-size: 13px; font-weight: 400; white-space: nowrap; box-shadow: none; }
+.enterprise-shell .app-topbar .enterprise-search-trigger > span { overflow: hidden; text-overflow: ellipsis; }
+.enterprise-shell .app-topbar .enterprise-search-trigger[data-slot="button"]:hover { border-color: var(--input); background: var(--card); color: var(--foreground); }
+.enterprise-shell .app-topbar .enterprise-search-trigger kbd { margin-inline-start: auto; padding: 1px 6px; border: 1px solid var(--border); border-radius: var(--radius-tag); background: var(--card); font-size: 11px; color: var(--muted-foreground); }
+.enterprise-shell .app-topbar .enterprise-topbar-actions { display: flex; align-items: center; gap: 4px; margin-inline-start: 0; }
+.enterprise-shell .app-topbar .enterprise-topbar-actions [data-slot="button"][data-size^="icon"] { --button-height: 36px; border: 0; border-radius: var(--radius-field); color: var(--muted-foreground); background: transparent; box-shadow: none; }
+.enterprise-shell .app-topbar .enterprise-topbar-actions [data-slot="button"][data-size^="icon"]:hover { background: var(--muted); color: var(--foreground); }
+.enterprise-shell .app-topbar .menu-v2-copilot[data-slot="button"] { height: 36px; background: transparent; color: var(--muted-foreground); }
+/* Notice bell trigger follows the icon button look. */
+.enterprise-shell .app-topbar .notice-bell > :is(button, #d2) { min-height: 36px; height: 36px; min-width: 36px; padding: 0 8px; border: 0; border-radius: var(--radius-field); background: transparent; box-shadow: none; color: var(--muted-foreground); }
+.enterprise-shell .app-topbar .notice-bell > :is(button, #d2):hover { background: var(--muted); color: var(--foreground); }
+
+/* Language: a compact select with the globe icon (the icon is positioned by LanguageSelector.css). */
+.enterprise-shell .app-topbar .app-topbar__language.language-selector > .language-selector-control > select { min-block-size: 36px; height: 36px; min-inline-size: 0; max-inline-size: 116px; padding: 0 20px 0 32px; border: 0; border-radius: var(--radius-field); background-color: transparent; color: var(--foreground); font-size: 13px; box-shadow: none; }
+.enterprise-shell .app-topbar .app-topbar__language.language-selector > .language-selector-control > select:hover { background-color: var(--muted); }
+
+/* Role view (menu lens): a quiet top-bar disclosure; its panel stays open while the sidebar is used. */
+.enterprise-shell .app-topbar .enterprise-role-settings.menu-v2-role { margin: 0; padding: 0; border: 0; }
+.enterprise-shell .app-topbar .menu-v2-role > summary { min-height: 36px; height: 36px; padding: 0 10px; border: 0; border-radius: var(--radius-field); background: transparent; color: var(--muted-foreground); font-size: 13px; font-weight: 500; white-space: nowrap; text-decoration: none; box-shadow: none; }
+.enterprise-shell .app-topbar .menu-v2-role > summary:hover, .enterprise-shell .app-topbar .menu-v2-role[open] > summary { background: var(--muted); color: var(--foreground); }
+.enterprise-shell .app-topbar .menu-v2-role > summary:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.enterprise-shell .app-topbar .menu-v2-role[open] > .workspace-role-navigation { color: var(--popover-foreground); font-size: 13px; }
+.enterprise-shell .app-topbar .menu-v2-role .workspace-role-navigation :is(label, p) { color: var(--muted-foreground); font-size: 12px; }
+.enterprise-shell .app-topbar .menu-v2-role .workspace-role-navigation :is(select, button) { min-height: 36px; border: 1px solid var(--input); border-radius: var(--radius-field); background: var(--background); color: var(--foreground); font-size: 13px; font-weight: 500; }
+
+/* Context switcher: one compact button (company or vessel); the full context opens beneath it. */
+.enterprise-shell .app-topbar .workspace-global-context { position: relative; flex: 0 1 auto; flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 6px; min-height: 0; margin: 0; padding: 0; border: 0; background: transparent; color: var(--foreground); font-size: 13px; }
+.enterprise-shell .app-topbar .workspace-global-context[data-collapsible] .context-summary-toggle:is(button, #d2) { display: inline-flex; align-items: center; gap: 6px; max-width: 220px; min-height: 36px; height: 36px; padding: 0 10px; border: 1px solid var(--border); border-radius: var(--radius-field); background: var(--card); color: var(--foreground); font-size: 13px; font-weight: 500; box-shadow: none; }
+.enterprise-shell .app-topbar .workspace-global-context .context-summary-toggle:is(button, #d2):hover { background: var(--muted); }
+.enterprise-shell .app-topbar .workspace-global-context .context-summary-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
+.enterprise-shell .app-topbar .workspace-global-context .context-summary-toggle svg { width: 15px; height: 15px; color: var(--muted-foreground); }
+.enterprise-shell .app-topbar .workspace-global-context[data-expanded="true"] .context-summary-toggle svg:last-child { transform: rotate(180deg); }
+.enterprise-shell .app-topbar .workspace-global-context[data-collapsible][data-expanded="false"] .context-details { display: block; position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.enterprise-shell .app-topbar .workspace-global-context[data-collapsible][data-expanded="true"] .context-details { position: absolute; z-index: 50; top: calc(100% + 8px); inset-inline-end: 0; display: flex; flex-direction: column; align-items: stretch; gap: 8px; width: 300px; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--popover); color: var(--popover-foreground); box-shadow: var(--shadow-popover); font-size: 13px; white-space: normal; }
+.enterprise-shell .app-topbar .workspace-global-context[data-collapsible] .context-details .context-live { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.enterprise-shell .app-topbar .workspace-global-context .context-workspace { font-weight: 600; color: var(--foreground); }
+.enterprise-shell .app-topbar .workspace-global-context .context-details :is(.context-company, .context-vessel, .context-mode, .context-role) { display: flex; align-items: center; gap: 8px; color: var(--muted-foreground); }
+.enterprise-shell .app-topbar .workspace-global-context .context-details svg { width: 15px; height: 15px; }
+.enterprise-shell .app-topbar .workspace-global-context .context-details strong { color: var(--foreground); font-weight: 600; }
+.enterprise-shell .app-topbar .workspace-global-context .context-switch-trigger[data-slot="button"] { justify-content: center; margin-top: 4px; border-radius: var(--radius-field); }
+/* Not verified yet / failed: the state and its alert stay visible inline (never collapsed away). */
+.enterprise-shell .app-topbar .workspace-global-context:not([data-collapsible]) .context-details { display: flex; align-items: center; gap: 8px; }
+.enterprise-shell .app-topbar .workspace-global-context:not([data-collapsible]) .context-workspace { display: none; }
+.enterprise-shell .app-topbar .workspace-global-context [role="alert"] { padding: 4px 10px; font-size: 12px; }
+/* Connection: a small green dot while online (word kept for assistive technology), the full word while offline. */
+.enterprise-shell .app-topbar .workspace-global-context .context-connection { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 0 6px; color: var(--muted-foreground); font-size: 12px; }
+.enterprise-shell .app-topbar .workspace-global-context .context-connection svg { display: none; }
+.enterprise-shell .app-topbar .workspace-global-context .context-connection[data-online]::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--success-text); }
+.enterprise-shell .app-topbar .workspace-global-context .context-connection[data-online] .context-connection-text { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.enterprise-shell .app-topbar .workspace-global-context .context-connection:not([data-online]) { padding: 2px 10px; border: 1px solid var(--warning-border); border-radius: var(--radius-pill); background: var(--warning-surface); color: var(--warning); font-weight: 600; }
+.enterprise-shell .app-topbar .workspace-global-context .context-connection:not([data-online]) svg { display: inline; width: 14px; height: 14px; }
+
+/* ---- Page views: underline tabs directly under the top bar; filters/roles/actions as small chips ---- */
+.enterprise-shell .app-topbar .menu-v2-page-bar { display: block; order: 0; flex: none; padding: 0 24px; border-top: 1px solid var(--border); }
+.enterprise-shell .app-topbar .menu-v2-page-bar:empty { display: none; }
+.enterprise-shell .app-topbar .menu-v2-views { gap: 0 16px; }
+.enterprise-shell .app-topbar .enterprise-area-tabs a { min-height: 40px; padding: 0 2px; margin-inline-end: 18px; border-radius: 0; border-bottom: 2px solid transparent; color: var(--muted-foreground); font-size: 13px; font-weight: 500; }
+.enterprise-shell .app-topbar .enterprise-area-tabs a[aria-current="page"] { color: var(--foreground); font-weight: 600; border-bottom-color: var(--primary); }
+.enterprise-shell .app-topbar .menu-v2-chips a { min-height: 26px; padding: 0 10px; border-radius: var(--radius-pill); font-size: 12px; font-weight: 500; }
+
+/* ---- User menu ---- */
+.user-menu { position: relative; }
+.enterprise-shell .user-menu__trigger:is(button, #d2), .user-menu__trigger:is(button, #d2) { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; height: 36px; max-width: 220px; padding: 0 8px 0 4px; border: 0; border-radius: var(--radius-field); background: transparent; color: var(--foreground); font: inherit; font-size: 13px; font-weight: 500; box-shadow: none; cursor: pointer; }
+.enterprise-shell .user-menu__trigger:is(button, #d2):hover, .user-menu[data-open] .user-menu__trigger:is(button, #d2) { background: var(--muted); }
+.user-menu__trigger:is(button, #d2):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.product-shell.enterprise-shell .user-menu__trigger .enterprise-workspace-avatar, .user-menu__trigger .enterprise-workspace-avatar { display: grid; place-items: center; width: 28px; height: 28px; flex: none; border-radius: 50%; background: var(--primary); color: var(--primary-foreground); font-size: 11px; font-weight: 600; object-fit: cover; }
+.user-menu__name { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.user-menu__chevron { width: 14px; height: 14px; color: var(--muted-foreground); }
+.user-menu__panel { position: absolute; z-index: 60; top: calc(100% + 8px); inset-inline-end: 0; display: grid; gap: 2px; width: 280px; padding: 6px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--popover); color: var(--popover-foreground); box-shadow: var(--shadow-popover); }
+.user-menu__panel[hidden] { display: none; }
+.user-menu__who { display: grid; gap: 2px; padding: 8px 10px 10px; margin-bottom: 4px; border-bottom: 1px solid var(--border); }
+.user-menu__who strong { font-size: 13px; font-weight: 600; }
+.user-menu__who span { font-size: 12px; color: var(--muted-foreground); }
+.enterprise-shell .user-menu__item:is(a, button, #d2), .user-menu__item:is(a, button, #d2) { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; min-height: 34px; padding: 0 10px; border: 0; border-radius: var(--radius-field); background: transparent; color: var(--popover-foreground); font: inherit; font-size: 13px; font-weight: 500; text-align: start; text-decoration: none; box-shadow: none; cursor: pointer; }
+.enterprise-shell .user-menu__item:is(a, button, #d2):hover, .user-menu__item:is(a, button, #d2):hover { background: var(--muted); color: var(--popover-foreground); }
+.user-menu__item:is(a, button, #d2):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.user-menu__item svg { width: 16px; height: 16px; color: var(--muted-foreground); }
+.user-menu__separator { height: 1px; margin: 4px 0; background: var(--border); }
+.user-menu__section > details > summary { display: flex; align-items: center; gap: 10px; min-height: 34px; padding: 0 10px; border: 0; border-radius: var(--radius-field); background: transparent; color: var(--popover-foreground); font-size: 13px; font-weight: 500; cursor: pointer; list-style: none; }
+.user-menu__section > details > summary:hover { background: var(--muted); }
+.user-menu__section > details > summary svg { width: 16px; height: 16px; color: var(--muted-foreground); }
+.user-menu__section > details > summary::-webkit-details-marker { display: none; }
+.user-menu__section .appearance-controls { position: static; }
+.user-menu__section .appearance-controls > .appearance-panel { position: static; width: auto; margin: 4px 6px 6px; box-shadow: none; }
+
+/* ---- Page header: title, one short description line, actions on the right; no eyebrow ---- */
+.enterprise-shell .enterprise-page-header { align-items: center; gap: 12px 24px; margin-bottom: 20px; }
+.enterprise-shell .enterprise-page-header .enterprise-heading-copy > p { margin-top: 4px; font-size: 13px; line-height: 1.5; color: var(--muted-foreground); max-width: 90ch; }
+.enterprise-shell .enterprise-page-eyebrow { display: none; }
+
+/* ---- Global controls: 8px radius, quiet borders, no pills ---- */
+.enterprise-shell [data-slot="button"]:not(.enterprise-nav-item):not(.enterprise-nav-group-trigger) { border-radius: var(--radius-field); font-weight: 500; }
+.enterprise-shell [data-slot="button"][data-variant="default"] { box-shadow: none; }
+.enterprise-shell [data-slot="button"][data-variant="outline"] { border-color: var(--border); background: var(--card); box-shadow: none; }
+.enterprise-shell [data-slot="button"][data-variant="outline"]:hover:not(:disabled) { background: var(--muted); color: var(--foreground); }
+.enterprise-shell button:not([data-slot="button"]):not(.enterprise-nav-overlay) { border-radius: var(--radius-field); font-weight: 500; }
+.enterprise-shell button.primary-button, .enterprise-shell a.primary-button { border-radius: var(--radius-field); font-weight: 500; }
+.enterprise-shell input, .enterprise-shell textarea, .enterprise-shell select { border-radius: var(--radius-field); }
+.enterprise-shell main nav a { border-radius: var(--radius-field); }
+.enterprise-shell [data-slot="badge"] { border-radius: var(--radius-pill); padding: 2px 8px; font-size: 12px; font-weight: 500; }
+.enterprise-shell [role="alert"] { border-radius: var(--radius-card); }
+
+@media (max-width: 1100px) {
+  .enterprise-shell .app-topbar .enterprise-search-trigger[data-slot="button"] { flex: 0 0 36px; min-width: 36px; width: 36px; padding: 0; justify-content: center; }
+  .enterprise-shell .app-topbar .enterprise-search-trigger > span, .enterprise-shell .app-topbar .enterprise-search-trigger kbd { display: none; }
+}
+@media (max-width: 900px) {
+  .product-shell.enterprise-shell { --sidebar-width: 0px; }
+  .product-shell.enterprise-shell .enterprise-sidebar.is-open { width: min(300px, 88vw); }
+  .app-topbar__row { padding: 0 12px; gap: 8px; }
+  .enterprise-shell .app-topbar .menu-v2-page-bar { padding: 0 12px; }
+  .product-shell.enterprise-shell > main { padding: 20px 16px 40px; }
+  .enterprise-shell .app-topbar .app-topbar__language .language-selector-control > select { max-width: 64px; }
+}
+@media (max-width: 640px) {
+  .app-topbar__location .menu-v2-location li:not(:last-child) { display: none; }
+  .enterprise-shell .app-topbar .workspace-global-context[data-collapsible] .context-summary-toggle:is(button, #d2) { max-width: 120px; }
+}
+
+/* ---- Fields: 36px controls, 13px text (coarse pointers keep the 44px targets of enterprise.css) ---- */
+@media (pointer: fine) {
+  .enterprise-shell :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]), select) { min-height: 36px; padding-block: 6px; font-size: 13px; }
+  .enterprise-shell textarea { font-size: 13px; }
+}
+.enterprise-shell :is(input, select, textarea) { border-color: var(--input); }
+.enterprise-shell label, .enterprise-shell legend { font-weight: 500; }
+
+/* ---- Vessel pickers ("Gemi veya römorkör seçin"): one bordered list with plain rows instead of a card per vessel ---- */
+.enterprise-shell main ul:is(.work-order-records, .downtime-records, .defect-records, .technical-list, .risk-list):has(> li > [data-slot="button"]:only-child) { display: grid; gap: 0; margin: 12px 0; padding: 0; list-style: none; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); overflow: hidden; }
+.enterprise-shell main ul:is(.work-order-records, .downtime-records, .defect-records, .technical-list, .risk-list) > li:has(> [data-slot="button"]:only-child) { margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.enterprise-shell main ul:is(.work-order-records, .downtime-records, .defect-records, .technical-list, .risk-list) > li:has(> [data-slot="button"]:only-child) + li { border-top: 1px solid var(--border); }
+.enterprise-shell main ul:is(.work-order-records, .downtime-records, .defect-records, .technical-list, .risk-list) > li > [data-slot="button"]:only-child { display: flex; justify-content: flex-start; width: 100%; min-height: 44px; padding: 0 16px; border: 0; border-radius: 0; background: transparent; color: var(--foreground); font-weight: 500; text-align: start; box-shadow: none; }
+.enterprise-shell main ul:is(.work-order-records, .downtime-records, .defect-records, .technical-list, .risk-list) > li > [data-slot="button"]:only-child:hover { background: var(--muted); }
+.enterprise-shell main ul:is(.work-order-records, .downtime-records, .defect-records, .technical-list, .risk-list) > li > [data-slot="button"]:only-child::after { content: "›"; margin-inline-start: auto; color: var(--muted-foreground); }
+@media (max-width: 900px) { .product-shell.enterprise-shell .app-nav .app-nav__collapse[data-slot="button"] { display: none; } }

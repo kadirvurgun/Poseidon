@@ -91,7 +91,7 @@ describe('EntityGrid', () => {
   it('searches, filters by column, shows the filter as a removable chip and an empty-result message', async () => {
     const user = userEvent.setup()
     render(<EntityGrid id="v" label="Gemiler" columns={columns} rows={ships} rowKey={s => s.id} rowLabel={s => s.name}/>)
-    await user.click(screen.getByRole('button', { name: 'Sütun filtreleri' }))
+    await user.click(screen.getByRole('button', { name: 'Filtre' }))
     await user.selectOptions(screen.getByRole('combobox', { name: 'Tür filtresi' }), 'Tug')
     expect(names()).toEqual(['Römorkör Kartal', 'Boğaz'])
     expect(screen.getByText('Tür: Römorkör')).toBeInTheDocument()
@@ -116,7 +116,7 @@ describe('EntityGrid', () => {
     expect(names()).toHaveLength(30)
   })
 
-  it('enables commands by selection, explains why a command is disabled and confirms delete before running it', async () => {
+  it('shows record commands for the selection, explains why a command is disabled and confirms delete before running it', async () => {
     const user = userEvent.setup()
     const created = vi.fn(), edited = vi.fn(), deleted = vi.fn()
     const commands: GridCommand<Ship>[] = [
@@ -127,28 +127,63 @@ describe('EntityGrid', () => {
     ]
     render(<EntityGrid id="v" label="Gemiler" columns={columns} rows={ships} rowKey={s => s.id} rowLabel={s => s.name} commands={commands}/>)
     const toolbar = screen.getByRole('toolbar', { name: 'Kayıt işlemleri' })
-    const edit = within(toolbar).getByRole('button', { name: 'Düzenle' }), del = within(toolbar).getByRole('button', { name: 'Sil' })
-    expect(edit).toBeDisabled(); expect(edit).toHaveAttribute('title', 'Önce bir kayıt seçin')
+    // DESIGN-01: with nothing selected the toolbar holds only the commands that need no selection (New).
+    expect(within(toolbar).queryByRole('button', { name: 'Düzenle' })).not.toBeInTheDocument()
     await user.click(within(toolbar).getByRole('button', { name: 'Yeni' }))
     expect(created).toHaveBeenCalledWith([])
 
     await user.click(screen.getByRole('checkbox', { name: 'Poseidon Ege kaydını seç' }))
-    expect(edit).toBeEnabled()
-    expect(del).toBeDisabled(); expect(del).toHaveAttribute('title', 'Kullanılan gemi silinemez; pasife alın.')
-    await user.click(edit)
+    const edit = () => within(toolbar).getByRole('button', { name: 'Düzenle' }), del = () => within(toolbar).getByRole('button', { name: 'Sil' })
+    expect(within(toolbar).getByRole('group', { name: '1 kayıt seçildi' })).toBeInTheDocument()
+    expect(edit()).toBeEnabled()
+    expect(del()).toBeDisabled(); expect(del()).toHaveAttribute('title', 'Kullanılan gemi silinemez; pasife alın.')
+    await user.click(edit())
     expect(edited).toHaveBeenCalledWith(['a'])
 
     await user.click(screen.getByRole('checkbox', { name: 'Poseidon Ege kaydını seç' }))
     await user.click(screen.getByRole('checkbox', { name: 'Römorkör Kartal kaydını seç' }))
     await user.click(screen.getByRole('checkbox', { name: 'Boğaz kaydını seç' }))
-    expect(edit).toBeDisabled(); expect(edit).toHaveAttribute('title', 'Yalnız bir kayıt seçin')
-    await user.click(del)
+    expect(edit()).toBeDisabled(); expect(edit()).toHaveAttribute('title', 'Yalnız bir kayıt seçin')
+    await user.click(del())
     const confirm = screen.getByRole('alertdialog', { name: 'Sil' })
     expect(confirm).toHaveTextContent('2 kayıt silinsin mi?')
     expect(deleted).not.toHaveBeenCalled()
     await user.click(within(confirm).getByRole('button', { name: 'Onayla' }))
     expect(deleted).toHaveBeenCalledWith(['b', 'd'])
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+  })
+
+  it('offers the record commands of one row in its row menu, with the same disabled reasons and confirmation', async () => {
+    const user = userEvent.setup()
+    const edited = vi.fn(), deleted = vi.fn()
+    const commands: GridCommand<Ship>[] = [
+      { key: 'edit', kind: 'edit', run: rows => edited(rows.map(r => r.id)) },
+      { key: 'delete', kind: 'delete', disabledReason: rows => rows.some(r => r.kind === 'Ship') ? 'Kullanılan gemi silinemez; pasife alın.' : null,
+        confirm: rows => `${rows.length} kayıt silinsin mi?`, run: rows => deleted(rows.map(r => r.id)) },
+    ]
+    render(<EntityGrid id="v" label="Gemiler" columns={columns} rows={ships} rowKey={s => s.id} rowLabel={s => s.name} commands={commands}/>)
+    await user.click(screen.getByRole('button', { name: 'Poseidon Ege işlemleri' }))
+    expect(screen.getByRole('button', { name: 'Sil' })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'Düzenle' }))
+    expect(edited).toHaveBeenCalledWith(['a'])
+    await user.click(screen.getByRole('button', { name: 'Boğaz işlemleri' }))
+    await user.keyboard('{Escape}')
+    expect(screen.getByRole('button', { name: 'Boğaz işlemleri' })).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByRole('button', { name: 'Boğaz işlemleri' })).toHaveFocus()
+    await user.click(screen.getByRole('button', { name: 'Boğaz işlemleri' }))
+    await user.click(screen.getByRole('button', { name: 'Sil' }))
+    expect(screen.getByRole('alertdialog', { name: 'Sil' })).toHaveTextContent('1 kayıt silinsin mi?')
+    await user.click(screen.getByRole('button', { name: 'Onayla' }))
+    expect(deleted).toHaveBeenCalledWith(['d'])
+  })
+
+  it('hides a column from the view options and shows an empty value as a dash', async () => {
+    const user = userEvent.setup()
+    render(<EntityGrid id="v" label="Gemiler" columns={columns} rows={ships} rowKey={s => s.id} rowLabel={s => s.name}/>)
+    await user.click(screen.getByRole('button', { name: 'Görünüm seçenekleri' }))
+    await user.click(screen.getByRole('checkbox', { name: 'Tür' }))
+    expect(screen.queryByRole('columnheader', { name: /Tür/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Sıkı' })).toBeInTheDocument()
   })
 
   it('selects all rows of the page from the header checkbox', async () => {
@@ -223,7 +258,7 @@ describe('EntityGrid', () => {
   it('has every grid word in all 17 locales', () => {
     const keys = ['commands', 'command.new', 'command.view', 'command.edit', 'command.delete', 'command.retire', 'command.export', 'selectOne', 'onlyOne', 'confirm',
       'cancel', 'retry', 'search', 'searchPlaceholder', 'columnFilters', 'clearFilters', 'loading', 'range', 'pageSize', 'paging', 'first', 'previous', 'next', 'last',
-      'pageOf', 'selectAll', 'select', 'filterColumn', 'all', 'noMatch', 'empty', 'selectRow', 'rowHint']
+      'pageOf', 'selectAll', 'select', 'filterColumn', 'all', 'noMatch', 'empty', 'selectRow', 'rowHint', 'columns', 'rowActions', 'rowActionsHeader']
     for (const locale of locales) for (const key of keys) expect(hasPresentationText('pattern.entity.' + key, locale), `${locale} ${key}`).toBe(true)
   })
 })

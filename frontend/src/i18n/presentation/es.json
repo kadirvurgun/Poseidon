@@ -591,8 +591,12 @@
       "noMatch": "Ningún registro coincide con la búsqueda o el filtro.",
       "empty": "Aún no hay registros.",
       "selectRow": "Seleccionar {{label}}",
-      "rowHint": "Haga doble clic en una fila o pulse Intro para abrir el registro."
-    }
+      "rowHint": "Haga doble clic en una fila o pulse Intro para abrir el registro.",
+      "columns": "Columnas",
+      "rowActions": "Acciones de {{label}}",
+      "rowActionsHeader": "Acciones"
+    },
+    "viewOptions": "Opciones de vista"
   },
   "person": {
     "unnamed": "Persona sin nombre registrado",

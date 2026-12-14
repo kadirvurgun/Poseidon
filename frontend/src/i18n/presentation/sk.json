@@ -591,8 +591,12 @@
       "noMatch": "Hľadaniu ani filtru nezodpovedá žiadny záznam.",
       "empty": "Zatiaľ žiadne záznamy.",
       "selectRow": "Vybrať {{label}}",
-      "rowHint": "Záznam otvoríte dvojitým kliknutím na riadok alebo klávesom Enter."
-    }
+      "rowHint": "Záznam otvoríte dvojitým kliknutím na riadok alebo klávesom Enter.",
+      "columns": "Stĺpce",
+      "rowActions": "Akcie: {{label}}",
+      "rowActionsHeader": "Akcie"
+    },
+    "viewOptions": "Možnosti zobrazenia"
   },
   "person": {
     "unnamed": "Osoba bez zaznamenaného mena",

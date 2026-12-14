@@ -160,7 +160,8 @@ describe('context bar with a failed data read', () => {
     ['action plan', `/app/action-plan?vessel=${vessel}`, () => <ActionRegisterWorkspace/>],
   ])('keeps the signed-in context bar on %s', async (_name, path, page) => {
     serve(path, () => undefined); render(page())
-    expect(await screen.findByRole('button', { name: 'Sign out' })).toBeInTheDocument()
+    // DESIGN-01: sign out sits in the top bar's user menu (its trigger names the signed-in person).
+    expect(await screen.findByRole('button', { name: 'Sign out', hidden: true })).toBeInTheDocument()
   })
 })
 

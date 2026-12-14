@@ -1,10 +1,10 @@
 import { localizedCopy, localizedText } from "../i18n/messages";
 import { type Locale as AppLocale } from "../i18n";
-import { Fragment, useEffect, useId, useRef, useState, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
-import { Anchor, ChartColumn, ChevronDown, ChevronRight, Compass, Ellipsis, FileCheck2, House, LayoutDashboard, Pin, PinOff, Search, Settings, ShieldCheck, Ship, Star, Users, Wrench, X, type LucideIcon } from 'lucide-react';
+import { Fragment, useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
+import { Anchor, ChartColumn, ChevronDown, ChevronRight, Compass, Ellipsis, FileCheck2, House, LayoutDashboard, PanelLeftClose, PanelLeftOpen, Settings, ShieldCheck, Ship, Star, Users, Wrench, type LucideIcon } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { footerSectionKeys, menuGroup, menuPage, menuPlace, visibleMenu, type MenuPlacement, type VesselKind, type VisiblePage, type VisibleSection } from './menu-v2';
-import { readPanelPinned, readRecentPages, writePanelPinned } from './menu-prefs';
+import { readNavCollapsed, readRecentPages, writeNavCollapsed } from './menu-prefs';
 import { badgeText, hideWhenEmpty, pageBadge, sectionBadge, type BadgeMap, type BadgeState } from './workspace-badges';
 export type SidebarDestination = {
     key: string;
@@ -24,7 +24,7 @@ export function foldMenuText(value: string, language: AppLocale) {
     catch { lowered = value.toLowerCase(); }
     return lowered.normalize('NFD').replace(/\p{M}/gu, '').replace(/ı/g, 'i').trim();
 }
-/** The narrow-screen drawer (<= 900 px) always shows the panel of the open section. */
+/** The narrow-screen drawer (<= 900 px) is never collapsed to icons. */
 function useNarrowScreen(): boolean {
     const [narrow, setNarrow] = useState(() => typeof window.matchMedia === 'function' && window.matchMedia('(max-width: 900px)').matches);
     useEffect(() => {
@@ -69,101 +69,104 @@ type RailProps = {
     /** UAT4: pending-work counts of the caller (workspace-badges.ts); null = not read, nothing is badged or hidden. */
     badges?: BadgeMap | null;
 };
-// Presentation only. Choosing a section creates neither a link nor a permission. The panel of a section opens over the
-// content and closes after a page is chosen (Escape and an outside click close it too); pinned, it stays beside the rail
-// and the content gives it the room. Sections and pages appear only with an authorized view.
-export function EnterpriseSidebarNav({ items, currentKey, language, onNavigate, vesselKind = null, favorites = [], owner = null, onSearch, panelStart, panelEnd, railEnd, badges = null }: RailProps) {
+// DESIGN-01 (14.12.2026): ONE sidebar. The work areas are collapsible groups with their pages listed under them (the area of
+// the open page starts expanded); collapsed to icons, an area opens its pages in a flyout beside the icon (Escape and an
+// outside click close it). Presentation only: choosing an area creates neither a link nor a permission, and areas and pages
+// appear only with an authorized, server-projected view.
+export function EnterpriseSidebarNav({ items, currentKey, language, onNavigate, vesselKind = null, favorites = [], owner = null, panelStart, panelEnd, railEnd, badges = null }: RailProps) {
     const id = useId(), copy = menuCopy[language], v2 = v2Copy[language];
     const root = useRef<HTMLDivElement>(null);
     const narrow = useNarrowScreen();
-    const [pinned, setPinned] = useState(readPanelPinned);
-    const [panel, setPanel] = useState<string | null>(null);
+    const [collapsedChoice, setCollapsedChoice] = useState(readNavCollapsed);
+    const collapsed = collapsedChoice && !narrow;
+    const [toggled, setToggled] = useState<Record<string, boolean>>({});
+    const [flyout, setFlyout] = useState<string | null>(null);
     const place = menuPlace(currentKey);
     const sections = hideWhenEmpty(visibleMenu(items, vesselKind), badges, place?.page.id ?? null);
     const currentSection = place && sections.some(entry => entry.section.key === place.section.key) ? place.section.key : null;
-    const persistent = pinned || narrow;
-    const shown = panel ?? (persistent ? currentSection ?? sections[0]?.section.key ?? null : null);
-    const openSection = sections.find(entry => entry.section.key === shown) ?? null;
-    const panelOpen = shown === 'favorites' || !!openSection;
     const visiblePages = new Map(sections.flatMap(entry => entry.pages.map(page => [page.page.id, page] as const)));
+    const isOpen = (key: string) => collapsed ? flyout === key : toggled[key] ?? key === currentSection;
     useEffect(() => {
-        if (persistent || panel === null) return;
-        const outside = (event: MouseEvent) => { if (root.current && !root.current.contains(event.target as Node)) setPanel(null); };
+        if (!collapsed || flyout === null) return;
+        const outside = (event: MouseEvent) => { if (root.current && !root.current.contains(event.target as Node)) setFlyout(null); };
         document.addEventListener('mousedown', outside);
         return () => document.removeEventListener('mousedown', outside);
-    }, [persistent, panel]);
-    const choose = (key: string) => setPanel(shown === key && panelOpen && !persistent ? null : key);
-    const pin = (value: boolean) => { setPinned(value); writePanelPinned(value); };
-    const go = (href: string) => { if (!persistent) setPanel(null); onNavigate(href); };
+    }, [collapsed, flyout]);
+    const toggle = (key: string) => {
+        if (collapsed) setFlyout(flyout === key ? null : key);
+        else setToggled(state => ({ ...state, [key]: !isOpen(key) }));
+    };
+    const setCollapsed = (value: boolean) => { setCollapsedChoice(value); writeNavCollapsed(value); setFlyout(null); };
+    const go = (href: string) => { setFlyout(null); onNavigate(href); };
     // A count badge: the number (or "?" when a source could not be read) with its words for assistive technology.
     const badgeWords = (badge: BadgeState | null) => !badge || !badgeText(badge) ? '' : badge.state === 'UNKNOWN' ? v2.badgeUnknown : v2.badgeCount.replace('{{count}}', badgeText(badge)!);
     const badgeMark = (badge: BadgeState | null) => { const text = badgeText(badge); return text ? <span className="enterprise-count-badge" data-state={badge!.state} aria-hidden="true">{text}</span> : null; };
-    const railButton = (entry: VisibleSection) => {
-        const Icon = sectionIcons[entry.section.key] ?? LayoutDashboard, label = localizedText(language, entry.section.label), badge = sectionBadge(entry, badges), words = badgeWords(badge);
-        return <li key={entry.section.key}>
-      <Button variant="ghost" className="enterprise-nav-group-trigger enterprise-rail-item" aria-label={copy.areaName.replace('{{area}}', label) + (words ? `, ${words}` : '')} aria-expanded={panelOpen && shown === entry.section.key} aria-controls={`${id}-panel`}
-        data-current={entry.section.key === currentSection || undefined} onClick={() => choose(entry.section.key)}>
-        <Icon aria-hidden="true"/><span className="enterprise-rail-label">{label}</span>{badgeMark(badge)}
-      </Button>
-    </li>;
-    };
-    const pageButton = (page: VisiblePage) => { const badge = pageBadge(page, badges), words = badgeWords(badge); return <li key={page.page.id}><Button variant="ghost" className="enterprise-nav-item" title={localizedText(language, page.page.label)} data-navigation-key={page.landing.view.key} data-page={page.page.id}
+    const pageButton = (page: VisiblePage) => { const badge = pageBadge(page, badges), words = badgeWords(badge), label = localizedText(language, page.page.label);
+        return <li key={page.page.id}><Button variant="ghost" className="enterprise-nav-item" title={label} data-navigation-key={page.landing.view.key} data-page={page.page.id}
       aria-current={place?.page.id === page.page.id ? 'page' : undefined} aria-description={words || undefined} onClick={() => go(page.href)}>
-      <span>{localizedText(language, page.page.label)}</span>{badgeMark(badge)}{place?.page.id === page.page.id && <span className="enterprise-nav-indicator" aria-hidden="true"/>}
+      <span>{label}</span>{badgeMark(badge)}
     </Button></li>; };
     const pageList = (pages: VisiblePage[], labelledBy: string) => <ul className="enterprise-nav-group-content" aria-labelledby={labelledBy}>{pages.map(pageButton)}</ul>;
-    const rail = sections.filter(entry => !footerSectionKeys.includes(entry.section.key)), foot = sections.filter(entry => footerSectionKeys.includes(entry.section.key));
+    const group = (key: string, label: string, Icon: LucideIcon, body: ReactNode, options: { ariaLabel?: string; current?: boolean; badge?: ReactNode } = {}) => {
+        const open = isOpen(key), panelId = `${id}-${key}`, titleId = `${panelId}-title`;
+        return <li key={key} className="app-nav__area" data-open={open || undefined}>
+      <Button variant="ghost" className="enterprise-nav-group-trigger app-nav__trigger" data-area={key} aria-label={options.ariaLabel} aria-expanded={open} aria-controls={panelId}
+        data-current={options.current || undefined} title={collapsed ? label : undefined} onClick={() => toggle(key)}>
+        <Icon aria-hidden="true"/><span className="app-nav__label">{label}</span>{options.badge}<ChevronRight aria-hidden="true" className="app-nav__chevron"/>
+      </Button>
+      <div className="app-nav__pages" id={panelId} role="group" aria-labelledby={titleId} hidden={!open} data-flyout={collapsed || undefined}>
+        <p className="app-nav__pages-title" id={titleId}>{label}</p>
+        {open && body}
+      </div>
+    </li>;
+    };
+    const areaGroup = (entry: VisibleSection) => {
+        const Icon = sectionIcons[entry.section.key] ?? LayoutDashboard, label = localizedText(language, entry.section.label), badge = sectionBadge(entry, badges), words = badgeWords(badge);
+        return group(entry.section.key, label, Icon, runs(entry.pages).map((run, index) => {
+            const caption = menuGroup(run.group), captionId = `${id}-${entry.section.key}-${index}`;
+            return <div className="enterprise-nav-subgroup" key={captionId}>
+          {caption && <p className="enterprise-nav-subgroup-title" id={captionId}>{localizedText(language, caption.label)}</p>}
+          {pageList(run.pages, caption ? captionId : `${id}-${entry.section.key}-title`)}
+        </div>;
+        }), { ariaLabel: copy.areaName.replace('{{area}}', label) + (words ? `, ${words}` : ''), current: entry.section.key === currentSection, badge: badgeMark(badge) });
+    };
+    const main = sections.filter(entry => !footerSectionKeys.includes(entry.section.key)), foot = sections.filter(entry => footerSectionKeys.includes(entry.section.key));
     const favoritePages = favorites.flatMap(page => visiblePages.get(page) ?? []);
     const recentPages = readRecentPages(owner).flatMap(page => visiblePages.get(page) ?? []);
-    const title = shown === 'favorites' ? v2.favorites : openSection ? localizedText(language, openSection.section.label) : '';
-    return <div ref={root} className="enterprise-sidebar-nav enterprise-rail-nav" data-pinned={persistent || undefined} data-flyout={panelOpen && !persistent ? true : undefined} onKeyDown={event => {
-            if (event.key === 'Escape' && panelOpen && !persistent && !event.defaultPrevented) {
+    const favoritesBody = <>
+      <div className="enterprise-nav-subgroup"><p className="enterprise-nav-subgroup-title" id={`${id}-fav`}>{v2.favorites}</p>
+        {favoritePages.length ? pageList(favoritePages, `${id}-fav`) : <p className="enterprise-nav-filter-hint">{v2.noFavorites}</p>}</div>
+      {recentPages.length > 0 && <div className="enterprise-nav-subgroup"><p className="enterprise-nav-subgroup-title" id={`${id}-recent`}>{v2.recents}</p>{pageList(recentPages, `${id}-recent`)}</div>}
+      <p className="enterprise-nav-filter-hint">{v2.storedLocally}</p>
+    </>;
+    // Up/Down/Home/End move between the area buttons; Tab order is unchanged.
+    const arrows = (event: ReactKeyboardEvent<HTMLElement>) => {
+        if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
+        const list = [...(root.current?.querySelectorAll<HTMLButtonElement>('.app-nav__trigger:not(:disabled)') ?? [])];
+        const index = list.indexOf(event.target as HTMLButtonElement);
+        if (index < 0) return;
+        const next = event.key === 'Home' ? list[0] : event.key === 'End' ? list.at(-1) : list[index + (event.key === 'ArrowDown' ? 1 : -1)];
+        if (next) { event.preventDefault(); next.focus(); }
+    };
+    return <div ref={root} className="enterprise-sidebar-nav app-nav" data-collapsed={collapsed || undefined} onKeyDown={event => {
+            if (event.key === 'Escape' && collapsed && flyout !== null && !event.defaultPrevented) {
                 event.preventDefault(); event.stopPropagation();
-                const trigger = root.current?.querySelector<HTMLButtonElement>(`[data-rail="${shown}"], [aria-controls="${id}-panel"][aria-expanded="true"]`);
-                setPanel(null); trigger?.focus();
+                const trigger = root.current?.querySelector<HTMLButtonElement>(`[data-area="${flyout}"]`);
+                setFlyout(null); trigger?.focus();
             }
+            else arrows(event);
         }}>
-    {(sections.length > 0 || railEnd) && <div className="enterprise-rail" onKeyDown={event => {
-            // Up/Down/Home/End move between rail buttons; Tab order is unchanged.
-            if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return;
-            const list = [...(event.currentTarget.querySelectorAll<HTMLButtonElement>('.enterprise-rail-item:not(:disabled)'))];
-            const index = list.indexOf(event.target as HTMLButtonElement);
-            if (index < 0) return;
-            const next = event.key === 'Home' ? list[0] : event.key === 'End' ? list.at(-1) : list[index + (event.key === 'ArrowDown' ? 1 : -1)];
-            if (next) { event.preventDefault(); next.focus(); }
-        }}>
-      <ul className="enterprise-rail-list" aria-label={copy.workAreas}>
-        {onSearch && <li><Button variant="ghost" className="enterprise-rail-item enterprise-rail-search" aria-label={v2.search} aria-keyshortcuts="Control+K Meta+K" onClick={onSearch}><Search aria-hidden="true"/><span className="enterprise-rail-label">{v2.searchRail}</span></Button></li>}
-        <li><Button variant="ghost" className="enterprise-rail-item" data-rail="favorites" aria-expanded={panelOpen && shown === 'favorites'} aria-controls={`${id}-panel`} onClick={() => choose('favorites')}><Star aria-hidden="true"/><span className="enterprise-rail-label">{v2.favorites}</span></Button></li>
-        {rail.map(railButton)}
-      </ul>
-      {(foot.length > 0 || railEnd) && <ul className="enterprise-rail-list enterprise-rail-foot" aria-label={v2.mainMenu}>{foot.map(railButton)}{railEnd && <li>{railEnd}</li>}</ul>}
-    </div>}
-    <div className="enterprise-area-panel" id={`${id}-panel`} hidden={!panelOpen && sections.length > 0}>
-      {panelOpen && <div className="enterprise-panel-head">
-        <p className="enterprise-area-title" id={`${id}-title`}>{title}</p>
-        {!narrow && <Button variant="ghost" size="icon-sm" className="enterprise-panel-pin" aria-pressed={pinned} aria-label={pinned ? v2.unpin : v2.pin} title={pinned ? v2.unpin : v2.pin} onClick={() => pin(!pinned)}>{pinned ? <PinOff aria-hidden="true"/> : <Pin aria-hidden="true"/>}</Button>}
-        {!persistent && <Button variant="ghost" size="icon-sm" aria-label={v2.closePanel} title={v2.closePanel} onClick={() => setPanel(null)}><X aria-hidden="true"/></Button>}
-      </div>}
-      {panelStart}
-      <div className="enterprise-sidebar-nav-results">
-      {shown === 'favorites' && <div className="enterprise-nav-group">
-        <div className="enterprise-nav-subgroup"><p className="enterprise-nav-subgroup-title" id={`${id}-fav`}>{v2.favorites}</p>
-          {favoritePages.length ? pageList(favoritePages, `${id}-fav`) : <p className="enterprise-nav-loading">{v2.noFavorites}</p>}</div>
-        {recentPages.length > 0 && <div className="enterprise-nav-subgroup"><p className="enterprise-nav-subgroup-title" id={`${id}-recent`}>{v2.recents}</p>{pageList(recentPages, `${id}-recent`)}</div>}
-        <p className="enterprise-nav-filter-hint">{v2.storedLocally}</p>
-      </div>}
-      {openSection && <div className="enterprise-nav-group" aria-labelledby={`${id}-title`} role="group">
-        {runs(openSection.pages).map((run, index) => {
-                const group = menuGroup(run.group), caption = `${id}-${openSection.section.key}-${index}`;
-                return <div className="enterprise-nav-subgroup" key={caption}>
-            {group && <p className="enterprise-nav-subgroup-title" id={caption}>{localizedText(language, group.label)}</p>}
-            {pageList(run.pages, group ? caption : `${id}-title`)}
-          </div>;
-            })}
-      </div>}
-      </div>
-      {panelEnd}
+    {panelStart}
+    <ul className="app-nav__list" aria-label={copy.workAreas}>
+      {group('favorites', v2.favorites, Star, favoritesBody)}
+      {main.map(areaGroup)}
+    </ul>
+    {panelEnd}
+    <div className="app-nav__foot">
+      {foot.length > 0 && <ul className="app-nav__list" aria-label={v2.mainMenu}>{foot.map(areaGroup)}</ul>}
+      {railEnd}
+      {!narrow && <Button variant="ghost" className="app-nav__collapse" aria-pressed={collapsed} aria-label={collapsed ? copy.expand : copy.collapse} title={collapsed ? copy.expand : copy.collapse}
+        onClick={() => setCollapsed(!collapsed)}>{collapsed ? <PanelLeftOpen aria-hidden="true"/> : <PanelLeftClose aria-hidden="true"/>}<span className="app-nav__label">{copy.collapse}</span></Button>}
     </div>
   </div>;
 }
@@ -181,13 +184,15 @@ type PageBarProps = {
     onToggleFavorite?: (page: string) => void;
     /** Rendered at the end of the location row (page help trigger). */
     trailing?: ReactNode;
+    /** DESIGN-01: the top bar renders the location row and the page views as two separate parts. */
+    part?: 'all' | 'location' | 'views';
 };
 /**
  * UAT2 menu v2: location (section › group › page), the favorite star, and the views of the open page: at most five tabs with
  * the rest under "Daha fazla" (no horizontal scrolling), list filters, role views and actions. Every view is its own address
  * and renders its existing workspace (nav + links with aria-current, not an ARIA tablist). Only authorized views appear.
  */
-export function MenuPageBar({ items, currentKey, language, onNavigate, labelOf, title, favorite, onToggleFavorite, trailing }: PageBarProps) {
+export function MenuPageBar({ items, currentKey, language, onNavigate, labelOf, title, favorite, onToggleFavorite, trailing, part = 'all' }: PageBarProps) {
     const v2 = v2Copy[language], id = useId();
     const [more, setMore] = useState(false);
     const moreRoot = useRef<HTMLLIElement>(null);
@@ -200,6 +205,7 @@ export function MenuPageBar({ items, currentKey, language, onNavigate, labelOf, 
     const place = menuPlace(currentKey);
     const visible = place ? visibleMenu(items, null).flatMap(section => section.pages).find(page => page.page.id === place.page.id) : undefined;
     if (!place || !visible || !visible.views.some(view => view.view.key === currentKey)) {
+        if (part === 'views') return null;
         return <div className="enterprise-breadcrumb"><span>POSEIDON</span><ChevronRight aria-hidden="true"/><strong>{title}</strong>{trailing}</div>;
     }
     const pageLabel = localizedText(language, place.page.label);
@@ -214,7 +220,7 @@ export function MenuPageBar({ items, currentKey, language, onNavigate, labelOf, 
       onClick={event => inApp(event, () => { setMore(false); onNavigate(view.href); })}>{view.label}</a>;
     const group = menuGroup(place.page.group);
     return <>
-    <div className="enterprise-breadcrumb menu-v2-location">
+    {part !== 'views' && <div className="enterprise-breadcrumb menu-v2-location">
       <nav aria-label={v2.breadcrumb}><ol>
         <li>{localizedText(language, place.section.label)}</li>
         {group && <li>{localizedText(language, group.label)}</li>}
@@ -223,8 +229,8 @@ export function MenuPageBar({ items, currentKey, language, onNavigate, labelOf, 
       {onToggleFavorite && <Button variant="ghost" size="icon-sm" className="menu-v2-favorite" aria-pressed={favorite} aria-label={`${favorite ? v2.removeFavorite : v2.addFavorite}: ${pageLabel}`} title={favorite ? v2.removeFavorite : v2.addFavorite}
         data-favorite={favorite || undefined} onClick={() => onToggleFavorite(place.page.id)}><Star aria-hidden="true"/></Button>}
       {trailing}
-    </div>
-    {(tabs.length > 1 || filters.length + roles.length + actions.length > 0) && <div className="menu-v2-views">
+    </div>}
+    {part !== 'location' && (tabs.length > 1 || filters.length + roles.length + actions.length > 0) && <div className="menu-v2-views">
       {tabs.length > 1 && <nav className="enterprise-area-tabs" aria-label={`${v2.tabs}: ${pageLabel}`}>
         <ul>{inline.map(tab => <li key={tab.view.key}>{link(tab)}</li>)}
           {overflow.length > 0 && <li ref={moreRoot} className="menu-v2-more" onKeyDown={event => { if (event.key === 'Escape' && more) { event.preventDefault(); event.stopPropagation(); setMore(false); moreRoot.current?.querySelector('button')?.focus(); } }}>

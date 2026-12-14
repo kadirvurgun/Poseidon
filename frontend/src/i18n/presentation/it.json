@@ -591,8 +591,12 @@
       "noMatch": "Nessun record corrisponde alla ricerca o al filtro.",
       "empty": "Ancora nessun record.",
       "selectRow": "Seleziona {{label}}",
-      "rowHint": "Fai doppio clic su una riga o premi Invio per aprire il record."
-    }
+      "rowHint": "Fai doppio clic su una riga o premi Invio per aprire il record.",
+      "columns": "Colonne",
+      "rowActions": "Azioni per {{label}}",
+      "rowActionsHeader": "Azioni"
+    },
+    "viewOptions": "Opzioni di visualizzazione"
   },
   "person": {
     "unnamed": "Persona senza nome registrato",

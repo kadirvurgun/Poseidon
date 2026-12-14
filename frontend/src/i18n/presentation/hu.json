@@ -591,8 +591,12 @@
       "noMatch": "Nincs a keresésnek vagy szűrőnek megfelelő rekord.",
       "empty": "Még nincs rekord.",
       "selectRow": "{{label}} kijelölése",
-      "rowHint": "A rekord megnyitásához kattintson duplán a sorra, vagy nyomja meg az Entert."
-    }
+      "rowHint": "A rekord megnyitásához kattintson duplán a sorra, vagy nyomja meg az Entert.",
+      "columns": "Oszlopok",
+      "rowActions": "Műveletek: {{label}}",
+      "rowActionsHeader": "Műveletek"
+    },
+    "viewOptions": "Nézetbeállítások"
   },
   "person": {
     "unnamed": "Rögzített név nélküli személy",

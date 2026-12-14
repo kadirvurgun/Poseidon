@@ -146,6 +146,8 @@ describe('design patterns (D2)', () => {
     expect(within(region).getByRole('button', { name: 'FICTIONAL-PTW-1' }).closest('td')?.querySelector('.record-type-tile')).toHaveAttribute('aria-hidden', 'true')
     const chips = screen.getByRole('list', { name: 'Active filters' })
     expect(within(chips).getByRole('button', { name: /Remove filter Stage/ })).toBeInTheDocument()
+    // DESIGN-01: the density switch lives in the view-options popover of the table toolbar.
+    await userEvent.setup().click(screen.getByRole('button', { name: 'View options' }))
     expect(screen.getByRole('radiogroup', { name: 'Row density' })).toBeInTheDocument()
   })
   it('marks the record stage as the current step and the open screen as the page, never a later step as done', async () => {

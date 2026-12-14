@@ -591,8 +591,12 @@
       "noMatch": "Aucun enregistrement ne correspond à la recherche ou au filtre.",
       "empty": "Aucun enregistrement pour le moment.",
       "selectRow": "Sélectionner {{label}}",
-      "rowHint": "Double-cliquez sur une ligne ou appuyez sur Entrée pour ouvrir l’enregistrement."
-    }
+      "rowHint": "Double-cliquez sur une ligne ou appuyez sur Entrée pour ouvrir l’enregistrement.",
+      "columns": "Colonnes",
+      "rowActions": "Actions pour {{label}}",
+      "rowActionsHeader": "Actions"
+    },
+    "viewOptions": "Options d'affichage"
   },
   "person": {
     "unnamed": "Personne sans nom enregistré",

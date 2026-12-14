@@ -591,8 +591,12 @@
       "noMatch": "没有与搜索或筛选匹配的记录。",
       "empty": "暂无记录。",
       "selectRow": "选择 {{label}}",
-      "rowHint": "双击行或按 Enter 打开记录。"
-    }
+      "rowHint": "双击行或按 Enter 打开记录。",
+      "columns": "列",
+      "rowActions": "{{label}} 的操作",
+      "rowActionsHeader": "操作"
+    },
+    "viewOptions": "视图选项"
   },
   "person": {
     "unnamed": "未登记姓名的人员",

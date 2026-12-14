@@ -60,7 +60,9 @@ export function RouteVesselPicker({ screen, target }: { screen: string; target: 
   return <div className="product-shell enterprise-shell">
     <EnterpriseChrome session={user ?? null} language={language} onLanguageChange={setLanguage} onNavigate={(href, committed) => { committed?.(); go(href) }} title={title} mainId="route-vessel-picker-main"/>
     <main id="route-vessel-picker-main" tabIndex={-1} data-testid="route-vessel-picker" data-screen={screen}>
-      <EnterprisePageHeader title={title} eyebrow={t.chooseVessel} description={t.chooseVesselBody}/>
+      <EnterprisePageHeader title={title} description={t.chooseVesselBody}/>
+      {/* DESIGN-01: the page header no longer renders an eyebrow; the picker keeps its instruction as the list heading. */}
+      <h2 className="route-vessel-picker-title">{t.chooseVessel}</h2>
       <PickerBody t={t} user={user} allowed={allowed} current={current} target={target} onRetry={() => retry(n => n + 1)}/>
       {current?.data && (offset > 0 || current.data.hasMore) && <EnterprisePagination label={t.vesselList} previous={t.previous} next={t.next}
         previousDisabled={offset === 0} nextDisabled={!current.data.hasMore} onPrevious={() => setOffset(v => Math.max(0, v - 25))} onNext={() => setOffset(v => v + 25)}/>}

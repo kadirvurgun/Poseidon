@@ -1,5 +1,7 @@
 import { useCallback, useState, type ReactNode } from 'react'
 import type { Locale } from '../../i18n'
+import { SlidersHorizontal } from 'lucide-react'
+import { Popover } from './Popover'
 import { SegmentedControl } from './SegmentedControl'
 import { usePatternText } from './text'
 import { useUndoToast } from './UndoToast'
@@ -39,9 +41,13 @@ export function useTableDensity(id: string): [Density, (value: Density) => void]
  * The scroll container is the table's direct parent, so components/data-table.css (U-12) keeps applying:
  * horizontal scrolling inside the page and position:relative for screen-reader-only cell content.
  */
-export function DataTable({ id, label, children, filters, chips, footer, bulk, savedView, language, className }: {
+export function DataTable({ id, label, children, filters, chips, footer, bulk, savedView, viewOptions, actions, language, className }: {
   id: string; label: string; children: ReactNode
   filters?: ReactNode; chips?: readonly FilterChip[]; footer?: ReactNode; bulk?: ReactNode; savedView?: SavedViewOption
+  /** DESIGN-01: extra entries of the view-options popover (e.g. column visibility), next to the row density. */
+  viewOptions?: ReactNode
+  /** DESIGN-01: commands at the end of the toolbar (export, the primary "New"). */
+  actions?: ReactNode
   language?: Locale; className?: string
 }) {
   const t = usePatternText(language)
@@ -66,8 +72,15 @@ export function DataTable({ id, label, children, filters, chips, footer, bulk, s
         {saved !== null && saved !== savedView.current && <button type="button" className="segmented-control__option" onClick={() => savedView.apply(saved)}>{t('applyView')}</button>}
         {note && <span className="data-table__view-note" role="status">{note}</span>}
       </span>}
-      <SegmentedControl label={t('density')} value={density} onChange={setDensity}
-        options={[{ value: 'comfortable', label: t('comfortable') }, { value: 'compact', label: t('compact') }]}/>
+      <Popover label={t('viewOptions')} trigger={<SlidersHorizontal aria-hidden="true"/>} className="data-table__options">
+        <div className="data-table__options-group">
+          <span className="data-table__options-title">{t('density')}</span>
+          <SegmentedControl label={t('density')} value={density} onChange={setDensity}
+            options={[{ value: 'comfortable', label: t('comfortable') }, { value: 'compact', label: t('compact') }]}/>
+        </div>
+        {viewOptions}
+      </Popover>
+      {actions}
     </div>
     {bulk}
     <div className="data-table__frame">

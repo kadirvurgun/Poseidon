@@ -66,7 +66,8 @@ describe('NAV-WORKSPACE-01 mocked component journeys, separate from real API/bro
         expect(screen.getByText(/Etkin araç/)).toHaveTextContent('Gemi · Synthetic Ship');
         expect(screen.queryByRole('region', { name: 'Geçerli sayfa özeti' })).not.toBeInTheDocument();
         expect(screen.queryByRole('table')).not.toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Oturumu kapat' })).toBeVisible();
+        // DESIGN-01: the signed-in person's menu (with sign out) stays in the top bar while editing.
+        expect(document.querySelector('.user-menu__trigger')).toBeVisible();
         expect(screen.getByRole('button', { name: 'Araca dön' })).toBeVisible();
         expect(window.location.pathname).toBe(`/app/fleet/${vessel.id}/profile`);
     });
@@ -136,7 +137,8 @@ describe('NAV-WORKSPACE-01 mocked component journeys, separate from real API/bro
         expect(screen.queryByRole('region', { name: 'Ayrıntılar' })).not.toBeInTheDocument();
         expect(screen.queryByRole('navigation', { name: 'Araç çalışma alanları' })).not.toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Araç değiştir' })).toBeVisible();
-        expect(screen.getByRole('button', { name: 'Oturumu kapat' })).toBeVisible();
+        // DESIGN-01: the signed-in person's menu (with sign out) stays in the top bar while editing.
+        expect(document.querySelector('.user-menu__trigger')).toBeVisible();
         await user.type(screen.getByLabelText('Ad *'), ' retained');
         await user.click(screen.getByRole('button', { name: 'Vazgeç' }));
         await user.click(await screen.findByRole('button', { name: 'Düzenlemeye devam et' }));
@@ -191,8 +193,9 @@ describe('NAV-WORKSPACE-01 mocked component journeys, separate from real API/bro
         await user.tab({ shift: true });
         // HELP-CENTER-01: the static Help center link follows the granted destinations
         // and the visible role controls, so it is the drawer's final tabbable stop.
-        // IDENTITY-LOCAL-01: the signed-in person's footer (opens Hesabım) now follows it as the final stop.
-        expect(within(drawer).getByTestId('enterprise-account-link')).toHaveFocus();
+        // DESIGN-01: Hesabım moved to the top bar's user menu; the sidebar's collapse toggle (hidden by CSS on narrow
+        // screens) closes the sidebar foot.
+        expect(within(drawer).getByRole('button', { name: 'Menüyü daralt' })).toHaveFocus();
         await user.tab({ shift: true });
         expect(within(drawer).getByRole('link', { name: 'Yardım merkezi' })).toHaveFocus();
         await user.tab();

@@ -1,4 +1,4 @@
-import { navigationTestIdentity, navigationTestRole, navigationTestWorkspace, openNavigationTestWorkView, openNavigationTestOverview } from './workspace-navigation.test-fixture';
+import { navigationTestIdentity, navigationTestRole, navigationTestWorkspace, openNavigationTestWorkView, openNavigationTestOverview, openNavigationTestUserMenu } from './workspace-navigation.test-fixture';
 vi.mock('./workspace-lens-api', async (original) => ({ ...await original<typeof import('./workspace-lens-api')>(),
     loadLenses: vi.fn(async (tenant: string, actor: string, vessel: string | null) => (await import('./workspace-navigation.test-fixture')).navigationTestLenses(tenant, actor, vessel)) }));
 vi.mock('./workspace-context-api', async (original) => ({ ...await original<typeof import('./workspace-context-api')>(),
@@ -159,7 +159,9 @@ describe('S3 gate B1: per-tab UNKNOWN qualification envelopes (mocked HTTP)', ()
         seedEnvelopes();
         vi.stubGlobal('fetch', fetchFor(signedIn));
         render(<ProductApp />);
-        await screen.findByRole('button', { name: 'Oturumu kapat' });
+        // DESIGN-01: the one sign-out command is in the signed-in person's menu of the top bar (the duplicate in the page body is gone).
+        await openNavigationTestUserMenu(userEvent.setup());
+        await screen.findByRole('button', { name: 'Çıkış yap' });
         expect(window.sessionStorage.getItem(foreignKey)).toBeNull();
         expect(window.sessionStorage.getItem('poseidon.qualification.unknown.v1:legacy-rule')).toBeNull();
         expect(window.sessionStorage.getItem(ownKey)).not.toBeNull();
@@ -179,7 +181,8 @@ describe('S3 gate B1: per-tab UNKNOWN qualification envelopes (mocked HTTP)', ()
             vi.stubGlobal('fetch', fetchFor(signedIn));
             const user = userEvent.setup();
             render(<ProductApp />);
-            await user.click(await screen.findByRole('button', { name: 'Oturumu kapat' }));
+            await openNavigationTestUserMenu(user);
+            await user.click(await screen.findByRole('button', { name: 'Çıkış yap' }));
             await waitFor(() => expect(submit).toHaveBeenCalledTimes(1));
             expect(atSubmit).toEqual([null, null]);
         } finally { submit.mockRestore(); }

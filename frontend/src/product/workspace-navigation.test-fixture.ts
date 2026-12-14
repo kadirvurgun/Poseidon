@@ -1,6 +1,6 @@
 import type { Lenses } from './workspace-lens-api'
 import type { WorkspaceContext } from './workspace-context-api'
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 
 // Synthetic server projections for existing mocked shell/form tests. New endpoint,
 // wire-boundary and signed-host cases separately cover actual trusted provisioning.
@@ -15,6 +15,15 @@ export function navigationTestWorkspace(canSearch = false, companies = true) {
 export async function openNavigationTestWorkView(user: { click: (target: Element) => Promise<void> }) {
   const summary = screen.getByText(/^(Work view|Çalışma görünümü)$/, { selector: 'summary' })
   if (!summary.closest('details')?.open) await user.click(summary)
+}
+// DESIGN-01: My account and sign out live in the signed-in person's menu at the end of the top bar.
+export async function openNavigationTestUserMenu(user: { click: (target: Element) => Promise<void> }) {
+  const trigger = await waitFor(() => {
+    const found = document.querySelector<HTMLButtonElement>('.user-menu__trigger')
+    if (!found) throw new Error('user menu not rendered')
+    return found
+  })
+  if (trigger.getAttribute('aria-expanded') !== 'true') await user.click(trigger)
 }
 // UAT2 menu v2: the fleet list is the "Fleet overview" page of the "Fleet" section; its panel opens from the rail.
 export async function openNavigationTestOverview(user: { click: (target: Element) => Promise<void> }) {

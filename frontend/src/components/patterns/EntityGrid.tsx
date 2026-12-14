@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import type { Locale } from '../../i18n'
 import { Button } from '../ui/button'
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, ChevronsUpDown, Download, Ellipsis, ListFilter, Plus, Search } from 'lucide-react'
 import { DataTable } from './DataTable'
+import { Popover } from './Popover'
 import { usePatternText } from './text'
 import './patterns.css'
 
@@ -284,18 +286,23 @@ export function EntityGrid<T>({ id, label, columns, rows, rowKey, rowLabel, mode
   }
   const exportable = !!onExport || !!exportName
   const filterable = columns.some(c => c.filter && c.value)
+  // DESIGN-01: columns the reader hid on this device's view (presentation only; search, sort and export are unchanged).
+  const [hidden, setHidden] = useState<readonly string[]>([])
+  const shown = columns.filter(c => !hidden.includes(c.key))
+  const createCommands = commands.filter(c => (c.selection ?? defaultSelection(c.kind)) === 'none')
+  const recordCommands = commands.filter(c => (c.selection ?? defaultSelection(c.kind)) !== 'none')
+  const rowState = (c: GridCommand<T>, row: T): string | null => c.disabledReason?.([row]) ?? null
+  const startFor = (command: GridCommand<T>, target: readonly T[]) => {
+    if (command.confirm) setPending({ command, rows: target, text: command.confirm(target) })
+    else void run(command, target)
+  }
 
   const from = count === 0 ? 0 : (page - 1) * query.pageSize + 1, to = Math.min(count, page * query.pageSize)
   const sortState = (c: GridColumn<T>) => query.sort === c.key ? (query.dir === 'asc' ? 'ascending' : 'descending') : 'none'
+  const SortIcon = (c: GridColumn<T>) => query.sort !== c.key ? ChevronsUpDown : query.dir === 'asc' ? ArrowUp : ArrowDown
+  const columnCount = shown.length + (selection !== 'none' ? 1 : 0) + (recordCommands.length > 0 ? 1 : 0)
 
   return <div className="entity-grid" data-slot="entity-grid" data-grid-id={id} aria-busy={loading || busy || undefined}>
-    {commands.length > 0 || exportable ? <div className="entity-grid__commands" role="toolbar" aria-label={t('entity.commands')}>
-      {commands.map(c => { const reason = commandState(c)
-        return <Button key={c.key} variant={c.kind === 'new' ? 'default' : c.kind === 'delete' ? 'destructive' : 'outline'} size="sm"
-          data-command={c.kind} disabled={!!reason || busy} title={reason ?? undefined} onClick={() => start(c)}>{commandLabel(c)}</Button> })}
-      <span className="data-table__toolbar-spacer"/>
-      {exportable && <Button variant="outline" size="sm" data-command="export" disabled={count === 0} onClick={exportCsv}>{t('entity.command.export')}</Button>}
-    </div> : null}
     {pending && <div className="entity-grid__confirm" role="alertdialog" aria-label={commandLabel(pending.command)}>
       <p>{pending.text}</p>
       <Button size="sm" variant={pending.command.kind === 'delete' ? 'destructive' : 'default'} disabled={busy} onClick={() => void run(pending.command, pending.rows)}>{t('entity.confirm')}</Button>
@@ -304,12 +311,29 @@ export function EntityGrid<T>({ id, label, columns, rows, rowKey, rowLabel, mode
     {error && <div className="entity-grid__error" role="alert"><span>{error}</span>{onRetry && <Button size="sm" variant="outline" onClick={onRetry}>{t('entity.retry')}</Button>}</div>}
     {offlineNote && <p className="entity-grid__offline" role="status">{offlineNote}</p>}
     <DataTable id={id} label={label} language={language} chips={chips} filters={<>
-      <span className="definition-grid__search"><label htmlFor={searchId} className="sr-only">{t('entity.search')}</label>
+      <span className="definition-grid__search entity-grid__search"><Search aria-hidden="true"/><label htmlFor={searchId} className="sr-only">{t('entity.search')}</label>
         <input id={searchId} type="search" value={query.q} placeholder={t('entity.searchPlaceholder')} onChange={e => update({ q: e.target.value })}/></span>
-      {filterable && <Button variant="outline" size="sm" aria-expanded={showFilters} onClick={() => setShowFilters(v => !v)}>{t('entity.columnFilters')}</Button>}
+      {filterable && <Button variant="outline" size="sm" className="entity-grid__filter-toggle" aria-expanded={showFilters} onClick={() => setShowFilters(v => !v)}>
+        <ListFilter aria-hidden="true"/>{t('entity.columnFilters')}{activeFilters.length > 0 && <span className="entity-grid__filter-count" aria-hidden="true">{activeFilters.length}</span>}</Button>}
       {activeFilters.length > 0 && <Button variant="ghost" size="sm" onClick={() => update({ filters: {} })}>{t('entity.clearFilters')}</Button>}
       {toolbar}
-    </>}>
+    </>} viewOptions={columns.length > 1 ? <fieldset className="data-table__options-group entity-grid__columns">
+      <legend className="data-table__options-title">{t('entity.columns')}</legend>
+      {columns.map(c => <label key={c.key}><input type="checkbox" checked={!hidden.includes(c.key)} disabled={!hidden.includes(c.key) && shown.length === 1}
+        onChange={() => setHidden(list => list.includes(c.key) ? list.filter(k => k !== c.key) : [...list, c.key])}/>{c.header}</label>)}
+    </fieldset> : undefined} actions={commands.length > 0 || exportable ? <div className="entity-grid__commands" role="toolbar" aria-label={t('entity.commands')}>
+      {selectedRows.length > 0 && recordCommands.length > 0 && <span className="entity-grid__selection" role="group" aria-label={t('selectedCount', { count: selectedRows.length })}>
+        <span className="entity-grid__selection-count">{t('selectedCount', { count: selectedRows.length })}</span>
+        {recordCommands.map(c => { const reason = commandState(c)
+          return <Button key={c.key} variant={c.kind === 'delete' ? 'outline' : 'ghost'} size="sm" data-command={c.kind} data-danger={c.kind === 'delete' || undefined}
+            disabled={!!reason || busy} title={reason ?? undefined} onClick={() => start(c)}>{commandLabel(c)}</Button> })}
+        <Button variant="ghost" size="sm" onClick={() => setSelected([])}>{t('clearSelection')}</Button>
+      </span>}
+      {exportable && <Button variant="outline" size="sm" data-command="export" disabled={count === 0} onClick={exportCsv}><Download aria-hidden="true"/>{t('entity.command.export')}</Button>}
+      {createCommands.map(c => { const reason = commandState(c)
+        return <Button key={c.key} variant={c.kind === 'new' ? 'default' : 'outline'} size="sm" data-command={c.kind} disabled={!!reason || busy} title={reason ?? undefined}
+          onClick={() => start(c)}>{c.kind === 'new' && <Plus aria-hidden="true"/>}{commandLabel(c)}</Button> })}
+    </div> : undefined}>
       <table className="entity-grid__table">
         <thead>
           <tr>
@@ -317,49 +341,62 @@ export function EntityGrid<T>({ id, label, columns, rows, rowKey, rowLabel, mode
               {selection === 'multi' ? <input ref={headCheck} type="checkbox" aria-label={t('entity.selectAll')} checked={allChecked}
                 onChange={() => setSelected(allChecked ? [] : visible.map(rowKey))}/> : <span className="sr-only">{t('entity.select')}</span>}
             </th>}
-            {columns.map(c => <th key={c.key} scope="col" className={c.className} data-align={c.align} aria-sort={c.sortable && c.value ? sortState(c) : undefined}>
-              {c.sortable && c.value ? <button type="button" className="entity-grid__sort" onClick={() => toggleSort(c)}>
-                {c.header}<span aria-hidden="true" className="entity-grid__sort-mark">{query.sort === c.key ? (query.dir === 'asc' ? '▲' : '▼') : '↕'}</span>
+            {shown.map(c => { const Icon = SortIcon(c)
+              return <th key={c.key} scope="col" className={c.className} data-align={c.align} aria-sort={c.sortable && c.value ? sortState(c) : undefined}>
+              {c.sortable && c.value ? <button type="button" className="entity-grid__sort" data-sorted={query.sort === c.key || undefined} onClick={() => toggleSort(c)}>
+                {c.header}<Icon aria-hidden="true" className="entity-grid__sort-mark"/>
               </button> : c.header}
-            </th>)}
+            </th> })}
+            {recordCommands.length > 0 && <th scope="col" className="entity-grid__row-actions"><span className="sr-only">{t('entity.rowActionsHeader')}</span></th>}
           </tr>
           {showFilters && filterable && <tr className="entity-grid__filters">
             {selection !== 'none' && <td/>}
-            {columns.map(c => <td key={c.key}>{c.filter && c.value ? c.filter.kind === 'select'
+            {shown.map(c => <td key={c.key}>{c.filter && c.value ? c.filter.kind === 'select'
               ? <select aria-label={t('entity.filterColumn', { label: c.header })} value={query.filters[c.key] ?? ''} onChange={e => setFilter(c.key, e.target.value)}>
                 <option value="">{t('entity.all')}</option>{c.filter.options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
               : <input type="search" aria-label={t('entity.filterColumn', { label: c.header })} value={query.filters[c.key] ?? ''} onChange={e => setFilter(c.key, e.target.value)}/>
               : null}</td>)}
+            {recordCommands.length > 0 && <td/>}
           </tr>}
         </thead>
         <tbody>
-          {visible.length === 0 ? <tr><td colSpan={columns.length + (selection !== 'none' ? 1 : 0)} className="entity-grid__empty">
-            <span role="status">{loading ? t('entity.loading') : query.q || activeFilters.length ? t('entity.noMatch') : emptyText ?? t('entity.empty')}</span>
+          {visible.length === 0 ? loading ? Array.from({ length: 5 }, (_, index) => <tr key={'skeleton-' + index} className="entity-grid__skeleton" aria-hidden="true">
+            {Array.from({ length: columnCount }, (_, cell) => <td key={cell}><span/></td>)}</tr>)
+            : <tr><td colSpan={columnCount} className="entity-grid__empty">
+            <span role="status">{query.q || activeFilters.length ? t('entity.noMatch') : emptyText ?? t('entity.empty')}</span>
           </td></tr>
           : visible.map(row => { const key = rowKey(row), isSelected = selected.includes(key)
             return <tr key={key} data-row-key={key} tabIndex={0} data-selected={isSelected || undefined} aria-label={rowLabel(row)}
               onClick={event => rowClick(event, key)} onDoubleClick={event => rowDouble(event, row)} onKeyDown={event => rowKeyDown(event, row, key)}>
               {selection !== 'none' && <td className="entity-grid__check"><input type={selection === 'single' ? 'radio' : 'checkbox'} name={selection === 'single' ? id + '-pick' : undefined}
                 aria-label={t('entity.selectRow', { label: rowLabel(row) })} checked={isSelected} onChange={() => toggleRow(key)}/></td>}
-              {columns.map(c => <td key={c.key} className={c.className} data-align={c.align}>{c.cell ? c.cell(row) : textOf(c.value?.(row))}</td>)}
+              {shown.map(c => { const content = c.cell ? c.cell(row) : textOf(c.value?.(row))
+                return <td key={c.key} className={c.className} data-align={c.align}>{content === '' || content === null || content === undefined ? <span className="entity-grid__none">—</span> : content}</td> })}
+              {recordCommands.length > 0 && <td className="entity-grid__row-actions" data-row-own="">
+                <Popover label={t('entity.rowActions', { label: rowLabel(row) })} trigger={<Ellipsis aria-hidden="true"/>} className="entity-grid__row-menu">
+                  {close => <ul className="pattern-menu">{recordCommands.map(c => { const reason = rowState(c, row)
+                    return <li key={c.key}><button type="button" className="pattern-menu__item" data-command={c.kind} data-danger={c.kind === 'delete' || undefined} disabled={!!reason || busy}
+                      title={reason ?? undefined} onClick={() => { close(); startFor(c, [row]) }}>{commandLabel(c)}</button>{reason && <span className="pattern-menu__reason">{reason}</span>}</li> })}</ul>}
+                </Popover>
+              </td>}
             </tr> })}
         </tbody>
       </table>
     </DataTable>
     <div className="entity-grid__footer">
       <span role="status">{loading ? t('entity.loading') : t('entity.range', { from: String(from), to: String(to), total: String(count) })}</span>
-      {selectedRows.length > 0 && <span>{t('selectedCount', { count: selectedRows.length })}</span>}
+      {selectedRows.length > 0 && recordCommands.length === 0 && <span>{t('selectedCount', { count: selectedRows.length })}</span>}
       <span className="data-table__toolbar-spacer"/>
       <label htmlFor={sizeId}>{t('entity.pageSize')}</label>
       <select id={sizeId} value={query.pageSize} onChange={e => update({ pageSize: Number(e.target.value) })}>{gridPageSizes.map(s => <option key={s} value={s}>{s}</option>)}</select>
       <nav className="entity-grid__pager" aria-label={t('entity.paging')}>
-        <Button variant="ghost" size="sm" disabled={page <= 1} onClick={() => setQuery({ ...query, page: 1 })}>{t('entity.first')}</Button>
-        <Button variant="ghost" size="sm" disabled={page <= 1} onClick={() => setQuery({ ...query, page: page - 1 })}>{t('entity.previous')}</Button>
-        <span>{t('entity.pageOf', { page: String(page), pages: String(pages) })}</span>
-        <Button variant="ghost" size="sm" disabled={page >= pages} onClick={() => setQuery({ ...query, page: page + 1 })}>{t('entity.next')}</Button>
-        <Button variant="ghost" size="sm" disabled={page >= pages} onClick={() => setQuery({ ...query, page: pages })}>{t('entity.last')}</Button>
+        <Button variant="ghost" size="icon-sm" aria-label={t('entity.first')} title={t('entity.first')} disabled={page <= 1} onClick={() => setQuery({ ...query, page: 1 })}><ChevronsLeft aria-hidden="true"/></Button>
+        <Button variant="ghost" size="icon-sm" aria-label={t('entity.previous')} title={t('entity.previous')} disabled={page <= 1} onClick={() => setQuery({ ...query, page: page - 1 })}><ChevronLeft aria-hidden="true"/></Button>
+        <span className="entity-grid__page">{t('entity.pageOf', { page: String(page), pages: String(pages) })}</span>
+        <Button variant="ghost" size="icon-sm" aria-label={t('entity.next')} title={t('entity.next')} disabled={page >= pages} onClick={() => setQuery({ ...query, page: page + 1 })}><ChevronRight aria-hidden="true"/></Button>
+        <Button variant="ghost" size="icon-sm" aria-label={t('entity.last')} title={t('entity.last')} disabled={page >= pages} onClick={() => setQuery({ ...query, page: pages })}><ChevronsRight aria-hidden="true"/></Button>
       </nav>
     </div>
-    {onOpen && visible.length > 0 && <p className="entity-grid__hint">{t('entity.rowHint')}</p>}
+    {onOpen && visible.length > 0 && <p className="entity-grid__hint sr-only">{t('entity.rowHint')}</p>}
   </div>
 }

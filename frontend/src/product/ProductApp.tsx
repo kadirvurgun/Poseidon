@@ -15,7 +15,6 @@ import { CompliancePassport } from './CompliancePassport';
 import { RegulatoryProfile, type ProfileDiscardHandle } from './RegulatoryProfile';
 import { editorCopy } from './editor-copy';
 import { loginHref, readLocation, useWorkspaceLocation } from './workspace-location';
-import { submitSignOut } from './sign-out';
 import { TodayWorkspace } from './TodayWorkspace';
 import { isSeparateWorkspaceDestination } from './workspace-search-api';
 import { AuditWorkspace } from './AuditWorkspace';
@@ -57,7 +56,6 @@ export function ProductApp() {
     const [search, setSearch] = useState('');
     const [records, setRecords] = useState<State<api.Page<api.Company | api.Vessel>>>({ state: 'loading' });
     const [detail, setDetail] = useState<State<api.Company | api.Vessel>>({ state: 'loading' });
-    const [logoutError, setLogoutError] = useState(false);
     const [editor, setEditor] = useState<EditorTarget | null>(null);
     const [drawer, setDrawer] = useState(false);
     const [offline, setOffline] = useState(!navigator.onLine);
@@ -256,13 +254,6 @@ export function ProductApp() {
             return;
         guard(() => { committed?.(); closeEditor(); move(next); setDrawer(false); setDetail({ state: 'loading' }); setRecords({ state: 'loading' }); setOffset(0); setSearch(''); setSearchInput(''); setAttempt(v => v + 1); document.getElementById('product-main')?.focus(); });
     };
-    const signout = async () => {
-        if (!user)
-            return;
-        // Shared with the header sign-out (sign-out.ts): form POST so the IdP logout redirect is followed.
-        if (!submitSignOut(user.csrfToken))
-            setLogoutError(true);
-    };
     return <div className="product-shell enterprise-shell" onClickCapture={event => {
             const anchor = (event.target as HTMLElement).closest('a');
             if (anchor?.closest('.workspace-search') || anchor?.closest('.enterprise-brand'))
@@ -289,10 +280,11 @@ export function ProductApp() {
       {canRead && tab === 'fleet' && selected && detail.state === 'ok' && 'kind' in detail.data && <div className={formMode ? 'enterprise-form-context' : 'workspace-context'}><span>{localizedText(language, "pairs.m_cef97d4feef8c441")}: <strong>{detail.data.kind === 'Ship' ? t.ship : t.tug} · {presentTitle(detail.data.name)}</strong></span><Button variant="ghost" disabled={saving} onClick={() => navigate('fleet')}>{localizedText(language, "pairs.m_152af425824e88bf")}</Button></div>}
       {identity.state === 'loading' && <p role="status">{t.loading}</p>}
       {identity.state === 'error' && <div role="alert"><p>{message(identity.status)}</p><Button variant="outline" onClick={() => guard(() => { closeEditor(); retry(); })}>{t.retry}</Button></div>}
-      {user && <section className={formMode ? 'enterprise-session-compact' : 'product-session'} aria-label={t.identity}>
-        {user.setupRequired ? <p role="status">{t.setup}</p> : !user.authenticated ? <><p>{t.expired}</p><a className="primary-button" href={loginHref()}>{t.signin}</a></> : <><p>{t.tenant}: <strong>{user.tenantName ?? user.tenantId ?? '—'}</strong></p><Button variant="ghost" onClick={() => guard(() => void signout())}>{t.signout}</Button></>}
+      {/* DESIGN-01: the signed-in workspace and sign out live in the top bar's user menu; this section only speaks when there is
+          something to say (setup, signed out, no access, a failed sign-out or sign-in). */}
+      {user && (user.setupRequired || !user.authenticated || !user.canRead || new URLSearchParams(window.location.search).has('auth')) && <section className={formMode ? 'enterprise-session-compact' : 'product-session'} aria-label={t.identity}>
+        {user.setupRequired ? <p role="status">{t.setup}</p> : !user.authenticated ? <><p>{t.expired}</p><a className="primary-button" href={loginHref()}>{t.signin}</a></> : null}
         {user.authenticated && !user.canRead && <p role="alert">{t.forbidden}</p>}
-        {logoutError && <p role="alert">{t.unavailable}</p>}
         {new URLSearchParams(window.location.search).has('auth') && <p role="alert" data-auth={new URLSearchParams(window.location.search).get('auth') === 'request_limit' ? 'request_limit' : 'failed'}>{new URLSearchParams(window.location.search).get('auth') === 'request_limit' ? t.signinLimited : t.failed}</p>}
       </section>}
       {pendingNavigation && <DraftConfirmation language={language} onStay={() => { navigationLive.current.pending = null; setPendingNavigation(null); }} onDiscard={() => void discardPendingNavigation()}/>}
