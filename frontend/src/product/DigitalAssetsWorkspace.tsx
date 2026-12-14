@@ -39,8 +39,8 @@ export function digitalAssetFailureText(c: Copy, error: api.ApiError | null) {
   if (error?.status === 400) return c.validation
   return ({ conflict: c.versionConflict, forbidden: c.forbidden, notFound: c.notFound, error: c.loadError })[failureKind(error)]
 }
-/** UNKNOWN or REVIEW_REQUIRED is a warning; a full declaration is neutral information, never a success tone. */
-const reviewBadge = (c: Copy, r: DigitalAssetRow) => <span data-slot="badge" data-tone={r.asset.inventoryReview === 'REVIEW_REQUIRED' ? 'warning' : 'neutral'}
+/** UNKNOWN or REVIEW_REQUIRED is a warning (neutral on a retired entry: nothing to review on equipment out of service); a full declaration is neutral information, never a success tone. */
+const reviewBadge = (c: Copy, r: DigitalAssetRow) => <span data-slot="badge" data-tone={r.asset.inventoryReview === 'REVIEW_REQUIRED' && r.asset.state !== 'RETIRED' ? 'warning' : 'neutral'}
   data-review={r.asset.inventoryReview}>{word(c, 'rv_', r.asset.inventoryReview)}</span>
 const unknownBadge = (c: Copy) => <span data-slot="badge" data-tone="unknown" data-state="UNKNOWN">{c.unknown}</span>
 const valueOrUnknown = (c: Copy, value: string | null, show: (v: string) => ReactNode = v => <bdi>{v}</bdi>) => value === null ? unknownBadge(c) : show(value)
@@ -177,7 +177,8 @@ function DigitalAssetForm({ vesselId, record, csrf, equipmentReadable, onDirty, 
     return () => controller.abort()
   }, [vesselId, equipmentReadable])
   const set = (field: FieldKey, value: string) => { setDraft(d => ({ ...d, [field]: field === 'code' ? value.toUpperCase() : value })); setErrors(e => ({ ...e, [field]: undefined })); onDirty(true) }
-  const today = new Date().toISOString().slice(0, 10)
+  // QA m3: the user's local calendar day (the server accepts any day up to the latest one on Earth).
+  const now = new Date(), today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
   const submit = async () => {
     const next: typeof errors = {}
     if (!draft.code.trim()) next.code = c.required
@@ -302,7 +303,7 @@ function DigitalAssetRecord({ id, edit, action, session, go, onDirty }: {
     <section className="vessel-registry__section" aria-labelledby="da-details">
       <h2 id="da-details">{c.detailsTitle}</h2>
       <dl className="vessel-registry__facts">{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-      {a.inventoryGaps.length > 0 && <StateMessage kind="warning" title={c.gapsTitle} data-testid="digital-asset-gaps">
+      {a.inventoryGaps.length > 0 && a.state !== 'RETIRED' && <StateMessage kind="warning" title={c.gapsTitle} data-testid="digital-asset-gaps">
         {a.inventoryGaps.map(g => (c as Record<string, string>)['gap_' + g] ?? g).join(', ')}</StateMessage>}
       <p className="vessel-registry__hint">{c.boundary}</p>
     </section>

@@ -221,7 +221,8 @@ public static class CyberAssetEndpoints
         var ct = h.RequestAborted;
         if (CyberTextPolicy.Refusal(c.Name, c.Function, c.ZoneName, c.ResponsibleRole, c.Notes, c.Manufacturer, c.Model, c.SoftwareVersion, c.TypeApproval) is { } refused) return new(await Fail(h, WriteAction, 422, refused));
         // RAD-005: a check day after today (in UTC) is not a recorded fact.
-        if (!CyberAssetPolicy.ValidInventory(c, DateOnly.FromDateTime(Now(h).UtcDateTime))) return new(await Fail(h, WriteAction, 400, "validation_failed", "lastVerifiedOn"));
+        // QA RAD-005 m3: "not in the future" is judged against the latest calendar day anywhere (UTC+14), so a ship's local today is never refused.
+        if (!CyberAssetPolicy.ValidInventory(c, DateOnly.FromDateTime(Now(h).UtcDateTime.AddHours(14)))) return new(await Fail(h, WriteAction, 400, "validation_failed", "lastVerifiedOn"));
         var head = await db.CyberAssets.SingleOrDefaultAsync(a => a.Id == id, ct);
         if (head == null && expected != null || head != null && (head.VesselId != vessel || head.CompanyId != company || head.Version != expected)) return new(await Fail(h, WriteAction, 409, "version_conflict"));
         if (head is { State: not CyberAssetPolicy.Declared }) return new(await Fail(h, WriteAction, 409, "invalid_transition"));

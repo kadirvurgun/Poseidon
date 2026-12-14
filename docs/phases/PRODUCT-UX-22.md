@@ -6,7 +6,7 @@ Kaynak: `docs/requirements/po-rad-20261210.md` RAD-005 → PO belgesi L43–L46 
 
 ## Teslim (alt-ajan d66e5276 + f8e8f668, birleştirme 125973b3)
 - Yeni modül yok: mevcut CYP-004 siber sistem envanteri (`CyberAsset`) genişletildi — cihaz sınıfı, üretici, model, yazılım sürümü, tip onayı, bağlantı durumu, son kontrol günü. Eski sürümler null = Bilinmiyor. Migration `20261213235645_DigitalAssetInventory`.
-- Altı zorunlu envanter alanından biri eksikse `REVIEW_REQUIRED`; hepsi doluysa `DECLARED_COMPLETE` (yalnız beyan; güvenli/onaylı değil, yeşil gösterilmez).
+- Dokuz inceleme alanından (cihaz sınıfı, BT/OT, kritiklik, üretici, model, yazılım sürümü, tip onayı, bağlantı, son kontrol — QA M1 sonrası) biri eksikse `REVIEW_REQUIRED`; hepsi doluysa `DECLARED_COMPLETE` (yalnız beyan; güvenli/onaylı değil, yeşil gösterilmez).
 - `GET /api/v1/cyber-assets` filo listesi (OP-01 kalıbı, gemi isteğe bağlı, kapsam sunucuda); pasif gemide yeni kayıt 409 `vessel_retired` (`RetiredVesselGuard` köküne `CyberAsset` eklendi).
 - Web `/app/digital-assets` (Uyum › Siber güvenlik sekmesi): grid, filtreler, Yeni/Görüntüle/Düzenle/Pasife al, durum ekranları; `CyberRecordsPanel` yeni alanları koruyarak gönderir. 17 dil, TR/EN yardım. Sentetik `DigitalAssetFixtures` (--demo-fixtures, hepsi REVIEW_REQUIRED).
 
@@ -28,3 +28,11 @@ Kaynak: `docs/requirements/po-rad-20261210.md` RAD-005 → PO belgesi L43–L46 
 ## Açık
 - IPv4 benzeri yazılım sürümü ("10.0.0.1") ağ adresi denetimine takılır (CYP-002/003 ile tutarlı).
 - E26 uygulanabilirliği (sınıf/inşa tarihi) RAD-012 benzeri uygulanabilirlik motoruna aday; uzman doğrulaması gerekir.
+
+## Bağımsız QA (14.12, alt-ajan, salt okuma) ve düzeltmeler
+Blocker yok, 1 major, 6 minor.
+- **M1 düzeltildi.** Tip onayı, üretici ve model bilinmiyorken kayıt "Beyan tamamlandı" görünüyordu. Kaynak L45 tip onaylarını sayıyor; bu üç alan da inceleme alanı (dokuz alan). Domain teorisi 9 alanı kapsıyor.
+- **m3 düzeltildi.** "Gelecek tarih" sunucuda dünyanın en ileri takvim gününe (UTC+14) göre; istemci kullanıcının yerel gününü kullanıyor.
+- **m5 düzeltildi.** Pasife alınmış kayıtta inceleme rozeti nötr, eksik alan uyarısı gösterilmiyor.
+- Açık: m1 dört parçalı firmware sürümü ("2.1.0.4") ağ adresi denetimine takılıyor (CYP-002/003 ile tutarlı; müşteri ayarı adayı); m2 son kontrol gününün eskimesi için eşik yok (müşteri ayarı adayı, eşik uydurulmadı); m4 kayıt sayfası filo listesinden besleniyor (500 satır sınırı ötesinde doğrudan bağlantı bulunamaz); m6 kaynaktaki bakım kayıtları ve siber kontrollerin gemi bazında bu listede gösterilmesi yok.
+- Doğrulama: build 0, Domain `CyberRecordPolicyTests` 46/46, Persistence Integration dışı 356/356, API `CyberRecordAuditContractTests` 12/12, OpenAPI farksız, tsc 0, vitest DigitalAssets/CyberRecordsPanel/i18n/help 1162/1162.

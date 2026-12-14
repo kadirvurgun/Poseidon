@@ -72,14 +72,18 @@ public static class CyberAssetPolicy
     // that a person filled every field. Neither value says that the system is secure, approved, compliant or ready.
     public const string ReviewRequired = "REVIEW_REQUIRED", DeclaredComplete = "DECLARED_COMPLETE";
     public static readonly string[] Reviews = [ReviewRequired, DeclaredComplete];
-    public static readonly string[] InventoryFields = ["deviceClass", "itOt", "criticality", "softwareVersion", "connectionState", "lastVerifiedOn"];
+    // QA RAD-005 M1: the source (L45) names type approvals and the maker/model of each device; an undeclared one is UNKNOWN, not "complete".
+    public static readonly string[] InventoryFields = ["deviceClass", "itOt", "criticality", "manufacturer", "model", "softwareVersion", "typeApproval", "connectionState", "lastVerifiedOn"];
     public static string[] InventoryGaps(CyberAssetContent c)
     {
         var gaps = new List<string>();
         if (c.DeviceClass == null) gaps.Add("deviceClass");
         if (c.ItOt == null) gaps.Add("itOt");
         if (c.Criticality == Unknown) gaps.Add("criticality");
+        if (string.IsNullOrWhiteSpace(c.Manufacturer)) gaps.Add("manufacturer");
+        if (string.IsNullOrWhiteSpace(c.Model)) gaps.Add("model");
         if (string.IsNullOrWhiteSpace(c.SoftwareVersion)) gaps.Add("softwareVersion");
+        if (string.IsNullOrWhiteSpace(c.TypeApproval)) gaps.Add("typeApproval");
         if (c.ConnectionState == null) gaps.Add("connectionState");
         if (c.LastVerifiedOn == null) gaps.Add("lastVerifiedOn");
         return [.. gaps];

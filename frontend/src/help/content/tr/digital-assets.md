@@ -28,7 +28,7 @@ Görebildiğiniz her geminin dijital altyapısını tek listede tutarsınız: a�
 6. Artık kullanılmayan kaydı **Pasife al** ile en az 10 karakterlik gerekçe girerek pasife alın; gerekirse kayıt sayfasında **Geri al** ile geri açın.
 
 ## Durumlar ne anlama gelir
-- **İnceleme gerekli:** cihaz sınıfı, BT/OT, kritiklik, yazılım sürümü, bağlantı durumu veya son kontrol tarihinden en az biri beyan edilmemiş.
+- **İnceleme gerekli:** cihaz sınıfı, BT/OT, kritiklik, üretici, model, yazılım sürümü, tip onayı, bağlantı durumu veya son kontrol tarihinden en az biri beyan edilmemiş.
 - **Beyan tamamlandı:** bu alanların hepsini bir kişi doldurmuş. Sistemin güvenli, onaylı veya hazır olduğu anlamına gelmez.
 - **Bilinmiyor:** alan beyan edilmemiş; "hayır" veya "uygun değil" sayılmaz.
 - **Envanterde / Pasif:** kayıt kullanımda ya da pasife alınmış; pasif kayıt geçmişte ve onu anan vakalarda kalır.

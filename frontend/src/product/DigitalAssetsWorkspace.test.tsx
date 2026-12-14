@@ -15,9 +15,9 @@ const content = (patch: Record<string, unknown> = {}) => ({ code: 'FIC-SW1', nam
   equipmentId: null, notes: null, deviceClass: null, manufacturer: null, model: null, softwareVersion: null, typeApproval: null, connectionState: null, lastVerifiedOn: null, ...patch })
 const asset = (id: string, c: Record<string, unknown>, review: 'REVIEW_REQUIRED' | 'DECLARED_COMPLETE', gaps: string[], patch: Record<string, unknown> = {}) => ({
   id, companyId: null, state: 'DECLARED', revision: 1, version: 5, content: content(c), equipmentState: 'WITHHELD', equipmentLabel: null, savedAt: at, inventoryReview: review, inventoryGaps: gaps, ...patch })
-const unknownRow = { vesselId: shipA, vesselCode: 'FIC-A', vesselName: 'FICTIONAL Alpha', asset: asset(unknownId, {}, 'REVIEW_REQUIRED', ['deviceClass', 'itOt', 'criticality', 'softwareVersion', 'connectionState', 'lastVerifiedOn']) }
+const unknownRow = { vesselId: shipA, vesselCode: 'FIC-A', vesselName: 'FICTIONAL Alpha', asset: asset(unknownId, {}, 'REVIEW_REQUIRED', ['deviceClass', 'itOt', 'criticality', 'manufacturer', 'model', 'softwareVersion', 'typeApproval', 'connectionState', 'lastVerifiedOn']) }
 const completeRow = { vesselId: shipB, vesselCode: 'FIC-B', vesselName: 'FICTIONAL Bravo', asset: asset(completeId, { code: 'FIC-VSAT', name: 'FICTIONAL VSAT', itOt: 'IT', criticality: 'HIGH', deviceClass: 'SATELLITE_TERMINAL',
-  manufacturer: 'FICTIONAL maker', model: 'FICTIONAL model', softwareVersion: 'v4.12 build 7', connectionState: 'CONNECTED', lastVerifiedOn: '2026-12-01' }, 'DECLARED_COMPLETE', []) }
+  manufacturer: 'FICTIONAL maker', model: 'FICTIONAL model', softwareVersion: 'v4.12 build 7', typeApproval: 'FICTIONAL TA ref', connectionState: 'CONNECTED', lastVerifiedOn: '2026-12-01' }, 'DECLARED_COMPLETE', []) }
 const vessels = [{ id: shipA, code: 'FIC-A', name: 'FICTIONAL Alpha', kind: 'Ship', canWrite: true, status: 'Active' }, { id: shipB, code: 'FIC-B', name: 'FICTIONAL Bravo', kind: 'Tug', canWrite: false, status: 'Active' },
   { id: retiredShip, code: 'FIC-R', name: 'FICTIONAL Retired', kind: 'Ship', canWrite: true, status: 'Retired' }]
 const page = (patch: Record<string, unknown> = {}) => ({ items: [unknownRow, completeRow], truncated: false, equipmentState: 'WITHHELD', vessels, coverage: [], canWrite: true,

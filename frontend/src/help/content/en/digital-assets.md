@@ -28,7 +28,7 @@ Keep the digital infrastructure of every vessel you can see in one list: network
 6. Retire an entry that is no longer used with **Retire** and a reason of at least 10 characters; if needed, restore it on its record page.
 
 ## What the states mean
-- **Review required:** at least one of device class, IT/OT, criticality, software version, connection state or last check is not declared.
+- **Review required:** at least one of device class, IT/OT, criticality, manufacturer, model, software version, type approval, connection state or last check is not declared.
 - **Declared complete:** a person filled all of these fields. It does not mean that the system is secure, approved or ready.
 - **Unknown:** the field is not declared; it never counts as "no" or "not applicable".
 - **In inventory / Retired:** the entry is in use or retired; a retired entry stays in the history and in the cases that name it.

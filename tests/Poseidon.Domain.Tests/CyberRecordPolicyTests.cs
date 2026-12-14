@@ -216,7 +216,7 @@ public sealed class CyberRecordPolicyTests
 
     // RAD-005 (docs/requirements/po-rad-20261210.md L43-L46): the digital infrastructure fields of a declared system.
     private static CyberAssetContent Device(string? deviceClass = "NETWORK_DEVICE", string? itOt = "IT", string criticality = "HIGH", string? software = "v4.12 build 7", string? connection = "CONNECTED",
-        DateOnly? checkedOn = null) => new("FICTIONAL-SW1", "FICTIONAL switch", null, itOt, criticality, null, null, null, null, deviceClass, "FICTIONAL maker", "FICTIONAL model", software, null, connection, checkedOn ?? new DateOnly(2026, 12, 1));
+        DateOnly? checkedOn = null) => new("FICTIONAL-SW1", "FICTIONAL switch", null, itOt, criticality, null, null, null, null, deviceClass, "FICTIONAL maker", "FICTIONAL model", software, "FICTIONAL TA ref", connection, checkedOn ?? new DateOnly(2026, 12, 1));
 
     [Fact]
     [Trait("Requirement", "RAD-005")]
@@ -233,7 +233,10 @@ public sealed class CyberRecordPolicyTests
     [InlineData("deviceClass")]
     [InlineData("itOt")]
     [InlineData("criticality")]
+    [InlineData("manufacturer")]
+    [InlineData("model")]
     [InlineData("softwareVersion")]
+    [InlineData("typeApproval")]
     [InlineData("connectionState")]
     [InlineData("lastVerifiedOn")]
     public void Each_unknown_field_keeps_the_entry_review_required(string field)
@@ -241,6 +244,7 @@ public sealed class CyberRecordPolicyTests
         var c = Device();
         c = field switch {
             "deviceClass" => c with { DeviceClass = null }, "itOt" => c with { ItOt = null }, "criticality" => c with { Criticality = CyberAssetPolicy.Unknown },
+            "manufacturer" => c with { Manufacturer = null }, "model" => c with { Model = " " }, "typeApproval" => c with { TypeApproval = null },
             "softwareVersion" => c with { SoftwareVersion = " " }, "connectionState" => c with { ConnectionState = null }, _ => c with { LastVerifiedOn = null } };
         Assert.Equal(CyberAssetPolicy.ReviewRequired, CyberAssetPolicy.InventoryReview(c));
         Assert.Equal([field], CyberAssetPolicy.InventoryGaps(c));
@@ -253,7 +257,7 @@ public sealed class CyberRecordPolicyTests
         var old = System.Text.Json.JsonSerializer.Deserialize<CyberAssetContent>("""{"code":"FICTIONAL-OLD","name":"FICTIONAL","function":null,"itOt":"OT","criticality":"LOW","zoneName":null,"responsibleRole":null,"equipmentId":null,"notes":null}""",
             new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))!;
         Assert.Equal((null, null, null, (DateOnly?)null), (old.DeviceClass, old.SoftwareVersion, old.ConnectionState, old.LastVerifiedOn));
-        Assert.Equal(["deviceClass", "softwareVersion", "connectionState", "lastVerifiedOn"], CyberAssetPolicy.InventoryGaps(old));
+        Assert.Equal(["deviceClass", "manufacturer", "model", "softwareVersion", "typeApproval", "connectionState", "lastVerifiedOn"], CyberAssetPolicy.InventoryGaps(old));
     }
 
     [Fact]
