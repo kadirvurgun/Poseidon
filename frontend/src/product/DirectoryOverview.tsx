@@ -10,14 +10,16 @@ import type { DirectoryRecord } from './directory-contract';
 export type MetricTone = 'neutral' | 'info' | 'warning' | 'danger' | 'success' | 'unknown';
 // DESIGN-SHELL-20261205: KPI / indicator card (Bugün, Panolar). The optional tone adds a status dot and note colour;
 // it is presentation only and never derived from the value (callers decide; UNKNOWN stays 'unknown', never success).
-export function ScopeMetric({ title, value, note, icon: Icon, tone }: {
+export function ScopeMetric({ title, value, note, icon: Icon, tone, noteVisible = true }: {
     title: string;
     value: string | number;
     note: string;
     icon: LucideIcon;
     tone?: MetricTone;
+    /** DESIGN-02: false keeps the note for assistive technology only (the page states it once in a visible notice). */
+    noteVisible?: boolean;
 }) {
-    return <Card className="enterprise-metric" data-tone={tone}><span className="enterprise-metric-label">{title}</span>{tone ? <span className="enterprise-metric-dot" aria-hidden="true"/> : <span className="enterprise-metric-icon"><Icon aria-hidden="true"/></span>}<strong className="enterprise-metric-value">{value}</strong><span className="enterprise-metric-note">{note}</span></Card>;
+    return <Card className="enterprise-metric" data-tone={tone}><span className="enterprise-metric-label">{title}</span>{tone ? <span className="enterprise-metric-dot" aria-hidden="true"/> : <span className="enterprise-metric-icon"><Icon aria-hidden="true"/></span>}<strong className="enterprise-metric-value">{value}</strong><span className={noteVisible ? 'enterprise-metric-note' : 'sr-only'}>{note}</span></Card>;
 }
 export function DirectoryOverview({ records, fleet, language, offset, hasMore }: {
     records: DirectoryRecord[];

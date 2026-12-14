@@ -121,6 +121,18 @@ export function EnterpriseSidebarNav({ items, currentKey, language, onNavigate, 
       <span>{label}</span>{badgeMark(badge)}
     </Button>{pageViews(page, label)}</li>; };
     const pageList = (pages: VisiblePage[], labelledBy: string) => <ul className="enterprise-nav-group-content" aria-labelledby={labelledBy}>{pages.map(pageButton)}</ul>;
+    // DESIGN-02: the other views of a Today page (the role home pages) are real pages of their own, so they are listed as
+    // normal sidebar items next to it, not as an indented sub-tree under the active item.
+    const flatPage = (page: VisiblePage) => {
+        const label = localizedText(language, page.page.label);
+        const others = labelOf ? page.views.flatMap(view => { const text = view.view.key === page.landing.view.key ? null : labelOf(view.view.key); return text ? [{ ...view, text }] : []; }) : [];
+        const badge = pageBadge(page, badges), words = badgeWords(badge);
+        return [<li key={page.page.id}><Button variant="ghost" className="enterprise-nav-item" title={label} data-navigation-key={page.landing.view.key} data-page={page.page.id}
+          aria-current={place?.page.id === page.page.id && (currentKey === page.landing.view.key || !others.some(view => view.view.key === currentKey)) ? 'page' : undefined} aria-description={words || undefined} onClick={() => go(page.href)}>
+          <span>{label}</span>{badgeMark(badge)}</Button></li>,
+          ...others.map(view => <li key={view.view.key}><Button variant="ghost" className="enterprise-nav-item" title={view.text} data-navigation-key={view.view.key} data-page={page.page.id}
+            aria-current={view.view.key === currentKey ? 'page' : undefined} onClick={() => go(view.href)}><span>{view.text}</span></Button></li>)];
+    };
     const group = (key: string, label: string, Icon: LucideIcon, body: ReactNode, options: { ariaLabel?: string; current?: boolean; badge?: ReactNode } = {}) => {
         const open = isOpen(key), panelId = `${id}-${key}`, titleId = `${panelId}-title`;
         return <li key={key} className="app-nav__area" data-open={open || undefined}>
@@ -173,7 +185,7 @@ export function EnterpriseSidebarNav({ items, currentKey, language, onNavigate, 
         }}>
     {panelStart}
     {/* The Today pages lead the sidebar without a caption (DESIGN-02 Main artboard); folded to icons they keep their area button. */}
-    {!collapsed && leading && <div className="app-nav__leading">{pageList(leading.pages as VisiblePage[], `${id}-leading`)}<p className="app-nav__pages-title" id={`${id}-leading`}>{localizedText(language, leading.section.label)}</p></div>}
+    {!collapsed && leading && <div className="app-nav__leading"><ul className="enterprise-nav-group-content" aria-labelledby={`${id}-leading`}>{(leading.pages as VisiblePage[]).flatMap(flatPage)}</ul><p className="app-nav__pages-title" id={`${id}-leading`}>{localizedText(language, leading.section.label)}</p></div>}
     <ul className="app-nav__list" aria-label={copy.workAreas}>
       {main.filter(entry => collapsed || entry !== leading).map(areaGroup)}
       {group('favorites', v2.favorites, Star, favoritesBody)}

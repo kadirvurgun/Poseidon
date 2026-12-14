@@ -133,11 +133,19 @@ function TodayContext({ id, language, offline, onNavigate }: Props) {
       <Button variant="ghost" disabled={offline} onClick={refresh}><RefreshCw aria-hidden="true"/>{t.refresh}</Button>
       <EnterprisePagination label={t.select} previous={t.previous} next={t.next} previousDisabled={!offset || offline} nextDisabled={!vessels.data.hasMore || offline || offset >= 100000} onPrevious={() => { setVessels({ state: 'loading' }); setOffset(v => Math.max(0, v - 25)); }} onNext={() => { setVessels({ state: 'loading' }); setOffset(v => v + 25); }}/>
     </EnterpriseActions></>}</section>;
-    return <section aria-label={localizedText(language, "pairs.m_14d5741b2e6e2585")} aria-busy={!offline && data.state === 'loading'} data-today-state={offline ? 'offline' : data.state}><EnterpriseActions align="start" className="today-card-toolbar" aria-label={localizedText(language, "pairs.m_76ee6d9d280d1972")}><Button variant="outline" disabled={offline || data.state === 'loading'} onClick={refresh}><RefreshCw aria-hidden="true"/>{t.refresh}</Button><Button variant="ghost" onClick={() => onNavigate('/app/today')}><ArrowLeft data-inline-navigation-icon aria-hidden="true"/>{t.switch}</Button></EnterpriseActions>
-    {data.state === 'loading' ? <p role="status">{offline ? t.offlineEmpty : t.loading}</p> : data.state === 'error' ? <TodayError code={data.status} contract={data.contract} retry={refresh} offline={offline} t={t}/> : <>
-      <h2>{t.context}: {data.data.vessel.kind === 'Tug' ? (localizedText(language, "pairs.m_306aaabcb4e04a9f")) : (localizedText(language, "pairs.m_bb1dbfbac5d5c650"))} · {data.data.vessel.code} · {presentTitle(data.data.vessel.name)}</h2>
-      <p role="status">{offline ? t.offline : t.stale}</p><p>{t.read}: <DateTimeText value={data.data.readAt}/></p>
-      <TodayViewStateNotice state={data.data.viewState} t={t}/>
+    // DESIGN-02 (Main.dc.html): one muted context line under the title (vehicle · code · name · server read time, the compact
+    // composition notice) with the page actions (Refresh, Switch vehicle) as small buttons at its end. The staleness hint stays
+    // for assistive technology and on the Refresh button; offline speaks visibly.
+    const toolbar = <EnterpriseActions align="end" className="today-card-toolbar" aria-label={localizedText(language, "pairs.m_76ee6d9d280d1972")}><Button variant="outline" size="sm" title={t.stale} disabled={offline || data.state === 'loading'} onClick={refresh}><RefreshCw aria-hidden="true"/>{t.refresh}</Button><Button variant="ghost" size="sm" onClick={() => onNavigate('/app/today')}><ArrowLeft data-inline-navigation-icon aria-hidden="true"/>{t.switch}</Button></EnterpriseActions>;
+    return <section aria-label={localizedText(language, "pairs.m_14d5741b2e6e2585")} aria-busy={!offline && data.state === 'loading'} data-today-state={offline ? 'offline' : data.state}>
+    {data.state === 'loading' ? <><div className="today-context-line">{toolbar}</div><p role="status">{offline ? t.offlineEmpty : t.loading}</p></> : data.state === 'error' ? <><div className="today-context-line">{toolbar}</div><TodayError code={data.status} contract={data.contract} retry={refresh} offline={offline} t={t}/></> : <>
+      <div className="today-context-line">
+        <h2 className="today-context-line__vessel"><span className="sr-only">{t.context}: </span>{data.data.vessel.kind === 'Tug' ? (localizedText(language, "pairs.m_306aaabcb4e04a9f")) : (localizedText(language, "pairs.m_bb1dbfbac5d5c650"))} · {data.data.vessel.code} · {presentTitle(data.data.vessel.name)}</h2>
+        <span className="today-context-line__read">{t.read}: <DateTimeText value={data.data.readAt}/></span>
+        <TodayViewStateNotice state={data.data.viewState} t={t}/>
+        {toolbar}
+      </div>
+      <p role="status" className={offline ? 'today-offline-note' : 'sr-only'}>{offline ? t.offline : t.stale}</p>
       <TodayOverview data={data.data} language={language}/>
       <div className="today-layout">
         <TodayBoard data={data.data} language={language} t={t} onNavigate={onNavigate}/>
@@ -214,7 +222,9 @@ function TodayViewStateNotice({ state, t }: {
 }) {
     const Icon = state === 'Ready' ? Info : TriangleAlert;
     const text = state === 'Ready' ? t.viewReady : state === 'Empty' ? t.viewEmpty : state === 'Partial' ? t.viewPartial : t.viewUnavailable;
-    return <p className="today-view-state" data-view-state={state}><Icon aria-hidden="true"/>{text}</p>;
+    // DESIGN-02: one compact line (icon + text, truncated); focusing or tapping it shows the whole explanation, and the full
+    // text is always in the DOM (title + accessible text), so the honesty caveat is never hidden.
+    return <p className="today-view-state" data-view-state={state} tabIndex={0} title={text}><Icon aria-hidden="true"/>{text}</p>;
 }
 function TodayCardSource({ source, language, t }: {
     source: service.TodaySourceRef;

@@ -21,7 +21,7 @@ it('shows honest TR/EN coverage, keyboard disclosure and fresh authorized Why on
   const user = userEvent.setup(); const navigate = vi.fn()
   const view = render(<TodayWorkspace id={id} language="tr" offline={false} onNavigate={navigate} />)
   expect((await screen.findAllByText('Kayıtlı mevzuat taslağı doğrulanmamış.'))[0]).toBeVisible() // DESIGN-02: the reason shows in the 'My work' table and on its detailed card.
-  expect(screen.getByText(/Etkin araç/)).toHaveTextContent('Römorkör')
+  expect(screen.getByRole('heading', { name: /Etkin araç/ })).toHaveTextContent('Römorkör')
   view.rerender(<TodayWorkspace id={id} language="en" offline={false} onNavigate={navigate} />)
   expect(screen.getAllByText(/Unavailable in this context/)).toHaveLength(6)
   const button = screen.getByRole('button', { name: 'Why?' }); button.focus(); await user.keyboard('{Enter}')
