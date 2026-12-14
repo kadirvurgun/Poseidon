@@ -22,6 +22,10 @@ ENV ASPNETCORE_HTTP_PORTS=8080 \
     DOTNET_NOLOGO=1 \
     POSEIDON_VERSION=${POSEIDON_VERSION}
 WORKDIR /app
+# OpenLDAP client library for LDAP sign-in (System.DirectoryServices.Protocols loads libldap at runtime; IDENTITY-LOCAL-01).
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends libldap2 \
+ && rm -rf /var/lib/apt/lists/*
 COPY --from=build /out/api ./
 # Data Protection key ring (named volume, see compose). Owned by the non-root app user (uid 1654).
 RUN mkdir -p /var/lib/poseidon/keys /var/lib/poseidon/files && chown -R app:app /var/lib/poseidon

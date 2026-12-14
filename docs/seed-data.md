@@ -496,3 +496,13 @@ be published (CHECK `CK_TenantRoles_Closed`, the storage guard and the publish c
 role) and never edited or revised by a person. No publication, assignment, approval or command receipt is seeded. Deterministic id
 (`TenantRoleFixtures.RoleId(tenant)`); add-missing only, an existing role with the same id or code is kept. Real-PostgreSQL execution of the fixture
 (`DirectoryWorkspaceTests.Tenant_role_fixture_is_add_missing_and_never_published`) runs in CI.
+
+## IDENTITY-LOCAL-01 — job titles and fictional user groups (`identity.JobTitles`, `identity.UserGroups`), opt-in
+
+`IdentityOrganizationFixtures` is loaded only with `--demo-fixtures`, after the tenant-role fixtures. Per seeded tenant it adds three job titles
+(FLEET_MANAGER "Filo Müdürü", SUPERINTENDENT "Teknik Süpervizör", CREWING_OFFICER "Personel Sorumlusu") and two FICTIONAL, empty user groups
+(KURGUSAL_FILO_OFISI, KURGUSAL_TEKNIK_EKIP) with no member, role or permission link. **No account, login credential, password hash, TOTP secret,
+recovery code, token, session, external login, profile, identity policy revision, platform setting or command receipt is seeded**: a sign-in
+credential is only ever set by a person (invitation acceptance, a reset link) or by the operator CLI `identity set-password`, which reads the
+password from stdin. Deterministic ids (SHA-256 of tenant + code); add-missing only, operator edits are kept. Real-PostgreSQL execution of the
+fixture is DEFERRED to the bundle gate (CI).

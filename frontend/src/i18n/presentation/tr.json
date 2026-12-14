@@ -206,7 +206,11 @@
    "workflow_source_not_waiting": "Kaynak kayıt bu adımı beklemiyor.",
    "workflow_task_closed": "İş adımı kapanmış.",
    "self_authorization": "Sizi adıyla anan ve böylece size yetki veren bir metni onaylayamazsınız. Onayı yetkili başka bir kişi vermelidir.",
-   "copilot_model_unavailable": "Seçilen model bu sunucunun yanıt servisinde sunulmuyor. Listelenen modellerden birini ya da sunucu varsayılanını seçin."
+   "copilot_model_unavailable": "Seçilen model bu sunucunun yanıt servisinde sunulmuyor. Listelenen modellerden birini ya da sunucu varsayılanını seçin.",
+   "last_sign_in_method": "Bu, hesaba girişin son yolu. Kaldırmadan önce bir şifre ya da bağlı başka bir sağlayıcı ekleyin.",
+   "mfa_required": "Giriş politikası ikinci adımı zorunlu kılıyor. Bunu kapatmadan önce başka bir doğrulama yöntemini açın.",
+   "email_unverified": "Giriş kodları için kullanmadan önce e-posta adresinizi doğrulayın.",
+   "mail_not_configured": "E-posta gönderimi bu kurulumda yapılandırılmamış; bağlantı gönderilmedi. Sistem yöneticisine başvurun."
   }
  },
  "code": {

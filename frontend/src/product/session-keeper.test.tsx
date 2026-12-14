@@ -64,6 +64,6 @@ describe('session keeper', () => {
     render(<SessionExpiredNotice/>)
     act(() => { window.dispatchEvent(new CustomEvent(SESSION_EXPIRED_EVENT)) })
     expect(await screen.findByText('Oturum sona erdi')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Yeniden giriş yap' })).toHaveAttribute('href', '/api/v1/auth/login?returnUrl=%2Fapp%2Fdefects%2Fabc')
+    expect(screen.getByRole('link', { name: 'Yeniden giriş yap' })).toHaveAttribute('href', '/app/sign-in?returnUrl=%2Fapp%2Fdefects%2Fabc')
   })
 })

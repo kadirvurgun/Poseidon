@@ -20,6 +20,7 @@ import { DateTimeText } from '../components/DateTimeText'
 import { SystemValue } from '../components/CodeLabel'
 import { businessProblemMessage, isVersionConflict, problemText } from './request-problem'
 import { navigateTo } from './app-navigation';
+import { AccountIdentityPanel } from '../identity/AccountIdentityPanel';
 
 // USER-ADMIN-01 "Kullanıcılar ve yetkiler" (13.03 §9 paragraph:102-106). Server authority only: the page renders
 // nothing about permissions until the membership catalog read succeeds, never grants in the browser, and keeps the
@@ -31,8 +32,10 @@ const base = '/app/user-admin'
 const emptyQuery: ListQuery = { status: '', bundle: '', q: '', offset: 0 }
 // UAT5-SCREENS-20261207 (PO 021): a member is shown by the person's name from the server. Without a visible name the text says
 // why (hidden, no linked person, no recorded name); the account id is only a support reference next to it, never the name.
-export function memberName(t: Copy, m: { displayName: string | null; nameState: NameState }, language: AppLocale): string {
+export function memberName(t: Copy, m: { displayName: string | null; nameState: NameState; loginEmail?: string | null }, language: AppLocale): string {
   if (m.nameState === 'Visible' && m.displayName) return m.displayName
+  // IDENTITY-ADOPT (PO 13.12.2026): without a linked person the sign-in e-mail names the account (credential readers only).
+  if (m.loginEmail) return m.loginEmail
   if (m.nameState === 'NotLinked') return t.nameNotLinked
   return presentationText(m.nameState === 'NotRecorded' ? 'person.unnamed' : 'person.hidden', undefined, language)
 }
@@ -458,7 +461,8 @@ function MemberDetail({ t, language, catalog, access, delegations, active, known
   run: (c: AdminCommand) => Promise<void>; open: (id: string) => void; issued: IssuedLink | null; deliveryConfigured: boolean }) {
   const m = access.membership
   // Grantors and delegation parties by name; an account the server did not label reads "no name" with a short reference.
-  const grantor = (account: string) => { if (account.toLowerCase() === catalog.actorId.toLowerCase()) return t.you
+  const grantor = (account: string | null) => { if (account === null) return t.grantedByOperator
+    if (account.toLowerCase() === catalog.actorId.toLowerCase()) return t.you
     const p = access.people?.find(x => x.accountId === account)
     return p ? memberName(t, p, language) : personLabel(account, { locale: language }) }
   const member = (membership: string) => { const x = [m, ...active, ...known].find(y => y.id === membership)
@@ -487,6 +491,9 @@ function MemberDetail({ t, language, catalog, access, delegations, active, known
       <p><a href={`/app/audit?resourceId=${m.id}`}>{t.auditLink}</a></p>
     </section>
     <InvitationPanel t={t} m={m} issued={issued} canManage={catalog.canManage} disabled={disabled} run={run} deliveryConfigured={deliveryConfigured}/>
+    {/* IDENTITY-LOCAL-01: the login, profile, access-by-source and login-as side of this member's account (collapsed until opened). */}
+    <AccountIdentityPanel key={m.accountId} accountId={m.accountId} displayName={memberName(t, m, language)} self={m.self} canManage={catalog.canManage}
+      companies={catalog.companies} language={language}/>
     <Section label={t.vesselGrants}>
       {access.vesselGrants.length === 0 ? <p data-state="empty">{t.none}</p> : <ul>{access.vesselGrants.map(g => { const v = vessel(g.vesselId)
         return <li key={g.vesselId} data-vessel={g.vesselId}>{v ? `${v.code} · ${v.name}` : <SystemValue value={g.vesselId}/>} · {g.canEdit ? t.canEdit : t.readOnly}</li> })}</ul>}
@@ -514,7 +521,7 @@ function MemberDetail({ t, language, catalog, access, delegations, active, known
     </Section>
     <Section label={t.history}>
       {access.history.length === 0 ? <p data-state="empty">{t.noHistory}</p> : <ol reversed>{access.history.map(h => <li key={h.revision} data-revision={h.revision}>
-        {t.revision} {h.revision} · <DateTimeText value={h.createdAt}/> · {t.grantedBy} <span data-granted-by={h.grantedBy}>{grantor(h.grantedBy)}</span> ·{' '}
+        {t.revision} {h.revision} · <DateTimeText value={h.createdAt}/> · {t.grantedBy} <span data-granted-by={h.grantedBy ?? 'operator'}>{grantor(h.grantedBy)}</span> ·{' '}
         {h.bundles.map(b => bundleLabel(t, b)).join(', ')} · {t.permissionCount}: {h.permissionCount} · {t.vesselCount}: {h.vesselGrantCount}
         {h.tenantWideRead && <> · {t.tenantWideRead}</>}{h.tenantWideManage && <> · {t.tenantWideManage}</>}</li>)}</ol>}
     </Section>

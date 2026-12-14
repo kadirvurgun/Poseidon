@@ -27,10 +27,15 @@ public sealed record MembershipAccessSummaryDto(Guid Id, Guid AccountId, string 
     // USER-ADMIN-03: e-mail delivery of the latest invitation (QUEUED | SENT | FAILED | NOT_CONFIGURED | CANCELLED); null = no e-mail requested.
     string? InvitationDeliveryState = null,
     // UAT5-SCREENS-20261207: the person behind the account (AccountPersonLabels). Command results carry Unavailable; the reads resolve it.
-    string? DisplayName = null, string NameState = AccountPersonLabels.Unavailable);
+    string? DisplayName = null, string NameState = AccountPersonLabels.Unavailable,
+    // IDENTITY-ADOPT (PO 13.12.2026): the sign-in e-mail of the account's local credential, so an account without a linked person
+    // is still recognisable. Only for callers who may read credentials (identity.account.read/manage, tenant-wide): the same
+    // value GET /api/v1/identity/accounts/{id}/credential returns them; null otherwise and in command results.
+    string? LoginEmail = null);
 public sealed record MembershipAccessPageDto(MembershipAccessSummaryDto[] Items, int Offset, int Limit, bool HasMore, int Total);
+// GrantedBy: the granting account; null when the revision was written by a system actor (IDENTITY-ADOPT: the operator CLI).
 public sealed record GrantRevisionDto(int Revision, string[] Bundles, string[] IndividualPermissions, int PermissionCount, bool TenantWideRead,
-    bool TenantWideManage, Guid? ActiveCompanyId, int VesselGrantCount, Guid GrantedBy, DateTimeOffset CreatedAt);
+    bool TenantWideManage, Guid? ActiveCompanyId, int VesselGrantCount, Guid? GrantedBy, DateTimeOffset CreatedAt);
 // EditBlockedReason: self_modification | configuration_managed | revoked | not_manager | null.
 public sealed record MembershipAccessDto(MembershipAccessSummaryDto Membership, string[] IndividualPermissions, string[] Permissions,
     Guid? ActiveCompanyId, VesselGrant[] VesselGrants, bool Editable, string? EditBlockedReason, GrantRevisionDto[] History,
@@ -53,7 +58,8 @@ public sealed record MembershipGrantCommand(long? ExpectedVersion, string[]? Bun
 
 public static partial class MembershipEndpoints
 {
-    private const int GrantBodyLimit = 16384;
+    // IDENTITY-ADOPT: room for up to MaximumPermissions (512) individual permissions of an adopted administrator grant.
+    private const int GrantBodyLimit = 32768;
     private static readonly HashSet<string> Known = new(ActorResolver.KnownPermissions, StringComparer.Ordinal);
 
     private static void MapMembershipAdministration(IEndpointRouteBuilder app)
@@ -68,7 +74,7 @@ public static partial class MembershipEndpoints
             .WithSummary("Effective grant, scope and immutable grant revision history of one membership.")
             .Produces<MembershipAccessDto>().Produces(401).ProducesProblem(403).ProducesProblem(404).Produces(503);
         Command(app.MapPost("/api/v1/memberships", (HttpContext h, [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey, [FromHeader(Name = "X-CSRF-TOKEN")] string? csrfToken) =>
-            CreateMembership(h)), "CreateMembership", "Invites an IdP identity to a database membership (USER-ADMIN-02). The membership starts Invited and grants nothing; it binds an identity only when the identity holder, signed in through the trusted issuer, accepts the single-use invitation token returned once in this response (expiry: the tenant's 54.01 account.invite_hours value, 1-168 hours, default 24). deliveryEmail is optional and queues the invitation e-mail in the same transaction (delivery state QUEUED, or NOT_CONFIGURED without a mail transport); the address is never returned, logged or audited. Invitation create and reissue share a technical limit per administrator (60 per 15 minutes); beyond it 429 request_limit with Retry-After. subject is optional and, when given, is the only identity allowed to accept; it reserves nothing. Role bundles and individual permissions are limited to the trusted allow-list and to the caller's own permissions (400 exceeds_grantor_authority). A subject present in the operator configuration, already bound in this tenant or with a pending invitation here returns 409 identity_unavailable.")
+            CreateMembership(h)), "CreateMembership", "Invites a person to a database membership (USER-ADMIN-02, IDENTITY-LOCAL-01). The account belongs to the built-in issuer urn:poseidon:local (issuer may be omitted; subject is not supported). The membership starts Invited and grants nothing; it binds only when the holder accepts the single-use invitation token by setting a password (POST /api/v1/auth/invitation/accept) returned once in this response (expiry: the tenant's 54.01 account.invite_hours value, 1-168 hours, default 24). deliveryEmail is optional and queues the invitation e-mail in the same transaction (delivery state QUEUED, or NOT_CONFIGURED without a mail transport); the address is never returned, logged or audited. Invitation create and reissue share a technical limit per administrator (60 per 15 minutes); beyond it 429 request_limit with Retry-After. subject is optional and, when given, is the only identity allowed to accept; it reserves nothing. Role bundles and individual permissions are limited to the trusted allow-list and to the caller's own permissions (400 exceeds_grantor_authority). A subject present in the operator configuration, already bound in this tenant or with a pending invitation here returns 409 identity_unavailable.")
             .Accepts<MembershipCreateCommand>("application/json").Produces<MembershipInvitationIssueDto>().ProducesProblem(429);
         Command(app.MapPost("/api/v1/memberships/{id:guid}/grant", (Guid id, HttpContext h, [FromHeader(Name = "Idempotency-Key")] string? idempotencyKey, [FromHeader(Name = "X-CSRF-TOKEN")] string? csrfToken) =>
             UpdateGrant(h, id)), "UpdateMembershipGrant", "Appends a new immutable grant revision to an admin-provisioned membership. expectedVersion is the current grant revision (stale ⇒ 409 version_conflict). Own membership ⇒ 403 self_modification; configuration-managed ⇒ 409 configuration_managed; removing the last active administrator ⇒ 409 last_admin. Takes effect on the member's next request.")
@@ -112,7 +118,7 @@ public static partial class MembershipEndpoints
     {
         var m = r.Membership;
         if (r.Config is { } c)
-            return new(m.Id, m.AccountId, m.Status, m.StatusReason, m.Source, "Configuration", [], ActorResolver.TrustedPermissions(c.Permissions).Length,
+            return new(m.Id, m.AccountId, m.Status, m.StatusReason, m.Source, "Configuration", [], ActorResolver.ConfiguredPermissions(c).Length,
                 c.TenantWideRead, c.TenantWideManage, (c.VesselGrants ?? []).Count(g => g.VesselId != Guid.Empty), admins.Contains(m.AccountId),
                 m.AccountId == self, m.StatusChangedAt, m.Version, m.AccessRevision, null);
         // A shadowed identity is governed by an operator entry this tenant must not see: no grant values are shown.
@@ -120,7 +126,7 @@ public static partial class MembershipEndpoints
             return new(m.Id, m.AccountId, m.Status, m.StatusReason, m.Source, "Configuration", [], 0, false, false, 0, false, m.AccountId == self,
                 m.StatusChangedAt, m.Version, m.AccessRevision, null);
         if (r.Grant is { } g)
-            return new(m.Id, m.AccountId, m.Status, m.StatusReason, m.Source, "Database", g.Bundles, ActorResolver.TrustedPermissions(g.Permissions).Length,
+            return new(m.Id, m.AccountId, m.Status, m.StatusReason, m.Source, "Database", g.Bundles, ActorResolver.GrantPermissions(g).Length,
                 g.TenantWideRead, g.TenantWideManage, g.VesselGrants.Length, admins.Contains(m.AccountId), m.AccountId == self,
                 m.StatusChangedAt, m.Version, m.AccessRevision, g.Revision);
         return new(m.Id, m.AccountId, m.Status, m.StatusReason, m.Source, "None", [], 0, false, false, 0, false, m.AccountId == self,
@@ -140,7 +146,7 @@ public static partial class MembershipEndpoints
             .Select(g => new { g.Key, Count = g.Count() }).ToDictionaryAsync(x => x.Key, x => x.Count, ct);
         var revisions = history.Select(g => new GrantRevisionDto(g.Revision, MembershipGrantPolicy.Split(g.Bundles), MembershipGrantPolicy.Split(g.IndividualPermissions),
             MembershipGrantPolicy.Split(g.Permissions).Length, g.TenantWideRead, g.TenantWideManage, g.ActiveCompanyId, counts.GetValueOrDefault(g.Revision),
-            Guid.TryParse(g.GrantedBy, out var by) ? by : Guid.Empty, g.CreatedAt)).ToArray();
+            Guid.TryParseExact(g.GrantedBy, "D", out var by) && by != Guid.Empty ? by : null, g.CreatedAt)).ToArray();
         string? blocked = !CanManageMemberships(actor) ? "not_manager" : MembershipGrantPolicy.IsSelf(actor.Id, row.Membership.AccountId) ? MembershipGrantPolicy.SelfModification
             : row.Config != null ? MembershipGrantPolicy.ConfigurationManaged : row.Shadowed ? ConfigurationShadowed
             : row.Grant == null ? MembershipGrantPolicy.ConfigurationManaged : row.Membership.Status == "Revoked" ? "revoked" : null;
@@ -148,20 +154,34 @@ public static partial class MembershipEndpoints
         Guid? company = null; VesselGrant[] vessels = [];
         if (row.Config is { } c)
         {
-            permissions = [.. ActorResolver.TrustedPermissions(c.Permissions).Order(StringComparer.Ordinal)];
+            permissions = [.. ActorResolver.ConfiguredPermissions(c).Order(StringComparer.Ordinal)];
             company = c.ActiveCompanyId is { } configured && configured != Guid.Empty ? configured : null;
             vessels = [.. (c.VesselGrants ?? []).Where(v => v.VesselId != Guid.Empty).OrderBy(v => v.VesselId)];
         }
         else if (!row.Shadowed && row.Grant is { } g)
         {
-            individual = g.IndividualPermissions; permissions = [.. ActorResolver.TrustedPermissions(g.Permissions)];
+            individual = g.IndividualPermissions; permissions = [.. ActorResolver.GrantPermissions(g)];
             company = g.ActiveCompanyId; vessels = g.VesselGrants;
         }
         if (names == null) return new(summary, individual, permissions, company, vessels, blocked == null, blocked, revisions);
-        var labels = await AccountPersonLabels.ResolveAsync(names, db, actor, [summary.AccountId, .. revisions.Select(r => r.GrantedBy)], ct);
+        var grantors = revisions.Select(r => r.GrantedBy).OfType<Guid>().ToArray();
+        var labels = await AccountPersonLabels.ResolveAsync(names, db, actor, [summary.AccountId, .. grantors], ct);
         var own = labels.GetValueOrDefault(summary.AccountId);
-        return new(summary with { DisplayName = own?.DisplayName, NameState = own?.NameState ?? AccountPersonLabels.Unavailable }, individual, permissions, company,
-            vessels, blocked == null, blocked, revisions, [.. revisions.Select(r => r.GrantedBy).Where(x => x != Guid.Empty).Distinct().Order().Select(x => labels[x])]);
+        var emails = await LoginEmails(db, actor, [summary.AccountId], ct);
+        return new(summary with { DisplayName = own?.DisplayName, NameState = own?.NameState ?? AccountPersonLabels.Unavailable,
+                LoginEmail = emails.GetValueOrDefault(summary.AccountId) }, individual, permissions, company,
+            vessels, blocked == null, blocked, revisions, [.. grantors.Distinct().Order().Select(x => labels[x])]);
+    }
+
+    // IDENTITY-ADOPT: sign-in e-mails of local credentials (tenant query filter) for callers who may read credentials; empty otherwise.
+    internal static bool MayReadLoginEmail(TrustedActor a) => (a.TenantWideRead || a.TenantWideManage) &&
+        (a.Permissions.Contains("identity.account.read") || a.Permissions.Contains("identity.account.manage"));
+
+    private static async Task<Dictionary<Guid, string>> LoginEmails(PoseidonDbContext db, TrustedActor actor, Guid[] accounts, CancellationToken ct)
+    {
+        if (accounts.Length == 0 || !MayReadLoginEmail(actor)) return [];
+        return await db.LocalCredentials.AsNoTracking().Where(c => accounts.Contains(c.AccountId))
+            .Select(c => new { c.AccountId, c.Email }).ToDictionaryAsync(c => c.AccountId, c => c.Email, ct);
     }
 
     private static async Task<IResult> Catalog(HttpContext h, PoseidonDbContext db, FederationSettings settings, SecurityAudit audit)
@@ -169,7 +189,7 @@ public static partial class MembershipEndpoints
         var actor = Actor(h);
         if (!CanReadMemberships(actor)) { await audit.WriteAsync(h, "MembershipRead", "permission_denied"); return Problem(h, 403, "permission_denied"); }
         var own = actor.Permissions.ToHashSet(StringComparer.Ordinal);
-        var bundles = MembershipRoleBundles.All.Select(b => new RoleBundleDto(b.Code, b.RoleId, b.Locator, b.Permissions, b.Permissions.All(own.Contains))).ToArray();
+        var bundles = MembershipRoleBundles.All.Select(b => { var p = b.Expand(ActorResolver.KnownPermissions); return new RoleBundleDto(b.Code, b.RoleId, b.Locator, p, p.All(own.Contains)); }).ToArray();
         var permissions = ActorResolver.KnownPermissions.Order(StringComparer.Ordinal).Select(p => new PermissionOptionDto(p, MembershipRoleBundles.Module(p),
             MembershipRoleBundles.IsDecisionAuthority(p), !DelegationPolicy.NonDelegable(p), own.Contains(p))).ToArray();
         var vessels = await db.Vessels.AsNoTracking().OrderBy(v => v.Code).Take(500)
@@ -178,7 +198,7 @@ public static partial class MembershipEndpoints
             .Select(c => new CompanyOptionDto(c.Id, c.Code, c.Name)).ToArrayAsync(h.RequestAborted);
         await audit.WriteAsync(h, "MembershipRead", "Success");
         return Results.Ok(new MembershipCatalogDto(bundles, permissions, CanManageMemberships(actor), CanSecuritySuspend(actor), actor.TenantWideRead,
-            actor.TenantWideManage, vessels, companies, DelegationPolicy.ReasonCodes, string.IsNullOrWhiteSpace(settings.Issuer) ? null : settings.Issuer, actor.Id));
+            actor.TenantWideManage, vessels, companies, DelegationPolicy.ReasonCodes, Poseidon.Domain.LocalIdentityPolicy.LocalIssuer, actor.Id));
     }
 
     private static async Task<IResult> AccessList(HttpContext h, PoseidonDbContext db, FederationSettings settings, SecurityAudit audit,
@@ -217,7 +237,9 @@ public static partial class MembershipEndpoints
         var now = db.Clock.GetUtcNow();
         var summaries = ids.Where(rows.ContainsKey).Select(id => Summary(rows[id], admins, actor.Id, now)).ToArray();
         var labels = await AccountPersonLabels.ResolveAsync(h, db, actor, summaries.Select(x => x.AccountId), h.RequestAborted);
-        var page = summaries.Select(x => labels.GetValueOrDefault(x.AccountId) is { } l ? x with { DisplayName = l.DisplayName, NameState = l.NameState } : x).ToArray();
+        var emails = await LoginEmails(db, actor, [.. summaries.Select(x => x.AccountId)], h.RequestAborted);
+        var page = summaries.Select(x => labels.GetValueOrDefault(x.AccountId) is { } l ? x with { DisplayName = l.DisplayName, NameState = l.NameState } : x)
+            .Select(x => x with { LoginEmail = emails.GetValueOrDefault(x.AccountId) }).ToArray();
         await audit.WriteAsync(h, "MembershipRead", "Success");
         return Results.Ok(new MembershipAccessPageDto(page, skip, take, total > skip + take, total));
     }
@@ -248,7 +270,7 @@ public static partial class MembershipEndpoints
         var self = await db.AccountMemberships.AsNoTracking().Where(m => m.AccountId == actor.Id && m.Source == ProvisionedGrants.Source && m.Status == "Active")
             .Select(m => m.Id).Take(2).ToArrayAsync(ct);
         if (self.Length != 1 || (await ProvisionedGrants.LoadAsync(db, self, ct)).GetValueOrDefault(self[0]) is not { } grant) return null;
-        var permissions = ActorResolver.TrustedPermissions(grant.Permissions);
+        var permissions = ActorResolver.GrantPermissions(grant);
         var fresh = new TrustedActor(actor.Id, actor.TenantId, permissions, grant.TenantWideRead, grant.TenantWideManage, grant.VesselGrants)
             { RoleContext = grant.RoleContext, ActiveCompanyId = grant.ActiveCompanyId };
         return CanManageMemberships(fresh) ? new Grantor(actor.Id, permissions, grant.TenantWideRead, grant.TenantWideManage) : null;
@@ -287,9 +309,9 @@ public static partial class MembershipEndpoints
     private static string Scope(IEnumerable<MembershipVesselGrantCommand>? vessels) =>
         string.Join(',', (vessels ?? []).Select(v => v == null ? "null" : v.VesselId.ToString("D") + (v.CanEdit ? ":e" : ":r")).Order(StringComparer.Ordinal));
 
+    // IDENTITY-LOCAL-01: every new account belongs to the built-in issuer. issuer may be omitted or must be urn:poseidon:local.
     internal static bool ValidIssuer(string? issuer, FederationSettings settings) =>
-        issuer is { Length: > 0 and <= 1024 } && !issuer.Any(char.IsControl) && Uri.TryCreate(issuer, UriKind.Absolute, out var uri) && uri.Scheme == "https" &&
-        (string.IsNullOrWhiteSpace(settings.Issuer) || string.Equals(settings.Issuer, issuer, StringComparison.Ordinal));
+        issuer == null || string.Equals(issuer, Poseidon.Domain.LocalIdentityPolicy.LocalIssuer, StringComparison.Ordinal);
 
     internal static bool ValidSubject(string? subject) => subject is { Length: > 0 and <= 255 } && subject.Trim() == subject && !subject.Any(char.IsControl);
 
@@ -323,29 +345,24 @@ public static partial class MembershipEndpoints
                 return replay == null ? (Problem(h, 409, "conflict_changed"), "conflict_changed") : (Results.Ok(new MembershipInvitationIssueDto(replay, null, null)), "Success");
             }
             var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
-            if (!ValidIssuer(command.Issuer, settings)) errors["issuer"] = [command.Issuer is { Length: > 0 } ? "issuer_not_trusted" : "required"];
-            if (command.Subject != null && !MembershipInvitationPolicy.ValidExpectedSubject(command.Subject)) errors["subject"] = ["invalid"];
+            if (!ValidIssuer(command.Issuer, settings)) errors["issuer"] = ["issuer_not_trusted"];
+            // IDENTITY-LOCAL-01: the subject of a built-in account is its own id, assigned when the holder accepts; an expected
+            // external subject no longer applies.
+            if (command.Subject != null) errors["subject"] = ["not_supported"];
             if (command.DeliveryEmail != null && !InvitationDeliveryPolicy.ValidEmail(command.DeliveryEmail)) errors["deliveryEmail"] = ["invalid"];
             if (await CurrentGrantor(db, h, actor, h.RequestAborted) is not { } grantor) return (Problem(h, 409, "conflict_changed"), "conflict_changed");
             var (outcome, grantErrors) = await CheckGrant(db, grantor, command.Bundles, command.Permissions, read, manage, command.ActiveCompanyId, command.VesselGrants, h.RequestAborted);
             foreach (var (k, v) in grantErrors) errors[k] = v;
             if (errors.Count > 0) return (Problem(h, 400, "validation_failed", errors), "validation_failed");
-            // USER-ADMIN-02: only TENANT-LOCAL facts are checked (no global reservation, no cross-tenant query). The operator
-            // configuration stays the bootstrap/break-glass source for its identities; an expected subject already bound or
-            // already invited (pending, unexpired) in this tenant is a duplicate. One code, no detail.
-            if (command.Subject is { } expected && (settings.Memberships.Any(m => m.Issuer == command.Issuer && m.Subject == expected) ||
-                await db.UserAccounts.AsNoTracking().AnyAsync(a => a.Issuer == command.Issuer && a.Subject == expected, h.RequestAborted) ||
-                await db.MembershipInvitations.AsNoTracking().AnyAsync(i => i.ExpectedSubject == expected && i.Status == "Pending" && i.ExpiresAt > now, h.RequestAborted)))
-                return (Problem(h, 409, "identity_unavailable"), "identity_unavailable");
             var account = Guid.NewGuid();
             var membership = MembershipIdFor(actor.TenantId, account);
             // The account has no subject until its holder accepts: it reserves no identity in any tenant.
-            db.UserAccounts.Add(new UserAccount { TenantId = actor.TenantId, Id = account, Issuer = command.Issuer!, Subject = null,
+            db.UserAccounts.Add(new UserAccount { TenantId = actor.TenantId, Id = account, Issuer = Poseidon.Domain.LocalIdentityPolicy.LocalIssuer, Subject = null,
                 Source = ProvisionedGrants.Source, CreatedAt = now });
             db.AccountMemberships.Add(new AccountMembership { TenantId = actor.TenantId, Id = membership, AccountId = account, Status = "Invited",
                 StatusReason = "AdminInvitation", StatusChangedAt = now, AccessRevision = 0, Source = ProvisionedGrants.Source, CreatedAt = now });
             AddRevision(db, actor, membership, 1, outcome, read, manage, command.ActiveCompanyId, now);
-            var invitation = NewInvitation(actor.TenantId, membership, command.Subject, actor.Id.ToString("D"), now,
+            var invitation = NewInvitation(actor.TenantId, membership, null, actor.Id.ToString("D"), now,
                 await InvitationLifetime(db, h.RequestAborted), out var token);
             db.MembershipInvitations.Add(invitation);
             // Outbox row in the same audited transaction as the invitation.

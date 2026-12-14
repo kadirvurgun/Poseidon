@@ -26,6 +26,9 @@ import type { PaletteScreen } from './WorkspaceSearch';
 import { rememberRecentScreen } from './recent-screens';
 import { AppearanceControls } from '../theme/AppearanceControls';
 import { submitSignOut } from './sign-out';
+import type { IdentitySession } from '../identity/identity-http';
+import { AccountAvatar } from '../identity/AccountAvatar';
+import '../identity/identity.css';
 import './sign-in.css';
 import { HelpPanel } from '../help/HelpPanel';
 import { preloadHelp } from '../help/help-content';
@@ -194,6 +197,9 @@ const labels: Record<string, {
     'role-uat': { tr: sourceText("tr", "pairs.m_5b1e7c9d3a2f4e60"), en: sourceText("en", "pairs.m_5b1e7c9d3a2f4e60"), icon: FolderCheck, group: 'assurance' },
     'pilot-gate': { tr: sourceText("tr", "pairs.m_5b1e7c9d3a2f4e61"), en: sourceText("en", "pairs.m_5b1e7c9d3a2f4e61"), icon: FolderCheck, group: 'assurance' },
     'pilot-program': { tr: sourceText("tr", "pairs.m_5b1e7c9d3a2f4e62"), en: sourceText("en", "pairs.m_5b1e7c9d3a2f4e62"), icon: FolderCheck, group: 'assurance' },
+    'account': { tr: sourceText("tr", "pairs.m_1d0c1a0000000001"), en: sourceText("en", "pairs.m_1d0c1a0000000001"), icon: UserCog, group: 'workspace' },
+    'identity-admin': { tr: sourceText("tr", "pairs.m_1d0c1a0000000002"), en: sourceText("en", "pairs.m_1d0c1a0000000002"), icon: ShieldCheck, group: 'workspace' },
+    'platform-admin': { tr: sourceText("tr", "pairs.m_1d0c1a0000000003"), en: sourceText("en", "pairs.m_1d0c1a0000000003"), icon: Building2, group: 'workspace' },
     'user-admin': { tr: sourceText("tr", "pairs.m_7c3d9a1e5b2f4a68"), en: sourceText("en", "pairs.m_7c3d9a1e5b2f4a68"), icon: UserCog, group: 'workspace' },
     'tenant-configuration': { tr: sourceText("tr", "pairs.m_54010c24e7a1b301"), en: sourceText("en", "pairs.m_54010c24e7a1b301"), icon: SlidersHorizontal, group: 'workspace' },
     'system-lookups': { tr: sourceText("tr", "pairs.m_c0f1a2b3c4d5e601"), en: sourceText("en", "pairs.m_c0f1a2b3c4d5e601"), icon: SlidersHorizontal, group: 'workspace' },
@@ -276,7 +282,7 @@ function isHelpShortcut(event: KeyboardEvent): boolean {
 const signOutCopy = localizedCopy('SignIn_tsx_copy');
 const v2Copy = localizedCopy('MenuV2_tsx_copy');
 // UAT2 menu v2: "Tüm menüler" is offered only to callers the server already gave an administration or project page.
-const allMenuKeys = ['user-admin', 'permission-matrix', 'tenant-configuration', 'role-uat', 'pilot-gate', 'pilot-program', 'pilot-mode'];
+const allMenuKeys = ['user-admin', 'identity-admin', 'platform-admin', 'permission-matrix', 'tenant-configuration', 'role-uat', 'pilot-gate', 'pilot-program', 'pilot-mode'];
 const kindWords: Record<MenuPlacement, 'kindPage' | 'kindTab' | 'kindFilter' | 'kindAction' | 'kindRole' | 'topBar' | 'mobileOnly'> = { page: 'kindPage', tab: 'kindTab', filter: 'kindFilter', action: 'kindAction', role: 'kindRole', topbar: 'topBar', mobile: 'mobileOnly' };
 /**
  * Ctrl+K entries of menu v2 over the caller's authorized views only: the 59 pages, every tab, filter, role view and action,
@@ -361,7 +367,7 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
     const currentLens = roleLens?.owner === session && roleLens.vessel === vessel && roleLens.epoch === navigation.epoch ? roleLens : null;
     // A service-observation utility remains separately granted by the server;
     // selecting a role lens never grants it or hides it from an assigned operator.
-    const menuItems = currentLens ? [...currentLens.items, ...navigation.destinations.filter(item => ['system-health', 'notification-escalation', 'offline-conflict-center', 'user-admin', 'permission-matrix', 'tenant-configuration', 'system-lookups', 'system-branding', 'role-uat', 'pilot-gate', 'pilot-program'].includes(item.key) && !currentLens.items.some(lens => lens.key === item.key))] : navigation.destinations;
+    const menuItems = currentLens ? [...currentLens.items, ...navigation.destinations.filter(item => ['system-health', 'notification-escalation', 'offline-conflict-center', 'user-admin', 'identity-admin', 'platform-admin', 'permission-matrix', 'tenant-configuration', 'system-lookups', 'system-branding', 'role-uat', 'pilot-gate', 'pilot-program'].includes(item.key) && !currentLens.items.some(lens => lens.key === item.key))] : navigation.destinations;
     const menuButton = useRef<HTMLButtonElement>(null);
     // USER-GUIDE-01 UG-1: page guide panel. Opening it issues no API request, command or AI call.
     const helpButton = useRef<HTMLButtonElement>(null);
@@ -524,7 +530,13 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
         {currentLens && menuItems.length === 0 && <p className="enterprise-nav-loading" role="status">{localizedText(en, "pairs.m_aa0ed8645844937f")}</p>}
         </>}/>
       </div>
-      <div className="enterprise-sidebar-footer"><span className="enterprise-workspace-avatar">{session?.tenantName?.slice(0, 2).toLocaleUpperCase(language) ?? 'PO'}</span><div><strong>{session?.tenantName ?? (localizedText(en, "pairs.m_bdd972f1b143ec8b"))}</strong><span>{session?.authenticated ? (localizedText(en, "pairs.m_a8beb04804867ae3")) : (localizedText(en, "pairs.m_3a6354178aac6256"))}</span></div><ArrowUpRight aria-hidden="true"/></div>
+      {/* IDENTITY-LOCAL-01: the signed-in person (avatar + name) opens My account; signed out it stays the workspace label. The visible
+          text is the accessible name (no aria-label: WCAG 2.5.3 label in name). */}
+      {session?.authenticated ? <a className="enterprise-sidebar-footer enterprise-account-link" href="/app/account" data-testid="enterprise-account-link"
+        onClick={event => { if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); move('/app/account'); }}>
+        <AccountAvatar session={session as IdentitySession} language={language}/>
+        <div><strong>{(session as IdentitySession).displayName ?? session.tenantName ?? (localizedText(en, "pairs.m_bdd972f1b143ec8b"))}</strong><span>{(session as IdentitySession).displayName && session.tenantName ? session.tenantName : localizedText(language, "pairs.m_1d0c1a0000000001")}</span></div><ArrowUpRight aria-hidden="true"/></a>
+      : <div className="enterprise-sidebar-footer"><span className="enterprise-workspace-avatar">{session?.tenantName?.slice(0, 2).toLocaleUpperCase(language) ?? 'PO'}</span><div><strong>{session?.tenantName ?? (localizedText(en, "pairs.m_bdd972f1b143ec8b"))}</strong><span>{localizedText(en, "pairs.m_3a6354178aac6256")}</span></div><ArrowUpRight aria-hidden="true"/></div>}
     </nav>
     {helpOpen && createPortal(<HelpPanel pageKey={currentKey} title={title} language={language} destinations={navigation.destinations.flatMap(item => { const label = labels[item.key]; return label ? [{ ...item, label: localizedLabel(label, en) }] : []; })} onNavigate={href => { setHelpOpen(false); move(href); }} onClose={() => setHelpOpen(false)}/>, document.querySelector('.product-shell') ?? document.body)}
     {searchOpen && createPortal(<WorkspaceSearch language={language} screens={menuPaletteScreens(menuItems, language, vesselKind)} authorization={navigation.loading ? 'pending' : navigation.failed ? 'unavailable' : navigation.canSearch ? 'allowed' : 'denied'} grant={navigation.searchGrant} onRetryAuthorization={navigation.retry} onClose={() => setSearchOwner(null)} onNavigate={href => move(href, () => setSearchOwner(null))}/>, document.querySelector('.product-shell') ?? document.body)}

@@ -18824,7 +18824,7 @@
     "opened_screen_ids": 79,
     "postgres_tests": "DEFERRED_TO_CI",
     "independent_qa": "03507744 ACCEPT; conditional on green CI; 3c6acab6 ACCEPT-WITH-NOTES",
-    "required_ci": "NOT_RUN",
+    "required_ci": "RED",
     "uat_deploy": "NOT_DEPLOYED"
   },
   "screens_wave_3_20261204": {
@@ -18860,7 +18860,7 @@
     "phase_report": "docs/phases/SCREENS-WAVE-5-20261204.md",
     "postgres_tests": "DEFERRED_TO_CI",
     "independent_qa": "PENDING",
-    "required_ci": "NOT_RUN",
+    "required_ci": "RED",
     "uat_deploy": "NOT_DEPLOYED"
   },
   "screens_wave_6_20261204": {
@@ -18873,7 +18873,7 @@
     "screens_with_route": "196 of 196; a route is not acceptance",
     "postgres_tests": "DEFERRED_TO_CI",
     "independent_qa": "PENDING",
-    "required_ci": "NOT_RUN",
+    "required_ci": "RED",
     "uat_deploy": "NOT_DEPLOYED"
   },
   "po_uat_fixes_20261205": {
@@ -18948,5 +18948,35 @@
     ],
     "phase_report": "docs/phases/REWARD-INCENTIVE-20261207.md",
     "canonical_counts_changed": false
+  },
+  "identity_local_01_20261209": {
+    "status": "CI_RED_STOP_LIMIT",
+    "branch": "feature/local-identity-20261209",
+    "phase_report": "docs/phases/IDENTITY-LOCAL-01.md",
+    "task": "docs/tasks/IDENTITY-LOCAL-01.md",
+    "decision": "Keycloak removed by user decision 09.12.2026; built-in identity; tenancy mode SingleTenant|MultiTenant",
+    "local_checks": {
+      "build_release": "PASS",
+      "domain": "2448/2448",
+      "persistence_unit": "310/310",
+      "api_unit": "752/752",
+      "uat_scripts": "46/46",
+      "frontend_tsc_lint": "PASS",
+      "frontend_vitest": "4788/4797 (9 offline-shell tests fail under local Node 22; CI uses Node 26)"
+    },
+    "postgres_tests": "DEFERRED_TO_CI",
+    "independent_qa": "PENDING",
+    "required_ci": "RED",
+    "secret_scan": "needs human review pin",
+    "uat_deploy": "NOT_DEPLOYED",
+    "canonical_counts_changed": false,
+    "ci": {
+      "pr": 72,
+      "runs": {
+        "756665d9": "pg 9/1506 failed",
+        "3c9d22b1": "pg 3/1506 failed (1 pre-existing); client+repository secret scan need human pin"
+      },
+      "stop_limit_reached": true
+    }
   }
 }

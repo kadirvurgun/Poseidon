@@ -25,7 +25,8 @@ describe('operational interface catalogs', () => {
       expect(() => assertCompleteCatalog(catalog.default)).not.toThrow()
       inspectText(catalog.default)
     }
-  })
+    // IDENTITY-LOCAL-01: 17 full catalogs (~15k strings each) are walked twice; the default 5 s is too tight on a loaded runner.
+  }, 30_000)
 
   it('loads separate Italian and French catalogs with intact accents instead of corrupted source bytes', async () => {
     await changeAppLanguage('it', false)

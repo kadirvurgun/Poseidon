@@ -171,9 +171,10 @@ public static class CompanyRulePolicy
     }
 
     // The person who approves never wrote the draft. A withdrawn rule closes its step again; records keep the version they used.
-    public static string? Decide(string state, string decision, string? reason, Guid actor, IReadOnlyCollection<Guid> authors, string[] missing) =>
+    // selfApproval (SYSADMIN-02, SystemAdministratorSelfApproval): the tenant's system administrator may approve its own rule.
+    public static string? Decide(string state, string decision, string? reason, Guid actor, IReadOnlyCollection<Guid> authors, string[] missing, bool selfApproval = false) =>
         decision is not ("APPROVE" or "WITHDRAW") || !RiskPolicy.Reason(reason) ? "invalid_request" : decision == "WITHDRAW" ? state is Draft or Approved ? null : "invalid_state" :
-        state != Draft ? "invalid_state" : actor == Guid.Empty || authors.Contains(actor) ? "separation_of_duties" : missing.Length > 0 ? "rule_incomplete" : null;
+        state != Draft ? "invalid_state" : actor == Guid.Empty || authors.Contains(actor) && !selfApproval ? "separation_of_duties" : missing.Length > 0 ? "rule_incomplete" : null;
 
     // Exactly one answer for every item. A "no", an effect and "not applicable" are explained; "not applicable" only where the rule allows it.
     public static bool ValidAnswers(RuleItem[] items, RuleAnswer[]? answers, string[] allowed) => answers != null && answers.Length == items.Length && answers.All(a => a != null && allowed.Contains(a.Answer) &&

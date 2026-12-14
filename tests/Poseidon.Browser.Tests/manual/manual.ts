@@ -25,7 +25,8 @@ export type ManualChapter = { key: ManualChapterKey; title: string; reviewed: bo
 /**
  * 13.03 §2-9 role chapters, in handbook order. `matches` lists every `roles` front-matter value that
  * belongs to the chapter; an unmapped role is a content defect (the generator fails).
- * Product Owner and Support / Engineering are not 13.03 roles; their pages are listed under the
+ * Product Owner, Support / Engineering and Platform Operator (IDENTITY-LOCAL-01, multi-tenant installations)
+ * are not 13.03 roles; their pages are listed under the
  * System / Tenant Admin chapter, which roles.md states explicitly.
  */
 export const roleChapters = Object.freeze([
@@ -36,7 +37,7 @@ export const roleChapters = Object.freeze([
   { id: 'crew', matches: ['Crew / OOW', 'Crew', 'Crew / OOW / Engineer'] },
   { id: 'shore-ops', matches: ['Tug Operations Coordinator', 'Shore Operations'] },
   { id: 'regulatory', matches: ['Regulatory / Assurance'] },
-  { id: 'admin', matches: ['Tenant Admin', 'Product Owner', 'Support / Engineering'] },
+  { id: 'admin', matches: ['Tenant Admin', 'Product Owner', 'Support / Engineering', 'Platform Operator'] },
 ] as const)
 
 export type ManualScreenshot = { step: number; path: string; bytes: Uint8Array }

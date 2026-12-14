@@ -111,10 +111,24 @@ public sealed partial class DirectoryWorkspaceTests
         // UAT4-SIMOPS replaces that one with the six SIMOPS review record commands (create/draft/submit/review/revise/withdraw): +5.
         // UAT4-NOTIFY adds 1 (own notice mark-read).
         // UAT5-ACCESS adds 7: tenant role create/draft save/revise/publish/discard and role assignment/removal on a membership.
-        Assert.Equal(561, observed.Count);
-        Assert.Equal(546, observed.Count(x => x.IsCritical));
-        Assert.Equal(571, S1SecurityContract.CriticalOperationIds.Count);
-        Assert.Equal(15, observed.Count(x => !x.IsCritical));
+        // IDENTITY-LOCAL-01 adds 54 routes (32 critical, 22 observations) and moves invitation acceptance from the OIDC-session route
+        // /api/v1/invitations/accept to the anonymous password route /api/v1/auth/invitation/accept (same operation id):
+        // 11 anonymous/session sign-in observations (password, MFA challenge/verify/enrol, forced change, forgot/reset, e-mail verify,
+        // LDAP sign-in, impersonation end); 10 own-account credential/second-factor/session/link-start observations; provider test;
+        // critical: own LDAP link and unlink, own profile and avatar save/delete, 7 identity administration (credential create/status,
+        // unlock, MFA reset, reset mail, session revoke-all, login-as), 3 job title / account profile, 3 identity policy, 8 user group,
+        // 3 identity provider (create, update, administrator unlink) and 3 platform tenancy commands.
+        Assert.Equal(615, observed.Count);
+        Assert.Equal(578, observed.Count(x => x.IsCritical));
+        Assert.Equal(603, S1SecurityContract.CriticalOperationIds.Count);
+        Assert.Equal(37, observed.Count(x => !x.IsCritical));
+        // Anonymous commands are exactly the explicit identity operations; the only critical one derives its tenant and attribution
+        // from the server-located invitation row (Startup S1 gate exemption).
+        var anonymous = S1AnonymousIdentityOperations(host.Services);
+        Assert.Equal(["ChangeRequiredPassword", "ConfirmSignInTotp", "EnrollSignInTotp", "ForgotPassword", "LdapSignIn",
+            "MembershipInvitationAccept", "MembershipInvitationPreview", "PasswordSignIn", "ResetPassword", "SendSignInEmailCode",
+            "VerifyEmail", "VerifySignInSecondFactor"], anonymous.Select(x => x.OperationId).Order(StringComparer.Ordinal));
+        Assert.Equal(["MembershipInvitationAccept"], anonymous.Where(x => x.IsCritical).Select(x => x.OperationId));
         var extra = new RouteEndpoint(_ => Task.CompletedTask, RoutePatternFactory.Parse("/api/v1/unclassified-write"), 0,
             new EndpointMetadataCollection(new HttpMethodMetadata(["POST"]), new AuthorizeAttribute("DirectoryRead")), "unclassified");
         Assert.Throws<InvalidOperationException>(() => S1SecurityContract.ValidateEndpointInventory(endpoints.Append(extra)));
@@ -141,7 +155,10 @@ public sealed partial class DirectoryWorkspaceTests
         { Permissions = [], RoleReferences = [], TenantWideRead = false, TenantWideManage = false, VesselGrants = [] };
         using var client = Client(host, false);
         var before = await S1BusinessSnapshot();
-        foreach (var operation in S1SecurityContract.Operations)
+        var anonymousIdentity = S1AnonymousIdentityOperations(host.Services);
+        // IDENTITY-LOCAL-01: anonymous sign-in/recovery/invitation commands are anonymous by design (no 401/403 identity gate); their
+        // CSRF, token and rate-limit refusals are covered by the local identity integration tests.
+        foreach (var operation in S1SecurityContract.Operations.Where(x => !anonymousIdentity.Contains(x)))
         {
             var path = S1ConcretePath(operation);
             using var request = new HttpRequestMessage(new HttpMethod(operation.Method), path)
@@ -181,7 +198,8 @@ public sealed partial class DirectoryWorkspaceTests
         host.Services.GetRequiredService<FederationSettings>().Memberships[0].RoleReferences = [];
         using var client = Client(host); await Token(client);
         var before = await S1BusinessSnapshot();
-        foreach (var operation in S1SecurityContract.Operations.Where(x => x.IsCritical))
+        var anonymousIdentity = S1AnonymousIdentityOperations(host.Services);
+        foreach (var operation in S1SecurityContract.Operations.Where(x => x.IsCritical && !anonymousIdentity.Contains(x)))
         {
             using var request = new HttpRequestMessage(new HttpMethod(operation.Method), S1ConcretePath(operation))
             { Content = S1AdversarialContent(host.Services, operation,
@@ -194,6 +212,15 @@ public sealed partial class DirectoryWorkspaceTests
                 e.ActorId == actorId.ToString() && e.Result == "Denied", Ct));
         }
         S1AssertSameBusinessSnapshot(before, await S1BusinessSnapshot());
+    }
+
+    private static IReadOnlySet<SecurityOperation> S1AnonymousIdentityOperations(IServiceProvider services)
+    {
+        var routes = services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
+            .Where(route => route.Metadata.GetMetadata<AnonymousIdentityOperation>() != null).ToArray();
+        return S1SecurityContract.Operations.Where(operation => routes.Any(route =>
+            route.RoutePattern.RawText?.TrimEnd('/') == operation.RoutePattern.TrimEnd('/') &&
+            route.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods.Contains(operation.Method, StringComparer.Ordinal) == true)).ToHashSet();
     }
 
     private static StringContent S1AdversarialContent(IServiceProvider services, SecurityOperation operation, string body)

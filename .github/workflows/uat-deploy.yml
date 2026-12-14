@@ -152,11 +152,10 @@ jobs:
           # Into a directory of this run, never over the live files and never into the upload of a deploy that still runs.
           dir="/opt/poseidon-uat/incoming-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
           python3 infra/uat/extract_capabilities.py > capabilities.json
-          ssh -i ~/.ssh/uat -o BatchMode=yes "deploy@$HOST" "mkdir -p $dir/keycloak/themes"
+          ssh -i ~/.ssh/uat -o BatchMode=yes "deploy@$HOST" "mkdir -p $dir"
           scp -i ~/.ssh/uat -o BatchMode=yes -r \
             infra/uat/compose.uat.yaml infra/uat/deploy.sh infra/uat/backup.sh infra/uat/restore.sh infra/uat/manage.py \
-            infra/uat/postgres-init infra/uat/clamav capabilities.json "deploy@$HOST:$dir/"
-          scp -i ~/.ssh/uat -o BatchMode=yes -r infra/uat/keycloak/themes/poseidon "deploy@$HOST:$dir/keycloak/themes/"
+            infra/uat/clamav capabilities.json "deploy@$HOST:$dir/"
       - name: Deploy
         id: deploy
         env:

@@ -5,7 +5,9 @@ import { timestamp } from './date-validation'
 // USER-ADMIN-01 "Kullanıcılar ve yetkiler" client contract (13.03 §9 paragraph:102-106). Closed server shapes only:
 // an unknown enum value, an extra member or an impossible combination is a contract failure (502), never coerced.
 // The account and its credentials stay in the IdP; the server never returns issuer/subject values.
-export const bundleCodes = ['master', 'tug-master', 'dpa-hseq', 'chief-engineer', 'crew-oow', 'shore-ops', 'regulatory-assurance', 'tenant-admin', 'read-only'] as const
+export const bundleCodes = ['master', 'tug-master', 'dpa-hseq', 'chief-engineer', 'crew-oow', 'shore-ops', 'regulatory-assurance', 'tenant-admin', 'read-only',
+  // SYSADMIN-01: the built-in system administrator (every catalog permission; grantable only by a holder of all of them).
+  'system-admin'] as const
 export type BundleCode = typeof bundleCodes[number]
 export const statuses = ['Active', 'Suspended', 'Revoked', 'Invited'] as const
 export type MembershipStatus = typeof statuses[number]
@@ -40,11 +42,13 @@ export type MemberSummary = { id: string; accountId: string; status: MembershipS
   managedBy: ManagedBy; bundles: BundleCode[]; permissionCount: number; tenantWideRead: boolean; tenantWideManage: boolean; vesselGrantCount: number
   administrator: boolean; self: boolean; statusChangedAt: string; version: number; accessRevision: number; grantRevision: number | null
   invitationState: InvitationState | null; invitationExpiresAt: string | null; invitationSubjectExpected: boolean
-  invitationDeliveryState: DeliveryState | null; displayName: string | null; nameState: NameState }
+  invitationDeliveryState: DeliveryState | null; displayName: string | null; nameState: NameState
+  // IDENTITY-ADOPT: sign-in e-mail of the local credential; only for callers who may read credentials, otherwise null.
+  loginEmail: string | null }
 export type MemberPage = { items: MemberSummary[]; offset: number; limit: number; hasMore: boolean; total: number }
 export type VesselGrant = { vesselId: string; canEdit: boolean }
 export type GrantRevision = { revision: number; bundles: BundleCode[]; individualPermissions: string[]; permissionCount: number; tenantWideRead: boolean
-  tenantWideManage: boolean; activeCompanyId: string | null; vesselGrantCount: number; grantedBy: string; createdAt: string }
+  tenantWideManage: boolean; activeCompanyId: string | null; vesselGrantCount: number; grantedBy: string | null; createdAt: string }
 export type MemberAccess = { membership: MemberSummary; individualPermissions: string[]; permissions: string[]; activeCompanyId: string | null
   vesselGrants: VesselGrant[]; editable: boolean; editBlockedReason: EditBlockedReason | null; history: GrantRevision[]; people: AccountPerson[] | null }
 export type Delegation = { id: string; delegatorMembershipId: string; delegateMembershipId: string; permissions: string[]; validFrom: string; validUntil: string
@@ -107,7 +111,7 @@ export function decodeCatalog(v: unknown): Catalog {
 
 const summaryKeys = ['id', 'accountId', 'status', 'statusReason', 'source', 'managedBy', 'bundles', 'permissionCount', 'tenantWideRead', 'tenantWideManage',
   'vesselGrantCount', 'administrator', 'self', 'statusChangedAt', 'version', 'accessRevision', 'grantRevision', 'invitationState', 'invitationExpiresAt',
-  'invitationSubjectExpected', 'invitationDeliveryState', 'displayName', 'nameState'] as const
+  'invitationSubjectExpected', 'invitationDeliveryState', 'displayName', 'nameState', 'loginEmail'] as const
 // A name is present exactly when the state says it is visible.
 const named = (displayName: unknown, nameState: unknown) => oneOf(nameState, nameStates) && (nameState === 'Visible' ? text(displayName, 300) : displayName === null)
 export function decodeSummary(v: unknown): MemberSummary {
@@ -116,7 +120,8 @@ export function decodeSummary(v: unknown): MemberSummary {
     !int(v.vesselGrantCount) || !bool(v.administrator) || !bool(v.self) || !time(v.statusChangedAt) || !int(v.version) || !int(v.accessRevision) ||
     !(v.grantRevision === null || int(v.grantRevision, 1)) || !(v.invitationState === null || oneOf(v.invitationState, invitationStates)) ||
     !(v.invitationExpiresAt === null || time(v.invitationExpiresAt)) || !bool(v.invitationSubjectExpected) ||
-    !(v.invitationDeliveryState === null || oneOf(v.invitationDeliveryState, deliveryStates)) || !named(v.displayName, v.nameState)) fail()
+    !(v.invitationDeliveryState === null || oneOf(v.invitationDeliveryState, deliveryStates)) || !named(v.displayName, v.nameState) ||
+    !(v.loginEmail === null || text(v.loginEmail, 320) && v.loginEmail.includes('@'))) fail()
   // An invitation belongs to an admin-provisioned membership only; an Invited membership always has its latest invitation.
   if ((v.invitationState === null) !== (v.invitationExpiresAt === null) || v.invitationState !== null && v.source !== 'AdminProvisioned' ||
     v.status === 'Invited' && (v.invitationState === null || v.administrator || v.source !== 'AdminProvisioned') ||
@@ -130,7 +135,8 @@ export function decodeSummary(v: unknown): MemberSummary {
     administrator: v.administrator, self: v.self, statusChangedAt: v.statusChangedAt, version: v.version, accessRevision: v.accessRevision,
     grantRevision: v.grantRevision as number | null, invitationState: v.invitationState as InvitationState | null,
     invitationExpiresAt: v.invitationExpiresAt as string | null, invitationSubjectExpected: v.invitationSubjectExpected,
-    invitationDeliveryState: v.invitationDeliveryState as DeliveryState | null, displayName: v.displayName as string | null, nameState: v.nameState as NameState }
+    invitationDeliveryState: v.invitationDeliveryState as DeliveryState | null, displayName: v.displayName as string | null, nameState: v.nameState as NameState,
+    loginEmail: v.loginEmail as string | null }
 }
 
 export function decodePage(v: unknown): MemberPage {
@@ -149,10 +155,10 @@ export function decodeAccess(v: unknown, id?: string): MemberAccess {
   const history = list(v.history, h => {
     if (!exact(h, ['revision', 'bundles', 'individualPermissions', 'permissionCount', 'tenantWideRead', 'tenantWideManage', 'activeCompanyId', 'vesselGrantCount',
       'grantedBy', 'createdAt']) || !int(h.revision, 1) || !int(h.permissionCount) || !bool(h.tenantWideRead) || !bool(h.tenantWideManage) ||
-      !(h.activeCompanyId === null || guid(h.activeCompanyId)) || !int(h.vesselGrantCount) || !guid(h.grantedBy) || !time(h.createdAt)) fail()
+      !(h.activeCompanyId === null || guid(h.activeCompanyId)) || !int(h.vesselGrantCount) || !(h.grantedBy === null || guid(h.grantedBy)) || !time(h.createdAt)) fail()
     return { revision: h.revision, bundles: strings(h.bundles, x => oneOf(x, bundleCodes), 16) as BundleCode[],
       individualPermissions: strings(h.individualPermissions, permission), permissionCount: h.permissionCount, tenantWideRead: h.tenantWideRead,
-      tenantWideManage: h.tenantWideManage, activeCompanyId: h.activeCompanyId as string | null, vesselGrantCount: h.vesselGrantCount, grantedBy: h.grantedBy,
+      tenantWideManage: h.tenantWideManage, activeCompanyId: h.activeCompanyId as string | null, vesselGrantCount: h.vesselGrantCount, grantedBy: h.grantedBy as string | null,
       createdAt: h.createdAt }
   }, 100)
   return { membership, individualPermissions: strings(v.individualPermissions, permission), permissions: strings(v.permissions, permission),

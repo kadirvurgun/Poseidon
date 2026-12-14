@@ -8,6 +8,14 @@ namespace Poseidon.Persistence.Tests;
 
 public sealed class MigrationRollbackTests
 {
+    // The list of rule kinds an intermediate step adds without checking the existing rows (rows of later kinds stay after a rollback).
+    private static string UncheckedRuleList(Migration migration)
+    {
+        Assert.DoesNotContain(migration.UpOperations, o => o is AddCheckConstraintOperation { Table: "CompanyRules" });
+        var sql = Assert.Single(migration.UpOperations.OfType<SqlOperation>(), o => o.Sql.Contains("ADD CONSTRAINT \"CK_CompanyRule_State\"", StringComparison.Ordinal)).Sql;
+        Assert.EndsWith("NOT VALID;", sql, StringComparison.Ordinal); return sql;
+    }
+
     // A rollback that drops a foreign key its own Up never created removes it from another module for good.
     [Fact]
     public void A_rollback_drops_only_foreign_keys_of_its_own_migration()
@@ -44,7 +52,10 @@ public sealed class MigrationRollbackTests
     public void The_joined_rule_kinds_are_complete_and_their_rollback_keeps_the_rows()
     {
         var migration = new Migrations.Wave10CompanyRuleKinds { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" };
-        var up = Assert.Single(migration.UpOperations.OfType<AddCheckConstraintOperation>(), o => o.Table == "CompanyRules").Sql; Assert.All(Poseidon.Domain.CompanyRulePolicy.Kinds, kind => Assert.Contains($"'{kind}'", up, StringComparison.Ordinal));
+        var up = UncheckedRuleList(migration); Assert.All(Poseidon.Domain.CompanyRulePolicy.Kinds, kind => Assert.Contains($"'{kind}'", up, StringComparison.Ordinal));
+        // The newest step checks the complete list against every row, so a rollback and the way up again keep the rules of later kinds.
+        var newest = new Migrations.SystemAdministratorSelfApproval { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" };
+        var check = Assert.Single(newest.UpOperations.OfType<AddCheckConstraintOperation>(), o => o.Table == "CompanyRules").Sql; Assert.All(Poseidon.Domain.CompanyRulePolicy.Kinds, kind => Assert.Contains($"'{kind}'", check, StringComparison.Ordinal));
         Assert.DoesNotContain(migration.DownOperations, o => o is AddCheckConstraintOperation or DeleteDataOperation);
         Assert.EndsWith("NOT VALID;", Assert.Single(migration.DownOperations.OfType<SqlOperation>(), o => o.Sql.Contains("CK_CompanyRule_State", StringComparison.Ordinal)).Sql);
         // Going back over either package keeps the rows of the other package's kinds too.
@@ -60,7 +71,7 @@ public sealed class MigrationRollbackTests
     public void The_drill_rule_joins_the_other_kinds_and_the_rollback_keeps_rules_and_receipts()
     {
         var migration = new Migrations.FieldsSafety { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" };
-        var up = Assert.Single(migration.UpOperations.OfType<AddCheckConstraintOperation>(), o => o.Table == "CompanyRules").Sql; Assert.Contains("'DRILL_INTERVAL_RULE'", up, StringComparison.Ordinal);
+        var up = UncheckedRuleList(migration); Assert.Contains("'DRILL_INTERVAL_RULE'", up, StringComparison.Ordinal);
         Assert.DoesNotContain(migration.DownOperations, o => o is AddCheckConstraintOperation or DeleteDataOperation);
         Assert.Equal(2, migration.DownOperations.OfType<SqlOperation>().Count(o => o.Sql.EndsWith("NOT VALID;", StringComparison.Ordinal)));
         Assert.Contains(migration.UpOperations.OfType<SqlOperation>(), o => o.Sql.Contains("OR TRUNCATE ON hse.\"SafetyRecordRevisions\"", StringComparison.Ordinal));
@@ -77,7 +88,7 @@ public sealed class MigrationRollbackTests
     public void The_tug_closure_rule_kind_is_added_and_its_rollback_keeps_the_rows()
     {
         var migration = new Migrations.FieldsTugCrew { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" };
-        var up = Assert.Single(migration.UpOperations.OfType<AddCheckConstraintOperation>(), o => o.Table == "CompanyRules").Sql; Assert.Contains("'TUG_JOB_CLOSURE_RULE'", up, StringComparison.Ordinal);
+        var up = UncheckedRuleList(migration); Assert.Contains("'TUG_JOB_CLOSURE_RULE'", up, StringComparison.Ordinal);
         foreach (var previous in new Migration[] { migration, new Migrations.Wave8CompanyRuleKinds { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" } })
         {
             Assert.DoesNotContain(previous.DownOperations, o => o is AddCheckConstraintOperation { Table: "CompanyRules" or "Jobs" or "JobRevisions" } or DeleteDataOperation);
@@ -99,8 +110,8 @@ public sealed class MigrationRollbackTests
         Assert.Contains("tug_job_closure_rollback_refused", Assert.IsType<SqlOperation>(migration.DownOperations[0]).Sql, StringComparison.Ordinal);
     }
 
-    // Both packages of wave 8 replaced the list of rule kinds and SHIP-RECORD-BOOKS added the record codes. Wave8CompanyRuleKinds adds its list
-    // unchecked, so going back and up again keeps the rows of later kinds; Wave9CompanyRuleKinds holds and checks every kind.
+    // Both packages of wave 8 replaced the list of rule kinds and SHIP-RECORD-BOOKS added the record codes. Every step up to wave 10 adds its list
+    // unchecked, so going back and up again keeps the rows of later kinds; SystemAdministratorSelfApproval checks the complete list.
     [Fact]
     public void The_record_book_rule_kinds_are_added_and_the_wave_8_list_is_unchecked()
     {
@@ -110,7 +121,8 @@ public sealed class MigrationRollbackTests
         Assert.DoesNotContain(wave8.DownOperations, o => o is AddCheckConstraintOperation or DeleteDataOperation);
         Assert.EndsWith("NOT VALID;", Assert.Single(wave8.DownOperations.OfType<SqlOperation>()).Sql);
         var books = new Migrations.ShipRecordBooks { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" };
-        var up = Assert.Single(books.UpOperations.OfType<AddCheckConstraintOperation>()).Sql; Assert.Contains("'RECORD_BOOK_CODES'", up, StringComparison.Ordinal); Assert.Contains("'LOADLINE_METHODS'", up, StringComparison.Ordinal);
+        Assert.DoesNotContain(books.UpOperations, o => o is AddCheckConstraintOperation { Table: "CompanyRules" });
+        var up = UncheckedRuleList(books); Assert.Contains("'RECORD_BOOK_CODES'", up, StringComparison.Ordinal); Assert.Contains("'LOADLINE_METHODS'", up, StringComparison.Ordinal);
         Assert.DoesNotContain(books.DownOperations, o => o is AddCheckConstraintOperation or DeleteDataOperation);
         var down = Assert.Single(books.DownOperations.OfType<SqlOperation>(), o => o.Sql.Contains("CK_CompanyRule_State", StringComparison.Ordinal)).Sql;
         Assert.EndsWith("NOT VALID;", down); Assert.DoesNotContain("RECORD_BOOK_CODES", down, StringComparison.Ordinal);

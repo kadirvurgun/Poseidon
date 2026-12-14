@@ -467,7 +467,7 @@ describe('access views', () => {
     const modules = ['today', 'fleet', 'operations', 'safety-permit', 'safety-risk', 'technical', 'personnel', 'compliance', 'dashboards', 'reports', 'settings']
     replies = { 'memberships/catalog': () => json(catalog), 'access/roles': () => json({ modules: modules.map(key => ({ key, levels: [] })), levels: ['None', 'View', 'Create', 'Approve', 'Manage'],
       roles: [], systemRoles: [{ code: 'master', roleId: me, levels: Object.fromEntries(modules.map(m => [m, m === 'safety-risk' ? 'Approve' : 'None'])), permissionCount: 3 }],
-      canDraft: false, canPublish: false, canAssign: false, actorId: me }) }
+      canDraft: false, canPublish: false, canAssign: false, actorId: me, authorMaxLevels: Object.fromEntries(modules.map(m => [m, 'Manage'])) }) }
     render(<AccessMatrixWorkspace/>)
     const table = await screen.findByTestId('role-access-grid')
     expect(within(table).getByRole('columnheader', { name: 'Safety – Risk and incidents' })).toBeInTheDocument()

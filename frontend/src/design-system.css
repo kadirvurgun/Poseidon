@@ -186,6 +186,11 @@
 :root {
   /* POSEIDON brand mark (same artwork as public/favicon.svg): fixed in every theme and mode. */
   --poseidon-mark-tile: #0B2236; --poseidon-mark-ink: #FFFFFF; --poseidon-mark-hull: #F2A900;
+  /* IDENTITY-LOCAL-01: third-party sign-in provider marks keep their published brand colours in every theme and mode. */
+  --brand-google-blue: #4285F4; --brand-google-green: #34A853; --brand-google-yellow: #FBBC05; --brand-google-red: #EA4335;
+  --brand-microsoft-red: #F25022; --brand-microsoft-green: #7FBA00; --brand-microsoft-blue: #00A4EF; --brand-microsoft-yellow: #FFB900;
+  /* Authenticator QR code: dark modules on a light quiet zone in every mode, so phone cameras read it in dark themes too. */
+  --qr-light: #ffffff; --qr-dark: #000000;
   --signin-hero-start: #0f1b2a;
   --signin-hero-mid: #0f1b2a;
   --signin-hero-end: #102236;

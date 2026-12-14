@@ -41,6 +41,24 @@ public sealed class PoseidonDbContext(
     public DbSet<TenantRole> TenantRoles => Set<TenantRole>();
     public DbSet<TenantRoleRevision> TenantRoleRevisions => Set<TenantRoleRevision>();
     public DbSet<TenantRoleAssignment> TenantRoleAssignments => Set<TenantRoleAssignment>();
+    // IDENTITY-LOCAL-01 built-in identity provider.
+    public DbSet<LocalCredential> LocalCredentials => Set<LocalCredential>();
+    public DbSet<PasswordHistoryEntry> PasswordHistory => Set<PasswordHistoryEntry>();
+    public DbSet<RecoveryCode> RecoveryCodes => Set<RecoveryCode>();
+    public DbSet<IdentityToken> IdentityTokens => Set<IdentityToken>();
+    public DbSet<UserSession> UserSessions => Set<UserSession>();
+    public DbSet<ImpersonationRecord> Impersonations => Set<ImpersonationRecord>();
+    public DbSet<IdentityProvider> IdentityProviders => Set<IdentityProvider>();
+    public DbSet<ExternalLogin> ExternalLogins => Set<ExternalLogin>();
+    public DbSet<IdentityPolicyRevision> IdentityPolicyRevisions => Set<IdentityPolicyRevision>();
+    public DbSet<AccountProfile> AccountProfiles => Set<AccountProfile>();
+    public DbSet<JobTitle> JobTitles => Set<JobTitle>();
+    public DbSet<UserGroup> UserGroups => Set<UserGroup>();
+    public DbSet<UserGroupMember> UserGroupMembers => Set<UserGroupMember>();
+    public DbSet<UserGroupRole> UserGroupRoles => Set<UserGroupRole>();
+    public DbSet<UserGroupPermission> UserGroupPermissions => Set<UserGroupPermission>();
+    public DbSet<IdentityMail> IdentityMails => Set<IdentityMail>();
+    public DbSet<PlatformSetting> PlatformSettings => Set<PlatformSetting>();
     public DbSet<VesselCertificate> VesselCertificates => Set<VesselCertificate>();
     public DbSet<VesselCertificateRevision> VesselCertificateRevisions => Set<VesselCertificateRevision>();
     public DbSet<CertificateRenewal> CertificateRenewals => Set<CertificateRenewal>();
@@ -461,6 +479,24 @@ public sealed class PoseidonDbContext(
         model.Entity<InvitationDelivery>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<TenantInvitationSettings>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         TenantRoleStorage.Configure(model);
+        LocalIdentityStorage.Configure(model);
+        model.Entity<LocalCredential>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<PasswordHistoryEntry>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<RecoveryCode>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<IdentityToken>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<UserSession>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<ImpersonationRecord>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<IdentityProvider>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<ExternalLogin>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<IdentityPolicyRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<AccountProfile>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<JobTitle>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<UserGroup>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<UserGroupMember>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<UserGroupRole>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<UserGroupPermission>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<IdentityMail>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<PlatformSetting>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<TenantRole>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<TenantRoleRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<TenantRoleAssignment>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
@@ -1278,6 +1314,7 @@ public sealed class PoseidonDbContext(
         ParameterStorage.Guard(changes);
         AccountMembershipStorage.Guard(changes);
         TenantRoleStorage.Guard(changes);
+        LocalIdentityStorage.Guard(changes);
         InvitationDeliveryStorage.Guard(changes);
         ControlledDocumentStorage.Guard(this, changes);
         if (string.IsNullOrWhiteSpace(actor.Id) || string.IsNullOrWhiteSpace(actor.Type) || string.IsNullOrWhiteSpace(actor.CorrelationId))

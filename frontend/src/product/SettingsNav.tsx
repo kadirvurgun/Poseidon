@@ -21,7 +21,8 @@ export type SettingsCategory = Readonly<{ id: 'access' | 'params' | 'process' | 
 const item = (id: string, href: string, title: Title, requires = id): SettingsItem => ({ id, href, requires, title })
 export const settingsCatalog: readonly SettingsCategory[] = [
   { id: 'access', icon: Users, items: [item('user-admin', '/app/user-admin', { pair: 'pairs.m_7c3d9a1e5b2f4a68' }), item('permission-matrix', '/app/permission-matrix', { pair: 'pairs.m_c0f1a2b3c4d5e604' }),
-    item('user-groups', '/app/user-groups', { copy: 'itemGroups' }, 'permission-matrix'), item('users-mfa', '/app/users-mfa', { copy: 'itemMfa' }, 'permission-matrix')] },
+    item('user-groups', '/app/user-groups', { copy: 'itemGroups' }, 'permission-matrix'), item('users-mfa', '/app/users-mfa', { copy: 'itemMfa' }, 'permission-matrix'),
+    item('identity-admin', '/app/identity-admin', { pair: 'pairs.m_1d0c1a0000000002' }), item('platform-admin', '/app/platform-admin', { pair: 'pairs.m_1d0c1a0000000003' })] },
   { id: 'params', icon: SlidersHorizontal, items: [item('tenant-configuration', '/app/tenant-configuration', { pair: 'pairs.m_54010c24e7a1b301' }),
     item('parameter-changes', '/app/tenant-configuration/changes', { copy: 'itemChanges' }, 'tenant-configuration'),
     item('company-rules', '/app/tenant-configuration/rules', { copy: 'itemRules' }, 'tenant-configuration'),

@@ -23,6 +23,8 @@ public sealed class TenantDefinition : ITenantEntity
     public Guid? ApprovedBy { get; set; }
     public DateTimeOffset? ApprovedAt { get; set; }
     public string? ApprovalReason { get; set; }
+    // SYSADMIN-02: true when the tenant's system administrator approved its own work (SystemAdministratorSelfApproval); set only with the approval.
+    public bool SelfApproved { get; set; }
     public DateTimeOffset? EffectiveFrom { get; set; }
     public DateTimeOffset? EffectiveTo { get; set; }
     public Guid? EndedBy { get; set; }
@@ -134,7 +136,8 @@ internal static class TenantConfigurationStorage
                 "(\"EndedBy\" IS NULL)=(\"EndedAt\" IS NULL) AND (\"EndedBy\" IS NULL)=(\"EndReason\" IS NULL) AND " +
                 "(\"State\" NOT IN ('PUBLISHED','SUPERSEDED') OR \"ApprovedBy\" IS NOT NULL) AND (\"State\"<>'DRAFT' OR \"ApprovedBy\" IS NULL) AND (\"State\" IN ('SUPERSEDED','WITHDRAWN'))=(\"EndedBy\" IS NOT NULL) AND " +
                 "(\"EffectiveTo\" IS NULL OR \"EffectiveTo\">=\"EffectiveFrom\") AND " +
-                "(\"ApprovedBy\" IS NULL OR position(\"ApprovedBy\"::text in \"AuthorsJson\")=0 AND \"ApprovedBy\"<>'00000000-0000-0000-0000-000000000000'::uuid)"));
+                "(\"ApprovedBy\" IS NULL OR (position(\"ApprovedBy\"::text in \"AuthorsJson\")=0 OR \"SelfApproved\") AND \"ApprovedBy\"<>'00000000-0000-0000-0000-000000000000'::uuid) AND " +
+                "(NOT \"SelfApproved\" OR \"ApprovedBy\" IS NOT NULL)"));
             b.HasKey(r => new { r.TenantId, r.Id }); b.Property(r => r.Version).IsRowVersion();
             b.HasOne<Tenant>().WithMany().HasForeignKey(r => r.TenantId).OnDelete(DeleteBehavior.Restrict);
             b.HasIndex(r => new { r.TenantId, r.Kind, r.Code, r.Revision }).IsUnique();
@@ -208,7 +211,7 @@ internal static class TenantConfigurationStorage
     private static string[] Allowed(string before, string after) => (before, after) switch
     {
         ("DRAFT", "DRAFT") => ["ContentJson", "Hash", "AuthorsJson", "ActorId", "SavedAt", "Provenance"],
-        ("DRAFT", "PUBLISHED") => ["State", "ApprovedBy", "ApprovedAt", "ApprovalReason", "EffectiveFrom"],
+        ("DRAFT", "PUBLISHED") => ["State", "ApprovedBy", "ApprovedAt", "ApprovalReason", "EffectiveFrom", "SelfApproved"],
         ("DRAFT", "WITHDRAWN") => ["State", "EndedBy", "EndedAt", "EndReason"],
         ("PUBLISHED", "SUPERSEDED") => ["State", "EndedBy", "EndedAt", "EndReason", "EffectiveTo"],
         _ => []

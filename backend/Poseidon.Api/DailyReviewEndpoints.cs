@@ -39,7 +39,7 @@ public static class DailyReviewEndpoints
     private static TrustedActor? Actor(HttpContext h)=>h.RequestServices.GetRequiredService<ActorResolver>().Resolve(h.User);
     internal static DailyReviewAuthority[] Authorities(HttpContext h,TrustedActor? actor,Guid vessel,string kind,Guid? record=null) {
         if(actor==null || !DailyOperationsEndpoints.CanWrite(actor,kind,vessel) || !actor.Permissions.Contains("daily."+kind.ToLowerInvariant()+".review"))return [];
-        var members=h.RequestServices.GetRequiredService<FederationSettings>().Memberships.Where(m=>m.ActorId==actor.Id && m.TenantId==actor.TenantId).ToArray();
+        var members=h.RequestServices.GetRequiredService<FederationSettings>().Appointees().Where(m=>m.ActorId==actor.Id && m.TenantId==actor.TenantId).ToArray();
         if(members.Length!=1 || members[0].ActorKind!="Human")return [];
         var now=h.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow();var grants=members[0].DailyReviewAuthorities??[];
         if(grants.Length>256)return [];

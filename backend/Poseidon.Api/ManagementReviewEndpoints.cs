@@ -99,8 +99,8 @@ public static class ManagementReviewEndpoints
     private static IQueryable<ManagementReview> Visible(PoseidonDbContext db, TrustedActor a) => a.ActiveCompanyId is { } company ? db.ManagementReviews.Where(r => r.CompanyId == company) : db.ManagementReviews;
     private static IQueryable<Company> Companies(PoseidonDbContext db, TrustedActor a) => a.ActiveCompanyId is { } company ? db.Companies.AsNoTracking().Where(c => c.Id == company) : db.Companies.AsNoTracking();
     // Accounts hold no name (52.02): a person is offered with the role bundles of the membership.
-    internal static ReviewPersonDto[] People(HttpContext h, Guid tenant) => [.. h.RequestServices.GetRequiredService<FederationSettings>().Memberships
-        .Where(m => m.TenantId == tenant && m.ActorKind == "Human" && ActorResolver.TrustedRoleContext(m.RoleReferences) != null).GroupBy(m => m.ActorId).Where(m => m.Count() == 1)
+    internal static ReviewPersonDto[] People(HttpContext h, Guid tenant) => [.. h.RequestServices.GetRequiredService<FederationSettings>().People(tenant)
+        .Where(m => m.ActorKind == "Human" && ActorResolver.TrustedRoleContext(m.RoleReferences) != null).GroupBy(m => m.ActorId).Where(m => m.Count() == 1)
         .Select(m => new ReviewPersonDto(m.Key, [.. MembershipRoleBundles.All.Where(b => m.Single().RoleReferences!.Contains(b.RoleId.ToString("D"), StringComparer.OrdinalIgnoreCase)).Select(b => b.Code)]))
         .OrderBy(p => string.Join(',', p.Roles), StringComparer.Ordinal).ThenBy(p => p.Id)];
     // Only the newest revision of the plan, the minutes and every decision key.

@@ -108,7 +108,11 @@ public sealed class DemoFixtureCommandPostgresTests : IAsyncLifetime
         await using (var edit = new PoseidonDbContext(SeedImporter.Options(connection), Guid.Empty, ActorContext.SeedImport(), administrativeImport: true))
         {
             var a = await edit.Companies.SingleAsync(c => c.Id == kept.Id, ct); a.LegalName = "Operator recorded name";
-            var b = await edit.Companies.SingleAsync(c => c.Id == inactive.Id, ct); b.LegalEntityStatus = "Inactive";
+            // Only an active company becomes inactive (Draft -> Active -> Inactive), so it holds every core field (CK_Company_LegalEntityActive).
+            // The operator's values differ from the fixture's, so a fixture that touched the company would show.
+            var b = await edit.Companies.SingleAsync(c => c.Id == inactive.Id, ct);
+            (b.LegalName, b.CountryCode, b.HrTimeZone, b.BaseLocale, b.EffectiveFrom) = ("Operator closed company", "GR", "Europe/Athens", "el-GR", new DateTimeOffset(2021, 1, 1, 0, 0, 0, TimeSpan.Zero));
+            b.LegalEntityStatus = "Inactive";
             await edit.SaveChangesAsync(ct);
         }
         await DemoFixtureCommand.RunAsync(connection, "Development", seed, ct);
@@ -116,7 +120,8 @@ public sealed class DemoFixtureCommandPostgresTests : IAsyncLifetime
         var first = await read.Companies.SingleAsync(c => c.Id == kept.Id, ct);
         Assert.Equal(("Operator recorded name", "Active", "TR"), (first.LegalName, first.LegalEntityStatus, first.CountryCode));
         var second = await read.Companies.SingleAsync(c => c.Id == inactive.Id, ct);
-        Assert.Equal(("Inactive", (string?)null), (second.LegalEntityStatus, second.LegalName));
+        Assert.Equal(("Inactive", "Operator closed company", "GR", "Europe/Athens", "el-GR"), (second.LegalEntityStatus, second.LegalName, second.CountryCode, second.HrTimeZone, second.BaseLocale));
+        Assert.DoesNotContain(await read.LegalEntityFieldRevisions.ToArrayAsync(ct), r => r.LegalEntityId == inactive.Id);
         Assert.DoesNotContain(await read.LegalEntityFieldRevisions.ToArrayAsync(ct), r => r.LegalEntityId == kept.Id && r.Field == "LegalName");
     }
 }

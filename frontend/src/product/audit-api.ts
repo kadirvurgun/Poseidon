@@ -148,6 +148,9 @@ const auditCapabilities = new Set([
   // UAT2 T37: codes the server added later (crew welfare, PTW, emergency, operations records...). A full UAT role records
   // them all, and one missing code made every record of that user unreadable. audit-capabilities-sync.test.ts keeps this in step.
   'crew.rotation.apply', 'crew.welfare.read', 'crew.welfare.verify', 'crew.welfare.write', 'cyber.ot.authorize', 'departure.context.verify', 'departure.context.write', 'env.book.acceptance.verify', 'hse.emergency.approve', 'hse.emergency.dpa.acknowledge', 'hse.emergency.read', 'hse.emergency.support', 'hse.emergency.write', 'hse.ptw.approve', 'hse.ptw.close', 'hse.simops.create', 'hse.simops.update', 'hse.simops.submit', 'hse.simops.revise', 'hse.simops.withdraw', 'hse.simops.review.approve', 'hse.simops.review.return', 'hse.simops.review.reject', 'hse.ptw.gas.record', 'hse.ptw.isolation.verify', 'hse.ptw.read', 'hse.ptw.write', 'operations.record.read', 'operations.record.verify', 'operations.record.write', 'tug.job.closure.verify',
+  // IDENTITY-LOCAL-01: built-in identity, group/title and platform tenancy administration codes.
+  'identity.account.read', 'identity.account.manage', 'identity.session.manage', 'identity.policy.read', 'identity.policy.manage', 'identity.policy.approve',
+  'identity.provider.manage', 'identity.impersonate', 'identity.group.read', 'identity.group.manage', 'identity.title.manage', 'platform.tenant.read', 'platform.tenant.manage',
 ])
 /** Closed server permission vocabulary (read-only view for tests and diagnostics). */
 export const knownAuditCapabilities: ReadonlySet<string> = auditCapabilities

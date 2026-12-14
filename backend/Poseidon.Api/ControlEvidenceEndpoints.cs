@@ -127,9 +127,9 @@ public static class ControlEvidenceEndpoints
     private static Membership[] Eligible(HttpContext h, Vessel vessel)
     {
         var settings = h.RequestServices.GetRequiredService<FederationSettings>();
-        return settings.Memberships.Where(m => m.Issuer == settings.Issuer && !string.IsNullOrWhiteSpace(m.Subject) &&
-            settings.Memberships.Count(x => x.Issuer == m.Issuer && x.Subject == m.Subject) == 1 &&
-            m.TenantId == Actor(h).TenantId && m.ActorId != Guid.Empty && ActorResolver.TrustedRoleContext(m.RoleReferences) != null &&
+        // TenantPeople: operator memberships and screen-managed people of the tenant, with the same filters.
+        return settings.People(Actor(h).TenantId).Where(m => TenantPeople.TrustedIdentity(settings, m) &&
+            m.ActorId != Guid.Empty && ActorResolver.TrustedRoleContext(m.RoleReferences) != null &&
             m.Permissions.Contains("control.owner.eligible") && m.Permissions.Contains("directory.read") &&
             (m.TenantWideManage || m.TenantWideRead || (m.VesselGrants ?? []).Any(g => g.VesselId == vessel.Id)) &&
             (vessel.Kind == VesselKind.Tug ? m.Permissions.Contains("mode.tug") : !m.Permissions.Contains("mode.tug") || m.Permissions.Contains("mode.cross")))

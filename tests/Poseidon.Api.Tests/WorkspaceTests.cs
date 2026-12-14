@@ -25,9 +25,11 @@ public sealed partial class DirectoryWorkspaceTests
         string[] screens = ["my-vessel", "vessel-type-hub", "tanker-workspace", "oil-tanker-workspace", "chemical-tanker-workspace", "gas-tanker-workspace", "bulk-workspace", "container-workspace", "special-ship-profile"];
         // Wave 10 config-reports: the report designer has the predicate of GET /api/v1/reporting/definitions (any vessel reader); its only
         // source here is the fleet inventory of the granted vessel, and every result keeps the reader's own scope.
-        Assert.Equal(["today", "fleet", "report-builder", .. screens], workspace.Destinations.Select(x => x.Key).ToArray());
+        // IDENTITY-LOCAL-01 WP-D: "account" is the caller's own self-service page (GET /api/v1/account/* needs only a signed-in actor);
+        // identity-admin and platform-admin stay hidden without an identity.* / platform.tenant.* grant.
+        Assert.Equal(["today", "fleet", "report-builder", "account", .. screens], workspace.Destinations.Select(x => x.Key).ToArray());
         var page = (await client.GetFromJsonAsync<PageDto<SearchItemDto>>("/api/v1/workspace/search", Ct))!;
-        Assert.Equal(["today", "fleet", "report-builder", .. screens, SeedVessel.Id.ToString()], page.Items.Select(x => x.Key).ToArray());
+        Assert.Equal(["today", "fleet", "report-builder", "account", .. screens, SeedVessel.Id.ToString()], page.Items.Select(x => x.Key).ToArray());
         Assert.False(page.HasMore);
         // DEV-022: a client tenant selector is rejected (400), never honoured or silently ignored
         // (65.03 paragraph 170: the client cannot add unknown filter fields; 54.02 paragraph 13347: unknown filter 400).

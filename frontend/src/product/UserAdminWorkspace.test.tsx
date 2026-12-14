@@ -26,7 +26,7 @@ const catalog = (patch: Record<string, unknown> = {}) => ({
 const summary = (patch: Record<string, unknown> = {}) => ({ id: memberId, accountId, status: 'Active', statusReason: 'AdminProvisioning', source: 'AdminProvisioned',
   managedBy: 'Database', bundles: ['read-only'], permissionCount: 2, tenantWideRead: false, tenantWideManage: false, vesselGrantCount: 1, administrator: false, self: false,
   statusChangedAt: at, version: 7, accessRevision: 0, grantRevision: 1, invitationState: null, invitationExpiresAt: null, invitationSubjectExpected: false,
-  invitationDeliveryState: null, displayName: null, nameState: 'Restricted', ...patch })
+  invitationDeliveryState: null, displayName: null, nameState: 'Restricted', loginEmail: null, ...patch })
 const access = (patch: Record<string, unknown> = {}, member: Record<string, unknown> = {}) => ({ membership: summary(member), individualPermissions: [],
   permissions: ['crew.read', 'directory.read'], activeCompanyId: null, vesselGrants: [{ vesselId, canEdit: false }], editable: true, editBlockedReason: null,
   history: [{ revision: 1, bundles: ['read-only'], individualPermissions: [], permissionCount: 2, tenantWideRead: false, tenantWideManage: false, activeCompanyId: null,
@@ -400,4 +400,46 @@ it('shows members by name in the grid and opens one in the side panel with named
   expect(within(panel).getByRole('heading', { name: 'Synthetic Person' })).toBeTruthy()
   expect(panel.querySelector(`[data-granted-by="${grantorAccount}"]`)?.textContent).toBe('Person with hidden name')
   expect(screen.getByRole('region', { name: 'Members' })).toBeTruthy() // the grid stays beside the panel
+})
+
+// IDENTITY-ADOPT (PO 13.12.2026): nobody is invisible. A configuration-managed member is listed with the operator badge, an
+// account without a linked person reads by its sign-in e-mail, and a grant written by the operator command names no account.
+it('lists configuration-managed members with the operator badge and names accounts by their sign-in e-mail', async () => {
+  const user = userEvent.setup()
+  const configured = '99999999-9999-4999-8999-999999999999'
+  fetcher.mockImplementation(async (url: string) => {
+    if (url.endsWith('auth/session')) return json({ authenticated: true, canRead: true, actorId, tenantId, csrfToken: 'synthetic-only' })
+    if (url.includes('/workspace')) return json({ destinations: [], canSearch: false, canWriteRegulatory: false })
+    if (url.endsWith('memberships/invitation-settings')) return json(settingsReply)
+    if (url.endsWith('memberships/catalog')) return json(catalog())
+    if (url.includes('memberships/access?')) return json({ items: [summary({ nameState: 'NotLinked', loginEmail: 'adopted.admin@uat.invalid' }),
+      summary({ id: configured, accountId: '88888888-8888-4888-8888-888888888888', source: 'ConfigurationImport', statusReason: 'ConfigurationImport',
+        managedBy: 'Configuration', bundles: [], grantRevision: null, nameState: 'NotLinked', loginEmail: 'approver.onay@uat.invalid' })],
+      offset: 0, limit: 25, hasMore: false, total: 2 })
+    if (url.endsWith(`memberships/${memberId}/access`)) return json(access({ history: [{ revision: 1, bundles: ['read-only'], individualPermissions: [], permissionCount: 2,
+      tenantWideRead: false, tenantWideManage: false, activeCompanyId: null, vesselGrantCount: 1, grantedBy: null, createdAt: at }] },
+      { nameState: 'NotLinked', loginEmail: 'adopted.admin@uat.invalid' }))
+    if (url.endsWith(`memberships/${memberId}/delegations`)) return json([])
+    return json({}, 404)
+  })
+  render(<UserAdminWorkspace/>)
+  const list = await screen.findByRole('region', { name: 'Members' })
+  expect(within(list).getByRole('button', { name: 'adopted.admin@uat.invalid' })).toBeTruthy()
+  expect(within(list).getByRole('button', { name: 'approver.onay@uat.invalid' })).toBeTruthy()
+  expect(within(list).queryByRole('button', { name: 'No linked person record' })).toBeNull()
+  expect(within(list).getByText('Operator configuration').getAttribute('data-managed')).toBe('Configuration')
+  expect(within(list).getByText('Managed here').getAttribute('data-managed')).toBe('Database')
+  await user.click(within(list).getByRole('button', { name: 'adopted.admin@uat.invalid' }))
+  const panel = await screen.findByTestId('user-admin-panel')
+  expect(panel.querySelector('[data-granted-by="operator"]')?.textContent).toBe('Operator command (adopted from configuration)')
+})
+
+it('decodes the sign-in e-mail strictly and a grant revision without a granting account', () => {
+  expect(decodeSummary(summary({ loginEmail: 'person@example.invalid' })).loginEmail).toBe('person@example.invalid')
+  expect(() => decodeSummary(summary({ loginEmail: '' }))).toThrow()
+  expect(() => decodeSummary(summary({ loginEmail: 'no-at-sign' }))).toThrow()
+  const withoutEmail: Record<string, unknown> = summary(); delete withoutEmail.loginEmail
+  expect(() => decodeSummary(withoutEmail)).toThrow()
+  expect(decodeAccess(access({ history: [{ ...access().history[0], grantedBy: null }] })).history[0].grantedBy).toBeNull()
+  expect(() => decodeAccess(access({ history: [{ ...access().history[0], grantedBy: 'system:operator-cli' }] }))).toThrow()
 })

@@ -1,11 +1,9 @@
 using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.Authentication.OpenIdConnect;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting.Internal;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Options;
 using Poseidon.Api;
 using Xunit;
 
@@ -13,36 +11,26 @@ namespace Poseidon.Api.Tests;
 
 public sealed class FoundationIdentitySecretTests
 {
+    // IDENTITY-LOCAL-01: no OIDC handler is registered any more; the operator secret reference still keys the invitation
+    // identity reference/fingerprint, so its resolution guards are kept.
     [Theory]
     [InlineData("Production")]
     [InlineData("Staging")]
-    public void Registered_oidc_options_use_only_the_explicit_operator_reference_and_keep_protocol_guards(string environment)
+    public void Registered_secret_uses_only_the_explicit_operator_reference(string environment)
     {
         using var secret = new SyntheticReference();
         var first = string.Concat("synthetic", "-registered-first-value");
         secret.Set(first);
         var configuration = Configuration(secret.Reference);
         using var provider = Register(configuration, environment).BuildServiceProvider();
-        var options = provider.GetRequiredService<IOptionsMonitor<OpenIdConnectOptions>>().Get(FoundationIdentity.Oidc);
-        Assert.Equal(first, options.ClientSecret);
         Assert.Equal(first, provider.GetRequiredService<FederationSettings>().ClientSecret);
-        Assert.True(options.UsePkce);
-        Assert.True(options.RequireHttpsMetadata);
-        Assert.False(options.SaveTokens);
-        Assert.False(options.MapInboundClaims);
-        Assert.True(options.TokenValidationParameters.ValidateIssuer);
-        Assert.True(options.TokenValidationParameters.ValidateAudience);
-        Assert.True(options.TokenValidationParameters.ValidateLifetime);
-        Assert.True(options.TokenValidationParameters.RequireExpirationTime);
-        Assert.True(options.TokenValidationParameters.RequireSignedTokens);
-        Assert.True(options.TokenValidationParameters.ValidateIssuerSigningKey);
 
-        // OIDC options are a startup snapshot; a deliberate new registration consumes an operator rotation.
+        // A startup snapshot; a deliberate new registration consumes an operator rotation.
         var replacement = string.Concat("synthetic", "-registered-replacement-value");
         secret.Set(replacement);
-        Assert.Equal(first, options.ClientSecret);
+        Assert.Equal(first, provider.GetRequiredService<FederationSettings>().ClientSecret);
         using var rotated = Register(configuration, environment).BuildServiceProvider();
-        Assert.Equal(replacement, rotated.GetRequiredService<IOptionsMonitor<OpenIdConnectOptions>>().Get(FoundationIdentity.Oidc).ClientSecret);
+        Assert.Equal(replacement, rotated.GetRequiredService<FederationSettings>().ClientSecret);
         secret.Set(null);
         var error = Assert.Throws<InvalidOperationException>(() => Register(configuration, environment));
         Assert.Equal("Required operator secret is unavailable.", error.Message);
@@ -71,19 +59,19 @@ public sealed class FoundationIdentitySecretTests
     {
         var synthetic = string.Concat("synthetic", "-fixture-client-value");
         using var provider = Register(Configuration(literal: synthetic), environment).BuildServiceProvider();
-        Assert.Equal(synthetic, provider.GetRequiredService<IOptionsMonitor<OpenIdConnectOptions>>().Get(FoundationIdentity.Oidc).ClientSecret);
+        Assert.Equal(synthetic, provider.GetRequiredService<FederationSettings>().ClientSecret);
     }
 
     [Fact]
-    public async Task Public_client_registration_keeps_code_pkce_without_a_secret_and_unconfigured_identity_has_no_oidc_scheme()
+    public async Task Legacy_oidc_keys_register_no_external_scheme()
     {
-        using var provider = Register(Configuration(), "Production").BuildServiceProvider();
-        var options = provider.GetRequiredService<IOptionsMonitor<OpenIdConnectOptions>>().Get(FoundationIdentity.Oidc);
-        Assert.Null(options.ClientSecret);
-        Assert.Equal("code", options.ResponseType);
-        Assert.True(options.UsePkce);
-        using var unconfigured = Register(Configuration(configured: false), "Production").BuildServiceProvider();
-        Assert.Null(await unconfigured.GetRequiredService<IAuthenticationSchemeProvider>().GetSchemeAsync(FoundationIdentity.Oidc));
+        foreach (var configured in new[] { true, false })
+        {
+            using var provider = Register(Configuration(configured: configured), "Production").BuildServiceProvider();
+            Assert.Null(provider.GetRequiredService<FederationSettings>().ClientSecret);
+            var schemes = await provider.GetRequiredService<IAuthenticationSchemeProvider>().GetAllSchemesAsync();
+            Assert.Equal([FoundationIdentity.Cookie], schemes.Select(s => s.Name).ToArray());
+        }
     }
 
     [Theory]
@@ -129,6 +117,35 @@ public sealed class FoundationIdentitySecretTests
         Assert.Equal("fictional_appointment_not_allowed", error.Message);
         foreach (var synthetic in new[] { "Staging", "Development", "Test" }) Assert.NotEmpty(Register(configuration, synthetic));
         Assert.NotEmpty(Register(Appointed(list, duty, "synthetic-appointment-letter-1"), environment));
+    }
+
+    // IDENTITY-ADOPT follow-up: the appointments overlay of an adopted approval user is guarded like an operator membership, and it
+    // can carry duty data only (any grant member does not bind, so the start stops instead of honouring it).
+    [Fact]
+    public void An_appointments_overlay_is_guarded_at_start()
+    {
+        var fictional = Overlay("KURGUSAL UAT gorevlendirmesi");
+        Assert.Equal("fictional_appointment_not_allowed", Assert.Throws<InvalidOperationException>(() => Register(fictional, "Production")).Message);
+        Assert.NotEmpty(Register(fictional, "Staging"));
+        Assert.NotEmpty(Register(Overlay("synthetic-appointment-letter-1"), "Production"));
+        foreach (var (key, value) in new[] { ("Permissions:0", "directory.read"), ("TenantWideManage", "true"), ("SystemAdministrator", "true"),
+                     ("RoleReferences:0", "00000000-0000-0000-0000-000000000001"), ("ActiveCompanyId", "00000000-0000-0000-0000-000000000001"),
+                     ("VesselGrants:0:VesselId", "00000000-0000-0000-0000-000000000001") })
+            Assert.ThrowsAny<InvalidOperationException>(() => Register(Overlay("synthetic-appointment-letter-1", (key, value)), "Staging"));
+        Assert.Equal("appointment_overlay_not_human",
+            Assert.Throws<InvalidOperationException>(() => Register(Overlay("synthetic-appointment-letter-1", ("ActorKind", "Service")), "Staging")).Message);
+    }
+
+    private static IConfiguration Overlay(string source, params (string Key, string Value)[] extra)
+    {
+        const string id = "00000000-0000-0000-0000-0000000000a1", one = "00000000-0000-0000-0000-000000000001";
+        var values = new Dictionary<string, string?> { ["Issuer"] = "urn:poseidon:local", ["Subject"] = id, ["ActorId"] = id, ["TenantId"] = one, ["ActorKind"] = "Human",
+            ["DepartureAuthorities:0:Id"] = one, ["DepartureAuthorities:0:VesselId"] = one, ["DepartureAuthorities:0:RoleId"] = one,
+            ["DepartureAuthorities:0:Duty"] = "Master", ["DepartureAuthorities:0:AppointmentSource"] = source,
+            ["DepartureAuthorities:0:ValidFrom"] = "2026-12-01T00:00:00+00:00", ["DepartureAuthorities:0:ValidUntil"] = "2027-06-01T00:00:00+00:00" };
+        foreach (var (key, value) in extra) values[key] = value;
+        return new ConfigurationBuilder().AddConfiguration(Configuration())
+            .AddInMemoryCollection(values.ToDictionary(x => $"Authentication:Oidc:AppointmentOverlays:0:{x.Key}", x => x.Value)).Build();
     }
 
     private static IConfiguration Appointed(string list, string? duty, string source)

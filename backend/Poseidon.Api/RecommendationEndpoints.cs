@@ -65,8 +65,8 @@ public static class RecommendationEndpoints
         var settings = h.RequestServices.GetRequiredService<FederationSettings>();
         return [.. ManagementReviewEndpoints.People(h, tenant).Where(p => !authors.Contains(p.Id)).Where(p =>
         {
-            var m = settings.Memberships.Single(x => x.TenantId == tenant && x.ActorId == p.Id);
-            var actor = new TrustedActor(m.ActorId, m.TenantId, ActorResolver.TrustedPermissions(m.Permissions), m.TenantWideRead, m.TenantWideManage, m.VesselGrants ?? []) { RoleContext = ActorResolver.TrustedRoleContext(m.RoleReferences) };
+            var m = settings.People(tenant).Single(x => x.ActorId == p.Id);
+            var actor = new TrustedActor(m.ActorId, m.TenantId, ActorResolver.ConfiguredPermissions(m), m.TenantWideRead, m.TenantWideManage, m.VesselGrants ?? []) { RoleContext = ActorResolver.TrustedRoleContext(m.RoleReferences) };
             return CanWrite(actor) && actor.CanAccessKind(vessel.Kind) && (actor.TenantWideRead || actor.TenantWideManage || actor.VesselGrants.Any(g => g.VesselId == vessel.Id)) && (!report || ServiceReportEndpoints.CanRead(actor));
         })];
     }

@@ -37,7 +37,7 @@ case "$cmd" in
   logs) echo "LEAK" ;;
   ps) if [[ "$1" == -q ]]; then if [[ -f "$S/running-$2" ]]; then echo "$2"; fi; elif [[ "$*" == *format* ]]; then echo "api exited  139"; else echo "LEAK"; fi ;;
   up)
-    if [[ "$*" == *"--force-recreate --no-deps keycloak"* ]]; then [[ ! -f "$S/fail-keycloak-$POSEIDON_TAG" ]]; exit; fi
+    if [[ "$*" == *"--force-recreate --no-deps mailpit"* ]]; then [[ ! -f "$S/fail-mailpit-$POSEIDON_TAG" ]]; exit; fi
     if [[ " $* " == *" api "* ]]; then
       echo "registry/poseidon-api:$POSEIDON_TAG" > "$S/running-api"
       echo "registry/poseidon-web:$POSEIDON_TAG" > "$S/running-web"
@@ -107,9 +107,13 @@ class HostTest(unittest.TestCase):
     def files(self, base: Path, mark: str):
         for name in ('deploy.sh', 'backup.sh', 'restore.sh'):
             self.write(base / name, (UAT / name).read_text(encoding='utf-8') + f'# {mark}\n')
-        for name in ('compose.uat.yaml', 'manage.py', 'capabilities.json', 'postgres-init/10-keycloak.sh', 'clamav/clamd.conf',
-                     'keycloak/themes/poseidon/login/theme.properties', f'keycloak/themes/poseidon/login/only-{mark}.css'):
+        for name in ('manage.py', 'capabilities.json', 'clamav/clamd.conf', f'clamav/only-{mark}.conf'):
             self.write(base / name, mark)
+        # The services deploy.sh looks for: the old set is from before IDENTITY-LOCAL-01 (Keycloak), the new one has Mailpit.
+        self.write(base / 'compose.uat.yaml', f'{mark}\nservices:\n  api:\n  clamav:\n' + ('  keycloak:\n' if mark == 'old' else '  mailpit:\n'))
+        if base == self.home and mark == 'old':
+            # Left by a version from before IDENTITY-LOCAL-01; a deploy never touches it (a rollback may still need it).
+            self.write(base / 'keycloak/themes/poseidon/login/theme.properties', 'legacy')
 
     def deployed(self):
         """A host with a healthy older version, and the upload of a newer one."""
@@ -140,11 +144,13 @@ class HostTest(unittest.TestCase):
 
     def assert_set(self, mark: str):
         other = 'old' if mark == 'new' else 'new'
-        for name in ('compose.uat.yaml', 'manage.py', 'capabilities.json', 'keycloak/themes/poseidon/login/theme.properties'):
+        for name in ('manage.py', 'capabilities.json', 'clamav/clamd.conf'):
             self.assertEqual(self.text(name), mark, name)
+        self.assertEqual(self.text('compose.uat.yaml').splitlines()[0], mark)
         self.assertTrue(self.text('deploy.sh').endswith('# ' + mark))
-        self.assertTrue((self.home / f'keycloak/themes/poseidon/login/only-{mark}.css').exists())
-        self.assertFalse((self.home / f'keycloak/themes/poseidon/login/only-{other}.css').exists())
+        self.assertTrue((self.home / f'clamav/only-{mark}.conf').exists())
+        self.assertFalse((self.home / f'clamav/only-{other}.conf').exists())
+        self.assertEqual(self.text('keycloak/themes/poseidon/login/theme.properties'), 'legacy')
         self.assertEqual(self.text('config/appsettings.Staging.json'), 'config of ' + mark)
         self.assertEqual(self.text('state/profiles.json'), 'profiles of ' + mark)
 
@@ -169,6 +175,12 @@ class DeployTests(HostTest):
         self.assertEqual(self.text('stub/api-config'), 'config of old', 'the old API must start with its own configuration')
         self.assertIn(OLD, self.text('stub/running-api'))
         self.assertEqual(self.text('deployed-tag'), OLD)
+        # The old set signs in through Keycloak: the rollback starts it again; it has no Mailpit, clamd follows its API.
+        calls = self.text('stub/calls').splitlines()
+        self.assertIn(f'{OLD} compose -f compose.uat.yaml up -d --remove-orphans postgres', calls)
+        self.assertIn(f'{OLD} compose -f compose.uat.yaml up -d --no-deps keycloak', calls)
+        self.assertIn(f'{OLD} compose -f compose.uat.yaml up -d --force-recreate --no-deps clamav', calls)
+        self.assertNotIn(f'{OLD} compose -f compose.uat.yaml up -d --force-recreate --no-deps mailpit', calls)
         # The public output names the file and the container states only.
         log = next((self.home / 'logs').glob('deploy-*.log'))
         self.assertIn(log.name, result.stdout)
@@ -201,18 +213,25 @@ class DeployTests(HostTest):
         self.assertTrue((self.home / 'state/seeded').exists())
         self.assertIn('--demo-fixtures', self.text('stub/calls'))
 
-    def test_evidence_file_storage_is_prepared_in_order_and_clamd_follows_the_api(self):
+    def test_evidence_file_storage_is_prepared_in_order_and_clamd_and_mailpit_follow_the_api(self):
         # PO-UAT2: secrets before any compose command, the bucket once s3 runs, clamd joined to the current API container.
+        # IDENTITY-LOCAL-01: the Mailpit login exists before compose runs; Mailpit joins the API container like clamd.
         self.deployed()
         self.assertEqual(self.deploy().returncode, 0)
         manage_calls = self.text('stub/manage').split(chr(10))
         steps = [c.split()[1] for c in manage_calls if c.strip()]
         self.assertLess(steps.index('files-secrets'), steps.index('render'))
+        self.assertLess(steps.index('mail-secrets'), steps.index('render'))
         self.assertLess(steps.index('render'), steps.index('storage'))
+        self.assertNotIn('branding', steps)
         calls = self.text('stub/calls')
-        self.assertIn('pull web api migrator s3 clamav', calls)
-        self.assertLess(calls.index('up -d s3'), calls.index('up -d --remove-orphans web api keycloak postgres s3 clamav'))
-        self.assertIn('--force-recreate --no-deps clamav', calls)
+        self.assertIn('pull web api migrator s3 clamav mailpit', calls)
+        start = calls.index('up -d --remove-orphans web api postgres s3 clamav mailpit')
+        self.assertLess(calls.index('up -d s3'), start)
+        self.assertLess(start, calls.index('--force-recreate --no-deps clamav'))
+        self.assertLess(start, calls.index('--force-recreate --no-deps mailpit'))
+        self.assertNotIn('keycloak', calls.replace('--no-deps keycloak', ''), 'the new set never names Keycloak')
+        self.assertNotIn(f'{NEW} compose -f compose.uat.yaml up -d --no-deps keycloak', calls)
 
     def test_a_new_seed_set_is_loaded_once_on_an_already_seeded_host(self):
         self.deployed()
@@ -225,12 +244,12 @@ class DeployTests(HostTest):
         self.assertEqual(self.deploy().returncode, 0)
         self.assertEqual(self.text('stub/calls').count('synthetic-fleet.json'), before)
 
-    def test_failed_keycloak_recreation_rolls_back(self):
+    def test_mailpit_that_cannot_join_the_api_rolls_back(self):
         self.deployed()
-        self.write(self.home / f'stub/fail-keycloak-{NEW}', '')
+        self.write(self.home / f'stub/fail-mailpit-{NEW}', '')
         result = self.deploy()
         self.assertEqual(result.returncode, 1, result.stdout)
-        self.assertIn('step=recreate keycloak', result.stdout)
+        self.assertIn('step=api namespace', result.stdout)
         self.assert_set('old')
 
     def test_a_live_process_without_a_working_database_is_not_healthy(self):
@@ -331,11 +350,13 @@ class BackupRestoreTests(HostTest):
     def dumps(self, pattern='*'):
         return sorted(p.name for p in (self.home / 'backups').glob(pattern))
 
-    def test_backup_publishes_both_files_only_when_both_are_complete(self):
+    def test_backup_publishes_only_the_poseidon_database_and_only_when_complete(self):
         self.deployed()
         self.assertEqual(self.run_script('backup.sh', 'manual').returncode, 0)
-        self.assertEqual(len(self.dumps('*-manual.dump')), 2)
-        self.write(self.home / 'stub/fail-dump-keycloak', '')
+        self.assertEqual(len(self.dumps('poseidon-*-manual.dump')), 1)
+        self.assertEqual(self.dumps('keycloak-*'), [])
+        self.assertNotIn('keycloak', self.text('stub/pg'))
+        self.write(self.home / 'stub/fail-dump-poseidon', '')
         result = self.run_script('backup.sh', 'broken')
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('backup FAILED', result.stderr)
@@ -376,6 +397,16 @@ class BackupRestoreTests(HostTest):
         self.write(self.home / 'backups/keycloak-1-manual.dump', 'DUMP keycloak\n')
         self.assertEqual(self.run_script('restore.sh', 'poseidon', 'backups/keycloak-1-manual.dump').returncode, 2)
         self.assertEqual(self.run_script('restore.sh', 'postgres', 'backups/keycloak-1-manual.dump').returncode, 2)
+        result = self.run_script('restore.sh', 'keycloak', 'backups/keycloak-1-manual.dump')
+        self.assertEqual(result.returncode, 2)
+        self.assertIn('not restored', result.stderr)
+        self.assertFalse((self.home / 'stub/pg').exists())
+
+    def test_an_older_backup_set_with_a_keycloak_dump_still_restores_poseidon(self):
+        self.write(self.home / 'backups/keycloak-1-manual.dump', 'DUMP keycloak\n')
+        result = self.restore()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn('keycloak', self.text('stub/pg'))
 
 
 def job(name: str) -> str:
@@ -418,8 +449,14 @@ class WorkflowTests(unittest.TestCase):
         self.assertNotRegex(upload, r'deploy@\$HOST:/opt|rm -rf')
         run = '/opt/poseidon-uat/incoming-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT'
         self.assertIn(f'dir="{run}"', upload)
-        for name in re.search(r'SET_FILES=\((.*?)\)', (UAT / 'deploy.sh').read_text(encoding='utf-8')).group(1).split():
+        deploy = (UAT / 'deploy.sh').read_text(encoding='utf-8')
+        for name in re.search(r'SET_FILES=\((.*?)\)', deploy).group(1).split():
             self.assertIn(name, upload)
+        for name in re.search(r'SET_DIRS=\((.*?)\)', deploy).group(1).split():
+            self.assertIn(f'infra/uat/{name}', upload)
+            self.assertTrue((UAT / name).is_dir(), name)
+        self.assertNotIn('keycloak', upload)
+        self.assertNotIn('postgres-init', upload)
         self.assertIn(f'bash {run}/deploy.sh', step(job('deploy'), 'Deploy'))
 
     def test_only_an_automatic_run_is_refused_for_an_older_commit_and_before_the_upload(self):
@@ -431,13 +468,27 @@ class WorkflowTests(unittest.TestCase):
 
 
 class CaddyTests(unittest.TestCase):
-    def test_only_the_realm_and_the_theme_files_of_keycloak_are_public(self):
+    def test_no_keycloak_path_and_the_mailbox_behind_its_own_login(self):
         text = re.sub(r'(?m)^\s*#.*\n', '', (UAT / 'caddy/Caddyfile').read_text(encoding='utf-8'))
         self.assertNotIn('trusted_proxies', text)
-        self.assertEqual(text.count('reverse_proxy keycloak:8080'), 1)
-        block = text[text.index('handle /auth/* {'):text.index('@api path')]
-        self.assertRegex(block, r'@app path /auth/realms/poseidon/\* /auth/resources/\*\n\s*handle @app \{\n\s*reverse_proxy keycloak:8080\n\s*\}\n'
-                                r'\s*handle \{\n\s*respond 404')
+        self.assertNotIn('keycloak', text)
+        self.assertNotIn('/auth', text)
+        self.assertNotIn('oidc', text)
+        self.assertIn('@api path /api/* /health/live\n', text)
+        self.assertRegex(text, r'handle /mail/\* \{\n\s*header X-Frame-Options "SAMEORIGIN"\n\s*reverse_proxy api:8025\n\s*\}')
+        self.assertLess(text.index('handle /mail/*'), text.index('root * /srv/poseidon'))
+
+
+class ComposeTests(unittest.TestCase):
+    def test_no_keycloak_service_secret_or_init_script(self):
+        compose = (UAT / 'compose.uat.yaml').read_text(encoding='utf-8')
+        body = re.sub(r'(?m)^\s*#.*\n', '', compose)
+        self.assertNotIn('keycloak', body.lower())
+        self.assertNotIn('postgres-init', body)
+        self.assertFalse((UAT / 'keycloak').exists())
+        self.assertFalse((UAT / 'postgres-init').exists())
+        self.assertIn('mailpit-data:/data', body)
+        self.assertIn('  mailpit-data:\n', body)
 
 
 class ReleaseGateTests(unittest.TestCase):

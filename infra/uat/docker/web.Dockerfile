@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-# POSEIDON UAT web edge: Caddy (automatic TLS) serving the built SPA and proxying the API/Keycloak.
+# POSEIDON UAT web edge: Caddy (automatic TLS) serving the built SPA and proxying the API and the Mailpit UI.
 # Build context: repository root.
 #   docker build -f infra/uat/docker/web.Dockerfile -t poseidon-web .
 FROM node:26.13.0-bookworm-slim AS build

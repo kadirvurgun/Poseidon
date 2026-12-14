@@ -52,7 +52,7 @@ public sealed partial class DirectoryWorkspaceTests
 
     private static object InviteByEmail(string? email) => new
     {
-        issuer = MemberIssuer, subject = (string?)null, bundles = new[] { "read-only" }, permissions = Array.Empty<string>(), tenantWideRead = true,
+        bundles = new[] { "read-only" }, permissions = Array.Empty<string>(), tenantWideRead = true,
         tenantWideManage = false, vesselGrants = Array.Empty<object>(), deliveryEmail = email
     };
 
@@ -186,8 +186,7 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Null(plain.Membership.Membership.InvitationDeliveryState);
         Assert.Empty(await Deliveries(plain.Membership.Membership.Id));
         // The token from the not-configured invitation is accepted normally (copy-link flow).
-        using var holder = await Invitee(host, "email-fallback-holder");
-        using var accept = await Post(holder, "invitations/accept", new { token = issued.InvitationToken });
+        using var accept = await LocalAccept(host, issued.InvitationToken);
         Assert.Equal(HttpStatusCode.OK, accept.StatusCode);
         // Invalid recipient: field error, nothing written.
         using var bad = await Post(admin, "memberships", InviteByEmail("Name <invitee@example.invalid>"));
@@ -331,8 +330,7 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal(("NOT_CONFIGURED", "not_configured", (string?)null), (row.State, row.LastErrorCode, row.ProtectedPayload));
         Assert.Empty(mailer.Sent);
         // The copy link from the response still works.
-        using var holder = await Invitee(host, "swept-holder");
-        using var accept = await Post(holder, "invitations/accept", new { token = issued.InvitationToken });
+        using var accept = await LocalAccept(host, issued.InvitationToken);
         Assert.Equal(HttpStatusCode.OK, accept.StatusCode);
     }
 
@@ -346,8 +344,7 @@ public sealed partial class DirectoryWorkspaceTests
         await using var host = DeliveryHost(mailer);
         using var admin = await Member(host, "synthetic");
         var issued = await Invited(admin, InviteByEmail(InviteeEmail));
-        using var holder = await Invitee(host, "early-holder");
-        using (var accept = await Post(holder, "invitations/accept", new { token = issued.InvitationToken }))
+        using (var accept = await LocalAccept(host, issued.InvitationToken))
             Assert.Equal(HttpStatusCode.OK, accept.StatusCode);
         var row = Assert.Single(await Deliveries(issued.Membership.Membership.Id));
         Assert.Equal(("CANCELLED", "invitation_closed", (string?)null), (row.State, row.LastErrorCode, row.ProtectedPayload));
@@ -379,8 +376,7 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal("QUEUED", rows[1].State);
         // The message that left during the race carries the superseded (now unusable) token.
         Assert.Contains(Uri.EscapeDataString(first.InvitationToken!), Assert.Single(mailer.Sent).Link);
-        using var holder = await Invitee(host, "race-holder");
-        using var stale = await Post(holder, "invitations/accept", new { token = first.InvitationToken });
+        using var stale = await LocalAccept(host, first.InvitationToken);
         await AssertNeutral(stale);
     }
 }

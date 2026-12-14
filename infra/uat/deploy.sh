@@ -4,7 +4,7 @@
 # The workflow uploads the deploy files of the new build to a directory of its own, never over the live ones; the script
 # installs the directory it was started from when its name begins with 'incoming'.
 # Steps: take the lock -> keep a copy of the live files -> install the upload -> pull exact images -> render config ->
-# file secrets + crew key -> pre-migration backup -> migrate (forward-only) -> first-run synthetic seed -> file storage -> start -> health check.
+# file secrets + crew key + mail login -> pre-migration backup -> migrate (forward-only) -> first-run synthetic seed -> file storage -> start -> health check.
 # Any failure puts the old files and the previous images back and checks their health again.
 # The database is NOT rolled back: it stays at the new schema (restore.sh, runbook).
 # Exit: 0 deployed | 1 failed, previous version is running and healthy
@@ -39,7 +39,9 @@ HEALTH_LIMIT="${UAT_HEALTH_LIMIT:-240}"   # seconds until the outside checks mus
 HEALTH_PAUSE="${UAT_HEALTH_PAUSE:-5}"
 
 SET_FILES=(compose.uat.yaml deploy.sh backup.sh restore.sh manage.py capabilities.json)
-SET_DIRS=(postgres-init keycloak/themes clamav)
+# IDENTITY-LOCAL-01: no Keycloak (theme, realm) and no postgres-init any more. Their old copies stay on the host untouched,
+# so a rollback to a version from before can still start its Keycloak.
+SET_DIRS=(clamav)
 # Written by 'manage.py render'. They belong to the same set: an older manage.py must get its own files back.
 RENDERED=(config/appsettings.Staging.json state/profiles.json)
 
@@ -61,7 +63,6 @@ sync_dir() {
     [[ -e "$1/$f" ]] || rm -f "$2/$f"
   done < <(cd "$2" && find . -type f -print0)
 }
-theme_hash() { find keycloak/themes -type f -print0 2>/dev/null | sort -z | xargs -0 sha256sum 2>/dev/null | sha256sum | cut -c1-16; }
 
 save_live_set() {
   local p
@@ -91,6 +92,22 @@ install_incoming() {
   rm -rf "$SOURCE"
 }
 
+has_service() { grep -q "^  $1:" compose.uat.yaml 2>/dev/null; }   # of the live compose file
+# clamd and Mailpit live in the API container's network namespace (the API scans on 127.0.0.1:3310 and sends mail to
+# 127.0.0.1:1025). A new API container leaves them in a dead namespace: recreate each one that does not point at it.
+follow_api() {   # <tag> <service>...
+  local api_id id s
+  api_id="$(dc "$1" ps -q api 2>/dev/null || true)"
+  [[ -n "$api_id" ]] || return 0
+  for s in "${@:2}"; do
+    has_service "$s" || continue
+    id="$(dc "$1" ps -q "$s" 2>/dev/null || true)"
+    if [[ -z "$id" || "$(docker inspect -f '{{.HostConfig.NetworkMode}}' "$id" 2>/dev/null)" != "container:$api_id"* ]]; then
+      log "$s joins the current api container"
+      up "$1" --force-recreate --no-deps "$s" || return 1
+    fi
+  done
+}
 probe() { curl -sS --max-time 10 --resolve "${DOMAIN}:443:127.0.0.1" "$@" "https://${DOMAIN}${URL}" 2>/dev/null; }
 runs_image() {   # <service> <tag>: an old container that kept running must not count as the new version
   local id; id="$(dc "$2" ps -q "$1" 2>/dev/null)"
@@ -104,7 +121,6 @@ healthy() {
     # Each such request leaves two audit events (the refused read and the refused access).
     if runs_image api "$1" && runs_image web "$1" \
        && [[ "$(URL=/health/live probe -f)" == *alive* ]] \
-       && URL=/auth/realms/poseidon/.well-known/openid-configuration probe -f -o /dev/null \
        && [[ "$(URL=/api/v1/companies probe -o /dev/null -w '%{http_code}')" == 401 ]]; then
       return 0
     fi
@@ -113,7 +129,7 @@ healthy() {
   done
 }
 
-STARTED=0 THEME_CHANGED=0 ACTIVE=0
+STARTED=0 ACTIVE=0
 # state/deploying says: the live files may be a mixture and previous/ holds the last set that worked. It is written before
 # the first live file changes and removed only when one complete set is live again.
 failed() {
@@ -122,7 +138,7 @@ failed() {
   set +e   # every step below must be tried, whatever happens to the one before
   log "deploy FAILED tag=$TAG step=$1"
   { echo "--- containers"; dc "$TAG" ps -a || true
-    echo "--- logs"; dc "$TAG" logs --tail 300 api keycloak web || true; } >> "$RUN_LOG" 2>&1 < /dev/null
+    echo "--- logs"; dc "$TAG" logs --tail 300 api mailpit web || true; } >> "$RUN_LOG" 2>&1 < /dev/null
   say "container states (service state health exit-code):"
   say "$(dc "$TAG" ps -a --format '{{.Service}} {{.State}} {{.Health}} {{.ExitCode}}' 2>/dev/null < /dev/null)"
   say "details (on the host only, mode 0600): $PWD/$RUN_LOG"
@@ -136,9 +152,12 @@ failed() {
   restore_live_set >> "$RUN_LOG" 2>&1 || files=1
   if (( STARTED )); then recreate=(--force-recreate); fi   # new containers must read the restored configuration
   if (( ! files )); then rm -f state/deploying; fi
-  up "$PREV" --remove-orphans postgres keycloak || images=1
-  if (( THEME_CHANGED )); then up "$PREV" --force-recreate --no-deps keycloak || images=1; fi
+  # --remove-orphans: services the previous set does not know (mailpit before IDENTITY-LOCAL-01) are removed.
+  up "$PREV" --remove-orphans postgres || images=1
+  # A set from before IDENTITY-LOCAL-01 signs in through Keycloak: start it again (its files stayed on the host).
+  if has_service keycloak; then up "$PREV" --no-deps keycloak || images=1; fi
   up "$PREV" "${recreate[@]+"${recreate[@]}"}" --no-deps api web || images=1
+  if (( STARTED )); then follow_api "$PREV" clamav mailpit || images=1; fi   # only a recreated API moves them
   if healthy "$PREV"; then
     if (( files )); then
       log "ROLLBACK INCOMPLETE: tag=$PREV is healthy, but not every old file came back; compare with $PWD/previous"
@@ -170,7 +189,7 @@ if (( INTERRUPTED )); then
   [[ -d previous ]] || { log "deploy REFUSED: an earlier deploy was interrupted and previous/ is missing; compare the files by hand"; exit 2; }
   (( INCOMING )) || { log "deploy REFUSED: an earlier deploy was interrupted; upload the files again and start the uploaded deploy.sh"; exit 2; }
   log "WARN an earlier deploy (tag=${was_tag:-unknown}) was interrupted: previous/ keeps the last set that worked"
-  STARTED=1 THEME_CHANGED=1   # its containers may be running: a rollback must recreate them
+  STARTED=1   # its containers may be running: a rollback must recreate them
 else
   save_live_set || { log "deploy REFUSED: the live files could not be copied to previous/"; exit 2; }
 fi
@@ -190,9 +209,11 @@ quiet python3 manage.py files-secrets < /dev/null || failed "file secrets"
 quiet python3 manage.py crew-secrets < /dev/null || failed "crew key"
 # Copilot provider settings (secrets/copilot.env): created with the test provider; an operator's stored key is kept.
 quiet python3 manage.py copilot-secrets < /dev/null || failed "copilot settings"
+# IDENTITY-LOCAL-01: the login of the Mailpit mailbox UI (secrets/mail.env). Created once; compose reads it.
+quiet python3 manage.py mail-secrets < /dev/null || failed "mail secrets"
 # SKIP_PULL=1: images were built locally on this host (first bring-up before the workflow is on main).
 if [[ "${SKIP_PULL:-0}" != 1 ]]; then
-  quiet dc "$TAG" --profile ops pull web api migrator s3 clamav || failed "pull"
+  quiet dc "$TAG" --profile ops pull web api migrator s3 clamav mailpit || failed "pull"
 fi
 RENDER="$(python3 manage.py render 2>> "$RUN_LOG" < /dev/null)" || failed "render"
 say "$RENDER"
@@ -238,33 +259,18 @@ up "$TAG" s3 || failed "start s3"
 quiet python3 manage.py storage < /dev/null || failed "file storage"
 
 STARTED=1
-up "$TAG" --remove-orphans web api keycloak postgres s3 clamav || failed "start"
-# clamd lives in the API container's network namespace (the API scans on 127.0.0.1:3310). A new API container leaves the
-# old clamd in a dead namespace: recreate it whenever it does not point at the current API container.
-api_id="$(dc "$TAG" ps -q api 2>/dev/null || true)"
-clam_id="$(dc "$TAG" ps -q clamav 2>/dev/null || true)"
-if [[ -n "$api_id" && ( -z "$clam_id" || "$(docker inspect -f '{{.HostConfig.NetworkMode}}' "$clam_id" 2>/dev/null)" != "container:$api_id"* ) ]]; then
-  log "clamav joins the current api container"
-  up "$TAG" --force-recreate --no-deps clamav || failed "recreate clamav"
-fi
-# Keycloak serves theme resources from a gzip cache inside the container (data/tmp) that survives a
-# restart: recreate the container only when the mounted theme files changed.
-THEME_HASH="$(theme_hash)"
-if [[ "$THEME_HASH" != "$(cat state/theme-hash 2>/dev/null || true)" ]]; then
-  log "login theme changed: recreating keycloak"
-  THEME_CHANGED=1
-  up "$TAG" --force-recreate --no-deps keycloak || failed "recreate keycloak"
-fi
+# --remove-orphans also removes the Keycloak container of a version from before IDENTITY-LOCAL-01. Its database stays
+# (runbook: drop it by hand once nobody needs a rollback to such a version).
+up "$TAG" --remove-orphans web api postgres s3 clamav mailpit || failed "start"
+follow_api "$TAG" clamav mailpit || failed "api namespace"
 healthy "$TAG" || failed "health check"
 
-echo "$THEME_HASH" > state/theme-hash
 echo "$SHA" > deployed-sha
 echo "$TAG" > deployed-tag
 ACTIVE=0
 rm -f state/deploying
 log "deploy ok tag=$TAG"
 # The version is live: nothing below may turn the deploy red.
-quiet python3 manage.py branding || log "WARN realm branding not applied"
 quiet docker image prune -af --filter "until=168h" || true
 find logs -name 'deploy-*.log' -mtime +30 -delete || true
 find . -maxdepth 1 -type d -name 'incoming*' -mtime +1 -exec rm -rf {} + || true   # uploads that were never installed

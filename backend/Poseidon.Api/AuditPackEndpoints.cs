@@ -42,7 +42,7 @@ public static class AuditPackEndpoints
     }
 
     private static HumanTraceReader[] Readers(HttpContext h, TrustedActor a, Guid vessel) =>
-        AuditReadyEndpoints.Readers(h.RequestServices.GetRequiredService<FederationSettings>().Memberships, a, vessel, h.UtcNow());
+        AuditReadyEndpoints.Readers(h.RequestServices.GetRequiredService<FederationSettings>().Appointees(), a, vessel, h.UtcNow());
 
     private static async Task<IResult> List(HttpContext h, PoseidonDbContext db)
     {

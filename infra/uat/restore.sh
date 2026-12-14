@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Restore one backup into a NEW, empty database; with --swap also put it in the place of the live one.
-#   bash /opt/poseidon-uat/restore.sh <poseidon|keycloak> backups/<file>.dump [--swap]
+#   bash /opt/poseidon-uat/restore.sh poseidon backups/poseidon-<time>-<label>.dump [--swap]
+# IDENTITY-LOCAL-01: only the POSEIDON database is restored (accounts and passwords live in it). An older backup set also
+# holds a keycloak-*.dump: it is ignored, and 'keycloak' is refused.
 # NOT REHEARSED on a real host yet. Run it without --swap first: that never touches the live database.
 # --swap stops the application, renames live -> <db>_before_<time> and restored -> live in one transaction, and
 # leaves the application STOPPED (the schema may need an older version). Nothing is deleted; undo is in the runbook.
@@ -14,8 +16,8 @@ cd "${POSEIDON_UAT_HOME:-/opt/poseidon-uat}"
 DB="${1:-}" FILE="${2:-}" MODE="${3:-}"
 case "$DB" in
   poseidon) SERVICES=(web api) ;;
-  keycloak) SERVICES=(web keycloak) ;;
-  *) echo "usage: restore.sh <poseidon|keycloak> <file.dump> [--swap]" >&2; exit 2 ;;
+  keycloak) echo "Keycloak is gone (IDENTITY-LOCAL-01): a keycloak-*.dump of an older backup set is not restored" >&2; exit 2 ;;
+  *) echo "usage: restore.sh poseidon <file.dump> [--swap]" >&2; exit 2 ;;
 esac
 [[ "$(basename "$FILE")" == "$DB"-*.dump && -s "$FILE" ]] || { echo "not a complete $DB backup file: $FILE" >&2; exit 2; }
 [[ -z "$MODE" || "$MODE" == --swap ]] || { echo "unknown option: $MODE" >&2; exit 2; }
@@ -62,5 +64,5 @@ then
 fi
 say "swapped. The former live database is kept as $OLD."
 say "The application is stopped (${SERVICES[*]}). Start the version that fits this schema:"
-say "  POSEIDON_TAG=$TAG docker compose -f compose.uat.yaml up -d web api keycloak postgres s3 clamav"
-say "  POSEIDON_TAG=$TAG docker compose -f compose.uat.yaml up -d --force-recreate --no-deps clamav   # clamd follows the API container"
+say "  POSEIDON_TAG=$TAG docker compose -f compose.uat.yaml up -d web api postgres s3 clamav mailpit"
+say "  POSEIDON_TAG=$TAG docker compose -f compose.uat.yaml up -d --force-recreate --no-deps clamav mailpit   # both follow the API container"

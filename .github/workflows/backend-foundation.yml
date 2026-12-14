@@ -68,6 +68,8 @@ jobs:
       - name: PostgreSQL API integration gate part
         env:
           POSEIDON_API_GATE_SHARDS: 5
+          # Value-free failure labels of the endpoint profile probe (uploaded with the gate evidence).
+          POSEIDON_ENDPOINT_PROFILE_FAILURES_OUT: ${{ github.workspace }}/.runtime/api-gate/endpoint-profile-failures.json
         run: |
           python3 scripts/s3_gate.py --image "$(cat .runtime/s3-gate-image-id)" --child-timeout 4380 -- python3 scripts/api_test_gate.py --scope integration --part ${{ matrix.part }} --parts ${{ strategy.job-total }}
       - name: Show failed API gate evidence

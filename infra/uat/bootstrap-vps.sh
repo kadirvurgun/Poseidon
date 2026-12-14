@@ -24,7 +24,7 @@ apt-get -y -q install ca-certificates curl gnupg ufw fail2ban unattended-upgrade
 # Otomatik güvenlik güncellemeleri
 dpkg-reconfigure -f noninteractive unattended-upgrades
 
-# 4 GB swap (yoksa) — .NET + Keycloak + PostgreSQL derleme/başlangıç tepeleri için
+# 4 GB swap (yoksa) — .NET + PostgreSQL derleme/başlangıç tepeleri için
 if ! swapon --show | grep -q /swapfile; then
   fallocate -l 4G /swapfile
   chmod 600 /swapfile
@@ -91,7 +91,7 @@ ufw allow 443/tcp
 ufw allow 443/udp
 ufw --force enable
 # Not: Docker yayınlanan portları UFW'yi atlayabilir. Compose dosyası yalnız Caddy'nin 80/443'ünü yayınlar;
-# PostgreSQL ve Keycloak hiçbir host portuna bağlanmaz.
+# PostgreSQL ve Mailpit hiçbir host portuna bağlanmaz.
 
 systemctl enable --now fail2ban
 

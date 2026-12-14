@@ -107,8 +107,8 @@ public static class TechnicalEndpoints
         var a = Actor(h);
         return a == null ? [] : EligibleOwners(h.RequestServices.GetRequiredService<FederationSettings>(), a.TenantId, vessel);
     }
-    internal static Guid[] EligibleOwners(FederationSettings settings, Guid tenant, Guid vessel) => settings.Memberships
-            .Where(m => m.TenantId == tenant && m.ActorId != Guid.Empty && m.Permissions != null && m.Permissions.Contains("maintenance.owner.eligible") &&
+    internal static Guid[] EligibleOwners(FederationSettings settings, Guid tenant, Guid vessel) => settings.People(tenant)
+            .Where(m => m.ActorId != Guid.Empty && m.Permissions != null && m.Permissions.Contains("maintenance.owner.eligible") &&
                 m.Permissions.Contains("directory.read") && (m.TenantWideManage || m.TenantWideRead || (m.VesselGrants ?? []).Any(g => g.VesselId == vessel)))
             .Where(m => ActorResolver.TrustedRoleContext(m.RoleReferences) != null)
             .SelectMany(m => m.RoleReferences!).Select(Guid.Parse).Distinct().Order().ToArray();

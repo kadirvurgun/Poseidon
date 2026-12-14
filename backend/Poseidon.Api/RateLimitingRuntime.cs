@@ -85,6 +85,7 @@ public static partial class RateLimitingRuntime
         services.AddSingleton<PilotTelemetryRateLimiter>();
         services.AddSingleton<InvitationIssueRateLimiter>();
         services.AddSingleton(sp => new LoginRateLimiter(sp.GetRequiredService<SharedRateLimiter>(), settings.LoginLimit));
+        services.AddSingleton<IdentityRateLimiter>(); // IDENTITY-LOCAL-01 password, second factor, recovery and token guards
         if (!postgres && !environment.IsDevelopment() && !environment.IsEnvironment("Test"))
             services.AddHostedService<ProcessLocalRateLimitNotice>();
     }

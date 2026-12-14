@@ -1,9 +1,12 @@
+using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 using Poseidon.Api;
 using Poseidon.Domain;
 using Poseidon.Persistence;
@@ -37,8 +40,12 @@ public sealed partial class DirectoryWorkspaceTests
             config[$"Authentication:Oidc:Memberships:0:Permissions:{120 + i}"] = modules[i];
             config[$"Authentication:Oidc:Memberships:2:Permissions:{10 + i}"] = modules[i];
         }
-        return UserAdminHost().WithWebHostBuilder(b => b.ConfigureAppConfiguration((_, c) => c.AddInMemoryCollection(config)));
+        return UserAdminHost().WithWebHostBuilder(b => b.ConfigureAppConfiguration((_, c) => c.AddInMemoryCollection(config))
+            .ConfigureLogging(l => l.AddProvider(new ServerExceptionCapture(roleServerExceptions))));
     }
+
+    // Unhandled server exceptions of the role host, as type and Poseidon frames only (never the message, which may carry values).
+    private readonly ConcurrentQueue<string> roleServerExceptions = new();
 
     private async Task<HttpResponseMessage> PutRole(HttpClient client, string path, object body, string? key = null)
     {
@@ -51,7 +58,23 @@ public sealed partial class DirectoryWorkspaceTests
     {
         using (response)
         {
-            Assert.True(response.StatusCode == HttpStatusCode.OK, await response.Content.ReadAsStringAsync(Ct));
+            if (response.StatusCode != HttpStatusCode.OK)
+            {
+                // The CI gate keeps no raw output; it records Expected/Actual only for HTTP status names and listed result
+                // codes. Report status, refusal code and first field error code that way (never the response body).
+                using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Ct));
+                var root = body.RootElement;
+                var code = root.ValueKind == JsonValueKind.Object && root.TryGetProperty("code", out var c) ? c.GetString() : null;
+                var field = root.ValueKind == JsonValueKind.Object && root.TryGetProperty("errors", out var e) && e.ValueKind == JsonValueKind.Object
+                    ? e.EnumerateObject().Select(p => p.Value.ValueKind == JsonValueKind.Array && p.Value.GetArrayLength() > 0 ? p.Value[0].GetString() : null).FirstOrDefault()
+                    : null;
+                // CI keeps no raw output: the server exception shape goes next to the gate evidence (see EndpointProfileRegistryTests).
+                var profileOut = Environment.GetEnvironmentVariable("POSEIDON_ENDPOINT_PROFILE_FAILURES_OUT");
+                if (!string.IsNullOrEmpty(profileOut) && !roleServerExceptions.IsEmpty)
+                    await File.WriteAllTextAsync(Path.Combine(Path.GetDirectoryName(profileOut)!, "tenant-role-server-exceptions.json"),
+                        JsonSerializer.Serialize(new { request = response.RequestMessage?.Method.Method + " " + response.RequestMessage?.RequestUri?.AbsolutePath, exceptions = roleServerExceptions.ToArray() }), Ct);
+                Assert.Multiple(() => Assert.Equal(HttpStatusCode.OK, response.StatusCode), () => Assert.Equal("success", code), () => Assert.Equal("success", field));
+            }
             return (await response.Content.ReadFromJsonAsync<T>(Ct))!;
         }
     }
@@ -77,7 +100,15 @@ public sealed partial class DirectoryWorkspaceTests
 
         // Closed input; the author ceiling refuses permissions the author does not hold.
         using (var wider = await Post(admin, "access/roles", new { code = "HARBOUR_VIEW", name = "Harbour view", grants = RoleLevels(("technical", "Manage")), reason = "UAT role" }))
-        { Assert.Equal(HttpStatusCode.BadRequest, wider.StatusCode); Assert.Equal(TenantRolePolicy.ExceedsAuthority, await FieldError(wider, "grants")); }
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, wider.StatusCode);
+            // The body is read once (the response stream is not rewindable). SYSADMIN-01: the refusal also names the module.
+            var errors = (await wider.Content.ReadFromJsonAsync<JsonElement>(Ct)).GetProperty("errors");
+            Assert.Equal(TenantRolePolicy.ExceedsAuthority, errors.GetProperty("grants")[0].GetString());
+            Assert.Equal(TenantRolePolicy.ExceedsAuthority, errors.GetProperty("grants.technical")[0].GetString());
+        }
+        Assert.NotEqual("Manage", catalog.AuthorMaxLevels["technical"]);
+        Assert.NotEqual("None", catalog.AuthorMaxLevels[RoleModuleX]);
         using (var badCode = await Post(admin, "access/roles", new { code = "harbour", name = "Harbour view", grants = RoleLevels((RoleModuleX, "View")), reason = "UAT role" }))
             Assert.Equal("invalid", await FieldError(badCode, "code"));
         using (var automated = await Post(admin, "access/roles", new { code = "HARBOUR_BOT", name = "Bot", automated = true, grants = RoleLevels((RoleModuleX, "Approve")), reason = "UAT role" }))
@@ -208,5 +239,26 @@ public sealed partial class DirectoryWorkspaceTests
         var ids = roles.Select(r => r.Id).ToArray();
         Assert.All(await check.TenantRoleRevisions.AsNoTracking().Where(v => ids.Contains(v.RoleId)).ToArrayAsync(Ct), v => Assert.Equal("Draft", v.State));
         Assert.False(await check.TenantRoleAssignments.AsNoTracking().AnyAsync(a => ids.Contains(a.RoleId), Ct));
+    }
+}
+
+internal sealed class ServerExceptionCapture(ConcurrentQueue<string> sink) : ILoggerProvider
+{
+    public ILogger CreateLogger(string categoryName) => new Capture(sink);
+    public void Dispose() { }
+
+    private sealed class Capture(ConcurrentQueue<string> sink) : ILogger
+    {
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel logLevel) => logLevel >= LogLevel.Error;
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter)
+        {
+            for (var e = exception; e != null; e = e.InnerException)
+            {
+                var frames = (e.StackTrace ?? "").Split('\n').Select(f => f.Trim()).Where(f => f.StartsWith("at Poseidon.", StringComparison.Ordinal) || f.StartsWith("at Microsoft.EntityFrameworkCore.", StringComparison.Ordinal))
+                    .Select(f => f.Split(" in ")[0]).Take(8);
+                sink.Enqueue(e.GetType().FullName + " | " + string.Join(" <- ", frames));
+            }
+        }
     }
 }

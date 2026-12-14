@@ -192,6 +192,10 @@ internal static class WorkspaceDestinationLabels
         ["system-branding"] = ["Marka ve görünüm", "Branding and appearance"],
         ["report-builder"] = ["Rapor tasarımcısı", "Report designer"],
         ["permission-matrix"] = ["Yetki matrisi ve gruplar", "Permission matrix and groups"],
+        // IDENTITY-LOCAL-01 WP-D (frontend labels follow in WP-E).
+        ["identity-admin"] = ["Kimlik yönetimi", "Identity administration"],
+        ["platform-admin"] = ["Kiracı ve platform yönetimi", "Tenant and platform administration"],
+        ["account"] = ["Hesabım", "My account"],
         ["operational-downtime"] = ["Operasyonel duruşlar", "Operational downtime"],
         ["risk-assessment"] = ["Risk değerlendirmesi", "Risk assessment"],
         ["risk-template-library"] = ["Risk şablon kütüphanesi", "Risk template library"],

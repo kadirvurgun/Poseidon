@@ -2,6 +2,8 @@
 
 Durum: **UAT sunucusunda çalışıyor (ilk deploy 27.11.2026; 04.12.2026 17:17 UTC'den beri ekran dalgaları 1-6, `uat-20261204-73d2e8a`, eski betiklerle elle); bağımsız QA bulgularının düzeltmesi yazıldı, gönderilmedi ve dağıtılmadı (§ "QA sertleştirmesi").** Canonical sayım değişmez (114/121 iş, 932/970 SP). Bu paket ürün işi değil, operasyon altyapısıdır; pilot/UAT kabul kapılarını (DEV-076…079, 095, 096, 121) kapatmaz.
 
+> **Sonraki değişiklik (IDENTITY-LOCAL-01, 10.12.2026):** aşağıda geçen Keycloak (servis, `/auth` yolları, realm, tema, `keycloak` veritabanı yedeği/geri yüklemesi) UAT altyapısından kaldırıldı; POSEIDON kendi kimlik sağlayıcısıdır ve e-postalar Mailpit'e (`/mail/`) gider. Bu rapor o tarihteki durumu ve kanıtı olduğu gibi saklar; güncel işletim: [rehber](../operations/uat-deployment.md).
+
 Dal: `feature/uat-deploy-20261127` (taban `main` ea52ed3f).
 
 ## Teslim edilen
