@@ -591,8 +591,12 @@
       "noMatch": "沒有符合搜尋或篩選的記錄。",
       "empty": "尚無記錄。",
       "selectRow": "選擇 {{label}}",
-      "rowHint": "按兩下列或按 Enter 開啟記錄。"
-    }
+      "rowHint": "按兩下列或按 Enter 開啟記錄。",
+      "columns": "欄",
+      "rowActions": "{{label}} 的操作",
+      "rowActionsHeader": "操作"
+    },
+    "viewOptions": "檢視選項"
   },
   "person": {
     "unnamed": "未登記姓名的人員",

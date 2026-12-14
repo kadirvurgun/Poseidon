@@ -47,7 +47,8 @@ describe('HR talent screens', () => {
   it('keeps the signed-in context bar on position definitions when the list read fails', async () => {
     serve('/app/position-definitions', () => undefined)
     render(<HrTalentWorkspace/>)
-    expect(await screen.findByRole('button', { name: 'Sign out' })).toBeInTheDocument()
+    // DESIGN-01: sign out sits in the top bar's user menu (its trigger names the signed-in person).
+    expect(await screen.findByRole('button', { name: 'Sign out', hidden: true })).toBeInTheDocument()
   })
 
   it('reads only its own addresses', () => {

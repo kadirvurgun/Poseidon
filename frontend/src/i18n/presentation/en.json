@@ -572,8 +572,8 @@
       "cancel": "Cancel",
       "retry": "Try again",
       "search": "Search",
-      "searchPlaceholder": "Search the list",
-      "columnFilters": "Column filters",
+      "searchPlaceholder": "Search…",
+      "columnFilters": "Filter",
       "clearFilters": "Clear filters",
       "loading": "Loading…",
       "range": "{{from}}–{{to}} of {{total}} records",
@@ -591,8 +591,12 @@
       "noMatch": "No record matches the search or filter.",
       "empty": "No records yet.",
       "selectRow": "Select {{label}}",
-      "rowHint": "Double-click a row or press Enter to open the record."
-    }
+      "rowHint": "Double-click a row or press Enter to open the record.",
+      "columns": "Columns",
+      "rowActions": "Actions for {{label}}",
+      "rowActionsHeader": "Actions"
+    },
+    "viewOptions": "View options"
   },
   "person": {
     "unnamed": "Person without a recorded name",

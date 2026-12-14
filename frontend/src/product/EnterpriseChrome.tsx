@@ -6,7 +6,7 @@ import { type Locale as AppLocale } from "../i18n";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { PoseidonMark } from './PoseidonMark';
-import { Sparkles, Anchor, ArrowLeft, BookOpen, ArrowUpRight, Building2, CircleHelp, ClipboardList, FileCheck2, FolderCheck, Gauge, LayoutDashboard, LogOut, Menu, Search, ShieldCheck, Ship, SlidersHorizontal, UserCog, Users, Wrench, Upload, Waves, X } from 'lucide-react';
+import { Sparkles, Anchor, ArrowLeft, BookOpen, Building2, CircleHelp, ClipboardList, FileCheck2, FolderCheck, Gauge, LayoutDashboard, Menu, Search, ShieldCheck, Ship, SlidersHorizontal, UserCog, Users, Wrench, Upload, Waves, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import type { Session } from './directory-contract';
@@ -25,9 +25,7 @@ import { menuSynonyms } from './route-aliases';
 import type { PaletteScreen } from './WorkspaceSearch';
 import { rememberRecentScreen } from './recent-screens';
 import { AppearanceControls } from '../theme/AppearanceControls';
-import { submitSignOut } from './sign-out';
-import type { IdentitySession } from '../identity/identity-http';
-import { AccountAvatar } from '../identity/AccountAvatar';
+import { UserMenu } from './UserMenu';
 import '../identity/identity.css';
 import './sign-in.css';
 import { HelpPanel } from '../help/HelpPanel';
@@ -36,6 +34,7 @@ import { localizedCopy } from '../i18n/messages';
 import './enterprise.css';
 import './design-shell.css';
 import './enterprise-rail.css';
+import './app-shell.css';
 const labels: Record<string, {
     tr: string;
     en: string;
@@ -297,7 +296,6 @@ function isHelpShortcut(event: KeyboardEvent): boolean {
         return false;
     return !document.querySelector('[aria-modal="true"], dialog[open]');
 }
-const signOutCopy = localizedCopy('SignIn_tsx_copy');
 const v2Copy = localizedCopy('MenuV2_tsx_copy');
 // UAT2 menu v2: "Tüm menüler" is offered only to callers the server already gave an administration or project page.
 const allMenuKeys = ['user-admin', 'identity-admin', 'platform-admin', 'permission-matrix', 'tenant-configuration', 'role-uat', 'pilot-gate', 'pilot-program', 'pilot-mode'];
@@ -347,7 +345,6 @@ type Props = {
 };
 let rememberedNavScroll = 0;
 export function EnterpriseChrome({ session, vessel = null, language, onLanguageChange, onNavigate, title, mainId, drawer: controlledDrawer, onDrawerChange, parentManagesFocus = false }: Props) {
-    const [signOutFailed, setSignOutFailed] = useState(false);
     const en = language === 'en';
     const navigation = useEnterpriseNavigation(session);
     const owner = menuOwner(session?.authenticated ? session : null);
@@ -514,24 +511,29 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
     const helpTrigger = <Button ref={helpButton} variant="ghost" size="icon-sm" className="help-trigger" aria-label={helpCopy[language].open} aria-keyshortcuts="Shift+?" aria-haspopup="dialog" aria-expanded={helpOpen} onClick={() => setHelpOpen(true)}><CircleHelp aria-hidden="true"/></Button>;
     return <>
     <a className="skip-link" href={`#${mainId}`}>{localizedText(en, "pairs.m_c5380d7bc08b74cb")}</a>
-    <header ref={header} className="product-header enterprise-topbar" inert={drawer}>
+    <header ref={header} className="product-header enterprise-topbar app-topbar" inert={drawer}>
+      <div className="app-topbar__row">
       <Button ref={menuButton} variant="ghost" size="icon" className="workspace-menu" aria-expanded={drawer} aria-controls="workspace-navigation" aria-label={localizedText(en, "pairs.m_489a9d5d52c1f266")} onClick={() => setDrawer(!drawer)}><Menu /></Button>
       {vessel && <Button variant="ghost" size="icon-sm" className="menu-v2-back" asChild><a href={`/app/fleet/${vessel}`} aria-label={localizedText(en, "pairs.m_09d51047be4de855")} onClick={event => { event.preventDefault(); move(`/app/fleet/${vessel}`); }}><ArrowLeft aria-hidden="true"/></a></Button>}
-      <WorkspaceContextBar session={session} vessel={vessel} language={language} onNavigate={move} onVesselKind={reportKind}/>
+      <div className="app-topbar__location">
+        <MenuPageBar part="location" items={menuItems} currentKey={currentKey} language={language} onNavigate={href => move(href)} labelOf={labelOf} title={title}
+          favorite={!!currentPage && favorites.includes(currentPage)} onToggleFavorite={owner ? page => setFavoriteState({ owner, pages: toggleFavorite(owner, page) }) : undefined}/>
+      </div>
       {navigation.canSearch && <Button variant="outline" className="enterprise-search-trigger" aria-keyshortcuts="Control+K Meta+K" aria-label={localizedText(en, "pairs.m_a959c1a640f4b9b6")} title={v2.search} onClick={() => { if (session)
         setSearchOwner({ owner: session }); }}><Search /><span>{localizedText(en, "pairs.m_a959c1a640f4b9b6")}</span><kbd aria-hidden="true" data-shortcut="⌘ / Ctrl K" /></Button>}
       <div className="enterprise-topbar-actions">
+        <WorkspaceContextBar session={session} vessel={vessel} language={language} onNavigate={move} onVesselKind={reportKind}/>
+        {/* The role view (menu lens) replaces the sidebar, so it stays a top-bar control that remains open while the sidebar is used. */}
         <details className="enterprise-role-settings menu-v2-role"><summary>{localizedText(en, "pairs.m_10b48db6980a8159")}</summary><WorkspaceRoleNavigation session={session} vessel={vessel} language={language} onNavigate={move} embedded primary scopeEpoch={navigation.epoch} onProjection={projectLens} allowAll={allowAll} choiceOwner={owner}/></details>
-        {copilot && <Button variant="outline" className="menu-v2-copilot" asChild><a href={copilot.href} onClick={event => { event.preventDefault(); move(copilot.href); }}><Sparkles aria-hidden="true"/><span>{v2.copilot}</span></a></Button>}
+        {copilot && <Button variant="ghost" size="icon-sm" title={v2.copilot} className="menu-v2-copilot" asChild><a href={copilot.href} onClick={event => { event.preventDefault(); move(copilot.href); }}><Sparkles aria-hidden="true"/><span className="sr-only">{v2.copilot}</span></a></Button>}
         <NoticeBell session={session} language={language} onNavigate={href => move(href)}/>
-        <AppearanceControls language={language} />
-        <LanguageSelector locale={language} onChange={onLanguageChange} />
-        {session?.authenticated && <Button variant="ghost" className="enterprise-signout" title={signOutCopy[language].signout} onClick={() => { if (!submitSignOut(session.csrfToken)) setSignOutFailed(true); }}><LogOut aria-hidden="true"/><span>{signOutCopy[language].signout}</span></Button>}
-        {signOutFailed && <span role="alert" className="sr-only">{signOutCopy[language].signoutFailed}</span>}
+        {helpTrigger}
+        <LanguageSelector locale={language} onChange={onLanguageChange} className="app-topbar__language" />
+        {session?.authenticated ? <UserMenu session={session} language={language} onNavigate={href => move(href)} helpHref={session.canRead ? '/app/help' : undefined}/> : <AppearanceControls language={language} />}
+      </div>
       </div>
       <div className="menu-v2-page-bar">
-        <MenuPageBar items={menuItems} currentKey={currentKey} language={language} onNavigate={href => move(href)} labelOf={labelOf} title={title} trailing={helpTrigger}
-          favorite={!!currentPage && favorites.includes(currentPage)} onToggleFavorite={owner ? page => setFavoriteState({ owner, pages: toggleFavorite(owner, page) }) : undefined}/>
+        <MenuPageBar part="views" items={menuItems} currentKey={currentKey} language={language} onNavigate={href => move(href)} labelOf={labelOf} title={title} favorite={false}/>
       </div>
     </header>
     {drawer && <button type="button" className="enterprise-nav-overlay" aria-label={localizedText(en, "pairs.m_7cf3ab76311a388d")} onClick={() => setDrawer(false)}/>}
@@ -548,13 +550,6 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
         {currentLens && menuItems.length === 0 && <p className="enterprise-nav-loading" role="status">{localizedText(en, "pairs.m_aa0ed8645844937f")}</p>}
         </>}/>
       </div>
-      {/* IDENTITY-LOCAL-01: the signed-in person (avatar + name) opens My account; signed out it stays the workspace label. The visible
-          text is the accessible name (no aria-label: WCAG 2.5.3 label in name). */}
-      {session?.authenticated ? <a className="enterprise-sidebar-footer enterprise-account-link" href="/app/account" data-testid="enterprise-account-link"
-        onClick={event => { if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); move('/app/account'); }}>
-        <AccountAvatar session={session as IdentitySession} language={language}/>
-        <div><strong>{(session as IdentitySession).displayName ?? session.tenantName ?? (localizedText(en, "pairs.m_bdd972f1b143ec8b"))}</strong><span>{(session as IdentitySession).displayName && session.tenantName ? session.tenantName : localizedText(language, "pairs.m_1d0c1a0000000001")}</span></div><ArrowUpRight aria-hidden="true"/></a>
-      : <div className="enterprise-sidebar-footer"><span className="enterprise-workspace-avatar">{session?.tenantName?.slice(0, 2).toLocaleUpperCase(language) ?? 'PO'}</span><div><strong>{session?.tenantName ?? (localizedText(en, "pairs.m_bdd972f1b143ec8b"))}</strong><span>{localizedText(en, "pairs.m_3a6354178aac6256")}</span></div><ArrowUpRight aria-hidden="true"/></div>}
     </nav>
     {helpOpen && createPortal(<HelpPanel pageKey={currentKey} title={title} language={language} destinations={navigation.destinations.flatMap(item => { const label = labels[item.key]; return label ? [{ ...item, label: localizedLabel(label, en) }] : []; })} onNavigate={href => { setHelpOpen(false); move(href); }} onClose={() => setHelpOpen(false)}/>, document.querySelector('.product-shell') ?? document.body)}
     {searchOpen && createPortal(<WorkspaceSearch language={language} screens={menuPaletteScreens(menuItems, language, vesselKind)} authorization={navigation.loading ? 'pending' : navigation.failed ? 'unavailable' : navigation.canSearch ? 'allowed' : 'denied'} grant={navigation.searchGrant} onRetryAuthorization={navigation.retry} onClose={() => setSearchOwner(null)} onNavigate={href => move(href, () => setSearchOwner(null))}/>, document.querySelector('.product-shell') ?? document.body)}

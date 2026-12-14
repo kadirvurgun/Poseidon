@@ -11,3 +11,4 @@ export { EntityGrid, applyGridQuery, gridCsv, readGridQuery, writeGridQuery, use
   type GridColumn, type GridCommand, type GridCommandKind, type GridFilter, type GridQuery, type GridValue } from './EntityGrid'
 export { DefinitionGrid, DefinitionPanel, DefinitionFacts, FourEyesNote, FormField, fieldProps, ConfirmAction, useSuccessToast, matchesSearch,
   type DefinitionColumn, type DefinitionCategory } from './DefinitionGrid'
+export { Popover } from './Popover'

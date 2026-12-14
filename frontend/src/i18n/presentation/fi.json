@@ -591,8 +591,12 @@
       "noMatch": "Haku tai suodatin ei vastaa yhtään tietuetta.",
       "empty": "Ei vielä tietueita.",
       "selectRow": "Valitse {{label}}",
-      "rowHint": "Avaa tietue kaksoisnapsauttamalla riviä tai painamalla Enter."
-    }
+      "rowHint": "Avaa tietue kaksoisnapsauttamalla riviä tai painamalla Enter.",
+      "columns": "Sarakkeet",
+      "rowActions": "Toiminnot: {{label}}",
+      "rowActionsHeader": "Toiminnot"
+    },
+    "viewOptions": "Näkymäasetukset"
   },
   "person": {
     "unnamed": "Henkilö ilman kirjattua nimeä",

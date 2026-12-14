@@ -3,12 +3,12 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EnterpriseSidebarNav, MenuPageBar, foldMenuText } from './EnterpriseSidebarNav'
 import { enterpriseSections, footerSectionKeys, sectionOf } from './enterprise-sections'
-import { menuOwner, panelPinnedStorageKey, readFavorites, readRecentPages, rememberRecentPage, toggleFavorite } from './menu-prefs'
+import { menuOwner, navCollapsedStorageKey, readFavorites, readRecentPages, rememberRecentPage, toggleFavorite } from './menu-prefs'
 import { menuPaletteScreens, screenLabel } from './EnterpriseChrome'
 import { WorkspaceSearch } from './WorkspaceSearch'
 
-// UAT2 menu v2 (PO 07.12.2026, "Menü v2 · açılır panel"): rail of ten sections, a panel over the content that closes after a
-// page is chosen and can be pinned, favorites and recents, the location row, at most five tabs plus "More", filters, role
+// UAT2 menu v2 (PO 07.12.2026) as redrawn by DESIGN-01 (14.12.2026): one sidebar of collapsible areas that can collapse to
+// icons with flyouts, favorites and recents, the location row, at most five tabs plus "More", filters, role
 // views, actions and Ctrl+K by former names. Presentation only: the items are the server-projected destinations.
 afterEach(() => { cleanup(); window.localStorage.clear() })
 beforeEach(() => window.localStorage.clear())
@@ -29,62 +29,60 @@ describe('sections (data for help and the manual)', () => {
   })
 })
 
-describe('rail and panel', () => {
-  it('shows only sections with an authorized page; the panel is closed until a section is chosen', () => {
+describe('sidebar', () => {
+  it('shows only areas with an authorized page; the area of the open page starts expanded', () => {
     render(<nav aria-label="Test"><EnterpriseSidebarNav {...props} /></nav>)
-    const rail = screen.getByRole('list', { name: 'Work areas' })
-    expect(within(rail).getAllByRole('button').map(button => button.getAttribute('aria-label') ?? button.textContent))
+    const areas = screen.getByRole('list', { name: 'Work areas' })
+    expect(within(areas).getAllByRole('button').filter(button => button.hasAttribute('aria-expanded')).map(button => button.getAttribute('aria-label') ?? button.textContent))
       .toEqual(['Favorites', 'Operations area', 'Tug area', 'Safety area', 'Technical area'])
     expect(screen.getByRole('button', { name: 'Infrastructure area' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Today area' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Technical area' })).toHaveAttribute('data-current', 'true')
-    expect(screen.getByRole('button', { name: 'Technical area' })).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.queryByRole('button', { name: 'Maintenance jobs' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Technical area' })).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('button', { name: 'Defects and actions' })).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByRole('button', { name: 'Safety area' })).toHaveAttribute('aria-expanded', 'false')
     expect(document.querySelector('[role="menu"], [role="menubar"], [role="tree"], [role="tablist"]')).toBeNull()
   })
 
-  it('opens a section over the content with its groups and pages, closes it after a page is chosen, on Escape and outside', async () => {
+  it('expands and collapses an area in place with its groups and pages, and navigates to the landing view of a page', async () => {
     const user = userEvent.setup(), onNavigate = vi.fn()
-    render(<><EnterpriseSidebarNav {...props} onNavigate={onNavigate} /><button>Outside</button></>)
+    render(<EnterpriseSidebarNav {...props} onNavigate={onNavigate} />)
     const technical = screen.getByRole('button', { name: 'Technical area' })
-    await user.click(technical)
-    expect(technical).toHaveAttribute('aria-expanded', 'true')
-    expect(document.querySelector('.enterprise-rail-nav')).toHaveAttribute('data-flyout', 'true')
     const group = screen.getByRole('list', { name: 'Maintenance' })
     expect(within(group).getAllByRole('button').map(button => button.textContent)).toEqual(['Maintenance jobs', 'Defects and actions'])
-    expect(screen.getByRole('button', { name: 'Defects and actions' })).toHaveAttribute('aria-current', 'page')
     await user.click(screen.getByRole('button', { name: 'Maintenance jobs' }))
     // The page opens on its landing view (the first authorized tab: the job pool).
     expect(onNavigate).toHaveBeenCalledWith('/app/job-pool')
+    await user.click(technical)
     expect(technical).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('button', { name: 'Maintenance jobs' })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Safety area' }))
-    expect(screen.getByRole('button', { name: 'Events and reports' })).toBeVisible()
-    await user.keyboard('{Escape}')
-    expect(screen.getByRole('button', { name: 'Safety area' })).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.getByRole('button', { name: 'Safety area' })).toHaveFocus()
-    await user.click(screen.getByRole('button', { name: 'Safety area' }))
-    await user.click(screen.getByRole('button', { name: 'Outside' }))
-    expect(screen.getByRole('button', { name: 'Safety area' })).toHaveAttribute('aria-expanded', 'false')
-    await user.click(screen.getByRole('button', { name: 'Safety area' }))
-    await user.click(screen.getByRole('button', { name: 'Close the panel' }))
-    expect(screen.getByRole('button', { name: 'Safety area' })).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByRole('button', { name: 'Safety area' })).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('button', { name: 'Events and reports' })).toBeInTheDocument()
   })
 
-  it('pins the panel on this device: it stays open on the current section, survives a new page and gives the content room', async () => {
+  it('collapses to icons on this device; an area then opens its pages in a flyout that Escape and an outside click close', async () => {
     const user = userEvent.setup(), onNavigate = vi.fn()
-    const view = render(<EnterpriseSidebarNav {...props} onNavigate={onNavigate} />)
-    await user.click(screen.getByRole('button', { name: 'Technical area' }))
-    await user.click(screen.getByRole('button', { name: 'Pin the panel' }))
-    expect(window.localStorage.getItem(panelPinnedStorageKey)).toBe('1')
-    expect(view.container.querySelector('.enterprise-rail-nav')).toHaveAttribute('data-pinned', 'true')
-    await user.click(screen.getByRole('button', { name: 'Maintenance jobs' }))
-    expect(screen.getByRole('button', { name: 'Technical area' })).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.queryByRole('button', { name: 'Close the panel' })).not.toBeInTheDocument()
-    view.unmount()
-    render(<EnterpriseSidebarNav {...props} currentKey="safety-events" />)
-    expect(screen.getByRole('button', { name: 'Safety area' })).toHaveAttribute('aria-expanded', 'true')
-    await user.click(screen.getByRole('button', { name: 'Unpin the panel' }))
-    expect(window.localStorage.getItem(panelPinnedStorageKey)).toBeNull()
+    const view = render(<><EnterpriseSidebarNav {...props} onNavigate={onNavigate} /><button>Outside</button></>)
+    await user.click(screen.getByRole('button', { name: 'Collapse menu' }))
+    expect(window.localStorage.getItem(navCollapsedStorageKey)).toBe('1')
+    expect(view.container.querySelector('.app-nav')).toHaveAttribute('data-collapsed', 'true')
+    const safety = screen.getByRole('button', { name: 'Safety area' })
+    expect(screen.getByRole('button', { name: 'Technical area' })).toHaveAttribute('aria-expanded', 'false')
+    await user.click(safety)
+    expect(safety).toHaveAttribute('aria-expanded', 'true')
+    await user.keyboard('{Escape}')
+    expect(safety).toHaveAttribute('aria-expanded', 'false')
+    expect(safety).toHaveFocus()
+    await user.click(safety)
+    await user.click(screen.getByRole('button', { name: 'Outside' }))
+    expect(safety).toHaveAttribute('aria-expanded', 'false')
+    await user.click(safety)
+    await user.click(screen.getByRole('button', { name: 'Events and reports' }))
+    expect(onNavigate).toHaveBeenCalled()
+    expect(safety).toHaveAttribute('aria-expanded', 'false')
+    await user.click(screen.getByRole('button', { name: 'Expand menu' }))
+    expect(window.localStorage.getItem(navCollapsedStorageKey)).toBeNull()
   })
 
   it('hides tug pages while a ship is selected and ship pages while a tug is selected', () => {
@@ -96,13 +94,13 @@ describe('rail and panel', () => {
     expect(screen.queryByRole('button', { name: 'Operations area' })).not.toBeInTheDocument()
   })
 
-  it('moves between rail buttons with the arrow keys, Home and End without navigating', async () => {
+  it('moves between area buttons with the arrow keys, Home and End without navigating', async () => {
     const user = userEvent.setup(), onNavigate = vi.fn()
-    render(<EnterpriseSidebarNav {...props} onNavigate={onNavigate} onSearch={vi.fn()} />)
-    screen.getByRole('button', { name: 'Search pages, former screen names or records' }).focus()
-    await user.keyboard('{ArrowDown}'); expect(screen.getByRole('button', { name: 'Favorites' })).toHaveFocus()
+    render(<EnterpriseSidebarNav {...props} onNavigate={onNavigate} />)
+    screen.getByRole('button', { name: 'Favorites' }).focus()
+    await user.keyboard('{ArrowDown}'); expect(screen.getByRole('button', { name: 'Operations area' })).toHaveFocus()
     await user.keyboard('{End}'); expect(screen.getByRole('button', { name: 'Infrastructure area' })).toHaveFocus()
-    await user.keyboard('{Home}'); expect(screen.getByRole('button', { name: 'Search pages, former screen names or records' })).toHaveFocus()
+    await user.keyboard('{Home}'); expect(screen.getByRole('button', { name: 'Favorites' })).toHaveFocus()
     expect(onNavigate).not.toHaveBeenCalled()
   })
 

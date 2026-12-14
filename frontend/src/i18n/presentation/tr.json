@@ -572,8 +572,8 @@
       "cancel": "Vazgeç",
       "retry": "Tekrar dene",
       "search": "Ara",
-      "searchPlaceholder": "Listede ara",
-      "columnFilters": "Sütun filtreleri",
+      "searchPlaceholder": "Ara…",
+      "columnFilters": "Filtre",
       "clearFilters": "Filtreleri temizle",
       "loading": "Yükleniyor…",
       "range": "{{from}}–{{to}} / {{total}} kayıt",
@@ -591,8 +591,12 @@
       "noMatch": "Aramaya veya filtreye uyan kayıt yok.",
       "empty": "Henüz kayıt yok.",
       "selectRow": "{{label}} kaydını seç",
-      "rowHint": "Kaydı açmak için satıra çift tıklayın veya Enter tuşuna basın."
-    }
+      "rowHint": "Kaydı açmak için satıra çift tıklayın veya Enter tuşuna basın.",
+      "columns": "Sütunlar",
+      "rowActions": "{{label}} işlemleri",
+      "rowActionsHeader": "İşlemler"
+    },
+    "viewOptions": "Görünüm seçenekleri"
   },
   "person": {
     "unnamed": "Adı tanımsız kişi",

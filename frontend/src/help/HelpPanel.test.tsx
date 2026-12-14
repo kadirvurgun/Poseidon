@@ -44,7 +44,8 @@ describe('page help panel', () => {
     await screen.findByRole('button', { name: 'Today area' })
     const before = fetcher.mock.calls.length
     const button = trigger()
-    expect(button.closest('.enterprise-breadcrumb')).not.toBeNull()
+    // DESIGN-01: the page help trigger sits with the top-bar actions (notices · help · language · user menu).
+    expect(button.closest('.enterprise-topbar-actions')).not.toBeNull()
     expect(button).toHaveAttribute('aria-keyshortcuts', 'Shift+?')
     await userEvent.click(button)
     const dialog = await openedGuide()

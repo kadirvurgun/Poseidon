@@ -100,11 +100,23 @@
   /* Builder radius delta (0 at preset 0.625rem); domain radii add it so the radius choice reaches every surface. */
   --radius-delta: calc(var(--radius) - 0.625rem);
   /* Design radii: 8 tag, 12 field, 16 tile, 24 card, pill for buttons/chips; they follow the builder radius. */
-  --radius-tag: max(0px, calc(8px + var(--radius-delta)));
-  --radius-field: max(0px, calc(12px + var(--radius-delta)));
-  --radius-tile: max(0px, calc(16px + var(--radius-delta)));
-  --radius-card: max(0px, calc(20px + var(--radius-delta)));
-  --radius-panel: max(0px, calc(24px + var(--radius-delta)));
+  /* DESIGN-01 (14.12.2026): one calm enterprise scale: 6 tag, 8 field/tile/card, 10 panel. */
+  --radius-tag: max(0px, calc(6px + var(--radius-delta)));
+  --radius-field: max(0px, calc(8px + var(--radius-delta)));
+  --radius-tile: max(0px, calc(8px + var(--radius-delta)));
+  --radius-card: max(0px, calc(8px + var(--radius-delta)));
+  --radius-panel: max(0px, calc(10px + var(--radius-delta)));
+  /* DESIGN-01 navigation surface: the app sidebar is a light (night: dark) panel built from the page tokens, so every
+     palette, the theme builder and dark mode keep working and the pairs reuse already contrast-checked tokens.
+     The --sidebar tokens stay the dark "ink" surface of hero cards, toasts and the offline banner. */
+  --nav: var(--card);
+  --nav-foreground: var(--foreground);
+  --nav-muted-foreground: var(--muted-foreground);
+  --nav-hover: var(--muted);
+  --nav-current: var(--accent);
+  --nav-current-foreground: var(--accent-foreground);
+  --nav-primary: var(--primary);
+  --nav-border: var(--border);
   --radius-pill: 999px;
   --selection-surface: color-mix(in srgb, var(--primary) 10%, var(--card));
   --selection-border: color-mix(in srgb, var(--primary) 40%, var(--border));

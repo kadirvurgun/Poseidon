@@ -64,7 +64,7 @@ describe('rail and panel badges', () => {
     expect(document.querySelector('[data-page="sync-conflicts"]')).not.toBeNull()
     unmount()
     render(<EnterpriseSidebarNav items={items} currentKey="defects" language="tr" onNavigate={vi.fn()} badges={badges([['offline-conflict-center', known(0)], ['workflow-engine', known(4)]])}/>)
-    expect(document.querySelector('.enterprise-rail-item .enterprise-count-badge')?.textContent).toBe('4')
+    expect(document.querySelector('.app-nav__trigger .enterprise-count-badge')?.textContent).toBe('4')
     expect(screen.getByRole('button', { name: /4 bekleyen iş$/ })).toBeInTheDocument()
     await user.click(screen.getAllByRole('button').find(button => button.getAttribute('aria-label')?.startsWith('Bugün'))!)
     expect(document.querySelector('[data-page="sync-conflicts"]')).toBeNull()

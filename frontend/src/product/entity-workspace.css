@@ -11,3 +11,12 @@
 .vessel-registry__hint { color: var(--muted-foreground); font-size: 13px; }
 .vessel-registry__section textarea { display: block; width: 100%; min-height: 80px; margin: 6px 0; padding: 8px; border: 1px solid var(--input); border-radius: var(--radius-control, 6px); background: var(--background); color: inherit; font: inherit; }
 .vessel-registry__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+/* DESIGN-01: record form layout — labelled fields stacked with their hints, a readable width, actions in a footer row. */
+.vessel-registry__section { padding: 20px 24px; border-radius: var(--radius-card); }
+form.vessel-registry__section { display: grid; gap: 16px; max-width: 760px; }
+.classification-form__field { display: grid; gap: 6px; min-width: 0; }
+.classification-form__field > label, .classification-form__field > span { font-size: 13px; font-weight: 500; color: var(--foreground); }
+.classification-form__field > :is(input, select, textarea) { width: 100%; max-width: 100%; box-sizing: border-box; }
+.classification-form__field > p { margin: 0; }
+.classification-form__field .vessel-registry__hint { font-size: 12px; }
+form.vessel-registry__section .vessel-registry__actions { margin-top: 4px; padding-top: 16px; border-top: 1px solid var(--border); }
