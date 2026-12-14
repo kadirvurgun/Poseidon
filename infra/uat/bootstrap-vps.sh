@@ -3,7 +3,7 @@
 #   scp infra/uat/bootstrap-vps.sh root@VPS_IP:/root/ && ssh root@VPS_IP 'bash /root/bootstrap-vps.sh "ssh-ed25519 AAAA... deploy-key"'
 # Argüman: GitHub Actions'ın deploy için kullanacağı SSH public key (ayrı, yalnız bu iş için üretilmiş anahtar).
 # Yaptıkları: güncelleme, otomatik güvenlik yaması, swap, UFW (22/80/443), parola ile SSH kapatma,
-# fail2ban, Docker Engine + compose eklentisi, 'deploy' kullanıcısı ve /opt/poseidon-uat dizini.
+# fail2ban, age (şifreli yedek), Docker Engine + compose eklentisi, 'deploy' kullanıcısı ve /opt/poseidon-uat dizini.
 # Betik tekrar çalıştırılabilir (idempotent). Hiçbir uygulama sırrı üretmez veya yazdırmaz.
 set -euo pipefail
 
@@ -20,6 +20,9 @@ export DEBIAN_FRONTEND=noninteractive
 apt-get update -q
 apt-get -y -q upgrade
 apt-get -y -q install ca-certificates curl gnupg ufw fail2ban unattended-upgrades
+# RAD-003: 'age' encrypts backups to the operator's offline public key (backup.sh). Ubuntu archive package, kept current by
+# unattended-upgrades; no third-party download. rclone/rsync for the optional off-host copy are installed by the operator.
+apt-get -y -q install age
 
 # Otomatik güvenlik güncellemeleri
 dpkg-reconfigure -f noninteractive unattended-upgrades
