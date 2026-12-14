@@ -109,7 +109,8 @@ describe('CyberResilienceWorkspace', () => {
     history.replaceState(null, '', '/app/cyber-resilience')
     render(<CyberResilienceWorkspace/>)
     await waitFor(() => expect(document.querySelector('[data-status]')).not.toBeNull())
-    await userEvent.click(screen.getByRole('button', { name: 'Geri dönüş testleri' }))
+    // DESIGN-02: the view is a sidebar sub-page link, not an in-page tab button.
+    await userEvent.click(within(screen.getByRole('navigation', { name: 'POSEIDON' })).getByRole('link', { name: 'Geri dönüş testleri' }))
     await waitFor(() => expect(document.querySelector('[data-outcome]')).not.toBeNull())
     expect(window.location.pathname).toBe('/app/cyber-resilience/tests')
     const grid = screen.getByRole('table')

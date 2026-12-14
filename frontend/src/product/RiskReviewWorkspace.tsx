@@ -49,11 +49,11 @@ export function RiskReviewWorkspace() {
   const data = loaded?.data, busy = command.busy || offline || command.pending !== null
   // DESIGN-D4: the shared shell wrapper (layout, rail and U-12 table rules apply only inside .product-shell/.enterprise-shell).
   return <div className="product-shell enterprise-shell">
-    <EnterpriseChrome session={user} vessel={route.vessel} language={language} onLanguageChange={setLanguage} onNavigate={go} title={title} mainId="risk-review-main"/>
+    <EnterpriseChrome session={user} vessel={route.vessel} language={language} onLanguageChange={setLanguage} onNavigate={go} title={title} mainId="risk-review-main"
+      // DESIGN-02 (no in-page tab rows): the views of this screen are sub-pages listed under it in the sidebar.
+      localViews={riskViews.map(v => ({ key: v, label: word(t, 'rview_', v), href: href(v, v === 'control-matrix' ? route.vessel ?? data?.items[0]?.vesselId ?? null : null), current: v === route.view }))}/>
     <main id="risk-review-main" tabIndex={-1} className="ir-page" data-testid={`risk-${route.view}`}>
       <EnterprisePageHeader eyebrow={t.riskEyebrow} title={title} description={word(t, 'rviewText_', route.view)}/>
-      <nav className="ir-tabs" aria-label={t.riskViews}>{riskViews.map(v => <Button key={v} size="sm" variant={v === route.view ? 'default' : 'outline'} aria-current={v === route.view ? 'page' : undefined}
-        onClick={() => go(href(v, v === 'control-matrix' ? route.vessel ?? data?.items[0]?.vesselId ?? null : null))}>{word(t, 'rview_', v)}</Button>)}</nav>
       <CommandState t={t} command={command} offline={offline} onReload={reload}/>
       {route.invalid ? <StateMessage kind="not-found" title={t.invalidAddress}>{t.invalidAddressText}</StateMessage>
         : !data ? <ReadState t={t} failed={failed} onRetry={reload}/>

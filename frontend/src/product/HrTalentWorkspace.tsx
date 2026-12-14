@@ -133,11 +133,11 @@ export function HrTalentWorkspace() {
   const reload = () => { command.clear(); setFailed(null); setAttempt(n => n + 1) }
   const busy = command.busy || offline || command.pending !== null, me = user?.actorId ?? null
   return <div className="product-shell enterprise-shell">
-    <EnterpriseChrome session={user} vessel={null} language={language} onLanguageChange={setLanguage} onNavigate={go} title={title} mainId="hr-talent-main"/>
+    <EnterpriseChrome session={user} vessel={null} language={language} onLanguageChange={setLanguage} onNavigate={go} title={title} mainId="hr-talent-main"
+      // DESIGN-02 (no in-page tab rows): the views of this screen are sub-pages listed under it in the sidebar.
+      localViews={talentViews.map(v => ({ key: v, label: word(t, 'view_', v), href: talentHref(v), current: v === route.view }))}/>
     <main id="hr-talent-main" tabIndex={-1} className="ir-page" data-testid={`hr-talent-${route.view}`}>
       <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={word(t, 'viewText_', route.view)}/>
-      <nav className="ir-tabs" aria-label={t.views}>{talentViews.map(v => <Button key={v} variant={v === route.view ? 'default' : 'outline'} size="sm" aria-current={v === route.view ? 'page' : undefined}
-        onClick={() => go(talentHref(v))}>{word(t, 'view_', v)}</Button>)}</nav>
       <CommandState t={t} command={command} offline={offline} onReload={reload}/>
       {route.invalid ? <StateMessage kind="not-found" title={t.invalidAddress}>{t.invalidAddressText}</StateMessage>
         : !data ? <ReadState t={t} failed={failed} onRetry={reload}/>

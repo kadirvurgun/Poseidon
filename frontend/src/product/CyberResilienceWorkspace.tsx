@@ -82,14 +82,12 @@ export function CyberResilienceWorkspace() {
     title={failed.status === 0 && offline ? c.offline : failed.status === 403 ? c.forbidden : failed.status === 404 ? c.notFound : c.loadError}
     actions={failed.status === 403 ? undefined : <Button variant="outline" onClick={retry}>{c.retry}</Button>}/>
   return <div className="product-shell enterprise-shell">
-    <EnterpriseChrome session={user} vessel={null} language={language} onLanguageChange={setLanguage} onNavigate={go} title={c.title} mainId="cyber-resilience-main"/>
+    <EnterpriseChrome session={user} vessel={null} language={language} onLanguageChange={setLanguage} onNavigate={go} title={c.title} mainId="cyber-resilience-main"
+      // DESIGN-02 (no in-page tab rows): the views of this screen are sub-pages listed under it in the sidebar.
+      localViews={(['overview', 'tests'] as const).map(v => ({ key: v, label: v === 'overview' ? c.viewOverview : c.viewTests, href: v === 'overview' ? base : `${base}/tests`, current: route.view === v }))}/>
     <main id="cyber-resilience-main" tabIndex={-1} className="ir-page" data-testid="cyber-resilience">
       <EnterprisePageHeader eyebrow={c.eyebrow} title={c.title} description={c.intro}/>
       {offline && !failed && <p role="status" data-state="OFFLINE">{c.offlineStale}</p>}
-      <nav aria-label={c.views} className="ir-tabs">
-        {(['overview', 'tests'] as const).map(v => <Button key={v} variant={route.view === v ? 'default' : 'outline'} size="sm" aria-current={route.view === v ? 'page' : undefined}
-          onClick={() => go(v === 'overview' ? base : `${base}/tests`)}>{v === 'overview' ? c.viewOverview : c.viewTests}</Button>)}
-      </nav>
       {route.invalid ? <StateMessage kind="not-found" title={c.invalidAddress}/>
         : failureMessage ? failureMessage
         : <>
