@@ -355,6 +355,8 @@ const extraRows: [key: string, page: string, placement: MenuPlacement][] = [
   ['vessel-registry', 'vessels-tugs', 'page'], ['fleet-groups', 'fleet-groups-page', 'page'], ['vessel-types', 'vessel-types-page', 'page'], ['part-catalog', 'part-catalog-page', 'page'], ['training-types', 'training-types-page', 'page'], ['setup-checklist', 'setup-checklist-page', 'page'],
   // OFF-09: offline policies (customer setting) are a tab of the system definitions page (Altyapı).
   ['offline-policy-settings', 'system-definitions', 'tab'],
+  // RAD-005: the fleet digital infrastructure inventory is a view of the cyber security page.
+  ['digital-assets', 'cyber', 'tab'],
   ['ports', 'ports-page', 'page'], ['suppliers', 'suppliers-page', 'page'], ['ptw-work-types', 'ptw-work-types-page', 'page'], ['required-certificates', 'required-certificates-page', 'page'],
   ['identity-admin', 'companies-users', 'tab'], ['platform-admin', 'companies-users', 'tab'], ['account', 'companies-users', 'tab'],
 ]

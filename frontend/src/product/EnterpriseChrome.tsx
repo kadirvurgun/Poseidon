@@ -175,6 +175,7 @@ const labels: Record<string, {
     'cyber-control': { tr: sourceText("tr", "pairs.m_5c0a1d3e7b9f260a"), en: sourceText("en", "pairs.m_5c0a1d3e7b9f260a"), icon: ShieldCheck, group: 'assurance' },
     'cyber-readiness': { tr: sourceText("tr", "pairs.m_5c0a1d3e7b9f260b"), en: sourceText("en", "pairs.m_5c0a1d3e7b9f260b"), icon: ShieldCheck, group: 'assurance' },
     'cyber-readiness-dashboard': { tr: sourceText("tr", "pairs.m_5c0a1d3e7b9f260c"), en: sourceText("en", "pairs.m_5c0a1d3e7b9f260c"), icon: ShieldCheck, group: 'assurance' },
+    'digital-assets': { tr: sourceText("tr", "pairs.m_4ad0050000000001"), en: sourceText("en", "pairs.m_4ad0050000000001"), icon: ShieldCheck, group: 'assurance' },
     'psc-readiness-2026': { tr: sourceText("tr", "pairs.m_5c0a1d3e7b9f2701"), en: sourceText("en", "pairs.m_5c0a1d3e7b9f2701"), icon: ShieldCheck, group: 'assurance' },
     'statutory-readiness': { tr: sourceText("tr", "pairs.m_5c0a1d3e7b9f2702"), en: sourceText("en", "pairs.m_5c0a1d3e7b9f2702"), icon: FileCheck2, group: 'assurance' },
     'cert-document-register': { tr: sourceText("tr", "pairs.m_5c0a1d3e7b9f2703"), en: sourceText("en", "pairs.m_5c0a1d3e7b9f2703"), icon: FileCheck2, group: 'assurance' },

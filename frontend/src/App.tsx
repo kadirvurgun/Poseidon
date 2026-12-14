@@ -96,6 +96,7 @@ import { VesselRegistryWorkspace } from './product/VesselRegistryWorkspace';
 import { ClassificationWorkspace } from './product/ClassificationWorkspace';
 import { PartCatalogWorkspace } from './product/PartCatalogWorkspace';
 import { TrainingTypeWorkspace } from './product/TrainingTypeWorkspace';
+import { DigitalAssetsWorkspace } from './product/DigitalAssetsWorkspace';
 import { SetupChecklistWorkspace } from './product/SetupChecklistWorkspace';
 import { CompanyListWorkspace } from './product/CompanyListWorkspace';
 import { CompaniesWorkspace } from './product/CompaniesWorkspace';
@@ -204,6 +205,8 @@ const appRoutes: readonly AppRouteRule[] = [
     ['PartCatalogWorkspace', path => /^\/app\/part-catalog(?:\/|$)/.test(path), () => <PartCatalogWorkspace />],
     // MD-03: the tenant training type catalog (Tanımlamalar).
     ['TrainingTypeWorkspace', path => /^\/app\/training-types(?:\/|$)/.test(path), () => <TrainingTypeWorkspace />],
+    // RAD-005: the fleet digital infrastructure inventory (list, new, record, edit).
+    ['DigitalAssetsWorkspace', path => /^\/app\/digital-assets(?:\/|$)/.test(path), () => <DigitalAssetsWorkspace />],
     // SET-01: first-time setup checklist (Altyapı).
     ['SetupChecklistWorkspace', path => /^\/app\/setup-checklist\/?$/.test(path), () => <SetupChecklistWorkspace />],
     ['CompanyList:ports', path => /^\/app\/ports(?:\/|$)/.test(path), () => <CompanyListWorkspace page="ports" />],

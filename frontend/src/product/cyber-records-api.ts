@@ -28,14 +28,30 @@ type Step<C> = { revision: number; state: string; action: string; reason: string
 const step = <C extends object>(state: Check<string>, action: Check<string>, content: Check<C>) =>
   rec<Step<C>>({ revision: int, state, action, reason: nul(long), actorId: guid, actorIsYou: bool, savedAt: time, content } as { [K in keyof Step<C>]-?: Check<Step<C>[K]> })
 
-export type AssetContent = { code: string; name: string; function: string | null; itOt: typeof itOtClasses[number] | null; criticality: typeof criticalities[number]; zoneName: string | null; responsibleRole: string | null; equipmentId: string | null; notes: string | null }
-const assetContent = rec<AssetContent>({ code: text, name: text, function: nul(text), itOt: nul(one(itOtClasses)), criticality: one(criticalities), zoneName: nul(text), responsibleRole: nul(text), equipmentId: nul(guid), notes: nul(long) })
+// RAD-005 (docs/requirements/po-rad-20261210.md L43-L46): the digital infrastructure fields of the same system. null is "not declared" (UNKNOWN).
+export const deviceClasses = ['NETWORK_DEVICE', 'SERVER', 'WORKSTATION', 'OT_CONTROLLER', 'NAVIGATION', 'COMMUNICATION', 'SATELLITE_TERMINAL', 'OTHER'] as const
+export const connectionStates = ['CONNECTED', 'DISCONNECTED', 'STANDALONE'] as const
+export const inventoryReviews = ['REVIEW_REQUIRED', 'DECLARED_COMPLETE'] as const
+export const inventoryFields = ['deviceClass', 'itOt', 'criticality', 'softwareVersion', 'connectionState', 'lastVerifiedOn'] as const
+const day: Check<string> = (v): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
+export type DigitalFields = { deviceClass: typeof deviceClasses[number] | null; manufacturer: string | null; model: string | null; softwareVersion: string | null; typeApproval: string | null
+  connectionState: typeof connectionStates[number] | null; lastVerifiedOn: string | null }
+export const digitalFields = (c: DigitalFields): DigitalFields => ({ deviceClass: c.deviceClass, manufacturer: c.manufacturer, model: c.model, softwareVersion: c.softwareVersion, typeApproval: c.typeApproval,
+  connectionState: c.connectionState, lastVerifiedOn: c.lastVerifiedOn })
+export type AssetContent = { code: string; name: string; function: string | null; itOt: typeof itOtClasses[number] | null; criticality: typeof criticalities[number]; zoneName: string | null; responsibleRole: string | null; equipmentId: string | null; notes: string | null } & DigitalFields
+const assetContent = rec<AssetContent>({ code: text, name: text, function: nul(text), itOt: nul(one(itOtClasses)), criticality: one(criticalities), zoneName: nul(text), responsibleRole: nul(text), equipmentId: nul(guid), notes: nul(long),
+  deviceClass: nul(one(deviceClasses)), manufacturer: nul(text), model: nul(text), softwareVersion: nul(text), typeApproval: nul(text), connectionState: nul(one(connectionStates)), lastVerifiedOn: nul(day) })
 const assetStates = one(['DECLARED', 'RETIRED'])
-export type CyberAsset = { id: string; companyId: string | null; state: 'DECLARED' | 'RETIRED'; revision: number; version: number; content: AssetContent; equipmentState: 'NOT_LINKED' | 'LINKED' | 'WITHHELD'; equipmentLabel: string | null; savedAt: string }
-const asset0 = rec<CyberAsset>({ id: guid, companyId: nul(guid), state: assetStates, revision: int, version: int, content: assetContent, equipmentState: one(['NOT_LINKED', 'LINKED', 'WITHHELD']), equipmentLabel: nul(text), savedAt: time })
-const asset: Check<CyberAsset> = (v): v is CyberAsset => asset0(v) && (v.equipmentState === 'LINKED') === (v.content.equipmentId !== null)
+export type CyberAsset = { id: string; companyId: string | null; state: 'DECLARED' | 'RETIRED'; revision: number; version: number; content: AssetContent; equipmentState: 'NOT_LINKED' | 'LINKED' | 'WITHHELD'; equipmentLabel: string | null; savedAt: string
+  inventoryReview: typeof inventoryReviews[number]; inventoryGaps: typeof inventoryFields[number][] }
+const asset0 = rec<CyberAsset>({ id: guid, companyId: nul(guid), state: assetStates, revision: int, version: int, content: assetContent, equipmentState: one(['NOT_LINKED', 'LINKED', 'WITHHELD']), equipmentLabel: nul(text), savedAt: time,
+  inventoryReview: one(inventoryReviews), inventoryGaps: arr(one(inventoryFields), 6) })
+// An entry is DECLARED_COMPLETE only with no open field; an UNKNOWN never reads as complete.
+const asset: Check<CyberAsset> = (v): v is CyberAsset => asset0(v) && (v.equipmentState === 'LINKED') === (v.content.equipmentId !== null) &&
+  (v.inventoryReview === 'DECLARED_COMPLETE') === (v.inventoryGaps.length === 0)
 const readState = one(['AVAILABLE', 'WITHHELD'])
 type ReadState = 'AVAILABLE' | 'WITHHELD'
+export { asset as cyberAssetShape, options as cyberOptions }
 export type AssetList = { vesselId: string; items: CyberAsset[]; truncated: boolean; equipmentState: ReadState; equipment: Option[]; canWrite: boolean }
 const assetList = rec<AssetList>({ vesselId: guid, items: arr(asset, 100), truncated: bool, equipmentState: readState, equipment: options, canWrite: bool })
 export type CompanyAssetList = { companies: Option[]; items: CyberAsset[]; truncated: boolean; canWrite: boolean }

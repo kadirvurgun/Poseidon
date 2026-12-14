@@ -67,6 +67,8 @@ const screens: Record<string, RouteEntry> = {
   'vessel-types': none,
   'part-catalog': none,
   'training-types': none,
+  // RAD-005: the digital infrastructure inventory owns its address (/new?vessel=, /<id>, /<id>/edit, grid query).
+  'digital-assets': none,
   'setup-checklist': none,
   // MD-03: company lists (ports, suppliers, permit work types, required certificates) as Definitions pages.
   ports: none, suppliers: none, 'ptw-work-types': none, 'required-certificates': none,

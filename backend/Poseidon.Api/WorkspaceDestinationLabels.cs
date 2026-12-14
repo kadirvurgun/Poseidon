@@ -139,6 +139,7 @@ internal static class WorkspaceDestinationLabels
         ["dangerous-goods-response"] = ["Tehlikeli yük müdahalesi", "Dangerous goods response"],
         ["cyber-incident"] = ["Siber olaylar", "Cyber incidents"],
         ["cyber-control"] = ["Siber kontroller", "Cyber controls"],
+        ["digital-assets"] = ["Dijital altyapı envanteri", "Digital infrastructure inventory"],
         ["cyber-readiness"] = ["Siber hazırlık", "Cyber readiness"],
         ["cyber-readiness-dashboard"] = ["Filo siber hazırlığı", "Fleet cyber readiness"],
         ["analytics-reports"] = ["Raporlar", "Reports"],

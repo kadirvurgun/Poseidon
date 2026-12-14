@@ -159,6 +159,7 @@ export const lensLabels: Record<string, readonly [
     'cyber-control': [sourceText("tr", "pairs.m_5c0a1d3e7b9f260a"), sourceText("en", "pairs.m_5c0a1d3e7b9f260a")],
     'cyber-readiness': [sourceText("tr", "pairs.m_5c0a1d3e7b9f260b"), sourceText("en", "pairs.m_5c0a1d3e7b9f260b")],
     'cyber-readiness-dashboard': [sourceText("tr", "pairs.m_5c0a1d3e7b9f260c"), sourceText("en", "pairs.m_5c0a1d3e7b9f260c")],
+    'digital-assets': [sourceText("tr", "pairs.m_4ad0050000000001"), sourceText("en", "pairs.m_4ad0050000000001")],
     'psc-readiness-2026': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2701"), sourceText("en", "pairs.m_5c0a1d3e7b9f2701")],
     'statutory-readiness': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2702"), sourceText("en", "pairs.m_5c0a1d3e7b9f2702")],
     'cert-document-register': [sourceText("tr", "pairs.m_5c0a1d3e7b9f2703"), sourceText("en", "pairs.m_5c0a1d3e7b9f2703")],
