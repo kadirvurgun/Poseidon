@@ -1,3 +1,4 @@
+import { requestWorkspaceRevalidation } from './use-workspace-revalidation'
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -119,13 +120,13 @@ describe('T-OPS2-004/005 scoped operational workspace — sources only', () => {
         await user.click(screen.getByRole('button', { name: 'Save unverified draft' }));
         await screen.findByRole('button', { name: 'Retry exact operational command' });
         state.actor = shipOpsRecordId;
-        act(() => window.dispatchEvent(new Event('focus')));
+        act(() => requestWorkspaceRevalidation());
         await screen.findByText(/Retained fields and commands belong to another verified identity/);
         expect(screen.queryByDisplayValue('PRIVATE declared BDN')).not.toBeInTheDocument();
         expect(writes(fetch)).toHaveLength(1);
         state.actor = shipOpsActor;
         state.writeStatus = 200;
-        act(() => window.dispatchEvent(new Event('focus')));
+        act(() => requestWorkspaceRevalidation());
         await user.click(await screen.findByRole('button', { name: 'Retry exact operational command' }));
         await screen.findByText(/Command outcome recorded for revision/);
         expect(writes(fetch)).toHaveLength(2);

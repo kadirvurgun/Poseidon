@@ -116,6 +116,8 @@ function DailySurface({ route, language, onLanguage, onNavigate, onDirty, onSavi
     const offlineCommit = useCallback(() => { setOfflineCommitted(true); retry(n => n + 1); }, []);
     const refreshCommitted = useCallback(() => retry(n => n + 1), []);
     const active = useRef(false), locked = useRef(false), writer = useRef<AbortController | null>(null);
+    // DESIGN-02: unlike the work order / defect / downtime / certificate lists, this page keeps the epoch in its scope: a retained
+    // unknown-outcome draft must be withdrawn while a revalidated identity is still being read (security test "delayed identity change").
     const online = navigator.onLine, visible = document.visibilityState !== 'hidden', scope = `${epoch}/${attempt}/${historyOffset}`;
     useEffect(() => { active.current = true; return () => { active.current = false; writer.current?.abort(); }; }, []);
     useEffect(() => {

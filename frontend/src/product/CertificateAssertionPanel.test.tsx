@@ -1,3 +1,4 @@
+import { requestWorkspaceRevalidation } from './use-workspace-revalidation'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -79,12 +80,12 @@ describe('S6 exact human assertion workflow — authored, not run', () => {
     const { state, fetch } = transport(); state.writeStatus = 503
     const { user } = await open(); await fill(user)
     await user.click(screen.getByRole('button', { name: 'Record unassessed assertion' })); await screen.findByRole('button', { name: 'Retry exact assertion command' })
-    state.actor = certificateAssignment; act(() => window.dispatchEvent(new Event('focus')))
+    state.actor = certificateAssignment; act(() => requestWorkspaceRevalidation())
     await screen.findByText(/Assertion access is locked/)
     expect(screen.queryByDisplayValue('PRIVATE source comparison; human claim remains unassessed')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Retry exact assertion command' })).not.toBeInTheDocument()
     expect(posts(fetch)).toHaveLength(1)
-    state.actor = certificateActor; state.writeStatus = 200; act(() => window.dispatchEvent(new Event('focus')))
+    state.actor = certificateActor; state.writeStatus = 200; act(() => requestWorkspaceRevalidation())
     await user.click(await screen.findByRole('button', { name: 'Retry exact assertion command' }))
     await waitFor(() => expect(posts(fetch)).toHaveLength(2))
     expect(posts(fetch)[1][1]!.body).toBe(posts(fetch)[0][1]!.body)

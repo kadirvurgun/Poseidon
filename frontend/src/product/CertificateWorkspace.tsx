@@ -18,7 +18,7 @@ import { CertificateEditorView } from './CertificateEditorView';
 import { CertificateWorkflowHistory } from './CertificateWorkflowHistory';
 import { RenewalStateBadge } from './CertificateRenewalWorkflowPanel';
 import type { CertificateWorkflowEditor, CertificateWorkspaceSource } from './certificate-workspace-model';
-import { useWorkspaceRevalidation } from './use-workspace-revalidation';
+import { useRevalidationPending, useWorkspaceRevalidation } from './use-workspace-revalidation';
 import './certificates-enterprise.css';
 import { unsavedState, useUnsavedChangesSource } from './unsaved-changes';
 import { DateTimeText } from '../components/DateTimeText';
@@ -80,8 +80,10 @@ function CertificateSurface({ route, language, onLanguage, onNavigate, onDirty, 
     const humanDirty = useCallback((value: boolean) => { dirtyChannels.current.assertion = value; setAssertionDirty(value); onDirty(value || dirtyChannels.current.form || dirtyChannels.current.extraction); }, [onDirty]);
     const humanSaving = useCallback((value: boolean) => { savingChannels.current.assertion = value; setAssertionSaving(value); onSaving(value || savingChannels.current.form || savingChannels.current.extraction); }, [onSaving]);
     const running = useRef(false), mounted = useRef(false), writer = useRef<AbortController | null>(null), liveOwner = useRef<string | null>(null);
-    const online = navigator.onLine, visible = document.visibilityState !== 'hidden', scope = epoch + '/' + attempt + '/' + historyOffset;
-    const current = source?.scope === scope && online && visible ? source : null, user = current?.user, owner = ownerOf(user);
+    const online = navigator.onLine, visible = document.visibilityState !== 'hidden', scope = attempt + '/' + historyOffset;
+    // DESIGN-02: a revalidation keeps the list on screen; open, retained or dirty inputs are withheld until the identity is read again.
+    const pending = useRevalidationPending(source, epoch);
+    const current = source?.scope === scope && (!pending || !editor && !frozen && !extractionDirty && !assertionDirty) && online && visible ? source : null, user = current?.user, owner = ownerOf(user);
     const ownerChanged = !!editor && editor.owner !== owner || !!frozen && frozen.owner !== owner;
     const sourceChanged = editor?.kind === 'certificate' && editor.record && current?.certificate
         ? editor.record.version !== current.certificate.version || editor.record.revision !== current.certificate.revision
@@ -171,7 +173,7 @@ function CertificateSurface({ route, language, onLanguage, onNavigate, onDirty, 
         load().catch(() => { if (active)
             setSource({ scope, failed: true }); }).finally(() => clearTimeout(timer));
         return () => { active = false; c.abort(); clearTimeout(timer); };
-    }, [route, scope, historyOffset, online, visible]);
+    }, [route, scope, epoch, historyOffset, online, visible]);
     const permitted = editor?.kind === 'certificate' ? !!current?.caps?.canWriteVessel : !!current?.renewalCaps?.canWrite;
     const headEditable = !!editor && (!editor.record || editor.record.canEdit && editor.record.currentRevision && (editor.record.state === 'DRAFT' || editor.record.state === 'PREPARING'));
     const editable = !!owner && !ownerChanged && permitted && headEditable && !busy && !frozen && !conflict && !denied && !extractionDirty && !extractionSaving && !assertionDirty && !assertionSaving;

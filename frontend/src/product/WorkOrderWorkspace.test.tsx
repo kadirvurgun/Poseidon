@@ -1,3 +1,4 @@
+import { requestWorkspaceRevalidation } from './use-workspace-revalidation'
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -112,13 +113,13 @@ describe('T-S8-003 workOrder workspace — authored, not executed', () => {
         await user.click(screen.getByRole('button', { name: 'Save unassessed draft' }));
         await screen.findByRole('button', { name: 'Retry exact work order command' });
         state.actor = workOrderId;
-        act(() => window.dispatchEvent(new Event('focus')));
+        act(() => requestWorkspaceRevalidation());
         await screen.findByText(/This retained draft belongs to another signed-in context/);
         expect(screen.queryByDisplayValue('PRIVATE retained work order')).not.toBeInTheDocument();
         expect(writes(fetch)).toHaveLength(1);
         state.actor = workOrderActor;
         state.writeStatus = 200;
-        act(() => window.dispatchEvent(new Event('focus')));
+        act(() => requestWorkspaceRevalidation());
         await user.click(await screen.findByRole('button', { name: 'Retry exact work order command' }));
         await screen.findByText(/Draft outcome recorded for revision/);
         expect(writes(fetch)).toHaveLength(2);

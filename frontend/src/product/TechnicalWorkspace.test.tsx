@@ -1,3 +1,4 @@
+import { requestWorkspaceRevalidation } from './use-workspace-revalidation'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -330,7 +331,7 @@ describe('TECHNICAL-COMMAND-OWNER-RECOVERY-01 (authored UI cases; execution defe
         render(<TechnicalWorkspace />); await english(); await addEquipment();
         const original = { ...currentSession };
         currentSession = { ...original, tenantId: child };
-        fireEvent(window, new Event('focus'));
+        requestWorkspaceRevalidation();
         await screen.findByText(/Only the original account can continue/);
         expect(screen.queryByLabelText('Equipment name')).not.toBeInTheDocument();
         currentSession = original; await reauthorize();
@@ -508,7 +509,7 @@ describe('owning observation recovery inside the actual technical workspace', ()
         await userEvent.click(screen.getByRole('button', { name: 'Record observation' }));
         await screen.findByText('Outcome uncertain. The exact original attempt is locked until retry.');
         currentSession = { ...original, actorId: child };
-        await act(async () => fireEvent(window, new Event('focus')));
+        await act(async () => requestWorkspaceRevalidation());
         await screen.findByText(/Only the original account can continue/);
         expect(screen.queryByLabelText('Observed value (exact declaration)')).not.toBeInTheDocument();
         expect(screen.queryByText('FICTIONAL engine')).not.toBeInTheDocument();
@@ -529,7 +530,7 @@ describe('owning observation recovery inside the actual technical workspace', ()
         actualObservationTransport();
         render(<TechnicalWorkspace />); await english(); await fillObservationDraft();
         currentSession = { ...currentSession, csrfToken: 'synthetic-rotated-observation-csrf' };
-        await act(async () => fireEvent(window, new Event('focus')));
+        await act(async () => requestWorkspaceRevalidation());
         expect(await screen.findByLabelText('Observed value (exact declaration)')).toHaveValue('19.5000');
         expect(screen.getByLabelText('Source revision')).toHaveValue('17');
         expect(posts()).toHaveLength(0);

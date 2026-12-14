@@ -13,7 +13,7 @@ import { readDefectLocation, defectLocationPath, useDefectLocation, type DefectL
 import { DefectFieldsForm } from './DefectFieldsForm';
 import { DefectLifecyclePanel, defectLifecycleCopy, defectStageHeading } from './DefectLifecyclePanel';
 import { DefectAssetAside, DefectRecordHistory, DefectRecordList, DefectSourceSummary, DefectTemporalTimeline } from './DefectRecordView';
-import { useWorkspaceRevalidation } from './use-workspace-revalidation';
+import { useRevalidationPending, useWorkspaceRevalidation } from './use-workspace-revalidation';
 import { DowntimeSourceLaunch } from './DowntimeSourceLaunch';
 import { unsavedState, useUnsavedChangesSource } from './unsaved-changes';
 import { clearParkedCommand, parkCommand, readParkedCommand } from './command-outcome';
@@ -97,8 +97,10 @@ function DefectSurface({ route, language, onLanguage, onNavigate, onCanonical, o
         value: DefectRecord;
     } | null>(null);
     const mounted = useRef(false), running = useRef(false), writer = useRef<AbortController | null>(null), committed = useRef({ owner: null as string | null, scope: '' });
-    const online = navigator.onLine, visible = document.visibilityState !== 'hidden', scope = defectLocationPath(route) + '/' + epoch + '/' + attempt + '/' + historyOffset;
-    const current = source?.scope === scope && online && visible ? source : null, user = current?.user, owner = identity(user);
+    const online = navigator.onLine, visible = document.visibilityState !== 'hidden', scope = defectLocationPath(route) + '/' + attempt + '/' + historyOffset;
+    // DESIGN-02: a revalidation keeps the list on screen; an open or retained editor is withheld until the identity is read again.
+    const pending = useRevalidationPending(source, epoch);
+    const current = source?.scope === scope && (!pending || !editor && !frozen) && online && visible ? source : null, user = current?.user, owner = identity(user);
     const title = (localizedText(en, "pairs.m_12ecbc7ff21b0959")), sameOwner = !editor || editor.owner === owner, sameAttempt = !frozen || frozen.owner === owner;
     const sourceChanged = !!editor?.record && !!current?.record && (editor.record.version !== current.record.version || editor.record.revision !== current.record.revision);
     const conflict = !frozen && (failure?.status === 409 && isVersionConflict(failure.status, failure.code) || sourceChanged), denied = !!failure && [401, 403, 404].includes(failure.status);
@@ -182,7 +184,7 @@ function DefectSurface({ route, language, onLanguage, onNavigate, onCanonical, o
         load().catch(() => { if (active)
             setSource({ scope, failed: true }); }).finally(() => clearTimeout(timer));
         return () => { active = false; c.abort(); clearTimeout(timer); };
-    }, [route, scope, route.vessel, historyOffset, online, visible, draftId]);
+    }, [route, scope, epoch, route.vessel, historyOffset, online, visible, draftId]);
     // U-07: a save with an unknown result that the user left is offered again on return: same fields, same record id and Idempotency-Key.
     const parked = route.vessel && owner && current?.caps?.canWrite && !editor && !frozen ? readParkedCommand(parkedScope(route.vessel), owner, isDefectAttempt) : null;
     const checkAfterResume = useRef(false);

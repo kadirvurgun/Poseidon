@@ -1,3 +1,4 @@
+import { requestWorkspaceRevalidation } from './use-workspace-revalidation'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { ApiError } from './api'
@@ -166,7 +167,7 @@ it('withdraws readable private draft/history on source denial and treats initial
   render(<RegulatoryQualification {...h.props} />)
   await screen.findByDisplayValue(h.row.content.publisher!)
   h.state.denied = true
-  await act(async () => { window.dispatchEvent(new Event('focus')) })
+  await act(async () => { requestWorkspaceRevalidation() })
   await screen.findByText('Assigned authority required.')
   expect(screen.queryByDisplayValue(h.row.content.publisher!)).not.toBeInTheDocument()
   expect(screen.queryByText(h.row.hash)).not.toBeInTheDocument()
@@ -185,7 +186,7 @@ it('binds entered transition evidence before capture and withdraws it from anoth
   render(<RegulatoryQualification {...h.props} />)
   fireEvent.change(await screen.findByLabelText('Evidence source locator'), { target: { value: 'synthetic/evidence' } })
   h.state.owner = `${tenant}/${other}`
-  await act(async () => { window.dispatchEvent(new Event('focus')) })
+  await act(async () => { requestWorkspaceRevalidation() })
   await screen.findByText('Assigned authority required.')
   expect(screen.queryByLabelText('Evidence source locator')).not.toBeInTheDocument()
   expect(h.props.onSaving).toHaveBeenLastCalledWith(true)

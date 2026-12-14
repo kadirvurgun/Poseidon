@@ -14,7 +14,7 @@ import { WorkOrderFieldsForm } from './WorkOrderFieldsForm';
 import { WorkOrderPlanAside, WorkOrderRecordHistory, WorkOrderRecordList, WorkOrderSourceSummary } from './WorkOrderRecordView';
 import { linkRefusal, ReferenceNames } from './RecordReferences';
 import { WorkOrderExecutionPanel } from './WorkOrderExecutionPanel';
-import { useWorkspaceRevalidation } from './use-workspace-revalidation';
+import { useRevalidationPending, useWorkspaceRevalidation } from './use-workspace-revalidation';
 import { DowntimeSourceLaunch } from './DowntimeSourceLaunch';
 import { unsavedState, useUnsavedChangesSource } from './unsaved-changes';
 import { UncertainOutcomePanel } from './UncertainOutcomePanel';
@@ -88,8 +88,10 @@ function WorkOrderSurface({ route, language, onLanguage, onNavigate, onCanonical
         value: WorkOrderRecord;
     } | null>(null);
     const mounted = useRef(false), running = useRef(false), writer = useRef<AbortController | null>(null), committed = useRef({ owner: null as string | null, scope: '' });
-    const online = navigator.onLine, visible = document.visibilityState !== 'hidden', scope = workOrderLocationPath(route) + '/' + epoch + '/' + attempt + '/' + historyOffset;
-    const current = source?.scope === scope && online && visible ? source : null, user = current?.user, owner = identity(user);
+    const online = navigator.onLine, visible = document.visibilityState !== 'hidden', scope = workOrderLocationPath(route) + '/' + attempt + '/' + historyOffset;
+    // DESIGN-02: a revalidation keeps the list on screen; an open or retained editor is withheld until the identity is read again.
+    const pending = useRevalidationPending(source, epoch);
+    const current = source?.scope === scope && (!pending || !editor && !frozen) && online && visible ? source : null, user = current?.user, owner = identity(user);
     const title = (localizedText(en, "pairs.m_b414c416586ed899")), sameOwner = !editor || editor.owner === owner, sameAttempt = !frozen || frozen.owner === owner;
     const sourceChanged = !!editor?.record && !!current?.record && (editor.record.version !== current.record.version || editor.record.revision !== current.record.revision);
     // UAT4 item 1: only a version conflict locks the form behind "reload"; a business 409 reads its own sentence.
@@ -170,7 +172,7 @@ function WorkOrderSurface({ route, language, onLanguage, onNavigate, onCanonical
         load().catch(() => { if (active)
             setSource({ scope, failed: true }); }).finally(() => clearTimeout(timer));
         return () => { active = false; c.abort(); clearTimeout(timer); };
-    }, [route, scope, route.vessel, historyOffset, online, visible, draftId]);
+    }, [route, scope, epoch, route.vessel, historyOffset, online, visible, draftId]);
     const change = (fields: WorkOrderFields) => { if (!editable || !editor)
         return; setEditor({ ...editor, fields, dirty: true }); onDirty(true); setFieldErrors({}); setFailure(null); setReceipt(null); };
     async function save() {
