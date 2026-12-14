@@ -39,3 +39,10 @@ Blocker yok, 1 major, 8 minor.
 - **Minor 4 düzeltildi.** "Kullanımda" kuralı backfill ile aynı: tam (ordinal) kod veya ad eşleşmesi.
 - Açık: #2 pasife alma/seçim yarışı (kabul edilen yarış; yorum READ COMMITTED gerçeğini söylemiyor), #5 backfill pasif tipe de bağlar (bilinçli: göç, yeni seçim değil), #6 `AssetRevision.Snapshot` tip bağını tutmuyor (denetim izinde var), #7 SET-01 v2 adım listesi yayımlanmamış paket içinde iki kez değişti (UAT'a çıkmadı, sürüm v2 kaldı).
 - Doğrulama: Domain `EquipmentTypePolicyTests` 7/7, API `EquipmentTypeContractTests` + S1 mimari 6/6, vitest TechnicalWorkspace 34/34.
+
+## Ek (14.12 06:00): parça kataloğu ↔ ekipman tipi bağı (alt-ajan d3481285, birleştirme ac09a589)
+- `PartCatalogItems.EquipmentTypeId` kiracı bileşik RESTRICT FK, migration `20261214023736_PartCatalogEquipmentType`; tip metni sınırı 200 (tip adı sınırıyla aynı).
+- Ortak `EquipmentTypePolicy.ResolveLink` (ekipman ve parça aynı kural: aktif seçim, pasif 409, korunan bağ, yeniden adlandırma sonrası saklı metin, id'siz istemcide bağ yalnız metin hâlâ tipi adlandırıyorsa; metinden yeni bağ kurulmaz).
+- "Kullanımda"/silme 409 parça bağlarını ve eşleşen bağsız parça metinlerini sayar; `EquipmentTypeLinkBackfill` parçaları da bağlar (revizyon değişmez).
+- Web: parça formunda `EquipmentTypeSelect`, grid'de "İnceleme gerekli" rozeti; 17 dil, TR/EN yardım.
+- Alt-ajan doğrulaması: build 0/0, pending yok, Domain 2820/2820, Persistence 357/357, API 828/828 (Integration dışı), script testleri 50 OK, tsc 0, vitest 14 dosya 1187/1187 (iki koşu). PG 2 test DEFERRED.
