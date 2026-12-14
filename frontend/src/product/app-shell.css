@@ -135,7 +135,7 @@
 
 /* Views of the open page (former tabs, filters, role views, actions): a short indented list under the page. */
 .app-nav__views { display: grid; gap: 1px; margin: 2px 0 6px; padding: 0 0 0 12px; list-style: none; border-inline-start: 1px solid var(--nav-border); margin-inline-start: 14px; }
-.enterprise-shell .app-nav a.app-nav__view { display: flex; align-items: center; min-height: 28px; padding: 0 8px; border-radius: var(--radius-tag); color: var(--nav-foreground); font-size: 12.5px; font-weight: 400; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.enterprise-shell .app-nav a.app-nav__view { display: flex; align-items: center; min-height: 28px; margin: 0; padding: 0 8px; border-radius: var(--radius-tag); color: var(--nav-foreground); font-size: 12.5px; font-weight: 400; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .enterprise-shell .app-nav a.app-nav__view:hover { background: var(--nav-hover); color: var(--nav-hover-foreground); }
 .enterprise-shell .app-nav a.app-nav__view[aria-current="page"] { color: var(--nav-hover-foreground); font-weight: 600; background: var(--nav-hover); }
 .enterprise-shell .app-nav a.app-nav__view[data-placement="action"]::before { content: "+"; margin-inline-end: 6px; color: var(--nav-muted-foreground); }
@@ -397,3 +397,5 @@
 .enterprise-shell .today-context-line .today-card-toolbar [data-slot="button"] { --button-height: 28px; height: 28px; min-height: 28px; padding-inline: 8px; font-size: 12px; }
 .enterprise-shell .today-offline-note { margin: 0 0 10px; font-size: 12px; }
 @media (pointer: coarse) { .enterprise-shell .today-context-line .today-card-toolbar [data-slot="button"] { min-height: 44px; } }
+.enterprise-shell .erp-section-card.identity-admin-section > :not(h2) { margin: 12px 14px; }
+.enterprise-shell .app-nav .app-nav__views--local { margin-block: 2px 4px; }

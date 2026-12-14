@@ -17,7 +17,7 @@ import { WorkspaceSearch } from './WorkspaceSearch';
 import { NoticeBell } from './NoticeBell';
 import { takeRootEntry, useEnterpriseNavigation } from './enterprise-navigation';
 import { enterpriseFocusTargets } from './enterprise-focus';
-import { EnterpriseSidebarNav, MenuPageBar } from './EnterpriseSidebarNav';
+import { EnterpriseSidebarNav, MenuPageBar, type LocalView } from './EnterpriseSidebarNav';
 import { menuGroup, menuPlace, menuViews, screenMenuKey, visibleMenu, type MenuPlacement, type VesselKind } from './menu-v2';
 import { menuOwner, readFavorites, readLensChoice, rememberRecentPage, toggleFavorite } from './menu-prefs';
 import { useWorkspaceBadges } from './workspace-badges';
@@ -346,9 +346,11 @@ type Props = {
     guardSignOut?: (signOut: () => void) => void;
     /** DESIGN-02: title of the record open on the page (breadcrumb: page › record). */
     record?: string | null;
+    /** DESIGN-02: sub-pages of this screen (its former in-page tabs), listed under it in the sidebar. */
+    localViews?: readonly LocalView[];
 };
 let rememberedNavScroll = 0;
-export function EnterpriseChrome({ session, vessel = null, language, onLanguageChange, onNavigate, title, mainId, drawer: controlledDrawer, onDrawerChange, parentManagesFocus = false, guardSignOut, record = null }: Props) {
+export function EnterpriseChrome({ session, vessel = null, language, onLanguageChange, onNavigate, title, mainId, drawer: controlledDrawer, onDrawerChange, parentManagesFocus = false, guardSignOut, record = null, localViews }: Props) {
     const en = language === 'en';
     const navigation = useEnterpriseNavigation(session);
     const owner = menuOwner(session?.authenticated ? session : null);
@@ -546,7 +548,7 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
       {drawer && <div className="enterprise-brand-row">{brand}<Button variant="ghost" size="icon" aria-label={localizedText(en, "pairs.m_99627faa6a096fa8")} onClick={() => setDrawer(false)}><X /></Button></div>}
       <div className="enterprise-nav-scroll">
         <EnterpriseSidebarNav key={`${session?.tenantId}:${session?.actorId}:${vessel}`} items={menuItems} currentKey={currentKey} language={language} onNavigate={href => move(href)}
-          vesselKind={vesselKind} favorites={favorites} owner={owner} onSearch={openSearch} badges={badges} labelOf={labelOf}
+          vesselKind={vesselKind} favorites={favorites} owner={owner} onSearch={openSearch} badges={badges} labelOf={labelOf} localViews={localViews} localTitle={title}
           // The role view (menu lens) chooses which menu the sidebar shows, so it sits at the top of the sidebar.
           panelStart={<details className="enterprise-role-settings menu-v2-role"><summary>{localizedText(en, "pairs.m_10b48db6980a8159")}</summary><WorkspaceRoleNavigation session={session} vessel={vessel} language={language} onNavigate={move} embedded primary scopeEpoch={navigation.epoch} onProjection={projectLens} allowAll={allowAll} choiceOwner={owner}/></details>}
           // HELP-CENTER-01: the help center is not a server navigation destination; it grants nothing and lists only granted pages' guides; shown to a signed-in reader.

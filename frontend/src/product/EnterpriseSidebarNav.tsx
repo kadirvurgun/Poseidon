@@ -71,14 +71,20 @@ type RailProps = {
     badges?: BadgeMap | null;
     /** DESIGN-02: localized label of a route key; the views of the open page (former tabs) are listed under it. */
     labelOf?: (key: string) => string | null;
+    /** DESIGN-02: sub-pages of the open screen (its former in-page tabs, each with its own address), listed under it. */
+    localViews?: readonly LocalView[];
+    /** Name of the open screen; labels its sub-pages when the screen is not itself a sidebar entry. */
+    localTitle?: string;
 };
+/** One sub-page of the open screen: its own address, label and whether it is shown now. */
+export type LocalView = { key: string; label: string; href: string; current: boolean };
 // DESIGN-01 (14.12.2026): ONE sidebar. DESIGN-02 (PO 14.12.2026): it is the ONLY navigation. The work areas are collapsible
 // groups under small captions, expanded by default (Tanımlamalar and Altyapı at the foot open only for their own pages); the
 // Today pages lead without a caption, and the views of the open page (its former tabs, filters, role views and actions) are
 // listed under that page instead of a tab bar above the content; collapsed to icons, an area opens its pages in a flyout beside the icon (Escape and an
 // outside click close it). Presentation only: choosing an area creates neither a link nor a permission, and areas and pages
 // appear only with an authorized, server-projected view.
-export function EnterpriseSidebarNav({ items, currentKey, language, onNavigate, vesselKind = null, favorites = [], owner = null, panelStart, panelEnd, railEnd, badges = null, labelOf }: RailProps) {
+export function EnterpriseSidebarNav({ items, currentKey, language, onNavigate, vesselKind = null, favorites = [], owner = null, panelStart, panelEnd, railEnd, badges = null, labelOf, localViews = [], localTitle = '' }: RailProps) {
     const id = useId(), copy = menuCopy[language], v2 = v2Copy[language];
     const root = useRef<HTMLDivElement>(null);
     const narrow = useNarrowScreen();
@@ -107,13 +113,17 @@ export function EnterpriseSidebarNav({ items, currentKey, language, onNavigate, 
     const badgeWords = (badge: BadgeState | null) => !badge || !badgeText(badge) ? '' : badge.state === 'UNKNOWN' ? v2.badgeUnknown : v2.badgeCount.replace('{{count}}', badgeText(badge)!);
     const badgeMark = (badge: BadgeState | null) => { const text = badgeText(badge); return text ? <span className="enterprise-count-badge" data-state={badge!.state} aria-hidden="true">{text}</span> : null; };
     // The views of the open page: every authorized view with a label, as links (each is its own address; not an ARIA tablist).
+    // Sub-pages of the open screen (its former in-page tabs): links with their own addresses, nested under the open view.
+    const localList = (label: string) => localViews.length < 2 ? null : <ul className="app-nav__views app-nav__views--local" aria-label={`${v2.tabs}: ${label}`}>{localViews.map(view => <li key={view.key}>
+          <a className="app-nav__view" href={view.href} data-local-view={view.key} aria-current={view.current ? 'page' : undefined}
+            onClick={event => inApp(event, () => go(view.href))}>{view.label}</a></li>)}</ul>;
     const pageViews = (page: VisiblePage, label: string) => {
-        if (place?.page.id !== page.page.id || collapsed || !labelOf) return null;
-        const views = page.views.flatMap(view => { const text = labelOf(view.view.key); return text ? [{ ...view, text: view.view.key === page.landing.view.key && text === label ? null : text }] : []; });
-        if (views.length < 2) return null;
+        if (place?.page.id !== page.page.id || collapsed) return null;
+        const views = labelOf ? page.views.flatMap(view => { const text = labelOf(view.view.key); return text ? [{ ...view, text: view.view.key === page.landing.view.key && text === label ? null : text }] : []; }) : [];
+        if (views.length < 2) return localList(label);
         return <ul className="app-nav__views" aria-label={`${v2.tabs}: ${label}`}>{views.map(view => <li key={view.view.key}>
-          <a className="app-nav__view" href={view.href} data-navigation-key={view.view.key} data-placement={view.view.placement} aria-current={view.view.key === currentKey ? 'page' : undefined}
-            onClick={event => inApp(event, () => go(view.href))}>{view.text ?? cardsCopy[language].overview}</a></li>)}</ul>;
+          <a className="app-nav__view" href={view.href} data-navigation-key={view.view.key} data-placement={view.view.placement} aria-current={view.view.key === currentKey && !localViews.some(local => local.current) ? 'page' : undefined}
+            onClick={event => inApp(event, () => go(view.href))}>{view.text ?? cardsCopy[language].overview}</a>{view.view.key === currentKey && localList(view.text ?? label)}</li>)}</ul>;
     };
     const pageButton = (page: VisiblePage) => { const badge = pageBadge(page, badges), words = badgeWords(badge), label = localizedText(language, page.page.label);
         return <li key={page.page.id}><Button variant="ghost" className="enterprise-nav-item" title={label} data-navigation-key={page.landing.view.key} data-page={page.page.id}
@@ -184,6 +194,8 @@ export function EnterpriseSidebarNav({ items, currentKey, language, onNavigate, 
             else arrows(event);
         }}>
     {panelStart}
+    {/* The open screen is not a listed sidebar entry (e.g. no granted menu page): its sub-pages still lead the sidebar. */}
+    {!collapsed && localViews.length > 1 && !(place && visiblePages.has(place.page.id)) && <div className="app-nav__leading app-nav__local">{localList(localTitle)}</div>}
     {/* The Today pages lead the sidebar without a caption (DESIGN-02 Main artboard); folded to icons they keep their area button. */}
     {!collapsed && leading && <div className="app-nav__leading"><ul className="enterprise-nav-group-content" aria-labelledby={`${id}-leading`}>{(leading.pages as VisiblePage[]).flatMap(flatPage)}</ul><p className="app-nav__pages-title" id={`${id}-leading`}>{localizedText(language, leading.section.label)}</p></div>}
     <ul className="app-nav__list" aria-label={copy.workAreas}>
@@ -224,17 +236,19 @@ export function MenuPageBar({ items, currentKey, language, onNavigate, labelOf, 
     const place = menuPlace(currentKey);
     const visible = place ? visibleMenu(items, null).flatMap(section => section.pages).find(page => page.page.id === place.page.id) : undefined;
     if (!place || !visible || !visible.views.some(view => view.view.key === currentKey))
-        return <div className="enterprise-breadcrumb"><span>POSEIDON</span><ChevronRight aria-hidden="true"/><strong>{title}</strong>{trailing}</div>;
+        return <div className="enterprise-breadcrumb"><span>POSEIDON</span><ChevronRight aria-hidden="true"/>{record ? <><span>{title}</span><ChevronRight aria-hidden="true"/><strong>{record}</strong></> : <strong>{title}</strong>}{trailing}</div>;
     const pageLabel = localizedText(language, place.page.label);
     const group = menuGroup(place.page.group);
-    const onLanding = !record && visible.landing.view.key === currentKey;
-    const viewLabel = record ? record : !onLanding && currentKey ? labelOf?.(currentKey) ?? null : null;
+    const onView = visible.landing.view.key === currentKey;
+    const onLanding = !record && onView;
+    const viewLabel = !onView && currentKey ? labelOf?.(currentKey) ?? null : null;
     return <div className="enterprise-breadcrumb menu-v2-location">
       <nav aria-label={v2.breadcrumb}><ol>
         <li>{localizedText(language, place.section.label)}</li>
         {group && <li>{localizedText(language, group.label)}</li>}
         <li><a href={visible.href} aria-current={onLanding ? 'page' : undefined} onClick={event => inApp(event, () => onNavigate(visible.href))}>{viewLabel ? pageLabel : <strong>{pageLabel}</strong>}</a></li>
-        {viewLabel && <li aria-current="page"><strong>{viewLabel}</strong></li>}
+        {viewLabel && <li aria-current={record ? undefined : 'page'}>{record ? viewLabel : <strong>{viewLabel}</strong>}</li>}
+        {record && <li aria-current="page"><strong>{record}</strong></li>}
       </ol></nav>
       {onToggleFavorite && <Button variant="ghost" size="icon-sm" className="menu-v2-favorite" aria-pressed={favorite} aria-label={`${favorite ? v2.removeFavorite : v2.addFavorite}: ${pageLabel}`} title={favorite ? v2.removeFavorite : v2.addFavorite}
         data-favorite={favorite || undefined} onClick={() => onToggleFavorite(place.page.id)}><Star aria-hidden="true"/></Button>}

@@ -56,19 +56,24 @@ it('reads the tab from the address and decodes the server shapes strictly', () =
   expect(() => decodeProviders([{ ...provider(), clientSecret: 'x' }])).toThrow()
 })
 
-it('opens on the users tab, links to the single user list and switches tabs with the keyboard', async () => {
+// DESIGN-02: the former tab row is a list of sub-page links in the sidebar (each its own address); no in-page tab row.
+it('opens on the users sub-page, links to the single user list and moves between sub-pages from the sidebar', async () => {
   routes = { 'identity/policy': () => json(policy()) }
   history.replaceState(null, '', '/app/identity-admin')
   render(<IdentityAdminWorkspace/>)
   expect(await screen.findByRole('button', { name: t.openUsers })).toBeInTheDocument()
-  const tabs = screen.getByRole('tablist')
-  expect(within(tabs).getByRole('tab', { name: t.tab_users })).toHaveAttribute('aria-selected', 'true')
-  await userEvent.click(within(tabs).getByRole('tab', { name: t.tab_policy }))
+  expect(screen.queryByRole('tablist')).not.toBeInTheDocument()
+  expect(screen.getByRole('heading', { level: 2, name: t.tab_users })).toBeInTheDocument()
+  const nav = screen.getByRole('navigation', { name: 'POSEIDON' })
+  expect(within(nav).getByRole('link', { name: t.tab_users })).toHaveAttribute('aria-current', 'page')
+  expect(within(nav).getByRole('link', { name: t.tab_policy })).toHaveAttribute('href', '/app/identity-admin?tab=policy')
+  await userEvent.click(within(nav).getByRole('link', { name: t.tab_policy }))
   expect(window.location.search).toBe('?tab=policy')
   expect(await screen.findByTestId('identity-policy')).toBeInTheDocument()
-  within(tabs).getByRole('tab', { name: t.tab_policy }).focus()
-  await userEvent.keyboard('{ArrowRight}')
-  expect(within(tabs).getByRole('tab', { name: t.tab_providers })).toHaveFocus()
+  expect(within(nav).getByRole('link', { name: t.tab_policy })).toHaveAttribute('aria-current', 'page')
+  expect(screen.getByRole('heading', { level: 2, name: t.tab_policy })).toBeInTheDocument()
+  // The open sub-page is the last breadcrumb.
+  expect(document.querySelector('.enterprise-breadcrumb')).toHaveTextContent(t.tab_policy)
 })
 
 it('maker-checker: the author of the draft sees approve disabled and why', async () => {
