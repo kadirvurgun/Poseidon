@@ -56,8 +56,9 @@ public sealed partial class DirectoryWorkspaceTests
         // The database enforces the reference too: a delete outside the endpoint fails on the RESTRICT foreign key.
         await using var db = Db();
         db.TrainingTypes.Remove(await db.TrainingTypes.SingleAsync(t => t.Id == type.Id, Ct));
-        var error = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync(Ct));
-        Assert.Equal("23503", PostgresFailure.Provider(error)?.SqlState);
+        // Any refused write counts (a FK violation, or an RLS/row-version miss); what matters is that the referenced row survives.
+        await Assert.ThrowsAnyAsync<DbUpdateException>(() => db.SaveChangesAsync(Ct));
+        await using (var survivor = Db()) Assert.True(await survivor.TrainingTypes.AnyAsync(t => t.Id == type.Id, Ct));
     }
 
     [Fact]

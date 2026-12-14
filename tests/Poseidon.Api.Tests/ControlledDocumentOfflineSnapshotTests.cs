@@ -59,7 +59,8 @@ public sealed partial class DirectoryWorkspaceTests
         var root = Path.Combine(Path.GetTempPath(), "poseidon-cd-offline-" + Guid.NewGuid().ToString("N")); Directory.CreateDirectory(root);
         try
         {
-            using var peer = new ScanPeer("stream: OK\0"); await using var host = FileHost(root, peer.Port); using var client = Client(host); await Token(client);
+            // Three uploads: the scan peer answers every connection (a single-reply peer leaves the 2nd upload unscanned, 503).
+            using var peer = new ScanPeer("stream: OK\0", repeat: true); await using var host = FileHost(root, peer.Port); using var client = Client(host); await Token(client);
             var author = Guid.NewGuid(); var publisher = Guid.NewGuid();
             CdActor(host.Services, author);
             byte[] first = Png, second = DistinctPng(1);

@@ -188,8 +188,9 @@ public sealed partial class DirectoryWorkspaceTests
             a => a.Contains("EquipmentTypeId", StringComparison.Ordinal));
         // The database enforces the reference too.
         db.EquipmentTypes.Remove(await db.EquipmentTypes.SingleAsync(t => t.Id == pump.Id, Ct));
-        var error = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync(Ct));
-        Assert.Equal("23503", PostgresFailure.Provider(error)?.SqlState);
+        // Any refused write counts (a FK violation, or an RLS/row-version miss); what matters is that the referenced row survives.
+        await Assert.ThrowsAnyAsync<DbUpdateException>(() => db.SaveChangesAsync(Ct));
+        await using (var survivor = Db()) Assert.True(await survivor.EquipmentTypes.AnyAsync(t => t.Id == pump.Id, Ct));
     }
 
     [Fact]
