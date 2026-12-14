@@ -118,6 +118,7 @@ public static class FoundationEndpoints
         app.MapFleetClassification();
         app.MapPartCatalog();
         app.MapTrainingTypes();
+        app.MapEquipmentTypes();
         app.MapSetupChecklist();
         app.MapWorkspace();
 

@@ -41,6 +41,8 @@ public static class SecurityEventCodes
         "PartCatalogRead", "PartCatalogCreate", "PartCatalogUpdate", "PartCatalogStatusChange", "PartCatalogDelete",
         // MD-03 tenant training type catalog.
         "TrainingTypeRead", "TrainingTypeCreate", "TrainingTypeUpdate", "TrainingTypeStatusChange", "TrainingTypeDelete",
+        // MD-03 tenant equipment type catalog.
+        "EquipmentTypeRead", "EquipmentTypeCreate", "EquipmentTypeUpdate", "EquipmentTypeStatusChange", "EquipmentTypeDelete",
         // SET-01 first-time setup checklist (read-only).
         "SetupChecklistRead",
         "WorkspaceSearch", "SystemHealthRead", "NotificationRead", "NotificationCommand", "ComplianceWorkspaceRead", "CriticalStateRead", "DailyOfflineRead", "DailyOfflineRequest", "DailyOperationsRead", "DailyOperationsCommand", "DailyReviewRead", "DailyReviewCommand", "ShipOperationsRead", "ShipRecordRead", "ShipRecordCommand", "ShipRecordExport", "ShipOperationsCommand",
@@ -120,6 +122,8 @@ public static class SecurityEventCodes
         "code_in_use",
         // MD-03 remainder: a deactivated training type chosen anew on a matrix requirement or HR training plan item.
         "training_type_inactive",
+        // MD-03 equipment types: a deactivated equipment type chosen anew on an equipment record.
+        "equipment_type_inactive",
         "Unauthenticated", "acknowledgment_role_required", "assignment_policy_denied", "attestation_authority_changed",
         "attestation_policy_mismatch", "authoritative_evaluation_unavailable", "catalog_authority_changed", "catalog_version_reused",
         "catalog_incomplete", "invalid_transition", "command_outcome_withheld",

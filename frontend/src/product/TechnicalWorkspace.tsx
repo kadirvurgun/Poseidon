@@ -32,6 +32,8 @@ import { SystemValue } from '../components/CodeLabel';
 import { presentTitle } from '../lib/synthetic-text';
 import { navigateTo } from './app-navigation';
 import { businessProblemMessage, isVersionConflict } from './request-problem';
+import { EquipmentTypeSelect, useEquipmentTypeOptions } from './EquipmentTypeSelect';
+import type { EquipmentTypeRow } from './equipment-types-api';
 type Route = {
     vessel: string;
     plan: boolean;
@@ -76,6 +78,8 @@ export function TechnicalWorkspace() {
     // MD-04: equipment state filter (all / Draft / Active / Inactive); inactive equipment stays listed with its state.
     const [stateFilter, setStateFilter] = useState<'' | api.EquipmentState>('');
     const [pending, setPending] = useState<(() => void) | null>(null);
+    // MD-03: the tenant equipment type catalog, read only while an equipment form is open.
+    const equipmentTypes = useEquipmentTypeOptions(!!editor && !('inputs' in editor));
     const historyGeneration = useRef(0);
     const savedAttempt = useRef<TechnicalAttempt | null>(null);
     const mounted = useRef(false), running = useRef(false), writer = useRef<AbortController | null>(null);
@@ -246,15 +250,22 @@ export function TechnicalWorkspace() {
                 inputs: {}, referenceAt: new Date().toISOString() } : plan ? { id: plan.id, baseVersion: plan.version, assetId: plan.assetId, jobId: plan.jobId, ownerRoleId: plan.ownerRoleId, inputs: plan.inputs, referenceAt: plan.referenceAt } : null);
         else
             setEditor(create ? { id: crypto.randomUUID(), baseVersion: null, parentId: null, code: null, name: null, level: 'Equipment', systemFamily: null,
-                equipmentType: null, criticality: null, maker: null, model: null, serialNumber: null, location: null, commissionDate: null, responsibleRoleId: null, notes: null, details: null }
+                equipmentType: null, equipmentTypeId: null, criticality: null, maker: null, model: null, serialNumber: null, location: null, commissionDate: null, responsibleRoleId: null, notes: null, details: null }
                 : asset ? { id: asset.id, baseVersion: asset.version, parentId: asset.parentId, code: asset.code, name: asset.name, level: asset.level, systemFamily: asset.systemFamily,
-                    equipmentType: asset.equipmentType, criticality: asset.criticality, maker: asset.maker, model: asset.model, serialNumber: asset.serialNumber, location: asset.location,
+                    equipmentType: asset.equipmentType, equipmentTypeId: asset.equipmentTypeId ?? null, criticality: asset.criticality, maker: asset.maker, model: asset.model, serialNumber: asset.serialNumber, location: asset.location,
                     commissionDate: asset.commissionDate, responsibleRoleId: asset.responsibleRoleId, notes: asset.notes, details: asset.details ?? null } : null);
     });
     const change = (name: string, value: string, inputs = false) => {
         if (!editor || !canShowPrivate || busy || uncertain || conflict)
             return;
         setEditor(inputs && 'inputs' in editor ? { ...editor, inputs: { ...editor.inputs, [name]: value || null } } : { ...editor, [name]: value || null });
+        setDirty(true);
+        savedAttempt.current = null;
+    };
+    // MD-03: choosing a catalog type stores its id and name; clearing it records no type (the server decides, 409 equipment_type_inactive).
+    const changeType = (type: EquipmentTypeRow | null) => {
+        if (!editor || 'inputs' in editor || !canShowPrivate || busy || uncertain || conflict) return;
+        setEditor({ ...editor, equipmentTypeId: type?.id ?? null, equipmentType: type ? type.name : null });
         setDirty(true);
         savedAttempt.current = null;
     };
@@ -459,7 +470,9 @@ export function TechnicalWorkspace() {
           <label>{localizedText(en, "pairs.m_95b612a214a9ed88")}<select value={editor.parentId ?? ''} onChange={e => change('parentId', e.target.value)}><option value="">{localizedText(en, "pairs.m_fff1cf175aa1a66a")}</option>{assets?.items.filter(a => a.id !== editor.id).map(a => <option key={a.id} value={a.id}>{a.name || a.code || a.id}</option>)}</select></label>
           <label>{localizedText(en, "pairs.m_496c84d8d0354fa1")}<select value={editor.level} onChange={e => change('level', e.target.value)}><option value="System">{localizedText(en, "pairs.m_0e986037a7ebffd5")}</option><option value="Equipment">{localizedText(en, "pairs.m_77e9d3d4c2e4b44f")}</option><option value="Component">{localizedText(en, "pairs.m_1015c6735bd0c910")}</option></select></label>
           <label>{localizedText(en, "pairs.m_4932250e7b636bb1")}<select value={editor.responsibleRoleId ?? ''} onChange={e => change('responsibleRoleId', e.target.value)}><option value="">{localizedText(en, "pairs.m_a5a7675bd7000dbd")}</option>{owners.map(o => <option key={o} value={o}>{ownerRoleName(o, assets?.roles, language)}</option>)}</select></label>
-          {assetFields.map(([key, english, turkish]) => <label key={key}>{localizedLabel({ en: english, tr: turkish }, en)}{key === 'criticality'
+          <EquipmentTypeSelect id="technical-equipment-type" value={editor.equipmentTypeId ?? null} currentId={asset?.id === editor.id ? asset.equipmentTypeId ?? null : null}
+            recordedText={editor.equipmentType} options={equipmentTypes} disabled={busy || uncertain || conflict || offline || !canWrite} onChange={changeType}/>
+          {assetFields.filter(([key]) => key !== 'equipmentType').map(([key, english, turkish]) => <label key={key}>{localizedLabel({ en: english, tr: turkish }, en)}{key === 'criticality'
             // DEV-052: closed criticality vocabulary; an empty choice stays UNKNOWN, never "not critical".
             ? <select value={editor.criticality ?? ''} onChange={e => change('criticality', e.target.value)}><option value="">{pmsCopy[language].crit_UNKNOWN}</option>
                 {(['CRITICAL', 'IMPORTANT', 'STANDARD'] as const).map(c => <option key={c} value={c}>{pmsCopy[language][`crit_${c}`]}</option>)}</select>

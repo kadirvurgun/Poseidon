@@ -173,6 +173,7 @@
       "resource_in_use": "The resource (equipment, person) is in use elsewhere at this time.",
       "code_in_use": "The record is in use; its code cannot be changed.",
       "training_type_inactive": "此培训类型已停用。请选择一个启用的培训类型。",
+      "equipment_type_inactive": "该设备类型已停用；请选择一个启用的类型。",
       "review_campaign_open": "An open review campaign already exists.",
       "review_scope_mismatch": "The review scope does not match the vessel type (tug / other).",
       "risk_acknowledgement_exists": "This risk has already been acknowledged.",

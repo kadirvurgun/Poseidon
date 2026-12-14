@@ -640,7 +640,11 @@
     "CreateTrainingType": "PREPARATION_COMMAND",
     "UpdateTrainingType": "PREPARATION_COMMAND",
     "ChangeTrainingTypeStatus": "PREPARATION_COMMAND",
-    "DeleteTrainingType": "PREPARATION_COMMAND"
+    "DeleteTrainingType": "PREPARATION_COMMAND",
+    "CreateEquipmentType": "PREPARATION_COMMAND",
+    "UpdateEquipmentType": "PREPARATION_COMMAND",
+    "ChangeEquipmentTypeStatus": "PREPARATION_COMMAND",
+    "DeleteEquipmentType": "PREPARATION_COMMAND"
   },
   "reasonCodes": [
     "PREPARATION_COMMAND",

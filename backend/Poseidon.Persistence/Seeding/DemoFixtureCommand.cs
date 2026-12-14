@@ -83,6 +83,8 @@ public static class DemoFixtureCommand
         await PartCatalogFixtures.AddMissingAsync(db, seed.Tenants, ct);
         // MD-03: a few FICTIONAL training types (TrainingTypeFixtures); no approved catalog, no validity, nobody trained.
         await TrainingTypeFixtures.AddMissingAsync(db, seed.Tenants, ct);
+        // MD-03: a few FICTIONAL equipment types (EquipmentTypeFixtures); no equipment linked, verified or declared fit for service.
+        await EquipmentTypeFixtures.AddMissingAsync(db, seed.Tenants, ct);
         // PO-UAT2 blocker 4: tow equipment per tug (towline, winch, hook, emergency release, FiFi; condition Unknown, nothing verified) and
         // one FICTIONAL incomplete voyage and watch handover draft per ship, so the towage plan and the daily records have something to pick.
         await TowEquipmentFixtures.AddMissingAsync(db, seed.Vessels, ct);

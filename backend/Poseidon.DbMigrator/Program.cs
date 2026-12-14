@@ -56,3 +56,21 @@ await using (var linkDb = new PoseidonDbContext(SeedImporter.Options(connection)
         Console.WriteLine($"Training type links not applied this run ({error.GetType().Name}); rows stay unlinked for review. Rerun DbMigrator to retry.");
     }
 }
+// MD-03 equipment types: idempotent link of pre-catalog equipment records to the same tenant's equipment type whose code or name their
+// free text names exactly, through the audited SaveChanges path under an explicit system actor. Unmatched records stay unlinked
+// (review required); nothing is invented and no text is rewritten. A failure leaves every record unlinked and never fails the migration.
+await using (var equipmentLinkDb = new PoseidonDbContext(SeedImporter.Options(connection), Guid.Empty,
+    new ActorContext("system:equipment-type-link-backfill", "System", Guid.NewGuid().ToString("D"), Source: "Migration"), administrativeImport: true))
+{
+    try
+    {
+        await using var equipmentLinkTransaction = await equipmentLinkDb.Database.BeginTransactionAsync();
+        var equipmentLinked = await EquipmentTypeLinkBackfill.RunAsync(equipmentLinkDb);
+        await equipmentLinkTransaction.CommitAsync();
+        Console.WriteLine($"Equipment type links: {equipmentLinked.Linked} equipment record(s) linked; {equipmentLinked.Unmatched} left for review.");
+    }
+    catch (Microsoft.EntityFrameworkCore.DbUpdateException error)
+    {
+        Console.WriteLine($"Equipment type links not applied this run ({error.GetType().Name}); records stay unlinked for review. Rerun DbMigrator to retry.");
+    }
+}
