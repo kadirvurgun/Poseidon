@@ -30,7 +30,7 @@ public static class ApplicabilityEngine
     public const string Contract = "09.03:309afa07b393fb96556a0ea4ec70098b1e2b8648ab6daec181f5a81ce9ac8825";
     public const string AdapterVersion = "controlled-input-catalog-v1";
     public static readonly string[] States = ["DRAFT", "ADOPTED", "AWAITING", "FUTURE_EFFECTIVE", "IN_FORCE", "SUPERSEDED"];
-    // 09.02 Input Catalog rows2..24. Unsupported owning adapters return Unknown;
+    // 09.02 Input Catalog rows2..24 (+ RAD-012 voyage.euPortCall). Unsupported owning adapters return Unknown;
     // this list grants neither source authority nor a new operational codebook.
     public static readonly IReadOnlyDictionary<string, RuleFieldType> Fields = new Dictionary<string, RuleFieldType> {
         ["context.mode"] = RuleFieldType.Text, ["evaluationDate"] = RuleFieldType.Date,
@@ -44,7 +44,11 @@ public static class ApplicabilityEngine
         ["equipment.towingWinchFitted"] = RuleFieldType.Boolean, ["class.rulePack.IACS_M79"] = RuleFieldType.Boolean,
         ["regulatory.ismApplicable"] = RuleFieldType.Boolean, ["regulatory.msmdVerified"] = RuleFieldType.Boolean,
         ["crew.requiredRoleEligible"] = RuleFieldType.Boolean, ["evidence.sourceVerified"] = RuleFieldType.Boolean,
-        ["source.lifecycle"] = RuleFieldType.Text
+        ["source.lifecycle"] = RuleFieldType.Text,
+        // RAD-012 controlled catalog addition (14.12.2026, docs/analysis/rad-012-emission-applicability-20261214.md §3): FuelEU /
+        // EU ETS / EU MRV depend on a voyage to or from an EU port. No owning adapter exists yet (voyage plan vs port call record
+        // is an open PO decision), so every context resolves it Unknown and such a rule stays REVIEW_REQUIRED, never No.
+        ["voyage.euPortCall"] = RuleFieldType.Boolean
     };
     public static bool Date(string? s, out DateOnly date) => DateOnly.TryParseExact(s, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out date);
     private static bool Text(string? s, int max = 500) => s is { Length: > 0 } && s.Length <= max && !s.Any(char.IsControl);

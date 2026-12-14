@@ -267,6 +267,8 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapRegulatoryRegister();
             endpoints.MapRequirements();
             endpoints.MapLifecycleApplicability();
+            // RAD-012: emission regulation applicability (read-only candidate view on the same engine).
+            endpoints.MapEmissionApplicability();
             endpoints.MapRegulatoryQualifications();
             endpoints.MapControlEvidence();
             endpoints.MapComplianceWorkspaces();

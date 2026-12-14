@@ -56,6 +56,7 @@ public sealed class DirectoryAuthorizationResultHandler : IAuthorizationMiddlewa
             "ListTrainingTypes" or "GetTrainingType" => "TrainingTypeRead",
             "ListEquipmentTypes" or "GetEquipmentType" => "EquipmentTypeRead",
             "GetSetupChecklist" => "SetupChecklistRead",
+            "ListEmissionApplicability" or "GetVesselEmissionApplicability" => "EmissionApplicabilityRead",
             "GetWorkspace" => "WorkspaceRead",
             "SearchWorkspace" => "WorkspaceSearch",
             "GetAuditHistory" => "AuditQuery",

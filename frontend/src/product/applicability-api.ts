@@ -26,7 +26,7 @@ const factTypes: Record<string, number> = {
   'vessel.buildDate': 2, 'vessel.contractForConstructionDate': 2, 'vessel.classSociety': 0, 'vessel.tradingArea': 0, 'vessel.operatingArea': 0,
   'operation.jobType': 0, 'operation.profile': 0, 'operation.serviceContext': 0, 'cargo.packagedDangerousGoods': 3, 'cargo.type': 0,
   'equipment.towingWinchFitted': 3, 'class.rulePack.IACS_M79': 3, 'regulatory.ismApplicable': 3, 'regulatory.msmdVerified': 3,
-  'crew.requiredRoleEligible': 3, 'evidence.sourceVerified': 3, 'source.lifecycle': 0,
+  'crew.requiredRoleEligible': 3, 'evidence.sourceVerified': 3, 'source.lifecycle': 0, 'voyage.euPortCall': 3,
 }
 function owningProvenance(v: unknown): boolean {
   if (exact(v, ['upstream', 'snapshotHash', 'ruleId', 'ruleRevision'])) return isGuid(v.upstream) && hash(v.snapshotHash) && isGuid(v.ruleId) && integer(v.ruleRevision)

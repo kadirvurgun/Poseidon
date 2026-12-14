@@ -15595,6 +15595,88 @@
         "x-poseidon-profile": "NATIVE-READ-1"
       }
     },
+    "/api/v1/emission-applicability": {
+      "get": {
+        "tags": [
+          "EmissionApplicabilityEndpoints"
+        ],
+        "description": "Fleet emission applicability (RAD-012): vessel x regime outcome APPLIES|DOES_NOT_APPLY|UNKNOWN for the vessels in the reader's scope, 25 vessels per page in code order. Filters: regime (FUELEU_MARITIME|EU_ETS|EU_MRV|IMO_DCS|IMO_CII), outcome, kind (SHIP|TUG), offset. Any other or repeated key => 400 invalid_query. Regimes are DRAFT candidates unless the tenant's own rule is IN_FORCE through RAD-015; no emission is computed.",
+        "operationId": "ListEmissionApplicability",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmissionFleetDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/emission-applicability/vessels/{vesselId}": {
+      "get": {
+        "tags": [
+          "EmissionApplicabilityEndpoints"
+        ],
+        "description": "One vessel's emission applicability with the inputs used (knowledge and provenance) and the reason tree of every regime. A vessel outside the reader's scope => 404 resource_not_found.",
+        "operationId": "GetVesselEmissionApplicability",
+        "parameters": [
+          {
+            "name": "vesselId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmissionVesselDetailDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
     "/api/v1/regulatory-source-governance/{rule}": {
       "get": {
         "tags": [
@@ -80716,6 +80798,403 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "EmissionCriterion": {
+        "required": [
+          "field",
+          "operator",
+          "value",
+          "verification"
+        ],
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "operator": {
+            "type": "string"
+          },
+          "value": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/JsonElement"
+              }
+            ]
+          },
+          "verification": {
+            "type": "string"
+          }
+        }
+      },
+      "EmissionFleetDto": {
+        "required": [
+          "asOf",
+          "regimes",
+          "vessels",
+          "items",
+          "offset",
+          "limit",
+          "hasMore"
+        ],
+        "type": "object",
+        "properties": {
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "regimes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmissionRegimeDto"
+            }
+          },
+          "vessels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmissionVesselDto"
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmissionRowDto"
+            }
+          },
+          "offset": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "limit": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "hasMore": {
+            "type": "boolean"
+          },
+          "computed": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "EmissionInputDto": {
+        "required": [
+          "field",
+          "knowledge",
+          "value",
+          "provenance"
+        ],
+        "type": "object",
+        "properties": {
+          "field": {
+            "type": "string"
+          },
+          "knowledge": {
+            "type": "string"
+          },
+          "value": {
+            "$ref": "#/components/schemas/JsonElement"
+          },
+          "provenance": {
+            "type": "string"
+          }
+        }
+      },
+      "EmissionRegimeDto": {
+        "required": [
+          "code",
+          "ruleId",
+          "ruleVersion",
+          "titleTr",
+          "titleEn",
+          "status",
+          "lifecycle",
+          "sourceId",
+          "sourceLocator",
+          "sourceVerificationStatus",
+          "exampleOnly",
+          "criteria"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "ruleId": {
+            "type": "string"
+          },
+          "ruleVersion": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "titleTr": {
+            "type": "string"
+          },
+          "titleEn": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "lifecycle": {
+            "type": "string"
+          },
+          "sourceId": {
+            "type": "string"
+          },
+          "sourceLocator": {
+            "type": "string"
+          },
+          "sourceVerificationStatus": {
+            "type": "string"
+          },
+          "exampleOnly": {
+            "type": "boolean"
+          },
+          "criteria": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmissionCriterion"
+            }
+          }
+        }
+      },
+      "EmissionRegimeResult": {
+        "required": [
+          "regime",
+          "ruleId",
+          "ruleVersion",
+          "outcome",
+          "status",
+          "lifecycle",
+          "reviewRequired",
+          "mandatoryControl",
+          "unknownInputs",
+          "unverifiedInputs",
+          "blockers",
+          "reason",
+          "criteria",
+          "sourceId",
+          "sourceLocator",
+          "sourceVerificationStatus",
+          "exampleOnly"
+        ],
+        "type": "object",
+        "properties": {
+          "regime": {
+            "type": "string"
+          },
+          "ruleId": {
+            "type": "string"
+          },
+          "ruleVersion": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "lifecycle": {
+            "type": "string"
+          },
+          "reviewRequired": {
+            "type": "boolean"
+          },
+          "mandatoryControl": {
+            "type": "boolean"
+          },
+          "unknownInputs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "unverifiedInputs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "blockers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "reason": {
+            "$ref": "#/components/schemas/PredicateReason"
+          },
+          "criteria": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmissionCriterion"
+            }
+          },
+          "sourceId": {
+            "type": "string"
+          },
+          "sourceLocator": {
+            "type": "string"
+          },
+          "sourceVerificationStatus": {
+            "type": "string"
+          },
+          "exampleOnly": {
+            "type": "boolean"
+          }
+        }
+      },
+      "EmissionRowDto": {
+        "required": [
+          "vesselId",
+          "vesselCode",
+          "vesselName",
+          "kind",
+          "vesselStatus",
+          "regime",
+          "outcome",
+          "status",
+          "reviewRequired",
+          "mandatoryControl",
+          "unknownInputs",
+          "unverifiedInputs",
+          "blockers"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "vesselStatus": {
+            "type": "string"
+          },
+          "regime": {
+            "type": "string"
+          },
+          "outcome": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
+          },
+          "reviewRequired": {
+            "type": "boolean"
+          },
+          "mandatoryControl": {
+            "type": "boolean"
+          },
+          "unknownInputs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "unverifiedInputs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "blockers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "EmissionVesselDetailDto": {
+        "required": [
+          "asOf",
+          "vessel",
+          "profileRevision",
+          "inputs",
+          "regimes",
+          "results"
+        ],
+        "type": "object",
+        "properties": {
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "vessel": {
+            "$ref": "#/components/schemas/EmissionVesselDto"
+          },
+          "profileRevision": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "inputs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmissionInputDto"
+            }
+          },
+          "regimes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmissionRegimeDto"
+            }
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EmissionRegimeResult"
+            }
+          },
+          "computed": {
+            "type": "boolean",
+            "default": false
+          }
+        }
+      },
+      "EmissionVesselDto": {
+        "required": [
+          "id",
+          "code",
+          "name",
+          "kind",
+          "status"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string"
           }
         }
       },
@@ -146401,6 +146880,9 @@
     },
     {
       "name": "LifecycleApplicabilityEndpoints"
+    },
+    {
+      "name": "EmissionApplicabilityEndpoints"
     },
     {
       "name": "RegulatoryQualificationEndpoints"
