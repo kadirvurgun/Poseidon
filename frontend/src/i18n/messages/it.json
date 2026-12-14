@@ -11937,6 +11937,7 @@
       "notFound": "Record non trovato.",
       "duplicateCode": "Questo codice è già usato.",
       "statusUnchanged": "Il record ha già questo stato.",
+      "equipmentTypeInactive": "Questo tipo di apparecchiatura è inattivo e non può essere scelto di nuovo. Scegli un tipo attivo.",
       "validation": "Controllate i valori inseriti.",
       "required": "Obbligatorio.",
       "invalidCode": "Il codice deve iniziare con maiuscola o cifra e contenere solo maiuscole, cifre, trattino, punto e trattino basso (massimo 40).",

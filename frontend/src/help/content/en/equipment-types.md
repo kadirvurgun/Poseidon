@@ -8,7 +8,7 @@ screenshots: []
 reviewed: false
 ---
 ## What this page is for
-Define your company's equipment type catalog: code, name and, if you use them, a category and a description (for example main engine, generator, pump, crane, towing winch). The catalog is tenant-wide, not tied to a vessel. Equipment records in the equipment hierarchy choose their type from this list.
+Define your company's equipment type catalog: code, name and, if you use them, a category and a description (for example main engine, generator, pump, crane, towing winch). The catalog is tenant-wide, not tied to a vessel. Equipment records in the equipment hierarchy and parts in the part catalog choose their type from this list.
 
 ## Who uses it
 - **Tenant administrator / technical superintendent:** adds, edits, deletes or deactivates equipment types.
@@ -29,7 +29,7 @@ Define your company's equipment type catalog: code, name and, if you use them, a
 ## What the states mean
 - **Active:** the equipment type can be chosen for equipment.
 - **Inactive:** the equipment type is not deleted; equipment that uses it keeps it, but it is not offered for a new choice.
-- **In use:** at least one equipment record uses the type. It cannot be deleted.
+- **In use:** at least one equipment record or catalog part uses the type (also by an unlinked text equal to its code or name). It cannot be deleted.
 - **Review required:** an equipment record carries a free-text type from before the catalog that did not match exactly one catalog type. A person must choose the catalog type; nothing is guessed.
 
 ## What you cannot do / caution

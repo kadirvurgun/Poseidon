@@ -1063,6 +1063,10 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 Field("Binding", entry.State == EntityState.Added ? null : "OwnerReference", "OwnerReference") };
             if (part.StatusReason != null || entry.State == EntityState.Modified && entry.Property(nameof(PartCatalogItem.StatusReason)).IsModified)
                 partFields.Add(Field("StatusReason", null, null, "ValuesWithheld"));
+            // MD-03/MD-04 equipment type link (part save or the DbMigrator backfill): the catalog type id before/after only.
+            if (entry.State == EntityState.Added ? part.EquipmentTypeId != null : entry.State == EntityState.Modified && entry.Property(nameof(PartCatalogItem.EquipmentTypeId)).IsModified)
+                partFields.Add(Field("EquipmentTypeId", entry.State == EntityState.Added ? null : EquipmentTypeRef(entry.Property(nameof(PartCatalogItem.EquipmentTypeId)).OriginalValue),
+                    EquipmentTypeRef(part.EquipmentTypeId)));
             return new(null, part.Id, "PartCatalogItem", priorRevision, entry.State == EntityState.Deleted ? null : part.Revision, Fields([.. partFields]));
         }
         // MD-03 tenant training type catalog: closed status, closed category and revision only; code, name, validity, notes and reason are withheld.

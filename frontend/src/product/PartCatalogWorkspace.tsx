@@ -1,17 +1,22 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { EntityGrid, usePatternText, useGridQueryState, type GridColumn, type GridCommand } from '../components/patterns'
+import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { useAppLanguage } from '../i18n'
 import { localizedCopy } from '../i18n/messages'
 import * as api from './api'
 import { EntityBackLink, EntityWorkspace, failureKind, useCommandKey, useRecord, useServerList } from './EntityWorkspace'
 import { EnterprisePageHeader } from './EnterprisePatterns'
+import { EquipmentTypeSelect, equipmentTypeSelectCopy, useEquipmentTypeOptions } from './EquipmentTypeSelect'
+import type { EquipmentTypeRow } from './equipment-types-api'
 import { deletePart, listParts, partBody, partRow, savePart, setPartStatus, type PartDraft, type PartRow } from './part-catalog-api'
 
 // MD-04 (docs/analysis/product-ux-gap-20261211.md §3): "Tanımlamalar › Parça kataloğu", the tenant's part master data on the
 // UX-02 shell, modelled on MD-02 ClassificationWorkspace: grid (search, status filter, sort, paging, New / View / Edit / Delete /
 // Deactivate / Export) → record → form. Delete is offered only while nothing uses the part (server canDelete, re-checked);
 // otherwise deactivate with a reason. Every command carries CSRF, an Idempotency-Key kept per payload and the record version.
+// MD-03/MD-04: the equipment type is chosen from the tenant catalog (EquipmentTypeSelect, as on the equipment form); free text from
+// before the catalog is shown as "review required" until a person chooses a type, never as a type.
 const copy = localizedCopy('PartCatalogWorkspace_tsx_copy')
 type Copy = typeof copy['tr']
 const base = '/app/part-catalog'
@@ -21,8 +26,15 @@ export function partFailureText(c: Copy, error: api.ApiError | null) {
   if (error?.code === 'resource_in_use') return c.inUse
   if (error?.code === 'duplicate_code') return c.duplicateCode
   if (error?.code === 'status_unchanged') return c.statusUnchanged
+  if (error?.code === 'equipment_type_inactive') return c.equipmentTypeInactive
   if (error?.status === 400) return c.validation
   return ({ conflict: c.versionConflict, forbidden: c.forbidden, notFound: c.notFound, error: c.loadError })[failureKind(error)]
+}
+// The type text, with a warning badge while it is unlinked free text (review required); none recorded is "—", never "not applicable".
+function PartEquipmentType({ row }: { row: PartRow }) {
+  const [language] = useAppLanguage()
+  return <>{row.equipmentType ?? '—'}{row.equipmentTypeLinkState === 'ReviewRequired' &&
+    <> <Badge tone="warning" data-equipment-type="review">{equipmentTypeSelectCopy[language].reviewRequiredShort}</Badge></>}</>
 }
 const statusBadge = (c: Copy, r: PartRow) => <span data-slot="badge" data-tone={r.status === 'Active' ? 'success' : 'neutral'}>{r.status === 'Active' ? c.statusActive : c.statusInactive}</span>
 
@@ -57,7 +69,7 @@ function PartList({ session, go }: { session: api.Session | null; go: (href: str
     { key: 'maker', header: c.colMaker, value: r => r.maker, cell: r => r.maker ?? '—', sortable: true },
     { key: 'makerPartNumber', header: c.colMakerPartNumber, value: r => r.makerPartNumber, cell: r => r.makerPartNumber ?? '—', sortable: true },
     { key: 'unit', header: c.colUnit, value: r => r.unit, sortable: true },
-    { key: 'equipmentType', header: c.colEquipmentType, value: r => r.equipmentType, cell: r => r.equipmentType ?? '—' },
+    { key: 'equipmentType', header: c.colEquipmentType, value: r => r.equipmentType, cell: r => <PartEquipmentType row={r}/> },
     { key: 'status', header: c.colStatus, value: r => r.status, sortable: true, cell: r => statusBadge(c, r),
       filter: { kind: 'select', options: [{ value: 'Active', label: c.statusActive }, { value: 'Inactive', label: c.statusInactive }] } },
   ], [c, go])
@@ -98,12 +110,20 @@ function PartForm({ record, csrf, onDirty, onCancel, onSaved }: {
 }) {
   const [language] = useAppLanguage(), c = copy[language], pt = usePatternText(language)
   const [draft, setDraft] = useState<PartDraft>({ code: record?.code ?? '', name: record?.name ?? '', maker: record?.maker ?? '', makerPartNumber: record?.makerPartNumber ?? '',
-    unit: record?.unit ?? '', equipmentType: record?.equipmentType ?? '', notes: record?.notes ?? '' })
+    unit: record?.unit ?? '', equipmentType: record?.equipmentType ?? '', equipmentTypeId: record?.equipmentTypeId ?? null, notes: record?.notes ?? '' })
+  const equipmentTypes = useEquipmentTypeOptions()
   const [errors, setErrors] = useState<Partial<Record<DraftKey, string>>>({})
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
   const command = useCommandKey()
-  const set = (field: DraftKey, value: string) => {
+  // Choosing a type stores its name; clearing the choice restores the record's original free text when it was unlinked (the
+  // review-required evidence is not lost) and otherwise leaves no type.
+  const changeType = (type: EquipmentTypeRow | null) => {
+    const original = record && !record.equipmentTypeId ? record.equipmentType ?? '' : ''
+    setDraft(d => ({ ...d, equipmentTypeId: type?.id ?? null, equipmentType: type ? type.name : original }))
+    setErrors(e => ({ ...e, equipmentType: undefined, equipmentTypeId: undefined })); onDirty(true)
+  }
+  const set = (field: Exclude<DraftKey, 'equipmentTypeId'>, value: string) => {
     setDraft(d => ({ ...d, [field]: field === 'code' ? value.toUpperCase() : value })); setErrors(e => ({ ...e, [field]: undefined })); onDirty(true)
   }
   const submit = async () => {
@@ -122,7 +142,8 @@ function PartForm({ record, csrf, onDirty, onCancel, onSaved }: {
     } catch (error) {
       const apiError = error instanceof api.ApiError ? error : null
       const fields = apiError?.errors ?? {}
-      setErrors(Object.fromEntries(Object.keys(fields).map(key => [key, key === 'code' ? (fields.code?.[0] === 'duplicate_code' ? c.duplicateCode : c.invalidCode) : c.validation])) as typeof errors)
+      setErrors(Object.fromEntries(Object.keys(fields).map(key => [key, key === 'code' ? (fields.code?.[0] === 'duplicate_code' ? c.duplicateCode : c.invalidCode)
+        : key === 'equipmentTypeId' && apiError?.code === 'equipment_type_inactive' ? c.equipmentTypeInactive : c.validation])) as typeof errors)
       setFailure(partFailureText(c, apiError))
     } finally { setBusy(false) }
   }
@@ -132,7 +153,7 @@ function PartForm({ record, csrf, onDirty, onCancel, onSaved }: {
     {hint && <p id={`pc-${name}-hint`} className="vessel-registry__hint">{hint}</p>}
     {errors[name] && <p id={`pc-${name}-error`} role="alert">{errors[name]}</p>}
   </div>
-  const input = (name: DraftKey, max: number, hint = false) => <input id={`pc-${name}`} value={draft[name]} maxLength={max} autoComplete="off"
+  const input = (name: Exclude<DraftKey, 'equipmentTypeId'>, max: number, hint = false) => <input id={`pc-${name}`} value={draft[name]} maxLength={max} autoComplete="off"
     aria-invalid={!!errors[name] || undefined} aria-describedby={described(name, hint)} onChange={e => set(name, e.target.value)}/>
   return <form className="vessel-registry__section classification-form" noValidate onSubmit={e => { e.preventDefault(); void submit() }}>
     {failure && <p role="alert">{failure}</p>}
@@ -141,7 +162,11 @@ function PartForm({ record, csrf, onDirty, onCancel, onSaved }: {
     {field('maker', c.colMaker, input('maker', 120))}
     {field('makerPartNumber', c.colMakerPartNumber, input('makerPartNumber', 80))}
     {field('unit', c.colUnit, input('unit', 16, true), c.unitHint)}
-    {field('equipmentType', c.colEquipmentType, input('equipmentType', 120))}
+    <div className="classification-form__field">
+      <EquipmentTypeSelect id="pc-equipmentTypeId" value={draft.equipmentTypeId} currentId={record?.equipmentTypeId ?? null}
+        recordedText={draft.equipmentType.trim() || null} options={equipmentTypes} disabled={busy} onChange={changeType}/>
+      {(errors.equipmentTypeId || errors.equipmentType) && <p id="pc-equipmentTypeId-error" role="alert">{errors.equipmentTypeId ?? errors.equipmentType}</p>}
+    </div>
     {field('notes', c.colNotes, <textarea id="pc-notes" value={draft.notes} maxLength={1000} onChange={e => set('notes', e.target.value)}/>)}
     <div className="vessel-registry__actions">
       <Button type="submit" disabled={busy}>{c.save}</Button>
@@ -211,7 +236,7 @@ function PartRecord({ id, edit, action, session, go, onDirty }: {
         <div><dt>{c.colMaker}</dt><dd>{r.maker ?? '—'}</dd></div>
         <div><dt>{c.colMakerPartNumber}</dt><dd>{r.makerPartNumber ?? '—'}</dd></div>
         <div><dt>{c.colUnit}</dt><dd>{r.unit}</dd></div>
-        <div><dt>{c.colEquipmentType}</dt><dd>{r.equipmentType ?? '—'}</dd></div>
+        <div><dt>{c.colEquipmentType}</dt><dd><PartEquipmentType row={r}/></dd></div>
         <div><dt>{c.colNotes}</dt><dd>{r.notes ?? '—'}</dd></div>
         {r.status === 'Inactive' && r.statusReason && <div><dt>{c.reason}</dt><dd>{r.statusReason}</dd></div>}
       </dl>

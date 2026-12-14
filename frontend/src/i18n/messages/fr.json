@@ -11937,6 +11937,7 @@
       "notFound": "Enregistrement introuvable.",
       "duplicateCode": "Ce code est déjà utilisé.",
       "statusUnchanged": "L’enregistrement a déjà ce statut.",
+      "equipmentTypeInactive": "Ce type d'équipement est inactif et ne peut pas être choisi à nouveau. Choisissez un type actif.",
       "validation": "Vérifiez les valeurs saisies.",
       "required": "Obligatoire.",
       "invalidCode": "Le code doit commencer par une majuscule ou un chiffre et ne contenir que majuscules, chiffres, tiret, point et trait bas (40 au plus).",

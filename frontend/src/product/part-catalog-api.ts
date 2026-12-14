@@ -4,11 +4,16 @@ import { ApiError, request } from './api'
 // MD-04 (docs/analysis/product-ux-gap-20261211.md §3): the tenant part catalog (/api/v1/part-catalog). Master data with the
 // MD-02 life cycle: create, edit, deactivate (reason) / reactivate, and delete only while nothing uses the part (canDelete);
 // a used part answers 409 resource_in_use and is deactivated instead. A catalog part is not stock or an approval.
+// MD-03/MD-04: the equipment type is chosen from the tenant catalog (equipmentTypeId); equipmentType is the linked type's name or,
+// unlinked, the free text recorded before the catalog (equipmentTypeLinkState ReviewRequired: a person must choose, nothing is guessed).
 export type PartStatus = 'Active' | 'Inactive'
+export type PartEquipmentTypeLinkState = 'Linked' | 'ReviewRequired' | 'None'
+const linkStates: readonly string[] = ['Linked', 'ReviewRequired', 'None']
 export type PartRow = Readonly<{
   id: string; code: string; name: string; maker: string | null; makerPartNumber: string | null; unit: string
   equipmentType: string | null; notes: string | null; status: PartStatus; statusChangedAt: string | null; statusReason: string | null
   revision: number; version: number; canManage: boolean; canDelete: boolean
+  equipmentTypeId: string | null; equipmentTypeLinkState: PartEquipmentTypeLinkState
 }>
 export type PartPage = Readonly<{ items: readonly PartRow[]; offset: number; limit: number; total: number }>
 
@@ -24,8 +29,11 @@ export function decodePartRow(value: unknown): PartRow {
       !optStr(v.maker) || !optStr(v.makerPartNumber) || !optStr(v.equipmentType) || !optStr(v.notes) ||
       (v.status !== 'Active' && v.status !== 'Inactive') || !optStr(v.statusChangedAt) || !optStr(v.statusReason) ||
       !count(v.revision) || (v.revision as number) < 1 || typeof v.version !== 'number' || !Number.isSafeInteger(v.version) || v.version < 1 ||
-      typeof v.canManage !== 'boolean' || typeof v.canDelete !== 'boolean') throw new ApiError(502, 'invalid_contract')
+      typeof v.canManage !== 'boolean' || typeof v.canDelete !== 'boolean' || !optStr(v.equipmentTypeId) ||
+      typeof v.equipmentTypeLinkState !== 'string' || !linkStates.includes(v.equipmentTypeLinkState) ||
+      (v.equipmentTypeLinkState === 'Linked') !== !!v.equipmentTypeId) throw new ApiError(502, 'invalid_contract')
   return {
+    equipmentTypeId: text(v.equipmentTypeId), equipmentTypeLinkState: v.equipmentTypeLinkState as PartEquipmentTypeLinkState,
     id: v.id, code: v.code, name: v.name, maker: text(v.maker), makerPartNumber: text(v.makerPartNumber), unit: v.unit,
     equipmentType: text(v.equipmentType), notes: text(v.notes), status: v.status, statusChangedAt: text(v.statusChangedAt),
     statusReason: text(v.statusReason), revision: v.revision as number, version: v.version, canManage: v.canManage, canDelete: v.canDelete,
@@ -54,11 +62,12 @@ const json = (csrf: string, key: string) => ({ 'Content-Type': 'application/json
 export const listParts = async (query: GridQuery, signal: AbortSignal) => decodePartPage(await request<unknown>(partCatalogPath(query), signal))
 export const partRow = async (id: string, signal: AbortSignal) => decodePartRow(await request<unknown>(`part-catalog/${encodeURIComponent(id)}`, signal))
 
-export type PartDraft = Readonly<{ code: string; name: string; maker: string; makerPartNumber: string; unit: string; equipmentType: string; notes: string }>
+// equipmentTypeId is the chosen catalog type (null: none chosen; the server then keeps an unlinked text as review required).
+export type PartDraft = Readonly<{ code: string; name: string; maker: string; makerPartNumber: string; unit: string; equipmentType: string; equipmentTypeId: string | null; notes: string }>
 export function partBody(draft: PartDraft, expectedVersion: number | null) {
   const optional = (value: string) => value.trim() || null
   const body = { code: draft.code.trim(), name: draft.name.trim(), maker: optional(draft.maker), makerPartNumber: optional(draft.makerPartNumber),
-    unit: draft.unit.trim(), equipmentType: optional(draft.equipmentType), notes: optional(draft.notes) }
+    unit: draft.unit.trim(), equipmentType: optional(draft.equipmentType), equipmentTypeId: draft.equipmentTypeId, notes: optional(draft.notes) }
   return expectedVersion === null ? body : { ...body, expectedVersion }
 }
 export async function savePart(id: string | null, body: object, csrf: string, key: string, signal: AbortSignal) {

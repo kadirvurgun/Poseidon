@@ -57,7 +57,7 @@ await using (var linkDb = new PoseidonDbContext(SeedImporter.Options(connection)
         Console.WriteLine($"Training type links not applied this run ({error.GetType().Name}); rows stay unlinked for review. Rerun DbMigrator to retry.");
     }
 }
-// MD-03 equipment types: idempotent link of pre-catalog equipment records to the same tenant's equipment type whose code or name their
+// MD-03 equipment types: idempotent link of pre-catalog equipment records and part catalog items (MD-04) to the same tenant's equipment type whose code or name their
 // free text names exactly, through the audited SaveChanges path under an explicit system actor. Unmatched records stay unlinked
 // (review required); nothing is invented and no text is rewritten. A failure leaves every record unlinked and never fails the migration.
 await using (var equipmentLinkDb = new PoseidonDbContext(SeedImporter.Options(connection), Guid.Empty,
@@ -68,7 +68,8 @@ await using (var equipmentLinkDb = new PoseidonDbContext(SeedImporter.Options(co
         await using var equipmentLinkTransaction = await equipmentLinkDb.Database.BeginTransactionAsync();
         var equipmentLinked = await EquipmentTypeLinkBackfill.RunAsync(equipmentLinkDb);
         await equipmentLinkTransaction.CommitAsync();
-        Console.WriteLine($"Equipment type links: {equipmentLinked.Linked} equipment record(s) linked; {equipmentLinked.Unmatched} left for review.");
+        Console.WriteLine($"Equipment type links: {equipmentLinked.Linked} equipment record(s) and {equipmentLinked.PartsLinked} catalog part(s) linked; " +
+            $"{equipmentLinked.Unmatched} equipment record(s) and {equipmentLinked.PartsUnmatched} catalog part(s) left for review.");
     }
     // QA MD-03 equipment #3: any database failure (also a commit/connection NpgsqlException) or a SaveChanges guard refusal.
     catch (Exception error) when (PostgresFailure.IsDatabase(error) || error is InvalidOperationException)

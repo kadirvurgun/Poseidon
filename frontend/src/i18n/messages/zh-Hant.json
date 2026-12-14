@@ -11937,6 +11937,7 @@
       "notFound": "找不到記錄。",
       "duplicateCode": "此代碼已被使用。",
       "statusUnchanged": "記錄已處於此狀態。",
+      "equipmentTypeInactive": "此設備類型已停用，不能重新選擇。請選擇一個啟用的類型。",
       "validation": "請檢查輸入的值。",
       "required": "必填。",
       "invalidCode": "代碼須以大寫字母或數字開頭，只能包含大寫字母、數字、連字號、點和底線（最多 40 個）。",
