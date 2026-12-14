@@ -177,6 +177,31 @@ public sealed partial class DirectoryWorkspaceTests
 
     [Fact]
     [Trait("Requirement", "MD-01")]
+    public async Task Status_and_classification_commands_on_another_tenants_vessel_are_not_found_and_change_nothing()
+    {
+        // MD-01/02 QA test gap: a vessel id of another tenant behaves like an unknown id (404, no existence leak) on both commands.
+        await using var host = Host(); using var client = Client(host); await Token(client);
+        var foreign = seed.Vessels.First(v => v.TenantId != seed.Tenants[0].Id);
+        using (var status = await SendStatus(client, foreign.Id, "Retired", RetireReason, 1))
+        {
+            Assert.Equal(HttpStatusCode.NotFound, status.StatusCode);
+        }
+        using (var unknown = await SendStatus(client, Guid.NewGuid(), "Retired", RetireReason, 1))
+        {
+            Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+        }
+        using (var classify = await Send(client, $"vessels/{foreign.Id}/classification", new { fleetGroupId = (Guid?)null, vesselTypeId = (Guid?)null, expectedVersion = 1u }))
+        {
+            Assert.Equal(HttpStatusCode.NotFound, classify.StatusCode);
+        }
+        await using var db = Db();
+        var stored = await db.Vessels.IgnoreQueryFilters().SingleAsync(v => v.Id == foreign.Id, Ct);
+        Assert.Equal(("Active", (Guid?)null, (Guid?)null), (stored.Status, stored.FleetGroupId, stored.VesselTypeId));
+        Assert.False(await db.CommandReceipts.IgnoreQueryFilters().AnyAsync(r => r.ResourceId == foreign.Id, Ct));
+    }
+
+    [Fact]
+    [Trait("Requirement", "MD-01")]
     public async Task Registry_shows_known_particulars_and_withholds_a_file_bound_profile_without_file_read()
     {
         var root = Path.Combine(Path.GetTempPath(), "poseidon-md01-registry-" + Guid.NewGuid().ToString("N"));
