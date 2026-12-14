@@ -186,7 +186,8 @@ describe('OFF-07 encrypted device queue', () => {
   })
 })
 
-describe('OFF-07 screens', () => {
+// Encrypted device queue + full panel renders: inner waits up to 5 s need a test budget above them (as OfflinePolicySettingsWorkspace).
+describe('OFF-07 screens', { timeout: 20000 }, () => {
   it('marks completion as pending sync, then shows only a request awaiting review, never a success tone', async () => {
     const user = userEvent.setup()
     render(<WorkOrderOfflinePanel vessel={vessel} workOrder={workOrder} state="IN_PROGRESS" language="en" t={executionCopy.en}/>)
@@ -228,7 +229,8 @@ describe('OFF-07 screens', () => {
 // strand the evidence and completion statement behind a fresh enrollment that cannot read them.
 const live = (id: string, patch: Record<string, unknown> = {}) => ({ id, expiresAt: new Date(Date.now() + 600000).toISOString(),
   retainUntil: new Date(Date.now() + 7200000).toISOString(), revokedAt: null, policyVersion: 'fictional-wo-v1', ...patch })
-describe('OFF-10-F1 reopening the device queue', () => {
+// Encrypted device queue + full panel renders: inner waits up to 5 s need a test budget above them (as OfflinePolicySettingsWorkspace).
+describe('OFF-10-F1 reopening the device queue', { timeout: 20000 }, () => {
   it('renews the existing enrollment so the queued evidence and completion statement are readable again', async () => {
     const first = await WorkOrderOfflineApplication.prepare(vessel, workOrder, new AbortController().signal)
     expect(enrolled).toBe(1)
@@ -329,7 +331,8 @@ describe('OFF-07 QA #1 device queue', () => {
   })
 })
 
-describe('OFF-07 QA screens', () => {
+// Encrypted device queue + full panel renders: inner waits up to 5 s need a test budget above them (as OfflinePolicySettingsWorkspace).
+describe('OFF-07 QA screens', { timeout: 20000 }, () => {
   it('keeps a completion waiting (pending sync) while the server reports its predecessor pending', async () => {
     const user = userEvent.setup()
     replay = c => c.operation === workOrderCompletionOperation ? { status: 409, body: { code: 'offline_predecessor_pending' } } : recorded(c)
