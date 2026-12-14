@@ -107,4 +107,17 @@ public sealed class EquipmentTypePolicyTests
         Assert.Null(EquipmentTypePolicy.BackfillMatch(null, types));
         Assert.Null(EquipmentTypePolicy.BackfillMatch("FIC-PUMP", []));
     }
+
+    [Fact]
+    [Trait("Requirement", "MD-03")]
+    public void The_stored_text_of_a_renamed_linked_type_still_names_it()
+    {
+        // QA M1: after a rename the record's stored text is the old name; resending it is not a change of type.
+        Assert.True(EquipmentTypePolicy.IsStoredText("Main engine", "Main engine"));
+        Assert.True(EquipmentTypePolicy.IsStoredText(" main ENGINE ", "Main engine"));
+        Assert.False(EquipmentTypePolicy.IsStoredText("Generator", "Main engine"));
+        Assert.False(EquipmentTypePolicy.IsStoredText(" ", "Main engine"));
+        Assert.False(EquipmentTypePolicy.IsStoredText(null, "Main engine"));
+        Assert.False(EquipmentTypePolicy.IsStoredText("Main engine", null));
+    }
 }

@@ -150,6 +150,19 @@ public sealed partial class DirectoryWorkspaceTests
         var relinked = await SavedEquipment(client, command with { BaseVersion = unlinked.Version, EquipmentType = null, EquipmentTypeId = type.Id });
         Assert.Equal(type.Id, relinked.EquipmentTypeId);
 
+        // QA M1: after the type is renamed, the form resends the record's stored (old) text with the same id; the save is accepted
+        // and the text becomes the current name. An import that omits the id with the old text keeps the link as well.
+        var current = (await client.GetFromJsonAsync<EquipmentTypeDto>($"/api/v1/equipment-types/{type.Id}", Ct))!;
+        using (var rename = await Send(client, $"equipment-types/{type.Id}", new { name = "FICTIONAL renamed type", category = (string?)null, description = (string?)null, expectedVersion = current.Version }, update: true))
+            Assert.Equal(HttpStatusCode.OK, rename.StatusCode);
+        var afterRename = await SavedEquipment(client, command with { BaseVersion = relinked.Version, EquipmentType = relinked.EquipmentType, EquipmentTypeId = type.Id, Maker = "FICTIONAL maker" });
+        Assert.Equal((type.Id, "FICTIONAL renamed type"), (afterRename.EquipmentTypeId, afterRename.EquipmentType));
+        current = (await client.GetFromJsonAsync<EquipmentTypeDto>($"/api/v1/equipment-types/{type.Id}", Ct))!;
+        using (var renameAgain = await Send(client, $"equipment-types/{type.Id}", new { name = "FICTIONAL second name", category = (string?)null, description = (string?)null, expectedVersion = current.Version }, update: true))
+            Assert.Equal(HttpStatusCode.OK, renameAgain.StatusCode);
+        var staleImport = await SavedEquipment(client, command with { BaseVersion = afterRename.Version, EquipmentType = "FICTIONAL renamed type", EquipmentTypeId = null });
+        Assert.Equal((type.Id, "FICTIONAL second name"), (staleImport.EquipmentTypeId, staleImport.EquipmentType));
+
         // The database enforces the reference too: a delete outside the endpoint fails on the RESTRICT foreign key.
         await using var db = Db();
         db.EquipmentTypes.Remove(await db.EquipmentTypes.SingleAsync(t => t.Id == type.Id, Ct));

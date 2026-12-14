@@ -181,12 +181,18 @@ public static class TechnicalEndpoints
                 if (rejection == EquipmentTypePolicy.InactiveSelection) return await Fail(h, 409, "equipment_type_inactive", "equipmentTypeId");
                 if (type == null) return await Fail(h, 400, "linked_resource_unavailable", "equipmentTypeId");
                 // A text that names another type is refused rather than overwritten; a blank text becomes the type's name.
-                if (!EquipmentTypePolicy.TextMatches(typeText, type.Code, type.Name)) return await Fail(h, 400, "validation_failed", "equipmentType");
-                typeText = string.IsNullOrWhiteSpace(typeText) ? type.Name : typeText; typeId = type.Id;
+                // QA M1: re-sending the current link with the record's stored (pre-rename) text is accepted and refreshed to the current name.
+                var staleOwn = asset.EquipmentTypeId == type.Id && EquipmentTypePolicy.IsStoredText(typeText, asset.EquipmentType);
+                if (!staleOwn && !EquipmentTypePolicy.TextMatches(typeText, type.Code, type.Name)) return await Fail(h, 400, "validation_failed", "equipmentType");
+                typeText = string.IsNullOrWhiteSpace(typeText) || staleOwn && !EquipmentTypePolicy.TextMatches(typeText, type.Code, type.Name) ? type.Name : typeText; typeId = type.Id;
             }
             else if (asset.EquipmentTypeId is { } linked &&
                 await db.EquipmentTypes.AsNoTracking().Where(t => t.Id == linked).Select(t => new { t.Code, t.Name }).SingleOrDefaultAsync(ct) is { } current &&
-                EquipmentTypePolicy.KeepsLink(typeText, current.Code, current.Name)) typeId = linked;
+                (EquipmentTypePolicy.KeepsLink(typeText, current.Code, current.Name) || EquipmentTypePolicy.IsStoredText(typeText, asset.EquipmentType)))
+            {
+                typeId = linked;
+                if (!EquipmentTypePolicy.TextMatches(typeText, current.Code, current.Name)) typeText = current.Name;
+            }
             // MD-04: the save never changes the lifecycle state; activated equipment keeps its identity fields (code, name).
             if (asset.Status != EquipmentLifecyclePolicy.Draft && EquipmentLifecyclePolicy.MissingIdentity(command.Code, command.Name) is [var missing, ..])
                 return await Fail(h, 422, "required_fields_missing", missing);

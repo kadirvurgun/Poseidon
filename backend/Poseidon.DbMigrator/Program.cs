@@ -51,7 +51,8 @@ await using (var linkDb = new PoseidonDbContext(SeedImporter.Options(connection)
         Console.WriteLine($"Training type links: {linked.RequirementsLinked} requirement(s) and {linked.PlanItemsLinked} plan item(s) linked; " +
             $"{linked.RequirementsUnmatched} requirement(s) and {linked.PlanItemsUnmatched} plan item(s) left for review.");
     }
-    catch (Microsoft.EntityFrameworkCore.DbUpdateException error)
+    // QA MD-03 equipment #3: any database failure (also a commit/connection NpgsqlException) or a SaveChanges guard refusal.
+    catch (Exception error) when (PostgresFailure.IsDatabase(error) || error is InvalidOperationException)
     {
         Console.WriteLine($"Training type links not applied this run ({error.GetType().Name}); rows stay unlinked for review. Rerun DbMigrator to retry.");
     }
@@ -69,7 +70,8 @@ await using (var equipmentLinkDb = new PoseidonDbContext(SeedImporter.Options(co
         await equipmentLinkTransaction.CommitAsync();
         Console.WriteLine($"Equipment type links: {equipmentLinked.Linked} equipment record(s) linked; {equipmentLinked.Unmatched} left for review.");
     }
-    catch (Microsoft.EntityFrameworkCore.DbUpdateException error)
+    // QA MD-03 equipment #3: any database failure (also a commit/connection NpgsqlException) or a SaveChanges guard refusal.
+    catch (Exception error) when (PostgresFailure.IsDatabase(error) || error is InvalidOperationException)
     {
         Console.WriteLine($"Equipment type links not applied this run ({error.GetType().Name}); records stay unlinked for review. Rerun DbMigrator to retry.");
     }

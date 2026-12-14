@@ -73,7 +73,7 @@ public static class EquipmentTypeEndpoints
 
     // A type is "in use" when an equipment record of the tenant (any vessel, any lifecycle state) references it: by its id (RESTRICT
     // foreign key, so the database refuses the delete as well), or - for a record written before the catalog existed and still
-    // unlinked - by a free text equal to the type's code (trimmed, case-insensitive), which the DbMigrator backfill may still link.
+    // unlinked - by a free text exactly equal to the type's code or name (the backfill rule), which the DbMigrator backfill may still link.
     // The pre-write check gives the 409 answer; a reference saved in between is caught by the foreign key (delete) and answered the same.
     private static async Task<HashSet<Guid>> ReferencedIds(PoseidonDbContext db, EquipmentType[] types, CancellationToken ct)
     {
@@ -81,11 +81,12 @@ public static class EquipmentTypeEndpoints
         var ids = types.Select(t => t.Id).ToArray();
         var linked = await db.Assets.Where(x => x.EquipmentTypeId != null && ids.Contains(x.EquipmentTypeId!.Value))
             .Select(x => x.EquipmentTypeId!.Value).Distinct().ToListAsync(ct);
-        var codes = types.Select(t => t.Code).ToArray();
-        var texts = await db.Assets.Where(x => x.EquipmentTypeId == null && x.EquipmentType != null)
-            .Select(x => x.EquipmentType!.Trim().ToUpper()).Where(t => codes.Contains(t)).Distinct().ToListAsync(ct);
-        var byCode = texts.ToHashSet(StringComparer.Ordinal);
-        return [.. linked, .. types.Where(t => byCode.Contains(t.Code)).Select(t => t.Id)];
+        // QA minor 4: the same exact (ordinal, untransformed) code-or-name rule as EquipmentTypePolicy.BackfillMatch, so a type the
+        // backfill could still link is in use and a text the backfill never links does not pin a type forever.
+        var keys = types.Select(t => t.Code).Concat(types.Select(t => t.Name)).Distinct(StringComparer.Ordinal).ToArray();
+        var texts = (await db.Assets.Where(x => x.EquipmentTypeId == null && x.EquipmentType != null && keys.Contains(x.EquipmentType))
+            .Select(x => x.EquipmentType!).Distinct().ToListAsync(ct)).ToHashSet(StringComparer.Ordinal);
+        return [.. linked, .. types.Where(t => texts.Contains(t.Code) || texts.Contains(t.Name)).Select(t => t.Id)];
     }
 
     // A selection on an equipment record: the type must be the caller tenant's (the query filter hides any other) and Active, unless the

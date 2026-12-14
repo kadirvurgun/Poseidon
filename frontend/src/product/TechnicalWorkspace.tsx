@@ -265,7 +265,10 @@ export function TechnicalWorkspace() {
     // MD-03: choosing a catalog type stores its id and name; clearing it records no type (the server decides, 409 equipment_type_inactive).
     const changeType = (type: EquipmentTypeRow | null) => {
         if (!editor || 'inputs' in editor || !canShowPrivate || busy || uncertain || conflict) return;
-        setEditor({ ...editor, equipmentTypeId: type?.id ?? null, equipmentType: type ? type.name : null });
+        // QA minor 1: clearing the choice on a record that was saved unlinked restores its own free text (still review required);
+        // the UNKNOWN evidence is never dropped silently.
+        const original = asset && asset.id === editor.id && !asset.equipmentTypeId ? asset.equipmentType ?? null : null;
+        setEditor({ ...editor, equipmentTypeId: type?.id ?? null, equipmentType: type ? type.name : original });
         setDirty(true);
         savedAttempt.current = null;
     };

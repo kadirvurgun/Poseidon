@@ -103,6 +103,12 @@ public static partial class EquipmentTypePolicy
     public static bool KeepsLink(string? text, string typeCode, string typeName) =>
         !string.IsNullOrWhiteSpace(text) && TextMatches(text, typeCode, typeName);
 
+    // QA MD-03 equipment M1: the record's stored text is the denormalized name of its linked type at the last save. After the type was
+    // renamed, a client (or an import) resends that stored text: it still names the linked type, so it is accepted and refreshed to the
+    // type's current name. Any other text keeps the TextMatches/KeepsLink rules.
+    public static bool IsStoredText(string? text, string? storedText) =>
+        !string.IsNullOrWhiteSpace(text) && storedText != null && string.Equals(text.Trim(), storedText.Trim(), StringComparison.OrdinalIgnoreCase);
+
     public static string LinkState(Guid? equipmentTypeId, string? text) =>
         equipmentTypeId != null ? Linked : string.IsNullOrWhiteSpace(text) ? NotRecorded : ReviewRequired;
 
