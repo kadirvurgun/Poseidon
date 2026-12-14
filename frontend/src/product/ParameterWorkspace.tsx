@@ -132,14 +132,13 @@ export function ParameterWorkspace() {
   const changeItem = data?.change && route.view === 'change' ? data.inventory.items.find(i => i.key === data.change!.key) : undefined
   const currentTab = route.view === 'change' ? 'changes' : route.view === 'definition' || route.view === 'new' ? 'inventory' : route.view
   return <div className="product-shell enterprise-shell parameter-workspace">
-    <EnterpriseChrome session={user} language={lang} onLanguageChange={setLanguage} onNavigate={move} title={title} mainId="parameter-main"/>
+    <EnterpriseChrome session={user} language={lang} onLanguageChange={setLanguage} onNavigate={move} title={title} mainId="parameter-main"
+      // DESIGN-02 (no in-page tab rows): the parameter areas are sub-pages listed under this screen in the sidebar; inert while a command runs.
+      localViews={tabs.map(tab => ({ key: tab, label: word(t, 'tab_' + tab), href: tabHref(tab), current: tab === currentTab, disabled: cmd.busy }))}/>
     <main id="parameter-main" tabIndex={-1} aria-busy={loading || cmd.busy} data-testid="parameters" data-view={route.view}>
       <>
       <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={t.boundary}
         actions={<Button variant="outline" disabled={offline || cmd.busy} onClick={refresh}>{t.refresh}</Button>}/>
-      <nav aria-label={title} className="parameter-tabs">{tabs.map(tab =>
-        <Button key={tab} type="button" size="sm" variant={tab === currentTab ? 'default' : 'outline'} aria-current={tab === currentTab ? 'page' : undefined} disabled={cmd.busy}
-          onClick={() => move(tabHref(tab))}>{word(t, 'tab_' + tab)}</Button>)}</nav>
       {offline && <p role="alert" data-state="offline">{t.offline}</p>}
       {cmd.notice && <div role={cmd.notice === 'done' ? 'status' : 'alert'} data-notice={cmd.notice}>
         <p>{word(t, 'notice_' + cmd.notice)}{cmd.code && cmd.notice !== 'done' && <> · <span data-code={cmd.code}>{word(t, 'code_' + cmd.code)}</span></>}</p>

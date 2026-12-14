@@ -44,7 +44,7 @@ const show = () => render(<ShipRecordsPanel screen="environmental-ops" sections=
 
 it('says that the book is a company record without a recorded flag acceptance and keeps an unknown total unknown', async () => {
   serve(); const shown = show()
-  fireEvent.click(await screen.findByRole('tab', { name: 'Garbage record book' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Garbage record book' }))
   expect(await screen.findByText('Company record. Flag acceptance not recorded.')).toBeTruthy()
   expect(shown.container.querySelector('[data-acceptance]')?.getAttribute('data-acceptance')).toBe('NOT_RECORDED')
   expect(shown.container.querySelector('[data-total]')?.getAttribute('data-total')).toBe('unknown')
@@ -69,7 +69,7 @@ it('says that the book is a company record without a recorded flag acceptance an
 
 it('returns a record with the reason of the person who decides and names a refused link by its field', async () => {
   serve(); const shown = show()
-  fireEvent.click(await screen.findByRole('tab', { name: 'Garbage record book' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Garbage record book' }))
   fireEvent.click(await screen.findByRole('button', { name: /Handed over to a reception facility/ }))
   const form = await screen.findByRole('form', { name: 'Return', hidden: true })
   fireEvent.change(within(form).getByLabelText(/Reason/), { target: { value: 'FICTIONAL quantity not measured' } })
@@ -89,7 +89,7 @@ it('returns a record with the reason of the person who decides and names a refus
 
 it('offers only the conditional fields that apply and writes times in UTC', async () => {
   serve(item(), { items: [] }); replies[listPath()] = list([]); show()
-  fireEvent.click(await screen.findByRole('tab', { name: 'Garbage record book' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Garbage record book' }))
   const draft = await screen.findByRole('form', { name: 'New record', hidden: true })
   expect(draft.querySelector('[data-field=operation_text]')).toBeNull()
   fireEvent.change(within(draft).getByLabelText('Answer for Operation *'), { target: { value: 'Known' } })
@@ -142,7 +142,7 @@ it('holds the load line result while a correction is open and keeps the verified
   replies[listPath('LOADLINE')] = list([head], { kind: 'LOADLINE', book: null, canExport: false, canWrite: false })
   replies[`ship-records/LOADLINE/${record}?vesselId=${ship}`] = detail(head)
   const shown = render(<ShipRecordsPanel screen="loadline-control" sections={['loadline_measurement']} vessel={ship} language="en"/>)
-  const tab = screen.queryByRole('tab'); if (tab) fireEvent.click(tab)
+  const tab = document.querySelector<HTMLElement>('[data-kind]'); if (tab) fireEvent.click(tab)
   const toggle = await waitFor(() => { const b = shown.container.querySelector(`[data-record="${record}"] button`); expect(b).toBeTruthy(); return b as HTMLElement })
   expect(shown.container.querySelector(`[data-record="${record}"]`)?.textContent).toContain('Unknown')
   fireEvent.click(toggle)

@@ -109,12 +109,12 @@ export function RegulatoryReviewWorkspace() {
   const disabled = busy || offline || !!retained && notice !== 'uncertain'
   const message = notice === 'refused' && business ? businessProblemMessage(code, lang) : notice ? word(t, 'notice_' + notice) : ''
   return <div className="product-shell enterprise-shell regulatory-review-workspace">
-    <EnterpriseChrome session={user} vessel={route.vessel} language={lang} onLanguageChange={setLanguage} onNavigate={href => move(href)} title={title} mainId="regulatory-review-main"/>
+    <EnterpriseChrome session={user} vessel={route.vessel} language={lang} onLanguageChange={setLanguage} onNavigate={href => move(href)} title={title} mainId="regulatory-review-main"
+      // DESIGN-02 (no in-page tab rows): the review scopes are sub-pages listed under this screen in the sidebar; inert while a command runs.
+      localViews={reviewScopes.map(s => ({ key: s, label: word(t, 'tab_' + s), href: reviewHref(s), current: route.scope === s, disabled: busy }))}/>
     <main id="regulatory-review-main" tabIndex={-1} aria-busy={loading || busy} data-testid="regulatory-review">
       <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={<span>{t.boundary}</span>}
         actions={route.vessel ? <Button variant="outline" disabled={offline || busy} onClick={() => { setNotice(''); setReload(n => n + 1) }}>{t.refresh}</Button> : undefined}/>
-      <nav aria-label={t.scopeTabs} role="tablist">{reviewScopes.map(s => <Button key={s} role="tab" aria-selected={route.scope === s} variant={route.scope === s ? 'default' : 'outline'}
-        disabled={busy} onClick={() => move(reviewHref(s))}>{word(t, 'tab_' + s)}</Button>)}</nav>
       {route.scope === 'TUG' && <p data-state="tug-boundary">{t.tugBoundary}</p>}
       {offline && <p role="alert" data-state="offline">{t.offline}</p>}
       {message && <div role={notice === 'done' ? 'status' : 'alert'} data-notice={notice}><p>{message}{code && notice !== 'done' && !business ? <> <SystemValue value={code}/></> : null}</p>
