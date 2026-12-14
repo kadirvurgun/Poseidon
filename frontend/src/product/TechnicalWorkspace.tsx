@@ -394,6 +394,11 @@ export function TechnicalWorkspace() {
     };
     if (!route)
         return <main><p role="alert">{localizedText(en, "pairs.m_6a8ef4f6b2013466")}</p><a href="/app/fleet">{localizedText(en, "pairs.m_624c9bbf6ccfa3dd")}</a></main>;
+    const tabBlocked = busy || uncertain || observationBusy || observationUncertain || (!!draftContext || observationDirty) && !canShowPrivate;
+    const technicalViews = [
+        { key: 'equipment', label: localizedText(en, "pairs.m_77e9d3d4c2e4b44f"), href: path({ ...route, plan: false, id: null }), current: !route.plan, disabled: tabBlocked },
+        { key: 'plans', label: localizedText(en, "pairs.m_aa23756ffbae97e7"), href: path({ ...route, plan: true, id: null }), current: route.plan, disabled: tabBlocked },
+    ];
     return <div className="product-shell enterprise-shell technical-workspace" onClickCapture={e => {
             const a = (e.target as HTMLElement).closest('a');
             // Chrome closes its mobile drawer before invoking this workspace's guard.
@@ -407,9 +412,14 @@ export function TechnicalWorkspace() {
             }
         }}>
 
-    <EnterpriseChrome session={user} vessel={route.vessel} language={language} onLanguageChange={setLanguage} onNavigate={(href, committed) => guard(() => { committed?.(); navigateTo(href); })} title={route.plan ? (localizedText(en, "pairs.m_2546e6e66d60b12f")) : (localizedText(en, "pairs.m_d0517aed8e15637a"))} mainId="technical-main"/>
+    {/* DESIGN-02 (no in-page tab rows): equipment and plans are sub-pages of this screen listed under it in the sidebar; they stay
+        inert while a write is in flight or a result is uncertain, and a dirty draft still asks before leaving. */}
+    <EnterpriseChrome session={user} vessel={route.vessel} language={language} onLanguageChange={setLanguage} localViews={technicalViews} onNavigate={(href, committed) => {
+        const local = technicalViews.find(view => view.href === href);
+        if (local) { if (!local.disabled) navigate({ ...route, plan: local.key === 'plans', id: null }); return; }
+        guard(() => { committed?.(); navigateTo(href); });
+    }} title={route.plan ? (localizedText(en, "pairs.m_2546e6e66d60b12f")) : (localizedText(en, "pairs.m_d0517aed8e15637a"))} mainId="technical-main"/>
     <main id="technical-main" tabIndex={-1}><EnterprisePageHeader eyebrow={localizedText(en, "pairs.m_3f733356f26f9757")} title={route.plan ? (localizedText(en, "pairs.m_2546e6e66d60b12f")) : (localizedText(en, "pairs.m_d0517aed8e15637a"))} description={localizedText(en, "pairs.m_c75e40d5e0f8d2bc")} actionsLabel={localizedText(en, "pairs.m_18eedcbac7ec94d9")} actions={canWrite && !editor && !jobDraft && !error && <Button disabled={busy || uncertain || observationBusy || observationUncertain || offline} onClick={() => start(true)}><Plus aria-hidden="true"/>{localizedText(en, "pairs.m_9b0263faba2b6d6f")}</Button>}/>
-      <nav className="enterprise-section-tabs" aria-label={localizedText(en, "pairs.m_3c3c7be095bfceaa")}><Button variant={!route.plan ? 'secondary' : 'ghost'} aria-current={!route.plan ? 'page' : undefined} disabled={busy || uncertain || observationBusy || observationUncertain || (!!draftContext || observationDirty) && !canShowPrivate} onClick={() => navigate({ ...route, plan: false, id: null })}>{localizedText(en, "pairs.m_77e9d3d4c2e4b44f")}</Button><Button variant={route.plan ? 'secondary' : 'ghost'} aria-current={route.plan ? 'page' : undefined} disabled={busy || uncertain || observationBusy || observationUncertain || (!!draftContext || observationDirty) && !canShowPrivate} onClick={() => navigate({ ...route, plan: true, id: null })}>{localizedText(en, "pairs.m_aa23756ffbae97e7")}</Button></nav>
       {offline && <p role="alert">{localizedText(en, "pairs.m_20305c523753febe")}</p>}
       {owner && (!sameOwner || !sameObservationOwner) && <p role="alert">{localizedText(en, 'pairs.m_1110a2b47b9eb7dd')}</p>}
       {(error || uncertain || draftContext && !canShowPrivate || (observationDirty || observationUncertain) && !canShowPrivate) && <EnterpriseActions align="start" aria-label={localizedText(en, 'pairs.m_79b34eda155292bd')}><Button variant="outline" disabled={busy || observationBusy || offline || !visible} onClick={() => setAttempt(x => x + 1)}>{localizedText(en, 'pairs.m_542619365a11df9d')}</Button></EnterpriseActions>}

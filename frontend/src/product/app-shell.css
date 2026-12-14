@@ -399,3 +399,8 @@
 @media (pointer: coarse) { .enterprise-shell .today-context-line .today-card-toolbar [data-slot="button"] { min-height: 44px; } }
 .enterprise-shell .erp-section-card.identity-admin-section > :not(h2) { margin: 12px 14px; }
 .enterprise-shell .app-nav .app-nav__views--local { margin-block: 2px 4px; }
+/* DESIGN-02 (List.dc.html): toggle filters of one list are compact chips (30 px, pill); the pressed chip is tinted. */
+.enterprise-shell .erp-filter-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+.enterprise-shell .erp-filter-chips .erp-filter-chip { --button-height: 30px; height: 30px; min-height: 30px; padding: 0 12px; border-radius: 15px; font-size: 12px; font-weight: 500; }
+.enterprise-shell .erp-filter-chips .erp-filter-chip[aria-pressed="true"] { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 12%, var(--card)); color: var(--primary); }
+@media (pointer: coarse) { .enterprise-shell .erp-filter-chips .erp-filter-chip { min-height: 44px; } }

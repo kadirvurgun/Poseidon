@@ -77,7 +77,9 @@ type RailProps = {
     localTitle?: string;
 };
 /** One sub-page of the open screen: its own address, label and whether it is shown now. */
-export type LocalView = { key: string; label: string; href: string; current: boolean };
+export type LocalView = { key: string; label: string; href: string; current: boolean; badge?: number;
+    /** The screen cannot leave this sub-page now (a write in flight or an uncertain result); the entry stays visible, inert. */
+    disabled?: boolean };
 // DESIGN-01 (14.12.2026): ONE sidebar. DESIGN-02 (PO 14.12.2026): it is the ONLY navigation. The work areas are collapsible
 // groups under small captions, expanded by default (Tanımlamalar and Altyapı at the foot open only for their own pages); the
 // Today pages lead without a caption, and the views of the open page (its former tabs, filters, role views and actions) are
@@ -115,8 +117,8 @@ export function EnterpriseSidebarNav({ items, currentKey, language, onNavigate, 
     // The views of the open page: every authorized view with a label, as links (each is its own address; not an ARIA tablist).
     // Sub-pages of the open screen (its former in-page tabs): links with their own addresses, nested under the open view.
     const localList = (label: string) => localViews.length < 2 ? null : <ul className="app-nav__views app-nav__views--local" aria-label={`${v2.tabs}: ${label}`}>{localViews.map(view => <li key={view.key}>
-          <a className="app-nav__view" href={view.href} data-local-view={view.key} aria-current={view.current ? 'page' : undefined}
-            onClick={event => inApp(event, () => go(view.href))}>{view.label}</a></li>)}</ul>;
+          <a className="app-nav__view" href={view.disabled ? undefined : view.href} role="link" aria-disabled={view.disabled || undefined} data-local-view={view.key} aria-current={view.current ? 'page' : undefined}
+            onClick={event => { if (view.disabled) { event.preventDefault(); return; } inApp(event, () => go(view.href)); }}>{view.label}{view.badge ? <span className="config-tab-badge">{view.badge}</span> : null}</a></li>)}</ul>;
     const pageViews = (page: VisiblePage, label: string) => {
         if (place?.page.id !== page.page.id || collapsed) return null;
         const views = labelOf ? page.views.flatMap(view => { const text = labelOf(view.view.key); return text ? [{ ...view, text: view.view.key === page.landing.view.key && text === label ? null : text }] : []; }) : [];

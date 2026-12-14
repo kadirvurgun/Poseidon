@@ -97,7 +97,7 @@ describe('DEV-052/053 authored product behavior (mock UI only; execution deferre
         await english();
         await userEvent.click(screen.getByRole('button', { name: 'Add draft' }));
         await userEvent.type(screen.getByLabelText('Equipment name'), 'FICTIONAL retained');
-        await userEvent.click(screen.getByRole('button', { name: 'Plans' }));
+        await userEvent.click(screen.getByRole('link', { name: 'Plans' }));
         await userEvent.click(screen.getByRole('button', { name: 'Stay' }));
         expect(screen.getByLabelText('Equipment name')).toHaveValue('FICTIONAL retained');
     });
@@ -475,10 +475,10 @@ describe('owning observation recovery inside the actual technical workspace', ()
     it('discards observation inputs only after explicit dirty-navigation confirmation and never resurrects them on return', async () => {
         actualObservationTransport();
         render(<TechnicalWorkspace />); await english(); await fillObservationDraft();
-        await userEvent.click(screen.getByRole('button', { name: 'Plans' }));
+        await userEvent.click(screen.getByRole('link', { name: 'Plans' }));
         await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Discard' }));
         await screen.findByRole('heading', { name: 'Maintenance plan' });
-        await userEvent.click(screen.getByRole('button', { name: 'Equipment' }));
+        await userEvent.click(screen.getByRole('link', { name: 'Equipment' }));
         await userEvent.click(await screen.findByRole('treeitem', { name: 'FICTIONAL engine' }));
         expect(await screen.findByLabelText('Observed value (exact declaration)')).toHaveValue('');
         expect(screen.getByLabelText('Source revision')).toHaveValue('');
@@ -491,15 +491,15 @@ describe('owning observation recovery inside the actual technical workspace', ()
         render(<TechnicalWorkspace />); await english(); await fillObservationDraft();
         await userEvent.click(screen.getByRole('button', { name: 'Record observation' }));
         await waitFor(() => expect(posts()).toHaveLength(1));
-        expect(screen.getByRole('button', { name: 'Plans' })).toBeDisabled();
+        expect(screen.getByRole('link', { name: 'Plans' })).toHaveAttribute('aria-disabled', 'true');
         expect(screen.getByRole('button', { name: 'Add draft' })).toBeDisabled();
-        await userEvent.click(screen.getByRole('button', { name: 'Plans' }));
+        await userEvent.click(screen.getByRole('link', { name: 'Plans' }));
         expect(location.pathname).toBe(`/app/equipment-hierarchy/${vessel}`);
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
         const body = JSON.parse(posts()[0][1].body);
         await act(async () => outcome.resolve(json({ id: body.id, replayed: false })));
         await screen.findByText('Draft saved.');
-        await waitFor(() => expect(screen.getByRole('button', { name: 'Plans' })).toBeEnabled());
+        await waitFor(() => expect(screen.getByRole('link', { name: 'Plans' })).not.toHaveAttribute('aria-disabled'));
     });
     it('withdraws the entire former-owner private workspace and restores the same uncertain observation only for that owner', async () => {
         actualObservationTransport();

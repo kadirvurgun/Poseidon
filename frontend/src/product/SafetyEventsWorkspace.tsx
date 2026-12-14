@@ -232,8 +232,9 @@ function EventList({ t, page, mine, setMine, open, create, group = null, setGrou
   group?: CategoryGroup | null; setGroup?: (g: CategoryGroup | null) => void }) {
   return <section aria-label={t.listHeading}>
     <h2>{t.listHeading}</h2>
-    <nav className="safety-tabs" aria-label={t.registerTabs}>{groupTabs.map(g => <Button key={g ?? 'ALL'} type="button" variant={g === group ? 'default' : 'outline'} aria-pressed={g === group}
-      data-group={g ?? 'ALL'} onClick={() => setGroup(g)}>{label(t, 'grp_' + (g ?? 'ALL'))}</Button>)}</nav>
+    {/* DESIGN-02 (List.dc.html): the category groups filter the one list; they are compact toggle chips, not a tab row. */}
+    <div role="group" className="safety-tabs erp-filter-chips" aria-label={t.registerTabs}>{groupTabs.map(g => <Button key={g ?? 'ALL'} type="button" variant="outline" size="sm" className="erp-filter-chip" aria-pressed={g === group}
+      data-group={g ?? 'ALL'} onClick={() => setGroup(g)}>{label(t, 'grp_' + (g ?? 'ALL'))}</Button>)}</div>
     {group === 'UNSAFE' && <p role="note" className="safety-note">{t.blameFree}</p>}
     {page.items.length === 0 ? <><div className="safety-toolbar">
       {page.capabilities.canReport && <Button type="button" onClick={create}>{t.report}</Button>}
