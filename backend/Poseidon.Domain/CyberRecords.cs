@@ -39,12 +39,13 @@ public static partial class CyberTextPolicy
     }
 
     // QA RAD-005 m1: a company whose approved CYBER_INVENTORY_RULE allows DOTTED_SOFTWARE_VERSION may record a four-part version ("2.1.0.4") in the
-    // software version field. Only a bare dotted quad is let through; a prefix ("10.0.0.0/24"), IPv6, MAC, port, secret or exploit text is refused as
-    // before, and every other field keeps the full network check.
-    public static string? VersionRefusal(string? version, bool dottedAllowed) => Refusal(dottedAllowed && version != null ? DottedQuad().Replace(version, "v") : version);
+    // software version field. QA (14.12) major: only a whole value of the closed form "[v|V|r|R]a.b.c.d" with at most one build/revision suffix
+    // ("v2.1.0.4 build 7") passes, ASCII digits only. Anything else - a port ("10.0.0.1:8080"), a second address, "host"/"mask" words, a prefix
+    // ("/24", "\\24"), Unicode digits - falls back to the full check and is refused as before. Every other field keeps the full network check.
+    public static string? VersionRefusal(string? version, bool dottedAllowed) => dottedAllowed && version != null && DottedVersion().IsMatch(version) ? null : Refusal(version);
 
-    [GeneratedRegex(@"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.]*\d)(?!\s*/)", RegexOptions.CultureInvariant, 250)]
-    private static partial Regex DottedQuad();
+    [GeneratedRegex(@"^[vVrR]?(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?: (?:build|rev|r|b) ?[0-9A-Za-z_-]{1,20})?$", RegexOptions.CultureInvariant, 250)]
+    private static partial Regex DottedVersion();
     [GeneratedRegex(@"(?:\b(?:passwords?|passwd|pwd|passphrase|pin ?code|api[ _-]?key|access[ _-]?key|client[ _-]?secret|secret|token)\b|\b(?:parola|şifre|sifre|gizli anahtar)(?:sı|si|mız|miz)?\b)\s*(?:[:=]|is\b|->)\s*\S|\bbearer\s+\S{12,}|://[^/\s:@]+:[^/\s@]+@",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, 250)]
     private static partial Regex SecretForm();

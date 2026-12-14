@@ -24,7 +24,7 @@ Keep the digital infrastructure of every vessel you can see in one list: network
 1. The list shows the entries of every vessel you can see with a vessel column; use the vessel, device class, connection state, criticality, review and status filters.
 2. With **New** choose the vessel first, then enter a code and a name. The other fields are optional.
 3. Leave a field you do not know empty: it stays "Unknown" and is never filled in for you.
-4. Enter the software version as the device shows it; a value that looks like a network address is refused. If the company rule allows it, a four-part version such as 2.1.0.4 is accepted in this field only; a prefix such as "/24", IPv6, MAC, a port or a password is still refused.
+4. Enter the software version as the device shows it; a value that looks like a network address is refused. If the company rule allows it, a four-part version such as 2.1.0.4 is accepted in this field only, and only as the whole value (e.g. "2.1.0.4", "v2.1.0.4 build 7"); a port ("10.0.0.1:8080"), a second address, a prefix such as "/24", IPv6, MAC or a password is refused.
 5. Open a row and change it with **Edit**; the last check day cannot be after today.
 6. Retire an entry that is no longer used with **Retire** and a reason of at least 10 characters; if needed, restore it on its record page.
 

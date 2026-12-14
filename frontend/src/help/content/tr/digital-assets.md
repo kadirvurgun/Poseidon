@@ -24,7 +24,7 @@ Görebildiğiniz her geminin dijital altyapısını tek listede tutarsınız: a�
 1. Liste görebildiğiniz tüm gemilerin kayıtlarını gemi sütunuyla gösterir; gemi, cihaz sınıfı, bağlantı durumu, kritiklik, inceleme ve durum filtrelerini kullanın.
 2. **Yeni** ile önce gemiyi seçin, sonra kod ve ad girin. Diğer alanlar isteğe bağlıdır.
 3. Bilmediğiniz alanı boş bırakın: "Bilinmiyor" olarak kalır ve sizin yerinize doldurulmaz.
-4. Yazılım sürümünü cihazda göründüğü gibi yazın; ağ adresine benzeyen değer reddedilir. Şirket kuralı izin veriyorsa yalnız bu alanda 2.1.0.4 gibi dört parçalı sürüm kabul edilir; "/24" gibi ön ek, IPv6, MAC, port ve parola yine reddedilir.
+4. Yazılım sürümünü cihazda göründüğü gibi yazın; ağ adresine benzeyen değer reddedilir. Şirket kuralı izin veriyorsa yalnız bu alanda 2.1.0.4 gibi dört parçalı sürüm kabul edilir: değer yalnız tek bir sürümden oluşmalı (ör. "2.1.0.4", "v2.1.0.4 build 7"); port ("10.0.0.1:8080"), ikinci adres, "/24" gibi ön ek, IPv6, MAC ve parola reddedilir.
 5. Bir satırı açıp **Düzenle** ile bilgileri değiştirin; son kontrol tarihi bugünden ileri olamaz.
 6. Artık kullanılmayan kaydı **Pasife al** ile en az 10 karakterlik gerekçe girerek pasife alın; gerekirse kayıt sayfasında **Geri al** ile geri açın.
 

@@ -346,8 +346,16 @@ public sealed class CyberRecordPolicyTests
     [InlineData("2.1.0.4 tcp/502", true, CyberTextPolicy.Network)]
     [InlineData("2.1.0.4 00-1A-2B-3C-4D-5E", true, CyberTextPolicy.Network)]
     [InlineData("2.1.0.4 password: hunter2", true, CyberTextPolicy.Secret)]
-    [InlineData("2.1.0.4 metasploit", true, CyberTextPolicy.Exploit)]
+    [InlineData("2.1.0.4 metasploit", true, CyberTextPolicy.Network)] // not a whole version: the full check refuses it (network first)
     [InlineData("1.2.3.4.5", true, null)]
+    [InlineData("v2.1.0.4", true, null)]
+    [InlineData("10.0.0.1:8080", true, CyberTextPolicy.Network)]
+    [InlineData("v10.0.0.1:8080", true, CyberTextPolicy.Network)]
+    [InlineData("host 192.168.1.10", true, CyberTextPolicy.Network)]
+    [InlineData("192.168.1.1, 10.0.0.1", true, CyberTextPolicy.Network)]
+    [InlineData("10.0.0.1 mask 255.255.255.0", true, CyberTextPolicy.Network)]
+    [InlineData("10.0.0.1\\24", true, CyberTextPolicy.Network)]
+    [InlineData("\uFF12.\uFF11.\uFF10.\uFF14", true, CyberTextPolicy.Network)]
     [InlineData(null, true, null)]
     public void A_dotted_version_is_allowed_only_when_the_company_allows_it(string? version, bool allowed, string? code) => Assert.Equal(code, CyberTextPolicy.VersionRefusal(version, allowed));
 
