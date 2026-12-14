@@ -62,6 +62,9 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             // MD-03 tenant training type catalog and its receipts (a delete receipt outlives its row).
             TrainingType => "Tenant",
             CommandReceipt r when TrainingTypeReceiptActions.Contains(r.Action) => "Tenant",
+            // MD-03 tenant equipment type catalog and its receipts (a delete receipt outlives its row).
+            EquipmentType => "Tenant",
+            CommandReceipt r when EquipmentTypeReceiptActions.Contains(r.Action) => "Tenant",
             // IDENTITY-LOCAL-01 WP-D: identity administration receipts (job titles, account profiles, user groups, identity policy, tenancy).
             CommandReceipt r when IdentityReceiptActions.Contains(r.Action) => "Tenant",
             CompetenceDefinition or CompetenceDefinitionRevision => "Tenant",
@@ -110,6 +113,8 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
 
     internal static readonly string[] TrainingTypeReceiptActions = ["TrainingTypeCreate", "TrainingTypeUpdate", "TrainingTypeStatusChange", "TrainingTypeDelete"];
 
+    internal static readonly string[] EquipmentTypeReceiptActions = ["EquipmentTypeCreate", "EquipmentTypeUpdate", "EquipmentTypeStatusChange", "EquipmentTypeDelete"];
+
     internal static readonly string[] FleetClassificationReceiptActions = ["FleetGroupCreate", "FleetGroupUpdate", "FleetGroupStatusChange", "FleetGroupDelete",
         "VesselTypeCreate", "VesselTypeUpdate", "VesselTypeStatusChange", "VesselTypeDelete"];
 
@@ -123,6 +128,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
     private static string Fields(params object[] fields) => JsonSerializer.Serialize(fields);
     // MD-03: the catalog training type id a matrix requirement or plan item references (an id, never the training text).
     private static string? TrainingTypeRef(object? value) => value is Guid id ? id.ToString("D") : null;
+    private static string? EquipmentTypeRef(object? value) => value is Guid id ? id.ToString("D") : null;
     private static string Number(long value) => value.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     // IDENTITY-LOCAL-01: identity rows expose closed states, counts and owner ids only. Password hashes, TOTP secrets, token and
@@ -1102,6 +1108,31 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             return new(particularVessel.Id, particularVessel.Id, "Vessel", null, null, Fields([
                 .. VesselParticularFields.Where(name => entry.Property(name).IsModified && !Equals(entry.Property(name).OriginalValue, entry.Property(name).CurrentValue)).Select(name => Field(name, null, null, "ValuesWithheld")),
                 Field("Binding", "OwnerReference", "OwnerReference")]));
+        // MD-03 equipment type catalog: closed status and revision only; code, name, category, description and reason are withheld.
+        if (entry.Entity is EquipmentType equipmentType)
+        {
+            long? priorRevision = entry.State == EntityState.Added ? null : (long)entry.Property(nameof(EquipmentType.Revision)).OriginalValue!;
+            var typeFields = new List<object> {
+                Field("EquipmentTypeStatus", entry.State == EntityState.Added ? null : Closed((string)entry.Property(nameof(EquipmentType.Status)).OriginalValue!, EquipmentTypeStorage.Statuses),
+                    entry.State == EntityState.Deleted ? null : Closed(equipmentType.Status, EquipmentTypeStorage.Statuses)),
+                Field("Revision", priorRevision == null ? null : Number(priorRevision.Value), entry.State == EntityState.Deleted ? null : Number(equipmentType.Revision)),
+                Field("Content", null, null, "ValuesWithheld"),
+                Field("Binding", entry.State == EntityState.Added ? null : "OwnerReference", "OwnerReference") };
+            if (equipmentType.StatusReason != null || entry.State == EntityState.Modified && entry.Property(nameof(EquipmentType.StatusReason)).IsModified)
+                typeFields.Add(Field("StatusReason", null, null, "ValuesWithheld"));
+            return new(null, equipmentType.Id, "EquipmentType", priorRevision, entry.State == EntityState.Deleted ? null : equipmentType.Revision, Fields([.. typeFields]));
+        }
+        // MD-03 equipment type link (equipment save or the DbMigrator backfill): the catalog type id before/after and the revision; the
+        // equipment texts stay withheld. The lifecycle command never changes the link.
+        if (entry.Entity is Asset typedAsset && entry.State is EntityState.Added or EntityState.Modified && !(entry.State == EntityState.Modified && entry.Property(nameof(Asset.Status)).IsModified) &&
+            (entry.State == EntityState.Added ? typedAsset.EquipmentTypeId != null : entry.Property(nameof(Asset.EquipmentTypeId)).IsModified))
+        {
+            long? priorRevision = entry.State == EntityState.Added ? null : (long)entry.Property(nameof(Asset.Revision)).OriginalValue!;
+            return new(typedAsset.VesselId, typedAsset.Id, "Asset", priorRevision, typedAsset.Revision, Fields(
+                Field("Revision", priorRevision == null ? null : Number(priorRevision.Value), Number(typedAsset.Revision)),
+                Field("EquipmentTypeId", entry.State == EntityState.Added ? null : EquipmentTypeRef(entry.Property(nameof(Asset.EquipmentTypeId)).OriginalValue), EquipmentTypeRef(typedAsset.EquipmentTypeId)),
+                Field("Content", null, null, "ValuesWithheld"), Field("Binding", entry.State == EntityState.Added ? null : "OwnerReference", "OwnerReference")));
+        }
         // MD-04 equipment lifecycle: the closed state and revision before/after; the reason text is never copied.
         if (entry.Entity is Asset lifecycleAsset && entry.State == EntityState.Modified && entry.Property(nameof(Asset.Status)).IsModified)
         {

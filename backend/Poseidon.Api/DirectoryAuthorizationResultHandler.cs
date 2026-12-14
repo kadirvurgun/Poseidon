@@ -54,6 +54,7 @@ public sealed class DirectoryAuthorizationResultHandler : IAuthorizationMiddlewa
             "ListVesselTypes" or "GetVesselType" => "VesselTypeRead",
             "ListPartCatalog" or "GetPartCatalogItem" => "PartCatalogRead",
             "ListTrainingTypes" or "GetTrainingType" => "TrainingTypeRead",
+            "ListEquipmentTypes" or "GetEquipmentType" => "EquipmentTypeRead",
             "GetSetupChecklist" => "SetupChecklistRead",
             "GetWorkspace" => "WorkspaceRead",
             "SearchWorkspace" => "WorkspaceSearch",

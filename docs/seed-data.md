@@ -1,3 +1,16 @@
+## MD-03 — tenant equipment type catalog (`core.EquipmentTypes`), opt-in
+
+`EquipmentTypeFixtures` is loaded only with `--demo-fixtures`, after the MD-03 training type fixtures. Per seeded tenant it adds five
+Active FICTIONAL equipment types (KURGUSAL-EQT-ME main engine, KURGUSAL-EQT-GEN generator, KURGUSAL-EQT-PUMP pump, KURGUSAL-EQT-CRANE
+crane, KURGUSAL-EQT-TWINCH towing winch; categories Propulsion/Electrical/Auxiliary/Deck/Towing are the company's own grouping).
+**The entries are not a class-approved equipment list or a maker catalog; no equipment record is linked to them by the fixture, and no
+equipment is verified or declared fit for service because of them.** Add-missing by deterministic id and code; an operator row with the
+same code (also an inactive one) is kept. Default seed and audit totals are unchanged. Existing free-text `technical.Assets.EquipmentType`
+values are linked only by the DbMigrator backfill (`EquipmentTypeLinkBackfill`, audited SaveChanges, system actor
+`system:equipment-type-link-backfill`) when the text is exactly the code, or exactly the name of exactly one type, of the same tenant;
+everything else stays unlinked and is shown as review required. Unit tests `EquipmentTypeFixtureTests` were executed; the real-PostgreSQL
+API tests `EquipmentTypeTests` and `DemoFixtureCommandPostgresTests` are AUTHORED, execution DEFERRED (CI).
+
 ## MD-03 — tenant training type catalog (`core.TrainingTypes`), opt-in
 
 `TrainingTypeFixtures` is loaded only with `--demo-fixtures`, after the MD-04 part catalog fixtures. Per seeded tenant it adds three

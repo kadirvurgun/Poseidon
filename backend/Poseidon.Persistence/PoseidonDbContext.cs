@@ -183,6 +183,7 @@ public sealed class PoseidonDbContext(
     public DbSet<VesselType> VesselTypes => Set<VesselType>();
     public DbSet<PartCatalogItem> PartCatalogItems => Set<PartCatalogItem>();
     public DbSet<TrainingType> TrainingTypes => Set<TrainingType>();
+    public DbSet<EquipmentType> EquipmentTypes => Set<EquipmentType>();
     // RAD-006: append-only declared vessel identity history (name, flag, owner, operator, MMSI, call sign).
     public DbSet<VesselIdentityEntry> VesselIdentityEntries => Set<VesselIdentityEntry>();
     public DbSet<VesselProfile> VesselProfiles => Set<VesselProfile>();
@@ -1119,6 +1120,9 @@ public sealed class PoseidonDbContext(
         // MD-03 tenant training type catalog.
         TrainingTypeStorage.Configure(model);
         model.Entity<TrainingType>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        // MD-03 tenant equipment type catalog and the equipment record reference.
+        EquipmentTypeStorage.Configure(model);
+        model.Entity<EquipmentType>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         VesselIdentityHistoryStorage.Configure(model);
         model.Entity<VesselIdentityEntry>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<VesselProfile>(b =>
@@ -1257,6 +1261,7 @@ public sealed class PoseidonDbContext(
             VesselType t => receipt.Action is "VesselTypeCreate" or "VesselTypeUpdate" or "VesselTypeStatusChange" && t.Id == receipt.ResourceId && t.TenantId == receipt.TenantId,
             PartCatalogItem p => receipt.Action is "PartCatalogCreate" or "PartCatalogUpdate" or "PartCatalogStatusChange" && p.Id == receipt.ResourceId && p.TenantId == receipt.TenantId,
             TrainingType tt => receipt.Action is "TrainingTypeCreate" or "TrainingTypeUpdate" or "TrainingTypeStatusChange" && tt.Id == receipt.ResourceId && tt.TenantId == receipt.TenantId,
+            EquipmentType et => receipt.Action is "EquipmentTypeCreate" or "EquipmentTypeUpdate" or "EquipmentTypeStatusChange" && et.Id == receipt.ResourceId && et.TenantId == receipt.TenantId,
             RegulatoryDraft d => receipt.Action == "ProfileSave" && d.VesselId == receipt.ResourceId && d.TenantId == receipt.TenantId,
             RegisterDraft d => receipt.Action == d.Kind + "DraftSave" && d.Id == receipt.ResourceId && d.TenantId == receipt.TenantId && d.Revision == receipt.RegisterRevision,
             _ => false
@@ -1330,6 +1335,8 @@ public sealed class PoseidonDbContext(
         "PartCatalogCreate" or "PartCatalogUpdate" or "PartCatalogStatusChange" => TenantResource(PartCatalogItems, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
         // MD-03: a deleted training type is gone when its receipt is written; ownership was checked under the tenant filter before delete.
         "TrainingTypeCreate" or "TrainingTypeUpdate" or "TrainingTypeStatusChange" => TenantResource(TrainingTypes, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
+        // MD-03: a deleted equipment type is gone when its receipt is written; ownership was checked under the tenant filter before delete.
+        "EquipmentTypeCreate" or "EquipmentTypeUpdate" or "EquipmentTypeStatusChange" => TenantResource(EquipmentTypes, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, asynchronous, ct),
         "VesselCreate" or "VesselUpdate" or "VesselStatusChange" or "VesselClassificationChange" or "VesselParticularsChange" or "VesselIdentityRecord" => OwnedVessel(Vessels, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.Id, asynchronous, ct),
         "ProfileSave" => OwnedVessel(RegulatoryDrafts, x => x.TenantId == r.TenantId && x.VesselId == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "CrewCatalogSave" => OwnedVessel(CrewCatalogHeads, x => x.TenantId == r.TenantId && x.VesselId == r.ResourceId, x => x.VesselId, asynchronous, ct),

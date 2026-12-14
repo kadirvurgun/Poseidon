@@ -17,6 +17,9 @@ public sealed class Asset : ITenantEntity
     public string Level { get; set; } = "Equipment";
     public string? SystemFamily { get; set; }
     public string? EquipmentType { get; set; }
+    // MD-03: the tenant catalog type (EquipmentTypeStorage, RESTRICT foreign key). Null with an EquipmentType text = review required
+    // (a person must choose the catalog type); null without a text = not recorded. Never derived by guessing.
+    public Guid? EquipmentTypeId { get; set; }
     public string? Criticality { get; set; }
     public string? Maker { get; set; }
     public string? Model { get; set; }

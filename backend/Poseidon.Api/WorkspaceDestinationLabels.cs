@@ -20,6 +20,7 @@ internal static class WorkspaceDestinationLabels
         ["vessel-types"] = ["Gemi tipleri", "Vessel types"],
         ["part-catalog"] = ["Parça kataloğu", "Part catalog"],
         ["training-types"] = ["Eğitim tipleri", "Training types"],
+        ["equipment-types"] = ["Ekipman tipleri", "Equipment types"],
         ["setup-checklist"] = ["İlk kurulum", "First-time setup"],
         ["ports"] = ["Limanlar", "Ports"],
         ["suppliers"] = ["Tedarikçiler", "Suppliers"],

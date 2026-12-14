@@ -632,6 +632,9 @@ namespace Poseidon.Persistence.Migrations
                     b.Property<string>("EquipmentType")
                         .HasColumnType("text");
 
+                    b.Property<Guid?>("EquipmentTypeId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Level")
                         .IsRequired()
                         .HasColumnType("text");
@@ -691,6 +694,9 @@ namespace Poseidon.Persistence.Migrations
                         .HasColumnType("uuid");
 
                     b.HasKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "EquipmentTypeId")
+                        .HasDatabaseName("IX_Assets_EquipmentType");
 
                     b.HasIndex("TenantId", "VesselId");
 
@@ -7306,6 +7312,73 @@ namespace Poseidon.Persistence.Migrations
                             t.HasCheckConstraint("CK_Employment_Period", "\"EndAt\" IS NULL OR \"EndAt\" > \"StartAt\"");
 
                             t.HasCheckConstraint("CK_Employment_State", "\"State\" IN ('Draft','Active','Ended','Cancelled') AND \"EmploymentType\" IN ('Employee','Contractor','Agency') AND (\"State\" NOT IN ('Active','Ended') OR (\"ActivatedBy\" IS NOT NULL AND \"ActivatedAt\" IS NOT NULL AND \"ActivatedBy\" <> \"CreatedBy\")) AND (\"State\" <> 'Ended' OR \"EndAt\" IS NOT NULL)");
+                        });
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.EquipmentType", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Category")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasDefaultValue("Active");
+
+                    b.Property<DateTimeOffset?>("StatusChangedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("StatusReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("IX_EquipmentTypes_Code");
+
+                    b.ToTable("EquipmentTypes", "core", t =>
+                        {
+                            t.HasCheckConstraint("CK_EquipmentTypes_Inactive", "\"Status\" = 'Active' OR (\"StatusChangedAt\" IS NOT NULL AND \"StatusReason\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_EquipmentTypes_Revision", "\"Revision\" >= 1");
+
+                            t.HasCheckConstraint("CK_EquipmentTypes_Status", "\"Status\" IN ('Active', 'Inactive')");
+
+                            t.HasCheckConstraint("CK_EquipmentTypes_Text", "\"Code\" ~ '^[A-Z0-9][A-Z0-9_.-]{0,39}$' AND length(btrim(\"Name\")) BETWEEN 1 AND 200");
                         });
                 });
 
@@ -28451,6 +28524,12 @@ namespace Poseidon.Persistence.Migrations
 
             modelBuilder.Entity("Poseidon.Persistence.Asset", b =>
                 {
+                    b.HasOne("Poseidon.Persistence.EquipmentType", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "EquipmentTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_Assets_EquipmentType");
+
                     b.HasOne("Poseidon.Persistence.Vessel", null)
                         .WithMany()
                         .HasForeignKey("TenantId", "VesselId")
@@ -29955,6 +30034,16 @@ namespace Poseidon.Persistence.Migrations
                         .HasForeignKey("TenantId", "PersonId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.EquipmentType", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_EquipmentTypes_Tenant");
                 });
 
             modelBuilder.Entity("Poseidon.Persistence.EvaluationOwningReference", b =>
