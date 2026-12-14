@@ -174,6 +174,8 @@
       "code_in_use": "The record is in use; its code cannot be changed.",
       "training_type_inactive": "Questo tipo di formazione è inattivo. Scegli un tipo di formazione attivo.",
       "equipment_type_inactive": "Il tipo di apparecchiatura è inattivo; sceglietene uno attivo.",
+      "identity_entry_mismatch": "La voce di identità corretta non appartiene allo stesso campo di questa nave.",
+      "identity_entry_superseded": "Questa voce di identità è già stata corretta; correggi la voce attuale.",
       "review_campaign_open": "An open review campaign already exists.",
       "review_scope_mismatch": "The review scope does not match the vessel type (tug / other).",
       "risk_acknowledgement_exists": "This risk has already been acknowledged.",

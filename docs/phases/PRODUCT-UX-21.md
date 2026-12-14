@@ -30,3 +30,12 @@ Durum: **AUTHORED + yerel hedefli doğrulama**. PG entegrasyon testleri DEFERRED
 - Parça kataloğu `PartCatalogItems.EquipmentType` hâlâ serbest metin.
 - Tip pasife alma ile eşzamanlı bağlama yarışı (eğitim tipleriyle aynı kabul edilen yarış).
 - Kimlik dalı 9138dca1 CI kırmızı (`test_pre_pilot_security_gate` 27 kimlik rotası, `test_regression_inventory` `/invitations/accept`) — bu dalda da yerelde aynı; bu dala ait değil.
+
+## Bağımsız QA (14.12, alt-ajan, salt okuma) ve düzeltmeler (f4723020)
+Blocker yok, 1 major, 8 minor.
+- **M1 düzeltildi.** Bağlı tipin adı değişince form eski metni aynı id ile gönderiyor ve kayıt 400 alıyordu. Artık kaydın saklı metni (`EquipmentTypePolicy.IsStoredText`) bağlı tipi adlandırmış sayılır, metin güncel ada yenilenir; id'siz içe aktarmada da bağ korunur. Domain testi + PG vakası (DEFERRED).
+- **Minor 1 düzeltildi.** Seçimi temizlemek bağsız kaydın özgün serbest metnini geri yükler (UNKNOWN kanıtı kaybolmaz).
+- **Minor 3 düzeltildi.** DbMigrator eğitim ve ekipman tipi backfill'leri her veritabanı hatasını (`PostgresFailure.IsDatabase`) ve guard reddini yakalar; migrator düşmez.
+- **Minor 4 düzeltildi.** "Kullanımda" kuralı backfill ile aynı: tam (ordinal) kod veya ad eşleşmesi.
+- Açık: #2 pasife alma/seçim yarışı (kabul edilen yarış; yorum READ COMMITTED gerçeğini söylemiyor), #5 backfill pasif tipe de bağlar (bilinçli: göç, yeni seçim değil), #6 `AssetRevision.Snapshot` tip bağını tutmuyor (denetim izinde var), #7 SET-01 v2 adım listesi yayımlanmamış paket içinde iki kez değişti (UAT'a çıkmadı, sürüm v2 kaldı).
+- Doğrulama: Domain `EquipmentTypePolicyTests` 7/7, API `EquipmentTypeContractTests` + S1 mimari 6/6, vitest TechnicalWorkspace 34/34.

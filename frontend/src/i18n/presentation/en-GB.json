@@ -174,6 +174,8 @@
       "code_in_use": "The record is in use; its code cannot be changed.",
       "training_type_inactive": "The training type is inactive; choose an active one.",
       "equipment_type_inactive": "The equipment type is inactive; choose an active one.",
+      "identity_entry_mismatch": "The corrected identity entry does not belong to this vessel's same field.",
+      "identity_entry_superseded": "This identity entry was already corrected; correct the current entry.",
       "review_campaign_open": "An open review campaign already exists.",
       "review_scope_mismatch": "The review scope does not match the vessel type (tug / other).",
       "risk_acknowledgement_exists": "This risk has already been acknowledged.",

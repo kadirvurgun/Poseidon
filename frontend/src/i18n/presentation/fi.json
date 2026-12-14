@@ -174,6 +174,8 @@
       "code_in_use": "The record is in use; its code cannot be changed.",
       "training_type_inactive": "Tämä koulutustyyppi ei ole käytössä. Valitse käytössä oleva koulutustyyppi.",
       "equipment_type_inactive": "Laitetyyppi on poistettu käytöstä; valitse käytössä oleva tyyppi.",
+      "identity_entry_mismatch": "Korjattava tunnistetieto ei kuulu tämän aluksen samaan kenttään.",
+      "identity_entry_superseded": "Tämä tunnistetieto on jo korjattu; korjaa nykyinen tieto.",
       "review_campaign_open": "An open review campaign already exists.",
       "review_scope_mismatch": "The review scope does not match the vessel type (tug / other).",
       "risk_acknowledgement_exists": "This risk has already been acknowledged.",

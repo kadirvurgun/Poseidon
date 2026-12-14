@@ -174,6 +174,8 @@
       "code_in_use": "The record is in use; its code cannot be changed.",
       "training_type_inactive": "此訓練類型已停用。請選擇一個啟用的訓練類型。",
       "equipment_type_inactive": "此設備類型已停用；請選擇一個啟用的類型。",
+      "identity_entry_mismatch": "被更正的身分紀錄不屬於本船的同一欄位。",
+      "identity_entry_superseded": "該身分紀錄已被更正；請更正目前紀錄。",
       "review_campaign_open": "An open review campaign already exists.",
       "review_scope_mismatch": "The review scope does not match the vessel type (tug / other).",
       "risk_acknowledgement_exists": "This risk has already been acknowledged.",
