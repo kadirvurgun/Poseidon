@@ -308,4 +308,43 @@ public sealed partial class DirectoryWorkspaceTests
             Assert.False(await db.RiskAssessments.AnyAsync(r => r.Id == create.AssessmentId, Ct));
         }
     }
+
+    [Fact]
+    [Trait("Requirement", "RAD-001-AC3")]
+    public async Task Risk_renew_issues_a_new_audited_lease_window_and_cleanup_follows_a_lost_key()
+    {
+        var clock = new DailyOfflineClock(); var actor = Guid.NewGuid(); await using var host = RiskOfflineHost(clock, actor); using var c = Client(host);
+        RiskActor(host.Services, actor, RiskWritePermissions);
+        var e = await EnrollRiskOffline(c);
+        // Renew returns a fresh context for the same enrollment and key; revoke then ends capture.
+        await Token(c);
+        using (var renewed = await Send(c, RiskOfflinePath(e.Id, "renew"), new { }))
+        {
+            Assert.Equal(HttpStatusCode.OK, renewed.StatusCode);
+            var context = (await renewed.Content.ReadFromJsonAsync<RiskAssessmentOfflineContextDto>(Ct))!;
+            Assert.Equal((e.Id, e.KeyId), (context.Id, context.KeyId)); Assert.True(context.ExpiresAt >= e.ExpiresAt);
+        }
+        using (var revoked = await Send(c, RiskOfflinePath(e.Id, "revoke"), new { })) Assert.Equal(HttpStatusCode.OK, revoked.StatusCode);
+        var create = RiskCaptured(e, RiskAssessmentOfflineRules.Create, Guid.NewGuid(), clock.Current) with { AssessmentNo = "FICTIONAL-RAO-RNW", Content = OfflineContent(), Links = [] };
+        await AssertCode(await DeliverRisk(c, e, create), HttpStatusCode.Forbidden, "offline_policy_denied");
+        // Lost key and cleanup on a second enrollment (cleanup is data protection, not a write grant).
+        var second = await EnrollRiskOffline(c); await Token(c);
+        using (var lost = await Send(c, RiskOfflinePath(second.Id, "lost"), new { })) Assert.Equal(HttpStatusCode.OK, lost.StatusCode);
+        using (var cleanup = await Send(c, RiskOfflinePath(second.Id, "cleanup"), new { }))
+        {
+            Assert.Equal(HttpStatusCode.OK, cleanup.StatusCode);
+            Assert.Equal(second.Id, JsonDocument.Parse(await cleanup.Content.ReadAsStringAsync(Ct)).RootElement.GetProperty("id").GetGuid());
+        }
+        await using var db = Db();
+        Assert.Contains("Renewed", await db.RiskAssessmentOfflineLifecycles.Where(l => l.EnrollmentId == e.Id).Select(l => l.Action).ToArrayAsync(Ct));
+        Assert.Equal(new[] { "CleanupAllowed", "Enrolled", "KeyEnrolled", "KeyLost" },
+            (await db.RiskAssessmentOfflineLifecycles.Where(l => l.EnrollmentId == second.Id).Select(l => l.Action).ToArrayAsync(Ct)).Order());
+        // The renewal appended one window (never rewrote the enrollment's) and its audit row carries closed provenance only.
+        var windows = await db.OfflineLeaseWindows.Where(w => w.Module == "RiskAssessment" && (w.EnrollmentId == e.Id || w.EnrollmentId == second.Id)).ToArrayAsync(Ct);
+        Assert.Equal(windows.Count(w => w.EnrollmentId == second.Id) + 1, windows.Count(w => w.EnrollmentId == e.Id));
+        var windowAudit = await db.AuditEvents.Where(a => a.EntityType == nameof(OfflineLeaseWindowRecord) && a.ResourceId == e.Id).ToArrayAsync(Ct);
+        Assert.NotEmpty(windowAudit);
+        Assert.All(windowAudit, a => { Assert.Equal("Added", a.Action); Assert.Contains("ServerOwnedContext", a.ChangeSummary); Assert.DoesNotContain(e.AuthorityDigest, a.ChangeSummary); });
+        Assert.False(await db.RiskAssessments.AnyAsync(r => r.Id == create.AssessmentId, Ct));
+    }
 }

@@ -215,7 +215,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             return new(identityEntry.VesselId, identityEntry.Id, "VesselIdentityEntry", null, null, Fields(
                 Field("Attribute", null, Closed(identityEntry.Attribute, Poseidon.Domain.VesselIdentityHistoryPolicy.Attributes)),
                 Field("Value", null, null, "ValuesWithheld"), Field("Correction", null, identityEntry.SupersedesId == null ? "None" : "Supersedes"),
-                Field("Provenance", null, "Declared")));
+                Field("Provenance", null, "Declared"), Field("Binding", null, "OwnerReference")));
         if(entry.Entity is Defect defect)
             return new(defect.VesselId,defect.Id,"Defect",entry.State==EntityState.Added?null:(long?)entry.Property("Revision").OriginalValue,defect.Revision,
                 Fields(Field("Revision",entry.State==EntityState.Added?null:Number((long)entry.Property("Revision").OriginalValue!),Number(defect.Revision)),Field("Binding",null,"OwnerReference")));
@@ -1199,8 +1199,10 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
         if (entry.Entity is OfflineLeaseWindowRecord window) {
             if (!OfflineLeaseWindowStorage.Modules.Contains(window.Module, StringComparer.Ordinal))
                 throw new InvalidOperationException("Unsupported offline lease window module.");
+            // The window is append-only, server-issued lease context bound to its enrollment
+            // (resource = EnrollmentId); the closed Binding records that ownership.
             return new(vessel, resource, "OfflineLeaseWindow", null, null, Fields(Field("LeaseWindow", null, window.Module),
-                Field("Provenance", null, window.LegacyDerived ? "LegacyDerived" : "Issued")));
+                Field("Provenance", null, window.LegacyDerived ? "LegacyDerived" : "Issued"), Field("Binding", null, "ServerOwnedContext")));
         }
         if (entry.Entity is OfflineLifecycle lifecycle) {
             if (lifecycle.Action is not ("Enrolled" or "KeyEnrolled" or "Renewed" or "Revoked" or "KeyLost" or "CleanupAllowed"))

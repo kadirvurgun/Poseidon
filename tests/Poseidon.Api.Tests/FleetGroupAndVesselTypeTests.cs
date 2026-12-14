@@ -239,6 +239,48 @@ public sealed partial class DirectoryWorkspaceTests
 
     [Fact]
     [Trait("Requirement", "MD-02")]
+    public async Task Unused_vessel_type_is_retired_reactivated_and_deleted_with_audit()
+    {
+        await using var host = Host(); using var client = Client(host); await Token(client);
+        var type = await CreateType(client, "md02-lifecycle", "Tug");
+        Assert.Equal(("MD02-LIFECYCLE", "Active", true), (type.Code, type.Status, type.CanDelete));
+        using (var noReason = await Send(client, $"vessel-types/{type.Id}/status", new { status = "Retired", reason = " ", expectedVersion = type.Version }))
+        {
+            Assert.Equal(HttpStatusCode.BadRequest, noReason.StatusCode); Assert.Equal("reason_required", await CatalogFieldError(noReason, "reason"));
+        }
+        using var retire = await Send(client, $"vessel-types/{type.Id}/status", new { status = "Retired", reason = CatalogRetireReason, expectedVersion = type.Version });
+        Assert.Equal(HttpStatusCode.OK, retire.StatusCode);
+        var retired = (await retire.Content.ReadFromJsonAsync<VesselTypeDto>(Ct))!;
+        Assert.Equal(("Retired", CatalogRetireReason), (retired.Status, retired.StatusReason)); Assert.NotNull(retired.StatusChangedAt);
+        Assert.NotEqual(type.Version, retired.Version);
+        using var reactivate = await Send(client, $"vessel-types/{type.Id}/status", new { status = "Active", expectedVersion = retired.Version });
+        Assert.Equal(HttpStatusCode.OK, reactivate.StatusCode);
+        var active = (await reactivate.Content.ReadFromJsonAsync<VesselTypeDto>(Ct))!;
+        Assert.Equal("Active", active.Status);
+
+        using (var stale = await SendDelete(client, $"vessel-types/{type.Id}", type.Version))
+        {
+            Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode); Assert.Equal("version_conflict", await RegistryCode(stale));
+        }
+        var deleteKey = Guid.NewGuid().ToString();
+        using (var delete = await SendDelete(client, $"vessel-types/{type.Id}", active.Version, deleteKey)) Assert.Equal(HttpStatusCode.NoContent, delete.StatusCode);
+        using (var replay = await SendDelete(client, $"vessel-types/{type.Id}", active.Version, deleteKey))
+        {
+            Assert.Equal(HttpStatusCode.NoContent, replay.StatusCode); Assert.Equal("true", replay.Headers.GetValues("Idempotency-Replayed").Single());
+        }
+        using (var gone = await client.GetAsync($"/api/v1/vessel-types/{type.Id}", Ct)) Assert.Equal(HttpStatusCode.NotFound, gone.StatusCode);
+
+        await using var db = Db();
+        Assert.Equal(1, await db.CommandReceipts.CountAsync(r => r.Action == "VesselTypeDelete" && r.ResourceId == type.Id, Ct));
+        var audit = await db.AuditEvents.Where(e => e.EntityType == "VesselType" && e.ResourceId == type.Id).ToArrayAsync(Ct);
+        Assert.Contains(audit, e => e.Action == "Added"); Assert.Contains(audit, e => e.Action == "Deleted");
+        Assert.True(audit.Count(e => e.Action == "Modified" && e.ChangeSummary != null && e.ChangeSummary.Contains("DefinitionStatus", StringComparison.Ordinal)) >= 2);
+        var everything = JsonSerializer.Serialize(await db.AuditEvents.ToArrayAsync(Ct));
+        Assert.DoesNotContain(CatalogRetireReason, everything);
+    }
+
+    [Fact]
+    [Trait("Requirement", "MD-02")]
     public async Task Only_a_tenant_wide_directory_manager_with_csrf_may_change_catalogs_and_tenants_never_mix()
     {
         await using var host = Host(); using var client = Client(host); await Token(client);
