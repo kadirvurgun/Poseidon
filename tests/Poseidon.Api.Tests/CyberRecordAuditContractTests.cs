@@ -49,6 +49,16 @@ public sealed class CyberRecordAuditContractTests
         Check(head(), command, tenant: tenant); Check(head(), command, x => { var a = (CyberAsset)x; a.State = state; a.ItOt = "OT"; a.Revision = 3; }, tenant); Check(Step("ASSET", state, action, tenant), command, tenant: tenant);
     }
 
+    [Fact]
+    [Trait("Requirement", "RAD-005")]
+    public void Inventory_device_class_and_connection_state_are_closed_audit_values()
+    {
+        CyberAsset head() => new() { TenantId = Tenant, VesselId = Vessel, Id = Record, Code = "FICTIONAL-SW", Name = "FICTIONAL", Revision = 2, Version = 17, DeviceClass = "NETWORK_DEVICE", ConnectionState = "CONNECTED",
+            LastVerifiedOn = new DateOnly(2026, 12, 1) };
+        Check(head(), "CyberAssetSave");
+        Check(head(), "CyberAssetSave", x => { var a = (CyberAsset)x; a.DeviceClass = "SATELLITE_TERMINAL"; a.ConnectionState = null; a.Revision = 3; });
+    }
+
     [Theory]
     [InlineData("CyberControlSave", "DRAFT", "SAVE")]
     [InlineData("CyberControlState", "IN_REVIEW", "SUBMIT")]

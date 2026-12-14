@@ -26,12 +26,14 @@ public static class RetiredVesselGuard
         typeof(WorkPermit), typeof(RiskAssessment), typeof(Defect), typeof(WorkOrder),
         typeof(MaintenanceJob), typeof(MaintenancePlan), typeof(CrewAssignment), typeof(DailyOperation), typeof(TugDailyLog),
         typeof(TugJob), typeof(Downtime), typeof(Voyage), typeof(WatchHandover), typeof(CargoCase),
+        // RAD-005: a vessel's digital inventory entry (a company entry has no vessel and is never refused here).
+        typeof(CyberAsset),
     }.ToFrozenSet();
 
     // The vessels on which this unit of work opens a new guarded record.
     public static Guid[] NewRecordVessels(IEnumerable<EntityEntry> changes) =>
         [.. changes.Where(e => e.State == EntityState.Added && GuardedRoots.Contains(e.Entity.GetType()))
-            .Select(e => (Guid)e.Property("VesselId").CurrentValue!).Distinct()];
+            .Select(e => e.Property("VesselId").CurrentValue).OfType<Guid>().Distinct()];
 
     // The first vessel that refuses new records, given each vessel's status (null: unknown here, so not refused by this guard;
     // an unknown or foreign vessel is answered by the endpoint's own scope check and the foreign key).

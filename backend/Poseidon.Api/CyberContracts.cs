@@ -12,7 +12,14 @@ public sealed record CyberAssetCommand([property: JsonRequired] Guid Id, uint? E
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record CyberCompanyAssetCommand([property: JsonRequired] Guid Id, [property: JsonRequired] Guid CompanyId, uint? ExpectedVersion, [property: JsonRequired] CyberAssetContent Content);
 // EquipmentState: NOT_LINKED, LINKED or WITHHELD (the reader may not open the equipment register).
-public sealed record CyberAssetDto(Guid Id, Guid? CompanyId, string State, long Revision, uint Version, CyberAssetContent Content, string EquipmentState, string? EquipmentLabel, DateTimeOffset SavedAt);
+// RAD-005: InventoryReview is REVIEW_REQUIRED while any field of InventoryGaps is open, otherwise DECLARED_COMPLETE (filled by a person, never "secure" or "ready").
+public sealed record CyberAssetDto(Guid Id, Guid? CompanyId, string State, long Revision, uint Version, CyberAssetContent Content, string EquipmentState, string? EquipmentLabel, DateTimeOffset SavedAt,
+    string InventoryReview, string[] InventoryGaps);
+// RAD-005 / OP-01: one row of the fleet inventory with its vessel.
+public sealed record CyberFleetAssetDto(Guid VesselId, string VesselCode, string VesselName, CyberAssetDto Asset);
+// Vessels: the reader's vessels (filter and New). Coverage: VesselScopeLimitExceeded when the vessel list was cut. CanWrite: New is possible on some vessel.
+public sealed record CyberFleetAssetPage(CyberFleetAssetDto[] Items, bool Truncated, string EquipmentState, OperationVesselDto[] Vessels, string[] Coverage, bool CanWrite,
+    string[] DeviceClasses, string[] ConnectionStates, string[] Criticalities);
 public sealed record CyberOption(Guid Id, string Label);
 public sealed record CyberAssetList(Guid VesselId, CyberAssetDto[] Items, bool Truncated, string EquipmentState, CyberOption[] Equipment, bool CanWrite);
 public sealed record CyberCompanyAssetList(CyberOption[] Companies, CyberAssetDto[] Items, bool Truncated, bool CanWrite);

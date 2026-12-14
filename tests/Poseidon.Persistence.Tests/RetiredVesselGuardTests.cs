@@ -31,13 +31,16 @@ public sealed class RetiredVesselGuardTests
     {
         using var db = Context();
         var model = db.GetService<IDesignTimeModel>().Model;
-        Assert.Equal(14, RetiredVesselGuard.GuardedRoots.Count); // SafetyEvent and CyberIncident are not guarded (ISM Code 9)
+        Assert.Equal(15, RetiredVesselGuard.GuardedRoots.Count); // SafetyEvent and CyberIncident are not guarded (ISM Code 9)
         foreach (var type in RetiredVesselGuard.GuardedRoots)
         {
             var entity = model.FindEntityType(type);
             Assert.NotNull(entity);
-            Assert.Equal(typeof(Guid), entity!.FindProperty("VesselId")?.ClrType);
+            // RAD-005: a cyber inventory entry belongs to a vessel or to a company, so its key is optional.
+            Assert.Equal(type == typeof(CyberAsset) ? typeof(Guid?) : typeof(Guid), entity!.FindProperty("VesselId")?.ClrType);
         }
+        Assert.Contains(typeof(CyberAsset), RetiredVesselGuard.GuardedRoots);
+        Assert.DoesNotContain(typeof(CyberIncident), RetiredVesselGuard.GuardedRoots);
         // Child rows of a record are not roots: closing out open work after a sale stays possible.
         Assert.DoesNotContain(typeof(WorkPermitEvent), RetiredVesselGuard.GuardedRoots);
         Assert.DoesNotContain(typeof(DefectRevision), RetiredVesselGuard.GuardedRoots);
@@ -112,5 +115,23 @@ public sealed class RetiredVesselGuardTests
         Assert.DoesNotContain(typeof(SafetyEvent), RetiredVesselGuard.GuardedRoots);
         Assert.DoesNotContain(typeof(CyberIncident), RetiredVesselGuard.GuardedRoots);
         Assert.Contains(typeof(WorkPermit), RetiredVesselGuard.GuardedRoots);
+    }
+
+    [Fact]
+    [Trait("Requirement", "RAD-005")]
+    public void A_new_digital_inventory_entry_on_a_retired_vessel_is_refused_and_a_company_entry_is_not()
+    {
+        using (var db = Context())
+        {
+            var vessel = Tracked(db, VesselRegistryPolicy.Retired);
+            db.CyberAssets.Add(new CyberAsset { TenantId = Tenant, VesselId = vessel.Id, Id = Guid.NewGuid(), Code = "FIC-NET", Name = "FICTIONAL switch" });
+            Assert.Equal(vessel.Id, Assert.Throws<VesselRetiredException>(() => db.SaveChanges()).VesselId);
+        }
+        using (var db = Context())
+        {
+            Tracked(db, VesselRegistryPolicy.Retired);
+            db.CyberAssets.Add(new CyberAsset { TenantId = Tenant, CompanyId = Guid.NewGuid(), Id = Guid.NewGuid(), Code = "FIC-MAIL", Name = "FICTIONAL mail" });
+            Assert.IsNotType<VesselRetiredException>(Record.Exception(() => db.SaveChanges()));
+        }
     }
 }

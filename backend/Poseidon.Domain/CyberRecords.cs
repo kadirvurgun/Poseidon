@@ -5,7 +5,11 @@ namespace Poseidon.Domain;
 // SCREENS-CYBER: pure rules of the cyber records (63.06 Rev3, CYP-001..012). Every value is a declaration of a named account.
 // Nothing here scans, isolates, changes or releases a system, and no rule can say that a vessel is ready or secure.
 
-public sealed record CyberAssetContent(string Code, string Name, string? Function, string? ItOt, string Criticality, string? ZoneName, string? ResponsibleRole, Guid? EquipmentId, string? Notes);
+// RAD-005 (docs/requirements/po-rad-20261210.md, PO source L43-L46): the digital infrastructure fields of the same declared system: device class,
+// maker, model, software/firmware version, type approval or certificate reference, connection state and the day a person last checked the
+// entry. All are optional; a field not given stays null (UNKNOWN) and is never filled with a default. Older versions without them read as null.
+public sealed record CyberAssetContent(string Code, string Name, string? Function, string? ItOt, string Criticality, string? ZoneName, string? ResponsibleRole, Guid? EquipmentId, string? Notes,
+    string? DeviceClass = null, string? Manufacturer = null, string? Model = null, string? SoftwareVersion = null, string? TypeApproval = null, string? ConnectionState = null, DateOnly? LastVerifiedOn = null);
 
 public sealed record CyberControlContent(string Code, string Title, string? Scope, string? ResponsibleRole, string? ProcedureRef, string BackupRequired,
     string? ThreatCategory, string? ThreatStatement, string Likelihood, string Exposure, string SafetyImpact, string? Consequence, string ProposedRestriction,
@@ -60,6 +64,30 @@ public static class CyberAssetPolicy
     public static readonly string[] Classes = [It, Ot, Integrated];
     public const string Unknown = "UNKNOWN";
     public static readonly string[] Criticalities = [Unknown, "LOW", "MEDIUM", "HIGH", "CRITICAL"];
+
+    // RAD-005: the kind of device (chosen by a person; not chosen stays null) and its declared connection state (null: not declared, UNKNOWN).
+    public static readonly string[] DeviceClasses = ["NETWORK_DEVICE", "SERVER", "WORKSTATION", "OT_CONTROLLER", "NAVIGATION", "COMMUNICATION", "SATELLITE_TERMINAL", "OTHER"];
+    public static readonly string[] ConnectionStates = ["CONNECTED", "DISCONNECTED", "STANDALONE"];
+    // RAD-005 inventory review. An entry with any of these open is REVIEW_REQUIRED; a fully declared one is DECLARED_COMPLETE, which only says
+    // that a person filled every field. Neither value says that the system is secure, approved, compliant or ready.
+    public const string ReviewRequired = "REVIEW_REQUIRED", DeclaredComplete = "DECLARED_COMPLETE";
+    public static readonly string[] Reviews = [ReviewRequired, DeclaredComplete];
+    public static readonly string[] InventoryFields = ["deviceClass", "itOt", "criticality", "softwareVersion", "connectionState", "lastVerifiedOn"];
+    public static string[] InventoryGaps(CyberAssetContent c)
+    {
+        var gaps = new List<string>();
+        if (c.DeviceClass == null) gaps.Add("deviceClass");
+        if (c.ItOt == null) gaps.Add("itOt");
+        if (c.Criticality == Unknown) gaps.Add("criticality");
+        if (string.IsNullOrWhiteSpace(c.SoftwareVersion)) gaps.Add("softwareVersion");
+        if (c.ConnectionState == null) gaps.Add("connectionState");
+        if (c.LastVerifiedOn == null) gaps.Add("lastVerifiedOn");
+        return [.. gaps];
+    }
+    public static string InventoryReview(CyberAssetContent c) => InventoryGaps(c).Length == 0 ? DeclaredComplete : ReviewRequired;
+    // The RAD-005 fields are valid: closed choices, a day that is not after today and no future check.
+    public static bool ValidInventory(CyberAssetContent c, DateOnly today) => (c.DeviceClass == null || DeviceClasses.Contains(c.DeviceClass)) &&
+        (c.ConnectionState == null || ConnectionStates.Contains(c.ConnectionState)) && (c.LastVerifiedOn == null || c.LastVerifiedOn <= today && c.LastVerifiedOn >= new DateOnly(1990, 1, 1));
 
     public static string? Next(string state, string action) => (state, action) switch { (Declared, Retire) => Retired, (Retired, Restore) => Declared, _ => null };
     public static bool Classified(string? itOt, string criticality) => itOt != null && criticality != Unknown;

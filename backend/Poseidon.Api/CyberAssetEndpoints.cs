@@ -123,6 +123,9 @@ public static class CyberAssetEndpoints
         c.MapGet("/{id:guid}", (Guid id, HttpContext h, PoseidonDbContext db) => History(null, id, h, db)).WithName("CyberCompanyAssetHistory").Produces<CyberAssetHistory>();
         c.MapPost("/{id:guid}/state", (Guid id, HttpContext h, PoseidonDbContext db) => State(null, id, h, db))
             .WithName("CyberCompanyAssetState").Accepts<CyberStateCommand>("application/json").Produces<CrewCommandOutcome>();
+        // RAD-005: the digital infrastructure inventory of every vessel the reader may see (OP-01); ?vesselId= narrows it to one vessel.
+        app.MapGet("/api/v1/cyber-assets", (HttpContext h, PoseidonDbContext db) => FleetList(h, db)).RequireAuthorization("DirectoryRead")
+            .WithName("CyberFleetAssetList").Produces<CyberFleetAssetPage>();
     }
 
     internal static bool ReadsCompany(TrustedActor? a) => CyberAccess.ReadsAssets(a) && CyberAccess.Tenant(a);
@@ -131,10 +134,42 @@ public static class CyberAssetEndpoints
 
     private static bool Valid(CyberAssetContent? c) => c != null && CyberAccess.Key(c.Code) && CyberAccess.Line(c.Name, 160, true) && Text(c.Function, 500, false) &&
         (c.ItOt == null || CyberAssetPolicy.Classes.Contains(c.ItOt)) && CyberAssetPolicy.Criticalities.Contains(c.Criticality) && CyberAccess.Line(c.ZoneName, 120, false) &&
-        CyberAccess.Line(c.ResponsibleRole, 160, false) && c.EquipmentId != Guid.Empty && Text(c.Notes, 2000, false);
+        CyberAccess.Line(c.ResponsibleRole, 160, false) && c.EquipmentId != Guid.Empty && Text(c.Notes, 2000, false) &&
+        CyberAccess.Line(c.Manufacturer, 120, false) && CyberAccess.Line(c.Model, 120, false) && CyberAccess.Line(c.SoftwareVersion, 80, false) && CyberAccess.Line(c.TypeApproval, 160, false) &&
+        (c.DeviceClass == null || CyberAssetPolicy.DeviceClasses.Contains(c.DeviceClass)) && (c.ConnectionState == null || CyberAssetPolicy.ConnectionStates.Contains(c.ConnectionState));
 
     private static CyberAssetDto Dto(CyberAsset a, CyberAssetContent c, bool equipment, string? label) => new(a.Id, a.CompanyId, a.State, a.Revision, a.Version, equipment ? c : c with { EquipmentId = null },
-        a.VesselId == null ? "NOT_LINKED" : !equipment ? "WITHHELD" : a.EquipmentId == null ? "NOT_LINKED" : "LINKED", label, a.SavedAt);
+        a.VesselId == null ? "NOT_LINKED" : !equipment ? "WITHHELD" : a.EquipmentId == null ? "NOT_LINKED" : "LINKED", label, a.SavedAt,
+        CyberAssetPolicy.InventoryReview(c), CyberAssetPolicy.InventoryGaps(c));
+
+    // RAD-005 / OP-01: every vessel in the reader's scope, or one with ?vesselId=. A vessel outside the scope answers like an unknown one (404);
+    // company entries never appear here. Each row carries its vessel; the equipment link follows the equipment register right as in the vessel list.
+    internal const int FleetLimit = 500;
+    private static async Task<IResult> FleetList(HttpContext h, PoseidonDbContext db)
+    {
+        var ct = h.RequestAborted; var actor = Actor(h);
+        h.Response.Headers.CacheControl = "no-store";
+        if (!CyberAccess.ReadsAssets(actor)) return await Fail(h, ReadAction, 403, "permission_denied");
+        if (!OperationVesselList.KnownKeys(h.Request.Query) || !OperationVesselList.OptionalVessel(h.Request.Query, out var filter)) return await Fail(h, ReadAction, 400, "invalid_query");
+        var reach = await OperationVesselList.Reach(db, actor!, filter, ct);
+        if (reach == null) return await Fail(h, ReadAction, 404, "resource_not_found");
+        var ids = reach.Ids;
+        var rows = await db.CyberAssets.AsNoTracking().Where(a => a.VesselId != null && ids.Contains(a.VesselId.Value)).OrderBy(a => a.State).ThenBy(a => a.Code).ThenBy(a => a.Id)
+            .Take(FleetLimit + 1).ToArrayAsync(ct);
+        var shown = rows.Take(FleetLimit).ToArray(); var current = await CyberAccess.Current(db, CyberAssetPolicy.Kind, shown.ToDictionary(a => a.Id, a => a.Revision), ct);
+        var readable = TechnicalScreenEndpoints.CanReadAssets(actor);
+        var linked = shown.Where(a => a.EquipmentId != null).Select(a => a.EquipmentId!.Value).Distinct().ToArray();
+        var labels = !readable || linked.Length == 0 ? [] : (await db.Assets.AsNoTracking().Where(e => ids.Contains(e.VesselId) && linked.Contains(e.Id)).Select(e => new { e.Id, e.Code, e.Name }).ToArrayAsync(ct))
+            .ToDictionary(e => e.Id, e => string.Join(" · ", new[] { e.Code, e.Name }.Where(x => !string.IsNullOrWhiteSpace(x))) is { Length: > 0 } label ? label : e.Id.ToString("N")[..8]);
+        var items = shown.Select(a => {
+            var vessel = reach.Named(a.VesselId!.Value);
+            return new CyberFleetAssetDto(vessel.Id, vessel.Code, vessel.Name, Dto(a, CyberAccess.Content<CyberAssetContent>(current[a.Id]), readable, a.EquipmentId is { } e && labels.TryGetValue(e, out var l) ? l : null));
+        }).ToArray();
+        var vessels = OperationVesselList.Describe(reach.Scoped, v => Writes(actor, v));
+        await Audit(h, ReadAction, "Success", filter);
+        return Results.Ok(new CyberFleetAssetPage(items, rows.Length > shown.Length, readable ? "AVAILABLE" : "WITHHELD", vessels, reach.Coverage,
+            filter is { } f ? Writes(actor, f) : vessels.Any(v => v.CanWrite), CyberAssetPolicy.DeviceClasses, CyberAssetPolicy.ConnectionStates, CyberAssetPolicy.Criticalities));
+    }
 
     private static async Task<IResult> List(Guid vessel, HttpContext h, PoseidonDbContext db)
     {
@@ -184,7 +219,9 @@ public static class CyberAssetEndpoints
     private static async Task<Applied> Apply(HttpContext h, PoseidonDbContext db, TrustedActor actor, Guid? vessel, Guid? company, Guid id, uint? expected, CyberAssetContent c)
     {
         var ct = h.RequestAborted;
-        if (CyberTextPolicy.Refusal(c.Name, c.Function, c.ZoneName, c.ResponsibleRole, c.Notes) is { } refused) return new(await Fail(h, WriteAction, 422, refused));
+        if (CyberTextPolicy.Refusal(c.Name, c.Function, c.ZoneName, c.ResponsibleRole, c.Notes, c.Manufacturer, c.Model, c.SoftwareVersion, c.TypeApproval) is { } refused) return new(await Fail(h, WriteAction, 422, refused));
+        // RAD-005: a check day after today (in UTC) is not a recorded fact.
+        if (!CyberAssetPolicy.ValidInventory(c, DateOnly.FromDateTime(Now(h).UtcDateTime))) return new(await Fail(h, WriteAction, 400, "validation_failed", "lastVerifiedOn"));
         var head = await db.CyberAssets.SingleOrDefaultAsync(a => a.Id == id, ct);
         if (head == null && expected != null || head != null && (head.VesselId != vessel || head.CompanyId != company || head.Version != expected)) return new(await Fail(h, WriteAction, 409, "version_conflict"));
         if (head is { State: not CyberAssetPolicy.Declared }) return new(await Fail(h, WriteAction, 409, "invalid_transition"));
@@ -198,6 +235,7 @@ public static class CyberAssetEndpoints
         if (head == null) { head = new() { TenantId = actor.TenantId, Id = id, VesselId = vessel, CompanyId = company }; db.CyberAssets.Add(head); }
         else head.Revision = checked(head.Revision + 1);
         head.Code = c.Code; head.Name = c.Name; head.ItOt = c.ItOt; head.Criticality = c.Criticality; head.EquipmentId = c.EquipmentId; head.SavedAt = Now(h);
+        head.DeviceClass = c.DeviceClass; head.ConnectionState = c.ConnectionState; head.LastVerifiedOn = c.LastVerifiedOn;
         db.CyberRevisions.Add(CyberAccess.Revision(CyberAssetPolicy.Kind, id, vessel, head.Revision, head.State, CyberAssetPolicy.Save, c, [], null, actor, head.SavedAt));
         await db.SaveChangesAsync(ct);
         return new(null, head.Id, head.Revision, head.Version);
