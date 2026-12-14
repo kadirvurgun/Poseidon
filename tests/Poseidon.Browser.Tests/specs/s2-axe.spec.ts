@@ -124,6 +124,7 @@ test.describe('DEV-025 axe-core WCAG gate', () => {
     test('theme builder dialog open', async ({ page }) => {
         await page.setViewportSize({ width: 1280, height: 800 });
         await open(page);
+        await page.locator('.user-menu__trigger').click();
         await page.locator('.appearance-controls > summary').click();
         await page.getByRole('button', { name: 'Customize…' }).click();
         await expect(page.getByRole('dialog', { name: 'Theme builder' })).toBeVisible();

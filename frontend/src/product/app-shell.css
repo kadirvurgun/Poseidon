@@ -22,7 +22,9 @@
 
 /* ---- Top bar ---- */
 .enterprise-shell .enterprise-topbar.app-topbar { grid-column: 1 / -1; grid-row: 1; display: block; position: sticky; top: 0; z-index: 35; min-height: 0; height: var(--topbar-height); padding: 0; gap: 0; background: var(--nav-top); color: var(--nav-top-foreground); border-bottom: 0; backdrop-filter: none; }
-.app-topbar__row { display: flex; align-items: center; gap: 12px; height: var(--topbar-height); padding: 0 16px 0 0; min-width: 0; }
+/* DEV025-AC-09 (200% zoom / short viewport): the bar scrolls with the page instead of covering it. */
+@media (max-height: 31.25rem) { .enterprise-shell .enterprise-topbar.app-topbar { position: relative; } }
+.app-topbar__row { display: flex; align-items: center; gap: 12px; height: var(--topbar-height); padding-block: 0; padding-inline: 0 16px; min-width: 0; }
 .app-topbar__spacer { flex: 1 1 0; min-width: 0; }
 .enterprise-shell .app-topbar .app-topbar__brand { flex: 0 0 var(--sidebar-width); box-sizing: border-box; width: var(--sidebar-width); height: var(--topbar-height); display: flex; align-items: center; gap: 10px; padding: 0 16px; color: var(--nav-top-foreground); font-size: 14px; font-weight: 700; letter-spacing: .08em; text-decoration: none; }
 .enterprise-shell .app-topbar .app-topbar__brand:hover { color: var(--nav-top-foreground); }
@@ -134,7 +136,7 @@
 .product-shell.enterprise-shell .app-nav .enterprise-nav-loading { padding: 8px; font-size: 12px; color: var(--nav-muted-foreground); }
 
 /* Views of the open page (former tabs, filters, role views, actions): a short indented list under the page. */
-.app-nav__views { display: grid; gap: 1px; margin: 2px 0 6px; padding: 0 0 0 12px; list-style: none; border-inline-start: 1px solid var(--nav-border); margin-inline-start: 14px; }
+.app-nav__views { display: grid; gap: 1px; margin: 2px 0 6px; padding-block: 0; padding-inline: 12px 0; list-style: none; border-inline-start: 1px solid var(--nav-border); margin-inline-start: 14px; }
 .enterprise-shell .app-nav a.app-nav__view { display: flex; align-items: center; min-height: 28px; margin: 0; padding: 0 8px; border-radius: var(--radius-tag); color: var(--nav-foreground); font-size: 12.5px; font-weight: 400; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .enterprise-shell .app-nav a.app-nav__view:hover { background: var(--nav-hover); color: var(--nav-hover-foreground); }
 .enterprise-shell .app-nav a.app-nav__view[aria-current="page"] { color: var(--nav-hover-foreground); font-weight: 600; background: var(--nav-hover); }
@@ -148,7 +150,9 @@
 .enterprise-shell .enterprise-sidebar .enterprise-role-settings.menu-v2-role { margin: 0 0 6px; padding: 0; border: 0; }
 .enterprise-shell .enterprise-sidebar .menu-v2-role > summary { display: flex; align-items: center; min-height: 28px; padding: 0 10px; border: 1px solid var(--nav-border); border-radius: var(--radius-tag); background: transparent; color: var(--nav-muted-foreground); font-size: 12px; font-weight: 500; cursor: pointer; }
 .enterprise-shell .enterprise-sidebar .menu-v2-role > summary:hover, .enterprise-shell .enterprise-sidebar .menu-v2-role[open] > summary { background: var(--nav-hover); color: var(--nav-hover-foreground); }
-.enterprise-shell .enterprise-sidebar .menu-v2-role[open] > .workspace-role-navigation { margin-top: 6px; padding: 8px; border-radius: var(--radius-field); background: var(--popover); color: var(--popover-foreground); font-size: 12px; }
+/* In the sidebar the work view opens in flow under its summary (not the top-bar popover of enterprise-rail.css, which was
+   wider than the 232 px sidebar, clipped at its inline-start edge and covering the area list). */
+.enterprise-shell .enterprise-sidebar .menu-v2-role[open] > .workspace-role-navigation { position: static; min-width: 0; border: 1px solid var(--nav-border); box-shadow: none; margin-top: 6px; padding: 8px; border-radius: var(--radius-field); background: var(--popover); color: var(--popover-foreground); font-size: 12px; }
 .enterprise-shell .enterprise-sidebar .menu-v2-role .workspace-role-navigation :is(label, p) { color: var(--muted-foreground); font-size: 12px; }
 .enterprise-shell .enterprise-sidebar .menu-v2-role .workspace-role-navigation :is(select, button) { min-height: 32px; border: 1px solid var(--input); border-radius: var(--radius-field); background: var(--background); color: var(--foreground); font-size: 12px; font-weight: 500; }
 
@@ -248,8 +252,15 @@
 }
 @media (max-width: 640px) {
   .app-location .menu-v2-location li:not(:last-child) { display: none; }
-  .enterprise-shell .app-topbar .app-topbar__brand-text { display: none; }
+  /* Visually hidden, not removed: the icon-only brand link keeps "POSEIDON …" as its accessible name (axe link-name). */
+  .enterprise-shell .app-topbar .app-topbar__brand-text { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .enterprise-shell .app-topbar .workspace-global-context[data-collapsible] .context-summary-toggle:is(button, #d2) { max-width: 120px; }
+  /* DEV-025 reflow (320-640 CSS px): the bar grows instead of letting the actions spill above/below a fixed 48 px row
+     (they were unreachable at y < 0). The actions take a second row, wrapping again at 320 px; nothing scrolls sideways. */
+  .app-topbar__row { flex-wrap: wrap; height: auto; min-height: var(--topbar-height); row-gap: 0; }
+  .app-topbar__spacer { display: none; }
+  .enterprise-shell .app-topbar .enterprise-topbar-actions { flex: 1 1 auto; flex-wrap: wrap; justify-content: flex-end; gap: 0 2px; min-width: 0; max-width: 100%; }
+  .enterprise-shell .app-topbar .app-topbar__language.language-selector > .language-selector-control > select { max-inline-size: 64px; }
 }
 
 /* ---- Fields: 36px controls, 13px text (coarse pointers keep the 44px targets of enterprise.css) ---- */

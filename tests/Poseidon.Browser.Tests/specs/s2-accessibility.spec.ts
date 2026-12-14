@@ -116,6 +116,11 @@ test.describe('DEV-025 shell keyboard and dialog journey', () => {
         await page.keyboard.press('Enter');
         await expect(page.locator('main')).toBeFocused();
         // DEV025-AC-04 theme builder: modal, background inert, Tab stays inside, Escape returns focus.
+        // DESIGN-01/02: appearance lives in the user menu at the end of the top bar (a disclosure, keyboard operable).
+        const userMenu = page.locator('.user-menu__trigger');
+        await userMenu.focus();
+        await page.keyboard.press('Enter');
+        await expect(userMenu).toHaveAttribute('aria-expanded', 'true');
         const appearance = page.locator('.appearance-controls > summary');
         await appearance.focus();
         await page.keyboard.press('Enter');
@@ -165,8 +170,13 @@ test.describe('DEV-025 shell keyboard and dialog journey', () => {
         await expect(builder).toBeHidden();
         await expect(customize).toBeFocused();
         expect(await page.evaluate(() => document.querySelectorAll('[inert]').length)).toBe(0);
-        // DEV025-AC-04 native modal chooser returns focus to its trigger.
+        // Escape closes the appearance disclosure (focus on its summary), then the user menu (focus on its trigger).
         await page.keyboard.press('Escape');
+        await expect(appearance).toBeFocused();
+        await page.keyboard.press('Escape');
+        await expect(userMenu).toBeFocused();
+        await expect(userMenu).toHaveAttribute('aria-expanded', 'false');
+        // DEV025-AC-04 native modal chooser returns focus to its trigger.
         const trigger = page.getByRole('button', { name: 'Change vessel context', exact: true });
         await trigger.focus();
         await page.keyboard.press('Enter');
@@ -179,6 +189,7 @@ test.describe('DEV-025 shell keyboard and dialog journey', () => {
     test('reduced motion disables the theme builder entrance animation', async ({ page }) => {
         await page.emulateMedia({ reducedMotion: 'reduce' });
         await open(page);
+        await page.locator('.user-menu__trigger').click();
         await page.locator('.appearance-controls > summary').click();
         await page.getByRole('button', { name: 'Customize…' }).click();
         const builder = page.locator('.theme-builder');
@@ -232,12 +243,16 @@ for (const locale of ['en', 'ar'] as const) {
             await page.keyboard.press('Escape');
             await expect(drawer).not.toHaveAttribute('role', 'dialog');
             await expect(menu).toBeFocused();
-            // Appearance popover stays inside the viewport in both directions.
+            // The user menu popover (holding appearance) stays inside the viewport in both directions.
+            await page.locator('.user-menu__trigger').click();
             await page.locator('.appearance-controls > summary').click();
-            const panel = await page.locator('.appearance-panel').boundingBox();
-            expect(panel).not.toBeNull();
-            expect(panel!.x).toBeGreaterThanOrEqual(0);
-            expect(panel!.x + panel!.width).toBeLessThanOrEqual(320);
+            for (const selector of ['.user-menu__panel', '.appearance-panel']) {
+                const panel = await page.locator(selector).boundingBox();
+                expect(panel, selector).not.toBeNull();
+                expect(panel!.x, selector).toBeGreaterThanOrEqual(0);
+                expect(panel!.x + panel!.width, selector).toBeLessThanOrEqual(320);
+            }
+            expect((await scan(page)).overflow).toBeLessThanOrEqual(0);
         });
     });
 }
