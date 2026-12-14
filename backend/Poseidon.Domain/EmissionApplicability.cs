@@ -146,40 +146,66 @@ public static class EmissionApplicability
         return list.ToArray();
     }
 
-    // qualifiedInForce: the tenant's own rule (same ruleId) whose current RAD-015 qualification is IN_FORCE; null otherwise.
-    // Declared-but-unverified inputs are used indicatively (the result names them and stays review-required); Unknown,
-    // Conflicting or Stale inputs stay Unknown in the three-valued evaluation.
-    public static EmissionRegimeResult Evaluate(EmissionRegime regime, IReadOnlyDictionary<string, ContextFact> facts, DateTimeOffset asOf, ApplicabilityRule? qualifiedInForce = null)
+    // Regime-level status shared by the regime list and every per-vessel result, so one response never disagrees with itself.
+    // qualified: the tenant's own rule (same ruleId) with a current RAD-015 IN_FORCE qualification, its lifecycle already carried
+    // from the qualification (QualifiedLifecycle); null otherwise. sourceConflict: two current IN_FORCE heads claim this regime.
+    public sealed record EmissionRegimeStatus(ApplicabilityRule Rule, bool InForce, string Status, string[] Blockers);
+    public static EmissionRegimeStatus RegimeStatus(EmissionRegime regime, DateTimeOffset asOf, ApplicabilityRule? qualified = null, bool sourceConflict = false)
     {
-        if (qualifiedInForce != null && qualifiedInForce.RuleId != regime.CandidateRule.RuleId) throw new ArgumentException("rule_mismatch", nameof(qualifiedInForce));
-        var rule = qualifiedInForce ?? regime.CandidateRule;
-        var criteria = Criteria(rule);
-        var used = criteria.Select(c => c.Field).Append("context.mode").ToHashSet(StringComparer.Ordinal);
-        var unverified = new List<string>();
-        var indicative = new Dictionary<string, ContextFact>(StringComparer.Ordinal);
-        foreach (var (field, fact) in facts) {
-            if (fact.Knowledge == "Unverified" && used.Contains(field)) { unverified.Add(field); indicative[field] = fact with { Knowledge = "Known" }; }
-            else indicative[field] = fact;
-        }
-        var prediction = ApplicabilityEngine.Preview(rule, indicative, asOf);
-        var reason = prediction.Reason;
-        IEnumerable<PredicateReason> Leaves(PredicateReason r) => r.Children.Length == 0 ? [r] : r.Children.SelectMany(Leaves);
-        var unknown = Leaves(reason).Where(l => l.Truth == RuleTruth.Unknown && l.Field != null).Select(l => l.Field!).Distinct().Order(StringComparer.Ordinal).ToArray();
-        var outcome = reason.Truth == RuleTruth.True ? Applies : reason.Truth == RuleTruth.False ? DoesNotApply : Unknown;
+        if (qualified != null && qualified.RuleId != regime.CandidateRule.RuleId) throw new ArgumentException("rule_mismatch", nameof(qualified));
+        // Conflicting heads: neither becomes the regime's rule; the candidate stays shown with a visible source conflict.
+        var rule = sourceConflict ? regime.CandidateRule : qualified ?? regime.CandidateRule;
         // In force only when the qualified rule is current on the evaluation day (Preview: anything else is NOT_CURRENT).
-        var inForce = qualifiedInForce != null && prediction.Result != "NOT_CURRENT";
+        var inForce = !sourceConflict && qualified != null &&
+            ApplicabilityEngine.Preview(rule, new Dictionary<string, ContextFact>(StringComparer.Ordinal), asOf).Result != "NOT_CURRENT";
         var blockers = new List<string>();
+        if (sourceConflict) blockers.Add("SOURCE_CONFLICT");
         if (!inForce) blockers.Add("CANDIDATE_NOT_IN_FORCE");
         if (rule.SourceVerificationStatus != "VERIFIED") blockers.Add("SOURCE_UNVERIFIED");
         if (rule.ExampleOnly) blockers.Add("EXAMPLE_ONLY");
+        return new(rule, inForce, inForce ? InForce : Candidate, blockers.ToArray());
+    }
+
+    // The canonical RAD-015 lifecycle override (LifecycleApplicabilityEndpoints evaluate): the recorded qualification state and
+    // superseding reference replace whatever lifecycle the rule JSON declares; the JSON effective dates still bound currency.
+    public static ApplicabilityRule QualifiedLifecycle(ApplicabilityRule parsed, string state, Guid? supersedingRuleId, long? supersedingRuleRevision) =>
+        parsed with { Lifecycle = parsed.Lifecycle with { State = state, Supersedes = supersedingRuleId == null ? parsed.Lifecycle.Supersedes : $"{supersedingRuleId:D}/{supersedingRuleRevision}" } };
+
+    // Candidate (not in force): declared-but-unverified inputs are promoted to Known only to give an indication; the result names
+    // them and stays review-required, and a False that rests only on such inputs reads UNKNOWN (POL-DEFAULT-01): the same rule
+    // evaluated without the promotion must still be False for DOES_NOT_APPLY.
+    // In force: the facts are the canonical qualified facts (CurrentRegulatoryContext.Facts: Declared / current HumanAttested /
+    // ProviderVerified per the qualification input policy) and are never promoted here; an input still Unverified keeps the result
+    // UNKNOWN + review and can never yield a mandatory control.
+    // Unknown, Conflicting or Stale inputs stay Unknown in the three-valued evaluation.
+    public static EmissionRegimeResult Evaluate(EmissionRegime regime, IReadOnlyDictionary<string, ContextFact> facts, DateTimeOffset asOf, ApplicabilityRule? qualifiedInForce = null, bool sourceConflict = false)
+    {
+        var status = RegimeStatus(regime, asOf, qualifiedInForce, sourceConflict);
+        var rule = status.Rule;
+        var criteria = Criteria(rule);
+        var used = criteria.Select(c => c.Field).Append("context.mode").ToHashSet(StringComparer.Ordinal);
+        var unverified = facts.Where(x => x.Value.Knowledge == "Unverified" && used.Contains(x.Key)).Select(x => x.Key).Order(StringComparer.Ordinal).ToArray();
+        var strict = ApplicabilityEngine.Preview(rule, facts, asOf);
+        var prediction = strict;
+        if (!status.InForce && unverified.Length > 0) {
+            var indicative = facts.ToDictionary(x => x.Key, x => unverified.Contains(x.Key) ? x.Value with { Knowledge = "Known" } : x.Value, StringComparer.Ordinal);
+            var promoted = ApplicabilityEngine.Preview(rule, indicative, asOf);
+            // A False that the verified inputs alone do not establish is not "does not apply".
+            if (!(promoted.Reason.Truth == RuleTruth.False && strict.Reason.Truth != RuleTruth.False)) prediction = promoted;
+        }
+        var reason = prediction.Reason;
+        IEnumerable<PredicateReason> Leaves(PredicateReason r) => r.Children.Length == 0 ? [r] : r.Children.SelectMany(Leaves);
+        var unknown = Leaves(reason).Where(l => l.Truth == RuleTruth.Unknown && l.Field != null && !unverified.Contains(l.Field)).Select(l => l.Field!).Distinct().Order(StringComparer.Ordinal).ToArray();
+        var outcome = reason.Truth == RuleTruth.True ? Applies : reason.Truth == RuleTruth.False ? DoesNotApply : Unknown;
+        var blockers = status.Blockers.ToList();
         if (unknown.Length > 0) blockers.Add("INPUT_UNKNOWN");
-        if (unverified.Count > 0) blockers.Add("INPUT_UNVERIFIED");
-        var review = !inForce || outcome == Unknown || reason.ReviewRequired || unverified.Count > 0;
-        // Only an IN_FORCE rule whose engine result is APPLICABLE (all inputs known) yields a mandatory control; a DRAFT
-        // candidate never does, whatever its indicative outcome (RAD-015).
-        var mandatory = inForce && prediction.Result == "APPLICABLE" && prediction.PredictedActivations.Length > 0;
-        return new(regime.Code, rule.RuleId, rule.Version, outcome, inForce ? InForce : Candidate, rule.Lifecycle.State, review, mandatory,
-            unknown, unverified.Order(StringComparer.Ordinal).ToArray(), blockers.ToArray(), reason, criteria, rule.Source.SourceId, rule.Source.Locator,
+        if (unverified.Length > 0) blockers.Add("INPUT_UNVERIFIED");
+        var review = !status.InForce || outcome == Unknown || reason.ReviewRequired || unverified.Length > 0;
+        // Only an IN_FORCE rule whose engine result is APPLICABLE on verified inputs yields a mandatory control; a DRAFT candidate or
+        // a declared-only input never does, whatever the indicative outcome (RAD-015, POL-DEFAULT-01).
+        var mandatory = status.InForce && unverified.Length == 0 && prediction.Result == "APPLICABLE" && prediction.PredictedActivations.Length > 0;
+        return new(regime.Code, rule.RuleId, rule.Version, outcome, status.Status, rule.Lifecycle.State, review, mandatory,
+            unknown, unverified, blockers.ToArray(), reason, criteria, rule.Source.SourceId, rule.Source.Locator,
             rule.SourceVerificationStatus, rule.ExampleOnly);
     }
 }

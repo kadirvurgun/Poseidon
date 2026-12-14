@@ -12,7 +12,7 @@ namespace Poseidon.Api;
 // IN_FORCE only when the tenant's own rule with the same ruleId holds a current RAD-015 IN_FORCE qualification
 // (CurrentRegulatoryContext.Qualification); otherwise it is a candidate ("aday/bilgi") and never yields a mandatory control.
 public sealed record EmissionRegimeDto(string Code, string RuleId, int RuleVersion, string TitleTr, string TitleEn, string Status, string Lifecycle,
-    string SourceId, string SourceLocator, string SourceVerificationStatus, bool ExampleOnly, EmissionCriterion[] Criteria);
+    string SourceId, string SourceLocator, string SourceVerificationStatus, bool ExampleOnly, EmissionCriterion[] Criteria, string[] Blockers);
 public sealed record EmissionVesselDto(Guid Id, string Code, string Name, string Kind, string Status);
 public sealed record EmissionRowDto(Guid VesselId, string VesselCode, string VesselName, string Kind, string VesselStatus, string Regime, string Outcome,
     string Status, bool ReviewRequired, bool MandatoryControl, string[] UnknownInputs, string[] UnverifiedInputs, string[] Blockers);
@@ -65,37 +65,61 @@ public static class EmissionApplicabilityEndpoints
 
     private static EmissionVesselDto VesselDto(Vessel v) => new(v.Id, v.Code, v.Name, v.Kind == VesselKind.Tug ? "TUG" : "SHIP", v.Status);
 
-    // The tenant's own rule per regime ruleId whose current RAD-015 qualification is IN_FORCE (same check every qualified consumer uses).
-    internal static async Task<Dictionary<string, ApplicabilityRule>> InForceRules(PoseidonDbContext db, CancellationToken ct)
+    // The tenant's own rule head per regime ruleId whose current RAD-015 qualification is IN_FORCE (same check every qualified
+    // consumer uses), with the lifecycle carried from the qualification exactly as the canonical evaluation does. Two current IN_FORCE
+    // heads claiming one regime are a source conflict: neither becomes mandatory and the regime shows SOURCE_CONFLICT.
+    internal sealed record QualifiedRegime(ApplicabilityRule Rule, RegulatoryQualificationEvent Qualification);
+    internal sealed record QualifiedRegimes(Dictionary<string, QualifiedRegime> InForce, HashSet<string> Conflicts)
     {
-        var found = new Dictionary<string, ApplicabilityRule>(StringComparer.Ordinal);
+        public ApplicabilityRule? Rule(string code) => Conflicts.Contains(code) ? null : InForce.GetValueOrDefault(code)?.Rule;
+    }
+    internal static async Task<QualifiedRegimes> InForceRules(PoseidonDbContext db, CancellationToken ct)
+    {
+        var found = new Dictionary<string, QualifiedRegime>(StringComparer.Ordinal);
+        var conflicts = new HashSet<string>(StringComparer.Ordinal);
         var revisions = await db.RuleRevisions.AsNoTracking().Where(r => r.RuleJson != null && r.RuleJson.Contains("RAD012-") &&
             db.RuleDrafts.Any(d => d.Id == r.Id && d.Revision == r.Revision)).OrderBy(r => r.Id).ToArrayAsync(ct);
         foreach (var revision in revisions) {
             ApplicabilityRule rule;
             try { rule = ApplicabilityEngine.Parse(revision.RuleJson!); } catch (JsonException) { continue; }
             if (EmissionApplicability.RegimeForRule(rule.RuleId) is not { } regime) continue;
-            if ((await CurrentRegulatoryContext.Qualification(db, revision, ct))?.State != "IN_FORCE") continue;
-            // Two current heads claiming one regime are a source conflict: neither becomes mandatory.
-            if (!found.TryAdd(regime.Code, rule)) found[regime.Code] = null!;
+            var q = await CurrentRegulatoryContext.Qualification(db, revision, ct);
+            if (q?.State != "IN_FORCE") continue;
+            var qualified = new QualifiedRegime(EmissionApplicability.QualifiedLifecycle(rule, q.State, q.SupersedingRuleId, q.SupersedingRuleRevision), q);
+            if (!found.TryAdd(regime.Code, qualified)) conflicts.Add(regime.Code);
         }
-        return found.Where(x => x.Value != null).ToDictionary(x => x.Key, x => x.Value, StringComparer.Ordinal);
+        return new(found, conflicts);
     }
 
-    private static EmissionRegimeDto[] RegimeDtos(Dictionary<string, ApplicabilityRule> inForce) => EmissionApplicability.Regimes.Select(r => {
-        var rule = inForce.GetValueOrDefault(r.Code) ?? r.CandidateRule;
-        return new EmissionRegimeDto(r.Code, rule.RuleId, rule.Version, r.TitleTr, r.TitleEn, inForce.ContainsKey(r.Code) ? EmissionApplicability.InForce : EmissionApplicability.Candidate,
-            rule.Lifecycle.State, rule.Source.SourceId, rule.Source.Locator, rule.SourceVerificationStatus, rule.ExampleOnly, EmissionApplicability.Criteria(rule));
+    private static EmissionRegimeDto[] RegimeDtos(QualifiedRegimes qualified, DateTimeOffset asOf) => EmissionApplicability.Regimes.Select(r => {
+        // The same status function every per-vessel result of this response uses.
+        var status = EmissionApplicability.RegimeStatus(r, asOf, qualified.Rule(r.Code), qualified.Conflicts.Contains(r.Code));
+        var rule = status.Rule;
+        return new EmissionRegimeDto(r.Code, rule.RuleId, rule.Version, r.TitleTr, r.TitleEn, status.Status, rule.Lifecycle.State, rule.Source.SourceId, rule.Source.Locator,
+            rule.SourceVerificationStatus, rule.ExampleOnly, EmissionApplicability.Criteria(rule), status.Blockers);
     }).ToArray();
 
-    private static async Task<(long? Profile, SortedDictionary<string, ContextFact> Facts)> Context(PoseidonDbContext db, Vessel vessel, DateTimeOffset asOf, CancellationToken ct)
+    private static decimal? Registry(Vessel vessel) => vessel.GrossTonnage;
+    private static string RegistryRevision(Vessel vessel) => vessel.Version.ToString(CultureInfo.InvariantCulture);
+
+    // Candidate regimes read the shared context through the emission adapter; an IN_FORCE regime first qualifies the shared context
+    // through the canonical RAD-015 path (CurrentRegulatoryContext.Facts) and only then applies the emission adapter, so a registry
+    // tonnage filling a missing profile value is never lifted by a profile attestation.
+    private static async Task<(long? Profile, SortedDictionary<string, ContextFact> Facts, EmissionRegimeResult[] Results)> Evaluate(HttpContext h, PoseidonDbContext db,
+        Vessel vessel, DateTimeOffset asOf, QualifiedRegimes qualified, CancellationToken ct)
     {
         var (profile, resolved) = await ApplicabilityContextResolver.Resolve(db, vessel, asOf, ct);
-        return (profile, EmissionApplicability.Facts(resolved, vessel.GrossTonnage, vessel.Version.ToString(CultureInfo.InvariantCulture)));
+        var facts = EmissionApplicability.Facts(resolved, Registry(vessel), RegistryRevision(vessel));
+        var results = new List<EmissionRegimeResult>();
+        foreach (var regime in EmissionApplicability.Regimes) {
+            var rule = qualified.Rule(regime.Code);
+            if (rule == null) { results.Add(EmissionApplicability.Evaluate(regime, facts, asOf, null, qualified.Conflicts.Contains(regime.Code))); continue; }
+            var (qualifiedFacts, _) = await CurrentRegulatoryContext.Facts(db, qualified.InForce[regime.Code].Qualification, vessel.Id, profile, resolved, asOf, ct,
+                h.RequestServices.GetRequiredService<FederationSettings>());
+            results.Add(EmissionApplicability.Evaluate(regime, EmissionApplicability.Facts(qualifiedFacts, Registry(vessel), RegistryRevision(vessel)), asOf, rule));
+        }
+        return (profile, facts, results.ToArray());
     }
-
-    private static EmissionRegimeResult[] Evaluate(IReadOnlyDictionary<string, ContextFact> facts, DateTimeOffset asOf, Dictionary<string, ApplicabilityRule> inForce) =>
-        EmissionApplicability.Regimes.Select(r => EmissionApplicability.Evaluate(r, facts, asOf, inForce.GetValueOrDefault(r.Code))).ToArray();
 
     private static async Task<IResult> Fleet(HttpContext h, PoseidonDbContext db)
     {
@@ -106,16 +130,16 @@ public static class EmissionApplicabilityEndpoints
         var vessels = actor.Scope(db.Vessels).AsNoTracking();
         if (kind != null) vessels = vessels.Where(v => v.Kind == (kind == "TUG" ? VesselKind.Tug : VesselKind.Ship));
         var page = await vessels.OrderBy(v => v.Code).ThenBy(v => v.Id).Skip(offset).Take(VesselPage + 1).ToArrayAsync(ct);
-        var inForce = await InForceRules(db, ct);
+        var qualified = await InForceRules(db, ct);
         var rows = new List<EmissionRowDto>();
         foreach (var vessel in page.Take(VesselPage)) {
-            var (_, facts) = await Context(db, vessel, asOf, ct);
-            foreach (var result in Evaluate(facts, asOf, inForce).Where(x => (regime == null || x.Regime == regime) && (outcome == null || x.Outcome == outcome)))
+            var (_, _, results) = await Evaluate(h, db, vessel, asOf, qualified, ct);
+            foreach (var result in results.Where(x => (regime == null || x.Regime == regime) && (outcome == null || x.Outcome == outcome)))
                 rows.Add(new(vessel.Id, vessel.Code, vessel.Name, vessel.Kind == VesselKind.Tug ? "TUG" : "SHIP", vessel.Status, result.Regime, result.Outcome,
                     result.Status, result.ReviewRequired, result.MandatoryControl, result.UnknownInputs, result.UnverifiedInputs, result.Blockers));
         }
         await h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h, ReadAction, "Success");
-        return Results.Ok(new EmissionFleetDto(asOf, RegimeDtos(inForce), page.Take(VesselPage).Select(VesselDto).ToArray(), rows.ToArray(), offset, VesselPage, page.Length > VesselPage));
+        return Results.Ok(new EmissionFleetDto(asOf, RegimeDtos(qualified, asOf), page.Take(VesselPage).Select(VesselDto).ToArray(), rows.ToArray(), offset, VesselPage, page.Length > VesselPage));
     }
 
     private static async Task<IResult> Vessel(Guid vesselId, HttpContext h, PoseidonDbContext db)
@@ -127,10 +151,10 @@ public static class EmissionApplicabilityEndpoints
         var vessel = await actor.Scope(db.Vessels).AsNoTracking().SingleOrDefaultAsync(v => v.Id == vesselId, ct);
         if (vessel == null) return await Fail(h, 404, "resource_not_found", vesselId);
         var asOf = h.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow();
-        var (profile, facts) = await Context(db, vessel, asOf, ct);
-        var inForce = await InForceRules(db, ct);
+        var qualified = await InForceRules(db, ct);
+        var (profile, facts, results) = await Evaluate(h, db, vessel, asOf, qualified, ct);
         var inputs = EmissionApplicability.InputFields.Select(f => new EmissionInputDto(f, facts[f].Knowledge, facts[f].Value, facts[f].Provenance)).ToArray();
         await h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h, ReadAction, "Success", resourceId: vesselId);
-        return Results.Ok(new EmissionVesselDetailDto(asOf, VesselDto(vessel), profile, inputs, RegimeDtos(inForce), Evaluate(facts, asOf, inForce)));
+        return Results.Ok(new EmissionVesselDetailDto(asOf, VesselDto(vessel), profile, inputs, RegimeDtos(qualified, asOf), results));
     }
 }

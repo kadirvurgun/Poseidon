@@ -28,11 +28,12 @@ See which emission regimes may apply to each of your ships and tugs: FuelEU Mari
 
 ## What the states mean
 - **Applies:** with the recorded inputs the regime's criteria are met.
-- **Does not apply:** with the recorded inputs at least one criterion is clearly not met (for example the tonnage is below the threshold).
+- **Does not apply:** a verified input clearly fails at least one criterion (for example a verified tonnage below the threshold). When only a declared, unverified value would rule the regime out, the result stays Unknown and needs review.
 - **Unknown:** an input is missing, conflicting or cannot be mapped; a person must review. Unknown is never shown as Does not apply.
 - **Candidate (information):** a draft rule with an unverified source. It never creates a mandatory control.
 - **In force:** your own rule for this regime was carried to In force in the regulatory lifecycle by a second person with a primary source. Only then can an applying regime be a mandatory control.
-- **Review required:** the result rests on declared, unverified or unknown inputs, or on a candidate rule.
+- **Review required:** the result rests on declared, unverified or unknown inputs, or on a candidate rule. An in-force rule never becomes a mandatory control on a declared, unverified input.
+- **Source conflict:** two of your rules for the same regime are both in force. Neither is applied; the regime is shown as a candidate until one is withdrawn.
 
 ## What you cannot do / caution
 - This page cannot change any rule or vessel record; it only reads.

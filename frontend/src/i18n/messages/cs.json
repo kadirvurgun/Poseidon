@@ -12736,7 +12736,7 @@
       "invalidAddress": "Tato adresa není platná.",
       "backToFleet": "Zpět na všechny lodě",
       "asOf": "Vyhodnoceno",
-      "truncated": "Zobrazeno jen prvních 200 lodí; použijte filtr druhu.",
+      "truncated": "Je uvedeno pouze prvních 200 plavidel; ostatní plavidla v tomto seznamu nejsou.",
       "noProfile": "Pro tuto loď není zaznamenán regulační profil.",
       "inputs": "Použité vstupy",
       "inputField": "Vstup",
@@ -12776,7 +12776,13 @@
       "reason_Unknown": "neznámé",
       "reason_Conflicting": "rozporné hodnoty",
       "reason_Stale": "zastaralé",
-      "reason_Unverified": "neověřené"
+      "reason_Unverified": "neověřené",
+      "knowledge_Stale": "Neaktuální",
+      "reason_NotYetObserved": "dosud nezjištěno",
+      "reason_InvalidType": "nesprávný typ",
+      "reason_InvalidValue": "neplatná hodnota",
+      "reason_EmptyNotAuthoritative": "prázdné, úplnost nepotvrzena",
+      "blocker_SOURCE_CONFLICT": "Na tento režim se vztahují dvě platná pravidla (konflikt zdrojů); nutná kontrola"
     }
   },
   "pairs": {

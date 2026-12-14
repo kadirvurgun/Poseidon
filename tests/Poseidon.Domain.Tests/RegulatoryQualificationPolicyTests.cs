@@ -150,4 +150,15 @@ public sealed class RegulatoryQualificationPolicyTests
     [InlineData("SUPERSEDED")]
     public void Correcting_a_rule_that_admits_nothing_stays_free(string? prior) =>
         Assert.Null(RegulatoryQualificationPolicy.Transition(prior, "DRAFT", new(), false, false, null, new(2026, 11, 2), new RuleLifecycle("DRAFT", "2026-01-01")));
+
+    [Fact]
+    public void Input_policy_bound_follows_the_controlled_catalog_including_the_RAD_012_voyage_field()
+    {
+        // RAD-012 added voyage.euPortCall: a policy naming every catalog field (24) is admitted, not cut at the old literal 23.
+        var all = ApplicabilityEngine.Fields.Keys.Select(f => new QualifiedInputPolicy(f, "HumanAttested")).ToArray();
+        Assert.Equal(24, all.Length);
+        RegulatoryQualificationPolicy.Validate(Complete() with { Inputs = all });
+        Assert.Equal("invalid_input_policy", Assert.Throws<ArgumentException>(() => RegulatoryQualificationPolicy.Validate(Complete() with { Inputs = [.. all, all[0]] })).Message);
+        Assert.Equal("invalid_input_policy", Assert.Throws<ArgumentException>(() => RegulatoryQualificationPolicy.Validate(Complete() with { Inputs = [new("voyage.unknown", "HumanAttested")] })).Message);
+    }
 }

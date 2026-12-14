@@ -10,7 +10,8 @@ import { menuPlace } from './menu-v2'
 const ship = '11111111-1111-4111-8111-111111111111', tug = '22222222-2222-4222-8222-222222222222'
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
 const regime = (code: string) => ({ code, ruleId: 'RAD012-' + code, ruleVersion: 1, titleTr: code, titleEn: code, status: 'CANDIDATE', lifecycle: 'DRAFT', sourceId: 'S',
-  sourceLocator: 'UNVERIFIED', sourceVerificationStatus: 'PENDING', exampleOnly: true, criteria: [{ field: 'vessel.gt', operator: 'GTE', value: 5000, verification: 'UNVERIFIED' }] })
+  sourceLocator: 'UNVERIFIED', sourceVerificationStatus: 'PENDING', exampleOnly: true, criteria: [{ field: 'vessel.gt', operator: 'GTE', value: 5000, verification: 'UNVERIFIED' }],
+  blockers: ['CANDIDATE_NOT_IN_FORCE', 'SOURCE_UNVERIFIED', 'EXAMPLE_ONLY'] })
 const regimes = ['FUELEU_MARITIME', 'EU_ETS', 'EU_MRV', 'IMO_DCS', 'IMO_CII'].map(regime)
 const row = (patch: Record<string, unknown>) => ({ vesselId: ship, vesselCode: 'SYN-1', vesselName: 'Kurgusal gemi', kind: 'SHIP', vesselStatus: 'Active', regime: 'IMO_DCS',
   outcome: 'UNKNOWN', status: 'CANDIDATE', reviewRequired: true, mandatoryControl: false, unknownInputs: ['vessel.gt'], unverifiedInputs: [], blockers: ['CANDIDATE_NOT_IN_FORCE', 'INPUT_UNKNOWN'], ...patch })
@@ -54,6 +55,29 @@ describe('emission applicability contract', () => {
     expect(decodeEmissionVessel(detail()).results[0].reason.children[0].truth).toBe('Unknown')
     expect(() => decodeEmissionVessel({ ...detail(), results: [{ ...detail().results[0], reason: { ...detail().results[0].reason, truth: 3 } }] })).toThrow()
   })
+  it('is a closed contract: extra keys, a review-free candidate and a fractional rule version are refused (m6)', () => {
+    expect(() => decodeEmissionFleet(fleet({ items: [row({ co2Tonnes: 12.5 })] }))).toThrow()
+    expect(() => decodeEmissionFleet({ ...fleet(), co2Tonnes: 1 })).toThrow()
+    expect(() => decodeEmissionFleet(fleet({ regimes: [{ ...regimes[0], costEur: 1 }, ...regimes.slice(1)] }))).toThrow()
+    expect(() => decodeEmissionFleet(fleet({ vessels: [{ id: ship, code: 'SYN-1', name: 'x', kind: 'SHIP', status: 'Active', gt: 1 }] }))).toThrow()
+    const result = detail().results[0]
+    expect(() => decodeEmissionVessel({ ...detail(), results: [{ ...result, co2Tonnes: 3 }, ...detail().results.slice(1)] })).toThrow()
+    expect(() => decodeEmissionVessel({ ...detail(), results: [{ ...result, reason: { ...result.reason, extra: 1 } }, ...detail().results.slice(1)] })).toThrow()
+    expect(() => decodeEmissionVessel({ ...detail(), inputs: [{ ...detail().inputs[0], verifiedBy: 'x' }] })).toThrow()
+    expect(() => decodeEmissionVessel({ ...detail(), results: [{ ...result, criteria: [{ ...result.criteria[0], extra: true }] }, ...detail().results.slice(1)] })).toThrow()
+    // A candidate is always review-required; an UNKNOWN is never review-free.
+    expect(() => decodeEmissionFleet(fleet({ items: [row({ reviewRequired: false, outcome: 'APPLIES', unknownInputs: [] })] }))).toThrow()
+    expect(() => decodeEmissionVessel({ ...detail(), results: [{ ...result, reviewRequired: false }, ...detail().results.slice(1)] })).toThrow()
+    // Rule versions are positive integers.
+    expect(() => decodeEmissionVessel({ ...detail(), results: [{ ...result, ruleVersion: 1.5 }, ...detail().results.slice(1)] })).toThrow()
+    expect(() => decodeEmissionFleet(fleet({ regimes: [{ ...regimes[0], ruleVersion: 0 }, ...regimes.slice(1)] }))).toThrow()
+    // A row's status is its regime's status in the same response; an in-force mandatory control never rests on a declared input.
+    expect(() => decodeEmissionFleet(fleet({ items: [row({ status: 'IN_FORCE' })] }))).toThrow()
+    const inForce = regimes.map(r => r.code === 'IMO_DCS' ? { ...r, status: 'IN_FORCE', blockers: [] } : r)
+    expect(decodeEmissionFleet(fleet({ regimes: inForce, items: [row({ status: 'IN_FORCE', outcome: 'APPLIES', reviewRequired: false, mandatoryControl: true, unknownInputs: [], blockers: [] })] })).items[0].mandatoryControl).toBe(true)
+    expect(() => decodeEmissionFleet(fleet({ regimes: inForce, items: [row({ status: 'IN_FORCE', outcome: 'APPLIES', reviewRequired: false, mandatoryControl: true, unknownInputs: [], unverifiedInputs: ['vessel.gt'], blockers: [] })] }))).toThrow()
+    expect(() => decodeEmissionFleet(fleet({ regimes: regimes.map(r => ({ ...r, blockers: [] })) }))).toThrow()
+  })
   it('reads only its own addresses and has a menu place under Uyum › Mevzuat', () => {
     expect(readEmissionRoute({ pathname: '/app/emission-applicability', search: '?f.regime=EU_ETS&page=2' })).toEqual({ vessel: null, invalid: false })
     expect(readEmissionRoute({ pathname: `/app/emission-applicability/${ship}`, search: '' })).toEqual({ vessel: ship, invalid: false })
@@ -77,6 +101,15 @@ describe('EmissionApplicabilityWorkspace', () => {
     expect(document.querySelector('[data-tone="success"]')).toBeNull()
     expect(document.querySelector('[data-outcome="UNKNOWN"]')).toHaveAttribute('data-tone', 'unknown')
     expect(screen.getByText(/emisyon miktarı, maliyet veya izin hesaplanmaz/)).toBeInTheDocument()
+  })
+
+  it('names a source conflict between two in-force rules instead of a silent candidate (m2)', async () => {
+    answer = () => json(fleet({ regimes: regimes.map(r => r.code === 'EU_ETS' ? { ...r, blockers: ['SOURCE_CONFLICT', ...r.blockers] } : r) }))
+    history.replaceState(null, '', '/app/emission-applicability')
+    render(<EmissionApplicabilityWorkspace/>)
+    await waitFor(() => expect(document.querySelector('[data-state="SOURCE_CONFLICT"]')).not.toBeNull())
+    expect(document.querySelector('[data-state="SOURCE_CONFLICT"]')).toHaveAttribute('data-regime', 'EU_ETS')
+    expect(screen.getByText(/iki yürürlükte kural var \(kaynak çelişkisi\)/)).toBeInTheDocument()
   })
 
   it('opens a vessel with its inputs and the reason tree, unknown inputs shown as unknown', async () => {

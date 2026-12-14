@@ -109,6 +109,8 @@ function FleetGrid({ c, language, fleet, go, onRetry }: { c: Copy; language: Loc
   return <>
     <p className="ir-note">{c.asOf}: <DateTimeText value={fleet.asOf}/></p>
     {fleet.truncated && <p role="note" data-state="truncated">{c.truncated}</p>}
+    {fleet.regimes.filter(r => r.blockers.includes('SOURCE_CONFLICT')).map(r =>
+      <p key={r.code} role="note" data-state="SOURCE_CONFLICT" data-regime={r.code}>{regimeName(c, r.code)}: {c.blocker_SOURCE_CONFLICT}</p>)}
     <OperationGrid id="emission-applicability" label={c.gridLabel} language={language} rows={fleet.items} vessels={fleet.vessels.map(v => ({ ...v, canWrite: false }))} columns={columns}
       rowLabel={r => `${r.vesselCode} ${regimeName(c, r.regime)}`} truncated={false} emptyText={fleet.vessels.length ? c.empty : c.noVessels}
       onOpen={r => go(`${base}/${r.vesselId}`)} onNew={null}/>

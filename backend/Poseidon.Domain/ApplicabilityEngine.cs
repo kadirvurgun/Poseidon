@@ -28,7 +28,10 @@ public sealed record RuleCandidate(string Reference, ApplicabilityRule Rule, Rul
 public static class ApplicabilityEngine
 {
     public const string Contract = "09.03:309afa07b393fb96556a0ea4ec70098b1e2b8648ab6daec181f5a81ce9ac8825";
-    public const string AdapterVersion = "controlled-input-catalog-v1";
+    public const string AdapterVersion = "controlled-input-catalog-v2";
+    // v1: the 23-field catalog before RAD-012 (14.12.2026). Immutable evaluations recorded under v1 keep their 23 facts; v2 adds
+    // voyage.euPortCall. Readers accept both and check the fact set against the recorded version.
+    public const string AdapterVersionV1 = "controlled-input-catalog-v1";
     public static readonly string[] States = ["DRAFT", "ADOPTED", "AWAITING", "FUTURE_EFFECTIVE", "IN_FORCE", "SUPERSEDED"];
     // 09.02 Input Catalog rows2..24 (+ RAD-012 voyage.euPortCall). Unsupported owning adapters return Unknown;
     // this list grants neither source authority nor a new operational codebook.

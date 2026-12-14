@@ -33,10 +33,14 @@ Kaynak: `docs/analysis/rad-012-emission-applicability-20261214.md`; `docs/requir
 - Kiracı kuralı eşlemesi `RuleJson` üzerinde LIKE ile ruleId; `RegulatoryQualificationPolicy` girdi sınırı 23 iken katalog 24 alan (açık).
 - Filo okuması gemi başına bağlam çözümler (sayfa başına en fazla 25 sorgu); ilk 200 gemi, "kısaltıldı" uyarısı.
 
-## Bağımsız QA (14.12 05:20, alt-ajan, salt okuma)
-1 blocker, 3 major, 7 minor. Düzeltme alt-ajanda (sonucu bu bölüme eklenecek).
-- **B1:** IN_FORCE yolunda doğrulanmamış (beyan) girdi Known sayılıp zorunlu kontrol üretebiliyor; kanonik `CurrentRegulatoryContext.Facts` girdi politikası atlanıyor.
-- **M1:** `voyage.euPortCall` sonrası web decoder 23 alanlı eski değişmez değerlendirme anlık görüntülerini geçersiz sayıyor; `AdapterVersion` artırılmamış.
-- **M2:** Kural JSON'undaki yaşam döngüsü RAD-015 niteleme durumunun önüne geçiyor; aynı yanıtta rejim durumu çelişebiliyor.
-- **M3:** Yalnız beyan edilmiş eşik altı GT kesin "Uygulanmaz" üretiyor (POL-DEFAULT-01 sınırı).
-- Minor: niteleme girdi sınırı 23 (katalog 24), iki IN_FORCE kural iptalinde engel kodu yok, kind filtresi/kısaltma metni, decoder kapalı değil, 5 i18n anahtarı eksik, `CurrentQualifier` tutarlılık notu, LIKE eşlemesi (sızıntı yok).
+## Bağımsız QA düzeltmeleri (14.12.2026)
+- **B1:** IN_FORCE rejimde girdiler kanonik RAD-015 yolundan (`CurrentRegulatoryContext.Facts`, sonra emisyon adaptörü) çözülür; Unverified→Known gösterge yükseltmesi yalnız aday kuralda. Zorunlu kontrol için doğrulanmamış girdi olmaması şart.
+- **M1:** `ApplicabilityEngine.AdapterVersion` = `controlled-input-catalog-v2` (24 alan); `AdapterVersionV1` (23 alan) korunur. Web çözücüsü kayıtlı sürüme göre alan kümesini doğrular (v1=23, v2=24), dış/iç sürüm eşleşmeli. Not: 504b1940 ile bu düzeltme arasında v1 etiketiyle 24 alanlı kayıt oluşturulduysa (UAT), web artık onu okumaz.
+- **M2:** Kural JSON yaşam döngüsü yerine niteleme durumu (`QualifiedLifecycle`, kanonik `Supersedes` biçimi); rejim listesi ve satır durumu aynı `RegimeStatus` işlevinden türer.
+- **M3:** False yalnız doğrulanmamış girdiye dayanıyorsa sonuç UNKNOWN + inceleme (aynı kural yükseltmesiz değerlendirildiğinde de False olmalı).
+- **m1:** Girdi politikası sınırı `ApplicabilityEngine.Fields.Count`.
+- **m2:** Aynı ruleId'li iki IN_FORCE baş → `SOURCE_CONFLICT` engeli (rejim + satır), filoda görünür not.
+- **m5:** "Kısaltıldı" metni düzeltildi (istemci tür filtresiyle sunucu okumasını daraltmaz).
+- **m6:** Kapalı sözleşme (fazladan anahtar reddi), CANDIDATE/UNKNOWN + `reviewRequired:false` reddi, tamsayı `ruleVersion`, satır durumu = rejim durumu.
+- **m7:** 17 dilde `knowledge_Stale`, `reason_NotYetObserved|InvalidType|InvalidValue|EmptyNotAuthoritative`, `blocker_SOURCE_CONFLICT`.
+- PG: kiracı kuralı DRAFT JSON + niteleme IN_FORCE (doğrulanmamış GT → zorunlu değil), başka kiracıya sızmama, iki IN_FORCE çelişkisi — AUTHORED, **DEFERRED** (Docker yok).

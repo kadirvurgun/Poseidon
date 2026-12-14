@@ -28,11 +28,12 @@ Gemi ve römorkörlerinize hangi emisyon rejimlerinin uygulanabileceğini görü
 
 ## Durumlar ne anlama gelir
 - **Uygulanır:** kayıtlı girdilerle rejimin ölçütleri karşılanıyor.
-- **Uygulanmaz:** kayıtlı girdilerle en az bir ölçüt açıkça karşılanmıyor (örneğin tonaj eşiğin altında).
+- **Uygulanmaz:** doğrulanmış bir girdi en az bir ölçütü açıkça karşılamıyor (örneğin doğrulanmış tonaj eşiğin altında). Rejimi yalnız beyan edilmiş, doğrulanmamış bir değer dışarıda bırakıyorsa sonuç Bilinmiyor kalır ve inceleme gerekir.
 - **Bilinmiyor:** bir girdi eksik, çelişkili veya eşlenemiyor; bir kişinin incelemesi gerekir. Bilinmiyor hiçbir zaman Uygulanmaz olarak gösterilmez.
 - **Aday (bilgi):** kaynağı doğrulanmamış taslak kural. Hiçbir zaman zorunlu kontrol oluşturmaz.
 - **Yürürlükte:** bu rejim için kendi kuralınız mevzuat yaşam döngüsünde ikinci bir kişi tarafından birincil kaynakla Yürürlükte durumuna taşındı. Ancak o zaman uygulanan bir rejim zorunlu kontrol olabilir.
-- **İnceleme gerekli:** sonuç beyan edilmiş, doğrulanmamış veya bilinmeyen girdilere ya da aday kurala dayanıyor.
+- **İnceleme gerekli:** sonuç beyan edilmiş, doğrulanmamış veya bilinmeyen girdilere ya da aday kurala dayanıyor. Yürürlükteki bir kural, beyan edilmiş ve doğrulanmamış bir girdiyle hiçbir zaman zorunlu kontrol olmaz.
+- **Kaynak çelişkisi:** aynı rejim için iki kuralınız birlikte Yürürlükte. Hiçbiri uygulanmaz; biri geri çekilene kadar rejim aday olarak gösterilir.
 
 ## Yapamazsınız / dikkat
 - Bu sayfa hiçbir kuralı veya gemi kaydını değiştiremez; yalnız okur.

@@ -28,6 +28,14 @@ const factTypes: Record<string, number> = {
   'equipment.towingWinchFitted': 3, 'class.rulePack.IACS_M79': 3, 'regulatory.ismApplicable': 3, 'regulatory.msmdVerified': 3,
   'crew.requiredRoleEligible': 3, 'evidence.sourceVerified': 3, 'source.lifecycle': 0, 'voyage.euPortCall': 3,
 }
+// Controlled input catalog versions (ApplicabilityEngine.AdapterVersion). v1: the 23-field catalog recorded before RAD-012; v2 adds
+// voyage.euPortCall. An immutable evaluation is read against the catalog of the version it was recorded under, never re-shaped.
+export const adapterVersions = ['controlled-input-catalog-v1', 'controlled-input-catalog-v2'] as const
+export function catalogFields(adapterVersion: unknown): string[] | null {
+  if (adapterVersion === 'controlled-input-catalog-v2') return Object.keys(factTypes)
+  if (adapterVersion === 'controlled-input-catalog-v1') return Object.keys(factTypes).filter(key => key !== 'voyage.euPortCall')
+  return null
+}
 function owningProvenance(v: unknown): boolean {
   if (exact(v, ['upstream', 'snapshotHash', 'ruleId', 'ruleRevision'])) return isGuid(v.upstream) && hash(v.snapshotHash) && isGuid(v.ruleId) && integer(v.ruleRevision)
   if (exact(v, ['sourceEvidence', 'revision', 'hash', 'reviews'])) return isGuid(v.sourceEvidence) && integer(v.revision) && hash(v.hash) && Array.isArray(v.reviews) && v.reviews.length <= 128 && v.reviews.every(r => exact(r, ['id', 'revision', 'state', 'contextHash', 'authorityHash']) && isGuid(r.id) && integer(r.revision) && typeof r.state === 'string' && hash(r.contextHash) && hash(r.authorityHash))
@@ -45,7 +53,9 @@ function owningProvenance(v: unknown): boolean {
   return Array.isArray(v.reviews) && v.reviews.length <= 128 && v.reviews.every(e => exact(e, ['id', 'revision', 'state', 'authorityHash', 'contextHash', 'validUntil']) && isGuid(e.id) && integer(e.revision) && typeof e.state === 'string' && e.state.length <= 40 && hash(e.authorityHash) && hash(e.contextHash) && (e.validUntil === null || timestamp(e.validUntil)))
 }
 export function validEvaluationSnapshot(v: unknown, vessel: unknown, asOf: unknown, profile: unknown, authoritative = false): boolean {
-  if (!exact(v, ['adapterVersion', 'vesselId', 'vesselVersion', 'profileRevision', 'asOf', 'facts', ...(authoritative ? ['qualifications', 'vesselContextHash'] : []), ...(obj(v) && Object.hasOwn(v, 'owningInputs') ? ['owningInputs'] : []), ...(obj(v) && Object.hasOwn(v, 'owningProvenance') ? ['owningProvenance'] : [])]) || v.adapterVersion !== 'controlled-input-catalog-v1' || v.vesselId !== vessel || v.asOf !== asOf || v.profileRevision !== profile || !integer(v.vesselVersion) || !exact(v.facts, Object.keys(factTypes))) return false
+  if (!exact(v, ['adapterVersion', 'vesselId', 'vesselVersion', 'profileRevision', 'asOf', 'facts', ...(authoritative ? ['qualifications', 'vesselContextHash'] : []), ...(obj(v) && Object.hasOwn(v, 'owningInputs') ? ['owningInputs'] : []), ...(obj(v) && Object.hasOwn(v, 'owningProvenance') ? ['owningProvenance'] : [])]) || v.vesselId !== vessel || v.asOf !== asOf || v.profileRevision !== profile || !integer(v.vesselVersion)) return false
+  const catalog = catalogFields(v.adapterVersion)
+  if (!catalog || !exact(v.facts, catalog)) return false
   if (v.owningProvenance !== undefined && (!Array.isArray(v.owningProvenance) || v.owningProvenance.length > 72 || !v.owningProvenance.every(owningProvenance))) return false
   if (v.owningInputs != null && !validOwningReferences(v.owningInputs)) return false
   if (authoritative && (!hash(v.vesselContextHash) || !Array.isArray(v.qualifications) || v.qualifications.length < 1 || v.qualifications.length > 64 || v.qualifications.some(q => !exact(q, ['ruleId', 'revision', 'hash', 'sourceHash', 'policyVersion', 'attestationId', 'facts']) || !isGuid(q.ruleId) || !integer(q.revision) || !hash(q.hash) || !hash(q.sourceHash) || q.policyVersion !== 'recorded-qualification-v1' || q.attestationId !== null && !isGuid(q.attestationId) || !validEvaluationSnapshot({ adapterVersion: v.adapterVersion, vesselId: vessel, vesselVersion: v.vesselVersion, profileRevision: profile, asOf, facts: q.facts }, vessel, asOf, profile)))) return false
@@ -94,10 +104,10 @@ export function decodeEvaluationResults(value: unknown, authoritative: boolean):
 }
 export function decodeEvaluation(value: unknown): Evaluation {
   if (!exact(value, ['id', 'vesselId', 'savedAt', 'asOf', 'adapterVersion', 'profileRevision', 'snapshotHash', 'snapshot', 'ruleSetHash', 'results', 'conflicts', 'preview', 'authoritative', 'currentResult', 'simulation']) ||
-    !isGuid(value.id) || !isGuid(value.vesselId) || !timestamp(value.savedAt) || !timestamp(value.asOf) || value.adapterVersion !== 'controlled-input-catalog-v1' ||
+    !isGuid(value.id) || !isGuid(value.vesselId) || !timestamp(value.savedAt) || !timestamp(value.asOf) || !catalogFields(value.adapterVersion) ||
     value.profileRevision !== null && !integer(value.profileRevision) || !hash(value.snapshotHash) || !hash(value.ruleSetHash) || !obj(value.snapshot) ||
     JSON.stringify(value.snapshot).length > 65536 || !Array.isArray(value.results) || value.results.length > 64 || typeof value.authoritative !== 'boolean' || value.preview !== !value.authoritative || value.simulation !== !value.authoritative || (value.authoritative ? !['CURRENT', 'REVIEW_REQUIRED'].includes(value.currentResult as string) : value.currentResult !== 'REVIEW_REQUIRED')) return invalid()
-  if (!validEvaluationSnapshot(value.snapshot, value.vesselId, value.asOf, value.profileRevision, value.authoritative as boolean)) return invalid()
+  if (value.snapshot.adapterVersion !== value.adapterVersion || !validEvaluationSnapshot(value.snapshot, value.vesselId, value.asOf, value.profileRevision, value.authoritative as boolean)) return invalid()
   if (!Array.isArray(value.conflicts) || value.conflicts.length > 4096 || value.conflicts.some(c => !exact(c, ['code', 'target', 'ruleReferences', 'status']) || !['CANDIDATE_SOURCE_CONTRADICTION', 'INPUT_SOURCE_CONFLICT'].includes(c.code as string) || typeof c.target !== 'string' || c.target.length > 500 || c.status !== 'REVIEW_REQUIRED' || !Array.isArray(c.ruleReferences) || c.ruleReferences.length > 64 || c.ruleReferences.some(r => typeof r !== 'string' || !/^[0-9a-f-]{36}\/[1-9][0-9]*$/.test(r)))) return invalid()
   decodeEvaluationResults(value.results, value.authoritative as boolean)
   return value as Evaluation

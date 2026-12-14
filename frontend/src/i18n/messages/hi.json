@@ -12736,7 +12736,7 @@
       "invalidAddress": "यह पता मान्य नहीं है।",
       "backToFleet": "सभी जहाज़ों पर वापस",
       "asOf": "मूल्यांकन समय",
-      "truncated": "केवल पहले 200 जहाज़ दिखाए गए हैं; प्रकार फ़िल्टर का उपयोग करें।",
+      "truncated": "केवल पहले 200 जहाज़ सूचीबद्ध हैं; शेष जहाज़ इस सूची में नहीं दिखाए गए हैं।",
       "noProfile": "इस जहाज़ के लिए कोई नियामक प्रोफ़ाइल दर्ज नहीं है।",
       "inputs": "प्रयुक्त इनपुट",
       "inputField": "इनपुट",
@@ -12776,7 +12776,13 @@
       "reason_Unknown": "अज्ञात",
       "reason_Conflicting": "परस्पर विरोधी मान",
       "reason_Stale": "पुराना",
-      "reason_Unverified": "असत्यापित"
+      "reason_Unverified": "असत्यापित",
+      "knowledge_Stale": "पुराना",
+      "reason_NotYetObserved": "अभी तक देखा नहीं गया",
+      "reason_InvalidType": "गलत प्रकार",
+      "reason_InvalidValue": "अमान्य मान",
+      "reason_EmptyNotAuthoritative": "खाली, पूर्णता की पुष्टि नहीं",
+      "blocker_SOURCE_CONFLICT": "इस व्यवस्था पर दो लागू नियम दावा करते हैं (स्रोत विरोध); समीक्षा आवश्यक"
     }
   },
   "pairs": {

@@ -12736,7 +12736,7 @@
       "invalidAddress": "This address is not valid.",
       "backToFleet": "Back to all vessels",
       "asOf": "Evaluated at",
-      "truncated": "Only the first 200 vessels are listed; use the type filter to narrow the list.",
+      "truncated": "Only the first 200 vessels are listed; the remaining vessels are not shown in this list.",
       "noProfile": "No regulatory profile is recorded for this vessel.",
       "inputs": "Inputs used",
       "inputField": "Input",
@@ -12776,7 +12776,13 @@
       "reason_Unknown": "unknown",
       "reason_Conflicting": "conflicting values",
       "reason_Stale": "out of date",
-      "reason_Unverified": "not verified"
+      "reason_Unverified": "not verified",
+      "knowledge_Stale": "Out of date",
+      "reason_NotYetObserved": "not yet observed",
+      "reason_InvalidType": "wrong type",
+      "reason_InvalidValue": "invalid value",
+      "reason_EmptyNotAuthoritative": "empty, not confirmed as complete",
+      "blocker_SOURCE_CONFLICT": "Two in-force rules claim this regime (source conflict); review required"
     }
   },
   "pairs": {

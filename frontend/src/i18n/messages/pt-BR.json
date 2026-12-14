@@ -12736,7 +12736,7 @@
       "invalidAddress": "Este endereço não é válido.",
       "backToFleet": "Voltar a todos os navios",
       "asOf": "Avaliado em",
-      "truncated": "Apenas os primeiros 200 navios são listados; use o filtro de tipo.",
+      "truncated": "Apenas os primeiros 200 navios são listados; os demais navios não aparecem nesta lista.",
       "noProfile": "Nenhum perfil regulatório registrado para este navio.",
       "inputs": "Entradas usadas",
       "inputField": "Entrada",
@@ -12776,7 +12776,13 @@
       "reason_Unknown": "desconhecido",
       "reason_Conflicting": "valores conflitantes",
       "reason_Stale": "desatualizado",
-      "reason_Unverified": "não verificado"
+      "reason_Unverified": "não verificado",
+      "knowledge_Stale": "Desatualizado",
+      "reason_NotYetObserved": "ainda não observado",
+      "reason_InvalidType": "tipo incorreto",
+      "reason_InvalidValue": "valor inválido",
+      "reason_EmptyNotAuthoritative": "vazio, não confirmado como completo",
+      "blocker_SOURCE_CONFLICT": "Duas regras em vigor reivindicam este regime (conflito de fontes); revisão necessária"
     }
   },
   "pairs": {

@@ -12736,7 +12736,7 @@
       "invalidAddress": "Bu adres geçerli değil.",
       "backToFleet": "Tüm gemilere dön",
       "asOf": "Değerlendirme zamanı",
-      "truncated": "Yalnız ilk 200 gemi listelendi; listeyi daraltmak için tür filtresini kullanın.",
+      "truncated": "Yalnız ilk 200 gemi listelendi; kalan gemiler bu listede gösterilmiyor.",
       "noProfile": "Bu gemi için mevzuat profili kaydedilmemiş.",
       "inputs": "Kullanılan girdiler",
       "inputField": "Girdi",
@@ -12776,7 +12776,13 @@
       "reason_Unknown": "bilinmiyor",
       "reason_Conflicting": "çelişen değerler",
       "reason_Stale": "güncel değil",
-      "reason_Unverified": "doğrulanmamış"
+      "reason_Unverified": "doğrulanmamış",
+      "knowledge_Stale": "Güncel değil",
+      "reason_NotYetObserved": "henüz gözlenmedi",
+      "reason_InvalidType": "hatalı tür",
+      "reason_InvalidValue": "geçersiz değer",
+      "reason_EmptyNotAuthoritative": "boş, eksiksiz olduğu doğrulanmadı",
+      "blocker_SOURCE_CONFLICT": "Bu rejim için iki yürürlükte kural var (kaynak çelişkisi); inceleme gerekli"
     }
   },
   "pairs": {
