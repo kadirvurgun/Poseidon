@@ -4,7 +4,7 @@ import { useAppLanguage, type Locale as AppLocale } from '../i18n'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { EnterpriseChrome } from './EnterpriseChrome'
-import { EnterpriseActions, EnterprisePageHeader, EnterprisePagination, EnterpriseToolbar } from './EnterprisePatterns'
+import { EnterpriseActions, EnterprisePageHeader, EnterprisePagination, EnterpriseSearchField, EnterpriseToolbar } from './EnterprisePatterns'
 import { ApiError, session as readSession, type Session } from './api'
 import { isGuid } from './identifiers'
 import { useOnline } from './UatWorkspace'
@@ -203,7 +203,7 @@ function InventoryList({ t, lang, inventory, query, move, selected, compact = fa
     {chips}
     {!compact && <form role="search" aria-label={t.search} onSubmit={e => { e.preventDefault(); move(inventoryHref({ ...form, offset: 0 })) }}>
       <EnterpriseToolbar>
-        <label className="enterprise-search-field" htmlFor="pm-q">{t.search}<input id="pm-q" type="search" maxLength={128} value={form.q} onChange={e => setForm(f => ({ ...f, q: e.target.value }))}/></label>
+        <EnterpriseSearchField id="pm-q" label={t.search} maxLength={128} value={form.q} onChange={e => setForm(f => ({ ...f, q: e.target.value }))}/>
         {select('owner', t.owner, owners, '')}{select('risk', t.risk, risks, 'risk_')}{select('kind', t.kind, classifications, 'kind_')}{select('status', t.status, inventoryStatuses, 'status_')}
         <Button type="submit">{t.apply}</Button>
       </EnterpriseToolbar>

@@ -331,11 +331,6 @@
 .erp-list-panel { margin: 0 0 16px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-card); }
 .enterprise-shell .erp-list-panel > form { margin: 0; padding: 8px 10px; border-bottom: 1px solid var(--border); }
 .enterprise-shell .erp-list-panel .enterprise-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
-.enterprise-shell .erp-list-panel .enterprise-toolbar > label { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 12px; font-weight: 400; color: var(--muted-foreground); }
-.enterprise-shell .erp-list-panel .enterprise-toolbar > label.enterprise-search-field { flex: 0 1 360px; }
-.enterprise-shell .erp-list-panel .enterprise-toolbar :is(input, select) { min-height: 30px; height: 30px; padding-block: 0; font-size: 13px; }
-.enterprise-shell .erp-list-panel .enterprise-toolbar input { flex: 1; min-width: 120px; }
-.enterprise-shell .erp-list-panel .enterprise-toolbar [data-slot="button"] { --button-height: 30px; min-height: 30px; font-size: 12px; }
 .enterprise-shell .erp-list-panel > section { margin: 0; }
 .enterprise-shell .erp-list-panel > section > :is(p, [role="alert"]) { margin: 0; padding: 12px; }
 .enterprise-shell .erp-list-panel .product-table { margin: 0; border: 0; border-radius: 0; box-shadow: none; }
@@ -369,9 +364,23 @@
 .erp-section-stack { display: grid; gap: 16px; margin: 0 0 16px; }
 .erp-section-card { margin: 0 0 16px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-card); overflow: hidden; }
 .erp-section-stack > .erp-section-card { margin: 0; }
-.erp-section-card :is(h2):first-child,
-.erp-section-card > section > h2:first-child { margin: 0; padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: 14px; font-weight: 600; }
-.erp-section-card > section { margin: 0; padding: 0 0 12px; border: 0; background: transparent; box-shadow: none; }
-.erp-section-card > section > :not(h2) { margin-inline: 14px; }
-.erp-related > ul { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0; padding: 10px 14px; list-style: none; font-size: 13px; }
-.erp-related a { color: var(--primary); }
+.enterprise-shell .erp-section-card > h2:first-child,
+.enterprise-shell .erp-section-card > section > h2:first-child { margin: 0 0 10px; padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: 14px; font-weight: 600; }
+.enterprise-shell .erp-section-card > section > h2:first-child { margin-inline: -14px; }
+.enterprise-shell .erp-section-card > section { margin: 0; padding: 0 14px 12px; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.enterprise-shell .erp-section-card > section > :not(h2) { margin-inline: 0; }
+.enterprise-shell .erp-section-card > section > p { font-size: 12px; color: var(--muted-foreground); }
+.enterprise-shell .erp-section-card > section [data-slot="button"] { --button-height: 30px; min-height: 30px; font-size: 12px; }
+.enterprise-shell .erp-related > h2 { margin: 0; }
+.enterprise-shell .erp-related > ul { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0; padding: 10px 14px; list-style: none; font-size: 13px; }
+.enterprise-shell .erp-related a { display: inline; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--primary); font-weight: 500; text-decoration: none; }
+.enterprise-shell .erp-related a:hover { text-decoration: underline; }
+/* DESIGN-02 (List.dc.html): the shared list toolbar row inside a data table or a list panel has no frame of its own, and
+   filter labels of any list toolbar are compact chips with an inline prefix (30 px), never stacked captions. */
+.enterprise-shell .data-table__toolbar .enterprise-toolbar,
+.enterprise-shell .erp-list-panel .enterprise-toolbar { margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
+.enterprise-shell .data-table__toolbar > div:not(.enterprise-toolbar) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.enterprise-shell .data-table__toolbar label { display: inline-flex; flex-direction: row; align-items: center; gap: 4px; margin: 0; min-height: 30px; padding: 0 2px 0 10px; border: 1px solid var(--border); border-radius: 15px; background: var(--card); font-size: 12px; font-weight: 400; color: var(--muted-foreground); white-space: nowrap; }
+.enterprise-shell .data-table__toolbar label > :is(input:not([type="checkbox"]):not([type="radio"]), select) { width: auto; max-width: 240px; height: 28px; min-height: 28px; padding: 0 6px; border: 0; background: transparent; box-shadow: none; color: var(--foreground); }
+.enterprise-shell .data-table__toolbar label:focus-within { border-color: var(--ring); }
+.enterprise-shell .data-table__toolbar p { margin: 0; font-size: 12px; color: var(--muted-foreground); }

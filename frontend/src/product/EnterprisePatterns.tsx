@@ -1,5 +1,5 @@
 import { useId, type ComponentProps, type ReactNode } from 'react'
-import { ChevronLeft, ChevronRight, Info } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Info, Search } from 'lucide-react'
 import { Button } from '../components/ui/button'
 import { Popover } from '../components/patterns/Popover'
 import { usePatternText } from '../components/patterns/text'
@@ -27,6 +27,11 @@ export function EnterpriseActions({ children, align = 'end', layout = 'wrap', ..
 
 export function EnterpriseToolbar({ children, ...props }: ComponentProps<'div'>) {
   return <div {...props} className={`enterprise-toolbar${props.className ? ` ${props.className}` : ''}`}>{children}</div>
+}
+
+/** DESIGN-02 (List.dc.html): the list search: an icon, the label as placeholder; the label stays the accessible name. */
+export function EnterpriseSearchField({ label, id, ...input }: Omit<ComponentProps<'input'>, 'placeholder'> & { label: string; id: string }) {
+  return <label className="enterprise-search-field" htmlFor={id}><Search aria-hidden="true"/><span className="sr-only">{label}</span><input type="search" {...input} id={id} placeholder={label}/></label>
 }
 
 export function EnterpriseFormGrid({ children, ...props }: ComponentProps<'fieldset'>) {

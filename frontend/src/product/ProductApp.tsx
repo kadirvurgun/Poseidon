@@ -19,7 +19,7 @@ import { isSeparateWorkspaceDestination } from './workspace-search-api';
 import { AuditWorkspace } from './AuditWorkspace';
 import { RegulatoryRegister } from './RegulatoryRegister';
 import { enterpriseFocusTargets } from './enterprise-focus';
-import { EnterprisePageHeader, EnterprisePagination, EnterpriseToolbar } from './EnterprisePatterns';
+import { EnterprisePageHeader, EnterprisePagination, EnterpriseSearchField, EnterpriseToolbar } from './EnterprisePatterns';
 import { unsavedState, useUnsavedChangesSource } from './unsaved-changes';
 import { purgeQualificationRecovery } from './use-qualification-recovery';
 import { presentTitle } from '../lib/synthetic-text';
@@ -316,7 +316,7 @@ export function ProductApp() {
         {/* DESIGN-02 (List.dc.html): one white panel: the search/filter row, the dense table and its pager; no overview dashboard above it. */}
         {!formMode && !companyGrid && !(tab === 'fleet' && selected) && <div className="erp-list-panel">
         <form onSubmit={event => { event.preventDefault(); guard(() => { closeEditor(); setSearch(searchInput.trim()); setOffset(0); setSelected(null); setRecords({ state: 'loading' }); setAttempt(v => v + 1); }); }}>
-          <EnterpriseToolbar><label className="enterprise-search-field" htmlFor="directory-search">{localizedText(language, "pairs.m_19d06bf0e7a86d28")}<input id="directory-search" type="search" maxLength={100} value={searchInput} onChange={event => setSearchInput(event.target.value)}/></label>
+          <EnterpriseToolbar><EnterpriseSearchField id="directory-search" label={localizedText(language, "pairs.m_19d06bf0e7a86d28")} maxLength={100} value={searchInput} onChange={event => setSearchInput(event.target.value)}/>
           {tab === 'fleet' && <label>{t.filter}<select value={kind} onChange={e => { const value = e.target.value; guard(() => { closeEditor(); setKind(value); setOffset(0); setSelected(null); setRecords({ state: 'loading' }); }); }}><option value="">{t.all}</option><option value="Ship">{t.ship}</option><option value="Tug">{t.tug}</option></select></label>}
           <Button type="submit" variant="outline" disabled={saving}>{localizedText(language, "pairs.m_f9903f43e53b0bd3")}</Button></EnterpriseToolbar>
         </form>
