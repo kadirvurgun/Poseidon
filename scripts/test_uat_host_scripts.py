@@ -72,6 +72,28 @@ if [[ "$2" == render ]]; then
   echo "profiles of $(cat capabilities.json)" > state/profiles.json
 fi
 '''.replace('LEAK', LEAK)
+# RAD-003 stand-ins. 'age' rot13s the body under a real age header; decryption needs the stub private key.
+# rclone/rsync log their arguments and print a credential-like line that must stay in the 0600 log on the host.
+AGE_KEY = 'AGE-SECRET-KEY-1STUBPRIVATEKEYTHATMUSTNEVERBEPRINTED'
+AGE_RECIPIENT = 'age1' + 'q' * 58
+AGE = r'''#!/usr/bin/env bash
+S="$POSEIDON_UAT_HOME/stub"
+echo "$*" >> "$S/age"
+rot() { tr 'A-Za-z' 'N-ZA-Mn-za-m'; }
+if [[ "$1" == -R ]]; then
+  [[ ! -f "$S/fail-age" ]] || exit 1
+  echo "age-encryption.org/v1"; echo "-> X25519 stub"; rot
+elif [[ "$1" == -d ]]; then
+  grep -q "^KEY$" "$3" || { echo "no identity matched" >&2; exit 1; }
+  [[ "$(head -n 1 "$6")" == "age-encryption.org/v1" ]] || exit 1
+  tail -n +3 "$6" | rot > "$5"
+fi
+'''.replace('KEY', AGE_KEY)
+OFFSITE = r'''#!/usr/bin/env bash
+echo "$(basename "$0") $*" >> "$POSEIDON_UAT_HOME/stub/offsite"
+echo "token=OFFSITE_SECRET"
+[[ ! -f "$POSEIDON_UAT_HOME/stub/fail-offsite" ]]
+'''
 # Windows test machines have no flock. The real lock is tested below where the system has one.
 FLOCK = '#!/usr/bin/env bash\n[[ "$3" == 9 && ! -f "$POSEIDON_UAT_HOME/stub/locked" ]]\n'
 CRONTAB = '#!/usr/bin/env bash\nif [[ "$1" == -l ]]; then exit 1; fi\ncat > "$POSEIDON_UAT_HOME/stub/cron"\n'
@@ -91,7 +113,8 @@ class HostTest(unittest.TestCase):
         self.home, self.bin = Path(tmp.name) / 'home', Path(tmp.name) / 'bin'
         (self.home / 'stub').mkdir(parents=True)
         self.bin.mkdir()
-        for name, text in (('docker', DOCKER), ('curl', CURL), ('python3', PYTHON), ('crontab', CRONTAB), ('flock', FLOCK)):
+        for name, text in (('docker', DOCKER), ('curl', CURL), ('python3', PYTHON), ('crontab', CRONTAB), ('flock', FLOCK),
+                           ('age', AGE), ('rclone', OFFSITE), ('rsync', OFFSITE)):
             self.write(self.bin / name, text)
             (self.bin / name).chmod(0o755)
         self.write(self.home / '.env', 'UAT_DOMAIN=uat.example.invalid\n')
@@ -125,17 +148,18 @@ class HostTest(unittest.TestCase):
         self.write(self.home / 'stub/running-web', f'registry/poseidon-web:{OLD}\n')
         self.files(self.home / 'incoming', 'new')
 
-    def run_script(self, script: str, *args: str, broken: str = '', tail: str = '') -> subprocess.CompletedProcess:
-        env = dict(os.environ, POSEIDON_UAT_HOME=self.home.as_posix(), BROKEN_TAGS=broken, UAT_UP_LIMIT='20',
-                   UAT_HEALTH_LIMIT='0', UAT_HEALTH_PAUSE='0', STUB_BIN=self.bin.as_posix())
+    def run_script(self, script: str, *args: str, broken: str = '', tail: str = '', extra_env=None) -> subprocess.CompletedProcess:
+        env = {k: v for k, v in os.environ.items() if not k.startswith('POSEIDON_BACKUP_')}
+        env.update(POSEIDON_UAT_HOME=self.home.as_posix(), BROKEN_TAGS=broken, UAT_UP_LIMIT='20',
+                   UAT_HEALTH_LIMIT='0', UAT_HEALTH_PAUSE='0', STUB_BIN=self.bin.as_posix(), **(extra_env or {}))
         # cygpath exists only in Git Bash, where PATH needs /c/... entries.
         path = 'export PATH="$(cygpath "$STUB_BIN" 2>/dev/null || echo "$STUB_BIN"):$PATH"; ' + (f'bash "$0" "$@" {tail}' if tail else 'exec bash "$0" "$@"')
         return subprocess.run([BASH, '-c', path, (self.home / script).as_posix(), *args], env=env, cwd=self.home,
                               stdin=subprocess.DEVNULL, capture_output=True, text=True, encoding='utf-8', timeout=120)
 
-    def deploy(self, broken: str = '', tail: str = '') -> subprocess.CompletedProcess:
+    def deploy(self, broken: str = '', tail: str = '', extra_env=None) -> subprocess.CompletedProcess:
         script = 'incoming/deploy.sh' if (self.home / 'incoming').exists() else 'deploy.sh'
-        result = self.run_script(script, NEW, SHA, broken=broken, tail=tail)
+        result = self.run_script(script, NEW, SHA, broken=broken, tail=tail, extra_env=extra_env)
         self.assertNotIn(LEAK, result.stdout + result.stderr, 'container output must not reach the public log')
         return result
 
@@ -361,6 +385,156 @@ class BackupRestoreTests(HostTest):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn('backup FAILED', result.stderr)
         self.assertEqual(self.dumps('*broken*'), [])
+
+    # RAD-003: encryption at rest with the operator's offline public key, and the off-host copy.
+    def recipients(self, text=None):
+        self.write(self.home / 'backup-recipients.txt', text if text is not None else f'# operator key, made offline\n{AGE_RECIPIENT}\n')
+
+    def assert_no_secret(self, result):
+        out = result.stdout + result.stderr
+        for secret in (AGE_KEY, 'OFFSITE_SECRET', 'vault-host'):
+            self.assertNotIn(secret, out)
+
+    def test_without_recipients_the_plaintext_backup_is_kept_with_a_warning(self):
+        self.deployed()
+        result = self.run_script('backup.sh', 'manual')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('WARNING backup_unencrypted', result.stderr)
+        self.assertIn('encrypted=no', result.stdout)
+        self.assertEqual(self.text('backups/encryption-status').split()[0], 'unencrypted')
+        self.assertEqual(len(self.dumps('poseidon-*-manual.dump')), 1)
+        self.assertEqual(self.dumps('*.age*'), [])
+
+    def test_with_recipients_only_ciphertext_and_its_sha256_are_written(self):
+        self.deployed()
+        self.recipients()
+        result = self.run_script('backup.sh', 'manual')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn('backup_unencrypted', result.stderr)
+        self.assertIn('encrypted=age', result.stdout)
+        self.assertEqual(self.dumps('*.dump'), [])
+        [cipher] = self.dumps('poseidon-*-manual.dump.age')
+        data = (self.home / 'backups' / cipher).read_text(encoding='utf-8')
+        self.assertTrue(data.startswith('age-encryption.org/v1\n'))
+        self.assertNotIn('DUMP poseidon', data)
+        self.assertEqual(self.dumps('*.sha256'), [cipher + '.sha256'])
+        self.assertIn(cipher, self.text(f'backups/{cipher}.sha256'))
+        self.assertEqual(self.text('backups/encryption-status').split()[0], 'age-x25519')
+        self.assertIn('-R backup-recipients.txt', self.text('stub/age'))
+        self.assertNotIn('pg_restore', self.text('stub/pg'))   # no key here: the TOC cannot be read on this host
+        self.assertEqual(self.dumps('*.partial'), [])
+        self.write(self.home / 'stub/fail-age', '')
+        failed = self.run_script('backup.sh', 'broken')
+        self.assertEqual(failed.returncode, 1)
+        self.assertIn('backup FAILED', failed.stderr)
+        self.assertEqual(self.dumps('*broken*'), [])
+
+    def test_required_encryption_without_a_recipient_writes_nothing(self):
+        self.deployed()
+        result = self.run_script('backup.sh', 'manual', extra_env={'POSEIDON_BACKUP_REQUIRE_ENCRYPTION': '1'})
+        self.assertEqual(result.returncode, 2)
+        self.assertIn('backup_encryption_required', result.stderr)
+        self.assertEqual(self.dumps('poseidon-*'), [])
+        self.assertFalse((self.home / 'stub/pg').exists())
+
+    def test_cron_and_deploy_read_the_settings_from_backup_env_without_running_it(self):
+        self.deployed()
+        self.write(self.home / 'backup.env', 'POSEIDON_BACKUP_REQUIRE_ENCRYPTION=1\r\nPATH=/nowhere\n$(touch stub/ran)\n')
+        result = self.run_script('backup.sh', 'nightly')
+        self.assertEqual(result.returncode, 2)
+        self.assertIn('backup_encryption_required', result.stderr)
+        self.assertFalse((self.home / 'stub/ran').exists())
+
+    def test_a_pasted_private_key_is_refused_and_never_printed(self):
+        self.deployed()
+        self.recipients(f'{AGE_RECIPIENT}\n{AGE_KEY}\n')
+        result = self.run_script('backup.sh', 'manual')
+        self.assertEqual(result.returncode, 2)
+        self.assertIn('backup_recipients_invalid', result.stderr)
+        self.assert_no_secret(result)
+        self.assertEqual(self.dumps('poseidon-*'), [])
+
+    def test_offsite_never_copies_plaintext_and_keeps_the_local_backup(self):
+        self.deployed()
+        result = self.run_script('backup.sh', 'manual', extra_env={'POSEIDON_BACKUP_OFFSITE': 'rclone:vault-host:poseidon'})
+        self.assertEqual(result.returncode, 4)
+        self.assertIn('offsite_refused_plaintext', result.stderr)
+        self.assertIn('offsite FAILED', result.stderr)
+        self.assertEqual(len(self.dumps('poseidon-*-manual.dump')), 1)
+        self.assertFalse((self.home / 'stub/offsite').exists())
+        self.assert_no_secret(result)
+
+    def test_offsite_copies_only_the_ciphertext_with_its_own_retention(self):
+        self.deployed()
+        self.recipients()
+        result = self.run_script('backup.sh', 'manual', extra_env={'POSEIDON_BACKUP_OFFSITE': 'rclone:vault-host:poseidon'})
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('offsite ok', result.stdout)
+        calls = self.text('stub/offsite').splitlines()
+        self.assertRegex(calls[0], r'^rclone copy --no-traverse backups/poseidon-\S+-manual\.dump\.age vault-host:poseidon$')
+        self.assertRegex(calls[1], r'\.dump\.age\.sha256 vault-host:poseidon$')
+        self.assertIn('delete --min-age 90d', calls[2])
+        self.assertNotRegex(self.text('stub/offsite'), r'\.dump(\s|$)')
+        self.assert_no_secret(result)
+        self.assertTrue(list((self.home / 'logs').glob('backup-offsite-*.log')))
+
+    def test_a_failed_offsite_copy_is_reported_and_the_local_backup_stays(self):
+        self.deployed()
+        self.recipients()
+        self.write(self.home / 'stub/fail-offsite', '')
+        for target in ('rclone:vault-host:poseidon', 'rsync:backup@vault-host:/srv/poseidon'):
+            result = self.run_script('backup.sh', 'manual', extra_env={'POSEIDON_BACKUP_OFFSITE': target})
+            self.assertEqual(result.returncode, 4, target)
+            self.assertIn('offsite_copy_failed', result.stderr)
+            self.assert_no_secret(result)
+        self.assertTrue(self.dumps('poseidon-*-manual.dump.age'))   # the local backup stays
+        bad = self.run_script('backup.sh', 'manual', extra_env={'POSEIDON_BACKUP_OFFSITE': 'rclone:vault host;rm -rf /'})
+        self.assertEqual(bad.returncode, 4)
+        self.assertIn('offsite_target_invalid', bad.stderr)
+
+    def test_a_failed_offsite_copy_does_not_stop_a_deploy(self):
+        self.deployed()
+        self.recipients()
+        self.write(self.home / 'stub/fail-offsite', '')
+        result = self.deploy(extra_env={'POSEIDON_BACKUP_OFFSITE': 'rclone:vault-host:poseidon'})
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn('off-host copy failed', self.text('deploy-history.log'))
+        self.assertTrue(self.dumps(f'poseidon-*-pre-{NEW}.dump.age'))
+        self.assert_no_secret(result)
+
+    def encrypted_backup(self):
+        self.deployed()
+        self.recipients()
+        self.assertEqual(self.run_script('backup.sh', 'manual').returncode, 0)
+        [cipher] = self.dumps('*.dump.age')
+        self.write(self.home.parent / 'offline/key.txt', f'# created offline\n{AGE_KEY}\n')
+        return 'backups/' + cipher, (self.home.parent / 'offline/key.txt').as_posix()
+
+    def test_an_encrypted_backup_restores_with_the_operator_identity(self):
+        cipher, key = self.encrypted_backup()
+        result = self.run_script('restore.sh', 'poseidon', cipher, '--identity', key)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertRegex(self.text('stub/pg'), r'pg_restore -U poseidon -d poseidon_restore_\d+ --exit-on-error')
+        self.assertNotIn(key, result.stdout + result.stderr)
+        self.assert_no_secret(result)
+        self.assertEqual(list((self.home / 'backups').glob('.restore.*')), [])   # decrypted copy removed
+
+    def test_an_encrypted_backup_is_refused_without_the_right_identity_or_when_changed(self):
+        cipher, key = self.encrypted_backup()
+        self.assertEqual(self.run_script('restore.sh', 'poseidon', cipher).returncode, 2)
+        self.assertEqual(self.run_script('restore.sh', 'poseidon', cipher, '--identity', key + '.missing').returncode, 2)
+        self.write(self.home.parent / 'offline/other.txt', 'AGE-SECRET-KEY-1SOMEONEELSE\n')
+        wrong = self.run_script('restore.sh', 'poseidon', cipher, '--identity', (self.home.parent / 'offline/other.txt').as_posix())
+        self.assertEqual(wrong.returncode, 1)
+        self.assertIn('could not be decrypted', wrong.stderr)
+        self.assertNotIn('pg_restore', self.text('stub/pg'))
+        with open(self.home / cipher, 'a', encoding='utf-8', newline='\n') as handle:
+            handle.write('tampered\n')
+        changed = self.run_script('restore.sh', 'poseidon', cipher, '--identity', key)
+        self.assertEqual(changed.returncode, 1)
+        self.assertIn('does not match its sha256', changed.stderr)
+        self.assertNotIn('createdb', self.text('stub/pg'))
+        self.assertEqual(list((self.home / 'backups').glob('.restore.*')), [])
 
     def restore(self, *options):
         self.deployed()

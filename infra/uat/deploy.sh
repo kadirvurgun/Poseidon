@@ -220,10 +220,14 @@ say "$RENDER"
 
 up "$TAG" postgres || failed "start postgres"
 if [[ -n "$PREV" ]]; then
-  if [[ -z "$(find backups -name 'poseidon-*-nightly.dump' -mtime -2 2>/dev/null | head -n 1)" ]]; then
+  if [[ -z "$(find backups \( -name 'poseidon-*-nightly.dump' -o -name 'poseidon-*-nightly.dump.age' \) -mtime -2 2>/dev/null | head -n 1)" ]]; then
     log "WARN no nightly backup in the last two days; see backup.log"
   fi
-  quiet bash backup.sh "pre-${TAG}" || failed "backup"
+  # RAD-003: exit 4 = the local backup is complete but its off-host copy failed; that alone does not stop a deploy.
+  backup_code=0
+  quiet bash backup.sh "pre-${TAG}" || backup_code=$?
+  if (( backup_code == 4 )); then log "WARN pre-deploy backup is local only: its off-host copy failed (logs/backup-offsite-*.log)"
+  elif (( backup_code )); then failed "backup"; fi
 fi
 
 log "migrate"

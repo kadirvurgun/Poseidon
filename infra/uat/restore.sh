@@ -1,6 +1,10 @@
 #!/usr/bin/env bash
 # Restore one backup into a NEW, empty database; with --swap also put it in the place of the live one.
 #   bash /opt/poseidon-uat/restore.sh poseidon backups/poseidon-<time>-<label>.dump [--swap]
+#   bash /opt/poseidon-uat/restore.sh poseidon backups/poseidon-<time>-<label>.dump.age --identity <key file> [--swap]
+# RAD-003: an encrypted *.dump.age needs the operator's age identity (private key), brought to the host only for the
+# restore and removed afterwards. Its *.sha256 is checked first; the dump is decrypted into a 0700 temporary directory
+# that is always removed. The key path and key material are never printed.
 # IDENTITY-LOCAL-01: only the POSEIDON database is restored (accounts and passwords live in it). An older backup set also
 # holds a keycloak-*.dump: it is ignored, and 'keycloak' is refused.
 # NOT REHEARSED on a real host yet. Run it without --swap first: that never touches the live database.
@@ -13,14 +17,39 @@ say() { echo "$@" 2>/dev/null || true; }
 { true >&1; } 2>/dev/null || exec > /dev/null
 { true >&2; } 2>/dev/null || exec 2> /dev/null
 cd "${POSEIDON_UAT_HOME:-/opt/poseidon-uat}"
-DB="${1:-}" FILE="${2:-}" MODE="${3:-}"
+DB="${1:-}" FILE="${2:-}" MODE="" IDENTITY=""
 case "$DB" in
   poseidon) SERVICES=(web api) ;;
   keycloak) echo "Keycloak is gone (IDENTITY-LOCAL-01): a keycloak-*.dump of an older backup set is not restored" >&2; exit 2 ;;
-  *) echo "usage: restore.sh poseidon <file.dump> [--swap]" >&2; exit 2 ;;
+  *) echo "usage: restore.sh poseidon <file.dump|file.dump.age> [--identity <key file>] [--swap]" >&2; exit 2 ;;
 esac
-[[ "$(basename "$FILE")" == "$DB"-*.dump && -s "$FILE" ]] || { echo "not a complete $DB backup file: $FILE" >&2; exit 2; }
-[[ -z "$MODE" || "$MODE" == --swap ]] || { echo "unknown option: $MODE" >&2; exit 2; }
+shift 2 2>/dev/null || shift $#
+while (( $# )); do
+  case "$1" in
+    --swap) MODE=--swap; shift ;;
+    --identity) [[ $# -ge 2 ]] || { echo "--identity needs a file" >&2; exit 2; }; IDENTITY="$2"; shift 2 ;;
+    *) echo "unknown option: $1" >&2; exit 2 ;;
+  esac
+done
+case "$(basename "$FILE")" in
+  "$DB"-*.dump) ENCRYPTED=0 ;;
+  "$DB"-*.dump.age) ENCRYPTED=1 ;;
+  *) echo "not a complete $DB backup file: $FILE" >&2; exit 2 ;;
+esac
+[[ -s "$FILE" ]] || { echo "not a complete $DB backup file: $FILE" >&2; exit 2; }
+if (( ENCRYPTED )); then
+  [[ -n "$IDENTITY" ]] || { echo "an encrypted backup needs --identity <age key file>" >&2; exit 2; }
+  [[ -f "$IDENTITY" && -r "$IDENTITY" ]] || { echo "the identity file is not readable; nothing was changed" >&2; exit 2; }
+  command -v age > /dev/null || { echo "'age' is not installed; nothing was changed" >&2; exit 2; }
+  if [[ -f "$FILE.sha256" ]]; then
+    ( cd "$(dirname "$FILE")" && sha256sum -c --status "$(basename "$FILE").sha256" ) \
+      || { echo "the backup file does not match its sha256; nothing was changed" >&2; exit 1; }
+  else
+    say "WARNING no $(basename "$FILE").sha256 next to the backup; the age authentication still checks every block"
+  fi
+elif [[ -n "$IDENTITY" ]]; then
+  echo "--identity is only for *.dump.age files" >&2; exit 2
+fi
 # The lock of deploy.sh and manage.py: nobody may start or change the application while a database is exchanged.
 ( umask 077; : >> state/lock )
 exec 9<> state/lock
@@ -32,9 +61,19 @@ NEW="${DB}_restore_${TS}" OLD="${DB}_before_${TS}"
 dc() { POSEIDON_TAG="$TAG" docker compose -f compose.uat.yaml "$@"; }
 pg() { dc exec -T postgres "$@"; }
 
-pg pg_restore --list < "$FILE" > /dev/null || { echo "the backup file is not readable; nothing was changed" >&2; exit 1; }
+DUMP="$FILE"
+if (( ENCRYPTED )); then
+  # Decrypt once into a private temporary directory (pg_restore reads the file twice). age authenticates every block:
+  # a changed or truncated file, or the wrong key, fails here before any database is created.
+  PLAIN_DIR="$(umask 077; mktemp -d "${POSEIDON_RESTORE_TMP:-backups}/.restore.XXXXXX")"
+  trap 'rm -rf "$PLAIN_DIR"' EXIT
+  DUMP="$PLAIN_DIR/poseidon.dump"
+  ( umask 077; age -d -i "$IDENTITY" -o "$DUMP" "$FILE" ) > /dev/null 2>&1 \
+    || { echo "the backup could not be decrypted with this identity; nothing was changed" >&2; exit 1; }
+fi
+pg pg_restore --list < "$DUMP" > /dev/null || { echo "the backup file is not readable; nothing was changed" >&2; exit 1; }
 pg createdb -U poseidon -O "$DB" -T template0 "$NEW" < /dev/null
-if ! pg pg_restore -U poseidon -d "$NEW" --exit-on-error < "$FILE"; then
+if ! pg pg_restore -U poseidon -d "$NEW" --exit-on-error < "$DUMP"; then
   echo "restore FAILED; the live database was not touched" >&2
   pg dropdb -U poseidon --if-exists "$NEW" < /dev/null || echo "remove $NEW by hand" >&2
   exit 1
