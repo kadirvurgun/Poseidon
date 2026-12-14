@@ -218,7 +218,9 @@ describe('VESSEL-PROFILE-DRAFT-01 component and transport coverage (mocked API, 
         await user.click(vesselButton);
         const details = await screen.findByRole('region', { name: 'Details' });
         expect(details).toBeVisible();
-        const profileButton = await within(details).findByRole('button', { name: 'Regulatory profile' });
+        // DESIGN-02 (Detail.dc.html): record actions sit in the title row of the vessel record page, not inside the details strip.
+        await waitFor(() => expect(details).toHaveTextContent('Synthetic Ship'));
+        const profileButton = await screen.findByRole('button', { name: 'Regulatory profile' });
         expect(profileButton).toBeVisible();
         expect(profileButton).toBeEnabled();
         await user.click(profileButton);

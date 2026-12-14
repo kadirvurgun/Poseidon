@@ -18,7 +18,7 @@
 .enterprise-shell .enterprise-toolbar { display:flex; flex-wrap:wrap; align-items:center; gap:8px; min-width:0; padding:8px 10px; margin:0 0 12px; background:var(--card); border:1px solid var(--border); border-radius:max(0px, calc(8px + var(--radius-delta))); }
 .enterprise-shell .enterprise-toolbar label { display:inline-flex; flex-direction:row; align-items:center; gap:4px; margin:0; min-width:0; flex:0 1 auto; min-height:30px; padding:0 2px 0 10px; border:1px solid var(--border); border-radius:15px; background:var(--card); font-size:12px; font-weight:400; color:var(--muted-foreground); white-space:nowrap; }
 .enterprise-shell .enterprise-toolbar label:has(> input[type="checkbox"], > input[type="radio"]) { padding-inline-end:10px; }
-.enterprise-shell .enterprise-toolbar label:focus-within { border-color:var(--ring); box-shadow:0 0 0 2px color-mix(in srgb, var(--ring) 30%, transparent); }
+.enterprise-shell .enterprise-toolbar label:focus-within { border-color:var(--focus-ring); box-shadow:0 0 0 2px color-mix(in srgb, var(--focus-ring) 30%, transparent); }
 .enterprise-shell .enterprise-toolbar label > :is(input:not([type="checkbox"]):not([type="radio"]), select) { display:block; width:auto; min-width:0; max-width:240px; margin:0; height:28px; min-height:28px; padding:0 6px; border:0; background:transparent; box-shadow:none; font-size:13px; color:var(--foreground); outline:none; }
 .enterprise-shell .enterprise-toolbar > :is(input, select) { height:30px; min-height:30px; font-size:13px; }
 .enterprise-shell .enterprise-toolbar [data-slot="button"] { flex-shrink:0; --button-height:30px; min-height:30px; font-size:12px; }
