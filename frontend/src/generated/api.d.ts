@@ -1612,6 +1612,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cyber-restore-tests": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Restore tests (CYP-006) of every vessel in the reader's scope. Query: vessel, q, outcome (PASS|FAIL|UNKNOWN), state (RECORDED|VERIFIED|RETURNED), sort (completedAt|recordedAt|vessel|asset|outcome|state|recoveryMinutes|dataLossMinutes), dir (asc|desc), page, pageSize (1-500). Unknown or repeated key => 400 invalid_query. */
+        get: operations["CyberFleetRestoreTestList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cyber-resilience": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description One row per vessel in the reader's scope: systems that need a restore test under the approved company list, and how many pass, failed, are overdue, missing, not confirmed or unknown. Without an approved list a vessel is NOT_CONFIGURED (review required). Query: vessel. */
+        get: operations["CyberResilienceOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/equipment-hierarchy": {
         parameters: {
             query?: never;
@@ -21216,6 +21250,52 @@ export interface components {
             /** @default false */
             dottedVersionsAllowed: boolean;
         };
+        CyberFleetRestoreTestDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            /** Format: uuid */
+            assetId: string;
+            assetCode: null | string;
+            assetName: null | string;
+            state: string;
+            outcome: string;
+            /** Format: double */
+            recoveryMinutes: number;
+            /** Format: double */
+            dataLossMinutes: null | number;
+            /** Format: int32 */
+            targetRecoveryMinutes: null | number;
+            /** Format: int32 */
+            targetDataLossMinutes: null | number;
+            newest: boolean;
+            required: null | boolean;
+            overdue: boolean;
+            /** Format: date-time */
+            completedAt: string;
+            /** Format: date-time */
+            dueAt: null | string;
+            /** Format: date-time */
+            recordedAt: string;
+            /** Format: date-time */
+            verifiedAt: null | string;
+        };
+        CyberFleetRestoreTestPage: {
+            items: components["schemas"]["CyberFleetRestoreTestDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            truncated: boolean;
+            vessels: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+            required: null | components["schemas"]["CyberRequiredListDto"];
+        };
         CyberIncidentCommand: {
             /** Format: uuid */
             id: string;
@@ -21345,6 +21425,47 @@ export interface components {
             dataLossMinutes: number;
             /** Format: int32 */
             periodMonths: number;
+        };
+        CyberResilienceOverview: {
+            /** Format: date-time */
+            asOf: string;
+            items: components["schemas"]["CyberResilienceVesselDto"][];
+            vessels: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+            required: null | components["schemas"]["CyberRequiredListDto"];
+            incidentsState: string;
+        };
+        CyberResilienceVesselDto: {
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            kind: string;
+            vesselStatus: string;
+            status: string;
+            reviewRequired: boolean;
+            /** Format: int32 */
+            requiredSystems: number;
+            /** Format: int32 */
+            passing: number;
+            /** Format: int32 */
+            failed: number;
+            /** Format: int32 */
+            overdue: number;
+            /** Format: int32 */
+            missing: number;
+            /** Format: int32 */
+            notConfirmed: number;
+            /** Format: int32 */
+            unknown: number;
+            /** Format: int32 */
+            unclassified: number;
+            /** Format: date-time */
+            newestTestAt: null | string;
+            /** Format: date-time */
+            nextDueAt: null | string;
+            /** Format: int32 */
+            openIncidents: null | number;
         };
         CyberRestoreCommand: {
             /** Format: uuid */
@@ -45345,6 +45466,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CyberFleetAssetPage"];
+                };
+            };
+        };
+    };
+    CyberFleetRestoreTestList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CyberFleetRestoreTestPage"];
+                };
+            };
+        };
+    };
+    CyberResilienceOverview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CyberResilienceOverview"];
                 };
             };
         };

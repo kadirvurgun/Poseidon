@@ -361,6 +361,8 @@ const extraRows: [key: string, page: string, placement: MenuPlacement][] = [
   ['offline-policy-settings', 'system-definitions', 'tab'],
   // RAD-005: the fleet digital infrastructure inventory is a view of the cyber security page.
   ['digital-assets', 'cyber', 'tab'],
+  // RAD-003-B: the fleet cyber resilience center (restore tests of every vessel) is a view of the cyber security page.
+  ['cyber-resilience', 'cyber', 'tab'],
   // RAD-012: emission regulation applicability.
   ['emission-applicability', 'emission-applicability-page', 'page'],
   ['ports', 'ports-page', 'page'], ['suppliers', 'suppliers-page', 'page'], ['ptw-work-types', 'ptw-work-types-page', 'page'], ['required-certificates', 'required-certificates-page', 'page'],
