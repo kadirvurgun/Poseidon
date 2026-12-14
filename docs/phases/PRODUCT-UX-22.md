@@ -36,3 +36,24 @@ Blocker yok, 1 major, 6 minor.
 - **m5 düzeltildi.** Pasife alınmış kayıtta inceleme rozeti nötr, eksik alan uyarısı gösterilmiyor.
 - Açık: m1 dört parçalı firmware sürümü ("2.1.0.4") ağ adresi denetimine takılıyor (CYP-002/003 ile tutarlı; müşteri ayarı adayı); m2 son kontrol gününün eskimesi için eşik yok (müşteri ayarı adayı, eşik uydurulmadı); m4 kayıt sayfası filo listesinden besleniyor (500 satır sınırı ötesinde doğrudan bağlantı bulunamaz); m6 kaynaktaki bakım kayıtları ve siber kontrollerin gemi bazında bu listede gösterilmesi yok.
 - Doğrulama: build 0, Domain `CyberRecordPolicyTests` 46/46, Persistence Integration dışı 356/356, API `CyberRecordAuditContractTests` 12/12, OpenAPI farksız, tsc 0, vitest DigitalAssets/CyberRecordsPanel/i18n/help 1162/1162.
+
+## Ek (14.12 06:30): QA m1/m2 müşteri ayarı oldu (alt-ajan 95538616 + 9de2e5e1, birleştirme bu dalda)
+- Yeni şirket kuralı türü `CYBER_INVENTORY_RULE` (mevcut CompanyRule kalıbı: `config.draft` taslak, başka kişi `config.approve` onaylar, sürümlü, denetimli; Ayarlar › Şirket kuralları). Migration `20261214023823_CyberInventoryRuleKind` (`CK_CompanyRule_State` genişler).
+- `VERIFICATION_MAX_AGE` (1–1830 gün): onaylı kural varsa daha eski `lastVerifiedOn` → `REVIEW_REQUIRED` + `lastVerifiedStale`; kural yoksa eşik yok, gün uydurulmaz.
+- `DOTTED_SOFTWARE_VERSION`: yalnız yazılım sürümü alanında çıplak dört parçalı noktalı sürüme izin; önek/IPv6/MAC/port/sır/istismar metni hâlâ reddedilir, diğer alanlarda tam ağ denetimi.
+- Dijital varlık sayfalarında kural paneli (eşik + revizyon veya "eşik tanımlı değil"), 17 dil, TR/EN yardım.
+- **Dikkat:** kimlik dalından gelen `20261213144447_SystemAdministratorSelfApproval` migration'ındaki CompanyRules kısıt adımı NOT VALID yapıldı (en yeni adım tam listeyle denetler — kimlik dalının 0438f077 kalıbı). Zaten uygulanmış veritabanını etkilemez; kimlik dalı bu dosyayı değiştirirse birleştirmede dikkat.
+
+## Birleşik doğrulama (14.12 06:40, parça kataloğu bağı + RAD-005 ayarları sonrası)
+| Kontrol | Sonuç |
+|---|---|
+| Release build | 0/0 |
+| `has-pending-model-changes` | değişiklik yok |
+| Domain tam | 2836/2836 |
+| Persistence Integration dışı | 357/357 |
+| API Integration dışı | 832/832 |
+| OpenAPI | 966 yol, birleşik dosyayla aynı |
+| endpoint profilleri, S1 denetim, i18n, kritik yazma script'leri | OK |
+| tsc | 0 |
+| vitest (DigitalAssets, CompanyRules, CyberRecordsPanel, PartCatalog, EquipmentType, TechnicalWorkspace, EmissionApplicability, SetupChecklist, menü, code-label, i18n, help) | ilk koşu 19 zaman aşımı (HelpPanel, yük); ikinci koşu hatasız, HelpPanel tek başına 16/16 |
+| PG (yeni RAD-005 ayar testi, parça kataloğu 2 test, Wave8/DemoFixture) | AUTHORED, **DEFERRED** |
