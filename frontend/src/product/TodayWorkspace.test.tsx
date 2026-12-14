@@ -20,7 +20,7 @@ it('shows honest TR/EN coverage, keyboard disclosure and fresh authorized Why on
   const fetch = vi.fn(async (url: string) => response(url.includes('why-engine') ? why : data)); vi.stubGlobal('fetch', fetch)
   const user = userEvent.setup(); const navigate = vi.fn()
   const view = render(<TodayWorkspace id={id} language="tr" offline={false} onNavigate={navigate} />)
-  expect(await screen.findByText('Kayıtlı mevzuat taslağı doğrulanmamış.')).toBeVisible()
+  expect((await screen.findAllByText('Kayıtlı mevzuat taslağı doğrulanmamış.'))[0]).toBeVisible() // DESIGN-02: the reason shows in the 'My work' table and on its detailed card.
   expect(screen.getByText(/Etkin araç/)).toHaveTextContent('Römorkör')
   view.rerender(<TodayWorkspace id={id} language="en" offline={false} onNavigate={navigate} />)
   expect(screen.getAllByText(/Unavailable in this context/)).toHaveLength(6)
@@ -223,7 +223,7 @@ it('guards navigation from an unsaved directory draft into Today', async () => {
   await user.type(screen.getByLabelText('Ad *'), ' retained')
   await openNavigationTestWorkView(user)
   await user.selectOptions(await screen.findByLabelText('Menü merceği'), id)
-  await user.click(within(screen.getByRole('navigation', { name: 'POSEIDON' })).getByRole('button', { name: 'Bugün alanı' }))
+  // DESIGN-02: Bugün is a flat first sidebar item (no area to open).
   await user.click(within(screen.getByRole('navigation', { name: 'POSEIDON' })).getByRole('button', { name: /^Bugün$/ }))
   expect(await screen.findByRole('dialog')).toBeVisible()
   await user.click(screen.getByRole('button', { name: 'Düzenlemeye devam et' }))

@@ -9898,6 +9898,10 @@
       "arAuthorCapHint": "You can only give a role permissions you hold yourself, so the greyed-out levels cannot be chosen. Ask a system administrator if a role needs more."
     },
     "DesignCards_tsx_copy": {
+      "myWork": "我的待办",
+      "colRecord": "记录",
+      "colNextStep": "下一步",
+      "colPriority": "优先级",
       "unknown": "未知",
       "tabs": "选项卡",
       "sections": "部分",

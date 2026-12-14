@@ -9898,6 +9898,10 @@
       "arAuthorCapHint": "Bir role yalnızca kendi sahip olduğunuz yetkileri verebilirsiniz. Kapalı düzeyler bu nedenle seçilemez; gerekiyorsa sistem yöneticisinden yardım isteyin."
     },
     "DesignCards_tsx_copy": {
+      "myWork": "Yapılacaklarım",
+      "colRecord": "Kayıt",
+      "colNextStep": "Sonraki adım",
+      "colPriority": "Öncelik",
       "unknown": "Bilinmiyor",
       "tabs": "Sekmeler",
       "sections": "Bölümler",

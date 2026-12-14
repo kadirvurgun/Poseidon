@@ -212,8 +212,8 @@
 .enterprise-shell .enterprise-page-header .enterprise-heading-copy { display: flex; align-items: center; gap: 8px; flex: 1 1 240px; min-width: 0; }
 .enterprise-shell .enterprise-page-header .enterprise-heading-copy > p { display: none; }
 .enterprise-shell .enterprise-page-header .enterprise-heading-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; }
-.enterprise-shell .enterprise-page-header .page-header-help .pattern-popover__trigger { display: inline-grid; place-items: center; width: 22px; height: 22px; min-height: 22px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted-foreground); }
-.enterprise-shell .enterprise-page-header .page-header-help .pattern-popover__trigger:hover { background: var(--muted); color: var(--foreground); }
+.enterprise-shell .enterprise-page-header .page-header-help .pattern-popover__trigger:is(button, #d2) { display: inline-grid; place-items: center; width: 22px; height: 22px; min-height: 22px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted-foreground); }
+.enterprise-shell .enterprise-page-header .page-header-help .pattern-popover__trigger:is(button, #d2):hover { background: var(--muted); color: var(--foreground); }
 .enterprise-shell .enterprise-page-header .page-header-help .pattern-popover__trigger svg { width: 15px; height: 15px; }
 .enterprise-shell .enterprise-page-header .page-header-help .pattern-popover__panel { width: min(420px, 80vw); font-size: 13px; line-height: 1.5; font-weight: 400; color: var(--popover-foreground); }
 .enterprise-shell .enterprise-page-eyebrow, .enterprise-shell .enterprise-eyebrow { display: none; }
@@ -268,3 +268,97 @@
 .enterprise-shell main ul:is(.work-order-records, .downtime-records, .defect-records, .technical-list, .risk-list) > li > [data-slot="button"]:only-child:hover { background: var(--muted); }
 .enterprise-shell main ul:is(.work-order-records, .downtime-records, .defect-records, .technical-list, .risk-list) > li > [data-slot="button"]:only-child::after { content: "›"; margin-inline-start: auto; color: var(--muted-foreground); }
 @media (max-width: 900px) { .product-shell.enterprise-shell .app-nav .app-nav__collapse[data-slot="button"] { display: none; } }
+
+/* ---- DESIGN-02 Bugün (Main.dc.html): KPI cards, "My work" table beside the source coverage, dense vessel picker ---- */
+.enterprise-shell .enterprise-metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0 0 16px; }
+.enterprise-shell .enterprise-metric { position: relative; gap: 2px; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); box-shadow: none; }
+.enterprise-shell .enterprise-metric-label { padding-inline-end: 16px; font-size: 12px; font-weight: 400; color: var(--muted-foreground); }
+.enterprise-shell .enterprise-metric-value { margin: 2px 0 0; font-size: 24px; font-weight: 600; letter-spacing: 0; }
+.enterprise-shell .enterprise-metric-note { font-size: 12px; font-weight: 400; color: var(--muted-foreground); }
+.enterprise-shell .enterprise-metric-icon { display: none; }
+.enterprise-shell .enterprise-metric-dot { top: 14px; inset-inline-end: 14px; }
+.today-layout { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 16px; margin: 0 0 16px; }
+.today-layout > .today-board { flex: 2 1 520px; min-width: 0; }
+.today-layout > .today-coverage-panel { flex: 1 1 280px; min-width: 0; }
+.today-panel { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-card); }
+.today-panel__head { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+.enterprise-shell .today-panel__head h3 { flex: 1; margin: 0; font-size: 14px; font-weight: 600; }
+.today-panel__scroll { overflow-x: auto; }
+.today-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.today-table th { height: 34px; padding: 0 12px; border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--muted) 55%, var(--card)); color: var(--muted-foreground); font-size: 12px; font-weight: 600; text-align: start; white-space: nowrap; }
+.today-table td { height: 36px; padding: 4px 12px; border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, var(--card)); color: var(--foreground); }
+.today-table tbody tr:last-child td { border-bottom: 0; }
+.today-table tbody tr:hover td { background: var(--muted); }
+.enterprise-shell .today-coverage-panel .today-source-coverage { display: block; margin: 0; padding: 4px 14px 8px; list-style: none; }
+.enterprise-shell .today-coverage-panel .today-source-coverage li { display: flex; justify-content: space-between; gap: 8px; padding: 8px 0; border: 0; border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, var(--card)); border-radius: 0; background: transparent; font-size: 13px; }
+.enterprise-shell .today-coverage-panel .today-source-coverage li:last-child { border-bottom: 0; }
+.enterprise-shell .today-coverage-panel .today-source-coverage li[data-status="Unavailable"] { color: var(--unknown-text); }
+.enterprise-shell .today-all-items { margin: 8px 0 10px; font-size: 14px; }
+.enterprise-shell .today-feed-card.product-detail { padding: 12px 14px; margin-bottom: 10px; }
+/* Vessel picker of Bugün: one bordered list with a 44 px row per vessel instead of a card grid. */
+.enterprise-shell .enterprise-vessel-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; margin: 0 0 12px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--card); overflow: hidden; }
+.enterprise-shell .enterprise-vessel-grid > .enterprise-vessel-card { display: flex; flex-direction: row; align-items: center; gap: 12px; min-height: 44px; padding: 4px 12px; border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+.enterprise-shell .enterprise-vessel-grid > .enterprise-vessel-card + .enterprise-vessel-card { border-top: 1px solid color-mix(in srgb, var(--border) 60%, var(--card)); }
+.enterprise-shell .enterprise-vessel-grid > .enterprise-vessel-card:hover { background: var(--muted); }
+.enterprise-shell .enterprise-vessel-card .enterprise-vessel-card-header { flex: 1 1 auto; display: flex; align-items: center; gap: 10px; min-width: 0; margin: 0; }
+.enterprise-shell .enterprise-vessel-card .enterprise-vessel-icon { width: 26px; height: 26px; flex: 0 0 26px; border-radius: var(--radius-tag); }
+.enterprise-shell .enterprise-vessel-card .enterprise-vessel-icon svg { width: 15px; height: 15px; }
+.enterprise-shell .enterprise-vessel-card .enterprise-vessel-card-identity { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+.enterprise-shell .enterprise-vessel-card .enterprise-vessel-card-identity h3 { flex: 0 0 auto; margin: 0; font-size: 13px; font-weight: 600; }
+.enterprise-shell .enterprise-vessel-card .enterprise-vessel-card-identity p { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--muted-foreground); }
+.enterprise-shell .enterprise-vessel-card .enterprise-vessel-card-action[data-slot="button"] { flex: 0 0 auto; width: auto; --button-height: 28px; min-height: 28px; margin: 0; font-size: 12px; }
+@media (max-width: 900px) { .enterprise-shell .enterprise-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.enterprise-shell .today-board.today-panel { display: block; grid-template-columns: none; padding: 0; gap: 0; }
+/* The Bugün context lines (vessel, freshness, read time, composition state) as compact meta text. */
+.enterprise-shell section[data-today-state] > h2 { margin: 4px 0 2px; font-size: 14px; }
+.enterprise-shell section[data-today-state] > p { margin: 0 0 2px; font-size: 12px; color: var(--muted-foreground); }
+.enterprise-shell section[data-today-state] > .today-view-state { margin: 6px 0 12px; padding: 6px 10px; font-size: 12px; }
+.enterprise-shell .today-card-toolbar { margin: 0 0 8px; gap: 6px; }
+.enterprise-shell .today-card-toolbar [data-slot="button"] { --button-height: 30px; min-height: 30px; font-size: 12px; }
+/* Context bar states on the dark top bar (reading, failed, retry) stay readable and keep their own words. */
+.enterprise-shell .app-topbar .workspace-global-context [role="status"] { color: var(--nav-muted-foreground); font-size: 12px; white-space: nowrap; }
+.enterprise-shell .app-topbar .workspace-global-context [role="alert"] { padding: 2px 8px; border: 1px solid var(--warning-border); border-radius: var(--radius-tag); background: transparent; color: var(--nav-top-foreground); font-size: 12px; white-space: nowrap; }
+.enterprise-shell .app-topbar .workspace-global-context:not([data-collapsible]) [data-slot="button"][data-variant="outline"] { --button-height: 28px; min-height: 28px; border-color: var(--nav-border); background: transparent; color: var(--nav-top-foreground); font-size: 12px; }
+/* User menu trigger on the dark top bar: avatar and the visible name (design: "Deniz Kaptan ▾"). */
+.enterprise-shell .app-topbar .user-menu__trigger:is(button, #d2) { color: var(--nav-top-foreground); height: 32px; min-height: 32px; }
+.enterprise-shell .app-topbar .user-menu__trigger:is(button, #d2):hover, .enterprise-shell .app-topbar .user-menu[data-open] .user-menu__trigger:is(button, #d2) { background: var(--nav-field); }
+.enterprise-shell .app-topbar .user-menu__chevron { color: var(--nav-muted-foreground); }
+@media (min-width: 1200px) {
+  .enterprise-shell .app-topbar .user-menu__name { position: static; width: auto; height: auto; margin: 0; max-width: 160px; overflow: hidden; clip-path: none; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+/* ---- DESIGN-02 list and detail frames of the directory pages (List.dc.html, Detail.dc.html) ---- */
+.erp-list-panel { margin: 0 0 16px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-card); }
+.enterprise-shell .erp-list-panel > form { margin: 0; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+.enterprise-shell .erp-list-panel .enterprise-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; padding: 0; border: 0; background: transparent; box-shadow: none; }
+.enterprise-shell .erp-list-panel .enterprise-toolbar > label { display: inline-flex; align-items: center; gap: 6px; margin: 0; font-size: 12px; font-weight: 400; color: var(--muted-foreground); }
+.enterprise-shell .erp-list-panel .enterprise-toolbar > label.enterprise-search-field { flex: 0 1 360px; }
+.enterprise-shell .erp-list-panel .enterprise-toolbar :is(input, select) { min-height: 30px; height: 30px; padding-block: 0; font-size: 13px; }
+.enterprise-shell .erp-list-panel .enterprise-toolbar input { flex: 1; min-width: 120px; }
+.enterprise-shell .erp-list-panel .enterprise-toolbar [data-slot="button"] { --button-height: 30px; min-height: 30px; font-size: 12px; }
+.enterprise-shell .erp-list-panel > section { margin: 0; }
+.enterprise-shell .erp-list-panel > section > :is(p, [role="alert"]) { margin: 0; padding: 12px; }
+.enterprise-shell .erp-list-panel .product-table { margin: 0; border: 0; border-radius: 0; box-shadow: none; }
+.enterprise-shell .erp-list-panel .enterprise-pagination { padding: 6px 12px; border-top: 1px solid var(--border); font-size: 12px; color: var(--muted-foreground); }
+/* Dense record tables of the directory pages. */
+.enterprise-shell .product-table table { font-size: 13px; }
+.enterprise-shell .product-table th { height: 34px; padding: 0 12px; background: color-mix(in srgb, var(--muted) 55%, var(--card)); border-bottom: 1px solid var(--border); color: var(--muted-foreground); font-size: 12px; font-weight: 600; }
+.enterprise-shell .product-table td { height: 36px; padding: 4px 12px; border-bottom: 1px solid color-mix(in srgb, var(--border) 60%, var(--card)); }
+.enterprise-shell .product-table td [data-slot="button"][data-variant="link"] { --button-height: 24px; min-height: 24px; height: 24px; padding: 0; font-weight: 500; }
+/* Key facts of an open record: one strip of cells under the title row. */
+.erp-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); margin: 0 0 16px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-card); }
+.erp-facts > div { min-width: 0; padding: 10px 14px; border-inline-end: 1px solid color-mix(in srgb, var(--border) 60%, var(--card)); }
+.erp-facts > div:last-child { border-inline-end: 0; }
+.erp-facts dt { font-size: 12px; color: var(--muted-foreground); }
+.erp-facts dd { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; }
+/* Record sections: white cards with a 14 px heading row (Genel bilgiler, links, attachments). */
+.enterprise-shell .product-detail { margin: 0 0 16px; padding: 0; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-card); box-shadow: none; }
+.enterprise-shell .product-detail > .enterprise-section-header { display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 14px; border-bottom: 1px solid var(--border); }
+.enterprise-shell .product-detail > .enterprise-section-header h2 { flex: 1; margin: 0; font-size: 14px; }
+.enterprise-shell .product-detail > :not(.enterprise-section-header) { margin-inline: 14px; }
+.enterprise-shell .product-detail > :last-child { margin-bottom: 14px; }
+.enterprise-shell .product-detail .enterprise-record-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.enterprise-shell .product-detail .enterprise-record-summary { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; margin-top: 12px; font-size: 13px; }
+.enterprise-shell .product-detail .enterprise-record-summary dt { font-size: 12px; color: var(--muted-foreground); }
+.enterprise-shell .product-detail .enterprise-record-summary dd { margin: 0; }
+.enterprise-shell .enterprise-record-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }

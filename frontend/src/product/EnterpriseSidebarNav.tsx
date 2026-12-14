@@ -3,6 +3,7 @@ import { type Locale as AppLocale } from "../i18n";
 import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import { Anchor, ChartColumn, ChevronRight, Compass, FileCheck2, House, LayoutDashboard, PanelLeftClose, PanelLeftOpen, Settings, ShieldCheck, Ship, Star, Users, Wrench, type LucideIcon } from 'lucide-react';
 import { Button } from '../components/ui/button';
+import { cardsCopy } from '../components/cards/cards-copy';
 import { footerSectionKeys, menuGroup, menuPage, menuPlace, visibleMenu, type VesselKind, type VisiblePage, type VisibleSection } from './menu-v2';
 import { readNavCollapsed, readRecentPages, writeNavCollapsed } from './menu-prefs';
 import { badgeText, hideWhenEmpty, pageBadge, sectionBadge, type BadgeMap, type BadgeState } from './workspace-badges';
@@ -108,11 +109,11 @@ export function EnterpriseSidebarNav({ items, currentKey, language, onNavigate, 
     // The views of the open page: every authorized view with a label, as links (each is its own address; not an ARIA tablist).
     const pageViews = (page: VisiblePage, label: string) => {
         if (place?.page.id !== page.page.id || collapsed || !labelOf) return null;
-        const views = page.views.flatMap(view => { const text = labelOf(view.view.key); return text ? [{ ...view, text }] : []; });
+        const views = page.views.flatMap(view => { const text = labelOf(view.view.key); return text ? [{ ...view, text: view.view.key === page.landing.view.key && text === label ? null : text }] : []; });
         if (views.length < 2) return null;
         return <ul className="app-nav__views" aria-label={`${v2.tabs}: ${label}`}>{views.map(view => <li key={view.view.key}>
           <a className="app-nav__view" href={view.href} data-navigation-key={view.view.key} data-placement={view.view.placement} aria-current={view.view.key === currentKey ? 'page' : undefined}
-            onClick={event => inApp(event, () => go(view.href))}>{view.text}</a></li>)}</ul>;
+            onClick={event => inApp(event, () => go(view.href))}>{view.text ?? cardsCopy[language].overview}</a></li>)}</ul>;
     };
     const pageButton = (page: VisiblePage) => { const badge = pageBadge(page, badges), words = badgeWords(badge), label = localizedText(language, page.page.label);
         return <li key={page.page.id}><Button variant="ghost" className="enterprise-nav-item" title={label} data-navigation-key={page.landing.view.key} data-page={page.page.id}

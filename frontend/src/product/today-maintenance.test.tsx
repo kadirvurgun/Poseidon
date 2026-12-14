@@ -88,7 +88,7 @@ it('pages a complete mixed-source feed and clears the prior card explanation bef
   render(<TodayWorkspace id={vesselId} language="en" offline={false} onNavigate={vi.fn()} />)
   await user.click((await screen.findAllByRole('button', { name: 'Why?' }))[0]); await screen.findByText('Plan / equipment revision: 2 / 1')
   await user.click(screen.getByRole('button', { name: 'Next alerts' }))
-  await screen.findByText('Stored regulatory draft is unverified.')
+  await screen.findAllByText('Stored regulatory draft is unverified.') // DESIGN-02: the reason shows in the 'My work' table and on its detailed card.
   expect(screen.queryByText(/Plan \/ equipment revision/)).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Next alerts' })).toBeDisabled()
   expect(screen.getByRole('button', { name: 'Previous alerts' })).toBeEnabled()
