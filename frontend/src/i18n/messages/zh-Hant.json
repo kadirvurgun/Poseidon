@@ -7622,7 +7622,13 @@
       "serverDefaultNamed": "Server default ({{model}})",
       "modelUnavailable": "no longer offered by the server",
       "modelHint": "Only the models of the answer service configured on this server can be chosen. Without a choice the server default answers.",
-      "noModels": "The answer service of this server has no models to choose from. The server default is used."
+      "noModels": "The answer service of this server has no models to choose from. The server default is used.",
+      "kind_CYBER_INVENTORY_RULE": "網路資產清單規則",
+      "ar_VERIFICATION_MAX_AGE": "最近檢查的最長期限",
+      "ar_DOTTED_SOFTWARE_VERSION": "四段點分軟體版本（如 2.1.0.4）",
+      "inventoryAllowed": "允許的情形",
+      "maxAgeDays": "最長天數",
+      "inventoryHint": "最多輸入一個期限。沒有期限時，最近檢查永遠不會被視為過期。點分版本的例外只適用於軟體版本欄位；其他欄位仍檢查網路位址，所有欄位仍檢查機密資訊。"
     },
     "HrRule_tsx_copy": {
       "settings": "設定",
@@ -12694,7 +12700,15 @@
       "you": "您",
       "gapsTitle": "待審查項目",
       "equipmentWithheld": "以您的權限不可見。",
-      "vesselLimit": "船舶數量超過一個清單可讀取的範圍；請選擇船舶以縮小清單。"
+      "vesselLimit": "船舶數量超過一個清單可讀取的範圍；請選擇船舶以縮小清單。",
+      "gap_lastVerifiedStale": "最近檢查早於公司期限",
+      "ruleTitle": "清單的公司規則",
+      "openRules": "開啟公司規則",
+      "maxAgeNone": "未為最近檢查設定期限：較早的檢查日期不會使項目需要複核。",
+      "maxAgeSet": "最近檢查最多可為 {{days}} 天前（公司規則 r{{revision}}）。更早的檢查會使項目需要複核。",
+      "dottedAllowed": "軟體版本欄位允許 2.1.0.4 這樣的四段版本。",
+      "dottedRefused": "2.1.0.4 這樣的四段版本會被視為網路位址而拒絕（公司規則不允許）。",
+      "softwareHintDotted": "依裝置顯示填寫，例如 v4.12 build 7 或 2.1.0.4。其他網路資訊會被拒絕。"
     },
     "EmissionApplicabilityWorkspace_tsx_copy": {
       "eyebrow": "合規",

@@ -18,8 +18,10 @@ public sealed record CyberAssetDto(Guid Id, Guid? CompanyId, string State, long 
 // RAD-005 / OP-01: one row of the fleet inventory with its vessel.
 public sealed record CyberFleetAssetDto(Guid VesselId, string VesselCode, string VesselName, CyberAssetDto Asset);
 // Vessels: the reader's vessels (filter and New). Coverage: VesselScopeLimitExceeded when the vessel list was cut. CanWrite: New is possible on some vessel.
+// QA RAD-005 m1/m2: InventoryRule is the approved CYBER_INVENTORY_RULE (null: the company set none). VerificationMaxAgeDays null: no age limit, a last
+// check is never "old". DottedVersionsAllowed: a four-part dotted version may be recorded in the software version field.
 public sealed record CyberFleetAssetPage(CyberFleetAssetDto[] Items, bool Truncated, string EquipmentState, OperationVesselDto[] Vessels, string[] Coverage, bool CanWrite,
-    string[] DeviceClasses, string[] ConnectionStates, string[] Criticalities);
+    string[] DeviceClasses, string[] ConnectionStates, string[] Criticalities, CompanyRuleRefDto? InventoryRule = null, int? VerificationMaxAgeDays = null, bool DottedVersionsAllowed = false);
 public sealed record CyberOption(Guid Id, string Label);
 public sealed record CyberAssetList(Guid VesselId, CyberAssetDto[] Items, bool Truncated, string EquipmentState, CyberOption[] Equipment, bool CanWrite);
 public sealed record CyberCompanyAssetList(CyberOption[] Companies, CyberAssetDto[] Items, bool Truncated, bool CanWrite);

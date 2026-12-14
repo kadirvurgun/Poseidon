@@ -7622,7 +7622,13 @@
       "serverDefaultNamed": "Server default ({{model}})",
       "modelUnavailable": "no longer offered by the server",
       "modelHint": "Only the models of the answer service configured on this server can be chosen. Without a choice the server default answers.",
-      "noModels": "The answer service of this server has no models to choose from. The server default is used."
+      "noModels": "The answer service of this server has no models to choose from. The server default is used.",
+      "kind_CYBER_INVENTORY_RULE": "साइबर इन्वेंटरी नियम",
+      "ar_VERIFICATION_MAX_AGE": "अंतिम जाँच की अधिकतम आयु",
+      "ar_DOTTED_SOFTWARE_VERSION": "चार भागों वाले बिंदुयुक्त सॉफ़्टवेयर संस्करण (जैसे 2.1.0.4)",
+      "inventoryAllowed": "अनुमत स्थितियाँ",
+      "maxAgeDays": "दिनों में अधिकतम आयु",
+      "inventoryHint": "अधिकतम एक आयु सीमा दर्ज करें। सीमा के बिना अंतिम जाँच कभी पुरानी नहीं मानी जाती। बिंदुयुक्त संस्करण की छूट केवल सॉफ़्टवेयर संस्करण फ़ील्ड पर लागू है; अन्य फ़ील्ड में नेटवर्क पता जाँच और सभी फ़ील्ड में गोपनीय जानकारी जाँच बनी रहती है।"
     },
     "HrRule_tsx_copy": {
       "settings": "सेटिंग",
@@ -12694,7 +12700,15 @@
       "you": "आप",
       "gapsTitle": "समीक्षा हेतु खुले",
       "equipmentWithheld": "आपकी अनुमतियों से दिखाई नहीं देता।",
-      "vesselLimit": "एक सूची जितने पोत पढ़ सकती है उससे अधिक पोत हैं; सूची सीमित करने के लिए एक पोत चुनें।"
+      "vesselLimit": "एक सूची जितने पोत पढ़ सकती है उससे अधिक पोत हैं; सूची सीमित करने के लिए एक पोत चुनें।",
+      "gap_lastVerifiedStale": "अंतिम जाँच कंपनी की सीमा से पुरानी",
+      "ruleTitle": "इन्वेंटरी के लिए कंपनी नियम",
+      "openRules": "कंपनी नियम खोलें",
+      "maxAgeNone": "अंतिम जाँच के लिए कोई आयु सीमा तय नहीं है: पुराना जाँच दिवस प्रविष्टि को समीक्षा-आवश्यक नहीं बनाता।",
+      "maxAgeSet": "अंतिम जाँच अधिकतम {{days}} दिन पुरानी हो सकती है (कंपनी नियम r{{revision}})। इससे पुरानी जाँच प्रविष्टि को समीक्षा-आवश्यक बनाती है।",
+      "dottedAllowed": "सॉफ़्टवेयर संस्करण फ़ील्ड में 2.1.0.4 जैसे चार भागों वाले संस्करण अनुमत हैं।",
+      "dottedRefused": "2.1.0.4 जैसे चार भागों वाले संस्करण नेटवर्क पते के रूप में अस्वीकार किए जाते हैं (कंपनी नियम अनुमति नहीं देता)।",
+      "softwareHintDotted": "जैसा उपकरण दिखाता है, जैसे v4.12 build 7 या 2.1.0.4। अन्य नेटवर्क विवरण अस्वीकार किए जाते हैं।"
     },
     "EmissionApplicabilityWorkspace_tsx_copy": {
       "eyebrow": "अनुपालन",

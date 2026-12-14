@@ -7622,7 +7622,13 @@
       "serverDefaultNamed": "Server default ({{model}})",
       "modelUnavailable": "no longer offered by the server",
       "modelHint": "Only the models of the answer service configured on this server can be chosen. Without a choice the server default answers.",
-      "noModels": "The answer service of this server has no models to choose from. The server default is used."
+      "noModels": "The answer service of this server has no models to choose from. The server default is used.",
+      "kind_CYBER_INVENTORY_RULE": "Regla del inventario cibernético",
+      "ar_VERIFICATION_MAX_AGE": "Antigüedad máxima de la última comprobación",
+      "ar_DOTTED_SOFTWARE_VERSION": "Versiones de software de cuatro partes con puntos (p. ej. 2.1.0.4)",
+      "inventoryAllowed": "Casos permitidos",
+      "maxAgeDays": "Antigüedad máxima en días",
+      "inventoryHint": "Introduzca como máximo un límite de antigüedad. Sin límite, una última comprobación nunca se considera antigua. La excepción de versiones con puntos solo se aplica al campo de versión de software; los demás campos mantienen el control de direcciones de red y todos los campos el control de secretos."
     },
     "HrRule_tsx_copy": {
       "settings": "Configuración",
@@ -12694,7 +12700,15 @@
       "you": "usted",
       "gapsTitle": "Pendiente de revisión",
       "equipmentWithheld": "No visible con sus permisos.",
-      "vesselLimit": "Hay más buques de los que una lista puede leer; elija un buque para acotar la lista."
+      "vesselLimit": "Hay más buques de los que una lista puede leer; elija un buque para acotar la lista.",
+      "gap_lastVerifiedStale": "última comprobación más antigua que el límite de la empresa",
+      "ruleTitle": "Regla de la empresa para el inventario",
+      "openRules": "Abrir reglas de la empresa",
+      "maxAgeNone": "No hay límite de antigüedad para la última comprobación: un día de comprobación antiguo no hace que la entrada requiera revisión.",
+      "maxAgeSet": "La última comprobación puede tener como máximo {{days}} días (regla de la empresa r{{revision}}). Una comprobación más antigua hace que la entrada requiera revisión.",
+      "dottedAllowed": "Las versiones de software de cuatro partes como 2.1.0.4 están permitidas en el campo de versión de software.",
+      "dottedRefused": "Las versiones de software de cuatro partes como 2.1.0.4 se rechazan como direcciones de red (la regla de la empresa no las permite).",
+      "softwareHintDotted": "Como lo muestra el dispositivo, p. ej. v4.12 build 7 o 2.1.0.4. Otros datos de red se rechazan."
     },
     "EmissionApplicabilityWorkspace_tsx_copy": {
       "eyebrow": "Cumplimiento",

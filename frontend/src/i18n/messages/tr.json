@@ -7622,7 +7622,13 @@
       "serverDefaultNamed": "Sunucu varsayılanı ({{model}})",
       "modelUnavailable": "sunucu artık sunmuyor",
       "modelHint": "Yalnızca bu sunucuda yapılandırılmış yanıt servisinin modelleri seçilebilir. Seçim yapılmazsa sunucu varsayılanı yanıt verir.",
-      "noModels": "Bu sunucunun yanıt servisinde seçilebilecek model yok. Sunucu varsayılanı kullanılır."
+      "noModels": "Bu sunucunun yanıt servisinde seçilebilecek model yok. Sunucu varsayılanı kullanılır.",
+      "kind_CYBER_INVENTORY_RULE": "Siber envanter kuralı",
+      "ar_VERIFICATION_MAX_AGE": "Son kontrolün en fazla yaşı",
+      "ar_DOTTED_SOFTWARE_VERSION": "Dört parçalı noktalı yazılım sürümleri (ör. 2.1.0.4)",
+      "inventoryAllowed": "İzin verilen durumlar",
+      "maxAgeDays": "En fazla gün",
+      "inventoryHint": "En fazla bir yaş sınırı girin. Sınır yoksa son kontrol hiçbir zaman eski sayılmaz. Noktalı sürüm izni yalnız yazılım sürümü alanı içindir; diğer alanlarda ağ adresi denetimi, tüm alanlarda gizli bilgi denetimi sürer."
     },
     "HrRule_tsx_copy": {
       "settings": "Ayarlar",
@@ -12694,7 +12700,15 @@
       "you": "siz",
       "gapsTitle": "İncelemeye açık alanlar",
       "equipmentWithheld": "Yetkilerinizle görünmüyor.",
-      "vesselLimit": "Tek listenin okuyabileceğinden fazla gemi var; listeyi daraltmak için bir gemi seçin."
+      "vesselLimit": "Tek listenin okuyabileceğinden fazla gemi var; listeyi daraltmak için bir gemi seçin.",
+      "gap_lastVerifiedStale": "son kontrol şirket sınırından eski",
+      "ruleTitle": "Envanter şirket kuralı",
+      "openRules": "Şirket kurallarını aç",
+      "maxAgeNone": "Son kontrol için eşik tanımlı değil: eski bir kontrol günü kaydı incelemeye düşürmez.",
+      "maxAgeSet": "Son kontrol en fazla {{days}} gün eski olabilir (şirket kuralı r{{revision}}). Daha eski kontrol kaydı incelemeye düşürür.",
+      "dottedAllowed": "Yazılım sürümü alanında 2.1.0.4 gibi dört parçalı sürümlere izin verilir.",
+      "dottedRefused": "2.1.0.4 gibi dört parçalı sürümler ağ adresi sayılıp reddedilir (şirket kuralı izin vermiyor).",
+      "softwareHintDotted": "Cihazda göründüğü gibi, ör. v4.12 build 7 veya 2.1.0.4. Başka ağ bilgileri reddedilir."
     },
     "EmissionApplicabilityWorkspace_tsx_copy": {
       "eyebrow": "Uyum",

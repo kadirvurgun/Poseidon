@@ -6,6 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Poseidon.Api;
 using Poseidon.Domain;
 using Poseidon.Persistence;
+using Poseidon.Persistence.Seeding;
 using Xunit;
 
 namespace Poseidon.Api.Tests;
@@ -106,5 +107,42 @@ public sealed partial class DirectoryWorkspaceTests
         var page = (await client.GetFromJsonAsync<CyberFleetAssetPage>("/api/v1/cyber-assets", Ct))!;
         Assert.Equal(VesselRegistryPolicy.Retired, page.Vessels.Single(v => v.Id == vessel.Id).Status);
         Assert.Contains(page.Items, i => i.Asset.Id == open.Id);
+    }
+
+    // QA RAD-005 m1/m2: the company's approved CYBER_INVENTORY_RULE sets the age limit of the last check and may allow a dotted four-part version
+    // in the software version field only. Without it nothing is old and the dotted version stays a network address.
+    [Fact]
+    [Trait("Requirement", "RAD-005")]
+    public async Task The_company_inventory_rule_sets_the_age_limit_and_allows_dotted_versions_in_the_version_field_only()
+    {
+        await using var host = Host(); using var client = Client(host); CyberActor(host.Services, actorId, CyberAll); await Token(client);
+        var path = VesselPath(SeedVessel.Id) + "/cyber-assets"; var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var old = new CyberAssetCommand(Guid.NewGuid(), null, Device("FICTIONAL-SW6", "v1.0 build 2", today.AddDays(-400)));
+        await Accepted(client, path, old);
+        var page = (await client.GetFromJsonAsync<CyberFleetAssetPage>("/api/v1/cyber-assets", Ct))!;
+        Assert.Null(page.InventoryRule); Assert.Null(page.VerificationMaxAgeDays); Assert.False(page.DottedVersionsAllowed);
+        Assert.Equal(("DECLARED_COMPLETE", Array.Empty<string>()), (page.Items.Single(i => i.Asset.Id == old.Id).Asset.InventoryReview, page.Items.Single(i => i.Asset.Id == old.Id).Asset.InventoryGaps));
+        var dotted = new CyberAssetCommand(Guid.NewGuid(), null, Device("FICTIONAL-SW7", "2.1.0.4", today));
+        Assert.Contains("network_detail_not_allowed", await Refused(client, path, dotted, HttpStatusCode.UnprocessableEntity));
+
+        // A draft changes nothing; the version approved by another person does.
+        var rule = await OpenRule(client, host.Services, CompanyRulePolicy.CyberInventory, CompanyRuleFixtures.Example(CompanyRulePolicy.CyberInventory) with {
+            Items = [new("MAX-AGE", "FICTIONAL yearly check", CompanyRulePolicy.VerificationMaxAge, null, null, IntervalDays: 365)], AcceptableAreas = [CompanyRulePolicy.DottedVersions] });
+        CyberActor(host.Services, actorId, CyberAll); await Token(client);
+        page = (await client.GetFromJsonAsync<CyberFleetAssetPage>("/api/v1/cyber-assets", Ct))!;
+        Assert.Equal((rule.Id, (int?)365, true), (page.InventoryRule!.Id, page.VerificationMaxAgeDays, page.DottedVersionsAllowed));
+        var stale = page.Items.Single(i => i.Asset.Id == old.Id).Asset;
+        Assert.Equal(("REVIEW_REQUIRED", new[] { CyberAssetPolicy.LastVerifiedStale }), (stale.InventoryReview, stale.InventoryGaps));
+        // The vessel list gives the same answer as the fleet list.
+        Assert.Equal([CyberAssetPolicy.LastVerifiedStale], (await Read<CyberAssetList>(client, path)).Items.Single(i => i.Id == old.Id).InventoryGaps);
+
+        await Accepted(client, path, dotted);
+        Assert.Equal("2.1.0.4", (await Read<CyberAssetList>(client, path)).Items.Single(i => i.Id == dotted.Id).Content.SoftwareVersion);
+        // Every other field keeps the network check, and the version field keeps every other check.
+        var other = new CyberAssetCommand(Guid.NewGuid(), null, Device("FICTIONAL-SW8", "2.1.0.4"));
+        Assert.Contains("network_detail_not_allowed", await Refused(client, path, other with { Content = other.Content with { Notes = "FICTIONAL uplink 2.1.0.4" } }, HttpStatusCode.UnprocessableEntity));
+        Assert.Contains("network_detail_not_allowed", await Refused(client, path, other with { Content = other.Content with { SoftwareVersion = "10.0.0.0/24" } }, HttpStatusCode.UnprocessableEntity));
+        Assert.Contains("secret_material_not_allowed", await Refused(client, path, other with { Content = other.Content with { SoftwareVersion = "2.1.0.4 password: x1" } }, HttpStatusCode.UnprocessableEntity));
+        await using var db = Db(); Assert.False(await db.CyberAssets.AnyAsync(a => a.Id == other.Id, Ct));
     }
 }

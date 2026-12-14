@@ -8,6 +8,8 @@ import * as api from './api'
 import { EntityBackLink, EntityWorkspace, failureKind, useCommandKey } from './EntityWorkspace'
 import { EnterprisePageHeader } from './EnterprisePatterns'
 import { isGuid } from './identifiers'
+import { fill } from './AnalyticsShell'
+import { rulesHref } from './CompanyRuleParts'
 import { OperationGrid, newRecordVessels, operationVesselLabel, type OperationRow } from './OperationGrid'
 import {
   connectionStates, contentOf, criticalities, deviceClasses, digitalAssetHistory, draftOf, emptyDraft, itOtClasses, listDigitalAssets, saveDigitalAsset, setDigitalAssetState, vesselEquipment,
@@ -60,6 +62,21 @@ function useFleet() {
   }, [attempt])
   const retry = useCallback(() => { setLoading(true); setAttempt(n => n + 1) }, [])
   return { data, error, loading, retry }
+}
+
+/**
+ * QA RAD-005 m1/m2: the company's approved CYBER_INVENTORY_RULE as this page applies it. Without an approved age limit the page says so: an
+ * old check day then never makes an entry review-required, and no number of days is assumed. The rule itself is entered and approved by two
+ * people on the company rules page.
+ */
+function InventoryRuleNote({ c, page, go }: { c: Copy; page: DigitalAssetPage; go: (href: string) => void }) {
+  const rule = page.inventoryRule, days = rule ? page.verificationMaxAgeDays : null
+  return <section className="vessel-registry__section" aria-labelledby="da-rule" data-testid="digital-asset-rule" data-max-age={days ?? 'none'} data-dotted={rule !== null && page.dottedVersionsAllowed}>
+    <h2 id="da-rule">{c.ruleTitle}</h2>
+    <p role="note" data-state={days === null ? 'not-configured' : 'configured'}>{days === null ? c.maxAgeNone : fill(c.maxAgeSet, { days, revision: rule!.revision })}</p>
+    <p>{rule !== null && page.dottedVersionsAllowed ? c.dottedAllowed : c.dottedRefused}</p>
+    <p><a href={rulesHref} onClick={e => { e.preventDefault(); go(rulesHref) }}>{c.openRules}</a></p>
+  </section>
 }
 
 function OfflineNote({ c }: { c: Copy }) {
@@ -127,6 +144,7 @@ function DigitalAssetList({ go }: { go: (href: string) => void }) {
   ] : []
   return <>
     {fleet.data?.coverage.includes('VesselScopeLimitExceeded') && <p role="note">{c.vesselLimit}</p>}
+    {fleet.data && <InventoryRuleNote c={c} page={fleet.data} go={go}/>}
     <OperationGrid id="digital-assets" label={c.title} language={language} rows={rows} vessels={fleet.data?.vessels ?? []} columns={columns}
       rowLabel={r => `${r.vesselCode} ${r.row.asset.content.code} ${r.row.asset.content.name}`} truncated={fleet.data?.truncated ?? false}
       onOpen={r => go(`${base}/${r.id}`)} onNew={fleet.data?.canWrite ? vessel => go(`${base}/new?vessel=${vessel}`) : null}
@@ -152,14 +170,14 @@ function NewDigitalAsset({ session, go, onDirty }: { session: api.Session | null
         {writable.map(v => <option key={v.id} value={v.id}>{operationVesselLabel(v, language)}</option>)}
       </select>
     </div>
-    {chosen && session && <DigitalAssetForm key={chosen.id} vesselId={chosen.id} record={null} csrf={session.csrfToken} equipmentReadable={fleet.data.equipmentState === 'AVAILABLE'} onDirty={onDirty}
+    {chosen && session && <DigitalAssetForm key={chosen.id} vesselId={chosen.id} record={null} csrf={session.csrfToken} equipmentReadable={fleet.data.equipmentState === 'AVAILABLE'} dotted={fleet.data.dottedVersionsAllowed} onDirty={onDirty}
       onCancel={() => { onDirty(false); go(base) }} onSaved={id => { onDirty(false); go(`${base}/${id}`) }}/>}
   </>
 }
 
 type FieldKey = keyof DigitalAssetDraft
-function DigitalAssetForm({ vesselId, record, csrf, equipmentReadable, onDirty, onCancel, onSaved }: {
-  vesselId: string; record: DigitalAssetRow | null; csrf: string; equipmentReadable: boolean; onDirty: (dirty: boolean) => void; onCancel: () => void; onSaved: (id: string) => void
+function DigitalAssetForm({ vesselId, record, csrf, equipmentReadable, dotted, onDirty, onCancel, onSaved }: {
+  vesselId: string; record: DigitalAssetRow | null; csrf: string; equipmentReadable: boolean; dotted: boolean; onDirty: (dirty: boolean) => void; onCancel: () => void; onSaved: (id: string) => void
 }) {
   const [language] = useAppLanguage(), c = copy[language], pt = usePatternText(language)
   const [draft, setDraft] = useState<DigitalAssetDraft>(record ? draftOf(record.asset.content) : emptyDraft)
@@ -222,7 +240,7 @@ function DigitalAssetForm({ vesselId, record, csrf, equipmentReadable, onDirty, 
     {field('deviceClass', c.colDeviceClass, choice('deviceClass', 'dc_', deviceClasses, c.choose))}
     {field('manufacturer', c.colMaker, text('manufacturer', 120))}
     {field('model', c.colModel, text('model', 120))}
-    {field('softwareVersion', c.colSoftware, text('softwareVersion', 80, true), c.softwareHint)}
+    {field('softwareVersion', c.colSoftware, text('softwareVersion', 80, true), dotted ? c.softwareHintDotted : c.softwareHint)}
     {field('typeApproval', c.colTypeApproval, text('typeApproval', 160, true), c.typeApprovalHint)}
     {field('connectionState', c.colConnection, choice('connectionState', 'cs_', connectionStates, c.choose))}
     {field('lastVerifiedOn', c.colLastVerified, <input id="da-lastVerifiedOn" type="date" value={draft.lastVerifiedOn} max={today} aria-invalid={!!errors.lastVerifiedOn || undefined}
@@ -276,7 +294,7 @@ function DigitalAssetRecord({ id, edit, action, session, go, onDirty }: {
   if (edit) return <>
     <EnterprisePageHeader eyebrow={c.eyebrow} title={c.editTitle} description={<span>{r.vesselCode} · {content.code} · {content.name}</span>}/>
     {back}
-    {session && canWrite && a.state === 'DECLARED' ? <DigitalAssetForm vesselId={r.vesselId} record={r} csrf={session.csrfToken} equipmentReadable={fleet.data.equipmentState === 'AVAILABLE'} onDirty={onDirty}
+    {session && canWrite && a.state === 'DECLARED' ? <DigitalAssetForm vesselId={r.vesselId} record={r} csrf={session.csrfToken} equipmentReadable={fleet.data.equipmentState === 'AVAILABLE'} dotted={fleet.data.dottedVersionsAllowed} onDirty={onDirty}
       onCancel={() => { onDirty(false); go(`${base}/${a.id}`) }} onSaved={saved => { onDirty(false); go(`${base}/${saved}`) }}/> : <p role="alert">{a.state === 'RETIRED' ? c.invalidTransition : c.forbidden}</p>}
   </>
   const stateAction = a.state === 'DECLARED' ? 'RETIRE' as const : 'RESTORE' as const
@@ -307,6 +325,7 @@ function DigitalAssetRecord({ id, edit, action, session, go, onDirty }: {
         {a.inventoryGaps.map(g => (c as Record<string, string>)['gap_' + g] ?? g).join(', ')}</StateMessage>}
       <p className="vessel-registry__hint">{c.boundary}</p>
     </section>
+    <InventoryRuleNote c={c} page={fleet.data} go={go}/>
     {showState && <section className="vessel-registry__section" aria-labelledby="da-state">
       <h2 id="da-state">{stateAction === 'RETIRE' ? c.retire : c.restore}</h2>
       <p>{stateAction === 'RETIRE' ? c.retireHint : c.restoreHint}</p>

@@ -7622,7 +7622,13 @@
       "serverDefaultNamed": "Server default ({{model}})",
       "modelUnavailable": "no longer offered by the server",
       "modelHint": "Only the models of the answer service configured on this server can be chosen. Without a choice the server default answers.",
-      "noModels": "The answer service of this server has no models to choose from. The server default is used."
+      "noModels": "The answer service of this server has no models to choose from. The server default is used.",
+      "kind_CYBER_INVENTORY_RULE": "Правило киберинвентаря",
+      "ar_VERIFICATION_MAX_AGE": "Наибольший возраст последней проверки",
+      "ar_DOTTED_SOFTWARE_VERSION": "Четырёхчастные версии ПО с точками (напр. 2.1.0.4)",
+      "inventoryAllowed": "Разрешённые случаи",
+      "maxAgeDays": "Наибольший возраст в днях",
+      "inventoryHint": "Укажите не более одного предела возраста. Без предела последняя проверка никогда не считается устаревшей. Исключение для версий с точками действует только для поля версии ПО; остальные поля сохраняют проверку сетевых адресов, а все поля — проверку секретов."
     },
     "HrRule_tsx_copy": {
       "settings": "Настройки",
@@ -12694,7 +12700,15 @@
       "you": "вы",
       "gapsTitle": "Требует проверки",
       "equipmentWithheld": "Недоступно с вашими правами.",
-      "vesselLimit": "Судов больше, чем может прочитать один список; выберите судно, чтобы сузить список."
+      "vesselLimit": "Судов больше, чем может прочитать один список; выберите судно, чтобы сузить список.",
+      "gap_lastVerifiedStale": "последняя проверка старше предела компании",
+      "ruleTitle": "Правило компании для инвентаря",
+      "openRules": "Открыть правила компании",
+      "maxAgeNone": "Предел возраста последней проверки не задан: старая дата проверки не переводит запись в «требует проверки».",
+      "maxAgeSet": "Последняя проверка может быть не старше {{days}} дн. (правило компании r{{revision}}). Более старая проверка переводит запись в «требует проверки».",
+      "dottedAllowed": "В поле версии ПО разрешены четырёхчастные версии, например 2.1.0.4.",
+      "dottedRefused": "Четырёхчастные версии, например 2.1.0.4, отклоняются как сетевые адреса (правило компании их не разрешает).",
+      "softwareHintDotted": "Как показывает устройство, напр. v4.12 build 7 или 2.1.0.4. Другие сетевые данные отклоняются."
     },
     "EmissionApplicabilityWorkspace_tsx_copy": {
       "eyebrow": "Соответствие",

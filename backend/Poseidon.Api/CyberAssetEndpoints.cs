@@ -138,9 +138,17 @@ public static class CyberAssetEndpoints
         CyberAccess.Line(c.Manufacturer, 120, false) && CyberAccess.Line(c.Model, 120, false) && CyberAccess.Line(c.SoftwareVersion, 80, false) && CyberAccess.Line(c.TypeApproval, 160, false) &&
         (c.DeviceClass == null || CyberAssetPolicy.DeviceClasses.Contains(c.DeviceClass)) && (c.ConnectionState == null || CyberAssetPolicy.ConnectionStates.Contains(c.ConnectionState));
 
-    private static CyberAssetDto Dto(CyberAsset a, CyberAssetContent c, bool equipment, string? label) => new(a.Id, a.CompanyId, a.State, a.Revision, a.Version, equipment ? c : c with { EquipmentId = null },
+    private static CyberAssetDto Dto(CyberAsset a, CyberAssetContent c, bool equipment, string? label, Inventory rule) => new(a.Id, a.CompanyId, a.State, a.Revision, a.Version, equipment ? c : c with { EquipmentId = null },
         a.VesselId == null ? "NOT_LINKED" : !equipment ? "WITHHELD" : a.EquipmentId == null ? "NOT_LINKED" : "LINKED", label, a.SavedAt,
-        CyberAssetPolicy.InventoryReview(c), CyberAssetPolicy.InventoryGaps(c));
+        CyberAssetPolicy.InventoryReview(c, rule.Policy.MaxAgeDays, rule.Today), CyberAssetPolicy.InventoryGaps(c, rule.Policy.MaxAgeDays, rule.Today));
+
+    // QA RAD-005 m1/m2: the approved CYBER_INVENTORY_RULE of the company (none: no age limit, no dotted versions) and the day the age is counted to (UTC).
+    private sealed record Inventory(CompanyRule? Approved, CyberAssetPolicy.InventoryRule Policy, DateOnly Today);
+    private static async Task<Inventory> InventoryRule(HttpContext h, PoseidonDbContext db, CancellationToken ct)
+    {
+        var approved = await CompanyRuleEndpoints.Current(db, CompanyRulePolicy.CyberInventory, ct);
+        return new(approved, CyberAssetPolicy.Rule(approved == null ? null : CompanyRuleEndpoints.Content(approved)), DateOnly.FromDateTime(Now(h).UtcDateTime));
+    }
 
     // RAD-005 / OP-01: every vessel in the reader's scope, or one with ?vesselId=. A vessel outside the scope answers like an unknown one (404);
     // company entries never appear here. Each row carries its vessel; the equipment link follows the equipment register right as in the vessel list.
@@ -157,18 +165,19 @@ public static class CyberAssetEndpoints
         var rows = await db.CyberAssets.AsNoTracking().Where(a => a.VesselId != null && ids.Contains(a.VesselId.Value)).OrderBy(a => a.State).ThenBy(a => a.Code).ThenBy(a => a.Id)
             .Take(FleetLimit + 1).ToArrayAsync(ct);
         var shown = rows.Take(FleetLimit).ToArray(); var current = await CyberAccess.Current(db, CyberAssetPolicy.Kind, shown.ToDictionary(a => a.Id, a => a.Revision), ct);
-        var readable = TechnicalScreenEndpoints.CanReadAssets(actor);
+        var readable = TechnicalScreenEndpoints.CanReadAssets(actor); var rule = await InventoryRule(h, db, ct);
         var linked = shown.Where(a => a.EquipmentId != null).Select(a => a.EquipmentId!.Value).Distinct().ToArray();
         var labels = !readable || linked.Length == 0 ? [] : (await db.Assets.AsNoTracking().Where(e => ids.Contains(e.VesselId) && linked.Contains(e.Id)).Select(e => new { e.Id, e.Code, e.Name }).ToArrayAsync(ct))
             .ToDictionary(e => e.Id, e => string.Join(" · ", new[] { e.Code, e.Name }.Where(x => !string.IsNullOrWhiteSpace(x))) is { Length: > 0 } label ? label : e.Id.ToString("N")[..8]);
         var items = shown.Select(a => {
             var vessel = reach.Named(a.VesselId!.Value);
-            return new CyberFleetAssetDto(vessel.Id, vessel.Code, vessel.Name, Dto(a, CyberAccess.Content<CyberAssetContent>(current[a.Id]), readable, a.EquipmentId is { } e && labels.TryGetValue(e, out var l) ? l : null));
+            return new CyberFleetAssetDto(vessel.Id, vessel.Code, vessel.Name, Dto(a, CyberAccess.Content<CyberAssetContent>(current[a.Id]), readable, a.EquipmentId is { } e && labels.TryGetValue(e, out var l) ? l : null, rule));
         }).ToArray();
         var vessels = OperationVesselList.Describe(reach.Scoped, v => Writes(actor, v));
         await Audit(h, ReadAction, "Success", filter);
         return Results.Ok(new CyberFleetAssetPage(items, rows.Length > shown.Length, readable ? "AVAILABLE" : "WITHHELD", vessels, reach.Coverage,
-            filter is { } f ? Writes(actor, f) : vessels.Any(v => v.CanWrite), CyberAssetPolicy.DeviceClasses, CyberAssetPolicy.ConnectionStates, CyberAssetPolicy.Criticalities));
+            filter is { } f ? Writes(actor, f) : vessels.Any(v => v.CanWrite), CyberAssetPolicy.DeviceClasses, CyberAssetPolicy.ConnectionStates, CyberAssetPolicy.Criticalities,
+            CompanyRuleEndpoints.Ref(rule.Approved), rule.Policy.MaxAgeDays, rule.Policy.DottedVersions));
     }
 
     private static async Task<IResult> List(Guid vessel, HttpContext h, PoseidonDbContext db)
@@ -179,9 +188,10 @@ public static class CyberAssetEndpoints
         var shown = rows.Take(CyberAccess.Limit).ToArray(); var current = await CyberAccess.Current(db, CyberAssetPolicy.Kind, shown.ToDictionary(a => a.Id, a => a.Revision), ct);
         var readable = TechnicalScreenEndpoints.CanReadAssets(actor);
         var equipment = !readable ? [] : await db.Assets.AsNoTracking().Where(a => a.VesselId == vessel).OrderBy(a => a.Code).ThenBy(a => a.Id).Take(500).Select(a => new { a.Id, a.Code, a.Name }).ToArrayAsync(ct);
+        var rule = await InventoryRule(h, db, ct);
         var options = equipment.Select(e => new CyberOption(e.Id, string.Join(" · ", new[] { e.Code, e.Name }.Where(x => !string.IsNullOrWhiteSpace(x))) is { Length: > 0 } label ? label : e.Id.ToString("N")[..8])).ToArray();
         await Audit(h, ReadAction, "Success", vessel);
-        return Results.Ok(new CyberAssetList(vessel, shown.Select(a => Dto(a, CyberAccess.Content<CyberAssetContent>(current[a.Id]), readable, options.FirstOrDefault(o => o.Id == a.EquipmentId)?.Label)).ToArray(),
+        return Results.Ok(new CyberAssetList(vessel, shown.Select(a => Dto(a, CyberAccess.Content<CyberAssetContent>(current[a.Id]), readable, options.FirstOrDefault(o => o.Id == a.EquipmentId)?.Label, rule)).ToArray(),
             rows.Length > shown.Length, readable ? "AVAILABLE" : "WITHHELD", options, Writes(actor, vessel)));
     }
 
@@ -192,9 +202,10 @@ public static class CyberAssetEndpoints
         var companies = await db.Companies.AsNoTracking().OrderBy(c => c.Code).Take(200).Select(c => new { c.Id, c.Code, c.Name }).ToArrayAsync(ct);
         var rows = await db.CyberAssets.AsNoTracking().Where(a => a.CompanyId != null).OrderBy(a => a.State).ThenBy(a => a.Code).Take(CyberAccess.Limit + 1).ToArrayAsync(ct);
         var shown = rows.Take(CyberAccess.Limit).ToArray(); var current = await CyberAccess.Current(db, CyberAssetPolicy.Kind, shown.ToDictionary(a => a.Id, a => a.Revision), ct);
+        var rule = await InventoryRule(h, db, ct);
         await Audit(h, ReadAction, "Success", null);
         return Results.Ok(new CyberCompanyAssetList(companies.Select(c => new CyberOption(c.Id, $"{c.Code} · {c.Name}")).ToArray(),
-            shown.Select(a => Dto(a, CyberAccess.Content<CyberAssetContent>(current[a.Id]), true, null)).ToArray(), rows.Length > shown.Length, Writes(actor, null)));
+            shown.Select(a => Dto(a, CyberAccess.Content<CyberAssetContent>(current[a.Id]), true, null, rule)).ToArray(), rows.Length > shown.Length, Writes(actor, null)));
     }
 
     private static async Task<IResult> History(Guid? vessel, Guid id, HttpContext h, PoseidonDbContext db)
@@ -219,7 +230,10 @@ public static class CyberAssetEndpoints
     private static async Task<Applied> Apply(HttpContext h, PoseidonDbContext db, TrustedActor actor, Guid? vessel, Guid? company, Guid id, uint? expected, CyberAssetContent c)
     {
         var ct = h.RequestAborted;
-        if (CyberTextPolicy.Refusal(c.Name, c.Function, c.ZoneName, c.ResponsibleRole, c.Notes, c.Manufacturer, c.Model, c.SoftwareVersion, c.TypeApproval) is { } refused) return new(await Fail(h, WriteAction, 422, refused));
+        // QA RAD-005 m1: only the software version field may hold a dotted four-part version, and only while the approved company rule allows it.
+        var rule = await InventoryRule(h, db, ct);
+        if ((CyberTextPolicy.Refusal(c.Name, c.Function, c.ZoneName, c.ResponsibleRole, c.Notes, c.Manufacturer, c.Model, c.TypeApproval) ??
+            CyberTextPolicy.VersionRefusal(c.SoftwareVersion, rule.Policy.DottedVersions)) is { } refused) return new(await Fail(h, WriteAction, 422, refused));
         // RAD-005: a check day after today (in UTC) is not a recorded fact.
         // QA RAD-005 m3: "not in the future" is judged against the latest calendar day anywhere (UTC+14), so a ship's local today is never refused.
         if (!CyberAssetPolicy.ValidInventory(c, DateOnly.FromDateTime(Now(h).UtcDateTime.AddHours(14)))) return new(await Fail(h, WriteAction, 400, "validation_failed", "lastVerifiedOn"));

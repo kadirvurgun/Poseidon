@@ -7622,7 +7622,13 @@
       "serverDefaultNamed": "Server default ({{model}})",
       "modelUnavailable": "no longer offered by the server",
       "modelHint": "Only the models of the answer service configured on this server can be chosen. Without a choice the server default answers.",
-      "noModels": "The answer service of this server has no models to choose from. The server default is used."
+      "noModels": "The answer service of this server has no models to choose from. The server default is used.",
+      "kind_CYBER_INVENTORY_RULE": "Cyber-Inventarregel",
+      "ar_VERIFICATION_MAX_AGE": "Höchstalter der letzten Prüfung",
+      "ar_DOTTED_SOFTWARE_VERSION": "Vierteilige Softwareversionen mit Punkten (z. B. 2.1.0.4)",
+      "inventoryAllowed": "Zulässige Fälle",
+      "maxAgeDays": "Höchstalter in Tagen",
+      "inventoryHint": "Geben Sie höchstens eine Altersgrenze ein. Ohne Grenze gilt eine letzte Prüfung nie als veraltet. Die Ausnahme für Versionen mit Punkten gilt nur für das Feld Softwareversion; alle anderen Felder behalten die Prüfung auf Netzwerkadressen und alle Felder die Prüfung auf Geheimnisse."
     },
     "HrRule_tsx_copy": {
       "settings": "Einstellungen",
@@ -12694,7 +12700,15 @@
       "you": "Sie",
       "gapsTitle": "Offen zur Prüfung",
       "equipmentWithheld": "Mit Ihren Berechtigungen nicht sichtbar.",
-      "vesselLimit": "Es gibt mehr Schiffe, als eine Liste lesen kann; wählen Sie ein Schiff, um die Liste einzugrenzen."
+      "vesselLimit": "Es gibt mehr Schiffe, als eine Liste lesen kann; wählen Sie ein Schiff, um die Liste einzugrenzen.",
+      "gap_lastVerifiedStale": "letzte Prüfung älter als die Unternehmensgrenze",
+      "ruleTitle": "Unternehmensregel für das Inventar",
+      "openRules": "Unternehmensregeln öffnen",
+      "maxAgeNone": "Für die letzte Prüfung ist keine Altersgrenze festgelegt: ein alter Prüftag macht einen Eintrag nicht prüfpflichtig.",
+      "maxAgeSet": "Die letzte Prüfung darf höchstens {{days}} Tage alt sein (Unternehmensregel r{{revision}}). Eine ältere Prüfung macht den Eintrag prüfpflichtig.",
+      "dottedAllowed": "Vierteilige Softwareversionen wie 2.1.0.4 sind im Feld Softwareversion erlaubt.",
+      "dottedRefused": "Vierteilige Softwareversionen wie 2.1.0.4 werden als Netzwerkadressen abgelehnt (die Unternehmensregel erlaubt sie nicht).",
+      "softwareHintDotted": "Wie vom Gerät angezeigt, z. B. v4.12 build 7 oder 2.1.0.4. Andere Netzwerkangaben werden abgelehnt."
     },
     "EmissionApplicabilityWorkspace_tsx_copy": {
       "eyebrow": "Compliance",

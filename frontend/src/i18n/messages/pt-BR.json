@@ -7622,7 +7622,13 @@
       "serverDefaultNamed": "Server default ({{model}})",
       "modelUnavailable": "no longer offered by the server",
       "modelHint": "Only the models of the answer service configured on this server can be chosen. Without a choice the server default answers.",
-      "noModels": "The answer service of this server has no models to choose from. The server default is used."
+      "noModels": "The answer service of this server has no models to choose from. The server default is used.",
+      "kind_CYBER_INVENTORY_RULE": "Regra do inventário cibernético",
+      "ar_VERIFICATION_MAX_AGE": "Idade máxima da última verificação",
+      "ar_DOTTED_SOFTWARE_VERSION": "Versões de software de quatro partes com pontos (ex. 2.1.0.4)",
+      "inventoryAllowed": "Casos permitidos",
+      "maxAgeDays": "Idade máxima em dias",
+      "inventoryHint": "Informe no máximo um limite de idade. Sem limite, uma última verificação nunca é considerada antiga. A exceção de versões com pontos vale apenas para o campo versão de software; os demais campos mantêm a verificação de endereços de rede e todos os campos a de segredos."
     },
     "HrRule_tsx_copy": {
       "settings": "Configurações",
@@ -12694,7 +12700,15 @@
       "you": "você",
       "gapsTitle": "Em aberto para revisão",
       "equipmentWithheld": "Não visível com suas permissões.",
-      "vesselLimit": "Há mais navios do que uma lista consegue ler; escolha um navio para restringir a lista."
+      "vesselLimit": "Há mais navios do que uma lista consegue ler; escolha um navio para restringir a lista.",
+      "gap_lastVerifiedStale": "última verificação mais antiga que o limite da empresa",
+      "ruleTitle": "Regra da empresa para o inventário",
+      "openRules": "Abrir regras da empresa",
+      "maxAgeNone": "Nenhum limite de idade está definido para a última verificação: um dia de verificação antigo não faz a entrada exigir revisão.",
+      "maxAgeSet": "A última verificação pode ter no máximo {{days}} dias (regra da empresa r{{revision}}). Uma verificação mais antiga faz a entrada exigir revisão.",
+      "dottedAllowed": "Versões de software de quatro partes como 2.1.0.4 são permitidas no campo versão de software.",
+      "dottedRefused": "Versões de software de quatro partes como 2.1.0.4 são recusadas como endereços de rede (a regra da empresa não as permite).",
+      "softwareHintDotted": "Como mostrado pelo dispositivo, ex. v4.12 build 7 ou 2.1.0.4. Outros detalhes de rede são recusados."
     },
     "EmissionApplicabilityWorkspace_tsx_copy": {
       "eyebrow": "Conformidade",
