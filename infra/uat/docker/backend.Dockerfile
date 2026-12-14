@@ -36,7 +36,9 @@ HEALTHCHECK --interval=15s --timeout=5s --start-period=60s --retries=4 \
   CMD bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080 && printf "GET /health/live HTTP/1.0\r\nHost: localhost\r\n\r\n" >&3 && grep -q alive <&3'
 ENTRYPOINT ["dotnet", "Poseidon.Api.dll"]
 
-FROM mcr.microsoft.com/dotnet/runtime:10.0 AS migrator
+# IDENTITY-LOCAL-01: the operator identity commands hash passwords with ASP.NET Core Identity, so the migrator needs the
+# ASP.NET Core shared framework too (the same base as the API; the layers are shared).
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS migrator
 ARG POSEIDON_VERSION=unknown
 LABEL org.opencontainers.image.source="https://github.com/kadirvurgun/Poseidon" \
       org.opencontainers.image.version="${POSEIDON_VERSION}"
