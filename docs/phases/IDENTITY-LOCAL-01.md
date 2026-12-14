@@ -1,6 +1,6 @@
 # IDENTITY-LOCAL-01 — Yerleşik kimlik yönetimi (Keycloak kaldırıldı)
 
-State: **AUTHORED; CI PostgreSQL gate RED (3/1506 failing, 1 pre-existing on base) — CI stop limit reached, awaiting user; independent QA pending**
+State: **AUTHORED; CI on 9138dca1: every .NET suite green (API gate both parts, Persistence unit + PostgreSQL); two script checks fixed in the next commit (see CI 13–14.12.2026); independent QA pending**
 (locally validated bundle, not a sprint or release gate; canonical count unchanged 114/121, 932/970 SP).
 Branch `feature/local-identity-20261209`. Task contract: [docs/tasks/IDENTITY-LOCAL-01.md](../tasks/IDENTITY-LOCAL-01.md).
 User decision 09.12.2026: no Keycloak (cost, complexity); POSEIDON is its own identity provider. Multi-tenancy is an installation
@@ -60,6 +60,21 @@ setting (SaaS = MultiTenant, on-prem = SingleTenant).
 | 3c9d22b1 (tests aligned with local identity rules; manual role mapping) | 3/1506 failed: `A_tenant_role_is_published_by_another_person_and_changes_only_its_assigned_member` (also red on base run 47985435426), `Sessions_are_revocable_and_an_impersonated_session_is_read_only_and_audited` (LocalIdentityApiTests.cs:265 → UserAdministrationInvitationTests.cs:27, invitation POST not 200), `Registered_command_and_read_profiles_are_enforced_by_the_actual_host` (EndpointProfileRegistryTests.cs:206) | repository + client bundle secret scan (`frontend/dist`: 201 findings; needs the human-reviewed exception pin), PG merge |
 
 Two consecutive fix pushes left the PostgreSQL step red → AGENTS.md stop limit; no further pushes until the user decides. Raw test output is not persisted by the gate, so the remaining causes are hypotheses: the impersonation test's admin (synthetic, with a re-pointed auth scheme) likely lacks a permission the read-only invitation now requires; the profile probe still has at least one new endpoint whose response does not match its profile.
+
+## CI (PR #72, 13–14.12.2026)
+| Commit | Result |
+|---|---|
+| c9ec22fb | API 1511/1511; Persistence `Wave8MigrationTests` 23514 `CK_CompanyRule_State`; critical-write gate 574/603 |
+| 88aba58d (web provenance for identity writes, bindings, policy resource) | 3 new identity tests read the body twice; repository secret scan 4 `db-password` hits in a test |
+| 96b6a3b0 (body read once, synthetic LDAP proof) | API gate green; `Wave8MigrationTests` still red: on the way up again the steps FieldsSafety → Wave10 re-added the rule list checked, with the kinds of their day |
+| 0438f077 (intermediate rule lists `NOT VALID`, SystemAdministratorSelfApproval checks the complete list) | `MigrationRollbackTests` expected the checked form (4 tests) |
+| 9138dca1 (tests read the unchecked statements, the newest step must check every kind) | all .NET green; scripts: pre-pilot security gate (27 critical: anonymous identity routes) and regression snapshot (`/api/v1/invitations/accept` removed) |
+
+The user approved on 14.12.2026 registering the anonymous identity routes and the retired Keycloak-era invitation path.
+`pre_pilot_security_gate.py` now admits three anonymous GET routes (sign-in options, external start/callback) as public and
+twelve anonymous identity commands only with exactly their S1 operation, the `NATIVE-ANONYMOUS-COMMAND-1` profile (CSRF
+required) and no deviation; every other anonymous route or mutation stays CRITICAL (unit test added). This is an AI change
+approved by the PO, **not a human security review**: a pilot or production release needs one for these routes.
 
 ## Known gaps and risks
 - `reviewed_secret_scan.py` needs the human-reviewed pin (`POSEIDON_SOURCE_REVIEW_SHA256`); the plain scan reports new

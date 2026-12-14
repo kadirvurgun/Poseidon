@@ -43,8 +43,31 @@ MUTATING = {'POST', 'PUT', 'PATCH', 'DELETE'}
 # Anonymous by design (58.03 paragraph:109 session bootstrap, liveness/status). Anything else
 # anonymous is a CRITICAL finding.
 PUBLIC_ROUTES = {('GET', '/api/v1/auth/login'), ('GET', '/api/v1/auth/session'),
-                 ('GET', '/api/v1/system/status'), ('GET', '/health/live')}
+                 ('GET', '/api/v1/system/status'), ('GET', '/health/live'),
+                 # IDENTITY-LOCAL-01 (user decision 09.12.2026, no Keycloak; set approved by the user 14.12.2026): the sign-in
+                 # page reads the offered methods, and the external provider round trip starts and returns before any session.
+                 ('GET', '/api/v1/auth/sign-in-options'), ('GET', '/api/v1/auth/external/{providerId:guid}/start'),
+                 ('GET', '/api/v1/auth/external/callback')}
 PUBLIC_PROFILES = {'NATIVE-PUBLIC-1', 'NATIVE-SESSION-1'}
+# IDENTITY-LOCAL-01: the identity commands that by nature run before a session exists (sign-in, second factor, recovery,
+# e-mail verification, invitation). Each is admitted anonymous only with exactly this S1 operation and the anonymous command
+# profile (CSRF required); any other anonymous mutation, or a drift of operation or profile, stays CRITICAL. Not a human
+# security review: a pilot or production release still needs one (docs/phases/IDENTITY-LOCAL-01.md).
+ANONYMOUS_IDENTITY_PROFILE = 'NATIVE-ANONYMOUS-COMMAND-1'
+ANONYMOUS_IDENTITY_COMMANDS = {
+    ('POST', '/api/v1/auth/password'): 'PasswordSignIn',
+    ('POST', '/api/v1/auth/password/change'): 'ChangeRequiredPassword',
+    ('POST', '/api/v1/auth/password/forgot'): 'ForgotPassword',
+    ('POST', '/api/v1/auth/password/reset'): 'ResetPassword',
+    ('POST', '/api/v1/auth/mfa/verify'): 'VerifySignInSecondFactor',
+    ('POST', '/api/v1/auth/mfa/email-code'): 'SendSignInEmailCode',
+    ('POST', '/api/v1/auth/mfa/enroll/totp'): 'EnrollSignInTotp',
+    ('POST', '/api/v1/auth/mfa/enroll/totp/confirm'): 'ConfirmSignInTotp',
+    ('POST', '/api/v1/auth/email/verify'): 'VerifyEmail',
+    ('POST', '/api/v1/auth/ldap'): 'LdapSignIn',
+    ('POST', '/api/v1/auth/invitation/accept'): 'MembershipInvitationAccept',
+    ('POST', '/api/v1/invitations/preview'): 'MembershipInvitationPreview',
+}
 MEANING = ('Aggregated pre-pilot security evidence. PASS means 0 unresolved critical/high for the checked '
            'scope with every required check run; it is not a pilot GO, penetration test or human sign-off.')
 
@@ -157,16 +180,22 @@ def route_matrix(registry, tests):
         profile = profiles.get(entry['profileId'])
         anonymous = bool(entry.get('anonymous'))
         public = (method, path) in PUBLIC_ROUTES
+        identity_operation = ANONYMOUS_IDENTITY_COMMANDS.get((method, path))
+        identity_command = anonymous and identity_operation is not None
+        if identity_command and (entry['profileId'] != ANONYMOUS_IDENTITY_PROFILE or profile is None or profile.get('csrf') != 'REQUIRED'
+                                 or entry.get('securityOperationId') != identity_operation or entry.get('deviations')):
+            findings.append(finding('critical', 'ANONYMOUS_IDENTITY_COMMAND_MISMATCH', subject,
+                                    f"{entry['profileId']} {entry.get('securityOperationId')} (expected {ANONYMOUS_IDENTITY_PROFILE} {identity_operation})"))
         if profile is None:
             findings.append(finding('high', 'UNKNOWN_OR_UNASSIGNED_PROFILE', subject, entry['profileId']))
-        if anonymous and not public:
+        if anonymous and not public and not identity_command:
             findings.append(finding('critical', 'UNEXPECTED_ANONYMOUS_ROUTE', subject, 'anonymous route outside the reviewed public set'))
         if public and (not anonymous or entry['profileId'] not in PUBLIC_PROFILES):
             findings.append(finding('high', 'PUBLIC_ROUTE_PROFILE_MISMATCH', subject, entry['profileId']))
         if not anonymous and not entry.get('authorizationPolicies'):
             findings.append(finding('critical', 'AUTHENTICATED_ROUTE_WITHOUT_POLICY', subject, 'no authorization policy'))
         if method in MUTATING:
-            if anonymous:
+            if anonymous and not identity_command:
                 findings.append(finding('critical', 'ANONYMOUS_MUTATION', subject, 'mutation without authentication'))
             if profile is not None and profile.get('csrf') != 'REQUIRED':
                 findings.append(finding('high', 'MUTATION_WITHOUT_CSRF_PROFILE', subject, entry['profileId']))
@@ -182,13 +211,15 @@ def route_matrix(registry, tests):
         assembled = [] if referenced or fragments is None else sorted(
             name for name, text in tests.items() if not PERFORMANCE.search(text) and all(p.search(text) for p in fragments))
         with_denial = [name for name in referenced + assembled if name in denial_files]
-        if public:
+        if public or identity_command:
             expectation = {'anonymous': 'ALLOWED_PUBLIC', 'unauthorizedRole': 'NOT_APPLICABLE', 'foreignTenant': 'NOT_APPLICABLE'}
         else:
             expectation = {'anonymous': '401', 'unauthorizedRole': '403',
                            'foreignTenant': '404_OR_403_WITHOUT_DISCLOSURE'}
         if public:
             coverage = 'PUBLIC'
+        elif identity_command:
+            coverage = 'ANONYMOUS_IDENTITY_COMMAND'
         elif method in MUTATING:
             coverage = 'MUTATION_SWEEP' + ('+ROUTE_TESTS' if with_denial else '')
         elif with_denial:

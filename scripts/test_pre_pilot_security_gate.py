@@ -146,6 +146,25 @@ class PrePilotSecurityGateTests(unittest.TestCase):
         self.assertEqual(1, code)
         self.assertTrue({'UNEXPECTED_ANONYMOUS_ROUTE', 'ANONYMOUS_MUTATION'} <= rules)
 
+    def test_anonymous_identity_commands_pass_only_with_their_exact_operation_and_profile(self):
+        profiles = {'profiles': [*PROFILES, {'profileId': 'NATIVE-ANONYMOUS-COMMAND-1', 'kind': 'SESSION_COMMAND',
+                                             'authentication': 'ANONYMOUS', 'csrf': 'REQUIRED'}]}
+        def critical(*endpoints):
+            _, findings = gate.route_matrix({**profiles, 'endpoints': list(endpoints)}, {})
+            return {(x['rule'], x['subject']) for x in findings if x['severity'] == 'critical'}
+        self.assertEqual(set(), critical(endpoint('POST', '/api/v1/auth/password', 'NATIVE-ANONYMOUS-COMMAND-1', True, (), 'PasswordSignIn'),
+                                         endpoint('GET', '/api/v1/auth/sign-in-options', 'NATIVE-SESSION-1', True, ())))
+        # Another operation, another profile or a deviation on a listed route, and any unlisted anonymous command, stay critical.
+        drift = critical(endpoint('POST', '/api/v1/auth/password', 'NATIVE-ANONYMOUS-COMMAND-1', True, (), 'ResetPassword'),
+                         endpoint('POST', '/api/v1/auth/password/reset', 'NATIVE-COMMAND-1', True, (), 'ResetPassword'),
+                         endpoint('POST', '/api/v1/auth/ldap', 'NATIVE-ANONYMOUS-COMMAND-1', True, (), 'LdapSignIn', ('CSRF_NOT_ENFORCED_BEFORE_EFFECT',)),
+                         endpoint('POST', '/api/v1/auth/other', 'NATIVE-ANONYMOUS-COMMAND-1', True, (), 'Other'))
+        self.assertTrue({('ANONYMOUS_IDENTITY_COMMAND_MISMATCH', 'POST /api/v1/auth/password'),
+                         ('ANONYMOUS_IDENTITY_COMMAND_MISMATCH', 'POST /api/v1/auth/password/reset'),
+                         ('ANONYMOUS_IDENTITY_COMMAND_MISMATCH', 'POST /api/v1/auth/ldap'),
+                         ('UNEXPECTED_ANONYMOUS_ROUTE', 'POST /api/v1/auth/other'),
+                         ('ANONYMOUS_MUTATION', 'POST /api/v1/auth/other')} <= drift)
+
     def test_mutation_without_csrf_or_s1_operation_and_unknown_profile_are_high(self):
         f = self.fixture(endpoints=[*GOOD, endpoint('PUT', '/api/v1/a', 'NATIVE-READ-1'),
                                     endpoint('POST', '/api/v1/b', 'NATIVE-COMMAND-1', operation=None),
