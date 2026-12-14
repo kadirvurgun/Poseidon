@@ -53,6 +53,12 @@ namespace Poseidon.Persistence.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            // Active and inactive equipment are records of the company; the earlier draft-only CHECK cannot hold them. Stop before anything changes.
+            migrationBuilder.Sql("""
+                DO $$ BEGIN IF EXISTS (SELECT 1 FROM technical."Assets" WHERE "Status" <> 'Draft')
+                THEN RAISE EXCEPTION 'equipment_lifecycle_rollback_refused: active or inactive equipment exists; the earlier draft-only schema cannot hold it' USING ERRCODE = '55000'; END IF; END $$;
+                """);
+
             migrationBuilder.DropCheckConstraint(
                 name: "CK_Asset_Inactive",
                 schema: "technical",

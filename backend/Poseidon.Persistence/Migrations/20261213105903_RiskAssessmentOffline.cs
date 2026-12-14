@@ -199,6 +199,12 @@ namespace Poseidon.Persistence.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            // Offline risk assessment receipts, lifecycle and lease windows are immutable attributed lineage; going back would drop them or violate the restored module CHECK. Stop before anything changes.
+            migrationBuilder.Sql("""
+                DO $$ BEGIN IF EXISTS (SELECT 1 FROM offline."RiskAssessmentOutcomes") OR EXISTS (SELECT 1 FROM offline."RiskAssessmentLifecycle") OR EXISTS (SELECT 1 FROM offline."RiskAssessmentEnrollments") OR EXISTS (SELECT 1 FROM offline."LeaseWindows" WHERE "Module" = 'RiskAssessment')
+                THEN RAISE EXCEPTION 'risk_assessment_offline_rollback_refused: offline risk assessment lineage exists; use a reviewed forward migration or a controlled restore' USING ERRCODE = '55000'; END IF; END $$;
+                """);
+
             migrationBuilder.Sql("""
                 DROP TRIGGER IF EXISTS "RiskAssessmentLifecycle_Immutable" ON offline."RiskAssessmentLifecycle";
                 DROP TRIGGER IF EXISTS "RiskAssessmentLifecycle_NoTruncate" ON offline."RiskAssessmentLifecycle";

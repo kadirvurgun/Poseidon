@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
@@ -41,8 +41,10 @@ public sealed partial class DirectoryWorkspaceTests
         using var enrolled = await Send(c, PermitOfflinePath(e.Id, "key"), new { publicKey = Convert.ToBase64String(key.ExportSubjectPublicKeyInfo()), proof });
         Assert.Equal(HttpStatusCode.OK, enrolled.StatusCode); return e;
     }
+    // The server judges a claimed capture time against its own receipt time at PostgreSQL precision (microseconds): a device claim
+    // from the same instant is pinned to that precision, else its sub-microsecond remainder is a claim from the future (InvalidTime).
     private static PermitToWorkOfflineCapture PermitCaptured(PermitToWorkOfflineContextDto e, string operation, Guid permit, DateTimeOffset at, uint version = 0, long revision = 0) =>
-        new(Guid.NewGuid(), permit, e.KeyId, e.DeviceId, e.PolicyVersion, e.PolicyDigest, e.SourceVersion, operation, version, revision, at, 180);
+        new(Guid.NewGuid(), permit, e.KeyId, e.DeviceId, e.PolicyVersion, e.PolicyDigest, e.SourceVersion, operation, version, revision, PostgresInstant(at), 180);
     // The X-Offline-Hash of a capture body: what a chained draft edit declares as PredecessorDigest (QA OFF-06 #8).
     private static string PermitDigest(PermitToWorkOfflineCapture capture) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(capture, new JsonSerializerOptions(JsonSerializerDefaults.Web)))));
@@ -152,7 +154,7 @@ public sealed partial class DirectoryWorkspaceTests
         var clock = new DailyOfflineClock(); var actor = Guid.NewGuid(); await using var host = PermitOfflineHost(clock, actor); using var c = Client(host);
         HseActor(host.Services, actor, PtwPermissions);
         var e = await EnrollPermitOffline(c);
-        var outside = PermitCaptured(e, PermitToWorkOfflineRules.Create, Guid.NewGuid(), e.ExpiresAt.AddMinutes(5)) with { PermitNo = "FICTIONAL-OFF-GAP", Content = PermitContent.Empty };
+        var outside = PermitCaptured(e, PermitToWorkOfflineRules.Create, Guid.NewGuid(), e.ServerTime.AddMinutes(-5)) with { PermitNo = "FICTIONAL-OFF-GAP", Content = PermitContent.Empty };
         await AssertCode(await DeliverPermit(c, e, outside), HttpStatusCode.Conflict, "offline_capture_outside_lease");
         // The write grant is withdrawn while the device is offline: the replay is refused, nothing is written.
         HseActor(host.Services, actor, PermitToWorkPolicy.ReadPermission);

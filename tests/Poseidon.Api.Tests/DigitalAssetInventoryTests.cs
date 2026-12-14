@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
@@ -34,8 +34,8 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal((SeedVessel.Id, SeedVessel.Code, SeedVessel.Name), (a.VesselId, a.VesselCode, a.VesselName));
         Assert.Equal((SecondVessel.Id, SecondVessel.Code, SecondVessel.Name), (b.VesselId, b.VesselCode, b.VesselName));
         // An unknown software version and check day keep the entry REVIEW_REQUIRED; a full declaration says only DECLARED_COMPLETE.
-        Assert.Equal(("REVIEW_REQUIRED", new[] { "softwareVersion", "lastVerifiedOn" }), (a.Asset.InventoryReview, a.Asset.InventoryGaps));
-        Assert.Equal(("DECLARED_COMPLETE", Array.Empty<string>()), (b.Asset.InventoryReview, b.Asset.InventoryGaps));
+        Assert.Equal("REVIEW_REQUIRED", a.Asset.InventoryReview); Assert.Equal(["softwareVersion", "lastVerifiedOn"], a.Asset.InventoryGaps);
+        Assert.Equal("DECLARED_COMPLETE", b.Asset.InventoryReview); Assert.Empty(b.Asset.InventoryGaps);
         Assert.Equal(("NETWORK_DEVICE", "CONNECTED"), (b.Asset.Content.DeviceClass, b.Asset.Content.ConnectionState));
         Assert.DoesNotContain(all.Vessels, v => v.Id == ForeignVessel.Id);
         Assert.True(all.CanWrite); Assert.Empty(all.Coverage); Assert.Equal(CyberAssetPolicy.DeviceClasses, all.DeviceClasses);
@@ -121,7 +121,7 @@ public sealed partial class DirectoryWorkspaceTests
         await Accepted(client, path, old);
         var page = (await client.GetFromJsonAsync<CyberFleetAssetPage>("/api/v1/cyber-assets", Ct))!;
         Assert.Null(page.InventoryRule); Assert.Null(page.VerificationMaxAgeDays); Assert.False(page.DottedVersionsAllowed);
-        Assert.Equal(("DECLARED_COMPLETE", Array.Empty<string>()), (page.Items.Single(i => i.Asset.Id == old.Id).Asset.InventoryReview, page.Items.Single(i => i.Asset.Id == old.Id).Asset.InventoryGaps));
+        var declared = page.Items.Single(i => i.Asset.Id == old.Id).Asset; Assert.Equal("DECLARED_COMPLETE", declared.InventoryReview); Assert.Empty(declared.InventoryGaps);
         var dotted = new CyberAssetCommand(Guid.NewGuid(), null, Device("FICTIONAL-SW7", "2.1.0.4", today));
         Assert.Contains("network_detail_not_allowed", await Refused(client, path, dotted, HttpStatusCode.UnprocessableEntity));
 
@@ -132,7 +132,7 @@ public sealed partial class DirectoryWorkspaceTests
         page = (await client.GetFromJsonAsync<CyberFleetAssetPage>("/api/v1/cyber-assets", Ct))!;
         Assert.Equal((rule.Id, (int?)365, true), (page.InventoryRule!.Id, page.VerificationMaxAgeDays, page.DottedVersionsAllowed));
         var stale = page.Items.Single(i => i.Asset.Id == old.Id).Asset;
-        Assert.Equal(("REVIEW_REQUIRED", new[] { CyberAssetPolicy.LastVerifiedStale }), (stale.InventoryReview, stale.InventoryGaps));
+        Assert.Equal("REVIEW_REQUIRED", stale.InventoryReview); Assert.Equal([CyberAssetPolicy.LastVerifiedStale], stale.InventoryGaps);
         // The vessel list gives the same answer as the fleet list.
         Assert.Equal([CyberAssetPolicy.LastVerifiedStale], (await Read<CyberAssetList>(client, path)).Items.Single(i => i.Id == old.Id).InventoryGaps);
 

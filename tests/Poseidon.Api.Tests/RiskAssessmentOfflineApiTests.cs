@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
@@ -43,7 +43,7 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal(HttpStatusCode.OK, enrolled.StatusCode); return e;
     }
     private static RiskAssessmentOfflineCapture RiskCaptured(RiskAssessmentOfflineContextDto e, string operation, Guid assessment, DateTimeOffset at, uint version = 0, long revision = 0) =>
-        new(Guid.NewGuid(), assessment, e.KeyId, e.DeviceId, e.PolicyVersion, e.PolicyDigest, e.SourceVersion, operation, version, revision, at, 180);
+        new(Guid.NewGuid(), assessment, e.KeyId, e.DeviceId, e.PolicyVersion, e.PolicyDigest, e.SourceVersion, operation, version, revision, PostgresInstant(at), 180);
     // The X-Offline-Hash of a capture body: what a chained capture declares as PredecessorDigest (QA OFF-06 #1).
     private static string RiskDigest(RiskAssessmentOfflineCapture capture) =>
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(capture, new JsonSerializerOptions(JsonSerializerDefaults.Web)))));
@@ -148,7 +148,7 @@ public sealed partial class DirectoryWorkspaceTests
         var e = await EnrollRiskOffline(c);
         var pass = RiskCaptured(e, RiskAssessmentOfflineRules.Create, Guid.NewGuid(), clock.Current) with { AssessmentNo = "FICTIONAL-RAO-PASS", Content = OfflineContent(OfflineHazard(RiskPolicy.Pass)), Links = [] };
         await AssertCode(await DeliverRisk(c, e, pass), HttpStatusCode.UnprocessableEntity, "offline_effectiveness_online");
-        var outside = RiskCaptured(e, RiskAssessmentOfflineRules.Create, Guid.NewGuid(), e.ExpiresAt.AddMinutes(5)) with { AssessmentNo = "FICTIONAL-RAO-GAP", Content = OfflineContent(), Links = [] };
+        var outside = RiskCaptured(e, RiskAssessmentOfflineRules.Create, Guid.NewGuid(), e.ServerTime.AddMinutes(-5)) with { AssessmentNo = "FICTIONAL-RAO-GAP", Content = OfflineContent(), Links = [] };
         await AssertCode(await DeliverRisk(c, e, outside), HttpStatusCode.Conflict, "offline_capture_outside_lease");
         RiskActor(host.Services, actor, "hse.risk.read");
         var create = RiskCaptured(e, RiskAssessmentOfflineRules.Create, Guid.NewGuid(), clock.Current) with { AssessmentNo = "FICTIONAL-RAO-WD", Content = OfflineContent(), Links = [] };

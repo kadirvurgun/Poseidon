@@ -57,7 +57,7 @@ public sealed partial class DirectoryWorkspaceTests
         await using var db = Db();
         db.TrainingTypes.Remove(await db.TrainingTypes.SingleAsync(t => t.Id == type.Id, Ct));
         var error = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync(Ct));
-        Assert.Equal("23503", (error.InnerException as Npgsql.PostgresException)?.SqlState);
+        Assert.Equal("23503", PostgresFailure.Provider(error)?.SqlState);
     }
 
     [Fact]

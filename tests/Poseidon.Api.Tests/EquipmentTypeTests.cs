@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using Poseidon.Api;
@@ -59,7 +59,7 @@ public sealed partial class DirectoryWorkspaceTests
 
         // Grid: search, status filter, sort, paging total; another id is 404; closed query keys and values.
         var page = (await client.GetFromJsonAsync<EquipmentTypePageDto>("/api/v1/equipment-types?q=md03-eqt&status=Active&sort=name&dir=desc&offset=0&limit=10", Ct))!;
-        Assert.Equal(([type.Id], 1), (page.Items.Select(x => x.Id).ToArray(), page.Total));
+        Assert.Equal([type.Id], page.Items.Select(x => x.Id)); Assert.Equal(1, page.Total);
         using (var missing = await client.GetAsync($"/api/v1/equipment-types/{Guid.NewGuid()}", Ct)) Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
         foreach (var refused in new[] { "?sort=tenantId", "?status=Retired", "?limit=101", "?dir=up", "?page=2", "?tenantId=x", "?q=a&q=b" })
         {
@@ -147,6 +147,14 @@ public sealed partial class DirectoryWorkspaceTests
         // A different free text without a type drops the link: the record is review required, never silently re-typed.
         var unlinked = await SavedEquipment(client, command with { BaseVersion = omitted.Version, EquipmentType = "FICTIONAL other text", EquipmentTypeId = null });
         Assert.Null(unlinked.EquipmentTypeId);
+        // Unlinked, the record no longer carries the deactivated type: choosing it again is a new choice, refused until it is reactivated.
+        using (var inactiveAgain = await Send(client, EquipmentUrl, command with { BaseVersion = unlinked.Version, EquipmentType = null, EquipmentTypeId = type.Id }))
+        {
+            Assert.Equal(HttpStatusCode.Conflict, inactiveAgain.StatusCode); Assert.Equal("equipment_type_inactive", await RegistryCode(inactiveAgain));
+        }
+        var inactiveType = (await client.GetFromJsonAsync<EquipmentTypeDto>($"/api/v1/equipment-types/{type.Id}", Ct))!;
+        using (var reactivate = await Send(client, $"equipment-types/{type.Id}/status", new { status = "Active", reason = (string?)null, expectedVersion = inactiveType.Version }))
+            Assert.Equal(HttpStatusCode.OK, reactivate.StatusCode);
         var relinked = await SavedEquipment(client, command with { BaseVersion = unlinked.Version, EquipmentType = null, EquipmentTypeId = type.Id });
         Assert.Equal(type.Id, relinked.EquipmentTypeId);
 
@@ -167,7 +175,7 @@ public sealed partial class DirectoryWorkspaceTests
         await using var db = Db();
         db.EquipmentTypes.Remove(await db.EquipmentTypes.SingleAsync(t => t.Id == type.Id, Ct));
         var error = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync(Ct));
-        Assert.Equal("23503", (error.InnerException as Npgsql.PostgresException)?.SqlState);
+        Assert.Equal("23503", PostgresFailure.Provider(error)?.SqlState);
         await using var audit = Db();
         Assert.Contains(await audit.AuditEvents.Where(a => a.ResourceId == command.Id).Select(a => a.ChangeSummary ?? "").ToArrayAsync(Ct),
             a => a.Contains("EquipmentTypeId", StringComparison.Ordinal));

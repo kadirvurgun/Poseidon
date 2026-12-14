@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
@@ -517,9 +517,10 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal(HttpStatusCode.BadRequest, (await c.GetAsync($"{path}?offset=0", Ct)).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await c.GetAsync($"{path}?tenantId={SeedVessel.TenantId}", Ct)).StatusCode);
 
-        // Without mode.cross the module reads ships only: the tug, its rows and its filter disappear as on the one-vessel read.
+        // A ship-mode reader (neither mode.tug nor mode.cross) reads ships only: the tug, its rows and its filter disappear as on the
+        // one-vessel read. (mode.tug without mode.cross is a tug-only reader who sees no ship at all, FoundationIdentity.CanSeeShip.)
         var settings = host.Services.GetRequiredService<FederationSettings>();
-        settings.Memberships[0] = settings.Memberships[0] with { Permissions = [.. settings.Memberships[0].Permissions.Where(p => p != "mode.cross")] }; await Token(c);
+        settings.Memberships[0] = settings.Memberships[0] with { Permissions = [.. settings.Memberships[0].Permissions.Where(p => p is not ("mode.cross" or "mode.tug"))] }; await Token(c);
         var ships = (await c.GetFromJsonAsync<DailyFleetPageDto>(path, Ct))!;
         Assert.Contains(ships.Items, i => i.Id == first.Id); Assert.DoesNotContain(ships.Items, i => i.Id == second.Id);
         Assert.All(ships.Fleet, v => Assert.Equal("Ship", v.Kind));
@@ -527,7 +528,7 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal(HttpStatusCode.NotFound, (await c.GetAsync(DailyPath(route, vessel: SecondVessel.Id), Ct)).StatusCode);
 
         // A reader granted one vessel sees that vessel only; without the read permission the page is 403.
-        settings.Memberships[0] = settings.Memberships[0] with { Permissions = [.. settings.Memberships[0].Permissions, "mode.cross"] };
+        settings.Memberships[0] = settings.Memberships[0] with { Permissions = [.. settings.Memberships[0].Permissions, "mode.tug", "mode.cross"] };
         OnlySeedVessel(host.Services); await Token(c);
         var narrow = (await c.GetFromJsonAsync<DailyFleetPageDto>(path, Ct))!;
         Assert.Contains(narrow.Items, i => i.Id == first.Id); Assert.All(narrow.Items, i => Assert.Equal(SeedVessel.Id, i.VesselId));

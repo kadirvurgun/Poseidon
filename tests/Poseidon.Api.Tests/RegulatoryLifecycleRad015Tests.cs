@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
@@ -98,7 +98,7 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Contains("EXACT_SOURCE_BYTES_MISSING", draft.Blockers);
         Guid first = Guid.NewGuid(), second = Guid.NewGuid();
         var principle = await Advance(c, host.Services, rule, source, draft, "IN_PRINCIPLE", first, second);
-        Assert.Equal(("IN_PRINCIPLE", new[] { "EXACT_SOURCE_BYTES_MISSING" }), (principle.State, principle.Blockers));
+        Assert.Equal("IN_PRINCIPLE", principle.State); Assert.Equal(["EXACT_SOURCE_BYTES_MISSING"], principle.Blockers);
         RegulatoryHuman(host.Services, rule.Current.Id, source.Current.Id, source.Current.Revision, first); await Token(c);
         var grant = settings.Memberships[0].RegulatoryAuthorities.Single(g => g.VesselId == null);
         using var adopt = await Send(c, $"regulatory-source-governance/{rule.Current.Id}/events", new QualificationCommand(principle.Version, rule.Current.Revision, grant.Id, "ADOPTED", null, SyntheticTransitionEvidence));

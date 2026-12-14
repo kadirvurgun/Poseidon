@@ -1,7 +1,7 @@
 ---
 key: emission-applicability
 title: Emission regulation applicability
-roles: [Regulatory Assurance, Shore Operations]
+roles: [Regulatory / Assurance, Shore Operations]
 permissions: [regulatory.draft.read, applicability.read]
 related: [applicability, regulatory-change-register, vessel-registry]
 screenshots: []

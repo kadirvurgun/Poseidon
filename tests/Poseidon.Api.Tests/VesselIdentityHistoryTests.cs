@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
@@ -82,8 +82,11 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Throws<InvalidOperationException>(() => db.SaveChanges());
         db.ChangeTracker.Clear();
         // The audit records the attribute and correction marker, never the declared values.
-        var audit = JsonSerializer.Serialize(await db.AuditEvents.Where(e => e.EntityType == "VesselIdentityEntry").ToArrayAsync(Ct));
-        Assert.Contains("\"Attribute\"", audit, StringComparison.Ordinal); Assert.Contains("Supersedes", audit, StringComparison.Ordinal);
+        // The projection is stored as JSON text in ChangeSummary; the default serializer would escape its quotes and the Turkish letters,
+        // so the rows are serialized unescaped to check both the closed fields and the absence of the declared values.
+        var audit = JsonSerializer.Serialize(await db.AuditEvents.Where(e => e.EntityType == "VesselIdentityEntry").ToArrayAsync(Ct),
+            new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+        Assert.Contains("\\\"field\\\":\\\"Attribute\\\"", audit, StringComparison.Ordinal); Assert.Contains("Supersedes", audit, StringComparison.Ordinal);
         Assert.DoesNotContain("KURGUSAL Ufuk", audit); Assert.DoesNotContain("Yazım hatası", audit);
         Assert.Contains(await db.Set<SecurityEvent>().ToArrayAsync(Ct), e => e.Action == "VesselIdentityRecord" && e.Result == "validation_failed");
     }

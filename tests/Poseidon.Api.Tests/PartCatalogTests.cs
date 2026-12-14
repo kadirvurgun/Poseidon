@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
 using Microsoft.EntityFrameworkCore;
 using Poseidon.Api;
@@ -161,6 +161,14 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal(((Guid?)null, "FICTIONAL generator", "ReviewRequired"), (part.EquipmentTypeId, part.EquipmentType, part.EquipmentTypeLinkState));
 
         // In use: a linked part or an unlinked part text that is exactly a type's code pins the type (no delete, 409).
+        // The unlinked part no longer carries the deactivated pump type, so choosing it again is a new choice: refused until reactivated.
+        using (var inactiveAgain = await Send(client, $"part-catalog/{part.Id}", Body(part, null, pump.Id), update: true))
+        {
+            Assert.Equal(HttpStatusCode.Conflict, inactiveAgain.StatusCode); Assert.Equal("equipment_type_inactive", await RegistryCode(inactiveAgain));
+        }
+        pumpNow = (await client.GetFromJsonAsync<EquipmentTypeDto>($"/api/v1/equipment-types/{pump.Id}", Ct))!;
+        using (var on = await Send(client, $"equipment-types/{pump.Id}/status", new { status = "Active", reason = (string?)null, expectedVersion = pumpNow.Version }))
+            Assert.Equal(HttpStatusCode.OK, on.StatusCode);
         using var relinked = await Send(client, $"part-catalog/{part.Id}", Body(part, null, pump.Id), update: true);
         Assert.Equal(HttpStatusCode.OK, relinked.StatusCode);
         Assert.False((await client.GetFromJsonAsync<EquipmentTypeDto>($"/api/v1/equipment-types/{pump.Id}", Ct))!.CanDelete);
@@ -181,7 +189,7 @@ public sealed partial class DirectoryWorkspaceTests
         // The database enforces the reference too.
         db.EquipmentTypes.Remove(await db.EquipmentTypes.SingleAsync(t => t.Id == pump.Id, Ct));
         var error = await Assert.ThrowsAsync<DbUpdateException>(() => db.SaveChangesAsync(Ct));
-        Assert.Equal("23503", (error.InnerException as Npgsql.PostgresException)?.SqlState);
+        Assert.Equal("23503", PostgresFailure.Provider(error)?.SqlState);
     }
 
     [Fact]

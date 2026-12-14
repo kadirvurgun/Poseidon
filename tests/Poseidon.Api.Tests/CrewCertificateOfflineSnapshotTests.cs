@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
@@ -50,8 +50,14 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.DoesNotContain(snapshot.Items, i => i.CredentialId == medical || i.CredentialId == linked);
         Assert.Equal(2, snapshot.ExcludedHealthCount);
         Assert.False(snapshot.Truncated);
-        foreach (var hidden in new[] { "FICTIONAL issuer", "FICTIONAL-MED-1", "FICTIONAL-ML5-1", "dateOfBirth", "passport", "email", "phone", "address", "issuer\"", "limitations" })
-            Assert.DoesNotContain(hidden, raw, StringComparison.OrdinalIgnoreCase);
+        // No excluded value anywhere in the response; no personal or health field in a device item. The declared
+        // ExcludedFields list names (never carries) those fields, so field names are checked in the items only.
+        foreach (var hidden in new[] { "FICTIONAL issuer", "FICTIONAL-MED-1", "FICTIONAL-ML5-1" }) Assert.DoesNotContain(hidden, raw, StringComparison.OrdinalIgnoreCase);
+        var items = JsonDocument.Parse(raw).RootElement.GetProperty("items");
+        Assert.All(items.EnumerateArray().SelectMany(i => i.EnumerateObject()), p => Assert.Contains(p.Name, CrewCertificateOfflineSnapshotPolicy.ProjectedFields));
+        foreach (var hidden in new[] { "dateOfBirth", "passport", "email", "phone", "address", "issuer\"", "limitations" })
+            Assert.DoesNotContain(hidden, items.GetRawText(), StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(CrewCertificateOfflineSnapshotPolicy.ExcludedFields, snapshot.ExcludedFields);
         await using var db = Db();
         Assert.Contains(await db.Set<SecurityEvent>().Where(e => e.Action == "CredentialOfflineSnapshotRead").Select(e => e.Result).ToArrayAsync(Ct), r => r == "Success");
     }

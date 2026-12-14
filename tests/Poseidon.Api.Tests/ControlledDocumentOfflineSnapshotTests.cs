@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using Microsoft.EntityFrameworkCore;
@@ -26,9 +26,27 @@ public sealed partial class DirectoryWorkspaceTests
         return (await response.Content.ReadFromJsonAsync<ControlledDocumentOfflineSnapshotDto>(Ct))!;
     }
 
+    // A distinct, structurally valid 1x1 RGBA PNG per shade: the secure-file policy refuses bytes after IEND, so a revision with
+    // other content needs its own complete image (uncompressed deflate block; chunk CRC-32 and zlib Adler-32 recomputed).
+    private static byte[] DistinctPng(byte shade)
+    {
+        static uint Crc(ReadOnlySpan<byte> bytes) { var crc = uint.MaxValue; foreach (var b in bytes) { crc ^= b; for (var i = 0; i < 8; i++) crc = (crc >> 1) ^ ((crc & 1) == 1 ? 0xedb88320u : 0); } return ~crc; }
+        static void Chunk(List<byte> png, string type, byte[] data)
+        {
+            var body = new List<byte>(System.Text.Encoding.ASCII.GetBytes(type)); body.AddRange(data);
+            png.AddRange([(byte)(data.Length >> 24), (byte)(data.Length >> 16), (byte)(data.Length >> 8), (byte)data.Length]); png.AddRange(body);
+            var crc = Crc(body.ToArray()); png.AddRange([(byte)(crc >> 24), (byte)(crc >> 16), (byte)(crc >> 8), (byte)crc]);
+        }
+        byte[] raw = [0, shade, 0x40, 0x80, 0xFF]; uint a = 1, b = 0; foreach (var x in raw) { a = (a + x) % 65521; b = (b + a) % 65521; } var adler = (b << 16) | a;
+        byte[] idat = [0x78, 0x01, 0x01, (byte)raw.Length, 0, (byte)~raw.Length, 0xFF, .. raw, (byte)(adler >> 24), (byte)(adler >> 16), (byte)(adler >> 8), (byte)adler];
+        var png = new List<byte> { 137, 80, 78, 71, 13, 10, 26, 10 };
+        Chunk(png, "IHDR", [0, 0, 0, 1, 0, 0, 0, 1, 8, 6, 0, 0, 0]); Chunk(png, "IDAT", idat); Chunk(png, "IEND", []);
+        return [.. png];
+    }
+
     private async Task<Guid> OfflineStage(HttpClient client, byte[] bytes)
     {
-        var staged = await StagePng(client, checksum: Convert.ToHexString(SHA256.HashData(bytes)));
+        var staged = await StagePng(client, checksum: Convert.ToHexString(SHA256.HashData(bytes)), length: bytes.Length);
         using var uploaded = await PutPng(client, staged.Id, bytes);
         Assert.Equal(HttpStatusCode.OK, uploaded.StatusCode);
         return staged.Id;
@@ -44,8 +62,8 @@ public sealed partial class DirectoryWorkspaceTests
             using var peer = new ScanPeer("stream: OK\0"); await using var host = FileHost(root, peer.Port); using var client = Client(host); await Token(client);
             var author = Guid.NewGuid(); var publisher = Guid.NewGuid();
             CdActor(host.Services, author);
-            byte[] first = Png, second = [.. Png, 0x00];
-            var file1 = await OfflineStage(client, first); var file2 = await OfflineStage(client, second); var file3 = await OfflineStage(client, [.. Png, 0x01]);
+            byte[] first = Png, second = DistinctPng(1);
+            var file1 = await OfflineStage(client, first); var file2 = await OfflineStage(client, second); var file3 = await OfflineStage(client, DistinctPng(2));
 
             // Procedure A: revision 1 published; revision 2 registered + released but NOT published (pending approval).
             var a = await CdCreate(client);

@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
@@ -23,9 +23,9 @@ public sealed partial class DirectoryWorkspaceTests
         return await client.SendAsync(message, Ct);
     }
 
-    private async Task<FleetGroupDto> CreateGroup(HttpClient client, string code, string? description = null)
+    private async Task<FleetGroupDto> CreateGroup(HttpClient client, string code, string? description = null, string? name = null)
     {
-        using var created = await Send(client, "fleet-groups", new { code, name = "FICTIONAL " + code, description });
+        using var created = await Send(client, "fleet-groups", new { code, name = name ?? "FICTIONAL " + code, description });
         Assert.Equal(HttpStatusCode.OK, created.StatusCode);
         return (await created.Content.ReadFromJsonAsync<FleetGroupDto>(Ct))!;
     }
@@ -160,8 +160,8 @@ public sealed partial class DirectoryWorkspaceTests
     public async Task Catalog_name_search_matches_Turkish_dotted_and_dotless_i()
     {
         await using var host = Host(); using var client = Client(host); await Token(client);
-        var dotted = await CreateGroup(client, "md02-ist", "FICTIONAL İstanbul hattı");
-        var dotless = await CreateGroup(client, "md02-kiz", "FICTIONAL Kızıl Irmak");
+        var dotted = await CreateGroup(client, "md02-ist", name: "FICTIONAL İstanbul hattı");
+        var dotless = await CreateGroup(client, "md02-kiz", name: "FICTIONAL Kızıl Irmak");
         async Task<Guid[]> Search(string q) => (await client.GetFromJsonAsync<FleetGroupPageDto>("/api/v1/fleet-groups?q=" + Uri.EscapeDataString(q) + "&sort=code", Ct))!.Items.Select(x => x.Id).ToArray();
         Assert.Equal([dotted.Id], await Search("istanbul"));
         Assert.Equal([dotted.Id], await Search("İSTANBUL"));

@@ -32,6 +32,12 @@ namespace Poseidon.Persistence.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            // In-principle states and recorded evidence are qualification history; the earlier schema would lose or refuse them. Stop before anything changes.
+            migrationBuilder.Sql("""
+                DO $$ BEGIN IF EXISTS (SELECT 1 FROM core."RegulatoryQualificationEvents" WHERE "State" = 'IN_PRINCIPLE' OR "EvidenceJson" IS NOT NULL)
+                THEN RAISE EXCEPTION 'regulatory_lifecycle_rollback_refused: in-principle states or recorded evidence exist; the earlier schema would lose or refuse them' USING ERRCODE = '55000'; END IF; END $$;
+                """);
+
             migrationBuilder.DropCheckConstraint(
                 name: "CK_RegulatoryQualificationEvents",
                 schema: "core",

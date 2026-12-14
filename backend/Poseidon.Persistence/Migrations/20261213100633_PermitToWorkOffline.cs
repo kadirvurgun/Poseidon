@@ -215,6 +215,12 @@ namespace Poseidon.Persistence.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            // Offline permit receipts, lifecycle and lease windows are immutable attributed lineage; going back would drop them or violate the restored module CHECK. Stop before anything changes.
+            migrationBuilder.Sql("""
+                DO $$ BEGIN IF EXISTS (SELECT 1 FROM offline."PermitToWorkOutcomes") OR EXISTS (SELECT 1 FROM offline."PermitToWorkLifecycle") OR EXISTS (SELECT 1 FROM offline."PermitToWorkEnrollments") OR EXISTS (SELECT 1 FROM offline."LeaseWindows" WHERE "Module" = 'PermitToWork')
+                THEN RAISE EXCEPTION 'permit_to_work_offline_rollback_refused: offline permit lineage exists; use a reviewed forward migration or a controlled restore' USING ERRCODE = '55000'; END IF; END $$;
+                """);
+
             migrationBuilder.Sql("""
                 DROP TRIGGER IF EXISTS "PermitToWorkLifecycle_Immutable" ON offline."PermitToWorkLifecycle";
                 DROP TRIGGER IF EXISTS "PermitToWorkLifecycle_NoTruncate" ON offline."PermitToWorkLifecycle";

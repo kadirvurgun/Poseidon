@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -71,7 +71,9 @@ public sealed partial class DirectoryWorkspaceTests
             ["vessel-types"] = await db.VesselTypes.CountAsync(t => t.Status == "Active", Ct),
             ["vessels"] = vessels,
             ["positions"] = await db.HrPositionDefinitions.CountAsync(p => p.State == "Active", Ct),
+            ["training-types"] = await db.TrainingTypes.CountAsync(t => t.Status == "Active", Ct),
             ["crew"] = await db.Persons.CountAsync(Ct),
+            ["equipment-types"] = await db.EquipmentTypes.CountAsync(t => t.Status == "Active", Ct),
             ["equipment"] = await db.Assets.CountAsync(a => a.Status != "Inactive", Ct),
             ["part-catalog"] = await db.PartCatalogItems.CountAsync(p => p.Status == "Active", Ct),
             ["ports"] = await ApprovedListEntries(db, CompanyRulePolicy.Ports, Ct),

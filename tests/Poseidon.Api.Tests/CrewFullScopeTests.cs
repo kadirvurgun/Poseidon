@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -58,7 +58,8 @@ public sealed partial class DirectoryWorkspaceTests
     {
         using var host = RosterDeclarationHost(); using var client = Client(host); await Token(client);
         var today = DateOnly.FromDateTime(DateTime.UtcNow);
-        var command = NewCrew() with { From = today, To = today.AddDays(2), DeclaredStatus = "SyntheticOnboard",
+        // RAD-004: an onboard declaration names its position (crew_assignment_position_required otherwise).
+        var command = NewCrew() with { From = today, To = today.AddDays(2), DeclaredStatus = "SyntheticOnboard", PositionId = SeedVessel.Id, PositionPolicyVersion = "synthetic-position-v1",
             AssignmentPolicyVersion = "synthetic-presence-v1", SourceObservedAt = DateTimeOffset.UtcNow.AddSeconds(-1) };
         Assert.Equal(HttpStatusCode.OK, (await Send(client, CrewUrl, command)).StatusCode);
         using var changedHost = RosterDeclarationHost(onboard: "ChangedSyntheticOnboard"); using var changed = Client(changedHost); await Token(changed);
