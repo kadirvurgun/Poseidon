@@ -452,6 +452,7 @@
     "CREW_ORGANIZATION": "Mürettebat ve organizasyon"
   },
   "pattern": {
+    "pageInfo": "Bu sayfa hakkında",
     "undo": "Geri al",
     "dismiss": "Kapat",
     "filterRemoved": "Filtre kaldırıldı: {{label}}",

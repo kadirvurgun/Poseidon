@@ -452,6 +452,7 @@
     "CREW_ORGANIZATION": "Crew and organisation"
   },
   "pattern": {
+    "pageInfo": "O tejto stránke",
     "undo": "Späť",
     "dismiss": "Zavrieť",
     "filterRemoved": "Filter odstránený: {{label}}",

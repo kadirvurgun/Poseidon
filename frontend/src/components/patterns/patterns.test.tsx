@@ -111,19 +111,13 @@ describe('DataTable', () => {
     expect(region.firstElementChild?.tagName).toBe('TABLE')
     expect(region).toHaveAttribute('tabindex', '0')
   })
-  it('switches comfortable / compact density from the view options and keeps it on this device', async () => {
-    const user = userEvent.setup()
-    const { unmount } = render(<DataTable id="t2" label="L">{table}</DataTable>)
-    const frame = document.querySelector('[data-slot="data-table"]')!
-    expect(frame).toHaveAttribute('data-density', 'comfortable')
-    // DESIGN-01: the density switch lives in the view-options popover of the toolbar.
-    await user.click(screen.getByRole('button', { name: 'Görünüm seçenekleri' }))
-    await user.click(screen.getByRole('radio', { name: 'Sıkı' }))
-    expect(frame).toHaveAttribute('data-density', 'compact')
-    expect(JSON.parse(localStorage.getItem('poseidon.view.t2')!)).toEqual({ density: 'compact' })
-    unmount()
+  it('has one fixed dense density and no row-size switch (DESIGN-02)', () => {
+    localStorage.setItem('poseidon.view.t2', JSON.stringify({ density: 'comfortable' }))
     render(<DataTable id="t2" label="L">{table}</DataTable>)
     expect(document.querySelector('[data-slot="data-table"]')).toHaveAttribute('data-density', 'compact')
+    expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument()
+    // Without extra view options there is no empty options popover either.
+    expect(screen.queryByRole('button', { name: 'Görünüm seçenekleri' })).not.toBeInTheDocument()
   })
   it('removes a filter chip and offers a local undo only when the removal is reversible', async () => {
     const user = userEvent.setup(), onRemove = vi.fn(), onRestore = vi.fn(), onRemoveOnly = vi.fn()

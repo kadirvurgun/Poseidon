@@ -452,6 +452,7 @@
     "CREW_ORGANIZATION": "Crew and organisation"
   },
   "pattern": {
+    "pageInfo": "Az oldalról",
     "undo": "Visszavonás",
     "dismiss": "Bezárás",
     "filterRemoved": "Szűrő eltávolítva: {{label}}",

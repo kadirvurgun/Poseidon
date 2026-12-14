@@ -106,17 +106,22 @@
   --radius-tile: max(0px, calc(8px + var(--radius-delta)));
   --radius-card: max(0px, calc(8px + var(--radius-delta)));
   --radius-panel: max(0px, calc(10px + var(--radius-delta)));
-  /* DESIGN-01 navigation surface: the app sidebar is a light (night: dark) panel built from the page tokens, so every
-     palette, the theme builder and dark mode keep working and the pairs reuse already contrast-checked tokens.
-     The --sidebar tokens stay the dark "ink" surface of hero cards, toasts and the offline banner. */
-  --nav: var(--card);
-  --nav-foreground: var(--foreground);
-  --nav-muted-foreground: var(--muted-foreground);
-  --nav-hover: var(--muted);
-  --nav-current: var(--accent);
-  --nav-current-foreground: var(--accent-foreground);
-  --nav-primary: var(--primary);
-  --nav-border: var(--border);
+  /* DESIGN-02 navigation surfaces (artboards .runtime/design-02): the 48 px top bar and the sidebar are the dark navy rail of
+     every palette and mode. They alias the contrast-checked --sidebar tokens (theme/shell-contrast.test.ts), so the theme
+     builder, dark mode and every palette keep working: top bar = --sidebar, sidebar a step lighter, the current page filled
+     with the accent (--primary / --primary-foreground). */
+  --nav-top: var(--sidebar);
+  --nav-top-foreground: var(--sidebar-foreground);
+  --nav-field: var(--sidebar-accent);
+  --nav: color-mix(in srgb, var(--sidebar) 75%, var(--sidebar-accent));
+  --nav-foreground: var(--sidebar-foreground);
+  --nav-muted-foreground: var(--sidebar-muted-foreground);
+  --nav-hover: var(--sidebar-accent);
+  --nav-hover-foreground: var(--sidebar-accent-foreground);
+  --nav-current: var(--primary);
+  --nav-current-foreground: var(--primary-foreground);
+  --nav-primary: var(--sidebar-primary);
+  --nav-border: var(--sidebar-border);
   --radius-pill: 999px;
   --selection-surface: color-mix(in srgb, var(--primary) 10%, var(--card));
   --selection-border: color-mix(in srgb, var(--primary) 40%, var(--border));

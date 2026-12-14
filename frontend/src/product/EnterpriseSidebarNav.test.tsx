@@ -7,9 +7,9 @@ import { menuOwner, navCollapsedStorageKey, readFavorites, readRecentPages, reme
 import { menuPaletteScreens, screenLabel } from './EnterpriseChrome'
 import { WorkspaceSearch } from './WorkspaceSearch'
 
-// UAT2 menu v2 (PO 07.12.2026) as redrawn by DESIGN-01 (14.12.2026): one sidebar of collapsible areas that can collapse to
-// icons with flyouts, favorites and recents, the location row, at most five tabs plus "More", filters, role
-// views, actions and Ctrl+K by former names. Presentation only: the items are the server-projected destinations.
+// UAT2 menu v2 (PO 07.12.2026) as redrawn by DESIGN-01 and DESIGN-02 (14.12.2026): one sidebar of collapsible areas that can
+// collapse to icons with flyouts, favorites and recents, the views of the open page listed under it, a one-line location
+// and Ctrl+K by former names. Presentation only: the items are the server-projected destinations.
 afterEach(() => { cleanup(); window.localStorage.clear() })
 beforeEach(() => window.localStorage.clear())
 const items = ['ptw-center', 'high-risk-work', 'safety-events', 'confidential-reporting', 'defects', 'work-order-center', 'job-pool', 'maintenance-history', 'user-admin', 'tug-job-board', 'noon-report']
@@ -30,18 +30,46 @@ describe('sections (data for help and the manual)', () => {
 })
 
 describe('sidebar', () => {
-  it('shows only areas with an authorized page; the area of the open page starts expanded', () => {
+  it('shows only areas with an authorized page, expanded; the foot areas and favorites open on demand', () => {
     render(<nav aria-label="Test"><EnterpriseSidebarNav {...props} /></nav>)
     const areas = screen.getByRole('list', { name: 'Work areas' })
     expect(within(areas).getAllByRole('button').filter(button => button.hasAttribute('aria-expanded')).map(button => button.getAttribute('aria-label') ?? button.textContent))
-      .toEqual(['Favorites', 'Operations area', 'Tug area', 'Safety area', 'Technical area'])
-    expect(screen.getByRole('button', { name: 'Infrastructure area' })).toBeInTheDocument()
+      .toEqual(['Operations area', 'Tug area', 'Safety area', 'Technical area', 'Favorites'])
+    expect(screen.getByRole('button', { name: 'Infrastructure area' })).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByRole('button', { name: 'Today area' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Technical area' })).toHaveAttribute('data-current', 'true')
     expect(screen.getByRole('button', { name: 'Technical area' })).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByRole('button', { name: 'Defects and actions' })).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('button', { name: 'Safety area' })).toHaveAttribute('aria-expanded', 'false')
+    // DESIGN-02: every work area is listed expanded (no hidden accordion), favorites stay folded until opened.
+    expect(screen.getByRole('button', { name: 'Safety area' })).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('button', { name: 'Favorites' })).toHaveAttribute('aria-expanded', 'false')
     expect(document.querySelector('[role="menu"], [role="menubar"], [role="tree"], [role="tablist"]')).toBeNull()
+  })
+
+  it('lists the Today pages first without an area caption (DESIGN-02 Main artboard)', () => {
+    render(<EnterpriseSidebarNav {...props} items={[{ key: 'today', href: '/app/today' }, ...items]} currentKey="today" />)
+    expect(screen.queryByRole('button', { name: 'Today area' })).not.toBeInTheDocument()
+    const today = screen.getByRole('button', { name: 'Today' })
+    expect(today).toHaveAttribute('aria-current', 'page')
+    expect(today.compareDocumentPosition(screen.getByRole('button', { name: 'Operations area' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('lists the views of the open page (former tabs, filters, role views, actions) under it as links', async () => {
+    const user = userEvent.setup(), onNavigate = vi.fn(), labelOf = (key: string) => screenLabel(key, 'en')
+    const { rerender } = render(<EnterpriseSidebarNav {...props} currentKey="maintenance-history" onNavigate={onNavigate} labelOf={labelOf} />)
+    const views = screen.getByRole('list', { name: 'Page tabs: Maintenance jobs' })
+    expect(within(views).getAllByRole('link').map(link => link.getAttribute('href'))).toEqual(['/app/job-pool', '/app/maintenance-history', '/app/work-order-center'])
+    expect(within(views).getByRole('link', { name: labelOf('maintenance-history')! })).toHaveAttribute('aria-current', 'page')
+    await user.click(within(views).getByRole('link', { name: labelOf('work-order-center')! }))
+    expect(onNavigate).toHaveBeenCalledWith('/app/work-order-center')
+    // Only the open page lists its views; a page with a single view lists none.
+    rerender(<EnterpriseSidebarNav {...props} currentKey="defects" onNavigate={onNavigate} labelOf={labelOf} />)
+    expect(screen.queryByRole('list', { name: 'Page tabs: Maintenance jobs' })).not.toBeInTheDocument()
+    const list = ['certificate-command-center', 'ism-certification', 'mlc-certification', 'renewal-workflow'].map(key => ({ key, href: '/app/' + key }))
+    rerender(<EnterpriseSidebarNav {...props} items={list} currentKey="ism-certification" onNavigate={onNavigate} labelOf={labelOf} />)
+    const certificate = document.querySelector('.app-nav__views')!
+    expect(within(certificate as HTMLElement).getByRole('link', { name: labelOf('ism-certification')! })).toHaveAttribute('aria-current', 'page')
+    expect(within(certificate as HTMLElement).getByRole('link', { name: labelOf('renewal-workflow')! })).toHaveAttribute('data-placement', 'action')
   })
 
   it('expands and collapses an area in place with its groups and pages, and navigates to the landing view of a page', async () => {
@@ -57,7 +85,9 @@ describe('sidebar', () => {
     expect(technical).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByRole('button', { name: 'Maintenance jobs' })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Safety area' }))
-    expect(screen.getByRole('button', { name: 'Safety area' })).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('button', { name: 'Safety area' })).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('button', { name: 'Events and reports' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Safety area' }))
     expect(screen.getByRole('button', { name: 'Events and reports' })).toBeInTheDocument()
   })
 
@@ -97,10 +127,10 @@ describe('sidebar', () => {
   it('moves between area buttons with the arrow keys, Home and End without navigating', async () => {
     const user = userEvent.setup(), onNavigate = vi.fn()
     render(<EnterpriseSidebarNav {...props} onNavigate={onNavigate} />)
-    screen.getByRole('button', { name: 'Favorites' }).focus()
-    await user.keyboard('{ArrowDown}'); expect(screen.getByRole('button', { name: 'Operations area' })).toHaveFocus()
+    screen.getByRole('button', { name: 'Operations area' }).focus()
+    await user.keyboard('{ArrowDown}'); expect(screen.getByRole('button', { name: 'Tug area' })).toHaveFocus()
     await user.keyboard('{End}'); expect(screen.getByRole('button', { name: 'Infrastructure area' })).toHaveFocus()
-    await user.keyboard('{Home}'); expect(screen.getByRole('button', { name: 'Favorites' })).toHaveFocus()
+    await user.keyboard('{Home}'); expect(screen.getByRole('button', { name: 'Operations area' })).toHaveFocus()
     expect(onNavigate).not.toHaveBeenCalled()
   })
 
@@ -127,44 +157,25 @@ describe('page bar', () => {
   const bar = (currentKey: string, list = items, extra: Partial<Parameters<typeof MenuPageBar>[0]> = {}) =>
     <MenuPageBar items={list} currentKey={currentKey} language="en" onNavigate={vi.fn()} labelOf={labelOf} title="Fallback" favorite={false} {...extra} />
 
-  it('shows section › group › page and the authorized tabs of the page as links', async () => {
+  it('shows section › group › page (and the open view) in one line with the favorite star, never a tab bar', async () => {
     const user = userEvent.setup(), onNavigate = vi.fn(), onToggleFavorite = vi.fn()
     render(bar('maintenance-history', items, { onNavigate, onToggleFavorite }))
     const location = screen.getByRole('navigation', { name: 'Location' })
-    expect(within(location).getAllByRole('listitem').map(item => item.textContent)).toEqual(['Technical', 'Maintenance', 'Maintenance jobs'])
-    const tabs = screen.getByRole('navigation', { name: 'Page tabs: Maintenance jobs' })
-    expect(within(tabs).getAllByRole('link').map(link => link.getAttribute('href'))).toEqual(['/app/job-pool', '/app/maintenance-history', '/app/work-order-center'])
-    expect(within(tabs).getByRole('link', { name: labelOf('maintenance-history')! })).toHaveAttribute('aria-current', 'page')
-    await user.click(within(tabs).getByRole('link', { name: labelOf('work-order-center')! }))
-    expect(onNavigate).toHaveBeenCalledWith('/app/work-order-center')
+    expect(within(location).getAllByRole('listitem').map(item => item.textContent)).toEqual(['Technical', 'Maintenance', 'Maintenance jobs', labelOf('maintenance-history')])
+    // DESIGN-02: the views of the page are sidebar entries; the location row holds no tabs, filters or actions.
+    expect(screen.queryByRole('navigation', { name: 'Page tabs: Maintenance jobs' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'More' })).not.toBeInTheDocument()
+    await user.click(within(location).getByRole('link', { name: 'Maintenance jobs' }))
+    expect(onNavigate).toHaveBeenCalledWith('/app/job-pool')
     await user.click(screen.getByRole('button', { name: 'Add to favorites: Maintenance jobs' }))
     expect(onToggleFavorite).toHaveBeenCalledWith('maintenance-jobs')
   })
 
-  it('keeps at most five tabs in the bar and the rest under More, with the open tab always visible', async () => {
-    const user = userEvent.setup()
-    const keys = ['regulatory-library', 'compliance-workspace', 'regulatory-control', 'unified-regulatory', 'regulatory-coverage-matrix', 'sources', 'regulatory-corpus']
-    render(bar('regulatory-corpus', keys.map(key => ({ key, href: '/app/' + key }))))
-    const tabs = screen.getByRole('navigation', { name: 'Page tabs: Regulation centre' })
-    const more = within(tabs).getByRole('button', { name: 'More' })
-    expect(more).toHaveAttribute('aria-expanded', 'false')
-    const inline = [...tabs.querySelectorAll(':scope > ul > li > a')].map(link => link.getAttribute('data-navigation-key'))
-    expect(inline).toEqual(['regulatory-library', 'compliance-workspace', 'regulatory-control', 'unified-regulatory', 'regulatory-corpus'])
-    await user.click(more)
-    expect(more).toHaveAttribute('aria-expanded', 'true')
-    expect([...document.getElementById(more.getAttribute('aria-controls')!)!.querySelectorAll('a')].map(link => link.getAttribute('data-navigation-key'))).toEqual(['regulatory-coverage-matrix', 'sources'])
-    await user.keyboard('{Escape}')
-    expect(more).toHaveAttribute('aria-expanded', 'false')
-  })
-
-  it('shows filters, role views and actions of the page as their own links', () => {
-    const list = ['certificate-command-center', 'ism-certification', 'mlc-certification', 'renewal-workflow', 'today', 'master-dashboard', 'command-center'].map(key => ({ key, href: '/app/' + key }))
-    const { rerender } = render(bar('ism-certification', list))
-    expect(within(screen.getByRole('group', { name: 'Filter' })).getByRole('link', { name: labelOf('ism-certification')! })).toHaveAttribute('aria-current', 'page')
-    expect(within(screen.getByRole('group', { name: 'Actions' })).getByRole('link', { name: labelOf('renewal-workflow')! })).toHaveAttribute('href', '/app/renewal-workflow')
-    rerender(bar('master-dashboard', list))
-    expect(within(screen.getByRole('navigation', { name: 'Location' })).getAllByRole('listitem').map(item => item.textContent)).toEqual(['Today', 'Today'])
-    expect(within(screen.getByRole('group', { name: 'Role view' })).getByRole('link', { name: labelOf('master-dashboard')! })).toHaveAttribute('aria-current', 'page')
+  it('names a role view of Today as the open view', () => {
+    const list = ['today', 'master-dashboard', 'command-center'].map(key => ({ key, href: '/app/' + key }))
+    render(bar('master-dashboard', list))
+    expect(within(screen.getByRole('navigation', { name: 'Location' })).getAllByRole('listitem').map(item => item.textContent)).toEqual(['Today', 'Today', labelOf('master-dashboard')])
+    expect(screen.queryByRole('group', { name: 'Role view' })).not.toBeInTheDocument()
   })
 
   it('falls back to POSEIDON › title for a page outside the menu or one the caller cannot open', () => {
@@ -176,7 +187,7 @@ describe('page bar', () => {
 
   it('uses the Turkish names', () => {
     render(<MenuPageBar items={items} currentKey="high-risk-work" language="tr" onNavigate={vi.fn()} labelOf={key => screenLabel(key, 'tr')} title="x" favorite={false} />)
-    expect(within(screen.getByRole('navigation', { name: 'Konum' })).getAllByRole('listitem').map(item => item.textContent)).toEqual(['Emniyet', 'İş izni ve risk', 'İş izinleri'])
+    expect(within(screen.getByRole('navigation', { name: 'Konum' })).getAllByRole('listitem').map(item => item.textContent)).toEqual(['Emniyet', 'İş izni ve risk', 'İş izinleri', screenLabel('high-risk-work', 'tr')])
   })
 })
 

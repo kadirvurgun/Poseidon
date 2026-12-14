@@ -183,7 +183,8 @@ describe('EntityGrid', () => {
     await user.click(screen.getByRole('button', { name: 'Görünüm seçenekleri' }))
     await user.click(screen.getByRole('checkbox', { name: 'Tür' }))
     expect(screen.queryByRole('columnheader', { name: /Tür/ })).not.toBeInTheDocument()
-    expect(screen.getByRole('radio', { name: 'Sıkı' })).toBeInTheDocument()
+    // DESIGN-02: the view options hold the columns only; there is no row-density switch.
+    expect(screen.queryByRole('radio', { name: 'Sıkı' })).not.toBeInTheDocument()
   })
 
   it('selects all rows of the page from the header checkbox', async () => {

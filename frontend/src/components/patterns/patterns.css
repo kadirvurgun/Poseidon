@@ -303,3 +303,24 @@
 /* Grid cells stay on one line (the frame scrolls sideways inside the page); the selection and kebab columns stay narrow. */
 :where(.product-shell, .enterprise-shell) main .entity-grid__table > tbody > tr > td { white-space: nowrap; }
 :where(.product-shell, .enterprise-shell) main .entity-grid__table :is(th, td):is(.entity-grid__check, .entity-grid__row-actions) { min-inline-size: 0; inline-size: 44px; }
+
+/* ---- DESIGN-02 (14.12.2026, PO: "rahat/sıkı yok, tek yoğun ERP yoğunluğu"; List.dc.html) --------------------------------
+   One white panel: the toolbar row (search, filter chips, view, columns, commands) on top, the dense table with a sticky
+   34 px header and 36 px rows of 13 px text, the footer/pager below. One fixed density; no row-size switch. Tokens only. */
+.data-table { gap: 0; }
+.data-table__frame { display: flex; flex-direction: column; overflow: visible; border-radius: var(--radius-card); }
+.data-table__toolbar { gap: 8px; min-block-size: 0; padding: 8px 10px; border-block-end: 1px solid var(--border); }
+.data-table__toolbar:not(:has(> :not(.data-table__toolbar-spacer))) { display: none; }
+.data-table__toolbar :is(input:not([type="checkbox"]):not([type="radio"]), select) { min-block-size: 30px; block-size: 30px; padding-block: 0; font-size: 13px; }
+.data-table__toolbar [data-slot="button"] { --button-height: 30px; min-height: 30px; font-size: 12px; }
+.data-table > .data-table__frame > .data-table-bulk { margin: 8px 10px; }
+.data-table__scroll { border-radius: 0 0 var(--radius-card) var(--radius-card); }
+.data-table__scroll > table { font-size: 13px; }
+.data-table__frame > [role="region"] > table > thead th { block-size: 34px; padding: 0 12px; background: color-mix(in srgb, var(--muted) 55%, var(--card)); border-block-end: 1px solid var(--border); font-size: 12px; font-weight: 600; color: var(--muted-foreground); white-space: nowrap; }
+.data-table__scroll > table > thead th:first-child, .data-table__scroll > table > tbody > tr > td:first-child { padding-inline-start: 12px; }
+.data-table__scroll > table > tbody > tr, .data-table[data-density] .data-table__scroll > table > tbody > tr { block-size: 36px; }
+.data-table__scroll > table > tbody > tr > td, .data-table[data-density] .data-table__scroll > table > tbody > tr > td { padding: 4px 12px; font-size: 13px; line-height: 1.35; border-block-start: 1px solid color-mix(in srgb, var(--border) 60%, var(--card)); }
+.data-table__footer { display: flex; align-items: center; gap: 12px; padding: 8px 12px; font-size: 12px; }
+.data-table [data-slot="badge"] { padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: 500; }
+.filter-chip { min-block-size: 30px; padding: 0 2px 0 10px; border: 1px solid var(--primary); border-radius: 15px; font-size: 12px; font-weight: 500; }
+.data-table__options .pattern-popover__trigger { min-height: 30px; height: 30px; }

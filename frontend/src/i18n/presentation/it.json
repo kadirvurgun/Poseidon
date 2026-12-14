@@ -452,6 +452,7 @@
     "CREW_ORGANIZATION": "Crew and organisation"
   },
   "pattern": {
+    "pageInfo": "Informazioni su questa pagina",
     "undo": "Annulla",
     "dismiss": "Chiudi",
     "filterRemoved": "Filtro rimosso: {{label}}",

@@ -42,7 +42,8 @@ it('DEV-022 selects the first genuine role and replaces the primary sidebar when
   await user.click(crew)
   expect(props.onNavigate).toHaveBeenCalledWith(`/app/crew-roster/${vessel}`, expect.any(Function))
   await user.selectOptions(lens, engineer)
-  await user.click(await within(nav).findByRole('button', { name: 'Technical area' }))
+  // DESIGN-02: work areas are listed expanded.
+  expect(await within(nav).findByRole('button', { name: 'Technical area' })).toHaveAttribute('aria-expanded', 'true')
   expect(within(nav).getByRole('button', { name: 'Maintenance jobs' })).toBeVisible()
   expect(within(nav).queryByRole('button', { name: 'People area' })).not.toBeInTheDocument()
   expect(props.onNavigate).toHaveBeenCalledTimes(1)

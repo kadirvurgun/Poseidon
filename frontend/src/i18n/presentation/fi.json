@@ -452,6 +452,7 @@
     "CREW_ORGANIZATION": "Crew and organisation"
   },
   "pattern": {
+    "pageInfo": "Tietoa tästä sivusta",
     "undo": "Kumoa",
     "dismiss": "Sulje",
     "filterRemoved": "Suodatin poistettu: {{label}}",

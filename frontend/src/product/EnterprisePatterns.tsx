@@ -1,12 +1,20 @@
-import type { ComponentProps, ReactNode } from 'react'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { useId, type ComponentProps, type ReactNode } from 'react'
+import { ChevronLeft, ChevronRight, Info } from 'lucide-react'
 import { Button } from '../components/ui/button'
+import { Popover } from '../components/patterns/Popover'
+import { usePatternText } from '../components/patterns/text'
 import './enterprise-patterns.css'
 
 // DESIGN-01 (14.12.2026): the page header is the title, one short description line and the page actions on the right.
 // `eyebrow` is kept for API compatibility but no longer rendered (the location row of the top bar already names the area).
+// DESIGN-02 (PO 14.12.2026, "başlık alanı en fazla 3 satır"): one title row: the title, then the actions on the same row.
+// There is no eyebrow and no description paragraph: a description stays available to assistive technology (it describes
+// the heading) and behind the (i) "About this page" button next to the title.
 export function EnterprisePageHeader({ title, description, actions, actionsLabel }: { title: ReactNode; eyebrow?: ReactNode; description?: ReactNode; actions?: ReactNode; actionsLabel?: string }) {
-  return <div className="enterprise-page-heading enterprise-page-header"><div className="enterprise-heading-copy"><h1>{title}</h1>{description && <p>{description}</p>}</div>{actions && <div className="enterprise-heading-actions" role={actionsLabel ? 'group' : undefined} aria-label={actionsLabel}>{actions}</div>}</div>
+  const id = useId(), t = usePatternText()
+  return <div className="enterprise-page-heading enterprise-page-header"><div className="enterprise-heading-copy"><h1 aria-describedby={description ? id : undefined}>{title}</h1>
+    {description && <><span id={id} className="sr-only">{description}</span><Popover className="page-header-help" align="start" label={t('pageInfo')} trigger={<Info aria-hidden="true"/>}><p>{description}</p></Popover></>}</div>
+    {actions && <div className="enterprise-heading-actions" role={actionsLabel ? 'group' : undefined} aria-label={actionsLabel}>{actions}</div>}</div>
 }
 
 export function EnterpriseSectionHeader({ title, description, actions, headingId }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; headingId?: string }) {

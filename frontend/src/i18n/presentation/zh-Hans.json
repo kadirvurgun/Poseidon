@@ -452,6 +452,7 @@
     "CREW_ORGANIZATION": "Crew and organisation"
   },
   "pattern": {
+    "pageInfo": "关于此页面",
     "undo": "撤销",
     "dismiss": "关闭",
     "filterRemoved": "已移除筛选：{{label}}",

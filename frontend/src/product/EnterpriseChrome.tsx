@@ -493,7 +493,7 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
         return () => window.removeEventListener('keydown', key);
     }, [navigation.canSearch, navigation.epoch, session, onDrawerChange]);
     const path = window.location.pathname;
-    const currentKey = path === '/app' || path === '/app/' ? (session?.canReadCompanies ? 'companies' : 'fleet') : path.startsWith('/app/tug-job-detail') ? 'tug-job-board' : menuItems
+    const currentKey = path === '/app' || path === '/app/' ? 'today' : path.startsWith('/app/tug-job-detail') ? 'tug-job-board' : menuItems
         .find(item => { const target = item.href.split('?')[0]; return path === target || path.startsWith(target + '/'); })?.key
         ?? screenMenuKey(/^\/app\/([a-z0-9-]+)/.exec(path)?.[1] ?? '') ?? undefined;
     const authorizedKey = currentKey && menuItems.some(item => item.key === currentKey) ? currentKey : undefined;
@@ -511,22 +511,22 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
     const openSearch = navigation.canSearch && session ? () => { setDrawer(false); setSearchOwner({ owner: session }); } : undefined;
     const v2 = v2Copy[language];
     const helpTrigger = <Button ref={helpButton} variant="ghost" size="icon-sm" className="help-trigger" aria-label={helpCopy[language].open} aria-keyshortcuts="Shift+?" aria-haspopup="dialog" aria-expanded={helpOpen} onClick={() => setHelpOpen(true)}><CircleHelp aria-hidden="true"/></Button>;
+    const brand = <a className="enterprise-brand app-topbar__brand" href="/app" onClick={event => { event.preventDefault(); move('/app'); }}><span className="enterprise-brand-mark"><PoseidonMark/></span><span className="app-topbar__brand-text">POSEIDON{' '}<small>{presentationLabel(language, 'maritimeOperations')}</small></span>{branding?.configured && <span className="enterprise-tenant-mark" title={branding.displayName ?? undefined} data-palette={branding.palette}>{branding.shortName}</span>}</a>;
+    // DESIGN-02 (PO 14.12.2026): one 48 px top bar over the full width (brand · search · scope · notices · help · user menu),
+    // the sidebar beneath it holds ALL navigation (pages and the views of the open page), and a single breadcrumb line opens
+    // the content. There is no page-tab bar any more.
     return <>
     <a className="skip-link" href={`#${mainId}`}>{localizedText(en, "pairs.m_c5380d7bc08b74cb")}</a>
     <header ref={header} className="product-header enterprise-topbar app-topbar" inert={drawer}>
       <div className="app-topbar__row">
       <Button ref={menuButton} variant="ghost" size="icon" className="workspace-menu" aria-expanded={drawer} aria-controls="workspace-navigation" aria-label={localizedText(en, "pairs.m_489a9d5d52c1f266")} onClick={() => setDrawer(!drawer)}><Menu /></Button>
-      {vessel && <Button variant="ghost" size="icon-sm" className="menu-v2-back" asChild><a href={`/app/fleet/${vessel}`} aria-label={localizedText(en, "pairs.m_09d51047be4de855")} onClick={event => { event.preventDefault(); move(`/app/fleet/${vessel}`); }}><ArrowLeft aria-hidden="true"/></a></Button>}
-      <div className="app-topbar__location">
-        <MenuPageBar part="location" items={menuItems} currentKey={currentKey} language={language} onNavigate={href => move(href)} labelOf={labelOf} title={title}
-          favorite={!!currentPage && favorites.includes(currentPage)} onToggleFavorite={owner ? page => setFavoriteState({ owner, pages: toggleFavorite(owner, page) }) : undefined}/>
-      </div>
+      {brand}
       {navigation.canSearch && <Button variant="outline" className="enterprise-search-trigger" aria-keyshortcuts="Control+K Meta+K" aria-label={localizedText(en, "pairs.m_a959c1a640f4b9b6")} title={v2.search} onClick={() => { if (session)
-        setSearchOwner({ owner: session }); }}><Search /><span>{localizedText(en, "pairs.m_a959c1a640f4b9b6")}</span><kbd aria-hidden="true" data-shortcut="⌘ / Ctrl K" /></Button>}
+        setSearchOwner({ owner: session }); }}><Search /><span>{localizedText(en, "pairs.m_a959c1a640f4b9b6")}</span><kbd aria-hidden="true" data-shortcut="Ctrl K" /></Button>}
+      <span className="app-topbar__spacer" aria-hidden="true"/>
       <div className="enterprise-topbar-actions">
+        {vessel && <Button variant="ghost" size="icon-sm" className="menu-v2-back" asChild><a href={`/app/fleet/${vessel}`} aria-label={localizedText(en, "pairs.m_09d51047be4de855")} onClick={event => { event.preventDefault(); move(`/app/fleet/${vessel}`); }}><ArrowLeft aria-hidden="true"/></a></Button>}
         <WorkspaceContextBar session={session} vessel={vessel} language={language} onNavigate={move} onVesselKind={reportKind}/>
-        {/* The role view (menu lens) replaces the sidebar, so it stays a top-bar control that remains open while the sidebar is used. */}
-        <details className="enterprise-role-settings menu-v2-role"><summary>{localizedText(en, "pairs.m_10b48db6980a8159")}</summary><WorkspaceRoleNavigation session={session} vessel={vessel} language={language} onNavigate={move} embedded primary scopeEpoch={navigation.epoch} onProjection={projectLens} allowAll={allowAll} choiceOwner={owner}/></details>
         {copilot && <Button variant="ghost" size="icon-sm" title={v2.copilot} className="menu-v2-copilot" asChild><a href={copilot.href} onClick={event => { event.preventDefault(); move(copilot.href); }}><Sparkles aria-hidden="true"/><span className="sr-only">{v2.copilot}</span></a></Button>}
         <NoticeBell session={session} language={language} onNavigate={href => move(href)}/>
         {helpTrigger}
@@ -534,16 +534,19 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
         {session?.authenticated ? <UserMenu session={session} language={language} onNavigate={href => move(href)} helpHref={session.canRead ? '/app/help' : undefined} guardSignOut={guardSignOut}/> : <AppearanceControls language={language} />}
       </div>
       </div>
-      <div className="menu-v2-page-bar">
-        <MenuPageBar part="views" items={menuItems} currentKey={currentKey} language={language} onNavigate={href => move(href)} labelOf={labelOf} title={title} favorite={false}/>
-      </div>
     </header>
+    <div className="app-location">
+      <MenuPageBar items={menuItems} currentKey={currentKey} language={language} onNavigate={href => move(href)} labelOf={labelOf} title={title}
+        favorite={!!currentPage && favorites.includes(currentPage)} onToggleFavorite={owner ? page => setFavoriteState({ owner, pages: toggleFavorite(owner, page) }) : undefined}/>
+    </div>
     {drawer && <button type="button" className="enterprise-nav-overlay" aria-label={localizedText(en, "pairs.m_7cf3ab76311a388d")} onClick={() => setDrawer(false)}/>}
     <nav id="workspace-navigation" className={`product-nav enterprise-sidebar ${drawer ? 'is-open' : ''}`} aria-label="POSEIDON" role={drawer ? 'dialog' : undefined} aria-modal={drawer ? true : undefined}>
-      <div className="enterprise-brand-row"><a className="enterprise-brand" href="/app" onClick={event => { event.preventDefault(); move('/app'); }}><span className="enterprise-brand-mark"><PoseidonMark/></span><span>POSEIDON{' '}<small>{presentationLabel(language, 'maritimeOperations')}</small></span>{branding?.configured && <span className="enterprise-tenant-mark" title={branding.displayName ?? undefined} data-palette={branding.palette}>{branding.shortName}</span>}</a>{drawer && <Button variant="ghost" size="icon" aria-label={localizedText(en, "pairs.m_99627faa6a096fa8")} onClick={() => setDrawer(false)}><X /></Button>}</div>
+      {drawer && <div className="enterprise-brand-row">{brand}<Button variant="ghost" size="icon" aria-label={localizedText(en, "pairs.m_99627faa6a096fa8")} onClick={() => setDrawer(false)}><X /></Button></div>}
       <div className="enterprise-nav-scroll">
         <EnterpriseSidebarNav key={`${session?.tenantId}:${session?.actorId}:${vessel}`} items={menuItems} currentKey={currentKey} language={language} onNavigate={href => move(href)}
-          vesselKind={vesselKind} favorites={favorites} owner={owner} onSearch={openSearch} badges={badges}
+          vesselKind={vesselKind} favorites={favorites} owner={owner} onSearch={openSearch} badges={badges} labelOf={labelOf}
+          // The role view (menu lens) chooses which menu the sidebar shows, so it sits at the top of the sidebar.
+          panelStart={<details className="enterprise-role-settings menu-v2-role"><summary>{localizedText(en, "pairs.m_10b48db6980a8159")}</summary><WorkspaceRoleNavigation session={session} vessel={vessel} language={language} onNavigate={move} embedded primary scopeEpoch={navigation.epoch} onProjection={projectLens} allowAll={allowAll} choiceOwner={owner}/></details>}
           // HELP-CENTER-01: the help center is not a server navigation destination; it grants nothing and lists only granted pages' guides; shown to a signed-in reader.
           railEnd={session?.authenticated && session.canRead ? <a className="enterprise-rail-item enterprise-help-center-link" href="/app/help" aria-current={/^\/app\/help\/?$/.test(path) ? 'page' : undefined} onClick={event => { event.preventDefault(); move('/app/help'); }}><BookOpen aria-hidden="true"/><span className="enterprise-rail-label">{helpCenterCopy[language].title}</span></a> : undefined}
           panelEnd={<>

@@ -96,8 +96,9 @@ it('supports mobile menu focus containment, Escape dismissal and focus restorati
   expect(document.body.style.overflow).toBe('hidden')
   const brand = within(dialog).getByRole('link', { name: /^POSEIDON\b/ })
   expect(brand).toHaveFocus()
-  // UAT2 menu v2: the role view selector is in the top bar (inert while the drawer is open), never in the drawer loop.
-  expect(within(dialog).queryByText('Work view', { selector: 'summary' })).not.toBeInTheDocument()
+  // DESIGN-02: the role view (menu lens) chooses the sidebar menu, so it sits at the top of the sidebar (and the drawer);
+  // while folded its actions are not in the focus loop.
+  expect(within(dialog).getByText('Work view', { selector: 'summary' })).toBeInTheDocument()
   const hiddenAction = screen.getByText('Hidden work-view action').closest('button')!
   brand.focus()
   // HELP-CENTER-01: the help center link is the drawer's last stop, after the granted destinations.
@@ -127,7 +128,7 @@ it.each([
     <div className="product-shell enterprise-shell"><EnterpriseChrome {...props} language={language} /><main id="test-main" /></div></>)
   const trigger = await screen.findByRole('button', { name: label })
   expect(within(trigger).getByText(label)).not.toBeVisible()
-  expect(trigger.querySelector('kbd[data-shortcut="⌘ / Ctrl K"]')).not.toBeVisible()
+  expect(trigger.querySelector('kbd[data-shortcut="Ctrl K"]')).not.toBeVisible()
   expect(trigger).toHaveAccessibleName(label)
   await user.click(trigger)
   expect(screen.getByRole('dialog', { name: 'Workspace search' })).toBeVisible()

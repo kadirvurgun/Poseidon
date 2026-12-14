@@ -452,6 +452,7 @@
     "CREW_ORGANIZATION": "Crew and organisation"
   },
   "pattern": {
+    "pageInfo": "Об этой странице",
     "undo": "Отменить",
     "dismiss": "Закрыть",
     "filterRemoved": "Фильтр удалён: {{label}}",

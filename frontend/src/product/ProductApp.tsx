@@ -139,6 +139,9 @@ export function ProductApp() {
                 setRegulatory(Array.isArray(value?.destinations) && value.destinations.some(d => d.key === 'sources' && d.href === '/app/sources'));
                 setRegulatoryWrite(value.canWriteRegulatory === true);
                 setAuditAllowed(Array.isArray(value?.destinations) && value.destinations.some(d => d.key === 'audit' && d.href === '/app/audit'));
+                // DESIGN-02: /app opens Bugün; only a caller without the Bugün destination falls back to the fleet list.
+                if (window.location.pathname === '/app' && Array.isArray(value?.destinations) && !value.destinations.some(d => d.key === 'today'))
+                    move({ tab: 'fleet', selected: null, profile: false }, true);
             }
         }).catch(() => { if (active) {
             setRegulatory(false);
@@ -146,7 +149,7 @@ export function ProductApp() {
             setAuditAllowed(false);
         } });
         return () => { active = false; c.abort(); clearTimeout(timer); };
-    }, [canRead, route.invalid, identityAttempt]);
+    }, [canRead, route.invalid, identityAttempt, move]);
     useEffect(() => {
         const update = () => setOffline(!navigator.onLine);
         window.addEventListener('online', update);
@@ -201,8 +204,6 @@ export function ProductApp() {
             // Any other (or no) authenticated tenant/actor removes every other owner's record.
             purgeQualificationRecovery(data.authenticated && data.tenantId && data.actorId ? `${data.tenantId.toLowerCase()}/${data.actorId.toLowerCase()}` : null);
             setIdentity({ state: 'ok', data });
-            if (window.location.pathname === '/app' && data.canRead && !data.canReadCompanies)
-                move({ tab: 'fleet', selected: null, profile: false }, true);
         } }).catch(error => { if (active)
             setIdentity({ state: 'error', status: errorStatus(error) }); });
         return () => { active = false; clearTimeout(timeout); controller.abort(); };
@@ -249,7 +250,7 @@ export function ProductApp() {
             guard(() => { committed?.(); closeEditor(); navigateTo(href); });
             return;
         }
-        const next = href === '/app' && !user?.canReadCompanies ? { tab: 'fleet' as const, selected: null, profile: false } : readLocation(href);
+        const next = readLocation(href);
         if (next.invalid || (next.tab === 'companies' && !user?.canReadCompanies))
             return;
         guard(() => { committed?.(); closeEditor(); move(next); setDrawer(false); setDetail({ state: 'loading' }); setRecords({ state: 'loading' }); setOffset(0); setSearch(''); setSearchInput(''); setAttempt(v => v + 1); document.getElementById('product-main')?.focus(); });
