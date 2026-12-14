@@ -1,9 +1,9 @@
 import { ApiError, request } from './api'
 
 // SET-01 (docs/analysis/product-ux-gap-20261211.md §1.5, §2.1 Altyapı "İlk kurulum"): which master data the tenant still lacks,
-// in the setup order company → fleet groups → vessel types → vessels → positions → training types → crew → equipment → part catalog → company
+// in the setup order company → fleet groups → vessel types → vessels → positions → training types → crew → equipment types → equipment → part catalog → company
 // lists → users. Closed contract: a step the caller may not read is NOT_READABLE with no count; it is never shown as missing or 0.
-export const setupStepKeys = ['company', 'fleet-groups', 'vessel-types', 'vessels', 'positions', 'training-types', 'crew', 'equipment', 'part-catalog',
+export const setupStepKeys = ['company', 'fleet-groups', 'vessel-types', 'vessels', 'positions', 'training-types', 'crew', 'equipment-types', 'equipment', 'part-catalog',
   'ports', 'suppliers', 'ptw-work-types', 'required-certificates', 'users'] as const
 export type SetupStepKey = (typeof setupStepKeys)[number]
 export type SetupStepState = 'COMPLETE' | 'MISSING' | 'NOT_READABLE'
@@ -12,7 +12,7 @@ export type SetupChecklist = Readonly<{ asOf: string; steps: readonly SetupStep[
 
 /** The navigation destination that holds each step's own list (its page re-checks access on the server). */
 export const setupStepDestination: Readonly<Record<SetupStepKey, string>> = Object.freeze({
-  company: 'companies', 'fleet-groups': 'fleet-groups', 'vessel-types': 'vessel-types', vessels: 'vessel-registry', positions: 'position-definitions', 'training-types': 'training-types',
+  company: 'companies', 'fleet-groups': 'fleet-groups', 'vessel-types': 'vessel-types', vessels: 'vessel-registry', positions: 'position-definitions', 'training-types': 'training-types', 'equipment-types': 'equipment-types',
   crew: 'people-workspace', equipment: 'technical-workspace', 'part-catalog': 'part-catalog', ports: 'ports', suppliers: 'suppliers', 'ptw-work-types': 'ptw-work-types',
   'required-certificates': 'required-certificates', users: 'user-admin',
 })

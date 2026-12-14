@@ -14,7 +14,7 @@ namespace Poseidon.Api.Tests;
 // AUTHORED; execution DEFERRED when Docker/PostgreSQL is unavailable.
 public sealed partial class DirectoryWorkspaceTests
 {
-    private static readonly string[] SetupKeys = ["company", "fleet-groups", "vessel-types", "vessels", "positions", "training-types", "crew", "equipment", "part-catalog",
+    private static readonly string[] SetupKeys = ["company", "fleet-groups", "vessel-types", "vessels", "positions", "training-types", "crew", "equipment-types", "equipment", "part-catalog",
         "ports", "suppliers", "ptw-work-types", "required-certificates", "users"];
 
     private async Task<JsonElement> SetupChecklist(HttpClient client)
@@ -22,7 +22,7 @@ public sealed partial class DirectoryWorkspaceTests
         using var response = await client.GetAsync("/api/v1/setup-checklist", Ct);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var root = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Ct)).RootElement.Clone();
-        // Closed shape: exactly these members, steps exactly the 14 keys in setup order.
+        // Closed shape: exactly these members, steps exactly the 15 keys in setup order.
         Assert.Equal(["contractVersion", "asOf", "steps"], root.EnumerateObject().Select(p => p.Name));
         Assert.Equal("setup-checklist.v2", root.GetProperty("contractVersion").GetString());
         Assert.Equal(TimeSpan.Zero, root.GetProperty("asOf").GetDateTimeOffset().Offset);
@@ -103,7 +103,7 @@ public sealed partial class DirectoryWorkspaceTests
             Assert.Equal("NOT_READABLE", SetupStep(root, key).GetProperty("state").GetString());
             Assert.Null(SetupCount(root, key));
         }
-        foreach (var key in new[] { "company", "fleet-groups", "vessel-types", "vessels", "training-types", "part-catalog" })
+        foreach (var key in new[] { "company", "fleet-groups", "vessel-types", "vessels", "training-types", "equipment-types", "part-catalog" })
             Assert.NotEqual("NOT_READABLE", SetupStep(root, key).GetProperty("state").GetString());
     }
 
