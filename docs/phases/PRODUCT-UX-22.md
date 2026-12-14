@@ -58,7 +58,7 @@ Blocker yok, 1 major, 6 minor.
 | vitest (DigitalAssets, CompanyRules, CyberRecordsPanel, PartCatalog, EquipmentType, TechnicalWorkspace, EmissionApplicability, SetupChecklist, menü, code-label, i18n, help) | ilk koşu 19 zaman aşımı (HelpPanel, yük); ikinci koşu hatasız, HelpPanel tek başına 16/16 |
 | PG (yeni RAD-005 ayar testi, parça kataloğu 2 test, Wave8/DemoFixture) | AUTHORED, **DEFERRED** |
 
-## Bağımsız QA — kiracı ayarları (14.12 07:10, alt-ajan, salt okuma)
+## Bağımsız QA — kiracı ayarları (14.12 06:20, alt-ajan, salt okuma)
 1 major, 3 minor. Doğrulanan: yalnız onaylı kural etkili, eşik yoksa gün uydurulmaz, sınır günü doğru, eski migration değişikliği uygulanmış DB'de etkisiz ve rollback/up güvenli.
 - **Major düzeltildi.** Noktalı sürüm istisnası port, ikinci adres, "host/mask", ters eğik çizgi ön eki ve Unicode rakamları kabul ediyordu. Artık yalnız bütün değer `[v|V|r|R]a.b.c.d` (+ en fazla bir build/rev eki, yalnız ASCII rakam) ise izinli; aksi halde tam denetim. 8 yeni test vakası; yardım metni düzeltildi. Domain 2844/2844, API Integration dışı 832/832, vitest DigitalAssets + help-coverage 1011/1011.
 - Açık minor: eskime hesabı UTC (batı saat dilimlerinde bir gün erken tetiklenebilir); decoder kuralın APPROVED durumunu ve 1830 üst sınırını ayrıca kontrol etmiyor (sunucu yalnız onaylıyı döndürür); kural kaldırılınca noktalı sürümlü eski kayıt düzenlemede 422 alır ve UI kural bağlamını açıklamaz; SYSADMIN-02 öz onayı açıksa "başka kişi onaylar" yardım ifadesi tam doğru değil.
