@@ -11,7 +11,7 @@ export const simulationFixture = () => {
     'vessel.buildDate': 2, 'vessel.contractForConstructionDate': 2, 'vessel.classSociety': 0, 'vessel.tradingArea': 0, 'vessel.operatingArea': 0,
     'operation.jobType': 0, 'operation.profile': 0, 'operation.serviceContext': 0, 'cargo.packagedDangerousGoods': 3, 'cargo.type': 0,
     'equipment.towingWinchFitted': 3, 'class.rulePack.IACS_M79': 3, 'regulatory.ismApplicable': 3, 'regulatory.msmdVerified': 3,
-    'crew.requiredRoleEligible': 3, 'evidence.sourceVerified': 3, 'source.lifecycle': 0,
+    'crew.requiredRoleEligible': 3, 'evidence.sourceVerified': 3, 'source.lifecycle': 0, 'voyage.euPortCall': 3,
   }
   const facts = Object.fromEntries(Object.entries(fields).map(([field, type]) => [field, { type, knowledge: 'Unknown', value: null as unknown, provenance: 'AdapterUnavailable', revision: 'controlled-input-catalog-v1', observedAt: null, freshUntil: null, authoritativeEmpty: false }]))
   return { id: '10000000-0000-4000-8000-000000000002', vesselId: ruleFixture().current.id, savedAt: '2026-11-02T00:00:00Z', asOf: '2026-11-02T00:00:00Z',

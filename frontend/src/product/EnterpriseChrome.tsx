@@ -94,6 +94,8 @@ const labels: Record<string, {
     'requirement-master': { tr: sourceText("tr", "pairs.m_7c1d2e9a4b6f3006"), en: sourceText("en", "pairs.m_7c1d2e9a4b6f3006"), icon: ShieldCheck, group: 'assurance' },
     'regulatory-trace': { tr: sourceText("tr", "pairs.m_7c1d2e9a4b6f3007"), en: sourceText("en", "pairs.m_7c1d2e9a4b6f3007"), icon: ShieldCheck, group: 'assurance' },
     'applicability': { tr: sourceText("tr", "pairs.m_7c1d2e9a4b6f3008"), en: sourceText("en", "pairs.m_7c1d2e9a4b6f3008"), icon: ShieldCheck, group: 'assurance' },
+    // RAD-012: emission regulation applicability (candidate regimes on the shared engine).
+    'emission-applicability': { tr: sourceText("tr", "pairs.m_e1a5000000000001"), en: sourceText("en", "pairs.m_e1a5000000000001"), icon: ShieldCheck, group: 'assurance' },
     'regulatory-source-governance': { tr: sourceText("tr", "pairs.m_7c1d2e9a4b6f3009"), en: sourceText("en", "pairs.m_7c1d2e9a4b6f3009"), icon: ShieldCheck, group: 'assurance' },
     'ism-requirements': { tr: sourceText("tr", "pairs.m_7c1d2e9a4b6f300a"), en: sourceText("en", "pairs.m_7c1d2e9a4b6f300a"), icon: BookOpen, group: 'assurance' },
     'ism-atomic': { tr: sourceText("tr", "pairs.m_7c1d2e9a4b6f300b"), en: sourceText("en", "pairs.m_7c1d2e9a4b6f300b"), icon: BookOpen, group: 'assurance' },

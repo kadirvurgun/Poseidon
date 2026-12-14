@@ -102,6 +102,8 @@ const pageRows: [id: string, section: MenuSectionKey, group: string | null, labe
   ['requirements-controls', 'compliance', 'regulation', 'pairs.m_a2e000200000002b', null, 'compliance'], // Gereksinimler ve kontroller
   ['applicability-page', 'compliance', 'regulation', 'pairs.m_a2e000200000002c', null, 'compliance'], // Uygulanabilirlik
   ['regulatory-changes', 'compliance', 'regulation', 'pairs.m_a2e000200000002d', null, 'compliance'], // Mevzuat değişiklikleri
+  // RAD-012: emission regulation applicability (vessel x regime grid; ships and tugs).
+  ['emission-applicability-page', 'compliance', 'regulation', 'pairs.m_e1a5000000000001', null, 'compliance'], // Emisyon uygulanabilirliği
   ['audit-evidence', 'compliance', 'audit', 'pairs.m_a2e000200000002e', null, 'everyone'], // Denetim ve kanıt
   ['controlled-documents', 'compliance', 'audit', 'pairs.m_a2e000200000002f', null, 'everyone'], // Kontrollü dokümanlar
   ['cyber', 'compliance', 'audit', 'pairs.m_a2e0002000000030', null, 'everyone'], // Siber güvenlik
@@ -357,6 +359,8 @@ const extraRows: [key: string, page: string, placement: MenuPlacement][] = [
   ['vessel-registry', 'vessels-tugs', 'page'], ['fleet-groups', 'fleet-groups-page', 'page'], ['vessel-types', 'vessel-types-page', 'page'], ['part-catalog', 'part-catalog-page', 'page'], ['training-types', 'training-types-page', 'page'], ['equipment-types', 'equipment-types-page', 'page'], ['setup-checklist', 'setup-checklist-page', 'page'],
   // OFF-09: offline policies (customer setting) are a tab of the system definitions page (Altyapı).
   ['offline-policy-settings', 'system-definitions', 'tab'],
+  // RAD-012: emission regulation applicability.
+  ['emission-applicability', 'emission-applicability-page', 'page'],
   ['ports', 'ports-page', 'page'], ['suppliers', 'suppliers-page', 'page'], ['ptw-work-types', 'ptw-work-types-page', 'page'], ['required-certificates', 'required-certificates-page', 'page'],
   ['identity-admin', 'companies-users', 'tab'], ['platform-admin', 'companies-users', 'tab'], ['account', 'companies-users', 'tab'],
 ]
