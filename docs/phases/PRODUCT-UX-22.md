@@ -62,3 +62,7 @@ Blocker yok, 1 major, 6 minor.
 1 major, 3 minor. Doğrulanan: yalnız onaylı kural etkili, eşik yoksa gün uydurulmaz, sınır günü doğru, eski migration değişikliği uygulanmış DB'de etkisiz ve rollback/up güvenli.
 - **Major düzeltildi.** Noktalı sürüm istisnası port, ikinci adres, "host/mask", ters eğik çizgi ön eki ve Unicode rakamları kabul ediyordu. Artık yalnız bütün değer `[v|V|r|R]a.b.c.d` (+ en fazla bir build/rev eki, yalnız ASCII rakam) ise izinli; aksi halde tam denetim. 8 yeni test vakası; yardım metni düzeltildi. Domain 2844/2844, API Integration dışı 832/832, vitest DigitalAssets + help-coverage 1011/1011.
 - Açık minor: eskime hesabı UTC (batı saat dilimlerinde bir gün erken tetiklenebilir); decoder kuralın APPROVED durumunu ve 1830 üst sınırını ayrıca kontrol etmiyor (sunucu yalnız onaylıyı döndürür); kural kaldırılınca noktalı sürümlü eski kayıt düzenlemede 422 alır ve UI kural bağlamını açıklamaz; SYSADMIN-02 öz onayı açıksa "başka kişi onaylar" yardım ifadesi tam doğru değil.
+
+## 14.12 07:50 eki
+- Decoder (2403e3b0): sayfa yalnız `APPROVED` envanter kuralını ve 1–1830 gün eşiğini kabul eder (sunucu `CompanyRulePolicy.MaxIntervalDays`); vitest `DigitalAssetsWorkspace` 12/12.
+- KARAR (UTC eskime): eşik günü UTC tarihine göre hesaplanmaya devam eder. Batı saat dilimlerinde uyarı en fazla bir gün erken çıkar; bu emniyetli yöndür (geç değil). Değiştirilmedi.

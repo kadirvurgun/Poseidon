@@ -47,3 +47,6 @@ Blocker yok, 1 major, 8 minor.
 - Web: parça formunda `EquipmentTypeSelect`, grid'de "İnceleme gerekli" rozeti; 17 dil, TR/EN yardım.
 - Alt-ajan doğrulaması: build 0/0, pending yok, Domain 2820/2820, Persistence 357/357, API 828/828 (Integration dışı), script testleri 50 OK, tsc 0, vitest 14 dosya 1187/1187 (iki koşu). PG 2 test DEFERRED.
 - Bağımsız QA (14.12 06:20): blocker/major yok. Açık minor: backfill her DbMigrator koşusunda id'siz yazılmış yeni metinleri de bağlar (pasif tipe de; ekipmandaki kabul edilen tasarımla aynı — "metinden yeni bağ kurulmaz" yalnız API için geçerli); parça kaydında bağ çözümü işlem dışında (pasife alma yarışı, kabul edilen yarış sınıfı); Down migration'ı 200→120 daraltması uzun tip adlı veriyle 22001 verebilir. TechnicalEndpoints refactor'ı davranış eşdeğer bulundu.
+
+## 14.12 07:50 eki
+- Down daraltması düzeltildi (2403e3b0): `20261214023736_PartCatalogEquipmentType` geri dönüşte `EquipmentType` sütununu 120'ye daraltmaz; 121–200 karakterlik ad 22001 vermez. Persistence Release build 0 hata. PG geri-ileri testi DEFERRED (Docker yok).
