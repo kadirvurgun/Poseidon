@@ -213,4 +213,68 @@ public sealed class CyberRecordPolicyTests
         Assert.True(RequirementCoverage.Same(" FICTIONAL a", "fictional A ")); Assert.False(RequirementCoverage.Same(null, null)); Assert.False(RequirementCoverage.Same(" ", " "));
         Assert.True(RequirementCoverage.Applies("ALL_VESSELS", true)); Assert.True(RequirementCoverage.Applies("TUGS", true)); Assert.False(RequirementCoverage.Applies("TUGS", false)); Assert.False(RequirementCoverage.Applies(null, false));
     }
+
+    // RAD-005 (docs/requirements/po-rad-20261210.md L43-L46): the digital infrastructure fields of a declared system.
+    private static CyberAssetContent Device(string? deviceClass = "NETWORK_DEVICE", string? itOt = "IT", string criticality = "HIGH", string? software = "v4.12 build 7", string? connection = "CONNECTED",
+        DateOnly? checkedOn = null) => new("FICTIONAL-SW1", "FICTIONAL switch", null, itOt, criticality, null, null, null, null, deviceClass, "FICTIONAL maker", "FICTIONAL model", software, null, connection, checkedOn ?? new DateOnly(2026, 12, 1));
+
+    [Fact]
+    [Trait("Requirement", "RAD-005")]
+    public void A_fully_declared_entry_is_declared_complete_and_never_more()
+    {
+        Assert.Equal(CyberAssetPolicy.DeclaredComplete, CyberAssetPolicy.InventoryReview(Device()));
+        Assert.Empty(CyberAssetPolicy.InventoryGaps(Device()));
+        // The vocabulary has no word that would claim a secure, compliant or ready system.
+        Assert.DoesNotContain(CyberAssetPolicy.Reviews, r => r.Contains("READY") || r.Contains("COMPLIANT") || r.Contains("SECURE") || r.Contains("VERIFIED"));
+    }
+
+    [Theory]
+    [Trait("Requirement", "RAD-005")]
+    [InlineData("deviceClass")]
+    [InlineData("itOt")]
+    [InlineData("criticality")]
+    [InlineData("softwareVersion")]
+    [InlineData("connectionState")]
+    [InlineData("lastVerifiedOn")]
+    public void Each_unknown_field_keeps_the_entry_review_required(string field)
+    {
+        var c = Device();
+        c = field switch {
+            "deviceClass" => c with { DeviceClass = null }, "itOt" => c with { ItOt = null }, "criticality" => c with { Criticality = CyberAssetPolicy.Unknown },
+            "softwareVersion" => c with { SoftwareVersion = " " }, "connectionState" => c with { ConnectionState = null }, _ => c with { LastVerifiedOn = null } };
+        Assert.Equal(CyberAssetPolicy.ReviewRequired, CyberAssetPolicy.InventoryReview(c));
+        Assert.Equal([field], CyberAssetPolicy.InventoryGaps(c));
+    }
+
+    [Fact]
+    [Trait("Requirement", "RAD-005")]
+    public void An_entry_saved_before_the_inventory_fields_reads_them_as_unknown()
+    {
+        var old = System.Text.Json.JsonSerializer.Deserialize<CyberAssetContent>("""{"code":"FICTIONAL-OLD","name":"FICTIONAL","function":null,"itOt":"OT","criticality":"LOW","zoneName":null,"responsibleRole":null,"equipmentId":null,"notes":null}""",
+            new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))!;
+        Assert.Equal((null, null, null, (DateOnly?)null), (old.DeviceClass, old.SoftwareVersion, old.ConnectionState, old.LastVerifiedOn));
+        Assert.Equal(["deviceClass", "softwareVersion", "connectionState", "lastVerifiedOn"], CyberAssetPolicy.InventoryGaps(old));
+    }
+
+    [Fact]
+    [Trait("Requirement", "RAD-005")]
+    public void Choices_are_closed_and_a_check_day_is_not_in_the_future()
+    {
+        var today = new DateOnly(2026, 12, 14);
+        Assert.True(CyberAssetPolicy.ValidInventory(Device(), today));
+        Assert.True(CyberAssetPolicy.ValidInventory(Device(deviceClass: null, connection: null) with { LastVerifiedOn = null }, today));
+        Assert.True(CyberAssetPolicy.ValidInventory(Device(checkedOn: today), today));
+        Assert.False(CyberAssetPolicy.ValidInventory(Device(checkedOn: today.AddDays(1)), today));
+        Assert.False(CyberAssetPolicy.ValidInventory(Device(checkedOn: new DateOnly(1980, 1, 1)), today));
+        Assert.False(CyberAssetPolicy.ValidInventory(Device(deviceClass: "ROUTER"), today));
+        Assert.False(CyberAssetPolicy.ValidInventory(Device(connection: "UNKNOWN"), today));
+        Assert.Equal(CyberAssetPolicy.DeviceClasses.Length, CyberAssetPolicy.DeviceClasses.Distinct().Count());
+    }
+
+    [Theory]
+    [Trait("Requirement", "RAD-005")]
+    [InlineData("v4.12 build 7", null)]
+    [InlineData("R2.1.0", null)]
+    [InlineData("10.0.0.1", CyberTextPolicy.Network)]
+    public void A_software_version_that_reads_as_a_network_address_is_refused(string version, string? code) => Assert.Equal(code, CyberTextPolicy.Refusal(version));
 }

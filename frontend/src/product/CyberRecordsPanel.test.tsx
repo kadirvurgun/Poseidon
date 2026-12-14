@@ -9,8 +9,10 @@ import { CyberRecordsPanel, cyberSections } from './CyberRecordsPanel'
 const ship = '11111111-1111-4111-8111-111111111111', actor = '22222222-2222-4222-8222-222222222222', record = '33333333-3333-4333-8333-333333333333', system = '44444444-4444-4444-8444-444444444444', proof = '55555555-5555-4555-8555-555555555555', rule = '66666666-6666-4666-8666-666666666666'
 const at = '2026-12-04T08:00:00+00:00'
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
-const assetContent = { code: 'FICTIONAL-NAV', name: 'FICTIONAL navigation', function: null, itOt: 'OT', criticality: 'UNKNOWN', zoneName: null, responsibleRole: null, equipmentId: null, notes: null }
-const asset = (patch: object = {}) => ({ id: system, companyId: null, state: 'DECLARED', revision: 1, version: 4, content: assetContent, equipmentState: 'WITHHELD', equipmentLabel: null, savedAt: at, ...patch })
+const assetContent = { code: 'FICTIONAL-NAV', name: 'FICTIONAL navigation', function: null, itOt: 'OT', criticality: 'UNKNOWN', zoneName: null, responsibleRole: null, equipmentId: null, notes: null,
+  deviceClass: 'NAVIGATION', manufacturer: 'FICTIONAL maker', model: null, softwareVersion: null, typeApproval: null, connectionState: null, lastVerifiedOn: null }
+const asset = (patch: object = {}) => ({ id: system, companyId: null, state: 'DECLARED', revision: 1, version: 4, content: assetContent, equipmentState: 'WITHHELD', equipmentLabel: null, savedAt: at,
+  inventoryReview: 'REVIEW_REQUIRED', inventoryGaps: ['criticality', 'softwareVersion', 'connectionState', 'lastVerifiedOn'], ...patch })
 const assets = (patch: object = {}) => ({ vesselId: ship, items: [asset()], truncated: false, equipmentState: 'WITHHELD', equipment: [], canWrite: true, ...patch })
 const systems = [{ id: system, code: 'FICTIONAL-NAV', name: 'FICTIONAL navigation', itOt: 'OT', state: 'DECLARED' }]
 const controlContent = { code: 'FICTIONAL-C1', title: 'FICTIONAL update control', scope: 'FICTIONAL scope', responsibleRole: null, procedureRef: null, backupRequired: 'UNKNOWN', threatCategory: 'MALWARE', threatStatement: null, likelihood: 'UNKNOWN', exposure: 'UNKNOWN',
@@ -77,6 +79,16 @@ it('sends a new vessel system and names the refusal of a secret without showing 
   await waitFor(() => expect(within(form).getByRole('button', { name: 'Save', hidden: true })).toHaveProperty('disabled', false)); fireEvent.submit(form)
   expect(await screen.findByText(/The text contains a password, a key or another secret/)).toBeTruthy()
   expect(sent[0]).toMatchObject({ path: base + 'cyber-assets', body: { expectedVersion: null, content: { code: 'FICTIONAL-A', itOt: null, criticality: 'UNKNOWN', equipmentId: null } } }); expect(sent[0].body).not.toHaveProperty('companyId')
+})
+
+// RAD-005: the panel form edits the CYP-004 fields only; the digital inventory fields of the same system are sent back unchanged.
+it('keeps the digital inventory fields of a system when the panel edits it', async () => {
+  replies[base + 'cyber-assets'] = assets(); replies[`${base}cyber-assets/${system}`] = { id: system, history: [], historyTruncated: false }
+  render(<CyberRecordsPanel onNavigate={() => undefined} sections={['cyber_assets']} vessel={ship} language="en"/>)
+  fireEvent.click(await screen.findByRole('button', { name: /FICTIONAL-NAV/ })); const form = screen.getByRole('form', { name: 'Edit', hidden: true })
+  type(form, /^Name/, 'FICTIONAL navigation renamed')
+  await waitFor(() => expect(within(form).getByRole('button', { name: 'Save', hidden: true })).toHaveProperty('disabled', false)); fireEvent.submit(form)
+  await waitFor(() => expect(sent[0]).toMatchObject({ path: base + 'cyber-assets', body: { expectedVersion: 4, content: { name: 'FICTIONAL navigation renamed', deviceClass: 'NAVIGATION', manufacturer: 'FICTIONAL maker', softwareVersion: null } } }))
 })
 
 it('keeps the company inventory on its own address', async () => {

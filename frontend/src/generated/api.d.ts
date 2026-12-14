@@ -1596,6 +1596,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cyber-assets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CyberFleetAssetList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/equipment-hierarchy": {
         parameters: {
             query?: never;
@@ -20904,6 +20920,14 @@ export interface components {
             /** Format: uuid */
             equipmentId: null | string;
             notes: null | string;
+            deviceClass?: null | string;
+            manufacturer?: null | string;
+            model?: null | string;
+            softwareVersion?: null | string;
+            typeApproval?: null | string;
+            connectionState?: null | string;
+            /** Format: date */
+            lastVerifiedOn?: null | string;
         };
         CyberAssetDto: {
             /** Format: uuid */
@@ -20920,6 +20944,8 @@ export interface components {
             equipmentLabel: null | string;
             /** Format: date-time */
             savedAt: string;
+            inventoryReview: string;
+            inventoryGaps: string[];
         };
         CyberAssetHistory: {
             /** Format: uuid */
@@ -21132,6 +21158,24 @@ export interface components {
             title: null | string;
             verification: string;
             current: boolean;
+        };
+        CyberFleetAssetDto: {
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            asset: components["schemas"]["CyberAssetDto"];
+        };
+        CyberFleetAssetPage: {
+            items: components["schemas"]["CyberFleetAssetDto"][];
+            truncated: boolean;
+            equipmentState: string;
+            vessels: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+            canWrite: boolean;
+            deviceClasses: string[];
+            connectionStates: string[];
+            criticalities: string[];
         };
         CyberIncidentCommand: {
             /** Format: uuid */
@@ -45137,6 +45181,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CrewAssignmentSuitabilityView"];
+                };
+            };
+        };
+    };
+    CyberFleetAssetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CyberFleetAssetPage"];
                 };
             };
         };

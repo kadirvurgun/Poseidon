@@ -20,10 +20,12 @@ export const operationVesselLabel = (v: Pick<OperationVessel, 'code' | 'name' | 
   `${v.code} · ${v.name}${v.status === 'Retired' ? ` (${copy[language].retired})` : ''}`
 export type OperationRow = Readonly<{ id: string; vesselId: string; vesselCode: string; vesselName: string }>
 
-export function OperationGrid<T extends OperationRow>({ id, label, language, rows, vessels, columns, rowLabel, truncated, onOpen, onNew, emptyText, loading, error, onRetry, allowRetiredForNew = false }: {
+export function OperationGrid<T extends OperationRow>({ id, label, language, rows, vessels, columns, rowLabel, truncated, onOpen, onNew, emptyText, loading, error, onRetry, allowRetiredForNew = false, extraCommands = [] }: {
   id: string; label: string; language: Locale; rows: readonly T[]; vessels: readonly OperationVessel[]; columns: readonly GridColumn<T>[]; rowLabel: (row: T) => string
   truncated: boolean; onOpen: (row: T) => void; onNew: ((vesselId: string) => void) | null; emptyText?: string; loading?: boolean; error?: string | null; onRetry?: () => void
   allowRetiredForNew?: boolean
+  /** Record commands after New and View (edit, retire …); each decides its own enabled state. */
+  extraCommands?: readonly GridCommand<T>[]
 }) {
   const c = copy[language], pt = usePatternText(language)
   const [query, setQuery] = useGridQueryState()
@@ -39,6 +41,7 @@ export function OperationGrid<T extends OperationRow>({ id, label, language, row
     ...(onNew ? [{ key: 'new', kind: 'new' as const, disabledReason: () => writable.length === 0 ? c.noWritable : null,
       run: () => { if (writable.length === 1) onNew(writable[0].id); else setChoosing(true) } }] : []),
     { key: 'view', kind: 'view', run: picked => onOpen(picked[0]) },
+    ...extraCommands,
   ]
   return <>
     {choosing && onNew && <div className="entity-grid__confirm" role="dialog" aria-label={c.newFor}>

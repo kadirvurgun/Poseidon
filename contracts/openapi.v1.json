@@ -6602,6 +6602,27 @@
         "x-poseidon-profile": "NATIVE-READ-1"
       }
     },
+    "/api/v1/cyber-assets": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CyberFleetAssetList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CyberFleetAssetPage"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
     "/api/v1/equipment-hierarchy": {
       "get": {
         "tags": [
@@ -72526,6 +72547,49 @@
               "null",
               "string"
             ]
+          },
+          "deviceClass": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "manufacturer": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "model": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "softwareVersion": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "typeApproval": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "connectionState": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lastVerifiedOn": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
           }
         }
       },
@@ -72539,7 +72603,9 @@
           "content",
           "equipmentState",
           "equipmentLabel",
-          "savedAt"
+          "savedAt",
+          "inventoryReview",
+          "inventoryGaps"
         ],
         "type": "object",
         "properties": {
@@ -72580,6 +72646,15 @@
           "savedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "inventoryReview": {
+            "type": "string"
+          },
+          "inventoryGaps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -73466,6 +73541,91 @@
           },
           "current": {
             "type": "boolean"
+          }
+        }
+      },
+      "CyberFleetAssetDto": {
+        "required": [
+          "vesselId",
+          "vesselCode",
+          "vesselName",
+          "asset"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "asset": {
+            "$ref": "#/components/schemas/CyberAssetDto"
+          }
+        }
+      },
+      "CyberFleetAssetPage": {
+        "required": [
+          "items",
+          "truncated",
+          "equipmentState",
+          "vessels",
+          "coverage",
+          "canWrite",
+          "deviceClasses",
+          "connectionStates",
+          "criticalities"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CyberFleetAssetDto"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "equipmentState": {
+            "type": "string"
+          },
+          "vessels": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationVesselDto"
+            }
+          },
+          "coverage": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "canWrite": {
+            "type": "boolean"
+          },
+          "deviceClasses": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "connectionStates": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "criticalities": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
           }
         }
       },

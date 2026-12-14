@@ -92,6 +92,8 @@ public static class DemoFixtureCommand
         // PO-UAT2 blockers 2 and 4: the synthetic operator completed and Active, Draft people/employments/crew assignments with a Master,
         // an equipment hierarchy per vessel, a planned voyage and a Turkish port-list DRAFT (UatMasterDataFixtures). No approval or verification.
         await UatMasterDataFixtures.AddMissingAsync(db, seed, ct);
+        // RAD-005: three FICTIONAL digital infrastructure entries per vessel, none checked, so each stays REVIEW_REQUIRED (DigitalAssetFixtures).
+        await DigitalAssetFixtures.AddMissingAsync(db, seed.Vessels, ct);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
     }

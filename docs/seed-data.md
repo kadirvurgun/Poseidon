@@ -10,6 +10,15 @@ values are linked only by the DbMigrator backfill (`EquipmentTypeLinkBackfill`, 
 `system:equipment-type-link-backfill`) when the text is exactly the code, or exactly the name of exactly one type, of the same tenant;
 everything else stays unlinked and is shown as review required. Unit tests `EquipmentTypeFixtureTests` were executed; the real-PostgreSQL
 API tests `EquipmentTypeTests` and `DemoFixtureCommandPostgresTests` are AUTHORED, execution DEFERRED (CI).
+## RAD-005 — digital infrastructure inventory (`cyber.CyberAssets`), opt-in
+
+`DigitalAssetFixtures` is loaded only with `--demo-fixtures`, last, and only on vessels that are not retired. Per synthetic vessel it
+adds three FICTIONAL declared systems with a device class (KURGUSAL-NET-SW `NETWORK_DEVICE`/IT, KURGUSAL-SAT-TERM `SATELLITE_TERMINAL`,
+KURGUSAL-NAV-WS `NAVIGATION`/OT) and a FICTIONAL maker. **No software version, connection state, check day or type approval is
+asserted and criticality stays UNKNOWN, so every entry stays REVIEW_REQUIRED; no network address, credential or verification is
+seeded.** Each row has its first SAVE revision; writes go through the audited administrative SaveChanges path. Add-missing by
+deterministic id and vessel code; operator edits are kept. Unit test of the guard (`RetiredVesselGuardTests`) was executed; the
+real-PostgreSQL API tests `DigitalAssetInventoryTests` are AUTHORED, execution DEFERRED (CI).
 
 ## MD-03 — tenant training type catalog (`core.TrainingTypes`), opt-in
 

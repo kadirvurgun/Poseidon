@@ -491,6 +491,8 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             return new(cyberAsset.VesselId, cyberAsset.Id, "CyberAsset", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, cyberAsset.Revision, Fields(
                 Field("State", entry.State == EntityState.Added ? null : Closed((string)entry.Property("State").OriginalValue!, CyberAssetPolicy.States), Closed(cyberAsset.State, CyberAssetPolicy.States)),
                 Field("ItOt", null, cyberAsset.ItOt == null ? null : Closed(cyberAsset.ItOt, CyberAssetPolicy.Classes)), Field("Criticality", null, Closed(cyberAsset.Criticality, CyberAssetPolicy.Criticalities)),
+                Field("DeviceClass", null, cyberAsset.DeviceClass == null ? null : Closed(cyberAsset.DeviceClass, CyberAssetPolicy.DeviceClasses)),
+                Field("ConnectionState", null, cyberAsset.ConnectionState == null ? null : Closed(cyberAsset.ConnectionState, CyberAssetPolicy.ConnectionStates)),
                 Field("EquipmentLinked", null, cyberAsset.EquipmentId != null ? "true" : "false"), Field("Content", null, null, "ValuesWithheld")));
         if (entry.Entity is CyberControl cyberControl)
             return new(cyberControl.VesselId, cyberControl.Id, "CyberControl", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, cyberControl.Revision, Fields(
