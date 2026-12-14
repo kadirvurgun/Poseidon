@@ -23,7 +23,9 @@ it('guards the actual Tug workspace link and retains a cancelled unsaved vessel 
   await openNavigationTestWorkView(user)
   await user.selectOptions(await screen.findByLabelText('Menü merceği'), id)
   // UAT2 menu v2: the tug command screen is a tab of the "Tug centre" page of the Römorkör section.
-  await user.click(await within(screen.getByRole('navigation', { name: 'POSEIDON' })).findByRole('button', { name: 'Römorkör alanı' }))
+  // DESIGN-02: work areas are expanded by default; open the area only when it is folded.
+  const area = await within(screen.getByRole('navigation', { name: 'POSEIDON' })).findByRole('button', { name: 'Römorkör alanı' })
+  if (area.getAttribute('aria-expanded') !== 'true') await user.click(area)
   await user.click(within(screen.getByRole('navigation', { name: 'POSEIDON' })).getByRole('button', { name: 'Römorkör merkezi' }))
   expect(await screen.findByRole('dialog')).toBeVisible()
   expect(window.location.pathname).toBe(`/app/fleet/${id}`)

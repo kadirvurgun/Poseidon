@@ -1,22 +1,24 @@
-import { useState } from 'react'
+import { useCallback, useRef } from 'react'
 import { VesselFiles } from './VesselFiles'
 import { VesselDocuments } from './VesselDocuments'
-import { Button } from '../components/ui/button'
-import { EnterpriseActions } from './EnterprisePatterns'
-import { localizedText } from '../i18n/messages'
 import { presentationLabel } from '../i18n/labels'
 
+/**
+ * DESIGN-02 (Detail.dc.html, no tabs on a record page): the vessel's files and its document drafts are two stacked section
+ * cards. Each editor keeps its own draft; the page sees one combined unsaved/transfer state, so a draft in either one keeps
+ * the navigation guard armed.
+ */
 export function VesselAttachments(props: Parameters<typeof VesselFiles>[0]) {
-  const [mode, setMode] = useState<'files' | 'documents'>('files')
-  const [dirty, setDirty] = useState(false); const [busy, setBusy] = useState(false)
-  const shared = { ...props, onDirty: (v: boolean) => { setDirty(v); props.onDirty(v) }, onSaving: (v: boolean) => { setBusy(v); props.onSaving(v) } }
-  return <section>
-    <nav aria-label={presentationLabel(props.language, 'attachmentContext')}>
-      <EnterpriseActions align="start">
-        <Button type="button" variant={mode === 'files' ? 'secondary' : 'outline'} aria-pressed={mode === 'files'} disabled={dirty || busy} onClick={() => setMode('files')}>{presentationLabel(props.language, 'vesselAttachments')}</Button>
-        <Button type="button" variant={mode === 'documents' ? 'secondary' : 'outline'} aria-pressed={mode === 'documents'} disabled={dirty || busy} onClick={() => setMode('documents')}>{localizedText(props.language, 'pairs.m_e9c1e56ebf003d9d')}</Button>
-      </EnterpriseActions>
-    </nav>
-    {mode === 'files' ? <VesselFiles {...shared} /> : <VesselDocuments {...shared} />}
-  </section>
+  const { onDirty, onSaving } = props
+  const dirty = useRef({ files: false, documents: false }), busy = useRef({ files: false, documents: false })
+  const report = useCallback((store: typeof dirty, key: 'files' | 'documents', value: boolean, emit: (value: boolean) => void) => {
+    store.current = { ...store.current, [key]: value }
+    emit(store.current.files || store.current.documents)
+  }, [])
+  const files = { ...props, onDirty: (v: boolean) => report(dirty, 'files', v, onDirty), onSaving: (v: boolean) => report(busy, 'files', v, onSaving) }
+  const documents = { ...props, onDirty: (v: boolean) => report(dirty, 'documents', v, onDirty), onSaving: (v: boolean) => report(busy, 'documents', v, onSaving) }
+  return <div className="erp-section-stack" aria-label={presentationLabel(props.language, 'attachmentContext')} role="group">
+    <div className="erp-section-card"><VesselFiles {...files} /></div>
+    <div className="erp-section-card"><VesselDocuments {...documents} /></div>
+  </div>
 }

@@ -362,3 +362,16 @@
 .enterprise-shell .product-detail .enterprise-record-summary dt { font-size: 12px; color: var(--muted-foreground); }
 .enterprise-shell .product-detail .enterprise-record-summary dd { margin: 0; }
 .enterprise-shell .enterprise-record-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+/* DESIGN-02 (Detail.dc.html): a record page = title row with record actions, the key-facts strip once, then stacked section
+   cards with an h2 header bar. */
+.enterprise-shell .product-detail.erp-detail-facts { margin: 0; padding: 0; background: transparent; border: 0; }
+.enterprise-shell .product-detail.erp-detail-facts > .erp-facts { margin: 0 0 16px; }
+.erp-section-stack { display: grid; gap: 16px; margin: 0 0 16px; }
+.erp-section-card { margin: 0 0 16px; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-card); overflow: hidden; }
+.erp-section-stack > .erp-section-card { margin: 0; }
+.erp-section-card :is(h2):first-child,
+.erp-section-card > section > h2:first-child { margin: 0; padding: 10px 14px; border-bottom: 1px solid var(--border); font-size: 14px; font-weight: 600; }
+.erp-section-card > section { margin: 0; padding: 0 0 12px; border: 0; background: transparent; box-shadow: none; }
+.erp-section-card > section > :not(h2) { margin-inline: 14px; }
+.erp-related > ul { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0; padding: 10px 14px; list-style: none; font-size: 13px; }
+.erp-related a { color: var(--primary); }

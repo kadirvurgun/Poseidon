@@ -13,6 +13,8 @@ const reply = (data: unknown, status = 200) => ({ ok: status === 200, status, js
 beforeEach(() => window.history.replaceState(null, '', '/app'));
 afterEach(() => vi.unstubAllGlobals());
 describe('FOUNDATION-APP-01 product states (mocked HTTP, not backend acceptance)', () => {
+    // DESIGN-02: /app opens Bugün; the list/detail journeys below start on the company list address.
+    const openCompanies = () => window.history.replaceState(null, '', '/app/companies');
     it('keeps loading accessible while the session request is pending', () => {
         vi.stubGlobal('fetch', vi.fn(() => new Promise(() => { })));
         render(<ProductApp />);
@@ -48,6 +50,7 @@ describe('FOUNDATION-APP-01 product states (mocked HTTP, not backend acceptance)
         } finally { history.replaceState(null, '', '/app'); }
     });
     it.each([401, 403, 503])('distinguishes HTTP %s from an empty list', async (status) => {
+        openCompanies();
         vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(reply(signedIn)).mockResolvedValue(reply({}, status)));
         render(<ProductApp />);
         const alert = await screen.findByRole('alert');
@@ -73,6 +76,7 @@ describe('FOUNDATION-APP-01 product states (mocked HTTP, not backend acceptance)
         });
         vi.stubGlobal('fetch', fetchMock);
         const user = userEvent.setup();
+        openCompanies();
         render(<ProductApp />);
         await user.click(await screen.findByRole('button', { name: 'Tekrar dene' }));
         expect(await screen.findByText('Kayıt bulunamadı.')).toBeVisible();
@@ -92,6 +96,7 @@ describe('FOUNDATION-APP-01 product states (mocked HTTP, not backend acceptance)
         });
         vi.stubGlobal('fetch', fetchMock);
         const user = userEvent.setup();
+        openCompanies();
         render(<ProductApp />);
         await user.click(await screen.findByRole('button', { name: 'Synthetic Company' }));
         // UAT5-SCREENS-20261207: a company opens in the side panel beside the grid.
@@ -122,6 +127,7 @@ describe('FOUNDATION-APP-01 product states (mocked HTTP, not backend acceptance)
         });
         vi.stubGlobal('fetch', fetchMock);
         const user = userEvent.setup();
+        openCompanies();
         render(<ProductApp />);
         if (tab === 'Filo') {
             await openNavigationTestWorkView(user);

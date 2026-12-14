@@ -344,9 +344,11 @@ type Props = {
     parentManagesFocus?: boolean;
     /** Runs sign-out through the page's unsaved-draft guard (DESIGN-01: sign-out moved into the user menu). */
     guardSignOut?: (signOut: () => void) => void;
+    /** DESIGN-02: title of the record open on the page (breadcrumb: page › record). */
+    record?: string | null;
 };
 let rememberedNavScroll = 0;
-export function EnterpriseChrome({ session, vessel = null, language, onLanguageChange, onNavigate, title, mainId, drawer: controlledDrawer, onDrawerChange, parentManagesFocus = false, guardSignOut }: Props) {
+export function EnterpriseChrome({ session, vessel = null, language, onLanguageChange, onNavigate, title, mainId, drawer: controlledDrawer, onDrawerChange, parentManagesFocus = false, guardSignOut, record = null }: Props) {
     const en = language === 'en';
     const navigation = useEnterpriseNavigation(session);
     const owner = menuOwner(session?.authenticated ? session : null);
@@ -536,7 +538,7 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
       </div>
     </header>
     <div className="app-location">
-      <MenuPageBar items={menuItems} currentKey={currentKey} language={language} onNavigate={href => move(href)} labelOf={labelOf} title={title}
+      <MenuPageBar items={menuItems} currentKey={currentKey} language={language} onNavigate={href => move(href)} labelOf={labelOf} title={title} record={record}
         favorite={!!currentPage && favorites.includes(currentPage)} onToggleFavorite={owner ? page => setFavoriteState({ owner, pages: toggleFavorite(owner, page) }) : undefined}/>
     </div>
     {drawer && <button type="button" className="enterprise-nav-overlay" aria-label={localizedText(en, "pairs.m_7cf3ab76311a388d")} onClick={() => setDrawer(false)}/>}

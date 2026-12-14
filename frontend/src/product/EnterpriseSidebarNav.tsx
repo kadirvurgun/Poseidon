@@ -199,13 +199,15 @@ type PageBarProps = {
     onToggleFavorite?: (page: string) => void;
     /** Rendered at the end of the location row (page help trigger). */
     trailing?: ReactNode;
+    /** DESIGN-02 (Detail.dc.html): an open record of the page; the page label becomes the way back to its list. */
+    record?: string | null;
 };
 /**
  * DESIGN-02 (PO 14.12.2026, "iç içe tabpageler olmasın"): the one-line location of the open page (section › group › page and,
  * on another view of the page, that view) with the favorite star. The views of a page (its former tabs, filters, role views and
  * actions) are no longer a tab bar: they are entries of the sidebar under the open page. Only authorized views appear.
  */
-export function MenuPageBar({ items, currentKey, language, onNavigate, labelOf, title, favorite, onToggleFavorite, trailing }: PageBarProps) {
+export function MenuPageBar({ items, currentKey, language, onNavigate, labelOf, title, favorite, onToggleFavorite, trailing, record }: PageBarProps) {
     const v2 = v2Copy[language];
     const place = menuPlace(currentKey);
     const visible = place ? visibleMenu(items, null).flatMap(section => section.pages).find(page => page.page.id === place.page.id) : undefined;
@@ -213,8 +215,8 @@ export function MenuPageBar({ items, currentKey, language, onNavigate, labelOf, 
         return <div className="enterprise-breadcrumb"><span>POSEIDON</span><ChevronRight aria-hidden="true"/><strong>{title}</strong>{trailing}</div>;
     const pageLabel = localizedText(language, place.page.label);
     const group = menuGroup(place.page.group);
-    const onLanding = visible.landing.view.key === currentKey;
-    const viewLabel = !onLanding && currentKey ? labelOf?.(currentKey) ?? null : null;
+    const onLanding = !record && visible.landing.view.key === currentKey;
+    const viewLabel = record ? record : !onLanding && currentKey ? labelOf?.(currentKey) ?? null : null;
     return <div className="enterprise-breadcrumb menu-v2-location">
       <nav aria-label={v2.breadcrumb}><ol>
         <li>{localizedText(language, place.section.label)}</li>
