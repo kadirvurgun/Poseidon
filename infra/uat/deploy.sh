@@ -218,7 +218,8 @@ fi
 RENDER="$(python3 manage.py render 2>> "$RUN_LOG" < /dev/null)" || failed "render"
 say "$RENDER"
 
-up "$TAG" postgres || failed "start postgres"
+# A recreated PostgreSQL (changed compose file) needs a moment: the backup below must not run before it is healthy.
+up "$TAG" --wait postgres || failed "start postgres"
 if [[ -n "$PREV" ]]; then
   if [[ -z "$(find backups -name 'poseidon-*-nightly.dump' -mtime -2 2>/dev/null | head -n 1)" ]]; then
     log "WARN no nightly backup in the last two days; see backup.log"
