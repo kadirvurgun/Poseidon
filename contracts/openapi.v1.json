@@ -139374,7 +139374,10 @@
             "$ref": "#/components/schemas/TugWeatherInputs"
           },
           "createdBy": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "uuid"
           },
           "createdAt": {
@@ -139428,7 +139431,10 @@
             "type": "string"
           },
           "actorId": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "uuid"
           },
           "reason": {

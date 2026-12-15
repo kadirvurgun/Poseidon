@@ -13,10 +13,11 @@ public sealed record TugWeatherCorrectCommand([property: JsonRequired] uint Expe
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record TugWeatherWithdrawCommand([property: JsonRequired] uint ExpectedVersion, [property: JsonRequired] string Reason) { public override string ToString() => nameof(TugWeatherWithdrawCommand); }
 
-public sealed record TugWeatherHistoryDto(long Revision, string Action, string State, Guid ActorId, string? Reason, DateTimeOffset SavedAt, TugWeatherInputs Inputs);
+public sealed record TugWeatherHistoryDto(long Revision, string Action, string State, Guid? ActorId, string? Reason, DateTimeOffset SavedAt, TugWeatherInputs Inputs);
+// CreatedBy and ActorId: null only for the FICTIONAL example, which no person wrote (U-19).
 // Fresh: null without an approved limit setting, because only the company says how old a record may be.
 public sealed record TugWeatherDto(Guid Id, Guid VesselId, string VesselName, Guid JobId, string? JobType, string? OperationArea, string State, long Revision, uint Version, TugWeatherInputs Inputs,
-    Guid CreatedBy, DateTimeOffset CreatedAt, DateTimeOffset SavedAt, bool? Fresh, bool CanWrite, TugWeatherHistoryDto[]? History);
+    Guid? CreatedBy, DateTimeOffset CreatedAt, DateTimeOffset SavedAt, bool? Fresh, bool CanWrite, TugWeatherHistoryDto[]? History);
 public sealed record TugWeatherJobDto(Guid Id, Guid VesselId, string VesselName, string? JobType, string? OperationArea, DateTimeOffset? RequestedStart, DateTimeOffset? RequestedEnd, bool CanWrite);
 // Filled for one chosen request: the same check that the preparation page shows, over the planned window of each proposal.
 public sealed record TugWeatherAssessmentDto(Guid AssignmentId, Guid TugId, DateTimeOffset From, DateTimeOffset To, string Result, string[] Reasons);
@@ -73,6 +74,7 @@ public static class TugWeatherEndpoints
         await Change(c, c.Command.ExpectedVersion, c.Command.Reason, "CORRECT", r => r.Apply(c.Command.Inputs));
     private static Task<RiskOutcome> Withdraw(RiskContext<TugWeatherWithdrawCommand> c) => Change(c, c.Command.ExpectedVersion, c.Command.Reason, "WITHDRAW", r => r.State = TugWeatherPolicy.Withdrawn);
 
+    private static Guid? Writer(Guid id) => id == Guid.Empty ? null : id;
     private static async Task<TugWeatherDto[]> Dtos(HttpContext h, PoseidonDbContext db, TrustedActor a, TugWeatherRecord[] rows, bool history, CancellationToken ct)
     {
         if (rows.Length == 0) return [];
@@ -83,9 +85,9 @@ public static class TugWeatherEndpoints
         var past = history ? await db.TugWeatherRevisions.AsNoTracking().Where(r => ids.Contains(r.RecordId)).OrderByDescending(r => r.Revision).Take(200).ToArrayAsync(ct) : [];
         return [.. rows.Select(r => {
             var job = jobs.GetValueOrDefault(r.JobId); var live = r.State == TugWeatherPolicy.Recorded;
-            return new TugWeatherDto(r.Id, r.VesselId, names.GetValueOrDefault(r.VesselId, ""), r.JobId, job?.JobType, job?.OperationArea, r.State, r.Revision, r.Version, r.Inputs(), r.CreatedBy, r.CreatedAt, r.SavedAt,
+            return new TugWeatherDto(r.Id, r.VesselId, names.GetValueOrDefault(r.VesselId, ""), r.JobId, job?.JobType, job?.OperationArea, r.State, r.Revision, r.Version, r.Inputs(), Writer(r.CreatedBy), r.CreatedAt, r.SavedAt,
                 rule == null || !live ? null : now - r.IssuedAt <= TimeSpan.FromMinutes(rule.MaximumAgeMinutes), live && TugReadinessHttp.Write(a, r.VesselId),
-                history ? [.. past.Where(p => p.RecordId == r.Id).Select(p => new TugWeatherHistoryDto(p.Revision, p.Action, p.State, p.ActorId, p.Reason, p.SavedAt, p.Inputs()))] : null);
+                history ? [.. past.Where(p => p.RecordId == r.Id).Select(p => new TugWeatherHistoryDto(p.Revision, p.Action, p.State, Writer(p.ActorId), p.Reason, p.SavedAt, p.Inputs()))] : null);
         })];
     }
 

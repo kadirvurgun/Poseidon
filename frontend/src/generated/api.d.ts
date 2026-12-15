@@ -37782,7 +37782,7 @@ export interface components {
             version: number;
             inputs: components["schemas"]["TugWeatherInputs"];
             /** Format: uuid */
-            createdBy: string;
+            createdBy: null | string;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -37797,7 +37797,7 @@ export interface components {
             action: string;
             state: string;
             /** Format: uuid */
-            actorId: string;
+            actorId: null | string;
             reason: null | string;
             /** Format: date-time */
             savedAt: string;

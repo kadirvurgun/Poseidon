@@ -37,6 +37,10 @@ public sealed class DemoFixtureCommandPostgresTests : IAsyncLifetime
         Assert.All(await first.TowagePlans.Where(p => tugs.Contains(p.VesselId)).ToArrayAsync(ct), p => Assert.Equal("DRAFT", p.State));
         Assert.All(await first.TowageBriefings.Where(b => tugs.Contains(b.VesselId)).ToArrayAsync(ct), b => Assert.Equal("DRAFT", b.State));
         Assert.Empty(await first.TowageExecutions.Where(x => tugs.Contains(x.VesselId)).ToArrayAsync(ct));
+        // NP-02: one FICTIONAL forecast per tug, without all values and outside any future window, so it can never make a weather check pass.
+        var weather = await first.TugWeatherRecords.ToArrayAsync(ct); Assert.Equal(tugs.Order(), weather.Select(w => w.VesselId).Order());
+        Assert.All(weather, w => { Assert.Equal((Guid.Empty, 1L, (decimal?)null), (w.CreatedBy, w.Revision, w.VisibilityMiles)); Assert.StartsWith("FICTIONAL", w.Source, StringComparison.Ordinal); Assert.True(w.ValidTo < DateTimeOffset.UtcNow); });
+        Assert.Equal(weather.Length, await first.TugWeatherRevisions.CountAsync(ct));
         var rules = await first.CompanyRules.ToArrayAsync(ct); Assert.Equal(seed.Tenants.Count() * Poseidon.Domain.CompanyRulePolicy.Kinds.Length, rules.Length);
         // MD-02: FICTIONAL fleet groups and a starter type catalog, all Active; no vessel is classified by the fixture.
         Assert.Equal(seed.Tenants.Count() * FleetClassificationFixtures.Groups.Length, await first.FleetGroups.CountAsync(g => g.Status == "Active", ct));

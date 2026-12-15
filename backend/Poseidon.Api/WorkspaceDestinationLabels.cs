@@ -229,7 +229,7 @@ internal static class WorkspaceDestinationLabels
         ["tug-assignment"] = ["Römorkör atama", "Tug assignment"],
         ["tug-readiness"] = ["Römorkör hazırlık kapısı", "Tug readiness gate"],
         ["tug-equipment-readiness"] = ["Çekme ekipmanı hazırlığı", "Tow equipment readiness"],
-        ["tug-weather"] = ["Römorkaj hava durumu", "Towage weather", "Hava kaydı", "Weather record"],
+        ["tug-weather"] = ["Römorkaj hava durumu", "Towage weather"],
         ["tug-crew-readiness"] = ["Römorkör mürettebat yetkinliği", "Tug crew competence"],
         ["towage-plan"] = ["Römorkaj operasyon planı", "Towage plan"],
         ["towage-risk-briefing"] = ["Römorkaj risk ve brifing", "Towage risk and briefing"],

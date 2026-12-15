@@ -19014,5 +19014,24 @@
     "required_ci": "NOT_RUN (push stopped: base identity branch CI red)",
     "uat_deploy": "NOT_DEPLOYED",
     "canonical_counts_changed": false
+  },
+  "np_readiness_20261215": {
+    "status": "LOCAL_PACKAGE_NOT_ACCEPTED",
+    "branch": "feature/np-readiness-20261215",
+    "phase_report": [
+      "docs/phases/NP-01.md",
+      "docs/phases/NP-02.md"
+    ],
+    "source": "docs/analysis/nozzle-parity-plan-20261215.md",
+    "delivered": [
+      "NP-01",
+      "NP-02"
+    ],
+    "local_checks": "see docs/phases/NP-02.md",
+    "playwright": "NOT_RUN",
+    "independent_qa": "PENDING",
+    "required_ci": "NOT_RUN (not pushed)",
+    "uat_deploy": "NOT_DEPLOYED",
+    "canonical_counts_changed": false
   }
 }
