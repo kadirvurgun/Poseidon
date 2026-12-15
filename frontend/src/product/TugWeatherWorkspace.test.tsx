@@ -1,0 +1,110 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { changeAppLanguage } from '../i18n'
+import { defaultGridQuery } from '../components/patterns'
+import { TugWeatherWorkspace } from './TugWeatherWorkspace'
+import { decodeWeatherPage, emptyWeather, weatherErrors, weatherInputs, weatherPath } from './tug-weather-api'
+import { ruleCopyOf, ruleWord } from './CompanyRuleParts'
+import { ruleShape } from './company-rule-api'
+
+// NP-02: Römorkaj hava durumu. Mocked API only; synthetic ids and FICTIONAL text.
+const a = '66666666-6666-4666-8666-666666666661', b = '66666666-6666-4666-8666-666666666662', tug = '77777777-7777-4777-8777-777777777771', jobId = '88888888-8888-4888-8888-888888888881', actor = '44444444-4444-4444-8444-444444444444'
+const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
+const inputs = { kind: 'FORECAST', source: 'KURGUSAL hava servisi', issuedAt: '2026-12-15T06:00:00Z', validFrom: '2026-12-15T08:00:00Z', validTo: '2026-12-15T20:00:00Z', location: 'KURGUSAL liman', windKnots: 12, gustKnots: 18, waveMetres: 0.5, visibilityMiles: null, currentKnots: 1, notes: null }
+const row = (patch: Record<string, unknown> = {}) => ({ id: a, vesselId: tug, vesselName: 'KURGUSAL römorkör', jobId, jobType: 'Harbour Towage', operationArea: 'KURGUSAL bölge', state: 'RECORDED', revision: 1, version: 5, inputs, createdBy: actor, createdAt: '2026-12-15T06:05:00Z', savedAt: '2026-12-15T06:05:00Z', fresh: null, canWrite: true, history: null, ...patch })
+const job = { id: jobId, vesselId: tug, vesselName: 'KURGUSAL römorkör', jobType: 'Harbour Towage', operationArea: 'KURGUSAL bölge', requestedStart: '2026-12-15T09:00:00Z', requestedEnd: '2026-12-15T12:00:00Z', canWrite: true }
+const page = (patch: Record<string, unknown> = {}) => ({ items: [row(), row({ id: b, state: 'WITHDRAWN', canWrite: false })], offset: 0, limit: 25, total: 2, jobs: [job], jobsTruncated: false, limitRule: null, maximumAgeMinutes: null, assessments: [], asOf: '2026-12-15T07:00:00Z', ...patch })
+const fetcher = vi.fn()
+let calls: { url: string; body: Record<string, unknown>; headers: Record<string, string> }[] = [], refusal: Response | null = null, list: Record<string, unknown> = page()
+beforeEach(async () => {
+  await changeAppLanguage('tr', false); calls = []; refusal = null; list = page(); fetcher.mockReset()
+  fetcher.mockImplementation(async (url: string, init?: RequestInit) => {
+    if (url.endsWith('auth/session')) return json({ authenticated: true, canRead: true, canReadCompanies: true, canCreate: true, canSearch: false, actorId: actor, tenantId: '55555555-5555-4555-8555-555555555555', csrfToken: 'synthetic-only' })
+    if (url.includes('/workspace')) return json({ destinations: [], canSearch: false, canWriteRegulatory: false })
+    if (init?.method === 'POST') {
+      calls.push({ url, body: JSON.parse(String(init.body)), headers: init.headers as Record<string, string> })
+      return refusal ?? json(row({ revision: 2, version: 6, history: [] }))
+    }
+    if (url.includes('/tug-weather?')) return json(list)
+    if (url.includes(`/tug-weather/${a}?vesselId=${tug}`)) return json(row({ history: [{ revision: 1, action: 'CREATE', state: 'RECORDED', actorId: actor, reason: null, savedAt: '2026-12-15T06:05:00Z', inputs }] }))
+    return json({ code: 'resource_not_found' }, 404)
+  })
+  vi.stubGlobal('fetch', fetcher)
+})
+afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); history.replaceState(null, '', '/') })
+
+describe('towage weather contract', () => {
+  it('maps the grid query and never accepts a judgement without an approved limit setting', () => {
+    const path = weatherPath({ ...defaultGridQuery, q: ' liman ', sort: 'validFrom', dir: 'desc', filters: { vessel: tug, job: jobId, kind: 'FORECAST', state: 'RECORDED' } })
+    expect(Object.fromEntries(new URLSearchParams(path.split('?')[1]))).toEqual({ vessel: tug, job: jobId, kind: 'FORECAST', state: 'RECORDED', q: 'liman', sort: '-validFrom', offset: '0', limit: '25' })
+    expect(weatherPath({ ...defaultGridQuery, sort: 'tenantId', filters: { vessel: 'x', kind: 'GUESS' } })).toBe('tug-weather?offset=0&limit=25')
+    expect(decodeWeatherPage(page()).items[0].inputs.visibilityMiles).toBeNull()
+    expect(() => decodeWeatherPage(page({ items: [row({ fresh: true })] }))).toThrow()
+    expect(() => decodeWeatherPage(page({ assessments: [{ assignmentId: a, tugId: tug, from: inputs.validFrom, to: inputs.validTo, result: 'PASS', reasons: ['WholeWindowWithinApprovedLimits'] }] }))).toThrow()
+    expect(() => decodeWeatherPage(page({ items: [row({ extra: 1 })] }))).toThrow()
+  })
+  it('refuses the same values as the server and sends an empty value as null, never as zero', () => {
+    const now = Date.parse('2026-12-15T10:00:00Z'), draft = { ...emptyWeather, kind: 'OBSERVATION', source: 'KURGUSAL', location: 'KURGUSAL', issuedAt: '2026-12-15T06:00:00Z', validFrom: '2026-12-15T05:00:00Z', validTo: '2026-12-15T06:00:00Z', windKnots: '10', gustKnots: '10,5' }
+    expect(weatherErrors(draft, now)).toEqual({})
+    expect(weatherErrors(emptyWeather, now)).toEqual({ kind: 'required', source: 'required', issuedAt: 'required', validFrom: 'required', validTo: 'required', location: 'required' })
+    expect(weatherErrors({ ...draft, validTo: '2026-12-15T07:00:00Z' }, now)).toEqual({ validTo: 'time' })
+    expect(weatherErrors({ ...draft, issuedAt: '2026-12-16T06:00:00Z' }, now).issuedAt).toBe('invalid')
+    expect(weatherErrors({ ...draft, gustKnots: '9', waveMetres: '41', visibilityMiles: 'iyi' }, now)).toEqual({ gustKnots: 'invalid', waveMetres: 'invalid', visibilityMiles: 'invalid' })
+    expect(weatherInputs(draft)).toMatchObject({ windKnots: 10, gustKnots: 10.5, waveMetres: null, visibilityMiles: null, currentKnots: null, notes: null })
+  })
+  it('names every limit of the company rule in words', () => {
+    const areas = ruleShape.TUG_WEATHER_LIMITS.areas!
+    expect(areas).toHaveLength(35)
+    for (const language of ['tr', 'en'] as const) for (const area of areas) expect(ruleWord(ruleCopyOf(language), 'ar_' + area), area).not.toBe(area)
+    expect(ruleWord(ruleCopyOf('en'), 'ar_HARBOUR_TOWAGE__VISIBILITY_MIN')).toContain('Visibility · lower limit (NM)')
+  })
+})
+
+describe('towage weather page', () => {
+  it('opens on the grid, shows a missing value as unknown and says why a withdrawn record cannot change', async () => {
+    const user = userEvent.setup(); history.replaceState(null, '', '/app/tug-weather'); render(<TugWeatherWorkspace/>)
+    const grid = await screen.findByRole('table')
+    expect((await within(grid).findAllByText('KURGUSAL hava servisi'))).toHaveLength(2)
+    expect(within(grid).getAllByText('Bilinmiyor').length).toBeGreaterThanOrEqual(2)
+    expect(document.querySelector('[data-state="not-configured"]')).not.toBeNull()
+    const pick = within(grid).getAllByRole('radio')
+    await user.click(pick[1]); expect(screen.getByRole('button', { name: 'Düzelt' })).toBeDisabled(); expect(screen.getByRole('button', { name: 'Geri çek' })).toBeDisabled()
+    await user.click(pick[0]); expect(screen.getByRole('button', { name: 'Düzelt' })).toBeEnabled()
+    expect(document.querySelector('[data-tone="success"]')).toBeNull()
+  })
+  it('shows the check of the planned time for a chosen job with a way to the readiness page', async () => {
+    list = page({ limitRule: 3, maximumAgeMinutes: 360, items: [row({ fresh: false })], total: 1, assessments: [{ assignmentId: b, tugId: tug, from: inputs.validFrom, to: inputs.validTo, result: 'UNKNOWN', reasons: ['WeatherRecordStale', 'WeatherValueMissing:WaterCurrent'] }] })
+    history.replaceState(null, '', `/app/tug-weather?f.vessel=${tug}&f.job=${jobId}`); render(<TugWeatherWorkspace/>)
+    expect(await screen.findByText('Bir hava durumu kaydı çok eski')).toBeInTheDocument()
+    expect(screen.getByText('Bir hava değeri eksik: Su akıntısı')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Operasyon hazırlık kapısı' })).toHaveAttribute('href', `/app/tug-readiness?vessel=${tug}&assignment=${b}`)
+    expect(fetcher.mock.calls.some(([url]) => String(url).includes(`job=${jobId}`))).toBe(true)
+  })
+  it('records a forecast for the job it came from and shows which field the server refused', async () => {
+    const user = userEvent.setup(); history.replaceState(null, '', `/app/tug-weather/new?job=${jobId}`); render(<TugWeatherWorkspace/>)
+    await user.selectOptions(await screen.findByLabelText('Tür'), 'FORECAST')
+    await user.click(screen.getByRole('button', { name: 'Kaydet' })); expect(screen.getByLabelText('Kaynak')).toHaveAttribute('aria-invalid', 'true'); expect(calls).toHaveLength(0)
+    await user.type(screen.getByLabelText('Kaynak'), 'KURGUSAL hava servisi'); await user.type(screen.getByLabelText('Yer'), 'KURGUSAL liman')
+    for (const [label, value] of [['Yayın zamanı', '2026-01-01T06:00'], ['Geçerlilik başlangıcı', '2026-01-01T07:00'], ['Geçerlilik sonu', '2026-01-01T19:00']]) fireEvent.change(screen.getByLabelText(label), { target: { value } })
+    await user.type(screen.getByLabelText('Rüzgâr (kn)'), '12')
+    refusal = json({ code: 'weather_record_invalid', missing: ['location'], correlationId: 'x' }, 422)
+    await user.click(screen.getByRole('button', { name: 'Kaydet' }))
+    await waitFor(() => expect(screen.getByLabelText('Yer')).toHaveAttribute('aria-invalid', 'true'))
+    refusal = null; await user.click(screen.getByRole('button', { name: 'Kaydet' }))
+    await waitFor(() => expect(window.location.pathname).toBe(`/app/tug-weather/${a}`))
+    expect(calls[1].url).toContain(`tug-weather?vesselId=${tug}`); expect(calls[1].body).toMatchObject({ jobId, inputs: { kind: 'FORECAST', windKnots: 12, gustKnots: null, currentKnots: null } })
+    expect(calls[1].headers['X-CSRF-TOKEN']).toBe('synthetic-only'); expect(calls[1].headers['Idempotency-Key']).toBe(calls[0].headers['Idempotency-Key'])
+  })
+  it('corrects with a reason as a new revision and withdraws without deleting the history', async () => {
+    const user = userEvent.setup(); history.replaceState(null, '', `/app/tug-weather/${a}/edit?vessel=${tug}`); const view = render(<TugWeatherWorkspace/>)
+    const wind = await screen.findByLabelText('Rüzgâr (kn)'); await user.clear(wind); await user.type(wind, '14')
+    await user.click(screen.getByRole('button', { name: 'Kaydet' })); expect(calls).toHaveLength(0); expect(screen.getByLabelText('Gerekçe')).toHaveAttribute('aria-invalid', 'true')
+    await user.type(screen.getByLabelText('Gerekçe'), 'KURGUSAL yazım düzeltmesi'); await user.click(screen.getByRole('button', { name: 'Kaydet' }))
+    await waitFor(() => expect(calls).toHaveLength(1)); expect(calls[0].url).toContain(`/tug-weather/${a}/corrections?vesselId=${tug}`)
+    expect(calls[0].body).toEqual({ expectedVersion: 5, reason: 'KURGUSAL yazım düzeltmesi', inputs: { ...inputs, windKnots: 14 } })
+    view.unmount(); history.replaceState(null, '', `/app/tug-weather/${a}?vessel=${tug}&action=withdraw`); render(<TugWeatherWorkspace/>)
+    await user.type(await screen.findByLabelText('Gerekçe'), 'KURGUSAL yanlış iş'); const buttons = screen.getAllByRole('button', { name: 'Geri çek' }); await user.click(buttons[buttons.length - 1])
+    await waitFor(() => expect(calls).toHaveLength(2)); expect(calls[1].url).toContain(`/tug-weather/${a}/withdraw?vesselId=${tug}`); expect(calls[1].body).toEqual({ expectedVersion: 5, reason: 'KURGUSAL yanlış iş' })
+  })
+})

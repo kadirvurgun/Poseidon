@@ -223,6 +223,7 @@ export const lensLabels: Record<string, readonly [
     'tug-assignment': [sourceText("tr", "pairs.m_e933a2eb7a19d5c1"), sourceText("en", "pairs.m_e933a2eb7a19d5c1")],
     'tug-readiness': [sourceText("tr", "pairs.m_ea1a685b360fc1b6"), sourceText("en", "pairs.m_ea1a685b360fc1b6")],
     'tug-equipment-readiness': [sourceText("tr", "pairs.m_5151864934be8fa1"), sourceText("en", "pairs.m_5151864934be8fa1")],
+    'tug-weather': [sourceText("tr", "pairs.m_a7e2000000000001"), sourceText("en", "pairs.m_a7e2000000000001")],
     'tug-crew-readiness': [sourceText("tr", "pairs.m_13bb4091a158976a"), sourceText("en", "pairs.m_13bb4091a158976a")],
     'towage-plan': [sourceText("tr", "pairs.m_378130a9c426194c"), sourceText("en", "pairs.m_378130a9c426194c")],
     'towage-execution': [sourceText("tr", "pairs.m_a7ff6a594ad31c81"), sourceText("en", "pairs.m_a7ff6a594ad31c81")],

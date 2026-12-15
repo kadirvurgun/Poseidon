@@ -96,6 +96,7 @@ import { VesselRegistryWorkspace } from './product/VesselRegistryWorkspace';
 import { ClassificationWorkspace } from './product/ClassificationWorkspace';
 import { PartCatalogWorkspace } from './product/PartCatalogWorkspace';
 import { TrainingTypeWorkspace } from './product/TrainingTypeWorkspace';
+import { TugWeatherWorkspace } from './product/TugWeatherWorkspace';
 import { EquipmentTypeWorkspace } from './product/EquipmentTypeWorkspace';
 import { DigitalAssetsWorkspace } from './product/DigitalAssetsWorkspace';
 import { CyberResilienceWorkspace } from './product/CyberResilienceWorkspace';
@@ -209,6 +210,7 @@ const appRoutes: readonly AppRouteRule[] = [
     // MD-04: the tenant part catalog (Tanımlamalar).
     ['PartCatalogWorkspace', path => /^\/app\/part-catalog(?:\/|$)/.test(path), () => <PartCatalogWorkspace />],
     // MD-03: the tenant training type catalog (Tanımlamalar).
+    ['TugWeatherWorkspace', path => /^\/app\/tug-weather(?:\/|$)/.test(path), () => <TugWeatherWorkspace />],
     ['TrainingTypeWorkspace', path => /^\/app\/training-types(?:\/|$)/.test(path), () => <TrainingTypeWorkspace />],
     // MD-03: the tenant equipment type catalog (Tanımlamalar).
     ['EquipmentTypeWorkspace', path => /^\/app\/equipment-types(?:\/|$)/.test(path), () => <EquipmentTypeWorkspace />],

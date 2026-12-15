@@ -2547,10 +2547,10 @@
       "releaseWhy": "Warum Freigeben nicht verfügbar ist",
       "releaseForecast": "Dieses Fenster ist eine Prognose. Freigeben erfordert ein aktuelles Fenster, das heute einschließt.",
       "releaseNotReady": "Freigeben erfordert eine aktuelle Bewertung BEREIT, daher muss jede Kategorie bestehen. Diese Kategorien bestehen noch nicht:",
-      "gap_EMERGENCY_SOURCE_UNAVAILABLE": "Notfall: Es ist noch keine Quelle zur Notfallvorsorge angebunden, daher bleibt diese Kategorie Unbekannt. Aktuelle, von Menschen verifizierte Musterungs- und Übungsnachweise (SOLAS III/19) mit Einsatzbereitschaft der Rettungs- und Brandschutzmittel würden sie erfüllen, sobald das Modul Notfallvorsorge (61.02) geliefert ist.",
       "gap_CERTIFICATE_INVENTORY_COMPLETENESS_UNESTABLISHED": "Gesetzlich: Keine Quelle legt den erforderlichen Zertifikatssatz für dieses Schiff fest, daher bleibt die Vollständigkeit Unbekannt, auch wenn jedes erfasste Zertifikat gültig und verifiziert ist. Eine kontrollierte Basis der erforderlichen Zertifikate für das Schiff würde sie erfüllen.",
       "gap_SAFETY_EVENT_SEVERITY_POLICY_UNCONFIGURED": "Sicherheitsereignisse: Keine genehmigte Schweregradrichtlinie legt fest, welche offenen Ereignisse das Auslaufen blockieren. \"Kein offenes Ereignis mit hohem Schweregrad\" schließt daher kein blockierendes Ereignis aus, und diese Kategorie bleibt Unbekannt. Eine genehmigte Schweregradrichtlinie für Sicherheitsereignisse würde sie erfüllen; prüfen Sie bis dahin die offenen Ereignisse auf der Seite Sicherheitsereignisse.",
-      "releaseHoldDeny": "Anhalten und Ablehnen können jederzeit mit Begründung erfasst werden."
+      "releaseHoldDeny": "Anhalten und Ablehnen können jederzeit mit Begründung erfasst werden.",
+      "openRecord": "Quelle öffnen"
     },
     "S9Wpc_tsx_copy": {
       "eyebrow": "Flottenintelligenz",
@@ -5526,7 +5526,8 @@
       "equipmentAttention": "Schleppausrüstung mit offener Prüfung",
       "lastSync": "Letzter Eintrag von diesem Schlepper",
       "kind_Fender": "Fender",
-      "kind_NavigationComms": "Navigations- und Funkausrüstung"
+      "kind_NavigationComms": "Navigations- und Funkausrüstung",
+      "kind_OtherEquipment": "Andere Ausrüstung"
     },
     "CrewPlanning_tsx_copy": {
       "expiredRequirement": "Seit {date} nicht mehr in Kraft. Sie zählt für niemanden mehr; prüfen Sie sie oder erfassen Sie eine neue Anforderung.",
@@ -7628,7 +7629,16 @@
       "ar_DOTTED_SOFTWARE_VERSION": "Vierteilige Softwareversionen mit Punkten (z. B. 2.1.0.4)",
       "inventoryAllowed": "Zulässige Fälle",
       "maxAgeDays": "Höchstalter in Tagen",
-      "inventoryHint": "Geben Sie höchstens eine Altersgrenze ein. Ohne Grenze gilt eine letzte Prüfung nie als veraltet. Die Ausnahme für Versionen mit Punkten gilt nur für das Feld Softwareversion; alle anderen Felder behalten die Prüfung auf Netzwerkadressen und alle Felder die Prüfung auf Geheimnisse."
+      "inventoryHint": "Geben Sie höchstens eine Altersgrenze ein. Ohne Grenze gilt eine letzte Prüfung nie als veraltet. Die Ausnahme für Versionen mit Punkten gilt nur für das Feld Softwareversion; alle anderen Felder behalten die Prüfung auf Netzwerkadressen und alle Felder die Prüfung auf Geheimnisse.",
+      "kind_TUG_WEATHER_LIMITS": "Wettergrenzwerte für das Schleppen",
+      "weatherAge": "Ältester Eintrag, den die Prüfung verwenden darf (Minuten seit Ausgabe)",
+      "limits": "Grenzwerte",
+      "limit": "Grenzwert",
+      "addLimit": "Grenzwert hinzufügen",
+      "weatherHint": "Geben Sie für jede genannte Arbeitsart alle fünf Grenzwerte an: Wind, Böe und Strömung in Knoten, Wellen in Metern, Sicht in Seemeilen. Eine Arbeitsart ohne Grenzwerte bleibt unbekannt.",
+      "mi_limits": "Eine Arbeitsart braucht alle fünf Grenzwerte je einmal, und der Böengrenzwert liegt nicht unter dem Windgrenzwert",
+      "limitMax": "oberer Grenzwert",
+      "limitMin": "unterer Grenzwert"
     },
     "HrRule_tsx_copy": {
       "settings": "Einstellungen",
@@ -12872,6 +12882,37 @@
       "loadError": "Die Wiederherstellungstests konnten nicht gelesen werden.",
       "retry": "Erneut versuchen",
       "invalidAddress": "Diese Adresse ist ungültig."
+    },
+    "TugWeather_tsx_copy": {
+      "title": "Schleppwetter",
+      "intro": "Wetter, das eine Person aus einer benannten Quelle für einen Schleppauftrag einträgt. Die Bereitschaftsprüfung liest diese Einträge; sie erteilt nie GO.",
+      "newRecord": "Neuer Wettereintrag",
+      "correctTitle": "Wettereintrag berichtigen",
+      "job": "Schleppauftrag",
+      "kind": "Art",
+      "source": "Quelle",
+      "sourceHint": "Nennen Sie den Wetterdienst oder die Person an Bord, die beobachtet hat.",
+      "issuedAt": "Ausgegeben am",
+      "validFrom": "Gültig ab",
+      "validTo": "Gültig bis",
+      "location": "Ort",
+      "gust": "Böe",
+      "wave": "Wellenhöhe",
+      "waterCurrent": "Wasserströmung",
+      "recorded": "Eingetragen",
+      "age": "Alter",
+      "fresh": "Innerhalb des erlaubten Alters",
+      "old": "Älter als erlaubt",
+      "noAge": "Unbekannt: keine genehmigten Grenzwerte",
+      "valueHint": "Lassen Sie einen Wert leer, wenn die Quelle ihn nicht nennt. Ein leerer Wert bleibt unbekannt.",
+      "invalid": "Prüfen Sie diesen Wert.",
+      "timeRule": "Die Gültigkeit endet nach ihrem Beginn und dauert höchstens 16 Tage. Eine Beobachtung endet nicht nach ihrer Ausgabe, eine Prognose nicht davor. Die Böe liegt nicht unter dem Wind.",
+      "withdrawHint": "Der Eintrag bleibt im Verlauf. Die Bereitschaftsprüfung verwendet ihn nicht mehr.",
+      "check": "Prüfung der geplanten Zeit",
+      "noAssignment": "Für diesen Auftrag ist keine Zuweisung vorgeschlagen.",
+      "limits": "Firmengrenzwerte, Version {{n}}: Ein Eintrag darf höchstens {{m}} Minuten alt sein.",
+      "records": "Wettereinträge",
+      "noJobs": "Es gibt keinen Schleppauftrag, für den Sie Wetter eintragen dürfen."
     }
   },
   "pairs": {
@@ -16240,6 +16281,7 @@
     "m_4ad0050000000001": "Inventar der digitalen Infrastruktur",
     "m_e1a5000000000001": "Emissionsanwendbarkeit",
     "m_4ad0030000000001": "Cyber-Resilienz",
-    "m_d3e5000000000001": "Angemeldeter Benutzer"
+    "m_d3e5000000000001": "Angemeldeter Benutzer",
+    "m_a7e2000000000001": "Schleppwetter"
   }
 }

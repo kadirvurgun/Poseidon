@@ -2547,10 +2547,10 @@
       "releaseWhy": "Miért nem érhető el az Engedélyez",
       "releaseForecast": "Ez az ablak előrejelzés. Az engedélyezéshez a mai napot tartalmazó aktuális ablak szükséges.",
       "releaseNotReady": "Az engedélyezéshez aktuális KÉSZ értékelés szükséges, ezért minden kategóriának meg kell felelnie. Ezek a kategóriák még nem felelnek meg:",
-      "gap_EMERGENCY_SOURCE_UNAVAILABLE": "Vészhelyzeti: még nincs csatlakoztatva vészhelyzeti felkészültségi forrás, ezért ez a kategória Ismeretlen marad. Az aktuális, ember által ellenőrzött riadó- és gyakorlati nyilvántartások (SOLAS III/19) az életmentő és tűzoltó eszközök készenlétével teljesítenék, amint a vészhelyzeti felkészültségi modul (61.02) elkészül.",
       "gap_CERTIFICATE_INVENTORY_COMPLETENESS_UNESTABLISHED": "Jogszabályi: egyetlen forrás sem határozza meg a hajóhoz szükséges bizonyítványok körét, ezért a teljesség Ismeretlen marad akkor is, ha minden rögzített bizonyítvány érvényes és ellenőrzött. A hajó szükséges bizonyítványainak ellenőrzött alapkészlete teljesítené.",
       "gap_SAFETY_EVENT_SEVERITY_POLICY_UNCONFIGURED": "Biztonsági események: nincs jóváhagyott súlyossági szabályzat, amely meghatározná, mely nyitott események akadályozzák az indulást, ezért a „nincs nyitott, nagy súlyosságú esemény” nem zárja ki az akadályozó eseményt, és ez a kategória Ismeretlen marad. Egy jóváhagyott biztonsági esemény súlyossági szabályzat teljesítené; addig tekintse át a nyitott eseményeket a Biztonsági események oldalon.",
-      "releaseHoldDeny": "A Visszatart és az Elutasít indoklással mindig rögzíthető."
+      "releaseHoldDeny": "A Visszatart és az Elutasít indoklással mindig rögzíthető.",
+      "openRecord": "Forrás megnyitása"
     },
     "S9Wpc_tsx_copy": {
       "eyebrow": "Flottaintelligencia",
@@ -5526,7 +5526,8 @@
       "equipmentAttention": "Nyitott ellenőrzésű vontatóeszköz",
       "lastSync": "A vontatóhajótól érkezett utolsó bejegyzés",
       "kind_Fender": "Ütközőpárna",
-      "kind_NavigationComms": "Navigációs és kommunikációs berendezés"
+      "kind_NavigationComms": "Navigációs és kommunikációs berendezés",
+      "kind_OtherEquipment": "Egyéb felszerelés"
     },
     "CrewPlanning_tsx_copy": {
       "expiredRequirement": "{date} óta nincs hatályban. Senkinél nem számít már; vizsgálja felül, vagy adjon meg új követelményt.",
@@ -7628,7 +7629,16 @@
       "ar_DOTTED_SOFTWARE_VERSION": "Négyrészes, pontozott szoftververziók (pl. 2.1.0.4)",
       "inventoryAllowed": "Megengedett esetek",
       "maxAgeDays": "Legnagyobb kor napokban",
-      "inventoryHint": "Legfeljebb egy korhatárt adjon meg. Korhatár nélkül az utolsó ellenőrzés soha nem számít réginek. A pontozott verziók kivétele csak a szoftververzió mezőre vonatkozik; a többi mező megtartja a hálózati cím ellenőrzését, minden mező pedig a titkos adatok ellenőrzését."
+      "inventoryHint": "Legfeljebb egy korhatárt adjon meg. Korhatár nélkül az utolsó ellenőrzés soha nem számít réginek. A pontozott verziók kivétele csak a szoftververzió mezőre vonatkozik; a többi mező megtartja a hálózati cím ellenőrzését, minden mező pedig a titkos adatok ellenőrzését.",
+      "kind_TUG_WEATHER_LIMITS": "Vontatási időjárási határértékek",
+      "weatherAge": "Az ellenőrzéshez használható legrégebbi bejegyzés (perc a kiadás óta)",
+      "limits": "Határértékek",
+      "limit": "Határérték",
+      "addLimit": "Határérték hozzáadása",
+      "weatherHint": "Adja meg mind az öt határértéket minden felsorolt munkafajtához: szél, széllökés és áramlat csomóban, hullám méterben, látótávolság tengeri mérföldben. A határérték nélküli munkafajta ismeretlen marad.",
+      "mi_limits": "Egy munkafajtához mind az öt határérték kell, egyszer-egyszer, és a széllökés határértéke nem kisebb a szélénél",
+      "limitMax": "felső határérték",
+      "limitMin": "alsó határérték"
     },
     "HrRule_tsx_copy": {
       "settings": "Beállítások",
@@ -12872,6 +12882,37 @@
       "loadError": "A helyreállítási tesztek nem olvashatók be.",
       "retry": "Újra",
       "invalidAddress": "Ez a cím érvénytelen."
+    },
+    "TugWeather_tsx_copy": {
+      "title": "Vontatási időjárás",
+      "intro": "Időjárás, amelyet egy személy megnevezett forrásból jegyez fel egy vontatási munkához. A készenléti ellenőrzés ezeket olvassa; soha nem ad GO döntést.",
+      "newRecord": "Új időjárási bejegyzés",
+      "correctTitle": "Időjárási bejegyzés javítása",
+      "job": "Vontatási munka",
+      "kind": "Fajta",
+      "source": "Forrás",
+      "sourceHint": "Nevezze meg az időjárási szolgálatot vagy a megfigyelő személyt a fedélzeten.",
+      "issuedAt": "Kiadva",
+      "validFrom": "Érvényes ettől",
+      "validTo": "Érvényes eddig",
+      "location": "Hely",
+      "gust": "Széllökés",
+      "wave": "Hullámmagasság",
+      "waterCurrent": "Vízáramlat",
+      "recorded": "Feljegyezve",
+      "age": "Kor",
+      "fresh": "A megengedett koron belül",
+      "old": "Régebbi a megengedettnél",
+      "noAge": "Ismeretlen: nincs jóváhagyott határérték",
+      "valueHint": "Hagyja üresen az értéket, ha a forrás nem adja meg. Az üres érték ismeretlen marad.",
+      "invalid": "Ellenőrizze ezt az értéket.",
+      "timeRule": "Az érvényesség a kezdete után ér véget, és legfeljebb 16 napig tart. A megfigyelés nem végződhet a kiadása után, az előrejelzés nem végződhet előtte. A széllökés nem lehet kisebb a szélnél.",
+      "withdrawHint": "A bejegyzés az előzményekben marad. A készenléti ellenőrzés már nem használja.",
+      "check": "A tervezett idő ellenőrzése",
+      "noAssignment": "Ehhez a munkához nincs javasolt kiosztás.",
+      "limits": "Vállalati határértékek, {{n}}. változat: egy bejegyzés legfeljebb {{m}} perces lehet.",
+      "records": "Időjárási bejegyzések",
+      "noJobs": "Nincs olyan vontatási munka, amelyhez időjárást jegyezhet fel."
     }
   },
   "pairs": {
@@ -16240,6 +16281,7 @@
     "m_4ad0050000000001": "Digitális infrastruktúra-nyilvántartás",
     "m_e1a5000000000001": "Kibocsátási alkalmazhatóság",
     "m_4ad0030000000001": "Kiberrezíliencia",
-    "m_d3e5000000000001": "Bejelentkezett felhasználó"
+    "m_d3e5000000000001": "Bejelentkezett felhasználó",
+    "m_a7e2000000000001": "Vontatási időjárás"
   }
 }

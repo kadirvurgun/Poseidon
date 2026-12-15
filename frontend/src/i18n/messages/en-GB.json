@@ -2547,10 +2547,10 @@
       "releaseWhy": "Why Release is unavailable",
       "releaseForecast": "This window is a forecast. Release needs a current window that includes today.",
       "releaseNotReady": "Release needs a current READY assessment, so every category must pass. These categories do not pass yet:",
-      "gap_EMERGENCY_SOURCE_UNAVAILABLE": "Emergency: no emergency preparedness source is connected yet, so this category stays Unknown. Current, human-verified muster and drill records (SOLAS III/19) with life-saving and fire-fighting appliance readiness would satisfy it once the emergency preparedness module (61.02) is delivered.",
       "gap_CERTIFICATE_INVENTORY_COMPLETENESS_UNESTABLISHED": "Statutory: no source defines the required-certificate set for this ship, so completeness stays Unknown even when every recorded certificate is valid and verified. A controlled required-certificate baseline for the ship would satisfy it.",
       "gap_SAFETY_EVENT_SEVERITY_POLICY_UNCONFIGURED": "Safety events: no approved severity policy defines which open events block departure, so \"no open high-severity event\" cannot rule out a blocking event and this category stays Unknown. An approved safety event severity policy would satisfy it; until then review the open events on the Safety events page.",
-      "releaseHoldDeny": "Hold and Deny can always be recorded with a reason."
+      "releaseHoldDeny": "Hold and Deny can always be recorded with a reason.",
+      "openRecord": "Open the source"
     },
     "S9Wpc_tsx_copy": {
       "eyebrow": "Fleet intelligence",
@@ -5526,7 +5526,8 @@
       "equipmentAttention": "Towing equipment with an open check",
       "lastSync": "Last record received from this tug",
       "kind_Fender": "Fender",
-      "kind_NavigationComms": "Navigation and communication equipment"
+      "kind_NavigationComms": "Navigation and communication equipment",
+      "kind_OtherEquipment": "Other equipment"
     },
     "CrewPlanning_tsx_copy": {
       "expiredRequirement": "No longer in force since {date}. It no longer counts for anyone; review it or enter a new requirement.",
@@ -7628,7 +7629,16 @@
       "ar_DOTTED_SOFTWARE_VERSION": "Four-part dotted software versions (e.g. 2.1.0.4)",
       "inventoryAllowed": "Allowed cases",
       "maxAgeDays": "Largest age in days",
-      "inventoryHint": "Enter at most one age limit. Without a limit a last check is never treated as old. The dotted version case applies to the software version field only; every other field keeps the network address check and every field keeps the secret check."
+      "inventoryHint": "Enter at most one age limit. Without a limit a last check is never treated as old. The dotted version case applies to the software version field only; every other field keeps the network address check and every field keeps the secret check.",
+      "kind_TUG_WEATHER_LIMITS": "Towage weather limits",
+      "weatherAge": "Oldest record the check may use (minutes since issue)",
+      "limits": "Limits",
+      "limit": "Limit value",
+      "addLimit": "Add limit",
+      "weatherHint": "Give all five limits for every type of work you list: wind, gust and current in knots, waves in metres, visibility in nautical miles. A type of work without limits stays unknown.",
+      "mi_limits": "A type of work needs all five limits, each given once, and the gust limit is not below the wind limit",
+      "limitMax": "upper limit",
+      "limitMin": "lower limit"
     },
     "HrRule_tsx_copy": {
       "settings": "Settings",
@@ -12872,6 +12882,37 @@
       "loadError": "The restore tests could not be read.",
       "retry": "Try again",
       "invalidAddress": "This address is not valid."
+    },
+    "TugWeather_tsx_copy": {
+      "title": "Towage weather",
+      "intro": "Weather that a person writes down from a named source for a towage job. The readiness check reads these records; it never gives GO.",
+      "newRecord": "New weather record",
+      "correctTitle": "Correct the weather record",
+      "job": "Towage job",
+      "kind": "Type",
+      "source": "Source",
+      "sourceHint": "Name the weather service, or the person on board who observed it.",
+      "issuedAt": "Issued at",
+      "validFrom": "Valid from",
+      "validTo": "Valid until",
+      "location": "Location",
+      "gust": "Gust",
+      "wave": "Wave height",
+      "waterCurrent": "Water current",
+      "recorded": "Recorded",
+      "age": "Age",
+      "fresh": "Within the allowed age",
+      "old": "Older than allowed",
+      "noAge": "Unknown: no approved limits",
+      "valueHint": "Leave a value empty when the source does not give it. An empty value stays unknown.",
+      "invalid": "Check this value.",
+      "timeRule": "The valid time ends after it starts and lasts at most 16 days. An observation cannot end after it was issued, and a forecast cannot end before it was issued. The gust is not below the wind.",
+      "withdrawHint": "The record stays in the history. The readiness check no longer uses it.",
+      "check": "Check of the planned time",
+      "noAssignment": "No assignment is proposed for this job.",
+      "limits": "Company limits, version {{n}}: a record may be at most {{m}} minutes old.",
+      "records": "Weather records",
+      "noJobs": "There is no towage job for which you may write weather."
     }
   },
   "pairs": {
@@ -16240,6 +16281,7 @@
     "m_4ad0050000000001": "Digital infrastructure inventory",
     "m_e1a5000000000001": "Emission applicability",
     "m_4ad0030000000001": "Cyber resilience",
-    "m_d3e5000000000001": "Signed-in user"
+    "m_d3e5000000000001": "Signed-in user",
+    "m_a7e2000000000001": "Towage weather"
   }
 }

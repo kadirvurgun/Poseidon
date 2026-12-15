@@ -19,9 +19,10 @@ import { SystemValue } from '../components/CodeLabel';
 import { navigateTo } from './app-navigation';
 import { businessProblemMessage, isVersionConflict } from './request-problem';
 import { TugJobGrid, TugVesselGrid } from './TugFleet';
+import { weatherListHref } from './tug-weather-api';
 
-const base = localizedCopy('TugReadiness_tsx_copy'), parameter = localizedCopy('Parameter_tsx_copy'), fieldOps = localizedCopy('FieldOps_tsx_copy');
-const copyOf = (language: AppLocale) => ({ ...base[language], ...tugRecordCopy(language), proposedBy: parameter[language].author, certificate: fieldOps[language].link_CERTIFICATE });
+const base = localizedCopy('TugReadiness_tsx_copy'), parameter = localizedCopy('Parameter_tsx_copy'), fieldOps = localizedCopy('FieldOps_tsx_copy'), weather = localizedCopy('TugWeather_tsx_copy');
+const copyOf = (language: AppLocale) => ({ ...base[language], ...tugRecordCopy(language), proposedBy: parameter[language].author, certificate: fieldOps[language].link_CERTIFICATE, weatherRecords: weather[language].records });
 type Copy = ReturnType<typeof copyOf>;
 export const tugReadinessScreens = ['tug-assignment', 'tug-readiness', 'tug-equipment-readiness', 'tug-crew-readiness'] as const;
 type Screen = typeof tugReadinessScreens[number];
@@ -231,7 +232,7 @@ function ReadinessPanel({ data, vessel, t, disabled, run }: PanelProps & { data:
     {data.reviewReasons.length > 0 && <><h2>{t.reviewReasons}</h2><ul>{data.reviewReasons.map(x => <li key={x}><SystemValue value={x}/></li>)}</ul></>}
     {data.conditions.length > 0 && <><h2>{t.conditions}</h2><ul>{data.conditions.map(x => <li key={x}><SystemValue value={x}/></li>)}</ul></>}
     <table className="tug-readiness-categories"><thead><tr><th scope="col">{t.category}</th><th scope="col">{t.result}</th></tr></thead>
-      <tbody>{data.categories.map(c => <tr key={c.category}><td>{categoryLabel(t, c.category)}</td><td><ResultBadge result={c.result} t={t}/></td></tr>)}</tbody></table>
+      <tbody>{data.categories.map(c => <tr key={c.category}><td>{categoryLabel(t, c.category)}</td><td><ResultBadge result={c.result} t={t}/>{c.category === 'weather' && <> <a href={weatherListHref(vessel, data.assignment.jobId)}>{t.weatherRecords}</a></>}</td></tr>)}</tbody></table>
     <h2>{t.decisions}</h2>
     {data.decisions.length === 0 ? <p>{t.noDecisions}</p> : <ul>{data.decisions.map(d => <li key={d.id} data-decision={d.decision}>{d.decision === 'GO' ? t.go : t.noGo} · {t[d.assessedState]} · {d.reason} · <bdi>{names.person(d.actorId)}</bdi> · <DateTimeText value={d.recordedAt}/></li>)}</ul>}
     {data.canDecide && <form onSubmit={e => { e.preventDefault(); if (decision && authority && reason.trim()) void run(tugReadinessApi.decide(vessel, data, decision, authority, reason.trim())); }} aria-label={t.decide}>

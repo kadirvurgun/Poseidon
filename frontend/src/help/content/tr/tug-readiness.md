@@ -24,7 +24,7 @@ Hazırlık kapısı, bir römorkör atamasının operasyona hazırlığını kay
 1. **Değerlendirme** satırında durum rozetini okuyun. Yanındaki not "Tavsiye niteliğinde, GO kararı değildir." der.
 2. **Gerekli çeki kuvveti (t)**, **Doğrulanmış mevcut çeki kuvveti (t)** ve **Çeki kuvveti payı (t)** değerlerini kontrol edin. Değer yoksa "Bilinmiyor" görünür.
 3. **Kritik engeller**, **İnceleme gerekçeleri** ve **Koşullar** listelerindeki kodları inceleyin.
-4. Kategori tablosunda her kategorinin (Mürettebat, Çekme yetkinliği, Ekipman, Çekme ekipmanı, PMS ve arızalar, Sertifikalar, İletişim, Hava durumu, Çeki kuvveti payı, Atama, Römorkaj risk ve brifing) sonucunu görün. Ayrıntı için **Kaynak kontrolleri** tablosundaki gerekçe kodlarını okuyun.
+4. Kategori tablosunda her kategorinin (Mürettebat, Çekme yetkinliği, Ekipman, Çekme ekipmanı, PMS ve arızalar, Sertifikalar, İletişim, Hava durumu, Çeki kuvveti payı, Atama, Römorkaj risk ve brifing) sonucunu görün. Ayrıntı için **Kaynak kontrolleri** tablosundaki gerekçe kodlarını okuyun. Hava durumu satırındaki **Hava durumu kayıtları** bağlantısı bu iş için yazılan hava durumunu açar.
 5. Karar yetkiniz varsa **Kaptan kararını kaydet** formunda **NO-GO** veya **GO** seçin, **Görevlendirme** ve **Gerekçe** girip **Kaydet** düğmesine basın.
 6. Kayıtlı kararları **Kaptan kararları** listesinde görün.
 

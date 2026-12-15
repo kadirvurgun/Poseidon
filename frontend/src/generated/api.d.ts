@@ -10513,6 +10513,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tug-weather": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TugWeatherList"];
+        put?: never;
+        post: operations["TugWeatherCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tug-weather/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TugWeatherDetail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tug-weather/{id}/corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TugWeatherCorrect"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tug-weather/{id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TugWeatherWithdraw"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/safety-event-offline": {
         parameters: {
             query?: never;
@@ -37676,6 +37740,128 @@ export interface components {
             /** Format: date-time */
             requestedEnd: null | string;
         };
+        TugWeatherAssessmentDto: {
+            /** Format: uuid */
+            assignmentId: string;
+            /** Format: uuid */
+            tugId: string;
+            /** Format: date-time */
+            from: string;
+            /** Format: date-time */
+            to: string;
+            result: string;
+            reasons: string[];
+        };
+        TugWeatherCorrectCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            inputs: components["schemas"]["TugWeatherInputs"];
+            reason: string;
+        };
+        TugWeatherCreateCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            jobId: string;
+            inputs: components["schemas"]["TugWeatherInputs"];
+        };
+        TugWeatherDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselName: string;
+            /** Format: uuid */
+            jobId: string;
+            jobType: null | string;
+            operationArea: null | string;
+            state: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            inputs: components["schemas"]["TugWeatherInputs"];
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            savedAt: string;
+            fresh: null | boolean;
+            canWrite: boolean;
+            history: null | components["schemas"]["TugWeatherHistoryDto"][];
+        };
+        TugWeatherHistoryDto: {
+            /** Format: int64 */
+            revision: number;
+            action: string;
+            state: string;
+            /** Format: uuid */
+            actorId: string;
+            reason: null | string;
+            /** Format: date-time */
+            savedAt: string;
+            inputs: components["schemas"]["TugWeatherInputs"];
+        };
+        TugWeatherInputs: {
+            kind: string;
+            source: string;
+            /** Format: date-time */
+            issuedAt: string;
+            /** Format: date-time */
+            validFrom: string;
+            /** Format: date-time */
+            validTo: string;
+            location: string;
+            /** Format: double */
+            windKnots: null | number;
+            /** Format: double */
+            gustKnots: null | number;
+            /** Format: double */
+            waveMetres: null | number;
+            /** Format: double */
+            visibilityMiles: null | number;
+            /** Format: double */
+            currentKnots: null | number;
+            notes: null | string;
+        };
+        TugWeatherJobDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselName: string;
+            jobType: null | string;
+            operationArea: null | string;
+            /** Format: date-time */
+            requestedStart: null | string;
+            /** Format: date-time */
+            requestedEnd: null | string;
+            canWrite: boolean;
+        };
+        TugWeatherPageDto: {
+            items: components["schemas"]["TugWeatherDto"][];
+            /** Format: int32 */
+            offset: number;
+            /** Format: int32 */
+            limit: number;
+            /** Format: int32 */
+            total: number;
+            jobs: components["schemas"]["TugWeatherJobDto"][];
+            jobsTruncated: boolean;
+            /** Format: int64 */
+            limitRule: null | number;
+            /** Format: int32 */
+            maximumAgeMinutes: null | number;
+            assessments: components["schemas"]["TugWeatherAssessmentDto"][];
+            /** Format: date-time */
+            asOf: string;
+        };
+        TugWeatherWithdrawCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            reason: string;
+        };
         UatCatalogView: {
             version: string;
             scenarios: components["schemas"]["UatScenario"][];
@@ -62744,6 +62930,142 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    TugWeatherList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TugWeatherPageDto"];
+                };
+            };
+        };
+    };
+    TugWeatherCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TugWeatherCreateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TugWeatherDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    TugWeatherDetail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TugWeatherDto"];
+                };
+            };
+        };
+    };
+    TugWeatherCorrect: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TugWeatherCorrectCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TugWeatherDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    TugWeatherWithdraw: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TugWeatherWithdrawCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TugWeatherDto"];
                 };
             };
         };

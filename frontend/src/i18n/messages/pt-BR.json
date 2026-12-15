@@ -2547,10 +2547,10 @@
       "releaseWhy": "Por que Liberar não está disponível",
       "releaseForecast": "Esta janela é uma previsão. Liberar exige uma janela atual que inclua hoje.",
       "releaseNotReady": "Liberar exige uma avaliação atual PRONTO, portanto todas as categorias devem ser aprovadas. Estas categorias ainda não foram aprovadas:",
-      "gap_EMERGENCY_SOURCE_UNAVAILABLE": "Emergência: ainda não há fonte de preparação para emergências conectada, portanto esta categoria permanece Desconhecida. Registros atuais de reunião e exercícios verificados por pessoas (SOLAS III/19), com a prontidão dos equipamentos de salvatagem e de combate a incêndio, a atenderiam assim que o módulo de preparação para emergências (61.02) for entregue.",
       "gap_CERTIFICATE_INVENTORY_COMPLETENESS_UNESTABLISHED": "Estatutário: nenhuma fonte define o conjunto de certificados exigidos para este navio, portanto a completude permanece Desconhecida mesmo que todos os certificados registrados sejam válidos e verificados. Uma linha de base controlada de certificados exigidos para o navio a atenderia.",
       "gap_SAFETY_EVENT_SEVERITY_POLICY_UNCONFIGURED": "Eventos de segurança: nenhuma política de gravidade aprovada define quais eventos abertos bloqueiam a partida, portanto “nenhum evento de alta gravidade em aberto” não pode descartar um evento bloqueante e esta categoria permanece Desconhecida. Uma política de gravidade aprovada para eventos de segurança a satisfaria; até lá, revise os eventos abertos na página Eventos de segurança.",
-      "releaseHoldDeny": "Reter e Negar sempre podem ser registrados com um motivo."
+      "releaseHoldDeny": "Reter e Negar sempre podem ser registrados com um motivo.",
+      "openRecord": "Abrir a fonte"
     },
     "S9Wpc_tsx_copy": {
       "eyebrow": "Inteligência de frota",
@@ -5526,7 +5526,8 @@
       "equipmentAttention": "Equipamento de reboque com verificação aberta",
       "lastSync": "Último registro recebido deste rebocador",
       "kind_Fender": "Defensa",
-      "kind_NavigationComms": "Equipamento de navegação e comunicação"
+      "kind_NavigationComms": "Equipamento de navegação e comunicação",
+      "kind_OtherEquipment": "Outro equipamento"
     },
     "CrewPlanning_tsx_copy": {
       "expiredRequirement": "Sem vigência desde {date}. Não conta mais para ninguém; revise-a ou insira um novo requisito.",
@@ -7628,7 +7629,16 @@
       "ar_DOTTED_SOFTWARE_VERSION": "Versões de software de quatro partes com pontos (ex. 2.1.0.4)",
       "inventoryAllowed": "Casos permitidos",
       "maxAgeDays": "Idade máxima em dias",
-      "inventoryHint": "Informe no máximo um limite de idade. Sem limite, uma última verificação nunca é considerada antiga. A exceção de versões com pontos vale apenas para o campo versão de software; os demais campos mantêm a verificação de endereços de rede e todos os campos a de segredos."
+      "inventoryHint": "Informe no máximo um limite de idade. Sem limite, uma última verificação nunca é considerada antiga. A exceção de versões com pontos vale apenas para o campo versão de software; os demais campos mantêm a verificação de endereços de rede e todos os campos a de segredos.",
+      "kind_TUG_WEATHER_LIMITS": "Limites meteorológicos do reboque",
+      "weatherAge": "Registro mais antigo que a verificação pode usar (minutos desde a emissão)",
+      "limits": "Limites",
+      "limit": "Valor limite",
+      "addLimit": "Adicionar limite",
+      "weatherHint": "Informe os cinco limites para cada tipo de trabalho listado: vento, rajada e corrente em nós, ondas em metros, visibilidade em milhas náuticas. Um tipo de trabalho sem limites continua desconhecido.",
+      "mi_limits": "Um tipo de trabalho precisa dos cinco limites, cada um uma vez, e o limite de rajada não é menor que o de vento",
+      "limitMax": "limite superior",
+      "limitMin": "limite inferior"
     },
     "HrRule_tsx_copy": {
       "settings": "Configurações",
@@ -12872,6 +12882,37 @@
       "loadError": "Não foi possível ler os testes de restauração.",
       "retry": "Tentar novamente",
       "invalidAddress": "Este endereço não é válido."
+    },
+    "TugWeather_tsx_copy": {
+      "title": "Meteorologia do reboque",
+      "intro": "Tempo que uma pessoa anota de uma fonte identificada para um trabalho de reboque. A verificação de prontidão lê estes registros; ela nunca dá GO.",
+      "newRecord": "Novo registro meteorológico",
+      "correctTitle": "Corrigir o registro meteorológico",
+      "job": "Trabalho de reboque",
+      "kind": "Tipo",
+      "source": "Fonte",
+      "sourceHint": "Informe o serviço meteorológico ou a pessoa a bordo que observou.",
+      "issuedAt": "Emitido em",
+      "validFrom": "Válido de",
+      "validTo": "Válido até",
+      "location": "Local",
+      "gust": "Rajada",
+      "wave": "Altura das ondas",
+      "waterCurrent": "Corrente da água",
+      "recorded": "Registrado",
+      "age": "Idade",
+      "fresh": "Dentro da idade permitida",
+      "old": "Mais antigo que o permitido",
+      "noAge": "Desconhecido: sem limites aprovados",
+      "valueHint": "Deixe um valor vazio quando a fonte não o informar. Um valor vazio continua desconhecido.",
+      "invalid": "Verifique este valor.",
+      "timeRule": "A validade termina depois do início e dura no máximo 16 dias. Uma observação não termina depois da emissão, e uma previsão não termina antes. A rajada não é menor que o vento.",
+      "withdrawHint": "O registro fica no histórico. A verificação de prontidão não o usa mais.",
+      "check": "Verificação do período planejado",
+      "noAssignment": "Nenhuma atribuição foi proposta para este trabalho.",
+      "limits": "Limites da empresa, versão {{n}}: um registro pode ter no máximo {{m}} minutos.",
+      "records": "Registros meteorológicos",
+      "noJobs": "Não há trabalho de reboque para o qual você possa registrar o tempo."
     }
   },
   "pairs": {
@@ -16240,6 +16281,7 @@
     "m_4ad0050000000001": "Inventário de infraestrutura digital",
     "m_e1a5000000000001": "Aplicabilidade de emissões",
     "m_4ad0030000000001": "Ciber-resiliência",
-    "m_d3e5000000000001": "Usuário conectado"
+    "m_d3e5000000000001": "Usuário conectado",
+    "m_a7e2000000000001": "Meteorologia do reboque"
   }
 }

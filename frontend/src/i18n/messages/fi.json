@@ -2547,10 +2547,10 @@
       "releaseWhy": "Miksi Vapauta ei ole käytettävissä",
       "releaseForecast": "Tämä ikkuna on ennuste. Vapautus edellyttää nykyistä ikkunaa, joka sisältää tämän päivän.",
       "releaseNotReady": "Vapautus edellyttää nykyistä VALMIS-arviota, joten jokaisen luokan on läpäistävä. Nämä luokat eivät vielä läpäise:",
-      "gap_EMERGENCY_SOURCE_UNAVAILABLE": "Hätävalmius: hätävalmiuden lähdettä ei ole vielä liitetty, joten tämä luokka pysyy Tuntemattomana. Ajantasaiset, ihmisen todentamat kokoontumis- ja harjoituskirjaukset (SOLAS III/19) pelastus- ja palontorjuntavälineiden valmiuden kanssa täyttäisivät sen, kun hätävalmiusmoduuli (61.02) on toimitettu.",
       "gap_CERTIFICATE_INVENTORY_COMPLETENESS_UNESTABLISHED": "Lakisääteinen: mikään lähde ei määritä tälle alukselle vaadittavia todistuksia, joten kattavuus pysyy Tuntemattomana, vaikka jokainen kirjattu todistus olisi voimassa ja todennettu. Aluksen vaadittujen todistusten hallittu perustaso täyttäisi sen.",
       "gap_SAFETY_EVENT_SEVERITY_POLICY_UNCONFIGURED": "Turvallisuustapahtumat: mikään hyväksytty vakavuuskäytäntö ei määritä, mitkä avoimet tapahtumat estävät lähdön, joten \"ei avoimia vakavia tapahtumia\" ei voi sulkea pois estävää tapahtumaa ja tämä luokka pysyy tuntemattomana. Hyväksytty turvallisuustapahtumien vakavuuskäytäntö täyttäisi sen; tarkista siihen asti avoimet tapahtumat Turvallisuustapahtumat-sivulla.",
-      "releaseHoldDeny": "Pidätä ja Hylkää voidaan aina kirjata perusteluineen."
+      "releaseHoldDeny": "Pidätä ja Hylkää voidaan aina kirjata perusteluineen.",
+      "openRecord": "Avaa lähde"
     },
     "S9Wpc_tsx_copy": {
       "eyebrow": "Laivastotieto",
@@ -5526,7 +5526,8 @@
       "equipmentAttention": "Hinausvarusteet, joilla avoin tarkastus",
       "lastSync": "Viimeisin tieto tältä hinaajalta",
       "kind_Fender": "Lepuuttaja",
-      "kind_NavigationComms": "Navigointi- ja viestintälaitteet"
+      "kind_NavigationComms": "Navigointi- ja viestintälaitteet",
+      "kind_OtherEquipment": "Muu varuste"
     },
     "CrewPlanning_tsx_copy": {
       "expiredRequirement": "Ei voimassa {date} jälkeen. Se ei enää koske ketään; tarkista se tai syötä uusi vaatimus.",
@@ -7628,7 +7629,16 @@
       "ar_DOTTED_SOFTWARE_VERSION": "Nelijakoiset pisteelliset ohjelmistoversiot (esim. 2.1.0.4)",
       "inventoryAllowed": "Sallitut tapaukset",
       "maxAgeDays": "Enimmäisikä päivinä",
-      "inventoryHint": "Anna enintään yksi ikäraja. Ilman rajaa viimeistä tarkastusta ei koskaan pidetä vanhana. Pisteellisten versioiden poikkeus koskee vain ohjelmistoversion kenttää; muut kentät säilyttävät verkko-osoitteiden tarkistuksen ja kaikki kentät salaisuuksien tarkistuksen."
+      "inventoryHint": "Anna enintään yksi ikäraja. Ilman rajaa viimeistä tarkastusta ei koskaan pidetä vanhana. Pisteellisten versioiden poikkeus koskee vain ohjelmistoversion kenttää; muut kentät säilyttävät verkko-osoitteiden tarkistuksen ja kaikki kentät salaisuuksien tarkistuksen.",
+      "kind_TUG_WEATHER_LIMITS": "Hinauksen säärajat",
+      "weatherAge": "Vanhin kirjaus, jota tarkistus saa käyttää (minuuttia julkaisusta)",
+      "limits": "Rajat",
+      "limit": "Raja-arvo",
+      "addLimit": "Lisää raja",
+      "weatherHint": "Anna kaikki viisi rajaa jokaiselle luetellulle työlajille: tuuli, puuska ja virtaus solmuina, aallot metreinä, näkyvyys meripeninkulmina. Työlaji ilman rajoja pysyy tuntemattomana.",
+      "mi_limits": "Työlaji tarvitsee kaikki viisi rajaa, kunkin kerran, eikä puuskaraja ole tuulirajaa pienempi",
+      "limitMax": "yläraja",
+      "limitMin": "alaraja"
     },
     "HrRule_tsx_copy": {
       "settings": "Asetukset",
@@ -12872,6 +12882,37 @@
       "loadError": "Palautustestejä ei voitu lukea.",
       "retry": "Yritä uudelleen",
       "invalidAddress": "Tämä osoite ei ole kelvollinen."
+    },
+    "TugWeather_tsx_copy": {
+      "title": "Hinauksen sää",
+      "intro": "Sää, jonka henkilö kirjaa nimetystä lähteestä hinaustyötä varten. Valmiustarkistus lukee nämä kirjaukset; se ei koskaan anna GO-päätöstä.",
+      "newRecord": "Uusi sääkirjaus",
+      "correctTitle": "Korjaa sääkirjaus",
+      "job": "Hinaustyö",
+      "kind": "Laji",
+      "source": "Lähde",
+      "sourceHint": "Nimeä sääpalvelu tai aluksella havainnon tehnyt henkilö.",
+      "issuedAt": "Julkaistu",
+      "validFrom": "Voimassa alkaen",
+      "validTo": "Voimassa asti",
+      "location": "Paikka",
+      "gust": "Puuska",
+      "wave": "Aallonkorkeus",
+      "waterCurrent": "Veden virtaus",
+      "recorded": "Kirjattu",
+      "age": "Ikä",
+      "fresh": "Sallitun iän rajoissa",
+      "old": "Sallittua vanhempi",
+      "noAge": "Tuntematon: ei hyväksyttyjä rajoja",
+      "valueHint": "Jätä arvo tyhjäksi, jos lähde ei anna sitä. Tyhjä arvo pysyy tuntemattomana.",
+      "invalid": "Tarkista tämä arvo.",
+      "timeRule": "Voimassaolo päättyy alkunsa jälkeen ja kestää enintään 16 päivää. Havainto ei pääty julkaisun jälkeen eikä ennuste ennen sitä. Puuska ei ole tuulta heikompi.",
+      "withdrawHint": "Kirjaus jää historiaan. Valmiustarkistus ei enää käytä sitä.",
+      "check": "Suunnitellun ajan tarkistus",
+      "noAssignment": "Tälle työlle ei ole ehdotettu osoitusta.",
+      "limits": "Yhtiön rajat, versio {{n}}: kirjaus saa olla enintään {{m}} minuuttia vanha.",
+      "records": "Sääkirjaukset",
+      "noJobs": "Ei ole hinaustyötä, jolle voit kirjata säätä."
     }
   },
   "pairs": {
@@ -16240,6 +16281,7 @@
     "m_4ad0050000000001": "Digitaalisen infrastruktuurin luettelo",
     "m_e1a5000000000001": "Päästöjen soveltuvuus",
     "m_4ad0030000000001": "Kyberresilienssi",
-    "m_d3e5000000000001": "Kirjautunut käyttäjä"
+    "m_d3e5000000000001": "Kirjautunut käyttäjä",
+    "m_a7e2000000000001": "Hinauksen sää"
   }
 }

@@ -2547,10 +2547,10 @@
       "releaseWhy": "Perché Autorizza non è disponibile",
       "releaseForecast": "Questa finestra è una previsione. Autorizza richiede una finestra attuale che includa oggi.",
       "releaseNotReady": "Autorizza richiede una valutazione attuale PRONTA, quindi ogni categoria deve essere superata. Queste categorie non sono ancora superate:",
-      "gap_EMERGENCY_SOURCE_UNAVAILABLE": "Emergenza: non è ancora collegata alcuna fonte di preparazione alle emergenze, quindi questa categoria resta Sconosciuta. La soddisferebbero registrazioni attuali di appello ed esercitazioni verificate da persone (SOLAS III/19), con la prontezza dei mezzi di salvataggio e antincendio, una volta consegnato il modulo di preparazione alle emergenze (61.02).",
       "gap_CERTIFICATE_INVENTORY_COMPLETENESS_UNESTABLISHED": "Normativo: nessuna fonte definisce l’insieme dei certificati richiesti per questa nave, quindi la completezza resta Sconosciuta anche se ogni certificato registrato è valido e verificato. La soddisferebbe una base controllata dei certificati richiesti per la nave.",
       "gap_SAFETY_EVENT_SEVERITY_POLICY_UNCONFIGURED": "Eventi di sicurezza: nessuna politica di gravità approvata definisce quali eventi aperti bloccano la partenza, quindi «nessun evento di gravità alta aperto» non può escludere un evento bloccante e questa categoria resta Sconosciuta. Una politica di gravità approvata per gli eventi di sicurezza la soddisferebbe; fino ad allora esaminare gli eventi aperti nella pagina Eventi di sicurezza.",
-      "releaseHoldDeny": "Sospendi e Nega possono sempre essere registrati con una motivazione."
+      "releaseHoldDeny": "Sospendi e Nega possono sempre essere registrati con una motivazione.",
+      "openRecord": "Apri la fonte"
     },
     "S9Wpc_tsx_copy": {
       "eyebrow": "Intelligence di flotta",
@@ -5526,7 +5526,8 @@
       "equipmentAttention": "Attrezzatura di rimorchio con un controllo aperto",
       "lastSync": "Ultimo record ricevuto da questo rimorchiatore",
       "kind_Fender": "Parabordo",
-      "kind_NavigationComms": "Apparecchiature di navigazione e comunicazione"
+      "kind_NavigationComms": "Apparecchiature di navigazione e comunicazione",
+      "kind_OtherEquipment": "Altra attrezzatura"
     },
     "CrewPlanning_tsx_copy": {
       "expiredRequirement": "Non più in vigore dal {date}. Non conta più per nessuno; la riveda o inserisca un nuovo requisito.",
@@ -7628,7 +7629,16 @@
       "ar_DOTTED_SOFTWARE_VERSION": "Versioni software in quattro parti con punti (es. 2.1.0.4)",
       "inventoryAllowed": "Casi ammessi",
       "maxAgeDays": "Età massima in giorni",
-      "inventoryHint": "Inserire al massimo un limite di età. Senza limite un ultimo controllo non è mai considerato vecchio. L'eccezione delle versioni con punti vale solo per il campo versione software; gli altri campi mantengono il controllo degli indirizzi di rete e tutti i campi quello dei segreti."
+      "inventoryHint": "Inserire al massimo un limite di età. Senza limite un ultimo controllo non è mai considerato vecchio. L'eccezione delle versioni con punti vale solo per il campo versione software; gli altri campi mantengono il controllo degli indirizzi di rete e tutti i campi quello dei segreti.",
+      "kind_TUG_WEATHER_LIMITS": "Limiti meteo del rimorchio",
+      "weatherAge": "Registrazione più vecchia utilizzabile dal controllo (minuti dall’emissione)",
+      "limits": "Limiti",
+      "limit": "Valore limite",
+      "addLimit": "Aggiungi limite",
+      "weatherHint": "Indichi tutti e cinque i limiti per ogni tipo di lavoro elencato: vento, raffica e corrente in nodi, onde in metri, visibilità in miglia nautiche. Un tipo di lavoro senza limiti resta sconosciuto.",
+      "mi_limits": "Un tipo di lavoro richiede tutti e cinque i limiti, ciascuno una volta, e il limite di raffica non è inferiore a quello del vento",
+      "limitMax": "limite superiore",
+      "limitMin": "limite inferiore"
     },
     "HrRule_tsx_copy": {
       "settings": "Impostazioni",
@@ -12872,6 +12882,37 @@
       "loadError": "Impossibile leggere le prove di ripristino.",
       "retry": "Riprova",
       "invalidAddress": "Questo indirizzo non è valido."
+    },
+    "TugWeather_tsx_copy": {
+      "title": "Meteo del rimorchio",
+      "intro": "Meteo che una persona annota da una fonte indicata per un lavoro di rimorchio. Il controllo di prontezza legge queste registrazioni; non dà mai GO.",
+      "newRecord": "Nuova registrazione meteo",
+      "correctTitle": "Correggi la registrazione meteo",
+      "job": "Lavoro di rimorchio",
+      "kind": "Tipo",
+      "source": "Fonte",
+      "sourceHint": "Indichi il servizio meteo o la persona a bordo che ha osservato.",
+      "issuedAt": "Emesso il",
+      "validFrom": "Valido dal",
+      "validTo": "Valido fino al",
+      "location": "Luogo",
+      "gust": "Raffica",
+      "wave": "Altezza delle onde",
+      "waterCurrent": "Corrente marina",
+      "recorded": "Registrato",
+      "age": "Età",
+      "fresh": "Entro l’età consentita",
+      "old": "Più vecchio del consentito",
+      "noAge": "Sconosciuto: nessun limite approvato",
+      "valueHint": "Lasci vuoto un valore che la fonte non fornisce. Un valore vuoto resta sconosciuto.",
+      "invalid": "Controlli questo valore.",
+      "timeRule": "La validità finisce dopo l’inizio e dura al massimo 16 giorni. Un’osservazione non finisce dopo l’emissione, una previsione non finisce prima. La raffica non è inferiore al vento.",
+      "withdrawHint": "La registrazione resta nello storico. Il controllo di prontezza non la usa più.",
+      "check": "Controllo del periodo pianificato",
+      "noAssignment": "Nessuna assegnazione è proposta per questo lavoro.",
+      "limits": "Limiti aziendali, versione {{n}}: una registrazione può avere al massimo {{m}} minuti.",
+      "records": "Registrazioni meteo",
+      "noJobs": "Non c’è alcun lavoro di rimorchio per cui può annotare il meteo."
     }
   },
   "pairs": {
@@ -16240,6 +16281,7 @@
     "m_4ad0050000000001": "Inventario dell’infrastruttura digitale",
     "m_e1a5000000000001": "Applicabilità delle emissioni",
     "m_4ad0030000000001": "Resilienza informatica",
-    "m_d3e5000000000001": "Utente connesso"
+    "m_d3e5000000000001": "Utente connesso",
+    "m_a7e2000000000001": "Meteo del rimorchio"
   }
 }

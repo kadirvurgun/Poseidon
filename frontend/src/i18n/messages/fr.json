@@ -2547,10 +2547,10 @@
       "releaseWhy": "Pourquoi Autoriser est indisponible",
       "releaseForecast": "Cette fenêtre est une prévision. Autoriser exige une fenêtre actuelle qui inclut aujourd’hui.",
       "releaseNotReady": "Autoriser exige une évaluation actuelle PRÊT ; chaque catégorie doit donc être conforme. Ces catégories ne le sont pas encore :",
-      "gap_EMERGENCY_SOURCE_UNAVAILABLE": "Urgence : aucune source de préparation aux situations d’urgence n’est encore connectée ; cette catégorie reste donc Inconnue. Des registres actuels de rassemblement et d’exercices vérifiés par une personne (SOLAS III/19), avec l’état de préparation des engins de sauvetage et de lutte contre l’incendie, la satisferaient une fois le module de préparation aux urgences (61.02) livré.",
       "gap_CERTIFICATE_INVENTORY_COMPLETENESS_UNESTABLISHED": "Réglementaire : aucune source ne définit l’ensemble des certificats requis pour ce navire ; l’exhaustivité reste donc Inconnue même si chaque certificat enregistré est valide et vérifié. Une base contrôlée des certificats requis pour le navire la satisferait.",
       "gap_SAFETY_EVENT_SEVERITY_POLICY_UNCONFIGURED": "Événements de sécurité : aucune politique de gravité approuvée ne définit quels événements ouverts bloquent l’appareillage ; « aucun événement de gravité élevée ouvert » ne peut donc exclure un événement bloquant et cette catégorie reste Inconnue. Une politique de gravité approuvée pour les événements de sécurité la satisferait ; d’ici là, examinez les événements ouverts sur la page Événements de sécurité.",
-      "releaseHoldDeny": "Suspendre et Refuser peuvent toujours être enregistrés avec un motif."
+      "releaseHoldDeny": "Suspendre et Refuser peuvent toujours être enregistrés avec un motif.",
+      "openRecord": "Ouvrir la source"
     },
     "S9Wpc_tsx_copy": {
       "eyebrow": "Intelligence de flotte",
@@ -5526,7 +5526,8 @@
       "equipmentAttention": "Équipement de remorquage avec un contrôle ouvert",
       "lastSync": "Dernier enregistrement reçu de ce remorqueur",
       "kind_Fender": "Défense",
-      "kind_NavigationComms": "Équipement de navigation et de communication"
+      "kind_NavigationComms": "Équipement de navigation et de communication",
+      "kind_OtherEquipment": "Autre équipement"
     },
     "CrewPlanning_tsx_copy": {
       "expiredRequirement": "Plus en vigueur depuis le {date}. Elle ne compte plus pour personne ; révisez-la ou saisissez une nouvelle exigence.",
@@ -7628,7 +7629,16 @@
       "ar_DOTTED_SOFTWARE_VERSION": "Versions logicielles à quatre parties avec points (ex. 2.1.0.4)",
       "inventoryAllowed": "Cas autorisés",
       "maxAgeDays": "Ancienneté maximale en jours",
-      "inventoryHint": "Saisissez au plus une limite d'ancienneté. Sans limite, un dernier contrôle n'est jamais considéré comme ancien. L'exception des versions à points ne vaut que pour le champ version logicielle ; les autres champs gardent le contrôle des adresses réseau et tous les champs celui des secrets."
+      "inventoryHint": "Saisissez au plus une limite d'ancienneté. Sans limite, un dernier contrôle n'est jamais considéré comme ancien. L'exception des versions à points ne vaut que pour le champ version logicielle ; les autres champs gardent le contrôle des adresses réseau et tous les champs celui des secrets.",
+      "kind_TUG_WEATHER_LIMITS": "Limites météo du remorquage",
+      "weatherAge": "Relevé le plus ancien utilisable par le contrôle (minutes depuis l’émission)",
+      "limits": "Limites",
+      "limit": "Valeur limite",
+      "addLimit": "Ajouter une limite",
+      "weatherHint": "Donnez les cinq limites pour chaque type de travail cité : vent, rafale et courant en nœuds, vagues en mètres, visibilité en milles marins. Un type de travail sans limites reste inconnu.",
+      "mi_limits": "Un type de travail exige les cinq limites, chacune une fois, et la limite de rafale n’est pas inférieure à celle du vent",
+      "limitMax": "limite supérieure",
+      "limitMin": "limite inférieure"
     },
     "HrRule_tsx_copy": {
       "settings": "Paramètres",
@@ -12872,6 +12882,37 @@
       "loadError": "Les tests de restauration n’ont pas pu être lus.",
       "retry": "Réessayer",
       "invalidAddress": "Cette adresse n’est pas valide."
+    },
+    "TugWeather_tsx_copy": {
+      "title": "Météo de remorquage",
+      "intro": "Météo qu’une personne note d’après une source nommée pour un travail de remorquage. Le contrôle de préparation lit ces relevés ; il ne donne jamais GO.",
+      "newRecord": "Nouveau relevé météo",
+      "correctTitle": "Corriger le relevé météo",
+      "job": "Travail de remorquage",
+      "kind": "Type",
+      "source": "Source",
+      "sourceHint": "Indiquez le service météo ou la personne à bord qui a observé.",
+      "issuedAt": "Émis le",
+      "validFrom": "Valable à partir de",
+      "validTo": "Valable jusqu’à",
+      "location": "Lieu",
+      "gust": "Rafale",
+      "wave": "Hauteur des vagues",
+      "waterCurrent": "Courant marin",
+      "recorded": "Enregistré",
+      "age": "Ancienneté",
+      "fresh": "Dans l’ancienneté admise",
+      "old": "Plus ancien qu’admis",
+      "noAge": "Inconnu : aucune limite approuvée",
+      "valueHint": "Laissez une valeur vide si la source ne la donne pas. Une valeur vide reste inconnue.",
+      "invalid": "Vérifiez cette valeur.",
+      "timeRule": "La validité finit après son début et dure au plus 16 jours. Une observation ne finit pas après son émission, une prévision ne finit pas avant. La rafale n’est pas inférieure au vent.",
+      "withdrawHint": "Le relevé reste dans l’historique. Le contrôle de préparation ne l’utilise plus.",
+      "check": "Contrôle de la période prévue",
+      "noAssignment": "Aucune affectation n’est proposée pour ce travail.",
+      "limits": "Limites de la compagnie, version {{n}} : un relevé peut dater d’au plus {{m}} minutes.",
+      "records": "Relevés météo",
+      "noJobs": "Il n’y a aucun travail de remorquage pour lequel vous pouvez noter la météo."
     }
   },
   "pairs": {
@@ -16240,6 +16281,7 @@
     "m_4ad0050000000001": "Inventaire de l’infrastructure numérique",
     "m_e1a5000000000001": "Applicabilité des émissions",
     "m_4ad0030000000001": "Cyber-résilience",
-    "m_d3e5000000000001": "Utilisateur connecté"
+    "m_d3e5000000000001": "Utilisateur connecté",
+    "m_a7e2000000000001": "Météo de remorquage"
   }
 }

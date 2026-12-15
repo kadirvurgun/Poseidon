@@ -2547,10 +2547,10 @@
       "releaseWhy": "Prečo nie je Uvoľniť dostupné",
       "releaseForecast": "Toto okno je predpoveď. Uvoľnenie vyžaduje aktuálne okno zahŕňajúce dnešok.",
       "releaseNotReady": "Uvoľnenie vyžaduje aktuálne hodnotenie PRIPRAVENÉ, preto musí vyhovieť každá kategória. Tieto kategórie zatiaľ nevyhovujú:",
-      "gap_EMERGENCY_SOURCE_UNAVAILABLE": "Núdzová pripravenosť: zatiaľ nie je pripojený žiadny zdroj núdzovej pripravenosti, preto táto kategória zostáva Neznáma. Splnili by ju aktuálne, človekom overené záznamy o nástupoch a cvičeniach (SOLAS III/19) s pripravenosťou záchranných a protipožiarnych prostriedkov, keď bude dodaný modul núdzovej pripravenosti (61.02).",
       "gap_CERTIFICATE_INVENTORY_COMPLETENESS_UNESTABLISHED": "Zákonné: žiadny zdroj nedefinuje požadovanú sadu osvedčení pre túto loď, preto úplnosť zostáva Neznáma, aj keď je každé zaznamenané osvedčenie platné a overené. Splnil by ju riadený základ požadovaných osvedčení lode.",
       "gap_SAFETY_EVENT_SEVERITY_POLICY_UNCONFIGURED": "Bezpečnostné udalosti: žiadna schválená politika závažnosti neurčuje, ktoré otvorené udalosti blokujú vyplávanie, takže „žiadna otvorená udalosť s vysokou závažnosťou“ nemôže vylúčiť blokujúcu udalosť a táto kategória zostáva Neznáma. Splnila by ju schválená politika závažnosti bezpečnostných udalostí; dovtedy skontrolujte otvorené udalosti na stránke Bezpečnostné udalosti.",
-      "releaseHoldDeny": "Pozdržať a Zamietnuť možno vždy zaznamenať s odôvodnením."
+      "releaseHoldDeny": "Pozdržať a Zamietnuť možno vždy zaznamenať s odôvodnením.",
+      "openRecord": "Otvoriť zdroj"
     },
     "S9Wpc_tsx_copy": {
       "eyebrow": "Inteligencia flotily",
@@ -5526,7 +5526,8 @@
       "equipmentAttention": "Vlečné zariadenie s otvorenou kontrolou",
       "lastSync": "Posledný záznam z tohto remorkéra",
       "kind_Fender": "Odrazník",
-      "kind_NavigationComms": "Navigačné a komunikačné zariadenie"
+      "kind_NavigationComms": "Navigačné a komunikačné zariadenie",
+      "kind_OtherEquipment": "Iné vybavenie"
     },
     "CrewPlanning_tsx_copy": {
       "expiredRequirement": "Neplatí od {date}. Už sa nikomu nepočíta; skontrolujte ju alebo zadajte novú požiadavku.",
@@ -7628,7 +7629,16 @@
       "ar_DOTTED_SOFTWARE_VERSION": "Štvordielne verzie softvéru s bodkami (napr. 2.1.0.4)",
       "inventoryAllowed": "Povolené prípady",
       "maxAgeDays": "Najvyšší vek v dňoch",
-      "inventoryHint": "Zadajte najviac jeden limit veku. Bez limitu sa posledná kontrola nikdy nepovažuje za starú. Výnimka pre verzie s bodkami platí len pre pole verzie softvéru; ostatné polia zachovávajú kontrolu sieťových adries a všetky polia kontrolu tajných údajov."
+      "inventoryHint": "Zadajte najviac jeden limit veku. Bez limitu sa posledná kontrola nikdy nepovažuje za starú. Výnimka pre verzie s bodkami platí len pre pole verzie softvéru; ostatné polia zachovávajú kontrolu sieťových adries a všetky polia kontrolu tajných údajov.",
+      "kind_TUG_WEATHER_LIMITS": "Limity počasia pre vlečenie",
+      "weatherAge": "Najstarší záznam použiteľný na kontrolu (minúty od vydania)",
+      "limits": "Limity",
+      "limit": "Hodnota limitu",
+      "addLimit": "Pridať limit",
+      "weatherHint": "Uveďte všetkých päť limitov pre každý druh práce: vietor, náraz a prúd v uzloch, vlny v metroch, dohľadnosť v námorných míľach. Druh práce bez limitov zostáva neznámy.",
+      "mi_limits": "Druh práce potrebuje všetkých päť limitov, každý raz, a limit nárazu nie je nižší ako limit vetra",
+      "limitMax": "horný limit",
+      "limitMin": "dolný limit"
     },
     "HrRule_tsx_copy": {
       "settings": "Nastavenia",
@@ -12872,6 +12882,37 @@
       "loadError": "Testy obnovy sa nepodarilo načítať.",
       "retry": "Skúsiť znova",
       "invalidAddress": "Táto adresa nie je platná."
+    },
+    "TugWeather_tsx_copy": {
+      "title": "Počasie pre vlečenie",
+      "intro": "Počasie, ktoré človek zapíše z uvedeného zdroja pre vlečnú prácu. Kontrola pripravenosti číta tieto záznamy; nikdy nedáva GO.",
+      "newRecord": "Nový záznam počasia",
+      "correctTitle": "Opraviť záznam počasia",
+      "job": "Vlečná práca",
+      "kind": "Druh",
+      "source": "Zdroj",
+      "sourceHint": "Uveďte meteorologickú službu alebo osobu na palube, ktorá pozorovala.",
+      "issuedAt": "Vydané",
+      "validFrom": "Platí od",
+      "validTo": "Platí do",
+      "location": "Miesto",
+      "gust": "Náraz vetra",
+      "wave": "Výška vĺn",
+      "waterCurrent": "Vodný prúd",
+      "recorded": "Zapísané",
+      "age": "Vek záznamu",
+      "fresh": "V povolenom veku",
+      "old": "Staršie, než je povolené",
+      "noAge": "Neznáme: žiadne schválené limity",
+      "valueHint": "Hodnotu nechajte prázdnu, keď ju zdroj neuvádza. Prázdna hodnota zostáva neznáma.",
+      "invalid": "Skontrolujte túto hodnotu.",
+      "timeRule": "Platnosť sa končí po začiatku a trvá najviac 16 dní. Pozorovanie sa nekončí po vydaní a predpoveď sa nekončí pred ním. Náraz nie je nižší ako vietor.",
+      "withdrawHint": "Záznam zostáva v histórii. Kontrola pripravenosti ho už nepoužíva.",
+      "check": "Kontrola plánovaného času",
+      "noAssignment": "Pre túto prácu nie je navrhnuté pridelenie.",
+      "limits": "Limity spoločnosti, verzia {{n}}: záznam smie byť starý najviac {{m}} minút.",
+      "records": "Záznamy počasia",
+      "noJobs": "Nie je žiadna vlečná práca, pre ktorú smiete zapísať počasie."
     }
   },
   "pairs": {
@@ -16240,6 +16281,7 @@
     "m_4ad0050000000001": "Inventár digitálnej infraštruktúry",
     "m_e1a5000000000001": "Uplatniteľnosť emisií",
     "m_4ad0030000000001": "Kybernetická odolnosť",
-    "m_d3e5000000000001": "Prihlásený používateľ"
+    "m_d3e5000000000001": "Prihlásený používateľ",
+    "m_a7e2000000000001": "Počasie pre vlečenie"
   }
 }

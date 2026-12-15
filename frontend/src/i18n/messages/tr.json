@@ -2547,10 +2547,10 @@
       "releaseWhy": "Serbest bırakma neden kullanılamıyor",
       "releaseForecast": "Bu pencere bir öngörüdür. Serbest bırakma, bugünü içeren güncel bir pencere gerektirir.",
       "releaseNotReady": "Serbest bırakma güncel bir HAZIR değerlendirme gerektirir; bu nedenle her kategori geçmelidir. Henüz geçmeyen kategoriler:",
-      "gap_EMERGENCY_SOURCE_UNAVAILABLE": "Acil durum: henüz bağlı bir acil durum hazırlık kaynağı yok, bu nedenle bu kategori Bilinmiyor olarak kalır. Acil durum hazırlık modülü (61.02) teslim edildiğinde, can kurtarma ve yangınla mücadele donanımı hazırlığıyla birlikte güncel, insan tarafından doğrulanmış toplanma ve tatbikat kayıtları (SOLAS III/19) bu kategoriyi karşılar.",
       "gap_CERTIFICATE_INVENTORY_COMPLETENESS_UNESTABLISHED": "Yasal: bu gemi için gerekli sertifika setini tanımlayan bir kaynak yok, bu nedenle kayıtlı her sertifika geçerli ve doğrulanmış olsa bile bütünlük Bilinmiyor olarak kalır. Gemi için kontrollü bir gerekli sertifika temel çizgisi bunu karşılar.",
       "gap_SAFETY_EVENT_SEVERITY_POLICY_UNCONFIGURED": "Emniyet olayları: hangi açık olayların kalkışı engellediğini tanımlayan onaylı bir şiddet politikası yok; bu nedenle \"açık yüksek şiddetli olay yok\" engelleyici bir olayı dışlayamaz ve bu kategori Bilinmiyor kalır. Onaylı bir emniyet olayı şiddet politikası bunu karşılar; o zamana kadar açık olayları Olaylar ve ramak kala sayfasında inceleyin.",
-      "releaseHoldDeny": "Beklet ve Reddet her zaman bir gerekçeyle kaydedilebilir."
+      "releaseHoldDeny": "Beklet ve Reddet her zaman bir gerekçeyle kaydedilebilir.",
+      "openRecord": "Kaynağı aç"
     },
     "S9Wpc_tsx_copy": {
       "eyebrow": "Filo zekâsı",
@@ -5526,7 +5526,8 @@
       "equipmentAttention": "Açık kontrolü olan çekme ekipmanı",
       "lastSync": "Bu römorkörden alınan son kayıt",
       "kind_Fender": "Usturmaça",
-      "kind_NavigationComms": "Seyir ve haberleşme ekipmanı"
+      "kind_NavigationComms": "Seyir ve haberleşme ekipmanı",
+      "kind_OtherEquipment": "Diğer ekipman"
     },
     "CrewPlanning_tsx_copy": {
       "expiredRequirement": "{date} tarihinden beri yürürlükte değil. Artık kimse için sayılmıyor; gözden geçirin veya yeni bir gereklilik girin.",
@@ -7628,7 +7629,16 @@
       "ar_DOTTED_SOFTWARE_VERSION": "Dört parçalı noktalı yazılım sürümleri (ör. 2.1.0.4)",
       "inventoryAllowed": "İzin verilen durumlar",
       "maxAgeDays": "En fazla gün",
-      "inventoryHint": "En fazla bir yaş sınırı girin. Sınır yoksa son kontrol hiçbir zaman eski sayılmaz. Noktalı sürüm izni yalnız yazılım sürümü alanı içindir; diğer alanlarda ağ adresi denetimi, tüm alanlarda gizli bilgi denetimi sürer."
+      "inventoryHint": "En fazla bir yaş sınırı girin. Sınır yoksa son kontrol hiçbir zaman eski sayılmaz. Noktalı sürüm izni yalnız yazılım sürümü alanı içindir; diğer alanlarda ağ adresi denetimi, tüm alanlarda gizli bilgi denetimi sürer.",
+      "kind_TUG_WEATHER_LIMITS": "Römorkaj hava sınırları",
+      "weatherAge": "Kontrolün kullanabileceği en eski kayıt (yayından bu yana dakika)",
+      "limits": "Sınırlar",
+      "limit": "Sınır değeri",
+      "addLimit": "Sınır ekle",
+      "weatherHint": "Yazdığınız her iş türü için beş sınırın tümünü girin: rüzgâr, hamle ve akıntı knot; dalga metre; görüş deniz mili. Sınırı olmayan iş türü bilinmiyor olarak kalır.",
+      "mi_limits": "Bir iş türü için beş sınırın her biri bir kez girilmeli ve hamle sınırı rüzgâr sınırından düşük olmamalı",
+      "limitMax": "üst sınır",
+      "limitMin": "alt sınır"
     },
     "HrRule_tsx_copy": {
       "settings": "Ayarlar",
@@ -12872,6 +12882,37 @@
       "loadError": "Geri dönüş testleri okunamadı.",
       "retry": "Yeniden dene",
       "invalidAddress": "Bu adres geçerli değil."
+    },
+    "TugWeather_tsx_copy": {
+      "title": "Römorkaj hava durumu",
+      "intro": "Bir kişinin, adı belli bir kaynaktan bir römorkaj işi için yazdığı hava durumu. Hazırlık kontrolü bu kayıtları okur; asla GO vermez.",
+      "newRecord": "Yeni hava durumu kaydı",
+      "correctTitle": "Hava durumu kaydını düzelt",
+      "job": "Römorkaj işi",
+      "kind": "Tür",
+      "source": "Kaynak",
+      "sourceHint": "Hava servisinin veya gemide gözlemi yapan kişinin adını yazın.",
+      "issuedAt": "Yayın zamanı",
+      "validFrom": "Geçerlilik başlangıcı",
+      "validTo": "Geçerlilik sonu",
+      "location": "Yer",
+      "gust": "Hamle rüzgâr",
+      "wave": "Dalga yüksekliği",
+      "waterCurrent": "Su akıntısı",
+      "recorded": "Kayıtlı",
+      "age": "Kayıt yaşı",
+      "fresh": "İzin verilen süre içinde",
+      "old": "İzin verilenden eski",
+      "noAge": "Bilinmiyor: onaylı sınır yok",
+      "valueHint": "Kaynak bir değeri vermiyorsa alanı boş bırakın. Boş değer bilinmiyor olarak kalır.",
+      "invalid": "Bu değeri kontrol edin.",
+      "timeRule": "Geçerlilik, başladıktan sonra biter ve en çok 16 gün sürer. Gözlem yayın zamanından sonra, tahmin yayın zamanından önce bitemez. Hamle rüzgâr, rüzgârdan düşük olamaz.",
+      "withdrawHint": "Kayıt geçmişte kalır. Hazırlık kontrolü onu artık kullanmaz.",
+      "check": "Planlanan sürenin kontrolü",
+      "noAssignment": "Bu iş için önerilmiş atama yok.",
+      "limits": "Şirket sınırları, sürüm {{n}}: bir kayıt en çok {{m}} dakika eski olabilir.",
+      "records": "Hava durumu kayıtları",
+      "noJobs": "Hava durumu yazabileceğiniz bir römorkaj işi yok."
     }
   },
   "pairs": {
@@ -16240,6 +16281,7 @@
     "m_4ad0050000000001": "Dijital altyapı envanteri",
     "m_e1a5000000000001": "Emisyon uygulanabilirliği",
     "m_4ad0030000000001": "Siber dayanıklılık",
-    "m_d3e5000000000001": "Oturum açan kullanıcı"
+    "m_d3e5000000000001": "Oturum açan kullanıcı",
+    "m_a7e2000000000001": "Römorkaj hava durumu"
   }
 }

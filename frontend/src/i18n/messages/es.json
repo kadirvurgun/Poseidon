@@ -2547,10 +2547,10 @@
       "releaseWhy": "Por qué Autorizar no está disponible",
       "releaseForecast": "Esta ventana es una previsión. Autorizar requiere una ventana actual que incluya hoy.",
       "releaseNotReady": "Autorizar requiere una evaluación actual LISTO, por lo que todas las categorías deben superarse. Estas categorías aún no se superan:",
-      "gap_EMERGENCY_SOURCE_UNAVAILABLE": "Emergencia: aún no hay conectada ninguna fuente de preparación para emergencias, por lo que esta categoría sigue Desconocida. La satisfarían registros actuales de reunión y ejercicios verificados por personas (SOLAS III/19), con la disponibilidad de los dispositivos de salvamento y contra incendios, una vez entregado el módulo de preparación para emergencias (61.02).",
       "gap_CERTIFICATE_INVENTORY_COMPLETENESS_UNESTABLISHED": "Reglamentario: ninguna fuente define el conjunto de certificados exigidos para este buque, por lo que la integridad sigue Desconocida aunque todos los certificados registrados sean válidos y estén verificados. La satisfaría una línea base controlada de certificados exigidos para el buque.",
       "gap_SAFETY_EVENT_SEVERITY_POLICY_UNCONFIGURED": "Eventos de seguridad: ninguna política de gravedad aprobada define qué eventos abiertos bloquean la salida, por lo que «ningún evento de gravedad alta abierto» no puede descartar un evento bloqueante y esta categoría sigue Desconocida. Una política de gravedad aprobada para eventos de seguridad la satisfaría; hasta entonces, revise los eventos abiertos en la página Eventos de seguridad.",
-      "releaseHoldDeny": "Retener y Denegar siempre pueden registrarse con un motivo."
+      "releaseHoldDeny": "Retener y Denegar siempre pueden registrarse con un motivo.",
+      "openRecord": "Abrir la fuente"
     },
     "S9Wpc_tsx_copy": {
       "eyebrow": "Inteligencia de flota",
@@ -5526,7 +5526,8 @@
       "equipmentAttention": "Equipo de remolque con un control abierto",
       "lastSync": "Último registro recibido de este remolcador",
       "kind_Fender": "Defensa",
-      "kind_NavigationComms": "Equipo de navegación y comunicación"
+      "kind_NavigationComms": "Equipo de navegación y comunicación",
+      "kind_OtherEquipment": "Otro equipo"
     },
     "CrewPlanning_tsx_copy": {
       "expiredRequirement": "Sin vigencia desde {date}. Ya no cuenta para nadie; revísela o introduzca un nuevo requisito.",
@@ -7628,7 +7629,16 @@
       "ar_DOTTED_SOFTWARE_VERSION": "Versiones de software de cuatro partes con puntos (p. ej. 2.1.0.4)",
       "inventoryAllowed": "Casos permitidos",
       "maxAgeDays": "Antigüedad máxima en días",
-      "inventoryHint": "Introduzca como máximo un límite de antigüedad. Sin límite, una última comprobación nunca se considera antigua. La excepción de versiones con puntos solo se aplica al campo de versión de software; los demás campos mantienen el control de direcciones de red y todos los campos el control de secretos."
+      "inventoryHint": "Introduzca como máximo un límite de antigüedad. Sin límite, una última comprobación nunca se considera antigua. La excepción de versiones con puntos solo se aplica al campo de versión de software; los demás campos mantienen el control de direcciones de red y todos los campos el control de secretos.",
+      "kind_TUG_WEATHER_LIMITS": "Límites meteorológicos del remolque",
+      "weatherAge": "Registro más antiguo que el control puede usar (minutos desde la emisión)",
+      "limits": "Límites",
+      "limit": "Valor límite",
+      "addLimit": "Añadir límite",
+      "weatherHint": "Dé los cinco límites para cada tipo de trabajo que incluya: viento, racha y corriente en nudos, olas en metros, visibilidad en millas náuticas. Un tipo de trabajo sin límites sigue siendo desconocido.",
+      "mi_limits": "Un tipo de trabajo necesita los cinco límites, cada uno una vez, y el límite de racha no es menor que el de viento",
+      "limitMax": "límite superior",
+      "limitMin": "límite inferior"
     },
     "HrRule_tsx_copy": {
       "settings": "Configuración",
@@ -12872,6 +12882,37 @@
       "loadError": "No se pudieron leer las pruebas de restauración.",
       "retry": "Reintentar",
       "invalidAddress": "Esta dirección no es válida."
+    },
+    "TugWeather_tsx_copy": {
+      "title": "Meteorología del remolque",
+      "intro": "Tiempo que una persona anota de una fuente con nombre para un trabajo de remolque. El control de preparación lee estos registros; nunca da GO.",
+      "newRecord": "Nuevo registro meteorológico",
+      "correctTitle": "Corregir el registro meteorológico",
+      "job": "Trabajo de remolque",
+      "kind": "Tipo",
+      "source": "Fuente",
+      "sourceHint": "Indique el servicio meteorológico o la persona a bordo que observó.",
+      "issuedAt": "Emitido el",
+      "validFrom": "Válido desde",
+      "validTo": "Válido hasta",
+      "location": "Lugar",
+      "gust": "Racha",
+      "wave": "Altura de ola",
+      "waterCurrent": "Corriente de agua",
+      "recorded": "Registrado",
+      "age": "Antigüedad",
+      "fresh": "Dentro de la antigüedad permitida",
+      "old": "Más antiguo de lo permitido",
+      "noAge": "Desconocido: no hay límites aprobados",
+      "valueHint": "Deje vacío un valor si la fuente no lo da. Un valor vacío sigue siendo desconocido.",
+      "invalid": "Revise este valor.",
+      "timeRule": "La validez termina después de empezar y dura como máximo 16 días. Una observación no termina después de su emisión y una previsión no termina antes. La racha no es menor que el viento.",
+      "withdrawHint": "El registro queda en el historial. El control de preparación ya no lo usa.",
+      "check": "Control del tiempo planificado",
+      "noAssignment": "No hay ninguna asignación propuesta para este trabajo.",
+      "limits": "Límites de la empresa, versión {{n}}: un registro puede tener como máximo {{m}} minutos.",
+      "records": "Registros meteorológicos",
+      "noJobs": "No hay ningún trabajo de remolque para el que pueda anotar el tiempo."
     }
   },
   "pairs": {
@@ -16240,6 +16281,7 @@
     "m_4ad0050000000001": "Inventario de infraestructura digital",
     "m_e1a5000000000001": "Aplicabilidad de emisiones",
     "m_4ad0030000000001": "Ciberresiliencia",
-    "m_d3e5000000000001": "Usuario conectado"
+    "m_d3e5000000000001": "Usuario conectado",
+    "m_a7e2000000000001": "Meteorología del remolque"
   }
 }

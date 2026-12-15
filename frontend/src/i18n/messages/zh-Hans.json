@@ -2547,10 +2547,10 @@
       "releaseWhy": "为何无法放行",
       "releaseForecast": "此时间窗为预测。放行需要包含今天的当前时间窗。",
       "releaseNotReady": "放行需要当前评估为就绪，因此每个类别都必须通过。以下类别尚未通过：",
-      "gap_EMERGENCY_SOURCE_UNAVAILABLE": "应急：尚未接入任何应急准备数据源，因此该类别保持未知。应急准备模块（61.02）交付后，经人工核验的当前集合与演习记录（SOLAS III/19）以及救生和消防设备的就绪状态即可满足该类别。",
       "gap_CERTIFICATE_INVENTORY_COMPLETENESS_UNESTABLISHED": "法定：没有任何数据源定义该船所需的证书集合，因此即使每份已记录证书均有效且已核验，完整性仍为未知。受控的该船所需证书基线即可满足该项。",
       "gap_SAFETY_EVENT_SEVERITY_POLICY_UNCONFIGURED": "安全事件：没有经批准的严重程度策略规定哪些未关闭事件会阻止离港，因此“无未关闭的高严重程度事件”无法排除阻止性事件，该类别保持未知。经批准的安全事件严重程度策略可以满足此要求；在此之前，请在安全事件页面审查未关闭的事件。",
-      "releaseHoldDeny": "暂缓和拒绝始终可以附理由记录。"
+      "releaseHoldDeny": "暂缓和拒绝始终可以附理由记录。",
+      "openRecord": "打开来源"
     },
     "S9Wpc_tsx_copy": {
       "eyebrow": "船队智能",
@@ -5526,7 +5526,8 @@
       "equipmentAttention": "有未完成检查的拖带设备",
       "lastSync": "从该拖轮收到的最近记录",
       "kind_Fender": "护舷",
-      "kind_NavigationComms": "导航与通信设备"
+      "kind_NavigationComms": "导航与通信设备",
+      "kind_OtherEquipment": "其他设备"
     },
     "CrewPlanning_tsx_copy": {
       "expiredRequirement": "自 {date} 起不再有效。已不对任何人计入；请复核或录入新要求。",
@@ -7628,7 +7629,16 @@
       "ar_DOTTED_SOFTWARE_VERSION": "四段点分软件版本（如 2.1.0.4）",
       "inventoryAllowed": "允许的情形",
       "maxAgeDays": "最长天数",
-      "inventoryHint": "最多输入一个期限。没有期限时，最近检查永远不会被视为过期。点分版本的例外只适用于软件版本字段；其他字段仍检查网络地址，所有字段仍检查机密信息。"
+      "inventoryHint": "最多输入一个期限。没有期限时，最近检查永远不会被视为过期。点分版本的例外只适用于软件版本字段；其他字段仍检查网络地址，所有字段仍检查机密信息。",
+      "kind_TUG_WEATHER_LIMITS": "拖带天气限值",
+      "weatherAge": "检查可使用的最旧记录（自发布起分钟数）",
+      "limits": "限值",
+      "limit": "限值数值",
+      "addLimit": "添加限值",
+      "weatherHint": "请为所列每种作业类型填写全部五项限值：风、阵风和水流用节，浪高用米，能见度用海里。没有限值的作业类型保持未知。",
+      "mi_limits": "每种作业类型须有全部五项限值且各一次，阵风限值不低于风限值",
+      "limitMax": "上限",
+      "limitMin": "下限"
     },
     "HrRule_tsx_copy": {
       "settings": "设置",
@@ -12872,6 +12882,37 @@
       "loadError": "无法读取恢复测试。",
       "retry": "重试",
       "invalidAddress": "此地址无效。"
+    },
+    "TugWeather_tsx_copy": {
+      "title": "拖带天气",
+      "intro": "由人员根据具名来源为拖带作业记录的天气。准备状态检查会读取这些记录，但绝不给出 GO。",
+      "newRecord": "新建天气记录",
+      "correctTitle": "更正天气记录",
+      "job": "拖带作业",
+      "kind": "类型",
+      "source": "来源",
+      "sourceHint": "请填写气象服务机构或船上观察人员的名称。",
+      "issuedAt": "发布时间",
+      "validFrom": "有效期开始",
+      "validTo": "有效期结束",
+      "location": "地点",
+      "gust": "阵风",
+      "wave": "浪高",
+      "waterCurrent": "水流",
+      "recorded": "已记录",
+      "age": "时效",
+      "fresh": "在允许时效内",
+      "old": "超过允许时效",
+      "noAge": "未知：没有已批准的限值",
+      "valueHint": "来源未给出的数值请留空。空值保持未知。",
+      "invalid": "请检查此数值。",
+      "timeRule": "有效期须在开始之后结束，最长 16 天。观察不能在发布之后结束，预测不能在发布之前结束。阵风不低于风速。",
+      "withdrawHint": "记录保留在历史中，准备状态检查不再使用它。",
+      "check": "计划时段检查",
+      "noAssignment": "此作业没有提议的指派。",
+      "limits": "公司限值，版本 {{n}}：记录最多可有 {{m}} 分钟之久。",
+      "records": "天气记录",
+      "noJobs": "没有您可以记录天气的拖带作业。"
     }
   },
   "pairs": {
@@ -16240,6 +16281,7 @@
     "m_4ad0050000000001": "数字基础设施清单",
     "m_e1a5000000000001": "排放适用性",
     "m_4ad0030000000001": "网络韧性",
-    "m_d3e5000000000001": "已登录用户"
+    "m_d3e5000000000001": "已登录用户",
+    "m_a7e2000000000001": "拖带天气"
   }
 }
