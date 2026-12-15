@@ -167,7 +167,9 @@ internal static class DepartureReadinessAssessor
         if (companyList) {
             var rule = await CompanyRuleEndpoints.Current(db, CompanyRulePolicy.Certificates, ct);
             // A certificate the reader may not open is withheld, never called missing.
-            var hidden = rule != null && await db.VesselCertificates.AsNoTracking().CountAsync(c => c.VesselId == vessel, ct) > rows.Length;
+            var hidden = await db.VesselCertificates.AsNoTracking().CountAsync(c => c.VesselId == vessel, ct) > rows.Length;
+            // It may be expired or revoked, also when the company list does not ask for it.
+            if (hidden) result.Add(new("statutory", U, "CERTIFICATE_WITHHELD_FROM_READER", CertificateInventoryPolicy.CertificateKind));
             result.AddRange(CertificateInventoryPolicy.Checks(rule?.Id, rule?.Revision, rule == null ? null : [.. CompanyRuleEndpoints.Content(rule).Items.Where(i => RequirementCoverage.Applies(i.Area, false)).Select(i => {
                 var own = current.Where(r => new[] { r.Content?.Metadata.Declaration.CertificateTypeReference, r.Content?.DocumentName }.Any(n => RequirementCoverage.Same(n, i.Key) || RequirementCoverage.Same(n, i.Text))).ToArray();
                 var state = RequirementCoverage.State(own.Select(r => RequirementCoverage.Certificate(r.Calendar, r.Content?.Availability, StandardReportEndpoints.Verification(r.Verification))), hidden);

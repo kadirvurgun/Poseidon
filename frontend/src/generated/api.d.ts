@@ -10561,6 +10561,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tug-weather/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["TugWeatherReview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/tug-weather/{id}/withdraw": {
         parameters: {
             query?: never;
@@ -20825,6 +20841,10 @@ export interface components {
             /** Format: uuid */
             recordId: null | string;
             recordKind: null | string;
+        };
+        CrewWorkRestFact: {
+            state: string;
+            reason: string;
         };
         CriticalSpareCount: {
             quantity: string;
@@ -36394,6 +36414,7 @@ export interface components {
             towlineItemId: null | string;
             /** Format: uuid */
             emergencyReleaseItemId: null | string;
+            requiredEquipment?: null | string[];
         };
         TowageWeather: {
             windSpeedKn: null | string;
@@ -37789,6 +37810,9 @@ export interface components {
             savedAt: string;
             fresh: null | boolean;
             canWrite: boolean;
+            canReview: boolean;
+            boundArea: null | string;
+            currentRequest: boolean;
             history: null | components["schemas"]["TugWeatherHistoryDto"][];
         };
         TugWeatherHistoryDto: {
@@ -37853,9 +37877,19 @@ export interface components {
             limitRule: null | number;
             /** Format: int32 */
             maximumAgeMinutes: null | number;
+            /** Format: int32 */
+            observationAgeMinutes: null | number;
+            /** Format: int32 */
+            startWithinMinutes: null | number;
             assessments: components["schemas"]["TugWeatherAssessmentDto"][];
             /** Format: date-time */
             asOf: string;
+        };
+        TugWeatherReviewCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            decision: string;
+            reason: string;
         };
         TugWeatherWithdrawCommand: {
             /** Format: uint32 */
@@ -39873,6 +39907,7 @@ export interface components {
             member: components["schemas"]["CrewMemberLabel"];
             result: components["schemas"]["WorkRestResult"];
             coverage: string;
+            verdict: null | components["schemas"]["CrewWorkRestFact"];
         };
         WorkRestView: {
             /** Format: uuid */
@@ -63040,6 +63075,32 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    TugWeatherReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TugWeatherReviewCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TugWeatherDto"];
                 };
             };
         };

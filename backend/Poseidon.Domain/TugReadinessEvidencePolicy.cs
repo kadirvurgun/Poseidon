@@ -15,8 +15,9 @@ public static class TugReadinessEvidencePolicy
     public static TugReadinessCheck Crew(TugReadinessCheck fact, bool proven) =>
         proven && fact.Result == TugReadinessEngine.Unknown && CrewQuestions.Contains(fact.Reason) ? fact with { Result = TugReadinessEngine.Pass, Reason = fact.Reason.Split(':')[0] + ":" + CrewConfirmed } : fact;
 
-    // Item = a record of the equipment screen linked to this equipment. Every one has to pass, and the verification must be younger than the last change of the equipment record.
-    public static TugReadinessCheck Equipment(TugReadinessCheck fact, IReadOnlyCollection<(string Result, DateTimeOffset? VerifiedAt)> items, DateTimeOffset? changedAt) =>
-        fact.Result == TugReadinessEngine.Unknown && fact.Reason == EquipmentQuestion && items.Count > 0 && changedAt != null &&
+    // Item = a record of the equipment screen linked to this equipment. Only a record about the equipment itself (OtherEquipment) answers for it: a fender or a towline that somebody linked
+    // to the main engine says nothing about the main engine. Every linked record has to pass, and the verification must be younger than the last change of the equipment record.
+    public static TugReadinessCheck Equipment(TugReadinessCheck fact, IReadOnlyCollection<(string Kind, string Result, DateTimeOffset? VerifiedAt)> items, DateTimeOffset? changedAt) =>
+        fact.Result == TugReadinessEngine.Unknown && fact.Reason == EquipmentQuestion && items.Any(i => i.Kind == TowEquipmentPolicy.OtherEquipment) && changedAt != null &&
         items.All(i => i.Result == TugReadinessEngine.Pass && i.VerifiedAt >= changedAt) ? fact with { Result = TugReadinessEngine.Pass, Reason = "Equipment:" + EquipmentConfirmed } : fact;
 }

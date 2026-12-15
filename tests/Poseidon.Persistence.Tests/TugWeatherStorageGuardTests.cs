@@ -13,7 +13,7 @@ public sealed class TugWeatherStorageGuardTests
     private static readonly Guid Tenant = Guid.NewGuid();
     private static PoseidonDbContext Context() => new(SeedImporter.Options("Host=127.0.0.1;Port=1;Database=unreachable_guard_test;Username=unused"), Tenant, new ActorContext("user", "User", "request"));
     private static TugWeatherRecord Record()
-    { var r = new TugWeatherRecord { TenantId = Tenant, VesselId = Guid.NewGuid(), Id = Guid.NewGuid(), JobId = Guid.NewGuid(), CreatedBy = Guid.NewGuid() }; r.Apply(TugWeatherFixtures.Example); return r; }
+    { var r = new TugWeatherRecord { TenantId = Tenant, VesselId = Guid.NewGuid(), Id = Guid.NewGuid(), JobId = Guid.NewGuid(), JobRevision = 1, OperationArea = "FICTIONAL harbour", CreatedBy = Guid.NewGuid() }; r.Apply(TugWeatherFixtures.Example); return r; }
 
     [Fact]
     public void The_history_is_never_changed_and_a_record_is_never_deleted()

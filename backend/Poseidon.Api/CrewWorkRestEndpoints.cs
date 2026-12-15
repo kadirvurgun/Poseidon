@@ -58,14 +58,16 @@ public static class CrewWorkRestEndpoints
         var visible = actor!.Scope(db.Vessels.AsNoTracking()).Select(v => v.Id);
         var segments = await Verified(db, db.CrewDutyLedgers.AsNoTracking().Where(l => visible.Contains(l.VesselId)), people, from, to, ct);
         var ledgers = await db.CrewDutyLedgers.AsNoTracking().Where(l => l.VesselId == vessel && l.CoverageStart < to && l.CoverageEnd > from).OrderBy(l => l.CoverageStart).ThenBy(l => l.Id).Take(501).ToArrayAsync(ct);
+        // Without an approved company rule only the stated minimums are shown, and no verdict.
+        var rule = await LedgerCrewWorkRestSource.Rule(db, ct);
         var rows = crew.Members.Select(m => {
             var result = CrewWorkRestPolicy.Evaluate(segments.GetValueOrDefault(m.PersonId) ?? [], from, to);
-            return new WorkRestRow(m, result, result.State == CrewWorkRestPolicy.NoRecord ? "NO_RECORD" : result.UnknownSeconds == 0 && result.Measurements.All(x => x.CompleteCoverage) ? "COMPLETE" : "INCOMPLETE");
+            return new WorkRestRow(m, result, result.State == CrewWorkRestPolicy.NoRecord ? "NO_RECORD" : result.UnknownSeconds == 0 && result.Measurements.All(x => x.CompleteCoverage) ? "COMPLETE" : "INCOMPLETE", rule == null ? null : CrewRestRulePolicy.Evaluate(segments.GetValueOrDefault(m.PersonId) ?? [], rule, from, to));
         }).ToArray();
         await Audit(h, ReadAction, "Success", vessel);
-        return Results.Ok(new WorkRestView(vessel, from, to, now, rows, ledgers.Take(500).Select(Dto).ToArray(), crew.Truncated || ledgers.Length > 500, CrewWorkRestPolicy.StatedMinimums, "REVIEW",
+        return Results.Ok(new WorkRestView(vessel, from, to, now, rows, ledgers.Take(500).Select(Dto).ToArray(), crew.Truncated || ledgers.Length > 500, CrewWorkRestPolicy.StatedMinimums, rule == null ? "REVIEW" : "APPROVED",
             CrewWorkRestPolicy.WorkCategories, Writes(actor, vessel), Verifies(actor) && CertificateRenewalEndpoints.Human(h, actor!),
-            ["MISSING_TIME_IS_NOT_REST", "ONLY_VERIFIED_RECORDS_COUNT", "RULE_PACK_NOT_APPROVED", "PERSON_ATTESTATION_NOT_RECORDED", "NO_FATIGUE_SCORE_AND_NO_MEDICAL_RESULT"]));
+            ["MISSING_TIME_IS_NOT_REST", "ONLY_VERIFIED_RECORDS_COUNT", rule == null ? "RULE_PACK_NOT_APPROVED" : "COMPANY_REST_RULE_APPROVED", "PERSON_ATTESTATION_NOT_RECORDED", "NO_FATIGUE_SCORE_AND_NO_MEDICAL_RESULT"]));
     }
 
     private static async Task<IResult> Detail(Guid vessel, Guid id, HttpContext h, PoseidonDbContext db)
@@ -143,10 +145,13 @@ public static class CrewWorkRestEndpoints
             });
 }
 
-// 58.04 work/rest source of the advisory crew evaluation. The stated minimums are still under review (08.01 row 32), so even a
-// complete verified record stays UNKNOWN with an explicit reason: the decision remains with the responsible person.
+// 58.04 work/rest source of the crew evaluation. The company's approved rest rule (CREW_REST_RULE, never looser than MLC A2.3 and STCW A-VIII/1) judges the verified records of the
+// person on every vessel. No approved rule, a missing hour or a record that ends too long ago stays UNKNOWN; a known breach is NON_COMPLIANT.
 public sealed class LedgerCrewWorkRestSource(PoseidonDbContext db, TimeProvider time) : ICrewWorkRestSource
 {
+    internal static async Task<CrewRestRule?> Rule(PoseidonDbContext db, CancellationToken ct) => await CompanyRuleEndpoints.Current(db, CompanyRulePolicy.CrewRest, ct) is { } rule
+        ? CrewRestRulePolicy.Rule(rule.Id, rule.Revision, CompanyRuleEndpoints.Content(rule).Items.Select(i => (i.Area, i.Text))) : null;
+
     public async Task<CrewWorkRestFact> ReadAsync(Guid vesselId, Guid assignmentId, CrewEligibilityWindow window, CancellationToken ct)
     {
         var person = await db.CrewAssignments.AsNoTracking().Where(a => a.VesselId == vesselId && a.Id == assignmentId).Select(a => a.PersonId).SingleOrDefaultAsync(ct);
@@ -154,8 +159,10 @@ public sealed class LedgerCrewWorkRestSource(PoseidonDbContext db, TimeProvider 
         var to = DateTimeOffset.FromUnixTimeSeconds(time.GetUtcNow().ToUnixTimeSeconds());
         var end = new DateTimeOffset(window.To.AddDays(1).ToDateTime(TimeOnly.MinValue), TimeSpan.Zero); if (end < to) to = end;
         var from = new DateTimeOffset(window.From.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero); if (from > to) from = to;
-        var segments = await CrewWorkRestEndpoints.Verified(db, db.CrewDutyLedgers.AsNoTracking(), [person], from, to, ct);
-        return new(CrewWorkRestStates.Unknown, CrewWorkRestPolicy.Evaluate(segments.GetValueOrDefault(person) ?? [], from, to).State switch {
+        // One more day back: a record may end before the window begins, and its own seven days are judged then.
+        var segments = (await CrewWorkRestEndpoints.Verified(db, db.CrewDutyLedgers.AsNoTracking(), [person], from.AddDays(-1), to, ct)).GetValueOrDefault(person) ?? [];
+        if (await Rule(db, ct) is { } rule) return CrewRestRulePolicy.Evaluate(segments, rule, from, to);
+        return new(CrewWorkRestStates.Unknown, CrewWorkRestPolicy.Evaluate(segments, from, to).State switch {
             CrewWorkRestPolicy.Below => "WORK_REST_BELOW_STATED_MINIMUM",
             CrewWorkRestPolicy.Incomplete => "WORK_REST_RECORD_INCOMPLETE",
             CrewWorkRestPolicy.Met => "WORK_REST_RULE_NOT_APPROVED",

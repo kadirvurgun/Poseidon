@@ -29,8 +29,10 @@ public static class TowEquipmentPolicy
     public static readonly string[] Recordable = [.. Kinds, Fender, NavigationComms, OtherEquipment];
     // Load-bearing kinds need a declared SWL and a linked test certificate.
     public static readonly string[] LoadBearing = [Winch, TowHook, Towline, EmergencyRelease];
-    public const string Serviceable = "Serviceable", Degraded = "Degraded", Failed = "Failed", ConditionUnknown = "Unknown";
-    public static readonly string[] Conditions = [Serviceable, Degraded, Failed, ConditionUnknown];
+    public const string Serviceable = "Serviceable", Degraded = "Degraded", Failed = "Failed", ConditionUnknown = "Unknown",
+        // The tug does not have this equipment. It is a recorded fact that the Chief Engineer verifies, not a "not applicable" that somebody picks (60.02 paragraph 196).
+        NotFitted = "NotFitted";
+    public static readonly string[] Conditions = [Serviceable, Degraded, Failed, ConditionUnknown, NotFitted];
     public const string Verified = "VERIFIED", NotVerified = "NOT_VERIFIED";
     public static readonly string[] Verifications = [Verified, NotVerified];
     public const int TextMax = 200, NotesMax = 2000;
@@ -44,6 +46,8 @@ public static class TowEquipmentPolicy
         if (x.Notes != null && (x.Notes.Length is 0 or > NotesMax || x.Notes.Any(c => char.IsControl(c) && c is not ('\r' or '\n' or '\t')))) errors.Add("notes");
         if (x.SwlTonnes != null && !TrySwl(x.SwlTonnes, out _)) errors.Add("swl_tonnes");
         if (x.LastTestDate != null && x.NextTestDue != null && x.NextTestDue < x.LastTestDate) errors.Add("next_test_due");
+        // Only a role that every tug is asked for can be absent, and what is absent has no tests, load, certificate or asset.
+        if (x.Condition == NotFitted && (!Kinds.Contains(x.Kind, StringComparer.Ordinal) || x.SwlTonnes != null || x.LastTestDate != null || x.NextTestDue != null || x.AssetId != null || x.CertificateId != null)) errors.Add("condition");
         if (x.AssetId == Guid.Empty) errors.Add("asset_id");
         if (x.CertificateId == Guid.Empty) errors.Add("certificate_id");
         return errors.ToArray();
@@ -60,11 +64,14 @@ public static class TowEquipmentPolicy
 
     // One item -> one tow_equipment check (worst finding wins). Unknown criticality is treated as critical
     // for a failure (safe side) but never turns anything positive.
-    public static TugReadinessCheck Assess(Guid id, long revision, TowEquipmentInputs x, TowEquipmentEvidence e, DateOnly asOf)
+    // required: the roles that the approved towage plan of the request needs from this tug (TowagePlanPolicy.RequiredEquipment). Null: no such plan says it.
+    public static TugReadinessCheck Assess(Guid id, long revision, TowEquipmentInputs x, TowEquipmentEvidence e, DateOnly asOf, IReadOnlyCollection<string>? required = null)
     {
         var critical = x.Critical != false;
         TugReadinessCheck C(string result, string reason) => new("tow_equipment", result, x.Kind + ":" + reason, critical, id, revision);
         const string F = TugReadinessEngine.Fail, U = TugReadinessEngine.Unknown, K = TugReadinessEngine.Condition, P = TugReadinessEngine.Pass;
+        if (x.Condition == NotFitted) return required?.Contains(x.Kind, StringComparer.Ordinal) == true ? C(F, "RequiredEquipmentNotFitted") with { Critical = true } : (e.Verification switch {
+            null => C(U, "ChiefEngineerVerificationMissing"), Verified when required == null => C(U, "NotFittedPlanRequirementUnknown"), Verified => C(P, "NotFittedAndNotRequiredByApprovedPlan"), _ => C(U, "ChiefEngineerVerificationRefused") }) with { Critical = true };
         var findings = new List<TugReadinessCheck>();
         if (x.Condition == Failed) findings.Add(critical ? C(F, "CriticalEquipmentFailed") : C(K, "NonCriticalEquipmentFailed"));
         else if (x.Condition == Degraded) findings.Add(critical ? C(U, "CriticalEquipmentDegradedReviewRequired") : C(K, "NonCriticalEquipmentDegraded"));
@@ -88,6 +95,10 @@ public static class TowEquipmentPolicy
         var worst = findings.FirstOrDefault(f => f.Result == F) ?? findings.FirstOrDefault(f => f.Result == U) ?? findings.FirstOrDefault(f => f.Result == K);
         return worst ?? C(P, "DeclaredServiceableAndVerified");
     }
+
+    // One record says that the role is absent and another one that it is there.
+    public static TugReadinessCheck[] Contradictions(IEnumerable<(string Kind, string Condition)> items) => [.. items.GroupBy(i => i.Kind).Where(g => g.Any(i => i.Condition == NotFitted) && g.Any(i => i.Condition != NotFitted))
+        .OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => new TugReadinessCheck("tow_equipment", TugReadinessEngine.Unknown, g.Key + ":EquipmentRecordsContradict"))];
 
     // A required kind with no record is UNKNOWN (60.02 paragraph 520); nothing is marked N/A by the server.
     public static TugReadinessCheck[] Missing(IEnumerable<string> recordedKinds) =>

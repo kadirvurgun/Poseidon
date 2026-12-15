@@ -178,6 +178,19 @@ public sealed class TugReadinessTests
         Assert.Equal(TugReadinessEngine.Unknown, TowEquipmentPolicy.Assess(Guid.NewGuid(), 1, Winch(), Verified with { PmsDue = null }, AsOf).Result);
     }
 
+    // QA NP-01/02 finding 6.
+    [Fact]
+    public void Equipment_that_is_not_fitted_passes_only_when_the_approved_plan_does_not_need_it_and_the_chief_engineer_verified_it() {
+        var absent = new TowEquipmentInputs(TowEquipmentPolicy.FiFi, "FICTIONAL no fire monitors", null, null, null, TowEquipmentPolicy.NotFitted, null, null, null, null);
+        TugReadinessCheck Check(string[]? required, string? verification = TowEquipmentPolicy.Verified) => TowEquipmentPolicy.Assess(Guid.NewGuid(), 1, absent, new(verification, null, false, null), AsOf, required);
+        Assert.Empty(TowEquipmentPolicy.Invalid(absent)); Assert.Equal((TugReadinessEngine.Pass, "FiFi:NotFittedAndNotRequiredByApprovedPlan"), (Check(["Winch"]).Result, Check(["Winch"]).Reason));
+        Assert.Equal((TugReadinessEngine.Fail, "FiFi:RequiredEquipmentNotFitted"), (Check(["FiFi"]).Result, Check(["FiFi"]).Reason)); Assert.Equal(TugReadinessEngine.Fail, Check(["FiFi"], null).Result);
+        Assert.Equal((TugReadinessEngine.Unknown, "FiFi:NotFittedPlanRequirementUnknown"), (Check(null).Result, Check(null).Reason)); Assert.Equal(TugReadinessEngine.Unknown, Check([], null).Result); Assert.Equal(TugReadinessEngine.Unknown, Check([], TowEquipmentPolicy.NotVerified).Result);
+        // What is absent has no load, and only a role that every tug is asked for can be recorded as absent.
+        foreach (var wrong in new[] { absent with { SwlTonnes = "5" }, absent with { AssetId = Asset }, absent with { CertificateId = Cert }, absent with { NextTestDue = AsOf }, absent with { Kind = "Fender" } }) Assert.NotEmpty(TowEquipmentPolicy.Invalid(wrong));
+        Assert.Equal("FiFi:EquipmentRecordsContradict", Assert.Single(TowEquipmentPolicy.Contradictions([("FiFi", TowEquipmentPolicy.NotFitted), ("FiFi", TowEquipmentPolicy.Serviceable), ("Winch", TowEquipmentPolicy.Serviceable)])).Reason);
+    }
+
     [Fact]
     public void A_required_kind_with_no_record_is_unknown_not_not_applicable() {
         var missing = TowEquipmentPolicy.Missing([TowEquipmentPolicy.Winch, TowEquipmentPolicy.TowHook]);

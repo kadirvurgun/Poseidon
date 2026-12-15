@@ -188,7 +188,7 @@ public static class TugReadinessStorage
         model.Entity<TowEquipmentItem>(b => {
             b.ToTable("TowEquipment", "tug", t => {
                 t.HasCheckConstraint("CK_TowEquipment_Kind", "\"Kind\" IN (" + string.Join(", ", TowEquipmentPolicy.Recordable.Select(k => $"'{k}'")) + ")");
-                t.HasCheckConstraint("CK_TowEquipment_Condition", "\"Condition\" IN ('Serviceable', 'Degraded', 'Failed', 'Unknown')");
+                t.HasCheckConstraint("CK_TowEquipment_Condition", "\"Condition\" IN ('Serviceable', 'Degraded', 'Failed', 'Unknown', 'NotFitted')");
                 t.HasCheckConstraint("CK_TowEquipment_Swl", "\"SwlTonnes\" IS NULL OR \"SwlTonnes\" > 0");
                 t.HasCheckConstraint("CK_TowEquipment_Test", "\"NextTestDue\" IS NULL OR \"LastTestDate\" IS NULL OR \"NextTestDue\" >= \"LastTestDate\"");
             });

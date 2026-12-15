@@ -2,8 +2,13 @@ namespace Poseidon.Domain;
 
 // One emergency as the departure gate sees it, read by the owning module. Days are calendar days (UTC). Ids are the records a person opens to resolve a reason.
 public sealed record EmergencyFinding(Guid DrillId, long DrillRevision, string Criticality, bool Closed);
+// The person of one duty of the approved list: the assignment as the crew module holds it now. "To" is the first day the person is gone (CrewEligibilityEvaluator).
+public sealed record EmergencyDutyFact(string Code, bool Critical, Guid? Assignment, bool Found, DateOnly? From, DateOnly? To);
+// A drill that is planned and not held yet. Day is the last day of its planned time.
+public sealed record PlannedDrillFact(Guid Id, long Revision, DateOnly Day, bool OnApprovedList);
+// Duties null: the crew records could not be read. EquipmentResults: what the last drill says about every piece of equipment it used.
 public sealed record EmergencyScenarioFact(string Scenario, Guid? ListId, long? ListRevision, string? ListState, DateOnly? ListEffectiveFrom, int? IntervalDays,
-    Guid? DrillId, long? DrillRevision, DateOnly? DrilledOn, bool OnApprovedList, string? DrillResult, bool EquipmentPassed, EmergencyFinding[] Findings);
+    Guid? DrillId, long? DrillRevision, DateOnly? DrilledOn, bool OnApprovedList, string? DrillResult, string?[] EquipmentResults, EmergencyFinding[] Findings, EmergencyDutyFact[]? Duties, PlannedDrillFact[] Planned);
 // The people on board on the day of sailing, and who of them was present at a reviewed drill of this ship in the month before. Null Crew = could not be read.
 public sealed record EmergencyCrewFact(Guid[]? Crew, string? Reason, IReadOnlyDictionary<string, Guid[]> Present);
 public sealed record EmergencyFacts(EmergencyScenarioFact[] Scenarios, Guid? RuleId, long? RuleRevision, EmergencyCrewFact Crew, bool Truncated = false);
@@ -26,7 +31,8 @@ public static class EmergencyReadinessPolicy
 
     public static DepartureCheck[] Checks(EmergencyFacts facts, DateOnly from, DateOnly to, DateOnly today)
     {
-        var checks = new List<DepartureCheck>();
+        // A voyage that should have started already leaves today at the earliest: the list, the drills and the people of today count, not those of a past day.
+        var day = Departure(from, today); var checks = new List<DepartureCheck>();
         if (facts.Truncated) checks.Add(new(Category, U, "DRILL_RECORD_LIMIT_EXCEEDED", DrillKind));
         foreach (var scenario in SafetyRecordPolicy.Scenarios)
         {
@@ -35,28 +41,49 @@ public static class EmergencyReadinessPolicy
             var before = checks.Count;
             void Add(string result, string reason, string kind, Guid? id, long? revision) => checks.Add(new(Category, result, reason + ":" + scenario, kind, id, revision));
             if (s.ListState != "APPROVED") Add(U, s.ListState == "IN_REVIEW" ? "MUSTER_LIST_IN_REVIEW" : "MUSTER_LIST_NOT_APPROVED", MusterKind, s.ListId, s.ListRevision);
-            else if (s.ListEffectiveFrom is not { } effective || effective > from) Add(U, "MUSTER_LIST_NOT_IN_EFFECT", MusterKind, s.ListId, s.ListRevision);
+            else if (s.ListEffectiveFrom is not { } effective || effective > day) Add(U, "MUSTER_LIST_NOT_IN_EFFECT", MusterKind, s.ListId, s.ListRevision);
             // The day that counts is today, or the first day of a voyage that still lies ahead.
             var due = SafetyRecordPolicy.Due(s.DrilledOn, s.IntervalDays, today);
             if (due.State == "NO_INTERVAL") Add(U, "DRILL_INTERVAL_MISSING", RuleKind, facts.RuleId, facts.RuleRevision);
             else if (due.State == "NEVER_DRILLED") Add(F, "DRILL_NEVER_HELD", DrillKind, null, null);
             else if (due.State == "OVERDUE") Add(F, "DRILL_OVERDUE", DrillKind, s.DrillId, s.DrillRevision);
-            // Not overdue yet, but it will be before the ship is back: hold the drill before sailing, or plan the voyage in shorter parts.
-            else if (due.Date < to) Add(C, due.Date < from ? "DRILL_DUE_BEFORE_DEPARTURE" : "DRILL_DUE_DURING_VOYAGE", DrillKind, s.DrillId, s.DrillRevision);
+            // At departure every drill is current. One that falls due on the way needs a drill that is planned before its last day, and so on until the ship is back.
+            else if (due.Date < day) Add(C, "DRILL_DUE_BEFORE_DEPARTURE", DrillKind, s.DrillId, s.DrillRevision);
+            else for (DateOnly last = s.DrilledOn!.Value, next = due.Date!.Value; next < to;)
+            {
+                if (s.Planned.Where(p => p.OnApprovedList && p.Day >= day && p.Day > last && p.Day < next).OrderByDescending(p => p.Day).ThenBy(p => p.Id).FirstOrDefault() is not { } plan) { Add(C, "DRILL_DUE_DURING_VOYAGE", DrillKind, s.DrillId, s.DrillRevision); break; }
+                Add(P, "DRILL_PLANNED_BEFORE_DUE_DAY", DrillKind, plan.Id, plan.Revision); last = plan.Day; next = plan.Day.AddDays(s.IntervalDays!.Value);
+            }
+            if (s.ListState == "APPROVED") Duties(s, day, to, Add);
             if (s.DrillId != null)
             {
                 // A drill on an older list, or without a list, does not show the approved list as drilled.
                 if (s.ListState == "APPROVED" && !s.OnApprovedList) Add(U, "DRILL_NOT_ON_APPROVED_LIST", DrillKind, s.DrillId, s.DrillRevision);
                 if (s.DrillResult != "MET") Add(C, "DRILL_OBJECTIVES_NOT_MET", DrillKind, s.DrillId, s.DrillRevision);
-                if (!s.EquipmentPassed) Add(C, "DRILL_EQUIPMENT_NOT_PASSED", DrillKind, s.DrillId, s.DrillRevision);
+                // A drill that names no equipment says nothing about equipment.
+                if (s.EquipmentResults.Length == 0) Add(U, "DRILL_EQUIPMENT_NOT_RECORDED", DrillKind, s.DrillId, s.DrillRevision);
+                else if (s.EquipmentResults.Any(r => r != "PASS")) Add(C, "DRILL_EQUIPMENT_NOT_PASSED", DrillKind, s.DrillId, s.DrillRevision);
             }
             // A finding stays open until its safety event is closed, also when a later drill went well.
             foreach (var f in s.Findings.Where(f => !f.Closed && f.Criticality != "NONCRITICAL"))
                 Add(f.Criticality == "CRITICAL" ? F : U, f.Criticality == "CRITICAL" ? "DRILL_CRITICAL_FINDING_OPEN" : "DRILL_FINDING_CRITICALITY_UNDETERMINED", DrillKind, f.DrillId, f.DrillRevision);
-            if (checks.Count == before) Add(P, "EMERGENCY_PREPAREDNESS_CURRENT", DrillKind, s.DrillId, s.DrillRevision);
+            if (checks.Skip(before).All(c => c.Result == P)) Add(P, "EMERGENCY_PREPAREDNESS_CURRENT", DrillKind, s.DrillId, s.DrillRevision);
         }
         checks.Add(Crew(facts.Crew));
         return [.. checks];
+    }
+
+    public static DateOnly Departure(DateOnly from, DateOnly today) => from < today ? today : from;
+
+    // 61.02 §24 GWT13: when the assignment of a person on the list has ended, the list no longer shows who does that duty.
+    private static void Duties(EmergencyScenarioFact s, DateOnly day, DateOnly to, Action<string, string, string, Guid?, long?> add)
+    {
+        void Say(string result, string reason) => add(result, reason, MusterKind, s.ListId, s.ListRevision);
+        if (s.Duties == null) { Say(U, "MUSTER_DUTY_SOURCE_UNAVAILABLE"); return; }
+        if (s.Duties.Length == 0) { Say(U, "MUSTER_DUTY_NOT_RECORDED"); return; }
+        var worst = s.Duties.Select(d => d.Assignment == null ? d.Critical ? (U, "MUSTER_CRITICAL_DUTY_OPEN") : default : !d.Found || d.From == null ? (U, "MUSTER_PERSON_PERIOD_UNKNOWN") :
+            d.From > day || d.To <= day ? d.Critical ? (F, "MUSTER_CRITICAL_PERSON_NOT_ON_BOARD") : (U, "MUSTER_PERSON_NOT_ON_BOARD") : d.To <= to ? (C, "MUSTER_PERSON_LEAVES_DURING_VOYAGE") : default((string, string)));
+        foreach (var (result, reason) in worst.Where(w => w.Item1 != null).Distinct()) Say(result, reason);
     }
 
     private static DepartureCheck Crew(EmergencyCrewFact c)

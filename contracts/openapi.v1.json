@@ -31784,6 +31784,48 @@
         "x-poseidon-profile": "NATIVE-COMMAND-1"
       }
     },
+    "/api/v1/tug-weather/{id}/review": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "TugWeatherReview",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TugWeatherReviewCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TugWeatherDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
     "/api/v1/tug-weather/{id}/withdraw": {
       "post": {
         "tags": [
@@ -71925,6 +71967,21 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "CrewWorkRestFact": {
+        "required": [
+          "state",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "state": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
           }
         }
       },
@@ -134069,6 +134126,15 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "requiredEquipment": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         },
         "additionalProperties": false
@@ -139328,6 +139394,9 @@
           "savedAt",
           "fresh",
           "canWrite",
+          "canReview",
+          "boundArea",
+          "currentRequest",
           "history"
         ],
         "type": "object",
@@ -139395,6 +139464,18 @@
             ]
           },
           "canWrite": {
+            "type": "boolean"
+          },
+          "canReview": {
+            "type": "boolean"
+          },
+          "boundArea": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "currentRequest": {
             "type": "boolean"
           },
           "history": {
@@ -139599,6 +139680,8 @@
           "jobsTruncated",
           "limitRule",
           "maximumAgeMinutes",
+          "observationAgeMinutes",
+          "startWithinMinutes",
           "assessments",
           "asOf"
         ],
@@ -139645,6 +139728,20 @@
             ],
             "format": "int32"
           },
+          "observationAgeMinutes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "startWithinMinutes": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
           "assessments": {
             "type": "array",
             "items": {
@@ -139656,6 +139753,27 @@
             "format": "date-time"
           }
         }
+      },
+      "TugWeatherReviewCommand": {
+        "required": [
+          "expectedVersion",
+          "decision",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
       },
       "TugWeatherWithdrawCommand": {
         "required": [
@@ -147603,7 +147721,8 @@
         "required": [
           "member",
           "result",
-          "coverage"
+          "coverage",
+          "verdict"
         ],
         "type": "object",
         "properties": {
@@ -147615,6 +147734,16 @@
           },
           "coverage": {
             "type": "string"
+          },
+          "verdict": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CrewWorkRestFact"
+              }
+            ]
           }
         }
       },
