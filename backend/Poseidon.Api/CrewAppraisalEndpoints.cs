@@ -1,0 +1,330 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Microsoft.EntityFrameworkCore;
+using Poseidon.Domain;
+using Poseidon.Persistence;
+
+namespace Poseidon.Api;
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record AppraisalTemplateCreateCommand([property: JsonRequired] Guid Id, [property: JsonRequired] string Code, [property: JsonRequired] AppraisalTemplateContent Content);
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record AppraisalTemplateSaveCommand([property: JsonRequired] uint ExpectedVersion, [property: JsonRequired] AppraisalTemplateContent Content);
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record AppraisalTemplateStepCommand([property: JsonRequired] string Action, [property: JsonRequired] uint ExpectedVersion, string? Reason);
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record CrewAppraisalCreateCommand([property: JsonRequired] Guid Id, [property: JsonRequired] Guid PersonId, [property: JsonRequired] Guid TemplateId, [property: JsonRequired] string Reason, [property: JsonRequired] DateOnly PeriodFrom, [property: JsonRequired] DateOnly PeriodTo);
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record CrewAppraisalSaveCommand([property: JsonRequired] uint ExpectedVersion, [property: JsonRequired] AppraisalContent Content) { public override string ToString() => nameof(CrewAppraisalSaveCommand); }
+// Comment with ACKNOWLEDGE and RECORD_PAPER; Outcome (PAPER or REFUSED), Witness and SignedOn with RECORD_PAPER only.
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record CrewAppraisalStepCommand([property: JsonRequired] string Action, [property: JsonRequired] uint ExpectedVersion, string? Reason, string? Comment, string? Outcome, string? Witness, DateOnly? SignedOn) { public override string ToString() => nameof(CrewAppraisalStepCommand); }
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record CrewAppraisalTrainingCommand([property: JsonRequired] uint ExpectedVersion, DateOnly? DueDate);
+
+public sealed record AppraisalTemplateRowDto(Guid Id, string Code, int VersionNo, string? Title, string State, uint Version, int Questions, bool AllRanks, string[] Ranks, bool CanEdit, bool CanWithdraw, DateTimeOffset SavedAt);
+public sealed record AppraisalTemplateListDto(AppraisalTemplateRowDto[] Items, bool Truncated, bool CanWrite);
+public sealed record AppraisalTemplateHistoryDto(long Revision, string Action, string State, Guid ActorId, string? Reason, DateTimeOffset SavedAt);
+public sealed record AppraisalTemplateDto(Guid Id, string Code, int VersionNo, string State, uint Version, AppraisalTemplateContent Content, Guid CreatedBy, DateTimeOffset CreatedAt, Guid? ApprovedBy, DateTimeOffset? ApprovedAt, DateTimeOffset SavedAt,
+    string[] Missing, string[] Steps, bool CanSave, AppraisalTemplateHistoryDto[] History);
+
+// No rating, remark, comment or overall result: the list, its search and its export never carry them.
+public sealed record CrewAppraisalRow(Guid Id, Guid VesselId, string VesselCode, string VesselName, HrPersonLabelDto Person, bool Own, string? Rank, string? Template, string Reason, DateOnly PeriodFrom, DateOnly PeriodTo, string State, uint Version, string? Acknowledgement, bool CanEdit, bool CanWithdraw, DateTimeOffset SavedAt);
+// ByAnother: a paper that somebody else recorded, not an act of the person in the product.
+public sealed record CrewAppraisalAcknowledgementDto(string Kind, bool ByAnother, Guid RecordedBy, DateTimeOffset RecordedAt, string? Witness, DateOnly? SignedOn, string? Comment);
+public sealed record CrewAppraisalPlanDto(Guid NeedId, Guid ItemId);
+public sealed record CrewAppraisalHistoryDto(long Revision, string Action, string State, Guid ActorId, string? Reason, string? Comment, DateTimeOffset SavedAt);
+// Content and Overall null: this reader may know that the appraisal exists, not what it says.
+public sealed record CrewAppraisalDto(Guid Id, Guid VesselId, string VesselCode, string VesselName, HrPersonLabelDto Person, bool Own, string? Rank, Guid TemplateId, string TemplateCode, int TemplateVersion, AppraisalTemplateContent Template, string Reason, DateOnly PeriodFrom, DateOnly PeriodTo,
+    string State, uint Version, Guid AppraiserId, AppraisalContent? Content, AppraisalOverall? Overall, CrewAppraisalAcknowledgementDto? Acknowledgement, Guid? ReviewerId, DateTimeOffset? ClosedAt, string[] Missing, string[] Steps, bool CanSave, bool CanPlan, CrewAppraisalPlanDto[] Plans,
+    CrewAppraisalHistoryDto[] History, DateTimeOffset CreatedAt, DateTimeOffset SavedAt) { public override string ToString() => nameof(CrewAppraisalDto); }
+public sealed record CrewAppraisalPersonDto(HrPersonLabelDto Person, string? Rank, DateOnly From, DateOnly? To);
+public sealed record CrewAppraisalTemplateOptionDto(Guid Id, string Code, int VersionNo, string Title, bool AllRanks, string[] Ranks);
+public sealed record CrewAppraisalOptionsDto(CrewAppraisalPersonDto[] People, CrewAppraisalTemplateOptionDto[] Templates, bool Truncated);
+
+// NP-11 B. An appraisal is seen by the person, the appraiser, the reviewer and the authorized HR staff. Nothing here writes to eligibility, assignments or pay.
+public static class CrewAppraisalEndpoints
+{
+    private const string ReadAction = "CrewAppraisalRead", Command = "CrewAppraisalCommand", TemplateRead = "AppraisalTemplateRead", TemplateCommand = "AppraisalTemplateCommand";
+    private const int Choices = 300;
+
+    public static void MapCrewAppraisals(this IEndpointRouteBuilder app)
+    {
+        var t = app.MapGroup("/api/v1/appraisal-templates").RequireAuthorization("DirectoryRead");
+        t.MapGet("", (HttpContext h, PoseidonDbContext db) => Templates(h, db)).WithName("AppraisalTemplateList").Produces<AppraisalTemplateListDto>();
+        t.MapGet("/{id:guid}", (Guid id, HttpContext h, PoseidonDbContext db) => Template(id, h, db)).WithName("AppraisalTemplateDetail").Produces<AppraisalTemplateDto>();
+        t.MapPost("", (HttpContext h, PoseidonDbContext db) => RiskCommands.Run<AppraisalTemplateCreateCommand>(h, db, "AppraisalTemplateCreate", TemplateCommand, false, null, null, (a, _) => Drafts(h, a), c => c.Id, CreateTemplate, FreshTemplate(h)))
+            .WithName("AppraisalTemplateCreate").Accepts<AppraisalTemplateCreateCommand>("application/json").Produces<AppraisalTemplateDto>();
+        t.MapPut("/{id:guid}", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<AppraisalTemplateSaveCommand>(h, db, "AppraisalTemplateSave", TemplateCommand, false, id, null, (a, _) => Drafts(h, a), _ => id, SaveTemplate, FreshTemplate(h)))
+            .WithName("AppraisalTemplateSave").Accepts<AppraisalTemplateSaveCommand>("application/json").Produces<AppraisalTemplateDto>();
+        t.MapPost("/{id:guid}/steps", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<AppraisalTemplateStepCommand>(h, db, "AppraisalTemplateStep", TemplateCommand, false, id, null, (a, _) => Drafts(h, a) || Approves(h, a), _ => id, c => StepTemplate(c, h), FreshTemplate(h)))
+            .WithName("AppraisalTemplateStep").Accepts<AppraisalTemplateStepCommand>("application/json").Produces<AppraisalTemplateDto>().Produces<RiskFailure>(422);
+
+        var g = app.MapGroup("/api/v1/crew-appraisals").RequireAuthorization("DirectoryRead");
+        g.MapGet("", (HttpContext h, PoseidonDbContext db) => Fleet(h, db)).WithName("CrewAppraisalList").Produces<OperationFleetPage<CrewAppraisalRow>>();
+        g.MapGet("/options", (HttpContext h, PoseidonDbContext db) => Options(h, db)).WithName("CrewAppraisalOptions").Produces<CrewAppraisalOptionsDto>();
+        g.MapGet("/{id:guid}", (Guid id, HttpContext h, PoseidonDbContext db) => Detail(id, h, db)).WithName("CrewAppraisalDetail").Produces<CrewAppraisalDto>();
+        g.MapPost("", (HttpContext h, PoseidonDbContext db) => RiskCommands.Run<CrewAppraisalCreateCommand>(h, db, "CrewAppraisalCreate", Command, true, null, null, (a, _) => Acts(h, a, CrewAppraisalPolicy.WritePermission), c => c.Id, Create, Fresh(h)))
+            .WithName("CrewAppraisalCreate").Accepts<CrewAppraisalCreateCommand>("application/json").Produces<CrewAppraisalDto>();
+        g.MapPut("/{id:guid}", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<CrewAppraisalSaveCommand>(h, db, "CrewAppraisalSave", Command, true, id, null, (a, _) => Acts(h, a, CrewAppraisalPolicy.WritePermission), _ => id, Save, Fresh(h)))
+            .WithName("CrewAppraisalSave").Accepts<CrewAppraisalSaveCommand>("application/json").Produces<CrewAppraisalDto>();
+        // The person needs no permission for the own acknowledgement; every other step is checked inside.
+        g.MapPost("/{id:guid}/steps", (Guid id, HttpContext h, PoseidonDbContext db) => { var needed = ""; return RiskCommands.Run<CrewAppraisalStepCommand>(h, db, "CrewAppraisalStep", Command, true, id, null, (a, _) => Acts(h, a, needed), _ => id, c => Step(c, h, right => needed = right), Fresh(h)); })
+            .WithName("CrewAppraisalStep").Accepts<CrewAppraisalStepCommand>("application/json").Produces<CrewAppraisalDto>().Produces<RiskFailure>(422);
+        g.MapPost("/{id:guid}/training-needs/{needId:guid}/plan", (Guid id, Guid needId, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<CrewAppraisalTrainingCommand>(h, db, "CrewAppraisalTrainingPlan", Command, true, id, needId, (a, _) => Acts(h, a, "training.plan"), _ => id, c => Plan(c, h), Fresh(h)))
+            .WithName("CrewAppraisalTrainingPlan").Accepts<CrewAppraisalTrainingCommand>("application/json").Produces<CrewAppraisalDto>();
+    }
+
+    private static bool Has(TrustedActor? a, string permission) => a?.CanRead == true && (permission.Length == 0 || a.Permissions.Contains(permission));
+    private static bool Acts(HttpContext h, TrustedActor? a, string permission) => Has(a, permission) && a!.HasWriteAttribution && HumanMembership.Is(h, a);
+    private static bool Drafts(HttpContext h, TrustedActor? a) => Acts(h, a, CrewAppraisalPolicy.TemplateWritePermission);
+    private static bool Approves(HttpContext h, TrustedActor? a) => Acts(h, a, CrewAppraisalPolicy.TemplateApprovePermission);
+    internal static bool ReadsTemplates(TrustedActor? a) => CrewAppraisalPolicy.Permissions.Any(p => p != CrewAppraisalPolicy.WitnessPermission && Has(a, p));
+    internal static bool Offered(TrustedActor? a) => new[] { CrewAppraisalPolicy.ReadPermission, CrewAppraisalPolicy.WritePermission, CrewAppraisalPolicy.ReviewPermission, CrewAppraisalPolicy.WitnessPermission }.Any(p => Has(a, p));
+    // The appraised person needs no permission, only the confirmed link of the account.
+    internal static async Task<NavigationDto[]> WithOwn(PoseidonDbContext db, TrustedActor a, NavigationDto[] destinations, CancellationToken ct) =>
+        !Has(a, "") || destinations.Any(d => d.Key == "crew-appraisals") || !await db.CrewAppraisals.AsNoTracking().AnyAsync(x => x.State != CrewAppraisalPolicy.Draft && x.State != CrewAppraisalPolicy.Withdrawn &&
+            db.HrPersonAccounts.Any(l => l.AccountId == a.Id && l.PersonId == x.PersonId && l.State == "Active" && l.ApprovedBy != null), ct) ? destinations : [.. destinations, new("crew-appraisals", "/app/crew-appraisals")];
+    private static string Json<T>(T value) => JsonSerializer.Serialize(value, RiskCommands.Json);
+    private static T Open<T>(string json) => JsonSerializer.Deserialize<T>(json, RiskCommands.Json) ?? throw new InvalidDataException("crew_appraisal_unavailable");
+    private static DateOnly Today(HttpContext h) => DateOnly.FromDateTime(RiskCommands.Now(h).UtcDateTime);
+
+    // ---------- Templates ----------
+    private static Func<PoseidonDbContext, TrustedActor, Guid?, Guid, CancellationToken, Task<object?>> FreshTemplate(HttpContext h) => async (db, a, _, id, ct) => await ReadTemplate(h, db, a, id, ct);
+    private static void Record(PoseidonDbContext db, AppraisalTemplate row, string action, Guid actor, string? reason, DateTimeOffset now) => db.AppraisalTemplateRevisions.Add(new()
+    { TenantId = row.TenantId, TemplateId = row.Id, Revision = row.Revision, State = row.State, Action = action, ContentJson = row.ContentJson, Hash = row.Hash, ActorId = actor, Reason = reason, SavedAt = now });
+    private static void Fill(AppraisalTemplate row, AppraisalTemplateContent content) { row.ContentJson = Json(content); row.Hash = RegisterStorage.Hash(Json(new { row.Id, content = row.ContentJson })); }
+    private static async Task<HashSet<Guid>> Authors(PoseidonDbContext db, Guid id, CancellationToken ct) =>
+        [.. await db.AppraisalTemplateRevisions.AsNoTracking().Where(r => r.TemplateId == id && (r.Action == "CREATE" || r.Action == "SAVE" || r.Action == "SUBMIT")).Select(r => r.ActorId).Distinct().ToArrayAsync(ct)];
+
+    private static async Task<RiskOutcome> CreateTemplate(RiskContext<AppraisalTemplateCreateCommand> c)
+    {
+        var cmd = c.Command; if (cmd.Id == Guid.Empty || !HrPositionCatalogPolicy.ValidCode(cmd.Code) || !CrewAppraisalPolicy.ValidTemplate(cmd.Content)) return RiskOutcome.Fail(400, "invalid_request");
+        if (await c.Db.AppraisalTemplates.AnyAsync(t => t.Id == cmd.Id, c.Ct)) return RiskOutcome.Fail(409, "version_conflict");
+        // The same code is the next version of the same template.
+        var code = HrPositionCatalogPolicy.NormalizeCode(cmd.Code); var last = await c.Db.AppraisalTemplates.Where(t => t.Code == code).MaxAsync(t => (int?)t.VersionNo, c.Ct) ?? 0;
+        var row = new AppraisalTemplate { TenantId = c.Actor.TenantId, Id = cmd.Id, Code = code, VersionNo = last + 1, CreatedBy = c.Actor.Id, CreatedAt = c.Now, SavedAt = c.Now };
+        Fill(row, cmd.Content); c.Db.AppraisalTemplates.Add(row); Record(c.Db, row, "CREATE", c.Actor.Id, null, c.Now); await c.Db.SaveChangesAsync(c.Ct);
+        return RiskOutcome.Ok(row.Id, row.Revision);
+    }
+    private static async Task<RiskOutcome> SaveTemplate(RiskContext<AppraisalTemplateSaveCommand> c)
+    {
+        var row = await c.Db.AppraisalTemplates.SingleOrDefaultAsync(t => t.Id == c.RouteId, c.Ct); if (row == null) return RiskOutcome.Fail(404, "resource_not_found");
+        if (!CrewAppraisalPolicy.ValidTemplate(c.Command.Content)) return RiskOutcome.Fail(400, "invalid_request");
+        if (row.Version != c.Command.ExpectedVersion) return RiskOutcome.Fail(409, "version_conflict");
+        if (row.State != CrewAppraisalPolicy.Draft) return RiskOutcome.Fail(409, "invalid_state");
+        Fill(row, c.Command.Content); row.Revision++; row.SavedAt = c.Now; Record(c.Db, row, "SAVE", c.Actor.Id, null, c.Now); await c.Db.SaveChangesAsync(c.Ct);
+        return RiskOutcome.Ok(row.Id, row.Revision);
+    }
+    private static async Task<RiskOutcome> StepTemplate(RiskContext<AppraisalTemplateStepCommand> c, HttpContext h)
+    {
+        var cmd = c.Command; var row = await c.Db.AppraisalTemplates.SingleOrDefaultAsync(t => t.Id == c.RouteId, c.Ct); if (row == null) return RiskOutcome.Fail(404, "resource_not_found");
+        if (!CrewAppraisalPolicy.TemplateActions.Contains(cmd.Action)) return RiskOutcome.Fail(400, "invalid_request");
+        if (row.Version != cmd.ExpectedVersion) return RiskOutcome.Fail(409, "version_conflict");
+        if (CrewAppraisalPolicy.TemplateStep(row.State, cmd.Action) is not { } step) return RiskOutcome.Fail(409, "invalid_state");
+        if (!(step.Right == CrewAppraisalPolicy.Author ? Drafts(h, c.Actor) : Approves(h, c.Actor))) return RiskOutcome.Fail(403, "permission_denied");
+        if (cmd.Reason != null && !RiskPolicy.Reason(cmd.Reason) || step.Reason && cmd.Reason == null) return RiskOutcome.Fail(400, "invalid_reason");
+        if (cmd.Action == "SUBMIT" && CrewAppraisalPolicy.MissingTemplate(Open<AppraisalTemplateContent>(row.ContentJson)) is { Length: > 0 } missing) return RiskOutcome.Fail(422, "appraisal_template_incomplete", missing);
+        if (cmd.Action == "APPROVE")
+        {
+            if ((await Authors(c.Db, row.Id, c.Ct)).Contains(c.Actor.Id)) return RiskOutcome.Fail(403, "separation_of_duties");
+            var old = await c.Db.AppraisalTemplates.SingleOrDefaultAsync(t => t.Code == row.Code && t.State == CrewAppraisalPolicy.Approved, c.Ct);
+            // A version that is older than the approved one never replaces it.
+            if (old?.VersionNo > row.VersionNo) return RiskOutcome.Fail(409, "invalid_state");
+            if (old != null)
+            {
+                old.State = CrewAppraisalPolicy.Superseded; old.Revision++; old.SavedAt = c.Now; Record(c.Db, old, "SUPERSEDE", c.Actor.Id, null, c.Now);
+                // One approved version per code: the old one leaves before the new one comes.
+                await c.Db.SaveChangesAsync(c.Ct);
+            }
+            row.ApprovedBy = c.Actor.Id; row.ApprovedAt = c.Now;
+        }
+        row.State = step.To; row.Revision++; row.SavedAt = c.Now; Record(c.Db, row, cmd.Action, c.Actor.Id, cmd.Reason, c.Now); await c.Db.SaveChangesAsync(c.Ct);
+        return RiskOutcome.Ok(row.Id, row.Revision);
+    }
+    private static async Task<AppraisalTemplateDto?> ReadTemplate(HttpContext h, PoseidonDbContext db, TrustedActor a, Guid id, CancellationToken ct)
+    {
+        if (!ReadsTemplates(a) || await db.AppraisalTemplates.AsNoTracking().SingleOrDefaultAsync(t => t.Id == id, ct) is not { } row) return null;
+        var content = Open<AppraisalTemplateContent>(row.ContentJson); var own = (await Authors(db, id, ct)).Contains(a.Id); var drafts = Drafts(h, a); var approves = Approves(h, a);
+        var history = await db.AppraisalTemplateRevisions.AsNoTracking().Where(r => r.TemplateId == id).OrderByDescending(r => r.Revision).Take(300).Select(r => new AppraisalTemplateHistoryDto(r.Revision, r.Action, r.State, r.ActorId, r.Reason, r.SavedAt)).ToArrayAsync(ct);
+        return new(row.Id, row.Code, row.VersionNo, row.State, row.Version, content, row.CreatedBy, row.CreatedAt, row.ApprovedBy, row.ApprovedAt, row.SavedAt, row.State == CrewAppraisalPolicy.Draft ? CrewAppraisalPolicy.MissingTemplate(content) : [],
+            [.. CrewAppraisalPolicy.TemplateSteps.Where(s => s.From == row.State && (s.Right == CrewAppraisalPolicy.Author ? drafts : approves) && !(s.Action == "APPROVE" && own)).Select(s => s.Action)], drafts && row.State == CrewAppraisalPolicy.Draft, history);
+    }
+    private static async Task<IResult> Template(Guid id, HttpContext h, PoseidonDbContext db)
+    {
+        h.Response.Headers.CacheControl = "no-store"; var a = RiskCommands.Actor(h);
+        if (!ReadsTemplates(a) || db.TenantId != a!.TenantId) return await RiskCommands.Fail(h, TemplateRead, 403, "permission_denied", id);
+        if (!RiskCommands.Query(h, false, out _)) return await RiskCommands.Fail(h, TemplateRead, 400, "invalid_query", id);
+        if (await ReadTemplate(h, db, a, id, h.RequestAborted) is not { } dto) return await RiskCommands.Fail(h, TemplateRead, 404, "resource_not_found", id);
+        await RiskCommands.Audit(h, TemplateRead, "Success", id); return Results.Json(dto, RiskCommands.Json);
+    }
+    private static async Task<IResult> Templates(HttpContext h, PoseidonDbContext db)
+    {
+        h.Response.Headers.CacheControl = "no-store"; var a = RiskCommands.Actor(h);
+        if (!ReadsTemplates(a) || db.TenantId != a!.TenantId) return await RiskCommands.Fail(h, TemplateRead, 403, "permission_denied");
+        if (!RiskCommands.Query(h, false, out _)) return await RiskCommands.Fail(h, TemplateRead, 400, "invalid_query");
+        var rows = await db.AppraisalTemplates.AsNoTracking().OrderBy(t => t.Code).ThenByDescending(t => t.VersionNo).Take(OperationFleet.Page + 1).ToArrayAsync(h.RequestAborted); var drafts = Drafts(h, a);
+        var items = rows.Take(OperationFleet.Page).Select(t => { var c = Open<AppraisalTemplateContent>(t.ContentJson); var open = drafts && t.State == CrewAppraisalPolicy.Draft;
+            return new AppraisalTemplateRowDto(t.Id, t.Code, t.VersionNo, c.Title, t.State, t.Version, c.Questions.Length, c.AllRanks, c.Ranks, open, open || Approves(h, a) && t.State == CrewAppraisalPolicy.Approved, t.SavedAt); }).ToArray();
+        await RiskCommands.Audit(h, TemplateRead, "Success"); return Results.Json(new AppraisalTemplateListDto(items, rows.Length > OperationFleet.Page, drafts), RiskCommands.Json);
+    }
+
+    // ---------- Who sees what ----------
+    // Own: the persons the account is linked to now. Ever: also the ones it was linked to before; the own person stays the own person for every decision.
+    private sealed record Links(Guid[] Own, Guid[] Ever);
+    private static async Task<Links> Linked(PoseidonDbContext db, Guid account, CancellationToken ct)
+    {
+        var links = await db.HrPersonAccounts.AsNoTracking().Where(x => x.AccountId == account && x.ApprovedBy != null).Select(x => new { x.PersonId, x.State }).ToArrayAsync(ct);
+        return new([.. links.Where(l => l.State == "Active").Select(l => l.PersonId).Distinct()], [.. links.Select(l => l.PersonId).Distinct()]);
+    }
+    private enum View { None, Shell, Full }
+    // Shell: the reader knows the appraisal and its state, without a rating, a remark or a comment.
+    private static View Sees(TrustedActor a, CrewAppraisal x, Links links, bool acted)
+    {
+        if (a.Id == x.AppraiserId && Has(a, CrewAppraisalPolicy.WritePermission)) return View.Full;
+        var own = links.Own.Contains(x.PersonId); var open = x.State is CrewAppraisalPolicy.Draft or CrewAppraisalPolicy.Withdrawn;
+        // A draft is unfinished work of the appraiser. HR sees that it exists; the person sees nothing before it is shared.
+        if (own) return open ? acted ? View.Shell : View.None : View.Full;
+        if (Has(a, CrewAppraisalPolicy.ReadPermission)) return open ? View.Shell : View.Full;
+        if (Has(a, CrewAppraisalPolicy.ReviewPermission) && x.State is CrewAppraisalPolicy.Acknowledged or CrewAppraisalPolicy.Closed) return View.Full;
+        return Has(a, CrewAppraisalPolicy.WitnessPermission) && x.State == CrewAppraisalPolicy.Shared || acted ? View.Shell : View.None;
+    }
+    private static string Permission(string right) => right switch { CrewAppraisalPolicy.Appraiser => CrewAppraisalPolicy.WritePermission, CrewAppraisalPolicy.Witness => CrewAppraisalPolicy.WitnessPermission, CrewAppraisalPolicy.Reviewer => CrewAppraisalPolicy.ReviewPermission, _ => "" };
+    // Why this account may not take the step; null when it may.
+    private static string? Refusal(HttpContext h, TrustedActor a, CrewAppraisal x, AppraisalStep step, Links links, string? reason) => !Acts(h, a, Permission(step.Right)) ? "permission_denied" :
+        CrewAppraisalPolicy.Take(step, reason, a.Id, step.Right == CrewAppraisalPolicy.Person ? links.Own : links.Ever, x.PersonId, x.AppraiserId, x.AcknowledgedBy);
+
+    // ---------- Appraisals ----------
+    private static Func<PoseidonDbContext, TrustedActor, Guid?, Guid, CancellationToken, Task<object?>> Fresh(HttpContext h) => async (db, a, vessel, id, ct) => await Read(h, db, a, vessel!.Value, id, ct);
+    private static void Record(PoseidonDbContext db, CrewAppraisal row, string action, Guid actor, string? reason, DateTimeOffset now) => db.CrewAppraisalRevisions.Add(new()
+    { TenantId = row.TenantId, VesselId = row.VesselId, AppraisalId = row.Id, Revision = row.Revision, State = row.State, Action = action, ContentJson = row.ContentJson, Hash = row.Hash, ActorId = actor, Reason = reason,
+        Acknowledgement = action is "ACKNOWLEDGE" or "RECORD_PAPER" ? row.Acknowledgement : null, Comment = action is "ACKNOWLEDGE" or "RECORD_PAPER" ? row.Comment : null, SavedAt = now });
+    private static void Fill(CrewAppraisal row, AppraisalContent content) { row.ContentJson = Json(content); row.Hash = RegisterStorage.Hash(Json(new { row.Id, content = row.ContentJson })); }
+    private static async Task<AppraisalTemplateContent> TemplateOf(PoseidonDbContext db, CrewAppraisal row, CancellationToken ct) => Open<AppraisalTemplateContent>(await db.AppraisalTemplates.AsNoTracking().Where(t => t.Id == row.TemplateId).Select(t => t.ContentJson).SingleAsync(ct));
+
+    private static async Task<RiskOutcome> Create(RiskContext<CrewAppraisalCreateCommand> c)
+    {
+        var cmd = c.Command; if (cmd.Id == Guid.Empty || !CrewAppraisalPolicy.Reasons.Contains(cmd.Reason) || cmd.PeriodTo < cmd.PeriodFrom) return RiskOutcome.Fail(400, "invalid_request");
+        if (await c.Db.CrewAppraisals.AnyAsync(x => x.Id == cmd.Id, c.Ct)) return RiskOutcome.Fail(409, "version_conflict");
+        var links = await Linked(c.Db, c.Actor.Id, c.Ct); if (links.Ever.Length == 0) return RiskOutcome.Fail(403, "person_link_required"); if (links.Ever.Contains(cmd.PersonId)) return RiskOutcome.Fail(403, "separation_of_duties");
+        // The person served on this vessel in the period, as the crew roster declares it.
+        var served = await c.Db.CrewAssignments.AsNoTracking().Where(x => x.VesselId == c.Vessel && x.PersonId == cmd.PersonId && x.From <= cmd.PeriodTo && (x.To == null || x.To >= cmd.PeriodFrom)).OrderByDescending(x => x.From).ThenBy(x => x.Id).Select(x => new { x.PositionId }).Take(20).ToArrayAsync(c.Ct);
+        if (served.Length == 0) return RiskOutcome.Fail(422, "appraisal_person_not_on_vessel");
+        if (await c.Db.AppraisalTemplates.AsNoTracking().SingleOrDefaultAsync(t => t.Id == cmd.TemplateId && t.State == CrewAppraisalPolicy.Approved, c.Ct) is not { } template) return RiskOutcome.Fail(422, "unresolved_reference", ["template"]);
+        var positions = served.Select(s => s.PositionId).OfType<Guid>().ToArray(); var ranks = await c.Db.CrewPositions.AsNoTracking().Where(p => p.VesselId == c.Vessel && positions.Contains(p.Id)).ToDictionaryAsync(p => p.Id, p => p.Rank, c.Ct);
+        var declared = served.Select(s => s.PositionId is { } p ? ranks.GetValueOrDefault(p) : null).ToArray(); var content = Open<AppraisalTemplateContent>(template.ContentJson);
+        if (!declared.Any(r => CrewAppraisalPolicy.Covers(content, r))) return RiskOutcome.Fail(422, "appraisal_rank_not_covered");
+        if (await c.Db.CrewAppraisals.AnyAsync(x => x.VesselId == c.Vessel && x.PersonId == cmd.PersonId && x.Reason == cmd.Reason && x.PeriodFrom == cmd.PeriodFrom && x.PeriodTo == cmd.PeriodTo && x.State != CrewAppraisalPolicy.Withdrawn, c.Ct)) return RiskOutcome.Fail(409, "appraisal_exists");
+        var row = new CrewAppraisal { TenantId = c.Actor.TenantId, VesselId = c.Vessel!.Value, Id = cmd.Id, PersonId = cmd.PersonId, TemplateId = template.Id, Reason = cmd.Reason, PeriodFrom = cmd.PeriodFrom, PeriodTo = cmd.PeriodTo, Rank = declared.First(r => CrewAppraisalPolicy.Covers(content, r)),
+            AppraiserId = c.Actor.Id, CreatedAt = c.Now, SavedAt = c.Now };
+        Fill(row, AppraisalContent.Empty); c.Db.CrewAppraisals.Add(row); Record(c.Db, row, "CREATE", c.Actor.Id, null, c.Now); await c.Db.SaveChangesAsync(c.Ct);
+        return RiskOutcome.Ok(row.Id, row.Revision);
+    }
+
+    private static async Task<RiskOutcome> Save(RiskContext<CrewAppraisalSaveCommand> c)
+    {
+        // An appraisal of somebody else is not confirmed to exist.
+        var row = await c.Db.CrewAppraisals.SingleOrDefaultAsync(x => x.Id == c.RouteId && x.VesselId == c.Vessel && x.AppraiserId == c.Actor.Id, c.Ct); if (row == null) return RiskOutcome.Fail(404, "resource_not_found");
+        if (!CrewAppraisalPolicy.Valid(c.Command.Content, await TemplateOf(c.Db, row, c.Ct))) return RiskOutcome.Fail(400, "invalid_request");
+        if (row.Version != c.Command.ExpectedVersion) return RiskOutcome.Fail(409, "version_conflict");
+        if (row.State != CrewAppraisalPolicy.Draft) return RiskOutcome.Fail(409, "invalid_state");
+        if ((await Linked(c.Db, c.Actor.Id, c.Ct)).Ever.Contains(row.PersonId)) return RiskOutcome.Fail(403, "separation_of_duties");
+        // A need that is already in the training plan stays.
+        var planned = await c.Db.CrewAppraisalTrainings.AsNoTracking().Where(p => p.AppraisalId == row.Id).Select(p => p.NeedId).ToArrayAsync(c.Ct); if (planned.Any(p => c.Command.Content.TrainingNeeds.All(n => n.Id != p))) return RiskOutcome.Fail(409, "appraisal_training_planned");
+        Fill(row, c.Command.Content); row.Revision++; row.SavedAt = c.Now; Record(c.Db, row, "SAVE", c.Actor.Id, null, c.Now); await c.Db.SaveChangesAsync(c.Ct);
+        return RiskOutcome.Ok(row.Id, row.Revision);
+    }
+
+    private static async Task<RiskOutcome> Step(RiskContext<CrewAppraisalStepCommand> c, HttpContext h, Action<string> needs)
+    {
+        var cmd = c.Command; var row = await c.Db.CrewAppraisals.SingleOrDefaultAsync(x => x.Id == c.RouteId && x.VesselId == c.Vessel, c.Ct); var links = await Linked(c.Db, c.Actor.Id, c.Ct);
+        if (row == null || Sees(c.Actor, row, links, await Acted(c.Db, row.Id, c.Actor.Id, c.Ct)) == View.None) return RiskOutcome.Fail(404, "resource_not_found");
+        var paper = cmd.Action == "RECORD_PAPER";
+        if (!CrewAppraisalPolicy.Actions.Contains(cmd.Action) || cmd.Comment != null && (!paper && cmd.Action != "ACKNOWLEDGE" || !SafetyEventPolicy.Text(cmd.Comment, 1, 4000)) || !paper && (cmd.Outcome != null || cmd.Witness != null || cmd.SignedOn != null) ||
+            paper && (cmd.Outcome is not (CrewAppraisalPolicy.Paper or CrewAppraisalPolicy.Refused) || !RiskPolicy.TextShort(cmd.Witness) || cmd.SignedOn == null || cmd.SignedOn > DateOnly.FromDateTime(c.Now.UtcDateTime) || cmd.SignedOn < row.PeriodFrom)) return RiskOutcome.Fail(400, "invalid_request");
+        if (cmd.Reason != null && !RiskPolicy.Reason(cmd.Reason)) return RiskOutcome.Fail(400, "invalid_reason");
+        if (row.Version != cmd.ExpectedVersion) return RiskOutcome.Fail(409, "version_conflict");
+        if (CrewAppraisalPolicy.Step(row.State, cmd.Action) is not { } step) return RiskOutcome.Fail(409, "invalid_state");
+        needs(Permission(step.Right)); if (Refusal(h, c.Actor, row, step, links, cmd.Reason) is { } refusal) return RiskOutcome.Fail(refusal == "invalid_reason" ? 400 : 403, refusal);
+        if (cmd.Action == "SHARE" && CrewAppraisalPolicy.Missing(Open<AppraisalContent>(row.ContentJson), await TemplateOf(c.Db, row, c.Ct), row.PeriodTo, DateOnly.FromDateTime(c.Now.UtcDateTime)) is { Length: > 0 } missing) return RiskOutcome.Fail(422, "appraisal_incomplete", missing);
+        if (cmd.Action is "ACKNOWLEDGE" or "RECORD_PAPER")
+        { row.Acknowledgement = paper ? cmd.Outcome : CrewAppraisalPolicy.Self; row.AcknowledgedBy = c.Actor.Id; row.AcknowledgedAt = c.Now; row.Comment = cmd.Comment; row.Witness = cmd.Witness; row.SignedOn = cmd.SignedOn; }
+        // A returned appraisal is shown and acknowledged again after the correction. The earlier comment stays in the history.
+        if (cmd.Action == "RETURN") { row.Acknowledgement = null; row.AcknowledgedBy = null; row.AcknowledgedAt = null; row.Comment = null; row.Witness = null; row.SignedOn = null; }
+        if (cmd.Action == "CLOSE") { row.ReviewerId = c.Actor.Id; row.ClosedAt = c.Now; }
+        row.State = step.To; row.Revision++; row.SavedAt = c.Now; Record(c.Db, row, cmd.Action, c.Actor.Id, cmd.Reason, c.Now); await c.Db.SaveChangesAsync(c.Ct);
+        return RiskOutcome.Ok(row.Id, row.Revision);
+    }
+    private static Task<bool> Acted(PoseidonDbContext db, Guid id, Guid actor, CancellationToken ct) => db.CrewAppraisalRevisions.AsNoTracking().AnyAsync(r => r.AppraisalId == id && r.ActorId == actor, ct);
+
+    // A planner turns a need into a planned item. It has no date of its own until somebody plans it, and it blocks nothing.
+    private static async Task<RiskOutcome> Plan(RiskContext<CrewAppraisalTrainingCommand> c, HttpContext h)
+    {
+        var row = await c.Db.CrewAppraisals.SingleOrDefaultAsync(x => x.Id == c.RouteId && x.VesselId == c.Vessel, c.Ct); if (row == null || Sees(c.Actor, row, await Linked(c.Db, c.Actor.Id, c.Ct), false) != View.Full) return RiskOutcome.Fail(404, "resource_not_found");
+        if (row.Version != c.Command.ExpectedVersion) return RiskOutcome.Fail(409, "version_conflict");
+        if (row.State is CrewAppraisalPolicy.Draft or CrewAppraisalPolicy.Withdrawn) return RiskOutcome.Fail(409, "invalid_state");
+        if (Open<AppraisalContent>(row.ContentJson).TrainingNeeds.SingleOrDefault(n => n.Id == c.SubId) is not { Title: { } title } need) return RiskOutcome.Fail(404, "resource_not_found");
+        if (await c.Db.CrewAppraisalTrainings.AnyAsync(p => p.AppraisalId == row.Id && p.NeedId == need.Id, c.Ct)) return RiskOutcome.Fail(409, "appraisal_training_planned");
+        if (HrTrainingPlanPolicy.Validate(title, null, c.Command.DueDate, null, null).Count > 0) return RiskOutcome.Fail(400, "invalid_request");
+        var actor = c.Actor.Id.ToString("D"); var item = new HrTrainingPlanItem { TenantId = row.TenantId, Id = Guid.NewGuid(), PersonId = row.PersonId, VesselId = row.VesselId, Title = title.Trim(), Source = HrTrainingPlanPolicy.Manual, DueDate = c.Command.DueDate, CreatedBy = actor, CreatedAt = c.Now };
+        c.Db.HrTrainingPlanItems.Add(item); c.Db.HrTrainingPlanEvents.Add(new() { TenantId = item.TenantId, ItemId = item.Id, Revision = 1, Action = "Create", State = item.State, VerificationState = item.VerificationState, ActorId = actor, RecordedAt = c.Now });
+        c.Db.CrewAppraisalTrainings.Add(new() { TenantId = row.TenantId, VesselId = row.VesselId, AppraisalId = row.Id, NeedId = need.Id, ItemId = item.Id, ActorId = c.Actor.Id, SavedAt = c.Now }); await c.Db.SaveChangesAsync(c.Ct);
+        return RiskOutcome.Ok(row.Id, row.Revision);
+    }
+
+    private static async Task<CrewAppraisalDto?> Read(HttpContext h, PoseidonDbContext db, TrustedActor a, Guid vesselId, Guid id, CancellationToken ct)
+    {
+        if (await RiskCommands.Vessels(db, a, vesselId).SingleOrDefaultAsync(ct) is not { } vessel || await db.CrewAppraisals.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id && x.VesselId == vesselId, ct) is not { } x) return null;
+        var links = await Linked(db, a.Id, ct); var sees = Sees(a, x, links, await Acted(db, id, a.Id, ct)); if (sees == View.None) return null;
+        var full = sees == View.Full; var template = await db.AppraisalTemplates.AsNoTracking().SingleAsync(t => t.Id == x.TemplateId, ct); var questions = Open<AppraisalTemplateContent>(template.ContentJson); var content = Open<AppraisalContent>(x.ContentJson); var why = new string('x', 10);
+        var names = await CrewPlanningEndpoints.Names(h, db, a, [x.PersonId], ct); var mine = a.Id == x.AppraiserId;
+        var history = await db.CrewAppraisalRevisions.AsNoTracking().Where(r => r.AppraisalId == id).OrderByDescending(r => r.Revision).Take(300).Select(r => new CrewAppraisalHistoryDto(r.Revision, r.Action, r.State, r.ActorId, r.Reason, r.Comment, r.SavedAt)).ToArrayAsync(ct);
+        var plans = full ? await db.CrewAppraisalTrainings.AsNoTracking().Where(p => p.AppraisalId == id).Select(p => new CrewAppraisalPlanDto(p.NeedId, p.ItemId)).ToArrayAsync(ct) : [];
+        return new(x.Id, x.VesselId, vessel.Code, vessel.Name, names.GetValueOrDefault(x.PersonId) ?? new(x.PersonId, null, "Unavailable"), links.Own.Contains(x.PersonId), x.Rank, x.TemplateId, template.Code, template.VersionNo, questions, x.Reason, x.PeriodFrom, x.PeriodTo, x.State, x.Version, x.AppraiserId,
+            full ? content : null, full ? CrewAppraisalPolicy.Overall(content, questions) : null,
+            x.Acknowledgement == null ? null : new(x.Acknowledgement, x.Acknowledgement != CrewAppraisalPolicy.Self, x.AcknowledgedBy!.Value, x.AcknowledgedAt!.Value, x.Witness, x.SignedOn, full ? x.Comment : null), x.ReviewerId, x.ClosedAt,
+            mine && x.State == CrewAppraisalPolicy.Draft ? CrewAppraisalPolicy.Missing(content, questions, x.PeriodTo, Today(h)) : [], [.. CrewAppraisalPolicy.Steps.Where(s => s.From == x.State && Refusal(h, a, x, s, links, why) == null).Select(s => s.Action)],
+            mine && x.State == CrewAppraisalPolicy.Draft && Acts(h, a, CrewAppraisalPolicy.WritePermission) && !links.Ever.Contains(x.PersonId), full && x.State is not (CrewAppraisalPolicy.Draft or CrewAppraisalPolicy.Withdrawn) && Acts(h, a, "training.plan"), plans,
+            full ? history : [.. history.Select(r => r with { Reason = null, Comment = null })], x.CreatedAt, x.SavedAt);
+    }
+    private static async Task<IResult> Detail(Guid id, HttpContext h, PoseidonDbContext db)
+    {
+        h.Response.Headers.CacheControl = "no-store"; var a = RiskCommands.Actor(h);
+        if (!Has(a, "") || db.TenantId != a!.TenantId) return await RiskCommands.Fail(h, ReadAction, 403, "permission_denied", id);
+        if (!RiskCommands.Query(h, true, out var vessel)) return await RiskCommands.Fail(h, ReadAction, 400, "invalid_query", id);
+        if (await Read(h, db, a, vessel, id, h.RequestAborted) is not { } dto) return await RiskCommands.Fail(h, ReadAction, 404, "resource_not_found", id);
+        await RiskCommands.Audit(h, ReadAction, "Success", id); return Results.Json(dto, RiskCommands.Json);
+    }
+
+    // Everybody may open the list: without a permission it holds the own appraisals only.
+    private static async Task<IResult> Fleet(HttpContext h, PoseidonDbContext db)
+    {
+        var g = await OperationFleet.Open(h, db, ReadAction, a => Has(a, ""), shipsOnly: false); if (g.Refusal != null) return g.Refusal; var ct = h.RequestAborted; var a = g.Actor; var ids = g.Reach.Ids; var links = await Linked(db, a.Id, ct); var own = links.Own;
+        bool write = Has(a, CrewAppraisalPolicy.WritePermission), read = Has(a, CrewAppraisalPolicy.ReadPermission), review = Has(a, CrewAppraisalPolicy.ReviewPermission), witness = Has(a, CrewAppraisalPolicy.WitnessPermission);
+        // The same rule as Sees; the query only keeps other people's rows out of the page limit.
+        var rows = await db.CrewAppraisals.AsNoTracking().Where(x => ids.Contains(x.VesselId) && (read || write && x.AppraiserId == a.Id || own.Contains(x.PersonId) || review && (x.State == CrewAppraisalPolicy.Acknowledged || x.State == CrewAppraisalPolicy.Closed) || witness && x.State == CrewAppraisalPolicy.Shared ||
+            db.CrewAppraisalRevisions.Any(r => r.AppraisalId == x.Id && r.ActorId == a.Id))).OrderByDescending(x => x.SavedAt).ThenBy(x => x.Id).Take(OperationFleet.Page + 1).ToArrayAsync(ct);
+        var page = rows.Take(OperationFleet.Page).ToArray(); var pageIds = page.Select(x => x.Id).ToArray(); var acted = (await db.CrewAppraisalRevisions.AsNoTracking().Where(r => pageIds.Contains(r.AppraisalId) && r.ActorId == a.Id).Select(r => r.AppraisalId).Distinct().ToArrayAsync(ct)).ToHashSet();
+        var shown = page.Where(x => Sees(a, x, links, acted.Contains(x.Id)) != View.None).ToArray(); var names = await CrewPlanningEndpoints.Names(h, db, a, shown.Select(x => x.PersonId), ct); var templates = shown.Select(x => x.TemplateId).Distinct().ToArray();
+        var titles = await db.AppraisalTemplates.AsNoTracking().Where(t => templates.Contains(t.Id)).ToDictionaryAsync(t => t.Id, t => t.Code + " · " + t.VersionNo, ct); var acts = Acts(h, a, CrewAppraisalPolicy.WritePermission);
+        var items = shown.Select(x => { var vessel = g.Reach.Named(x.VesselId); var open = acts && x.State == CrewAppraisalPolicy.Draft && x.AppraiserId == a.Id && !links.Ever.Contains(x.PersonId);
+            return new CrewAppraisalRow(x.Id, vessel.Id, vessel.Code, vessel.Name, names.GetValueOrDefault(x.PersonId) ?? new(x.PersonId, null, "Unavailable"), own.Contains(x.PersonId), x.Rank, titles.GetValueOrDefault(x.TemplateId), x.Reason, x.PeriodFrom, x.PeriodTo, x.State, x.Version, x.Acknowledgement, open, open, x.SavedAt); }).ToArray();
+        return await OperationFleet.Answer(h, db, ReadAction, g, x => Has(x, ""), items, rows.Length > OperationFleet.Page, _ => acts);
+    }
+
+    // For the appraiser: who served on the vessel in the last two years, and the templates in force.
+    private static async Task<IResult> Options(HttpContext h, PoseidonDbContext db)
+    {
+        h.Response.Headers.CacheControl = "no-store"; var a = RiskCommands.Actor(h); var ct = h.RequestAborted;
+        if (!Has(a, CrewAppraisalPolicy.WritePermission) || db.TenantId != a!.TenantId) return await RiskCommands.Fail(h, ReadAction, 403, "permission_denied");
+        if (!RiskCommands.Query(h, true, out var id)) return await RiskCommands.Fail(h, ReadAction, 400, "invalid_query");
+        if (!await RiskCommands.Vessels(db, a, id).AnyAsync(ct)) return await RiskCommands.Fail(h, ReadAction, 404, "resource_not_found");
+        var since = Today(h).AddYears(-2); var ever = (await Linked(db, a.Id, ct)).Ever;
+        var rows = await db.CrewAssignments.AsNoTracking().Where(x => x.VesselId == id && x.From != null && x.From <= Today(h) && (x.To == null || x.To >= since) && !ever.Contains(x.PersonId)).OrderBy(x => x.Id).Take(Choices + 1).ToArrayAsync(ct);
+        var names = await CrewPlanningEndpoints.Names(h, db, a, rows.Select(r => r.PersonId), ct); var ranks = await db.CrewPositions.AsNoTracking().Where(p => p.VesselId == id).ToDictionaryAsync(p => p.Id, p => p.Rank, ct);
+        var templates = await db.AppraisalTemplates.AsNoTracking().Where(t => t.State == CrewAppraisalPolicy.Approved).OrderBy(t => t.Code).Take(Choices).ToArrayAsync(ct);
+        var dto = new CrewAppraisalOptionsDto([.. rows.Take(Choices).Select(r => new CrewAppraisalPersonDto(names.GetValueOrDefault(r.PersonId) ?? new(r.PersonId, null, "Unavailable"), r.PositionId is { } p ? ranks.GetValueOrDefault(p) : null, r.From!.Value, r.To))],
+            [.. templates.Select(t => { var c = Open<AppraisalTemplateContent>(t.ContentJson); return new CrewAppraisalTemplateOptionDto(t.Id, t.Code, t.VersionNo, c.Title!, c.AllRanks, c.Ranks); })], rows.Length > Choices);
+        await RiskCommands.Audit(h, ReadAction, "Success", id); return Results.Json(dto, RiskCommands.Json);
+    }
+}

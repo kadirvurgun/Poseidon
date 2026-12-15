@@ -7,7 +7,7 @@ export const isGridKey = (key: string) => ['q', 'sort', 'dir', 'page', 'pageSize
 export type RecordMode = 'view' | 'edit' | 'remove'
 export type RecordRoute = Readonly<{ record: string | null; mode: RecordMode; kind: string | null; all: boolean }>
 /** The command screens whose records open on a grid. */
-export const recordScreens = ['voyage-live', 'watch-handover', 'arrival-readiness', 'cargo-applicability', 'imdg-control', 'bulk-cargo-readiness', 'environmental-ops', 'colreg-navigation', 'ship-operations', 'master-sms-review'] as const
+export const recordScreens = ['voyage-live', 'watch-handover', 'arrival-readiness', 'cargo-applicability', 'imdg-control', 'bulk-cargo-readiness', 'environmental-ops', 'colreg-navigation', 'ship-operations', 'master-sms-review', 'crew-appraisals'] as const
 export const isRecordScreen = (screen: string) => (recordScreens as readonly string[]).includes(screen)
 const own = ['record', 'mode', 'kind', 'list']
 

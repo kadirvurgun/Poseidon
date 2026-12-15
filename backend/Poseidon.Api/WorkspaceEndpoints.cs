@@ -147,6 +147,9 @@ public static class WorkspaceEndpoints
             new("regulatory-impact", "/app/regulatory-impact"), new("regulatory-change-radar", "/app/regulatory-change-radar"),
             new("why-engine", "/app/why-engine"), new("operational-control-library", "/app/operational-control-library"), new("verification-gates", "/app/verification-gates"),
             new("applicability-rule-builder", "/app/applicability-rule-builder")];
+        // NP-11: offered to the holders of a permission here; WithOwn offers it to a person who has an own appraisal to see.
+        if (CrewAppraisalEndpoints.Offered(actor)) destinations = [.. destinations, new("crew-appraisals", "/app/crew-appraisals")];
+        if (CrewAppraisalEndpoints.ReadsTemplates(actor)) destinations = [.. destinations, new("appraisal-templates", "/app/appraisal-templates")];
         // NP-11: the same predicate as GET /api/v1/sms-reviews.
         if (SmsReviewEndpoints.Reads(actor)) destinations = [.. destinations, new("master-sms-review", "/app/master-sms-review")];
         // RAD-012: the same predicate as GET /api/v1/emission-applicability.
@@ -223,7 +226,7 @@ public static class WorkspaceEndpoints
         app.MapWorkspaceContext();
         app.MapWorkspaceLenses();
         app.MapWorkspaceBadges();
-        app.MapGet("/api/v1/workspace", async (HttpContext http, ActorResolver actors, SecurityAudit audit) =>
+        app.MapGet("/api/v1/workspace", async (HttpContext http, ActorResolver actors, PoseidonDbContext db, SecurityAudit audit) =>
         {
             var actor = actors.Resolve(http.User)!;
             http.Response.Headers.CacheControl = "no-store";
@@ -234,7 +237,7 @@ public static class WorkspaceEndpoints
                 return Results.BadRequest(new { code = "invalid_request" });
             }
             await audit.WriteAsync(http, "WorkspaceRead", "Success");
-            var destinations = await WithTenancy(http, actor, Destinations(actor));
+            var destinations = await CrewAppraisalEndpoints.WithOwn(db, actor, await WithTenancy(http, actor, Destinations(actor)), http.RequestAborted);
             return Results.Ok(new WorkspaceDto(destinations, actor.CanSearch, actor.CanWriteRegulatory, Landing(actor, destinations)));
         }).RequireAuthorization("DirectoryRead").WithName("GetWorkspace").Produces<WorkspaceDto>().Produces(400).Produces(401).Produces(403).Produces(503);
 
@@ -262,7 +265,7 @@ public static class WorkspaceEndpoints
             // key or TR/EN display label with Turkish-aware folding; a hidden destination's label never
             // participates, so it is indistinguishable from no match.
             var needle = WorkspaceDestinationLabels.Fold(search);
-            var destinations = (await WithTenancy(http, actor, Destinations(actor))).Where(x => search == "" || WorkspaceDestinationLabels.Matches(x.Key, needle))
+            var destinations = (await CrewAppraisalEndpoints.WithOwn(db, actor, await WithTenancy(http, actor, Destinations(actor)), http.RequestAborted)).Where(x => search == "" || WorkspaceDestinationLabels.Matches(x.Key, needle))
                 .Select(x => new SearchItemDto(x.Key, x.Href, x.Key, "Destination")).ToArray();
             var vesselSkip = Math.Max(0, skip - destinations.Length);
             // Scope is applied before matching and pagination, so hidden vessels never influence

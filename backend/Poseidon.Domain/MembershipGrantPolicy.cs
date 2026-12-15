@@ -124,7 +124,7 @@ public static class MembershipRoleBundles
         permission.EndsWith(".sign", StringComparison.Ordinal) || permission.EndsWith(".verdict", StringComparison.Ordinal) ||
         permission.EndsWith(".effectiveness", StringComparison.Ordinal) || permission.EndsWith(".finalize", StringComparison.Ordinal) ||
         permission is "membership.security.suspend" or "certificate.verify.record" or "regulatory.qualify" or "regulatory.facts.attest" or
-            "crew.catalog.govern" or "uat.attest" or "import.reconciliation.sign" or "record.purge.approve" or "workorder.close" or
+            "crew.catalog.govern" or "crew.appraisal.review" or "uat.attest" or "import.reconciliation.sign" or "record.purge.approve" or "workorder.close" or
             "defect.close" or "hse.ptw.close" or "workorder.release" or "certificate.renewal.complete" or "document.publish" or "workflow.publish" or "integration.run.activate" or "integration.run.review" or "reward.program.publish" or "incident.learning.publish" or "hse.risk_template.publish" or "competence.catalog.publish" or "operations.watch.accept" or "operations.voyage.close" or "cargo.observation.review" or "cyber.ot.authorize" or "crew.rotation.review" or "crew.rotation.apply" or
             "hse.risk_method.publish" or "hse.moc.review" or "hse.simops.review.return" or "hse.simops.review.reject" or "applicability.override.approve" or "applicability.override.revoke" or "rules.review" or "config.approve" or "role.publish";
 

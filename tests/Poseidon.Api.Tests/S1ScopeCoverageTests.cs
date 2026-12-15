@@ -130,9 +130,11 @@ public sealed partial class DirectoryWorkspaceTests
         // key enroll, renew, revoke, key lost, cleanup, replay). OFF-09 adds 2: offline policy setting propose and decision (maker-checker).
         // DEF-GRID-20261215 adds 4: delete of an unused vessel, job title, user group and identity provider.
         // NP-11 adds 4: SmsReview commands.
-        Assert.Equal(654, observed.Count);
-        Assert.Equal(617, observed.Count(x => x.IsCritical));
-        Assert.Equal(652, S1SecurityContract.CriticalOperationIds.Count);
+        // NP-11 adds 4: CrewAppraisal commands.
+        // NP-11 adds 3: CrewAppraisal commands.
+        Assert.Equal(661, observed.Count);
+        Assert.Equal(624, observed.Count(x => x.IsCritical));
+        Assert.Equal(659, S1SecurityContract.CriticalOperationIds.Count);
         Assert.Equal(37, observed.Count(x => !x.IsCritical));
         // Anonymous commands are exactly the explicit identity operations; the only critical one derives its tenant and attribution
         // from the server-located invitation row (Startup S1 gate exemption).

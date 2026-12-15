@@ -104,6 +104,10 @@ public sealed class DemoFixtureCommandPostgresTests : IAsyncLifetime
         Assert.Equal(ships, await first.Voyages.CountAsync(v => v.Code == UatMasterDataFixtures.VoyageCode, ct));
         var ports = await first.CompanyRules.Where(r => r.Kind == Poseidon.Domain.CompanyRulePolicy.Ports).ToArrayAsync(ct);
         Assert.All(ports, r => { Assert.Equal("DRAFT", r.State); Assert.Null(r.ApprovedAt); Assert.Contains("TRMER", r.ContentJson, StringComparison.Ordinal); });
+        // NP-11: one unfinished review draft per vessel and one appraisal template draft per tenant. No step of a person, and nobody is appraised.
+        var reviews = await first.SmsReviews.ToArrayAsync(ct); Assert.Equal(seed.Vessels.Count(), reviews.Length); Assert.All(reviews, r => { Assert.Equal("DRAFT", r.State); Assert.Null(r.ReviewedOn); }); Assert.Empty(await first.SmsReviewActions.ToArrayAsync(ct));
+        var templates = await first.AppraisalTemplates.ToArrayAsync(ct); Assert.Equal(seed.Tenants.Count(), templates.Length); Assert.All(templates, t => { Assert.Equal("DRAFT", t.State); Assert.Null(t.ApprovedBy); Assert.Contains("FICTIONAL", t.ContentJson, StringComparison.Ordinal); });
+        Assert.Empty(await first.CrewAppraisals.ToArrayAsync(ct));
     }
 
     [Fact]

@@ -564,3 +564,9 @@ recovery code, token, session, external login, profile, identity policy revision
 credential is only ever set by a person (invitation acceptance, a reset link) or by the operator CLI `identity set-password`, which reads the
 password from stdin. Deterministic ids (SHA-256 of tenant + code); add-missing only, operator edits are kept. Real-PostgreSQL execution of the
 fixture is DEFERRED to the bundle gate (CI).
+
+## NP-11 — Master's SMS review and crew appraisal templates, opt-in
+
+With `--demo-fixtures` only. `SmsReviewFixtures` adds one FICTIONAL, unfinished review draft per vessel (no section answered, nothing submitted, acknowledged or
+accepted). `CrewAppraisalFixtures` adds one FICTIONAL appraisal template draft `FIC-APPRAISAL` per tenant, without a company basis, so it cannot be submitted as it is.
+No appraisal of a person, rating, comment, acknowledgement, approval or interval approval is seeded. Deterministic ids (SHA-256); add-missing only, operator edits are kept.

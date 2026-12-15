@@ -10721,6 +10721,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/appraisal-templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AppraisalTemplateList"];
+        put?: never;
+        post: operations["AppraisalTemplateCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appraisal-templates/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AppraisalTemplateDetail"];
+        put: operations["AppraisalTemplateSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/appraisal-templates/{id}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["AppraisalTemplateStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crew-appraisals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CrewAppraisalList"];
+        put?: never;
+        post: operations["CrewAppraisalCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crew-appraisals/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CrewAppraisalOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crew-appraisals/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CrewAppraisalDetail"];
+        put: operations["CrewAppraisalSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crew-appraisals/{id}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CrewAppraisalStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/crew-appraisals/{id}/training-needs/{needId}/plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["CrewAppraisalTrainingPlan"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/safety-event-offline": {
         parameters: {
             query?: never;
@@ -17776,6 +17904,130 @@ export interface components {
             /** @default 18.01/Backlog/row:41;60.03/paragraph:154-166,575-580 */
             source: string;
         };
+        AppraisalAnswer: {
+            question: string;
+            /** Format: int32 */
+            rating: null | number;
+            remark: null | string;
+            notRatedReason: null | string;
+        };
+        AppraisalContent: {
+            answers: components["schemas"]["AppraisalAnswer"][];
+            trainingNeeds: components["schemas"]["AppraisalTrainingNeed"][];
+            summary: null | string;
+        };
+        AppraisalOverall: {
+            state: string;
+            /** Format: double */
+            value: null | number;
+        };
+        AppraisalQuestion: {
+            code: string;
+            section: string;
+            text: null | string;
+            required: boolean;
+        };
+        AppraisalScaleStep: {
+            /** Format: int32 */
+            value: number;
+            label: null | string;
+        };
+        AppraisalSection: {
+            code: string;
+            title: null | string;
+        };
+        AppraisalTemplateContent: {
+            title: null | string;
+            basis: null | string;
+            scale: components["schemas"]["AppraisalScaleStep"][];
+            sections: components["schemas"]["AppraisalSection"][];
+            questions: components["schemas"]["AppraisalQuestion"][];
+            allRanks: boolean;
+            ranks: string[];
+            overall: string;
+        };
+        AppraisalTemplateCreateCommand: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            content: components["schemas"]["AppraisalTemplateContent"];
+        };
+        AppraisalTemplateDto: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** Format: int32 */
+            versionNo: number;
+            state: string;
+            /** Format: uint32 */
+            version: number;
+            content: components["schemas"]["AppraisalTemplateContent"];
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: uuid */
+            approvedBy: null | string;
+            /** Format: date-time */
+            approvedAt: null | string;
+            /** Format: date-time */
+            savedAt: string;
+            missing: string[];
+            steps: string[];
+            canSave: boolean;
+            history: components["schemas"]["AppraisalTemplateHistoryDto"][];
+        };
+        AppraisalTemplateHistoryDto: {
+            /** Format: int64 */
+            revision: number;
+            action: string;
+            state: string;
+            /** Format: uuid */
+            actorId: string;
+            reason: null | string;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        AppraisalTemplateListDto: {
+            items: components["schemas"]["AppraisalTemplateRowDto"][];
+            truncated: boolean;
+            canWrite: boolean;
+        };
+        AppraisalTemplateRowDto: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** Format: int32 */
+            versionNo: number;
+            title: null | string;
+            state: string;
+            /** Format: uint32 */
+            version: number;
+            /** Format: int32 */
+            questions: number;
+            allRanks: boolean;
+            ranks: string[];
+            canEdit: boolean;
+            canWithdraw: boolean;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        AppraisalTemplateSaveCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            content: components["schemas"]["AppraisalTemplateContent"];
+        };
+        AppraisalTemplateStepCommand: {
+            action: string;
+            /** Format: uint32 */
+            expectedVersion: number;
+            reason: null | string;
+        };
+        AppraisalTrainingNeed: {
+            /** Format: uuid */
+            id: string;
+            title: null | string;
+        };
         ArrivalAssessmentCommand: {
             /** Format: uint32 */
             expectedVersion: number;
@@ -20261,6 +20513,163 @@ export interface components {
         };
         CredentialStatusCommand: {
             status: null | string;
+        };
+        CrewAppraisalAcknowledgementDto: {
+            kind: string;
+            byAnother: boolean;
+            /** Format: uuid */
+            recordedBy: string;
+            /** Format: date-time */
+            recordedAt: string;
+            witness: null | string;
+            /** Format: date */
+            signedOn: null | string;
+            comment: null | string;
+        };
+        CrewAppraisalCreateCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            personId: string;
+            /** Format: uuid */
+            templateId: string;
+            reason: string;
+            /** Format: date */
+            periodFrom: string;
+            /** Format: date */
+            periodTo: string;
+        };
+        CrewAppraisalDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            person: components["schemas"]["HrPersonLabelDto"];
+            own: boolean;
+            rank: null | string;
+            /** Format: uuid */
+            templateId: string;
+            templateCode: string;
+            /** Format: int32 */
+            templateVersion: number;
+            template: components["schemas"]["AppraisalTemplateContent"];
+            reason: string;
+            /** Format: date */
+            periodFrom: string;
+            /** Format: date */
+            periodTo: string;
+            state: string;
+            /** Format: uint32 */
+            version: number;
+            /** Format: uuid */
+            appraiserId: string;
+            content: null | components["schemas"]["AppraisalContent"];
+            overall: null | components["schemas"]["AppraisalOverall"];
+            acknowledgement: null | components["schemas"]["CrewAppraisalAcknowledgementDto"];
+            /** Format: uuid */
+            reviewerId: null | string;
+            /** Format: date-time */
+            closedAt: null | string;
+            missing: string[];
+            steps: string[];
+            canSave: boolean;
+            canPlan: boolean;
+            plans: components["schemas"]["CrewAppraisalPlanDto"][];
+            history: components["schemas"]["CrewAppraisalHistoryDto"][];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        CrewAppraisalHistoryDto: {
+            /** Format: int64 */
+            revision: number;
+            action: string;
+            state: string;
+            /** Format: uuid */
+            actorId: string;
+            reason: null | string;
+            comment: null | string;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        CrewAppraisalOptionsDto: {
+            people: components["schemas"]["CrewAppraisalPersonDto"][];
+            templates: components["schemas"]["CrewAppraisalTemplateOptionDto"][];
+            truncated: boolean;
+        };
+        CrewAppraisalPersonDto: {
+            person: components["schemas"]["HrPersonLabelDto"];
+            rank: null | string;
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: null | string;
+        };
+        CrewAppraisalPlanDto: {
+            /** Format: uuid */
+            needId: string;
+            /** Format: uuid */
+            itemId: string;
+        };
+        CrewAppraisalRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            person: components["schemas"]["HrPersonLabelDto"];
+            own: boolean;
+            rank: null | string;
+            template: null | string;
+            reason: string;
+            /** Format: date */
+            periodFrom: string;
+            /** Format: date */
+            periodTo: string;
+            state: string;
+            /** Format: uint32 */
+            version: number;
+            acknowledgement: null | string;
+            canEdit: boolean;
+            canWithdraw: boolean;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        CrewAppraisalSaveCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            content: components["schemas"]["AppraisalContent"];
+        };
+        CrewAppraisalStepCommand: {
+            action: string;
+            /** Format: uint32 */
+            expectedVersion: number;
+            reason: null | string;
+            comment: null | string;
+            outcome: null | string;
+            witness: null | string;
+            /** Format: date */
+            signedOn: null | string;
+        };
+        CrewAppraisalTemplateOptionDto: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            /** Format: int32 */
+            versionNo: number;
+            title: string;
+            allRanks: boolean;
+            ranks: string[];
+        };
+        CrewAppraisalTrainingCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            /** Format: date */
+            dueDate: null | string;
         };
         CrewAssignmentSuitabilityView: {
             /** Format: uuid */
@@ -29003,6 +29412,13 @@ export interface components {
         };
         OperationFleetPageOfCargoCaseFleetRow: {
             items: components["schemas"]["CargoCaseFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfCrewAppraisalRow: {
+            items: components["schemas"]["CrewAppraisalRow"][];
             truncated: boolean;
             canWrite: boolean;
             fleet: components["schemas"]["OperationVesselDto"][];
@@ -64069,6 +64485,307 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    AppraisalTemplateList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppraisalTemplateListDto"];
+                };
+            };
+        };
+    };
+    AppraisalTemplateCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppraisalTemplateCreateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppraisalTemplateDto"];
+                };
+            };
+        };
+    };
+    AppraisalTemplateDetail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppraisalTemplateDto"];
+                };
+            };
+        };
+    };
+    AppraisalTemplateSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppraisalTemplateSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppraisalTemplateDto"];
+                };
+            };
+        };
+    };
+    AppraisalTemplateStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppraisalTemplateStepCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppraisalTemplateDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    CrewAppraisalList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfCrewAppraisalRow"];
+                };
+            };
+        };
+    };
+    CrewAppraisalCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrewAppraisalCreateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewAppraisalDto"];
+                };
+            };
+        };
+    };
+    CrewAppraisalOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewAppraisalOptionsDto"];
+                };
+            };
+        };
+    };
+    CrewAppraisalDetail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewAppraisalDto"];
+                };
+            };
+        };
+    };
+    CrewAppraisalSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrewAppraisalSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewAppraisalDto"];
+                };
+            };
+        };
+    };
+    CrewAppraisalStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrewAppraisalStepCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewAppraisalDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    CrewAppraisalTrainingPlan: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                needId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CrewAppraisalTrainingCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CrewAppraisalDto"];
                 };
             };
         };
