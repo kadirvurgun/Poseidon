@@ -1311,7 +1311,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 Field("Revision", null, Number(x.Revision)), Field("State", BeforeState(Poseidon.Domain.CompanyRulePolicy.States), Closed(x.State, Poseidon.Domain.CompanyRulePolicy.States)),
                 Field("ContentJson", null, null, "RevisionReference"))),
             DueNoticeEmission x => new(x.VesselId, x.Id, "DueNoticeEmission", null, null, Fields(
-                Field("Source", null, Closed(x.Source, Poseidon.Domain.DueNoticePolicy.Sources)), Field("Level", null, Closed(x.Level, Poseidon.Domain.DueNoticePolicy.Levels)),
+                Field("Source", null, Closed(x.Source, Poseidon.Domain.DueNoticePolicy.Sources)), Field("Level", null, Closed(x.Level, Poseidon.Domain.DueNoticePolicy.Levels)), Field("Role", null, Closed(x.Role, Poseidon.Domain.DueNoticePolicy.Roles)),
                 Field("State", BeforeState(Poseidon.Domain.DueNoticePolicy.EmissionStates), Closed(x.State, Poseidon.Domain.DueNoticePolicy.EmissionStates)),
                 Field("RecipientCount", null, Number(x.RecipientCount)), Field("DueDate", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
             NoticeDelivery x => new(null, x.Id, "NoticeDelivery", null, null, Fields(

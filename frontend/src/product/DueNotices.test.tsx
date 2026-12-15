@@ -90,9 +90,9 @@ describe('reminder rules', () => {
     expect(screen.getByText(/approved company calendar: Europe\/Istanbul/)).toBeInTheDocument()
     expect(screen.getByText(/was incomplete: 2 problems/)).toHaveTextContent('Drill')
   })
-  it('explains on the form that one clock runs from the first reminder that arrived', async () => {
+  it('explains on the form that one clock runs from the raising, also when nobody can be told', async () => {
     open('/app/due-notices/new')
-    expect(await screen.findByText(/count from the first reminder that really reached somebody; later reminders do not start them again/)).toBeInTheDocument()
+    expect(await screen.findByText(/count from the moment the reminder is raised, also when nobody in the first role can be told or people switched it off/)).toBeInTheDocument()
   })
   it('presets nothing: a suggestion is offered and unanswered questions are sent as unanswered', async () => {
     const user = userEvent.setup()

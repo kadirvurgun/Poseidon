@@ -8,6 +8,9 @@ namespace Poseidon.Persistence.Migrations
     /// <inheritdoc />
     public partial class DueNotices : Migration
     {
+        // In the order in which the foreign keys allow the rows to come back.
+        private static readonly string[] Kept = ["DueNoticeRules", "DueNoticeEmissions", "NoticeDeliveries", "NoticeChannelPreferences", "InboxNotices"];
+
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
@@ -110,6 +113,7 @@ namespace Poseidon.Persistence.Migrations
                     DueDate = table.Column<DateOnly>(type: "date", nullable: true),
                     Step = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
                     Level = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
+                    Role = table.Column<string>(type: "character varying(40)", maxLength: 40, nullable: false),
                     OccurrenceKey = table.Column<string>(type: "character varying(256)", maxLength: 256, nullable: false),
                     State = table.Column<string>(type: "character varying(16)", maxLength: 16, nullable: false),
                     RecipientCount = table.Column<int>(type: "integer", nullable: false),
@@ -185,6 +189,12 @@ namespace Poseidon.Persistence.Migrations
                 columns: new[] { "TenantId", "RaisedAt" });
 
             migrationBuilder.CreateIndex(
+                name: "IX_DueNoticeEmission_Record",
+                schema: "engagement",
+                table: "DueNoticeEmissions",
+                columns: new[] { "TenantId", "RecordId" });
+
+            migrationBuilder.CreateIndex(
                 name: "IX_DueNoticeEmissions_TenantId_RuleId",
                 schema: "engagement",
                 table: "DueNoticeEmissions",
@@ -251,11 +261,26 @@ namespace Poseidon.Persistence.Migrations
                 columns: new[] { "TenantId", "DeliveryKey" },
                 unique: true,
                 filter: "\"State\" = 'SENT' OR \"LeaseUntil\" IS NOT NULL");
+
+            // What an earlier rollback put aside comes back: first the rules and reminders, then their deliveries and the notices of the inboxes.
+            foreach (var table in Kept)
+                migrationBuilder.Sql($"DO $$ BEGIN IF to_regclass('engagement.\"Kept_{table}\"') IS NOT NULL THEN " +
+                    $"INSERT INTO engagement.\"{table}\" SELECT * FROM engagement.\"Kept_{table}\"; DROP TABLE engagement.\"Kept_{table}\"; END IF; END $$;");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            // The version before cannot show or mark a reminder of a due date, so these notices leave the inboxes. Nothing is lost: they, the rules, the
+            // reminders and their deliveries are put aside in tables named Kept_... and come back with the next way up.
+            foreach (var table in Kept)
+            {
+                var rows = table == "InboxNotices" ? " WHERE \"Topic\" IN ('DUE_SOON','DUE_OVERDUE','DUE_REVIEW','DUE_ESCALATED')" : "";
+                migrationBuilder.Sql($"DO $$ BEGIN IF EXISTS (SELECT 1 FROM engagement.\"{table}\"{rows}) THEN " +
+                    $"CREATE TABLE engagement.\"Kept_{table}\" AS SELECT * FROM engagement.\"{table}\"{rows}; END IF; END $$;");
+            }
+            migrationBuilder.Sql("DELETE FROM engagement.\"InboxNotices\" WHERE \"Topic\" IN ('DUE_SOON','DUE_OVERDUE','DUE_REVIEW','DUE_ESCALATED');");
+
             migrationBuilder.DropTable(
                 name: "NoticeChannelPreferences",
                 schema: "engagement");
@@ -287,11 +312,11 @@ namespace Poseidon.Persistence.Migrations
                 schema: "engagement",
                 table: "InboxNotices");
 
-            // Reminders of due dates stay in the inboxes of the people who got them: going back keeps the rows. The list of the step before then holds for
-            // new and changed rows only. The way up checks the complete list again.
-            migrationBuilder.Sql("ALTER TABLE engagement.\"InboxNotices\" ADD CONSTRAINT \"CK_InboxNotice_Shape\" CHECK (" +
-                "\"Topic\" IN ('RECORD_RETURNED','RECORD_APPROVED','RECORD_REJECTED','TASK_ASSIGNED') AND \"RecordKind\" IN ('TENANT_DEFINITION','WORKFLOW_DEFINITION','WORKFLOW_SETTING','RISK_METHOD','RISK_TEMPLATE','RISK_ASSESSMENT','REWARD_DEFINITION','REWARD_REVIEW','REWARD_APPEAL','WORK_PERMIT','SAFETY_EVENT','SAFETY_INVESTIGATION','MOC','INTEGRATION_DEFINITION','HR_LEAVE_REQUEST','HR_CONTRACT','HR_PLACEMENT','HR_EXIT_PLAN','HR_TRANSFER','HR_SHIFT_ROSTER','WORKFLOW_TASK') AND \"Route\" LIKE '/app/%' AND \"RecipientId\" <> '00000000-0000-0000-0000-000000000000' AND (\"ReadAt\" IS NULL OR \"ReadAt\" >= \"CreatedAt\")" +
-                ") NOT VALID;");
+            migrationBuilder.AddCheckConstraint(
+                name: "CK_InboxNotice_Shape",
+                schema: "engagement",
+                table: "InboxNotices",
+                sql: "\"Topic\" IN ('RECORD_RETURNED','RECORD_APPROVED','RECORD_REJECTED','TASK_ASSIGNED') AND \"RecordKind\" IN ('TENANT_DEFINITION','WORKFLOW_DEFINITION','WORKFLOW_SETTING','RISK_METHOD','RISK_TEMPLATE','RISK_ASSESSMENT','REWARD_DEFINITION','REWARD_REVIEW','REWARD_APPEAL','WORK_PERMIT','SAFETY_EVENT','SAFETY_INVESTIGATION','MOC','INTEGRATION_DEFINITION','HR_LEAVE_REQUEST','HR_CONTRACT','HR_PLACEMENT','HR_EXIT_PLAN','HR_TRANSFER','HR_SHIFT_ROSTER','WORKFLOW_TASK') AND \"Route\" LIKE '/app/%' AND \"RecipientId\" <> '00000000-0000-0000-0000-000000000000' AND (\"ReadAt\" IS NULL OR \"ReadAt\" >= \"CreatedAt\")");
         }
     }
 }

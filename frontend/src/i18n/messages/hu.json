@@ -10676,7 +10676,7 @@
       "recipientHint": "Csak azok kapnak értesítést, akik akkor olvashatják a rekordot.",
       "escalation": "Kit kell ezután értesíteni",
       "noEscalation": "Senki mást",
-      "escalationHint": "Rekordonként és határidőnként egyszer kap értesítést, az alábbi napok után. A napok az első, valakihez ténylegesen eljutott emlékeztetőtől számítanak; a későbbiek nem indítják újra. Új határidő leállítja a számlálást. Az emlékeztető megnyitása is leállítja, kivéve lejárt vagy hiányzó dátumnál.",
+      "escalationHint": "Rekordonként és határidőnként egyszer kap értesítést, az alábbi napok után. A napok az emlékeztető létrejöttétől számítanak, akkor is, ha az első szerepkörben nincs kit értesíteni, vagy kikapcsolták. Az első, valakihez ténylegesen eljutó emlékeztető egyszer újraindítja; a későbbiek nem. Új határidő leállítja a számlálást. Az emlékeztető megnyitása is leállítja, kivéve lejárt vagy hiányzó dátumnál.",
       "after": "Napok a következő személy értesítéséig",
       "afterInvalid": "Adjon meg egész számot 1 és 90 között, vagy hagyja üresen.",
       "escalatesTo": "{{role}}, {{days}} nap után",

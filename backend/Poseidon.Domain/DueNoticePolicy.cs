@@ -101,9 +101,13 @@ public static class DueNoticePolicy
         $"{source}:{record:N}:{detail ?? "-"}:{due?.ToString("yyyyMMdd", CultureInfo.InvariantCulture) ?? "-"}:{step}";
     private static string Bounded(string key) => key.Length <= MaxKey ? key : throw new ArgumentOutOfRangeException(nameof(key));
 
-    // One clock per record and due date. It starts when the first person was really told (startedAt; null: nobody yet) and later points do not start it
-    // again. A renewal changes the date and ends it. Opening any of the reminders ends it as well, except for an overdue or undated record: reading
-    // renews nothing.
+    // One clock per record, due date and first role. It starts when the reminder is raised for that role, also when nobody could be told: a vacant role or
+    // a personal opt-out never keeps the company from passing it on. The first message that really reaches a person starts it once more, as long as it
+    // has not been passed on (fired); later points never do. A renewal changes the date and ends it. Opening one of the reminders ends it as well,
+    // except for an overdue or undated record: reading renews nothing.
+    public static DateTimeOffset ClockStart(DateTimeOffset raisedAt, DateTimeOffset? firstToldAt, bool fired) => fired ? raisedAt : firstToldAt ?? raisedAt;
+    // The point to name in a message that leaves now: a message can wait, and its date can pass meanwhile.
+    public static string StepNow(DateOnly? due, DateOnly today, string raisedStep) => due is not { } date ? ReviewStep : date < today ? OverdueStep : raisedStep;
     public static bool EscalationDue(DateTimeOffset? startedAt, int? afterDays, DateTimeOffset now, string step, bool anyRead) =>
         afterDays is { } days && startedAt is { } start && now >= start.AddDays(days) && (!anyRead || step is OverdueStep or ReviewStep);
 

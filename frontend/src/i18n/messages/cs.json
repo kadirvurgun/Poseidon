@@ -10676,7 +10676,7 @@
       "recipientHint": "Upozorněni jsou jen lidé, kteří v tu chvíli smějí záznam číst.",
       "escalation": "Koho upozornit poté",
       "noEscalation": "Nikoho dalšího",
-      "escalationHint": "Je informován jednou pro záznam a termín, po níže uvedených dnech. Dny se počítají od prvního upozornění, které se k někomu skutečně dostalo; další upozornění je znovu nespouštějí. Nový termín počítání ukončí. Ukončí ho i otevření upozornění, ne však u prošlého nebo chybějícího termínu.",
+      "escalationHint": "Je informován jednou pro záznam a termín, po níže uvedených dnech. Počítají se od vzniku upozornění, i když v první roli není koho informovat nebo si upozornění vypnuli. První upozornění, které se k někomu skutečně dostane, je jednou spustí znovu; další už ne. Nový termín počítání ukončí. Ukončí ho i otevření upozornění, ne však u prošlého nebo chybějícího termínu.",
       "after": "Počet dní do upozornění další osoby",
       "afterInvalid": "Zadejte celé číslo od 1 do 90, nebo nechte prázdné.",
       "escalatesTo": "{{role}}, po {{days}} dnech",

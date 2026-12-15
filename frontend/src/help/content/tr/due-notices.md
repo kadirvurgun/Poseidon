@@ -46,7 +46,7 @@ Gemi sertifikası, personel sertifikası, talim, planlı eğitim veya geçici de
 - Kayda erişimi olmayan kişiye hatırlatma gitmez. İletide yalnız kayıt türü, gemi, tarih ve bağlantı bulunur.
 - Zorunlu hatırlatma uygulama içinde kapatılamaz.
 - Yeni bir bitiş tarihi, örneğin yenileme sonrası, hatırlatmaları yeniden başlatır.
-- Sonraki role, kayıt ve bitiş tarihi başına bir kez haber verilir. Süre, birine gerçekten ulaşan ilk hatırlatmayla başlar; sonraki hatırlatmalar süreyi yeniden başlatmaz.
+- Sonraki role, kayıt ve bitiş tarihi başına bir kez haber verilir. Süre hatırlatma oluştuğunda başlar; ilk rolde kimse olmasa veya kişiler hatırlatmayı kapatmış olsa da işler. Birine gerçekten ulaşan ilk hatırlatma süreyi bir kez yeniden başlatır; sonrakiler başlatmaz.
 - Günler, onaylı şirket takviminin saat dilimine göre, takvim yoksa UTC’ye göre sayılır. Sayfa hangisinin geçerli olduğunu yazar.
 
 ## Sorun olursa

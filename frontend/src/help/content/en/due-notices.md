@@ -46,7 +46,7 @@ Decide who is told, how many days before, and how, when a vessel certificate, a 
 - A person without access to the record gets no reminder. The message names only the kind of record, the vessel, the date and a link.
 - A mandatory reminder cannot be switched off in the app.
 - A new due date, for example after a renewal, starts the reminders again.
-- The next role is told once per record and due date. The days count from the first reminder that really reached somebody; later reminders do not start them again.
+- The next role is told once per record and due date. The days count from the day the reminder was raised, also when the first role is empty or its people switched the reminder off. The first reminder that really reaches somebody starts them once more; later reminders do not.
 - Days are counted in the time zone of the approved company calendar, or in UTC without one. The page says which of them applies.
 
 ## If something goes wrong

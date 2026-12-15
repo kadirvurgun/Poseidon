@@ -10676,7 +10676,7 @@
       "recipientHint": "Yalnız o anda kaydı okuma yetkisi olan kişilere haber verilir.",
       "escalation": "Sonra kime haber verilir",
       "noEscalation": "Başka kimseye",
-      "escalationHint": "Kayıt ve bitiş tarihi başına bir kez, aşağıdaki gün kadar sonra haber verilir. Süre, birine gerçekten ulaşan ilk hatırlatmayla başlar; sonraki hatırlatmalar süreyi yeniden başlatmaz. Yeni bir bitiş tarihi süreyi durdurur. Hatırlatmanın açılması da durdurur; geçmiş veya eksik tarihte durdurmaz.",
+      "escalationHint": "Kayıt ve bitiş tarihi başına bir kez, aşağıdaki gün kadar sonra haber verilir. Süre hatırlatma oluştuğunda başlar; ilk rolde haber verilecek kimse olmasa veya kişiler hatırlatmayı kapatmış olsa da işler. Birine gerçekten ulaşan ilk hatırlatma süreyi bir kez yeniden başlatır; sonrakiler başlatmaz. Yeni bir bitiş tarihi süreyi durdurur. Hatırlatmanın açılması da durdurur; geçmiş veya eksik tarihte durdurmaz.",
       "after": "Sonraki kişiye kaç gün sonra haber verilir",
       "afterInvalid": "1 ile 90 arasında tam sayı girin veya boş bırakın.",
       "escalatesTo": "{{role}}, {{days}} gün sonra",

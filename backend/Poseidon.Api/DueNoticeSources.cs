@@ -15,8 +15,9 @@ internal static class DueNoticeSources
     private static readonly string[] OpenChanges = [MocPolicy.Approved, MocPolicy.Implementing, MocPolicy.Verifying, MocPolicy.Verified, MocPolicy.Closed, MocPolicy.RollbackPending, MocPolicy.RollbackAuthorized];
 
     // vessel: only the records of one vessel (the check before a message is sent). A retired vessel has no open due date.
-    internal static async Task<DueRecord[]> Load(PoseidonDbContext db, string source, DateOnly today, Guid? vessel, CancellationToken ct)
+    internal static async Task<DueRecord[]> Load(PoseidonDbContext db, string source, CompanyDay day, Guid? vessel, CancellationToken ct)
     {
+        var today = day.Today;
         var vessels = db.Vessels.AsNoTracking().Where(v => v.Status == VesselRegistryPolicy.Active && (vessel == null || v.Id == vessel)).Select(v => v.Id);
         switch (source)
         {
@@ -65,7 +66,7 @@ internal static class DueNoticeSources
                 var changes = await db.MocRecords.AsNoTracking().Where(m => vessels.Contains(m.VesselId) && OpenChanges.Contains(m.State)).Select(m => new { m.Id, m.VesselId, m.ContentJson }).OrderBy(m => m.Id).ToArrayAsync(ct);
                 // One text that cannot be read does not hide the others; whether it is temporary is unknown, so it needs review.
                 return [.. changes.Select(m => (m, c: Read(() => MocEndpoints.Content(m.ContentJson)))).Where(x => x.c is null or { Temporary: true })
-                    .Select(x => new DueRecord(source, x.m.Id, x.c == null ? DueNoticePolicy.Unreadable : null, x.m.VesselId, x.c?.ExpiryAt is { } at ? DateOnly.FromDateTime(at.UtcDateTime) : null, $"/app/management-of-change/{x.m.VesselId:D}?id={x.m.Id:D}"))];
+                    .Select(x => new DueRecord(source, x.m.Id, x.c == null ? DueNoticePolicy.Unreadable : null, x.m.VesselId, x.c?.ExpiryAt is { } at ? day.On(at) : null, $"/app/management-of-change/{x.m.VesselId:D}?id={x.m.Id:D}"))];
             default: throw new ArgumentOutOfRangeException(nameof(source));
         }
     }
@@ -113,13 +114,17 @@ internal sealed class DueNoticeReader(PoseidonDbContext db, IEnumerable<Guid> re
 // tenant use different zones, days are counted in UTC; the rule screen says which of them it is.
 internal sealed record CompanyDay(DateOnly Today, string Zone, string Basis)
 {
+    // The calendar day of a moment, for a date the module keeps as a moment: the same zone as today.
+    internal DateOnly On(DateTimeOffset moment) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(moment, TimeZoneInfo.FindSystemTimeZoneById(Zone)).DateTime);
     internal const string Calendar = "COMPANY_CALENDAR", NoCalendar = "UTC_NO_CALENDAR", SeveralZones = "UTC_SEVERAL_ZONES";
     internal static async Task<CompanyDay> Load(PoseidonDbContext db, DateTimeOffset now, CancellationToken ct)
     {
         var texts = await db.WorkflowSettings.AsNoTracking().Where(s => s.Kind == WorkflowSettingPolicy.Calendar && s.State != IntegrationPolicy.Retired && s.ApprovedRevision != null)
             .Join(db.WorkflowSettingRevisions.AsNoTracking(), s => new { SettingId = s.Id, Revision = s.ApprovedRevision!.Value }, r => new { r.SettingId, r.Revision }, (s, r) => r.ContentJson).ToArrayAsync(ct);
-        var zones = texts.Select(t => DueNoticeSources.Read(() => System.Text.Json.JsonSerializer.Deserialize<WorkflowCalendarContent>(t, RiskCommands.Json)!)?.TimeZone).OfType<string>().Where(WorkflowSettingPolicy.Zone).Distinct(StringComparer.Ordinal).ToArray();
-        return zones.Length == 1 ? new(DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, TimeZoneInfo.FindSystemTimeZoneById(zones[0])).DateTime), zones[0], Calendar)
+        var zones = texts.Select(t => DueNoticeSources.Read(() => System.Text.Json.JsonSerializer.Deserialize<WorkflowCalendarContent>(t, RiskCommands.Json)!)?.TimeZone).OfType<string>().Where(WorkflowSettingPolicy.Zone).Order(StringComparer.Ordinal)
+            .Select(TimeZoneInfo.FindSystemTimeZoneById).ToArray();
+        // Two names of one zone (Europe/Istanbul, Turkey) are one zone.
+        return zones.Length > 0 && zones.All(zones[0].HasSameRules) ? new(DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zones[0]).DateTime), zones[0].Id, Calendar)
             : new(DateOnly.FromDateTime(now.UtcDateTime), "UTC", zones.Length == 0 ? NoCalendar : SeveralZones);
     }
 }

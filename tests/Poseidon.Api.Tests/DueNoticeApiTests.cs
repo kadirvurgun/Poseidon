@@ -248,12 +248,12 @@ public sealed partial class DirectoryWorkspaceTests
         await using var db = Db(); var today = DateOnly.FromDateTime(DateTime.UtcNow);
         foreach (var source in DueNoticePolicy.Sources)
         {
-            var all = await DueNoticeSources.Load(db, source, today, null, Ct); Assert.All(all, r => { Assert.Equal(source, r.Source); Assert.True(WorkflowNoticePolicy.SafeRoute(r.Route)); });
-            Assert.All(await DueNoticeSources.Load(db, source, today, SeedVessel.Id, Ct), r => Assert.Equal(SeedVessel.Id, r.VesselId));
+            var all = await DueNoticeSources.Load(db, source, Utc(today), null, Ct); Assert.All(all, r => { Assert.Equal(source, r.Source); Assert.True(WorkflowNoticePolicy.SafeRoute(r.Route)); });
+            Assert.All(await DueNoticeSources.Load(db, source, Utc(today), SeedVessel.Id, Ct), r => Assert.Equal(SeedVessel.Id, r.VesselId));
             Assert.Equal(all.Length, all.DistinctBy(r => (r.Id, r.Detail)).Count());
         }
         // A scenario without an interval or without a drill has no date: the ship needs review.
-        Assert.Contains(await DueNoticeSources.Load(db, DueNoticePolicy.Drill, today, SeedVessel.Id, Ct), r => r.DueDate == null);
+        Assert.Contains(await DueNoticeSources.Load(db, DueNoticePolicy.Drill, Utc(today), SeedVessel.Id, Ct), r => r.DueDate == null);
 
         await using var admin = new PoseidonDbContext(SeedImporter.Options(postgres.GetConnectionString()), Guid.Empty, new ActorContext("system:synthetic-demo-fixture", "System", Guid.NewGuid().ToString("D"), Source: "SyntheticFixture"), administrativeImport: true);
         await using var tx = await admin.Database.BeginTransactionAsync(Ct); Tenant[] tenants = [await admin.Tenants.SingleAsync(t => t.Id == seed.Tenants[0].Id, Ct)];

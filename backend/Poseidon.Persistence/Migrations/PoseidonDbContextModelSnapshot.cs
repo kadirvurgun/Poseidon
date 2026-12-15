@@ -7207,6 +7207,11 @@ namespace Poseidon.Persistence.Migrations
                     b.Property<Guid>("RecordId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Role")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
                     b.Property<string>("Route")
                         .IsRequired()
                         .HasMaxLength(300)
@@ -7250,6 +7255,9 @@ namespace Poseidon.Persistence.Migrations
 
                     b.HasIndex("TenantId", "RaisedAt")
                         .HasDatabaseName("IX_DueNoticeEmission_Raised");
+
+                    b.HasIndex("TenantId", "RecordId")
+                        .HasDatabaseName("IX_DueNoticeEmission_Record");
 
                     b.HasIndex("TenantId", "RuleId");
 

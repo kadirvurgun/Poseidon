@@ -10676,7 +10676,7 @@
       "recipientHint": "Solo se avisa a quienes pueden leer el registro en ese momento.",
       "escalation": "A quién se avisa después",
       "noEscalation": "A nadie más",
-      "escalationHint": "Se le avisa una vez por registro y vencimiento, tras los días indicados abajo. Los días cuentan desde el primer aviso que llegó realmente a alguien; los avisos posteriores no los reinician. Un nuevo vencimiento detiene la cuenta. Abrir un aviso también la detiene, salvo si la fecha ya pasó o falta.",
+      "escalationHint": "Se le avisa una vez por registro y vencimiento, tras los días indicados abajo. Cuentan desde que se genera el aviso, aunque no haya nadie a quien avisar en el primer rol o lo hayan desactivado. El primer aviso que llega realmente a alguien los reinicia una vez; los posteriores no. Un nuevo vencimiento detiene la cuenta. Abrir un aviso también la detiene, salvo si la fecha ya pasó o falta.",
       "after": "Días hasta avisar a la siguiente persona",
       "afterInvalid": "Indique un número entero de 1 a 90 o déjelo vacío.",
       "escalatesTo": "{{role}}, tras {{days}} días",

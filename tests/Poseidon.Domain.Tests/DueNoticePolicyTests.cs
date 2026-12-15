@@ -83,8 +83,9 @@ public sealed class DueNoticePolicyTests
         Assert.False(DueNoticePolicy.EscalationDue(raised, 7, raised.AddDays(7), "D30", true));
         Assert.True(DueNoticePolicy.EscalationDue(raised, 7, raised.AddDays(7), "OVERDUE", true)); Assert.True(DueNoticePolicy.EscalationDue(raised, 7, raised.AddDays(7), "REVIEW", true));
         Assert.False(DueNoticePolicy.EscalationDue(raised, null, raised.AddYears(1), "OVERDUE", false));
-        // Nobody was told yet: the clock does not run.
-        Assert.False(DueNoticePolicy.EscalationDue(null, 7, raised.AddYears(1), "OVERDUE", false));
+        // The clock runs from the raising; the first person told starts it once more, unless it was passed on already.
+        Assert.Equal(raised, DueNoticePolicy.ClockStart(raised, null, false)); Assert.Equal(raised.AddDays(5), DueNoticePolicy.ClockStart(raised, raised.AddDays(5), false)); Assert.Equal(raised, DueNoticePolicy.ClockStart(raised, raised.AddDays(5), true));
+        Assert.Equal(("D30", "OVERDUE", "REVIEW"), (DueNoticePolicy.StepNow(Today, Today, "D30"), DueNoticePolicy.StepNow(Today, Today.AddDays(1), "D30"), DueNoticePolicy.StepNow(null, Today, "REVIEW")));
     }
 
     [Fact]
@@ -93,6 +94,6 @@ public sealed class DueNoticePolicyTests
         Assert.All(DueNoticePolicy.Sources, s => { Assert.Contains(DueNoticePolicy.KindOf(s), WorkflowNoticePolicy.Kinds); Assert.Equal(s, DueNoticePolicy.SourceOf(DueNoticePolicy.KindOf(s))); Assert.True(s.Length <= 32); });
         Assert.Null(DueNoticePolicy.SourceOf(WorkflowNoticePolicy.WorkPermit));
         Assert.All(DueNoticePolicy.Topics, t => { Assert.Contains(t, WorkflowNoticePolicy.Topics); Assert.True(t.Length <= 24); });
-        Assert.All(DueNoticePolicy.Details, d => Assert.True(d.Length <= WorkflowNoticePolicy.MaxState)); Assert.All(NoticeDeliveryPolicy.ErrorCodes, c => Assert.True(c.Length <= 32));
+        Assert.All(DueNoticePolicy.Roles, r => Assert.True(r.Length <= 40)); Assert.All(DueNoticePolicy.Details, d => Assert.True(d.Length <= WorkflowNoticePolicy.MaxState)); Assert.All(NoticeDeliveryPolicy.ErrorCodes, c => Assert.True(c.Length <= 32));
     }
 }

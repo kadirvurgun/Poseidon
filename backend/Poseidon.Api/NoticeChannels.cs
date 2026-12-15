@@ -75,7 +75,7 @@ public static class NoticeMail
         if (vessel.Length > 0) lines.Add((tr ? "Gemi: " : "Vessel: ") + vessel);
         lines.Add((tr ? "Son tarih: " : "Due date: ") + (date ?? (tr ? "bilinmiyor" : "unknown")));
         lines.Add((tr ? "Durum: " : "Status: ") + state);
-        if (m.Level == DueNoticePolicy.Escalation) lines.Add(tr ? "İlk hatırlatmadan sonra tarih değişmediği için bu hatırlatma size iletildi." : "This reminder was passed on to you because the date did not change after the first reminder.");
+        if (m.Level == DueNoticePolicy.Escalation) lines.Add(tr ? "Tarih değişmediği için bu hatırlatma size iletildi." : "This reminder was passed on to you because the date has not changed.");
         lines.Add(""); lines.Add(publicBaseUrl.TrimEnd('/') + m.Route); lines.Add("");
         lines.Add(tr ? "Kaydı görmek için oturum açın. Bu ileti hiçbir kaydı onaylamaz veya yenilemez." : "Sign in to see the record. This message approves or renews nothing.");
         return new(m.Address, $"POSEIDON: {what}, {state}", string.Join("\r\n", lines) + "\r\n\r\nPOSEIDON\r\n");

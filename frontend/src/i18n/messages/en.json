@@ -10676,7 +10676,7 @@
       "recipientHint": "Only people who may read the record at that moment are told.",
       "escalation": "Who is told next",
       "noEscalation": "Nobody else",
-      "escalationHint": "Told once per record and due date, after the days below. The days count from the first reminder that really reached somebody; later reminders do not start them again. A new due date stops the count. Opening a reminder stops it too, but not for a passed or missing date.",
+      "escalationHint": "Told once per record and due date, after the days below. The days count from the moment the reminder is raised, also when nobody in the first role can be told or people switched it off. The first reminder that really reaches somebody starts them once more; later ones do not. A new due date stops the count. Opening a reminder stops it too, but not for a passed or missing date.",
       "after": "Days until the next person is told",
       "afterInvalid": "Enter a whole number from 1 to 90, or leave it empty.",
       "escalatesTo": "{{role}}, after {{days}} days",

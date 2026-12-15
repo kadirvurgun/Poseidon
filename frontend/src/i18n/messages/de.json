@@ -10676,7 +10676,7 @@
       "recipientHint": "Informiert werden nur Personen, die den Datensatz zu diesem Zeitpunkt lesen dürfen.",
       "escalation": "Wer wird danach informiert",
       "noEscalation": "Niemand",
-      "escalationHint": "Wird je Datensatz und Frist einmal informiert, nach den Tagen unten. Sie zählen ab der ersten Erinnerung, die wirklich jemanden erreicht hat; spätere Erinnerungen starten sie nicht neu. Eine neue Frist beendet die Zählung. Auch das Öffnen einer Erinnerung beendet sie, nicht aber bei abgelaufener oder fehlender Frist.",
+      "escalationHint": "Wird je Datensatz und Frist einmal informiert, nach den Tagen unten. Sie zählen ab dem Entstehen der Erinnerung, auch wenn in der ersten Rolle niemand erreichbar ist oder sie abgeschaltet wurde. Die erste Erinnerung, die wirklich jemanden erreicht, startet sie einmal neu; spätere nicht. Eine neue Frist beendet die Zählung. Auch das Öffnen einer Erinnerung beendet sie, nicht aber bei abgelaufener oder fehlender Frist.",
       "after": "Tage bis zur nächsten Person",
       "afterInvalid": "Geben Sie eine ganze Zahl von 1 bis 90 ein oder lassen Sie das Feld leer.",
       "escalatesTo": "{{role}}, nach {{days}} Tagen",

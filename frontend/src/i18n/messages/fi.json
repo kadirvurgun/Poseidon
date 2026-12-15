@@ -10676,7 +10676,7 @@
       "recipientHint": "Ilmoitus menee vain niille, joilla on silloin oikeus lukea tietue.",
       "escalation": "Kenelle ilmoitetaan seuraavaksi",
       "noEscalation": "Ei kenellekään muulle",
-      "escalationHint": "Saa tiedon kerran tietuetta ja määräpäivää kohti, alla olevien päivien jälkeen. Päivät lasketaan ensimmäisestä muistutuksesta, joka todella tavoitti jonkun; myöhemmät muistutukset eivät aloita laskentaa alusta. Uusi määräpäivä lopettaa laskennan. Myös muistutuksen avaaminen lopettaa sen, mutta ei, jos päivä on ohitettu tai puuttuu.",
+      "escalationHint": "Saa tiedon kerran tietuetta ja määräpäivää kohti, alla olevien päivien jälkeen. Päivät lasketaan muistutuksen syntymisestä, vaikka ensimmäisessä roolissa ei olisi ketään tai muistutus olisi kytketty pois. Ensimmäinen muistutus, joka todella tavoittaa jonkun, aloittaa laskennan kerran alusta; myöhemmät eivät. Uusi määräpäivä lopettaa laskennan. Myös muistutuksen avaaminen lopettaa sen, mutta ei, jos päivä on ohitettu tai puuttuu.",
       "after": "Päiviä seuraavan henkilön ilmoitukseen",
       "afterInvalid": "Anna kokonaisluku 1–90 tai jätä tyhjäksi.",
       "escalatesTo": "{{role}}, {{days}} päivän jälkeen",

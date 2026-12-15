@@ -44,6 +44,8 @@ public sealed class DueNoticeEmission : ITenantEntity
     public DateOnly? DueDate { get; set; }
     public string Step { get; set; } = "";
     public string Level { get; set; } = DueNoticePolicy.Primary;
+    // The role this reminder is for. The escalation clock belongs to the first role, so another first role has its own.
+    public string Role { get; set; } = "";
     public string OccurrenceKey { get; set; } = "";
     // NO_RECIPIENT: nobody with the role may read the record. Raised once such a person exists.
     public string State { get; set; } = DueNoticePolicy.Raised;
@@ -119,6 +121,7 @@ internal static class DueNoticeStorage
                 $"(\"Step\"='REVIEW')=(\"DueDate\" IS NULL) AND \"RecordId\"<>{Empty}"));
             b.HasKey(e => new { e.TenantId, e.Id }); b.Property(e => e.Version).IsRowVersion();
             b.HasIndex(e => new { e.TenantId, e.OccurrenceKey }).IsUnique().HasDatabaseName("UX_DueNoticeEmission_Occurrence");
+            b.HasIndex(e => new { e.TenantId, e.RecordId }).HasDatabaseName("IX_DueNoticeEmission_Record"); b.Property(e => e.Role).HasMaxLength(40);
             b.HasIndex(e => new { e.TenantId, e.RaisedAt }).HasDatabaseName("IX_DueNoticeEmission_Raised");
             b.HasOne<DueNoticeRule>().WithMany().HasForeignKey(e => new { e.TenantId, e.RuleId }).HasConstraintName("FK_DueNoticeEmission_Rule").OnDelete(DeleteBehavior.Restrict);
             b.HasOne<Vessel>().WithMany().HasForeignKey(e => new { e.TenantId, e.VesselId }).HasConstraintName("FK_DueNoticeEmission_Vessel").OnDelete(DeleteBehavior.Restrict);
@@ -178,9 +181,9 @@ internal static class DueNoticeStorage
                         throw new InvalidOperationException("Approved reminder rules are immutable; add a new revision.");
                     break;
                 case DueNoticeEmission x:
-                    if (!DueNoticePolicy.IsStep(x.Step) || !WorkflowNoticePolicy.SafeRoute(x.Route) || (x.State == DueNoticePolicy.Raised) != (x.RecipientCount > 0)) throw new InvalidOperationException("Reminder shape is invalid.");
-                    // The only change: somebody who may read the record exists now.
-                    if (e.State == EntityState.Modified && ((string)e.Property("State").OriginalValue! != DueNoticePolicy.NoRecipient || x.State != DueNoticePolicy.Raised || Others(e, ["State", "RecipientCount"])))
+                    if (!DueNoticePolicy.IsStep(x.Step) || !DueNoticePolicy.Roles.Contains(x.Role, StringComparer.Ordinal) || !WorkflowNoticePolicy.SafeRoute(x.Route) || (x.State == DueNoticePolicy.Raised) != (x.RecipientCount > 0)) throw new InvalidOperationException("Reminder shape is invalid.");
+                    // The only change: somebody who may read the record exists now, and is told the point the record has reached by then.
+                    if (e.State == EntityState.Modified && ((string)e.Property("State").OriginalValue! != DueNoticePolicy.NoRecipient || x.State != DueNoticePolicy.Raised || Others(e, ["State", "RecipientCount", "Step"])))
                         throw new InvalidOperationException("A raised reminder is immutable.");
                     break;
                 case NoticeDelivery d:

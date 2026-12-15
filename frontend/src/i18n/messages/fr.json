@@ -10676,7 +10676,7 @@
       "recipientHint": "Seules les personnes pouvant lire l’enregistrement à ce moment sont prévenues.",
       "escalation": "Qui est prévenu ensuite",
       "noEscalation": "Personne d’autre",
-      "escalationHint": "Prévenu une fois par enregistrement et échéance, après les jours ci-dessous. Ils comptent à partir du premier rappel réellement parvenu à quelqu’un ; les rappels suivants ne les relancent pas. Une nouvelle échéance arrête le compte. Ouvrir un rappel l’arrête aussi, sauf si la date est dépassée ou manquante.",
+      "escalationHint": "Prévenu une fois par enregistrement et échéance, après les jours ci-dessous. Ils comptent dès la création du rappel, même si personne du premier rôle ne peut être prévenu ou si le rappel a été désactivé. Le premier rappel réellement parvenu à quelqu’un les relance une fois ; les suivants non. Une nouvelle échéance arrête le compte. Ouvrir un rappel l’arrête aussi, sauf si la date est dépassée ou manquante.",
       "after": "Jours avant de prévenir la personne suivante",
       "afterInvalid": "Saisissez un entier de 1 à 90 ou laissez vide.",
       "escalatesTo": "{{role}}, après {{days}} jours",

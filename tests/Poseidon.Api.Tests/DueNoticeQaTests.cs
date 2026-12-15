@@ -80,13 +80,13 @@ public sealed partial class DirectoryWorkspaceTests
 
     [Fact]
     [Trait("Requirement", "NP-03")]
-    public async Task One_clock_runs_from_the_first_person_really_told_across_every_threshold()
+    public async Task One_clock_runs_across_every_threshold_and_the_first_person_really_told_restarts_it_once()
     {
         await using var s = await Stage(new() { Configured = false }); Guid reader = Guid.NewGuid(), office = Guid.NewGuid();
         Person(s.Settings, 4, office, "shore-ops", CertificateReaderRights);
         await NoticeRule(s.Client, s.Settings, InAppNotice with { EscalationRole = "shore-ops", EscalateAfterDays = 45 }); var start = s.Clock.Now;
         Task On(int day) { s.Clock.Now = start.AddDays(day); return s.Check(); }
-        // Ten days long nobody with the role may read it: no clock runs yet.
+        // Raised on day 10 while nobody with the role may read it; the first person told on day 20 starts the clock once more.
         var id = await Certificate(s.Today.AddDays(100)); var opened = await Certificate(s.Today.AddDays(100)); var renewed = await Certificate(s.Today.AddDays(100)); await On(10);
         await using (var db = Db()) Assert.Equal("NO_RECIPIENT", (await db.DueNoticeEmissions.SingleAsync(e => e.RecordId == id, Ct)).State);
         Person(s.Settings, 1, reader, "dpa-hseq", CertificateReaderRights); await On(20); Assert.Equal(1, await Inbox(id, reader));
@@ -98,6 +98,54 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal(0, await Inbox(opened, office)); Assert.Equal(0, await Inbox(renewed, office));
         // Told once per date, also at the next point; an overdue record is passed on although somebody opened a reminder.
         await On(71); await On(102); Assert.Equal((4, 1), (await Inbox(id, reader), await Inbox(id, office))); Assert.Equal(1, await Inbox(opened, office));
+        await QuietNotices();
+    }
+
+    private static CompanyDay Utc(DateOnly today) => new(today, "UTC", CompanyDay.NoCalendar);
+
+    [Theory]
+    [InlineData("vacant")]
+    [InlineData("muted")]
+    [InlineData("no mail")]
+    [Trait("Requirement", "NP-03")]
+    public async Task A_first_role_that_nobody_reaches_never_keeps_the_company_from_passing_it_on(string why)
+    {
+        await using var s = await Stage(new() { Configured = false }); Guid reader = Guid.NewGuid(), office = Guid.NewGuid(); Person(s.Settings, 4, office, "shore-ops", CertificateReaderRights);
+        if (why != "vacant") Person(s.Settings, 1, reader, "dpa-hseq", CertificateReaderRights); if (why == "muted") await Mute(reader, [DueNoticePolicy.VesselCertificate], [DueNoticePolicy.VesselCertificate]);
+        await NoticeRule(s.Client, s.Settings, CertificateNotice with { Channels = why == "no mail" ? [DueNoticePolicy.Email] : [DueNoticePolicy.InApp, DueNoticePolicy.Email] }); var start = s.Clock.Now;
+        var id = await Certificate(s.Today.AddDays(45)); await s.Check(); Assert.Equal(0, await Inbox(id, reader));
+        async Task<int> PassedOn() { await using var db = Db(); return await db.DueNoticeEmissions.CountAsync(e => e.RecordId == id && e.Level == "ESCALATION" && e.State == "RAISED", Ct); }
+        s.Clock.Now = start.AddDays(6); await s.Check(); Assert.Equal(0, await PassedOn());
+        s.Clock.Now = start.AddDays(7); await s.Check(); await s.Check(); Assert.Equal(1, await PassedOn()); Assert.Equal(why == "no mail" ? 0 : 1, await Inbox(id, office, DueNoticePolicy.Escalated));
+        await QuietNotices();
+    }
+
+    [Fact]
+    [Trait("Requirement", "NP-03")]
+    public async Task A_message_names_the_point_the_record_has_reached_when_it_leaves()
+    {
+        var mail = new NoticeTransport(); await using var s = await Stage(mail); Guid reader = Guid.NewGuid(), office = Guid.NewGuid(); var start = s.Clock.Now;
+        Person(s.Settings, 1, reader, "dpa-hseq", CertificateReaderRights); string first = $"fictional-{reader:N}@example.invalid", next = $"fictional-{office:N}@example.invalid"; await LocalCredential(reader, first); await LocalCredential(office, next);
+        await NoticeRule(s.Client, s.Settings, CertificateNotice with { EscalateAfterDays = 1 }); var id = await Certificate(s.Today.AddDays(5)); await s.Check();
+        s.Clock.Now = start.AddDays(2); await s.Check();
+        await using (var db = Db()) { var e = await db.DueNoticeEmissions.SingleAsync(x => x.RecordId == id && x.Level == "ESCALATION", Ct); Assert.Equal(("NO_RECIPIENT", "D30", "shore-ops"), (e.State, e.Step, e.Role)); }
+        // The date passes before the first message leaves and before anybody holds the next role.
+        s.Clock.Now = start.AddDays(8); Person(s.Settings, 4, office, "shore-ops", CertificateReaderRights); await s.Check(); await s.Drain();
+        await using (var db = Db()) Assert.Equal("OVERDUE", (await db.DueNoticeEmissions.SingleAsync(x => x.RecordId == id && x.Level == "ESCALATION", Ct)).Step);
+        var sent = mail.Sent.Where(m => m.Body.Contains(id.ToString("D"), StringComparison.Ordinal)).ToArray(); Assert.Contains(sent, m => m.To == first); Assert.Single(sent, m => m.To == next);
+        Assert.All(sent, m => Assert.True(m.Subject.EndsWith(", overdue", StringComparison.Ordinal) || m.Subject.EndsWith(", süresi geçti", StringComparison.Ordinal), m.Subject));
+        await QuietNotices();
+    }
+
+    [Fact]
+    [Trait("Requirement", "NP-03")]
+    public async Task The_clock_of_a_new_first_role_starts_when_the_reminder_is_raised_for_it()
+    {
+        await using var s = await Stage(new() { Configured = false }); Guid reader = Guid.NewGuid(), office = Guid.NewGuid(), third = Guid.NewGuid(); var key = Guid.NewGuid(); var start = s.Clock.Now;
+        Person(s.Settings, 1, reader, "dpa-hseq", CertificateReaderRights); Person(s.Settings, 2, office, "shore-ops", CertificateReaderRights); Person(s.Settings, 3, third, "read-only", CertificateReaderRights);
+        var content = InAppNotice with { EscalationRole = "shore-ops", EscalateAfterDays = 7 }; var id = await Certificate(s.Today.AddDays(55)); await NoticeRule(s.Client, s.Settings, content, key); await s.Check();
+        s.Clock.Now = start.AddDays(8); await NoticeRule(s.Client, s.Settings, content with { RecipientRole = "read-only" }, key); await s.Check(); await s.Check(); Assert.Equal((1, 1, 0), (await Inbox(id, reader), await Inbox(id, third), await Inbox(id, office)));
+        s.Clock.Now = start.AddDays(14); await s.Check(); Assert.Equal(0, await Inbox(id, office)); s.Clock.Now = start.AddDays(15); await s.Check(); Assert.Equal(1, await Inbox(id, office, DueNoticePolicy.Escalated));
         await QuietNotices();
     }
 
@@ -143,15 +191,17 @@ public sealed partial class DirectoryWorkspaceTests
         // One change that cannot be read needs review itself and hides no other change.
         await using (var db = Db())
         {
-            await using var tx = await db.Database.BeginTransactionAsync(Ct); Guid bad = Guid.NewGuid(), good = Guid.NewGuid(); var due = new DateTimeOffset(s.Today.AddDays(9), new(12, 0), TimeSpan.Zero);
+            await using var tx = await db.Database.BeginTransactionAsync(Ct); Guid bad = Guid.NewGuid(), good = Guid.NewGuid(); var due = new DateTimeOffset(s.Today.AddDays(9), new(22, 30), TimeSpan.Zero);
             var text = JsonSerializer.Serialize(new MocContent("FICTIONAL", "FICTIONAL", null, null, null, [SeedVessel.Id], [], [], null, null, true, due, [], [], null, null, [], null, []), RiskCommands.Json);
             foreach (var (id, json) in new[] { (bad, "damaged"), (good, text) })
                 await Raw(db, """
                     INSERT INTO hse."MocRecords" ("TenantId","VesselId","Id","MocNo","Revision","State","ContentJson","Hash","AuthorsJson","SubmittedBy","SubmittedRevision","RiskRevision","ApprovedRevision","CreatedBy","ActorId","SavedAt","Provenance")
                     VALUES ({0},{1},{2},{3},2,'APPROVED',{4},'x','[]',{5},1,1,2,{5},{6},now(),'UserDeclaredUnverified')
                     """, s.Tenant, SeedVessel.Id, id, "FICTIONAL-" + id.ToString("N")[..8], json, Guid.NewGuid(), Guid.NewGuid());
-            var found = await DueNoticeSources.Load(db, DueNoticePolicy.TemporaryMoc, s.Today, null, Ct);
+            var found = await DueNoticeSources.Load(db, DueNoticePolicy.TemporaryMoc, Utc(s.Today), null, Ct);
             Assert.Equal((DueNoticePolicy.Unreadable, (DateOnly?)null), (found.Single(r => r.Id == bad).Detail, found.Single(r => r.Id == bad).DueDate)); Assert.Equal((null, (DateOnly?)s.Today.AddDays(9)), (found.Single(r => r.Id == good).Detail, found.Single(r => r.Id == good).DueDate));
+            // A moment is a day in the zone of the company, the same one that decides today: half past ten in the evening UTC is tomorrow in Istanbul.
+            found = await DueNoticeSources.Load(db, DueNoticePolicy.TemporaryMoc, new CompanyDay(s.Today, "Europe/Istanbul", CompanyDay.Calendar), null, Ct); Assert.Equal(s.Today.AddDays(10), found.Single(r => r.Id == good).DueDate);
         }
         await QuietNotices();
     }
@@ -194,10 +244,10 @@ public sealed partial class DirectoryWorkspaceTests
                 """, tenant, id, vessel, assignment, person, expiry);
             return id;
         }
-        var old = await Held(SeedVessel.Id, today.AddDays(10)); Assert.Contains(await DueNoticeSources.Load(db, DueNoticePolicy.CrewCertificate, today, SeedVessel.Id, Ct), r => r.Id == old);
+        var old = await Held(SeedVessel.Id, today.AddDays(10)); Assert.Contains(await DueNoticeSources.Load(db, DueNoticePolicy.CrewCertificate, Utc(today), SeedVessel.Id, Ct), r => r.Id == old);
         var renewal = await Held(other.Id, today.AddYears(5));
-        foreach (var vessel in new Guid?[] { null, SeedVessel.Id }) Assert.DoesNotContain(await DueNoticeSources.Load(db, DueNoticePolicy.CrewCertificate, today, vessel, Ct), r => r.Id == old);
-        Assert.Contains(await DueNoticeSources.Load(db, DueNoticePolicy.CrewCertificate, today, other.Id, Ct), r => r.Id == renewal); Assert.DoesNotContain(await DueNoticeSources.Load(db, DueNoticePolicy.CrewCertificate, today, SeedVessel.Id, Ct), r => r.Id == renewal);
+        foreach (var vessel in new Guid?[] { null, SeedVessel.Id }) Assert.DoesNotContain(await DueNoticeSources.Load(db, DueNoticePolicy.CrewCertificate, Utc(today), vessel, Ct), r => r.Id == old);
+        Assert.Contains(await DueNoticeSources.Load(db, DueNoticePolicy.CrewCertificate, Utc(today), other.Id, Ct), r => r.Id == renewal); Assert.DoesNotContain(await DueNoticeSources.Load(db, DueNoticePolicy.CrewCertificate, Utc(today), SeedVessel.Id, Ct), r => r.Id == renewal);
         await tx.RollbackAsync(Ct);
     }
 
@@ -249,6 +299,8 @@ public sealed partial class DirectoryWorkspaceTests
         }
         // Half past one at night in Istanbul: the company is a day ahead of UTC.
         await Approved("Europe/Istanbul"); Assert.Equal(new CompanyDay(new(2026, 12, 16), "Europe/Istanbul", CompanyDay.Calendar), await CompanyDay.Load(db, late, Ct));
+        // Another name of the same zone is the same zone.
+        await Approved("Turkey"); Assert.Equal(new CompanyDay(new(2026, 12, 16), "Europe/Istanbul", CompanyDay.Calendar), await CompanyDay.Load(db, late, Ct));
         await Approved("Asia/Tokyo"); Assert.Equal(new CompanyDay(new(2026, 12, 15), "UTC", CompanyDay.SeveralZones), await CompanyDay.Load(db, late, Ct));
         await tx.RollbackAsync(Ct);
     }

@@ -10676,7 +10676,7 @@
       "recipientHint": "Vengono avvisate solo le persone che in quel momento possono leggere il record.",
       "escalation": "Chi viene avvisato dopo",
       "noEscalation": "Nessun altro",
-      "escalationHint": "Viene avvisato una volta per record e scadenza, dopo i giorni indicati sotto. I giorni contano dal primo promemoria arrivato davvero a qualcuno; i promemoria successivi non li fanno ripartire. Una nuova scadenza ferma il conteggio. Anche aprire un promemoria lo ferma, tranne con data passata o mancante.",
+      "escalationHint": "Viene avvisato una volta per record e scadenza, dopo i giorni indicati sotto. Contano da quando nasce il promemoria, anche se nel primo ruolo non c’è nessuno da avvisare o è stato disattivato. Il primo promemoria arrivato davvero a qualcuno li fa ripartire una volta; i successivi no. Una nuova scadenza ferma il conteggio. Anche aprire un promemoria lo ferma, tranne con data passata o mancante.",
       "after": "Giorni prima di avvisare la persona successiva",
       "afterInvalid": "Inserite un numero intero da 1 a 90 o lasciate vuoto.",
       "escalatesTo": "{{role}}, dopo {{days}} giorni",
