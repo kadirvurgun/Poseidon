@@ -74,7 +74,8 @@ test('Today honest coverage, Why reauthorization, refresh and offline on desktop
     });
     await page.goto(`/app/today/${id}`);
     await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
-    await expect(page.getByText(/Current vessel/)).toContainText('Tug');
+    // DESIGN-02: the vessel line is a heading whose "Current vessel:" prefix is screen-reader only.
+    await expect(page.getByRole('heading', { name: /^Current vessel: / })).toContainText('Tug');
     await expect(page.getByText(/Unavailable in this context/)).toHaveCount(6);
     const why = page.getByRole('button', { name: 'Why?', exact: true });
     await why.focus();
@@ -90,7 +91,8 @@ test('Today honest coverage, Why reauthorization, refresh and offline on desktop
     expect(reads).toBe(2);
     await expect(page.getByText(/Declared \/ missing/)).toHaveCount(0);
     await page.getByRole('button', { name: 'Refresh', exact: true }).click();
-    await expect(page.getByText(/Stored regulatory draft is unverified/)).toBeVisible();
+    // DESIGN-02: the reason shows in the "My work" table and in the card; the card is the explained item.
+    await expect(page.getByRole('article', { name: 'Advisory · Regulatory draft' }).getByText(/Stored regulatory draft is unverified/)).toBeVisible();
     // navigator.onLine is controlled by the browser context for the offline state.
     await page.context().setOffline(true);
     await expect(page.getByRole('button', { name: 'Refresh', exact: true })).toBeDisabled();

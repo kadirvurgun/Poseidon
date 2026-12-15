@@ -18,7 +18,9 @@ test('workspace URL history, dirty cancel/discard and responsive drawer work wit
     await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
     await page.getByRole('button', { name: vessel.name, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/app/fleet/${vessel.id}$`));
-    await expect(page.getByText(/Current vessel/)).toContainText('Tug');
+    // DESIGN-02: the vessel record shows its type once in the key facts (Details).
+    await expect(page.getByRole('heading', { level: 1, name: vessel.name, exact: true })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Details', exact: true }).getByRole('definition').filter({ hasText: /^Tug$/ })).toHaveCount(1);
     await page.reload();
     await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
     await page.getByRole('button', { name: 'Edit', exact: true }).click();

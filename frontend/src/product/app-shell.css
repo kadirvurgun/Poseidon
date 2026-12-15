@@ -54,7 +54,7 @@
 .enterprise-shell .app-topbar .app-topbar__language .language-selector-control svg { color: var(--nav-top-foreground); }
 
 /* Scope switcher (company / vessel): one compact outlined button on the dark bar; the full context opens beneath it. */
-.enterprise-shell .app-topbar .workspace-global-context { position: relative; flex: 0 1 auto; flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 6px; min-height: 0; margin: 0; padding: 0; border: 0; background: transparent; color: var(--nav-top-foreground); font-size: 13px; }
+.enterprise-shell .app-topbar .workspace-global-context { position: relative; flex: 0 1 auto; min-width: 0; max-width: 100%; flex-direction: row; flex-wrap: nowrap; align-items: center; gap: 6px; min-height: 0; margin: 0; padding: 0; border: 0; background: transparent; color: var(--nav-top-foreground); font-size: 13px; }
 .enterprise-shell .app-topbar .workspace-global-context[data-collapsible] .context-summary-toggle:is(button, #d2) { display: inline-flex; align-items: center; gap: 6px; max-width: 260px; min-height: 32px; height: 32px; padding: 0 10px; border: 1px solid var(--nav-border); border-radius: var(--radius-field); background: transparent; color: var(--nav-top-foreground); font-size: 13px; font-weight: 500; box-shadow: none; }
 .enterprise-shell .app-topbar .workspace-global-context .context-summary-toggle:is(button, #d2):hover { background: var(--nav-field); }
 .enterprise-shell .app-topbar .workspace-global-context .context-summary-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
@@ -69,7 +69,7 @@
 .enterprise-shell .app-topbar .workspace-global-context .context-details strong { color: var(--popover-foreground); font-weight: 600; }
 .enterprise-shell .app-topbar .workspace-global-context .context-switch-trigger[data-slot="button"] { justify-content: center; margin-top: 4px; border-radius: var(--radius-field); }
 /* Not verified yet / failed: the state and its alert stay visible inline (never collapsed away). */
-.enterprise-shell .app-topbar .workspace-global-context:not([data-collapsible]) .context-details { display: flex; align-items: center; gap: 8px; color: var(--nav-top-foreground); }
+.enterprise-shell .app-topbar .workspace-global-context:not([data-collapsible]) .context-details { display: flex; flex-wrap: wrap; min-width: 0; align-items: center; gap: 8px; color: var(--nav-top-foreground); }
 .enterprise-shell .app-topbar .workspace-global-context:not([data-collapsible]) .context-details :is(span, strong) { color: var(--nav-top-foreground); }
 .enterprise-shell .app-topbar .workspace-global-context:not([data-collapsible]) .context-workspace { display: none; }
 .enterprise-shell .app-topbar .workspace-global-context [role="alert"] { padding: 2px 10px; font-size: 12px; }
@@ -315,7 +315,7 @@
 .enterprise-shell .enterprise-vessel-card .enterprise-vessel-icon { width: 26px; height: 26px; flex: 0 0 26px; border-radius: var(--radius-tag); }
 .enterprise-shell .enterprise-vessel-card .enterprise-vessel-icon svg { width: 15px; height: 15px; }
 .enterprise-shell .enterprise-vessel-card .enterprise-vessel-card-identity { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
-.enterprise-shell .enterprise-vessel-card .enterprise-vessel-card-identity h3 { flex: 0 0 auto; margin: 0; font-size: 13px; font-weight: 600; }
+.enterprise-shell .enterprise-vessel-card .enterprise-vessel-card-identity h3 { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; margin: 0; font-size: 13px; font-weight: 600; }
 .enterprise-shell .enterprise-vessel-card .enterprise-vessel-card-identity p { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--muted-foreground); }
 .enterprise-shell .enterprise-vessel-card .enterprise-vessel-card-action[data-slot="button"] { flex: 0 0 auto; width: auto; --button-height: 28px; min-height: 28px; margin: 0; font-size: 12px; }
 @media (max-width: 900px) { .enterprise-shell .enterprise-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -328,7 +328,7 @@
 .enterprise-shell .today-card-toolbar [data-slot="button"] { --button-height: 30px; min-height: 30px; font-size: 12px; }
 /* Context bar states on the dark top bar (reading, failed, retry) stay readable and keep their own words. */
 .enterprise-shell .app-topbar .workspace-global-context [role="status"] { color: var(--nav-muted-foreground); font-size: 12px; white-space: nowrap; }
-.enterprise-shell .app-topbar .workspace-global-context [role="alert"] { padding: 2px 8px; border: 1px solid var(--warning-border); border-radius: var(--radius-tag); background: transparent; color: var(--nav-top-foreground); font-size: 12px; white-space: nowrap; }
+.enterprise-shell .app-topbar .workspace-global-context [role="alert"] { padding: 2px 8px; border: 1px solid var(--warning-border); border-radius: var(--radius-tag); background: transparent; color: var(--nav-top-foreground); font-size: 12px; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 .enterprise-shell .app-topbar .workspace-global-context:not([data-collapsible]) [data-slot="button"][data-variant="outline"] { --button-height: 28px; min-height: 28px; border-color: var(--nav-border); background: transparent; color: var(--nav-top-foreground); font-size: 12px; }
 /* User menu trigger on the dark top bar: avatar and the visible name (design: "Deniz Kaptan ▾"). */
 .enterprise-shell .app-topbar .user-menu__trigger:is(button, #d2) { color: var(--nav-top-foreground); height: 32px; min-height: 32px; }
