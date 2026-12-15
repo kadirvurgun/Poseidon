@@ -30,11 +30,15 @@
     "TenantPerson",
     "Unresolved"
   ],
-  "mutationRouteTemplates": 650,
-  "criticalRouteTemplates": 613,
-  "criticalOperations": 648,
+  "mutationRouteTemplates": 654,
+  "criticalRouteTemplates": 617,
+  "criticalOperations": 652,
   "scopeMeaning": "Current exposed HTTP command surface, including aliases. Counts are authoring definitions until actual EndpointDataSource drift and real audit observations pass the phase gate. Technical codes describe accepted commands, never human justification or safety authority.",
   "operations": [
+    {"operationId": "SmsReviewCreate", "method": "POST", "routePattern": "/api/v1/sms-reviews", "family": "SmsReview", "scope": "CommandVessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "SmsReviewCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
+    {"operationId": "SmsReviewSave", "method": "PUT", "routePattern": "/api/v1/sms-reviews/{id:guid}", "family": "SmsReview", "scope": "CommandVessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "SmsReviewCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
+    {"operationId": "SmsReviewStep", "method": "POST", "routePattern": "/api/v1/sms-reviews/{id:guid}/steps", "family": "SmsReview", "scope": "CommandVessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "SmsReviewCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
+    {"operationId": "SmsReviewRecommendationStep", "method": "POST", "routePattern": "/api/v1/sms-reviews/{id:guid}/recommendations/{recommendationId:guid}/steps", "family": "SmsReview", "scope": "CommandVessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "SmsReviewCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
     {"operationId": "MeasurementPointSave", "method": "POST", "routePattern": "/api/v1/equipment-hierarchy/{vessel:guid}/measurement-points", "family": "Maintenance", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "MeasurementCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
     {"operationId": "MeasurementReadingRecord", "method": "POST", "routePattern": "/api/v1/equipment-hierarchy/{vessel:guid}/measurement-points/{point:guid}/readings", "family": "Maintenance", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "MeasurementCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
     {"operationId": "MaintenancePostponementDecide", "method": "POST", "routePattern": "/api/v1/maintenance-plan/{vessel:guid}/{id:guid}/postponements/{postponement:guid}/decision", "family": "Maintenance", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "MaintenancePostponementCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},

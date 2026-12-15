@@ -1774,6 +1774,17 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             SafetyRecordRevision r => new(r.VesselId, r.RecordId, "SafetyRecordRevision", null, r.Revision, Fields(
                 Field("Action", null, Closed(r.Action, Poseidon.Domain.SafetyRecordPolicy.Actions)), Field("Revision", null, Number(r.Revision)), Field("State", null, Closed(r.State, Poseidon.Domain.SafetyRecordPolicy.States)),
                 Field("Reason", null, null, "ValuesWithheld"), Field("ContentJson", null, null, "RevisionReference"))),
+            // NP-11: closed states, steps, editions and revisions only. The words of the Master and every reason stay in the review.
+            SmsReview r => new(r.VesselId, r.Id, "SmsReview", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, r.Revision, Fields(
+                Field("Revision", null, Number(r.Revision)), Field("Edition", null, Number(r.Edition)), Field("State", BeforeState("State", Poseidon.Domain.SmsReviewPolicy.States), Closed(r.State, Poseidon.Domain.SmsReviewPolicy.States)),
+                Field("ContentJson", null, null, "RevisionReference"))),
+            SmsReviewRevision r => new(r.VesselId, r.ReviewId, "SmsReviewRevision", null, r.Revision, Fields(
+                Field("Action", null, Closed(r.Action, Poseidon.Domain.SmsReviewPolicy.Actions)), Field("Revision", null, Number(r.Revision)), Field("Edition", null, Number(r.Edition)), Field("State", null, Closed(r.State, Poseidon.Domain.SmsReviewPolicy.States)),
+                Field("Reason", null, null, "ValuesWithheld"), Field("ContentJson", null, null, "RevisionReference"))),
+            SmsReviewAction r => new(r.VesselId, r.Id, "SmsReviewAction", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, r.Revision, Fields(
+                Field("Revision", null, Number(r.Revision)), Field("State", BeforeState("State", Poseidon.Domain.SmsReviewPolicy.ActionStates), Closed(r.State, Poseidon.Domain.SmsReviewPolicy.ActionStates)), Field("Binding", null, "OwnerReference"))),
+            SmsReviewActionStep s => new(s.VesselId, s.ActionId, "SmsReviewActionStep", null, s.Revision, Fields(
+                Field("Action", null, Closed(s.Action, Poseidon.Domain.SmsReviewPolicy.ActionSteps)), Field("Revision", null, Number(s.Revision)), Field("State", null, Closed(s.State, Poseidon.Domain.SmsReviewPolicy.ActionStates)), Field("Reason", null, null, "ValuesWithheld"))),
             // A report file is audited against its own id, never the event id.
             SafetyEventFile f => new(f.VesselId, f.Purpose == SafetyEventFile.Report ? f.Id : f.EventId, "SafetyEventFile", null, null, Fields(
                 Field("State", BeforeState("State", SafetyEventFile.States), Closed(f.State, SafetyEventFile.States)), Field("Purpose", null, Closed(f.Purpose, SafetyEventFile.Purposes)),
@@ -2012,7 +2023,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
         "RecommendationCreate", "RecommendationPlan", "RecommendationStep", "RecognitionProgramSave", "RecognitionProgramSubmit", "RecognitionProgramDecide", "RecognitionProgramClose", "RecognitionNominationSave", "RecognitionNominationSubmit", "RecognitionNominationDecide", "RecognitionNominationWithdraw", "RewardRubricCreate", "RewardRubricDraftSave", "RewardRubricCommand", "RewardCatalogCreate", "RewardCatalogDraftSave", "RewardCatalogCommand", "RewardProgramSettingsSave", "RewardReviewOpen", "RewardReviewCommand", "RewardLedgerReverse", "RewardAwardCreate", "RewardAwardCommand", "RewardAppealCreate", "RewardAppealCommand", "IdeaSave", "IdeaSubmit", "IdeaEvaluate", "IdeaBenefitRecord", "IdeaImplement", "IdeaWithdraw", "RiskReviewDecide",
         "WorkflowDefinitionCreate", "WorkflowDefinitionDraftSave", "WorkflowDefinitionSubmit", "WorkflowDefinitionDecide", "WorkflowDefinitionRevise", "WorkflowDefinitionRetire",
         "WorkflowDefinitionPublish", "WorkflowDefinitionUnpublish", "WorkflowSettingCreate", "WorkflowSettingDraftSave", "WorkflowSettingSubmit", "WorkflowSettingDecide", "WorkflowSettingRevise", "WorkflowSettingRetire",
-        "WorkflowInstanceStart", "WorkflowInstanceAdvance", "WorkflowInstanceCancel", "WorkflowInstanceAssign", "WorkflowTaskVote", "IntegrationActivationCreate", "IntegrationActivationState", "IntegrationRunStart", "IntegrationRunFile", "IntegrationRunReview", "IntegrationRunCancel", "IntegrationRunReplay", "WorkflowTaskReassign", "SafetyRecordCreate", "SafetyRecordSave", "SafetyRecordStep"];
+        "WorkflowInstanceStart", "WorkflowInstanceAdvance", "WorkflowInstanceCancel", "WorkflowInstanceAssign", "WorkflowTaskVote", "IntegrationActivationCreate", "IntegrationActivationState", "IntegrationRunStart", "IntegrationRunFile", "IntegrationRunReview", "IntegrationRunCancel", "IntegrationRunReplay", "WorkflowTaskReassign", "SmsReviewCreate", "SmsReviewSave", "SmsReviewStep", "SmsReviewRecommendationStep", "SafetyRecordCreate", "SafetyRecordSave", "SafetyRecordStep"];
 
     // PLAN-1511-5201: closed HR audit summaries. Names, legal names, registration values, employee numbers,
     // source references and reasons are never copied into audit summaries.

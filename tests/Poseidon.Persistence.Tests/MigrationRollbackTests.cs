@@ -52,17 +52,20 @@ public sealed class MigrationRollbackTests
     public void The_joined_rule_kinds_are_complete_and_their_rollback_keeps_the_rows()
     {
         var migration = new Migrations.Wave10CompanyRuleKinds { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" };
-        // Kinds added after wave 10 (CyberInventoryRuleKind, QA RAD-005) are not in its list.
-        var up = UncheckedRuleList(migration); Assert.All(Poseidon.Domain.CompanyRulePolicy.Kinds.Except([Poseidon.Domain.CompanyRulePolicy.CyberInventory]), kind => Assert.Contains($"'{kind}'", up, StringComparison.Ordinal));
+        // Kinds added after wave 10 (CyberInventoryRuleKind, QA RAD-005; MasterSmsReviews, NP-11) are not in its list.
+        var up = UncheckedRuleList(migration); Assert.All(Poseidon.Domain.CompanyRulePolicy.Kinds.Except([Poseidon.Domain.CompanyRulePolicy.CyberInventory, Poseidon.Domain.CompanyRulePolicy.SmsReview]), kind => Assert.Contains($"'{kind}'", up, StringComparison.Ordinal));
         // The newest step checks the complete list against every row, so a rollback and the way up again keep the rules of later kinds.
-        var newest = new Migrations.CyberInventoryRuleKind { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" };
+        var newest = new Migrations.MasterSmsReviews { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" };
         var check = Assert.Single(newest.UpOperations.OfType<AddCheckConstraintOperation>(), o => o.Table == "CompanyRules").Sql; Assert.All(Poseidon.Domain.CompanyRulePolicy.Kinds, kind => Assert.Contains($"'{kind}'", check, StringComparison.Ordinal));
         Assert.DoesNotContain(migration.DownOperations, o => o is AddCheckConstraintOperation or DeleteDataOperation);
         Assert.EndsWith("NOT VALID;", Assert.Single(migration.DownOperations.OfType<SqlOperation>(), o => o.Sql.Contains("CK_CompanyRule_State", StringComparison.Ordinal)).Sql);
-        // Going back over the inventory rule kind keeps its rows: the older list holds for new and changed rows only.
+        // Going back over the interval of the review of the Master keeps its rows: the older list holds for new and changed rows only.
         Assert.DoesNotContain(newest.DownOperations, o => o is AddCheckConstraintOperation { Table: "CompanyRules" } or DeleteDataOperation);
         Assert.EndsWith("NOT VALID;", Assert.Single(newest.DownOperations.OfType<SqlOperation>(), o => o.Sql.Contains("CK_CompanyRule_State", StringComparison.Ordinal)).Sql);
-        Assert.DoesNotContain("'CYBER_INVENTORY_RULE'", Assert.Single(newest.DownOperations.OfType<SqlOperation>()).Sql, StringComparison.Ordinal);
+        Assert.DoesNotContain("'SMS_REVIEW_INTERVAL'", Assert.Single(newest.DownOperations.OfType<SqlOperation>(), o => o.Sql.Contains("CK_CompanyRule_State", StringComparison.Ordinal)).Sql, StringComparison.Ordinal);
+        // The inventory step before it is unchecked now, and it keeps its own rows when going back.
+        var inventory = new Migrations.CyberInventoryRuleKind { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" }; Assert.Contains("'CYBER_INVENTORY_RULE'", UncheckedRuleList(inventory), StringComparison.Ordinal);
+        Assert.EndsWith("NOT VALID;", Assert.Single(inventory.DownOperations.OfType<SqlOperation>()).Sql); Assert.DoesNotContain("'CYBER_INVENTORY_RULE'", Assert.Single(inventory.DownOperations.OfType<SqlOperation>()).Sql, StringComparison.Ordinal);
         // Going back over either package keeps the rows of the other package's kinds too.
         foreach (var previous in new Migration[] { new Migrations.PermitToWork { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" }, new Migrations.IdeasRiskReviews { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" } })
         {
@@ -116,7 +119,7 @@ public sealed class MigrationRollbackTests
     }
 
     // Both packages of wave 8 replaced the list of rule kinds and SHIP-RECORD-BOOKS added the record codes. Every step up to wave 10 adds its list
-    // unchecked, so going back and up again keeps the rows of later kinds; the newest step (CyberInventoryRuleKind) checks the complete list.
+    // unchecked, so going back and up again keeps the rows of later kinds; the newest step (MasterSmsReviews) checks the complete list.
     [Fact]
     public void The_record_book_rule_kinds_are_added_and_the_wave_8_list_is_unchecked()
     {

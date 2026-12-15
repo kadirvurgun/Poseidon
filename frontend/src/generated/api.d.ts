@@ -10625,6 +10625,102 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sms-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SmsReviewList"];
+        put?: never;
+        post: operations["SmsReviewCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sms-reviews/due": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SmsReviewDue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sms-reviews/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SmsReviewOptions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sms-reviews/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SmsReviewDetail"];
+        put: operations["SmsReviewSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sms-reviews/{id}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SmsReviewStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sms-reviews/{id}/recommendations/{recommendationId}/steps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["SmsReviewRecommendationStep"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/safety-event-offline": {
         parameters: {
             query?: never;
@@ -28933,6 +29029,20 @@ export interface components {
             fleet: components["schemas"]["OperationVesselDto"][];
             coverage: string[];
         };
+        OperationFleetPageOfSmsReviewDueRow: {
+            items: components["schemas"]["SmsReviewDueRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfSmsReviewFleetRow: {
+            items: components["schemas"]["SmsReviewFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
         OperationFleetPageOfVoyageFleetRow: {
             items: components["schemas"]["VoyageFleetRow"][];
             truncated: boolean;
@@ -35325,6 +35435,233 @@ export interface components {
             /** Format: uint32 */
             expectedVersion: number;
             content: components["schemas"]["SimopsReviewContent"];
+        };
+        SmsReviewActionDto: {
+            /** Format: uuid */
+            id: string;
+            state: string;
+            /** Format: uint32 */
+            version: number;
+            /** Format: uuid */
+            ownerId: null | string;
+            /** Format: date */
+            dueOn: null | string;
+            overdue: boolean;
+            steps: string[];
+            history: components["schemas"]["SmsReviewActionStepDto"][];
+        };
+        SmsReviewActionStepDto: {
+            /** Format: int64 */
+            revision: number;
+            action: string;
+            state: string;
+            /** Format: uuid */
+            actorId: string;
+            /** Format: uuid */
+            ownerId: null | string;
+            /** Format: date */
+            dueOn: null | string;
+            reason: null | string;
+            /** Format: uuid */
+            documentId: null | string;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        SmsReviewContent: {
+            /** Format: date */
+            periodFrom: null | string;
+            /** Format: date */
+            periodTo: null | string;
+            sections: components["schemas"]["SmsReviewSection"][];
+            findings: components["schemas"]["SmsReviewFinding"][];
+            recommendations: components["schemas"]["SmsReviewRecommendation"][];
+            evidence: components["schemas"]["SmsReviewEvidence"][];
+            conclusion: null | string;
+        };
+        SmsReviewCreateCommand: {
+            /** Format: uuid */
+            id: string;
+            content: components["schemas"]["SmsReviewContent"];
+        };
+        SmsReviewDocumentDto: {
+            /** Format: uuid */
+            id: string;
+            label: null | string;
+            title: null | string;
+            href: null | string;
+        };
+        SmsReviewDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            state: string;
+            /** Format: uint32 */
+            version: number;
+            /** Format: int32 */
+            edition: number;
+            hash: string;
+            content: components["schemas"]["SmsReviewContent"];
+            /** Format: date */
+            reviewedOn: null | string;
+            /** Format: uuid */
+            createdBy: string;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            savedAt: string;
+            missing: string[];
+            steps: string[];
+            canSave: boolean;
+            evidence: components["schemas"]["SmsReviewEvidenceDto"][];
+            documents: components["schemas"]["SmsReviewDocumentDto"][];
+            actions: components["schemas"]["SmsReviewActionDto"][];
+            editions: components["schemas"]["SmsReviewEditionDto"][];
+            history: components["schemas"]["SmsReviewHistoryDto"][];
+        };
+        SmsReviewDueRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            dueState: string;
+            /** Format: date */
+            lastReviewedOn: null | string;
+            /** Format: date */
+            dueOn: null | string;
+            /** Format: int32 */
+            intervalDays: null | number;
+            /** Format: int64 */
+            ruleRevision: null | number;
+        };
+        SmsReviewEditionDto: {
+            /** Format: int32 */
+            edition: number;
+            /** Format: uuid */
+            submittedBy: string;
+            /** Format: date-time */
+            submittedAt: string;
+            hash: string;
+            content: components["schemas"]["SmsReviewContent"];
+        };
+        SmsReviewEvidence: {
+            kind: string;
+            /** Format: uuid */
+            id: string;
+            section: null | string;
+            /** Format: int64 */
+            revision: null | number;
+        };
+        SmsReviewEvidenceDto: {
+            kind: string;
+            /** Format: uuid */
+            id: string;
+            label: null | string;
+            state: string;
+            /** Format: int64 */
+            revision: null | number;
+            href: null | string;
+        };
+        SmsReviewFinding: {
+            /** Format: uuid */
+            id: string;
+            section: string;
+            text: null | string;
+        };
+        SmsReviewFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            state: string;
+            /** Format: uint32 */
+            version: number;
+            /** Format: int32 */
+            edition: number;
+            /** Format: date */
+            periodFrom: null | string;
+            /** Format: date */
+            periodTo: null | string;
+            /** Format: date */
+            reviewedOn: null | string;
+            /** Format: int32 */
+            deficiencies: number;
+            /** Format: int32 */
+            recommendations: number;
+            /** Format: int32 */
+            awaitingAnswer: number;
+            /** Format: int32 */
+            openActions: number;
+            /** Format: int32 */
+            overdueActions: number;
+            canEdit: boolean;
+            canWithdraw: boolean;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        SmsReviewHistoryDto: {
+            /** Format: int64 */
+            revision: number;
+            /** Format: int32 */
+            edition: number;
+            action: string;
+            state: string;
+            /** Format: uuid */
+            actorId: string;
+            reason: null | string;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        SmsReviewOptionsDto: {
+            evidence: components["schemas"]["SmsReviewEvidenceDto"][];
+            documents: components["schemas"]["SmsReviewDocumentDto"][];
+            truncated: boolean;
+            people: components["schemas"]["SafetyPersonDto"][];
+        };
+        SmsReviewRecommendation: {
+            /** Format: uuid */
+            id: string;
+            section: string;
+            text: null | string;
+            /** Format: uuid */
+            findingId: null | string;
+            /** Format: uuid */
+            documentId: null | string;
+        };
+        SmsReviewRecommendationCommand: {
+            action: string;
+            /** Format: uint32 */
+            expectedVersion: number;
+            reason: string;
+            /** Format: uuid */
+            ownerId: null | string;
+            /** Format: date */
+            dueOn: null | string;
+            /** Format: uuid */
+            documentId: null | string;
+        };
+        SmsReviewSaveCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            content: components["schemas"]["SmsReviewContent"];
+        };
+        SmsReviewSection: {
+            code: string;
+            result: null | string;
+            companyReference: null | string;
+            remarks: null | string;
+        };
+        SmsReviewStepCommand: {
+            action: string;
+            /** Format: uint32 */
+            expectedVersion: number;
+            reason: null | string;
         };
         Source: {
             code: string;
@@ -63502,6 +63839,227 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SafetyRecordDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    SmsReviewList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfSmsReviewFleetRow"];
+                };
+            };
+        };
+    };
+    SmsReviewCreate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SmsReviewCreateCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SmsReviewDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    SmsReviewDue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfSmsReviewDueRow"];
+                };
+            };
+        };
+    };
+    SmsReviewOptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SmsReviewOptionsDto"];
+                };
+            };
+        };
+    };
+    SmsReviewDetail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SmsReviewDto"];
+                };
+            };
+        };
+    };
+    SmsReviewSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SmsReviewSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SmsReviewDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    SmsReviewStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SmsReviewStepCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SmsReviewDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    SmsReviewRecommendationStep: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                recommendationId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SmsReviewRecommendationCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SmsReviewDto"];
                 };
             };
             /** @description Unprocessable Entity */

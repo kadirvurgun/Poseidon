@@ -7,7 +7,7 @@ export const isGridKey = (key: string) => ['q', 'sort', 'dir', 'page', 'pageSize
 export type RecordMode = 'view' | 'edit' | 'remove'
 export type RecordRoute = Readonly<{ record: string | null; mode: RecordMode; kind: string | null; all: boolean }>
 /** The command screens whose records open on a grid. */
-export const recordScreens = ['voyage-live', 'watch-handover', 'arrival-readiness', 'cargo-applicability', 'imdg-control', 'bulk-cargo-readiness', 'environmental-ops', 'colreg-navigation', 'ship-operations'] as const
+export const recordScreens = ['voyage-live', 'watch-handover', 'arrival-readiness', 'cargo-applicability', 'imdg-control', 'bulk-cargo-readiness', 'environmental-ops', 'colreg-navigation', 'ship-operations', 'master-sms-review'] as const
 export const isRecordScreen = (screen: string) => (recordScreens as readonly string[]).includes(screen)
 const own = ['record', 'mode', 'kind', 'list']
 
@@ -21,6 +21,13 @@ export function readRecordRoute(screen: string, params: URLSearchParams): Record
   if (record !== null && (!params.has('vessel') || record !== 'new' && !isGuid(record)) || mode !== null && (record === null || record === 'new' || mode !== 'edit' && mode !== 'remove') ||
     kind !== null && (screen !== 'environmental-ops' || !/^[A-Z_]{2,40}$/.test(kind)) || list !== null && (list !== 'all' || record === null)) return null
   return { record: record?.toLowerCase() ?? null, mode: (mode ?? 'view') as RecordMode, kind, all: list === 'all' }
+}
+
+/** The address of a page whose records open on a grid: `?vessel=`, the grid query and the record. */
+export function recordPageRoute(screen: string, location: { pathname: string; search: string }): { vessel: string | null; record: string | null; mode: RecordMode; invalid: boolean } {
+  const params = new URLSearchParams(location.search), vessel = params.get('vessel'), route = readRecordRoute(screen, params)
+  const invalid = route === null || location.pathname.replace(/\/$/, '') !== '/app/' + screen || params.getAll('vessel').length > 1 || vessel !== null && !isGuid(vessel)
+  return invalid ? { vessel: null, record: null, mode: 'view', invalid } : { vessel: vessel?.toLowerCase() ?? null, record: route.record, mode: route.mode, invalid }
 }
 
 const build = (path: string, params: URLSearchParams) => path + (params.size ? `?${params}` : '')

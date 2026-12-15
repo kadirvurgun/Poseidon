@@ -42,7 +42,7 @@ public sealed class ManagementReviewPolicyTests
     [Fact]
     public void Safety_reports_investigations_and_their_actions_are_no_agenda_input()
     {
-        Assert.Equal(["DOCUMENT", "INSPECTION", "FINDING", "RISK", "CHANGE"], ManagementReviewPolicy.InputKinds);
+        Assert.Equal(["DOCUMENT", "INSPECTION", "FINDING", "RISK", "CHANGE", "SMS_RECOMMENDATION"], ManagementReviewPolicy.InputKinds);
         foreach (var kind in new[] { "SAFETY_EVENT", "SAFETY_ACTION", "INVESTIGATION", "" }) Assert.False(ManagementReviewPolicy.ValidInputs([new(kind, Guid.NewGuid())]));
         var link = new ReviewInputRef("RISK", Guid.NewGuid()); Assert.True(ManagementReviewPolicy.ValidInputs([link])); Assert.False(ManagementReviewPolicy.ValidInputs([link, link]));
     }

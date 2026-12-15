@@ -147,6 +147,8 @@ public static class WorkspaceEndpoints
             new("regulatory-impact", "/app/regulatory-impact"), new("regulatory-change-radar", "/app/regulatory-change-radar"),
             new("why-engine", "/app/why-engine"), new("operational-control-library", "/app/operational-control-library"), new("verification-gates", "/app/verification-gates"),
             new("applicability-rule-builder", "/app/applicability-rule-builder")];
+        // NP-11: the same predicate as GET /api/v1/sms-reviews.
+        if (SmsReviewEndpoints.Reads(actor)) destinations = [.. destinations, new("master-sms-review", "/app/master-sms-review")];
         // RAD-012: the same predicate as GET /api/v1/emission-applicability.
         if (EmissionApplicabilityEndpoints.CanRead(actor)) destinations = [.. destinations, new("emission-applicability", "/app/emission-applicability")];
         if (CertificateReader.Read(actor)) destinations = [.. destinations,

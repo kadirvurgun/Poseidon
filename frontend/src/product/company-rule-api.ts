@@ -6,7 +6,7 @@ import { arr, bool, decodeHr, guid, int, nul, one, rec, text, time, type Check, 
 export const ruleKinds = ['MOC_IMPACT_METHOD', 'ARRIVAL_CHECKLIST', 'VOYAGE_CLOSURE_RULE', 'GOVERNANCE_REVIEW_POLICY', 'GOVERNANCE_MANDATE_POLICY', 'GOVERNANCE_INDEPENDENCE_POLICY',
   'CARGO_RULE_SET', 'SAFETY_CULTURE_METHOD', 'CUSTOMER_VALUE_METHOD', 'COPILOT_USE_RULE', 'CONFIDENTIAL_REPORTING_RULE', 'PORT_LIST', 'SUPPLIER_LIST',
   'CYBER_SEVERITY_SCALE', 'CYBER_RESPONSE_METHOD', 'CYBER_CLOSURE_RULE', 'CYBER_REQUIRED_CONTROLS', 'CREW_HANDOVER_RULE', 'REQUIRED_CERTIFICATES', 'REQUIRED_EVIDENCE', 'DRILL_INTERVAL_RULE', 'TUG_JOB_CLOSURE_RULE',
-  'RECORD_BOOK_CODES', 'LOADLINE_METHODS', 'PTW_WORK_TYPES', 'PTW_GAS_LIMITS', 'IDEA_EVALUATION_METHOD', 'RISK_REVIEW_INTERVAL', 'CYBER_INVENTORY_RULE'] as const
+  'RECORD_BOOK_CODES', 'LOADLINE_METHODS', 'PTW_WORK_TYPES', 'PTW_GAS_LIMITS', 'IDEA_EVALUATION_METHOD', 'RISK_REVIEW_INTERVAL', 'CYBER_INVENTORY_RULE', 'SMS_REVIEW_INTERVAL'] as const
 // IDEAS-RISK: the work types a review interval is set for (RiskPolicy.WorkTypes) and the one choice of the idea criteria.
 export const riskReviewAreas = ['MAINTENANCE', 'HOT_WORK', 'ENCLOSED_SPACE', 'BUNKERING', 'CARGO', 'NAVIGATION', 'TOWAGE', 'OTHER'] as const
 export const ideaCovered = ['ANONYMOUS_SUBMISSION'] as const
@@ -27,7 +27,7 @@ const ruleStates = ['DRAFT', 'APPROVED', 'SUPERSEDED', 'WITHDRAWN'] as const
 export const mocAreas = ['PERMITS', 'OPERATIONS', 'BARRIERS', 'ISOLATIONS', 'PEOPLE', 'EQUIPMENT', 'TRAINING', 'REGULATORY'] as const
 export const arrivalAreas = ['crew', 'technical', 'statutory', 'safety', 'emergency', 'duty', 'port', 'pilotage', 'cargo', 'weather'] as const
 export const ruleApprovals = ['PLAN', 'MINUTES', 'GOVERNANCE_DIRECTIVE', 'RESOURCE_ALLOCATION', 'CAPA_REFERRAL', 'SOURCE_CHANGE_REQUEST', 'NO_ACTION', 'COMPLETION', 'CLOSE'] as const
-export const ruleInputs = ['DOCUMENT', 'INSPECTION', 'FINDING', 'RISK', 'CHANGE'] as const
+export const ruleInputs = ['DOCUMENT', 'INSPECTION', 'FINDING', 'RISK', 'CHANGE', 'SMS_RECOMMENDATION'] as const
 // 62.03, 61.01 §43, 63.05 §7 and 17.01 §32: what the cargo rule set, the two measuring methods and the rule for the assistant may name.
 const cargoControls = ['SEGREGATION', 'MARKING', 'COMPATIBILITY', 'EVIDENCE_COMPLETENESS', 'CREW_COMPETENCE', 'EQUIPMENT', 'BULK_CONDITION', 'GRAIN_PLAN'] as const
 const cargoAreas = ['CLASSIFICATION', ...cargoControls] as const, cargoForms = ['PACKAGED', 'SOLID_BULK', 'LIQUID_BULK', 'GAS_BULK', 'OTHER'] as const
@@ -59,6 +59,7 @@ export const ruleShape: Record<RuleKind, Choices> = {
   REQUIRED_CERTIFICATES: { areas: vesselAreas }, REQUIRED_EVIDENCE: { control: true }, DRILL_INTERVAL_RULE: { areas: emergencyScenarios, interval: true }, TUG_JOB_CLOSURE_RULE: { required: true, notApplicable: true },
   RECORD_BOOK_CODES: { areas: recordBooks }, LOADLINE_METHODS: {}, PTW_WORK_TYPES: {}, PTW_GAS_LIMITS: { areas: gasLimitAreas },
   IDEA_EVALUATION_METHOD: { covered: ideaCovered }, RISK_REVIEW_INTERVAL: { areas: riskReviewAreas, interval: true },
+  SMS_REVIEW_INTERVAL: { interval: true, maxItems: 1 },
   CYBER_INVENTORY_RULE: { areas: inventoryAreas, covered: inventoryAllowed, interval: true, maxItems: 1 },
 }
 export const everyHolder = 'PERMISSION_HOLDER'

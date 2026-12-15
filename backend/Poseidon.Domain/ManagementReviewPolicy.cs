@@ -70,7 +70,7 @@ public static partial class ManagementReviewPolicy
     public static readonly string[] Outcomes = ["APPROVED", "RETURNED", "REJECTED", "DEFERRED", "INCONCLUSIVE", "VALID", "INVALID", "EFFECTIVE", "NOT_EFFECTIVE", .. DeclineReasons,
         "NEW_EVIDENCE", "SOURCE_INVALIDATED", "DECISION_REWORK", "CORRECTION_REQUIRED", "SOURCE_CHANGED", "INEFFECTIVE"];
     // Safety reports, investigations and their actions are deliberately not an input kind: they reach neither screen, not even as a number.
-    public static readonly string[] InputKinds = ["DOCUMENT", "INSPECTION", "FINDING", "RISK", "CHANGE"];
+    public static readonly string[] InputKinds = ["DOCUMENT", "INSPECTION", "FINDING", "RISK", "CHANGE", "SMS_RECOMMENDATION"];
     public static readonly string[] Conclusions = ["SATISFACTORY_REVIEW", "GAPS_IDENTIFIED", "INCOMPLETE", "NO_CONCLUSION"];
     public static readonly string[] DecisionKinds = ["GOVERNANCE_DIRECTIVE", "RESOURCE_ALLOCATION", "CAPA_REFERRAL", "SOURCE_CHANGE_REQUEST", "NO_ACTION"];
     public static readonly string[] Categories = ["POLICY_PROPOSAL", "INFORMATION_DELIVERY", "RESOURCE_REVIEW", "GOVERNANCE_PROCESS"];
