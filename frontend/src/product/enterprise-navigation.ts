@@ -77,6 +77,8 @@ export function useEnterpriseNavigation(session: Session | null) {
   return { destinations: current?.destinations ?? stale?.destinations ?? [], canSearch: current?.canSearch ?? stale?.canSearch ?? false, stale: !!stale,
     /** Address of the role default page from the live answer only (never from a remembered menu). */
     landing: current && !current.failed ? current.landing : null,
+    /** The same role default page, also from the remembered menu: it only orders the dashboard row (no jump between pages). */
+    roleHome: current && !current.failed ? current.landing : stale?.landing ?? null,
     searchGrant: current?.canSearch && !current.failed ? current : null,
     epoch, loading: !!session?.authenticated && session.canRead && !current, failed: current?.failed ?? false, retry: () => retry(n => n + 1) }
 }

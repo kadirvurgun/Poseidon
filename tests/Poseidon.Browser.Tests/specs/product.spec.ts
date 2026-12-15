@@ -1,3 +1,4 @@
+import { chooseLanguage } from '../register-specs/choose-language.ts';
 import { test, expect } from '@playwright/test';
 // Real API host, no route mocking or synthetic production login.
 test('product shell presents missing federation setup in both languages', async ({ page, request }) => {
@@ -8,11 +9,11 @@ test('product shell presents missing federation setup in both languages', async 
     await expect(page.getByRole('heading', { name: 'Çalışma alanı' })).toBeVisible();
     await expect(page.getByText(/henüz yapılandırılmadı/)).toBeVisible();
     await expect(page.getByRole('link', { name: 'Oturum aç', exact: true })).toHaveCount(0);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await expect(page.getByText(/has not been configured/)).toBeVisible();
     await expect(page.getByRole('button', { name: 'Fleet', exact: true })).toHaveCount(0);
     await page.goto('/app/fleet');
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await expect(page.getByRole('heading', { name: 'Workspace', exact: true })).toBeVisible();
     await expect(page.getByRole('table')).toHaveCount(0);
     expect((await request.get('/api/v1/vessels')).status()).toBe(401);
@@ -26,6 +27,8 @@ test('product shell presents missing federation setup in both languages', async 
 });
 test('product navigation is keyboard accessible and direct technical route is preserved', async ({ page }, testInfo) => {
     await page.goto('/app');
+    // The first Tab belongs to the rendered page: before React mounts there is nothing to focus.
+    await expect(page.getByRole('link', { name: 'Ana içeriğe geç' })).toBeAttached();
     await page.keyboard.press('Tab');
     await expect(page.getByRole('link', { name: 'Ana içeriğe geç' })).toBeFocused();
     await page.keyboard.press('Enter');
@@ -38,9 +41,10 @@ test('product navigation is keyboard accessible and direct technical route is pr
         await expect(drawer).toHaveAttribute('aria-modal', 'true');
         const brand = drawer.getByRole('link', { name: /^POSEIDON\b/ });
         await expect(brand).toBeFocused();
-        // DESIGN-02: the sidebar is the only navigation, so the work-view (role) selector heads the drawer, never the top bar.
-        await expect(drawer.locator('summary').filter({ hasText: /^Çalışma görünümü$/ })).toHaveCount(1);
-        await expect(page.locator('header.enterprise-topbar summary').filter({ hasText: /^Çalışma görünümü$/ })).toHaveCount(0);
+        // DESIGN-04: the work-view (role) selector belongs to the signed-in person's menu. This smoke has no signed-in session,
+        // so it is neither in the drawer nor in the top bar (signed-in cases: s2-shell.spec.ts and the component tests).
+        await expect(drawer.getByText('Çalışma görünümü', { exact: true })).toHaveCount(0);
+        await expect(page.locator('header.enterprise-topbar').getByText('Çalışma görünümü', { exact: true })).toHaveCount(0);
         // HELP-CENTER-01: this smoke runs without a signed-in session, so the Help center link
         // (signed-in readers only; covered by EnterpriseChrome/Workspace component tests) must be absent.
         await expect(drawer.getByRole('link', { name: 'Yardım merkezi', exact: true })).toHaveCount(0);

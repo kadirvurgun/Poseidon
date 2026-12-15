@@ -146,7 +146,12 @@ it('metric catalog shows definition and live computability; one failed metric st
   expect(screen.getByText(/Calculated only for a pilot period/)).toBeInTheDocument()
   expect(fetcher.mock.calls.filter(([url]) => String(url).includes('metrics/scalar'))).toHaveLength(1)
   // PO navigation finding 2: owner unit and record type in the user's language; key and locators only under technical details.
-  const card = document.querySelector('[data-report="technical.defects.open"]') as HTMLElement
+  // DEF-GRID-20261215: a grid row per definition; the row opens the read-only view, and nothing can be created, changed or deleted.
+  const row = document.querySelector('tr[data-row-key="technical.defects.open"]') as HTMLElement
+  expect(within(row).getByText('Technical management')).toBeVisible()
+  expect(screen.queryByRole('button', { name: 'New' })).toBeNull()
+  await userEvent.click(within(row).getByRole('button', { name: 'Defects not closed' }))
+  const card = screen.getByTestId('metric-detail')
   expect(within(card).getByText('Technical management')).toBeVisible()
   expect(within(card).getByText('Defect records')).toBeVisible()
   expect(within(card).getByText(/technical\.defects\.open · v1/).closest('details')).not.toBeNull()

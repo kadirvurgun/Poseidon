@@ -22,10 +22,10 @@ Yakıt, ikmal ve ROB sayfası, seçili geminin **yakıt ve ikmal beyanlarını**
 - Zamanlar tarih, saniye ve Z veya açık UTC farkı içermelidir; saat dilimsiz yerel saat kabul edilmez.
 
 ## Adım adım
-1. Tüm gemiler listesinde bir satır seçin veya **Gemi** ile filtreleyin. **Yakıt ve ROB kayıtları** dönen kayıtları listeler. **Dönen sayfayı filtrele** yalnız bu sayfayı daraltır.
-2. Listenin altındaki **ROB süreklilik incelemesi** bölümünü okuyun. Beyan edilen her yakıt türü için dengeyi (önce + alınan − tüketilen − sonra), **Önceki kayıtla süreklilik** ve **İnceleme işaretleri** bilgisini gösterir.
+1. Tüm gemiler listesinde bir satır seçin veya **Gemi** ile filtreleyin. **Yakıt ve ROB kayıtları** dönen kayıtları listeler. Arama ve sütun filtreleri listeyi daraltır.
+2. Bir gemi seçiliyken listenin altındaki **ROB süreklilik incelemesi** bölümünü okuyun. Beyan edilen her yakıt türü için dengeyi (önce + alınan − tüketilen − sonra), **Önceki kayıtla süreklilik** ve **İnceleme işaretleri** bilgisini gösterir.
 3. **Kaptan incelemeli Noon yakıt ve ROB özetleri** bölümünü bağlam olarak okuyun. Beyan edilen metin olarak gösterilir, deftere kopyalanmaz.
-4. **Yeni taslak kaydı** düğmesine basın. **Kayıt ve ikmal bağlamı**, **Miktar ve ROB beyanları** ve **Yakıt özellikleri ve numune kaydı** gruplarını doldurun. Her alan için beyan edilen değeri, **Eksik** ya da **Bilinmiyor** durumunu kullanın.
+4. **Yeni** düğmesine basın. Kayıtlı bir taslağı değiştirmek için kaydı açıp **Düzenle** düğmesini kullanın. **Kayıt ve ikmal bağlamı**, **Miktar ve ROB beyanları** ve **Yakıt özellikleri ve numune kaydı** gruplarını doldurun. Her alan için beyan edilen değeri, **Eksik** ya da **Bilinmiyor** durumunu kullanın.
 5. **Doğrulanmamış taslağı kaydet** düğmesine basın. Her kayıt **Kayıtlı sürüm geçmişi** altına yeni sürüm ekler.
 6. Kayıtlı bir öğle raporu veya makine kaydından başlamak için o sayfadaki **Kayıtlı kaynaktan yakıt kaydı aç** düğmesini kullanın. **Bağlı günlük beyan** burada salt okunur kalır.
 

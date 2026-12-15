@@ -23,8 +23,8 @@ The engine daily log keeps the selected ship's **engine watch records** as draft
 - Linking work orders or defects also needs read access to those records.
 
 ## Step by step
-1. Pick the ship. **Recorded drafts** lists each log by date and revision with "Draft · review required".
-2. Press **New draft**, or open a listed log to **Edit recorded draft**.
+1. The page lists the records of every ship you can see; for one ship use the **Vessel** field above the list. The list shows the date, the revision and the review state. A row opens the record to read.
+2. Press **New** for a **New daily draft**. To change a recorded draft use **Edit**; the form **Edit recorded draft** opens.
 3. Fill in **Engine watch context**, **Engine status and hours**, **Consumption and production**, **Measurements, alarms and defects** and **Work and environmental context**. For each field choose **Known**, **Unknown** or **Missing**.
 4. Press **Save draft**. Each save adds a revision to **Recorded revision history**.
 5. On a saved log, use **Work orders and defects**: choose a **Record type** and **Record**, then **Link**. A link pins one exact revision; **Remove link** removes it.

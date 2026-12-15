@@ -18,10 +18,10 @@ Gösterge kataloğu, sistemdeki her göstergenin **tanımını, birimini, sahibi
 - Yalnız okuma yetkiniz olan göstergeler listelenir.
 
 ## Adım adım
-1. Sayfayı açın ve göstergeyi **Tanım** sütununda bulun. Altında gösterge kimliği ve sürümü yazar.
+1. Sayfayı açın ve göstergeyi **Tanım** sütununda bulun. Satırı açınca güncel değer, nedenler ve **Teknik ayrıntılar** altında gösterge kimliği ile sürümü görünür.
 2. **Birim**, **Sahibi** ve **Kaynak** sütunlarını okuyun. Kaynak, analiz belgesindeki yeri gösterir.
-3. **Hesaplanabiliyor mu?** sütununda durumu ve güncel değeri görün.
-4. Kısmi veya hesaplanamayan göstergelerde altta yazan nedeni okuyun.
+3. **Hesaplanabiliyor mu?** sütununda durumu görün.
+4. Kısmi veya hesaplanamayan göstergelerde satırı açıp nedeni okuyun.
 5. Yeniden kontrol etmek için **Yenile** düğmesine basın.
 
 ## Durumlar ne anlama gelir

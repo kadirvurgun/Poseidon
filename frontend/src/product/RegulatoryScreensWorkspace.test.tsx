@@ -77,7 +77,7 @@ it('every screen is one menu destination, one title and one review lens entry', 
   expect(Object.keys(regulatoryScreens)).toEqual([...regulatoryScreenKeys])
   // UAT2 menu v2: the regulatory screens are views of the Compliance › Regulation pages; the expert tools (rule design, schema,
   // AI limits, source governance) are views of Settings › Regulation management.
-  const regulation = enterpriseSections.find(s => s.key === 'compliance')!.groups.filter(g => ['regulatory-center', 'requirements-controls', 'applicability-page', 'regulatory-changes'].includes(g.key)).flatMap(g => g.keys)
+  const regulation = enterpriseSections.find(s => s.key === 'compliance')!.groups.filter(g => ['regulatory-center', 'requirements-controls', 'applicability-page'].includes(g.key)).flatMap(g => g.keys)
   const admin = enterpriseSections.find(s => s.key === 'settings')!.groups.find(g => g.key === 'regulatory-admin')!.keys
   for (const key of [...regulatoryScreenKeys, 'future-regulation-sandbox', 'regulatory-ai-governance']) expect([...regulation, ...admin], key).toContain(key)
   for (const key of regulatoryScreenKeys) {

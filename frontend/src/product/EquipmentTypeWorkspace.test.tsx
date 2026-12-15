@@ -58,7 +58,7 @@ describe('equipment type contract', () => {
     expect(equipmentTypeLinkState(undefined, ' ')).toBe('None')
   })
   it('has a menu place under Tanımlamalar', () => {
-    expect(menuPlace('equipment-types')?.section.key).toBe('definitions')
+    expect(menuPlace('equipment-types')?.page).toMatchObject({ section: 'settings', group: 'definitions' })
   })
 })
 

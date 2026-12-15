@@ -30,13 +30,13 @@ No role has these permissions at first. A person who manages the accounts gives 
 
 ## Step by step
 **Enter the settings of the company**
-1. Open **Working calendar and approvers**. Choose the company and **Working calendar**, then press **New setting**.
+1. Open **Working calendar and approvers**. Press **New**, choose the company and **Working calendar**, and save with **New setting**.
 2. Press **Edit draft**. Enter the name, the time zone, the working hours and the holidays. Press **Save draft** and read the examples.
 3. Press **Submit for review**. Another person presses **Approve the setting**.
 4. Do the same for **Approvers** of the record type. Choose the people for every step of the module and enter the times.
 
 **Write and publish the workflow**
-1. Open **Approval steps today** and press **New workflow definition**. The draft contains the steps that the module has today.
+1. Open **Approval steps today** and press **New**. The draft contains the steps that the module has today.
 2. Press **Edit draft**. Enter the risk level and the owner. Add an **Additional decision** if you need one and name the people.
 3. Press **Submit for review**. Another person presses **Approve the text**.
 4. A person who did not write the text presses **Publish the approved version**.

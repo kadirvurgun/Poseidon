@@ -22,9 +22,9 @@ Bu sayfa, bir geminin **beyan edilen operasyon kesintilerini** (duruşlarını) 
 - Bağlı bir duruş açmak için arıza veya iş emri sayfasındaki **Bağlı duruş taslağı aç** düğmesini kullanabilirsiniz.
 
 ## Adım adım
-1. "Gemi seçin" listesinden gemiyi seçin. **Kayıtlı operasyon kesintileri** listesi açılır.
-2. Bu sayfadaki kayıtları daraltmak için **Bu sayfadaki nedenlerde ara** alanını kullanın.
-3. Yeni kayıt için **Yeni operasyon kesintisi taslağı** düğmesine basın.
+1. Sayfa, görebildiğiniz tüm gemilerin kesinti kayıtlarını listeler; tek gemi için listenin üstündeki **Gemi** alanını kullanın. Bir satır kaydı okunur hâlde açar, **Düzenle** yalnız açık taslakta görünür.
+2. Listeyi arama alanı ve sütun filtreleriyle daraltın.
+3. Yeni kayıt için **Yeni** düğmesine basın ve sorulursa gemiyi seçin.
 4. Her alan için önce değer durumunu seçin: **Eksik**, **Bilinmiyor** veya **Beyan edilen değer**. Değeri yalnız "Beyan edilen değer" seçiliyken girersiniz.
 5. "Kesinti başlangıcı" ve "Kesinti bitişi" alanlarına saniye ve açık UTC farkı içeren zaman damgası yazın.
 6. **Değerlendirilmemiş taslağı kaydet** düğmesine basın. Eksik taslak kaydedilebilir.

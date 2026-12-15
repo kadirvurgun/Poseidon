@@ -20,11 +20,13 @@ const ref = (v: unknown, label: 'title' | 'name'): { id: string; label: string }
 }
 
 export type AccountProfile = { displayName: string; language: string | null; timeZone: string | null; avatar: boolean; position: { id: string; label: string } | null
-  jobTitle: { id: string; label: string } | null; company: { id: string; label: string } | null; loginEmailMasked: string | null; version: number }
+  jobTitle: { id: string; label: string } | null; company: { id: string; label: string } | null; loginEmailMasked: string | null
+  /** Null until the person first saves a profile (the server holds no profile row yet: a new or seeded account). */
+  version: number | null }
 export function decodeProfile(v: unknown): AccountProfile {
   const o = obj(v)
   return { displayName: typeof o.displayName === 'string' ? o.displayName : '', language: optStr(o.language), timeZone: optStr(o.timeZone), avatar: o.avatar === true,
-    position: ref(o.position, 'title'), jobTitle: ref(o.jobTitle, 'name'), company: ref(o.company, 'name'), loginEmailMasked: optStr(o.loginEmailMasked), version: num(o.version) }
+    position: ref(o.position, 'title'), jobTitle: ref(o.jobTitle, 'name'), company: ref(o.company, 'name'), loginEmailMasked: optStr(o.loginEmailMasked), version: o.version === null || o.version === undefined ? null : num(o.version) }
 }
 
 export type MfaMode = string
@@ -83,7 +85,7 @@ export function avatarProblem(file: File): 'avatar_type' | 'avatar_size' | null 
 const at = (signal: AbortSignal) => ({ signal })
 export const accountApi = {
   profile: async (signal: AbortSignal) => decodeProfile(await identityCall('account/profile', at(signal))),
-  saveProfile: async (body: { displayName: string; language: string; timeZone: string; expectedVersion: number }, signal: AbortSignal) =>
+  saveProfile: async (body: { displayName: string; language: string; timeZone: string; expectedVersion: number | null }, signal: AbortSignal) =>
     decodeProfile(await identityCall('account/profile', { method: 'PUT', body, signal })),
   uploadAvatar: (file: Blob, signal: AbortSignal) => identityCall('account/avatar', { method: 'PUT', raw: file, signal }),
   removeAvatar: (signal: AbortSignal) => identityCall('account/avatar', { method: 'DELETE', signal }),

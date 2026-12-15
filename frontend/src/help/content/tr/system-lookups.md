@@ -19,7 +19,7 @@ reviewed: false
 - Taslağı hazırlayan kişi aynı taslağı yayınlayamaz.
 
 ## Adım adım
-1. **Kod listeleri** sekmesinde **Yeni liste** ile bir liste kodu girin veya mevcut bir listeyi seçin.
+1. **Kod listeleri** sekmesinde **Yeni** ile bir liste kodu girin veya mevcut bir listeyi açıp **Düzenle** düğmesine basın. Açılan satır önce salt okunur görünür.
 2. Liste adını ve değerleri (kod, görünen ad, sıra, etkin) girip **Taslağı kaydet** düğmesine basın.
 3. Başka bir yetkili kişi gerekçe yazıp **Yayınla** düğmesine basar; isterse yürürlük başlangıcı seçer.
 4. **Ek alanlar** sekmesinde forma alan ekleyin: tür (metin, sayı, tarih, seçim, evet/hayır), zorunluluk, sıra ve seçim için liste.
@@ -34,6 +34,7 @@ reviewed: false
 
 ## Yapamazsınız / dikkat
 - Kayıtlarda kullanılan bir kod silinemez, yalnız pasif yapılır; eski kayıtlar eski adla görünmeye devam eder.
+- Listenin kendisi silinmez: kayıtlar kullandıkları sürüme bağlıdır. Yayınlanmamış taslak, gerekçe yazılarak geri çekilir.
 - Yayınlanmış bir alanın kodu, türü ve listesi değişmez.
 - Bu listeler şirket ayarıdır; mevzuat kataloğu veya uzman onayı değildir.
 

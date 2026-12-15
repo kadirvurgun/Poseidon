@@ -19,7 +19,7 @@ export function menuOwner(session: Pick<Session, 'tenantId' | 'actorId'> | null 
   }
   return hash.toString(16).padStart(8, '0')
 }
-const storageKey = (kind: 'favorites' | 'recents' | 'lens', owner: string) => `poseidon.menu.${kind}.${owner}`
+const storageKey = (kind: 'favorites' | 'recents' | 'lens' | 'home', owner: string) => `poseidon.menu.${kind}.${owner}`
 
 function readList(key: string, max: number): string[] {
   try {
@@ -67,6 +67,19 @@ export function writeLensChoice(owner: string | null, value: string | null) {
   if (!owner) return
   try { if (value) window.localStorage.setItem(storageKey('lens', owner), value); else window.localStorage.removeItem(storageKey('lens', owner)) }
   catch { /* storage blocked */ }
+}
+
+/** DESIGN-04: the view of Bugün (route key) this person last chose in the dashboard row; null when none was chosen. */
+export function readHomeChoice(owner: string | null): string | null {
+  if (!owner) return null
+  try {
+    const value = window.localStorage.getItem(storageKey('home', owner))
+    return value && validPage.test(value) ? value : null
+  } catch { return null }
+}
+export function writeHomeChoice(owner: string | null, value: string) {
+  if (!owner || !validPage.test(value)) return
+  try { window.localStorage.setItem(storageKey('home', owner), value) } catch { /* storage blocked: Bugün opens next time */ }
 }
 
 // DESIGN-01: the sidebar collapsed to icons (a device presentation preference; it hides no page and grants nothing).

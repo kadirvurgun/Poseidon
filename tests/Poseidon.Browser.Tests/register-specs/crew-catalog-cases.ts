@@ -1,3 +1,4 @@
+import { chooseLanguage } from './choose-language.ts';
 import { labRuntimeFromEnvironment } from '../lab/lab-runtime.ts';
 import { expect, type Page } from '@playwright/test';
 async function independentCatalog(page: Page) {
@@ -19,7 +20,7 @@ async function independentCatalog(page: Page) {
         expect(reviewer.actorId !== writer.actorId).toBe(true);
         expect(reviewer.tenantId === writer.tenantId).toBe(true);
         await page.goto(`/app/crew-roster/${vessel}`);
-        await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+        await chooseLanguage(page, "en");
         await page.getByRole('button', { name: 'Position catalog governance', exact: true }).click();
         const region = page.getByRole('region', { name: 'Position catalog governance', exact: true });
         const policy = { version: 'FICTIONAL-catalog-' + crypto.randomUUID(), sourceReference: 'FICTIONAL signed-host DEV-047 catalog; software fixture only',

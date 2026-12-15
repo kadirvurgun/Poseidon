@@ -22,7 +22,7 @@ import { presentTitle } from '../lib/synthetic-text'
 import { navigateTo } from './app-navigation';
 import { ReturnedNotice } from '../components/ReturnedNotice'
 import { BackToList } from '../components/BackToList'
-import { ConfirmAction, DefinitionGrid, DefinitionPanel, FourEyesNote, matchesSearch, patternText } from '../components/patterns'
+import { ConfirmAction, DefinitionGrid, DefinitionPanel, FourEyesNote, matchesSearch, patternText, type GridCommand } from '../components/patterns'
 
 // connector-catalog and integration-mapping; 63.02 §3-7. Two lists of definitions with the same life: draft, review by another person, new
 // version, retirement. Approval covers the text. The
@@ -43,20 +43,21 @@ type Command = (method: 'POST' | 'PUT', suffix: string, body: unknown) => void
 
 export function IntegrationDefinitionWorkspace() {
   const [language, setLanguage] = useAppLanguage()
-  const [route, setRoute] = useState(() => readDefinitionRoute(window.location))
+  // `edit`: the record whose draft editor the row menu asked for; the server still decides whether it may be edited (canEdit).
+  const [route, setRoute] = useState(() => readDefinitionRoute(window.location)), [edit, setEdit] = useState<{ id: string; at: number } | null>(null)
   useEffect(() => { const pop = () => setRoute(readDefinitionRoute(window.location)); window.addEventListener('popstate', pop); return () => window.removeEventListener('popstate', pop) }, [])
-  const navigate = useCallback((target: string) => {
+  const navigate = useCallback((target: string, edit: string | null = null) => {
     if (target !== '/app' && !target.startsWith('/app/') || /[\\\p{Cc}]/u.test(target)) return
-    if (/^\/app\/(connector-catalog|integration-mapping)(?:\/|$|\?)/.test(target)) { window.history.pushState(null, '', target); setRoute(readDefinitionRoute(window.location)) }
+    if (/^\/app\/(connector-catalog|integration-mapping)(?:\/|$|\?)/.test(target)) { window.history.pushState(null, '', target); setEdit(edit === null ? null : { id: edit, at: Date.now() }); setRoute(readDefinitionRoute(window.location)) }
     else navigateTo(target)
   }, [])
-  return <Surface key={`${route.screen}:${route.id ?? ''}:${route.run ?? ''}:${route.runs}`} route={route} language={language} onLanguage={setLanguage} go={navigate}/>
+  return <Surface key={`${route.screen}:${route.id ?? ''}:${route.run ?? ''}:${route.runs}:${edit?.at ?? ''}`} route={route} editing={edit !== null && edit.id === route.id} language={language} onLanguage={setLanguage} go={navigate}/>
 }
 
-function Surface({ route, language, onLanguage, go }: { route: DefinitionRoute; language: Locale; onLanguage: (value: Locale) => void; go: (href: string) => void }) {
+function Surface({ route, editing, language, onLanguage, go }: { route: DefinitionRoute; editing: boolean; language: Locale; onLanguage: (value: Locale) => void; go: (href: string, edit?: string | null) => void }) {
   const { screen, id, run, runs, invalid } = route, x = integrationCopyOf(language), { r: t, i } = x, title = x.titles[screen], catalog = screen === 'connector-catalog'
   const [loaded, setLoaded] = useState<Loaded | null>(null), [failed, setFailed] = useState<ApiError | null>(null), [attempt, setAttempt] = useState(0), [offset, setOffset] = useState(0), [useOffset, setUseOffset] = useState(0)
-  const [form, setForm] = useState<Form>(null), [issue, setIssue] = useState<{ kind: RiskIssue; code: string | null }>({ kind: null, code: null }), [busy, setBusy] = useState(false)
+  const [form, setForm] = useState<Form>(editing ? 'edit' : null), [issue, setIssue] = useState<{ kind: RiskIssue; code: string | null }>({ kind: null, code: null }), [busy, setBusy] = useState(false)
   const [pending, setPending] = useState<{ frozen: RiskAttempt; back?: string } | null>(null), [offline, setOffline] = useState(() => navigator.onLine === false), [query, setQuery] = useState('')
   useEffect(() => { const on = () => setOffline(false), off = () => setOffline(true); window.addEventListener('online', on); window.addEventListener('offline', off)
     return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off) } }, [])
@@ -111,12 +112,12 @@ function Surface({ route, language, onLanguage, go }: { route: DefinitionRoute; 
       detail: `${v.connector.code} · ${schemaName(v.targetSchema, x)} · ${i.entries}: ${v.entries}`, runtime: runtimeText(v.runtimeState, x) })) ?? [])]
     .filter(v => matchesSearch(query, v.code, v.title, v.detail))
 
+  const commands = definitionCommands<GridRow>({ canWrite: !!options, offline, offlineText: t.offline, language, onNew: () => setForm('create'), onEdit: key => go(`/app/${screen}?id=${key}`, key), onRetire: key => go(`/app/${screen}?id=${key}`) })
   // DESIGN-D4: the shared shell wrapper (layout, rail and U-12 table rules apply only inside .product-shell/.enterprise-shell).
   return <div className="product-shell enterprise-shell">
-    <EnterpriseChrome session={loaded?.user ?? null} vessel={null} language={language} onLanguageChange={onLanguage} onNavigate={go} title={title} mainId="definition-main"/>
+    <EnterpriseChrome session={loaded?.user ?? null} vessel={null} language={language} onLanguageChange={onLanguage} onNavigate={href => go(href)} title={title} mainId="definition-main"/>
     <main id="definition-main" tabIndex={-1} className="risk-workspace" data-testid={screen}>
-      <EnterprisePageHeader eyebrow={x.eyebrow} title={title} description={<span className="risk-gate-notice">{catalog ? i.noticeConnector : i.noticeMapping}</span>} actions={options && !form && !offline ?
-        <Button onClick={() => setForm('create')}>{catalog ? i.newConnector : i.newMapping}</Button> : undefined}/>
+      <EnterprisePageHeader eyebrow={x.eyebrow} title={title} description={<span className="risk-gate-notice">{catalog ? i.noticeConnector : i.noticeMapping}</span>}/>
       {catalog && <EnterpriseActions><Button variant={runs ? 'outline' : undefined} aria-current={runs ? undefined : 'page'} onClick={() => go(`/app/${screen}`)}>{i.definitions}</Button><Button variant={runs ? undefined : 'outline'} aria-current={runs ? 'page' : undefined} onClick={() => go(runsHref)}>{i.runs}</Button></EnterpriseActions>}
       {connectors?.page.allowList === 'NOT_CONFIGURED' && <p className="risk-banner" role="note" data-state="ALLOW_LIST_NOT_CONFIGURED">{i.allowListMissing}</p>}
       {offline && <RiskBanner issue="offline" t={t}/>}
@@ -124,12 +125,12 @@ function Surface({ route, language, onLanguage, go }: { route: DefinitionRoute; 
       {why && !head && form === null ? <div role="alert" className="risk-banner risk-banner-incomplete" data-code={issue.code}><p>{why}</p></div> : <RiskBanner issue={issue.kind === 'offline' ? null : issue.kind} t={t} onReload={reload}/>}
       {invalid ? <div role="alert"><p>{x.t.invalidRoute}</p><BackToList href={`/app/${screen}`} go={go}/></div>
         : failed ? <div role="alert" className="risk-banner risk-banner-error"><p>{failed.status === 403 ? x.t.forbidden : failed.status === 0 ? t.offline : i.readFailed}</p><Button variant="outline" onClick={reload}>{t.retry}</Button></div>
-        : loaded?.runs ? <div className="risk-layout"><RunList page={loaded.runs.page} current={run} x={x} go={go} setOffset={setOffset}/>
-            {loaded.runs.record && <RunDetail key={`${run}:${loaded.runs.record.version}`} record={loaded.runs.record} x={x} busy={locked} send={send} go={go} reload={reload}/>}</div>
+        : loaded?.runs ? <RunList page={loaded.runs.page} current={run} x={x} go={go} setOffset={setOffset}
+            panel={loaded.runs.record && <RunDetail key={`${run}:${loaded.runs.record.version}`} record={loaded.runs.record} x={x} busy={locked} send={send} go={go} reload={reload}/>}/>
         : !loaded || !page ? <p role="status">{t.loading}</p>
         : <DefinitionGrid<GridRow> id={`definitions-${screen}`} label={x.s.list} language={language} rows={rows} rowKey={v => v.id} selected={id}
             onSelect={key => go(`/app/${screen}?id=${key}`)} titleHeader={i.definitions} rowTitle={v => v.title} rowMeta={v => v.code}
-            search={query} onSearch={setQuery} empty={!page.items.length ? t.empty : undefined}
+            search={query} onSearch={setQuery} commands={commands} empty={!page.items.length ? t.empty : undefined}
             columns={[{ key: 'state', header: patternText('status', undefined, language), cell: v => <State state={v.state} x={x}/> },
               { key: 'version', header: i.versionNo, cell: v => v.versionNo },
               { key: 'detail', header: catalog ? i.connectorType : i.connector, cell: v => v.detail },
@@ -140,7 +141,7 @@ function Surface({ route, language, onLanguage, go }: { route: DefinitionRoute; 
             panel={form === 'create' && (connectors?.options || mappings?.options) ? <DefinitionPanel title={catalog ? i.newConnector : i.newMapping} stage="draft" onClose={close} language={language} testId="definition-form">
                 {why && <div role="alert" className="risk-banner risk-banner-incomplete" data-code={issue.code}><p>{why}</p></div>}
                 {connectors?.options ? <ConnectorCreate options={connectors.options} {...create}/> : mappings?.options && <MappingCreate options={mappings.options} {...create}/>}</DefinitionPanel>
-              : form === 'edit' && head ? <DefinitionPanel title={head.code} code={`${i.versionNo} ${head.versionNo}`} stage="draft" onClose={close} language={language} testId="definition-form">
+              : form === 'edit' && head?.canEdit ? <DefinitionPanel title={head.code} code={`${i.versionNo} ${head.versionNo}`} stage="draft" onClose={close} language={language} testId="definition-form">
                 {why && <div role="alert" className="risk-banner risk-banner-incomplete" data-code={issue.code}><p>{why}</p></div>}
                 {connectors?.record ? <ConnectorEditor record={connectors.record} options={connectors.options} {...edit}/> : mappings?.record && <MappingEditor content={mappings.record.content} target={mappings.record.target} {...edit}/>}</DefinitionPanel>
               : head && <Detail key={`${head.id}:${head.version}`} head={head} x={x} busy={locked} command={command} onEdit={() => setForm('edit')} onClose={() => go(`/app/${screen}`)} problem={why}>
@@ -151,6 +152,21 @@ function Surface({ route, language, onLanguage, go }: { route: DefinitionRoute; 
 
 // Neutral by design: an approved text is not a working connection, and an approved workflow text runs nothing.
 export const State = ({ state, x }: { state: Head['state']; x: IntegrationCopy }) => <span className={`risk-badge risk-badge-${state === 'RETIRED' || state === 'REJECTED' || state === 'RETURNED' ? 'muted' : 'open'}`} data-state={state}>{definitionState(state, x)}</span>
+
+/**
+ * DEF-GRID-20261215: the row commands of a versioned definition (connector, mapping, workflow, company setting). A version is never deleted: runs and
+ * records name the version they used. "Deactivate" opens the record, because retiring needs a written reason there; a version in review has to be decided first.
+ */
+export function definitionCommands<T extends { id: string; state: string }>({ canWrite, offline, offlineText, language, onNew, onEdit, onRetire, retirable = () => true }: {
+  canWrite: boolean; offline: boolean; offlineText: string; language: Locale; onNew: () => void; onEdit: (id: string) => void; onRetire: (id: string) => void; retirable?: (row: T) => boolean }): GridCommand<T>[] {
+  if (!canWrite) return []
+  const off = offline ? offlineText : null, word = (key: string) => patternText('entity.' + key, undefined, language)
+  return [
+    { key: 'new', kind: 'new', disabledReason: () => off, run: onNew },
+    { key: 'edit', kind: 'edit', disabledReason: rows => off ?? (rows[0] && rows[0].state !== 'DRAFT' && rows[0].state !== 'RETURNED' ? word(rows[0].state === 'IN_REVIEW' ? 'draftLocked' : 'versionLocked') : null), run: rows => onEdit(rows[0].id) },
+    { key: 'retire', kind: 'retire', selection: 'one', hidden: row => row.state === 'RETIRED' || !retirable(row), disabledReason: rows => off ?? (rows[0]?.state === 'IN_REVIEW' ? word('draftLocked') : null), run: rows => onRetire(rows[0].id) },
+  ]
+}
 
 type GridRow = { id: string; code: string; title: string; state: Head['state']; versionNo: number; detail: string; runtime: string }
 

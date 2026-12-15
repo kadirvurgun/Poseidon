@@ -127,7 +127,11 @@ export interface paths {
          */
         put: operations["UpdateVessel"];
         post?: never;
-        delete?: never;
+        /**
+         * DeleteVessel
+         * @description Delete a vessel that no record names (entered by mistake). Tenant-wide directory manager with the vessel maintenance action; antiforgery, Idempotency-Key and expectedVersion required. A vessel with any profile, crew, certificate, operation, grant or other record ⇒ 409 resource_in_use: retire it instead.
+         */
+        delete: operations["DeleteVessel"];
         options?: never;
         head?: never;
         patch?: never;
@@ -144,7 +148,7 @@ export interface paths {
         put?: never;
         /**
          * ChangeVesselStatus
-         * @description Retire or reactivate a vessel (it is never deleted). Tenant-wide directory manager only; antiforgery, a 16–80 character Idempotency-Key and expectedVersion required; a retirement requires a reason. Stale changes return 409.
+         * @description Retire or reactivate a vessel (a vessel with records is never deleted). Tenant-wide directory manager only; antiforgery, a 16–80 character Idempotency-Key and expectedVersion required; a retirement requires a reason. Stale changes return 409.
          */
         post: operations["ChangeVesselStatus"];
         delete?: never;
@@ -1024,6 +1028,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/identity/providers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replaces a provider's settings (If-Match: "<version>"; stale ⇒ 409 version_conflict, missing ⇒ 428 version_required). Kind and code are immutable; the authority / LDAP directory cannot change while identities are linked (409 resource_in_use). An omitted secret keeps the stored one; clearSecret removes it. */
+        put: operations["UpdateIdentityProvider"];
+        post?: never;
+        /**
+         * DeleteIdentityProvider
+         * @description Deletes a provider no account is linked to, with its stored secret (identity.provider.manage, expectedVersion); with links: 409 resource_in_use, disable it instead.
+         */
+        delete: operations["DeleteIdentityProvider"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/vessels/{id}/critical-states": {
         parameters: {
             query?: never;
@@ -1596,6 +1621,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/watch-handovers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["WatchHandoverFleetList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/voyages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["VoyageFleetList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/arrival-assessments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ArrivalAssessmentFleetList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/cyber-assets": {
         parameters: {
             query?: never;
@@ -1638,6 +1711,22 @@ export interface paths {
         };
         /** @description One row per vessel in the reader's scope: systems that need a restore test under the approved company list, and how many pass, failed, are overdue, missing, not confirmed or unknown. Without an approved list a vessel is NOT_CONFIGURED (review required). Query: vessel. */
         get: operations["CyberResilienceOverview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cargo-cases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["CargoCaseFleetList"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2460,11 +2549,15 @@ export interface paths {
         get?: never;
         /**
          * JobTitleUpdate
-         * @description Renames or retires/reactivates a job title (identity.title.manage); expectedVersion required. Rows are never deleted.
+         * @description Renames or retires/reactivates a job title (identity.title.manage); expectedVersion required. A title that accounts carry is retired, not deleted.
          */
         put: operations["JobTitleUpdate"];
         post?: never;
-        delete?: never;
+        /**
+         * JobTitleDelete
+         * @description Deletes a job title no account carries (identity.title.manage, expectedVersion); a used title answers 409 resource_in_use and is retired instead.
+         */
+        delete: operations["JobTitleDelete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2621,7 +2714,11 @@ export interface paths {
          */
         put: operations["UserGroupUpdate"];
         post?: never;
-        delete?: never;
+        /**
+         * UserGroupDelete
+         * @description Deletes an empty group (identity.group.manage, expectedVersion). A group with a member, a role or a permission answers 409 resource_in_use: empty it first or retire it.
+         */
+        delete: operations["UserGroupDelete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -3290,23 +3387,6 @@ export interface paths {
         put?: never;
         /** Creates a Google, Microsoft (Entra ID), generic OIDC or LDAP provider. Authority defaults per kind (Microsoft: directoryTenant or common); an https authority is required. clientSecret / ldapBindPassword are write-only and stored protected. A new code is unique in the tenant (409 code_already_used). */
         post: operations["CreateIdentityProvider"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/identity/providers/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Replaces a provider's settings (If-Match: "<version>"; stale ⇒ 409 version_conflict, missing ⇒ 428 version_required). Kind and code are immutable; the authority / LDAP directory cannot change while identities are linked (409 resource_in_use). An omitted secret keeps the stored one; clearSecret removes it. */
-        put: operations["UpdateIdentityProvider"];
-        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -8319,6 +8399,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ship-records/{kind}/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ShipRecordFleetList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ship-records/{kind}/{id}": {
         parameters: {
             query?: never;
@@ -9737,6 +9833,22 @@ export interface paths {
         get: operations["DowntimeList"];
         put?: never;
         post: operations["DowntimeCreate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/operational-downtime/fleet": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DowntimeFleetList"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -13718,6 +13830,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/departure-decisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DepartureDecisionFleetList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/departure-signoff": {
         parameters: {
             query?: never;
@@ -17617,6 +17745,29 @@ export interface components {
             /** Format: date-time */
             validUntil: null | string;
         };
+        ArrivalFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            code: string;
+            state: string;
+            phase: string;
+            toPort: null | string;
+            /** Format: date-time */
+            plannedArrivalAt: null | string;
+            assessmentState: null | string;
+            assessmentCurrent: boolean;
+            /** Format: date-time */
+            assessedAt: null | string;
+            decision: null | string;
+            decisionCurrent: boolean;
+            /** Format: date-time */
+            decidedAt: null | string;
+            canAssess: boolean;
+        };
         ArrivalItemView: {
             component: string;
             accessRequired: boolean;
@@ -18187,6 +18338,27 @@ export interface components {
             authoredByYou: boolean;
             observedByYou: boolean;
             canEdit: boolean;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        CargoCaseFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            code: string;
+            cargoName: string;
+            form: string;
+            state: string;
+            /** Format: uint32 */
+            version: number;
+            result: string;
+            /** Format: int32 */
+            missingCount: number;
+            canEdit: boolean;
+            canRetract: boolean;
             /** Format: date-time */
             savedAt: string;
         };
@@ -22288,6 +22460,10 @@ export interface components {
             decision: string;
             reason: string;
         };
+        DefinitionDeleteCommand: {
+            /** Format: int64 */
+            expectedVersion: null | number;
+        };
         DefinitionEventDto: {
             /** Format: int64 */
             revision: number;
@@ -22383,6 +22559,10 @@ export interface components {
             /** @default false */
             canEdit: boolean;
         };
+        DeletedRecordDto: {
+            /** Format: uuid */
+            id: string;
+        };
         DepartureAuthorityDto: {
             /** Format: uuid */
             id: string;
@@ -22441,6 +22621,27 @@ export interface components {
             validity: string;
             /** @default false */
             replayed: boolean;
+        };
+        DepartureDecisionFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            /** Format: int64 */
+            sequence: number;
+            decision: string;
+            assessedState: string;
+            /** Format: date */
+            windowFrom: string;
+            /** Format: date */
+            windowTo: string;
+            reason: string;
+            duty: string;
+            latest: boolean;
+            /** Format: date-time */
+            recordedAt: string;
         };
         DepartureReadinessView: {
             /** Format: uuid */
@@ -22567,6 +22768,24 @@ export interface components {
             sourceRow: number;
             unit?: null | string;
             requiredWhen?: null | string;
+        };
+        DowntimeFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            /** Format: uint32 */
+            version: number;
+            type: components["schemas"]["DowntimeFact"];
+            startAt: components["schemas"]["DowntimeFact"];
+            endAt: components["schemas"]["DowntimeFact"];
+            cause: components["schemas"]["DowntimeFact"];
+            closureState: string;
+            canEdit: boolean;
+            /** Format: date-time */
+            savedAt: string;
         };
         DowntimeHistoryDto: {
             items: components["schemas"]["DowntimeRecordDto"][];
@@ -28679,6 +28898,55 @@ export interface components {
             critical: boolean;
             complete: boolean;
         };
+        OperationFleetPageOfArrivalFleetRow: {
+            items: components["schemas"]["ArrivalFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfCargoCaseFleetRow: {
+            items: components["schemas"]["CargoCaseFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfDepartureDecisionFleetRow: {
+            items: components["schemas"]["DepartureDecisionFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfDowntimeFleetRow: {
+            items: components["schemas"]["DowntimeFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfShipRecordFleetRow: {
+            items: components["schemas"]["ShipRecordFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfVoyageFleetRow: {
+            items: components["schemas"]["VoyageFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
+        OperationFleetPageOfWatchHandoverFleetRow: {
+            items: components["schemas"]["WatchHandoverFleetRow"][];
+            truncated: boolean;
+            canWrite: boolean;
+            fleet: components["schemas"]["OperationVesselDto"][];
+            coverage: string[];
+        };
         OperationReference: {
             /** Format: uuid */
             jobId?: null | string;
@@ -34650,6 +34918,7 @@ export interface components {
             /** @default false */
             invitationSession: boolean;
             displayName?: null | string;
+            accountName?: null | string;
             language?: null | string;
             signInMethod?: null | string;
             impersonation?: null | components["schemas"]["ImpersonationSessionDto"];
@@ -34875,6 +35144,28 @@ export interface components {
             max?: null | number;
             whenField?: null | string;
             whenValues?: null | string[];
+        };
+        ShipRecordFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            kind: string;
+            state: string;
+            /** Format: uint32 */
+            version: number;
+            category: null | string;
+            /** Format: date-time */
+            occurredAt: null | string;
+            /** Format: int32 */
+            missingCount: number;
+            canEdit: boolean;
+            canWithdraw: boolean;
+            canRetract: boolean;
+            /** Format: date-time */
+            savedAt: string;
         };
         ShipRecordHistoryDto: {
             /** Format: int64 */
@@ -38572,6 +38863,35 @@ export interface components {
             /** Format: int64 */
             closedRevision: null | number;
         };
+        VoyageFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            code: string;
+            state: string;
+            phase: string;
+            /** Format: uint32 */
+            version: number;
+            fromPort: null | string;
+            toPort: null | string;
+            /** Format: date-time */
+            plannedDepartureAt: null | string;
+            /** Format: date-time */
+            plannedArrivalAt: null | string;
+            /** Format: date-time */
+            actualDepartureAt: null | string;
+            /** Format: date-time */
+            actualArrivalAt: null | string;
+            /** Format: int32 */
+            missingCount: number;
+            canEdit: boolean;
+            canCancel: boolean;
+            /** Format: date-time */
+            savedAt: string;
+        };
         VoyageList: {
             /** Format: uuid */
             vesselId: string;
@@ -38686,6 +39006,28 @@ export interface components {
             content: components["schemas"]["WatchHandoverContent"];
             missingFields: string[];
             preparedByYou: boolean;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        WatchHandoverFleetRow: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            vesselId: string;
+            vesselCode: string;
+            vesselName: string;
+            state: string;
+            /** Format: uint32 */
+            version: number;
+            department: string;
+            /** Format: date-time */
+            watchStart: null | string;
+            /** Format: date-time */
+            watchEnd: null | string;
+            navigationState: null | string;
+            /** Format: int32 */
+            missingCount: number;
+            canEdit: boolean;
             /** Format: date-time */
             savedAt: string;
         };
@@ -40326,6 +40668,82 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["VesselDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DeleteVessel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefinitionDeleteCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletedRecordDto"];
                 };
             };
             /** @description Bad Request */
@@ -44358,6 +44776,170 @@ export interface operations {
             };
         };
     };
+    UpdateIdentityProvider: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-CSRF-TOKEN"?: string;
+                "If-Match"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IdentityProviderCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IdentityProviderDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Precondition Required */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    DeleteIdentityProvider: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefinitionDeleteCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletedRecordDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     GetCriticalStates: {
         parameters: {
             query?: {
@@ -45450,6 +46032,66 @@ export interface operations {
             };
         };
     };
+    WatchHandoverFleetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfWatchHandoverFleetRow"];
+                };
+            };
+        };
+    };
+    VoyageFleetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfVoyageFleetRow"];
+                };
+            };
+        };
+    };
+    ArrivalAssessmentFleetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfArrivalFleetRow"];
+                };
+            };
+        };
+    };
     CyberFleetAssetList: {
         parameters: {
             query?: never;
@@ -45506,6 +46148,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CyberResilienceOverview"];
+                };
+            };
+        };
+    };
+    CargoCaseFleetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfCargoCaseFleetRow"];
                 };
             };
         };
@@ -48639,6 +49301,82 @@ export interface operations {
             };
         };
     };
+    JobTitleDelete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefinitionDeleteCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletedRecordDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     GetIdentityAccountProfile: {
         parameters: {
             query?: never;
@@ -49205,6 +49943,82 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    UserGroupDelete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DefinitionDeleteCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeletedRecordDto"];
+                };
+            };
             /** @description Bad Request */
             400: {
                 headers: {
@@ -51726,94 +52540,6 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Service Unavailable */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    UpdateIdentityProvider: {
-        parameters: {
-            query?: never;
-            header?: {
-                "X-CSRF-TOKEN"?: string;
-                "If-Match"?: string;
-            };
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["IdentityProviderCommand"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["IdentityProviderDto"];
-                };
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Forbidden */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Precondition Required */
-            428: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -58470,6 +59196,28 @@ export interface operations {
             };
         };
     };
+    ShipRecordFleetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfShipRecordFleetRow"];
+                };
+            };
+        };
+    };
     ShipRecordRead: {
         parameters: {
             query?: never;
@@ -61177,6 +61925,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DowntimeRecordDto"];
+                };
+            };
+        };
+    };
+    DowntimeFleetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfDowntimeFleetRow"];
                 };
             };
         };
@@ -68840,6 +69608,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DepartureReadinessView"];
+                };
+            };
+        };
+    };
+    DepartureDecisionFleetList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OperationFleetPageOfDepartureDecisionFleetRow"];
                 };
             };
         };

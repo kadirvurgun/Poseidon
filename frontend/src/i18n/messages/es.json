@@ -10018,6 +10018,9 @@
       "areaName": "Área {{area}}"
     },
     "MenuV2_tsx_copy": {
+      "dashboards": "Paneles",
+      "otherDashboards": "Otros paneles",
+      "pageViews": "Vistas de la página",
       "search": "Search pages, former screen names or records",
       "searchRail": "Search",
       "favorites": "Favorites",
@@ -11455,7 +11458,7 @@
       "mfah_Required": "Users without it are taken to set it up at their next sign-in.",
       "mfa_RequiredForAdmins": "Required for administrators",
       "mfah_RequiredForAdmins": "Required for accounts with identity or membership administration permissions, optional for others.",
-      "titlesIntro": "Corporate job titles (e.g. Fleet Manager, DPA) show on profiles. Titles are never deleted; a retired title stays on its holders but cannot be chosen again. A title grants no permission.",
+      "titlesIntro": "Corporate job titles (e.g. Fleet Manager, DPA) show on profiles. A title that was never used can be deleted; a retired title stays on its holders but cannot be chosen again. A title grants no permission.",
       "titlesEmpty": "No job titles yet.",
       "titleCreate": "New job title",
       "groupsIntro": "A user group gives its members published tenant roles and individual permissions. You can add only permissions you hold; decision/approval permissions never come from a group.",
@@ -11807,7 +11810,9 @@
       "allVessels": "Todos los buques",
       "backToAll": "Volver a la lista de todos los buques",
       "noWritable": "No hay ningún buque para el que pueda abrir un registro.",
-      "retired": "Inactivo"
+      "retired": "Inactivo",
+      "filterVessels": "Filtrar buques y remolcadores",
+      "noVesselMatch": "Ningún buque coincide con el filtro."
     },
     "TugFleet_tsx_copy": {
       "jobs": "Trabajos de remolcador",
@@ -11883,7 +11888,7 @@
     },
     "SetupChecklistWorkspace_tsx_copy": {
       "title": "Configuración inicial",
-      "eyebrow": "Infraestructura",
+      "eyebrow": "Configuración",
       "intro": "El orden recomendado de las definiciones tras la compra. Cada paso cuenta los registros de su inquilino; abra la página de un paso para completarlo. Esta página no modifica ningún registro.",
       "notFound": "Página no encontrada.",
       "loading": "Cargando el estado de configuración…",
@@ -12375,7 +12380,7 @@
     },
     "OfflinePolicySettingsWorkspace_tsx_copy": {
       "title": "Políticas sin conexión",
-      "eyebrow": "Infraestructura",
+      "eyebrow": "Configuración",
       "intro": "Qué módulo puede trabajar sin conexión, la duración de la concesión, la cuota y la referencia de clasificación de campos. La configuración del operador es el límite superior: un ajuste del cliente puede desactivar un módulo, acortar la duración o reducir la cuota, nunca ampliar nada. Un cambio es una propuesta que aprueba otra persona.",
       "notFound": "Página no encontrada.",
       "loading": "Cargando políticas sin conexión…",
@@ -12873,6 +12878,7 @@
     }
   },
   "pairs": {
+    "m_d4e0000000000001": "Viaje y carga",
     "m_65cd629e1c21ba82": "POSEIDON — Operaciones de desarrollo",
     "m_dcf657183d7745b8": "Empresas y flota",
     "m_7c98a73bc97d1a74": "Operaciones de desarrollo",
@@ -16133,7 +16139,7 @@
     "m_a2e0000000000007": "People",
     "m_a2e0000000000008": "Compliance",
     "m_a2e0000000000009": "Reports",
-    "m_a2e000000000000a": "Settings",
+    "m_a2e000000000000a": "Configuración",
     "m_a2e0001000000001": "Voyage",
     "m_a2e0001000000002": "Records",
     "m_a2e0001000000003": "Cargo",
@@ -16237,6 +16243,7 @@
     "m_0ff0900000000001": "Políticas sin conexión",
     "m_4ad0050000000001": "Inventario de infraestructura digital",
     "m_e1a5000000000001": "Aplicabilidad de emisiones",
-    "m_4ad0030000000001": "Ciberresiliencia"
+    "m_4ad0030000000001": "Ciberresiliencia",
+    "m_d3e5000000000001": "Usuario conectado"
   }
 }

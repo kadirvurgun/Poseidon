@@ -64,9 +64,13 @@ function CompanyList({ go }: { go: (href: string) => void }) {
     { key: 'view', kind: 'view', run: picked => go(`${base}/${picked[0].id}`) },
     ...(rows.some(r => r.canEdit) ? [{ key: 'edit', kind: 'edit' as const, disabledReason: (picked: readonly CompanyRow[]) => picked[0]?.canEdit ? null : c.forbidden,
       run: (picked: readonly CompanyRow[]) => go(`${base}/${picked[0].id}/edit`) }] : []),
-    ...(rows.some(r => r.canChangeStatus) ? [{ key: 'retire', kind: 'retire' as const, selection: 'one' as const,
-      disabledReason: (picked: readonly CompanyRow[]) => !picked[0]?.canChangeStatus ? c.forbidden : picked[0].status === 'Active' ? null : c.notActive,
-      run: (picked: readonly CompanyRow[]) => go(`${base}/${picked[0].id}?action=status`) }] : []),
+    ...(rows.some(r => r.canChangeStatus) ? [{ key: 'retire', kind: 'retire' as const, selection: 'one' as const, hidden: (row: CompanyRow) => row.status !== 'Active',
+      disabledReason: (picked: readonly CompanyRow[]) => picked[0]?.canChangeStatus ? null : c.forbidden,
+      run: (picked: readonly CompanyRow[]) => go(`${base}/${picked[0].id}?action=status`) },
+    // Activation needs a reason as well, so it opens the same status form of the record.
+    { key: 'activate', kind: 'activate' as const, hidden: (row: CompanyRow) => row.status === 'Active',
+      disabledReason: (picked: readonly CompanyRow[]) => picked[0]?.canChangeStatus ? null : c.forbidden,
+      run: (picked: readonly CompanyRow[]) => go(`${base}/${picked[0].id}?action=activate`) }] : []),
   ]
   return <>
     <p role="note" data-state="no-delete">{c.noDelete}</p>
@@ -127,7 +131,7 @@ function CompanyRecord({ id, edit, action, session, go, onDirty }: {
 }) {
   const [language] = useAppLanguage(), c = copyOf(language), pt = usePatternText(language)
   const { record, reload } = useRecord(id, companyRow)
-  const [target, setTarget] = useState<CompanyStatus | null>(action === 'status' ? 'Inactive' : null)
+  const [target, setTarget] = useState<CompanyStatus | null>(action === 'status' ? 'Inactive' : action === 'activate' ? 'Active' : null)
   const [reason, setReason] = useState('')
   const [reasonError, setReasonError] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -145,7 +149,7 @@ function CompanyRecord({ id, edit, action, session, go, onDirty }: {
     try {
       await setCompanyStatus(current.id, body, session.csrfToken, command.keyFor(JSON.stringify(body)), new AbortController().signal)
       command.done(); setReason(''); setTarget(null); onDirty(false); setNote(c.statusSaved)
-      if (action === 'status') history.replaceState(null, '', `${base}/${current.id}`)
+      if (action) history.replaceState(null, '', `${base}/${current.id}`)
       reload()
     } catch (error) { setFailure(failureText(c, error instanceof api.ApiError ? error : null)) } finally { setBusy(false) }
   }
@@ -192,7 +196,7 @@ function CompanyRecord({ id, edit, action, session, go, onDirty }: {
       {reasonError && <p id="co-reason-error" role="alert">{c.reasonRequired}</p>}
       <div className="vessel-registry__actions">
         <Button variant={chosen === 'Inactive' ? 'destructive' : 'default'} disabled={busy} onClick={() => void changeStatus(r, chosen)}>{chosen === 'Inactive' ? c.actInactive : c.actActive}</Button>
-        <Button variant="outline" disabled={busy} onClick={() => { setTarget(null); setReason(''); onDirty(false); if (action === 'status') history.replaceState(null, '', `${base}/${r.id}`) }}>{pt('entity.cancel')}</Button>
+        <Button variant="outline" disabled={busy} onClick={() => { setTarget(null); setReason(''); onDirty(false); if (action) history.replaceState(null, '', `${base}/${r.id}`) }}>{pt('entity.cancel')}</Button>
       </div>
     </section>}
   </>

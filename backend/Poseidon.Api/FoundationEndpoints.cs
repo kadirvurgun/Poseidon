@@ -9,8 +9,11 @@ public sealed record SessionDto(bool Authenticated, bool SetupRequired, string? 
     // USER-ADMIN-02 (retired by IDENTITY-LOCAL-01): invitation sessions no longer exist; always false, kept for wire compatibility.
     bool InvitationSession = false)
 {
-    // IDENTITY-LOCAL-01 WP-B: what the SPA needs around the built-in sign-in. Never a secret, a login name or a token.
+    // IDENTITY-LOCAL-01 WP-B: what the SPA needs around the built-in sign-in. Never a secret, a token or another person's login.
     public string? DisplayName { get; init; }
+    // DESIGN-03 (PO 15.12.2026, "kim oturum açmış belli değil"): the signed-in caller's OWN sign-in name, so the top bar names
+    // the person when no display name is saved yet. Only the authenticated owner receives it; never logged or audited as data.
+    public string? AccountName { get; init; }
     public string? Language { get; init; }
     // Password | Oidc | Ldap | Impersonation (server session method).
     public string? SignInMethod { get; init; }
@@ -50,14 +53,17 @@ public static class FoundationEndpoints
             var mode = await tenancy.ReadAsync(http.TraceIdentifier, http.RequestAborted);
             var organizationRequired = mode.Mode == LocalIdentityStorage.MultiTenant && mode.DefaultTenantId == null &&
                 string.IsNullOrWhiteSpace(configuration["Identity:DefaultTenantCode"]) && string.IsNullOrWhiteSpace(configuration["Platform:DefaultTenantCode"]);
-            string? displayName = null, language = null; var mustChange = false; ImpersonationSessionDto? impersonation = null;
+            string? displayName = null, language = null, accountName = null; var mustChange = false; ImpersonationSessionDto? impersonation = null;
             if (actor != null)
             {
                 await using var db = databases.ForTenant(actor.TenantId, http.TraceIdentifier);
                 var profile = await db.AccountProfiles.AsNoTracking().Where(p => p.AccountId == actor.Id).Select(p => new { p.DisplayName, p.Language })
                     .SingleOrDefaultAsync(http.RequestAborted);
                 displayName = profile?.DisplayName; language = profile?.Language;
-                mustChange = await db.LocalCredentials.AsNoTracking().AnyAsync(c => c.AccountId == actor.Id && c.MustChangePassword, http.RequestAborted);
+                var credentials = await db.LocalCredentials.AsNoTracking().Where(c => c.AccountId == actor.Id)
+                    .Select(c => new { c.LoginName, c.MustChangePassword }).Take(2).ToArrayAsync(http.RequestAborted);
+                mustChange = credentials.Any(c => c.MustChangePassword);
+                accountName = credentials.Length == 1 ? credentials[0].LoginName : null;
                 if (actor.ImpersonatorId is { } impersonator)
                 {
                     var id = IdentityHttp.ImpersonationId(http.User);
@@ -70,7 +76,7 @@ public static class FoundationEndpoints
                 actor?.Id.ToString(), actor?.TenantId, actor?.CanRead == true, token, tenantName, actor?.CanRead == true && (actor.TenantWideRead || actor.TenantWideManage),
                 actor?.CanManage == true, actor?.CanSearch == true, false)
             {
-                DisplayName = displayName, Language = language, MustChangePassword = mustChange, Impersonation = impersonation,
+                DisplayName = displayName, AccountName = accountName, Language = language, MustChangePassword = mustChange, Impersonation = impersonation,
                 SignInMethod = actor == null ? null : http.User.FindFirst(LocalIdentityClaims.Method)?.Value,
                 TenancyMode = mode.Mode, OrganizationRequired = organizationRequired
             });

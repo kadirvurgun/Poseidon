@@ -10018,6 +10018,9 @@
       "areaName": "Bereich {{area}}"
     },
     "MenuV2_tsx_copy": {
+      "dashboards": "Dashboards",
+      "otherDashboards": "Weitere Dashboards",
+      "pageViews": "Seitenansichten",
       "search": "Search pages, former screen names or records",
       "searchRail": "Search",
       "favorites": "Favorites",
@@ -11455,7 +11458,7 @@
       "mfah_Required": "Users without it are taken to set it up at their next sign-in.",
       "mfa_RequiredForAdmins": "Required for administrators",
       "mfah_RequiredForAdmins": "Required for accounts with identity or membership administration permissions, optional for others.",
-      "titlesIntro": "Corporate job titles (e.g. Fleet Manager, DPA) show on profiles. Titles are never deleted; a retired title stays on its holders but cannot be chosen again. A title grants no permission.",
+      "titlesIntro": "Corporate job titles (e.g. Fleet Manager, DPA) show on profiles. A title that was never used can be deleted; a retired title stays on its holders but cannot be chosen again. A title grants no permission.",
       "titlesEmpty": "No job titles yet.",
       "titleCreate": "New job title",
       "groupsIntro": "A user group gives its members published tenant roles and individual permissions. You can add only permissions you hold; decision/approval permissions never come from a group.",
@@ -11807,7 +11810,9 @@
       "allVessels": "Alle Schiffe",
       "backToAll": "Zurück zur Liste aller Schiffe",
       "noWritable": "Es gibt kein Schiff, für das Sie einen Datensatz anlegen können.",
-      "retired": "Inaktiv"
+      "retired": "Inaktiv",
+      "filterVessels": "Schiffe und Schlepper filtern",
+      "noVesselMatch": "Kein Schiff entspricht dem Filter."
     },
     "TugFleet_tsx_copy": {
       "jobs": "Schlepperaufträge",
@@ -11883,7 +11888,7 @@
     },
     "SetupChecklistWorkspace_tsx_copy": {
       "title": "Ersteinrichtung",
-      "eyebrow": "Infrastruktur",
+      "eyebrow": "Einstellungen",
       "intro": "Die empfohlene Reihenfolge der Definitionen nach dem Kauf. Jeder Schritt zählt die Datensätze Ihres Mandanten; öffnen Sie die Seite eines Schritts, um ihn abzuschließen. Diese Seite ändert keinen Datensatz.",
       "notFound": "Seite nicht gefunden.",
       "loading": "Einrichtungsstatus wird geladen…",
@@ -12375,7 +12380,7 @@
     },
     "OfflinePolicySettingsWorkspace_tsx_copy": {
       "title": "Offline-Richtlinien",
-      "eyebrow": "Infrastruktur",
+      "eyebrow": "Einstellungen",
       "intro": "Welches Modul offline arbeiten darf, die Leasedauer, das Kontingent und die Referenz der Feldklassifizierung. Die Betreiberkonfiguration ist die Obergrenze: eine Kundeneinstellung kann ein Modul abschalten, die Dauer verkürzen oder das Kontingent senken, aber nichts erweitern. Eine Änderung ist ein Vorschlag, den eine andere Person genehmigt.",
       "notFound": "Seite nicht gefunden.",
       "loading": "Offline-Richtlinien werden geladen…",
@@ -12873,6 +12878,7 @@
     }
   },
   "pairs": {
+    "m_d4e0000000000001": "Reise und Ladung",
     "m_65cd629e1c21ba82": "POSEIDON · Entwicklungsbetrieb",
     "m_dcf657183d7745b8": "Unternehmen und Flotte",
     "m_7c98a73bc97d1a74": "Entwicklungsbetrieb",
@@ -16133,7 +16139,7 @@
     "m_a2e0000000000007": "People",
     "m_a2e0000000000008": "Compliance",
     "m_a2e0000000000009": "Reports",
-    "m_a2e000000000000a": "Settings",
+    "m_a2e000000000000a": "Einstellungen",
     "m_a2e0001000000001": "Voyage",
     "m_a2e0001000000002": "Records",
     "m_a2e0001000000003": "Cargo",
@@ -16237,6 +16243,7 @@
     "m_0ff0900000000001": "Offline-Richtlinien",
     "m_4ad0050000000001": "Inventar der digitalen Infrastruktur",
     "m_e1a5000000000001": "Emissionsanwendbarkeit",
-    "m_4ad0030000000001": "Cyber-Resilienz"
+    "m_4ad0030000000001": "Cyber-Resilienz",
+    "m_d3e5000000000001": "Angemeldeter Benutzer"
   }
 }

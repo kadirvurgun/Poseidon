@@ -1,3 +1,4 @@
+import { chooseLanguage } from './choose-language.ts';
 import { expect, type Page } from '@playwright/test';
 // Real signed-provider session + actual PostgreSQL/API. Run only through the existing private safe runner.
 // QA must explicitly provision audit.read on its disposable writer membership at the combined gate.
@@ -24,7 +25,7 @@ async function auditHistory(page: Page) {
     }) => x.afterRevision === current.revision);
     expect(!!record && record.afterVersion === current.version).toBe(true);
     await page.goto(`/app/audit/${record.id}?${query}`);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await expect(page.getByRole('heading', { name: 'Record details', exact: true })).toBeVisible();
     await expect(page.getByLabel('Vessel ID', { exact: true })).toHaveValue(id);
     const link = page.getByRole('link', { name: 'Open exact immutable revision', exact: true });
@@ -36,7 +37,7 @@ async function auditHistory(page: Page) {
     await page.goBack();
     await expect(page.getByRole('heading', { name: 'Record details', exact: true })).toBeVisible();
     await page.reload();
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await expect(page.getByRole('heading', { name: 'Record details', exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     // Actual network outage, no fabricated runtime data or authentication response.
@@ -57,7 +58,7 @@ async function deniedAudit(page: Page) {
         key: string;
     }) => x.key === 'audit')).toBe(false);
     await page.goto('/app/audit');
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await expect(page.getByRole('alert').filter({ hasText: 'Audit permission is required.' })).toBeVisible();
     await expect(page.getByRole('table')).toHaveCount(0);
 }

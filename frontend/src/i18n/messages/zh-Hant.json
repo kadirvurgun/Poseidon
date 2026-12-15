@@ -10018,6 +10018,9 @@
       "areaName": "{{area}}區域"
     },
     "MenuV2_tsx_copy": {
+      "dashboards": "儀表板",
+      "otherDashboards": "其他儀表板",
+      "pageViews": "頁面檢視",
       "search": "Search pages, former screen names or records",
       "searchRail": "Search",
       "favorites": "Favorites",
@@ -11455,7 +11458,7 @@
       "mfah_Required": "Users without it are taken to set it up at their next sign-in.",
       "mfa_RequiredForAdmins": "Required for administrators",
       "mfah_RequiredForAdmins": "Required for accounts with identity or membership administration permissions, optional for others.",
-      "titlesIntro": "Corporate job titles (e.g. Fleet Manager, DPA) show on profiles. Titles are never deleted; a retired title stays on its holders but cannot be chosen again. A title grants no permission.",
+      "titlesIntro": "Corporate job titles (e.g. Fleet Manager, DPA) show on profiles. A title that was never used can be deleted; a retired title stays on its holders but cannot be chosen again. A title grants no permission.",
       "titlesEmpty": "No job titles yet.",
       "titleCreate": "New job title",
       "groupsIntro": "A user group gives its members published tenant roles and individual permissions. You can add only permissions you hold; decision/approval permissions never come from a group.",
@@ -11807,7 +11810,9 @@
       "allVessels": "全部船舶",
       "backToAll": "返回全部船舶清單",
       "noWritable": "沒有您可以建立記錄的船舶。",
-      "retired": "停用"
+      "retired": "停用",
+      "filterVessels": "篩選船舶與拖船",
+      "noVesselMatch": "沒有符合篩選條件的船舶。"
     },
     "TugFleet_tsx_copy": {
       "jobs": "拖船作業",
@@ -11883,7 +11888,7 @@
     },
     "SetupChecklistWorkspace_tsx_copy": {
       "title": "初始設定",
-      "eyebrow": "基礎設施",
+      "eyebrow": "設定",
       "intro": "購買後建議的定義順序。每一步統計您租戶中的記錄；開啟該步驟的頁面即可完成。此頁面不修改任何記錄。",
       "notFound": "找不到頁面。",
       "loading": "正在載入設定狀態…",
@@ -12375,7 +12380,7 @@
     },
     "OfflinePolicySettingsWorkspace_tsx_copy": {
       "title": "離線政策",
-      "eyebrow": "基礎設施",
+      "eyebrow": "設定",
       "intro": "哪個模組可以離線運作、租約時長、配額以及欄位分類參考。營運方設定是上限：客戶設定可以關閉模組、縮短時長或降低配額，但不能放寬任何內容。變更是一項提案，需由另一人核准。",
       "notFound": "找不到頁面。",
       "loading": "正在載入離線政策…",
@@ -12873,6 +12878,7 @@
     }
   },
   "pairs": {
+    "m_d4e0000000000001": "航次與貨物",
     "m_65cd629e1c21ba82": "POSEIDON · 開發作業",
     "m_dcf657183d7745b8": "公司與船隊",
     "m_7c98a73bc97d1a74": "開發作業",
@@ -16133,7 +16139,7 @@
     "m_a2e0000000000007": "People",
     "m_a2e0000000000008": "Compliance",
     "m_a2e0000000000009": "Reports",
-    "m_a2e000000000000a": "Settings",
+    "m_a2e000000000000a": "設定",
     "m_a2e0001000000001": "Voyage",
     "m_a2e0001000000002": "Records",
     "m_a2e0001000000003": "Cargo",
@@ -16237,6 +16243,7 @@
     "m_0ff0900000000001": "離線政策",
     "m_4ad0050000000001": "數位基礎設施清冊",
     "m_e1a5000000000001": "排放適用性",
-    "m_4ad0030000000001": "網路韌性"
+    "m_4ad0030000000001": "網路韌性",
+    "m_d3e5000000000001": "已登入使用者"
   }
 }

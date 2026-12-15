@@ -73,7 +73,7 @@ it('opens New on the only tug the server allows to write, and asks when several 
   await screen.findByText('TUG-0001')
   await userEvent.click(screen.getByRole('button', { name: /new/i }))
   const dialog = screen.getByRole('dialog')
-  await userEvent.click(within(dialog).getByRole('button', { name: 'FICT-TUG-B · FICTIONAL TUG B' }))
+  await userEvent.click(within(dialog).getByRole('option', { name: 'FICT-TUG-B · FICTIONAL TUG B' }))
   expect(onNew).toHaveBeenCalledWith(tugB)
 })
 

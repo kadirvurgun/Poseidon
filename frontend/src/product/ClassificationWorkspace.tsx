@@ -1,10 +1,10 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
-import { EntityGrid, usePatternText, useGridQueryState, type GridColumn, type GridCommand } from '../components/patterns'
+import { DeleteRecord, EntityGrid, usePatternText, useGridQueryState, type GridColumn, type GridCommand } from '../components/patterns'
 import { Button } from '../components/ui/button'
 import { useAppLanguage } from '../i18n'
 import { localizedCopy } from '../i18n/messages'
 import * as api from './api'
-import { EntityBackLink, EntityWorkspace, failureKind, useCommandKey, useRecord, useServerList } from './EntityWorkspace'
+import { EntityBackLink, EntityWorkspace, failureKind, leaveNotice, useCommandKey, useListNotice, useRecord, useServerList } from './EntityWorkspace'
 import { EnterprisePageHeader } from './EnterprisePatterns'
 import {
   classificationBody, classificationRow, deleteClassification, listClassification, saveClassification, setClassificationStatus,
@@ -54,7 +54,7 @@ function ClassificationList({ resource, session, go }: { resource: Classificatio
   const [query, setQuery] = useGridQueryState({ initial: { sort: 'code' } })
   const load = useCallback((q: typeof query, signal: AbortSignal) => listClassification(resource, q, signal), [resource])
   const list = useServerList(query, load)
-  const [notice, setNotice] = useState<{ tone: 'status' | 'alert'; text: string } | null>(null)
+  const [notice, setNotice] = useListNotice()
   const command = useCommandKey()
   const columns = useMemo<GridColumn<ClassificationRow>[]>(() => [
     { key: 'code', header: c.colCode, value: r => r.code, sortable: true, cell: r => <a href={`${base}/${r.id}`} onClick={e => { e.preventDefault(); go(`${base}/${r.id}`) }}>{r.code}</a> },
@@ -67,6 +67,19 @@ function ClassificationList({ resource, session, go }: { resource: Classificatio
       cell: r => <span data-slot="badge" data-tone={r.status === 'Active' ? 'success' : 'neutral'}>{r.status === 'Active' ? c.statusActive : c.statusRetired}</span>,
       filter: { kind: 'select', options: [{ value: 'Active', label: c.statusActive }, { value: 'Retired', label: c.statusRetired }] } },
   ], [c, base, go, resource])
+  const activate = async (row: ClassificationRow) => {
+    if (!session) return
+    const body = { status: 'Active' as const, reason: null, expectedVersion: row.version }
+    setNotice(null)
+    try {
+      await setClassificationStatus(resource, row.id, body, session.csrfToken, command.keyFor(row.id + JSON.stringify(body)), new AbortController().signal)
+      command.done(); setNotice({ tone: 'status', text: c.statusSaved }); list.retry()
+    } catch (error) {
+      const failure = error instanceof api.ApiError ? error : null
+      setNotice({ tone: 'alert', text: failureText(c, failure) })
+      if (failure?.status === 409) list.retry()
+    }
+  }
   const remove = async (row: ClassificationRow) => {
     if (!session) return
     const payload = `${row.id}:${row.version}`
@@ -74,7 +87,11 @@ function ClassificationList({ resource, session, go }: { resource: Classificatio
     try {
       await deleteClassification(resource, row.id, row.version, session.csrfToken, command.keyFor(payload), new AbortController().signal)
       command.done(); setNotice({ tone: 'status', text: c.deleted.replace('{{code}}', row.code) }); list.retry()
-    } catch (error) { setNotice({ tone: 'alert', text: failureText(c, error instanceof api.ApiError ? error : null) }) }
+    } catch (error) {
+      const failure = error instanceof api.ApiError ? error : null
+      setNotice({ tone: 'alert', text: failureText(c, failure) })
+      if (failure?.status === 409) list.retry()
+    }
   }
   // New needs the directory create right; the row commands follow each row's canManage / canDelete (server re-checks all).
   const canCreate = session?.canCreate ?? false
@@ -85,10 +102,13 @@ function ClassificationList({ resource, session, go }: { resource: Classificatio
       { key: 'edit', kind: 'edit' as const, disabledReason: (rows: readonly ClassificationRow[]) => rows[0]?.canManage ? null : c.forbidden, run: (rows: readonly ClassificationRow[]) => go(`${base}/${rows[0].id}/edit`) },
       { key: 'delete', kind: 'delete' as const, selection: 'one' as const,
         disabledReason: (rows: readonly ClassificationRow[]) => !rows[0]?.canManage ? c.forbidden : rows[0].canDelete ? null : c.inUse,
-        confirm: (rows: readonly ClassificationRow[]) => c.deleteConfirm.replace('{{code}}', rows[0]?.code ?? ''), run: (rows: readonly ClassificationRow[]) => remove(rows[0]) },
-      { key: 'retire', kind: 'retire' as const, selection: 'one' as const,
-        disabledReason: (rows: readonly ClassificationRow[]) => !rows[0]?.canManage ? c.forbidden : rows[0].status === 'Retired' ? c.statusRetired : null,
+        confirm: (rows: readonly ClassificationRow[]) => c.deleteConfirm.replace('{{code}}', rows[0] ? `${rows[0].code} · ${rows[0].name}` : ''), run: (rows: readonly ClassificationRow[]) => remove(rows[0]) },
+      { key: 'retire', kind: 'retire' as const, selection: 'one' as const, hidden: (row: ClassificationRow) => row.status === 'Retired',
+        disabledReason: (rows: readonly ClassificationRow[]) => rows[0]?.canManage ? null : c.forbidden,
         run: (rows: readonly ClassificationRow[]) => go(`${base}/${rows[0].id}?action=retire`) },
+      { key: 'activate', kind: 'activate' as const, hidden: (row: ClassificationRow) => row.status === 'Active',
+        disabledReason: (rows: readonly ClassificationRow[]) => rows[0]?.canManage ? null : c.forbidden,
+        confirm: (rows: readonly ClassificationRow[]) => c.reactivateConfirm.replace('{{name}}', rows[0]?.name ?? ''), run: (rows: readonly ClassificationRow[]) => activate(rows[0]) },
     ] : []),
   ]
   return <>
@@ -185,6 +205,19 @@ function ClassificationRecord({ resource, id, edit, action, session, go, onDirty
     } catch (error) { setFailure(failureText(c, error instanceof api.ApiError ? error : null)) } finally { setBusy(false) }
   }
 
+  const remove = async (current: ClassificationRow) => {
+    if (!session) return
+    setBusy(true); setFailure(null); setNote(null)
+    try {
+      await deleteClassification(resource, current.id, current.version, session.csrfToken, command.keyFor(`delete:${current.id}:${current.version}`), new AbortController().signal)
+      command.done(); onDirty(false); leaveNotice({ tone: 'status', text: c.deleted.replace('{{code}}', current.code) }); go(base)
+    } catch (error) {
+      const failed = error instanceof api.ApiError ? error : null
+      setFailure(failureText(c, failed)); setBusy(false)
+      if (failed?.status === 409) reload()
+    }
+  }
+
   if (record.state === 'loading') return <>{back}<p role="status">…</p></>
   if (record.state === 'error') return <>{back}<div role="alert"><p>{failureText(c, record.error)}</p>
     <Button variant="outline" size="sm" onClick={reload}>{pt('entity.retry')}</Button></div></>
@@ -203,6 +236,7 @@ function ClassificationRecord({ resource, id, edit, action, session, go, onDirty
         <Button variant="outline" onClick={() => go(`${base}/${r.id}/edit`)}>{pt('entity.command.edit')}</Button>
         {r.status === 'Active' && <Button variant="outline" onClick={() => go(`${base}/${r.id}?action=retire`)}>{pt('entity.command.retire')}</Button>}
         {r.status === 'Retired' && <Button variant="outline" disabled={busy} onClick={() => setConfirmReactivate(true)}>{c.reactivate}</Button>}
+        <DeleteRecord confirm={c.deleteConfirm.replace('{{code}}', `${r.code} · ${r.name}`)} blocked={r.canDelete ? null : c.inUse} busy={busy} onDelete={() => void remove(r)} language={language}/>
       </> : undefined}/>
     {back}
     {note && <p role="status">{note}</p>}
@@ -222,8 +256,9 @@ function ClassificationRecord({ resource, id, edit, action, session, go, onDirty
         <div><dt>{c.colVessels}</dt><dd>{r.vesselCount}</dd></div>
         {r.status === 'Retired' && r.statusReason && <div><dt>{c.retireReason}</dt><dd>{r.statusReason}</dd></div>}
       </dl>
-      <p><a href={`/app/vessel-registry?f.${resource === 'fleet-groups' ? 'fleetGroup' : 'vesselType'}=${r.id}`}
+      <p className="entity-workspace__link"><a href={`/app/vessel-registry?f.${resource === 'fleet-groups' ? 'fleetGroup' : 'vesselType'}=${r.id}`}
         onClick={e => { e.preventDefault(); go(`/app/vessel-registry?f.${resource === 'fleet-groups' ? 'fleetGroup' : 'vesselType'}=${r.id}`) }}>{c.showVessels}</a></p>
+      {r.canManage && !r.canDelete && <p className="vessel-registry__hint">{c.inUse}</p>}
     </section>
     {r.canManage && r.status === 'Active' && action === 'retire' && <section className="vessel-registry__section" aria-labelledby="cr-retire">
       <h2 id="cr-retire">{c.retireTitle}</h2>

@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { changeAppLanguage, locales } from '../../i18n'
 import { hasPresentationText } from '../../i18n/presentation'
 import { EntityGrid, applyGridQuery, defaultGridQuery, gridCsv, readGridQuery, writeGridQuery, useGridQueryState, type GridColumn, type GridCommand, type GridQuery } from './EntityGrid'
@@ -261,5 +261,41 @@ describe('EntityGrid', () => {
       'cancel', 'retry', 'search', 'searchPlaceholder', 'columnFilters', 'clearFilters', 'loading', 'range', 'pageSize', 'paging', 'first', 'previous', 'next', 'last',
       'pageOf', 'selectAll', 'select', 'filterColumn', 'all', 'noMatch', 'empty', 'selectRow', 'rowHint', 'columns', 'rowActions', 'rowActionsHeader']
     for (const locale of locales) for (const key of keys) expect(hasPresentationText('pattern.entity.' + key, locale), `${locale} ${key}`).toBe(true)
+  })
+})
+
+describe('commands of a row', () => {
+  it('keeps one order whatever the screen passes and leaves out a command that the row hides', async () => {
+    const user = userEvent.setup(), command = (kind: GridCommand<Ship>['kind'], hidden?: (s: Ship) => boolean): GridCommand<Ship> => ({ key: kind, kind, run: vi.fn(), hidden })
+    render(<EntityGrid id="o" label="Gemiler" columns={columns} rows={ships} rowKey={s => s.id} rowLabel={s => s.name}
+      commands={[command('delete'), command('activate', s => s.kind === 'Ship'), command('retire', s => s.kind === 'Tug'), command('edit'), command('view')]}/>)
+    for (const [name, expected] of [['Poseidon Ege', ['view', 'edit', 'retire', 'delete']], ['Boğaz', ['view', 'edit', 'activate', 'delete']]] as const) {
+      const row = within(screen.getByRole('row', { name }))
+      await user.click(row.getByRole('button', { name: /işlem/i }))
+      expect(row.getAllByRole('listitem').map(i => i.querySelector('button')!.dataset.command)).toEqual(expected)
+      await user.keyboard('{Escape}')
+    }
+  })
+})
+
+// DEF-GRID-20261215 (PO: the design must be responsive): at phone width a row is one labelled block and still a table row.
+describe('phone layout', () => {
+  beforeEach(() => { vi.stubGlobal('matchMedia', (media: string) => ({ media, matches: media.includes('640px'), addEventListener: vi.fn(), removeEventListener: vi.fn() })) })
+  afterEach(() => { vi.unstubAllGlobals() })
+  it('labels every value, keeps the table roles, sorts with a list and opens a row with one tap', async () => {
+    const user = userEvent.setup(), open = vi.fn()
+    const { container } = render(<EntityGrid id="p" label="Gemiler" columns={columns} rows={ships} rowKey={s => s.id} rowLabel={s => s.name} onOpen={open}/>)
+    expect(container.querySelector('[data-slot="entity-grid"]')).toHaveAttribute('data-stacked', 'true')
+    expect(screen.getAllByRole('columnheader', { name: 'GT' })).toHaveLength(1)
+    const row = screen.getByRole('row', { name: 'Boğaz' })
+    expect(within(row).getAllByRole('cell').slice(1).map(c => c.getAttribute('data-label'))).toEqual(['Ad', 'Tür', 'GT'])
+    // No invisible sort buttons in the hidden header: the toolbar has the sort list instead.
+    expect(screen.queryByRole('button', { name: 'GT' })).toBeNull()
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Sırala' }), 'asc:gt')
+    expect(names()).toEqual(['Boğaz', 'Römorkör Kartal', 'Poseidon Ege', 'Çanakkale Yıldızı'])
+    await user.click(within(row).getByText('300'))
+    expect(open).toHaveBeenCalledTimes(1)
+    await user.click(within(row).getByRole('checkbox'))
+    expect(open).toHaveBeenCalledTimes(1)
   })
 })

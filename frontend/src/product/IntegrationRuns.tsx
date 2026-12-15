@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Button } from '../components/ui/button'
 import { EnterpriseActions } from './EnterprisePatterns'
 import { roster, type CrewPage } from './crew-api'
@@ -10,6 +10,7 @@ import { RiskReason, reasonValid } from './RiskWorkspaceParts'
 import { utc } from './safety-screens-view'
 import { name, word } from './technical-screens-view'
 import { SystemValue } from '../components/CodeLabel'
+import { DefinitionGrid, DefinitionPanel, patternText } from '../components/patterns'
 
 // 63.02 §9-14 and §18. One approved connector in use for one vessel, and the runs of all connections. Received rows change no record here: the
 // person who accepts them gets an import and completes it on the page of imports.
@@ -67,19 +68,21 @@ function Use({ record: a, x, busy, send, go }: Props & { record: Activation }) {
       {a.canResume && <Button variant="outline" disabled={!ready} onClick={() => change('RESUME')}>{i.resume}</Button>}{a.canEnd && <Button variant="outline" disabled={!ready} onClick={() => change('END')}>{i.endUse}</Button>}</EnterpriseActions></div>}</li>
 }
 
-export function RunList({ page, current, x, go, setOffset }: Pick<Props, 'x' | 'go'> & { page: RunPage; current: string | null; setOffset: (offset: number) => void }) {
+export function RunList({ page, current, x, go, setOffset, panel }: Pick<Props, 'x' | 'go'> & { page: RunPage; current: string | null; setOffset: (offset: number) => void; panel?: ReactNode }) {
   const { i } = x
-  return <section className="risk-panel" aria-label={i.runs}><h2>{i.runs}</h2>{!page.items.length ? <p role="status">{x.r.empty}</p> : <ul className="risk-list">{page.items.map(r => <li key={r.id} data-state={r.state} aria-current={r.id === current ? 'true' : undefined}>
-      <Button variant="link" onClick={() => go(runHref(r.id))}>{name(r.connectorCode, r.connectorName)}</Button> · {word(i, 'rs_', r.state)}<br/>
-      <small>{r.vessel.code} · {schemaName(r.category, x)} · {word(i, 'dir_', r.direction)} · {word(i, 'tr_', r.trigger)} · {utc(r.createdAt)}{r.dryRun && <> · {i.checkOnly}</>}{r.errorCode && <> · {runErrorText(r.errorCode, i)}</>}</small></li>)}</ul>}
-    <Pager page={page} x={x} setOffset={setOffset}/></section>
+  // DEF-GRID-20261215: the runs are evidence of what was exchanged, so the grid only offers "View".
+  return <DefinitionGrid id="integration-runs" label={i.runs} language={x.language} rows={page.items} rowKey={r => r.id} rowTitle={r => name(r.connectorCode, r.connectorName)} titleHeader={i.connector} selected={current} onSelect={key => go(runHref(key))}
+    empty={page.items.length ? undefined : x.r.empty} exportName={null} panel={panel} toolbar={<Pager page={page} x={x} setOffset={setOffset}/>}
+    columns={[{ key: 'state', header: patternText('status', undefined, x.language), cell: r => <><span data-state={r.state}>{word(i, 'rs_', r.state)}</span>{r.dryRun && <> · {i.checkOnly}</>}{r.errorCode && <> · {runErrorText(r.errorCode, i)}</>}</> },
+      { key: 'vessel', header: i.ts_vessel, cell: r => r.vessel.code }, { key: 'domain', header: i.domains, cell: r => `${schemaName(r.category, x)} · ${word(i, 'dir_', r.direction)}` },
+      { key: 'trigger', header: i.trigger, cell: r => word(i, 'tr_', r.trigger) }, { key: 'at', header: i.lastAttempt, value: r => r.createdAt, cell: r => utc(r.createdAt) }]}/>
 }
 
 export function RunDetail({ record: d, x, busy, send, go, reload }: Props & { record: Run; reload: () => void }) {
   const { i, r: t } = x, { run: r, content } = d, [reason, setReason] = useState(''), [again] = useState(() => crypto.randomUUID()), [assignmentId, setAssignment] = useState<string | null>(null), ready = !busy && reasonValid(reason), path = `${exchangePath}/${r.id}`
   const outbound = r.direction === 'OUTBOUND', holder = d.canAccept && !outbound && r.category === 'certificate', open = openStates.some(s => s === r.state), findings = d.results.filter(v => v.outcome !== 'MAPPED'), base = { expectedVersion: d.version, reason: reason.trim() }
   const review = (decision: 'ACCEPT' | 'REJECT') => send(`${path}/review`, { ...base, decision, assignmentId: decision === 'ACCEPT' ? assignmentId : null }, runHref(r.id))
-  return <section className="risk-panel risk-detail" aria-labelledby="exchange-run"><h2 id="exchange-run">{name(r.connectorCode, r.connectorName)}</h2><p data-state={r.state}><strong>{word(i, 'rs_', r.state)}</strong>{r.errorCode && <> · <span data-error={r.errorCode}>{runErrorText(r.errorCode, i)}</span></>}</p>
+  return <DefinitionPanel title={name(r.connectorCode, r.connectorName)} eyebrow={i.runs} onClose={() => go(runsHref)} language={x.language} testId="integration-run"><p data-state={r.state}><strong>{word(i, 'rs_', r.state)}</strong>{r.errorCode && <> · <span data-error={r.errorCode}>{runErrorText(r.errorCode, i)}</span></>}</p>
     <dl className="risk-facts"><dt>{i.ts_vessel}</dt><dd>{name(r.vessel.code, r.vessel.name)}</dd><dt>{i.domains}</dt><dd>{schemaName(r.category, x)} · {word(i, 'dir_', r.direction)}{r.dryRun && <> · {i.checkOnly}</>}</dd>
       <dt>{i.connector}</dt><dd><Button variant="link" onClick={() => go(connectorHref(r.connectorId))}>{r.connectorCode}</Button> · {i.versionNo} {d.connectorVersionNo} · {protocolName(d.protocol, x)}</dd>{d.mappingCode && <><dt>{i.entries}</dt><dd>{d.mappingCode} · {i.versionNo} {d.mappingVersionNo}</dd></>}
       <dt>{i.trigger}</dt><dd>{word(i, 'tr_', r.trigger)} · {d.startedBy ? personName(d.startedBy, d.people, x) : i.system} · {utc(r.createdAt)}</dd><dt>{i.rowsUsable}</dt><dd>{r.mappedRows} / {r.totalRows}</dd>
@@ -99,7 +102,7 @@ export function RunDetail({ record: d, x, busy, send, go, reload }: Props & { re
       {d.canAccept && <Button disabled={!ready || holder && assignmentId === null} onClick={() => review('ACCEPT')}>{i.accept}</Button>}{d.canReject && <Button variant="outline" disabled={!ready} onClick={() => review('REJECT')}>{t.reject}</Button>}
       {d.canReplay && <Button variant="outline" disabled={!ready} onClick={() => send(`${path}/replay`, { ...base, id: again }, runHref(again))}>{i.replay}</Button>}{d.canCancel && <Button variant="outline" disabled={!ready} onClick={() => send(`${path}/cancel`, base, runHref(r.id))}>{i.endRun}</Button>}</EnterpriseActions></div>}
     <details><summary>{t.revisions}</summary><ul>{d.history.map(e => <li key={e.revision}>{e.revision} · {word(i, 'rs_', e.state)} · {e.actorId ? personName(e.actorId, d.people, x) : i.system} · {utc(e.at)}{e.code && <> · {runErrorText(e.code, i)}</>}{e.reason && <> · {e.reason}</>}</li>)}</ul></details>
-  </section>
+  </DefinitionPanel>
 }
 function pretty(document: string) { try { return JSON.stringify(JSON.parse(document), null, 2) } catch { return document } }
 

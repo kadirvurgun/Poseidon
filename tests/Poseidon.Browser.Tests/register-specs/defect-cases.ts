@@ -1,3 +1,4 @@
+import { chooseLanguage } from './choose-language.ts';
 import { expect, type Page } from '@playwright/test';
 import { defectSignedId, requireDefectContext, requireDefectFixture } from './defect-fixture.ts';
 // Genuine disposable-host source only: real signed principal, current asset and
@@ -16,7 +17,7 @@ async function exactDefectReceipt(page: Page) {
     const original = await initial.json();
     expect(original.stage === 'DECLARATION' && original.qualification === 'REVIEW_REQUIRED' && original.currentRevision === false && original.canEdit === false && original.temporal.temporaryMeasureState === 'DEADLINE_UNKNOWN' && original.temporal.closureAvailable === false).toBe(true);
     await page.goto('/app/defects/' + fixture.vesselId + '?id=' + id);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     const form = page.getByRole('form', { name: 'Defect declaration form', exact: true });
     await expect(form).toBeVisible();
     for (const name of ['Close defect', 'Verify defect', 'Assess effectiveness', 'Return to service'])
@@ -60,7 +61,7 @@ async function exactDefectReceipt(page: Page) {
 async function confirmedDefectReadbackRecovery(page: Page) {
     const fixture = requireDefectFixture(), { asset } = await requireDefectContext(page, fixture), root = '/api/v1/defects';
     await page.goto('/app/defects/' + fixture.vesselId + '?assetId=' + fixture.assetId + '&assetRevision=' + fixture.assetRevision);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     const form = page.getByRole('form', { name: 'Defect declaration form', exact: true });
     await expect(form).toBeVisible();
     await expect(form.getByLabel('Declared criticality value state', { exact: true })).toHaveValue('Missing');
@@ -88,7 +89,7 @@ async function confirmedDefectReadbackRecovery(page: Page) {
     await expect(page).toHaveURL(new RegExp('/app/defects/' + fixture.vesselId + '\\?id=' + savedId + '$'));
     expect(posts).toBe(1);
     await page.reload();
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await expect(page.getByRole('alert').filter({ hasText: 'Defect records or current access are unavailable.' })).toBeVisible();
     expect(posts).toBe(1);
     failReadback = false;

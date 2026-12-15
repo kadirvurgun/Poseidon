@@ -23,8 +23,8 @@ Makine günlük kaydı, seçili geminin **makine vardiya kayıtlarını** kayıt
 - İş emri veya arıza bağlamak için o kayıtları okuma yetkisi de gerekir.
 
 ## Adım adım
-1. Gemiyi seçin. **Kayıtlı taslaklar** her kaydı tarih ve sürümle, "Taslak · inceleme gerekli" etiketiyle listeler.
-2. **Yeni taslak** düğmesine basın veya listedeki kaydı açarak **Kayıtlı taslağı düzenle** formuna geçin.
+1. Sayfa, görebildiğiniz tüm gemilerin kayıtlarını listeler; tek gemi için listenin üstündeki **Gemi** alanını kullanın. Liste tarihi, sürümü ve inceleme durumunu gösterir. Bir satır kaydı okunur hâlde açar.
+2. **Yeni** ile **Yeni günlük taslak** formunu açın. Kayıtlı bir taslağı değiştirmek için **Düzenle** düğmesini kullanın; **Kayıtlı taslağı düzenle** formu açılır.
 3. **Makine vardiya bağlamı**, **Makine durumu ve saatleri**, **Tüketim ve üretim**, **Ölçümler, alarmlar ve kusurlar** ve **İş ve çevre bağlamı** gruplarını doldurun. Her alan için **Biliniyor**, **Bilinmiyor** veya **Eksik** seçin.
 4. **Taslağı kaydet** düğmesine basın. Her kayıt **Kayıtlı sürüm geçmişi** altına yeni sürüm ekler.
 5. Kayıtlı jurnalde **İş emirleri ve arızalar** bölümünü kullanın: **Kayıt türü** ve **Kayıt** seçip **Bağla** düğmesine basın. Bağlantı tek bir kesin revizyonu sabitler; **Bağlantıyı kaldır** onu kaldırır.

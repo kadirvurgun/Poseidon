@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { UserMenu } from './UserMenu'
+import { UserMenu, signedInName } from './UserMenu'
 import type { Session } from './directory-contract'
 import { openNavigationTestUserMenu } from './workspace-navigation.test-fixture'
 
@@ -31,5 +31,40 @@ describe('UserMenu sign-out', () => {
     await openNavigationTestUserMenu(user)
     await user.click(await screen.findByRole('button', { name: 'Çıkış yap' }))
     expect(submit).toHaveBeenCalledTimes(1)
+  })
+})
+
+// DESIGN-03 (PO 15.12.2026): the top bar names the signed-in PERSON; the tenant ("Synthetic Fleet A") is only a secondary line.
+describe('UserMenu signed-in person', () => {
+  const trigger = () => document.querySelector<HTMLButtonElement>('.user-menu__trigger')!
+  const who = () => screen.getByTestId('user-menu-who')
+
+  it('shows the display name on the trigger and the tenant inside the panel', async () => {
+    render(<UserMenu session={session} language="en" onNavigate={() => {}} />)
+    expect(screen.getByTestId('user-menu-name').textContent).toBe('FICTIONAL Operator')
+    expect(trigger().textContent).not.toContain('FICTIONAL Shipping')
+    await openNavigationTestUserMenu(userEvent.setup())
+    expect(who().textContent).toContain('FICTIONAL Operator')
+    expect(who().querySelector('.user-menu__tenant')!.textContent).toBe('FICTIONAL Shipping')
+  })
+
+  it('falls back to the own sign-in name, never to the tenant name', async () => {
+    const plain = { ...session, displayName: null, accountName: 'fictional.master@example.invalid', avatar: false } as unknown as Session
+    expect(signedInName(plain)).toBe('fictional.master')
+    render(<UserMenu session={plain} language="en" onNavigate={() => {}} />)
+    expect(screen.getByTestId('user-menu-name').textContent).toBe('fictional.master')
+    expect(trigger().textContent).toContain('FM')
+    expect(trigger().textContent).not.toContain('FICTIONAL Shipping')
+    await openNavigationTestUserMenu(userEvent.setup())
+    expect(who().querySelector('.user-menu__account')!.textContent).toBe('fictional.master@example.invalid')
+    expect(who().querySelector('.user-menu__tenant')!.textContent).toBe('FICTIONAL Shipping')
+  })
+
+  it('says "Signed-in user" when the server names nobody', () => {
+    const nameless = { ...session, displayName: null } as unknown as Session
+    expect(signedInName(nameless)).toBeNull()
+    render(<UserMenu session={nameless} language="tr" onNavigate={() => {}} />)
+    expect(screen.getByTestId('user-menu-name').textContent).toBe('Oturum açan kullanıcı')
+    expect(trigger().textContent).not.toContain('FICTIONAL Shipping')
   })
 })

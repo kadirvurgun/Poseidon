@@ -69,7 +69,9 @@ describe('wire contract', () => {
 
 describe('company settings', () => {
   it('creates a calendar for the chosen company and opens it', async () => {
-    const writes = open('?tab=settings', { 'workflows/settings': settings }, () => json(calendarSetting())), user = userEvent.setup(), save = await screen.findByRole('button', { name: 'New setting' }); expect(save).toBeDisabled()
+    const writes = open('?tab=settings', { 'workflows/settings': settings }, () => json(calendarSetting())), user = userEvent.setup()
+    // DEF-GRID-20261215: the form is in the side panel behind "New", not permanently under the list.
+    await user.click(await screen.findByRole('button', { name: 'New' })); const save = within(screen.getByTestId('workflow-setting-new')).getByRole('button', { name: 'New setting' }); expect(save).toBeDisabled()
     await user.selectOptions(screen.getByLabelText('Type of setting'), 'CALENDAR'); await user.click(save); expect(writes()[0]).toMatchObject({ url: 'workflows/settings', method: 'POST', body: { companyId: company.id, kind: 'CALENDAR', subjectType: null } })
   })
   it('sends working hours and holidays and refuses hours that cannot be read', async () => {

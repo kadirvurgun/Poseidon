@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import type { Locale } from '../i18n'
@@ -12,6 +12,8 @@ import { bases, bulkPurposes, cargoApi, cargoCommand, causes, choices, controlKi
 import { Confirm, Missing, planningCopy, RecordState, say, showInstant, type Ctx } from './crew-planning-shared'
 import { Facts, HrForm, HrNotice, HrState, reasonField, useHrCommand, useHrData, wall, type Field } from './hr-shared'
 import { useOnline } from './UatWorkspace'
+import { RecordHead } from './OperationRecordView'
+import type { RecordNav } from './operation-record-route'
 import './hr.css'
 
 // SCREENS-CARGO (62.03; 61.02 §17): the records behind the four cargo screens. Every value is what a person read on a paper or saw on
@@ -45,19 +47,23 @@ const own: Record<string, { section: string; forms: readonly string[] | null; in
   'dangerous-goods-response': { section: 'cargo_response', forms: null, initial: 'UNKNOWN' } }
 export const cargoSection = (screen: string): string | undefined => Object.hasOwn(own, screen) ? own[screen].section : undefined
 
-export function CargoRecordsPanel({ screen, vessel, language, onNavigate }: { screen: string; vessel: string; language: Locale; onNavigate: (href: string) => void }) {
+// UX-OPS-GRID: with nav the panel shows one cargo file or the form of a new one; the list is the grid of the page. Without nav it is the read-only emergency page.
+export function CargoRecordsPanel({ screen, vessel, language, onNavigate, nav }: { screen: string; vessel: string; language: Locale; onNavigate: (href: string) => void; nav?: RecordNav }) {
   const v = useMemo(() => copyOf(language), [language]), offline = useOnline()
   const [open, setOpen] = useState<string | null>(null), [reload, setReload] = useState(0), refresh = useCallback(() => setReload(x => x + 1), [setReload])
   // A step belongs to the account the records were read with; another account on the same browser is refused.
   const head = useHrData(`session:${reload}`, readSession), user = head.data
-  const cmd = useHrCommand(user, offline, refresh), title = (dashboard[language] as Record<string, string>)[`sec_${own[screen].section}`]
+  const at = useRef(nav)
+  useEffect(() => { at.current = nav })
+  // After a save, a new file and a closed form go to the record view; the steps of the view stay on it.
+  const saved = useCallback((id: string) => { refresh(); const n = at.current; if (n?.record === 'new') n.go(n.href(id)); else if (n && n.mode !== 'view') n.go(n.href(n.record)) }, [refresh])
+  const cmd = useHrCommand(user, offline, saved), title = (dashboard[language] as Record<string, string>)[`sec_${own[screen].section}`]
   const ctx: View = { t: v, v, open, setOpen, language, vessel, window: null, reload, refresh, disabled: cmd.busy || offline || user === null || cmd.notice === 'uncertain', run: cmd.run, go: onNavigate }
   return <div className="hr-workspace" data-testid="cargo-records">
     <HrNotice t={v} cmd={cmd} offline={offline} reload={() => { cmd.clear(); refresh() }}/>
     {head.error && <HrState t={v} loading={false} error={head.error} retry={refresh}/>}
-    <section className="technical-panel" aria-label={title} data-own={own[screen].section}><h2>{title}</h2>
-      <p><Button type="button" variant="outline" size="sm" onClick={refresh}>{v.refresh}</Button></p>
-      {screen === 'dangerous-goods-response' ? <Response ctx={ctx}/> : <Files ctx={ctx} screen={screen}/>}</section>
+    <section className="technical-panel" aria-label={title} data-own={own[screen].section}>{nav ? <FileRecord ctx={ctx} screen={screen} nav={nav}/> : <><h2>{title}</h2>
+      <p><Button type="button" variant="outline" size="sm" onClick={refresh}>{v.refresh}</Button></p><Response ctx={ctx}/></>}</section>
   </div>
 }
 
@@ -76,16 +82,16 @@ function Rows({ ctx, items, detail }: { ctx: View; items: CargoCase[]; detail: (
     <Button type="button" variant="link" aria-expanded={open === x.id} onClick={() => setOpen(open === x.id ? null : x.id)}><bdi>{x.content.code} · {x.content.cargoName}</bdi></Button> <RecordState t={v} state={x.state}/>{' '}
     <Badge tone={x.result === 'NOT_READY' ? 'danger' : x.result === 'READY' ? 'info' : 'warning'} data-result={x.result}>{word(v, x.result)}</Badge>{open === x.id && detail(x)}</li>)}</ul>
 }
-function Files({ ctx, screen }: { ctx: View; screen: string }) {
-  const { v, vessel, reload } = ctx, list = useHrData(`${vessel}:${reload}`, signal => cargoApi.list(vessel, signal)), data = list.data
-  if (!data) return <HrState t={v} loading={list.loading} error={list.error} retry={ctx.refresh}/>
-  const shown = own[screen].forms
-  return <>
-    <p className="technical-note">{v.fileNote}</p><RuleLine rule={data.rule} kind="CARGO_RULE_SET" language={ctx.language} go={ctx.go}/>
-    {data.requiredPapers.length > 0 && <p className="technical-note">{ruleCopyOf(ctx.language).requiredPapers}: {data.requiredPapers.map(p => paperName(v, p)).join(', ')}</p>}<Codes v={v} label={v.notConfirmable} codes={data.missingSources}/>{data.truncated && <p className="technical-note">{v.truncated}</p>}
-    <Rows ctx={ctx} items={data.items.filter(x => shown === null || shown.includes(x.content.form))} detail={x => <File key={x.revision} ctx={ctx} item={x} list={data}/>}/>
-    {data.rights.write && <FileForm key={'new' + reload} ctx={ctx} list={data} form={own[screen].initial}/>}
-  </>
+function FileRecord({ ctx, screen, nav }: { ctx: View; screen: string; nav: RecordNav }) {
+  const { v, vessel, reload, language } = ctx, fresh = nav.record === 'new'
+  // The rule set, the rights and the link choices belong to the list read; the file itself, also a closed old one, to the record read.
+  const read = useHrData(`${vessel}:${nav.record}:${reload}`, signal => Promise.all([cargoApi.list(vessel, signal), fresh ? null : cargoApi.case(vessel, nav.record, signal)])), [list, view] = read.data ?? []
+  const back = <RecordHead language={language} nav={nav} title={fresh ? v.newFile : ''}/>
+  if (!list) return <>{back}<HrState t={v} loading={read.loading} error={read.error} retry={ctx.refresh}/></>
+  const rules = <><p className="technical-note">{v.fileNote}</p><RuleLine rule={list.rule} kind="CARGO_RULE_SET" language={language} go={ctx.go}/>
+    {list.requiredPapers.length > 0 && <p className="technical-note">{ruleCopyOf(language).requiredPapers}: {list.requiredPapers.map(p => paperName(v, p)).join(', ')}</p>}<Codes v={v} label={v.notConfirmable} codes={list.missingSources}/></>
+  if (!view) return <>{back}{rules}{list.rights.write ? <FileForm ctx={ctx} list={list} form={own[screen].initial}/> : <p role="alert">{v.forbidden}</p>}</>
+  return <File key={view.case.revision} ctx={ctx} view={view} list={list} nav={nav} rules={rules}/>
 }
 
 // The values of one version. A part the reader may not see says so; it never looks empty.
@@ -110,22 +116,24 @@ function Summary({ ctx, item: x }: { ctx: View; item: CargoCase }) {
     {x.result === 'READY' ? <p role="status" data-state="ready">{v.readyNote}</p> : <Codes v={v} label={`${v.f_result}: ${word(v, x.result)}`} codes={x.reasons}/>}</>
 }
 
-function File({ ctx, item: x, list }: { ctx: View; item: CargoCase; list: CargoList }) {
-  const { v, vessel } = ctx, r = list.rights, detail = useHrData(`${x.id}:${x.revision}:${ctx.reload}`, signal => cargoApi.case(vessel, x.id, signal))
+function File({ ctx, view, list, nav, rules }: { ctx: View; view: CargoView; list: CargoList; nav: RecordNav; rules: ReactNode }) {
+  const { v, vessel } = ctx, x = view.case, r = list.rights, canEdit = r.write && x.state === 'DRAFT' && x.canEdit, canRetract = r.submit && (x.state === 'DRAFT' || x.state === 'SUBMITTED')
   const act = (action: string, why: string | null, cause: string | null = null) =>
     void ctx.run(cargoCommand(vessel, `/${x.id}/${action === 'ACCEPT_RETRACTION' || action === 'REJECT_RETRACTION' ? 'retraction-review' : 'state'}`, { expectedVersion: x.version, action, cause, reason: why }))
-  const step = (action: string) => <HrForm key={action} t={v} id={`${action}-${x.id}`} label={say(v, 'a_' + action)} submit={say(v, 'a_' + action)} disabled={ctx.disabled}
+  const step = (action: string, open?: boolean) => <HrForm key={action} open={open} t={v} id={`${action}-${x.id}`} label={say(v, 'a_' + action)} submit={say(v, 'a_' + action)} disabled={ctx.disabled}
     fields={[...(action === 'REQUEST_RETRACTION' ? [pick(v, 'cause', causes, null)] : []), reason(v)]} onSubmit={s => act(action, s.reason, s.cause ?? null)}/>
   const papers = x.missingFields.filter(f => f.startsWith('DOCUMENT_'))
-  return <div>
+  const head = <RecordHead language={ctx.language} nav={nav} title={<bdi>{x.content.code} · {x.content.cargoName}</bdi>} badges={<><RecordState t={v} state={x.state}/><Badge tone={x.result === 'NOT_READY' ? 'danger' : x.result === 'READY' ? 'info' : 'warning'} data-result={x.result}>{word(v, x.result)}</Badge></>}
+    edit={canEdit && nav.mode !== 'edit' ? () => nav.go(nav.href(x.id, 'edit')) : null} remove={canRetract && nav.mode !== 'remove' ? { label: say(v, 'a_REQUEST_RETRACTION'), run: () => nav.go(nav.href(x.id, 'remove')) } : null}/>
+  if (nav.mode === 'edit' && canEdit) return <>{head}<FileForm ctx={ctx} list={list} item={x} form={x.content.form}/></>
+  return <div data-record={x.id}>{head}{nav.mode === 'remove' && canRetract && step('REQUEST_RETRACTION', true)}{rules}
     <Summary ctx={ctx} item={x}/><Missing t={v} fields={x.missingFields.filter(f => !papers.includes(f))} label={v.stillMissing}/>
     {papers.length > 0 && <div data-state="missing-papers"><p>{v.papersMissing}</p><ul>{papers.map(f => <li key={f} data-field={f}>{paperName(v, f.slice(9))}</li>)}</ul></div>}
     <Values ctx={ctx} details={x.content.details} logistics={x.content.logistics} voyages={list.voyages}/>{x.linksWithheld && <p className="technical-note">{v.linksWithheld}</p>}
-    {r.write && x.state === 'DRAFT' && (x.canEdit ? <FileForm ctx={ctx} list={list} item={x} form={x.content.form}/> : <p className="technical-note" data-state="not-editable">{v.cannotEdit}</p>)}
-    {r.submit && <>{x.state === 'DRAFT' && <Confirm t={v} label={v.a_SUBMIT} disabled={ctx.disabled} strong={false} onConfirm={() => act('SUBMIT', null)}/>}{x.state === 'SUBMITTED' && ['CORRECT', 'CLOSE'].map(step)}{x.state === 'CLOSED' && step('REOPEN')}
-      {(x.state === 'DRAFT' || x.state === 'SUBMITTED') && step('REQUEST_RETRACTION')}</>}
-    {x.state === 'RETRACTION_REQUESTED' && r.verifyRetraction && (x.authoredByYou ? <p className="technical-note">{v.writtenByYou}</p> : ['ACCEPT_RETRACTION', 'REJECT_RETRACTION'].map(step))}
-    {!detail.data ? <HrState t={v} loading={detail.loading} error={detail.error} retry={ctx.refresh}/> : <><Checks ctx={ctx} item={x} view={detail.data} list={list}/><Steps ctx={ctx} view={detail.data} voyages={list.voyages}/></>}
+    {r.write && x.state === 'DRAFT' && !x.canEdit && <p className="technical-note" data-state="not-editable">{v.cannotEdit}</p>}
+    {r.submit && <>{x.state === 'DRAFT' && <Confirm t={v} label={v.a_SUBMIT} disabled={ctx.disabled} strong={false} onConfirm={() => act('SUBMIT', null)}/>}{x.state === 'SUBMITTED' && ['CORRECT', 'CLOSE'].map(a => step(a))}{x.state === 'CLOSED' && step('REOPEN')}</>}
+    {x.state === 'RETRACTION_REQUESTED' && r.verifyRetraction && (x.authoredByYou ? <p className="technical-note">{v.writtenByYou}</p> : ['ACCEPT_RETRACTION', 'REJECT_RETRACTION'].map(a => step(a)))}
+    <Checks ctx={ctx} item={x} view={view} list={list}/><Steps ctx={ctx} view={view} voyages={list.voyages}/>
   </div>
 }
 
@@ -214,7 +222,7 @@ function FileForm({ ctx, list, item, form }: { ctx: View; list: CargoList; item?
     ...(isBulk(p.purpose) ? { lot: orNull(p.lot), method: orNull(p.method), sampledAt: sampled(p), measure: orNull(p.measure), measureUnit: orNull(p.measureUnit) } : { lot: null, method: null, sampledAt: null, measure: null, measureUnit: null }) })
   const [checked, setChecked] = useState(false), blanks = [[amounts, 'unit'], [packages, 'type'], [units, 'identifier'], [papers, 'reference']] as const
   const bulkCell = (name: string, max: number, type?: Cell['type']): Cell => ({ name, max, type, hidden: row => !isBulk(row.purpose) })
-  return <HrForm t={v} id={'cargo-' + key} label={item ? v.edit : v.newFile} submit={v.save} zone="UTC" disabled={ctx.disabled} fields={[{ name: 'code', required: true, max: 40, initial: c?.code, hint: v.codeHint }, { name: 'cargoName', required: true, max: 240, initial: c?.cargoName },
+  return <HrForm open t={v} id={'cargo-' + key} label={item ? v.edit : v.newFile} submit={v.save} zone="UTC" disabled={ctx.disabled} fields={[{ name: 'code', required: true, max: 40, initial: c?.code, hint: v.codeHint }, { name: 'cargoName', required: true, max: 240, initial: c?.cargoName },
       pick(v, 'form', forms, c?.form ?? form), { name: 'declaredBy', required: true, max: 160, initial: c?.declaredBy }, { name: 'declaredAt', kind: 'time', initial: wall(c?.declaredAt ?? null, 'UTC'), iso: c?.declaredAt },
       text('unNumber', 4, d?.unNumber, v.unHint), text('properShippingName', 240, d?.properShippingName), text('classCode', 32, d?.classCode), text('subsidiaryRisks', 340, d?.subsidiaryRisks.join(', '), v.riskHint), pick(v, 'packingGroup', packingGroups, d?.packingGroup),
       pick(v, 'marinePollutant', choices, d?.marinePollutant), text('hazardCategory', 160, d?.hazardCategory), text('pollutionCategory', 160, d?.pollutionCategory), text('bulkSchedule', 160, d?.bulkSchedule), text('grainProfile', 160, d?.grainProfile),

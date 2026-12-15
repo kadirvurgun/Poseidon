@@ -10018,6 +10018,9 @@
       "areaName": "{{area}} alanı"
     },
     "MenuV2_tsx_copy": {
+      "dashboards": "Panolar",
+      "otherDashboards": "Diğer panolar",
+      "pageViews": "Sayfa görünümleri",
       "search": "Sayfa, eski ekran adı veya kayıt ara",
       "searchRail": "Ara",
       "favorites": "Favoriler",
@@ -10113,7 +10116,7 @@
       "itemRules": "Şirket kuralları",
       "itemFields": "Parametrik alanlar",
       "itemImport": "Kontrollü içe aktarma (gemi seçerek)",
-      "cat_definitions": "Tanımlamalar",
+      "cat_definitions": "Tanımlar",
       "cat_definitions_d": "Gemiler ve römorkörler, şirketler, kod listeleri: müşterinin kendi ana verisi.",
       "cat_access": "Kullanıcılar ve erişim",
       "cat_access_d": "Kullanıcılar, rol paketleri, modül yetkileri, gruplar ve oturum güvenliği.",
@@ -11455,7 +11458,7 @@
       "mfah_Required": "Kurmamış kullanıcı ilk girişte kurmaya yönlendirilir.",
       "mfa_RequiredForAdmins": "Yöneticilere zorunlu",
       "mfah_RequiredForAdmins": "Kimlik ve üyelik yönetimi yetkisi olan hesaplar için zorunlu, diğerleri için isteğe bağlı.",
-      "titlesIntro": "Kurumsal ünvanlar (ör. Filo Müdürü, DPA) profillerde görünür. Ünvan silinmez; kullanımdan kaldırılan ünvan taşıyanlarda kalır ama yeniden seçilemez. Ünvan yetki vermez.",
+      "titlesIntro": "Kurumsal ünvanlar (ör. Filo Müdürü, DPA) profillerde görünür. Hiç kullanılmamış ünvan silinebilir; kullanımdan kaldırılan ünvan taşıyanlarda kalır ama yeniden seçilemez. Ünvan yetki vermez.",
       "titlesEmpty": "Henüz ünvan yok.",
       "titleCreate": "Yeni ünvan",
       "groupsIntro": "Kullanıcı grubu, üyelerine yayımlanmış kiracı rollerini ve tek tek yetkileri verir. Yalnız sizde olan yetkileri ekleyebilirsiniz; karar/onay yetkileri gruptan verilmez.",
@@ -11635,7 +11638,7 @@
     },
     "VesselRegistryWorkspace_tsx_copy": {
       "title": "Gemiler ve römorkörler",
-      "eyebrow": "Tanımlamalar",
+      "eyebrow": "Tanımlar",
       "intro": "Şirketinizin gemilerini ve römorkörlerini burada tanımlayın, düzenleyin ve kullanımdan kalkanları pasife alın. IMO numarası, MMSI, çağrı işareti ve tonajı tanımda kaydedin; uygulanabilirlikte kullanılan bilgiler kaynağıyla birlikte mevzuat profilinde tutulur.",
       "listLabel": "Gemi ve römorkör listesi",
       "colCode": "Kod",
@@ -11714,7 +11717,7 @@
       "errTugOnly": "Çekme gücü yalnız römorkörler için kaydedilir."
     },
     "ClassificationWorkspace_tsx_copy": {
-      "eyebrow": "Tanımlamalar",
+      "eyebrow": "Tanımlar",
       "titleGroups": "Filo grupları",
       "titleTypes": "Gemi tipleri",
       "introGroups": "Gemilerinizi yönetim, bölge veya müşteri bazında gruplayın. Grup, listelerde filtre ve raporlarda kırılım olarak kullanılır.",
@@ -11761,7 +11764,7 @@
       "showVessels": "Bu kayda bağlı gemileri göster"
     },
     "CompanyListWorkspace_tsx_copy": {
-      "eyebrow": "Tanımlamalar",
+      "eyebrow": "Tanımlar",
       "notFound": "Kayıt bulunamadı.",
       "introPorts": "Seferlerde ve liman çağrılarında seçilen limanlar.",
       "introSuppliers": "Satın alma, servis ve havuz kayıtlarında seçilen tedarikçiler.",
@@ -11807,7 +11810,9 @@
       "allVessels": "Tüm gemiler",
       "backToAll": "Tüm gemilerin listesine dön",
       "noWritable": "Kayıt açabileceğiniz bir gemi yok.",
-      "retired": "Pasif"
+      "retired": "Pasif",
+      "filterVessels": "Gemi veya römorkör ara",
+      "noVesselMatch": "Aramaya uyan gemi yok."
     },
     "TugFleet_tsx_copy": {
       "jobs": "Römorkör işleri",
@@ -11883,7 +11888,7 @@
     },
     "SetupChecklistWorkspace_tsx_copy": {
       "title": "İlk kurulum",
-      "eyebrow": "Altyapı",
+      "eyebrow": "Ayarlar",
       "intro": "Satın alma sonrası tanımların önerilen sırası. Her adım kiracınızdaki kayıtları sayar; eksik bir adımı tamamlamak için sayfasını açın. Bu sayfa kayıt değiştirmez.",
       "notFound": "Sayfa bulunamadı.",
       "loading": "Kurulum durumu yükleniyor…",
@@ -11934,7 +11939,7 @@
       "hint_users": "Kiracınızdaki aktif kullanıcılar."
     },
     "PartCatalogWorkspace_tsx_copy": {
-      "eyebrow": "Tanımlamalar",
+      "eyebrow": "Tanımlar",
       "editTitle": "Kaydı düzenle",
       "backToList": "Listeye dön",
       "colCode": "Kod",
@@ -12052,7 +12057,7 @@
       "r_VESSEL_TYPE_SCOPE_UNRESOLVED": "Gereksinimin gemi tipi kapsamı gemi tipi kataloğunda bir kod değil."
     },
     "TrainingTypeWorkspace_tsx_copy": {
-      "eyebrow": "Tanımlamalar",
+      "eyebrow": "Tanımlar",
       "editTitle": "Kaydı düzenle",
       "backToList": "Listeye dön",
       "colCode": "Kod",
@@ -12375,7 +12380,7 @@
     },
     "OfflinePolicySettingsWorkspace_tsx_copy": {
       "title": "Çevrimdışı politikalar",
-      "eyebrow": "Altyapı",
+      "eyebrow": "Ayarlar",
       "intro": "Hangi modülün çevrimdışı çalışabileceği, kira süresi, kota ve alan sınıflandırma referansı. Operatör yapılandırması üst sınırdır: müşteri ayarı bir modülü kapatabilir, süreyi kısaltabilir veya kotayı düşürebilir, hiçbir şeyi genişletemez. Değişiklik bir öneridir ve başka bir kişi onaylar.",
       "notFound": "Sayfa bulunamadı.",
       "loading": "Çevrimdışı politikalar yükleniyor…",
@@ -12545,7 +12550,7 @@
       "recordedText": "Kayıtlı metin"
     },
     "EquipmentTypeWorkspace_tsx_copy": {
-      "eyebrow": "Tanımlamalar",
+      "eyebrow": "Tanımlar",
       "editTitle": "Kaydı düzenle",
       "backToList": "Listeye dön",
       "colCode": "Kod",
@@ -12873,6 +12878,7 @@
     }
   },
   "pairs": {
+    "m_d4e0000000000001": "Sefer ve yük",
     "m_65cd629e1c21ba82": "POSEIDON · Geliştirme operasyonları",
     "m_dcf657183d7745b8": "Şirket ve filo",
     "m_7c98a73bc97d1a74": "Geliştirme operasyonları",
@@ -16222,7 +16228,7 @@
     "m_1d0c1a0000000002": "Kimlik yönetimi",
     "m_1d0c1a0000000003": "Kiracı ve platform yönetimi",
     "m_d3f1000000000001": "Gemiler ve römorkörler",
-    "m_d3f1000000000002": "Tanımlamalar",
+    "m_d3f1000000000002": "Tanımlar",
     "m_d3f1000000000003": "Altyapı",
     "m_d3f1000000000004": "Filo grupları",
     "m_d3f1000000000005": "Gemi tipleri",
@@ -16237,6 +16243,7 @@
     "m_0ff0900000000001": "Çevrimdışı politikalar",
     "m_4ad0050000000001": "Dijital altyapı envanteri",
     "m_e1a5000000000001": "Emisyon uygulanabilirliği",
-    "m_4ad0030000000001": "Siber dayanıklılık"
+    "m_4ad0030000000001": "Siber dayanıklılık",
+    "m_d3e5000000000001": "Oturum açan kullanıcı"
   }
 }

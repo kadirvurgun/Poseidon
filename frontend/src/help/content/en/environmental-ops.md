@@ -23,12 +23,12 @@ The panel **Ship records** on this page holds the oil, cargo (NLS), garbage and 
 - The company's record of an accepted electronic book is verified only with `env.book.acceptance.verify`, which no role bundle carries, for a vessel you may change.
 
 ## Step by step
-1. Open the page and choose a vessel in the list. No vessel is selected for you.
+1. The page lists the records of every vessel you can see, with a **Vessel** column. To look at one vessel, choose it in the **Vessel** field above the list; no vessel is selected for you. The sections below appear under the list when a vessel is chosen.
 2. In the engine log section, find records declared as **review required** or **attention**.
 3. Follow open environmental events on the safety events screen.
 4. Press the name of a record to open the screen that owns it, and do the work there.
 5. Come back to the page and press **Refresh**.
-6. In **Ship records**: choose the record kind, write a draft (each field is known with a value, unknown with its reason, or not answered), submit it, and let another person verify it. A correction is a new version; the old text stays readable in the history.
+6. To write a record, choose the record kind above the list, press **New**, write a draft (each field is known with a value, unknown with its reason, or not answered), submit it, and let another person verify it. A correction is a new version; the old text stays readable in the history.
 
 ## What the states mean
 - **Declared:** the value was written in a log or record; it is not verified.

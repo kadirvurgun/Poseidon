@@ -10018,6 +10018,9 @@
       "areaName": "Área {{area}}"
     },
     "MenuV2_tsx_copy": {
+      "dashboards": "Painéis",
+      "otherDashboards": "Outros painéis",
+      "pageViews": "Visualizações da página",
       "search": "Search pages, former screen names or records",
       "searchRail": "Search",
       "favorites": "Favorites",
@@ -11455,7 +11458,7 @@
       "mfah_Required": "Users without it are taken to set it up at their next sign-in.",
       "mfa_RequiredForAdmins": "Required for administrators",
       "mfah_RequiredForAdmins": "Required for accounts with identity or membership administration permissions, optional for others.",
-      "titlesIntro": "Corporate job titles (e.g. Fleet Manager, DPA) show on profiles. Titles are never deleted; a retired title stays on its holders but cannot be chosen again. A title grants no permission.",
+      "titlesIntro": "Corporate job titles (e.g. Fleet Manager, DPA) show on profiles. A title that was never used can be deleted; a retired title stays on its holders but cannot be chosen again. A title grants no permission.",
       "titlesEmpty": "No job titles yet.",
       "titleCreate": "New job title",
       "groupsIntro": "A user group gives its members published tenant roles and individual permissions. You can add only permissions you hold; decision/approval permissions never come from a group.",
@@ -11807,7 +11810,9 @@
       "allVessels": "Todos os navios",
       "backToAll": "Voltar à lista de todos os navios",
       "noWritable": "Não há navio para o qual você possa abrir um registro.",
-      "retired": "Inativo"
+      "retired": "Inativo",
+      "filterVessels": "Filtrar navios e rebocadores",
+      "noVesselMatch": "Nenhum navio corresponde ao filtro."
     },
     "TugFleet_tsx_copy": {
       "jobs": "Serviços de rebocador",
@@ -11883,7 +11888,7 @@
     },
     "SetupChecklistWorkspace_tsx_copy": {
       "title": "Configuração inicial",
-      "eyebrow": "Infraestrutura",
+      "eyebrow": "Configurações",
       "intro": "A ordem recomendada das definições após a compra. Cada etapa conta os registros do seu locatário; abra a página de uma etapa para concluí-la. Esta página não altera nenhum registro.",
       "notFound": "Página não encontrada.",
       "loading": "Carregando o status da configuração…",
@@ -12375,7 +12380,7 @@
     },
     "OfflinePolicySettingsWorkspace_tsx_copy": {
       "title": "Políticas offline",
-      "eyebrow": "Infraestrutura",
+      "eyebrow": "Configurações",
       "intro": "Qual módulo pode funcionar offline, a duração da concessão, a cota e a referência de classificação de campos. A configuração do operador é o limite superior: uma configuração do cliente pode desativar um módulo, encurtar a duração ou reduzir a cota, nunca ampliar nada. Uma alteração é uma proposta que outra pessoa aprova.",
       "notFound": "Página não encontrada.",
       "loading": "Carregando políticas offline…",
@@ -12873,6 +12878,7 @@
     }
   },
   "pairs": {
+    "m_d4e0000000000001": "Viagem e carga",
     "m_65cd629e1c21ba82": "POSEIDON — Operações de desenvolvimento",
     "m_dcf657183d7745b8": "Empresas e frota",
     "m_7c98a73bc97d1a74": "Operações de desenvolvimento",
@@ -16133,7 +16139,7 @@
     "m_a2e0000000000007": "People",
     "m_a2e0000000000008": "Compliance",
     "m_a2e0000000000009": "Reports",
-    "m_a2e000000000000a": "Settings",
+    "m_a2e000000000000a": "Configurações",
     "m_a2e0001000000001": "Voyage",
     "m_a2e0001000000002": "Records",
     "m_a2e0001000000003": "Cargo",
@@ -16237,6 +16243,7 @@
     "m_0ff0900000000001": "Políticas offline",
     "m_4ad0050000000001": "Inventário de infraestrutura digital",
     "m_e1a5000000000001": "Aplicabilidade de emissões",
-    "m_4ad0030000000001": "Ciber-resiliência"
+    "m_4ad0030000000001": "Ciber-resiliência",
+    "m_d3e5000000000001": "Usuário conectado"
   }
 }

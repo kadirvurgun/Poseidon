@@ -10,7 +10,7 @@ import { EnterpriseActions, EnterprisePagination } from './EnterprisePatterns'
 import { configApi, cadences, minuteToTime, timeToMinute, type Cadence, type ReportCenter, type ReportDefinition, type ReportDesign, type ReportInbox, type ReportResult } from './config-reports-api'
 import { ConfigShell, configCopy, day, failureText, fieldError, fill, when, word, useConfigLocation, type ConfigCopy, type ConfigView } from './ConfigShell'
 import { isGuid } from './identifiers'
-import { ReportCard, ReportCardGrid } from '../components/insights'
+import { DefinitionGrid, DefinitionPanel, patternText, type GridCommand } from '../components/patterns'
 import { localizeCsvHeader } from '../lib/csv-header'
 
 // v6 report-builder / saved-reports / scheduled-reports (Raporlar design). Sources are the active standard reports the reader may read; every result
@@ -169,18 +169,23 @@ function Saved({ center, id, view, onNavigate }: { center: ReportCenter; id: str
     } catch (error) { setMessage(failureText(t, error)) } finally { setBusy(false) }
   }
   const active = center.definitions.filter(d => d.state === 'ACTIVE')
-  return <div className="config-layout">
-    <section className="config-panel" aria-label={t.tabSaved}>
-      {!active.length ? <StateMessage kind="empty" title={t.noSaved} actions={<Button onClick={() => onNavigate('/app/report-builder')}>{t.newReport}</Button>}/> :
-        <ReportCardGrid label={t.tabSaved}>{active.map(d => <ReportCard key={d.id} data-report={d.id} state={d.id === id ? 'current' : d.sourceAvailable ? undefined : 'unknown'}
-          title={<Button variant="link" aria-current={d.id === id ? 'true' : undefined} onClick={() => { setOffset(0); onNavigate(`/app/saved-reports?id=${d.id}`) }}>{d.name}</Button>}
-          status={d.sourceAvailable ? undefined : <Badge tone="warning">{t.sourceUnavailable}</Badge>}
-          meta={<dl><dt>{t.source}</dt><dd>{source(language, d.sourceReportId)}</dd>
-            <dt>{t.owner}</dt><dd>{d.mine ? t.mine : t.sharedWithMe}{d.mine && d.sharedRoles.length > 0 && <> · <Badge tone="info">{fill(t.sharedCount, { count: d.sharedRoles.length })}</Badge></>}</dd>
-            <dt>{t.schedule}</dt><dd>{d.schedule?.active ? word(t, 'cadence_', d.schedule.cadence) : t.notScheduled}</dd></dl>}/>)}</ReportCardGrid>}
-    </section>
-    {selected && <section className="config-panel" aria-labelledby="saved-title">
-      <h2 id="saved-title">{selected.name}</h2>
+  // DEF-GRID-20261215: the saved reports as the standard grid. Only the owner edits or archives a report; an archived report is kept (its produced
+  // runs refer to it), so there is no permanent delete.
+  const archive = (d: ReportDefinition) => act(() => configApi.archiveReport(d.id, d.version, user.csrfToken!, crypto.randomUUID()), t.archived)
+  const pt = (key: string, values?: Record<string, string>) => patternText('entity.' + key, values, language), offline = () => view.offline ? t.offline : null
+  const commands: GridCommand<ReportDefinition>[] = [
+    { key: 'new', kind: 'new', run: () => onNavigate('/app/report-builder') },
+    { key: 'edit', kind: 'edit', hidden: d => !d.mine, run: picked => onNavigate(`/app/report-builder?id=${picked[0].id}`) },
+    { key: 'retire', kind: 'retire', label: t.archive, selection: 'one', hidden: d => !d.mine, disabledReason: offline, confirm: picked => `${t.archive}: ${picked[0]?.name ?? ''}`, run: picked => archive(picked[0]) },
+  ]
+  return <section className="config-panel" aria-label={t.tabSaved}>
+    {message && !selected && <p role="status">{message}</p>}
+    <DefinitionGrid id="saved-reports" label={t.tabSaved} language={language} rows={active} rowKey={d => d.id} rowTitle={d => d.name} titleHeader={t.reportName} selected={selected?.id ?? null}
+      onSelect={key => { setOffset(0); setMessage(null); onNavigate(`/app/saved-reports?id=${key}`) }} commands={commands} exportName="kayitli-raporlar" empty={active.length ? undefined : t.noSaved}
+      columns={[{ key: 'source', header: t.source, value: d => source(language, d.sourceReportId), cell: d => <>{source(language, d.sourceReportId)}{!d.sourceAvailable && <> <Badge tone="warning">{t.sourceUnavailable}</Badge></>}</> },
+        { key: 'owner', header: t.owner, value: d => d.mine ? t.mine : t.sharedWithMe, cell: d => <>{d.mine ? t.mine : t.sharedWithMe}{d.mine && d.sharedRoles.length > 0 && <> · <Badge tone="info">{fill(t.sharedCount, { count: d.sharedRoles.length })}</Badge></>}</> },
+        { key: 'schedule', header: t.schedule, cell: d => d.schedule?.active ? word(t, 'cadence_', d.schedule.cadence) : t.notScheduled }]}
+      panel={selected && <DefinitionPanel title={selected.name} eyebrow={t.tabSaved} onClose={() => onNavigate('/app/saved-reports')} language={language} testId="saved-report">
       {message && <p role="status">{message}</p>}
       {/* UAT2 T20: a stored report lands in the ready reports list of another tab; say where and open it. */}
       {message === t.storedToBox && <p data-state="stored-where">{t.storedWhere} <Button variant="link" onClick={() => onNavigate('/app/scheduled-reports')}>{t.openReady}</Button></p>}
@@ -188,12 +193,12 @@ function Saved({ center, id, view, onNavigate }: { center: ReportCenter; id: str
         {center.canExport && <><Button variant="outline" disabled={busy || view.offline} onClick={() => void exportCsv(selected.id)}>{t.exportCsv}</Button>
           <a className="config-link-button" href={configApi.exportHref(selected.id, 'xlsx', language)} download>{t.exportXlsx}</a></>}
         <Button variant="outline" disabled={busy || view.offline} onClick={() => void act(() => configApi.produce(selected.id, user.csrfToken!, crypto.randomUUID()), t.storedToBox, false)}>{t.storeToBox}</Button>
-        {selected.mine && <Button variant="outline" onClick={() => onNavigate(`/app/report-builder?id=${selected.id}`)}>{t.edit}</Button>}
-        {selected.mine && <Button variant="outline" disabled={busy || view.offline} onClick={() => void act(() => configApi.archiveReport(selected.id, selected.version, user.csrfToken!, crypto.randomUUID()), t.archived)}>{t.archive}</Button>}
+        {selected.mine && <Button variant="outline" onClick={() => onNavigate(`/app/report-builder?id=${selected.id}`)}>{pt('command.edit')}</Button>}
+        {selected.mine && <Button variant="outline" disabled={busy || view.offline} onClick={() => void archive(selected)}>{t.archive}</Button>}
       </EnterpriseActions>
       {failure ? <p role="alert">{failure}</p> : !result ? <p role="status">{t.loading}</p> : <ResultTable result={result} language={language} t={t} onPage={setOffset}/>}
-    </section>}
-  </div>
+    </DefinitionPanel>}/>
+  </section>
 }
 
 function Scheduled({ center, inbox, view }: { center: ReportCenter; inbox: ReportInbox; view: ConfigView }) {
@@ -205,6 +210,12 @@ function Scheduled({ center, inbox, view }: { center: ReportCenter; inbox: Repor
     setBusy(true); setMessage(null)
     try { await configApi.produceDue(user.csrfToken, crypto.randomUUID()); setMessage(t.dueProduced); view.reload() } catch (error) { setMessage(failureText(t, error)) } finally { setBusy(false) }
   }
+  // DEF-GRID-20261215: one grid for the schedules (one per own report, so "Edit" also sets the first one up) and one for the produced reports.
+  const [schedule, setSchedule] = useState<string | null>(null), [editing, setEditing] = useState(false), chosen = mine.find(d => d.id === schedule) ?? null
+  const openSchedule = (id: string, edit: boolean) => { setEditing(edit); setSchedule(id) }, edit = patternText('entity.command.edit', undefined, language)
+  const schedules: GridCommand<ReportDefinition>[] = [{ key: 'edit', kind: 'edit', disabledReason: () => view.offline ? t.offline : null, run: picked => openSchedule(picked[0].id, true) }]
+  const next = (d: ReportDefinition) => d.schedule ? d.schedule.active ? when(d.schedule.nextRunAt, language) : t.paused : t.notScheduled
+  const run = open && inbox.items.find(r => r.id === open.id)
   const show = async (runId: string) => {
     try { const detail = await configApi.run(runId, new AbortController().signal); setOpen({ id: runId, result: detail.result, code: detail.run.failureCode }) }
     catch (error) { setMessage(failureText(t, error)) }
@@ -213,27 +224,30 @@ function Scheduled({ center, inbox, view }: { center: ReportCenter; inbox: Repor
     <StateMessage kind="info" title={t.deliveryTitle}>{t.deliveryNote}</StateMessage>
     <section className="config-panel" aria-labelledby="schedules-title">
       <h2 id="schedules-title">{t.schedules}</h2>
-      {!mine.length ? <StateMessage kind="empty" title={t.noOwnReports}/> : <table className="config-table"><thead><tr><th scope="col">{t.reportName}</th><th scope="col">{t.cadence}</th>
-        <th scope="col">{t.timeUtc}</th><th scope="col">{t.nextRun}</th><th scope="col"><span className="sr-only">{t.actions}</span></th></tr></thead>
-        <tbody>{mine.map(d => <ScheduleRow key={`${d.id}:${d.schedule?.version ?? 0}`} definition={d} view={view}/>)}</tbody></table>}
+      <DefinitionGrid id="report-schedules" label={t.schedules} language={language} rows={mine} rowKey={d => d.id} rowTitle={d => d.name} titleHeader={t.reportName} selected={schedule} onSelect={key => openSchedule(key, false)}
+        commands={schedules} exportName="rapor-zamanlamalari" empty={mine.length ? undefined : t.noOwnReports}
+        columns={[{ key: 'cadence', header: t.cadence, cell: d => d.schedule ? word(t, 'cadence_', d.schedule.cadence) : '—' }, { key: 'time', header: t.timeUtc, cell: d => d.schedule ? minuteToTime(d.schedule.minuteOfDay) : '—' }, { key: 'next', header: t.nextRun, cell: next }]}
+        panel={chosen && <DefinitionPanel title={chosen.name} eyebrow={t.schedules} onClose={() => setSchedule(null)} language={language} testId="report-schedule"
+          actions={!editing ? <Button variant="outline" disabled={view.offline} onClick={() => setEditing(true)}>{edit}</Button> : undefined}>
+          {editing ? <ScheduleForm key={`${chosen.id}:${chosen.schedule?.version ?? 0}`} definition={chosen} view={view} onCancel={() => setEditing(false)} onSaved={() => setEditing(false)}/>
+            : <dl className="config-facts"><dt>{t.cadence}</dt><dd>{chosen.schedule ? word(t, 'cadence_', chosen.schedule.cadence) : t.notScheduled}</dd>{chosen.schedule && <><dt>{t.timeUtc}</dt><dd>{minuteToTime(chosen.schedule.minuteOfDay)}</dd><dt>{t.nextRun}</dt><dd>{next(chosen)}</dd></>}</dl>}
+        </DefinitionPanel>}/>
     </section>
     <section className="config-panel" aria-labelledby="inbox-title">
       <h2 id="inbox-title">{t.readyBox}</h2>
       {message && <p role="status">{message}</p>}
       {inbox.dueRuns > 0 && <EnterpriseActions align="start"><Button disabled={busy || view.offline} onClick={() => void produceDue()}>{fill(t.produceDue, { count: inbox.dueRuns })}</Button></EnterpriseActions>}
-      {!inbox.items.length ? <StateMessage kind="empty" title={t.boxEmpty}/> : <table className="config-table"><thead><tr><th scope="col">{t.reportName}</th><th scope="col">{t.trigger}</th>
-        <th scope="col">{t.producedAt}</th><th scope="col">{t.status}</th></tr></thead>
-        <tbody>{inbox.items.map(r => <tr key={r.id}>
-          <th scope="row"><Button variant="link" onClick={() => void show(r.id)}>{r.definitionName ?? t.reportUnavailable}</Button></th>
-          <td>{r.trigger === 'SCHEDULED' ? fill(t.scheduledFor, { date: when(r.dueAt, language)! }) : t.manual}</td>
-          <td>{when(r.producedAt, language)}</td>
-          <td>{r.state === 'READY' ? <Badge tone="info">{fill(t.readyRows, { count: r.rowCount })}</Badge> : <Badge tone="warning">{word(t, 'err_', r.failureCode!)}</Badge>}</td></tr>)}</tbody></table>}
-      {open && <div className="config-panel" aria-live="polite">{open.result ? <ResultTable result={open.result} language={language} t={t}/> : <p role="alert">{word(t, 'err_', open.code ?? 'request_failed')}</p>}</div>}
+      <DefinitionGrid id="ready-reports" label={t.readyBox} language={language} rows={inbox.items} rowKey={r => r.id} rowTitle={r => r.definitionName ?? t.reportUnavailable} titleHeader={t.reportName} selected={open?.id ?? null}
+        onSelect={key => void show(key)} exportName="hazir-raporlar" empty={inbox.items.length ? undefined : t.boxEmpty}
+        columns={[{ key: 'trigger', header: t.trigger, cell: r => r.trigger === 'SCHEDULED' ? fill(t.scheduledFor, { date: when(r.dueAt, language)! }) : t.manual }, { key: 'produced', header: t.producedAt, value: r => r.producedAt, cell: r => when(r.producedAt, language) },
+          { key: 'state', header: t.status, cell: r => r.state === 'READY' ? <Badge tone="info">{fill(t.readyRows, { count: r.rowCount })}</Badge> : <Badge tone="warning">{word(t, 'err_', r.failureCode!)}</Badge> }]}
+        panel={open && <DefinitionPanel title={run?.definitionName ?? t.reportUnavailable} eyebrow={t.readyBox} onClose={() => setOpen(null)} language={language} testId="ready-report">
+          {open.result ? <ResultTable result={open.result} language={language} t={t}/> : <p role="alert">{word(t, 'err_', open.code ?? 'request_failed')}</p>}</DefinitionPanel>}/>
     </section>
   </div>
 }
 
-function ScheduleRow({ definition: d, view }: { definition: ReportDefinition; view: ConfigView }) {
+function ScheduleForm({ definition: d, view, onCancel, onSaved }: { definition: ReportDefinition; view: ConfigView; onCancel: () => void; onSaved: () => void }) {
   const { t, language, user } = view
   const s = d.schedule
   const [cadence, setCadence] = useState<Cadence>(s?.cadence ?? 'WEEKLY'), [time, setTime] = useState(minuteToTime(s?.minuteOfDay ?? 450))
@@ -246,21 +260,21 @@ function ScheduleRow({ definition: d, view }: { definition: ReportDefinition; vi
     try {
       await configApi.saveSchedule({ id: s?.id ?? crypto.randomUUID(), definitionId: d.id, expectedVersion: s?.version ?? null, cadence, minuteOfDay: minute,
         weekday: cadence === 'WEEKLY' ? weekday : null, monthDay: cadence === 'MONTHLY' ? monthDay : null, active }, user.csrfToken, crypto.randomUUID())
-      view.reload()
+      onSaved(); view.reload()
     } catch (error) { setErrors(error instanceof ApiError ? error.errors : {}); setMessage(failureText(t, error)) }
     finally { setBusy(false) }
   }
   const id = `schedule-${d.id}`
-  return <tr data-definition={d.id}>
-    <th scope="row">{d.name}{message && <p role="alert">{message}</p>}</th>
-    <td><select aria-label={`${t.cadence}: ${d.name}`} value={cadence} onChange={e => setCadence(e.target.value as Cadence)}>{cadences.map(c => <option key={c} value={c}>{word(t, 'cadence_', c)}</option>)}</select>
-      {cadence === 'WEEKLY' && <select aria-label={`${t.weekday}: ${d.name}`} value={weekday} onChange={e => setWeekday(Number(e.target.value))}>
-        {[1, 2, 3, 4, 5, 6, 7].map(n => <option key={n} value={n}>{new Intl.DateTimeFormat(language, { weekday: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 10, 29 + n)))}</option>)}</select>}
-      {cadence === 'MONTHLY' && <input aria-label={`${t.monthDay}: ${d.name}`} type="number" min={1} max={28} value={monthDay} onChange={e => setMonthDay(Number(e.target.value))}/>}
-      {fieldError(t, errors, 'monthDay') && <span className="config-error">{fieldError(t, errors, 'monthDay')}</span>}</td>
-    <td><input id={id} aria-label={`${t.timeUtc}: ${d.name}`} type="time" value={time} onChange={e => setTime(e.target.value)}/></td>
-    <td>{s ? (s.active ? when(s.nextRunAt, language) : t.paused) : t.notScheduled}</td>
-    <td><label className="config-check"><input type="checkbox" checked={active} onChange={e => setActive(e.target.checked)}/>{t.activeSchedule}</label>
-      <Button size="sm" disabled={busy || view.offline || minute === null} onClick={() => void save()}>{t.saveSchedule}</Button></td>
-  </tr>
+  return <form className="config-form" aria-label={`${t.schedule}: ${d.name}`} onSubmit={e => { e.preventDefault(); void save() }}>
+    {message && <p role="alert" className="config-error">{message}</p>}
+    <label htmlFor={id + '-cadence'}>{t.cadence}</label>
+    <select id={id + '-cadence'} value={cadence} onChange={e => setCadence(e.target.value as Cadence)}>{cadences.map(c => <option key={c} value={c}>{word(t, 'cadence_', c)}</option>)}</select>
+    {cadence === 'WEEKLY' && <><label htmlFor={id + '-weekday'}>{t.weekday}</label><select id={id + '-weekday'} value={weekday} onChange={e => setWeekday(Number(e.target.value))}>
+      {[1, 2, 3, 4, 5, 6, 7].map(n => <option key={n} value={n}>{new Intl.DateTimeFormat(language, { weekday: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 10, 29 + n)))}</option>)}</select></>}
+    {cadence === 'MONTHLY' && <><label htmlFor={id + '-day'}>{t.monthDay}</label><input id={id + '-day'} type="number" min={1} max={28} value={monthDay} onChange={e => setMonthDay(Number(e.target.value))}/></>}
+    {fieldError(t, errors, 'monthDay') && <span className="config-error">{fieldError(t, errors, 'monthDay')}</span>}
+    <label htmlFor={id}>{t.timeUtc}</label><input id={id} type="time" value={time} onChange={e => setTime(e.target.value)}/>
+    <label className="config-check"><input type="checkbox" checked={active} onChange={e => setActive(e.target.checked)}/>{t.activeSchedule}</label>
+    <EnterpriseActions><Button type="button" variant="outline" onClick={onCancel}>{t.cancel}</Button><Button type="submit" disabled={busy || view.offline || minute === null}>{t.saveSchedule}</Button></EnterpriseActions>
+  </form>
 }

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Button } from '../components/ui/button'
 import { Badge } from '../components/ui/badge'
+import { DefinitionFacts, DefinitionGrid, DefinitionPanel } from '../components/patterns/DefinitionGrid'
+import { usePatternText } from '../components/patterns/text'
 import { localizedCopy, localizedText } from '../i18n/messages'
 import { useAppLanguage, type Locale } from '../i18n'
 import { ApiError } from '../product/api'
@@ -124,52 +126,55 @@ function ModeSection({ t, shared, data, disabled, run }: { t: Copy; shared: Shar
   </section>
 }
 
+// DEF-GRID-20261215: the tenants on the standard definition grid (New / View / Edit). A tenant owns every record of an organisation, so
+// the page offers no delete; suspending or erasing one is an operator procedure, not a button here.
 function TenantsSection({ t, shared, data, disabled, run }: { t: Copy; shared: SharedCopy; data: Data; disabled: boolean; run: Run }) {
-  const { settings, tenants } = data
+  const { settings, tenants } = data, pt = usePatternText()
   const [code, setCode] = useState(''), [name, setName] = useState(''), [problem, setProblem] = useState('')
-  const [editing, setEditing] = useState<{ id: string; name: string; version: number | null } | null>(null)
-  const single = settings.tenancyMode === 'SingleTenant'
+  const [selected, setSelected] = useState<string | null>(null), [mode, setMode] = useState<'view' | 'edit' | 'new'>('view')
+  const single = settings.tenancyMode === 'SingleTenant', row = tenants.find(x => x.id === selected) ?? null
+  const open = (next: typeof mode, tenant: PlatformTenant | null) => { setProblem(''); setCode(''); setName(tenant?.name ?? ''); setSelected(tenant?.id ?? null); setMode(next) }
+  const close = () => open('view', null)
   const create = async () => {
     const c = code.trim().toLowerCase(), n = name.trim()
     if (!validTenantCode(c)) { setProblem(t.codeInvalid); return }
     if (!n) { setProblem(t.nameRequired); return }
     setProblem('')
-    if (await run(signal => platformApi.createTenant({ code: c, name: n }, signal), t.tenantCreated)) { setCode(''); setName('') }
+    if (await run(signal => platformApi.createTenant({ code: c, name: n }, signal), t.tenantCreated)) close()
   }
-  const rename = async () => {
-    if (!editing) return
-    if (!editing.name.trim()) { setProblem(t.nameRequired); return }
+  const rename = async (tenant: PlatformTenant) => {
+    if (!name.trim()) { setProblem(t.nameRequired); return }
     setProblem('')
-    if (await run(signal => platformApi.renameTenant(editing.id, { name: editing.name.trim(), expectedVersion: editing.version }, signal), t.tenantRenamed)) setEditing(null)
+    if (await run(signal => platformApi.renameTenant(tenant.id, { name: name.trim(), expectedVersion: tenant.version }, signal), t.tenantRenamed)) setMode('view')
   }
-  return <section className="identity-section" aria-labelledby="platform-tenants">
-    <h2 id="platform-tenants">{t.tenantsTitle}</h2>
-    <p className="identity-hint">{single ? t.tenantsSingleHint : t.tenantsMultiHint}</p>
-    {problem && <p role="alert" className="identity-alert">{problem}</p>}
-    {tenants.length === 0 ? <p>{shared.empty}</p> : <table className="identity-table">
-      <thead><tr><th scope="col">{t.tenantName}</th><th scope="col">{t.tenantCode}</th><th scope="col">{t.tenantStatus}</th><th scope="col"><span className="sr-only">{t.actions}</span></th></tr></thead>
-      <tbody>{tenants.map(x => <tr key={x.id}>
-        <th scope="row">{editing?.id === x.id
-          ? <form className="identity-actions" aria-label={t.rename} onSubmit={e => { e.preventDefault(); void rename() }}>
-              <label className="sr-only" htmlFor={`tenant-name-${x.id}`}>{t.tenantName}</label>
-              <input id={`tenant-name-${x.id}`} value={editing.name} maxLength={200} onChange={e => setEditing({ ...editing, name: e.target.value })}/>
-              <Button type="submit" size="sm" disabled={disabled}>{shared.save}</Button>
-              <Button type="button" size="sm" variant="outline" onClick={() => setEditing(null)}>{shared.cancel}</Button></form>
-          : x.name}{settings.defaultTenantId === x.id && <> <Badge tone="info">{t.defaultBadge}</Badge></>}</th>
-        <td><bdi dir="ltr">{x.code}</bdi></td>
-        <td>{x.status ?? '—'}</td>
-        <td>{editing?.id !== x.id && <Button type="button" size="sm" variant="outline" disabled={disabled} onClick={() => setEditing({ id: x.id, name: x.name, version: x.version })}>{t.rename}</Button>}</td>
-      </tr>)}</tbody>
-    </table>}
-    <h3>{t.createTitle}</h3>
-    {single ? <p className="identity-note" data-code="single_tenant_mode">{t.code_single_tenant_mode}</p>
-      : <form className="identity-form" aria-label={t.createTitle} onSubmit={e => { e.preventDefault(); void create() }}>
+  const isDefault = (x: PlatformTenant) => settings.defaultTenantId === x.id ? <Badge tone="info">{t.defaultBadge}</Badge> : null
+  const failure = problem && <p role="alert" className="identity-alert">{problem}</p>
+  const buttons = (submit: string, cancel: () => void) => <div className="identity-actions definition-panel__actions"><Button type="submit" disabled={disabled}>{submit}</Button>
+    <Button type="button" variant="outline" onClick={cancel}>{shared.cancel}</Button></div>
+  const nameField = <div className="identity-field"><label htmlFor="tenant-name">{t.tenantName}</label>
+    <input id="tenant-name" value={name} maxLength={200} onChange={e => setName(e.target.value)}/></div>
+  const panel = mode === 'new' ? <DefinitionPanel title={t.createTitle} eyebrow={t.tenantsTitle} onClose={close}>{failure}
+      <form className="identity-form" aria-label={t.createTitle} onSubmit={e => { e.preventDefault(); void create() }}>
         <div className="identity-field"><label htmlFor="tenant-code">{t.tenantCode}</label>
           <input id="tenant-code" value={code} maxLength={40} autoCapitalize="none" spellCheck={false} onChange={e => setCode(e.target.value)} aria-describedby="tenant-code-hint"/>
           <small id="tenant-code-hint" className="identity-hint">{t.codeHint}</small></div>
-        <div className="identity-field"><label htmlFor="tenant-name">{t.tenantName}</label>
-          <input id="tenant-name" value={name} maxLength={200} onChange={e => setName(e.target.value)}/></div>
-        <div className="identity-actions"><Button type="submit" disabled={disabled}>{t.create}</Button></div>
-      </form>}
+        {nameField}{buttons(t.create, close)}
+      </form></DefinitionPanel>
+    : row && mode === 'edit' ? <DefinitionPanel key={row.id + 'edit'} title={row.name} eyebrow={t.tenantsTitle} code={row.code} onClose={close}>{failure}
+      <form className="identity-form" aria-label={t.rename} onSubmit={e => { e.preventDefault(); void rename(row) }}>{nameField}{buttons(shared.save, () => open('view', row))}</form></DefinitionPanel>
+    : row ? <DefinitionPanel key={row.id} title={row.name} eyebrow={t.tenantsTitle} code={row.code} onClose={close} testId="tenant-detail"
+        actions={<Button type="button" variant="outline" disabled={disabled} onClick={() => open('edit', row)}>{pt('entity.command.edit')}</Button>}>
+        <DefinitionFacts items={[{ key: 'code', label: t.tenantCode, value: row.code }, { key: 'status', label: t.tenantStatus, value: row.status ?? '—' }]}/>{isDefault(row)}</DefinitionPanel>
+    : undefined
+  return <section className="identity-section identity-section--grid" aria-labelledby="platform-tenants">
+    <h2 id="platform-tenants">{t.tenantsTitle}</h2>
+    <p className="identity-hint">{single ? t.tenantsSingleHint : t.tenantsMultiHint}</p>
+    {single && <p className="identity-note" data-code="single_tenant_mode">{t.code_single_tenant_mode}</p>}
+    <DefinitionGrid id="platform-tenants" label={t.tenantsTitle} rows={tenants} rowKey={x => x.id} rowTitle={x => x.name} titleHeader={t.tenantName}
+      columns={[{ key: 'code', header: t.tenantCode, cell: x => <bdi dir="ltr">{x.code}</bdi>, value: x => x.code }, { key: 'status', header: t.tenantStatus, cell: x => x.status ?? '—', value: x => x.status },
+        { key: 'default', header: t.defaultTenant, value: x => settings.defaultTenantId === x.id, cell: x => isDefault(x) ?? '—' }]}
+      selected={selected} onSelect={id => open('view', tenants.find(x => x.id === id) ?? null)} empty={shared.empty} exportName="kiracilar" panel={panel}
+      commands={[{ key: 'new', kind: 'new', disabledReason: () => single ? t.code_single_tenant_mode : disabled ? shared.loading : null, run: () => open('new', null) },
+        { key: 'edit', kind: 'edit', disabledReason: () => disabled ? shared.loading : null, run: rows => open('edit', rows[0]) }]}/>
   </section>
 }

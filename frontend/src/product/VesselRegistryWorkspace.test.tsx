@@ -68,9 +68,9 @@ describe('vessel registry contract', () => {
     expect(() => decodeRegistryPage({ items: [], offset: 0, limit: 25 })).toThrow()
   })
   it('has a menu place under Tanımlamalar and shows only when the server projects the destination', () => {
-    expect(menuPlace('vessel-registry')).toMatchObject({ section: { key: 'definitions' }, page: { id: 'vessels-tugs' }, view: { placement: 'page' } })
-    expect(visibleMenu([{ key: 'vessel-registry', href: '/app/vessel-registry' }], null).map(s => s.section.key)).toEqual(['definitions'])
-    expect(visibleMenu([{ key: 'fleet', href: '/app/fleet' }], null).some(s => s.section.key === 'definitions')).toBe(false)
+    expect(menuPlace('vessel-registry')).toMatchObject({ section: { key: 'settings' }, group: { key: 'definitions' }, page: { id: 'vessels-tugs' }, view: { placement: 'page' } })
+    expect(visibleMenu([{ key: 'vessel-registry', href: '/app/vessel-registry' }], null).map(s => s.section.key)).toEqual(['settings'])
+    expect(visibleMenu([{ key: 'fleet', href: '/app/fleet' }], null).some(s => s.section.key === 'settings')).toBe(false)
   })
 })
 
@@ -291,5 +291,32 @@ describe('vessel registry particulars', () => {
     await user.click(within(form).getByRole('button', { name: c.saveRegistry }))
     expect(await within(form).findByText(c.registrySaved)).toBeInTheDocument()
     expect(posts).toHaveLength(2)
+  })
+})
+
+// DEF-GRID-20261215: "Sil" is permanent, so it names the vessel first; a used vessel is refused by the server and the screen offers retirement.
+describe('vessel delete', () => {
+  const deleteFrom = async (reply: () => Response) => {
+    const user = userEvent.setup(), sent: { url: string; body: unknown }[] = [], base = fetcher.getMockImplementation()!
+    fetcher.mockImplementation(async (url: string, init?: RequestInit) => { if (init?.method !== 'DELETE') return base(url, init); sent.push({ url, body: JSON.parse(String(init.body)) }); return reply() })
+    history.replaceState(null, '', '/app/vessel-registry')
+    render(<VesselRegistryWorkspace/>)
+    const line = within((await screen.findByText('SYN-SHIP-01')).closest('tr')!)
+    await user.click(line.getByRole('button', { name: /işlem/i }))
+    expect(line.getAllByRole('listitem').map(i => i.querySelector('button')!.dataset.command)).toEqual(['view', 'edit', 'retire', 'delete'])
+    await user.click(line.getByRole('button', { name: 'Sil' }))
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('Sentetik Ege')
+    expect(sent).toHaveLength(0)
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Onayla' }))
+    await waitFor(() => expect(sent).toHaveLength(1))
+    expect(sent[0].url).toMatch(new RegExp(`/vessels/${shipId}$`)); expect(sent[0].body).toEqual({ expectedVersion: 4 })
+  }
+  it('deletes an unused vessel with the expected version', async () => {
+    await deleteFrom(() => json({ id: shipId }))
+    expect(await screen.findByText(/SYN-SHIP-01 silindi/)).toBeInTheDocument()
+  })
+  it('explains a vessel that is in use and what to do instead', async () => {
+    await deleteFrom(() => json({ code: 'resource_in_use' }, 409))
+    expect(await screen.findByText(/kullanıldığı için silinemez|kullanımda olduğu için silinemez|silinemez/)).toBeInTheDocument()
   })
 })

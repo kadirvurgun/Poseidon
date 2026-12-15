@@ -1,3 +1,4 @@
+import { chooseLanguage } from '../register-specs/choose-language.ts';
 import { test, expect } from '@playwright/test';
 // Synthetic browser transport only. API/PostgreSQL authorization is verified in WorkspaceTests.cs.
 test('workspace URL history, dirty cancel/discard and responsive drawer work with keyboard', async ({ page }) => {
@@ -15,14 +16,14 @@ test('workspace URL history, dirty cancel/discard and responsive drawer work wit
         await route.fulfill({ json: body });
     });
     await page.goto('/app/fleet');
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await page.getByRole('button', { name: vessel.name, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/app/fleet/${vessel.id}$`));
     // DESIGN-02: the vessel record shows its type once in the key facts (Details).
     await expect(page.getByRole('heading', { level: 1, name: vessel.name, exact: true })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Details', exact: true }).getByRole('definition').filter({ hasText: /^Tug$/ })).toHaveCount(1);
     await page.reload();
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await page.getByRole('button', { name: 'Edit', exact: true }).click();
     await page.getByLabel('Name *', { exact: true }).fill('Retained draft');
     await page.goBack();

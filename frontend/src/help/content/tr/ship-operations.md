@@ -22,12 +22,12 @@ Bu sayfadaki **Gemi kayıtları** paneli gemi operasyon planları içerir. Her k
 - Gemi kayıtlarını okumak için `operations.record.read`, yazmak için `operations.record.write`, doğrulamak için `operations.record.verify` yetkisi gerekir.
 
 ## Adım adım
-1. Sayfayı açın ve listeden bir gemi seçin. Gemi otomatik seçilmez.
+1. Sayfa, görebildiğiniz tüm gemilerin kayıtlarını **Gemi** sütunuyla bir listede gösterir. Tek gemiye bakmak için listenin üstündeki **Gemi** alanından gemiyi seçin; gemi otomatik seçilmez. Aşağıdaki bölümler gemi seçilince listenin altında görünür.
 2. **Liman olayları** ve **Yakıt kayıtları** bölümlerinde son kayıtlara bakın.
 3. **Kesinleşmemiş liman kayıtları (SOF)** bölümünde tamamlanacak kayıtları bulun.
 4. Bir kaydın adına basıp sahibi olan ekranı açın; işi orada yapın.
 5. Sayfaya dönüp **Yenile** düğmesine basın.
-6. **Gemi kayıtları** panelinde kayıt türünü seçin, bir taslak yazın (her alan değeriyle bilinir, gerekçesiyle bilinmiyor olarak işaretlenir ya da cevapsız kalır), gönderin ve başka bir kişinin doğrulamasını bekleyin. Düzeltme yeni bir sürümdür; eski metin geçmişte okunabilir kalır.
+6. Kayıt yazmak için listenin üstünde kayıt türünü seçin, **Yeni** düğmesine basın, bir taslak yazın (her alan değeriyle bilinir, gerekçesiyle bilinmiyor olarak işaretlenir ya da cevapsız kalır), gönderin ve başka bir kişinin doğrulamasını bekleyin. Düzeltme yeni bir sürümdür; eski metin geçmişte okunabilir kalır.
 
 ## Durumlar ne anlama gelir
 - **Beyan edildi:** değer bir jurnal veya kayda yazılmıştır; doğrulanmamıştır.

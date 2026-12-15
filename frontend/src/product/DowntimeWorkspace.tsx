@@ -2,18 +2,22 @@ import { localizedLabel, localizedText } from "../i18n/messages";
 import { useAppLanguage, type Locale as AppLocale } from "../i18n";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '../components/ui/button';
-import { EnterpriseActions, EnterprisePageHeader, EnterprisePagination } from './EnterprisePatterns';
+import { EnterpriseActions, EnterprisePageHeader } from './EnterprisePatterns';
 import { EnterpriseChrome } from './EnterpriseChrome';
 import { DraftConfirmation } from './DraftConfirmation';
-import { ApiError, session, vessel as readVessel, vessels, type Session, type Vessel } from './api';
+import { ApiError, session, vessel as readVessel, type Session, type Vessel } from './api';
 import { isGuid } from './identifiers';
 import { downtimeFieldInfo, emptyDowntimeFields, downtimeMutableSchema, type DowntimeFields } from './downtime-fields';
-import { downtimeApi, downtimeInputErrors, freezeDowntimeCommand, type DowntimeAttempt, type DowntimeOriginContext, type DowntimeOriginPin, type DowntimeCapabilities, type DowntimeHistory, type DowntimePage, type DowntimeRecord } from './downtime-api';
+import { downtimeApi, downtimeInputErrors, freezeDowntimeCommand, type DowntimeAttempt, type DowntimeOriginContext, type DowntimeOriginPin, type DowntimeCapabilities, type DowntimeHistory, type DowntimeRecord } from './downtime-api';
 import { readDowntimeLocation, downtimeLocationPath, useDowntimeLocation, type DowntimeLocation, type DowntimeOriginSelector } from './downtime-location';
 import { DowntimeFieldsForm } from './DowntimeFieldsForm';
 import { linkRefusal, ReferenceNames } from './RecordReferences';
 import { DowntimeLifecyclePanel } from './ShipOpsLifecyclePanel';
-import { DowntimeOriginAside, DowntimeRecordHistory, DowntimeRecordList, DowntimeSourceSummary } from './DowntimeRecordView';
+import { DowntimeOriginAside, DowntimeRecordFacts, DowntimeRecordHistory, DowntimeSourceSummary } from './DowntimeRecordView';
+import { DowntimeGrid } from './DowntimeFleet';
+import { operationCopy } from './OperationGrid';
+import { listStateNow } from './operation-record-route';
+import { RecordHead } from './OperationRecordView';
 import { useRevalidationPending, useWorkspaceRevalidation } from './use-workspace-revalidation';
 import { unsavedState, useUnsavedChangesSource } from './unsaved-changes';
 import { UncertainOutcomePanel } from './UncertainOutcomePanel';
@@ -31,10 +35,7 @@ type Source = {
     scope: string;
     user?: Session;
     vessel?: Vessel;
-    vessels?: Vessel[];
-    hasMore?: boolean;
     caps?: DowntimeCapabilities;
-    page?: DowntimePage;
     record?: DowntimeRecord;
     history?: DowntimeHistory;
     originContext?: DowntimeOriginContext;
@@ -64,7 +65,7 @@ export function DowntimeWorkspace() {
         else
             move(next); });
     };
-    const canonical = (id: string) => { dirty.current = false; saving.current = false; move({ vessel: route.vessel, id, offset: 0 }, true); };
+    const canonical = (id: string) => { dirty.current = false; saving.current = false; move({ vessel: route.vessel, id, offset: 0, grid: route.grid, all: route.all }, true); };
     useEffect(() => { const unload = (event: BeforeUnloadEvent) => { if (dirty.current || saving.current)
         event.preventDefault(); }; window.addEventListener('beforeunload', unload); return () => window.removeEventListener('beforeunload', unload); }, []);
     return <><DowntimeSurface key={route.vessel + '/' + instance} route={route} language={language} onLanguage={setLanguage} onNavigate={navigate} onCanonical={canonical} onDirty={onDirty} onSaving={onSaving}/>{pending && <DraftConfirmation language={language} onStay={() => setPending(null)} onDiscard={() => { const action = pending; setPending(null); clear(); action(); }}/>}</>;
@@ -96,7 +97,10 @@ function DowntimeSurface({ route, language, onLanguage, onNavigate, onCanonical,
     const originBlocked = !!editor && !editor.record && !!route.origin && (!editor.origin || !current?.originContext || !current.originContext.current || !current.caps?.originKinds.includes(current.originContext.pin.kind) || current.originContext.pin.version !== editor.origin.version || current.originContext.pin.hash !== editor.origin.hash);
     const headEditable = !editor?.record || editor.record.currentRevision && editor.record.canEdit;
     const editable = !!owner && sameOwner && sameAttempt && !!current?.caps?.canWrite && headEditable && !busy && !frozen && !conflict && !denied;
-    const base = downtimeLocationPath({ vessel: route.vessel, id: null, offset: 0 });
+    const base = downtimeLocationPath({ vessel: route.all ? null : route.vessel, id: null, offset: 0, grid: route.grid });
+    // UX-OPS-GRID: the address opens the record to read; its form opens with Edit.
+    const reading = !!route.id && !route.edit && !!editor?.record && !editor.dirty && !frozen;
+    const opened = (vessel: string, rest: Partial<DowntimeLocation>) => onNavigate(downtimeLocationPath({ vessel, id: null, offset: 0, ...rest, ...listStateNow(route.vessel) }));
     useLayoutEffect(() => { committed.current = { owner, scope }; if (!online || !visible)
         writer.current?.abort(); }, [owner, scope, online, visible]);
     useEffect(() => { mounted.current = true; return () => { mounted.current = false; writer.current?.abort(); }; }, []);
@@ -114,10 +118,9 @@ function DowntimeSurface({ route, language, onLanguage, onNavigate, onCanonical,
             const ensureOwner = async () => { if (identity(await session(c.signal)) !== original)
                 throw new ApiError(403, 'identity_changed'); };
             if (!route.vessel) {
-                const page = await vessels(route.offset, 'Ship', c.signal);
-                await ensureOwner();
+                // UX-OPS-GRID: the grid of every ship reads its own rows.
                 if (active)
-                    setSource({ scope, user, vessels: page.items.filter(item => item.kind === 'Ship'), hasMore: page.hasMore });
+                    setSource({ scope, user });
                 return;
             }
             const [caps, vessel] = await Promise.all([downtimeApi.capabilities(route.vessel, c.signal), readVessel(route.vessel, c.signal)]);
@@ -155,10 +158,12 @@ function DowntimeSurface({ route, language, onLanguage, onNavigate, onCanonical,
                 }
             }
             else {
-                const page = await downtimeApi.list(route.vessel, route.offset, c.signal);
                 await ensureOwner();
-                if (active)
-                    setSource({ scope, user, vessel, caps, page });
+                if (active) {
+                    setSource({ scope, user, vessel, caps });
+                    if (route.create && caps.canWrite)
+                        setEditor(previous => previous ?? { owner: original, id: draftId, fields: emptyDowntimeFields(), record: null, origin: null, dirty: false });
+                }
             }
             if (active)
                 setFailure(previous => previous && [401, 403, 404].includes(previous.status) ? null : previous);
@@ -252,23 +257,26 @@ function DowntimeSurface({ route, language, onLanguage, onNavigate, onCanonical,
             }
         }
     }
-    const readCurrent = () => onNavigate(downtimeLocationPath({ vessel: route.vessel, id: editor?.record?.id ?? route.id, offset: 0 }));
+    // Leaving the form shows the record; leaving a new one goes back to the list.
+    const readCurrent = () => onNavigate(editor?.record || route.id ? downtimeLocationPath({ vessel: route.vessel, id: editor?.record?.id ?? route.id, offset: 0, grid: route.grid, all: route.all }) : base);
     const savedRecord = editor?.record;
     const snapshot = savedRecord && (current?.record?.version === savedRecord.version ? current.record : current?.history?.items.find(record => record.version === savedRecord.version) ?? savedRecord);
     const originContext = current?.originContext && (!editor?.origin || current.originContext.pin.kind === editor.origin.kind && current.originContext.pin.id === editor.origin.id && current.originContext.pin.revision === editor.origin.revision && current.originContext.pin.version === editor.origin.version && current.originContext.pin.hash === editor.origin.hash) ? current.originContext : undefined;
-    const named = [...(editor ? [editor.fields] : []), ...(current?.page?.items ?? []).map(r => r.fields), ...(current?.history?.items ?? []).map(r => r.fields)];
+    const named = [...(editor ? [editor.fields] : []), ...(current?.history?.items ?? []).map(r => r.fields)];
+    const grid = <DowntimeGrid key={route.vessel} onVessel={id => onNavigate(downtimeLocationPath({ vessel: id, id: null, offset: 0 }))} vessel={route.vessel} label={title} language={language} canNew={!!owner && (!route.vessel || !!current?.caps?.canWrite)} open={(vessel, record, mode) => opened(vessel, record === 'new' ? { create: true } : { id: record, edit: mode === 'edit' })}/>;
     return <ReferenceNames vessel={route.vessel} kind="Downtime" records={named}><div className="product-shell enterprise-shell downtime-workspace">
     <EnterpriseChrome session={user ?? null} vessel={route.vessel} language={language} onLanguageChange={onLanguage} onNavigate={onNavigate} title={title} mainId="downtime-main"/>
     <main id="downtime-main" tabIndex={-1}>
-      <EnterprisePageHeader eyebrow={localizedText(en, "pairs.m_42b4db07862c5e4f")} title={title} description={current?.vessel ? current.vessel.code + ' · ' + current.vessel.name : (localizedText(en, "pairs.m_7148f6e4efeaf12d"))} actionsLabel={localizedText(en, "pairs.m_18eedcbac7ec94d9")} actions={editor ? <Button variant="outline" disabled={busy} onClick={() => { if (frozen) onDirty(false); onNavigate(base); }}>{localizedText(en, "pairs.m_3cf58b3de5b11563")}</Button> : route.vessel && current?.caps?.canWrite && owner ? <Button onClick={() => setEditor({ owner, id: draftId, fields: emptyDowntimeFields(), record: null, origin: null, dirty: false })}>{localizedText(en, "pairs.m_2ee95a0caeb7dfe0")}</Button> : undefined}/>
+      <EnterprisePageHeader eyebrow={localizedText(en, "pairs.m_42b4db07862c5e4f")} title={title} description={current?.vessel ? current.vessel.code + ' · ' + current.vessel.name : (localizedText(en, "pairs.m_7148f6e4efeaf12d"))} actionsLabel={localizedText(en, "pairs.m_18eedcbac7ec94d9")} actions={reading ? undefined : editor ? <Button variant="outline" disabled={busy} onClick={() => { if (frozen) onDirty(false); onNavigate(base); }}>{localizedText(en, "pairs.m_3cf58b3de5b11563")}</Button> : undefined}/>
       {route.invalid ? <p role="alert">{localizedText(en, "pairs.m_8310a26c8eb7e342")}</p>
             : !online || !visible ? <p role="status">{localizedText(en, "pairs.m_c52a568c4fb9aae8")}</p>
                 : !current ? <p role="status">{localizedText(en, "pairs.m_7cee4f04e4e3c965")}</p>
                     : current.failed ? <div role="alert"><p>{localizedText(en, "pairs.m_afde407f2e81b8a8")}</p><Button variant="outline" onClick={() => retry(n => n + 1)}>{localizedText(en, "pairs.m_542619365a11df9d")}</Button></div>
-                        : !route.vessel ? <section aria-label={localizedText(en, "pairs.m_c7e4afd9396ad19b")}><h2>{localizedText(en, "pairs.m_118d4b4dcafadb1e")}</h2>{!current.vessels?.length && <p>{localizedText(en, "pairs.m_f892a57da8a85d13")}</p>}<ul className="downtime-records">{current.vessels?.map(vessel => <li key={vessel.id}><Button variant="outline" onClick={() => onNavigate(downtimeLocationPath({ vessel: vessel.id, id: null, offset: 0 }))}>{vessel.code} · {vessel.name}</Button></li>)}</ul><EnterprisePagination label={localizedText(en, "pairs.m_4827ea3ea54e5612")} previous={localizedText(en, "pairs.m_3ebc6aea5e3f139e")} next={localizedText(en, "pairs.m_e86c29e387920d03")} previousDisabled={!route.offset} nextDisabled={!current.hasMore} onPrevious={() => onNavigate(downtimeLocationPath({ ...route, offset: Math.max(0, route.offset - 25) }))} onNext={() => onNavigate(downtimeLocationPath({ ...route, offset: route.offset + 25 }))}/></section>
+                        : !route.vessel ? grid
                             : !sameOwner || !sameAttempt ? <p role="alert">{localizedText(en, "pairs.m_1110a2b47b9eb7dd")}</p>
                                 : editor && current.caps ? <section aria-label={localizedText(en, "pairs.m_4411bff2af5d82f2")}>
           {receipt && receipt.owner === owner && <p role="status">{localizedText(en, "pairs.m_5870ae9570c04068")}{receipt.value.revision}{localizedText(en, "pairs.m_01575d702e2b5209")}</p>}
+          {reading && snapshot && <RecordHead language={language} nav={{ back: base, go: onNavigate }} title={<bdi>{title} · r{snapshot.revision}</bdi>} edit={current.caps.canWrite && snapshot.canEdit && snapshot.currentRevision && !conflict && !denied ? () => onNavigate(downtimeLocationPath({ ...route, edit: true })) : null}/>}
           {snapshot && <DowntimeSourceSummary value={sourceChanged ? { ...snapshot, currentRevision: false, canEdit: false } : snapshot} language={language}/>}
           {(editor.origin || route.origin) && <DowntimeOriginAside value={originContext} retained={editor.origin} issue={current.originIssue ?? (editor.origin && current.originContext && !originContext ? 'stale' : undefined)} language={language} onNavigate={onNavigate}/>}
           {originBlocked && !frozen && <div role="alert"><p>{localizedText(en, "pairs.m_3f78f5f6e419ada2")}</p>{current.originContext?.current && <Button variant="outline" onClick={() => { if (editable && current.originContext?.current && current.caps?.originKinds.includes(current.originContext.pin.kind)) {
@@ -277,16 +285,16 @@ function DowntimeSurface({ route, language, onLanguage, onNavigate, onCanonical,
                                 } }}>{localizedText(en, "pairs.m_1124c9a86841b6d4")}</Button>}<Button variant="outline" onClick={() => onNavigate(base)}>{localizedText(en, "pairs.m_67c172e532286ab0")}</Button></div>}
           {frozen && <UncertainOutcomePanel busy={busy} language={language} onCheck={() => void save()} onEdit={() => { setFrozen(null); setFailure(null); }} onLeave={() => { onDirty(false); onNavigate(base); }}/>}
           {!frozen && (failure || conflict) && <p role="alert">{conflict ? (localizedText(en, "pairs.m_92325c4c9196412d")) : linkRefusal(failure, key => { const info = downtimeFieldInfo().find(f => f.key === key); return info && localizedLabel(info, en); }, language) ?? (failure?.status === 409 ? businessProblemMessage(failure.code, language) : localizedText(en, "pairs.m_62db2e30d654f3a5"))}</p>}
-          {!editable && !frozen && <p>{localizedText(en, "pairs.m_4fe3ab054e101b0d")}</p>}
+          {reading && snapshot ? <DowntimeRecordFacts value={snapshot} language={language}/> : <>{!editable && !frozen && <p>{localizedText(en, "pairs.m_4fe3ab054e101b0d")}</p>}
           <form noValidate aria-label={localizedText(en, "pairs.m_d820e3ef4ed015be")} aria-busy={busy} onSubmit={event => { event.preventDefault(); void save(); }}>
             <EnterpriseActions layout="form" aria-label={localizedText(en, "pairs.m_0df778d42a2dbb08")}><Button variant="outline" disabled={busy || !!frozen} onClick={readCurrent}>{localizedText(en, "pairs.m_71be3ecd3d59de10")}</Button>{current.caps.canWrite && <Button type="submit" disabled={busy || denied || conflict || !frozen && (!editable || originBlocked)}>{frozen ? (localizedText(en, "pairs.m_f2a18780a5713d10")) : busy ? (localizedText(en, "pairs.m_5b598bccc6931d54")) : (localizedText(en, "pairs.m_8ca7b135ec822147"))}</Button>}</EnterpriseActions>
             <DowntimeFieldsForm vessel={route.vessel!} fields={editor.fields} schema={current.caps.schema} language={language} disabled={!editable} errors={{ ...failure?.errors, ...fieldErrors }} onChange={change}/>
-          </form>
+          </form></>}
           {editor.record && route.vessel && <DowntimeLifecyclePanel vessel={route.vessel} id={editor.record.id} revision={editor.record.revision} language={language} disabled={busy || !!frozen || editor.dirty} onCommitted={readCurrent} onSaving={onSaving}/>}
           {editor.record && <EnterpriseActions align="start" aria-label={localizedText(en, "pairs.m_f7ac2028e377b6fd")}><Button variant="outline" disabled={busy || !!frozen} onClick={readCurrent}>{localizedText(en, "pairs.m_83229ffef92bbe4e")}</Button></EnterpriseActions>}
           {current.history && <DowntimeRecordHistory value={current.history} offset={historyOffset} disabled={busy || !!frozen || editor.dirty} language={language} onOffset={setHistoryOffset}/>}
         </section>
-                                    : current.page ? <DowntimeRecordList page={current.page} offset={route.offset} language={language} onOffset={offset => onNavigate(downtimeLocationPath({ ...route, offset }))} onOpen={id => onNavigate(downtimeLocationPath({ vessel: route.vessel, id, offset: 0 }))}/>
+                                    : current.caps && !route.origin ? <><p><Button variant="link" onClick={() => onNavigate(downtimeLocationPath({ vessel: null, id: null, offset: 0 }))}>{operationCopy(language).backToAll}</Button></p>{grid}</>
                                         : <p role="alert">{localizedText(en, "pairs.m_feaefbb628471660")}</p>}
     </main>
   </div></ReferenceNames>;

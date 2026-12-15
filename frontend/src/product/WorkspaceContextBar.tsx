@@ -116,7 +116,7 @@ function ScopedWorkspaceContextBar({ session, vessel = null, language, onNavigat
     const summaryText = current?.data?.vessel ? current.data.vessel.code : current?.data?.company ? current.data.company.name : session?.tenantName ?? '';
     return <section className="workspace-global-context" aria-label={contextLabel} data-collapsible={showData || undefined} data-expanded={showData ? String(expanded) : undefined}>
     {showData && <button type="button" className="context-summary-toggle" aria-expanded={expanded} aria-controls={detailsId} aria-label={summaryName} onClick={() => setExpanded(value => !value)}>
-      {current?.data?.vessel ? <Ship aria-hidden="true"/> : <Building2 aria-hidden="true"/>}<span className="context-summary-text" aria-hidden="true">{summaryText}</span><ChevronDown aria-hidden="true"/>
+      {current?.data?.vessel ? <Ship aria-hidden="true"/> : <Building2 aria-hidden="true"/>}<span className="context-summary-text" dir="auto" aria-hidden="true">{summaryText}</span><ChevronDown aria-hidden="true"/>
     </button>}
     <div id={detailsId} className="context-details">
     <span className="context-workspace" aria-hidden={showData && narrow && !expanded ? true : undefined}>{current?.data && session?.tenantName || (localizedText(en, "pairs.m_e9d69ba1c5c8afd8"))}</span>
@@ -130,6 +130,8 @@ function ScopedWorkspaceContextBar({ session, vessel = null, language, onNavigat
       {current.data.vessel && <span className="context-mode"><Compass aria-hidden="true"/>{modeText}</span>}
       <span className="context-role">{localizedText(en, "pairs.m_fdbbf279aa546fe7")}: {roleText}</span>
     </>}</span>
+    {/* On a narrow screen the connection is a bare dot in the bar; the opened context says it in words. */}
+    {showData && narrow && expanded && <span className="context-state"><Wifi aria-hidden="true"/>{connectionText}</span>}
     {onNavigate && (current?.data || deniedScope) && online && session && <Button variant="outline" size="sm" className="context-switch-trigger" onClick={() => setChooser({ owner: session, epoch })}><ArrowLeftRight aria-hidden="true"/>{deniedScope ? localizedText(en, "pairs.m_5db2b92c3bcc6931") : localizedText(en, "pairs.m_4f3d73f754a89edf")}</Button>}
     </div>
     <span className="context-connection" data-online={online || undefined} title={online ? localizedText(en, "pairs.m_0772a120920395b6") : undefined}>{online ? <Wifi aria-hidden="true"/> : <WifiOff aria-hidden="true"/>}<span className="context-connection-text">{online ? (localizedText(en, "pairs.m_0772a120920395b6")) : (localizedText(en, "pairs.m_a24f7431b69a1715"))}</span></span>

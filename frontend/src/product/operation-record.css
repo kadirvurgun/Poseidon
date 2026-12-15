@@ -1,0 +1,23 @@
+/* UX-OPS-GRID: the title row of one operation record. Theme tokens only. */
+.operation-record__title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 14px; padding-block-end: 12px; border-block-end: 1px solid var(--border); }
+.operation-record__title h2 { margin: 0; font-size: 18px; overflow-wrap: anywhere; }
+.operation-record__badges { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.operation-record__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-inline-start: auto; }
+.operation-record__actions:empty { display: none; }
+/* Phone and tablet: the title row stacks, its actions fill the row, and everything that is touched is at least 44 px high. */
+@media (max-width: 900px), (pointer: coarse) {
+  .operation-record__head [data-slot="button"], .operation-record__actions [data-slot="button"] { --button-height: 44px; min-height: 44px; min-inline-size: 44px; font-size: 14px; }
+  .operation-record__head > a { display: inline-flex; align-items: center; min-height: 44px; }
+}
+@media (max-width: 640px) {
+  .operation-record__title h2 { flex: 1 1 100%; font-size: 17px; }
+  .operation-record__actions { flex: 1 1 100%; margin-inline-start: 0; }
+  .operation-record__actions > [data-slot="button"] { flex: 1 1 auto; }
+}
+/* What follows the values of a record keeps its distance from the last value. */
+.enterprise-shell main:has(.operation-record__head) :is(.daily-source-grid, .hr-facts, .ship-operations-summary-grid, .downtime-summary-grid) ~ :is(h2, h3, section, details) { margin-block-start: 20px; }
+/* The steps of a record are closed forms (details): their heading is a button for a finger too. */
+@media (max-width: 900px), (pointer: coarse) {
+  .enterprise-shell .operation-record__head a { display: inline-flex; align-items: center; min-height: 44px; }
+  .enterprise-shell main:has(.operation-record__head) summary, .enterprise-shell:is(.daily-workspace, .ship-operations-workspace, .downtime-workspace) main summary { min-block-size: 44px; align-content: center; }
+}

@@ -1,3 +1,4 @@
+import { chooseLanguage } from '../register-specs/choose-language.ts';
 import { test, expect } from '@playwright/test';
 // Browser editor/transport contract with synthetic routed API; no external IdP claim.
 test('profile exact decimal save and malformed background history recovery retain edits', async ({ page }) => {
@@ -75,7 +76,7 @@ test('profile exact decimal save and malformed background history recovery retai
         await route.fulfill({ json: body });
     });
     await page.goto('/app');
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await page.getByRole('button', { name: 'Synthetic Ship', exact: true }).click();
     await page.getByRole('button', { name: 'Regulatory profile', exact: true }).click();
     await expect(page.getByLabel('GT', { exact: true })).toHaveValue('9007199254740993');

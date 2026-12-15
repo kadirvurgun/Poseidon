@@ -1,3 +1,4 @@
+import { chooseLanguage } from './choose-language.ts';
 import { expect, type Page } from '@playwright/test';
 import { dailyRecordId, dailySignedSession, dailySourceVersion, requiredDailyFixture, type DailyKind } from './daily-fixture.ts';
 // Actual signed disposable host, UI, WebCrypto/IndexedDB and PostgreSQL source.
@@ -20,7 +21,7 @@ async function dailyOfflineJourney(page: Page, family: typeof families[number]) 
     expect(caps.sourceVersion === dailySourceVersion && caps.canWrite === true && caps.offline.supported === true && caps.offline.state === 'CONFIGURED_UNVERIFIED').toBe(true);
     const url = `/app/${family.screen}/${fixture.vesselId}?draft=${id}`;
     await page.goto(url);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     const panel = page.getByRole('region', { name: 'Encrypted daily capture', exact: true });
     await expect(panel.getByText('Locked · online authorization required', { exact: true })).toBeVisible();
     const enrolled = page.waitForResponse(r => r.request().method() === 'POST' && new URL(r.url()).pathname === `/api/v1/daily-offline/${family.kind}/${id}`);
@@ -41,7 +42,7 @@ async function dailyOfflineJourney(page: Page, family: typeof families[number]) 
     await expect(panel.getByRole('button', { name: 'Send exact queued command', exact: true })).toBeDisabled();
     page.once('dialog', dialog => { expect(dialog.type()).toBe('beforeunload'); void dialog.accept(); });
     await page.reload();
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     expect(new URL(page.url()).searchParams.get('draft')).toBe(id);
     await expect(page.getByRole('button', { name: 'Save classified fields to encrypted queue', exact: true })).toHaveCount(0);
     await expect(page.getByRole('textbox', { name: family.label, exact: true })).toHaveCount(0);

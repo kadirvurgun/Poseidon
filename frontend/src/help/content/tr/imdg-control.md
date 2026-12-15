@@ -23,7 +23,7 @@ Bu sayfa **paketli tehlikeli yüklerin** beyanlarını, belgelerini, gemide gör
 - Olumlu sonuç için şirketin, **Parametreler ve sistem tanımları** sayfasının **Şirket kuralları** sekmesinde onaylı bir **Yük kural seti** olmalıdır. Kural, inceleyen kişiyi o adım için belirtmelidir.
 
 ## Adım adım
-1. Sayfayı açıp bir gemi ve bir dosya seçin.
+1. Listeden bir dosyanın satırını açın. Yeni dosya için **Yeni**, taslağı değiştirmek için **Düzenle** düğmesini kullanın.
 2. UN numarası, uygun sevkiyat adı, sınıf ve paketleme grubunu yalnız belgede yazıyorsa girin.
 3. Beyanı, manifestoyu, istif planını ve diğer belgeleri **Belgeler ve referanslar** bölümüne ekleyin.
 4. Dosya gönderildikten sonra **Gözlem kaydet** adımlarından birini açın: ayrım, etiket ve işaretler, uyumluluk. Ne gördüğünüzü ve zamanını yazın.
