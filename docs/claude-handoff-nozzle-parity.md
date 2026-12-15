@@ -49,3 +49,6 @@ Yöntem: en fazla 3–5 ajan; ortak talimat `C:/Users/avurgun/AppData/Local/Temp
 
 ## Duraklama 15.12 22:52 (kota %95)
 NP-03 düzeltmesi (ajan aed11e029569901ba) ve NP-12 (ajan a7e89f296ef743654) durduruldu; yarım işler kendi dallarında `wip(...)` commit olarak duruyor, DOĞRULANMADI. 23:44 devamında: NP-03 düzeltmesi, NP-01/02 düzeltmesi ve NP-12 sonu SendMessage ile sürdürülür; dalga 2 bunlar ilerleyince başlar.
+
+## Devam 15.12 23:45
+NP-01/02 düzeltmesi, NP-03 düzeltmesi ve NP-12 sonu yazar ajanlarda sürüyor. Dalga 2'den NP-11 başladı: `feature/np-reviews-20261215`, worktree `.runtime/worktrees/np-reviews`.
