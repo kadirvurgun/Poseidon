@@ -59,8 +59,10 @@ public static class IdentityAdministrationEndpoints
             .Produces<JobTitleListDto>().Produces(401).ProducesProblem(403).Produces(503);
         IdentityCommands.RouteCommand(app.MapPost("/api/v1/identity/job-titles", (Delegate)(CreateTitle)), "JobTitleCreate",
             "Adds a job title (identity.title.manage). code ^[A-Z][A-Z0-9_-]{1,39}$ is unique and immutable (409 duplicate_code); name 1-120. Idempotency-Key required.");
+        IdentityCommands.RouteCommand(app.MapDelete("/api/v1/identity/job-titles/{id:guid}", DeleteTitle).Accepts<DefinitionDeleteCommand>("application/json").Produces<DeletedRecordDto>(), "JobTitleDelete",
+            "Deletes a job title no account carries (identity.title.manage, expectedVersion); a used title answers 409 resource_in_use and is retired instead.");
         app.MapPut("/api/v1/identity/job-titles/{id:guid}", UpdateTitle).WithName("JobTitleUpdate").RequireAuthorization("DirectoryRead")
-            .WithSummary("JobTitleUpdate").WithDescription("Renames or retires/reactivates a job title (identity.title.manage); expectedVersion required. Rows are never deleted.")
+            .WithSummary("JobTitleUpdate").WithDescription("Renames or retires/reactivates a job title (identity.title.manage); expectedVersion required. A title that accounts carry is retired, not deleted.")
             .ProducesProblem(400).Produces(401).ProducesProblem(403).ProducesProblem(404).ProducesProblem(409).Produces(503);
         app.MapGet("/api/v1/identity/accounts/{accountId:guid}/profile", ReadProfile).RequireAuthorization("DirectoryRead").WithName("GetIdentityAccountProfile")
             .WithSummary("Profile of an account of the caller's tenant (identity.account.read or membership.read, tenant-wide). The sign-in address is never returned.")
@@ -126,6 +128,19 @@ public static class IdentityAdministrationEndpoints
             title.Name = c.Name!; title.Status = c.Status!;
             return IdentityCommands.Outcome.Done(title.Id);
         }, TitleView);
+
+    // DEF-GRID-20261215: an unused row is really deleted; a used one answers 409 resource_in_use and is retired instead.
+    private static Task<IResult> DeleteTitle(Guid id, HttpContext h) =>
+        IdentityCommands.RunAsync<DefinitionDeleteCommand>(h, AdminAudit, "IdentityJobTitleDelete", CanManageTitles, id, null, async (ctx, c) =>
+        {
+            if (c.ExpectedVersion == null) return IdentityCommands.Outcome.Invalid(new() { ["expectedVersion"] = ["required"] });
+            var row = await ctx.Db.JobTitles.SingleOrDefaultAsync(x => x.Id == id, ctx.Ct);
+            if (row == null) return IdentityCommands.Outcome.Refuse(404, "resource_not_found");
+            if (!IdentityCommands.Expect(ctx.Db, row, c.ExpectedVersion)) return IdentityCommands.Outcome.Refuse(409, "version_conflict");
+            if (await ctx.Db.AccountProfiles.AnyAsync(p => p.JobTitleId == id, ctx.Ct)) return IdentityCommands.Outcome.Refuse(409, "resource_in_use");
+            ctx.Db.JobTitles.Remove(row);
+            return IdentityCommands.Outcome.Done(id);
+        }, IdentityCommands.Deleted);
 
     // ---- Account profile (administrator) -----------------------------------------------------------------------------------
     private static async Task<IResult> ReadProfile(Guid accountId, HttpContext h, PoseidonDbContext db, SecurityAudit audit)

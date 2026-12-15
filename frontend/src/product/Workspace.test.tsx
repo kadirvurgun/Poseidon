@@ -193,8 +193,8 @@ describe('NAV-WORKSPACE-01 mocked component journeys, separate from real API/bro
         const drawer = screen.getByRole('dialog', { name: 'POSEIDON' });
         const url = window.location.pathname;
         expect(within(drawer).getByRole('link', { name: /^POSEIDON\b/ })).toHaveFocus();
-        // DESIGN-02: the sidebar is the only navigation, so the role view selector sits in the drawer, collapsed by default.
-        expect(within(drawer).getByText('Çalışma görünümü', { selector: 'summary' }).closest('details')).not.toHaveAttribute('open');
+        // DESIGN-04: the role view selector is in the user menu of the top bar, never in the drawer.
+        expect(within(drawer).queryByText('Çalışma görünümü')).not.toBeInTheDocument();
         within(drawer).getByRole('link', { name: /^POSEIDON\b/ }).focus();
         await user.tab({ shift: true });
         // HELP-CENTER-01: the static Help center link follows the granted destinations

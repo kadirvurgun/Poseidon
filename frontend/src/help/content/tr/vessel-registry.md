@@ -8,7 +8,7 @@ screenshots: []
 reviewed: false
 ---
 ## Bu sayfa ne işe yarar
-Şirketinizin gemilerini ve römorkörlerini tanımladığınız ana veri sayfasıdır. Ürünü kullanmaya başlarken filonuzu buradan eklersiniz; kullanımdan kalkan gemiyi silmeden pasife alırsınız.
+Şirketinizin gemilerini ve römorkörlerini tanımladığınız ana veri sayfasıdır. Ürünü kullanmaya başlarken filonuzu buradan eklersiniz; yanlış eklenen ve hiç kullanılmamış gemiyi siler, kullanımdan kalkan gemiyi pasife alırsınız.
 
 ## Kim kullanır
 - **Kiracı yöneticisi / filo yöneticisi:** yeni gemi ve römorkör ekler, tanımı düzenler, pasife alır.
@@ -23,8 +23,8 @@ reviewed: false
 1. Liste tüm filoyu IMO numarası, MMSI ve çağrı işaretiyle gösterir. Arama kutusu kod, ad, IMO numarası, MMSI ve çağrı işareti içinde arar; **Sütun filtreleri** ile tür ve durum seçebilir, sütun başlığına tıklayarak sıralayabilirsiniz (henüz girilmemiş değerler sona dizilir).
 2. **Yeni** ile kod, ad, tür (gemi/römorkör) ve şirket girip kaydedin.
 3. Kayıt açıldığında **Tescil bilgilerini düzenle** ile IMO numarası, MMSI, çağrı işareti, bağlama limanı, inşa yılı, GT, NT, DWT ve römorkörde çekme gücü formunu açın. Tüm alanlar isteğe bağlıdır; bilinmeyeni boş bırakın. **Gemi bilgilerini düzenle** bağlantısı mevzuat profilini açar; uygulanabilirlikte kullanılan IMO, bayrak, tip, klas ve tonaj orada kaynağıyla girilir.
-4. Satıra çift tıklayarak veya seçip **Görüntüle** ile kaydı açın; **Düzenle** ile kod ve adı değiştirin. Kayıt sayfasındaki **Kimlik geçmişi** bölümünde ad, bayrak, kayıtlı malik, işletmeci, MMSI ve çağrı işareti değişikliklerini geçerlilik tarihiyle ekleyin; kayıtlar silinmez, yanlış kayıt **Düzelt** ile gerekçeli yeni kayıtla geçersiz kılınır. Bu bilgiler beyandır; yaptırım taraması yapılandırılmadığı için tarama sonucu gösterilmez.
-5. Kullanımdan kalkan gemiyi seçip **Pasife al** deyin ve gerekçe yazın. Gerekirse kayıt sayfasından **Aktifleştir** ile geri alın.
+4. Satırı açarak veya satır menüsünden **Görüntüle** ile kaydı açın; **Düzenle** ile kod ve adı değiştirin. Kayıt sayfasındaki **Kimlik geçmişi** bölümünde ad, bayrak, kayıtlı malik, işletmeci, MMSI ve çağrı işareti değişikliklerini geçerlilik tarihiyle ekleyin; kayıtlar silinmez, yanlış kayıt **Düzelt** ile gerekçeli yeni kayıtla geçersiz kılınır. Bu bilgiler beyandır; yaptırım taraması yapılandırılmadığı için tarama sonucu gösterilmez.
+5. Satır menüsünde veya kayıt sayfasında **Pasifleştir** ile kullanımdan kalkan gemiyi gerekçe yazarak pasife alın; **Etkinleştir** ile geri alın. **Sil** yalnız hiçbir kaydın kullanmadığı gemiyi kalıcı olarak siler.
 6. **Dışa aktar** listeyi CSV olarak indirir.
 
 ## Durumlar ne anlama gelir
@@ -35,7 +35,7 @@ reviewed: false
 - **Mevzuat profilinde farklı IMO numarası:** tescil bilgisi ile profil uyuşmuyor; hangisinin doğru olduğunu kontrol edin. Hiçbiri otomatik değiştirilmez.
 
 ## Yapamazsınız / dikkat
-- Gemi kaydı silinmez; yalnız pasife alınır.
+- Bir kaydın (görev, sertifika, iş, personel ataması gibi) kullandığı gemi silinemez; pasife alınır. Silme işlem geçmişine yazılır.
 - Tür (gemi/römorkör) kayıttan sonra değiştirilemez.
 - Kontrol hanesi tutmayan IMO numarası kabul edilmez; bir IMO numarası şirketinizde yalnız bir gemiye ait olabilir.
 - Tescil bilgileri beyan edilen değerlerdir, doğrulanmış kanıt değildir: uygulanabilirlik mevzuat profilini, römorkör planlaması ölçülmüş çekme gücünü kullanır.

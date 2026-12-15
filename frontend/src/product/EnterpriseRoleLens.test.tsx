@@ -28,7 +28,7 @@ it('DEV-022 selects the first genuine role and replaces the primary sidebar when
   history.replaceState(null, '', `/app/crew-roster/${vessel}`)
   const user = userEvent.setup(); const rendered = render(view())
   const nav = screen.getByRole('navigation', { name: 'POSEIDON' })
-  // UAT2 menu v2: the crew roster is the "Crew" page of the People section; the role view selector sits in the top bar.
+  // UAT2 menu v2: the crew roster is the "Crew" page of the People section; the role view selector is a section of the user menu.
   const people = await within(nav).findByRole('button', { name: 'People area' })
   await openNavigationTestWorkView(user)
   // DESIGN-01: the area of the open page starts expanded in the single sidebar.
@@ -42,14 +42,27 @@ it('DEV-022 selects the first genuine role and replaces the primary sidebar when
   await user.click(crew)
   expect(props.onNavigate).toHaveBeenCalledWith(`/app/crew-roster/${vessel}`, expect.any(Function))
   await user.selectOptions(lens, engineer)
-  // DESIGN-02: work areas are listed expanded.
-  expect(await within(nav).findByRole('button', { name: 'Technical area' })).toHaveAttribute('aria-expanded', 'true')
+  // DESIGN-04: only the area of the open page is unfolded; the new view's area is one row until it is opened.
+  const technical = await within(nav).findByRole('button', { name: 'Technical area' })
+  expect(technical).toHaveAttribute('aria-expanded', 'false')
+  await user.click(technical)
   expect(within(nav).getByRole('button', { name: 'Maintenance jobs' })).toBeVisible()
   expect(within(nav).queryByRole('button', { name: 'People area' })).not.toBeInTheDocument()
   expect(props.onNavigate).toHaveBeenCalledTimes(1)
   rendered.rerender(view({ ...props, language: 'tr' }))
+  await openNavigationTestWorkView(user) // the sidebar click closed the user menu
   expect(screen.getByRole('combobox', { name: 'Menü merceği' })).toHaveValue(engineer)
   expect(screen.getByRole('button', { name: 'Teknik alanı' })).toBeVisible()
+})
+
+it('shows no role view selector for a single choice and still applies that view', async () => {
+  vi.mocked(loadLenses).mockResolvedValue({ ...result(), lenses: [result().lenses[0]] })
+  const user = userEvent.setup(); render(view())
+  expect(await screen.findByRole('button', { name: 'People area' })).toBeVisible()
+  expect(screen.queryByRole('button', { name: 'Fleet area' })).not.toBeInTheDocument()
+  await openNavigationTestWorkView(user)
+  expect(screen.queryByText('Work view')).not.toBeInTheDocument()
+  expect(screen.queryByRole('combobox', { name: 'Menu lens' })).not.toBeInTheDocument()
 })
 
 it('a presentation lens never grants full product search when the current workspace denies it', async () => {

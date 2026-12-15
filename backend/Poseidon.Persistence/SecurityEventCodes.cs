@@ -27,7 +27,7 @@ public static class SecurityEventCodes
         "RegisterRead", "RegisterSave", "RegulatoryQualification", "RegulatoryQualificationRead",
         "RegulatorySourceBytesRead", "RuleCapabilities", "RulesRead", "Session",
         "TodayRead", "TodayWhyRead", "MetricCatalogRead", "MetricScalarRead", "ExecutiveDashboardRead", "CommandDashboardRead", "RegulatoryScreenRead", "StandardReportRead", "StandardReportExport", "TenantDefinitionRead", "TenantDefinitionCommand", "DynamicFieldValuesRead", "DynamicFieldValuesCommand", "ReportDefinitionRead", "ReportDefinitionCommand", "ReportDefinitionExport", "TenantBrandingRead", "TenantBrandingCommand", "TugRead", "TugSave",
-        "VesselCreate", "VesselUpdate", "VesselsRead", "VesselStatusChange", "VesselRegistryRead", "WorkspaceRead",
+        "VesselCreate", "VesselUpdate", "VesselsRead", "VesselStatusChange", "VesselDelete", "VesselRegistryRead", "WorkspaceRead",
         // MD-03 company registry grid (read-only; the status change is the HR legal-entity command).
         "CompanyRegistryRead",
         // MD-02 tenant classification catalogs (fleet groups, vessel types) and the vessel assignment.

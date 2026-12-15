@@ -63,12 +63,24 @@ describe('contract', () => {
   })
 })
 
+/** DEF-GRID-20261215: the screen opens on the grid; the role opens read-only and "Edit" opens the levels of its draft. */
+const openRole = async (edit = false) => {
+  const grid = await screen.findByTestId('role-access-grid')
+  await userEvent.click(grid.querySelector(`tr[data-row-key="${roleId}"] button.definition-grid__open`) as HTMLElement)
+  const panel = await screen.findByTestId('role-detail')
+  if (!edit) return panel
+  await userEvent.click(within(panel).getByRole('button', { name: 'Edit' }))
+  return screen.getByTestId('role-detail')
+}
+
 describe('role editor', () => {
   it('shows company roles and read-only system roles across the eleven modules', async () => {
     replies = { 'memberships/catalog': () => json(userCatalog), 'access/roles': () => json(catalog()), [`access/roles/${roleId}`]: () => json(detail()) }
     render(<AccessMatrixWorkspace/>)
     const grid = await screen.findByTestId('role-access-grid')
-    expect(within(grid).getAllByRole('columnheader')).toHaveLength(12)
+    // The name, the eleven modules and the row commands.
+    expect(within(grid).getAllByRole('columnheader')).toHaveLength(13)
+    expect(screen.queryByTestId('role-detail')).toBeNull()
     expect(within(grid).getByRole('columnheader', { name: 'Safety – Permit to work' })).toBeInTheDocument()
     expect(within(grid).getByText('Draft r2')).toBeInTheDocument()
     await userEvent.click(within(grid).getByRole('button', { name: 'Master' }))
@@ -82,7 +94,7 @@ describe('role editor', () => {
     replies = { 'memberships/catalog': () => json(userCatalog), 'access/roles': () => json(catalog()), [`access/roles/${roleId}`]: () => json(detail()),
       [`access/roles/${roleId}/publish`]: init => { sent = JSON.parse(String(init?.body)); return json(detail({ draft: null, draftDiff: null, role: summary({ publishedRevision: 2, draftRevision: null }) })) } }
     render(<AccessMatrixWorkspace/>)
-    const panel = await screen.findByTestId('role-detail')
+    const panel = await openRole()
     expect(within(panel).getByTestId('role-diff')).toHaveTextContent('1 permissions added')
     await userEvent.click(within(panel).getByRole('button', { name: 'Publish' }))
     await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Publish' }))
@@ -94,10 +106,11 @@ describe('role editor', () => {
     replies = { 'memberships/catalog': () => json(userCatalog), 'access/roles': () => json(catalog({ actorId: author })),
       [`access/roles/${roleId}`]: () => json(detail({ canEditDraft: true, publishBlockedReason: 'publisher_is_author' })) }
     render(<AccessMatrixWorkspace/>)
-    const panel = await screen.findByTestId('role-detail')
+    const panel = await openRole()
     expect(within(panel).getByTestId('publish-blocked')).toHaveTextContent('Another person must publish it (four eyes).')
     expect(within(panel).queryByRole('button', { name: 'Publish' })).toBeNull()
-    expect(within(panel).getByRole('button', { name: 'Save draft' })).toBeDisabled()
+    await userEvent.click(within(panel).getByRole('button', { name: 'Edit' }))
+    expect(within(screen.getByTestId('role-detail')).getByRole('button', { name: 'Save draft' })).toBeDisabled()
   })
 
   it('is read-only without role rights', async () => {
@@ -105,8 +118,9 @@ describe('role editor', () => {
       [`access/roles/${roleId}`]: () => json(detail({ publishBlockedReason: 'not_publisher' })) }
     render(<AccessMatrixWorkspace/>)
     expect(await screen.findByText(/Changing them needs the role draft or role publication right/)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: '+ New role' })).toBeNull()
-    const panel = await screen.findByTestId('role-detail')
+    expect(screen.queryByRole('button', { name: 'New' })).toBeNull()
+    const panel = await openRole()
+    expect(within(panel).queryByRole('button', { name: 'Edit' })).toBeNull()
     expect(within(panel).queryByRole('button', { name: 'Publish' })).toBeNull()
     expect(within(panel).queryByRole('button', { name: 'Discard draft' })).toBeNull()
   })
@@ -118,7 +132,7 @@ describe('role editor', () => {
       return json(catalog({ roles: [] }))
     }, [`access/roles/${roleId}`]: () => json(detail()) }
     render(<AccessMatrixWorkspace/>)
-    await userEvent.click(await screen.findByRole('button', { name: '+ New role' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'New' }))
     const form = screen.getByTestId('role-new')
     await userEvent.type(within(form).getByRole('textbox', { name: /Role code/ }), 'bridge_watch')
     await userEvent.type(within(form).getByRole('textbox', { name: /Role name/ }), 'FICTIONAL bridge watch')
@@ -140,7 +154,7 @@ describe('role editor', () => {
       authorMaxLevels: levels({ ...Object.fromEntries(roleModules.map(m => [m, 'Manage'])), 'safety-permit': 'Create', personnel: 'None' }) })),
       [`access/roles/${roleId}`]: () => json(detail()) }
     render(<AccessMatrixWorkspace/>)
-    await userEvent.click(await screen.findByRole('button', { name: '+ New role' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'New' }))
     const form = screen.getByTestId('role-new')
     expect(within(form).getByTestId('author-cap-note')).toHaveTextContent('You can only give a role permissions you hold yourself')
     const permit = within(form).getByRole('radiogroup', { name: 'Level in Safety – Permit to work' })
@@ -161,7 +175,7 @@ describe('role editor', () => {
       authorMaxLevels: levels({ ...Object.fromEntries(roleModules.map(m => [m, 'Manage'])), reports: 'None' }) })),
       [`access/roles/${roleId}`]: () => json(detail({ canEditDraft: true, publishBlockedReason: 'publisher_is_author' })) }
     render(<AccessMatrixWorkspace/>)
-    const panel = await screen.findByTestId('role-detail')
+    const panel = await openRole(true)
     const reports = within(panel).getByRole('radiogroup', { name: 'Level in Reports' })
     expect(within(reports).getByRole('radio', { name: 'View' })).toBeChecked()
     expect(within(reports).getByRole('radio', { name: 'View' })).toBeEnabled()
@@ -173,7 +187,7 @@ describe('role editor', () => {
       ? json({ code: 'validation_failed', errors: { grants: ['exceeds_grantor_authority'], 'grants.safety-permit': ['exceeds_grantor_authority'] } }, 400)
       : json(catalog({ roles: [] })), [`access/roles/${roleId}`]: () => json(detail()) }
     render(<AccessMatrixWorkspace/>)
-    await userEvent.click(await screen.findByRole('button', { name: '+ New role' }))
+    await userEvent.click(await screen.findByRole('button', { name: 'New' }))
     const form = screen.getByTestId('role-new')
     await userEvent.type(within(form).getByRole('textbox', { name: /Role code/ }), 'bridge_watch')
     await userEvent.type(within(form).getByRole('textbox', { name: /Role name/ }), 'FICTIONAL bridge watch')
@@ -189,7 +203,7 @@ describe('role editor', () => {
     replies = { 'memberships/catalog': () => json(userCatalog), 'access/roles': () => json(catalog()), [`access/roles/${roleId}`]: () => json(detail()),
       [`access/roles/${roleId}/publish`]: () => json({ code: 'self_elevation' }, 403) }
     render(<AccessMatrixWorkspace/>)
-    const panel = await screen.findByTestId('role-detail')
+    const panel = await openRole()
     await userEvent.click(within(panel).getByRole('button', { name: 'Publish' }))
     await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Publish' }))
     expect(await within(panel).findByRole('alert')).toHaveTextContent('An increase must be published while neither benefits from it.')

@@ -10,6 +10,11 @@ using Poseidon.Persistence;
 
 namespace Poseidon.Api;
 
+// DEF-GRID-20261215: the delete of an unused definition carries only the version the caller saw.
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record DefinitionDeleteCommand(long? ExpectedVersion);
+public sealed record DeletedRecordDto(Guid Id);
+
 // IDENTITY-LOCAL-01 WP-D shared command pipeline for identity administration (job titles, account profiles, user groups,
 // identity policy, tenancy): attempt audit -> current authority (write attribution) -> antiforgery -> Idempotency-Key ->
 // bounded closed JSON -> SERIALIZABLE transaction -> receipt replay -> domain change -> audited SaveChanges -> receipt ->
@@ -28,6 +33,9 @@ internal static class IdentityCommands
         public static Outcome Refuse(int status, string code, Dictionary<string, string[]>? errors = null) => new(null, status, code, errors);
         public static Outcome Invalid(Dictionary<string, string[]> errors) => new(null, 400, "validation_failed", errors);
     }
+
+    // What a delete answers (and replays): the row itself is gone.
+    internal static Task<object?> Deleted(Ctx ctx, Guid id) => Task.FromResult<object?>(new DeletedRecordDto(id));
 
     internal static TrustedActor? Actor(HttpContext h) => h.RequestServices.GetRequiredService<ActorResolver>().Resolve(h.User);
 
@@ -168,6 +176,8 @@ internal static class IdentityCommands
                 catch (Exception replayError) when (PostgresFailure.IsDatabase(replayError)) { return await Fail(h, auditAction, 503, "service_unavailable", routeId); }
                 return await Fail(h, auditAction, 409, state == "23505" ? "duplicate_code" : "conflict_changed", routeId);
             }
+            // A record took this definition between the reference check and the delete: the RESTRICT foreign key keeps it.
+            if (state == "23503" && receiptAction.EndsWith("Delete", StringComparison.Ordinal)) return await Fail(h, auditAction, 409, "resource_in_use", routeId);
             if (PostgresFailure.IsStateRule(error)) return await Fail(h, auditAction, 409, "invalid_state", routeId);
             return await Fail(h, auditAction, 503, "service_unavailable", routeId);
         }

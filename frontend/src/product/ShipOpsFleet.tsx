@@ -16,8 +16,9 @@ const copy = localizedCopy('ShipOpsFleet_tsx_copy')
 export type ShipOpsFleet = { items: ShipOpsRecord[]; vessels: ShipOpsVessel[]; truncated: boolean; coverage: ShipOpsCoverage[] }
 type Row = ShipOpsRecord & { vesselCode: string; vesselName: string }
 
-export function ShipOpsFleetGrid({ kind, fleet, language, onOpen, onNew }: {
+export function ShipOpsFleetGrid({ kind, fleet, language, onOpen, onNew, onEdit, onVessel }: {
   kind: ShipOpsKind; fleet: ShipOpsFleet; language: Locale; onOpen: (row: ShipOpsRecord) => void; onNew: ((vesselId: string) => void) | null
+  onEdit: (row: ShipOpsRecord) => void; onVessel?: (vesselId: string) => void
 }) {
   const t = copy[language], en = language === 'en'
   const typeKey = kind === 'Fuel' ? 'record_type' : 'activity_type', whenKey = kind === 'Fuel' ? 'record_date' : 'event_start'
@@ -44,7 +45,8 @@ export function ShipOpsFleetGrid({ kind, fleet, language, onOpen, onNew }: {
     <p role="note">{t.entered}</p>
     {fleet.coverage.includes('VesselScopeLimitExceeded') && <p role="note" data-state="vessel-limit">{t.vesselLimit}</p>}
     {fleet.coverage.includes('ShipOperationsWithheld') && <p role="note" data-state="withheld">{t.withheld}</p>}
-    <OperationGrid id={kind === 'Fuel' ? 'fuel-bunker-log' : 'port-activity-sof'} label={t.records} language={language} rows={rows} vessels={fleet.vessels} columns={columns}
-      rowLabel={r => `${r.vesselCode} · r${r.revision}`} truncated={fleet.truncated} onOpen={onOpen} onNew={onNew} emptyText={t.empty}/>
+    <OperationGrid onVessel={onVessel} id={kind === 'Fuel' ? 'fuel-bunker-log' : 'port-activity-sof'} label={t.records} language={language} rows={rows} vessels={fleet.vessels} columns={columns}
+      rowLabel={r => `${r.vesselCode} · r${r.revision}`} truncated={fleet.truncated} onOpen={onOpen} onNew={onNew} emptyText={t.empty}
+      extraCommands={[{ key: 'edit', kind: 'edit', hidden: r => !r.canEdit || !r.currentRevision, run: ([r]) => onEdit(r) }]}/>
   </section>
 }

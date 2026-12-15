@@ -19,10 +19,10 @@ reviewed: false
 - Liste sürümlüdür. Her değişiklik bir taslak sürüm oluşturur ve taslağı giren kişi kendi taslağını onaylayamaz.
 
 ## Adım adım
-1. Liste, kullanımdaki sürümün kayıtlarını gösterir; arama, sıralama, filtre ve dışa aktarma kullanılabilir.
-2. **Yeni** veya **Düzenle** listenin altındaki sürüm bölümünü açar. Kod ve ad girin; kod büyük harf, rakam, tire veya alt çizgi içerir.
-3. **Sil** seçili kaydı bir taslak sürümden çıkarır.
-4. Taslağı kaydedin. Başka bir yetkili gerekçe yazarak onaylayınca yeni sürüm kullanıma girer.
+1. Liste, kullanımdaki sürümün kayıtlarını ve bekleyen taslağın eklediği, değiştirdiği veya kaldırdığı kayıtları durumuyla gösterir; arama, sıralama, filtre ve dışa aktarma kullanılabilir.
+2. Satırı açınca kayıt salt okunur görünür. **Yeni** ile kod ve ad, gemi türü girin; **Düzenle** ile adı düzeltin. Kod büyük harf, rakam, tire veya alt çizgi içerir.
+3. **Sil** kaydı bir taslak sürümden çıkarır; kullanımdaki sürüm onaya kadar değişmez.
+4. **Sürümler ve onay** düğmesinde liste başlığını ve dayanağını girin, geçmişi görün. Başka bir yetkili gerekçe yazarak taslağı orada onaylayınca yeni sürüm kullanıma girer.
 
 ## Durumlar ne anlama gelir
 - **Kullanımdaki sürüm:** diğer ekranların sunduğu kayıtlar.

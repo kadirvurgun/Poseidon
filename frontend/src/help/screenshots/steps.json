@@ -1065,15 +1065,25 @@
       {
        "role": "region",
        "name": {
-        "tr": "Gemi seçin",
-        "en": "Choose a ship"
+        "tr": "Kaptan kararları",
+        "en": "Master decisions"
        }
       }
      ]
     },
     {
      "step": 2,
-     "actions": [],
+     "actions": [
+      {
+       "click": {
+        "role": "button",
+        "name": {
+         "tr": "Yeni",
+         "en": "New"
+        }
+       }
+      }
+     ],
      "targets": [
       {
        "role": "textbox",
@@ -1105,6 +1115,15 @@
        "click": {
         "role": "button",
         "name": {
+         "tr": "Yeni",
+         "en": "New"
+        }
+       }
+      },
+      {
+       "click": {
+        "role": "button",
+        "name": {
          "tr": "Hazırlığı değerlendir",
          "en": "Assess readiness"
         }
@@ -1129,6 +1148,15 @@
     {
      "step": 4,
      "actions": [
+      {
+       "click": {
+        "role": "button",
+        "name": {
+         "tr": "Yeni",
+         "en": "New"
+        }
+       }
+      },
       {
        "click": {
         "role": "button",
@@ -1163,6 +1191,15 @@
        "click": {
         "role": "button",
         "name": {
+         "tr": "Yeni",
+         "en": "New"
+        }
+       }
+      },
+      {
+       "click": {
+        "role": "button",
+        "name": {
          "tr": "Hazırlığı değerlendir",
          "en": "Assess readiness"
         }
@@ -1186,6 +1223,15 @@
        "click": {
         "role": "button",
         "name": {
+         "tr": "Yeni",
+         "en": "New"
+        }
+       }
+      },
+      {
+       "click": {
+        "role": "button",
+        "name": {
          "tr": "Hazırlığı değerlendir",
          "en": "Assess readiness"
         }
@@ -1205,6 +1251,15 @@
     {
      "step": 7,
      "actions": [
+      {
+       "click": {
+        "role": "button",
+        "name": {
+         "tr": "Yeni",
+         "en": "New"
+        }
+       }
+      },
       {
        "click": {
         "role": "button",
@@ -1234,6 +1289,15 @@
     {
      "step": 9,
      "actions": [
+      {
+       "click": {
+        "role": "button",
+        "name": {
+         "tr": "Yeni",
+         "en": "New"
+        }
+       }
+      },
       {
        "click": {
         "role": "button",

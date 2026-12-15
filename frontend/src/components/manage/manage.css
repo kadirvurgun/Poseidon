@@ -149,3 +149,7 @@ table[data-compact] th[scope="row"] :is(button, a) { white-space: normal; overfl
 .settings-publication__stages { display: flex; gap: 12px; margin: 0; padding: 0; list-style: none; font-size: 12px; color: var(--muted-foreground); }
 .settings-publication__list { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .settings-publication__list li { display: flex; flex-direction: column; gap: 2px; padding-block-end: 8px; border-block-end: 1px solid var(--border); }
+/* DEF-GRID-20261215 responsive: where list and panel do not fit next to each other, an open panel takes the place of the list
+   (its close button brings the list back), so it never opens far below a long list. */
+@media (max-width: 900px) { .drawer-layout[data-open]:has(.detail-drawer__close) > .drawer-layout__list { display: none; } :is(.detail-drawer, #d6) .detail-drawer__close { inline-size: 44px; block-size: 44px; } }
+@container (max-width: 680px) { .drawer-layout[data-open]:has(.detail-drawer__close) > .drawer-layout__list { display: none; } }

@@ -128,7 +128,7 @@ describe('workflow definitions', () => {
     expect(writes()[0].url).toMatch(/\/publish$/); expect(writes()[0].body).toEqual({ expectedVersion: 9, reason: 'FICTIONAL put into use' })
   })
   it('creates a definition with the closed code form and lets the server fill the steps', async () => {
-    const { writes } = open({ write: () => json(definition()) }), user = userEvent.setup(); await user.click(await screen.findByRole('button', { name: 'New workflow definition' })); const save = screen.getByRole('button', { name: 'Save draft' })
+    const { writes } = open({ write: () => json(definition()) }), user = userEvent.setup(); await user.click(await screen.findByRole('button', { name: 'New' })); const save = screen.getByRole('button', { name: 'Save draft' })
     // UAT5: the form opens in the side panel next to the list instead of replacing the page body.
     expect(screen.getByTestId('workflow-form')).toContainElement(save); expect(document.querySelector('[data-grid-id="workflow-definitions"]')).not.toBeNull()
     await user.selectOptions(screen.getByLabelText('Record type'), 'TOWAGE_PLAN'); await user.type(screen.getByLabelText(/^Short code/), 'fictional-1'); expect(save).toBeDisabled(); await user.clear(screen.getByLabelText(/^Short code/)); await user.type(screen.getByLabelText(/^Short code/), 'FICTIONAL_TOW'); await user.click(save)

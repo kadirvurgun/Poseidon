@@ -10,13 +10,14 @@ namespace Poseidon.Api;
 // and stores the open points together with the answers to the company checklist. The Master's arrival record is separate and names that
 // assessment. HOLD and DENY are always possible; RELEASE needs the approved checklist, no failure, and a safeguard for every open point the
 // company allows to accept. Departure decisions and their appointments are never read here.
-public static class ArrivalAssessmentEndpoints
+public static partial class ArrivalAssessmentEndpoints
 {
     private const string ReadAction = "ArrivalAssessmentRead", WriteAction = "ArrivalAssessmentCommand";
     private const int Voyages = 10, PerVoyage = 10;
 
     public static void MapArrivalAssessments(this IEndpointRouteBuilder app)
     {
+        app.MapGet("/api/v1/arrival-assessments", (HttpContext h, PoseidonDbContext db) => Fleet(h, db)).RequireAuthorization("DirectoryRead").WithName("ArrivalAssessmentFleetList").Produces<OperationFleetPage<ArrivalFleetRow>>();
         var g = app.MapGroup("/api/v1/vessels/{vessel:guid}").RequireAuthorization("DirectoryRead");
         g.MapGet("/arrival-assessments", (Guid vessel, HttpContext h, PoseidonDbContext db) => Overview(vessel, h, db)).WithName("ArrivalAssessmentOverview").Produces<ArrivalReadinessView>();
         g.MapPost("/voyages/{id:guid}/arrival-assessments", (Guid vessel, Guid id, HttpContext h, PoseidonDbContext db) => Record(vessel, id, h, db))
@@ -44,10 +45,13 @@ public static class ArrivalAssessmentEndpoints
     private static async Task<IResult> Overview(Guid vessel, HttpContext h, PoseidonDbContext db)
     {
         var ct = h.RequestAborted; var actor = Actor(h);
-        if (await VoyageAccess.Denied(h, db, ReadAction, vessel, Reads(actor)) is { } denied) return denied;
+        // UX-OPS-GRID: ?voyageId= opens one voyage of the list, also one that is older than the latest ten.
+        if (await VoyageAccess.Denied(h, db, ReadAction, vessel, Reads(actor), "voyageId") is { } denied) return denied;
+        if (!OperationVesselList.OptionalVessel(h.Request.Query, out var only, "voyageId")) return await Fail(h, ReadAction, 400, "invalid_query");
         // Voyages that can still arrive first, then the latest others, so a running voyage is never pushed off the list.
-        var voyages = await db.Voyages.AsNoTracking().Where(v => v.VesselId == vessel && v.State != VoyagePolicy.Cancelled)
+        var voyages = await db.Voyages.AsNoTracking().Where(v => v.VesselId == vessel && v.State != VoyagePolicy.Cancelled && (only == null || v.Id == only))
             .OrderByDescending(v => v.State == VoyagePolicy.Planned && v.ActualArrivalAt == null).ThenByDescending(v => v.SavedAt).ThenBy(v => v.Id).Take(Voyages + 1).ToArrayAsync(ct);
+        if (only != null && voyages.Length == 0) return await Fail(h, ReadAction, 404, "resource_not_found");
         var rows = new List<ArrivalVoyageRow>(); var readable = Readable(actor!); var now = Now(h); var checklist = await CompanyRuleEndpoints.Current(db, CompanyRulePolicy.Arrival, ct);
         var rules = (await db.CompanyRules.AsNoTracking().Where(r => r.Kind == CompanyRulePolicy.Arrival && r.ApprovedAt != null).ToArrayAsync(ct)).ToDictionary(r => r.Id);
         var grants = Decides(actor, vessel) ? ShipOpsLifecycleAuthority.Resolve(h, actor, vessel, ArrivalAssessmentPolicy.Scope) : [];

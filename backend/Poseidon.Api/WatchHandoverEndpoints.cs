@@ -16,12 +16,13 @@ internal static class VoyageAccess
     internal static bool Writes(TrustedActor? a, string read, string write, Guid vessel) => Has(a, read) && a!.HasWriteAttribution && a.Permissions.Contains(write) && a.CanEditVessel(vessel);
     internal static Task<bool> Ship(PoseidonDbContext db, TrustedActor a, Guid vessel, CancellationToken ct) =>
         a.Scope(db.Vessels.AsNoTracking()).AnyAsync(v => v.Id == vessel && v.Kind == VesselKind.Ship, ct);
-    internal static async Task<IResult?> Denied(HttpContext h, PoseidonDbContext db, string action, Guid vessel, bool permitted)
+    // key: the one query key this read knows; without it every query key is refused.
+    internal static async Task<IResult?> Denied(HttpContext h, PoseidonDbContext db, string action, Guid vessel, bool permitted, string? key = null)
     {
         h.Response.Headers.CacheControl = "no-store";
         if (!permitted) return await Fail(h, action, 403, "permission_denied");
         if (!await Ship(db, Actor(h)!, vessel, h.RequestAborted)) return await Fail(h, action, 404, "resource_not_found");
-        return h.Request.Query.Count != 0 ? await Fail(h, action, 400, "invalid_query") : null;
+        return h.Request.Query.Any(q => key == null || q.Key != key) ? await Fail(h, action, 400, "invalid_query") : null;
     }
     internal static bool Utc(params DateTimeOffset?[] times) => times.All(t => t == null || t.Value.Offset == TimeSpan.Zero && t.Value.Year is >= 1900 and <= 2200);
     internal static bool Reason(string? reason, bool required) => Text(reason, 1000, required) && (reason == null || reason.Trim() == reason && reason.Length >= 3);
@@ -29,12 +30,13 @@ internal static class VoyageAccess
 
 // 13.05 screen 130 watch-handover, 60.01 paragraph:310-337. The outgoing officer prepares and offers; a different account accepts or
 // returns. An accepted revision is never edited: a correction is a new revision that needs both signatures again.
-public static class WatchHandoverEndpoints
+public static partial class WatchHandoverEndpoints
 {
     private const string ReadAction = "WatchHandoverRead", WriteAction = "WatchHandoverCommand";
 
     public static void MapWatchHandovers(this IEndpointRouteBuilder app)
     {
+        app.MapGet("/api/v1/watch-handovers", (HttpContext h, PoseidonDbContext db) => Fleet(h, db)).RequireAuthorization("DirectoryRead").WithName("WatchHandoverFleetList").Produces<OperationFleetPage<WatchHandoverFleetRow>>();
         var g = app.MapGroup("/api/v1/vessels/{vessel:guid}/watch-handovers").RequireAuthorization("DirectoryRead");
         g.MapGet("", (Guid vessel, HttpContext h, PoseidonDbContext db) => Overview(vessel, h, db)).WithName("WatchHandoverOverview").Produces<WatchHandoverList>();
         g.MapPost("", (Guid vessel, HttpContext h, PoseidonDbContext db) => Save(vessel, h, db))

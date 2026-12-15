@@ -631,6 +631,94 @@
         },
         "x-poseidon-profile": "NATIVE-COMMAND-1"
       },
+      "delete": {
+        "tags": [
+          "VesselRegistryEndpoints"
+        ],
+        "summary": "DeleteVessel",
+        "description": "Delete a vessel that no record names (entered by mistake). Tenant-wide directory manager with the vessel maintenance action; antiforgery, Idempotency-Key and expectedVersion required. A vessel with any profile, crew, certificate, operation, grant or other record ⇒ 409 resource_in_use: retire it instead.",
+        "operationId": "DeleteVessel",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DefinitionDeleteCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletedRecordDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      },
       "get": {
         "tags": [
           "Poseidon.Api"
@@ -680,7 +768,7 @@
           "Poseidon.Api"
         ],
         "summary": "ChangeVesselStatus",
-        "description": "Retire or reactivate a vessel (it is never deleted). Tenant-wide directory manager only; antiforgery, a 16–80 character Idempotency-Key and expectedVersion required; a retirement requires a reason. Stale changes return 409.",
+        "description": "Retire or reactivate a vessel (a vessel with records is never deleted). Tenant-wide directory manager only; antiforgery, a 16–80 character Idempotency-Key and expectedVersion required; a retirement requires a reason. Stale changes return 409.",
         "operationId": "ChangeVesselStatus",
         "parameters": [
           {
@@ -5409,6 +5497,207 @@
         "x-poseidon-profile": "NATIVE-CREDENTIAL-COMMAND-1"
       }
     },
+    "/api/v1/identity/providers/{id}": {
+      "delete": {
+        "tags": [
+          "ExternalIdentityAdministrationEndpoints"
+        ],
+        "summary": "DeleteIdentityProvider",
+        "description": "Deletes a provider no account is linked to, with its stored secret (identity.provider.manage, expectedVersion); with links: 409 resource_in_use, disable it instead.",
+        "operationId": "DeleteIdentityProvider",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DefinitionDeleteCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletedRecordDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      },
+      "put": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "summary": "Replaces a provider's settings (If-Match: \"<version>\"; stale ⇒ 409 version_conflict, missing ⇒ 428 version_required). Kind and code are immutable; the authority / LDAP directory cannot change while identities are linked (409 resource_in_use). An omitted secret keeps the stored one; clearSecret removes it.",
+        "operationId": "UpdateIdentityProvider",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "X-CSRF-TOKEN",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "If-Match",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdentityProviderCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdentityProviderDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Precondition Required",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-PROVIDER-COMMAND-1"
+      }
+    },
     "/api/v1/vessels/{id}/critical-states": {
       "get": {
         "tags": [
@@ -6602,6 +6891,69 @@
         "x-poseidon-profile": "NATIVE-READ-1"
       }
     },
+    "/api/v1/watch-handovers": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "WatchHandoverFleetList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationFleetPageOfWatchHandoverFleetRow"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/voyages": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "VoyageFleetList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationFleetPageOfVoyageFleetRow"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/arrival-assessments": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "ArrivalAssessmentFleetList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationFleetPageOfArrivalFleetRow"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
     "/api/v1/cyber-assets": {
       "get": {
         "tags": [
@@ -6659,6 +7011,27 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CyberResilienceOverview"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/cargo-cases": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CargoCaseFleetList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationFleetPageOfCargoCaseFleetRow"
                 }
               }
             }
@@ -10370,12 +10743,100 @@
       }
     },
     "/api/v1/identity/job-titles/{id}": {
+      "delete": {
+        "tags": [
+          "IdentityAdministrationEndpoints"
+        ],
+        "summary": "JobTitleDelete",
+        "description": "Deletes a job title no account carries (identity.title.manage, expectedVersion); a used title answers 409 resource_in_use and is retired instead.",
+        "operationId": "JobTitleDelete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DefinitionDeleteCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletedRecordDto"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      },
       "put": {
         "tags": [
           "IdentityAdministrationEndpoints"
         ],
         "summary": "JobTitleUpdate",
-        "description": "Renames or retires/reactivates a job title (identity.title.manage); expectedVersion required. Rows are never deleted.",
+        "description": "Renames or retires/reactivates a job title (identity.title.manage); expectedVersion required. A title that accounts carry is retired, not deleted.",
         "operationId": "JobTitleUpdate",
         "parameters": [
           {
@@ -11012,6 +11473,94 @@
           }
         ],
         "responses": {
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      },
+      "delete": {
+        "tags": [
+          "UserGroupEndpoints"
+        ],
+        "summary": "UserGroupDelete",
+        "description": "Deletes an empty group (identity.group.manage, expectedVersion). A group with a member, a role or a permission answers 409 resource_in_use: empty it first or retire it.",
+        "operationId": "UserGroupDelete",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DefinitionDeleteCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletedRecordDto"
+                }
+              }
+            }
+          },
           "400": {
             "description": "Bad Request",
             "content": {
@@ -13795,119 +14344,6 @@
           },
           "409": {
             "description": "Conflict",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Service Unavailable"
-          }
-        },
-        "x-poseidon-profile": "NATIVE-PROVIDER-COMMAND-1"
-      }
-    },
-    "/api/v1/identity/providers/{id}": {
-      "put": {
-        "tags": [
-          "Poseidon.Api"
-        ],
-        "summary": "Replaces a provider's settings (If-Match: \"<version>\"; stale ⇒ 409 version_conflict, missing ⇒ 428 version_required). Kind and code are immutable; the authority / LDAP directory cannot change while identities are linked (409 resource_in_use). An omitted secret keeps the stored one; clearSecret removes it.",
-        "operationId": "UpdateIdentityProvider",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "X-CSRF-TOKEN",
-            "in": "header",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "If-Match",
-            "in": "header",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/IdentityProviderCommand"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/IdentityProviderDto"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Bad Request",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized"
-          },
-          "403": {
-            "description": "Forbidden",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Not Found",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "Conflict",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemDetails"
-                }
-              }
-            }
-          },
-          "428": {
-            "description": "Precondition Required",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -25113,6 +25549,37 @@
         "x-poseidon-profile": "NATIVE-COMMAND-1"
       }
     },
+    "/api/v1/ship-records/{kind}/fleet": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "ShipRecordFleetList",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationFleetPageOfShipRecordFleetRow"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
     "/api/v1/ship-records/{kind}/{id}": {
       "get": {
         "tags": [
@@ -29335,6 +29802,27 @@
           }
         },
         "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/operational-downtime/fleet": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "DowntimeFleetList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationFleetPageOfDowntimeFleetRow"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
       }
     },
     "/api/v1/operational-downtime/capabilities": {
@@ -40038,6 +40526,27 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DepartureReadinessView"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/departure-decisions": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "DepartureDecisionFleetList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationFleetPageOfDepartureDecisionFleetRow"
                 }
               }
             }
@@ -59124,6 +59633,100 @@
           }
         }
       },
+      "ArrivalFleetRow": {
+        "required": [
+          "id",
+          "vesselId",
+          "vesselCode",
+          "vesselName",
+          "code",
+          "state",
+          "phase",
+          "toPort",
+          "plannedArrivalAt",
+          "assessmentState",
+          "assessmentCurrent",
+          "assessedAt",
+          "decision",
+          "decisionCurrent",
+          "decidedAt",
+          "canAssess"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "phase": {
+            "type": "string"
+          },
+          "toPort": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "plannedArrivalAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "assessmentState": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "assessmentCurrent": {
+            "type": "boolean"
+          },
+          "assessedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "decision": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "decisionCurrent": {
+            "type": "boolean"
+          },
+          "decidedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "canAssess": {
+            "type": "boolean"
+          }
+        }
+      },
       "ArrivalItemView": {
         "required": [
           "component",
@@ -61381,6 +61984,74 @@
             "type": "boolean"
           },
           "canEdit": {
+            "type": "boolean"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CargoCaseFleetRow": {
+        "required": [
+          "id",
+          "vesselId",
+          "vesselCode",
+          "vesselName",
+          "code",
+          "cargoName",
+          "form",
+          "state",
+          "version",
+          "result",
+          "missingCount",
+          "canEdit",
+          "canRetract",
+          "savedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "cargoName": {
+            "type": "string"
+          },
+          "form": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "result": {
+            "type": "string"
+          },
+          "missingCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "canRetract": {
             "type": "boolean"
           },
           "savedAt": {
@@ -77684,6 +78355,22 @@
         },
         "additionalProperties": false
       },
+      "DefinitionDeleteCommand": {
+        "required": [
+          "expectedVersion"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          }
+        },
+        "additionalProperties": false
+      },
       "DefinitionEventDto": {
         "required": [
           "revision",
@@ -78039,6 +78726,18 @@
         },
         "additionalProperties": false
       },
+      "DeletedRecordDto": {
+        "required": [
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "DepartureAuthorityDto": {
         "required": [
           "id",
@@ -78286,6 +78985,71 @@
           "replayed": {
             "type": "boolean",
             "default": false
+          }
+        }
+      },
+      "DepartureDecisionFleetRow": {
+        "required": [
+          "id",
+          "vesselId",
+          "vesselCode",
+          "vesselName",
+          "sequence",
+          "decision",
+          "assessedState",
+          "windowFrom",
+          "windowTo",
+          "reason",
+          "duty",
+          "latest",
+          "recordedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "sequence": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "decision": {
+            "type": "string"
+          },
+          "assessedState": {
+            "type": "string"
+          },
+          "windowFrom": {
+            "type": "string",
+            "format": "date"
+          },
+          "windowTo": {
+            "type": "string",
+            "format": "date"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "duty": {
+            "type": "string"
+          },
+          "latest": {
+            "type": "boolean"
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -78756,6 +79520,65 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "DowntimeFleetRow": {
+        "required": [
+          "id",
+          "vesselId",
+          "vesselCode",
+          "vesselName",
+          "version",
+          "type",
+          "startAt",
+          "endAt",
+          "cause",
+          "closureState",
+          "canEdit",
+          "savedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "type": {
+            "$ref": "#/components/schemas/DowntimeFact"
+          },
+          "startAt": {
+            "$ref": "#/components/schemas/DowntimeFact"
+          },
+          "endAt": {
+            "$ref": "#/components/schemas/DowntimeFact"
+          },
+          "cause": {
+            "$ref": "#/components/schemas/DowntimeFact"
+          },
+          "closureState": {
+            "type": "string"
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -103543,6 +104366,258 @@
           }
         }
       },
+      "OperationFleetPageOfArrivalFleetRow": {
+        "required": [
+          "items",
+          "truncated",
+          "canWrite",
+          "fleet",
+          "coverage"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ArrivalFleetRow"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "canWrite": {
+            "type": "boolean"
+          },
+          "fleet": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationVesselDto"
+            }
+          },
+          "coverage": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "OperationFleetPageOfCargoCaseFleetRow": {
+        "required": [
+          "items",
+          "truncated",
+          "canWrite",
+          "fleet",
+          "coverage"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CargoCaseFleetRow"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "canWrite": {
+            "type": "boolean"
+          },
+          "fleet": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationVesselDto"
+            }
+          },
+          "coverage": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "OperationFleetPageOfDepartureDecisionFleetRow": {
+        "required": [
+          "items",
+          "truncated",
+          "canWrite",
+          "fleet",
+          "coverage"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DepartureDecisionFleetRow"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "canWrite": {
+            "type": "boolean"
+          },
+          "fleet": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationVesselDto"
+            }
+          },
+          "coverage": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "OperationFleetPageOfDowntimeFleetRow": {
+        "required": [
+          "items",
+          "truncated",
+          "canWrite",
+          "fleet",
+          "coverage"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DowntimeFleetRow"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "canWrite": {
+            "type": "boolean"
+          },
+          "fleet": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationVesselDto"
+            }
+          },
+          "coverage": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "OperationFleetPageOfShipRecordFleetRow": {
+        "required": [
+          "items",
+          "truncated",
+          "canWrite",
+          "fleet",
+          "coverage"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShipRecordFleetRow"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "canWrite": {
+            "type": "boolean"
+          },
+          "fleet": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationVesselDto"
+            }
+          },
+          "coverage": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "OperationFleetPageOfVoyageFleetRow": {
+        "required": [
+          "items",
+          "truncated",
+          "canWrite",
+          "fleet",
+          "coverage"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/VoyageFleetRow"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "canWrite": {
+            "type": "boolean"
+          },
+          "fleet": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationVesselDto"
+            }
+          },
+          "coverage": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "OperationFleetPageOfWatchHandoverFleetRow": {
+        "required": [
+          "items",
+          "truncated",
+          "canWrite",
+          "fleet",
+          "coverage"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WatchHandoverFleetRow"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "canWrite": {
+            "type": "boolean"
+          },
+          "fleet": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationVesselDto"
+            }
+          },
+          "coverage": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "OperationReference": {
         "type": "object",
         "properties": {
@@ -128138,6 +129213,81 @@
           }
         }
       },
+      "ShipRecordFleetRow": {
+        "required": [
+          "id",
+          "vesselId",
+          "vesselCode",
+          "vesselName",
+          "kind",
+          "state",
+          "version",
+          "category",
+          "occurredAt",
+          "missingCount",
+          "canEdit",
+          "canWithdraw",
+          "canRetract",
+          "savedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "category": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "occurredAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "missingCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "canWithdraw": {
+            "type": "boolean"
+          },
+          "canRetract": {
+            "type": "boolean"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "ShipRecordHistoryDto": {
         "required": [
           "revision",
@@ -142532,6 +143682,112 @@
           }
         }
       },
+      "VoyageFleetRow": {
+        "required": [
+          "id",
+          "vesselId",
+          "vesselCode",
+          "vesselName",
+          "code",
+          "state",
+          "phase",
+          "version",
+          "fromPort",
+          "toPort",
+          "plannedDepartureAt",
+          "plannedArrivalAt",
+          "actualDepartureAt",
+          "actualArrivalAt",
+          "missingCount",
+          "canEdit",
+          "canCancel",
+          "savedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "phase": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "fromPort": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "toPort": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "plannedDepartureAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "plannedArrivalAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "actualDepartureAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "actualArrivalAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "missingCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "canCancel": {
+            "type": "boolean"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "VoyageList": {
         "required": [
           "vesselId",
@@ -143003,6 +144259,81 @@
             }
           },
           "preparedByYou": {
+            "type": "boolean"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "WatchHandoverFleetRow": {
+        "required": [
+          "id",
+          "vesselId",
+          "vesselCode",
+          "vesselName",
+          "state",
+          "version",
+          "department",
+          "watchStart",
+          "watchEnd",
+          "navigationState",
+          "missingCount",
+          "canEdit",
+          "savedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "department": {
+            "type": "string"
+          },
+          "watchStart": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "watchEnd": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "navigationState": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "missingCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "canEdit": {
             "type": "boolean"
           },
           "savedAt": {
@@ -147348,6 +148679,9 @@
       "name": "Poseidon.Api"
     },
     {
+      "name": "VesselRegistryEndpoints"
+    },
+    {
       "name": "FleetClassificationEndpoints"
     },
     {
@@ -147367,6 +148701,9 @@
     },
     {
       "name": "ExternalIdentityEndpoints"
+    },
+    {
+      "name": "ExternalIdentityAdministrationEndpoints"
     },
     {
       "name": "ComplianceWorkspaceEndpoints"
@@ -147453,16 +148790,10 @@
       "name": "PlatformTenancyEndpoints"
     },
     {
-      "name": "VesselRegistryEndpoints"
-    },
-    {
       "name": "CompanyRegistryEndpoints"
     },
     {
       "name": "LocalIdentityEndpoints"
-    },
-    {
-      "name": "ExternalIdentityAdministrationEndpoints"
     },
     {
       "name": "RegulatoryDraftEndpoints"

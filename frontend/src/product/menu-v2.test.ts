@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { readFileSync, existsSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { footerSectionKeys, menuGroups, menuPage, menuPages, menuPlace, menuSections, menuViews, pageFitsVessel, screenMenuKey, sheetKeys, visibleMenu } from './menu-v2'
+import { footerSectionKeys, menuGroups, menuPage, menuPages, menuPlace, menuSections, menuViewGroups, menuViews, pageFitsVessel, screenMenuKey, sheetKeys, sidebarViews, visibleMenu, visibleViewGroup } from './menu-v2'
 import { analysisScreens } from './route-catalog'
 import { settleAppRoute } from './route-registry'
 import { enterpriseDestinationKeys } from './enterprise-navigation'
@@ -12,12 +12,19 @@ import { localizedText } from '../i18n/messages'
 const counts = (placement: string) => menuViews.filter(view => view.source === 'sheet' && view.placement === placement).length
 
 describe('menu v2 data (Yeni menü)', () => {
-  it('has 11 sections (PO order + MD-01 Tanımlamalar), 14 groups and 73 pages (RAD-012 +1); Tanımlamalar and Altyapı sit at the foot', () => {
-    expect(menuSections.map(section => section.key)).toEqual(['today', 'fleet', 'operations', 'tug', 'safety', 'technical', 'people', 'compliance', 'analysis', 'definitions', 'settings'])
-    expect(menuGroups).toHaveLength(14)
-    expect(menuPages).toHaveLength(73)
-    expect(menuSections.map(section => section.pages.length)).toEqual([3, 2, 7, 5, 7, 9, 5, 12, 3, 12, 8])
-    expect(footerSectionKeys).toEqual(['definitions', 'settings'])
+  it('has the 10 sections of the PO order, 13 groups and 71 pages; Ayarlar sits at the foot (DESIGN-04: one section for definitions and settings)', () => {
+    expect(menuSections.map(section => section.key)).toEqual(['today', 'fleet', 'operations', 'tug', 'safety', 'technical', 'people', 'compliance', 'analysis', 'settings'])
+    expect(menuGroups).toHaveLength(13)
+    expect(menuPages).toHaveLength(71)
+    expect(menuSections.map(section => section.pages.length)).toEqual([3, 2, 7, 5, 7, 9, 5, 10, 3, 20])
+    expect(footerSectionKeys).toEqual(['settings'])
+    expect(menuGroups.filter(group => group.section === 'settings').map(group => localizedText('tr', group.label))).toEqual(['Tanımlar', 'Organizasyon', 'Sistem'])
+    // No one-item groups anywhere, and the pages of a group stand together.
+    for (const group of menuGroups) {
+      const at = menuPages.flatMap((page, index) => page.group === group.key ? [index] : [])
+      expect(at.length, group.key).toBeGreaterThanOrEqual(2)
+      expect(at.at(-1)! - at[0], group.key).toBe(at.length - 1)
+    }
     for (const page of menuPages) if (page.group) expect(menuGroups.find(group => group.key === page.group)?.section, page.id).toBe(page.section)
     // Small sections have no group (Bugün, Filo, Römorkör, Personel, Raporlar).
     for (const section of ['today', 'fleet', 'tug', 'people', 'analysis']) expect(menuPages.filter(page => page.section === section && page.group)).toEqual([])
@@ -41,7 +48,7 @@ describe('Eşleme mapping (199 old menu items)', () => {
     const all = menuViews.map(view => view.key)
     expect(new Set(all).size).toBe(all.length)
     expect({ page: counts('page'), tab: counts('tab'), filter: counts('filter'), action: counts('action'), role: counts('role'), topbar: counts('topbar'), mobile: counts('mobile') })
-      .toEqual({ page: 60, tab: 104, filter: 12, action: 8, role: 13, topbar: 1, mobile: 1 })
+      .toEqual({ page: 59, tab: 105, filter: 12, action: 8, role: 13, topbar: 1, mobile: 1 })
     for (const view of menuViews) expect(menuPage(view.page), view.key).not.toBeNull()
     // Every page hosts at least one view that can land it.
     for (const page of menuPages) expect(page.views.some(view => ['page', 'tab', 'filter', 'role'].includes(view.placement)), page.id).toBe(true)
@@ -55,22 +62,21 @@ describe('Eşleme mapping (199 old menu items)', () => {
     const rows = lines.slice(start).filter(line => line && !line.startsWith('## ')).slice(0, 199).map(line => line.split(' | ').map(cell => cell.trim()))
     expect(rows).toHaveLength(199)
     const placement: Record<string, string> = { Sayfa: 'page', Sekme: 'tab', Filtre: 'filter', Buton: 'action', 'Rol görünümü': 'role', 'Üst çubuk': 'topbar', 'Yalnız mobil': 'mobile' }
-    // UX-03 (user decision 11.12.2026, docs/analysis/product-ux-gap-20261211.md §2): master data leaves the settings
-    // tabs for its own Tanımlamalar pages and Ayarlar becomes Altyapı. These are the only deliberate departures.
-    // RPT-01: Analiz becomes the Raporlar area and its former Raporlar page is the report library.
-    const ux03Section: Record<string, string> = { Ayarlar: 'Altyapı', Analiz: 'Raporlar' }
-    const ux03Page: Record<string, string> = { Raporlar: 'Rapor kütüphanesi', 'Şirketler ve kullanıcılar': 'Kullanıcılar ve yetkiler', 'Sistem tanımları': 'Parametreler ve sistem tanımları' }
-    const ux03Moved: Record<string, [section: string, page: string, placement: string]> = {
-      companies: ['Tanımlamalar', 'Şirketler', 'page'],
-      'system-lookups': ['Tanımlamalar', 'Kod listeleri ve ek alanlar', 'page'],
+    // The deliberate departures from the sheet. UX-03 (11.12.2026, docs/analysis/product-ux-gap-20261211.md §2): master data has its
+    // own pages. RPT-01: Analiz is the Raporlar area and its former Raporlar page the report library. DESIGN-04 (PO 15.12.2026,
+    // "sol menü hâlâ çok karışık"): Mevzuat değişiklikleri is a view group of Mevzuat merkezi.
+    const sections: Record<string, string> = { Analiz: 'Raporlar' }
+    const pages: Record<string, string> = { Raporlar: 'Rapor kütüphanesi', 'Şirketler ve kullanıcılar': 'Kullanıcılar ve yetkiler', 'Sistem tanımları': 'Parametreler ve sistem tanımları', 'Mevzuat değişiklikleri': 'Mevzuat merkezi' }
+    const moved: Record<string, { page?: string; placement: string }> = {
+      companies: { page: 'Şirketler', placement: 'page' }, 'system-lookups': { page: 'Kod listeleri ve ek alanlar', placement: 'page' },
+      'regulatory-change-register': { placement: 'tab' },
     }
     for (const row of rows) {
       const key = row[10], place = menuPlace(key)!
       expect(place, key).not.toBeNull()
-      const moved = ux03Moved[key]
-      expect(localizedText('tr', place.section.label), key).toBe(moved?.[0] ?? ux03Section[row[2]] ?? row[2])
-      expect(localizedText('tr', place.page.label), key).toBe(moved?.[1] ?? ux03Page[row[3]] ?? row[3])
-      expect(place.view.placement, key).toBe(moved?.[2] ?? placement[row[4]])
+      expect(localizedText('tr', place.section.label), key).toBe(sections[row[2]] ?? row[2])
+      expect(localizedText('tr', place.page.label), key).toBe(moved[key]?.page ?? pages[row[3]] ?? row[3])
+      expect(place.view.placement, key).toBe(moved[key]?.placement ?? placement[row[4]])
       expect(place.view.formerName, key).toBe(row[1])
     }
   })
@@ -107,6 +113,39 @@ describe('Eşleme mapping (199 old menu items)', () => {
     expect(menuPlace('tug-job-intake')?.view.placement).toBe('action')
     expect(menuPlace('emergency-role-readiness')?.section.key).toBe('safety')
     expect(screenMenuKey('help')).toBeNull()
+  })
+})
+
+describe('one visible place for every view (DESIGN-04)', () => {
+  const everything = menuViews.map(view => ({ key: view.key, href: `/app/${view.key}` }))
+  it('reaches every desktop view from a sidebar row, or from a row or chip of the same page', () => {
+    const reached = new Set<string>()
+    for (const { pages } of visibleMenu(everything, null)) for (const page of pages) {
+      reached.add(page.landing.view.key) // the page row
+      const rows = sidebarViews(page)
+      // A page with one row lists none: that row is the page itself.
+      if (rows.length > 1) for (const row of rows) reached.add(row.view.view.key)
+      else expect(rows[0].view.view.key, page.page.id).toBe(page.landing.view.key)
+      for (const row of rows) for (const member of visibleViewGroup(page, row.view.view.key)?.views ?? []) reached.add(member.view.key)
+    }
+    expect(menuViews.filter(view => !['topbar', 'mobile'].includes(view.placement) && !reached.has(view.key)).map(view => view.key)).toEqual([])
+  })
+  it('keeps the same promise for any single authorized view', () => {
+    for (const view of menuViews.filter(entry => !['topbar', 'mobile', 'action'].includes(entry.placement))) {
+      const page = visibleMenu([{ key: view.key, href: `/app/${view.key}` }], null)[0].pages[0]
+      expect([page.href, sidebarViews(page).map(row => row.view.view.key)], view.key).toEqual([`/app/${view.key}`, [view.key]])
+    }
+  })
+  it('groups only views of one page, each once, and shows the dashboards and the inbox as one sidebar row each', () => {
+    const members = menuViewGroups.flatMap(group => group.keys.map(key => [key, group.page]))
+    expect(new Set(members.map(([key]) => key)).size).toBe(members.length)
+    for (const [key, page] of members) expect(menuPlace(key)?.page.id, key).toBe(page)
+    const pages = new Map(visibleMenu(everything, null).flatMap(section => section.pages).map(page => [page.page.id, page]))
+    expect(sidebarViews(pages.get('today')!).map(row => row.view.view.key)).toEqual(['today'])
+    expect(visibleViewGroup(pages.get('today')!, 'dpa-bridge')).toMatchObject({ kind: 'tabs' })
+    expect(sidebarViews(pages.get('inbox')!)).toHaveLength(1)
+    // No open page floods the sidebar with its views.
+    for (const [id, page] of pages) expect(sidebarViews(page).length, id).toBeLessThanOrEqual(9)
   })
 })
 

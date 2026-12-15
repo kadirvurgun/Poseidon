@@ -1,3 +1,4 @@
+import { chooseLanguage } from './choose-language.ts';
 import { expect, type Locator, type Page, type Request, type Route } from '@playwright/test';
 
 // The existing assigned synthetic source is already independent and exact. Keep
@@ -106,7 +107,7 @@ async function assignedQualification(page: Page) {
     }) => v.kind === 'Ship');
     expect(!!vessel).toBe(true);
     await page.goto('/app/sources');
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await page.getByRole('button', { name: 'Lifecycle and applicability', exact: true }).click();
     const lifecycle = page.getByRole('region', { name: 'Lifecycle and applicability preparation', exact: true });
     await lifecycle.getByRole('button', { name: new RegExp(selected.current.id) }).first().click();
@@ -150,7 +151,7 @@ async function owningProfileCapture(page: Page) {
     }) => v.kind === 'Ship' && v.canEdit);
     expect(!!vessel).toBe(true);
     await page.goto(`/app/fleet/${vessel.id}/profile`);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     const profile = page.getByRole('region', { name: 'Regulatory profile draft', exact: true });
     await profile.getByLabel('Main propulsion power (kW) — Data state', { exact: true }).selectOption('Known');
     await profile.getByLabel('Main propulsion power (kW)', { exact: true }).fill('3600.000001');
@@ -163,7 +164,7 @@ async function owningProfileCapture(page: Page) {
     expect(result.content.mainPropulsionKw).toEqual({ state: 'Known', value: '3600.000001' });
     expect(result.content.contractForConstructionDate).toEqual({ state: 'Unknown', value: null });
     await page.reload();
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await expect(profile.getByLabel('Main propulsion power (kW)', { exact: true })).toHaveValue('3600.000001');
     await expect(profile.getByLabel('Construction contract date (YYYY-MM-DD) — Data state', { exact: true })).toHaveValue('Unknown');
     const history = await page.request.get(`/api/v1/vessels/${vessel.id}/regulatory-profile/history?offset=0&limit=25`);
@@ -188,7 +189,7 @@ async function profileRecovery(page: Page, onboarding: boolean) {
     const before = await page.request.get(path); expect(before.status()).toBe(200);
     const initial = await before.json(); expect(initial.revision === 0 && initial.version === 0 && initial.provenance === 'Missing').toBe(true);
     await page.goto(`/app/fleet/${vessel.id}/${onboarding ? 'onboarding' : 'profile'}`);
-    await page.getByRole('combobox', { name: /^(Dil seçin|Choose language)$/ }).selectOption('en');
+    await chooseLanguage(page, 'en');
     const region = page.getByRole('region', { name: onboarding ? 'Pilot vessel onboarding' : 'Regulatory profile draft', exact: true });
     await region.getByLabel('Flag — Data state', { exact: true }).selectOption('Unknown');
     const writes: { body: string; key: string; path: string; method: string; sessions: number }[] = [];

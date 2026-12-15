@@ -1,3 +1,4 @@
+import { chooseLanguage } from './choose-language.ts';
 import { expectedLandingHref, expectMenuPanels, openEnterpriseMenu, openWorkView, revealEnterpriseKey, shellMenuItems, vesselKindOfMode } from './enterprise-shell-navigation.ts';
 import { expect, type Page } from '@playwright/test';
 // Genuine signed HTTPS host cases; no route fulfillment, invented login, provider
@@ -5,7 +6,7 @@ import { expect, type Page } from '@playwright/test';
 // UAT2 menu v2: the rail lists sections and a section's panel lists its pages; a lens
 // item is a view (page, tab, filter, role view) of one page, so the assertions compare
 // the pages per rail section with menu-v2.ts, never a flat count of every item.
-async function english(page: Page) { await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en"); }
+async function english(page: Page) { await chooseLanguage(page, "en"); }
 async function destinations(page: Page) {
     const response = await page.request.get('/api/v1/workspace');
     expect(response.status()).toBe(200);
@@ -108,7 +109,7 @@ async function restrictedContext(page: Page) {
     expect((await page.request.get('/api/v1/workspace/lenses?role=admin')).status()).toBe(400);
     await page.goto(`/app/fleet/${unknown}`);
     await english(page);
-    // The role view selector and its refusal moved to the top bar ("Work view"); the rail shows no lens selector.
+    // The role view selector and its refusal are in the user menu ("Work view"); the sidebar shows no lens selector.
     const region = (await openWorkView(page)).getByRole('region', { name: 'Role navigation', exact: true });
     await expect(region.getByText('Navigation unavailable.', { exact: true })).toBeVisible();
     await expect(region.getByRole('combobox')).toHaveCount(0);

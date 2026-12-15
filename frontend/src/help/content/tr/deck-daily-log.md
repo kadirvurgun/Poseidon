@@ -21,8 +21,8 @@ Güverte günlük kaydı, seçili geminin **güverte vardiya kayıtlarını** ka
 - İnceleme kaydetmek için bu gemide düzenleme hakkıyla `daily.deck.write`, `daily.deck.review` ve bu kesin kayıt için geçerli Kaptan veya Birinci Zabit görevlendirmesi gerekir.
 
 ## Adım adım
-1. Gemiyi seçin. **Kayıtlı taslaklar** her kaydı tarih ve sürümle, "Taslak · inceleme gerekli" etiketiyle listeler.
-2. **Yeni taslak** ile **Yeni günlük taslak** açın veya listedeki kaydı açarak **Kayıtlı taslağı düzenle** formuna geçin.
+1. Sayfa, görebildiğiniz tüm gemilerin kayıtlarını listeler; tek gemi için listenin üstündeki **Gemi** alanını kullanın. Liste tarihi, sürümü ve inceleme durumunu gösterir. Bir satır kaydı okunur hâlde açar.
+2. **Yeni** ile **Yeni günlük taslak** formunu açın. Kayıtlı bir taslağı değiştirmek için **Düzenle** düğmesini kullanın; **Kayıtlı taslağı düzenle** formu açılır.
 3. Önce **Vardiya bağlamı** grubunu doldurun (**Kayıt tarihi**, **Vardiya / dönem**, **Vardiya zabiti referansı**). Zabit listesi yalnız beyan edilen kayıt tarihine uygun kişileri sunar.
 4. **Seyir ve hava**, **Liman ve yük faaliyetleri** ve **Güverte işi ve devir** gruplarını doldurun. Her alan için **Biliniyor**, **Bilinmiyor** veya **Eksik** seçin.
 5. Vardiya sırasında veya hemen sonunda **Taslağı kaydet** düğmesine basın. Her kayıt **Kayıtlı sürüm geçmişi** altına yeni sürüm ekler; önceki sürümler değişmez.

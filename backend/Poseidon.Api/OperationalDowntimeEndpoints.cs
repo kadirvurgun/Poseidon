@@ -27,6 +27,7 @@ public static partial class OperationalDowntimeEndpoints
     public static void MapOperationalDowntime(this IEndpointRouteBuilder app) {
         var group=app.MapGroup("/api/v1/operational-downtime").RequireAuthorization("DirectoryRead");
         group.MapGet("",(HttpContext h,PoseidonDbContext db)=>Read(null,false,false,h,db)).WithName("DowntimeList").Produces<DowntimePageDto>();
+        group.MapGet("/fleet",(HttpContext h,PoseidonDbContext db)=>Fleet(h,db)).WithName("DowntimeFleetList").Produces<OperationFleetPage<DowntimeFleetRow>>();
         group.MapGet("/capabilities",(HttpContext h,PoseidonDbContext db)=>Read(null,false,true,h,db)).WithName("DowntimeCapabilities").Produces<DowntimeCapabilitiesDto>();
         group.MapGet("/{id:guid}",(Guid id,HttpContext h,PoseidonDbContext db)=>Read(id,false,false,h,db)).WithName("DowntimeRead").Produces<DowntimeRecordDto>();
         group.MapGet("/{id:guid}/history",(Guid id,HttpContext h,PoseidonDbContext db)=>Read(id,true,false,h,db)).WithName("DowntimeHistory").Produces<DowntimeHistoryDto>();

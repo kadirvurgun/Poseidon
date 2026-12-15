@@ -27,7 +27,7 @@ public sealed record ShipBookDto(string AcceptanceState, string? AcceptedBy, str
 public sealed record ShipRecordListDto(Guid VesselId, string Kind, ShipRecordField[] Fields, ShipRecordDto[] Items, bool HasMore, bool CanWrite, bool CanVerify, bool CanExport, ShipBookDto? Book);
 
 // SHIP-RECORD-BOOKS: one module for every statement the ship keeps about itself. The kind decides the fields, the rights and whether verified records become lines of a book.
-public static class ShipRecordEndpoints
+public static partial class ShipRecordEndpoints
 {
     private const string ReadAction = "ShipRecordRead", Command = "ShipRecordCommand", ExportAction = "ShipRecordExport", Route = "/api/v1/ship-records/{kind}";
     internal const int Page = 25, MaxExport = 5000, MaxHistory = 200;
@@ -54,6 +54,7 @@ public static class ShipRecordEndpoints
     {
         var g = app.MapGroup(Route).RequireAuthorization("DirectoryRead");
         g.MapGet("", (string kind, HttpContext h, PoseidonDbContext db) => List(kind, h, db)).WithName("ShipRecordList").Produces<ShipRecordListDto>();
+        g.MapGet("/fleet", (string kind, HttpContext h, PoseidonDbContext db) => Fleet(kind, h, db)).WithName("ShipRecordFleetList").Produces<OperationFleetPage<ShipRecordFleetRow>>();
         g.MapGet("/{id:guid}", (string kind, Guid id, HttpContext h, PoseidonDbContext db) => Detail(kind, id, h, db)).WithName("ShipRecordRead").Produces<ShipRecordDetailDto>();
         g.MapGet("/export", (string kind, HttpContext h, PoseidonDbContext db) => Export(kind, h, db)).WithName("ShipRecordExport").Produces(200, contentType: "text/csv");
         g.MapPost("", (string kind, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<ShipRecordSaveCommand>(h, db, "ShipRecordSave", Command, true, null, KindId(kind),

@@ -31,6 +31,8 @@ type Props = {
     onProjection?: (value: RoleLensProjection | null) => void;
     /** UAT2 menu v2: offer "Tüm menüler" (every server-authorized destination, no role view). Only for UAT and admin callers. */
     allowAll?: boolean;
+    /** DESIGN-04: heading of the selector; the whole block is absent while there is only one view to choose. */
+    title?: string;
     /** Owner digest (menu-prefs.ts) under which the chosen role view is remembered on this device. */
     choiceOwner?: string | null;
 };
@@ -39,7 +41,7 @@ export function WorkspaceRoleNavigation(props: Props) {
     return s?.authenticated && s.canRead && s.tenantId && s.actorId
         ? <RoleNavigation key={`${s.tenantId}:${s.actorId}:${props.vessel ?? ''}`} {...props}/> : null;
 }
-function RoleNavigation({ session, vessel = null, language, onNavigate, onSearchOpen, embedded = false, primary = false, scopeEpoch, onProjection, allowAll = false, choiceOwner = null }: Props) {
+function RoleNavigation({ session, vessel = null, language, onNavigate, onSearchOpen, embedded = false, primary = false, scopeEpoch, onProjection, allowAll = false, title, choiceOwner = null }: Props) {
     const revalidationEpoch = useWorkspaceRevalidation();
     const epoch = scopeEpoch ?? revalidationEpoch;
     const [attempt, retry] = useState(0);
@@ -105,7 +107,11 @@ function RoleNavigation({ session, vessel = null, language, onNavigate, onSearch
         window.addEventListener('keydown', key);
         return () => window.removeEventListener('keydown', key);
     }, [data, onSearchOpen, session, embedded]);
+    // A single role view is applied as before (onProjection above); a selector with one entry would only take up space.
+    if (title && data?.state === 'Configured' && data.lenses.length + (allowAll ? 1 : 0) === 1)
+        return null;
     return <section className="workspace-role-navigation" aria-label={localizedText(en, "pairs.m_9a1cacfc4f37cf8c")}>
+    {title && <p className="workspace-role-navigation__title">{title}</p>}
     {!embedded && <p>{localizedText(en, "pairs.m_f5d4051a821a911b")}</p>}
     {!data ? <><span role={error ? 'alert' : 'status'}>{error ? (localizedText(en, "pairs.m_bf7db5d1ac826bde")) : (localizedText(en, "pairs.m_cdf92881bb2210f7"))}</span><Button variant="outline" size="sm" disabled={!navigator.onLine} onClick={() => { setResult(null); retry(x => x + 1); }}>{localizedText(en, "pairs.m_31836b857ab61d01")}</Button></>
             : <>

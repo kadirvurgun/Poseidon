@@ -1,25 +1,37 @@
-import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { isValidElement, useCallback, useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import type { Locale } from '../../i18n'
 import { Button } from '../ui/button'
 import { DetailDrawer, DrawerLayout } from '../manage/drawer'
 import { PublishFlow, type PublishStage } from '../manage/publish-flow'
-import { DataTable } from './DataTable'
+import { EntityGrid, defaultGridQuery, type GridColumn, type GridCommand, type GridFilter, type GridQuery, type GridValue } from './EntityGrid'
 import { FieldError } from './RecordForm'
 import { usePatternText } from './text'
 import './patterns.css'
 
 /**
  * UAT2-DEFS-20261207 (PO 022 "Parametreler ve tanımlar", 030 "Ayar ve tanım", 004 "Kayıt listesi ve detay"):
- * the definition grid. Category chips, one search field and optional filters above a compact grid; a row click opens the
- * side panel (view, edit, add, retire) next to the list. The grid is presentation only: rows, actions and their
- * permissions come from the screen, which takes them from the server (allowedActions / can* flags). An action the server
- * does not allow is not rendered at all (never shown and then refused).
+ * the definition list. Category chips above the one standard record grid (EntityGrid: search, column filters, sort, paging,
+ * export, "New" in the toolbar, the row action menu); a row click opens the side panel (view, edit, add) next to the list.
+ * DEF-GRID-20261215 (PO: "all definition screens must have a grid with new, edit, delete and view"): the grid and the row
+ * menu come from EntityGrid, so every definition screen looks and behaves the same. "View" is always offered; the other
+ * commands come from the screen, which takes them from the server (allowedActions / can* flags). A command the caller may
+ * never run is left out; one that this record does not allow is shown disabled with its reason.
  */
-export type DefinitionColumn<T> = Readonly<{ key: string; header: ReactNode; cell: (row: T) => ReactNode; className?: string }>
+export type DefinitionColumn<T> = Readonly<{ key: string; header: ReactNode; cell: (row: T) => ReactNode; className?: string
+  /** Plain value for sorting, column filters and export; by default the text of the cell. */
+  value?: (row: T) => GridValue; filter?: GridFilter; align?: 'start' | 'end' }>
 export type DefinitionCategory = Readonly<{ key: string; label: ReactNode; count?: number }>
 
+/** The plain text of a cell (used for sort and export when the column gives no value of its own). */
+export function nodeText(node: ReactNode): string {
+  if (node === null || node === undefined || typeof node === 'boolean') return ''
+  if (Array.isArray(node)) return node.map(nodeText).filter(text => text !== '').join(' ').replace(/\s+/g, ' ').trim()
+  if (isValidElement<{ children?: ReactNode; value?: unknown }>(node)) return node.props.children === undefined && typeof node.props.value === 'string' ? node.props.value : nodeText(node.props.children)
+  return typeof node === 'object' ? '' : String(node)
+}
+
 export function DefinitionGrid<T>({ id, label, rows, rowKey, rowTitle, rowMeta, titleHeader, columns, selected, onSelect, categories, category, onCategory,
-  search, onSearch, searchPlaceholder, filters, toolbar, panel, empty, total, language }: {
+  search, onSearch, searchPlaceholder, filters, toolbar, panel, empty, language, commands = [], exportName, footer }: {
   id: string; label: string; rows: readonly T[]; rowKey: (row: T) => string
   /** The name shown in the first column; it is also the row's button text. */
   rowTitle: (row: T) => ReactNode; rowMeta?: (row: T) => ReactNode; titleHeader: ReactNode
@@ -27,35 +39,46 @@ export function DefinitionGrid<T>({ id, label, rows, rowKey, rowTitle, rowMeta, 
   categories?: readonly DefinitionCategory[]; category?: string; onCategory?: (key: string) => void
   search?: string; onSearch?: (value: string) => void; searchPlaceholder?: string
   filters?: ReactNode; toolbar?: ReactNode; panel?: ReactNode; empty?: ReactNode; total?: number; language?: Locale
+  /** New, Edit, Deactivate / Activate, Delete and the screen's own commands; "View" opens the row and is always there. */
+  commands?: readonly GridCommand<T>[]
+  /** Export file name; null when the screen must not offer an export. */
+  exportName?: string | null
+  /** Replaces the range and pager line (a list that the screen pages itself). */
+  footer?: ReactNode
 }) {
-  const t = usePatternText(language), searchId = useId()
-  const pick = (event: { target: EventTarget }, key: string) => {
-    // A control inside the row (a link or a button of its own) keeps its own behaviour.
-    if (event.target instanceof Element && event.target.closest('a, input, select, textarea, [data-row-own]')) return
-    onSelect(key)
-  }
-  const list = <div className="definition-grid" data-slot="definition-grid" data-grid-id={id}>
+  const t = usePatternText(language)
+  const [query, setQuery] = useState<GridQuery>({ ...defaultGridQuery, pageSize: 50 })
+  // The panel closed and nothing else took the focus: back to the row it belonged to.
+  const root = useRef<HTMLDivElement>(null), openRow = useRef<string | null>(null), hasPanel = !!panel
+  useEffect(() => {
+    if (hasPanel) { openRow.current = selected ?? null; return }
+    const key = openRow.current
+    openRow.current = null
+    if (key === null || (document.activeElement && document.activeElement !== document.body)) return
+    [...root.current?.querySelectorAll<HTMLElement>('tr[data-row-key]') ?? []].find(row => row.dataset.rowKey === key)?.focus()
+  }, [hasPanel, selected])
+  const titleText = (row: T) => nodeText(rowTitle(row)) || rowKey(row)
+  const gridColumns: GridColumn<T>[] = [
+    { key: '_name', header: nodeText(titleHeader), sortable: true, className: 'definition-grid__name', value: titleText,
+      cell: row => { const key = rowKey(row)
+        return <><button type="button" className="definition-grid__open" aria-expanded={key === selected} onClick={event => { event.stopPropagation(); onSelect(key) }}>{rowTitle(row)}</button>
+          {rowMeta && <span className="definition-grid__meta">{rowMeta(row)}</span>}</> } },
+    ...columns.map(c => ({ key: c.key, header: nodeText(c.header), cell: c.cell, className: c.className, sortable: true, filter: c.filter, align: c.align,
+      value: c.value ?? ((row: T) => nodeText(c.cell(row))) })),
+  ]
+  // The screen that owns the search text has already applied it to the rows (it may match fields that are not shown).
+  const external = !!onSearch
+  const change = (next: GridQuery) => { if (external && next.q !== (search ?? '')) onSearch(next.q); setQuery(next) }
+  const list = <div ref={root} className="definition-grid" data-slot="definition-grid" data-grid-id={id}>
     {categories && categories.length > 0 && onCategory && <div className="definition-grid__chips" role="group" aria-label={t('grid.categories')}>
       {categories.map(c => <button key={c.key} type="button" className="definition-grid__chip" aria-pressed={c.key === category} onClick={() => onCategory(c.key)}>
         <span>{c.label}</span>{c.count !== undefined && <span className="definition-grid__chip-count">{c.count}</span>}
       </button>)}
     </div>}
-    <DataTable id={id} label={label} language={language} filters={<>
-      {onSearch && <span className="definition-grid__search"><label htmlFor={searchId} className="sr-only">{t('grid.search')}</label>
-        <input id={searchId} type="search" value={search ?? ''} placeholder={searchPlaceholder ?? t('grid.searchPlaceholder')} onChange={e => onSearch(e.target.value)}/></span>}
-      {filters}{toolbar}
-    </>} footer={rows.length > 0 ? <>{t('grid.count', { shown: String(rows.length), total: String(total ?? rows.length) })} · {t('grid.rowHint')}</> : undefined}>
-      {rows.length === 0 ? <div className="definition-grid__empty" role="status">{empty ?? t('grid.noMatch')}</div>
-        : <table className="definition-grid__table">
-          <thead><tr><th scope="col">{titleHeader}</th>{columns.map(c => <th key={c.key} scope="col" className={c.className}>{c.header}</th>)}</tr></thead>
-          <tbody>{rows.map(row => { const key = rowKey(row), current = key === selected
-            return <tr key={key} data-row-key={key} aria-current={current ? 'true' : undefined} onClick={event => pick(event, key)}>
-              <td className="definition-grid__name"><button type="button" className="definition-grid__open" aria-expanded={current} onClick={event => { event.stopPropagation(); onSelect(key) }}>{rowTitle(row)}</button>
-                {rowMeta && <span className="definition-grid__meta">{rowMeta(row)}</span>}</td>
-              {columns.map(c => <td key={c.key} className={c.className}>{c.cell(row)}</td>)}
-            </tr> })}</tbody>
-        </table>}
-    </DataTable>
+    <EntityGrid id={id} label={label} language={language} columns={gridColumns} rows={rows} rowKey={rowKey} rowLabel={titleText} selection="none"
+      query={external ? { ...query, q: search ?? '' } : query} onQueryChange={change} externalSearch={external} searchPlaceholder={searchPlaceholder ?? t('grid.searchPlaceholder')}
+      commands={[{ key: 'view', kind: 'view', run: picked => onSelect(rowKey(picked[0])) }, ...commands]} onOpen={row => onSelect(rowKey(row))} openOnClick activeKey={selected}
+      toolbar={filters || toolbar ? <>{filters}{toolbar}</> : undefined} emptyText={empty ?? t('grid.noMatch')} exportName={exportName === null ? undefined : exportName ?? id} footer={footer}/>
   </div>
   return <DrawerLayout list={list} drawer={panel ?? null}/>
 }
@@ -132,6 +155,16 @@ export function ConfirmAction({ label, title, description, confirmLabel, onConfi
       </span>
     </div>}
   </span>
+}
+
+/**
+ * "Delete" of one record in its own view, next to Edit and Deactivate. It is permanent, so the question names the record; a
+ * record other records use cannot be deleted: the button stays visible, disabled, and `blocked` says why and what to do instead.
+ */
+export function DeleteRecord({ confirm, blocked, onDelete, busy, language }: { confirm: string; blocked: string | null; onDelete: () => void; busy?: boolean; language?: Locale }) {
+  const t = usePatternText(language), label = t('entity.command.delete')
+  if (blocked) return <Button variant="outline" disabled title={blocked} data-command="delete">{label}</Button>
+  return <ConfirmAction variant="destructive" label={label} title={label} description={confirm} confirmLabel={t('entity.confirm')} disabled={busy} onConfirm={onDelete} language={language}/>
 }
 
 /** One success toast at a time (role=status, 5 s, Escape or × closes). Used after the server confirmed a command. */

@@ -13,7 +13,7 @@ import './enterprise-patterns.css'
 export function EnterprisePageHeader({ title, description, actions, actionsLabel }: { title: ReactNode; eyebrow?: ReactNode; description?: ReactNode; actions?: ReactNode; actionsLabel?: string }) {
   const id = useId(), t = usePatternText()
   return <div className="enterprise-page-heading enterprise-page-header"><div className="enterprise-heading-copy"><h1 aria-describedby={description ? id : undefined}>{title}</h1>
-    {description && <><span id={id} className="sr-only">{description}</span><Popover className="page-header-help" align="start" label={t('pageInfo')} trigger={<Info aria-hidden="true"/>}><p>{description}</p></Popover></>}</div>
+    {description && <><span id={id} className="sr-only">{description}</span><Popover className="page-header-help" align="start" floating label={t('pageInfo')} trigger={<Info aria-hidden="true"/>}><p>{description}</p></Popover></>}</div>
     {actions && <div className="enterprise-heading-actions" role={actionsLabel ? 'group' : undefined} aria-label={actionsLabel}>{actions}</div>}</div>
 }
 

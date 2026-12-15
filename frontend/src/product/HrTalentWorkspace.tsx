@@ -4,7 +4,7 @@ import { localizedCopy } from '../i18n/messages'
 import { Badge, type BadgeTone } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { StateMessage } from '../components/ui/state-message'
-import { DataTable, DefinitionGrid, DefinitionPanel, matchesSearch, patternText } from '../components/patterns'
+import { DataTable, DefinitionGrid, DefinitionPanel, matchesSearch, patternText, type GridCommand } from '../components/patterns'
 import { EnterpriseActions, EnterpriseField, EnterpriseFormGrid, EnterprisePageHeader, EnterpriseToolbar } from './EnterprisePatterns'
 import { EnterpriseChrome } from './EnterpriseChrome'
 import { ApiError, request, session as readSession, type Session } from './api'
@@ -172,15 +172,23 @@ function Positions({ t, language, data, route, me, go, busy, send }: ViewProps<P
   const chosen = data.items.find(x => x.id === route.id) ?? null, [creating, setCreating] = useState(false), [query, setQuery] = useState('')
   const rows = data.items.filter(x => matchesSearch(query, x.code, x.title, x.department, x.rankLevel))
   const list = (state: string | null) => talentHref('position-definitions', { state })
+  // DEF-GRID-20261215: a position is retired with a reason, never deleted (people and vessel positions refer to it).
+  const [editId, setEditId] = useState<string | null>(null), keyOf = (x: PositionDefinition) => `${x.id}:${x.version}`
+  const openRow = (key: string, edit?: PositionDefinition) => { setCreating(false); setEditId(edit ? keyOf(edit) : null); go(talentHref('position-definitions', { id: key, state: route.state })) }
+  const commands: GridCommand<PositionDefinition>[] = data.capabilities.positionWrite ? [
+    { key: 'new', kind: 'new', disabledReason: () => busy ? t.loading : null, run: () => setCreating(true) },
+    { key: 'edit', kind: 'edit', hidden: x => !x.allowedActions.includes('Edit'), run: picked => openRow(picked[0].id, picked[0]) },
+    { key: 'retire', kind: 'retire', selection: 'one', hidden: x => !x.allowedActions.includes('Retire'), run: picked => openRow(picked[0].id) },
+    { key: 'activate', kind: 'activate', hidden: x => !x.allowedActions.includes('Reactivate'), run: picked => openRow(picked[0].id) },
+  ] : []
   const panel = creating ? <DefinitionPanel title={t.newPosition} stage="draft" onClose={() => setCreating(false)} language={language as Locale} testId="hr-position-new">
       <PositionForm t={t} record={null} busy={busy} onCancel={() => setCreating(false)} send={(m, p, b) => { setCreating(false); send(m, p, b) }}/></DefinitionPanel>
-    : chosen && <PositionSide key={`${chosen.id}:${chosen.version}`} t={t} language={language} data={data} position={chosen} me={me} busy={busy} send={send} onClose={() => go(list(route.state))}/>
+    : chosen && <PositionSide key={`${keyOf(chosen)}:${editId === keyOf(chosen)}`} startEditing={editId === keyOf(chosen)} t={t} language={language} data={data} position={chosen} me={me} busy={busy} send={send} onClose={() => { setEditId(null); go(list(route.state)) }}/>
   return <section aria-label={t.view_positionList}>
     <DefinitionGrid id="hr-position-catalog" label={t.view_positionList} language={language as Locale} rows={rows} total={data.items.length} rowKey={x => x.id} selected={creating ? null : route.id}
-      onSelect={key => { setCreating(false); go(talentHref('position-definitions', { id: key, state: route.state })) }} titleHeader={t.titleField} rowTitle={x => x.title} rowMeta={x => x.code}
+      onSelect={key => openRow(key)} commands={commands} titleHeader={t.titleField} rowTitle={x => x.title} rowMeta={x => x.code}
       categories={[{ key: '', label: t.all }, ...positionStates.map(s => ({ key: s, label: word(t, 'st_', s) }))]} category={route.state ?? ''} onCategory={key => go(list(key || null))}
       search={query} onSearch={setQuery} empty={data.items.length === 0 ? <StateMessage kind="empty" title={t.noPositions}>{t.noPositionsText}</StateMessage> : undefined}
-      toolbar={data.capabilities.positionWrite && <Button size="sm" onClick={() => setCreating(true)} disabled={busy}>{t.newPosition}</Button>}
       columns={[{ key: 'department', header: t.department, cell: x => x.department ?? t.notRecorded }, { key: 'rank', header: t.rankLevel, cell: x => x.rankLevel ?? t.notRecorded },
         { key: 'linked', header: t.linkedPositions, cell: x => x.linkedPositionIds.length }, { key: 'state', header: t.state, cell: x => <Status t={t} prefix="st_" code={x.state}/> }]}
       panel={panel}/>
@@ -211,8 +219,8 @@ function PositionForm({ t, record, busy, onCancel, send }: { t: HrTalentCopy; re
   </form>
 }
 
-function PositionSide({ t, language, data, position, me, busy, send, onClose }: { t: HrTalentCopy; language: string; data: PositionCatalog; position: PositionDefinition; me: string | null; busy: boolean; send: Send; onClose: () => void }) {
-  const [editing, setEditing] = useState(false), [reason, setReason] = useState(''), [revisions, setRevisions] = useState<PositionRevision[] | null>(null), [revisionsFailed, setRevisionsFailed] = useState(false)
+function PositionSide({ startEditing, t, language, data, position, me, busy, send, onClose }: { startEditing: boolean; t: HrTalentCopy; language: string; data: PositionCatalog; position: PositionDefinition; me: string | null; busy: boolean; send: Send; onClose: () => void }) {
+  const [editing, setEditing] = useState(startEditing && position.allowedActions.includes('Edit')), [reason, setReason] = useState(''), [revisions, setRevisions] = useState<PositionRevision[] | null>(null), [revisionsFailed, setRevisionsFailed] = useState(false)
   useEffect(() => {
     const controller = new AbortController()
     talentApi.revisions(position.id, controller.signal).then(setRevisions).catch(() => { if (!controller.signal.aborted) setRevisionsFailed(true) })

@@ -53,7 +53,7 @@ it('decodes only the exact fleet page and refuses verified, foreign-kind or extr
 
 it('lists the records of every vessel with the vessel column, never as verified, and opens a row on its vessel', async () => {
   const open = vi.fn()
-  render(<DailyReportGrid kind="Noon" label="Noon reports" language="en" onOpen={open} onNew={vi.fn()}/>)
+  render(<DailyReportGrid kind="Noon" label="Noon reports" language="en" onOpen={open} onNew={vi.fn()} onEdit={() => {}}/>)
   const grid = (await screen.findByText('2026-11-20')).closest('table')!
   expect(within(grid).getByText('FICT-A · FICTIONAL SHIP A')).toBeTruthy()
   expect(within(grid).getByText('FICT-B · FICTIONAL SHIP B')).toBeTruthy()
@@ -67,12 +67,12 @@ it('lists the records of every vessel with the vessel column, never as verified,
 
 it('opens New on the only writable vessel and asks when several are writable', async () => {
   const onNew = vi.fn()
-  const { unmount } = render(<DailyReportGrid kind="Noon" label="Noon reports" language="en" onOpen={vi.fn()} onNew={onNew}/>)
+  const { unmount } = render(<DailyReportGrid kind="Noon" label="Noon reports" language="en" onOpen={vi.fn()} onNew={onNew} onEdit={() => {}}/>)
   await screen.findByText('2026-11-20')
   await userEvent.click(screen.getByRole('button', { name: /new/i }))
   expect(onNew).toHaveBeenCalledWith(shipA)
   unmount(); onNew.mockReset(); body = page([item()], { fleet: fleet(true) })
-  render(<DailyReportGrid kind="Noon" label="Noon reports" language="en" onOpen={vi.fn()} onNew={onNew}/>)
+  render(<DailyReportGrid kind="Noon" label="Noon reports" language="en" onOpen={vi.fn()} onNew={onNew} onEdit={() => {}}/>)
   await screen.findByText('2026-11-20')
   await userEvent.click(screen.getByRole('button', { name: /new/i }))
   await userEvent.click(within(screen.getByRole('dialog')).getByRole('option', { name: 'FICT-B · FICTIONAL SHIP B' }))
@@ -81,7 +81,7 @@ it('opens New on the only writable vessel and asks when several are writable', a
 
 it('shows a retry instead of an empty list when the fleet read fails', async () => {
   fetcher.mockImplementation(async (url: string) => url.includes('/fleet') ? json({ code: 'permission_denied' }, 403) : json({}, 404))
-  render(<DailyReportGrid kind="Deck" label="Deck log" language="en" onOpen={vi.fn()} onNew={vi.fn()}/>)
+  render(<DailyReportGrid kind="Deck" label="Deck log" language="en" onOpen={vi.fn()} onNew={vi.fn()} onEdit={() => {}}/>)
   await waitFor(() => expect(screen.getByRole('button', { name: /retry|try again/i })).toBeTruthy())
 })
 
@@ -93,5 +93,5 @@ it('the engine log page without a vessel opens on the grid and a row opens that 
   expect(requests.some(u => u.endsWith('/api/v1/engine-daily-logs/fleet'))).toBe(true)
   expect(requests.some(u => u.includes('/api/v1/vessels'))).toBe(false)
   await userEvent.dblClick(cell)
-  await waitFor(() => expect(window.location.pathname + window.location.search).toBe(`/app/engine-daily-log/${shipA}?id=${rowA}`))
+  await waitFor(() => expect(window.location.pathname + window.location.search).toBe(`/app/engine-daily-log/${shipA}?id=${rowA}&list=all`))
 })

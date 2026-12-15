@@ -2,19 +2,24 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { pilotJourneyAttempt, pilotJourneyCompleted } from './pilot-telemetry'
 import { localizedCopy, localizedText } from '../i18n/messages'
 import { useAppLanguage, type Locale as AppLocale } from '../i18n'
+import { presentationText } from '../i18n/presentation'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { EnterpriseChrome } from './EnterpriseChrome'
 import { EnterpriseActions, EnterprisePageHeader } from './EnterprisePatterns'
-import { ApiError, session as readSession, vessels as readVessels, type Session, type Vessel } from './api'
+import { ApiError, session as readSession, type Session } from './api'
 import { isGuid } from './identifiers'
 import { SafetyRecords } from './SafetyRecords'
 import { send, type Command } from './tug-readiness-api'
+import { DepartureDecisionGrid, DepartureDecisionView } from './DepartureDecisions'
+import { EntityBackLink } from './EntityWorkspace'
+import { isListKey, listStateNow, readListState, writeListState, type ListState } from './operation-record-route'
 import { departureApi, type DepartureDecisionCode, type DepartureReadiness, type DepartureResult, type DepartureState } from './departure-readiness-api'
 import { DateTimeText } from '../components/DateTimeText'
 import { problemText, businessProblemMessage, isVersionConflict } from './request-problem'
 import { DecisionGate, GateList, HumanDecisionNote, KpiStrip, insightsCopy, type GateKind, type KpiItem } from '../components/insights'
 import { navigateTo } from './app-navigation';
+import { operationCopy } from './OperationGrid'
 
 // S9 WP-A DEV-058 departure readiness (crew/technical/statutory/emergency/safety + "Why" list) and DEV-059 Master sign-off.
 // UNKNOWN/REVIEW_REQUIRED is never shown as ready; READY is informational (no green "go" tone). A sign-off is the
@@ -24,18 +29,23 @@ type Copy = (typeof copy)[AppLocale]
 type Notice = '' | 'done' | 'uncertain' | 'conflict' | 'business' | 'stale' | 'blocked' | 'denied' | 'failed'
 const word = (t: Copy, key: string) => (t as Record<string, string>)[key] ?? key
 
-export type DepartureRoute = { vessel: string | null; from: string; to: string; invalid: boolean }
+// UX-OPS-GRID: without a window the page is the list of the Master's decisions; ?new=1 asks for the window of a new assessment, ?decision=
+// shows one recorded decision. The grid query and list=all lead back to the list.
+export type DepartureRoute = { vessel: string | null; from: string; to: string; invalid: boolean; create?: boolean; decision?: string } & ListState
 const day = (v: string) => /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v + 'T00:00:00Z'))
 export function readDepartureRoute(href: string): DepartureRoute {
   const url = new URL(href, 'http://local'), params = url.searchParams
   const match = /^\/app\/departure-signoff(?:\/([0-9a-fA-F-]{36}))?\/?$/.exec(url.pathname)
   const vessel = match?.[1]?.toLowerCase() ?? null
   const from = params.get('from') ?? '', to = params.get('to') ?? ''
-  const invalid = !match || !!match[1] && !isGuid(vessel) || [...params.keys()].some(k => !['from', 'to'].includes(k) || params.getAll(k).length !== 1) ||
+  const create = params.get('new'), decision = params.get('decision'), list = params.get('list')
+  const invalid = !match || create !== null && (create !== '1' || !vessel || from !== '' || decision !== null) || decision !== null && (!vessel || !isGuid(decision) || from !== '') || list !== null && (list !== 'all' || !vessel) || !!match[1] && !isGuid(vessel) || [...params.keys()].some(k => !['from', 'to', 'new', 'decision'].includes(k) && !isListKey(k) || params.getAll(k).length !== 1) ||
     (from !== '' && !day(from)) || (to !== '' && !day(to)) || (from !== '') !== (to !== '') || from !== '' && to < from
-  return { vessel: vessel && isGuid(vessel) ? vessel : null, from, to, invalid }
+  return { vessel: vessel && isGuid(vessel) ? vessel : null, from, to, invalid, ...(invalid ? {} : { ...(create ? { create: true } : {}), ...(decision ? { decision: decision.toLowerCase() } : {}), ...readListState(params) }) }
 }
 export const departureHref = (vessel: string, from?: string, to?: string) => `/app/departure-signoff/${vessel}${from && to ? `?from=${from}&to=${to}` : ''}`
+
+const recordPath = (vessel: string | null, set: (p: URLSearchParams) => void, state: ListState) => { const p = new URLSearchParams(); set(p); writeListState(p, state); return '/app/departure-signoff' + (vessel ? '/' + vessel : '') + (p.size ? '?' + p : '') }
 
 export function DepartureStateBadge({ state, t }: { state: DepartureState; t: Copy }) {
   return <Badge tone={state === 'NOT_READY' ? 'danger' : state === 'READY' ? 'info' : 'warning'} data-readiness={state}>{word(t, state)}</Badge>
@@ -50,7 +60,7 @@ export function DepartureReadinessWorkspace() {
   const [route, setRoute] = useState(() => readDepartureRoute(window.location.href))
   const [user, setUser] = useState<Session | null>(null), [reload, setReload] = useState(0)
   const [loading, setLoading] = useState(true), [error, setError] = useState<ApiError | null>(null), [offline, setOffline] = useState(!navigator.onLine)
-  const [fleet, setFleet] = useState<Vessel[] | null>(null), [data, setData] = useState<DepartureReadiness | null>(null)
+  const [data, setData] = useState<DepartureReadiness | null>(null)
   const [notice, setNotice] = useState<Notice>(''), [refusal, setRefusal] = useState<string | null>(null), [busy, setBusy] = useState(false), [retained, setRetained] = useState<Command | null>(null)
   const [now, setNow] = useState(() => Date.now())
   const lock = useRef(false), mounted = useRef(true)
@@ -71,11 +81,10 @@ export function DepartureReadinessWorkspace() {
     ;(async () => {
       await Promise.resolve()
       if (c.signal.aborted) return
-      setLoading(true); setError(null); setData(null); setFleet(null)
+      setLoading(true); setError(null); setData(null)
       if (route.invalid) throw new ApiError(400, 'invalid_route')
       const s = await readSession(c.signal); setUser(s)
-      if (!route.vessel) { setFleet((await readVessels(0, 'Ship', c.signal)).items); return }
-      if (route.from && route.to) setData(await departureApi.readiness(route.vessel, route.from, route.to, c.signal))
+      if (route.vessel && route.from && route.to) setData(await departureApi.readiness(route.vessel, route.from, route.to, c.signal))
     })().then(() => { if (!c.signal.aborted) { setLoading(false); setNow(Date.now()) } })
       .catch(e => { if (c.signal.aborted) return; setError(e instanceof ApiError ? e : new ApiError(0, 'network')); setLoading(false) })
     return () => c.abort()
@@ -107,6 +116,8 @@ export function DepartureReadinessWorkspace() {
     } finally { clearTimeout(timeout); lock.current = false; if (mounted.current) setBusy(false) }
   }, [offline, user])
 
+  const listing = !route.create && !route.decision && !route.from
+  const back = recordPath(route.all ? null : route.vessel, () => {}, { grid: route.grid })
   const stale = !!data && Date.parse(data.validUntil) <= now
   const disabled = busy || offline || stale || !!retained && notice !== 'uncertain'
   const message = notice === 'business' ? businessProblemMessage(refusal, lang) : notice ? word(t, 'notice_' + notice) : ''
@@ -124,11 +135,12 @@ export function DepartureReadinessWorkspace() {
         <p>{error.code === 'invalid_route' ? t.invalidRoute : error.status === 403 ? t.forbidden : error.status === 404 ? t.notFound
           : error.status === 400 ? t.invalidWindow : error.status === 0 ? t.offline : problemText(error, t.error)}</p>
         {error.code !== 'invalid_route' && <Button type="button" variant="outline" onClick={() => setReload(n => n + 1)}>{t.retry}</Button>}</div>}
-      {!loading && !error && fleet && <section aria-label={t.chooseVessel}><h2>{t.chooseVessel}</h2>
-        {fleet.length === 0 ? <p role="status" data-state="empty">{t.noVessels}</p> :
-          <ul>{fleet.map(v => <li key={v.id}><Button variant="link" onClick={() => move(departureHref(v.id))}>{v.code} · {v.name}</Button></li>)}</ul>}</section>}
-      {!loading && !error && route.vessel && <WindowForm key={route.from + route.to} vessel={route.vessel} from={route.from} to={route.to} t={t} disabled={busy} onSubmit={move}/>}
-      {!loading && !error && route.vessel && !data && <p role="status" data-state="empty">{t.chooseWindow}</p>}
+      {!loading && !error && listing && <>{route.vessel && <p><Button variant="link" onClick={() => move('/app/departure-signoff')}>{operationCopy(lang).backToAll}</Button></p>}
+        <DepartureDecisionGrid onVessel={vessel => move(departureHref(vessel))} key={route.vessel} vessel={route.vessel} language={lang} onOpen={(vessel, id) => move(recordPath(vessel, p => p.set('decision', id), listStateNow(route.vessel)))} onNew={vessel => move(recordPath(vessel, p => p.set('new', '1'), listStateNow(route.vessel)))}/></>}
+      {!loading && !error && route.vessel && route.decision && <DepartureDecisionView vessel={route.vessel} id={route.decision} language={lang} back={back} go={move}/>}
+      {!loading && !error && !listing && !route.decision && <div className="operation-record__head"><EntityBackLink href={back} label={presentationText('address.backToList', undefined, lang)} go={move}/></div>}
+      {!loading && !error && !listing && !route.decision && route.vessel && <WindowForm key={route.from + route.to} from={route.from} to={route.to} t={t} disabled={busy} onSubmit={(from, to) => move(recordPath(route.vessel, p => { p.set('from', from); p.set('to', to) }, route))}/>}
+      {!loading && !error && route.create && <p role="status" data-state="empty">{t.chooseWindow}</p>}
       {!loading && !error && data && <ReadinessPanel data={data} vessel={route.vessel!} t={t} stale={stale} disabled={disabled} run={run}/>}
       {/* Declared links beside the assessment: they never enter its result or its hash. */}
       {!loading && !error && data && <SafetyRecords key={route.vessel} vessel={route.vessel!} area="departure" window={{ from: route.from, to: route.to }}/>}
@@ -136,11 +148,11 @@ export function DepartureReadinessWorkspace() {
   </div>
 }
 
-function WindowForm({ vessel, from, to, t, disabled, onSubmit }: { vessel: string; from: string; to: string; t: Copy; disabled: boolean; onSubmit: (href: string) => void }) {
+function WindowForm({ from, to, t, disabled, onSubmit }: { from: string; to: string; t: Copy; disabled: boolean; onSubmit: (from: string, to: string) => void }) {
   const today = new Date().toISOString().slice(0, 10)
   const [start, setStart] = useState(from || today), [end, setEnd] = useState(to || today)
   const valid = day(start) && day(end) && end >= start
-  return <form aria-label={t.window} onSubmit={e => { e.preventDefault(); if (valid) onSubmit(departureHref(vessel, start, end)) }}>
+  return <form aria-label={t.window} onSubmit={e => { e.preventDefault(); if (valid) onSubmit(start, end) }}>
     <fieldset><legend>{t.window}</legend>
       <label htmlFor="departure-from">{t.from}</label><input id="departure-from" type="date" required value={start} onChange={e => setStart(e.target.value)}/>
       <label htmlFor="departure-to">{t.to}</label><input id="departure-to" type="date" required min={start} value={end} onChange={e => setEnd(e.target.value)}/>

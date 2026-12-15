@@ -25,13 +25,16 @@ export const operationVesselLabel = (v: Pick<OperationVessel, 'code' | 'name' | 
   `${v.code} · ${v.name}${v.status === 'Retired' ? ` (${copy[language].retired})` : ''}`
 export type OperationRow = Readonly<{ id: string; vesselId: string; vesselCode: string; vesselName: string }>
 
-export function OperationGrid<T extends OperationRow>({ id, label, language, rows, vessels, columns, rowLabel, truncated, onOpen, onNew, emptyText, loading, error, onRetry, allowRetiredForNew = false, extraCommands = [] }: {
+export function OperationGrid<T extends OperationRow>({ id, label, language, rows, vessels, columns, rowLabel, truncated, onOpen, onNew, emptyText, loading, error, onRetry, allowRetiredForNew = false, extraCommands = [], onVessel }: {
   id: string; label: string; language: Locale; rows: readonly T[]; vessels: readonly OperationVessel[]; columns: readonly GridColumn<T>[]; rowLabel: (row: T) => string
   truncated: boolean; onOpen: (row: T) => void; onNew: ((vesselId: string) => void) | null; emptyText?: string; loading?: boolean; error?: string | null; onRetry?: () => void
   allowRetiredForNew?: boolean
   /** Record commands after New and View (edit, retire …); each decides its own enabled state. */
   extraCommands?: readonly GridCommand<T>[]
+  /** Set on a list of every vessel: opens the page of one vessel, with what it shows beside the list. */
+  onVessel?: (vesselId: string) => void
 }) {
+  const choice = useId()
   const c = copy[language], pt = usePatternText(language)
   const [query, setQuery] = useGridQueryState()
   const [choosing, setChoosing] = useState(false)
@@ -49,6 +52,9 @@ export function OperationGrid<T extends OperationRow>({ id, label, language, row
     ...extraCommands,
   ]
   return <>
+    {onVessel && vessels.length > 1 && <div className="operation-grid__vessel"><label htmlFor={choice}>{c.vessel}</label>
+      <select id={choice} value="" onChange={event => { if (event.target.value) onVessel(event.target.value) }}><option value="">{c.allVessels}</option>
+        {vessels.map(v => <option key={v.id} value={v.id}>{operationVesselLabel(v, language)}</option>)}</select></div>}
     {choosing && onNew && <NewRecordVesselPicker language={language} vessels={writable} cancelLabel={pt('entity.cancel')}
       onCancel={() => setChoosing(false)} onPick={vesselId => { setChoosing(false); onNew(vesselId) }}/>}
     {truncated && <p role="note" data-state="truncated">{c.truncated.replace('{{count}}', String(rows.length))}</p>}

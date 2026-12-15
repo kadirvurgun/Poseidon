@@ -1,3 +1,4 @@
+import { chooseLanguage } from './choose-language.ts';
 import { expect, type Page } from '@playwright/test';
 import { requireDowntimeContext, requireDowntimeFixture, downtimeSignedId } from './downtime-fixture.ts';
 // Genuine disposable-host journeys, authored only. Missing private fixtures fail.
@@ -9,8 +10,8 @@ async function downtimeExactLoss(page: Page) {
     expect(create.status()).toBe(200);
     const original = await create.json();
     expect(original.currentRevision === false && original.canEdit === false && original.state === 'DRAFT').toBe(true);
-    await page.goto('/app/operational-downtime/' + fixture.vesselId + '?id=' + id);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await page.goto('/app/operational-downtime/' + fixture.vesselId + '?id=' + id + '&edit=1');
+    await chooseLanguage(page, "en");
     const form = page.getByRole('form', { name: 'Downtime draft form', exact: true });
     await expect(form).toBeVisible();
     await expect(form.getByLabel('Claim evidence reference value state', { exact: true }).locator('option[value="Known"]')).toBeDisabled();
@@ -41,6 +42,9 @@ async function downtimeExactLoss(page: Page) {
     expect(saved.fields.loss_of_hire_flag).toEqual({ state: 'Missing', value: null });
     expect(saved.fields.closure_state).toEqual({ state: 'Unknown', value: null });
     expect(saved.engineeringInterval).toEqual({ state: 'UNAVAILABLE', elapsedTicks: null, unit: 'tick', qualification: 'UNASSESSED' });
+    // A saved record opens to read; its form opens with Edit.
+    await expect(form).toHaveCount(0);
+    await page.getByRole('button', { name: 'Edit', exact: true }).click();
     await expect(form.getByLabel('Declared duration (minutes)', { exact: true })).toBeEnabled();
     expect(writes).toBe(2);
     const history = await page.request.get(root + '/' + id + '/history' + query);
@@ -50,7 +54,7 @@ async function downtimeExactLoss(page: Page) {
 async function downtimePinnedInterval(page: Page) {
     const fixture = requireDowntimeFixture(), { root } = await requireDowntimeContext(page, fixture);
     await page.goto('/app/operational-downtime/' + fixture.vesselId + '?originKind=' + fixture.origin.kind + '&originId=' + fixture.origin.id + '&originRevision=' + fixture.origin.revision);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     const form = page.getByRole('form', { name: 'Downtime draft form', exact: true });
     await expect(form).toBeVisible();
     await expect(form.getByLabel('Declared cause value state', { exact: true })).toHaveValue('Missing');
@@ -86,6 +90,9 @@ async function downtimePinnedInterval(page: Page) {
     expect(saved.fields.closure_state).toEqual({ state: 'Unknown', value: null });
     expect(saved.state === 'DRAFT' && saved.qualification === 'REVIEW_REQUIRED' && saved.currentRevision === false && saved.canEdit === false).toBe(true);
     await expect(page).toHaveURL(new RegExp('/app/operational-downtime/' + fixture.vesselId + '\\?id=' + saved.id + '$'));
+    // A saved record opens to read; its form opens with Edit.
+    await expect(form).toHaveCount(0);
+    await page.getByRole('button', { name: 'Edit', exact: true }).click();
     await expect(form.getByLabel('Declared cause', { exact: true })).toBeEnabled();
     expect(writes).toBe(1);
     expect(await form.getByRole('button', { name: /finalize|verify|approve|close claim/i }).count()).toBe(0);

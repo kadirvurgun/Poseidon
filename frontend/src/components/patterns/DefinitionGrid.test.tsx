@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { changeAppLanguage } from '../../i18n'
-import { ConfirmAction, DefinitionGrid, DefinitionPanel, FormField, fieldProps, matchesSearch, useSuccessToast } from './DefinitionGrid'
+import { ConfirmAction, DefinitionGrid, DeleteRecord, DefinitionPanel, FormField, fieldProps, matchesSearch, useSuccessToast } from './DefinitionGrid'
 
 // UAT2-DEFS-20261207: the definition grid pattern (PO 022 / 030 / 004). Synthetic rows only.
 beforeEach(async () => { await changeAppLanguage('tr', false); localStorage.clear() })
@@ -38,7 +38,7 @@ describe('DefinitionGrid', () => {
     expect(screen.getAllByRole('row')).toHaveLength(2)
     await user.clear(screen.getByRole('searchbox'))
     await user.type(screen.getByRole('searchbox'), 'yok böyle')
-    expect(screen.getByRole('status')).toHaveTextContent('Aramaya veya filtreye uyan kayıt yok.')
+    expect(within(screen.getByRole('table')).getByRole('status')).toHaveTextContent('Aramaya veya filtreye uyan kayıt yok.')
     await user.clear(screen.getByRole('searchbox'))
     // Clicking anywhere on the row opens the panel.
     await user.click(screen.getByText('safety'))
@@ -48,6 +48,37 @@ describe('DefinitionGrid', () => {
     expect(screen.getByRole('button', { name: 'Örnek liste A' }).closest('tr')).toHaveAttribute('aria-current', 'true')
     fireEvent.keyDown(panel, { key: 'Escape' })
     expect(screen.queryByRole('complementary', { name: 'Örnek liste A' })).toBeNull()
+    // The focus returns to the row the panel belonged to.
+    expect(screen.getByRole('row', { name: 'Örnek liste A' })).toHaveFocus()
+  })
+  it('always offers View first in the row menu and opens the panel with it', async () => {
+    const user = userEvent.setup(), remove = vi.fn(), select = vi.fn()
+    render(<DefinitionGrid id="t" label="Tanımlar" rows={rows} rowKey={r => r.code} rowTitle={r => r.name} titleHeader="Ad" columns={[]} onSelect={select}
+      commands={[{ key: 'd', kind: 'delete', run: remove, confirm: p => p[0].name + ' silinsin mi?' }, { key: 'e', kind: 'edit', run: vi.fn() }, { key: 'n', kind: 'new', run: vi.fn() }]}/>)
+    expect(screen.getByRole('button', { name: 'Yeni' })).toBeVisible()
+    const menu = within(screen.getByRole('row', { name: 'Örnek liste A' }))
+    await user.click(menu.getByRole('button', { name: /işlem/i }))
+    expect(menu.getAllByRole('listitem').map(i => i.textContent)).toEqual(['Görüntüle', 'Düzenle', 'Sil'])
+    await user.click(menu.getByRole('button', { name: 'Sil' }))
+    const question = screen.getByRole('alertdialog')
+    expect(question).toHaveTextContent('Örnek liste A silinsin mi?')
+    await user.click(within(question).getByRole('button', { name: 'Vazgeç' }))
+    expect(remove).not.toHaveBeenCalled()
+    expect(screen.getByRole('row', { name: 'Örnek liste A' })).toHaveFocus()
+    await user.click(menu.getByRole('button', { name: /işlem/i })); await user.click(menu.getByRole('button', { name: 'Görüntüle' }))
+    expect(select).toHaveBeenCalledWith('FICTIONAL_A')
+  })
+  it('names the record before a permanent delete and keeps a blocked delete visible with its reason', async () => {
+    const user = userEvent.setup(), remove = vi.fn()
+    const view = render(<DeleteRecord confirm="A · Örnek silinsin mi?" blocked={null} onDelete={remove}/>)
+    await user.click(screen.getByRole('button', { name: 'Sil' }))
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('A · Örnek silinsin mi?')
+    expect(remove).not.toHaveBeenCalled()
+    await user.click(within(screen.getByRole('alertdialog')).getAllByRole('button')[1])
+    expect(remove).toHaveBeenCalledTimes(1)
+    view.rerender(<DeleteRecord confirm="x" blocked="Kullanımda; pasife alın." onDelete={remove}/>)
+    expect(screen.getByRole('button', { name: 'Sil' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Sil' })).toHaveAttribute('title', 'Kullanımda; pasife alın.')
   })
   it('renders only the actions the server allows', async () => {
     const user = userEvent.setup()

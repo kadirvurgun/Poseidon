@@ -1,3 +1,4 @@
+import { chooseLanguage } from '../register-specs/choose-language.ts';
 import { labRuntimeFromEnvironment } from './lab-runtime.ts';
 import { expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
@@ -12,7 +13,7 @@ const profile = `/app/fleet/${ship}/profile`;
 const credentials = JSON.parse(readFileSync(resolve(process.env.POSEIDON_LAB_PRIVATE!, 'credentials.json'), 'utf8'));
 
 async function english(page: Page) {
-  await page.getByRole('combobox', { name: /^(Dil seçin|Choose language)$/ }).selectOption('en');
+  await chooseLanguage(page, 'en');
   await expect(page.getByRole('combobox', { name: 'Choose language', exact: true })).toHaveValue('en');
 }
 export async function login(page: Page, account: string, destination: string) {
@@ -49,15 +50,12 @@ export async function managerJourney(page: Page) {
   expect((await page.request.get('/api/v1/unknown-lab-resource')).status()).toBe(404);
   await login(page, 'lab-manager', '/app/companies');
   const suffix = Date.now().toString();
-  await page.getByRole('button', { name: 'New record', exact: true }).click();
-  await page.getByLabel('Code *', { exact: true }).fill('LAB-' + suffix);
-  await page.getByLabel('Name *', { exact: true }).fill('Synthetic Lab ' + suffix);
-  await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(page.getByText('Record saved. You can open its current details.')).toBeVisible();
+  // One legal entity per tenant: the page has no New; the record is opened from the grid, renamed and shown with the new name.
+  await page.getByRole('table').getByRole('link').first().click();
   await page.getByRole('button', { name: 'Edit', exact: true }).click();
-  await page.getByLabel('Name *', { exact: true }).fill('Synthetic Edited ' + suffix);
+  await page.getByLabel('Name', { exact: true }).fill('Synthetic Edited ' + suffix);
   await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(page.locator('.product-detail').getByText('Synthetic Edited ' + suffix, { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: new RegExp('Synthetic Edited ' + suffix) })).toBeVisible();
   await page.goto(profile);
   await english(page);
   await expect(page.getByRole('heading', { name: 'Regulatory profile draft', exact: true })).toBeVisible();

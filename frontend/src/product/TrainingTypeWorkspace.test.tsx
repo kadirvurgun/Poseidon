@@ -54,7 +54,7 @@ describe('training type contract', () => {
     expect(trainingTypeBody({ ...draft, validityMonths: '36' }, 7)).toMatchObject({ validityMonths: 36, expectedVersion: 7 })
   })
   it('has a menu place under Tanımlamalar', () => {
-    expect(menuPlace('training-types')?.section.key).toBe('definitions')
+    expect(menuPlace('training-types')?.page).toMatchObject({ section: 'settings', group: 'definitions' })
   })
 })
 

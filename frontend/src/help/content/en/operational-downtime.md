@@ -22,9 +22,9 @@ This page records a ship's **declared operational interruptions** (downtime) tog
 - To open linked downtime, you can use **Open linked downtime draft** on a defect or work order page.
 
 ## Step by step
-1. Pick the ship from the "Select a ship" list. The **Recorded operational interruptions** list opens.
-2. Use **Search causes on this page** to narrow the records on this page.
-3. For a new record, press **New downtime draft**.
+1. The page lists the downtime records of every ship you can see; for one ship use the **Vessel** field above the list. A row opens the record to read; **Edit** appears only on an open draft.
+2. Narrow the list with the search field and the column filters.
+3. For a new record, press **New** and choose the ship if asked.
 4. For each field, first choose its value state: **Missing**, **Unknown** or **Declared value**. You enter a value only while "Declared value" is selected.
 5. In "Interruption start" and "Interruption end", type a full timestamp with seconds and an explicit UTC offset.
 6. Press **Save unassessed draft**. An incomplete draft can be saved.

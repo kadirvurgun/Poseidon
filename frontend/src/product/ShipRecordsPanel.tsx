@@ -15,6 +15,8 @@ import { useOnline } from './UatWorkspace'
 import './hr.css'
 import { presentTitle } from '../lib/synthetic-text'
 import { isVersionConflict } from './request-problem'
+import { RecordHead } from './OperationRecordView'
+import type { RecordNav } from './operation-record-route'
 
 // SHIP-RECORD-BOOKS (62.02 §4-5, 62.01 §13-14, 60.01, 59.03): the record books and ship records behind nine command screens. Every value
 // is what a person on board wrote; unknown stays unknown and a total with an unknown part is unknown. An electronic book is a company
@@ -43,10 +45,13 @@ export const shipSections = (screen: string, vessel: string | null, present: rea
 const kindsFor = (screen: string, sections: readonly string[]) => screens[screen].kinds.filter(k => screen !== 'seafarer-welfare' ||
   (k === 'DMLC' ? sections.includes('dmlc_records') : sections.some(s => s !== 'dmlc_records')))
 
+/** The record books of a screen, in their order (UX-OPS-GRID: one grid per book). */
+export const screenKinds = (screen: string): readonly RecordKind[] => screens[screen].kinds
+
 type Notice = '' | 'done' | 'conflict' | 'refused' | 'denied' | 'failed' | 'uncertain'
 // The same rules as the HR commands: one Idempotency-Key per command, a retry after an unknown outcome repeats exactly that command,
 // and another account on the same browser is refused. The fields named by a refusal are kept, so the form can name the refused link.
-function useShipCommand(user: Session | null, offline: boolean, onDone: () => void) {
+function useShipCommand(user: Session | null, offline: boolean, onDone: (command: HrCommand) => void) {
   const [busy, setBusy] = useState(false), [notice, setNotice] = useState<Notice>(''), [code, setCode] = useState(''), [errors, setErrors] = useState<Record<string, string[]>>({})
   const [retained, setRetained] = useState<{ command: HrCommand } | null>(null), lock = useRef(false), mounted = useRef(true), uncertain = useRef<HrCommand | null>(null)
   useEffect(() => { mounted.current = true; return () => { mounted.current = false } }, [])
@@ -69,7 +74,7 @@ function useShipCommand(user: Session | null, offline: boolean, onDone: () => vo
         throw new ApiError(response.status, typeof body.code === 'string' ? body.code : 'request_failed', Object.fromEntries(missing.map(f => [f, []])))
       }
       if (!mounted.current) return
-      uncertain.current = null; setRetained(null); setNotice('done'); onDone()
+      uncertain.current = null; setRetained(null); setNotice('done'); onDone(command)
     } catch (e) {
       if (!mounted.current) return
       const definite = e instanceof ApiError && [400, 401, 403, 404, 409, 422, 429].includes(e.status) && sent && !(replay && e.status === 429) || !sent && !replay
@@ -102,10 +107,39 @@ export function ShipRecordsPanel({ screen, sections, vessel, language }: { scree
   </div>
 }
 
+// UX-OPS-GRID: one record of a page that opens on a grid, or the form of a new one.
+export function ShipRecordPanel({ kind, vessel, language, nav }: { kind: RecordKind; vessel: string; language: Locale; nav: RecordNav }) {
+  const v = useMemo(() => copyOf(language), [language]), offline = useOnline(), [reload, setReload] = useState(0), refresh = useCallback(() => setReload(x => x + 1), [setReload])
+  const at = useRef(nav)
+  useEffect(() => { at.current = nav })
+  // After a save, a new record and a closed form go to the record view; the steps of the view stay on it.
+  const saved = useCallback((command: HrCommand) => { refresh(); const n = at.current, id = (command.body as { id?: unknown }).id
+    if (n.record === 'new') { if (typeof id === 'string') n.go(n.href(id)) } else if (n.mode !== 'view') n.go(n.href(n.record)) }, [refresh])
+  const head = useHrData(`session:${reload}`, readSession), cmd = useShipCommand(head.data, offline, saved), fresh = nav.record === 'new'
+  const list = useHrData(`${vessel}:${kind}:0:${reload}`, signal => shipRecordsApi.list(vessel, kind, 0, signal)), data = list.data
+  const ctx: Ctx = { v, language, vessel, kind, reload, refresh, disabled: cmd.busy || offline || head.data === null || cmd.notice === 'uncertain', run: cmd.run }
+  return <section className="technical-panel hr-workspace" data-testid="ship-records" aria-label={say(v, 'k_' + kind, kind)}>
+    <HrNotice t={v} cmd={cmd} offline={offline} reload={() => { cmd.clear(); refresh() }}/>
+    {head.error && <HrState t={v} loading={false} error={head.error} retry={refresh}/>}
+    {(fresh || !data) && <RecordHead language={language} nav={nav} title={fresh ? `${v.newRecord}: ${say(v, 'k_' + kind, kind)}` : ''}/>}
+    {!data ? <HrState t={v} loading={list.loading} error={list.error} retry={refresh}/>
+      : !fresh ? <Detail ctx={ctx} id={nav.record} fields={data.fields} nav={nav}/>
+      : data.canWrite ? <ReferenceNames vessel={vessel} kind={kind} records={[]}><RecordForm ctx={ctx} fields={data.fields} record={null} open/></ReferenceNames> : <p role="alert">{v.forbidden}</p>}
+  </section>
+}
+/** The company acceptance, the signed lines and the export of one record book of the chosen vessel, under its grid. */
+export function ShipBookPanel({ kind, vessel, language }: { kind: RecordKind; vessel: string; language: Locale }) {
+  const v = useMemo(() => copyOf(language), [language]), [reload, setReload] = useState(0), refresh = useCallback(() => setReload(x => x + 1), [setReload])
+  const list = useHrData(`${vessel}:${kind}:${reload}`, signal => shipRecordsApi.list(vessel, kind, 0, signal)), title = say(v, 'k_' + kind, kind)
+  const ctx: Ctx = { v, language, vessel, kind, reload, refresh, disabled: true, run: () => Promise.resolve() }
+  if (list.error) return <section className="technical-panel hr-workspace" aria-label={title}><HrState t={v} loading={false} error={list.error} retry={refresh}/></section>
+  return list.data?.book ? <section className="technical-panel hr-workspace" aria-label={title} data-book={kind}><ReferenceNames vessel={vessel} kind={kind} records={[]}><BookHead ctx={ctx} list={list.data}/></ReferenceNames></section> : null
+}
+
 const known = (c: ShipContent, key: string) => c.fields[key]?.state === 'Known' ? c.fields[key].value : null
 const applies = (f: FieldDef, c: ShipContent) => f.whenField === null || f.whenValues!.includes(known(c, f.whenField) ?? '')
 const optionText = (v: Copy, x: string) => say(v, 'o_' + x, say(v, 'k_' + x, x))
-const timeField = (kind: string) => ({ SECURITY: 'reported_at', LOADLINE: 'observed_at', NAVIGATION: 'observed_at', OPERATION: 'planned_start', WELFARE: 'inspected_at', DMLC: 'issued_on',
+export const timeField = (kind: string) => ({ SECURITY: 'reported_at', LOADLINE: 'observed_at', NAVIGATION: 'observed_at', OPERATION: 'planned_start', WELFARE: 'inspected_at', DMLC: 'issued_on',
   BWM_CONTEXT: 'effective_from', BOOK_ACCEPTANCE: 'effective_from' } as Record<string, string>)[kind] ?? 'start_time'
 const crewFields = ['officer', 'oow', 'lookout', 'master_called_person', 'pic', 'sso', 'mlc_seafarer']
 
@@ -182,19 +216,25 @@ function Content({ ctx, fields, content }: { ctx: Ctx; fields: FieldDef[]; conte
   const { v } = ctx, shown = fields.filter(f => content.fields[f.key] !== undefined)
   return <>{shown.length === 0 ? <p>{v.nothingWritten}</p> : <dl className="hr-facts">{shown.map(f => { const fact = content.fields[f.key]
     return <div key={f.key} data-field={f.key} data-fact={fact.state}><dt>{say(v, 'f_' + f.key, f.key)}</dt><dd>{fact.state === 'Known'
-      ? <>{f.type === 'Select' ? optionText(v, fact.value!) : <bdi>{factValue(f.key, fact.value)}</bdi>}{f.unit && ` ${f.unit}`}</>
+      ? <>{f.type === 'Select' ? optionText(v, fact.value!) : f.type === 'Instant' ? showInstant(ctx.language, fact.value ?? null, v) : <bdi>{factValue(f.key, fact.value)}</bdi>}{f.unit && ` ${f.unit}`}</>
       : <>{v.unknown}{fact.reason && <>: <bdi>{fact.reason}</bdi></>}</>}</dd></div> })}</dl>}
     {content.amounts.length > 0 && <table className="technical-table"><caption>{v.amounts}</caption><thead><tr><th>{v.tankOrName}</th><th>{v.quantity}</th><th>{v.unit}</th><th>{v.quality}</th></tr></thead>
       <tbody>{content.amounts.map((a, i) => <tr key={i}><td>{a.tankId ? <ReferenceText field="tank_id" value={a.tankId}/> : <bdi>{presentTitle(a.name)}</bdi>}</td>
         <td>{a.quantity ?? v.unknown}</td><td>{a.unit ?? v.notRecorded}</td><td>{say(v, 'q_' + a.quality, a.quality)}</td></tr>)}</tbody></table>}</>
 }
 
-function Detail({ ctx, id, fields }: { ctx: Ctx; id: string; fields: FieldDef[] }) {
+const removeSteps: readonly string[] = ['WITHDRAW', 'RETRACT']
+// With nav the record is a view of its own: its edit and its withdraw or retraction step open from the title row.
+function Detail({ ctx, id, fields, nav }: { ctx: Ctx; id: string; fields: FieldDef[]; nav?: RecordNav }) {
   const { v, vessel, kind, reload, language } = ctx
   const read = useHrData(`${vessel}:${kind}:${id}:${reload}`, signal => shipRecordsApi.detail(vessel, kind, id, signal)), d = read.data
-  if (!d) return <HrState t={v} loading={read.loading} error={read.error} retry={ctx.refresh}/>
-  const r = d.record
-  return <ReferenceNames vessel={vessel} kind={kind} records={[r.content.fields, ...(r.accepted ? [r.accepted.fields] : []), ...d.history.map(h => h.content.fields)]}>
+  if (!d) return <>{nav && <RecordHead language={language} nav={nav} title=""/>}<HrState t={v} loading={read.loading} error={read.error} retry={ctx.refresh}/></>
+  const r = d.record, names = [r.content.fields, ...(r.accepted ? [r.accepted.fields] : []), ...d.history.map(h => h.content.fields)], removal = r.actions.find(a => removeSteps.includes(a))
+  const head = nav && <RecordHead language={language} nav={nav} title={<bdi>{r.category ? optionText(v, r.category) : say(v, 'k_' + kind, kind)} · {r.occurredAt ? showInstant(language, r.occurredAt, v) : v.timeNotRecorded}</bdi>} badges={<StateBadge v={v} state={r.state}/>}
+    edit={r.canEdit && nav.mode !== 'edit' ? () => nav.go(nav.href(r.id, 'edit')) : null} remove={removal && nav.mode !== 'remove' ? { label: say(v, 'a_' + removal, removal), run: () => nav.go(nav.href(r.id, 'remove')) } : null}/>
+  if (nav?.mode === 'edit' && r.canEdit) return <ReferenceNames vessel={vessel} kind={kind} records={names}>{head}<RecordForm key={r.version} ctx={ctx} fields={fields} record={r}/></ReferenceNames>
+  return <ReferenceNames vessel={vessel} kind={kind} records={names}>{head}
+    {nav?.mode === 'remove' && removal && <Steps ctx={ctx} r={{ ...r, actions: [removal] }} open/>}
     <div className="hr-detail" data-detail={r.id}>
       <Content ctx={ctx} fields={fields} content={r.content}/>
       {isBook(kind) && <p><TotalText v={v} r={r}/></p>}
@@ -207,8 +247,8 @@ function Detail({ ctx, id, fields }: { ctx: Ctx; id: string; fields: FieldDef[] 
       {r.entries.length > 0 && <section aria-label={v.entries}><h3>{v.entries}</h3><ol className="hr-list">{r.entries.map(e => <li key={e.sequence} data-line={e.sequence} data-signed={e.signedAt !== null}>
         {fill(v.line, { n: e.sequence })} · {fill(say(v, 'e_' + e.entryKind), { n: e.correctsSequence ?? '' })} · {showInstant(language, e.postedAt, v)}{e.postedByYou && ` · ${v.you}`} ·{' '}
         {e.signedAt ? <>{v.signed} {showInstant(language, e.signedAt, v)}{e.signedByYou && ` · ${v.you}`}</> : v.notSigned} <small><code dir="ltr">{e.hash.slice(0, 12)}</code></small></li>)}</ol></section>}
-      {r.canEdit && <RecordForm ctx={ctx} fields={fields} record={r}/>}
-      <Steps ctx={ctx} r={r}/>
+      {!nav && r.canEdit && <RecordForm ctx={ctx} fields={fields} record={r}/>}
+      <Steps ctx={ctx} r={nav ? { ...r, actions: r.actions.filter(a => a !== removal) } : r}/>
       <section aria-label={v.stateHistory}><h3>{v.stateHistory}</h3><ol className="hr-list">{d.history.map(h => <li key={h.revision} data-revision={h.revision}>
         {h.revision} · {say(v, 'a_' + h.action, h.action)} <StateBadge v={v} state={h.state}/> · {showInstant(language, h.savedAt, v)} · {h.actorIsYou ? v.you : v.otherPerson}
         {h.cause && <> · {say(v, 'c_' + h.cause, h.cause)}</>}{h.reason && <><br/><bdi>{h.reason}</bdi></>}
@@ -218,17 +258,17 @@ function Detail({ ctx, id, fields }: { ctx: Ctx; id: string; fields: FieldDef[] 
 }
 
 // A decision, a return and a retraction carry the reason of the person who takes them; verifying and signing are confirmed first.
-function Steps({ ctx, r }: { ctx: Ctx; r: ShipRecord }) {
+function Steps({ ctx, r, open }: { ctx: Ctx; r: ShipRecord; open?: boolean }) {
   const { v, vessel, kind, disabled, run } = ctx, send = (action: string, cause: string | null, reason: string | null) =>
     void run(shipRecordStep(vessel, kind, r.id, r.version, action, cause, reason, confirmedSteps.includes(action)))
   return <div className="technical-actions">{r.actions.map(action => reasonSteps.includes(action)
-    ? <ReasonStep key={action} ctx={ctx} id={r.id} action={action} withCause={action === 'RETRACT'} onSend={(cause, reason) => send(action, cause, reason)}/>
+    ? <ReasonStep key={action} open={open} ctx={ctx} id={r.id} action={action} withCause={action === 'RETRACT'} onSend={(cause, reason) => send(action, cause, reason)}/>
     : <Confirm key={action} t={v} label={say(v, 'a_' + action, action)} disabled={disabled} strong={confirmedSteps.includes(action)} onConfirm={() => send(action, null, null)}/>)}</div>
 }
-function ReasonStep({ ctx, id, action, withCause, onSend }: { ctx: Ctx; id: string; action: string; withCause: boolean; onSend: (cause: string | null, reason: string | null) => void }) {
+function ReasonStep({ ctx, id, action, withCause, onSend, open }: { open?: boolean; ctx: Ctx; id: string; action: string; withCause: boolean; onSend: (cause: string | null, reason: string | null) => void }) {
   const { v, disabled } = ctx, [reason, setReason] = useState(''), [cause, setCause] = useState(''), label = say(v, 'a_' + action, action), base = `step-${action}-${id}`
   const valid = reason.trim().length >= 10 && (!withCause || cause !== '')
-  return <details className="hr-form"><summary>{label}</summary><form aria-label={label} noValidate onSubmit={e => { e.preventDefault(); if (valid && !disabled) onSend(withCause ? cause : null, reason.trim()) }}>
+  return <details className="hr-form" open={open}><summary>{label}</summary><form aria-label={label} noValidate onSubmit={e => { e.preventDefault(); if (valid && !disabled) onSend(withCause ? cause : null, reason.trim()) }}>
     {withCause && <p><label htmlFor={base + '-cause'}>{v.cause} *</label><select id={base + '-cause'} value={cause} onChange={e => setCause(e.target.value)}><option value="">{v.choose}</option>
       {causes.map(c => <option key={c} value={c}>{say(v, 'c_' + c, c)}</option>)}</select></p>}
     <p><label htmlFor={base + '-reason'}>{v.reason} *</label><textarea id={base + '-reason'} maxLength={1000} value={reason} onChange={e => setReason(e.target.value)} aria-describedby={base + '-hint'}/>
@@ -241,7 +281,7 @@ type FactDraft = { mode: '' | 'Known' | 'Unknown'; value: string; reason: string
 type AmountDraft = { by: 'tank' | 'name'; tankId: string; name: string; quantity: string; unit: string; quality: typeof qualities[number] }
 const toInput = (f: FieldDef, value: string | null) => value === null ? '' : f.type === 'Instant' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(value) ? value.slice(0, 16) : value
 const fromInput = (f: FieldDef, d: FactDraft) => f.type === 'Instant' ? d.original !== null && toInput(f, d.original) === d.value ? d.original : /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(d.value) ? d.value + 'Z' : d.value : d.value.trim()
-function RecordForm({ ctx, fields, record }: { ctx: Ctx; fields: FieldDef[]; record: ShipRecord | null }) {
+function RecordForm({ ctx, fields, record, open }: { ctx: Ctx; fields: FieldDef[]; record: ShipRecord | null; open?: boolean }) {
   const { v, vessel, kind, disabled, run } = ctx, id = useMemo(() => record?.id ?? crypto.randomUUID(), [record]), base = `ship-${kind}-${id}`
   const [facts, setFacts] = useState<Record<string, FactDraft>>(() => Object.fromEntries(fields.map(f => { const fact = record?.content.fields[f.key]
     return [f.key, { mode: fact?.state ?? '', value: toInput(f, fact?.value ?? null), reason: fact?.reason ?? '', original: fact?.value ?? null }] })))
@@ -265,7 +305,7 @@ function RecordForm({ ctx, fields, record }: { ctx: Ctx; fields: FieldDef[]; rec
     setInvalid(bad)
     if (bad.length === 0) void run(shipRecordSave(vessel, kind, id, record?.version ?? null, { fields: out, amounts: rows }))
   }
-  return <details className="hr-form" open={record !== null}><summary>{record ? v.editRecord : v.newRecord}</summary>
+  return <details className="hr-form" open={open || record !== null}><summary>{record ? v.editRecord : v.newRecord}</summary>
     <form aria-label={record ? v.editRecord : v.newRecord} noValidate onSubmit={submit}>
       <p className="technical-note">{v.draftNote} {v.utcHint}</p>
       {shown.map(f => { const d = facts[f.key], fid = `${base}-${f.key}`, label = say(v, 'f_' + f.key, f.key) + (f.need === 'OPTIONAL' ? '' : ' *'), bad = invalid.includes(f.key)

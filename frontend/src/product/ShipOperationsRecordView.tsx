@@ -35,6 +35,12 @@ export function ShipOpsRecordSummary({ value, language, compact = false, context
     <details><summary>{localizedText(en, "pairs.m_1cf31dc53d715270")}</summary><p>{value.id} / {value.revision} / {value.version}</p><SystemValue value={value.hash}/><p><SystemValue value={value.sourceVersion}/></p><dl className="ship-operations-summary-grid">{mutableShipOpsFields(value.kind).map(field => <div key={field.key}><dt>{localizedLabel(field, en)}</dt><dd className="ship-operations-declared-text">{value.fields[field.key].state === 'Known' ? factValue(field.key, value.fields[field.key].value) : shipOpsFactLabel(value.fields[field.key].state, en)}</dd></div>)}</dl><ul>{value.blockers.map(code => <li key={code}>{shipOpsBlockerLabel(code, en)} · <SystemValue value={code}/></li>)}</ul></details>
   </section>;
 }
+// Every entered field of the record, to read. A field nobody entered or knows stays marked so.
+export function ShipOpsRecordFacts({ value, language }: { value: ShipOpsRecord; language: AppLocale }) {
+    const en = language === 'en';
+    return <dl className="ship-operations-summary-grid" data-record={value.id}>{shipOpsFields(value.kind).filter(field => !field.readOnly).map(field => { const fact = value.fields[field.key]; return <div key={field.key}><dt>{localizedLabel(field, en)}{field.key.endsWith('_mt') ? ' (mt)' : ''}</dt>
+        <dd>{fact?.state === 'Known' ? field.type === 'Code' ? shipOpsOptionLabel(fact.value!, en) : field.type === 'Instant' ? <DateTimeText value={fact.value!}/> : factValue(field.key, fact.value) : shipOpsFactLabel(fact?.state ?? 'Unknown', en)}</dd></div>; })}</dl>;
+}
 export function ShipOpsRecordList({ kind, page, language, offset, onOffset, onOpen }: {
     kind: ShipOpsKind;
     page: ShipOpsPage;

@@ -1,3 +1,4 @@
+import { chooseLanguage } from '../register-specs/choose-language.ts';
 import { expect, test } from '@playwright/test';
 import { shipOpsOriginPinFixture, shipOpsRecordFixture, shipOpsTenant, shipOpsVessel } from '../../../frontend/src/product/ship-operation-test-fixtures.ts';
 // S10 WP-C DEV-120 (18.01 sheet:Backlog/row:121) ship buyer demo journey. Synthetic transport: the real UI
@@ -23,7 +24,7 @@ test('ship demo walks Departure -> Noon/Daily -> Fuel/BDN -> SOF -> Downtime -> 
         await route.fulfill({ status: 403, json: {} });
     });
     await page.goto(`/app/ship-demo/${shipOpsVessel}`);
-    await page.getByRole('combobox', { name: /^(Dil seçin|Choose language)$/ }).selectOption('en');
+    await chooseLanguage(page, 'en');
     const steps = page.getByRole('list', { name: 'Demo steps' });
     await expect(steps.getByRole('listitem')).toHaveCount(6);
     await expect(steps.getByRole('heading')).toHaveText(['1. Departure readiness', '2. Noon and daily reports', '3. Fuel and bunker (BDN)', '4. Port activity (SOF)', '5. Operational downtime', '6. Readiness review']);

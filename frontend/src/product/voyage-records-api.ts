@@ -103,6 +103,7 @@ export const voyageApi = {
   handover: (vessel: string, id: string, signal: AbortSignal) => read(handoverView, `${base(vessel)}watch-handovers/${encodeURIComponent(id)}`, signal, v => v.handover.id === id),
   voyages: (vessel: string, signal: AbortSignal) => read(voyageList, base(vessel) + 'voyages', signal, same(vessel)),
   voyage: (vessel: string, id: string, signal: AbortSignal) => read(voyageView, `${base(vessel)}voyages/${encodeURIComponent(id)}`, signal, v => v.voyage.id === id),
-  arrival: (vessel: string, signal: AbortSignal) => read(arrival, base(vessel) + 'arrival-assessments', signal, same(vessel)),
+  // One voyage (also an older one than the latest ten), or the latest voyages of the vessel.
+  arrival: (vessel: string, signal: AbortSignal, voyage: string | null = null) => read(arrival, base(vessel) + 'arrival-assessments' + (voyage ? `?voyageId=${encodeURIComponent(voyage)}` : ''), signal, same(vessel)),
 }
 export const voyageCommand = (vessel: string, path: string, body: Record<string, unknown>): HrCommand => ({ key: crypto.randomUUID(), method: 'POST', path: base(vessel) + path, body })

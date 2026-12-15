@@ -1,3 +1,4 @@
+import { chooseLanguage } from './choose-language.ts';
 import { expect, type Locator, type Page } from '@playwright/test'
 import type { requireQualifiedContext } from './qualified-owning-fixture.ts'
 type Context = Awaited<ReturnType<typeof requireQualifiedContext>>
@@ -6,7 +7,7 @@ type Context = Awaited<ReturnType<typeof requireQualifiedContext>>
 // options or requests, and late-lane fixtures need not remain in the first25.
 export async function openQualifiedContext(page: Page, context: Context): Promise<Locator> {
   await page.goto('/app/sources')
-  await page.getByRole('combobox', { name: /^(Dil seçin|Choose language)$/ }).selectOption('en')
+  await chooseLanguage(page, 'en')
   await page.getByRole('button', { name: 'Lifecycle and applicability', exact: true }).click()
   const region = page.getByRole('region', { name: 'Lifecycle and applicability preparation', exact: true })
   await expect(region.getByRole('list').first()).toBeVisible()

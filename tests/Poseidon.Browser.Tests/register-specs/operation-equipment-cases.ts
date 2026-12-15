@@ -1,3 +1,4 @@
+import { chooseLanguage } from './choose-language.ts';
 import { expect, type Page } from '@playwright/test';
 import { loadQualifiedFixture, requireQualifiedContext } from './qualified-owning-fixture.ts';
 import { openQualifiedContext, selectQualifiedOwningReferences } from './qualified-owning-browser.ts';
@@ -5,7 +6,7 @@ import { openQualifiedContext, selectQualifiedOwningReferences } from './qualifi
 // evidence/equipment/human-review rights. No fake provider, source approval or routes.
 async function incompleteCargo(page: Page) {
     await page.goto('/app/sources');
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await page.getByRole('button', { name: 'Controls and evidence', exact: true }).click();
     const region = page.getByRole('region', { name: 'Controls and evidence', exact: true });
     const response = await page.request.get('/api/v1/vessels?offset=0&limit=25');

@@ -1,3 +1,4 @@
+import { chooseLanguage } from './choose-language.ts';
 import { complianceInputCases } from './compliance-input-cases.ts';
 import { dailyCases } from './daily-cases.ts';
 import { dailyOfflineCases } from './daily-offline-cases.ts';
@@ -30,20 +31,20 @@ import { fileCases } from './file-cases.ts';
 import { auditCases } from './audit-cases.ts';
 import { auditReadyCases } from './audit-ready-cases.ts';
 import { expect, type Page } from '@playwright/test';
-import { revealEnterpriseKey } from './enterprise-shell-navigation.ts';
-// UAT2 menu v2: "Requirements" is a view of the "Requirements and controls" page (Compliance section panel). The rail opens
-// the page's first authorized view; when that is another view (e.g. requirement master), the page bar link opens Requirements.
+import { openEnterpriseMenu, revealEnterpriseKey } from './enterprise-shell-navigation.ts';
+// "Requirements" is a view of the "Requirements and controls" page (Compliance area). The page row opens the page's first
+// authorized view; when that is another view (e.g. requirement master), the view row under the open page opens Requirements.
 // With an unsaved draft the first click raises the discard dialog, which the caller answers.
 async function openRequirements(page: Page) {
     await (await revealEnterpriseKey(page, 'requirements')).click();
     if (await page.getByRole('dialog').isVisible() || /\/app\/requirements(?:[/?]|$)/.test(new URL(page.url()).pathname))
         return;
-    await page.locator('.menu-v2-page-bar a[data-navigation-key="requirements"]').click();
+    await (await openEnterpriseMenu(page)).locator('.app-nav__view[data-navigation-key="requirements"]').click();
     await expect(page).toHaveURL(/\/app\/requirements(?:[/?]|$)/);
 }
 export async function draftCitation(page: Page) {
     await page.goto('/app/sources');
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     const capability = await (await page.request.get('/api/v1/workspace')).json();
     expect(capability.canWriteRegulatory === true).toBe(true);
     await page.getByRole('button', { name: 'New draft', exact: true }).click();
@@ -86,7 +87,7 @@ export async function draftCitation(page: Page) {
 }
 export async function responseLossConflict(page: Page) {
     await page.goto('/app/sources');
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await page.getByRole('button', { name: 'New draft', exact: true }).click();
     // A network fault only: the intercepted command actually reaches the real API and commits.
     // No fabricated business response or runtime mock is returned.
@@ -133,7 +134,7 @@ export async function responseLossConflict(page: Page) {
 }
 export async function restrictedRegister(page: Page) {
     await page.goto('/app/today');
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     expect((await page.request.get('/api/v1/source-drafts')).status()).toBe(403);
     expect((await page.request.get('/api/v1/requirement-drafts')).status()).toBe(403);
     const workspace = await (await page.request.get('/api/v1/workspace')).json();

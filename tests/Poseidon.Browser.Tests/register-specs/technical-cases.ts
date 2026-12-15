@@ -1,3 +1,4 @@
+import { chooseLanguage } from './choose-language.ts';
 import { expect, type Page, type Request, type Route } from '@playwright/test';
 import { requireObservationContext, requireObservationFixture } from './observation-fixture.ts';
 // Real private HTTPS/signed-provider/PostgreSQL runner. The explicitly named
@@ -14,7 +15,7 @@ async function context(page: Page) {
 async function hierarchyPlan(page: Page) {
     const vessel = await context(page);
     await page.goto(`/app/equipment-hierarchy/${vessel}`);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await page.getByRole('button', { name: 'Add draft', exact: true }).click();
     const label = 'FICTIONAL-EQUIPMENT-' + crypto.randomUUID();
     await page.getByLabel('Equipment name', { exact: true }).fill(label);
@@ -97,7 +98,7 @@ async function denied(page: Page) {
     const body = await r.text();
     expect(!body.includes('items') && !body.includes(vessel)).toBe(true);
     await page.goto(`/app/equipment-hierarchy/${vessel}`);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await expect(page.getByText('Access is not available.', { exact: true })).toBeVisible();
     await expect(page.getByRole('tree')).toHaveCount(0);
 }
@@ -144,7 +145,7 @@ async function controlledResponseLoss(page: Page) {
     try {
         await page.route(routeUrl, equipmentTransport);
         await page.goto(`/app/equipment-hierarchy/${vessel}`);
-        await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+        await chooseLanguage(page, "en");
         await page.getByRole('button', { name: 'Add draft', exact: true }).click();
         await page.getByLabel('Equipment name', { exact: true }).fill(label);
         await page.getByRole('button', { name: 'Save draft', exact: true }).click();
@@ -233,7 +234,7 @@ async function observationControlledResponseLoss(page: Page) {
     try {
         await page.route(routeUrl, observationTransport);
         await page.goto(`/app/equipment-hierarchy/${vessel}?id=${asset}`);
-        await page.getByRole('combobox', { name: /^(Dil seçin|Choose language)$/ }).selectOption('en');
+        await chooseLanguage(page, 'en');
         const observations = page.getByRole('region', { name: 'Meter and condition observations', exact: true });
         const configured = observations.getByLabel('Configured source', { exact: true });
         const sourceRevision = observations.getByLabel('Source revision', { exact: true });

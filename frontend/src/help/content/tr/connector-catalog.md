@@ -23,7 +23,7 @@ Gelen satırlar hiçbir zaman doğrudan kayıtlara girmez. Önce bir kişi incel
 - Arayüz bağlantısı için izin verilen adres listesini ve gizli bilgi deposu kaydını kurulumu işleten kişi ayarlar. Kontrollü dosya bağlantısı bunlara ihtiyaç duymaz.
 
 ## Adım adım
-1. **Yeni bağlantı tanımı** düğmesine, sonra **Taslağı düzenle** düğmesine basın. **Engelleyen maddeler** listesindeki eksikleri tamamlayın ve **İncelemeye gönder** düğmesine basın.
+1. **Yeni** düğmesine, sonra **Taslağı düzenle** düğmesine basın. **Engelleyen maddeler** listesindeki eksikleri tamamlayın ve **İncelemeye gönder** düğmesine basın.
 2. Başka bir kişi gerekçe yazar ve **Metni onayla** düğmesine basar.
 3. **Kullanıma al** bölümünde gemiyi ve onaylı alan eşlemesini, giden veri için veri alanını seçin. Gerekçe yazın ve **Kullanıma al** düğmesine basın.
 4. **Gemilerde kullanım** bölümünde bir dosya seçip **Dosyayı oku** düğmesine basın veya **Çalışma başlat** düğmesine basın. İlk çalışmada **Yalnız denetle, kaydetme** seçeneğini açık bırakın.

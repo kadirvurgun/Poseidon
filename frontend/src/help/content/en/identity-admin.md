@@ -21,8 +21,8 @@ Identity administration manages POSEIDON's own identity system: user sign-ins, u
 
 ## Step by step
 1. From **Users**, open **Users and permissions**; an opened member shows sign-in status, sessions, profile, access by source and linked accounts.
-2. On **Groups**, create a group and add members, roles and permissions. The permission picker searches; decision authority cannot be given through groups.
-3. On **Job titles**, define your organisation's titles.
+2. On **Groups**, create a group and add members, roles and permissions. The permission picker searches; decision authority cannot be given through groups. An opened row is read-only; use **Edit**, **Retire** or **Delete** to act on it.
+3. On **Job titles**, define your organisation's titles with **New**.
 4. On **Identity policy**, change the settings and save them as a draft with a reason. Another authorised person approves the draft.
 5. On **Sign-in providers**, add a provider, register the shown redirect address with the provider and use **Test** to try the connection.
 
@@ -34,6 +34,7 @@ Identity administration manages POSEIDON's own identity system: user sign-ins, u
 ## What you cannot do / caution
 - You cannot approve a policy draft you prepared yourself (four-eyes principle). The one exception is a person with the System administrator profile when the policy explicitly allows it; such a self-approval is recorded separately. The setting is off by default and never covers ship/tug safety decisions, permits, human sign-offs or expert verdicts.
 - You cannot give a group a permission you do not hold, or raise your own access through a group.
+- A record in use cannot be deleted: a title an account carries, a group with members, roles or permissions, and a sign-in provider with linked accounts. Deactivate it instead.
 - Viewing as another user is off by default; when on it needs a reason and a time limit, is read-only and is recorded.
 
 ## If something goes wrong

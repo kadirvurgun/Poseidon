@@ -443,3 +443,15 @@ it('decodes the sign-in e-mail strictly and a grant revision without a granting 
   expect(decodeAccess(access({ history: [{ ...access().history[0], grantedBy: null }] })).history[0].grantedBy).toBeNull()
   expect(() => decodeAccess(access({ history: [{ ...access().history[0], grantedBy: 'system:operator-cli' }] }))).toThrow()
 })
+
+it('gives every member the standard row commands and never a delete; Edit opens the grant editor of the record', async () => {
+  const user = userEvent.setup()
+  render(<UserAdminWorkspace/>)
+  const list = await screen.findByRole('region', { name: 'Members' })
+  expect(within(list).getByRole('button', { name: 'New' })).toBeEnabled()
+  const line = within(list.querySelector(`tr[data-row-key="${memberId}"]`) as HTMLElement)
+  await user.click(line.getByRole('button', { name: /Actions for/ }))
+  expect(line.getAllByRole('listitem').map(i => i.querySelector('button')!.dataset.command)).toEqual(['view', 'edit', 'retire'])
+  await user.click(line.getByRole('button', { name: 'Edit' }))
+  expect(await screen.findByRole('form', { name: 'Edit grant' })).toBeInTheDocument()
+})

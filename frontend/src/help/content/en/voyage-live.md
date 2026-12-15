@@ -21,13 +21,13 @@ In the voyage center the **voyage record** of the selected ship is kept by hand:
 - To close a voyage you need `operations.voyage.close`. The company must have an approved **Rule for closing a voyage** on the **Company rules** tab of **Parameters and system definitions**.
 
 ## Step by step
-1. Open the page and choose a vessel in the list. No vessel is selected for you.
-2. Open **New voyage**, write the voyage number, the ports and the planned times, and press **Save**. Times are in UTC. Under **Port calls** press **Add a port call**: order number, port from the approved **Port list**, terminal and planned times. Port activity records choose these calls.
+1. The page lists the records of every vessel you can see, with a **Vessel** column. To look at one vessel, choose it in the **Vessel** field above the list; no vessel is selected for you. Opening a row, or **View**, shows the record to read; **Edit** and **Cancel record** appear only where they are allowed.
+2. Press **New**, choose the vessel if asked, write the voyage number, the ports and the planned times, and press **Save**. Times are in UTC. Under **Port calls** press **Add a port call**: order number, port from the approved **Port list**, terminal and planned times. Port activity records choose these calls.
 3. When no field is missing, press **Set as planned**.
 4. Use **Record the actual departure** when the ship has left and **Record the actual arrival** when it has arrived. To change a recorded time, write a reason.
 5. If the plan changes, use **Open a new draft**. A voyage that has not started can be cancelled.
 6. After the arrival, a person who never wrote this voyage opens **Close the voyage**, answers the questions of the company rule and writes a reason.
-7. Read the values of the noon reports and deck logs below and check **Recorded at**.
+7. With one vessel chosen, read the values of the noon report and the deck log below the list; look at **Recorded at**.
 
 ## What the states mean
 - **Planned:** the plan is complete. It is not a departure approval.

@@ -4,10 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EnterpriseSidebarNav, MenuPageBar, foldMenuText } from './EnterpriseSidebarNav'
 import { enterpriseSections, footerSectionKeys, sectionOf } from './enterprise-sections'
 import { menuOwner, navCollapsedStorageKey, readFavorites, readRecentPages, rememberRecentPage, toggleFavorite } from './menu-prefs'
+import { menuViews } from './menu-v2'
 import { menuPaletteScreens, screenLabel } from './EnterpriseChrome'
 import { WorkspaceSearch } from './WorkspaceSearch'
 
-// UAT2 menu v2 (PO 07.12.2026) as redrawn by DESIGN-01 and DESIGN-02 (14.12.2026): one sidebar of collapsible areas that can
+// UAT2 menu v2 (PO 07.12.2026) as redrawn by DESIGN-01, DESIGN-02 and DESIGN-04 (15.12.2026): one sidebar, an accordion of areas that can
 // collapse to icons with flyouts, favorites and recents, the views of the open page listed under it, a one-line location
 // and Ctrl+K by former names. Presentation only: the items are the server-projected destinations.
 afterEach(() => { cleanup(); window.localStorage.clear() })
@@ -17,12 +18,12 @@ const items = ['ptw-center', 'high-risk-work', 'safety-events', 'confidential-re
 const props = { items, currentKey: 'defects', language: 'en' as const, onNavigate: vi.fn() }
 
 describe('sections (data for help and the manual)', () => {
-  it('derives ten sections with one group per page and places every key once; Definitions and Infrastructure sit at the foot', () => {
-    expect(enterpriseSections.map(section => section.key)).toEqual(['today', 'fleet', 'operations', 'tug', 'safety', 'technical', 'people', 'compliance', 'analysis', 'definitions', 'settings'])
+  it('derives ten sections with one group per page and places every key once; Settings sits at the foot', () => {
+    expect(enterpriseSections.map(section => section.key)).toEqual(['today', 'fleet', 'operations', 'tug', 'safety', 'technical', 'people', 'compliance', 'analysis', 'settings'])
     const placed = enterpriseSections.flatMap(section => section.keys)
     expect(new Set(placed).size).toBe(placed.length)
-    expect(enterpriseSections.flatMap(section => section.groups)).toHaveLength(73)
-    expect(footerSectionKeys).toEqual(['definitions', 'settings'])
+    expect(enterpriseSections.flatMap(section => section.groups)).toHaveLength(71)
+    expect(footerSectionKeys).toEqual(['settings'])
     expect(sectionOf('high-risk-work')?.group.key).toBe('permits')
     expect(sectionOf('role-uat')?.section.key).toBe('settings')
     expect(sectionOf('unknown-key')).toBeNull()
@@ -30,18 +31,18 @@ describe('sections (data for help and the manual)', () => {
 })
 
 describe('sidebar', () => {
-  it('shows only areas with an authorized page, expanded; the foot areas and favorites open on demand', () => {
+  it('shows only areas with an authorized page, one row each; only the area of the open page is unfolded', () => {
     render(<nav aria-label="Test"><EnterpriseSidebarNav {...props} /></nav>)
     const areas = screen.getByRole('list', { name: 'Work areas' })
     expect(within(areas).getAllByRole('button').filter(button => button.hasAttribute('aria-expanded')).map(button => button.getAttribute('aria-label') ?? button.textContent))
       .toEqual(['Operations area', 'Tug area', 'Safety area', 'Technical area', 'Favorites'])
-    expect(screen.getByRole('button', { name: 'Infrastructure area' })).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.getByRole('button', { name: 'Settings area' })).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByRole('button', { name: 'Today area' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Technical area' })).toHaveAttribute('data-current', 'true')
     expect(screen.getByRole('button', { name: 'Technical area' })).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByRole('button', { name: 'Defects and actions' })).toHaveAttribute('aria-current', 'page')
-    // DESIGN-02: every work area is listed expanded (no hidden accordion), favorites stay folded until opened.
-    expect(screen.getByRole('button', { name: 'Safety area' })).toHaveAttribute('aria-expanded', 'true')
+    // DESIGN-04: every other area is a folded row.
+    for (const name of ['Operations area', 'Tug area', 'Safety area']) expect(screen.getByRole('button', { name })).toHaveAttribute('aria-expanded', 'false')
     expect(screen.getByRole('button', { name: 'Favorites' })).toHaveAttribute('aria-expanded', 'false')
     expect(document.querySelector('[role="menu"], [role="menubar"], [role="tree"], [role="tablist"]')).toBeNull()
   })
@@ -52,6 +53,48 @@ describe('sidebar', () => {
     const today = screen.getByRole('button', { name: 'Today' })
     expect(today).toHaveAttribute('aria-current', 'page')
     expect(today.compareDocumentPosition(screen.getByRole('button', { name: 'Operations area' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('is an accordion: unfolding an area folds the others, and nothing of it is remembered', async () => {
+    const user = userEvent.setup(), open = () => screen.getAllByRole('button').filter(button => button.getAttribute('aria-expanded') === 'true').map(button => button.getAttribute('aria-label') ?? button.textContent)
+    const { rerender, unmount } = render(<EnterpriseSidebarNav {...props} />)
+    expect(open()).toEqual(['Technical area'])
+    for (const name of ['Safety area', 'Settings area']) { await user.click(screen.getByRole('button', { name })); expect(open()).toEqual([name]) }
+    await user.click(screen.getByRole('button', { name: 'Favorites' })); expect(open()).toEqual(['Favorites'])
+    // Opening a page unfolds its own area again.
+    rerender(<EnterpriseSidebarNav {...props} currentKey="noon-report" />)
+    expect(open()).toEqual(['Operations area'])
+    await user.click(screen.getByRole('button', { name: 'Safety area' }))
+    unmount(); render(<EnterpriseSidebarNav {...props} />)
+    expect(open()).toEqual(['Technical area'])
+    expect(Object.keys(window.localStorage)).toEqual([])
+  })
+
+  it('leads with Today, the inbox and sync conflicts only: dashboards and inbox views are no sidebar rows, Today stays marked on them', () => {
+    const keys = ['today', 'command-center', 'master-dashboard', 'dpa-bridge', 'mobile-task-center', 'safety-inbox', 'my-safety-impact', 'recommendation-inbox', 'offline-conflict-center']
+    render(<EnterpriseSidebarNav {...props} items={[...keys.map(key => ({ key, href: '/app/' + key })), ...items]} currentKey="dpa-bridge" labelOf={key => screenLabel(key, 'en')} />)
+    const leading = document.querySelector<HTMLElement>('.app-nav__leading')!
+    expect(within(leading).getAllByRole('button').map(button => button.textContent)).toEqual(['Today', 'My inbox', 'Sync conflicts'])
+    expect(within(leading).queryAllByRole('link')).toEqual([])
+    expect(within(leading).getByRole('button', { name: 'Today' })).toHaveAttribute('aria-current', 'page')
+    expect(document.querySelectorAll('.app-nav__trigger[aria-expanded="true"]')).toHaveLength(0)
+  })
+
+  it('unfolds Settings to its groups, one at a time, and shows no caption over a single page', async () => {
+    const user = userEvent.setup(), all = menuViews.map(view => ({ key: view.key, href: '/app/' + view.key }))
+    const { unmount } = render(<EnterpriseSidebarNav {...props} items={all} currentKey="ports" />)
+    const groups = () => [...document.querySelectorAll<HTMLButtonElement>('.app-nav__group')].map(button => [button.textContent, button.getAttribute('aria-expanded')])
+    expect(groups()).toEqual([['Definitions', 'true'], ['Organisation', 'false'], ['System', 'false']])
+    expect(screen.getByRole('button', { name: 'Ports' })).toHaveAttribute('aria-current', 'page')
+    await user.click(screen.getByRole('button', { name: 'System' }))
+    expect(groups()).toEqual([['Definitions', 'false'], ['Organisation', 'false'], ['System', 'true']])
+    expect(within(screen.getByRole('list', { name: 'System' })).getByRole('button', { name: 'Project and pilot' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Ports' })).not.toBeInTheDocument()
+    unmount()
+    // One visible page of Permits and risk, one of Culture: two plain rows, no captions.
+    render(<EnterpriseSidebarNav {...props} items={['ptw-center', 'emergency-readiness'].map(key => ({ key, href: '/app/' + key }))} currentKey="ptw-center" />)
+    expect(document.querySelectorAll('.enterprise-nav-subgroup-title')).toHaveLength(0)
+    expect(within(screen.getByRole('group', { name: 'Safety' })).getAllByRole('button').map(button => button.textContent)).toEqual(['Permits to work', 'Emergency preparedness'])
   })
 
   it('lists the views of the open page (former tabs, filters, role views, actions) under it as links', async () => {
@@ -65,10 +108,12 @@ describe('sidebar', () => {
     // Only the open page lists its views; a page with a single view lists none.
     rerender(<EnterpriseSidebarNav {...props} currentKey="defects" onNavigate={onNavigate} labelOf={labelOf} />)
     expect(screen.queryByRole('list', { name: 'Page tabs: Maintenance jobs' })).not.toBeInTheDocument()
+    // The certificate families are chips of the page (PageViews.test.tsx); their one row stays marked, the action keeps its own.
     const list = ['certificate-command-center', 'ism-certification', 'mlc-certification', 'renewal-workflow'].map(key => ({ key, href: '/app/' + key }))
     rerender(<EnterpriseSidebarNav {...props} items={list} currentKey="ism-certification" onNavigate={onNavigate} labelOf={labelOf} />)
     const certificate = document.querySelector('.app-nav__views')!
-    expect(within(certificate as HTMLElement).getByRole('link', { name: labelOf('ism-certification')! })).toHaveAttribute('aria-current', 'page')
+    expect(within(certificate as HTMLElement).getAllByRole('link')).toHaveLength(2)
+    expect(certificate.querySelector('[data-navigation-key="certificate-command-center"]')).toHaveAttribute('aria-current', 'page')
     expect(within(certificate as HTMLElement).getByRole('link', { name: labelOf('renewal-workflow')! })).toHaveAttribute('data-placement', 'action')
   })
 
@@ -85,10 +130,10 @@ describe('sidebar', () => {
     expect(technical).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByRole('button', { name: 'Maintenance jobs' })).not.toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Safety area' }))
+    expect(screen.getByRole('button', { name: 'Events and reports' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Safety area' }))
     expect(screen.getByRole('button', { name: 'Safety area' })).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByRole('button', { name: 'Events and reports' })).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Safety area' }))
-    expect(screen.getByRole('button', { name: 'Events and reports' })).toBeInTheDocument()
   })
 
   it('collapses to icons on this device; an area then opens its pages in a flyout that Escape and an outside click close', async () => {
@@ -129,7 +174,7 @@ describe('sidebar', () => {
     render(<EnterpriseSidebarNav {...props} onNavigate={onNavigate} />)
     screen.getByRole('button', { name: 'Operations area' }).focus()
     await user.keyboard('{ArrowDown}'); expect(screen.getByRole('button', { name: 'Tug area' })).toHaveFocus()
-    await user.keyboard('{End}'); expect(screen.getByRole('button', { name: 'Infrastructure area' })).toHaveFocus()
+    await user.keyboard('{End}'); expect(screen.getByRole('button', { name: 'Settings area' })).toHaveFocus()
     await user.keyboard('{Home}'); expect(screen.getByRole('button', { name: 'Operations area' })).toHaveFocus()
     expect(onNavigate).not.toHaveBeenCalled()
   })
@@ -174,7 +219,7 @@ describe('page bar', () => {
   it('names a role view of Today as the open view', () => {
     const list = ['today', 'master-dashboard', 'command-center'].map(key => ({ key, href: '/app/' + key }))
     render(bar('master-dashboard', list))
-    expect(within(screen.getByRole('navigation', { name: 'Location' })).getAllByRole('listitem').map(item => item.textContent)).toEqual(['Today', 'Today', labelOf('master-dashboard')])
+    expect(within(screen.getByRole('navigation', { name: 'Location' })).getAllByRole('listitem').map(item => item.textContent)).toEqual(['Today', labelOf('master-dashboard')])
     expect(screen.queryByRole('group', { name: 'Role view' })).not.toBeInTheDocument()
   })
 
