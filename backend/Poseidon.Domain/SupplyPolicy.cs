@@ -22,6 +22,7 @@ public static partial class SupplyAmounts
     public static bool Price(string? text, out decimal value) => Read(text, PriceShape(), out value);
     public static bool Limit(string? text, out decimal value) => Read(text, LimitShape(), out value) && value > 0;
     public static bool Rate(string? text, out decimal value) => Read(text, RateShape(), out value) && value > 0;
+    public static bool Percent(string? text, out decimal value) => Read(text, PercentShape(), out value) && value <= 100;
     public static string Text(decimal value) => value.ToString("0.############", CultureInfo.InvariantCulture);
     public static string? Text(decimal? value) => value is { } v ? Text(v) : null;
 
@@ -30,6 +31,7 @@ public static partial class SupplyAmounts
     [GeneratedRegex(@"^[0-9]{1,9}(\.[0-9]{1,4})?\z", RegexOptions.CultureInvariant)] private static partial Regex PriceShape();
     [GeneratedRegex(@"^[0-9]{1,15}(\.[0-9]{1,4})?\z", RegexOptions.CultureInvariant)] private static partial Regex LimitShape();
     [GeneratedRegex(@"^[0-9]{1,9}(\.[0-9]{1,8})?\z", RegexOptions.CultureInvariant)] private static partial Regex RateShape();
+    [GeneratedRegex(@"^[0-9]{1,3}(\.[0-9]{1,2})?\z", RegexOptions.CultureInvariant)] private static partial Regex PercentShape();
 }
 
 // ISO 4217 alphabetic codes in use for trade. Funds, test and metal codes are no currency of a quotation and are left out.
@@ -41,6 +43,10 @@ public static class IsoCurrency
         "TTD TWD TZS UAH UGX USD UYU UZS VES VND VUV WST XAF XCD XCG XOF XPF YER ZAR ZMW ZWG").Split(' ');
     private static readonly FrozenSet<string> Known = Codes.ToFrozenSet(StringComparer.Ordinal);
     public static bool IsCode(string? code) => code != null && Known.Contains(code);
+    // ISO 4217 minor units that are not two digits.
+    private static readonly FrozenSet<string> Whole = "BIF CLP DJF GNF ISK JPY KMF KRW PYG RWF UGX VND VUV XAF XOF XPF".Split(' ').ToFrozenSet(StringComparer.Ordinal),
+        Thousandths = "BHD IQD JOD KWD LYD OMR TND".Split(' ').ToFrozenSet(StringComparer.Ordinal);
+    public static int MinorUnits(string code) => Whole.Contains(code) ? 0 : Thousandths.Contains(code) ? 3 : 2;
 }
 
 // An amount never travels without its currency and two currencies are never added to each other.
@@ -48,6 +54,9 @@ public readonly record struct Money(decimal Amount, string Currency)
 {
     public static Money operator +(Money left, Money right) => left.Currency == right.Currency ? new(left.Amount + right.Amount, left.Currency)
         : throw new InvalidOperationException("Amounts of different currencies are never added.");
+    // The one rounding rule: quantity times unit price of a line is rounded to the minor unit of its currency, half away from zero. A total adds the
+    // rounded lines, and an amount that was converted is rounded once after the conversion. A unit price itself is never rounded.
+    public Money Rounded() => new(decimal.Round(Amount, IsoCurrency.MinorUnits(Currency), MidpointRounding.AwayFromZero), Currency);
     // One total per currency, in the order of the code.
     public static Money[] Totals(IEnumerable<Money> amounts) =>
         [.. amounts.GroupBy(m => m.Currency, StringComparer.Ordinal).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => g.Aggregate((a, b) => a + b))];

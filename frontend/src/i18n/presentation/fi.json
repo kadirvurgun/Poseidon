@@ -266,7 +266,7 @@
       "quantity_above_requisition": "Määrä ylittää hyväksytyn ja vielä tilaamattoman määrän.",
       "quotation_expired": "Tarjous on vanhentunut.",
       "quotation_unavailable": "Tämä tarjous ei ole enää voimassa.",
-      "rate_exists": "Näille valuutoille ja tälle päivälle on jo kurssi.",
+      "rate_exists": "Tämä merkintä on jo tallennettu. Näet sen avaamalla luettelon uudelleen; kirjaa toinen kurssi uutena merkintänä.",
       "reason_required": "Anna perustelu.",
       "required_fields_missing": "Pakollisia tietoja puuttuu.",
       "requisition_in_use": "Tarjoukset tai tilaukset käyttävät jo tätä ehdotusta.",
@@ -277,7 +277,13 @@
       "spare_already_linked": "Tämä kriittinen varaosa on jo linkitetty nimikkeeseen.",
       "stock_in_ledger": "Tämän varaosan saldo tulee varastotapahtumista. Kirjaa inventaario siellä.",
       "supplier_inactive": "Toimittaja ei ole aktiivinen.",
-      "unit_mismatch": "Yksikkö ei vastaa luettelon yksikköä."
+      "unit_mismatch": "Yksikkö ei vastaa luettelon yksikköä.",
+      "approval_total_not_comparable": "Tämän pyynnön tilauksia ei voi laskea yhteen rajasi valuutassa, koska vaihtokurssi puuttuu. Kirjaa ensin kurssi.",
+      "approval_no_longer_valid": "Hyväksyntä ei ole enää voimassa: rajat tai hyväksyjän oikeudet ovat muuttuneet. Muuta tilausta ja hyväksytä se uudelleen.",
+      "received_before_issue": "Tavaroita ei ole voitu vastaanottaa ennen tilauksen lähettämistä.",
+      "quantity_below_received": "Tilaus ei voi olla pienempi kuin jo hyväksytty määrä.",
+      "rate_replaced": "Tämä kurssi on jo korjattu. Korjaa sen sijaan uudempi.",
+      "invalid_percentage": "Anna prosenttiluku 0–100, enintään kaksi desimaalia."
     }
   },
   "code": {

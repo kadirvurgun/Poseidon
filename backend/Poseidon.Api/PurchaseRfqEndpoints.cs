@@ -24,21 +24,23 @@ public sealed record AwardInput([property: JsonRequired] int LineNo, [property: 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record AwardCommand([property: JsonRequired] uint ExpectedVersion, [property: JsonRequired] AwardInput[] Awards)
 { public override string ToString() => nameof(AwardCommand); }
+// ReplacesId with a reason corrects a wrong rate: the old one stays in the history and is not used any more.
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record ExchangeRateCommand([property: JsonRequired] Guid Id, [property: JsonRequired] string FromCurrency, [property: JsonRequired] string ToCurrency, [property: JsonRequired] string Rate, [property: JsonRequired] DateOnly RateOn, [property: JsonRequired] string Source)
+public sealed record ExchangeRateCommand([property: JsonRequired] Guid Id, [property: JsonRequired] string FromCurrency, [property: JsonRequired] string ToCurrency, [property: JsonRequired] string Rate, [property: JsonRequired] DateOnly RateOn, [property: JsonRequired] string Source, Guid? ReplacesId = null, string? Reason = null)
 { public override string ToString() => nameof(ExchangeRateCommand); }
 
-public sealed record ExchangeRateDto(Guid Id, string FromCurrency, string ToCurrency, string Rate, DateOnly RateOn, string Source, Guid ActorId, DateTimeOffset RecordedAt);
-public sealed record ExchangeRatesDto(string SchemaVersion, ExchangeRateDto[] Items, bool More, string[] Currencies, bool CanWrite);
+public sealed record ExchangeRateDto(Guid Id, string FromCurrency, string ToCurrency, string Rate, DateOnly RateOn, string Source, Guid ActorId, DateTimeOffset RecordedAt, Guid? ReplacesId, string? Reason, Guid? ReplacedById);
+public sealed record ExchangeRatesDto(string SchemaVersion, ExchangeRateDto[] Items, int Total, int Page, int PageSize, string[] Currencies, bool CanWrite);
 public sealed record SupplierRefDto(Guid Id, string Code, string Name, string Status, string? Currency);
 public sealed record QuotationDto(Guid Id, Guid SupplierId, int Sequence, bool Current, string Reference, string Currency, DateOnly ValidUntil, string? Remarks, Guid ActorId, DateTimeOffset RecordedAt);
 // Price and Currency are what the supplier wrote. ComparedPrice exists only when State is COMPARABLE; RateId names the recorded rate it was converted with.
 public sealed record OfferDto(Guid QuotationId, Guid SupplierId, string Price, string Currency, int? LeadTimeDays, string? Remarks, string State, string? ComparedPrice, Guid? RateId, bool Lowest);
 public sealed record AwardDto(Guid QuotationId, Guid SupplierId, string Basis, string? Reason, string? ComparedPrice, string? ComparisonCurrency, Guid ActorId, DateTimeOffset AwardedAt);
 public sealed record RfqLineDto(int LineNo, Guid? ItemId, string Description, string Quantity, string Unit, DateOnly? NeededBy, string? ComparisonCurrency, bool Complete, OfferDto[] Offers, AwardDto? Award);
+// PricesWithheld: the reader has no right to see prices and quotations, so Offers and Quotations are empty and Award is null although there may be some.
 public sealed record RfqDto(Guid Id, Guid VesselId, string VesselCode, string VesselName, string Number, Guid RequisitionId, string RequisitionNumber, string State, DateOnly? DueOn, string? ComparisonCurrency, string? Notes,
-    SupplierRefDto[] Suppliers, RfqLineDto[] Lines, QuotationDto[] Quotations, long Revision, uint Version, Guid CreatedBy, DateTimeOffset SavedAt, bool CanEdit, bool CanQuote, bool CanAward, bool CanOrder, SupplyStepDto[] Steps, PurchaseEventDto[] History);
-public sealed record RfqsDto(string SchemaVersion, RfqDto[] Items, bool More, SupplierRefDto[] Suppliers, ExchangeRateDto[] Rates, string[] Currencies, OperationVesselDto[] Vessels, string[] Coverage);
+    SupplierRefDto[] Suppliers, RfqLineDto[] Lines, bool PricesWithheld, QuotationDto[] Quotations, long Revision, uint Version, Guid CreatedBy, DateTimeOffset SavedAt, bool CanEdit, bool CanQuote, bool CanAward, bool CanOrder, SupplyStepDto[] Steps, PurchaseEventDto[] History);
+public sealed record RfqsDto(string SchemaVersion, RfqDto[] Items, int Total, int Page, int PageSize, string[] Currencies, OperationVesselDto[] Vessels, string[] Coverage);
 
 // The buyer asks suppliers, records what they answer and chooses line by line. The product sends nothing to a supplier and chooses nothing.
 public static class PurchaseRfqEndpoints
@@ -59,26 +61,32 @@ public static class PurchaseRfqEndpoints
         var r = app.MapGroup("/api/v1/purchasing/exchange-rates").RequireAuthorization("DirectoryRead");
         r.MapGet("", Rates).WithName("ExchangeRateList").Produces<ExchangeRatesDto>();
         r.MapPost("", (HttpContext h, PoseidonDbContext db) => RiskCommands.Run<ExchangeRateCommand>(h, db, "ExchangeRateRecord", Purchasing.Command, false, null, null, (a, _) => RatesWrite(h, a), c => c.Id, Record,
-            async (d, _, _, key, ct) => await d.ExchangeRates.AsNoTracking().SingleOrDefaultAsync(x => x.Id == key, ct) is { } row ? Dto(row) : null)).WithName("ExchangeRateRecord").Accepts<ExchangeRateCommand>("application/json").Produces<ExchangeRateDto>();
+            async (d, _, _, key, ct) => await d.ExchangeRates.AsNoTracking().SingleOrDefaultAsync(x => x.Id == key, ct) is { } row ? (await Described(d, [row], ct))[0] : null)).WithName("ExchangeRateRecord").Accepts<ExchangeRateCommand>("application/json").Produces<ExchangeRateDto>();
     }
-    private static bool RatesWrite(HttpContext h, TrustedActor a) => SupplyAccess.ReadsPurchases(a) && SupplyAccess.Has(a, PurchasePolicy.BuyPermission) && SupplyAccess.Human(h, a);
+    private static bool RatesWrite(HttpContext h, TrustedActor a) => SupplyAccess.SeesPrices(a) && SupplyAccess.Has(a, PurchasePolicy.BuyPermission) && SupplyAccess.Human(h, a);
     private static DateOnly Today(DateTimeOffset now) => DateOnly.FromDateTime(now.UtcDateTime);
 
     // ---- Exchange rates ------------------------------------------------------------------
-    private static ExchangeRateDto Dto(ExchangeRate r) => new(r.Id, r.FromCurrency, r.ToCurrency, SupplyAmounts.Text(r.Rate), r.RateOn, r.Source, r.ActorId, r.RecordedAt);
-    private static Task<ExchangeRate[]> RateRows(PoseidonDbContext db, CancellationToken ct) => db.ExchangeRates.AsNoTracking().OrderByDescending(r => r.RateOn).ThenByDescending(r => r.RecordedAt).ThenBy(r => r.Id).Take(SupplyAccess.Max + 1).ToArrayAsync(ct);
-    // A comparison reads every rate of the currencies it is about, however many were recorded for others.
-    private static async Task<PurchasePolicy.RecordedRate[]> RatesOf(PoseidonDbContext db, IEnumerable<string> currencies, CancellationToken ct)
+    private static async Task<ExchangeRateDto[]> Described(PoseidonDbContext db, ExchangeRate[] rows, CancellationToken ct)
+    {
+        var ids = rows.Select(r => r.Id).ToArray(); var replaced = await db.ExchangeRates.AsNoTracking().Where(r => r.ReplacesId != null && ids.Contains(r.ReplacesId.Value)).ToDictionaryAsync(r => r.ReplacesId!.Value, r => r.Id, ct);
+        return [.. rows.Select(r => new ExchangeRateDto(r.Id, r.FromCurrency, r.ToCurrency, SupplyAmounts.Text(r.Rate), r.RateOn, r.Source, r.ActorId, r.RecordedAt, r.ReplacesId, r.Reason, replaced.TryGetValue(r.Id, out var by) ? by : null))];
+    }
+    // A comparison reads every rate of the currencies it is about, however many were recorded for others. A corrected rate is not used any more.
+    internal static async Task<PurchasePolicy.RecordedRate[]> RatesOf(PoseidonDbContext db, IEnumerable<string> currencies, CancellationToken ct)
     {
         var codes = currencies.Distinct().ToArray();
-        return await db.ExchangeRates.AsNoTracking().Where(r => codes.Contains(r.FromCurrency) && codes.Contains(r.ToCurrency)).Select(r => new PurchasePolicy.RecordedRate(r.Id, r.FromCurrency, r.ToCurrency, r.Rate, r.RateOn, r.RecordedAt)).ToArrayAsync(ct);
+        return await db.ExchangeRates.AsNoTracking().Where(r => codes.Contains(r.FromCurrency) && codes.Contains(r.ToCurrency) && !db.ExchangeRates.Any(n => n.ReplacesId == r.Id)).Select(r => new PurchasePolicy.RecordedRate(r.Id, r.FromCurrency, r.ToCurrency, r.Rate, r.RateOn, r.RecordedAt, r.ActorId)).ToArrayAsync(ct);
     }
     private static async Task<IResult> Rates(HttpContext h, PoseidonDbContext db)
     {
-        h.Response.Headers.CacheControl = "no-store"; if (!RiskCommands.Query(h, false, out _)) return await RiskCommands.Fail(h, Purchasing.Read, 400, "invalid_query");
+        // currencies=EUR,USD: only the rates between these, so that a comparison finds its own however many there are.
+        h.Response.Headers.CacheControl = "no-store"; if (!RiskCommands.Query(h, false, out _, [.. SupplyPage.Keys, "currencies"]) || SupplyPage.Read(h.Request.Query) is not { } page) return await RiskCommands.Fail(h, Purchasing.Read, 400, "invalid_query");
+        var codes = h.Request.Query.TryGetValue("currencies", out var asked) ? asked[0]!.Split(',') : null; if (codes != null && (codes.Length > 25 || !codes.All(IsoCurrency.IsCode))) return await RiskCommands.Fail(h, Purchasing.Read, 400, "invalid_query");
         var a = RiskCommands.Actor(h); if (!SupplyAccess.ReadsPurchases(a) || db.TenantId != a!.TenantId) return await RiskCommands.Fail(h, Purchasing.Read, 403, "permission_denied");
-        var rows = SupplyAccess.Tidy(await RateRows(db, h.RequestAborted), out var more);
-        return await SupplyAccess.Ok(h, Purchasing.Read, new ExchangeRatesDto("exchange-rates.v1", [.. rows.Select(Dto)], more, IsoCurrency.Codes, RatesWrite(h, a)));
+        var ct = h.RequestAborted; var found = db.ExchangeRates.AsNoTracking().Where(r => (codes == null || codes.Contains(r.FromCurrency) && codes.Contains(r.ToCurrency)) && (page.Q == "" || r.FromCurrency.ToLower() == page.Q || r.ToCurrency.ToLower() == page.Q || r.Source.ToLower().Contains(page.Q)));
+        var rows = await page.Slice(found.OrderByDescending(r => r.RateOn).ThenByDescending(r => r.RecordedAt).ThenBy(r => r.Id)).ToArrayAsync(ct);
+        return await SupplyAccess.Ok(h, Purchasing.Read, new ExchangeRatesDto("exchange-rates.v1", await Described(db, rows, ct), await found.CountAsync(ct), page.Page, page.Size, IsoCurrency.Codes, RatesWrite(h, a)));
     }
     private static async Task<RiskOutcome> Record(RiskContext<ExchangeRateCommand> c)
     {
@@ -88,9 +96,15 @@ public static class PurchaseRfqEndpoints
         if (!SupplyAmounts.Rate(cmd.Rate, out var rate)) errors["rate"] = ["invalid_amount"];
         if (cmd.RateOn > Today(c.Now)) errors["rateOn"] = ["in_future"];
         if (!RiskPolicy.TextShort(cmd.Source)) errors["source"] = ["required"];
+        if (cmd.ReplacesId == null ? cmd.Reason != null : !RiskPolicy.Reason(cmd.Reason)) errors["reason"] = [cmd.ReplacesId == null ? "invalid" : "invalid_reason"];
         if (errors.Count > 0) return RiskOutcome.Invalid(errors);
         if (await c.Db.ExchangeRates.AnyAsync(r => r.Id == cmd.Id, c.Ct)) return RiskOutcome.Fail(409, "rate_exists");
-        c.Db.ExchangeRates.Add(new() { TenantId = c.Actor.TenantId, Id = cmd.Id, FromCurrency = cmd.FromCurrency, ToCurrency = cmd.ToCurrency, Rate = rate, RateOn = cmd.RateOn, Source = cmd.Source, ActorId = c.Actor.Id, RecordedAt = c.Now });
+        if (cmd.ReplacesId is { } old)
+        {
+            if (!await c.Db.ExchangeRates.AnyAsync(r => r.Id == old, c.Ct)) return RiskOutcome.Fail(422, "linked_resource_unavailable");
+            if (await c.Db.ExchangeRates.AnyAsync(r => r.ReplacesId == old, c.Ct)) return RiskOutcome.Fail(409, "rate_replaced");
+        }
+        c.Db.ExchangeRates.Add(new() { TenantId = c.Actor.TenantId, Id = cmd.Id, FromCurrency = cmd.FromCurrency, ToCurrency = cmd.ToCurrency, Rate = rate, RateOn = cmd.RateOn, Source = cmd.Source, ReplacesId = cmd.ReplacesId, Reason = cmd.Reason, ActorId = c.Actor.Id, RecordedAt = c.Now });
         await c.Db.SaveChangesAsync(c.Ct); return RiskOutcome.Ok(cmd.Id, 1);
     }
 
@@ -98,10 +112,12 @@ public static class PurchaseRfqEndpoints
     private static SupplierRefDto Ref(Supplier s) => new(s.Id, s.Code, s.Name, s.Status, s.Currency);
     private static async Task<IResult> List(HttpContext h, PoseidonDbContext db)
     {
-        var (a, reach, error) = await SupplyAccess.Begin(h, db, Purchasing.Read, SupplyAccess.ReadsPurchases); if (error != null) return error; var ct = h.RequestAborted; var ids = reach!.Ids;
-        var rows = SupplyAccess.Tidy(await db.PurchaseRfqs.AsNoTracking().Where(r => ids.Contains(r.VesselId)).OrderByDescending(r => r.Number).Take(SupplyAccess.Max + 1).ToArrayAsync(ct), out var more);
-        return await SupplyAccess.Ok(h, Purchasing.Read, new RfqsDto("purchase-rfqs.v1", await Describe(h, db, a!, rows, false, ct), more, [.. (await db.Suppliers.AsNoTracking().OrderBy(s => s.Code).Take(2000).ToArrayAsync(ct)).Select(Ref)],
-            [.. (await RateRows(db, ct)).Select(Dto)], IsoCurrency.Codes, OperationVesselList.Describe(reach.Scoped, v => Purchasing.Buys(h, a!, v)), reach.Coverage));
+        var (a, reach, page, error) = await SupplyAccess.BeginPage(h, db, Purchasing.Read, SupplyAccess.ReadsPurchases); if (error != null) return error; var ct = h.RequestAborted; var ids = reach!.Ids; long? number = page!.Number("rfq"), asked = page.Number("pr");
+        var found = db.PurchaseRfqs.AsNoTracking().Where(r => ids.Contains(r.VesselId) && (page.State == null || r.State == page.State) && (page.Q == "" || r.Number == number || db.PurchaseRequisitions.Any(q => q.Id == r.RequisitionId && (q.Number == asked || q.Title.ToLower().Contains(page.Q))) ||
+            db.PurchaseRfqSuppliers.Any(l => l.RfqId == r.Id && db.Suppliers.Any(s => s.Id == l.SupplierId && (s.Code.ToLower().Contains(page.Q) || s.Name.ToLower().Contains(page.Q))))));
+        var rows = await page.Slice(page.Order(found, new() { ["number"] = r => r.Number, ["requisition"] = r => db.PurchaseRequisitions.Where(q => q.Id == r.RequisitionId).Select(q => q.Number).First(), ["vessel"] = r => db.Vessels.Where(v => v.Id == r.VesselId).Select(v => v.Code).First(),
+            ["dueOn"] = r => r.DueOn, ["savedAt"] = r => r.SavedAt }, "number", true).ThenBy(r => r.Id)).ToArrayAsync(ct);
+        return await SupplyAccess.Ok(h, Purchasing.Read, new RfqsDto("purchase-rfqs.v1", await Describe(h, db, a!, rows, false, ct), await found.CountAsync(ct), page.Page, page.Size, IsoCurrency.Codes, OperationVesselList.Describe(reach.Scoped, v => Purchasing.Buys(h, a!, v)), reach.Coverage));
     }
     private static async Task<IResult> Detail(Guid id, HttpContext h, PoseidonDbContext db)
     {
@@ -125,7 +141,7 @@ public static class PurchaseRfqEndpoints
         var prices = (await db.SupplierQuotationLines.AsNoTracking().Where(l => ids.Contains(l.RfqId)).ToArrayAsync(ct)).ToLookup(l => l.QuotationId);
         var awards = (await db.PurchaseAwards.AsNoTracking().Where(x => ids.Contains(x.RfqId)).ToArrayAsync(ct)).ToDictionary(x => (x.RfqId, x.LineNo));
         var rates = await RatesOf(db, rows.Select(r => r.ComparisonCurrency).OfType<string>().Concat(quotations.SelectMany(g => g).Select(q => q.Currency)), ct);
-        var ordered = (await db.PurchaseOrders.AsNoTracking().Where(o => ids.Contains(o.RfqId) && o.State != PurchasePolicy.Cancelled).Select(o => o.RfqId).Distinct().ToArrayAsync(ct)).ToHashSet();
+        var seen = SupplyAccess.SeesPrices(a); var ordered = (await db.PurchaseOrders.AsNoTracking().Where(o => ids.Contains(o.RfqId) && o.State != PurchasePolicy.Cancelled).Select(o => o.RfqId).Distinct().ToArrayAsync(ct)).ToHashSet();
         var events = history ? (await db.PurchaseEvents.AsNoTracking().Where(e => e.RfqId != null && ids.Contains(e.RfqId.Value)).OrderByDescending(e => e.Revision).Take(200).ToArrayAsync(ct)).ToLookup(e => e.RfqId!.Value) : null;
         return [.. rows.Select(r =>
         {
@@ -133,15 +149,15 @@ public static class PurchaseRfqEndpoints
             var described = own.Select(l =>
             {
                 var c = Compared(r, l.LineNo, current, prices, rates, today); var award = awards.GetValueOrDefault((r.Id, l.LineNo));
-                return new RfqLineDto(l.LineNo, l.ItemId, l.Description!, SupplyAmounts.Text(l.Quantity!.Value), l.Unit!, l.NeededBy, c.Currency, c.Complete, [.. c.Offers.Select(o =>
+                return new RfqLineDto(l.LineNo, l.ItemId, l.Description!, SupplyAmounts.Text(l.Quantity!.Value), l.Unit!, l.NeededBy, seen ? c.Currency : r.ComparisonCurrency, seen && c.Complete, !seen ? [] : [.. c.Offers.Select(o =>
                 {
                     var q = of[o.QuotationId]; var p = prices[q.Id].Single(x => x.LineNo == l.LineNo);
                     return new OfferDto(q.Id, q.SupplierId, SupplyAmounts.Text(p.UnitPrice), q.Currency, p.LeadTimeDays, p.Remarks, o.State, SupplyAmounts.Text(o.Amount), o.RateId, c.Lowest.Contains(q.Id));
-                })], award == null ? null : new(award.QuotationId, of[award.QuotationId].SupplierId, award.Basis, award.Reason, SupplyAmounts.Text(award.ComparedPrice), award.ComparisonCurrency, award.ActorId, award.AwardedAt));
+                })], award == null || !seen ? null : new(award.QuotationId, of[award.QuotationId].SupplierId, award.Basis, award.Reason, SupplyAmounts.Text(award.ComparedPrice), award.ComparisonCurrency, award.ActorId, award.AwardedAt));
             }).ToArray();
             var live = r.State is PurchasePolicy.Sent or PurchasePolicy.Awarded;
-            return new RfqDto(r.Id, r.VesselId, v.Code, v.Name, Purchasing.Number("RFQ", r.Number), r.RequisitionId, Purchasing.Number("PR", heads[r.RequisitionId]), r.State, r.DueOn, r.ComparisonCurrency, r.Notes, [.. asked[r.Id].Select(Ref)], described,
-                [.. quotations[r.Id].Select(q => new QuotationDto(q.Id, q.SupplierId, q.Sequence, current.Contains(q), q.Reference, q.Currency, q.ValidUntil, q.Remarks, q.ActorId, q.RecordedAt))], r.Revision, r.Version, r.CreatedBy, r.SavedAt,
+            return new RfqDto(r.Id, r.VesselId, v.Code, v.Name, Purchasing.Number("RFQ", r.Number), r.RequisitionId, Purchasing.Number("PR", heads[r.RequisitionId]), r.State, r.DueOn, r.ComparisonCurrency, r.Notes, [.. asked[r.Id].Select(Ref)], described, !seen,
+                !seen ? [] : [.. quotations[r.Id].Select(q => new QuotationDto(q.Id, q.SupplierId, q.Sequence, current.Contains(q), q.Reference, q.Currency, q.ValidUntil, q.Remarks, q.ActorId, q.RecordedAt))], r.Revision, r.Version, r.CreatedBy, r.SavedAt,
                 buys && r.State is PurchasePolicy.Draft or PurchasePolicy.Sent && buys, buys && r.State == PurchasePolicy.Sent, buys && live && described.Any(l => l.Award == null && l.Offers.Any(o => o.State != PurchasePolicy.Expired)), buys && r.State == PurchasePolicy.Awarded,
                 [.. PurchasePolicy.RfqActions.Select(x => { var refusal = PurchasePolicy.Rfq(r.State, x, PurchaseRequisitionEndpoints.Why, asked[r.Id].Count(), own.Length, ordered.Contains(r.Id)).Refusal;
                     return new SupplyStepDto(x, refusal == "invalid_state" ? refusal : !buys ? "permission_denied" : refusal); })], events == null ? [] : [.. events[r.Id].Select(Purchasing.Dto)]);
@@ -231,7 +247,9 @@ public static class PurchaseRfqEndpoints
             var comparison = Compared(row, x.LineNo, quotations, prices, rates, Today(c.Now)); var (basis, refusal) = PurchasePolicy.Award(comparison, x.QuotationId, x.Reason);
             if (basis == null) { errors[$"awards[{i}]." + (refusal is "award_reason_required" or "invalid_reason" ? "reason" : "quotationId")] = [refusal!]; continue; }
             var offer = comparison.Offers.Single(o => o.QuotationId == x.QuotationId);
-            c.Db.PurchaseAwards.Add(new() { TenantId = row.TenantId, RfqId = row.Id, LineNo = x.LineNo, VesselId = row.VesselId, QuotationId = x.QuotationId, Basis = basis, Reason = x.Reason, ComparisonCurrency = comparison.Currency, ComparedPrice = offer.Amount, RateId = offer.RateId,
+            // Every offer of the line and every rate it was compared with led to this choice.
+            var recorders = comparison.Offers.Select(o => quotations.Single(q => q.Id == o.QuotationId).ActorId).Concat(rates.Where(r => comparison.Offers.Any(o => o.RateId == r.Id)).Select(r => r.ActorId)).Aggregate("[]", RiskCommands.WithAuthor);
+            c.Db.PurchaseAwards.Add(new() { TenantId = row.TenantId, RfqId = row.Id, LineNo = x.LineNo, VesselId = row.VesselId, QuotationId = x.QuotationId, Basis = basis, Reason = x.Reason, ComparisonCurrency = comparison.Currency, ComparedPrice = offer.Amount, RateId = offer.RateId, RecordersJson = recorders,
                 ActorId = c.Actor.Id, AwardedAt = c.Now });
         }
         if (errors.Count > 0) return RiskOutcome.Invalid(errors, 422, errors.Values.First()[0]);

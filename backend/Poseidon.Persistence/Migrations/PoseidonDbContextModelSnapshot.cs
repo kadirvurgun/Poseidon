@@ -7557,8 +7557,15 @@ namespace Poseidon.Persistence.Migrations
                     b.Property<DateOnly>("RateOn")
                         .HasColumnType("date");
 
+                    b.Property<string>("Reason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
                     b.Property<DateTimeOffset>("RecordedAt")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("ReplacesId")
+                        .HasColumnType("uuid");
 
                     b.Property<string>("Source")
                         .IsRequired()
@@ -7572,11 +7579,16 @@ namespace Poseidon.Persistence.Migrations
 
                     b.HasKey("TenantId", "Id");
 
+                    b.HasIndex("TenantId", "ReplacesId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_ExchangeRate_Replaces")
+                        .HasFilter("\"ReplacesId\" IS NOT NULL");
+
                     b.HasIndex("TenantId", "FromCurrency", "ToCurrency", "RateOn");
 
                     b.ToTable("ExchangeRates", "supply", t =>
                         {
-                            t.HasCheckConstraint("CK_ExchangeRate_Values", "\"Rate\">0 AND \"FromCurrency\"<>\"ToCurrency\" AND \"FromCurrency\" ~ '^[A-Z]{3}$' AND \"ToCurrency\" ~ '^[A-Z]{3}$' AND length(btrim(\"Source\"))>0");
+                            t.HasCheckConstraint("CK_ExchangeRate_Values", "\"Rate\">0 AND \"FromCurrency\"<>\"ToCurrency\" AND \"FromCurrency\" ~ '^[A-Z]{3}$' AND \"ToCurrency\" ~ '^[A-Z]{3}$' AND length(btrim(\"Source\"))>0 AND (\"ReplacesId\" IS NULL)=(\"Reason\" IS NULL) AND (\"ReplacesId\" IS NULL OR \"ReplacesId\"<>\"Id\" AND length(\"Reason\")>=10)");
                         });
                 });
 
@@ -7967,6 +7979,9 @@ namespace Poseidon.Persistence.Migrations
                     b.Property<Guid>("OrderId")
                         .HasColumnType("uuid");
 
+                    b.Property<int>("OrderRevision")
+                        .HasColumnType("integer");
+
                     b.Property<DateTimeOffset>("ReceivedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -7993,7 +8008,7 @@ namespace Poseidon.Persistence.Migrations
 
                     b.ToTable("GoodsReceipts", "supply", t =>
                         {
-                            t.HasCheckConstraint("CK_GoodsReceipt_Sequence", "\"Sequence\">0");
+                            t.HasCheckConstraint("CK_GoodsReceipt_Sequence", "\"Sequence\">0 AND \"OrderRevision\">=0");
                         });
                 });
 
@@ -8013,6 +8028,10 @@ namespace Poseidon.Persistence.Migrations
                         .HasColumnType("numeric(14,3)");
 
                     b.Property<decimal>("Damaged")
+                        .HasPrecision(14, 3)
+                        .HasColumnType("numeric(14,3)");
+
+                    b.Property<decimal>("Excess")
                         .HasPrecision(14, 3)
                         .HasColumnType("numeric(14,3)");
 
@@ -8039,7 +8058,7 @@ namespace Poseidon.Persistence.Migrations
 
                     b.ToTable("GoodsReceiptLines", "supply", t =>
                         {
-                            t.HasCheckConstraint("CK_GoodsReceiptLine_Values", "\"Received\">0 AND \"Damaged\">=0 AND \"Damaged\"<=\"Received\" AND \"Accepted\"=\"Received\"-\"Damaged\" AND (\"Damaged\"=0 OR \"ReasonCode\" IS NOT NULL) AND (\"ReasonCode\" IS NULL OR \"ReasonCode\" IN ('PARTIAL_DELIVERY','SHORT_DELIVERY','OVER_DELIVERY','DAMAGED_IN_TRANSIT','WRONG_ITEM','OTHER'))");
+                            t.HasCheckConstraint("CK_GoodsReceiptLine_Values", "\"Received\">0 AND \"Damaged\">=0 AND \"Damaged\"<=\"Received\" AND \"Accepted\">=0 AND \"Excess\">=0 AND \"Accepted\"=\"Received\"-\"Damaged\"-\"Excess\" AND (\"Damaged\"=0 AND \"Excess\"=0 OR \"ReasonCode\" IS NOT NULL) AND (\"ReasonCode\" IS NULL OR \"ReasonCode\" IN ('PARTIAL_DELIVERY','SHORT_DELIVERY','OVER_DELIVERY','DAMAGED_IN_TRANSIT','WRONG_ITEM','OTHER'))");
                         });
                 });
 
@@ -16860,6 +16879,10 @@ namespace Poseidon.Persistence.Migrations
                         .HasMaxLength(1000)
                         .HasColumnType("character varying(1000)");
 
+                    b.Property<string>("RecordersJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<Guid>("VesselId")
                         .HasColumnType("uuid");
 
@@ -17061,6 +17084,12 @@ namespace Poseidon.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<DateTimeOffset?>("IssuedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("IssuedRevision")
+                        .HasColumnType("integer");
+
                     b.Property<Guid?>("LimitSetId")
                         .HasColumnType("uuid");
 
@@ -17107,6 +17136,10 @@ namespace Poseidon.Persistence.Migrations
                     b.Property<Guid>("VesselId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("WritersJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.HasKey("TenantId", "Id");
 
                     b.HasAlternateKey("TenantId", "RequisitionId", "Id")
@@ -17126,6 +17159,8 @@ namespace Poseidon.Persistence.Migrations
                     b.ToTable("PurchaseOrders", "supply", t =>
                         {
                             t.HasCheckConstraint("CK_PurchaseOrder_Approval", "(\"State\" NOT IN ('APPROVED','ISSUED','PARTIALLY_RECEIVED','RECEIVED','CLOSED') OR \"ApprovedBy\" IS NOT NULL) AND (\"State\" NOT IN ('DRAFT','SUBMITTED') OR \"ApprovedBy\" IS NULL) AND (\"ApprovedBy\" IS NULL)=(\"LimitSetId\" IS NULL) AND (\"ApprovedBy\" IS NULL)=(\"ApprovedAt\" IS NULL) AND (\"ApprovedBy\" IS NULL OR position(\"ApprovedBy\"::text in \"AuthorsJson\")=0 AND \"ApprovedBy\"<>'00000000-0000-0000-0000-000000000000'::uuid)");
+
+                            t.HasCheckConstraint("CK_PurchaseOrder_Issue", "(\"IssuedAt\" IS NULL)=(\"IssuedRevision\" IS NULL) AND (\"State\" NOT IN ('ISSUED','PARTIALLY_RECEIVED','RECEIVED','CLOSED') OR \"IssuedRevision\"=\"OrderRevision\")");
 
                             t.HasCheckConstraint("CK_PurchaseOrder_State", "\"Revision\">0 AND \"Number\">0 AND \"OrderRevision\">=0 AND \"State\" IN ('DRAFT','SUBMITTED','APPROVED','ISSUED','PARTIALLY_RECEIVED','RECEIVED','CLOSED','CANCELLED') AND \"Total\">=0 AND \"Currency\" ~ '^[A-Z]{3}$'");
                         });
@@ -31309,6 +31344,12 @@ namespace Poseidon.Persistence.Migrations
                         .HasForeignKey("TenantId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Poseidon.Persistence.ExchangeRate", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ReplacesId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_ExchangeRate_Replaces");
                 });
 
             modelBuilder.Entity("Poseidon.Persistence.ExternalLogin", b =>

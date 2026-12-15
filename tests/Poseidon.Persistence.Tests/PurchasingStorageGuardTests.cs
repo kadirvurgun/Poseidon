@@ -32,4 +32,12 @@ public sealed class PurchasingStorageGuardTests
         Assert.DoesNotContain(tables.SelectMany(t => t.GetProperties()), p => p.ClrType == typeof(double) || p.ClrType == typeof(float));
         Assert.Contains("\"BalanceAfter\"", string.Join(" ", model.FindEntityType(typeof(StockMovement))!.GetCheckConstraints().Select(c => c.Sql)), StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void Rolling_the_migration_back_is_refused_while_any_record_exists_also_when_only_rates_do()
+    {
+        var first = Assert.IsType<Microsoft.EntityFrameworkCore.Migrations.Operations.SqlOperation>(new Migrations.PurchasingAndStock { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" }.DownOperations[0]).Sql;
+        Assert.Contains("purchasing_rollback_refused", first, StringComparison.Ordinal);
+        foreach (var table in new[] { "Suppliers", "StockLocations", "StockLevels", "CriticalSpareStockLinks", "PurchaseRequisitions", "PurchaseRfqs", "PurchaseOrders", "PurchaseLimitSets", "ExchangeRates" }) Assert.Contains($"supply.\"{table}\"", first, StringComparison.Ordinal);
+    }
 }

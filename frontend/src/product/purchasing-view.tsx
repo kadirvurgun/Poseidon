@@ -7,7 +7,7 @@ import { useAppLanguage, type Locale } from '../i18n'
 import { localizedCopy } from '../i18n/messages'
 import { hasPresentationText, presentationText } from '../i18n/presentation'
 import * as api from './api'
-import type { OperationRow, OperationVessel } from './OperationGrid'
+import type { OperationVessel } from './OperationGrid'
 import { EntityBackLink, useCommandKey } from './EntityWorkspace'
 import { EnterprisePageHeader } from './EnterprisePatterns'
 import type { PurchaseEvent, SupplyStep } from './purchasing-api'
@@ -49,6 +49,9 @@ export function decimalText(value: string | null | undefined, language: Locale):
 export const Amount = ({ value, currency, language }: { value: string; currency: string; language: Locale }) => <bdi className="purchasing-amount">{decimalText(value, language)} {currency}</bdi>
 export const Quantity = ({ value, unit, language, c }: { value: string | null | undefined; unit: string | null; language: Locale; c: PurchasingCopy }) =>
   value == null ? <span data-state="UNKNOWN">{c.unknown}</span> : <bdi>{decimalText(value, language)} {unit}</bdi>
+/** A price the reader has no right to see. It exists or not: the server does not say. */
+export const Price = ({ value, currency, language, c }: { value: string | null; currency: string; language: Locale; c: PurchasingCopy }) =>
+  value === null ? <span data-state="WITHHELD">{c.withheld}</span> : <Amount value={value} currency={currency} language={language}/>
 export const Absent = ({ c }: { c: PurchasingCopy }) => <span data-state="UNKNOWN">{c.unknown}</span>
 export const dayText = (day: string | null, language: Locale) => day === null ? '—' : new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(day + 'T00:00:00Z'))
 export const textOrNull = (value: string) => value.trim() === '' ? null : value.trim()
@@ -122,10 +125,13 @@ export function FormActions({ c, language, busy, onCancel, label }: { c: Purchas
   return <div className="vessel-registry__actions"><Button type="submit" disabled={busy}>{label ?? c.save}</Button>{onCancel && <Button type="button" variant="outline" disabled={busy} onClick={onCancel}>{pt('entity.cancel')}</Button>}</div>
 }
 
+/** A command of the list toolbar that needs a reason opens the record with the reason field in focus. */
+export function useReasonFocus(id: string, on: boolean | undefined) { useEffect(() => { if (on) document.getElementById(id)?.focus() }, [id, on]) }
+
 // ---- Steps and history -------------------------------------------------------------------
 /** Every step of the record: what can be done now as a button, what cannot with the reason. A step out of turn is left out. */
-export function StepPanel({ c, language, steps, busy, onStep }: { c: PurchasingCopy; language: Locale; steps: readonly SupplyStep[]; busy: boolean; onStep: (action: string, reason: string | null) => void }) {
-  const [reason, setReason] = useState(''), shown = steps.filter(s => s.refusal !== 'invalid_state')
+export function StepPanel({ c, language, steps, busy, focus, onStep }: { c: PurchasingCopy; language: Locale; steps: readonly SupplyStep[]; busy: boolean; focus?: boolean; onStep: (action: string, reason: string | null) => void }) {
+  const [reason, setReason] = useState(''), shown = steps.filter(s => s.refusal !== 'invalid_state'); useReasonFocus('purchasing-reason', focus)
   if (shown.length === 0) return null
   return <Section id="purchasing-steps" title={c.steps}>
     <TextField id="purchasing-reason" label={c.reason} value={reason} onChange={setReason} max={2000} multiline disabled={busy}/>
@@ -142,7 +148,7 @@ export function HistoryPanel({ c, history }: { c: PurchasingCopy; history: reado
 
 // ---- Vessel column for records that can also be ashore ------------------------------------
 export const ashore = 'shore'
-export const vesselOrShore = (c: PurchasingCopy, vesselId: string | null, code: string | null, name: string | null): Omit<OperationRow, 'id'> =>
+export const vesselOrShore = (c: PurchasingCopy, vesselId: string | null, code: string | null, name: string | null) =>
   vesselId === null ? { vesselId: ashore, vesselCode: '—', vesselName: c.shore } : { vesselId, vesselCode: code ?? '', vesselName: name ?? '' }
 export const withShore = (c: PurchasingCopy, vessels: readonly OperationVessel[], shows: boolean, canWrite: boolean): OperationVessel[] =>
   shows || canWrite ? [{ id: ashore, code: '—', name: c.shore, canWrite, status: 'Active' }, ...vessels] : [...vessels]

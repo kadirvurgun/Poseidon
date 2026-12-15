@@ -266,7 +266,7 @@
       "quantity_above_requisition": "Množství převyšuje schválené a dosud neobjednané množství.",
       "quotation_expired": "Platnost nabídky vypršela.",
       "quotation_unavailable": "Tato nabídka už není aktuální.",
-      "rate_exists": "Kurz pro tyto měny a den je již zaznamenán.",
+      "rate_exists": "Tento záznam už byl uložen. Uvidíte ho po novém otevření seznamu; jiný kurz zaznamenejte jako nový záznam.",
       "reason_required": "Uveďte důvod.",
       "required_fields_missing": "Chybí povinné údaje.",
       "requisition_in_use": "Požadavek už používají nabídky nebo objednávky.",
@@ -277,7 +277,13 @@
       "spare_already_linked": "Tento kritický díl je již propojen s položkou.",
       "stock_in_ledger": "Stav tohoto dílu vychází z pohybů zásob. Inventuru zaznamenejte tam.",
       "supplier_inactive": "Dodavatel je neaktivní.",
-      "unit_mismatch": "Jednotka neodpovídá jednotce v katalogu."
+      "unit_mismatch": "Jednotka neodpovídá jednotce v katalogu.",
+      "approval_total_not_comparable": "Objednávky této žádanky nelze sečíst v měně vašeho limitu, protože chybí kurz. Nejprve kurz zaznamenejte.",
+      "approval_no_longer_valid": "Schválení už neplatí: změnily se limity nebo práva schvalovatele. Revidujte objednávku a nechte ji znovu schválit.",
+      "received_before_issue": "Zboží nemohlo být přijato před vydáním objednávky.",
+      "quantity_below_received": "Objednávka nemůže být menší než to, co už bylo přijato.",
+      "rate_replaced": "Tento kurz už byl opraven. Opravte místo něj novější.",
+      "invalid_percentage": "Zadejte procento od 0 do 100 s nejvýše dvěma desetinnými místy."
     }
   },
   "code": {

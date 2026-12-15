@@ -112,6 +112,9 @@ public sealed class ExchangeRate : ITenantEntity
     public decimal Rate { get; set; }
     public DateOnly RateOn { get; set; }
     public string Source { get; set; } = "";
+    // A wrong rate is replaced by a new one with the reason. The old one stays readable and is not used any more.
+    public Guid? ReplacesId { get; set; }
+    public string? Reason { get; set; }
     public Guid ActorId { get; set; }
     public DateTimeOffset RecordedAt { get; set; }
 }
@@ -127,6 +130,8 @@ public sealed class PurchaseAward : ITenantEntity
     public string? ComparisonCurrency { get; set; }
     public decimal? ComparedPrice { get; set; }
     public Guid? RateId { get; set; }
+    // Everybody who recorded an offer or an exchange rate of the comparison this choice was made from.
+    public string RecordersJson { get; set; } = "[]";
     public Guid ActorId { get; set; }
     public DateTimeOffset AwardedAt { get; set; }
 }
@@ -147,8 +152,13 @@ public sealed class PurchaseOrder : IPurchaseHead
     public string? DeliveryPlace { get; set; }
     public DateOnly? DeliveryOn { get; set; }
     public string? Terms { get; set; }
-    // Everybody who wrote the order or its requisition; none of them approves it.
+    // Everybody who wrote the order or its requisition, chose the supplier or recorded the offers and rates behind that choice; none of them approves it.
     public string AuthorsJson { get; set; } = "[]";
+    // Everybody who wrote or changed the order itself; none of them receives its goods.
+    public string WritersJson { get; set; } = "[]";
+    // When the order was issued first, and the order revision that was issued last.
+    public DateTimeOffset? IssuedAt { get; set; }
+    public int? IssuedRevision { get; set; }
     public Guid CreatedBy { get; set; }
     public Guid? ApprovedBy { get; set; }
     public DateTimeOffset? ApprovedAt { get; set; }
@@ -181,6 +191,8 @@ public sealed class GoodsReceipt : ITenantEntity
     public Guid Id { get; set; }
     public Guid VesselId { get; set; }
     public Guid OrderId { get; set; }
+    // The issued order revision the goods came in under.
+    public int OrderRevision { get; set; }
     public int Sequence { get; set; }
     public Guid? LocationId { get; set; }
     public string? DeliveryNote { get; set; }
@@ -197,6 +209,8 @@ public sealed class GoodsReceiptLine : ITenantEntity
     public decimal Received { get; set; }
     public decimal Damaged { get; set; }
     public decimal Accepted { get; set; }
+    // Above the order and its tolerance: recorded, but neither accepted nor stocked nor part of the value.
+    public decimal Excess { get; set; }
     public string? ReasonCode { get; set; }
     public string? Note { get; set; }
 }

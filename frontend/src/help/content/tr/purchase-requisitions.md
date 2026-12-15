@@ -20,7 +20,7 @@ Bir geminin neye ihtiyacı olduğunu satır satır yazarsınız. Başka bir kiş
 
 ## Adım adım
 1. **Yeni** ile gemiyi seçin.
-2. Talep bir kritik yedeğin düşük stok önerisinden veya bir iş emrinden geliyorsa o kaynağı seçin. Öneri ilk satırı doldurur; kontrol edin.
+2. Talep bir kritik yedeğin düşük stok önerisinden veya bir iş emrinden geliyorsa o kaynağı seçin. Öneri ilk satırı doldurur; yedek kataloğa bağlıysa malzemesi de gelir. Kontrol edin.
 3. Satır ekleyin: katalogdan malzeme veya birimiyle birlikte açıklama. Miktar, ihtiyaç tarihi, aciliyet ve masraf yerini girin.
 4. Kaydedin, kaydı açın ve onaya gönderin.
 5. Başka bir kişi onaylar ya da gerekçeyle iade eder veya reddeder.

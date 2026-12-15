@@ -266,7 +266,7 @@
       "quantity_above_requisition": "The quantity is above what was approved and is not ordered yet.",
       "quotation_expired": "The quotation has expired.",
       "quotation_unavailable": "This quotation is no longer the current one.",
-      "rate_exists": "A rate for these currencies and this day is already recorded.",
+      "rate_exists": "This entry was already saved. Open the list again to see it; record another rate as a new entry.",
       "reason_required": "Give a reason.",
       "required_fields_missing": "Required information is missing.",
       "requisition_in_use": "Quotations or orders already use this requisition.",
@@ -277,7 +277,13 @@
       "spare_already_linked": "This critical spare is already linked to an item.",
       "stock_in_ledger": "The stock of this spare comes from the stock movements. Record a stocktake there.",
       "supplier_inactive": "The supplier is inactive.",
-      "unit_mismatch": "The unit does not match the unit in the catalog."
+      "unit_mismatch": "The unit does not match the unit in the catalog.",
+      "approval_total_not_comparable": "The orders of this requisition cannot be added in the currency of your limit, because an exchange rate is missing. Record the rate first.",
+      "approval_no_longer_valid": "The approval does not hold any more: the limits or the rights of the approver changed. Revise the order and have it approved again.",
+      "received_before_issue": "The goods cannot have been received before the order was issued.",
+      "quantity_below_received": "The order cannot become smaller than what was already accepted.",
+      "rate_replaced": "This rate was already corrected. Correct the newer one instead.",
+      "invalid_percentage": "Enter a percentage from 0 to 100 with at most two decimals."
     }
   },
   "code": {

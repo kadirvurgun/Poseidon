@@ -242,7 +242,7 @@ public sealed class ActorResolver(FederationSettings settings, IHttpContextAcces
         // OFF-09: offline policies as a customer setting: read, propose (draft) and the second person's approval. Never bundled.
         "sync.policy.read", "sync.policy.draft", "sync.policy.approve",
         // NP-12 purchasing and stock. Never bundled: the company gives them with its own roles; the two approvals are decision authorities.
-        "purchase.read", "purchase.request", "purchase.request.approve", "purchase.buy", "purchase.order.approve", "supplier.write", "stock.read", "stock.write",
+        "purchase.read", "purchase.price.read", "purchase.request", "purchase.request.approve", "purchase.buy", "purchase.order.approve", "supplier.write", "stock.read", "stock.write",
     ];
     private static readonly HashSet<string> Known = new(KnownPermissions, StringComparer.Ordinal);
     public static string[] TrustedPermissions(string[]? permissions) => (permissions ?? []).Where(x => x != null && Known.Contains(x)).Distinct().ToArray();

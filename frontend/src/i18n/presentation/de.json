@@ -266,7 +266,7 @@
       "quantity_above_requisition": "Die Menge übersteigt die genehmigte, noch nicht bestellte Menge.",
       "quotation_expired": "Das Angebot ist abgelaufen.",
       "quotation_unavailable": "Dieses Angebot ist nicht mehr aktuell.",
-      "rate_exists": "Für diese Währungen und diesen Tag ist bereits ein Kurs erfasst.",
+      "rate_exists": "Dieser Eintrag wurde bereits gespeichert. Öffnen Sie die Liste erneut, um ihn zu sehen; erfassen Sie einen anderen Kurs als neuen Eintrag.",
       "reason_required": "Geben Sie einen Grund an.",
       "required_fields_missing": "Pflichtangaben fehlen.",
       "requisition_in_use": "Angebote oder Bestellungen verwenden diese Anforderung bereits.",
@@ -277,7 +277,13 @@
       "spare_already_linked": "Dieses kritische Ersatzteil ist bereits mit einem Artikel verknüpft.",
       "stock_in_ledger": "Der Bestand dieses Ersatzteils stammt aus den Lagerbewegungen. Erfassen Sie die Inventur dort.",
       "supplier_inactive": "Der Lieferant ist inaktiv.",
-      "unit_mismatch": "Die Einheit stimmt nicht mit der Einheit im Katalog überein."
+      "unit_mismatch": "Die Einheit stimmt nicht mit der Einheit im Katalog überein.",
+      "approval_total_not_comparable": "Die Bestellungen dieser Anforderung lassen sich nicht in der Währung Ihres Limits addieren, weil ein Wechselkurs fehlt. Erfassen Sie zuerst den Kurs.",
+      "approval_no_longer_valid": "Die Genehmigung gilt nicht mehr: Die Limits oder die Rechte der genehmigenden Person haben sich geändert. Revidieren Sie die Bestellung und lassen Sie sie erneut genehmigen.",
+      "received_before_issue": "Die Ware kann nicht vor der Ausgabe der Bestellung eingegangen sein.",
+      "quantity_below_received": "Die Bestellung kann nicht kleiner werden als das, was bereits angenommen wurde.",
+      "rate_replaced": "Dieser Kurs wurde bereits korrigiert. Korrigieren Sie stattdessen den neueren.",
+      "invalid_percentage": "Geben Sie einen Prozentsatz von 0 bis 100 mit höchstens zwei Nachkommastellen ein."
     }
   },
   "code": {

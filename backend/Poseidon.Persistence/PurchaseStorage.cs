@@ -73,8 +73,11 @@ public static class PurchaseStorage
         });
         model.Entity<ExchangeRate>(b =>
         {
-            b.ToTable("ExchangeRates", schema, t => t.HasCheckConstraint("CK_ExchangeRate_Values", "\"Rate\">0 AND \"FromCurrency\"<>\"ToCurrency\" AND " + SupplyStorage.Currency("FromCurrency") + " AND " + SupplyStorage.Currency("ToCurrency") + " AND length(btrim(\"Source\"))>0"));
+            b.ToTable("ExchangeRates", schema, t => t.HasCheckConstraint("CK_ExchangeRate_Values", "\"Rate\">0 AND \"FromCurrency\"<>\"ToCurrency\" AND " + SupplyStorage.Currency("FromCurrency") + " AND " + SupplyStorage.Currency("ToCurrency") + " AND length(btrim(\"Source\"))>0 AND (\"ReplacesId\" IS NULL)=(\"Reason\" IS NULL) AND (\"ReplacesId\" IS NULL OR \"ReplacesId\"<>\"Id\" AND length(\"Reason\")>=10)"));
             b.HasKey(x => new { x.TenantId, x.Id }); b.HasIndex(x => new { x.TenantId, x.FromCurrency, x.ToCurrency, x.RateOn });
+            // A rate is replaced once; a second correction replaces the correction.
+            b.HasOne<ExchangeRate>().WithMany().HasForeignKey(x => new { x.TenantId, x.ReplacesId }).HasConstraintName("FK_ExchangeRate_Replaces").OnDelete(DeleteBehavior.Restrict);
+            b.HasIndex(x => new { x.TenantId, x.ReplacesId }).HasDatabaseName("UX_ExchangeRate_Replaces").IsUnique().HasFilter("\"ReplacesId\" IS NOT NULL"); b.Property(x => x.Reason).HasMaxLength(1000);
             b.HasOne<Tenant>().WithMany().HasForeignKey(x => x.TenantId).OnDelete(DeleteBehavior.Restrict);
             b.Property(x => x.FromCurrency).HasMaxLength(3); b.Property(x => x.ToCurrency).HasMaxLength(3); b.Property(x => x.Source).HasMaxLength(200); b.Property(x => x.Rate).HasPrecision(18, SupplyAmounts.RateScale);
         });
@@ -86,7 +89,7 @@ public static class PurchaseStorage
             b.HasOne<SupplierQuotation>().WithMany().HasForeignKey(x => new { x.TenantId, x.RfqId, x.QuotationId }).HasPrincipalKey(q => new { q.TenantId, q.RfqId, q.Id }).HasConstraintName("FK_PurchaseAward_OwnQuotation").OnDelete(DeleteBehavior.Restrict);
             b.HasOne<SupplierQuotationLine>().WithMany().HasForeignKey(x => new { x.TenantId, x.QuotationId, x.LineNo }).HasConstraintName("FK_PurchaseAward_Quotation").OnDelete(DeleteBehavior.Restrict);
             b.HasOne<ExchangeRate>().WithMany().HasForeignKey(x => new { x.TenantId, x.RateId }).HasConstraintName("FK_PurchaseAward_Rate").OnDelete(DeleteBehavior.Restrict);
-            b.Property(x => x.Basis).HasMaxLength(20); b.Property(x => x.Reason).HasMaxLength(1000); b.Property(x => x.ComparisonCurrency).HasMaxLength(3);
+            b.Property(x => x.RecordersJson).HasColumnType("text"); b.Property(x => x.Basis).HasMaxLength(20); b.Property(x => x.Reason).HasMaxLength(1000); b.Property(x => x.ComparisonCurrency).HasMaxLength(3);
             b.Property(x => x.ComparedPrice).HasPrecision(SupplyStorage.Wide, SupplyAmounts.PriceScale + SupplyAmounts.RateScale);
         });
         model.Entity<PurchaseOrder>(b =>
@@ -95,6 +98,7 @@ public static class PurchaseStorage
             {
                 t.HasCheckConstraint("CK_PurchaseOrder_State", "\"Revision\">0 AND \"Number\">0 AND \"OrderRevision\">=0 AND \"State\" IN (" + In(PurchasePolicy.OrderStates) + ") AND \"Total\">=0 AND " + SupplyStorage.Currency("Currency"));
                 t.HasCheckConstraint("CK_PurchaseOrder_Approval", "(\"State\" NOT IN ('APPROVED','ISSUED','PARTIALLY_RECEIVED','RECEIVED','CLOSED') OR \"ApprovedBy\" IS NOT NULL) AND (\"State\" NOT IN ('DRAFT','SUBMITTED') OR \"ApprovedBy\" IS NULL) AND (\"ApprovedBy\" IS NULL)=(\"LimitSetId\" IS NULL) AND " + NotAuthor);
+                t.HasCheckConstraint("CK_PurchaseOrder_Issue", "(\"IssuedAt\" IS NULL)=(\"IssuedRevision\" IS NULL) AND (\"State\" NOT IN ('ISSUED','PARTIALLY_RECEIVED','RECEIVED','CLOSED') OR \"IssuedRevision\"=\"OrderRevision\")");
             });
             b.HasKey(x => new { x.TenantId, x.Id }); b.HasAlternateKey(x => new { x.TenantId, x.VesselId, x.Id }); b.HasAlternateKey(x => new { x.TenantId, x.RequisitionId, x.Id }).HasName("AK_PurchaseOrder_Requisition");
             b.Property(x => x.Version).IsRowVersion(); b.HasIndex(x => new { x.TenantId, x.Number }).IsUnique();
@@ -103,7 +107,7 @@ public static class PurchaseStorage
             b.HasOne<Supplier>().WithMany().HasForeignKey(x => new { x.TenantId, x.SupplierId }).HasConstraintName("FK_PurchaseOrder_Supplier").OnDelete(DeleteBehavior.Restrict);
             b.HasOne<PurchaseLimitSet>().WithMany().HasForeignKey(x => new { x.TenantId, x.LimitSetId }).HasConstraintName("FK_PurchaseOrder_Limits").OnDelete(DeleteBehavior.Restrict);
             b.Property(x => x.State).HasMaxLength(20); b.Property(x => x.Currency).HasMaxLength(3); b.Property(x => x.Total).HasPrecision(SupplyStorage.Wide, SupplyAmounts.TotalScale);
-            b.Property(x => x.DeliveryPlace).HasMaxLength(200); b.Property(x => x.Terms).HasMaxLength(2000); b.Property(x => x.AuthorsJson).HasColumnType("text");
+            b.Property(x => x.DeliveryPlace).HasMaxLength(200); b.Property(x => x.Terms).HasMaxLength(2000); b.Property(x => x.AuthorsJson).HasColumnType("text"); b.Property(x => x.WritersJson).HasColumnType("text");
         });
         model.Entity<PurchaseOrderLine>(b =>
         {
@@ -116,7 +120,7 @@ public static class PurchaseStorage
         });
         model.Entity<GoodsReceipt>(b =>
         {
-            b.ToTable("GoodsReceipts", schema, t => t.HasCheckConstraint("CK_GoodsReceipt_Sequence", "\"Sequence\">0")); b.HasKey(x => new { x.TenantId, x.Id });
+            b.ToTable("GoodsReceipts", schema, t => t.HasCheckConstraint("CK_GoodsReceipt_Sequence", "\"Sequence\">0 AND \"OrderRevision\">=0")); b.HasKey(x => new { x.TenantId, x.Id });
             b.HasAlternateKey(x => new { x.TenantId, x.OrderId, x.Id }).HasName("AK_GoodsReceipt_Order"); b.HasIndex(x => new { x.TenantId, x.OrderId, x.Sequence }).IsUnique();
             b.HasOne<PurchaseOrder>().WithMany().HasForeignKey(x => new { x.TenantId, x.VesselId, x.OrderId }).HasPrincipalKey(o => new { o.TenantId, o.VesselId, o.Id }).HasConstraintName("FK_GoodsReceipt_Order").OnDelete(DeleteBehavior.Restrict);
             b.HasOne<StockLocation>().WithMany().HasForeignKey(x => new { x.TenantId, x.LocationId }).HasConstraintName("FK_GoodsReceipt_Location").OnDelete(DeleteBehavior.Restrict);
@@ -124,11 +128,11 @@ public static class PurchaseStorage
         });
         model.Entity<GoodsReceiptLine>(b =>
         {
-            b.ToTable("GoodsReceiptLines", schema, t => t.HasCheckConstraint("CK_GoodsReceiptLine_Values", "\"Received\">0 AND \"Damaged\">=0 AND \"Damaged\"<=\"Received\" AND \"Accepted\"=\"Received\"-\"Damaged\" AND (\"Damaged\"=0 OR \"ReasonCode\" IS NOT NULL) AND (\"ReasonCode\" IS NULL OR \"ReasonCode\" IN (" + In(PurchasePolicy.DiscrepancyReasons) + "))"));
+            b.ToTable("GoodsReceiptLines", schema, t => t.HasCheckConstraint("CK_GoodsReceiptLine_Values", "\"Received\">0 AND \"Damaged\">=0 AND \"Damaged\"<=\"Received\" AND \"Accepted\">=0 AND \"Excess\">=0 AND \"Accepted\"=\"Received\"-\"Damaged\"-\"Excess\" AND (\"Damaged\"=0 AND \"Excess\"=0 OR \"ReasonCode\" IS NOT NULL) AND (\"ReasonCode\" IS NULL OR \"ReasonCode\" IN (" + In(PurchasePolicy.DiscrepancyReasons) + "))"));
             b.HasKey(x => new { x.TenantId, x.ReceiptId, x.LineNo });
             b.HasOne<GoodsReceipt>().WithMany().HasForeignKey(x => new { x.TenantId, x.OrderId, x.ReceiptId }).HasPrincipalKey(r => new { r.TenantId, r.OrderId, r.Id }).HasConstraintName("FK_GoodsReceiptLine_Head").OnDelete(DeleteBehavior.Restrict);
             b.HasOne<PurchaseOrderLine>().WithMany().HasForeignKey(x => new { x.TenantId, x.OrderId, x.LineNo }).HasConstraintName("FK_GoodsReceiptLine_Line").OnDelete(DeleteBehavior.Restrict);
-            foreach (var name in new[] { nameof(GoodsReceiptLine.Received), nameof(GoodsReceiptLine.Damaged), nameof(GoodsReceiptLine.Accepted) }) b.Property<decimal>(name).HasPrecision(SupplyStorage.Quantity, SupplyAmounts.QuantityScale);
+            foreach (var name in new[] { nameof(GoodsReceiptLine.Received), nameof(GoodsReceiptLine.Damaged), nameof(GoodsReceiptLine.Accepted), nameof(GoodsReceiptLine.Excess) }) b.Property<decimal>(name).HasPrecision(SupplyStorage.Quantity, SupplyAmounts.QuantityScale);
             b.Property(x => x.ReasonCode).HasMaxLength(24); b.Property(x => x.Note).HasMaxLength(1000);
         });
         model.Entity<PurchaseEvent>(b =>

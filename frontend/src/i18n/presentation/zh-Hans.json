@@ -266,7 +266,7 @@
       "quantity_above_requisition": "数量超过已批准且尚未订购的数量。",
       "quotation_expired": "报价已过期。",
       "quotation_unavailable": "该报价已不是当前报价。",
-      "rate_exists": "已记录这两种货币当日的汇率。",
+      "rate_exists": "此条目已保存。请重新打开列表查看；其他汇率请作为新条目录入。",
       "reason_required": "请说明理由。",
       "required_fields_missing": "缺少必填信息。",
       "requisition_in_use": "已有报价或订单使用该申请。",
@@ -277,7 +277,13 @@
       "spare_already_linked": "该关键备件已关联物料。",
       "stock_in_ledger": "该备件的库存来自库存变动，请在那里记录盘点。",
       "supplier_inactive": "供应商已停用。",
-      "unit_mismatch": "单位与目录中的单位不一致。"
+      "unit_mismatch": "单位与目录中的单位不一致。",
+      "approval_total_not_comparable": "由于缺少汇率，此申请的订单无法以您限额的币种合计。请先录入汇率。",
+      "approval_no_longer_valid": "批准已失效：限额或批准人的权限已更改。请修订订单并重新批准。",
+      "received_before_issue": "货物不可能在订单发出之前收到。",
+      "quantity_below_received": "订单数量不能低于已接收的数量。",
+      "rate_replaced": "此汇率已更正。请改为更正较新的汇率。",
+      "invalid_percentage": "请输入 0 到 100 的百分比，最多两位小数。"
     }
   },
   "code": {

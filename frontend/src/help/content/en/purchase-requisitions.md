@@ -20,7 +20,7 @@ Say what a vessel needs, line by line. After another person approved the requisi
 
 ## Step by step
 1. Choose **New** and the vessel.
-2. If it comes from a low-stock proposal of a critical spare or from a work order, choose that origin. The proposal fills the first line; check it.
+2. If it comes from a low-stock proposal of a critical spare or from a work order, choose that origin. The proposal fills the first line, with the catalog item if the spare is linked to one; check it.
 3. Add lines: an item of the catalog, or a description with a unit. Enter quantity, date needed, urgency and cost centre.
 4. Save, open the record and submit it for approval.
 5. Another person approves it, or returns or rejects it with a reason.

@@ -266,7 +266,7 @@
       "quantity_above_requisition": "數量超過已核准且尚未訂購的數量。",
       "quotation_expired": "報價已過期。",
       "quotation_unavailable": "此報價已不是目前報價。",
-      "rate_exists": "已記錄這兩種貨幣當日的匯率。",
+      "rate_exists": "此項目已儲存。請重新開啟清單檢視；其他匯率請作為新項目登錄。",
       "reason_required": "請說明理由。",
       "required_fields_missing": "缺少必填資訊。",
       "requisition_in_use": "已有報價或訂單使用此申請。",
@@ -277,7 +277,13 @@
       "spare_already_linked": "此關鍵備件已連結物料。",
       "stock_in_ledger": "此備件的庫存來自庫存異動，請在該處記錄盤點。",
       "supplier_inactive": "供應商已停用。",
-      "unit_mismatch": "單位與目錄中的單位不一致。"
+      "unit_mismatch": "單位與目錄中的單位不一致。",
+      "approval_total_not_comparable": "由於缺少匯率，此申請的訂單無法以您限額的幣別合計。請先登錄匯率。",
+      "approval_no_longer_valid": "核准已失效：限額或核准人的權限已變更。請修訂訂單並重新核准。",
+      "received_before_issue": "貨物不可能在訂單發出之前收到。",
+      "quantity_below_received": "訂單數量不能低於已接收的數量。",
+      "rate_replaced": "此匯率已更正。請改為更正較新的匯率。",
+      "invalid_percentage": "請輸入 0 到 100 的百分比，最多兩位小數。"
     }
   },
   "code": {

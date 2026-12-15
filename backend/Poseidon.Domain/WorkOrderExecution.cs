@@ -313,11 +313,40 @@ public static class CriticalSparePolicy
         return new(low?"LOW_STOCK":"ABOVE_MINIMUM",c.Count.Quantity,c.Count.CountedAt,Str(used),Str(projected),d.MinQuantity,d.MaxQuantity,proposed,reasons.ToArray(),Qualification);
     }
 
-    // NP-12: a spare that a person linked to a catalog part takes its stock from the stock ledger. Use reported by a work order still counts until
-    // the issue for that work order is posted; use from before the link is part of the opening balance. No movement at all stays unknown.
+    // NP-12: a spare that a person linked to a catalog part takes its stock from the stock ledger only. Of the use that work orders reported, the quantity that
+    // was not issued from stock yet is counted separately and subtracted; what was issued for the same work order is already in the balance. Use reported until
+    // CoveredAt is in the balance too, because the stock was counted after it. No movement at all stays unknown.
     public static (CriticalSpareContent Content,IReadOnlyCollection<SpareConsumption>? Consumption) WithLedger(CriticalSpareContent c,IReadOnlyCollection<SpareConsumption>? consumption,
-        decimal? balance,DateTimeOffset linkedAt,IReadOnlySet<Guid> issuedWorkOrders)=>
-        (c with{Count=balance is {} held?new(SupplyAmounts.Text(held),linkedAt):null},consumption?.Where(x=>!issuedWorkOrders.Contains(x.WorkOrderId)).ToArray());
+        LedgerStock ledger)=>
+        (c with{Count=ledger.Balance is {} held?new(SupplyAmounts.Text(held),ledger.CoveredAt):null},
+            consumption?.GroupBy(x=>x.WorkOrderId).Select(g=>NotIssued([..g],ledger)).OfType<SpareConsumption>().ToArray());
+    // An issue belongs first to the use of its work order that the count has already seen, then to the later use.
+    private static SpareConsumption? NotIssued(SpareConsumption[] use,LedgerStock ledger) {
+        var later=use.Where(x=>x.SubmittedAt>ledger.CoveredAt).ToArray();var seen=use.Where(x=>x.SubmittedAt<=ledger.CoveredAt).Sum(x=>Dec(x.Quantity));
+        var left=later.Sum(x=>Dec(x.Quantity))-Math.Max(0,ledger.Issued.GetValueOrDefault(use[0].WorkOrderId)-seen);
+        return left>0?later.MaxBy(x=>x.SubmittedAt)! with{Quantity=Str(left)}:null;
+    }
+    public sealed record LedgerEntry(Guid Location,string Kind,decimal Quantity,decimal BalanceAfter,DateTimeOffset OccurredAt,Guid GroupId,Guid? WorkOrderId);
+    public sealed record LedgerStock(decimal? Balance,DateTimeOffset CoveredAt,IReadOnlyDictionary<Guid,decimal> Issued);
+    // The movements of one item on one vessel, oldest first. CoveredAt: use reported until then is already in the balance. A stocktake has seen it, and goods put
+    // into an empty location came after it; material moved between two locations is as old as it was at the first one. A report does not say where the goods were
+    // taken, so every location that still has stock must be past it.
+    public static LedgerStock Ledger(IReadOnlyList<LedgerEntry> entries) {
+        var covered=new Dictionary<Guid,DateTimeOffset>();var held=new Dictionary<Guid,decimal>();var issued=new Dictionary<Guid,decimal>();
+        var sources=entries.Where(e=>e.Kind==StockPolicy.TransferOut).ToDictionary(e=>e.GroupId,e=>e.Location);
+        foreach(var e in entries) {
+            var empty=e.BalanceAfter-e.Quantity==0;held[e.Location]=e.BalanceAfter;
+            if(e.WorkOrderId is {} order)issued[order]=issued.GetValueOrDefault(order)-e.Quantity;
+            var since=e.Kind==StockPolicy.TransferIn && sources.TryGetValue(e.GroupId,out var from) && covered.TryGetValue(from,out var there)?there:e.OccurredAt;
+            if(!covered.TryGetValue(e.Location,out var before))covered[e.Location]=since;
+            else if(e.Kind==StockPolicy.Stocktake)covered[e.Location]=before>since?before:since;
+            else if(e.Quantity>0 && empty)covered[e.Location]=since;
+            else if(e.Kind==StockPolicy.TransferIn && since<before)covered[e.Location]=since;
+        }
+        if(covered.Count==0)return new(null,default,issued);
+        var stocked=held.Where(x=>x.Value!=0).Select(x=>covered[x.Key]).ToArray();
+        return new(held.Values.Sum(),stocked.Length>0?stocked.Min():covered.Values.Min(),issued);
+    }
 
     // The system proposes; a human actor triggers and is recorded as the proposer.
     public static (TechnicalRequisitionContent? Content,string? Error) Propose(Guid spare,long revision,CriticalSpareContent c,SpareStockProjection p,string equipmentCriticality,

@@ -115,7 +115,7 @@ function safeChangeValue(field: string, value: unknown): boolean {
 // TrustedActor.AuditCapabilities (FoundationIdentity.cs), not client authority.
 const auditCapabilities = new Set([
   // NP-12 purchasing and stock.
-  'purchase.read', 'purchase.request', 'purchase.request.approve', 'purchase.buy', 'purchase.order.approve', 'supplier.write', 'stock.read', 'stock.write',
+  'purchase.read', 'purchase.price.read', 'purchase.request', 'purchase.request.approve', 'purchase.buy', 'purchase.order.approve', 'supplier.write', 'stock.read', 'stock.write',
   'reporting.run.export',
   'regulatory.review.read', 'regulatory.review.manage', 'regulatory.review.verdict', 'uat.read', 'uat.record', 'uat.threshold.record', 'uat.attest', 'pilot.gate.read', 'pilot.gate.support.record', 'pilot.gate.decide', 'pilot.program.read', 'pilot.program.manage', 'pilot.program.record', 'pilot.program.triage', 'pilot.program.decide', 'departure.readiness.read', 'departure.decide', 'operations.downtime.read', 'operations.downtime.write', 'hse.risk.read', 'hse.risk.write', 'hse.risk.approve', 'hse.risk.acknowledge', 'hse.risk_template.read', 'hse.risk_template.write', 'hse.risk_template.publish', 'hse.risk_template.suggest', 'hse.risk_method.write', 'hse.risk_method.publish', 'workorder.read', 'workorder.write', 'workorder.release', 'workorder.execute', 'workorder.verify', 'workorder.close', 'spare.read', 'spare.write', 'requisition.propose', 'requisition.approve', 'defect.read', 'defect.write', 'defect.verify', 'defect.effectiveness', 'defect.close', 'service.report.read', 'service.report.write', 'service.report.verify',
   'operations.fuel.read', 'operations.fuel.write', 'operations.port.read', 'operations.port.write',

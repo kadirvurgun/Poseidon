@@ -38723,6 +38723,36 @@
       }
     },
     "/api/v1/purchasing/suppliers/{id}": {
+      "get": {
+        "tags": [
+          "SupplierEndpoints"
+        ],
+        "operationId": "SupplierRead",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplierDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      },
       "put": {
         "tags": [
           "Poseidon.Api"
@@ -38858,6 +38888,78 @@
         "x-poseidon-profile": "NATIVE-READ-1"
       }
     },
+    "/api/v1/stock/locations/{id}": {
+      "get": {
+        "tags": [
+          "StockEndpoints"
+        ],
+        "operationId": "StockLocationRead",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockLocationDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      },
+      "put": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "StockLocationSave",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockLocationSaveCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockLocationDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
     "/api/v1/stock/balances": {
       "get": {
         "tags": [
@@ -38871,6 +38973,47 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/StockBalancesDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/stock/balances/{id}/{itemId}": {
+      "get": {
+        "tags": [
+          "StockEndpoints"
+        ],
+        "operationId": "StockBalanceRead",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "itemId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StockBalanceDto"
                 }
               }
             }
@@ -38948,48 +39091,6 @@
           }
         },
         "x-poseidon-profile": "NATIVE-READ-1"
-      }
-    },
-    "/api/v1/stock/locations/{id}": {
-      "put": {
-        "tags": [
-          "Poseidon.Api"
-        ],
-        "operationId": "StockLocationSave",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StockLocationSaveCommand"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/StockLocationDto"
-                }
-              }
-            }
-          }
-        },
-        "x-poseidon-profile": "NATIVE-COMMAND-1"
       }
     },
     "/api/v1/stock/locations/{id}/status": {
@@ -39116,6 +39217,37 @@
           }
         },
         "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/purchasing/choices/{kind}": {
+      "get": {
+        "tags": [
+          "SupplyChoiceEndpoints"
+        ],
+        "operationId": "SupplyChoiceList",
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupplyChoicesDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
       }
     },
     "/api/v1/purchasing/requisitions": {
@@ -83759,6 +83891,19 @@
           },
           "source": {
             "type": "string"
+          },
+          "replacesId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -83772,7 +83917,10 @@
           "rateOn",
           "source",
           "actorId",
-          "recordedAt"
+          "recordedAt",
+          "replacesId",
+          "reason",
+          "replacedById"
         ],
         "type": "object",
         "properties": {
@@ -83803,6 +83951,26 @@
           "recordedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "replacesId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "replacedById": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         }
       },
@@ -83810,7 +83978,9 @@
         "required": [
           "schemaVersion",
           "items",
-          "more",
+          "total",
+          "page",
+          "pageSize",
           "currencies",
           "canWrite"
         ],
@@ -83825,8 +83995,17 @@
               "$ref": "#/components/schemas/ExchangeRateDto"
             }
           },
-          "more": {
-            "type": "boolean"
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
           },
           "currencies": {
             "type": "array",
@@ -105115,6 +105294,8 @@
           "supplier",
           "currency",
           "total",
+          "pricesWithheld",
+          "sum",
           "deliveryPlace",
           "deliveryOn",
           "terms",
@@ -105126,9 +105307,10 @@
           "approvedBy",
           "approvedAt",
           "limitSetId",
+          "issuedAt",
           "savedAt",
           "canEdit",
-          "canReceive",
+          "receiveRefusal",
           "steps",
           "history"
         ],
@@ -105179,7 +105361,23 @@
             "type": "string"
           },
           "total": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "pricesWithheld": {
+            "type": "boolean"
+          },
+          "sum": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OrderSumDto"
+              }
+            ]
           },
           "deliveryPlace": {
             "type": [
@@ -105245,6 +105443,13 @@
             ],
             "format": "uuid"
           },
+          "issuedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
           "savedAt": {
             "type": "string",
             "format": "date-time"
@@ -105252,8 +105457,11 @@
           "canEdit": {
             "type": "boolean"
           },
-          "canReceive": {
-            "type": "boolean"
+          "receiveRefusal": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "steps": {
             "type": "array",
@@ -105280,6 +105488,7 @@
           "total",
           "accepted",
           "damaged",
+          "excess",
           "outstanding",
           "acceptedValue",
           "requiresMaterialDeclaration",
@@ -105310,10 +105519,16 @@
             "type": "string"
           },
           "unitPrice": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "total": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "accepted": {
             "type": "string"
@@ -105321,11 +105536,17 @@
           "damaged": {
             "type": "string"
           },
+          "excess": {
+            "type": "string"
+          },
           "outstanding": {
             "type": "string"
           },
           "acceptedValue": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "requiresMaterialDeclaration": {
             "type": "boolean"
@@ -105334,11 +105555,17 @@
             "type": "boolean"
           },
           "quotationId": {
-            "type": "string",
+            "type": [
+              "null",
+              "string"
+            ],
             "format": "uuid"
           },
           "quotationReference": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -105423,10 +105650,12 @@
         "required": [
           "schemaVersion",
           "items",
-          "more",
-          "locations",
+          "total",
+          "page",
+          "pageSize",
           "discrepancyReasons",
           "limitsApproved",
+          "receiptTolerancePercent",
           "vessels",
           "coverage"
         ],
@@ -105441,14 +105670,17 @@
               "$ref": "#/components/schemas/OrderDto"
             }
           },
-          "more": {
-            "type": "boolean"
+          "total": {
+            "type": "integer",
+            "format": "int32"
           },
-          "locations": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/StockLocationDto"
-            }
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
           },
           "discrepancyReasons": {
             "type": "array",
@@ -105458,6 +105690,9 @@
           },
           "limitsApproved": {
             "type": "boolean"
+          },
+          "receiptTolerancePercent": {
+            "type": "string"
           },
           "vessels": {
             "type": "array",
@@ -105469,6 +105704,66 @@
             "type": "array",
             "items": {
               "type": "string"
+            }
+          }
+        }
+      },
+      "OrderShareDto": {
+        "required": [
+          "id",
+          "number",
+          "state",
+          "currency",
+          "total",
+          "converted"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "total": {
+            "type": "string"
+          },
+          "converted": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "OrderSumDto": {
+        "required": [
+          "currency",
+          "amount",
+          "orders"
+        ],
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "amount": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "orders": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OrderShareDto"
             }
           }
         }
@@ -113118,6 +113413,12 @@
             "items": {
               "$ref": "#/components/schemas/PurchaseLimit"
             }
+          },
+          "receiptTolerancePercent": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         },
         "additionalProperties": false
@@ -114103,7 +114404,9 @@
         "required": [
           "id",
           "sequence",
+          "orderRevision",
           "locationId",
+          "location",
           "deliveryNote",
           "receivedAt",
           "actorId",
@@ -114120,12 +114423,22 @@
             "type": "integer",
             "format": "int32"
           },
+          "orderRevision": {
+            "type": "integer",
+            "format": "int32"
+          },
           "locationId": {
             "type": [
               "null",
               "string"
             ],
             "format": "uuid"
+          },
+          "location": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "deliveryNote": {
             "type": [
@@ -114159,6 +114472,7 @@
           "received",
           "damaged",
           "accepted",
+          "excess",
           "reasonCode",
           "note",
           "stocked"
@@ -114176,6 +114490,9 @@
             "type": "string"
           },
           "accepted": {
+            "type": "string"
+          },
+          "excess": {
             "type": "string"
           },
           "reasonCode": {
@@ -119277,6 +119594,8 @@
         "required": [
           "lineNo",
           "itemId",
+          "itemCode",
+          "itemName",
           "description",
           "quantity",
           "unit",
@@ -119299,6 +119618,18 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "itemCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "itemName": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "description": {
             "type": [
@@ -119466,8 +119797,9 @@
         "required": [
           "schemaVersion",
           "items",
-          "more",
-          "catalog",
+          "total",
+          "page",
+          "pageSize",
           "urgencies",
           "vessels",
           "coverage"
@@ -119483,14 +119815,17 @@
               "$ref": "#/components/schemas/RequisitionDto"
             }
           },
-          "more": {
-            "type": "boolean"
+          "total": {
+            "type": "integer",
+            "format": "int32"
           },
-          "catalog": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SupplyItemDto"
-            }
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
           },
           "urgencies": {
             "type": "array",
@@ -121841,6 +122176,7 @@
           "notes",
           "suppliers",
           "lines",
+          "pricesWithheld",
           "quotations",
           "revision",
           "version",
@@ -121912,6 +122248,9 @@
             "items": {
               "$ref": "#/components/schemas/RfqLineDto"
             }
+          },
+          "pricesWithheld": {
+            "type": "boolean"
           },
           "quotations": {
             "type": "array",
@@ -122090,9 +122429,9 @@
         "required": [
           "schemaVersion",
           "items",
-          "more",
-          "suppliers",
-          "rates",
+          "total",
+          "page",
+          "pageSize",
           "currencies",
           "vessels",
           "coverage"
@@ -122108,20 +122447,17 @@
               "$ref": "#/components/schemas/RfqDto"
             }
           },
-          "more": {
-            "type": "boolean"
+          "total": {
+            "type": "integer",
+            "format": "int32"
           },
-          "suppliers": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SupplierRefDto"
-            }
+          "page": {
+            "type": "integer",
+            "format": "int32"
           },
-          "rates": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ExchangeRateDto"
-            }
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
           },
           "currencies": {
             "type": "array",
@@ -132063,7 +132399,9 @@
         "required": [
           "schemaVersion",
           "items",
-          "more"
+          "total",
+          "page",
+          "pageSize"
         ],
         "type": "object",
         "properties": {
@@ -132076,8 +132414,17 @@
               "$ref": "#/components/schemas/SpareStockLinkDto"
             }
           },
-          "more": {
-            "type": "boolean"
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -132482,7 +132829,14 @@
       "StockBalanceDto": {
         "required": [
           "locationId",
+          "locationCode",
+          "locationName",
+          "locationActive",
+          "vesselId",
+          "vesselCode",
+          "vesselName",
           "itemId",
+          "item",
           "balance",
           "sequence",
           "minimum",
@@ -132497,9 +132851,40 @@
             "type": "string",
             "format": "uuid"
           },
+          "locationCode": {
+            "type": "string"
+          },
+          "locationName": {
+            "type": "string"
+          },
+          "locationActive": {
+            "type": "boolean"
+          },
+          "vesselId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "vesselName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
           "itemId": {
             "type": "string",
             "format": "uuid"
+          },
+          "item": {
+            "$ref": "#/components/schemas/SupplyItemDto"
           },
           "balance": {
             "type": [
@@ -132539,11 +132924,12 @@
         "required": [
           "schemaVersion",
           "items",
-          "more",
-          "locations",
-          "catalog",
+          "total",
+          "page",
+          "pageSize",
           "vessels",
           "canWriteShore",
+          "showsShore",
           "coverage"
         ],
         "type": "object",
@@ -132557,20 +132943,17 @@
               "$ref": "#/components/schemas/StockBalanceDto"
             }
           },
-          "more": {
-            "type": "boolean"
+          "total": {
+            "type": "integer",
+            "format": "int32"
           },
-          "locations": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/StockLocationDto"
-            }
+          "page": {
+            "type": "integer",
+            "format": "int32"
           },
-          "catalog": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/SupplyItemDto"
-            }
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
           },
           "vessels": {
             "type": "array",
@@ -132579,6 +132962,9 @@
             }
           },
           "canWriteShore": {
+            "type": "boolean"
+          },
+          "showsShore": {
             "type": "boolean"
           },
           "coverage": {
@@ -132628,6 +133014,7 @@
           "vesselCode",
           "vesselName",
           "parentId",
+          "parent",
           "code",
           "name",
           "status",
@@ -132667,6 +133054,12 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "parent": {
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "code": {
             "type": "string"
@@ -132729,6 +133122,9 @@
         "required": [
           "schemaVersion",
           "items",
+          "total",
+          "page",
+          "pageSize",
           "vessels",
           "canWriteShore",
           "showsShore",
@@ -132744,6 +133140,18 @@
             "items": {
               "$ref": "#/components/schemas/StockLocationDto"
             }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
           },
           "vessels": {
             "type": "array",
@@ -132927,7 +133335,9 @@
         "required": [
           "schemaVersion",
           "items",
-          "more"
+          "total",
+          "page",
+          "pageSize"
         ],
         "type": "object",
         "properties": {
@@ -132940,8 +133350,17 @@
               "$ref": "#/components/schemas/StockMovementDto"
             }
           },
-          "more": {
-            "type": "boolean"
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -133170,7 +133589,9 @@
         "required": [
           "schemaVersion",
           "items",
-          "more",
+          "total",
+          "page",
+          "pageSize",
           "list",
           "currencies",
           "canWrite"
@@ -133186,8 +133607,17 @@
               "$ref": "#/components/schemas/SupplierDto"
             }
           },
-          "more": {
-            "type": "boolean"
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
           },
           "list": {
             "oneOf": [
@@ -133207,6 +133637,94 @@
           },
           "canWrite": {
             "type": "boolean"
+          }
+        }
+      },
+      "SupplyChoiceDto": {
+        "required": [
+          "id",
+          "code",
+          "name",
+          "vesselId",
+          "vesselCode",
+          "unit",
+          "quantity",
+          "itemId",
+          "supplierId"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "code": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "vesselId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "unit": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "quantity": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "itemId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "supplierId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
+      },
+      "SupplyChoicesDto": {
+        "required": [
+          "schemaVersion",
+          "items",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "schemaVersion": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SupplyChoiceDto"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -151622,6 +152140,9 @@
     },
     {
       "name": "StockEndpoints"
+    },
+    {
+      "name": "SupplyChoiceEndpoints"
     },
     {
       "name": "PurchaseRequisitionEndpoints"

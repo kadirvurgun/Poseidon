@@ -21,17 +21,17 @@ public sealed record StockMovementCommand([property: JsonRequired] Guid Id, [pro
 public sealed record SpareStockLinkCommand([property: JsonRequired] Guid ItemId);
 
 public sealed record SupplyItemDto(Guid Id, string Code, string Name, string Unit, bool Active);
-public sealed record StockLocationDto(Guid Id, Guid? VesselId, string? VesselCode, string? VesselName, Guid? ParentId, string Code, string Name, string Status, long Revision, uint Version, bool CanWrite, string? DeactivateRefusal);
-public sealed record StockLocationsDto(string SchemaVersion, StockLocationDto[] Items, OperationVesselDto[] Vessels, bool CanWriteShore, bool ShowsShore, string[] Coverage);
+public sealed record StockLocationDto(Guid Id, Guid? VesselId, string? VesselCode, string? VesselName, Guid? ParentId, string? Parent, string Code, string Name, string Status, long Revision, uint Version, bool CanWrite, string? DeactivateRefusal);
+public sealed record StockLocationsDto(string SchemaVersion, StockLocationDto[] Items, int Total, int Page, int PageSize, OperationVesselDto[] Vessels, bool CanWriteShore, bool ShowsShore, string[] Coverage);
 // Balance null: nothing was ever recorded, which is not the same as none in stock.
-public sealed record StockBalanceDto(Guid LocationId, Guid ItemId, string? Balance, long Sequence, string? Minimum, string? Maximum, uint LevelVersion, string State, bool CanWrite);
-public sealed record StockBalancesDto(string SchemaVersion, StockBalanceDto[] Items, bool More, StockLocationDto[] Locations, SupplyItemDto[] Catalog, OperationVesselDto[] Vessels, bool CanWriteShore, string[] Coverage);
+public sealed record StockBalanceDto(Guid LocationId, string LocationCode, string LocationName, bool LocationActive, Guid? VesselId, string? VesselCode, string? VesselName, Guid ItemId, SupplyItemDto Item, string? Balance, long Sequence, string? Minimum, string? Maximum, uint LevelVersion, string State, bool CanWrite);
+public sealed record StockBalancesDto(string SchemaVersion, StockBalanceDto[] Items, int Total, int Page, int PageSize, OperationVesselDto[] Vessels, bool CanWriteShore, bool ShowsShore, string[] Coverage);
 public sealed record StockMovementDto(Guid Id, Guid? VesselId, Guid LocationId, Guid ItemId, long Sequence, string Kind, string Quantity, string BalanceAfter, string Unit, string? Reason, Guid GroupId,
     Guid? WorkOrderId, Guid? ReceiptId, DateTimeOffset OccurredAt, DateTimeOffset RecordedAt, Guid ActorId);
-public sealed record StockMovementsDto(string SchemaVersion, StockMovementDto[] Items, bool More);
+public sealed record StockMovementsDto(string SchemaVersion, StockMovementDto[] Items, int Total, int Page, int PageSize);
 // LinkedItemId null: the spare still shows the stock a person declared on it.
 public sealed record SpareStockLinkDto(Guid SpareId, Guid VesselId, string PartNumber, string Name, string Unit, Guid? LinkedItemId, DateTimeOffset? LinkedAt, string? Balance, bool CanLink);
-public sealed record SpareStockLinksDto(string SchemaVersion, SpareStockLinkDto[] Items, bool More);
+public sealed record SpareStockLinksDto(string SchemaVersion, SpareStockLinkDto[] Items, int Total, int Page, int PageSize);
 
 public static class StockEndpoints
 {
@@ -40,7 +40,10 @@ public static class StockEndpoints
     {
         var g = app.MapGroup("/api/v1/stock").RequireAuthorization("DirectoryRead");
         g.MapGet("/locations", Locations).WithName("StockLocationList").Produces<StockLocationsDto>();
+        g.MapGet("/locations/{id:guid}", Location).WithName("StockLocationRead").Produces<StockLocationDto>();
         g.MapGet("/balances", Balances).WithName("StockBalanceList").Produces<StockBalancesDto>();
+        // One item at one location, also when nothing was ever recorded there: the answer says so instead of a missing row.
+        g.MapGet("/balances/{id:guid}/{itemId:guid}", Balance).WithName("StockBalanceRead").Produces<StockBalanceDto>();
         g.MapGet("/movements", Movements).WithName("StockMovementList").Produces<StockMovementsDto>();
         g.MapGet("/spare-links", SpareLinks).WithName("SpareStockLinkList").Produces<SpareStockLinksDto>();
         g.MapPut("/locations/{id:guid}", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<StockLocationSaveCommand>(h, db, "StockLocationSave", Command, Aboard(h), id, null, (a, v) => Writes(h, a, v), _ => id, SaveLocation,
@@ -51,20 +54,22 @@ public static class StockEndpoints
         {
             var item = Guid.Empty;
             return RiskCommands.Run<StockLevelSaveCommand>(h, db, "StockLevelSave", Command, Aboard(h), id, null, (a, v) => Writes(h, a, v), c => { item = c.ItemId; return id; }, SaveLevel,
-                async (d, a, v, key, ct) => await d.StockLocations.AsNoTracking().SingleOrDefaultAsync(l => l.Id == key, ct) is { } l ? (await Rows(h, d, a, [l], item, ct)).SingleOrDefault() : null);
+                async (d, a, v, key, ct) => await d.StockLocations.AsNoTracking().SingleOrDefaultAsync(l => l.Id == key, ct) is { } l && await d.PartCatalogItems.AsNoTracking().SingleOrDefaultAsync(p => p.Id == item, ct) is { } part ? (await Rows(h, d, a, [(l, part)], ct))[0] : null);
         }).WithName("StockLevelSave").Accepts<StockLevelSaveCommand>("application/json").Produces<StockBalanceDto>();
         g.MapPost("/movements", (HttpContext h, PoseidonDbContext db) => RiskCommands.Run<StockMovementCommand>(h, db, "StockMovementPost", Command, Aboard(h), null, null, (a, v) => Writes(h, a, v), c => c.Id, c => Post(h, c),
             async (d, _, _, key, ct) => await d.StockMovements.AsNoTracking().SingleOrDefaultAsync(m => m.Id == key, ct) is { } m ? Dto(m) : null)).WithName("StockMovementPost").Accepts<StockMovementCommand>("application/json").Produces<StockMovementDto>();
         g.MapPost("/spare-links/{id:guid}", (Guid id, HttpContext h, PoseidonDbContext db) => RiskCommands.Run<SpareStockLinkCommand>(h, db, "SpareStockLink", Command, true, id, null, (a, v) => Writes(h, a, v), _ => id, Link,
-            async (d, a, v, key, ct) => (await Links(h, d, a, [v!.Value], key, ct)).SingleOrDefault())).WithName("SpareStockLink").Accepts<SpareStockLinkCommand>("application/json").Produces<SpareStockLinkDto>();
+            async (d, a, v, key, ct) => (await Links(h, d, a, await CriticalSpareEndpoints.CurrentRevisions(d, v!.Value).Where(r => r.SpareId == key).ToArrayAsync(ct), ct)).SingleOrDefault())).WithName("SpareStockLink").Accepts<SpareStockLinkCommand>("application/json").Produces<SpareStockLinkDto>();
     }
     private static bool Aboard(HttpContext h) => h.Request.Query.ContainsKey("vesselId");
     private static bool Writes(HttpContext h, TrustedActor a, Guid? vessel) => SupplyAccess.On(h, a, vessel, StockPolicy.WritePermission);
 
     // ---- Reads ---------------------------------------------------------------------------
-    private static IQueryable<StockLocation> Seen(PoseidonDbContext db, TrustedActor a, OperationVesselReach reach)
+    // shore=true: only the records ashore.
+    private static bool OnlyShore(HttpContext h) => h.Request.Query["shore"] == "true";
+    private static IQueryable<StockLocation> Seen(HttpContext h, PoseidonDbContext db, TrustedActor a, OperationVesselReach reach)
     {
-        var ids = reach.Ids; var shore = reach.Filter == null && SupplyAccess.Shore(a);
+        var ids = OnlyShore(h) ? [] : reach.Ids; var shore = reach.Filter == null && SupplyAccess.Shore(a);
         return db.StockLocations.AsNoTracking().Where(l => l.VesselId != null && ids.Contains(l.VesselId.Value) || shore && l.VesselId == null);
     }
     private static async Task<StockLocationDto[]> Describe(HttpContext h, PoseidonDbContext db, TrustedActor a, StockLocation[] rows, CancellationToken ct)
@@ -73,59 +78,88 @@ public static class StockEndpoints
         var named = await db.Vessels.AsNoTracking().Where(v => vessels.Contains(v.Id)).ToDictionaryAsync(v => v.Id, ct);
         var parents = (await db.StockLocations.AsNoTracking().Where(l => l.ParentId != null && ids.Contains(l.ParentId.Value) && l.Status == SupplierPolicy.Active).Select(l => l.ParentId!.Value).Distinct().ToArrayAsync(ct)).ToHashSet();
         var filled = (await db.StockMovements.AsNoTracking().Where(m => ids.Contains(m.LocationId)).GroupBy(m => new { m.LocationId, m.ItemId }).Where(x => x.Sum(m => m.Quantity) != 0).Select(x => x.Key.LocationId).Distinct().ToArrayAsync(ct)).ToHashSet();
-        return [.. rows.Select(l => new StockLocationDto(l.Id, l.VesselId, l.VesselId is { } v ? named[v].Code : null, l.VesselId is { } n ? named[n].Name : null, l.ParentId, l.Code, l.Name, l.Status, l.Revision, l.Version,
+        var above = rows.Select(l => l.ParentId).OfType<Guid>().Distinct().ToArray(); var up = await db.StockLocations.AsNoTracking().Where(l => above.Contains(l.Id)).ToDictionaryAsync(l => l.Id, l => l.Code + " · " + l.Name, ct);
+        return [.. rows.Select(l => new StockLocationDto(l.Id, l.VesselId, l.VesselId is { } v ? named[v].Code : null, l.VesselId is { } n ? named[n].Name : null, l.ParentId, l.ParentId is { } p ? up[p] : null, l.Code, l.Name, l.Status, l.Revision, l.Version,
             Writes(h, a, l.VesselId), parents.Contains(l.Id) ? "location_has_children" : filled.Contains(l.Id) ? "location_not_empty" : null))];
     }
     private static async Task<object?> One(HttpContext h, PoseidonDbContext db, TrustedActor a, Guid id, CancellationToken ct) =>
         await db.StockLocations.AsNoTracking().SingleOrDefaultAsync(l => l.Id == id, ct) is { } row ? (await Describe(h, db, a, [row], ct))[0] : null;
     private static async Task<IResult> Locations(HttpContext h, PoseidonDbContext db)
     {
-        var (a, reach, error) = await SupplyAccess.Begin(h, db, Read, SupplyAccess.ReadsStock); if (error != null) return error; var ct = h.RequestAborted;
-        var rows = SupplyAccess.Tidy(await Seen(db, a!, reach!).OrderBy(l => l.Code).ThenBy(l => l.Id).Take(SupplyAccess.Max + 1).ToArrayAsync(ct), out var more);
-        return await SupplyAccess.Ok(h, Read, new StockLocationsDto("stock-locations.v1", await Describe(h, db, a!, rows, ct), OperationVesselList.Describe(reach!.Scoped, v => Writes(h, a!, v)), Writes(h, a!, null), SupplyAccess.Shore(a!),
-            more ? [.. reach.Coverage, "LocationLimitExceeded"] : reach.Coverage));
+        var (a, reach, page, error) = await SupplyAccess.BeginPage(h, db, Read, SupplyAccess.ReadsStock, "shore"); if (error != null) return error; var ct = h.RequestAborted;
+        var found = Seen(h, db, a!, reach!).Where(l => (page!.State == null || l.Status == page.State) && (page.Q == "" || l.Code.ToLower().Contains(page.Q) || l.Name.ToLower().Contains(page.Q)));
+        var rows = await page!.Slice(page.Order(found, new() { ["code"] = l => l.Code, ["name"] = l => l.Name, ["vessel"] = l => db.Vessels.Where(v => v.Id == l.VesselId).Select(v => v.Code).FirstOrDefault() }, "code").ThenBy(l => l.Id)).ToArrayAsync(ct);
+        return await SupplyAccess.Ok(h, Read, new StockLocationsDto("stock-locations.v1", await Describe(h, db, a!, rows, ct), await found.CountAsync(ct), page.Page, page.Size, OperationVesselList.Describe(reach!.Scoped, v => Writes(h, a!, v)), Writes(h, a!, null), SupplyAccess.Shore(a!), reach.Coverage));
     }
-    // Where goods of these vessels can be put down: aboard, or ashore for a person who may write there.
-    internal static async Task<StockLocationDto[]> Receiving(HttpContext h, PoseidonDbContext db, TrustedActor a, OperationVesselReach reach, CancellationToken ct)
+    private static async Task<IResult> Location(Guid id, HttpContext h, PoseidonDbContext db)
     {
-        var ids = reach.Ids; var shore = Writes(h, a, null); if (!SupplyAccess.Has(a, StockPolicy.WritePermission)) return [];
-        return await Describe(h, db, a, await db.StockLocations.AsNoTracking().Where(l => l.Status == SupplierPolicy.Active && (l.VesselId != null && ids.Contains(l.VesselId.Value) || shore && l.VesselId == null)).OrderBy(l => l.Code).ThenBy(l => l.Id).Take(SupplyAccess.Max).ToArrayAsync(ct), ct);
+        var (a, reach, error) = await SupplyAccess.Begin(h, db, Read, SupplyAccess.ReadsStock); if (error != null) return error;
+        var row = await Seen(h, db, a!, reach!).SingleOrDefaultAsync(l => l.Id == id, h.RequestAborted); if (row == null) return await RiskCommands.Fail(h, Read, 404, "resource_not_found");
+        return await SupplyAccess.Ok(h, Read, (await Describe(h, db, a!, [row], h.RequestAborted))[0], id);
     }
-    private sealed record Key(Guid Location, Guid Item);
-    private static async Task<StockBalanceDto[]> Rows(HttpContext h, PoseidonDbContext db, TrustedActor a, StockLocation[] locations, Guid? item, CancellationToken ct)
+    private static async Task<StockBalanceDto[]> Rows(HttpContext h, PoseidonDbContext db, TrustedActor a, (StockLocation Location, PartCatalogItem Item)[] pairs, CancellationToken ct)
     {
-        var ids = locations.Select(l => l.Id).ToArray(); var vessel = locations.ToDictionary(l => l.Id, l => l.VesselId);
-        var held = (await db.StockMovements.AsNoTracking().Where(m => ids.Contains(m.LocationId) && (item == null || m.ItemId == item)).GroupBy(m => new { m.LocationId, m.ItemId })
-            .Select(g => new { g.Key.LocationId, g.Key.ItemId, Sum = g.Sum(m => m.Quantity), Last = g.Max(m => m.Sequence) }).ToArrayAsync(ct)).ToDictionary(x => new Key(x.LocationId, x.ItemId));
-        var levels = (await db.StockLevels.AsNoTracking().Where(l => ids.Contains(l.LocationId) && (item == null || l.ItemId == item)).ToArrayAsync(ct)).ToDictionary(x => new Key(x.LocationId, x.ItemId));
-        return [.. held.Keys.Union(levels.Keys).OrderBy(k => k.Location).ThenBy(k => k.Item).Select(k =>
+        var ids = pairs.Select(p => p.Location.Id).Distinct().ToArray(); var items = pairs.Select(p => p.Item.Id).Distinct().ToArray(); var ships = pairs.Select(p => p.Location.VesselId).OfType<Guid>().Distinct().ToArray();
+        var named = await db.Vessels.AsNoTracking().Where(v => ships.Contains(v.Id)).ToDictionaryAsync(v => v.Id, ct);
+        var held = (await db.StockMovements.AsNoTracking().Where(m => ids.Contains(m.LocationId) && items.Contains(m.ItemId)).GroupBy(m => new { m.LocationId, m.ItemId })
+            .Select(g => new { g.Key.LocationId, g.Key.ItemId, Sum = g.Sum(m => m.Quantity), Last = g.Max(m => m.Sequence) }).ToArrayAsync(ct)).ToDictionary(x => (x.LocationId, x.ItemId));
+        var levels = (await db.StockLevels.AsNoTracking().Where(l => ids.Contains(l.LocationId) && items.Contains(l.ItemId)).ToArrayAsync(ct)).ToDictionary(x => (x.LocationId, x.ItemId));
+        return [.. pairs.Select(x =>
         {
-            var b = held.GetValueOrDefault(k); var l = levels.GetValueOrDefault(k);
-            return new StockBalanceDto(k.Location, k.Item, SupplyAmounts.Text(b?.Sum), b?.Last ?? 0, SupplyAmounts.Text(l?.Minimum), SupplyAmounts.Text(l?.Maximum), l?.Version ?? 0, StockPolicy.State(b?.Sum, l?.Minimum, l?.Maximum), Writes(h, a, vessel[k.Location]));
+            var (at, p) = x; var b = held.GetValueOrDefault((at.Id, p.Id)); var l = levels.GetValueOrDefault((at.Id, p.Id)); var ship = at.VesselId is { } v ? named[v] : null;
+            return new StockBalanceDto(at.Id, at.Code, at.Name, at.Status == SupplierPolicy.Active, at.VesselId, ship?.Code, ship?.Name, p.Id, Item(p), SupplyAmounts.Text(b?.Sum), b?.Last ?? 0, SupplyAmounts.Text(l?.Minimum), SupplyAmounts.Text(l?.Maximum), l?.Version ?? 0,
+                StockPolicy.State(b?.Sum, l?.Minimum, l?.Maximum), Writes(h, a, at.VesselId));
         })];
     }
-    internal static async Task<SupplyItemDto[]> Catalog(PoseidonDbContext db, CancellationToken ct) =>
-        await db.PartCatalogItems.AsNoTracking().OrderBy(p => p.Code).Take(2000).Select(p => new SupplyItemDto(p.Id, p.Code, p.Name, p.Unit, p.Status == SupplierPolicy.Active)).ToArrayAsync(ct);
+    private static SupplyItemDto Item(PartCatalogItem p) => new(p.Id, p.Code, p.Name, p.Unit, p.Status == SupplierPolicy.Active);
+    // Every item that was ever recorded or given a minimum or maximum at a location. Search, state, order and page are decided in the database.
     private static async Task<IResult> Balances(HttpContext h, PoseidonDbContext db)
     {
+        var (a, reach, page, error) = await SupplyAccess.BeginPage(h, db, Read, SupplyAccess.ReadsStock, "shore", "locationId", "itemId"); if (error != null) return error; var ct = h.RequestAborted;
+        if (!OperationVesselList.OptionalVessel(h.Request.Query, out var location, "locationId") || !OperationVesselList.OptionalVessel(h.Request.Query, out var item, "itemId")) return await RiskCommands.Fail(h, Read, 400, "invalid_query");
+        var keys = db.StockMovements.AsNoTracking().Select(m => new { m.LocationId, m.ItemId }).Union(db.StockLevels.AsNoTracking().Select(l => new { l.LocationId, l.ItemId }));
+        var found = from k in keys join l in Seen(h, db, a!, reach!) on k.LocationId equals l.Id join p in db.PartCatalogItems.AsNoTracking() on k.ItemId equals p.Id
+            where (location == null || l.Id == location) && (item == null || p.Id == item) && (page!.Q == "" || l.Code.ToLower().Contains(page.Q) || l.Name.ToLower().Contains(page.Q) || p.Code.ToLower().Contains(page.Q) || p.Name.ToLower().Contains(page.Q))
+            select new { Location = l, Item = p };
+        if (page!.State is { } state)
+        {
+            var stated = from x in found
+                let any = db.StockMovements.Any(m => m.LocationId == x.Location.Id && m.ItemId == x.Item.Id)
+                let sum = db.StockMovements.Where(m => m.LocationId == x.Location.Id && m.ItemId == x.Item.Id).Sum(m => m.Quantity)
+                let low = db.StockLevels.Where(l => l.LocationId == x.Location.Id && l.ItemId == x.Item.Id).Select(l => l.Minimum).FirstOrDefault()
+                let high = db.StockLevels.Where(l => l.LocationId == x.Location.Id && l.ItemId == x.Item.Id).Select(l => l.Maximum).FirstOrDefault()
+                where state == StockPolicy.NoMovement && !any || any && (state == StockPolicy.NotConfigured && low == null && high == null || state == StockPolicy.BelowMinimum && low != null && sum < low ||
+                    state == StockPolicy.AboveMaximum && high != null && sum > high && !(low != null && sum < low) || state == StockPolicy.Within && (low != null || high != null) && (low == null || sum >= low) && (high == null || sum <= high))
+                select x;
+            found = stated;
+        }
+        var ordered = (page.Sort, page.Desc) switch
+        {
+            ("item", false) => found.OrderBy(x => x.Item.Code), ("item", true) => found.OrderByDescending(x => x.Item.Code), ("location", true) => found.OrderByDescending(x => x.Location.Code),
+            ("vessel", false) => found.OrderBy(x => db.Vessels.Where(v => v.Id == x.Location.VesselId).Select(v => v.Code).FirstOrDefault()), ("vessel", true) => found.OrderByDescending(x => db.Vessels.Where(v => v.Id == x.Location.VesselId).Select(v => v.Code).FirstOrDefault()),
+            _ => found.OrderBy(x => x.Location.Code)
+        };
+        var rows = await page.Slice(ordered.ThenBy(x => x.Location.Code).ThenBy(x => x.Item.Code).ThenBy(x => x.Location.Id).ThenBy(x => x.Item.Id)).ToArrayAsync(ct);
+        return await SupplyAccess.Ok(h, Read, new StockBalancesDto("stock-balances.v1", await Rows(h, db, a!, [.. rows.Select(x => (x.Location, x.Item))], ct), await found.CountAsync(ct), page.Page, page.Size,
+            OperationVesselList.Describe(reach!.Scoped, v => Writes(h, a!, v)), Writes(h, a!, null), SupplyAccess.Shore(a!), reach.Coverage));
+    }
+    private static async Task<IResult> Balance(Guid id, Guid itemId, HttpContext h, PoseidonDbContext db)
+    {
         var (a, reach, error) = await SupplyAccess.Begin(h, db, Read, SupplyAccess.ReadsStock); if (error != null) return error; var ct = h.RequestAborted;
-        var locations = await Seen(db, a!, reach!).OrderBy(l => l.Code).ThenBy(l => l.Id).Take(SupplyAccess.Max).ToArrayAsync(ct);
-        var all = await Rows(h, db, a!, locations, null, ct); var rows = SupplyAccess.Tidy(all, out var more);
-        // An item that is in stock is always named, also when the catalog is longer than the list offered for a choice.
-        var items = await Catalog(db, ct); var known = items.Select(i => i.Id).ToHashSet(); var rest = rows.Select(r => r.ItemId).Where(i => !known.Contains(i)).Distinct().ToArray();
-        if (rest.Length > 0) items = [.. items, .. await db.PartCatalogItems.AsNoTracking().Where(p => rest.Contains(p.Id)).Select(p => new SupplyItemDto(p.Id, p.Code, p.Name, p.Unit, p.Status == SupplierPolicy.Active)).ToArrayAsync(ct)];
-        return await SupplyAccess.Ok(h, Read, new StockBalancesDto("stock-balances.v1", rows, more, await Describe(h, db, a!, locations, ct), items, OperationVesselList.Describe(reach!.Scoped, v => Writes(h, a!, v)), Writes(h, a!, null), reach.Coverage));
+        var location = await Seen(h, db, a!, reach!).SingleOrDefaultAsync(l => l.Id == id, ct); var item = await db.PartCatalogItems.AsNoTracking().SingleOrDefaultAsync(p => p.Id == itemId, ct);
+        if (location == null || item == null) return await RiskCommands.Fail(h, Read, 404, "resource_not_found");
+        return await SupplyAccess.Ok(h, Read, (await Rows(h, db, a!, [(location, item)], ct))[0], id);
     }
     private static StockMovementDto Dto(StockMovement m) => new(m.Id, m.VesselId, m.LocationId, m.ItemId, m.Sequence, m.Kind, SupplyAmounts.Text(m.Quantity), SupplyAmounts.Text(m.BalanceAfter), m.Unit, m.Reason, m.GroupId,
         m.WorkOrderId, m.ReceiptId, m.OccurredAt, m.RecordedAt, m.ActorId);
     private static async Task<IResult> Movements(HttpContext h, PoseidonDbContext db)
     {
-        var (a, reach, error) = await SupplyAccess.Begin(h, db, Read, SupplyAccess.ReadsStock, "locationId", "itemId"); if (error != null) return error; var ct = h.RequestAborted;
+        var (a, reach, page, error) = await SupplyAccess.BeginPage(h, db, Read, SupplyAccess.ReadsStock, "shore", "locationId", "itemId"); if (error != null) return error; var ct = h.RequestAborted;
         if (!OperationVesselList.OptionalVessel(h.Request.Query, out var location, "locationId") || !OperationVesselList.OptionalVessel(h.Request.Query, out var item, "itemId")) return await RiskCommands.Fail(h, Read, 400, "invalid_query");
-        var seen = Seen(db, a!, reach!).Select(l => l.Id);
-        var rows = SupplyAccess.Tidy(await db.StockMovements.AsNoTracking().Where(m => seen.Contains(m.LocationId) && (location == null || m.LocationId == location) && (item == null || m.ItemId == item))
-            .OrderByDescending(m => m.RecordedAt).ThenByDescending(m => m.Sequence).ThenBy(m => m.Id).Take(SupplyAccess.Max + 1).ToArrayAsync(ct), out var more);
-        return await SupplyAccess.Ok(h, Read, new StockMovementsDto("stock-movements.v1", [.. rows.Select(Dto)], more));
+        var seen = Seen(h, db, a!, reach!).Select(l => l.Id);
+        var found = db.StockMovements.AsNoTracking().Where(m => seen.Contains(m.LocationId) && (location == null || m.LocationId == location) && (item == null || m.ItemId == item) && (page!.State == null || m.Kind == page.State));
+        var rows = await page!.Slice(found.OrderByDescending(m => m.RecordedAt).ThenByDescending(m => m.Sequence).ThenBy(m => m.Id)).ToArrayAsync(ct);
+        return await SupplyAccess.Ok(h, Read, new StockMovementsDto("stock-movements.v1", [.. rows.Select(Dto)], await found.CountAsync(ct), page.Page, page.Size));
     }
 
     // ---- Commands ------------------------------------------------------------------------
@@ -218,24 +252,27 @@ public static class StockEndpoints
     }
 
     // ---- Critical spares ---------------------------------------------------------------------
-    private static async Task<SpareStockLinkDto[]> Links(HttpContext h, PoseidonDbContext db, TrustedActor a, Guid[] vessels, Guid? only, CancellationToken ct)
+    private static async Task<SpareStockLinkDto[]> Links(HttpContext h, PoseidonDbContext db, TrustedActor a, CriticalSpareRevision[] rows, CancellationToken ct)
     {
-        var rows = await db.CriticalSpareRevisions.AsNoTracking().Where(r => vessels.Contains(r.VesselId) && (only == null || r.SpareId == only) && db.CriticalSpares.Any(s => s.VesselId == r.VesselId && s.Id == r.SpareId && s.Revision == r.Revision))
-            .OrderBy(r => r.SpareId).Take(SupplyAccess.Max + 1).ToArrayAsync(ct);
-        var links = await db.CriticalSpareStockLinks.AsNoTracking().Where(l => vessels.Contains(l.VesselId)).ToDictionaryAsync(l => l.SpareId, ct); var result = new List<SpareStockLinkDto>();
+        var ids = rows.Select(r => r.SpareId).ToArray(); var links = await db.CriticalSpareStockLinks.AsNoTracking().Where(l => ids.Contains(l.SpareId)).ToDictionaryAsync(l => l.SpareId, ct); var result = new Dictionary<Guid, SpareStockLinkDto>();
         foreach (var g in rows.GroupBy(r => r.VesselId))
         {
             var ledger = await SpareLedger.Read(db, g.Key, ct); var can = Writes(h, a, g.Key);
-            result.AddRange(g.Select(r => { var d = CriticalSpareEndpoints.Content(r).Definition; var l = links.GetValueOrDefault(r.SpareId);
-                return new SpareStockLinkDto(r.SpareId, r.VesselId, d.PartNumber, d.Name, d.Unit, l?.ItemId, l?.LinkedAt, SupplyAmounts.Text(ledger.GetValueOrDefault(r.SpareId)?.Balance), can && l == null); }));
+            foreach (var r in g)
+            {
+                var d = CriticalSpareEndpoints.Content(r).Definition; var l = links.GetValueOrDefault(r.SpareId);
+                result[r.SpareId] = new(r.SpareId, r.VesselId, d.PartNumber, d.Name, d.Unit, l?.ItemId, l?.LinkedAt, SupplyAmounts.Text(ledger.GetValueOrDefault(r.SpareId)?.Balance), can && l == null);
+            }
         }
-        return [.. result];
+        return [.. rows.Select(r => result[r.SpareId])];
     }
     private static async Task<IResult> SpareLinks(HttpContext h, PoseidonDbContext db)
     {
-        var (a, reach, error) = await SupplyAccess.Begin(h, db, Read, x => SupplyAccess.ReadsStock(x) && CriticalSpareEndpoints.CanRead(x)); if (error != null) return error;
-        var rows = SupplyAccess.Tidy(await Links(h, db, a!, reach!.Ids, null, h.RequestAborted), out var more);
-        return await SupplyAccess.Ok(h, Read, new SpareStockLinksDto("spare-stock-links.v1", rows, more));
+        var (a, reach, page, error) = await SupplyAccess.BeginPage(h, db, Read, x => SupplyAccess.ReadsStock(x) && CriticalSpareEndpoints.CanRead(x), "itemId"); if (error != null) return error; var ct = h.RequestAborted; var ids = reach!.Ids;
+        if (!OperationVesselList.OptionalVessel(h.Request.Query, out var item, "itemId")) return await RiskCommands.Fail(h, Read, 400, "invalid_query");
+        var found = db.CriticalSpareRevisions.AsNoTracking().Where(r => ids.Contains(r.VesselId) && db.CriticalSpares.Any(s => s.VesselId == r.VesselId && s.Id == r.SpareId && s.Revision == r.Revision) && (item == null || db.CriticalSpareStockLinks.Any(l => l.SpareId == r.SpareId && l.ItemId == item)));
+        var rows = await page!.Slice(found.OrderBy(r => r.SpareId)).ToArrayAsync(ct);
+        return await SupplyAccess.Ok(h, Read, new SpareStockLinksDto("spare-stock-links.v1", await Links(h, db, a!, rows, ct), await found.CountAsync(ct), page.Page, page.Size));
     }
     // A person decides once which catalog part a critical spare is. Its declared stock is not copied: somebody counts and posts the opening stocktake.
     private static async Task<RiskOutcome> Link(RiskContext<SpareStockLinkCommand> c)
@@ -252,18 +289,19 @@ public static class StockEndpoints
 }
 
 // The ledger stock of the linked critical spares of one vessel, over all its locations. Spares without a link are not in the result.
-internal sealed record SpareLedger(decimal? Balance, DateTimeOffset LinkedAt, IReadOnlySet<Guid> IssuedWorkOrders)
+internal sealed record SpareLedger(CriticalSparePolicy.LedgerStock Stock)
 {
+    internal decimal? Balance => Stock.Balance;
     internal static async Task<Dictionary<Guid, SpareLedger>> Read(PoseidonDbContext db, Guid vessel, CancellationToken ct)
     {
         var links = await db.CriticalSpareStockLinks.AsNoTracking().Where(l => l.VesselId == vessel).ToArrayAsync(ct); if (links.Length == 0) return [];
-        var items = links.Select(l => l.ItemId).ToArray(); var rows = db.StockMovements.AsNoTracking().Where(m => m.VesselId == vessel && items.Contains(m.ItemId));
-        var sums = await rows.GroupBy(m => m.ItemId).Select(g => new { g.Key, Sum = g.Sum(m => m.Quantity) }).ToDictionaryAsync(x => x.Key, x => x.Sum, ct);
-        var issued = (await rows.Where(m => m.WorkOrderId != null).Select(m => new { m.ItemId, Order = m.WorkOrderId!.Value }).Distinct().ToArrayAsync(ct)).ToLookup(x => x.ItemId, x => x.Order);
-        return links.ToDictionary(l => l.SpareId, l => new SpareLedger(sums.TryGetValue(l.ItemId, out var sum) ? sum : null, l.LinkedAt, issued[l.ItemId].ToHashSet()));
+        var items = links.Select(l => l.ItemId).ToArray();
+        var moves = (await db.StockMovements.AsNoTracking().Where(m => m.VesselId == vessel && items.Contains(m.ItemId)).OrderBy(m => m.RecordedAt).ThenBy(m => m.Sequence)
+            .Select(m => new { m.ItemId, Entry = new CriticalSparePolicy.LedgerEntry(m.LocationId, m.Kind, m.Quantity, m.BalanceAfter, m.OccurredAt, m.GroupId, m.WorkOrderId) }).ToArrayAsync(ct)).ToLookup(m => m.ItemId, m => m.Entry);
+        return links.ToDictionary(l => l.SpareId, l => new SpareLedger(CriticalSparePolicy.Ledger([.. moves[l.ItemId]])));
     }
     internal static SpareStockProjection Project(CriticalSpareContent c, IReadOnlyCollection<SpareConsumption>? use, SpareLedger? ledger)
     { var (content, consumption) = Apply(c, use, ledger); return CriticalSparePolicy.Project(content, consumption); }
     internal static (CriticalSpareContent Content, IReadOnlyCollection<SpareConsumption>? Consumption) Apply(CriticalSpareContent c, IReadOnlyCollection<SpareConsumption>? use, SpareLedger? ledger) =>
-        ledger == null ? (c, use) : CriticalSparePolicy.WithLedger(c, use, ledger.Balance, ledger.LinkedAt, ledger.IssuedWorkOrders);
+        ledger == null ? (c, use) : CriticalSparePolicy.WithLedger(c, use, ledger.Stock);
 }

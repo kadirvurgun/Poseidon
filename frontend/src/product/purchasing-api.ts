@@ -10,6 +10,7 @@ export type StockBalance = S['StockBalanceDto']; export type StockBalances = S['
 export type SupplyItem = S['SupplyItemDto']; export type SupplyVessel = S['OperationVesselDto']; export type SupplyStep = S['SupplyStepDto']; export type PurchaseEvent = S['PurchaseEventDto']
 export type Requisition = S['RequisitionDto']; export type Requisitions = S['RequisitionsDto']; export type RequisitionLine = S['RequisitionLineInput']
 export type Rfq = S['RfqDto']; export type Rfqs = S['RfqsDto']; export type Offer = S['OfferDto']; export type ExchangeRate = S['ExchangeRateDto']
+export type Choice = S['SupplyChoiceDto']; export type ChoiceKind = 'parts' | 'suppliers' | 'locations' | 'requisitions' | 'awards' | 'work-orders' | 'spare-proposals' | 'spares'
 export type Order = S['OrderDto']; export type Orders = S['OrdersDto']
 export type LimitSet = S['PurchaseLimitSetDto']; export type Limits = S['PurchaseLimitsDto']; export type Limit = S['PurchaseLimit']
 
@@ -19,19 +20,26 @@ async function read<T extends { schemaVersion: string }>(path: string, schema: s
   return value
 }
 const at = (vessel: string | null, extra = '') => vessel === null ? extra && '?' + extra : `?vesselId=${vessel}${extra && '&' + extra}`
+// Lists are searched, filtered, sorted and paged by the server; `params` is that query. `frame` asks for one row only: what a form needs around it.
+export const frame = 'pageSize=1'
 export const supplyApi = {
-  suppliers: (signal: AbortSignal) => read<Suppliers>('purchasing/suppliers', 'suppliers.v1', signal),
-  locations: (signal: AbortSignal) => read<StockLocations>('stock/locations', 'stock-locations.v1', signal),
-  balances: (signal: AbortSignal) => read<StockBalances>('stock/balances', 'stock-balances.v1', signal),
-  movements: (location: string, item: string, signal: AbortSignal) => read<S['StockMovementsDto']>(`stock/movements?locationId=${location}&itemId=${item}`, 'stock-movements.v1', signal),
-  spareLinks: (vessel: string, signal: AbortSignal) => read<S['SpareStockLinksDto']>('stock/spare-links' + at(vessel), 'spare-stock-links.v1', signal),
-  requisitions: (signal: AbortSignal) => read<Requisitions>('purchasing/requisitions', 'purchase-requisitions.v1', signal),
+  suppliers: (params: string, signal: AbortSignal) => read<Suppliers>('purchasing/suppliers?' + params, 'suppliers.v1', signal),
+  supplier: (id: string, signal: AbortSignal) => request<Supplier>('purchasing/suppliers/' + id, signal),
+  locations: (params: string, signal: AbortSignal) => read<StockLocations>('stock/locations?' + params, 'stock-locations.v1', signal),
+  location: (id: string, signal: AbortSignal) => request<StockLocation>('stock/locations/' + id, signal),
+  balances: (params: string, signal: AbortSignal) => read<StockBalances>('stock/balances?' + params, 'stock-balances.v1', signal),
+  balance: (location: string, item: string, signal: AbortSignal) => request<StockBalance>(`stock/balances/${location}/${item}`, signal),
+  movements: (location: string, item: string, page: number, signal: AbortSignal) => read<S['StockMovementsDto']>(`stock/movements?locationId=${location}&itemId=${item}&page=${page}&pageSize=50`, 'stock-movements.v1', signal),
+  spareLinks: (vessel: string, item: string, signal: AbortSignal) => read<S['SpareStockLinksDto']>('stock/spare-links' + at(vessel, `itemId=${item}&pageSize=100`), 'spare-stock-links.v1', signal),
+  requisitions: (params: string, signal: AbortSignal) => read<Requisitions>('purchasing/requisitions?' + params, 'purchase-requisitions.v1', signal),
   requisition: (id: string, signal: AbortSignal) => request<Requisition>('purchasing/requisitions/' + id, signal),
-  rfqs: (signal: AbortSignal) => read<Rfqs>('purchasing/rfqs', 'purchase-rfqs.v1', signal),
+  rfqs: (params: string, signal: AbortSignal) => read<Rfqs>('purchasing/rfqs?' + params, 'purchase-rfqs.v1', signal),
   rfq: (id: string, signal: AbortSignal) => request<Rfq>('purchasing/rfqs/' + id, signal),
-  orders: (signal: AbortSignal) => read<Orders>('purchasing/orders', 'purchase-orders.v1', signal),
+  rates: (currencies: string, page: number, signal: AbortSignal) => read<S['ExchangeRatesDto']>(`purchasing/exchange-rates?currencies=${currencies}&page=${page}`, 'exchange-rates.v1', signal),
+  orders: (params: string, signal: AbortSignal) => read<Orders>('purchasing/orders?' + params, 'purchase-orders.v1', signal),
   order: (id: string, signal: AbortSignal) => request<Order>('purchasing/orders/' + id, signal),
   limits: (signal: AbortSignal) => read<Limits>('purchasing/approval-limits', 'purchase-approval-limits.v1', signal),
+  choices: (kind: ChoiceKind, params: string, signal: AbortSignal) => read<S['SupplyChoicesDto']>(`purchasing/choices/${kind}${params && '?' + params}`, 'supply-choices.v1', signal),
 }
 export const supplyPath = (path: string, vessel: string | null) => path + at(vessel)
 export const sendSupply = <T,>(method: 'PUT' | 'POST', path: string, body: unknown, csrf: string, key: string, signal: AbortSignal) =>

@@ -14,7 +14,9 @@ public sealed record RequisitionContent([property: JsonRequired] string Title, s
 public static class PurchasePolicy
 {
     public const string ReadPermission = "purchase.read", RequestPermission = "purchase.request", RequestApprovePermission = "purchase.request.approve",
-        BuyPermission = "purchase.buy", OrderApprovePermission = "purchase.order.approve";
+        BuyPermission = "purchase.buy", OrderApprovePermission = "purchase.order.approve",
+        // Prices, quotations and order values. Who only asks for goods or receives them does not need it; a buyer and an approver do.
+        PricePermission = "purchase.price.read";
     public const int MaxLines = 100, MaxSuppliers = 20;
 
     // ---- Requisition ----------------------------------------------------------------------
@@ -96,7 +98,9 @@ public static class PurchasePolicy
 
     public sealed record Offer(Guid QuotationId, decimal UnitPrice, string Currency, DateOnly ValidUntil);
     // One unit of From is Rate units of To, as the source stated on RateOn. It is used in this direction only.
-    public sealed record RecordedRate(Guid Id, string From, string To, decimal Rate, DateOnly RateOn, DateTimeOffset RecordedAt);
+    public sealed record RecordedRate(Guid Id, string From, string To, decimal Rate, DateOnly RateOn, DateTimeOffset RecordedAt, Guid ActorId = default);
+    public static RecordedRate? RateFor(string from, string to, IEnumerable<RecordedRate> rates, DateOnly today) =>
+        rates.Where(r => r.From == from && r.To == to && r.RateOn <= today).OrderByDescending(r => r.RateOn).ThenByDescending(r => r.RecordedAt).FirstOrDefault();
     public const string Comparable = "COMPARABLE", NoRate = "NO_RATE", Expired = "EXPIRED";
     public sealed record ComparedOffer(Guid QuotationId, string State, decimal? Amount, Guid? RateId);
     // Lowest: every quotation with the lowest comparable price. Complete: every valid offer could be compared.
@@ -113,7 +117,7 @@ public static class PurchasePolicy
             if (o.ValidUntil < today) return new ComparedOffer(o.QuotationId, Expired, null, null);
             if (currency == null) return new(o.QuotationId, NoRate, null, null);
             if (o.Currency == currency) return new(o.QuotationId, Comparable, o.UnitPrice, null);
-            var rate = rates.Where(r => r.From == o.Currency && r.To == currency && r.RateOn <= today).OrderByDescending(r => r.RateOn).ThenByDescending(r => r.RecordedAt).FirstOrDefault();
+            var rate = RateFor(o.Currency, currency, rates, today);
             return rate == null ? new(o.QuotationId, NoRate, null, null) : new(o.QuotationId, Comparable, o.UnitPrice * rate.Rate, rate.Id);
         }).ToArray();
         var lowest = compared.Where(o => o.State == Comparable).Select(o => o.Amount).Min();
@@ -137,8 +141,9 @@ public static class PurchasePolicy
     public static readonly string[] OrderActions = ["SUBMIT", "RETURN", "APPROVE", "ISSUE", "REVISE", "CANCEL", "CLOSE"];
     public static bool OrderDecision(string action) => action is "APPROVE" or "RETURN";
     public static bool Receivable(string state) => state is Issued or PartlyReceived;
-    // limitRefusal: what ApprovalLimit answered for this person and this order.
-    public static Step Order(string state, string action, string? reason, Guid actor, IReadOnlyCollection<Guid> authors, string? limitRefusal)
+    // approvalRefusal: why this person cannot approve the order now or, for ISSUE, why the approval that was given does not hold any more.
+    // receipts: goods were already received against the order. excess: more than the order allows came in under the revision that was issued last.
+    public static Step Order(string state, string action, string? reason, Guid actor, IReadOnlyCollection<Guid> authors, string? approvalRefusal, bool receipts = false, bool excess = false)
     {
         if (!OrderActions.Contains(action)) return Step.No("invalid_request");
         if (!NoteOk(reason)) return Step.No("invalid_reason");
@@ -146,13 +151,14 @@ public static class PurchasePolicy
         return action switch
         {
             "SUBMIT" => state == Draft ? new(Submitted, null) : Step.No("invalid_state"),
-            "ISSUE" => state == Approved ? new(Issued, null) : Step.No("invalid_state"),
-            // A changed order is a new revision and needs a new approval. Goods already received belong to the order as it was.
-            "REVISE" => state is Approved or Issued ? new(Draft, null) : Step.No(state == PartlyReceived ? "order_has_receipts" : "invalid_state"),
-            "CANCEL" => state is Draft or Submitted or Approved or Issued ? new(Cancelled, null) : Step.No(state is PartlyReceived or Received ? "order_has_receipts" : "invalid_state"),
+            "ISSUE" => state != Approved ? Step.No("invalid_state") : approvalRefusal != null ? Step.No(approvalRefusal) : new(Issued, null),
+            // A changed order is a new revision and needs a new approval. Goods already received belong to the order as it was; only goods
+            // above the order open it again, because nothing else can accept them.
+            "REVISE" => state is Approved or Issued || state is PartlyReceived or Received && excess ? new(Draft, null) : Step.No(state == PartlyReceived ? "order_has_receipts" : "invalid_state"),
+            "CANCEL" => state is PartlyReceived or Received || state is Draft or Submitted or Approved && receipts ? Step.No("order_has_receipts") : state is Draft or Submitted or Approved or Issued ? new(Cancelled, null) : Step.No("invalid_state"),
             "CLOSE" => state == PartlyReceived ? new(Closed, null) : Step.No("invalid_state"),
             _ => state != Submitted ? Step.No("invalid_state") : actor == Guid.Empty || authors.Contains(actor) ? Step.No("separation_of_duties") :
-                action == "RETURN" ? new(Draft, null) : limitRefusal != null ? Step.No(limitRefusal) : new(Approved, null)
+                action == "RETURN" ? new(Draft, null) : approvalRefusal != null ? Step.No(approvalRefusal) : new(Approved, null)
         };
     }
 
@@ -160,28 +166,37 @@ public static class PurchasePolicy
     public const string Other = "OTHER";
     public static readonly string[] DiscrepancyReasons = ["PARTIAL_DELIVERY", "SHORT_DELIVERY", "OVER_DELIVERY", "DAMAGED_IN_TRANSIT", "WRONG_ITEM", Other];
     public const string Partial = "PARTIAL", Over = "OVER", Damaged = "DAMAGED";
-    public sealed record ReceiptCheck(decimal Received, decimal Damaged, decimal Accepted, string[] Discrepancies, string? Refusal)
-    { public static ReceiptCheck No(string code) => new(0, 0, 0, [], code); }
-    // Damaged goods are recorded but are neither accepted nor stocked, so they stay outstanding on the order.
-    public static ReceiptCheck ReceiptLine(decimal ordered, decimal acceptedBefore, string? received, string? damaged, string? reasonCode, string? note)
+    public sealed record ReceiptCheck(decimal Received, decimal Damaged, decimal Accepted, decimal Excess, string[] Discrepancies, string? Refusal)
+    { public static ReceiptCheck No(string code) => new(0, 0, 0, 0, [], code); }
+    // The most that may be accepted of a line: what was ordered plus the tolerance of the approved limits, never rounded up.
+    public static decimal MostAccepted(decimal ordered, decimal tolerancePercent)
+    { var step = 1m; for (var i = 0; i < SupplyAmounts.QuantityScale; i++) step *= 10; return Math.Floor(ordered * (100 + tolerancePercent) / 100 * step) / step; }
+    // Who wrote or last changed the order does not say that the goods arrived.
+    public static string? ReceiptRefusal(string state, Guid actor, IReadOnlyCollection<Guid> writers) => !Receivable(state) ? "order_not_issued" : actor == Guid.Empty || writers.Contains(actor) ? "separation_of_duties" : null;
+    // The clock of a form has no seconds, so the minute of the issue still counts as after it.
+    public static string? ReceivedAtRefusal(DateTimeOffset receivedAt, DateTimeOffset? issuedAt, DateTimeOffset now) => receivedAt.Offset != TimeSpan.Zero || receivedAt > now ? "occurrence_time_invalid" :
+        issuedAt is not { } issued || receivedAt < issued.AddTicks(-(issued.Ticks % TimeSpan.TicksPerMinute)) ? "received_before_issue" : null;
+    // Damaged goods are recorded but are neither accepted nor stocked, so they stay outstanding on the order. Goods above the order and its
+    // tolerance are recorded as excess: they are not accepted, not stocked and not part of the value.
+    public static ReceiptCheck ReceiptLine(decimal ordered, decimal acceptedBefore, string? received, string? damaged, string? reasonCode, string? note, decimal tolerancePercent = 0)
     {
         if (!SupplyAmounts.Positive(received, out var all)) return ReceiptCheck.No("invalid_quantity");
         var broken = 0m; if (damaged != null && !SupplyAmounts.Quantity(damaged, out broken) || broken > all) return ReceiptCheck.No("invalid_quantity");
         if (reasonCode != null && !DiscrepancyReasons.Contains(reasonCode) || !NoteOk(note)) return ReceiptCheck.No("invalid_reason");
-        var accepted = all - broken; var outstanding = Math.Max(0, ordered - acceptedBefore); var found = new List<string>();
+        var good = all - broken; var outstanding = Math.Max(0, ordered - acceptedBefore); var accepted = Math.Min(good, Math.Max(0, MostAccepted(ordered, tolerancePercent) - acceptedBefore)); var found = new List<string>();
         if (broken > 0) found.Add(Damaged);
-        if (accepted > outstanding) found.Add(Over); else if (accepted < outstanding) found.Add(Partial);
+        if (good > outstanding) found.Add(Over); else if (good < outstanding) found.Add(Partial);
         if (found.Count > 0 && reasonCode == null) return ReceiptCheck.No("discrepancy_reason_required");
         if (reasonCode == Other && note == null) return ReceiptCheck.No("reason_required");
-        return new(all, broken, accepted, [.. found], null);
+        return new(all, broken, accepted, good - accepted, [.. found], null);
     }
 
     // What an order line asked for, what was accepted and what it costs: the facts a later invoice match compares with. Read only.
     public sealed record LineMatch(int LineNo, decimal Ordered, decimal Accepted, Money UnitPrice)
     {
         public decimal Outstanding => Math.Max(0, Ordered - Accepted);
-        public Money OrderedValue => new(Ordered * UnitPrice.Amount, UnitPrice.Currency);
-        public Money AcceptedValue => new(Accepted * UnitPrice.Amount, UnitPrice.Currency);
+        public Money OrderedValue => new Money(Ordered * UnitPrice.Amount, UnitPrice.Currency).Rounded();
+        public Money AcceptedValue => new Money(Accepted * UnitPrice.Amount, UnitPrice.Currency).Rounded();
     }
     public static string ReceivedState(IEnumerable<LineMatch> lines) => lines.All(l => l.Outstanding == 0) ? Received : PartlyReceived;
 }
@@ -190,7 +205,8 @@ public static class PurchasePolicy
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record PurchaseLimit([property: JsonRequired] string Role, Guid? VesselId, [property: JsonRequired] string Currency, [property: JsonRequired] string MaximumAmount);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record PurchaseLimitContent([property: JsonRequired] string Title, [property: JsonRequired] string Basis, [property: JsonRequired] PurchaseLimit[] Limits)
+// ReceiptTolerancePercent: how much more than ordered a receipt may accept. Without a value nothing above the order is accepted.
+public sealed record PurchaseLimitContent([property: JsonRequired] string Title, [property: JsonRequired] string Basis, [property: JsonRequired] PurchaseLimit[] Limits, string? ReceiptTolerancePercent = null)
 { public override string ToString() => nameof(PurchaseLimitContent); }
 
 public static class PurchaseLimitPolicy
@@ -201,6 +217,7 @@ public static class PurchaseLimitPolicy
         var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
         if (!RiskPolicy.TextShort(c.Title)) errors["title"] = ["required"];
         if (!RiskPolicy.TextLong(c.Basis)) errors["basis"] = ["required"];
+        if (c.ReceiptTolerancePercent != null && !SupplyAmounts.Percent(c.ReceiptTolerancePercent, out _)) errors["receiptTolerancePercent"] = ["invalid_percentage"];
         if (c.Limits is not { Length: > 0 and <= MaxLimits }) { errors["limits"] = ["required"]; return errors; }
         for (var i = 0; i < c.Limits.Length; i++)
         {
@@ -213,14 +230,40 @@ public static class PurchaseLimitPolicy
         if (errors.Count == 0 && c.Limits.Select(l => (l.Role, l.VesselId, l.Currency)).Distinct().Count() != c.Limits.Length) errors["limits"] = ["duplicate"];
         return errors;
     }
-    // A limit of the vessel replaces the general limit of the same role. An amount in another currency is never converted to fit a limit.
-    public static string? Refusal(PurchaseLimitContent? limits, IReadOnlyCollection<string> roles, Guid vessel, Money total)
+    public static decimal Tolerance(PurchaseLimitContent? limits) => limits?.ReceiptTolerancePercent is { } text && SupplyAmounts.Percent(text, out var value) ? value : 0;
+
+    // What a person may approve is measured against everything that was ordered for the same need, so that splitting an order gains nothing.
+    // Parts: each order in Currency; null where no recorded rate leads there. Sum is null as soon as one part is.
+    public sealed record Assessment(string? Refusal, string Currency, decimal? Sum, decimal?[] Parts, Guid[] Rates);
+    private static Assessment Add(string currency, IReadOnlyList<Money> orders, IReadOnlyCollection<PurchasePolicy.RecordedRate> rates, DateOnly today)
     {
-        if (limits == null) return "approval_limits_not_configured";
-        var mine = limits.Limits.Where(l => roles.Contains(l.Role) && l.Currency == total.Currency && (l.VesselId == null || l.VesselId == vessel)).GroupBy(l => l.Role)
-            .Select(g => (g.FirstOrDefault(l => l.VesselId != null) ?? g.First()).MaximumAmount).ToArray();
-        if (mine.Length == 0) return "approval_limit_not_granted";
-        return mine.Any(m => SupplyAmounts.Limit(m, out var most) && total.Amount <= most) ? null : "approval_limit_exceeded";
+        var parts = new decimal?[orders.Count]; var used = new HashSet<Guid>();
+        for (var i = 0; i < orders.Count; i++)
+        {
+            if (orders[i].Currency == currency) { parts[i] = orders[i].Amount; continue; }
+            if (PurchasePolicy.RateFor(orders[i].Currency, currency, rates, today) is not { } rate) continue;
+            parts[i] = new Money(orders[i].Amount * rate.Rate, currency).Rounded().Amount; used.Add(rate.Id);
+        }
+        return new(null, currency, parts.Any(p => p == null) ? null : parts.Sum(), parts, [.. used]);
+    }
+    // orders: the order that is decided on first, then every other order of the same requisition. A limit of the vessel replaces the general limit of
+    // the same role and currency. A role with a limit in the currency of the order is measured there, otherwise in the currency of its limits.
+    public static Assessment Assess(PurchaseLimitContent? limits, IReadOnlyCollection<string> roles, Guid vessel, IReadOnlyList<Money> orders, IReadOnlyCollection<PurchasePolicy.RecordedRate> rates, DateOnly today)
+    {
+        var own = orders[0].Currency; Assessment No(string code) => Add(own, orders, rates, today) with { Refusal = code };
+        if (limits == null) return No("approval_limits_not_configured");
+        var mine = limits.Limits.Where(l => roles.Contains(l.Role) && (l.VesselId == null || l.VesselId == vessel)).GroupBy(l => (l.Role, l.Currency)).Select(g => g.FirstOrDefault(l => l.VesselId != null) ?? g.First())
+            .GroupBy(l => l.Role).SelectMany(g => g.Any(l => l.Currency == own) ? g.Where(l => l.Currency == own) : g).ToArray();
+        if (mine.Length == 0) return No("approval_limit_not_granted");
+        Assessment? best = null;
+        foreach (var limit in mine.OrderBy(l => l.Currency == own ? 0 : 1).ThenBy(l => l.Currency, StringComparer.Ordinal))
+        {
+            var sum = Add(limit.Currency, orders, rates, today);
+            if (sum.Sum == null) { best ??= sum with { Refusal = "approval_total_not_comparable" }; continue; }
+            if (SupplyAmounts.Limit(limit.MaximumAmount, out var most) && sum.Sum <= most) return sum;
+            if (best?.Sum == null) best = sum with { Refusal = "approval_limit_exceeded" };
+        }
+        return best!;
     }
     public static string? DecisionRefusal(string state, string decision, string? reason, Guid actor, IReadOnlyCollection<Guid> authors, bool synthetic = false) =>
         decision is not ("APPROVE" or "WITHDRAW") || !RiskPolicy.Reason(reason) ? "invalid_request" : decision == "WITHDRAW" ? state is CompanyRulePolicy.Draft or CompanyRulePolicy.Approved ? null : "invalid_state" :

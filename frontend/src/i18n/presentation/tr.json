@@ -266,7 +266,7 @@
       "quantity_above_requisition": "Miktar, onaylanan ve henüz sipariş edilmemiş miktarın üzerinde.",
       "quotation_expired": "Teklifin süresi doldu.",
       "quotation_unavailable": "Bu teklif artık güncel değil.",
-      "rate_exists": "Bu para birimleri ve gün için zaten bir kur kayıtlı.",
+      "rate_exists": "Bu kayıt zaten kaydedildi. Görmek için listeyi yeniden açın; başka bir kuru yeni kayıt olarak girin.",
       "reason_required": "Gerekçe yazın.",
       "required_fields_missing": "Zorunlu bilgiler eksik.",
       "requisition_in_use": "Bu talep zaten teklif veya siparişte kullanılıyor.",
@@ -277,7 +277,13 @@
       "spare_already_linked": "Bu kritik yedek zaten bir malzemeye bağlı.",
       "stock_in_ledger": "Bu yedeğin stoğu stok hareketlerinden gelir. Sayımı orada kaydedin.",
       "supplier_inactive": "Tedarikçi pasif.",
-      "unit_mismatch": "Birim, katalogdaki birimle eşleşmiyor."
+      "unit_mismatch": "Birim, katalogdaki birimle eşleşmiyor.",
+      "approval_total_not_comparable": "Bu talebin siparişleri limitinizin para biriminde toplanamıyor; kur kaydı eksik. Önce kuru kaydedin.",
+      "approval_no_longer_valid": "Onay artık geçerli değil: limitler veya onaylayanın yetkileri değişti. Siparişi revize edip yeniden onaylatın.",
+      "received_before_issue": "Mal, sipariş verilmeden önce teslim alınmış olamaz.",
+      "quantity_below_received": "Sipariş, kabul edilmiş miktarın altına düşürülemez.",
+      "rate_replaced": "Bu kur zaten düzeltildi. Bunun yerine yeni olanı düzeltin.",
+      "invalid_percentage": "0 ile 100 arasında, en çok iki ondalıklı bir yüzde girin."
     }
   },
   "code": {

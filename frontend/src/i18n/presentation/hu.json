@@ -266,7 +266,7 @@
       "quantity_above_requisition": "A mennyiség meghaladja a jóváhagyott, még meg nem rendelt mennyiséget.",
       "quotation_expired": "Az ajánlat lejárt.",
       "quotation_unavailable": "Ez az ajánlat már nem aktuális.",
-      "rate_exists": "Ezekre a pénznemekre és erre a napra már van árfolyam.",
+      "rate_exists": "Ezt a bejegyzést már mentették. A megtekintéséhez nyissa meg újra a listát; másik árfolyamot új bejegyzésként rögzítsen.",
       "reason_required": "Adjon meg indokot.",
       "required_fields_missing": "Kötelező adatok hiányoznak.",
       "requisition_in_use": "Ajánlatok vagy rendelések már használják ezt az igényt.",
@@ -277,7 +277,13 @@
       "spare_already_linked": "Ez a kritikus alkatrész már össze van kapcsolva egy cikkel.",
       "stock_in_ledger": "Az alkatrész készlete a készletmozgásokból származik. A leltárt ott rögzítse.",
       "supplier_inactive": "A szállító inaktív.",
-      "unit_mismatch": "Az egység nem egyezik a katalógusban szereplővel."
+      "unit_mismatch": "Az egység nem egyezik a katalógusban szereplővel.",
+      "approval_total_not_comparable": "Az igény rendelései nem adhatók össze a kerete pénznemében, mert hiányzik egy árfolyam. Előbb rögzítse az árfolyamot.",
+      "approval_no_longer_valid": "A jóváhagyás már nem érvényes: megváltoztak a keretek vagy a jóváhagyó jogai. Módosítsa a rendelést, és hagyassa újra jóvá.",
+      "received_before_issue": "Az áru nem érkezhetett meg a rendelés kiadása előtt.",
+      "quantity_below_received": "A rendelés nem lehet kisebb a már átvett mennyiségnél.",
+      "rate_replaced": "Ezt az árfolyamot már javították. Helyette az újabbat javítsa.",
+      "invalid_percentage": "Adjon meg 0 és 100 közötti százalékot, legfeljebb két tizedesjeggyel."
     }
   },
   "code": {

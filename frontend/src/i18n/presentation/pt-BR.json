@@ -266,7 +266,7 @@
       "quantity_above_requisition": "A quantidade excede o aprovado ainda não pedido.",
       "quotation_expired": "A cotação venceu.",
       "quotation_unavailable": "Esta cotação não é mais a atual.",
-      "rate_exists": "Já existe uma taxa registrada para estas moedas e este dia.",
+      "rate_exists": "Esta entrada já foi salva. Abra a lista novamente para vê-la; registre outra taxa como nova entrada.",
       "reason_required": "Informe o motivo.",
       "required_fields_missing": "Faltam informações obrigatórias.",
       "requisition_in_use": "Cotações ou pedidos já usam esta requisição.",
@@ -277,7 +277,13 @@
       "spare_already_linked": "Este sobressalente crítico já está vinculado a um item.",
       "stock_in_ledger": "O estoque deste sobressalente vem das movimentações. Registre o inventário lá.",
       "supplier_inactive": "O fornecedor está inativo.",
-      "unit_mismatch": "A unidade não corresponde à do catálogo."
+      "unit_mismatch": "A unidade não corresponde à do catálogo.",
+      "approval_total_not_comparable": "Os pedidos desta requisição não podem ser somados na moeda do seu limite porque falta uma taxa de câmbio. Registre a taxa primeiro.",
+      "approval_no_longer_valid": "A aprovação não é mais válida: os limites ou os direitos do aprovador mudaram. Revise o pedido e obtenha nova aprovação.",
+      "received_before_issue": "A mercadoria não pode ter sido recebida antes da emissão do pedido.",
+      "quantity_below_received": "O pedido não pode ficar menor do que o que já foi aceito.",
+      "rate_replaced": "Esta taxa já foi corrigida. Corrija a mais recente.",
+      "invalid_percentage": "Informe uma porcentagem de 0 a 100 com no máximo duas casas decimais."
     }
   },
   "code": {

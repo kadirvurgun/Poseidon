@@ -104,14 +104,37 @@ public sealed class PurchasePolicyTests
     public void An_order_is_approved_only_within_an_approved_limit_of_the_role_vessel_and_currency()
     {
         Guid ship = Guid.NewGuid(); var limits = new PurchaseLimitContent("FICTIONAL", Why, [new("master", null, "EUR", "100"), new("master", ship, "EUR", "50")]); Assert.Empty(PurchaseLimitPolicy.Validate(limits));
-        Assert.Equal("approval_limits_not_configured", PurchaseLimitPolicy.Refusal(null, ["master"], ship, new(1, "EUR")));
-        Assert.Null(PurchaseLimitPolicy.Refusal(limits, ["master"], ship, new(50, "EUR"))); Assert.Equal("approval_limit_exceeded", PurchaseLimitPolicy.Refusal(limits, ["master"], ship, new(50.0001m, "EUR")));
-        Assert.Null(PurchaseLimitPolicy.Refusal(limits, ["master"], Guid.NewGuid(), new(100, "EUR")));
-        Assert.Equal("approval_limit_not_granted", PurchaseLimitPolicy.Refusal(limits, ["master"], ship, new(1, "USD"))); Assert.Equal("approval_limit_not_granted", PurchaseLimitPolicy.Refusal(limits, ["crew-oow"], ship, new(1, "EUR")));
+        Assert.Equal("approval_limits_not_configured", Refusal(null, ["master"], ship, new(1, "EUR")));
+        Assert.Null(Refusal(limits, ["master"], ship, new(50, "EUR"))); Assert.Equal("approval_limit_exceeded", Refusal(limits, ["master"], ship, new(50.0001m, "EUR")));
+        Assert.Null(Refusal(limits, ["master"], Guid.NewGuid(), new(100, "EUR")));
+        Assert.Equal("approval_total_not_comparable", Refusal(limits, ["master"], ship, new(1, "USD"))); Assert.Equal("approval_limit_not_granted", Refusal(limits, ["crew-oow"], ship, new(1, "EUR")));
         Assert.Contains("limits", PurchaseLimitPolicy.Validate(limits with { Limits = [limits.Limits[0], limits.Limits[0]] }));
         Assert.Contains("limits[0].role", PurchaseLimitPolicy.Validate(limits with { Limits = [new("nobody", null, "EUR", "1")] }));
         Assert.Equal("separation_of_duties", PurchaseLimitPolicy.DecisionRefusal("DRAFT", "APPROVE", Why, Writer, [Writer])); Assert.Null(PurchaseLimitPolicy.DecisionRefusal("DRAFT", "APPROVE", Why, Other, [Writer]));
         Assert.Equal("limits_synthetic", PurchaseLimitPolicy.DecisionRefusal("DRAFT", "APPROVE", Why, Other, [], true));
+        static string? Refusal(PurchaseLimitContent? limits, string[] roles, Guid vessel, Money total) => PurchaseLimitPolicy.Assess(limits, roles, vessel, [total], [], Today).Refusal;
+    }
+
+    [Fact]
+    public void Splitting_an_order_does_not_stay_below_the_limit()
+    {
+        var ship = Guid.NewGuid(); var limits = new PurchaseLimitContent("FICTIONAL", Why, [new("master", null, "EUR", "100")]);
+        var alone = PurchaseLimitPolicy.Assess(limits, ["master"], ship, [new(60, "EUR")], [], Today); Assert.Equal((null, 60m), (alone.Refusal, alone.Sum));
+        var split = PurchaseLimitPolicy.Assess(limits, ["master"], ship, [new(60, "EUR"), new(41, "EUR")], [], Today); Assert.Equal(("approval_limit_exceeded", "EUR", 101m), (split.Refusal, split.Currency, split.Sum));
+        // Another currency counts with a recorded rate, rounded once to the minor unit; without one nobody can say what the sum is.
+        Money[] mixed = [new(60, "EUR"), new(1001, "JPY")]; var unknown = PurchaseLimitPolicy.Assess(limits, ["master"], ship, mixed, [], Today); Assert.Equal(("approval_total_not_comparable", null), (unknown.Refusal, unknown.Sum)); Assert.Equal([60m, null], unknown.Parts);
+        var rate = new PurchasePolicy.RecordedRate(Guid.NewGuid(), "JPY", "EUR", 0.0065m, Today, DateTimeOffset.UnixEpoch, Other); var known = PurchaseLimitPolicy.Assess(limits, ["master"], ship, mixed, [rate], Today);
+        Assert.Equal((null, 66.51m), (known.Refusal, known.Sum)); Assert.Equal([rate.Id], known.Rates);
+        // A limit in another currency than the order measures the order too.
+        Assert.Null(PurchaseLimitPolicy.Assess(limits, ["master"], ship, [new(1001, "JPY")], [rate], Today).Refusal); Assert.Equal("approval_total_not_comparable", PurchaseLimitPolicy.Assess(limits, ["master"], ship, [new(1001, "JPY")], [], Today).Refusal);
+    }
+
+    [Fact]
+    public void Values_are_rounded_to_the_minor_unit_of_their_currency()
+    {
+        Assert.Equal((0, 2, 3), (IsoCurrency.MinorUnits("JPY"), IsoCurrency.MinorUnits("EUR"), IsoCurrency.MinorUnits("KWD")));
+        Assert.Equal([new Money(0.13m, "EUR"), new Money(1, "JPY"), new Money(0.125m, "KWD")], new Money[] { new(0.125m, "EUR"), new(0.5m, "JPY"), new(0.1245m, "KWD") }.Select(m => m.Rounded()));
+        Assert.Equal(new Money(0.04m, "EUR"), new PurchasePolicy.LineMatch(1, 3, 0, new(0.0125m, "EUR")).OrderedValue);
     }
 
     [Fact]
@@ -124,6 +147,19 @@ public sealed class PurchasePolicyTests
         Assert.Equal(PurchasePolicy.Draft, PurchasePolicy.Order(PurchasePolicy.Issued, "REVISE", Why, Writer, [], null).To);
         Assert.Equal("order_has_receipts", PurchasePolicy.Order(PurchasePolicy.PartlyReceived, "REVISE", Why, Writer, [], null).Refusal);
         Assert.Equal(PurchasePolicy.Closed, PurchasePolicy.Order(PurchasePolicy.PartlyReceived, "CLOSE", Why, Writer, [], null).To);
+        // Goods above the order open it for a revision; an order with goods is never cancelled; an approval that does not hold is not issued.
+        Assert.Equal(PurchasePolicy.Draft, PurchasePolicy.Order(PurchasePolicy.Received, "REVISE", Why, Writer, [], null, true, true).To); Assert.Equal("invalid_state", PurchasePolicy.Order(PurchasePolicy.Received, "REVISE", Why, Writer, [], null, true).Refusal);
+        Assert.Equal("order_has_receipts", PurchasePolicy.Order(PurchasePolicy.Draft, "CANCEL", Why, Writer, [], null, true).Refusal); Assert.Equal(PurchasePolicy.Cancelled, PurchasePolicy.Order(PurchasePolicy.Draft, "CANCEL", Why, Writer, [], null).To);
+        Assert.Equal("approval_no_longer_valid", PurchasePolicy.Order(PurchasePolicy.Approved, "ISSUE", null, Writer, [], "approval_no_longer_valid").Refusal);
+    }
+
+    [Fact]
+    public void The_writer_of_an_order_does_not_receive_it_and_a_receipt_lies_between_the_issue_and_now()
+    {
+        Assert.Equal("separation_of_duties", PurchasePolicy.ReceiptRefusal(PurchasePolicy.Issued, Writer, [Writer])); Assert.Null(PurchasePolicy.ReceiptRefusal(PurchasePolicy.Issued, Other, [Writer])); Assert.Equal("order_not_issued", PurchasePolicy.ReceiptRefusal(PurchasePolicy.Approved, Other, [Writer]));
+        DateTimeOffset issued = new(2026, 12, 15, 10, 30, 45, TimeSpan.Zero), now = issued.AddHours(1);
+        Assert.Equal("received_before_issue", PurchasePolicy.ReceivedAtRefusal(issued.AddMinutes(-1), issued, now)); Assert.Null(PurchasePolicy.ReceivedAtRefusal(issued.AddSeconds(-45), issued, now));
+        Assert.Equal("occurrence_time_invalid", PurchasePolicy.ReceivedAtRefusal(now.AddSeconds(1), issued, now)); Assert.Null(PurchasePolicy.ReceivedAtRefusal(now, issued, now));
     }
 
     [Fact]
@@ -131,7 +167,9 @@ public sealed class PurchasePolicyTests
     {
         Assert.Equal((10m, 0m, 10m, 0), Read(PurchasePolicy.ReceiptLine(10, 0, "10", null, null, null)));
         Assert.Equal("discrepancy_reason_required", PurchasePolicy.ReceiptLine(10, 0, "4", null, null, null).Refusal); Assert.Equal([PurchasePolicy.Partial], PurchasePolicy.ReceiptLine(10, 0, "4", null, "PARTIAL_DELIVERY", null).Discrepancies);
-        Assert.Equal([PurchasePolicy.Over], PurchasePolicy.ReceiptLine(10, 8, "3", null, "OVER_DELIVERY", null).Discrepancies);
+        // Nothing above the order is accepted, unless the approved limits allow a tolerance; the rest is only recorded.
+        var over = PurchasePolicy.ReceiptLine(5, 0, "9999", null, "OVER_DELIVERY", null); Assert.Equal((5m, 9994m), (over.Accepted, over.Excess)); Assert.Equal([PurchasePolicy.Over], over.Discrepancies);
+        var some = PurchasePolicy.ReceiptLine(10, 8, "4", null, "OVER_DELIVERY", null, 10); Assert.Equal((3m, 1m), (some.Accepted, some.Excess)); Assert.Equal(0.366m, PurchasePolicy.MostAccepted(0.333m, 10)); Assert.Equal(0, PurchasePolicy.ReceiptLine(10, 11, "1", null, "OVER_DELIVERY", null, 10).Accepted);
         var broken = PurchasePolicy.ReceiptLine(10, 0, "10", "2", "DAMAGED_IN_TRANSIT", null); Assert.Equal(8, broken.Accepted); Assert.Equal([PurchasePolicy.Damaged, PurchasePolicy.Partial], broken.Discrepancies);
         Assert.Equal("invalid_quantity", PurchasePolicy.ReceiptLine(10, 0, "1", "2", "OTHER", Why).Refusal); Assert.Equal("reason_required", PurchasePolicy.ReceiptLine(10, 0, "1", null, "OTHER", null).Refusal);
         PurchasePolicy.LineMatch open = new(1, 10, 8, new(2, "EUR")), full = new(2, 1, 1, new(2, "EUR"));
@@ -139,21 +177,43 @@ public sealed class PurchasePolicyTests
         static (decimal, decimal, decimal, int) Read(PurchasePolicy.ReceiptCheck c) => (c.Received, c.Damaged, c.Accepted, c.Discrepancies.Length);
     }
 
-    [Fact]
-    public void A_linked_spare_takes_the_ledger_balance_and_counts_unposted_work_order_use_once()
+    private static DateTimeOffset Day(int n) => DateTimeOffset.UnixEpoch.AddDays(n);
+    private static CriticalSparePolicy.LedgerEntry Entry(string kind, decimal quantity, decimal after, int day, Guid? order = null, Guid? at = null, Guid? group = null) => new(at ?? A, kind, quantity, after, Day(day), group ?? Guid.NewGuid(), order);
+    private static string? Projected(SpareConsumption[] use, params CriticalSparePolicy.LedgerEntry[] entries)
     {
-        var linked = DateTimeOffset.UnixEpoch.AddDays(10); Guid posted = Guid.NewGuid(), open = Guid.NewGuid();
         var spare = new CriticalSpareContent(new("FICT-1", "FICTIONAL seal", "pcs", "CRITICAL_DECLARED", null, "2", null), new("99", DateTimeOffset.UnixEpoch));
-        SpareConsumption[] use = [new(posted, "1", linked.AddDays(1)), new(open, "2", linked.AddDays(1)), new(Guid.NewGuid(), "5", linked.AddDays(-1))];
-        var (content, consumption) = CriticalSparePolicy.WithLedger(spare, use, 5, linked, new HashSet<Guid> { posted }); Assert.Equal("3", CriticalSparePolicy.Project(content, consumption).Projected);
-        Assert.Equal("STOCK_UNKNOWN", CriticalSparePolicy.Project(CriticalSparePolicy.WithLedger(spare, use, null, linked, new HashSet<Guid>()).Content, use).State);
+        var (content, consumption) = CriticalSparePolicy.WithLedger(spare, use, CriticalSparePolicy.Ledger(entries)); var stock = CriticalSparePolicy.Project(content, consumption); return stock.Projected ?? stock.State;
+    }
+
+    [Fact]
+    public void Work_order_use_is_subtracted_from_the_ledger_once_and_by_quantity()
+    {
+        Guid order = Guid.NewGuid(), next = Guid.NewGuid(); var count = Entry(StockPolicy.Stocktake, 10, 10, 1);
+        // Used 4, issued 1: the other 3 are still missing from the ledger.
+        Assert.Equal("6", Projected([new(order, "4", Day(2))], count, Entry(StockPolicy.Issue, -1, 9, 3, order)));
+        Assert.Equal("6", Projected([new(order, "4", Day(2))], count, Entry(StockPolicy.Issue, -4, 6, 3, order))); Assert.Equal("4", Projected([new(order, "1", Day(2)), new(next, "2", Day(2))], count, Entry(StockPolicy.Issue, -4, 6, 3, order)));
+        // Used 2, then counted 3: the count has seen the use.
+        Assert.Equal("3", Projected([new(order, "2", Day(2))], Entry(StockPolicy.Stocktake, 5, 5, 1), Entry(StockPolicy.Stocktake, -2, 3, 3)));
+        // An issue covers the use that was counted already before it covers later use of the same work order.
+        Assert.Equal("7", Projected([new(order, "4", Day(2)), new(order, "2", Day(5))], Entry(StockPolicy.Stocktake, 10, 10, 1), Entry(StockPolicy.Issue, -1, 9, 3, order), Entry(StockPolicy.Stocktake, 0, 9, 4)));
+        // The old declared count never comes back.
+        Assert.Equal("STOCK_UNKNOWN", Projected([new(order, "2", Day(2))]));
+    }
+
+    [Fact]
+    public void Moving_material_does_not_hide_use_that_is_not_issued()
+    {
+        var order = Guid.NewGuid(); var group = Guid.NewGuid();
+        Assert.Equal("3", Projected([new(order, "2", Day(2))], Entry(StockPolicy.Stocktake, 5, 5, 1), Entry(StockPolicy.TransferOut, -5, 0, 3, group: group), Entry(StockPolicy.TransferIn, 5, 5, 3, at: B, group: group)));
+        // One of two places was counted again: nobody knows from which one the goods were taken, so the use stays subtracted.
+        Assert.Equal("6", Projected([new(order, "2", Day(2))], Entry(StockPolicy.Stocktake, 5, 5, 1), Entry(StockPolicy.Stocktake, 3, 3, 1, at: B), Entry(StockPolicy.Stocktake, 0, 3, 3, at: B)));
     }
 
     [Fact]
     public void Buying_rights_belong_to_the_technical_module_and_both_approvals_are_decisions()
     {
         foreach (var p in new[] { PurchasePolicy.RequestApprovePermission, PurchasePolicy.OrderApprovePermission }) { Assert.True(MembershipRoleBundles.IsDecisionAuthority(p)); Assert.Equal(("technical", AccessLevel.Approve), TenantRolePolicy.Classify(p)); }
-        Assert.Equal(("technical", AccessLevel.View), TenantRolePolicy.Classify(StockPolicy.ReadPermission)); Assert.Equal(("technical", AccessLevel.Create), TenantRolePolicy.Classify(PurchasePolicy.BuyPermission));
+        Assert.Equal(("technical", AccessLevel.View), TenantRolePolicy.Classify(StockPolicy.ReadPermission)); Assert.Equal(("technical", AccessLevel.Create), TenantRolePolicy.Classify(PurchasePolicy.BuyPermission)); Assert.Equal(("technical", AccessLevel.View), TenantRolePolicy.Classify(PurchasePolicy.PricePermission));
         Assert.DoesNotContain(MembershipRoleBundles.All, b => b.Permissions.Any(p => p.StartsWith("purchase.", StringComparison.Ordinal) || p.StartsWith("stock.", StringComparison.Ordinal) || p.StartsWith("supplier.", StringComparison.Ordinal)));
     }
 }

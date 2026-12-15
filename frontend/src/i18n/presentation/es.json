@@ -266,7 +266,7 @@
       "quantity_above_requisition": "La cantidad supera lo aprobado que aún no se ha pedido.",
       "quotation_expired": "La oferta ha caducado.",
       "quotation_unavailable": "Esta oferta ya no es la vigente.",
-      "rate_exists": "Ya hay un tipo registrado para estas monedas y este día.",
+      "rate_exists": "Esta entrada ya se guardó. Abra de nuevo la lista para verla; registre otro tipo como entrada nueva.",
       "reason_required": "Indique el motivo.",
       "required_fields_missing": "Faltan datos obligatorios.",
       "requisition_in_use": "Ya hay ofertas o pedidos que usan esta solicitud.",
@@ -277,7 +277,13 @@
       "spare_already_linked": "Este repuesto crítico ya está vinculado a un artículo.",
       "stock_in_ledger": "Las existencias de este repuesto proceden de los movimientos. Registre allí el recuento.",
       "supplier_inactive": "El proveedor está inactivo.",
-      "unit_mismatch": "La unidad no coincide con la del catálogo."
+      "unit_mismatch": "La unidad no coincide con la del catálogo.",
+      "approval_total_not_comparable": "Los pedidos de esta solicitud no se pueden sumar en la moneda de su límite porque falta un tipo de cambio. Registre primero el tipo.",
+      "approval_no_longer_valid": "La aprobación ya no es válida: cambiaron los límites o los permisos del aprobador. Revise el pedido y haga que se apruebe de nuevo.",
+      "received_before_issue": "La mercancía no puede haberse recibido antes de emitir el pedido.",
+      "quantity_below_received": "El pedido no puede ser menor que lo ya aceptado.",
+      "rate_replaced": "Este tipo ya se corrigió. Corrija el más reciente.",
+      "invalid_percentage": "Introduzca un porcentaje de 0 a 100 con dos decimales como máximo."
     }
   },
   "code": {

@@ -266,7 +266,7 @@
       "quantity_above_requisition": "La quantità supera quella approvata e non ancora ordinata.",
       "quotation_expired": "L'offerta è scaduta.",
       "quotation_unavailable": "Questa offerta non è più quella attuale.",
-      "rate_exists": "Per queste valute e questo giorno c'è già un tasso.",
+      "rate_exists": "Questa voce è già stata salvata. Riapra l'elenco per vederla; registri un altro cambio come nuova voce.",
       "reason_required": "Indicare un motivo.",
       "required_fields_missing": "Mancano dati obbligatori.",
       "requisition_in_use": "Offerte o ordini usano già questa richiesta.",
@@ -277,7 +277,13 @@
       "spare_already_linked": "Questo ricambio critico è già collegato a un articolo.",
       "stock_in_ledger": "La scorta di questo ricambio proviene dai movimenti di magazzino. Registrare lì l'inventario.",
       "supplier_inactive": "Il fornitore è inattivo.",
-      "unit_mismatch": "L'unità non corrisponde a quella del catalogo."
+      "unit_mismatch": "L'unità non corrisponde a quella del catalogo.",
+      "approval_total_not_comparable": "Gli ordini di questa richiesta non si possono sommare nella valuta del suo limite perché manca un cambio. Registri prima il cambio.",
+      "approval_no_longer_valid": "L'approvazione non è più valida: sono cambiati i limiti o i diritti di chi ha approvato. Riveda l'ordine e lo faccia approvare di nuovo.",
+      "received_before_issue": "La merce non può essere stata ricevuta prima dell'emissione dell'ordine.",
+      "quantity_below_received": "L'ordine non può diventare inferiore a quanto già accettato.",
+      "rate_replaced": "Questo cambio è già stato corretto. Corregga invece quello più recente.",
+      "invalid_percentage": "Inserisca una percentuale da 0 a 100 con al massimo due decimali."
     }
   },
   "code": {

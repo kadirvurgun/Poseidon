@@ -17,10 +17,10 @@ public sealed record PurchaseStepCommand([property: JsonRequired] uint ExpectedV
 
 public sealed record PurchaseEventDto(long Revision, string Action, string State, string? Reason, Guid ActorId, DateTimeOffset SavedAt);
 // Ordered and Accepted: over every order of the line that was not cancelled.
-public sealed record RequisitionLineDto(int LineNo, Guid? ItemId, string? Description, string? Quantity, string? Unit, DateOnly? NeededBy, string? Urgency, string? CostCentre, string? Notes, string Ordered, string Accepted);
+public sealed record RequisitionLineDto(int LineNo, Guid? ItemId, string? ItemCode, string? ItemName, string? Description, string? Quantity, string? Unit, DateOnly? NeededBy, string? Urgency, string? CostCentre, string? Notes, string Ordered, string Accepted);
 public sealed record RequisitionDto(Guid Id, Guid VesselId, string VesselCode, string VesselName, string Number, string Title, string? Notes, string State, string Origin, Guid? OriginId, RequisitionLineDto[] Lines,
     string[] Missing, long Revision, uint Version, Guid CreatedBy, Guid? ApprovedBy, DateTimeOffset? ApprovedAt, DateTimeOffset SavedAt, bool CanEdit, SupplyStepDto[] Steps, bool CanQuote, PurchaseEventDto[] History);
-public sealed record RequisitionsDto(string SchemaVersion, RequisitionDto[] Items, bool More, SupplyItemDto[] Catalog, string[] Urgencies, OperationVesselDto[] Vessels, string[] Coverage);
+public sealed record RequisitionsDto(string SchemaVersion, RequisitionDto[] Items, int Total, int Page, int PageSize, string[] Urgencies, OperationVesselDto[] Vessels, string[] Coverage);
 
 // Shared by the three records of a purchase: one revision per step and one history row with the content it had.
 internal static class Purchasing
@@ -40,7 +40,8 @@ internal static class Purchasing
         foreach (var line in next) if (old.Remove(key(line), out var row)) db.Entry(row).CurrentValues.SetValues(line); else db.Add(line);
         db.RemoveRange(old.Values);
     }
-    internal static bool Buys(HttpContext h, TrustedActor a, Guid? vessel) => SupplyAccess.ReadsPurchases(a) && vessel != null && SupplyAccess.On(h, a, vessel, PurchasePolicy.BuyPermission);
+    // A buyer works with prices, so buying needs the right to see them too.
+    internal static bool Buys(HttpContext h, TrustedActor a, Guid? vessel) => SupplyAccess.SeesPrices(a) && vessel != null && SupplyAccess.On(h, a, vessel, PurchasePolicy.BuyPermission);
     // A rejected, unknown or foreign record is one answer.
     internal static async Task<(T? Row, RiskOutcome? Failure)> Tracked<T, TCommand>(RiskContext<TCommand> c, uint version) where T : class, IPurchaseHead
     {
@@ -73,9 +74,15 @@ public static class PurchaseRequisitionEndpoints
 
     private static async Task<IResult> List(HttpContext h, PoseidonDbContext db)
     {
-        var (a, reach, error) = await SupplyAccess.Begin(h, db, Purchasing.Read, SupplyAccess.ReadsPurchases); if (error != null) return error; var ct = h.RequestAborted; var ids = reach!.Ids;
-        var rows = SupplyAccess.Tidy(await db.PurchaseRequisitions.AsNoTracking().Where(r => ids.Contains(r.VesselId)).OrderByDescending(r => r.Number).Take(SupplyAccess.Max + 1).ToArrayAsync(ct), out var more);
-        return await SupplyAccess.Ok(h, Purchasing.Read, new RequisitionsDto("purchase-requisitions.v1", await Describe(h, db, a!, rows, false, ct), more, await StockEndpoints.Catalog(db, ct), PurchasePolicy.Urgencies,
+        var (a, reach, page, error) = await SupplyAccess.BeginPage(h, db, Purchasing.Read, SupplyAccess.ReadsPurchases, "urgency"); if (error != null) return error; var ct = h.RequestAborted; var ids = reach!.Ids; var number = page!.Number("pr");
+        // The urgency of a requisition is the highest one of its lines.
+        var urgency = (string?)h.Request.Query["urgency"]; var higher = PurchasePolicy.Urgencies.SkipWhile(u => u != urgency).Skip(1).ToArray();
+        var found = db.PurchaseRequisitions.AsNoTracking().Where(r => ids.Contains(r.VesselId) && (page.State == null || r.State == page.State) &&
+            (urgency == null || db.PurchaseRequisitionLines.Any(l => l.RequisitionId == r.Id && l.Urgency == urgency) && !db.PurchaseRequisitionLines.Any(l => l.RequisitionId == r.Id && l.Urgency != null && higher.Contains(l.Urgency))) &&
+            (page.Q == "" || r.Number == number || r.Title.ToLower().Contains(page.Q) || db.PurchaseRequisitionLines.Any(l => l.RequisitionId == r.Id && l.Description != null && l.Description.ToLower().Contains(page.Q))));
+        var rows = await page.Slice(page.Order(found, new() { ["number"] = r => r.Number, ["title"] = r => r.Title, ["vessel"] = r => db.Vessels.Where(v => v.Id == r.VesselId).Select(v => v.Code).First(), ["savedAt"] = r => r.SavedAt,
+            ["neededBy"] = r => db.PurchaseRequisitionLines.Where(l => l.RequisitionId == r.Id).Min(l => l.NeededBy) }, "number", true).ThenBy(r => r.Id)).ToArrayAsync(ct);
+        return await SupplyAccess.Ok(h, Purchasing.Read, new RequisitionsDto("purchase-requisitions.v1", await Describe(h, db, a!, rows, false, ct), await found.CountAsync(ct), page.Page, page.Size, PurchasePolicy.Urgencies,
             OperationVesselList.Describe(reach.Scoped, v => Writes(h, a!, v)), reach.Coverage));
     }
     private static async Task<IResult> Detail(Guid id, HttpContext h, PoseidonDbContext db)
@@ -94,6 +101,7 @@ public static class PurchaseRequisitionEndpoints
         var ids = rows.Select(r => r.Id).ToArray(); var vesselIds = rows.Select(r => r.VesselId).Distinct().ToArray();
         var vessels = await db.Vessels.AsNoTracking().Where(v => vesselIds.Contains(v.Id)).ToDictionaryAsync(v => v.Id, ct);
         var lines = (await db.PurchaseRequisitionLines.AsNoTracking().Where(l => ids.Contains(l.RequisitionId)).OrderBy(l => l.LineNo).ToArrayAsync(ct)).ToLookup(l => l.RequisitionId);
+        var items = lines.SelectMany(g => g).Select(l => l.ItemId).OfType<Guid>().Distinct().ToArray(); var parts = await db.PartCatalogItems.AsNoTracking().Where(p => items.Contains(p.Id)).ToDictionaryAsync(p => p.Id, ct);
         var ordered = await PurchaseOrderEndpoints.Committed(db, ids, null, ct);
         var accepted = (await (from l in db.GoodsReceiptLines.AsNoTracking() join o in db.PurchaseOrders on l.OrderId equals o.Id where ids.Contains(o.RequisitionId) && o.State != PurchasePolicy.Cancelled
             group l by new { o.RequisitionId, l.LineNo } into g select new { g.Key, Sum = g.Sum(l => l.Accepted) }).ToArrayAsync(ct)).ToDictionary(x => (x.Key.RequisitionId, x.Key.LineNo), x => x.Sum);
@@ -104,7 +112,7 @@ public static class PurchaseRequisitionEndpoints
             var missing = r.State == PurchasePolicy.Draft ? PurchasePolicy.Missing([.. lines[r.Id].Select(Input)]) : []; var authors = RiskCommands.AuthorIds(r.AuthorsJson); var v = vessels[r.VesselId];
             string? Open(string action) { var refusal = PurchasePolicy.Requisition(r.State, action, Why, a.Id, authors, missing, open.Contains(r.Id)).Refusal; return refusal == "invalid_state" ? refusal : !May(h, a, r.VesselId, action) ? "permission_denied" : refusal; }
             return new RequisitionDto(r.Id, r.VesselId, v.Code, v.Name, Purchasing.Number("PR", r.Number), r.Title, r.Notes, r.State, r.Origin, r.TechnicalRequisitionId ?? r.WorkOrderId,
-                [.. lines[r.Id].Select(l => new RequisitionLineDto(l.LineNo, l.ItemId, l.Description, SupplyAmounts.Text(l.Quantity), l.Unit, l.NeededBy, l.Urgency, l.CostCentre, l.Notes,
+                [.. lines[r.Id].Select(l => new RequisitionLineDto(l.LineNo, l.ItemId, l.ItemId is { } i ? parts[i].Code : null, l.ItemId is { } k ? parts[k].Name : null, l.Description, SupplyAmounts.Text(l.Quantity), l.Unit, l.NeededBy, l.Urgency, l.CostCentre, l.Notes,
                     SupplyAmounts.Text(ordered.GetValueOrDefault((r.Id, l.LineNo))), SupplyAmounts.Text(accepted.GetValueOrDefault((r.Id, l.LineNo)))))],
                 missing, r.Revision, r.Version, r.CreatedBy, r.ApprovedBy, r.ApprovedAt, r.SavedAt, r.State == PurchasePolicy.Draft && Writes(h, a, r.VesselId),
                 [.. PurchasePolicy.RequisitionActions.Select(x => new SupplyStepDto(x, Open(x)))],

@@ -13181,7 +13181,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["SupplierRead"];
         put: operations["SupplierSave"];
         post?: never;
         delete?: never;
@@ -13238,6 +13238,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/stock/locations/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StockLocationRead"];
+        put: operations["StockLocationSave"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/stock/balances": {
         parameters: {
             query?: never;
@@ -13246,6 +13262,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["StockBalanceList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/stock/balances/{id}/{itemId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StockBalanceRead"];
         put?: never;
         post?: never;
         delete?: never;
@@ -13279,22 +13311,6 @@ export interface paths {
         };
         get: operations["SpareStockLinkList"];
         put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/stock/locations/{id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put: operations["StockLocationSave"];
         post?: never;
         delete?: never;
         options?: never;
@@ -13344,6 +13360,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["SpareStockLink"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchasing/choices/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["SupplyChoiceList"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -23956,6 +23988,9 @@ export interface components {
             /** Format: date */
             rateOn: string;
             source: string;
+            /** Format: uuid */
+            replacesId?: null | string;
+            reason?: null | string;
         };
         ExchangeRateDto: {
             /** Format: uuid */
@@ -23970,11 +24005,21 @@ export interface components {
             actorId: string;
             /** Format: date-time */
             recordedAt: string;
+            /** Format: uuid */
+            replacesId: null | string;
+            reason: null | string;
+            /** Format: uuid */
+            replacedById: null | string;
         };
         ExchangeRatesDto: {
             schemaVersion: string;
             items: components["schemas"]["ExchangeRateDto"][];
-            more: boolean;
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
             currencies: string[];
             canWrite: boolean;
         };
@@ -29245,7 +29290,9 @@ export interface components {
             requisitionNumber: string;
             supplier: components["schemas"]["SupplierRefDto"];
             currency: string;
-            total: string;
+            total: null | string;
+            pricesWithheld: boolean;
+            sum: null | components["schemas"]["OrderSumDto"];
             deliveryPlace: null | string;
             /** Format: date */
             deliveryOn: null | string;
@@ -29265,9 +29312,11 @@ export interface components {
             /** Format: uuid */
             limitSetId: null | string;
             /** Format: date-time */
+            issuedAt: null | string;
+            /** Format: date-time */
             savedAt: string;
             canEdit: boolean;
-            canReceive: boolean;
+            receiveRefusal: null | string;
             steps: components["schemas"]["SupplyStepDto"][];
             history: components["schemas"]["PurchaseEventDto"][];
         };
@@ -29279,17 +29328,18 @@ export interface components {
             description: string;
             unit: string;
             quantity: string;
-            unitPrice: string;
-            total: string;
+            unitPrice: null | string;
+            total: null | string;
             accepted: string;
             damaged: string;
+            excess: string;
             outstanding: string;
-            acceptedValue: string;
+            acceptedValue: null | string;
             requiresMaterialDeclaration: boolean;
             requiresConformityDeclaration: boolean;
             /** Format: uuid */
-            quotationId: string;
-            quotationReference: string;
+            quotationId: null | string;
+            quotationReference: null | string;
         };
         OrderLineInput: {
             /** Format: int32 */
@@ -29314,12 +29364,31 @@ export interface components {
         OrdersDto: {
             schemaVersion: string;
             items: components["schemas"]["OrderDto"][];
-            more: boolean;
-            locations: components["schemas"]["StockLocationDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
             discrepancyReasons: string[];
             limitsApproved: boolean;
+            receiptTolerancePercent: string;
             vessels: components["schemas"]["OperationVesselDto"][];
             coverage: string[];
+        };
+        OrderShareDto: {
+            /** Format: uuid */
+            id: string;
+            number: string;
+            state: string;
+            currency: string;
+            total: string;
+            converted: null | string;
+        };
+        OrderSumDto: {
+            currency: string;
+            amount: null | string;
+            orders: components["schemas"]["OrderShareDto"][];
         };
         OwnerRoleName: {
             /** Format: uuid */
@@ -31286,6 +31355,7 @@ export interface components {
             title: string;
             basis: string;
             limits: components["schemas"]["PurchaseLimit"][];
+            receiptTolerancePercent?: null | string;
         };
         PurchaseLimitDecisionCommand: {
             /** Format: uint32 */
@@ -31506,8 +31576,11 @@ export interface components {
             id: string;
             /** Format: int32 */
             sequence: number;
+            /** Format: int32 */
+            orderRevision: number;
             /** Format: uuid */
             locationId: null | string;
+            location: null | string;
             deliveryNote: null | string;
             /** Format: date-time */
             receivedAt: string;
@@ -31523,6 +31596,7 @@ export interface components {
             received: string;
             damaged: string;
             accepted: string;
+            excess: string;
             reasonCode: null | string;
             note: null | string;
             stocked: boolean;
@@ -32817,6 +32891,8 @@ export interface components {
             lineNo: number;
             /** Format: uuid */
             itemId: null | string;
+            itemCode: null | string;
+            itemName: null | string;
             description: null | string;
             quantity: null | string;
             unit: null | string;
@@ -32854,8 +32930,12 @@ export interface components {
         RequisitionsDto: {
             schemaVersion: string;
             items: components["schemas"]["RequisitionDto"][];
-            more: boolean;
-            catalog: components["schemas"]["SupplyItemDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
             urgencies: string[];
             vessels: components["schemas"]["OperationVesselDto"][];
             coverage: string[];
@@ -33454,6 +33534,7 @@ export interface components {
             notes: null | string;
             suppliers: components["schemas"]["SupplierRefDto"][];
             lines: components["schemas"]["RfqLineDto"][];
+            pricesWithheld: boolean;
             quotations: components["schemas"]["QuotationDto"][];
             /** Format: int64 */
             revision: number;
@@ -33500,9 +33581,12 @@ export interface components {
         RfqsDto: {
             schemaVersion: string;
             items: components["schemas"]["RfqDto"][];
-            more: boolean;
-            suppliers: components["schemas"]["SupplierRefDto"][];
-            rates: components["schemas"]["ExchangeRateDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
             currencies: string[];
             vessels: components["schemas"]["OperationVesselDto"][];
             coverage: string[];
@@ -36001,7 +36085,12 @@ export interface components {
         SpareStockLinksDto: {
             schemaVersion: string;
             items: components["schemas"]["SpareStockLinkDto"][];
-            more: boolean;
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
         };
         SpareStockProjection: {
             state: string;
@@ -36103,8 +36192,16 @@ export interface components {
         StockBalanceDto: {
             /** Format: uuid */
             locationId: string;
+            locationCode: string;
+            locationName: string;
+            locationActive: boolean;
+            /** Format: uuid */
+            vesselId: null | string;
+            vesselCode: null | string;
+            vesselName: null | string;
             /** Format: uuid */
             itemId: string;
+            item: components["schemas"]["SupplyItemDto"];
             balance: null | string;
             /** Format: int64 */
             sequence: number;
@@ -36118,11 +36215,15 @@ export interface components {
         StockBalancesDto: {
             schemaVersion: string;
             items: components["schemas"]["StockBalanceDto"][];
-            more: boolean;
-            locations: components["schemas"]["StockLocationDto"][];
-            catalog: components["schemas"]["SupplyItemDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
             vessels: components["schemas"]["OperationVesselDto"][];
             canWriteShore: boolean;
+            showsShore: boolean;
             coverage: string[];
         };
         StockLevelSaveCommand: {
@@ -36142,6 +36243,7 @@ export interface components {
             vesselName: null | string;
             /** Format: uuid */
             parentId: null | string;
+            parent: null | string;
             code: string;
             name: string;
             status: string;
@@ -36163,6 +36265,12 @@ export interface components {
         StockLocationsDto: {
             schemaVersion: string;
             items: components["schemas"]["StockLocationDto"][];
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
             vessels: components["schemas"]["OperationVesselDto"][];
             canWriteShore: boolean;
             showsShore: boolean;
@@ -36219,7 +36327,12 @@ export interface components {
         StockMovementsDto: {
             schemaVersion: string;
             items: components["schemas"]["StockMovementDto"][];
-            more: boolean;
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
         };
         SupplierContact: {
             name: string;
@@ -36280,10 +36393,36 @@ export interface components {
         SuppliersDto: {
             schemaVersion: string;
             items: components["schemas"]["SupplierDto"][];
-            more: boolean;
+            /** Format: int32 */
+            total: number;
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
             list: null | components["schemas"]["SupplierListStateDto"];
             currencies: string[];
             canWrite: boolean;
+        };
+        SupplyChoiceDto: {
+            /** Format: uuid */
+            id: string;
+            code: string;
+            name: string;
+            /** Format: uuid */
+            vesselId: null | string;
+            vesselCode: null | string;
+            unit: null | string;
+            quantity: null | string;
+            /** Format: uuid */
+            itemId: null | string;
+            /** Format: uuid */
+            supplierId: null | string;
+        };
+        SupplyChoicesDto: {
+            schemaVersion: string;
+            items: components["schemas"]["SupplyChoiceDto"][];
+            /** Format: int32 */
+            total: number;
         };
         SupplyItemDto: {
             /** Format: uuid */
@@ -69067,6 +69206,28 @@ export interface operations {
             };
         };
     };
+    SupplierRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplierDto"];
+                };
+            };
+        };
+    };
     SupplierSave: {
         parameters: {
             query?: never;
@@ -69163,6 +69324,54 @@ export interface operations {
             };
         };
     };
+    StockLocationRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockLocationDto"];
+                };
+            };
+        };
+    };
+    StockLocationSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockLocationSaveCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockLocationDto"];
+                };
+            };
+        };
+    };
     StockBalanceList: {
         parameters: {
             query?: never;
@@ -69179,6 +69388,29 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StockBalancesDto"];
+                };
+            };
+        };
+    };
+    StockBalanceRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                itemId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockBalanceDto"];
                 };
             };
         };
@@ -69243,32 +69475,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SpareStockLinksDto"];
-                };
-            };
-        };
-    };
-    StockLocationSave: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["StockLocationSaveCommand"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["StockLocationDto"];
                 };
             };
         };
@@ -69347,6 +69553,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SpareStockLinkDto"];
+                };
+            };
+        };
+    };
+    SupplyChoiceList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SupplyChoicesDto"];
                 };
             };
         };

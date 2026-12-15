@@ -57,13 +57,22 @@ namespace Poseidon.Persistence.Migrations
                     Rate = table.Column<decimal>(type: "numeric(18,8)", precision: 18, scale: 8, nullable: false),
                     RateOn = table.Column<DateOnly>(type: "date", nullable: false),
                     Source = table.Column<string>(type: "character varying(200)", maxLength: 200, nullable: false),
+                    ReplacesId = table.Column<Guid>(type: "uuid", nullable: true),
+                    Reason = table.Column<string>(type: "character varying(1000)", maxLength: 1000, nullable: true),
                     ActorId = table.Column<Guid>(type: "uuid", nullable: false),
                     RecordedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_ExchangeRates", x => new { x.TenantId, x.Id });
-                    table.CheckConstraint("CK_ExchangeRate_Values", "\"Rate\">0 AND \"FromCurrency\"<>\"ToCurrency\" AND \"FromCurrency\" ~ '^[A-Z]{3}$' AND \"ToCurrency\" ~ '^[A-Z]{3}$' AND length(btrim(\"Source\"))>0");
+                    table.CheckConstraint("CK_ExchangeRate_Values", "\"Rate\">0 AND \"FromCurrency\"<>\"ToCurrency\" AND \"FromCurrency\" ~ '^[A-Z]{3}$' AND \"ToCurrency\" ~ '^[A-Z]{3}$' AND length(btrim(\"Source\"))>0 AND (\"ReplacesId\" IS NULL)=(\"Reason\" IS NULL) AND (\"ReplacesId\" IS NULL OR \"ReplacesId\"<>\"Id\" AND length(\"Reason\")>=10)");
+                    table.ForeignKey(
+                        name: "FK_ExchangeRate_Replaces",
+                        columns: x => new { x.TenantId, x.ReplacesId },
+                        principalSchema: "supply",
+                        principalTable: "ExchangeRates",
+                        principalColumns: new[] { "TenantId", "Id" },
+                        onDelete: ReferentialAction.Restrict);
                     table.ForeignKey(
                         name: "FK_ExchangeRates_Tenants_TenantId",
                         column: x => x.TenantId,
@@ -375,6 +384,9 @@ namespace Poseidon.Persistence.Migrations
                     DeliveryOn = table.Column<DateOnly>(type: "date", nullable: true),
                     Terms = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: true),
                     AuthorsJson = table.Column<string>(type: "text", nullable: false),
+                    WritersJson = table.Column<string>(type: "text", nullable: false),
+                    IssuedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
+                    IssuedRevision = table.Column<int>(type: "integer", nullable: true),
                     CreatedBy = table.Column<Guid>(type: "uuid", nullable: false),
                     ApprovedBy = table.Column<Guid>(type: "uuid", nullable: true),
                     ApprovedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
@@ -389,6 +401,7 @@ namespace Poseidon.Persistence.Migrations
                     table.UniqueConstraint("AK_PurchaseOrder_Requisition", x => new { x.TenantId, x.RequisitionId, x.Id });
                     table.UniqueConstraint("AK_PurchaseOrders_TenantId_VesselId_Id", x => new { x.TenantId, x.VesselId, x.Id });
                     table.CheckConstraint("CK_PurchaseOrder_Approval", "(\"State\" NOT IN ('APPROVED','ISSUED','PARTIALLY_RECEIVED','RECEIVED','CLOSED') OR \"ApprovedBy\" IS NOT NULL) AND (\"State\" NOT IN ('DRAFT','SUBMITTED') OR \"ApprovedBy\" IS NULL) AND (\"ApprovedBy\" IS NULL)=(\"LimitSetId\" IS NULL) AND (\"ApprovedBy\" IS NULL)=(\"ApprovedAt\" IS NULL) AND (\"ApprovedBy\" IS NULL OR position(\"ApprovedBy\"::text in \"AuthorsJson\")=0 AND \"ApprovedBy\"<>'00000000-0000-0000-0000-000000000000'::uuid)");
+                    table.CheckConstraint("CK_PurchaseOrder_Issue", "(\"IssuedAt\" IS NULL)=(\"IssuedRevision\" IS NULL) AND (\"State\" NOT IN ('ISSUED','PARTIALLY_RECEIVED','RECEIVED','CLOSED') OR \"IssuedRevision\"=\"OrderRevision\")");
                     table.CheckConstraint("CK_PurchaseOrder_State", "\"Revision\">0 AND \"Number\">0 AND \"OrderRevision\">=0 AND \"State\" IN ('DRAFT','SUBMITTED','APPROVED','ISSUED','PARTIALLY_RECEIVED','RECEIVED','CLOSED','CANCELLED') AND \"Total\">=0 AND \"Currency\" ~ '^[A-Z]{3}$'");
                     table.ForeignKey(
                         name: "FK_PurchaseOrder_Limits",
@@ -486,6 +499,7 @@ namespace Poseidon.Persistence.Migrations
                     Id = table.Column<Guid>(type: "uuid", nullable: false),
                     VesselId = table.Column<Guid>(type: "uuid", nullable: false),
                     OrderId = table.Column<Guid>(type: "uuid", nullable: false),
+                    OrderRevision = table.Column<int>(type: "integer", nullable: false),
                     Sequence = table.Column<int>(type: "integer", nullable: false),
                     LocationId = table.Column<Guid>(type: "uuid", nullable: true),
                     DeliveryNote = table.Column<string>(type: "character varying(100)", maxLength: 100, nullable: true),
@@ -497,7 +511,7 @@ namespace Poseidon.Persistence.Migrations
                 {
                     table.PrimaryKey("PK_GoodsReceipts", x => new { x.TenantId, x.Id });
                     table.UniqueConstraint("AK_GoodsReceipt_Order", x => new { x.TenantId, x.OrderId, x.Id });
-                    table.CheckConstraint("CK_GoodsReceipt_Sequence", "\"Sequence\">0");
+                    table.CheckConstraint("CK_GoodsReceipt_Sequence", "\"Sequence\">0 AND \"OrderRevision\">=0");
                     table.ForeignKey(
                         name: "FK_GoodsReceipt_Location",
                         columns: x => new { x.TenantId, x.LocationId },
@@ -647,6 +661,7 @@ namespace Poseidon.Persistence.Migrations
                     ComparisonCurrency = table.Column<string>(type: "character varying(3)", maxLength: 3, nullable: true),
                     ComparedPrice = table.Column<decimal>(type: "numeric(28,12)", precision: 28, scale: 12, nullable: true),
                     RateId = table.Column<Guid>(type: "uuid", nullable: true),
+                    RecordersJson = table.Column<string>(type: "text", nullable: false),
                     ActorId = table.Column<Guid>(type: "uuid", nullable: false),
                     AwardedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
                 },
@@ -748,13 +763,14 @@ namespace Poseidon.Persistence.Migrations
                     Received = table.Column<decimal>(type: "numeric(14,3)", precision: 14, scale: 3, nullable: false),
                     Damaged = table.Column<decimal>(type: "numeric(14,3)", precision: 14, scale: 3, nullable: false),
                     Accepted = table.Column<decimal>(type: "numeric(14,3)", precision: 14, scale: 3, nullable: false),
+                    Excess = table.Column<decimal>(type: "numeric(14,3)", precision: 14, scale: 3, nullable: false),
                     ReasonCode = table.Column<string>(type: "character varying(24)", maxLength: 24, nullable: true),
                     Note = table.Column<string>(type: "character varying(1000)", maxLength: 1000, nullable: true)
                 },
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_GoodsReceiptLines", x => new { x.TenantId, x.ReceiptId, x.LineNo });
-                    table.CheckConstraint("CK_GoodsReceiptLine_Values", "\"Received\">0 AND \"Damaged\">=0 AND \"Damaged\"<=\"Received\" AND \"Accepted\"=\"Received\"-\"Damaged\" AND (\"Damaged\"=0 OR \"ReasonCode\" IS NOT NULL) AND (\"ReasonCode\" IS NULL OR \"ReasonCode\" IN ('PARTIAL_DELIVERY','SHORT_DELIVERY','OVER_DELIVERY','DAMAGED_IN_TRANSIT','WRONG_ITEM','OTHER'))");
+                    table.CheckConstraint("CK_GoodsReceiptLine_Values", "\"Received\">0 AND \"Damaged\">=0 AND \"Damaged\"<=\"Received\" AND \"Accepted\">=0 AND \"Excess\">=0 AND \"Accepted\"=\"Received\"-\"Damaged\"-\"Excess\" AND (\"Damaged\"=0 AND \"Excess\"=0 OR \"ReasonCode\" IS NOT NULL) AND (\"ReasonCode\" IS NULL OR \"ReasonCode\" IN ('PARTIAL_DELIVERY','SHORT_DELIVERY','OVER_DELIVERY','DAMAGED_IN_TRANSIT','WRONG_ITEM','OTHER'))");
                     table.ForeignKey(
                         name: "FK_GoodsReceiptLine_Head",
                         columns: x => new { x.TenantId, x.OrderId, x.ReceiptId },
@@ -862,6 +878,14 @@ namespace Poseidon.Persistence.Migrations
                 schema: "supply",
                 table: "ExchangeRates",
                 columns: new[] { "TenantId", "FromCurrency", "ToCurrency", "RateOn" });
+
+            migrationBuilder.CreateIndex(
+                name: "UX_ExchangeRate_Replaces",
+                schema: "supply",
+                table: "ExchangeRates",
+                columns: new[] { "TenantId", "ReplacesId" },
+                unique: true,
+                filter: "\"ReplacesId\" IS NOT NULL");
 
             migrationBuilder.CreateIndex(
                 name: "IX_GoodsReceiptLines_TenantId_OrderId_LineNo",
@@ -1237,7 +1261,7 @@ namespace Poseidon.Persistence.Migrations
         {
             // Orders, receipts and stock movements are attributed business records; going back would drop them. Stop before anything changes.
             migrationBuilder.Sql("""
-                DO $$ BEGIN IF EXISTS (SELECT 1 FROM supply."Suppliers") OR EXISTS (SELECT 1 FROM supply."StockLocations") OR EXISTS (SELECT 1 FROM supply."StockLevels") OR EXISTS (SELECT 1 FROM supply."PurchaseRequisitions") OR EXISTS (SELECT 1 FROM supply."PurchaseRfqs") OR EXISTS (SELECT 1 FROM supply."PurchaseOrders") OR EXISTS (SELECT 1 FROM supply."PurchaseLimitSets")
+                DO $$ BEGIN IF EXISTS (SELECT 1 FROM supply."Suppliers") OR EXISTS (SELECT 1 FROM supply."StockLocations") OR EXISTS (SELECT 1 FROM supply."StockLevels") OR EXISTS (SELECT 1 FROM supply."PurchaseRequisitions") OR EXISTS (SELECT 1 FROM supply."PurchaseRfqs") OR EXISTS (SELECT 1 FROM supply."PurchaseOrders") OR EXISTS (SELECT 1 FROM supply."PurchaseLimitSets") OR EXISTS (SELECT 1 FROM supply."ExchangeRates") OR EXISTS (SELECT 1 FROM supply."CriticalSpareStockLinks") OR EXISTS (SELECT 1 FROM supply."CriticalSpareStockLinks")
                 THEN RAISE EXCEPTION 'purchasing_rollback_refused: purchasing or stock records exist; use a reviewed forward migration or a controlled restore' USING ERRCODE = '55000'; END IF; END $$;
                 """);
 

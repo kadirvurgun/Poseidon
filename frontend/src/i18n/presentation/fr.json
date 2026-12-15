@@ -266,7 +266,7 @@
       "quantity_above_requisition": "La quantité dépasse ce qui a été approuvé et n'est pas encore commandé.",
       "quotation_expired": "L'offre a expiré.",
       "quotation_unavailable": "Cette offre n'est plus l'offre en cours.",
-      "rate_exists": "Un taux est déjà enregistré pour ces devises et ce jour.",
+      "rate_exists": "Cette entrée est déjà enregistrée. Rouvrez la liste pour la voir ; enregistrez un autre taux comme nouvelle entrée.",
       "reason_required": "Indiquez un motif.",
       "required_fields_missing": "Des informations obligatoires manquent.",
       "requisition_in_use": "Des offres ou des commandes utilisent déjà cette demande.",
@@ -277,7 +277,13 @@
       "spare_already_linked": "Cette pièce critique est déjà liée à un article.",
       "stock_in_ledger": "Le stock de cette pièce provient des mouvements de stock. Enregistrez l'inventaire à cet endroit.",
       "supplier_inactive": "Le fournisseur est inactif.",
-      "unit_mismatch": "L'unité ne correspond pas à celle du catalogue."
+      "unit_mismatch": "L'unité ne correspond pas à celle du catalogue.",
+      "approval_total_not_comparable": "Les commandes de cette demande ne peuvent pas être additionnées dans la devise de votre plafond, car un taux de change manque. Enregistrez d'abord le taux.",
+      "approval_no_longer_valid": "L'approbation n'est plus valable : les plafonds ou les droits de l'approbateur ont changé. Révisez la commande et faites-la approuver à nouveau.",
+      "received_before_issue": "Les marchandises ne peuvent pas avoir été reçues avant l'émission de la commande.",
+      "quantity_below_received": "La commande ne peut pas devenir inférieure à ce qui a déjà été accepté.",
+      "rate_replaced": "Ce taux a déjà été corrigé. Corrigez plutôt le plus récent.",
+      "invalid_percentage": "Saisissez un pourcentage de 0 à 100 avec deux décimales au plus."
     }
   },
   "code": {

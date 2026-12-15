@@ -2,7 +2,7 @@
 key: purchase-rfqs
 title: Requests for quotation
 roles: [Purchasing, Technical Superintendent]
-permissions: [purchase.read, purchase.buy]
+permissions: [purchase.read, purchase.price.read, purchase.buy]
 related: [purchase-requisitions, purchase-orders, supplier-master]
 screenshots: []
 reviewed: false
@@ -12,7 +12,7 @@ Ask several suppliers for the same lines, record their quotations, compare them 
 
 ## Who uses it
 - **Purchasing:** prepares the request, records quotations and chooses.
-- **Readers:** view the comparison.
+- **Readers with the right to see prices:** view the comparison. Without it quotations are withheld.
 
 ## Before you start
 - The requisition must be approved and the suppliers must be active.
@@ -33,7 +33,8 @@ Ask several suppliers for the same lines, record their quotations, compare them 
 
 ## What you cannot do / caution
 - The system never chooses a supplier and never looks up an exchange rate.
-- A recorded rate or quotation cannot be changed; record a newer one.
+- A recorded quotation cannot be changed; record a newer one. A wrong exchange rate is corrected with **Correct** and a reason; the old rate stays in the list.
+- Whoever recorded a quotation or a rate cannot approve the order.
 - When some quotations cannot be compared, a reason is needed even for the lowest one.
 
 ## If something goes wrong

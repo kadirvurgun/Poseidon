@@ -2,7 +2,7 @@
 key: purchase-rfqs
 title: Teklif istekleri
 roles: [Purchasing, Technical Superintendent]
-permissions: [purchase.read, purchase.buy]
+permissions: [purchase.read, purchase.price.read, purchase.buy]
 related: [purchase-requisitions, purchase-orders, supplier-master]
 screenshots: []
 reviewed: false
@@ -12,7 +12,7 @@ Aynı satırlar için birden çok tedarikçiden teklif ister, teklifleri kaydede
 
 ## Kim kullanır
 - **Satın alma:** isteği hazırlar, teklifleri kaydeder ve seçim yapar.
-- **Okuyanlar:** karşılaştırmayı görüntüler.
+- **Fiyat görme yetkisi olan okuyanlar:** karşılaştırmayı görüntüler. Yetki yoksa teklifler gizlenir.
 
 ## Başlamadan önce
 - Talep onaylı, tedarikçiler aktif olmalıdır.
@@ -33,7 +33,8 @@ Aynı satırlar için birden çok tedarikçiden teklif ister, teklifleri kaydede
 
 ## Yapamazsınız / dikkat
 - Sistem tedarikçi seçmez ve döviz kuru aramaz.
-- Kaydedilen kur veya teklif değiştirilemez; yenisini kaydedin.
+- Kaydedilen teklif değiştirilemez; yenisini kaydedin. Yanlış döviz kuru **Düzelt** ve gerekçe ile düzeltilir; eski kur listede kalır.
+- Teklif veya kur kaydeden kişi siparişi onaylayamaz.
 - Bazı teklifler karşılaştırılamıyorsa en düşük teklif için de gerekçe gerekir.
 
 ## Sorun olursa

@@ -1,52 +1,43 @@
-import { useMemo, useState } from 'react'
-import { EntityGrid, useGridQueryState, type GridColumn, type GridCommand } from '../components/patterns'
+import { useCallback, useMemo, useState } from 'react'
+import { type GridColumn, type GridCommand } from '../components/patterns'
 import { Button } from '../components/ui/button'
 import type { Session } from './api'
 import { EntityWorkspace } from './EntityWorkspace'
-import { supplyApi, type Supplier, type SupplierContent, type Suppliers } from './purchasing-api'
-import { CommandNote, currencyOptions, editText, Facts, forbiddenText, failureText, FormActions, Missing, PageTop, ReadGate, Section, SelectField, StateBadge, Table, TextField, textOrNull, usePurchasingLanguage, useSupplyCommand, useSupplyList } from './purchasing-view'
+import { frame, supplyApi, type Supplier, type SupplierContent, type Suppliers } from './purchasing-api'
+import { SupplyGrid, useSupplyPage } from './purchasing-list'
+import { CommandNote, currencyOptions, editText, Facts, forbiddenText, FormActions, PageTop, ReadGate, Section, SelectField, StateBadge, Table, TextField, textOrNull, usePurchasingLanguage, useReasonFocus, useSupplyCommand, useSupplyList } from './purchasing-view'
 
 // NP-12 supplier master: the companies material is bought from. The approved company list (SUPPLIER_LIST) stays as it is; its entries are taken over
 // by a person. A supplier is made inactive, never deleted, because orders name it.
 const base = '/app/supplier-master'
 type Ctx = { data: Suppliers; session: Session | null; go: (href: string) => void; reload: () => void; setDirty: (dirty: boolean) => void }
 
+const around = (signal: AbortSignal) => supplyApi.suppliers(frame, signal)
 export function SupplierMasterWorkspace() {
-  const { language, c } = usePurchasingLanguage(), list = useSupplyList(supplyApi.suppliers)
-  return <EntityWorkspace base={base} title={c.t_suppliers} testId="supplier-master" notFound={c.notFound}>{({ route, session, go, setDirty }) =>
-    route.view === 'list' && list.error && !list.data ? <><PageTop title={c.t_suppliers} c={c} go={go}/><ReadGate data={null} error={list.error} onRetry={list.retry} language={language}>{() => null}</ReadGate></>
-    : <ReadGate data={list.data} error={list.error} onRetry={list.retry} language={language}>{data => {
-      const ctx = { data, session, go, reload: list.retry, setDirty }, row = route.view === 'record' ? data.items.find(s => s.id === route.id) : undefined
-      if (route.view === 'list') return <SupplierList {...ctx} loading={list.loading} error={list.error ? failureText(list.error, language) : null}/>
-      if (route.view === 'record' && !row) return <Missing c={c} loading={list.loading} language={language}/>
-      if (route.view === 'new' || route.edit) return <SupplierForm key={row?.version ?? 0} {...ctx} row={row ?? null}/>
-      return <SupplierRecord key={row!.version} {...ctx} row={row!}/>
-    }}</ReadGate>}</EntityWorkspace>
+  const { c } = usePurchasingLanguage()
+  return <EntityWorkspace base={base} title={c.t_suppliers} testId="supplier-master" notFound={c.notFound}>{({ route, session, go, setDirty }) => route.view === 'list' ? <SupplierList session={session} go={go}/> : <SupplierPage key={route.view === 'record' ? route.id : 'new'} id={route.view === 'record' ? route.id : null}
+    edit={route.view === 'record' && route.edit} retire={route.view === 'record' && route.action === 'retire'} session={session} go={go} setDirty={setDirty}/>}</EntityWorkspace>
+}
+function SupplierPage({ id, edit, retire, ...props }: Pick<Ctx, 'session' | 'go' | 'setDirty'> & { id: string | null; edit: boolean; retire: boolean }) {
+  const { language } = usePurchasingLanguage(), list = useSupplyList(around), one = useSupplyList(useCallback((signal: AbortSignal): Promise<Supplier | 'new'> => id ? supplyApi.supplier(id, signal) : Promise.resolve('new'), [id]))
+  return <ReadGate data={list.data} error={list.error} onRetry={list.retry} language={language}>{data => <ReadGate data={one.data} error={one.error} onRetry={one.retry} language={language}>{found => { const row = found === 'new' ? null : found, ctx = { data, reload: one.retry, ...props }
+    return row && !edit ? <SupplierRecord key={row.version} {...ctx} row={row} retire={retire}/> : <SupplierForm key={row?.version ?? 0} {...ctx} row={row}/> }}</ReadGate>}</ReadGate>
 }
 
-function SupplierList({ data, session, go, reload, loading, error }: Ctx & { loading: boolean; error: string | null }) {
-  const { language, c } = usePurchasingLanguage(), [query, setQuery] = useGridQueryState({ initial: { sort: 'code' } }), command = useSupplyCommand(session)
+function SupplierList({ session, go }: Pick<Ctx, 'session' | 'go'>) {
+  const { language, c } = usePurchasingLanguage(), list = useSupplyPage(supplyApi.suppliers), command = useSupplyCommand(session)
   const columns = useMemo<GridColumn<Supplier>[]>(() => [
-    { key: 'code', header: c.code, value: s => s.content.code, sortable: true }, { key: 'name', header: c.name, value: s => s.content.name, sortable: true },
-    { key: 'currency', header: c.currency, value: s => s.content.currency, cell: s => s.content.currency ?? '—', sortable: true },
-    { key: 'categories', header: c.categories, value: s => s.content.categories.join(', ') || null, cell: s => s.content.categories.join(', ') || '—' },
-    { key: 'contacts', header: c.contacts, value: s => s.content.contacts.map(x => x.name).join(', ') || null, cell: s => s.content.contacts.map(x => x.name).join(', ') || '—' },
-    { key: 'status', header: c.status, value: s => s.status, cell: s => <StateBadge c={c} code={s.status}/>, filter: { kind: 'select', options: [{ value: 'Active', label: c.active }, { value: 'Inactive', label: c.inactive }] } },
+    { key: 'code', header: c.code, value: s => s.content.code, sortable: true }, { key: 'name', header: c.name, value: s => s.content.name, sortable: true }, { key: 'currency', header: c.currency, value: s => s.content.currency, cell: s => s.content.currency ?? '—' },
+    { key: 'categories', header: c.categories, value: s => s.content.categories.join(', ') || null, cell: s => s.content.categories.join(', ') || '—' }, { key: 'contacts', header: c.contacts, value: s => s.content.contacts.map(x => x.name).join(', ') || null, cell: s => s.content.contacts.map(x => x.name).join(', ') || '—' },
+    { key: 'state', header: c.status, value: s => s.status, cell: s => <StateBadge c={c} code={s.status}/>, filter: { kind: 'select', options: [{ value: 'Active', label: c.active }, { value: 'Inactive', label: c.inactive }] } },
   ], [c])
-  const commands: GridCommand<Supplier>[] = [
-    ...(data.canWrite ? [{ key: 'new', kind: 'new' as const, run: () => go(`${base}/new`) }] : []),
-    { key: 'view', kind: 'view', run: rows => go(`${base}/${rows[0].id}`) },
-    ...(data.canWrite ? [{ key: 'edit', kind: 'edit' as const, run: (rows: readonly Supplier[]) => go(`${base}/${rows[0].id}/edit`) },
-      { key: 'retire', kind: 'retire' as const, label: c.deactivate, selection: 'one' as const, disabledReason: (rows: readonly Supplier[]) => rows[0]?.status === 'Inactive' ? c.inactive : null, run: (rows: readonly Supplier[]) => go(`${base}/${rows[0].id}`) }] : []),
-  ]
-  const pending = data.list?.pending ?? 0
-  return <><PageTop title={c.t_suppliers} intro={c.i_suppliers} c={c} go={go}/>
-    {pending > 0 && <p role="note">{c.listPending.replace('{{count}}', String(pending))} {data.canWrite && <Button size="sm" variant="outline" disabled={command.busy}
-      onClick={() => void command.send('POST', 'purchasing/suppliers/import', { listId: data.list!.listId }, reload)}>{c.takeOver}</Button>}</p>}
-    <CommandNote command={command} c={c} language={language}/>
-    {data.more && <p role="note">{c.more}</p>}
-    <EntityGrid id="supplier-master" label={c.t_suppliers} mode="client" columns={columns} rows={data.items} rowKey={s => s.id} rowLabel={s => `${s.content.code} ${s.content.name}`} query={query} onQueryChange={setQuery}
-      commands={commands} selection="single" onOpen={s => go(`${base}/${s.id}`)} exportName="supplier-master" loading={loading} error={error} onRetry={reload} language={language}/></>
+  return <><PageTop title={c.t_suppliers} intro={c.i_suppliers} c={c} go={go}/><ReadGate data={list.data} error={list.error} onRetry={list.retry} language={language}>{data => {
+    const pending = data.list?.pending ?? 0, commands: GridCommand<Supplier>[] = data.canWrite ? [{ key: 'edit', kind: 'edit', run: rows => go(`${base}/${rows[0].id}/edit`) },
+      { key: 'retire', kind: 'retire', label: c.deactivate, selection: 'one', disabledReason: rows => rows[0]?.status === 'Inactive' ? c.inactive : null, run: rows => go(`${base}/${rows[0].id}?action=retire`) }] : []
+    return <>{pending > 0 && <p role="note">{c.listPending.replace('{{count}}', String(pending))} {data.canWrite && <Button size="sm" variant="outline" disabled={command.busy} onClick={() => void command.send('POST', 'purchasing/suppliers/import', { listId: data.list!.listId }, list.retry)}>{c.takeOver}</Button>}</p>}
+      <CommandNote command={command} c={c} language={language}/>
+      <SupplyGrid id="supplier-master" label={c.t_suppliers} source={list} columns={columns} rowKey={s => s.id} rowLabel={s => `${s.content.code} ${s.content.name}`} onOpen={s => go(`${base}/${s.id}`)} onNew={data.canWrite ? () => go(`${base}/new`) : null} commands={commands}/></>
+  }}</ReadGate></>
 }
 
 function SupplierForm({ data, session, go, reload, setDirty, row }: Ctx & { row: Supplier | null }) {
@@ -73,8 +64,8 @@ function SupplierForm({ data, session, go, reload, setDirty, row }: Ctx & { row:
     </form></>
 }
 
-function SupplierRecord({ data, session, go, reload, row }: Ctx & { row: Supplier }) {
-  const { language, c } = usePurchasingLanguage(), command = useSupplyCommand(session), [reason, setReason] = useState(''), active = row.status === 'Active', s = row.content
+function SupplierRecord({ data, session, go, reload, row, retire }: Ctx & { row: Supplier; retire: boolean }) {
+  const { language, c } = usePurchasingLanguage(), command = useSupplyCommand(session), [reason, setReason] = useState(''), active = row.status === 'Active', s = row.content; useReasonFocus('su-reason', retire && active)
   return <><PageTop title={`${s.code} · ${s.name}`} badge={<StateBadge c={c} code={row.status}/>} intro={row.statusReason} back={base} c={c} go={go} actions={data.canWrite ? <Button variant="outline" onClick={() => go(`${base}/${row.id}/edit`)}>{editText(language)}</Button> : undefined}/>
     <CommandNote command={command} c={c} language={language}/>
     <Section id="su-details" title={c.details}><Facts rows={[[c.currency, s.currency], [c.categories, s.categories.join(', ') || null], [c.source, row.fromList ? c.fromList : null], [c.notes, s.notes]]}/></Section>
