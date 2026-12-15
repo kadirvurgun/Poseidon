@@ -46,3 +46,6 @@ Yazar ajan: a944c39ecd2fb577b (SendMessage ile sürdürülebilir).
 ## Sahiplik
 Diğer oturum (product-ux): iş emirleri, arızalar, noon, izinler, kalan teknik ekranlar, sertifika, emniyet, risk değerlendirmesi, römorkör, personel (profil/rotasyon/vardiya hariç), mevzuat, denetim, siber. Bize ait: ShipRecordsPanel üstüne ek, emission-applicability, watchkeeping, risk kütüphanesi, crew profile, stok/sipariş ekranları. Paylaşılan dosyayı değiştirmeden önce haberleş.
 Yöntem: en fazla 3–5 ajan; ortak talimat `C:/Users/avurgun/AppData/Local/Temp/claude/s/551903108718/scratchpad/np-brief.md`.
+
+## Duraklama 15.12 22:52 (kota %95)
+NP-03 düzeltmesi (ajan aed11e029569901ba) ve NP-12 (ajan a7e89f296ef743654) durduruldu; yarım işler kendi dallarında `wip(...)` commit olarak duruyor, DOĞRULANMADI. 23:44 devamında: NP-03 düzeltmesi, NP-01/02 düzeltmesi ve NP-12 sonu SendMessage ile sürdürülür; dalga 2 bunlar ilerleyince başlar.
