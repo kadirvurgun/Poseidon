@@ -52,3 +52,9 @@ NP-03 düzeltmesi (ajan aed11e029569901ba) ve NP-12 (ajan a7e89f296ef743654) dur
 
 ## Devam 15.12 23:45
 NP-01/02 düzeltmesi, NP-03 düzeltmesi ve NP-12 sonu yazar ajanlarda sürüyor. Dalga 2'den NP-11 başladı: `feature/np-reviews-20261215`, worktree `.runtime/worktrees/np-reviews`.
+
+## Durum 16.12 00:50
+- NP-03: 11 bulgu düzeltildi (6724eb11); QA 2 sürüyor (ajan a04fbdb3fb2fca0df).
+- NP-12: yazıldı (6441639e); QA 1 **REJECT**: 4 high (fazla mal kabulü ve sipariş bölme onay limitini aşıyor; bağlı kritik yedeğin stoku yanlış; 500 satır sonrası stok erişilemez), 4 medium, 4 low. Düzeltme yazar ajanda (a7e89f296ef743654). Kararlar: kabul en çok sipariş + onaylı tolerans (yoksa 0); limit aynı talep/RFQ siparişlerinin toplamına uygulanır; fiyat görme ayrı yetki; bağlı yedekte tek kaynak stok defteri; siparişi yazan mal kabul yapamaz.
+- NP-01/02 düzeltmesi (a944c39ecd2fb577b) ve NP-11 (a498b9a1f8cf157a0) sürüyor.
+- Birleştirmede: UAT test profillerine yeni yetkiler verilecek; product-ux 7f3b2722 (CI düzeltmesi) alınacak.
