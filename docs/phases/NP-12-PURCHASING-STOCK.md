@@ -45,10 +45,28 @@ Her ekran gridle açılır. Gemi kayıtlarında tüm gemiler varsayılandır ve 
 `PurchasePolicy.LineMatch` satır bazında sipariş edilen, kabul edilen ve para birimli fiyatı verir. Bütçe, fatura, üçlü eşleştirme ve tedarikçi portalı yapılmadı.
 
 ## Doğrulama
-<!-- VERIFICATION -->
+| Kontrol (yerel, 15–16.12.2026) | Sonuç |
+|---|---|
+| API testleri derlemesi (Release API dahil ilk turda) | 0 uyarı, 0 hata |
+| API `Requirement=NP-12` (gerçek PostgreSQL) | 6/6 |
+| API `Requirement=DEV-110` (kritik yedek, iş emri) / `MD-04` (parça kataloğu) | 3/3, 7/7 |
+| API koruma testleri (hedefler, yetki listesi, serializable, S1 kapsamı, uç nokta profilleri, çevrimdışı politika) | 26/26 |
+| Persistence: satın alma depolama, model eşliği, hizmet dışı gemi | 11/11 |
+| Domain: satın alma kuralları, roller, kritik yedek | 67/67 |
+| `tsc -b`, eslint (ürün, yardım, lib) | 0 hata |
+| Yeni ekran testleri `PurchasingWorkspaces.test.tsx` | 18/18 |
+| Tüm vitest | 5293/5297; 4 başarısız (aşağıda) |
+| `test_endpoint_profiles`, `test_s1_audit_contract`, `test_i18n_untranslated`, `test_project_status_consistency` | OK (6, 1, 4, 7) |
+
+Başarısız vitest testleri:
+1. `src/product/menu-v2.test.ts` › "places every server destination key…": yedi yeni ekranın menü yeri henüz yok (aşağıya bakın).
+2. `src/product/DailyReportWorkspace.test.tsx` ve `src/product/S10WpaAssurance.test.tsx`, birer test: 5 sn zaman aşımı. Ayrı koşuda geçti; önceki tam koşuda da geçmişti.
+3. `src/i18n/code-option-labels.test.ts` › "distinguishes an explicit NONE declaration…": 5 sn sınırında. Önceki tam koşuda geçti, ayrı koşularda kimi zaman geçti kimi zaman kaldı. Taban dalın kataloglarıyla da aynı süre ölçüldü (5012–5027 ms), yani NP-12 kaynaklı değil. Test ve süre sınırı değiştirilmedi.
+
+`code-label-backend.test.ts` iki alan adını (`count`, `unit`) hata kodu sanıyordu. Bunlar kod olmadığı için kataloglara cümle eklenmedi; iki backend satırı alan adını ayrı yazacak şekilde düzenlendi. Gerçek kodlar (`stock_in_ledger`, `part_unit_in_use`) 17 dilde vardır.
 
 ## DEFERRED / bilinen sınırlar
-- Tam Domain, Persistence, API ve vitest koşuları, Playwright, CI ve bağımsız QA yapılmadı.
+- Tam Domain, Persistence ve API koşuları, Playwright, CI ve bağımsız QA yapılmadı.
 - Menü yeri: `menu-v2.ts` bu pakette değiştirilmedi. İstenen yer: **Satın alma** altında talepler, teklif istekleri, siparişler; **Yedek ve stok** altında stok ve hareketler; **Tanımlamalar** altında tedarikçiler, stok yerleri ve sipariş onay limitleri. O zamana kadar `src/product/menu-v2.test.ts` › "places every server destination key and every lens-only key once, each with a localized label" başarısızdır.
 - Listeler en yeni 500 kaydı gösterir ve daha fazlası varsa bunu söyler.
 - İş emri ve kritik yedek önerisi seçimi ilk sayfadaki kayıtları sunar.

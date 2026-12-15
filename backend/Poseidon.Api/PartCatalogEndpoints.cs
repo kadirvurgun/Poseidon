@@ -247,7 +247,10 @@ public static class PartCatalogEndpoints
             return await Fail(409, "resource_in_use");
         // A quantity in stock, asked for or ordered was written in this unit: it would mean something else in another one.
         if (operation == Operation.Update && target!.Unit != unit && await Referenced(db, id!.Value, http.RequestAborted))
-            return await Fail(409, "part_unit_in_use", new() { ["unit"] = ["part_unit_in_use"] });
+        {
+            errors["unit"] = ["part_unit_in_use"];
+            return await Fail(409, "part_unit_in_use", errors);
+        }
         EquipmentTypeLinkResolution? link = null;
         if (operation is Operation.Create or Operation.Update)
         {
