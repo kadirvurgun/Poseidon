@@ -88,13 +88,13 @@ public sealed partial class DirectoryWorkspaceTests
         new("operation.profile", "CLOSE_QUARTERS_TOWAGE", "CLOSE_QUARTERS_TOWAGE", "FICTIONAL/operation/source"),
         new("operation.profile", "SOLELY_LONG_DISTANCE_OCEAN_TOWAGE", "SOLELY_LONG_DISTANCE_OCEAN_TOWAGE", "FICTIONAL/ocean-operation/source"),
         new("operation.serviceContext", "AUTHORIZED_TUG_SERVICE", "AUTHORIZED_TUG_SERVICE", "FICTIONAL/service/source") ];
-    private async Task<ControlEvidenceDto> OwningDocument(HttpClient c, IServiceProvider services, ControlEvidenceDto control, RequirementPin pin, Guid evaluation, ControlEvidenceContent content, bool verify = true, Guid? vessel = null, Action<HumanReviewDto>? captureVerification = null) {
+    private async Task<ControlEvidenceDto> OwningDocument(HttpClient c, IServiceProvider services, ControlEvidenceDto control, RequirementPin pin, Guid evaluation, ControlEvidenceContent content, bool verify = true, Guid? vessel = null, Action<HumanReviewDto>? captureVerification = null, double validHours = 2) {
         var settings = services.GetRequiredService<FederationSettings>();
         var page = await c.GetFromJsonAsync<JsonElement>("/api/v1/" + GraphRoute($"controls/{control.Id}/versions", (vessel ?? Tug.Id)), Ct);
         control = page.GetProperty("items")[0].Deserialize<ControlEvidenceDto>(new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
         var file = await TugCertificateFile(c, vessel); var now = DateTimeOffset.UtcNow;
         var command = GraphCommand(content: content with { OwnerId = settings.Memberships[0].ActorId, OwnerRole = ReviewRole, Title = "FICTIONAL owning document; no real authorization",
-            Provenance = "Fictional software test only", ObservedAt = now.AddMinutes(-1), ValidFrom = now.AddMinutes(-1), ValidUntil = now.AddHours(2), FreshUntil = now.AddHours(2) }) with {
+            Provenance = "Fictional software test only", ObservedAt = now.AddMinutes(-1), ValidFrom = now.AddMinutes(-1), ValidUntil = now.AddHours(validHours), FreshUntil = now.AddHours(validHours) }) with {
                 Requirements = [pin], Links = [new("Control", control.Id, control.Revision, control.Version)], File = new(file.Id, file.Revision!.Value, file.Checksum!) };
         var draft = await CapacitySave(c, "evidence", command, vessel: vessel);
         var submitted = await CapacitySave(c, $"evidence/{draft.Id}/submit", command with { ExpectedVersion = draft.Version, ReasonCode = "SUBMIT" }, vessel: vessel);

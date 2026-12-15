@@ -24,7 +24,7 @@ public sealed partial class DirectoryWorkspaceTests
     {
         await using var host = OfficerHost(); using var c = Client(host); var ship = SeedVessel.Id; Assert.Equal(DepartureShip.Id, ship);
         var today = DateOnly.FromDateTime(DateTime.UtcNow); var now = DateTimeOffset.UtcNow; Guid author = Guid.NewGuid(), second = Guid.NewGuid();
-        var (person, _) = await RecordCrew(host.Services, c, today.AddDays(-5), today.AddDays(20)); string[] all = [.. EmergencyAll, .. SailingRights];
+        var (person, leaves) = await RecordCrew(host.Services, c, today.AddDays(-5), today.AddDays(40)); string[] all = [.. EmergencyAll, .. SailingRights, "equipment.read"];
         // The seeded assignment of the ship has no dates and would count as a person on board who never drilled: the crew office records that it ended.
         await using (var db = Db())
         {
@@ -50,9 +50,9 @@ public sealed partial class DirectoryWorkspaceTests
         var lists = new Dictionary<string, Guid>();
         async Task<(Func<Task> Review, Guid Id)> Held(string scenario, DrillFinding[] findings)
         {
-            await As(author); var pin = (await Choices(c, RecordReferences.SafetyRecord, "muster_list")).Items.Single(i => i.Id == lists[scenario]).Token;
+            await As(author); var pin = (await Choices(c, RecordReferences.SafetyRecord, "muster_list")).Items.Single(i => i.Id == lists[scenario]).Token; var gear = (await Choices(c, RecordReferences.SafetyRecord, "equipment")).Items[0].Token;
             var held = now.AddDays(-1); var drill = await RecordCreate(c, ship, SafetyRecordPolicy.Drill, new(Drill: new(scenario, held.AddHours(-2), held, "FICTIONAL SMS 4", pin, null, person, "FICTIONAL objective", [.. crew.Select(p => new DrillPerson(p, "FICTIONAL duty", "UNKNOWN", "NOT_OBSERVED", null))], [], null, null, null, null, [], null, null, [], null)));
-            drill = await RecordStep(c, drill, "EXECUTE"); drill = await RecordSave(c, drill, new(Drill: drill.Content.Drill! with { People = [.. crew.Select(p => new DrillPerson(p, "FICTIONAL duty", "PRESENT", "SATISFACTORY", null))], StartedAt = held.AddHours(-1), EndedAt = held, Outcome = "COMPLETED", Result = "MET",
+            drill = await RecordStep(c, drill, "EXECUTE"); drill = await RecordSave(c, drill, new(Drill: drill.Content.Drill! with { People = [.. crew.Select(p => new DrillPerson(p, "FICTIONAL duty", "PRESENT", "SATISFACTORY", null))], Equipment = [new(gear, "PASS", null)], StartedAt = held.AddHours(-1), EndedAt = held, Outcome = "COMPLETED", Result = "MET",
                 FindingsComplete = true, Findings = findings, Learning = "FICTIONAL lesson" })); drill = await RecordStep(c, drill, "SUBMIT");
             return (async () => { await As(second); drill = await RecordStep(c, drill, "ACCEPT", RecordReason); await As(author); }, drill.Id);
         }
@@ -76,6 +76,18 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal(("DRILL_CRITICAL_FINDING_OPEN:SECURITY", EmergencyReadinessPolicy.DrillKind, (Guid?)id), (why.Reason, why.SourceKind, why.SourceId));
         // A voyage longer than the interval leaves room for a drill that falls due on the way.
         Assert.Contains("DRILL_DUE_DURING_VOYAGE:FIRE", Emergency(await View(30)).Reasons);
+        // One that is planned before its last day answers for it, and only for its own emergency.
+        var list2 = (await Choices(c, RecordReferences.SafetyRecord, "muster_list")).Items.Single(i => i.Id == lists["FIRE"]).Token; var later = now.AddDays(10);
+        await RecordCreate(c, ship, SafetyRecordPolicy.Drill, new(Drill: new("FIRE", later, later.AddHours(1), "FICTIONAL SMS 4", list2, null, person, "FICTIONAL objective", [new(person, "FICTIONAL duty", "UNKNOWN", "NOT_OBSERVED", null)], [], null, null, null, null, [], null, null, [], null)));
+        var ahead = Emergency(await View(30)).Reasons; Assert.DoesNotContain("DRILL_DUE_DURING_VOYAGE:FIRE", ahead); Assert.Contains("DRILL_DUE_DURING_VOYAGE:ABANDON_SHIP", ahead);
+
+        // A departure day in the past is judged with the people who are on board today, not with those of that day.
+        var past = (await c.GetFromJsonAsync<DepartureReadinessView>($"/api/v1/departure-readiness?vessel={ship}&from={Day(today.AddDays(-20))}&to={Day(today.AddDays(3))}", Ct))!;
+        Assert.Equal(Emergency(await View()).Reasons, Emergency(past).Reasons);
+        // The person with the critical duty leaves during the voyage, or today: the last day of an assignment is not a day on board, also when the approved list still names the person.
+        string[] office = [.. all, "crew.read", "crew.write", "crew.assignment.declare", "crew.identity.write", "crew.identity.read"];
+        async Task<string[]> Leaves(DateOnly until) { RecordActor(host.Services, author, office); await Token(c); await leaves(until); await As(author); return Emergency(await View()).Reasons; }
+        Assert.Contains("MUSTER_PERSON_LEAVES_DURING_VOYAGE:FIRE", await Leaves(today.AddDays(2))); var gone = await Leaves(today); Assert.Contains("MUSTER_CRITICAL_PERSON_NOT_ON_BOARD:FIRE", gone); Assert.Contains("CREW_ON_BOARD_NOT_RECORDED", gone);
 
         // Without the module right the same facts are unreadable, never ready.
         RecordActor(host.Services, author, SailingRights); await Token(c); Assert.Equal(["EMERGENCY_ACCESS_REQUIRED"], Emergency(await View()).Reasons);
@@ -99,19 +111,34 @@ public sealed partial class DirectoryWorkspaceTests
         using var host = ReadinessHost(true); using var c = Client(host); await Token(c); var job = await SubmittedJob(c);
         var p = (await (await Send(c, $"tug-assignments?vessel={Tug.Id}", Proposal(job))).Content.ReadFromJsonAsync<TugAssignmentDto>(Ct))!; var path = $"tug-weather?vesselId={Tug.Id}";
         async Task<TugReadinessView> View() => (await c.GetFromJsonAsync<TugReadinessView>($"/api/v1/tug-readiness?vessel={Tug.Id}&assignment={p.Id}", Ct))!;
+        async Task As(Guid actor) { var s = host.Services.GetRequiredService<FederationSettings>(); s.Memberships[0] = s.Memberships[0] with { ActorId = actor }; await Token(c); }
         async Task<(string Result, string[] Reasons)> Weather() { var w = (await View()).Categories.Single(x => x.Category == "weather"); return (w.Result, w.Reasons); }
         async Task Says(string result, string[] reasons) { var w = await Weather(); Assert.Equal(reasons, w.Reasons); Assert.Equal(result, w.Result); }
-        var start = DateTimeOffset.UtcNow.AddMinutes(30); var half = DateTimeOffset.UtcNow.AddHours(3); var end = DateTimeOffset.UtcNow.AddHours(6);
+        var start = DateTimeOffset.UtcNow.AddMinutes(30); var half = DateTimeOffset.UtcNow.AddHours(3); Guid author = actorId, checker = Guid.NewGuid(); var end = DateTimeOffset.UtcNow.AddHours(6);
         TugWeatherInputs Forecast(DateTimeOffset from, DateTimeOffset to) => new(TugWeatherPolicy.Forecast, "FICTIONAL weather office", DateTimeOffset.UtcNow.AddMinutes(-10), from, to, "FICTIONAL bay", 10, 15, 0.5m, 5, 1, null);
+        // Another person compares the record with its source.
+        async Task<HttpResponseMessage> Review(TugWeatherDto r, string decision = "VERIFY") => await Send(c, $"tug-weather/{r.Id}/review?vesselId={Tug.Id}", new TugWeatherReviewCommand(r.Version, decision, "FICTIONAL compared with the bulletin"));
+        async Task<TugWeatherDto> Checked(TugWeatherDto r, string decision = "VERIFY") { await As(checker); var done = await RiskOk<TugWeatherDto>(await Review(r, decision)); await As(author); return done; }
+        async Task<TugWeatherDto> Written(TugWeatherInputs x) => await RiskOk<TugWeatherDto>(await Send(c, path, new TugWeatherCreateCommand(Guid.NewGuid(), job.Id, x)));
 
         await Says("UNKNOWN", ["WeatherLimitSettingMissing", "WeatherRecordMissing"]);
         var key = Guid.NewGuid().ToString(); var create = new TugWeatherCreateCommand(Guid.NewGuid(), job.Id, Forecast(start, half)); var first = await RiskOk<TugWeatherDto>(await Send(c, path, create, key));
-        Assert.Equal((1L, "RECORDED", true), (first.Revision, first.State, first.CanWrite)); Assert.Null(first.Fresh); Assert.Equal(first.Id, (await RiskOk<TugWeatherDto>(await Send(c, path, create, key))).Id);
-        Assert.Equal(["WeatherLimitSettingMissing", "WeatherWindowNotCovered"], (await Weather()).Reasons);
+        Assert.Equal((1L, "DRAFT", true, false, true), (first.Revision, first.State, first.CanWrite, first.CanReview, first.CurrentRequest)); Assert.Null(first.Fresh); Assert.Equal(first.Id, (await RiskOk<TugWeatherDto>(await Send(c, path, create, key))).Id);
+        // Nobody but a second person verifies it, and until then it counts for nothing.
+        await AssertCode(await Review(first), HttpStatusCode.Forbidden, "separation_of_duties"); Assert.Equal(["WeatherLimitSettingMissing", "WeatherRecordAwaitingVerification"], (await Weather()).Reasons);
+        first = await Checked(first); Assert.Equal((2L, "VERIFIED", false), (first.Revision, first.State, first.CanReview)); Assert.Contains("WeatherWindowNotCovered", (await Weather()).Reasons); await AssertCode(await Review(first), HttpStatusCode.Conflict, "invalid_state");
 
         // A draft limit counts for nothing; another person approves it.
-        await OpenRule(c, host.Services, CompanyRulePolicy.TugWeather); await Says("UNKNOWN", ["WeatherWindowNotCovered"]);
+        await OpenRule(c, host.Services, CompanyRulePolicy.TugWeather); await Says("UNKNOWN", ["WeatherObservationMissing", "WeatherWindowNotCovered"]);
         var rest = await RiskOk<TugWeatherDto>(await Send(c, path, new TugWeatherCreateCommand(Guid.NewGuid(), job.Id, Forecast(half, end)))); Assert.True(rest.Fresh);
+        rest = await Checked(rest); await Says("UNKNOWN", ["WeatherObservationMissing"]);
+        // The forecast is complete; what is seen now decides the start. 60 knots is a known failure, and the correction has to be verified again.
+        var now = DateTimeOffset.UtcNow; var seen = await Checked(await Written(Forecast(now.AddMinutes(-10), now) with { IssuedAt = now, Kind = TugWeatherPolicy.Observation, Source = "FICTIONAL tug", WindKnots = 60, GustKnots = 60 }));
+        await Says("FAIL", ["WeatherAboveLimit:Gust", "WeatherAboveLimit:Wind"]);
+        seen = await RiskOk<TugWeatherDto>(await Send(c, $"tug-weather/{seen.Id}/corrections?vesselId={Tug.Id}", new TugWeatherCorrectCommand(seen.Version, seen.Inputs with { WindKnots = 12, GustKnots = 16 }, "FICTIONAL wrong unit written down")));
+        Assert.Equal("DRAFT", seen.State); await Says("UNKNOWN", ["WeatherObservationMissing", "WeatherRecordAwaitingVerification"]);
+        seen = await Checked(seen, "RETURN"); Assert.Equal("RETURNED", seen.State); await Says("UNKNOWN", ["WeatherObservationMissing", "WeatherRecordAwaitingVerification"]);
+        seen = await Checked(await RiskOk<TugWeatherDto>(await Send(c, $"tug-weather/{seen.Id}/corrections?vesselId={Tug.Id}", new TugWeatherCorrectCommand(seen.Version, seen.Inputs, "FICTIONAL checked the unit again"))));
         await Says("PASS", ["WholeWindowWithinApprovedLimits"]); var hash = (await View()).AssessmentHash;
         // The other categories still stand on their own: a passing weather check gives no GO.
         var view = await View(); Assert.NotEqual(TugReadinessEngine.Ready, view.State);
@@ -120,14 +147,14 @@ public sealed partial class DirectoryWorkspaceTests
         // A correction is a new revision with a reason; the earlier one stays, and the assessment changes.
         async Task<HttpResponseMessage> Correct(TugWeatherInputs x, uint version, string reason = "FICTIONAL typing error in the wind") => await Send(c, $"tug-weather/{rest.Id}/corrections?vesselId={Tug.Id}", new TugWeatherCorrectCommand(version, x, reason));
         await AssertCode(await Correct(rest.Inputs, rest.Version, "no"), HttpStatusCode.BadRequest, "invalid_reason");
-        var stale = rest.Version; rest = await RiskOk<TugWeatherDto>(await Correct(rest.Inputs with { WindKnots = 40, GustKnots = 45 }, rest.Version)); Assert.Equal((2L, 2), (rest.Revision, rest.History!.Length)); Assert.Equal(10, rest.History[1].Inputs.WindKnots);
+        var stale = rest.Version; rest = await Checked(await RiskOk<TugWeatherDto>(await Correct(rest.Inputs with { WindKnots = 40, GustKnots = 45 }, rest.Version))); Assert.Equal((4L, 4), (rest.Revision, rest.History!.Length)); Assert.Equal(10, rest.History[2].Inputs.WindKnots);
         await Says("FAIL", ["WeatherAboveLimit:Gust", "WeatherAboveLimit:Wind"]); Assert.NotEqual(hash, (await View()).AssessmentHash);
         await AssertCode(await Correct(rest.Inputs, stale), HttpStatusCode.Conflict, "version_conflict");
-        rest = await RiskOk<TugWeatherDto>(await Correct(rest.Inputs with { WindKnots = 10, GustKnots = 15, CurrentKnots = null }, rest.Version)); await Says("UNKNOWN", ["WeatherValueMissing:WaterCurrent"]);
-        rest = await RiskOk<TugWeatherDto>(await Correct(rest.Inputs with { CurrentKnots = 1, IssuedAt = DateTimeOffset.UtcNow.AddHours(-13) }, rest.Version)); Assert.False(rest.Fresh); await Says("UNKNOWN", ["WeatherRecordStale"]);
+        rest = await Checked(await RiskOk<TugWeatherDto>(await Correct(rest.Inputs with { WindKnots = 10, GustKnots = 15, CurrentKnots = null }, rest.Version))); await Says("UNKNOWN", ["WeatherValueMissing:WaterCurrent"]);
+        rest = await Checked(await RiskOk<TugWeatherDto>(await Correct(rest.Inputs with { CurrentKnots = 1, IssuedAt = DateTimeOffset.UtcNow.AddHours(-13) }, rest.Version))); Assert.False(rest.Fresh); await Says("UNKNOWN", ["WeatherRecordStale"]);
 
         // The grid shows the same check for the chosen request; a withdrawn record no longer counts and cannot change.
-        var page = (await c.GetFromJsonAsync<TugWeatherPageDto>($"/api/v1/tug-weather?job={job.Id}", Ct))!; Assert.Equal((2, 720), (page.Total, page.MaximumAgeMinutes)); Assert.Equal("UNKNOWN", Assert.Single(page.Assessments).Result);
+        var page = (await c.GetFromJsonAsync<TugWeatherPageDto>($"/api/v1/tug-weather?job={job.Id}", Ct))!; Assert.Equal((3, 720, 60, 120), (page.Total, page.MaximumAgeMinutes, page.ObservationAgeMinutes, page.StartWithinMinutes)); Assert.Equal("UNKNOWN", Assert.Single(page.Assessments).Result);
         rest = await RiskOk<TugWeatherDto>(await Send(c, $"tug-weather/{rest.Id}/withdraw?vesselId={Tug.Id}", new TugWeatherWithdrawCommand(rest.Version, "FICTIONAL recorded for the wrong job"))); Assert.Equal(("WITHDRAWN", false), (rest.State, rest.CanWrite));
         Assert.Equal(["WeatherWindowNotCovered"], (await Weather()).Reasons); await AssertCode(await Correct(rest.Inputs, rest.Version), HttpStatusCode.Conflict, "invalid_state");
 
@@ -142,6 +169,11 @@ public sealed partial class DirectoryWorkspaceTests
         await using var db = Db(); var id = rest.Id; var audit = JsonSerializer.Serialize(await db.AuditEvents.Where(e => e.ResourceId == id).ToArrayAsync(Ct)); Assert.Contains("TugWeather", audit); Assert.DoesNotContain("FICTIONAL", audit);
         await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.Database.ExecuteSqlAsync($"""UPDATE tug."WeatherRevisions" SET "WindKnots"=1 WHERE "RecordId"={id}""", Ct));
         await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.Database.ExecuteSqlAsync($"""DELETE FROM tug."WeatherRecords" WHERE "Id"={id}""", Ct));
+        // Nor can the author verify it there.
+        var open = await Written(Forecast(start, half)); var refusedReview = await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.Database.ExecuteSqlAsync($"""
+            INSERT INTO tug."WeatherRevisions" ("TenantId","RecordId","Revision","VesselId","State","Action","Reason","ActorId","SavedAt","JobRevision","OperationArea","Kind","Source","IssuedAt","ValidFrom","ValidTo","Location")
+            SELECT "TenantId","RecordId",2,"VesselId",'VERIFIED','VERIFY','FICTIONAL reason',"ActorId","SavedAt","JobRevision","OperationArea","Kind","Source","IssuedAt","ValidFrom","ValidTo","Location" FROM tug."WeatherRevisions" WHERE "RecordId"={open.Id}
+            """, Ct)); Assert.Contains("cannot verify", refusedReview.MessageText);
     }
 
     [Fact]
@@ -151,5 +183,15 @@ public sealed partial class DirectoryWorkspaceTests
         using var host = ReadinessHost(true); using var c = Client(host); await Token(c); var today = DateOnly.FromDateTime(DateTime.UtcNow);
         foreach (var kind in TowEquipmentPolicy.Recordable)
             Assert.Equal(HttpStatusCode.OK, (await Send(c, $"tug-tow-equipment?vessel={Tug.Id}", new TowEquipmentSaveCommand(Guid.NewGuid(), null, new(kind, "FICTIONAL " + kind, null, today, today.AddDays(90), "Serviceable", true, null, null, null)))).StatusCode);
+
+        // More records than one assessment reads: it says so and is never ready on the part that was read.
+        async Task<TowEquipmentView> View() => (await c.GetFromJsonAsync<TowEquipmentView>($"/api/v1/tug-equipment-readiness?vessel={Tug.Id}", Ct))!;
+        Assert.DoesNotContain((await View()).Assessment.Checks, x => x.Reason == "EquipmentRecordLimitExceeded");
+        await using (var db = Db())
+        {
+            for (var i = 0; i < 129; i++) { var item = new TowEquipmentItem { TenantId = Tug.TenantId, VesselId = Tug.Id, Id = Guid.NewGuid(), Kind = TowEquipmentPolicy.Fender, Label = "FICTIONAL " + i, Condition = TowEquipmentPolicy.ConditionUnknown, Provenance = "SyntheticUnverified", SavedAt = DateTimeOffset.UtcNow, ActorId = actorId }; db.TowEquipmentItems.Add(item); db.TowEquipmentRevisions.Add(item.Snapshot()); }
+            await db.SaveChangesAsync(Ct);
+        }
+        var many = await View(); Assert.Contains(many.Assessment.Checks, x => x.Reason == "EquipmentRecordLimitExceeded" && x.Result == TugReadinessEngine.Unknown); Assert.NotEqual(TugReadinessEngine.Ready, many.Assessment.State);
     }
 }
