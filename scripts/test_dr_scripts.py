@@ -19,6 +19,8 @@ from dr_rehearsal import Container, rehearse
 TENANT, FILE = '1' * 32, '2' * 32
 SECRET = 'synthetic-password-never-logged'
 LAST_AUDIT = '2026-11-20T09:59:00.000000Z'
+AGE_KEY = 'AGE-SECRET-KEY-1SYNTHETICPRIVATEKEYNEVERPRINTED'
+AGE_RECIPIENT = 'age1' + 'q' * 58
 
 
 class FakeRunner:
@@ -32,6 +34,14 @@ class FakeRunner:
             return subprocess.CompletedProcess(command, 1, '', 'synthetic failure ' + SECRET)
         if tool == 'pg_dump':
             Path(command[command.index('--file') + 1]).write_bytes(b'PGDMP synthetic dump')
+        elif tool == 'age' and command[1] == '--encrypt':
+            body = Path(command[-1]).read_bytes()
+            Path(command[command.index('--output') + 1]).write_bytes(b'age-encryption.org/v1\n-> X25519 stub\n' + bytes(reversed(body)))
+        elif tool == 'age' and command[1] == '--decrypt':
+            if AGE_KEY not in Path(command[command.index('--identity') + 1]).read_text(encoding='utf-8'):
+                return subprocess.CompletedProcess(command, 1, '', 'no identity matched ' + AGE_KEY)
+            body = Path(command[-1]).read_bytes().split(b'\n', 2)[2]
+            Path(command[command.index('--output') + 1]).write_bytes(bytes(reversed(body)))
         elif tool == 'psql':
             sql = command[command.index('--command') + 1]
             if sql.startswith('SELECT count(*) FROM '): out = str(self.counts[sql.removeprefix('SELECT count(*) FROM ')])
@@ -61,9 +71,10 @@ class DrScriptTests(unittest.TestCase):
         (self.objects / 'poseidon' / TENANT / FILE).write_bytes(self.payload)
         self.env = {'PATH': '/usr/bin', 'PGHOST': 'db.invalid', 'PGUSER': 'poseidon', 'PGPASSWORD': SECRET, 'PGDATABASE': 'poseidon', 'UNRELATED_TOKEN': 'x'}
 
-    def make_backup(self, runner=None):
+    def make_backup(self, runner=None, recipients=None):
         runner = runner or FakeRunner()
-        result = backup(self.root / 'dr', self.objects, env=self.env, runner=runner, clock=Clock(datetime(2026, 11, 20, 10, 0, tzinfo=timezone.utc)))
+        result = backup(self.root / 'dr', self.objects, env=self.env, runner=runner, clock=Clock(datetime(2026, 11, 20, 10, 0, tzinfo=timezone.utc)),
+                        recipients=recipients)
         return self.root / 'dr' / result['directory'], result, runner
 
     def test_backup_writes_hashed_manifest_without_secrets_or_ambient_variables(self):
@@ -110,6 +121,70 @@ class DrScriptTests(unittest.TestCase):
             restore(directory, 'poseidon_restore_check', env=target, runner=runner)
         self.assertEqual('object_hash_mismatch', str(tampered.exception))
         self.assertFalse(any(Path(c[0]).name == 'pg_restore' for c, _ in runner.calls))  # verified before any write
+
+    # RAD-003: the dump encrypted to an offline age public key; restore needs the operator identity.
+    def recipients_file(self, text=None):
+        path = self.root / 'recipients.txt'
+        path.write_text(text if text is not None else f'# operator, offline\n{AGE_RECIPIENT}\n', encoding='utf-8')
+        return path
+
+    def test_encrypted_backup_keeps_only_ciphertext_and_records_no_key_material(self):
+        directory, result, runner = self.make_backup(recipients=self.recipients_file())
+        manifest = json.loads((directory / 'manifest.json').read_text(encoding='utf-8'))
+        self.assertEqual('age-x25519', result['encryption'])
+        self.assertFalse((directory / 'database.dump').exists())
+        cipher = directory / 'database.dump.age'
+        self.assertTrue(cipher.read_bytes().startswith(b'age-encryption.org/v1\n'))
+        db = manifest['database']
+        self.assertEqual(('database.dump.age', 'age-x25519', hashlib.sha256(cipher.read_bytes()).hexdigest()), (db['file'], db['encryption'], db['sha256']))
+        self.assertEqual(hashlib.sha256(b'PGDMP synthetic dump').hexdigest(), db['plaintextSha256'])
+        self.assertEqual(1, len(db['recipientFingerprints'])); self.assertRegex(db['recipientFingerprints'][0], r'^sha256:[0-9a-f]{16}$')
+        self.assertFalse(manifest['objectsEncrypted'])
+        text = (directory / 'manifest.json').read_text(encoding='utf-8') + json.dumps(result)
+        self.assertNotIn(AGE_RECIPIENT, text); self.assertNotIn(AGE_KEY, text)
+
+    def test_recipients_must_be_age_public_keys_and_are_never_echoed(self):
+        for text, code in (('# nothing\n', 'recipients_missing'), (f'{AGE_RECIPIENT}\n{AGE_KEY}\n', 'recipients_invalid')):
+            with self.assertRaises(DrError) as caught:
+                self.make_backup(recipients=self.recipients_file(text))
+            self.assertEqual(code, str(caught.exception)); self.assertNotIn(AGE_KEY, str(caught.exception))
+        self.assertFalse((self.root / 'dr').exists())   # refused before any dump
+
+    def test_plain_backup_is_unchanged_without_recipients(self):
+        directory, result, runner = self.make_backup()
+        manifest = json.loads((directory / 'manifest.json').read_text(encoding='utf-8'))
+        self.assertEqual(('none', 'database.dump'), (manifest['database']['encryption'], manifest['database']['file']))
+        self.assertFalse(any(Path(c[0]).name == 'age' for c, _ in runner.calls))
+
+    def test_encrypted_restore_needs_the_identity_and_checks_the_plaintext_hash(self):
+        directory, _, _ = self.make_backup(recipients=self.recipients_file())
+        target = {**self.env, 'PGDATABASE': 'poseidon_restore_check'}
+        runner = FakeRunner()
+        with self.assertRaises(DrError) as missing:
+            restore(directory, 'poseidon_restore_check', env=target, runner=runner)
+        self.assertEqual('identity_required', str(missing.exception))
+        self.assertEqual([], runner.calls)
+        wrong = self.root / 'wrong.txt'; wrong.write_text('AGE-SECRET-KEY-1OTHER\n', encoding='utf-8')
+        with self.assertRaises(DrError) as refused:
+            restore(directory, 'poseidon_restore_check', env=target, runner=runner, identity=wrong)
+        self.assertEqual('age_failed', str(refused.exception)); self.assertNotIn('wrong.txt', str(refused.exception))
+        self.assertFalse(any(Path(c[0]).name == 'pg_restore' for c, _ in runner.calls))
+        key = self.root / 'offline-key.txt'; key.write_text(f'# offline\n{AGE_KEY}\n', encoding='utf-8')
+        runner = FakeRunner()
+        result = restore(directory, 'poseidon_restore_check', self.root / 'restored', env=target, runner=runner, identity=key)
+        self.assertEqual('RESTORED_UNVALIDATED', result['status'])
+        restored_from = Path(next(c for c, _ in runner.calls if Path(c[0]).name == 'pg_restore')[-1])
+        self.assertEqual('database.dump', restored_from.name)
+        self.assertFalse(restored_from.exists())   # the decrypted copy is removed
+        self.assertNotIn(AGE_KEY, json.dumps(result))
+        manifest_path = directory / 'manifest.json'
+        manifest = json.loads(manifest_path.read_text(encoding='utf-8')); manifest['database']['plaintextSha256'] = '0' * 64
+        manifest_path.write_text(json.dumps(manifest), encoding='utf-8')
+        runner = FakeRunner()
+        with self.assertRaises(DrError) as mismatch:
+            restore(directory, 'poseidon_restore_check', env=target, runner=runner, identity=key)
+        self.assertEqual('decrypted_hash_mismatch', str(mismatch.exception))
+        self.assertFalse(any(Path(c[0]).name == 'pg_restore' for c, _ in runner.calls))
 
     def test_rehearsal_measures_rpo_rto_and_stays_unsigned(self):
         directory, _, _ = self.make_backup()

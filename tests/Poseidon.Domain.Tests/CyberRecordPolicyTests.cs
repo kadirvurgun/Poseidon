@@ -213,4 +213,159 @@ public sealed class CyberRecordPolicyTests
         Assert.True(RequirementCoverage.Same(" FICTIONAL a", "fictional A ")); Assert.False(RequirementCoverage.Same(null, null)); Assert.False(RequirementCoverage.Same(" ", " "));
         Assert.True(RequirementCoverage.Applies("ALL_VESSELS", true)); Assert.True(RequirementCoverage.Applies("TUGS", true)); Assert.False(RequirementCoverage.Applies("TUGS", false)); Assert.False(RequirementCoverage.Applies(null, false));
     }
+
+    // RAD-005 (docs/requirements/po-rad-20261210.md L43-L46): the digital infrastructure fields of a declared system.
+    private static CyberAssetContent Device(string? deviceClass = "NETWORK_DEVICE", string? itOt = "IT", string criticality = "HIGH", string? software = "v4.12 build 7", string? connection = "CONNECTED",
+        DateOnly? checkedOn = null) => new("FICTIONAL-SW1", "FICTIONAL switch", null, itOt, criticality, null, null, null, null, deviceClass, "FICTIONAL maker", "FICTIONAL model", software, "FICTIONAL TA ref", connection, checkedOn ?? new DateOnly(2026, 12, 1));
+
+    [Fact]
+    [Trait("Requirement", "RAD-005")]
+    public void A_fully_declared_entry_is_declared_complete_and_never_more()
+    {
+        Assert.Equal(CyberAssetPolicy.DeclaredComplete, CyberAssetPolicy.InventoryReview(Device()));
+        Assert.Empty(CyberAssetPolicy.InventoryGaps(Device()));
+        // The vocabulary has no word that would claim a secure, compliant or ready system.
+        Assert.DoesNotContain(CyberAssetPolicy.Reviews, r => r.Contains("READY") || r.Contains("COMPLIANT") || r.Contains("SECURE") || r.Contains("VERIFIED"));
+    }
+
+    [Theory]
+    [Trait("Requirement", "RAD-005")]
+    [InlineData("deviceClass")]
+    [InlineData("itOt")]
+    [InlineData("criticality")]
+    [InlineData("manufacturer")]
+    [InlineData("model")]
+    [InlineData("softwareVersion")]
+    [InlineData("typeApproval")]
+    [InlineData("connectionState")]
+    [InlineData("lastVerifiedOn")]
+    public void Each_unknown_field_keeps_the_entry_review_required(string field)
+    {
+        var c = Device();
+        c = field switch {
+            "deviceClass" => c with { DeviceClass = null }, "itOt" => c with { ItOt = null }, "criticality" => c with { Criticality = CyberAssetPolicy.Unknown },
+            "manufacturer" => c with { Manufacturer = null }, "model" => c with { Model = " " }, "typeApproval" => c with { TypeApproval = null },
+            "softwareVersion" => c with { SoftwareVersion = " " }, "connectionState" => c with { ConnectionState = null }, _ => c with { LastVerifiedOn = null } };
+        Assert.Equal(CyberAssetPolicy.ReviewRequired, CyberAssetPolicy.InventoryReview(c));
+        Assert.Equal([field], CyberAssetPolicy.InventoryGaps(c));
+    }
+
+    [Fact]
+    [Trait("Requirement", "RAD-005")]
+    public void An_entry_saved_before_the_inventory_fields_reads_them_as_unknown()
+    {
+        var old = System.Text.Json.JsonSerializer.Deserialize<CyberAssetContent>("""{"code":"FICTIONAL-OLD","name":"FICTIONAL","function":null,"itOt":"OT","criticality":"LOW","zoneName":null,"responsibleRole":null,"equipmentId":null,"notes":null}""",
+            new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web))!;
+        Assert.Equal((null, null, null, (DateOnly?)null), (old.DeviceClass, old.SoftwareVersion, old.ConnectionState, old.LastVerifiedOn));
+        Assert.Equal(["deviceClass", "manufacturer", "model", "softwareVersion", "typeApproval", "connectionState", "lastVerifiedOn"], CyberAssetPolicy.InventoryGaps(old));
+    }
+
+    [Fact]
+    [Trait("Requirement", "RAD-005")]
+    public void Choices_are_closed_and_a_check_day_is_not_in_the_future()
+    {
+        var today = new DateOnly(2026, 12, 14);
+        Assert.True(CyberAssetPolicy.ValidInventory(Device(), today));
+        Assert.True(CyberAssetPolicy.ValidInventory(Device(deviceClass: null, connection: null) with { LastVerifiedOn = null }, today));
+        Assert.True(CyberAssetPolicy.ValidInventory(Device(checkedOn: today), today));
+        Assert.False(CyberAssetPolicy.ValidInventory(Device(checkedOn: today.AddDays(1)), today));
+        Assert.False(CyberAssetPolicy.ValidInventory(Device(checkedOn: new DateOnly(1980, 1, 1)), today));
+        Assert.False(CyberAssetPolicy.ValidInventory(Device(deviceClass: "ROUTER"), today));
+        Assert.False(CyberAssetPolicy.ValidInventory(Device(connection: "UNKNOWN"), today));
+        Assert.Equal(CyberAssetPolicy.DeviceClasses.Length, CyberAssetPolicy.DeviceClasses.Distinct().Count());
+    }
+
+    [Theory]
+    [Trait("Requirement", "RAD-005")]
+    [InlineData("v4.12 build 7", null)]
+    [InlineData("R2.1.0", null)]
+    [InlineData("10.0.0.1", CyberTextPolicy.Network)]
+    public void A_software_version_that_reads_as_a_network_address_is_refused(string version, string? code) => Assert.Equal(code, CyberTextPolicy.Refusal(version));
+
+    // QA RAD-005 m2: the age limit of the last check is a company rule (CYBER_INVENTORY_RULE). Without an approved limit no check is old.
+    private static CompanyRuleContent InventoryRule(int? days = null, bool dotted = false) => CompanyRuleContent.Empty with { Title = "FICTIONAL inventory rule", Basis = "FICTIONAL basis",
+        Items = days is { } d ? [new("MAX-AGE", "FICTIONAL yearly check", CompanyRulePolicy.VerificationMaxAge, null, null, IntervalDays: d)] : [], AcceptableAreas = dotted ? [CompanyRulePolicy.DottedVersions] : [] };
+
+    [Fact]
+    [Trait("Requirement", "RAD-005")]
+    public void Without_an_age_limit_an_old_check_stays_declared_complete()
+    {
+        var today = new DateOnly(2026, 12, 14); var old = Device(checkedOn: new DateOnly(2001, 1, 1));
+        Assert.Equal(CyberAssetPolicy.DeclaredComplete, CyberAssetPolicy.InventoryReview(old, null, today));
+        Assert.Empty(CyberAssetPolicy.InventoryGaps(old, null, today));
+        // No approved rule and an approved rule without an item both mean "no limit"; nothing invents a number of days.
+        Assert.Equal(new CyberAssetPolicy.InventoryRule(null, false), CyberAssetPolicy.Rule(null));
+        Assert.Equal(new CyberAssetPolicy.InventoryRule(null, false), CyberAssetPolicy.Rule(InventoryRule()));
+        Assert.Empty(CompanyRulePolicy.Missing(CompanyRulePolicy.CyberInventory, InventoryRule()));
+    }
+
+    [Fact]
+    [Trait("Requirement", "RAD-005")]
+    public void With_an_age_limit_an_older_check_is_review_required_with_its_own_reason()
+    {
+        var today = new DateOnly(2026, 12, 14); var limit = CyberAssetPolicy.Rule(InventoryRule(30)).MaxAgeDays;
+        Assert.Equal(30, limit);
+        // Exactly 30 days ago is still inside the limit; 31 days ago is old.
+        Assert.Equal(CyberAssetPolicy.DeclaredComplete, CyberAssetPolicy.InventoryReview(Device(checkedOn: today.AddDays(-30)), limit, today));
+        Assert.Equal(CyberAssetPolicy.DeclaredComplete, CyberAssetPolicy.InventoryReview(Device(checkedOn: today), limit, today));
+        var old = Device(checkedOn: today.AddDays(-31));
+        Assert.Equal(CyberAssetPolicy.ReviewRequired, CyberAssetPolicy.InventoryReview(old, limit, today));
+        Assert.Equal([CyberAssetPolicy.LastVerifiedStale], CyberAssetPolicy.InventoryGaps(old, limit, today));
+        Assert.Contains(CyberAssetPolicy.LastVerifiedStale, CyberAssetPolicy.InventoryGapCodes);
+        // An unknown check day stays "unknown", not "old".
+        Assert.Equal(["lastVerifiedOn"], CyberAssetPolicy.InventoryGaps(Device() with { LastVerifiedOn = null }, limit, today));
+    }
+
+    [Fact]
+    [Trait("Requirement", "RAD-005")]
+    public void The_inventory_rule_kind_accepts_one_limit_in_days_and_the_dotted_version_case_only()
+    {
+        const string kind = CompanyRulePolicy.CyberInventory;
+        Assert.Contains(kind, CompanyRulePolicy.Kinds);
+        Assert.True(CompanyRulePolicy.ValidDraft(kind, InventoryRule(365, true)));
+        Assert.Empty(CompanyRulePolicy.Missing(kind, InventoryRule(365, true)));
+        Assert.False(CompanyRulePolicy.ValidDraft(kind, InventoryRule(0)));
+        Assert.False(CompanyRulePolicy.ValidDraft(kind, InventoryRule(CompanyRulePolicy.MaxIntervalDays + 1)));
+        Assert.False(CompanyRulePolicy.ValidDraft(kind, InventoryRule(30) with { Items = [.. InventoryRule(30).Items, new("MAX-AGE-2", "FICTIONAL", CompanyRulePolicy.VerificationMaxAge, null, null, IntervalDays: 60)] }));
+        Assert.False(CompanyRulePolicy.ValidDraft(kind, InventoryRule() with { AcceptableAreas = ["ANONYMOUS_SUBMISSION"] }));
+        Assert.False(CompanyRulePolicy.ValidDraft(kind, InventoryRule() with { Items = [new("MAX-AGE", "FICTIONAL", CompanyRulePolicy.VerificationMaxAge, true, null, IntervalDays: 30)] }));
+        Assert.Contains("item_incomplete", CompanyRulePolicy.Missing(kind, InventoryRule() with { Items = [new("MAX-AGE", "FICTIONAL", CompanyRulePolicy.VerificationMaxAge, null, null)] }));
+        Assert.Contains("item_incomplete", CompanyRulePolicy.Missing(kind, InventoryRule() with { Items = [new("MAX-AGE", "FICTIONAL", null, null, null, IntervalDays: 30)] }));
+        Assert.True(CyberAssetPolicy.Rule(InventoryRule(null, true)).DottedVersions);
+    }
+
+    // QA RAD-005 m1: a four-part firmware version may be recorded only in the software version field and only while the company allows it.
+    [Theory]
+    [Trait("Requirement", "RAD-005")]
+    [InlineData("2.1.0.4", false, CyberTextPolicy.Network)]
+    [InlineData("2.1.0.4", true, null)]
+    [InlineData("v10.0.0.1 build 7", true, null)]
+    [InlineData("10.0.0.0/24", true, CyberTextPolicy.Network)]
+    [InlineData("2.1.0.4 on 192.168.1.10/24", true, CyberTextPolicy.Network)]
+    [InlineData("2.1.0.4 fe80::1", true, CyberTextPolicy.Network)]
+    [InlineData("2.1.0.4 tcp/502", true, CyberTextPolicy.Network)]
+    [InlineData("2.1.0.4 00-1A-2B-3C-4D-5E", true, CyberTextPolicy.Network)]
+    [InlineData("2.1.0.4 password: hunter2", true, CyberTextPolicy.Secret)]
+    [InlineData("2.1.0.4 metasploit", true, CyberTextPolicy.Network)] // not a whole version: the full check refuses it (network first)
+    [InlineData("1.2.3.4.5", true, null)]
+    [InlineData("v2.1.0.4", true, null)]
+    [InlineData("10.0.0.1:8080", true, CyberTextPolicy.Network)]
+    [InlineData("v10.0.0.1:8080", true, CyberTextPolicy.Network)]
+    [InlineData("host 192.168.1.10", true, CyberTextPolicy.Network)]
+    [InlineData("192.168.1.1, 10.0.0.1", true, CyberTextPolicy.Network)]
+    [InlineData("10.0.0.1 mask 255.255.255.0", true, CyberTextPolicy.Network)]
+    [InlineData("10.0.0.1\\24", true, CyberTextPolicy.Network)]
+    [InlineData("\uFF12.\uFF11.\uFF10.\uFF14", true, CyberTextPolicy.Network)]
+    [InlineData(null, true, null)]
+    public void A_dotted_version_is_allowed_only_when_the_company_allows_it(string? version, bool allowed, string? code) => Assert.Equal(code, CyberTextPolicy.VersionRefusal(version, allowed));
+
+    [Fact]
+    [Trait("Requirement", "RAD-005")]
+    public void Other_fields_keep_the_network_check_when_dotted_versions_are_allowed()
+    {
+        // The allowance is a property of the version field only: the general check knows no exception.
+        Assert.Equal(CyberTextPolicy.Network, CyberTextPolicy.Refusal("FICTIONAL switch 2.1.0.4"));
+        Assert.Equal(CyberTextPolicy.Network, CyberTextPolicy.Refusal(null, "notes 10.0.0.1", "model"));
+        Assert.Null(CyberTextPolicy.VersionRefusal("2.1.0.4", true));
+    }
 }

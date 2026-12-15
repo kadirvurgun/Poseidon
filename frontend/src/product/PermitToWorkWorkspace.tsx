@@ -8,6 +8,7 @@ import { EnterpriseActions, EnterprisePageHeader } from './EnterprisePatterns'
 import { EnterpriseChrome } from './EnterpriseChrome'
 import { ApiError, session as readSession, type Session } from './api'
 import { isGuid } from './identifiers'
+import { businessProblemMessage } from './request-problem'
 import { answers, emptyControl, emptyHazard, emptyPermit, emptySimopsReview, exactSimopsMatches, hazardsFromRisk, parseReading, permitApi, permitFieldErrors, permitPath, permitScreens, reasonSteps, simopsPath, teamRoles,
   decodePermit, type Permit, type PermitCheck, type PermitContent, type PermitEquipment, type PermitOptions, type PermitPage, type PermitScreen, type PermitStep, type SimopsReview,
   type SimopsReviewContent } from './permit-api'
@@ -17,6 +18,8 @@ import './permit-to-work.css'
 import { RangeMeter, ReadingState, readingState } from '../components/manage'
 import { DataTable, RecordForm, RecordFormActions, RecordSummaryPanel, RecordTypeTile, StepProgress, fieldErrorItems, patternText, type FilterChip } from '../components/patterns'
 import { navigateTo } from './app-navigation';
+import { PermitToWorkOfflinePanel, permitOfflineCopy, permitOfflineFailure } from './PermitToWorkOfflinePanel'
+import { permitQueuedDraft, type PermitToWorkOfflineApplication, type PermitPending } from './permit-to-work-offline'
 
 // PTW (50.01 Rev3 paragraphs 20, 152, 468-668, 856, 888, N19-N39, PF01-PF05). Seven screens over one permit record: register (KayitListe),
 // application (KayitForm), hazards and controls, isolation points, gas test (TabletGaz), approval (KararKapisi) and close-out.
@@ -50,6 +53,8 @@ export const permitHref = (screen: PermitScreen, vessel: string | null, permit?:
 export const authorizationTone = (a: string): BadgeTone => a === 'VALID' ? 'success' : a === 'SUSPENDED' || a === 'EXPIRED' ? 'danger' : a === 'REVIEW_REQUIRED' ? 'warning' : a === 'UNCONFIRMED' ? 'unknown' : 'neutral'
 export const checkTone = (s: string): BadgeTone => s === 'OK' ? 'success' : s === 'BLOCKED' ? 'danger' : s === 'MISSING' ? 'warning' : 'unknown'
 const resultTone = (r: string): BadgeTone => r === 'WITHIN' ? 'success' : r === 'OUTSIDE' || r === 'CALIBRATION_EXPIRED' ? 'danger' : 'unknown'
+// OFF-05: a reading captured offline is never gate evidence, so it never takes the success tone (an OUTSIDE one still warns).
+export const gasReadingTone = (r: { result: string; capturedOffline: boolean }): BadgeTone => r.capturedOffline && resultTone(r.result) === 'success' ? 'unknown' : resultTone(r.result)
 
 type Loaded = { user: Session; page?: PermitPage; options?: PermitOptions; permit?: Permit }
 type Issue = { kind: ReturnType<typeof failureKind> | null; code: string | null; missing: string[] }
@@ -90,10 +95,42 @@ function Surface({ route, language, onLanguage, go }: { route: PermitRoute; lang
     return () => controller.abort()
   }, [screen, vessel, permit, route.workType, route.stage, offset, attempt, invalid])
   const reload = () => { setFailed(null); setIssue(noIssue); setAttempt(n => n + 1) }
+  // OFF-05 (RAD-001-AC2): a device prepared online keeps an encrypted queue of draft captures for this vessel.
+  const [offlineApp, setOfflineApp] = useState<PermitToWorkOfflineApplication | null>(null), [offlineRows, setOfflineRows] = useState<PermitPending[]>([])
+  const [offlineNotice, setOfflineNotice] = useState<string | null>(null)
+  useEffect(() => () => offlineApp?.close(), [offlineApp])
+  // A device enrollment is per vessel: another vessel in the route shows no queue and captures nothing.
+  const vesselApp = offlineApp?.context.vesselId === vessel ? offlineApp : null, vesselRows = vesselApp ? offlineRows : []
+  const record = loaded?.permit?.id === permit ? loaded?.permit : undefined
+  const capture = offline && !!vesselApp && vesselApp.active()
+  // QA OFF-06 #8 (analogue of OFF-06 #1): offline, the draft fields of a permit with a content change queued on this device open
+  // from that queued content (labelled), never from the server copy; a save then chains on it with its digest.
+  const queued = capture && record ? permitQueuedDraft(vesselRows, record.id, record.version) : undefined
+  const shown = record && queued?.capture.content ? { ...record, content: queued.capture.content } : record
+  // Offline: only the draft captures go to the device queue; every other command stays online (the caller disables it).
+  const captureOffline = async (method: 'POST' | 'PUT', suffix: string, body: unknown, resource: 'permit' | 'simops') => {
+    const app = vesselApp!, b = body as Record<string, unknown>, base = record ? { id: record.id, version: record.version, revision: record.revision } : null
+    if (resource === 'permit' && method === 'POST' && suffix === '' && !record) await app.captureCreate(String(b.permitNo), b.content as PermitContent)
+    else if (resource === 'permit' && base && method === 'PUT' && suffix === `/${base.id}/draft`) await app.captureEdit(base, b.content as PermitContent, queued?.commandId)
+    else if (resource === 'permit' && base && method === 'POST' && suffix === `/${base.id}/gas-readings`) await app.captureGas(base, { id: String(b.id), measuredAt: String(b.measuredAt),
+      location: String(b.location), o2: b.o2 as number | null, lel: b.lel as number | null, h2s: b.h2s as number | null, co: b.co as number | null, device: String(b.device), calibrationDueOn: (b.calibrationDueOn as string | null) ?? null })
+    else if (resource === 'permit' && base && method === 'POST' && suffix === `/${base.id}/isolations` && b.action === 'ADD') await app.captureIsolation(base, { pointId: String(b.pointId),
+      description: String(b.description), method: String(b.method), assetId: (b.assetId as string | null) ?? null })
+    else throw new Error('online_only')
+    setOfflineRows(await app.captures())
+  }
 
   // One command at a time; a new key per attempt. A refusal names its fields and gate rows; the outcome is read again from the server.
   const send = async (method: 'POST' | 'PUT', suffix: string, body: unknown, next?: PermitScreen, resource: 'permit' | 'simops' = 'permit') => {
-    if (!loaded?.user.csrfToken || !vessel || busy || offline) return
+    if (!loaded?.user.csrfToken || !vessel || busy) return
+    if (offline) {
+      if (!capture) return
+      setBusy(true); setIssue(noIssue); setOfflineNotice(null)
+      try { await captureOffline(method, suffix, body, resource); setOfflineNotice(permitOfflineCopy[language].savedLocally) }
+      catch (e) { setOfflineNotice(permitOfflineFailure(permitOfflineCopy[language], e)) }
+      finally { setBusy(false) }
+      return
+    }
     setBusy(true); setIssue(noIssue)
     try {
       // SIMOPS review commands have their own resource and answer with the subject permit, like every permit command.
@@ -105,8 +142,8 @@ function Surface({ route, language, onLanguage, go }: { route: PermitRoute; lang
       setIssue({ kind: failureKind(e), code: e instanceof ApiError ? e.code : null, missing: e instanceof ApiError ? Object.keys(e.errors ?? {}) : [] })
     } finally { setBusy(false) }
   }
-  const record = loaded?.permit?.id === permit ? loaded?.permit : undefined
-  const disabled = busy || offline
+  // Workflow steps never run offline; draft fields stay editable offline only on a prepared device.
+  const disabled = busy || offline, draftDisabled = busy || offline && !capture
 
   // DESIGN-D2: the shared shell wrapper (layout + U-12 table rules apply only inside .product-shell/.enterprise-shell).
   return <div className="product-shell enterprise-shell">
@@ -116,7 +153,10 @@ function Surface({ route, language, onLanguage, go }: { route: PermitRoute; lang
         actions={screen === 'ptw-center' && vessel && loaded?.page?.vessels.some(v => v.id === vessel && v.canWrite) && !offline
           ? <Button onClick={() => go(permitHref('ptw-application', vessel))}>{t.newPermit}</Button> : undefined}/>
       {(screen !== 'ptw-center' || permit) && <StepNav t={t} screen={screen} vessel={vessel} permit={permit} record={record} go={go}/>}
-      {offline && <StateMessage kind="offline" title={t.offline}>{t.offlineText}</StateMessage>}
+      {offline && <StateMessage kind="offline" title={t.offline}>{capture ? t.offlineDraftText : t.offlineText}</StateMessage>}
+      {offlineNotice && <StateMessage kind="info" title={offlineNotice} data-testid="ptw-offline-notice"/>}
+      {queued && <StateMessage kind="info" data-testid="ptw-editor-queued"
+        title={permitOfflineCopy[language].editorFromQueue.replace('{{time}}', new Date(queued.capture.capturedAt).toLocaleString(language))}/>}
       {issue.kind && <IssueMessage t={t} issue={issue} onReload={reload}/>}
       {invalid ? <StateMessage kind="not-found" title={t.invalidRoute} actions={<Button variant="outline" onClick={() => go('/app/ptw-center')}>{t.openRegister}</Button>}/>
         : failed ? <StateMessage kind={failed.status === 403 ? 'denied' : failed.status === 0 ? 'offline' : 'error'} title={failed.status === 403 ? t.forbidden : failed.status === 404 ? t.notFound : t.error}
@@ -125,16 +165,20 @@ function Surface({ route, language, onLanguage, go }: { route: PermitRoute; lang
         : screen === 'ptw-center' ? <Register t={t} language={language} route={route} page={loaded.page!} selected={permit} go={go} offset={offset} setOffset={setOffset}/>
         : !vessel ? <VesselPick t={t} page={loaded.page!} screen={screen} go={go}/>
         : !permit ? screen === 'ptw-application' && loaded.options
-            ? <ApplicationForm key="new" t={t} options={loaded.options} record={null} disabled={disabled || !loaded.options.canWrite} issue={issue} send={send}/>
+            ? <ApplicationForm key="new" t={t} options={loaded.options} record={null} disabled={disabled || !loaded.options.canWrite} draftDisabled={draftDisabled || !loaded.options.canWrite} offline={offline} issue={issue} send={send}/>
             : <PermitPick t={t} language={language} page={loaded.page!} screen={screen} vessel={vessel} go={go} canWrite={!!loaded.options?.canWrite}/>
-        : !record || !loaded.options ? <StateMessage kind="loading" title={t.loading}/>
-        : <PermitScreenView t={t} language={language} screen={screen} record={record} options={loaded.options} disabled={disabled} issue={issue} send={send} go={go}/>}
+        : !shown || !loaded.options ? <StateMessage kind="loading" title={t.loading}/>
+        : <PermitScreenView key={queued?.commandId ?? 'server'} t={t} language={language} screen={screen} record={shown} options={loaded.options} disabled={disabled} draftDisabled={draftDisabled} offline={offline} issue={issue} send={send} go={go}/>}
+      {vessel && !invalid && screen !== 'ptw-center' && loaded?.options && (loaded.options.offlineDraft === 'CONFIGURED_UNVERIFIED' || vesselApp) &&
+        <PermitToWorkOfflinePanel vessel={vessel} language={language} online={!offline} app={vesselApp} rows={vesselRows} onApp={setOfflineApp} onRows={setOfflineRows}
+          labels={Object.fromEntries([...(loaded.page?.items ?? []).map(i => [i.id, i.permitNo]), ...(record ? [[record.id, record.permitNo]] : [])])} onSynced={() => setAttempt(n => n + 1)}/>}
     </main>
   </div>
 }
 
 function IssueMessage({ t, issue, onReload }: { t: Copy; issue: Issue; onReload: () => void }) {
-  const title = issue.code ? say(t, 'e_' + issue.code, t.error) : t.error
+  // B1: a new permit on a retired vessel is refused (409 vessel_retired); the shared problem wording names that, not a generic error.
+  const title = issue.code === 'vessel_retired' ? businessProblemMessage(issue.code) : issue.code ? say(t, 'e_' + issue.code, t.error) : t.error
   return <StateMessage kind={issue.kind === 'offline' ? 'offline' : issue.kind === 'incomplete' ? 'warning' : 'error'} title={title}
     actions={issue.kind === 'conflict' || issue.kind === 'stale' ? <Button variant="outline" onClick={onReload}>{t.reload}</Button> : undefined}>
     {issue.missing.length > 0 && <ul className="ptw-reasons" data-testid="refusal-reasons">{issue.missing.map(m => <li key={m}>{say(t, 'r_' + m, say(t, 'f_' + m))}</li>)}</ul>}
@@ -232,7 +276,8 @@ function PermitPick({ t, language, page, screen, vessel, go, canWrite }: { t: Co
 }
 
 type Send = (method: 'POST' | 'PUT', suffix: string, body: unknown, next?: PermitScreen, resource?: 'permit' | 'simops') => Promise<void>
-type ViewProps = { t: Copy; language: Locale; record: Permit; options: PermitOptions; disabled: boolean; issue: Issue; send: Send; go: (h: string) => void }
+// disabled: workflow steps (never offline); draftDisabled: draft fields, gas reading and a new isolation point (offline on a prepared device).
+type ViewProps = { t: Copy; language: Locale; record: Permit; options: PermitOptions; disabled: boolean; draftDisabled: boolean; offline: boolean; issue: Issue; send: Send; go: (h: string) => void }
 
 function PermitScreenView(props: ViewProps & { screen: PermitScreen }) {
   const { t, language, record, screen } = props
@@ -246,6 +291,7 @@ function PermitScreenView(props: ViewProps & { screen: PermitScreen }) {
         title={record.simops.stale ? t.simopsStale : t.simopsWarning.replace('{{count}}', String(record.simops.conflicts.length))}
         actions={<Button variant="outline" onClick={() => props.go(permitHref('ptw-approval', record.vesselId, record.id))}>{t.simopsOpen}</Button>}/>}
       {screen !== 'ptw-approval' && record.simops.review && <SimopsSummary t={t} language={language} review={record.simops.review}/>}
+      {props.offline && <StateMessage kind="offline" title={t.stepsOffline} data-testid="ptw-steps-offline"/>}
     </section>
     {screen === 'ptw-application' && <ApplicationForm key={`${record.id}:${record.version}`} {...props} record={record}/>}
     {screen === 'ptw-hazard-controls' && <HazardEditor key={`${record.id}:${record.version}`} {...props}/>}
@@ -290,7 +336,7 @@ function EquipmentRefs({ t, options, record, value, disabled, errors, onChange }
     {errors.length > 0 && <small role="alert" className="ptw-error">{errors.map(e => say(t, 'fe_' + e)).join(' · ')}</small>}
   </div>
 }
-function ApplicationForm({ t, options, record, disabled, issue, send, go }: { t: Copy; options: PermitOptions; record: Permit | null; disabled: boolean; issue: Issue; send: Send; go?: (h: string) => void }) {
+function ApplicationForm({ t, options, record, disabled, draftDisabled, issue, send, go }: { t: Copy; options: PermitOptions; record: Permit | null; disabled: boolean; draftDisabled: boolean; offline?: boolean; issue: Issue; send: Send; go?: (h: string) => void }) {
   const [content, setContent] = useState<PermitContent>(() => record ? structuredClone(record.content) : emptyPermit())
   const [permitNo, setPermitNo] = useState(''), [reason, setReason] = useState('')
   const set = <K extends keyof PermitContent>(k: K, v: PermitContent[K]) => setContent(c => ({ ...c, [k]: v }))
@@ -307,7 +353,7 @@ function ApplicationForm({ t, options, record, disabled, issue, send, go }: { t:
     ? content.team.filter(x => !(x.role === role && x.actorId === actor)) : [...content.team, { actorId: actor, role }])
   const save = () => record ? void send('PUT', `/${record.id}/draft`, { expectedVersion: record.version, content })
     : void send('POST', '', { id: crypto.randomUUID(), permitNo: permitNo.trim(), content })
-  const ro = disabled || !editable
+  const ro = draftDisabled || !editable
   const risk = options.riskAssessments.find(r => r.id === content.riskAssessmentId)
   // Field errors from the server refusal, summarised on top with links to the fields (U-14 errors:{path:[code]}).
   const summary = fieldErrorItems(Object.fromEntries(issue.missing.filter(m => applicationFields.includes(m)).map(m => [m, [issue.code === 'linked_resource_unavailable' || issue.code === 'work_type_not_in_lookup' ? 'invalid' : 'required']])),
@@ -356,7 +402,7 @@ function ApplicationForm({ t, options, record, disabled, issue, send, go }: { t:
         <Answer id="gas_test_required" label={t.gasRequired} value={content.gasTestRequired} t={t} disabled={ro} errors={errors('gas_test_required')} onChange={v => set('gasTestRequired', v)}/>
       </div>
       {!record && editable && <p className="risk-note" data-state="save-first">{t.saveFirstForHazards}</p>}
-      {editable && <RecordFormActions draft={<Button type="submit" disabled={disabled || Object.keys(local).length > 0 || !record && permitNo.trim() === ''}>{t.saveDraft}</Button>}/>}
+      {editable && <RecordFormActions draft={<Button type="submit" disabled={draftDisabled || Object.keys(local).length > 0 || !record && permitNo.trim() === ''}>{t.saveDraft}</Button>}/>}
     </form>
     {record && editable && <div className="risk-decision">
       <h3>{t.submitTitle}</h3>
@@ -378,9 +424,9 @@ function Answer({ id, label, value, onChange, t, disabled, errors }: { id: strin
 }
 
 // ---- ptw-hazard-controls --------------------------------------------------------------------------
-function HazardEditor({ t, record, options, disabled, send }: ViewProps) {
+function HazardEditor({ t, record, options, draftDisabled, send }: ViewProps) {
   const [hazards, setHazards] = useState(() => structuredClone(record.content.hazards))
-  const ro = disabled || !record.canEdit, risk = options.riskAssessments.find(r => r.id === record.content.riskAssessmentId)
+  const ro = draftDisabled || !record.canEdit, risk = options.riskAssessments.find(r => r.id === record.content.riskAssessmentId)
   const local = permitFieldErrors({ ...record.content, hazards })
   const patch = (i: number, f: (h: typeof hazards[number]) => typeof hazards[number]) => setHazards(hs => hs.map((h, j) => j === i ? f(h) : h))
   const check = record.gate.find(g => g.key === 'hazards')
@@ -411,7 +457,7 @@ function HazardEditor({ t, record, options, disabled, send }: ViewProps) {
 }
 
 // ---- ptw-isolation (LOTO) -------------------------------------------------------------------------
-function IsolationView({ t, language, record, options, disabled, send }: ViewProps) {
+function IsolationView({ t, language, record, options, disabled, draftDisabled, send }: ViewProps) {
   const [description, setDescription] = useState(''), [method, setMethod] = useState(''), [asset, setAsset] = useState('')
   const check = record.gate.find(g => g.key === 'isolation'), add = ['DRAFT', 'RETURNED', 'SUBMITTED'].includes(record.state) && record.canIsolate
   const act = (pointId: string, action: string) => void send('POST', `/${record.id}/isolations`, { expectedVersion: record.version, pointId, action, description: null, method: null })
@@ -421,17 +467,18 @@ function IsolationView({ t, language, record, options, disabled, send }: ViewPro
     {record.isolations.length === 0 ? <StateMessage kind="empty" title={t.noIsolations}/> :
       <table className="ptw-table"><thead><tr><th>{t.isolationPoint}</th><th>{t.isolationMethod}</th><th>{t.colStatus}</th><th>{t.applied}</th><th>{t.verified}</th><th/></tr></thead>
         <tbody>{record.isolations.map(p => <tr key={p.id} data-point={p.id} data-state={p.state}>
-          <td>{p.description}{p.asset && <div className="risk-note" data-asset={p.asset.id}>{equipmentLabel(t, p.asset)}</div>}</td><td>{p.method}</td><td><Badge tone={p.state === 'VERIFIED' ? 'success' : p.state === 'REMOVED' ? 'neutral' : 'warning'}>{say(t, 'is_' + p.state)}</Badge></td>
+          <td>{p.description}{p.asset && <div className="risk-note" data-asset={p.asset.id}>{equipmentLabel(t, p.asset)}</div>}</td><td>{p.method}</td><td><Badge tone={p.state === 'VERIFIED' ? 'success' : p.state === 'REMOVED' ? 'neutral' : 'warning'}>{say(t, 'is_' + p.state)}</Badge>
+            {p.capturedOffline && <> <Badge tone="warning" data-testid="captured-offline" title={t.capturedOfflineHint}>{t.capturedOffline}</Badge></>}</td>
           <td>{p.appliedAt ? `${when(language, p.appliedAt, t)}${p.appliedByYou ? ' · ' + t.you : ''}` : t.notSet}</td>
           <td>{p.verifiedAt ? `${when(language, p.verifiedAt, t)}${p.verifiedByYou ? ' · ' + t.you : ''}` : p.state === 'APPLIED' && p.appliedByYou ? t.otherPersonVerifies : t.notSet}</td>
           <td>{p.actions.map(a => <Button key={a} size="sm" variant={a === 'VERIFY' ? 'default' : 'outline'} disabled={disabled} onClick={() => act(p.id, a)}>{say(t, 'ia_' + a)}</Button>)}</td></tr>)}</tbody></table>}
     {add && <form className="ptw-pair" onSubmit={e => { e.preventDefault(); void send('POST', `/${record.id}/isolations`, { expectedVersion: record.version, pointId: crypto.randomUUID(), action: 'ADD', description: description.trim(), method: method.trim(), assetId: asset || null }) }}>
-      <Field id="isolation_point" label={t.isolationPoint} t={t}><input id="ptw-isolation_point" maxLength={200} value={description} disabled={disabled} onChange={e => setDescription(e.target.value)}/></Field>
-      <Field id="isolation_method" label={t.isolationMethod} t={t} hint={t.isolationMethodHint}><input id="ptw-isolation_method" maxLength={200} value={method} disabled={disabled} onChange={e => setMethod(e.target.value)}/></Field>
+      <Field id="isolation_point" label={t.isolationPoint} t={t}><input id="ptw-isolation_point" maxLength={200} value={description} disabled={draftDisabled} onChange={e => setDescription(e.target.value)}/></Field>
+      <Field id="isolation_method" label={t.isolationMethod} t={t} hint={t.isolationMethodHint}><input id="ptw-isolation_method" maxLength={200} value={method} disabled={draftDisabled} onChange={e => setMethod(e.target.value)}/></Field>
       {options.equipmentReadable && options.equipment.length > 0 && <Field id="isolation_asset" label={t.isolationAsset} t={t} hint={t.isolationAssetHint}>
-        <select id="ptw-isolation_asset" value={asset} disabled={disabled} onChange={e => setAsset(e.target.value)}><option value="">{t.notSet}</option>
+        <select id="ptw-isolation_asset" value={asset} disabled={draftDisabled} onChange={e => setAsset(e.target.value)}><option value="">{t.notSet}</option>
           {options.equipment.map(e => <option key={e.id} value={e.id}>{equipmentLabel(t, e)}</option>)}</select></Field>}
-      <EnterpriseActions align="start"><Button type="submit" disabled={disabled || !description.trim() || !method.trim()}>{t.addPoint}</Button></EnterpriseActions>
+      <EnterpriseActions align="start"><Button type="submit" disabled={draftDisabled || !description.trim() || !method.trim()}>{t.addPoint}</Button></EnterpriseActions>
     </form>}
   </section>
 }
@@ -440,7 +487,7 @@ function IsolationView({ t, language, record, options, disabled, send }: ViewPro
 const gases = [{ key: 'o2', unit: '%' }, { key: 'lel', unit: '% LEL' }, { key: 'h2s', unit: 'ppm' }, { key: 'co', unit: 'ppm' }] as const
 // Scale of the decorative band only (oxygen in volume %, others to twice the declared maximum); it shows no verdict.
 const gasScale = (key: string, max: number) => key === 'o2' ? 25 : Math.max(max * 2, 1)
-function GasView({ t, language, record, disabled, send }: ViewProps) {
+function GasView({ t, language, record, draftDisabled: disabled, send }: ViewProps) {
   const [values, setValues] = useState<Record<string, string>>({ o2: '', lel: '', h2s: '', co: '' })
   const [measuredAt, setMeasuredAt] = useState(() => localInput(new Date().toISOString())), [location, setLocation] = useState(''), [device, setDevice] = useState(''), [calibration, setCalibration] = useState('')
   const limits = record.gasLimits, check = record.gate.find(g => g.key === 'gas')
@@ -483,7 +530,8 @@ function GasView({ t, language, record, disabled, send }: ViewProps) {
         <tbody>{record.gasReadings.map(r => <tr key={r.id} data-result={r.result}><td>{when(language, r.measuredAt, t)}<div className="risk-note">{r.location}{r.measuredByYou ? ' · ' + t.you : ''}</div></td>
           <td>{r.o2 ?? t.notMeasured}</td><td>{r.lel ?? t.notMeasured}</td><td>{r.h2s ?? t.notMeasured}</td><td>{r.co ?? t.notMeasured}</td>
           <td>{r.device}<div className="risk-note">{t.calibrationDue}: {r.calibrationDueOn ? new Intl.DateTimeFormat(language, { dateStyle: 'medium' }).format(new Date(r.calibrationDueOn + 'T00:00:00')) : t.notSet}</div></td>
-          <td><Badge tone={resultTone(r.result)}>{say(t, 'g_' + r.result)}</Badge></td></tr>)}</tbody></table>}
+          <td><Badge tone={gasReadingTone(r)}>{say(t, 'g_' + r.result)}</Badge>
+            {r.capturedOffline && <> <Badge tone="warning" data-testid="captured-offline" title={t.capturedOfflineHint}>{t.capturedOffline}</Badge></>}</td></tr>)}</tbody></table>}
   </section>
 }
 
@@ -524,7 +572,7 @@ export function SimopsBadge({ t, count, state }: { t: Copy; count: number; state
   if (count === 0 && state === 'OK') return null
   return <Badge tone={state === 'OK' ? 'neutral' : 'warning'} data-simops={state}>{count > 0 ? t.simopsWarning.replace('{{count}}', String(count)) : say(t, 'c_simops')}</Badge>
 }
-function SimopsPanel({ t, language, record, options, disabled, send, go }: Omit<ViewProps, 'issue'>) {
+function SimopsPanel({ t, language, record, options, disabled, send, go }: Omit<ViewProps, 'issue' | 'draftDisabled' | 'offline'>) {
   const s = record.simops, check = record.gate.find(g => g.key === 'simops')
   const workType = (code: string | null) => code === null ? t.notSet : options.workTypes.find(w => w.code === code)?.label ?? code
   return <section className="risk-decision ptw-simops" aria-label={t.simopsTitle} data-testid="simops">

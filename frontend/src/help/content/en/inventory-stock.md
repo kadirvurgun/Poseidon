@@ -15,10 +15,10 @@ Shows the last declared count of the spares, the use recorded since the count, t
 
 ## Before you start
 - You need spare read permission (`spare.read`).
-- Choose a vessel first. Without a vessel the page only shows the vessel list.
+- The page opens on the records of every vessel in your scope; narrow it with the **Vessel** column and filter.
 
 ## Step by step
-1. Choose the vessel from the list.
+1. Double-click a row, or select it and press **View**; the record opens on its own vessel's page.
 2. Read the **Stock state** column.
 3. Compare the last count date with the quantity used since the count.
 4. For a new count press **Edit in the spare register**.

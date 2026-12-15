@@ -28,6 +28,7 @@ public static partial class TugEndpoints
         g.MapGet("/tug-command", Context).WithName("TugContext");
         g.MapGet("/tug-job-board", Board).WithName("TugBoard");
         g.MapGet("/tug-jobs/{id:guid}", Detail).WithName("TugDetail");
+        g.MapGet("/tug-jobs", FleetJobs).WithName("TugFleetJobs").Produces<TugFleetJobPageDto>(); // OP-05
         // Raw bounded parser rejects duplicate JSON members as well as unknown keys.
         g.MapPost("/tug-jobs", Save).WithName("TugSave").Accepts<TugSaveCommand>("application/json").Produces<TugRequestDto>();
         g.MapPut("/tug-jobs/{id:guid}", Save).WithName("TugUpdate").Accepts<TugSaveCommand>("application/json").Produces<TugRequestDto>();

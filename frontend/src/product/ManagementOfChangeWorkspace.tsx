@@ -4,7 +4,8 @@ import { localizedText } from '../i18n/messages'
 import { Button } from '../components/ui/button'
 import { EnterpriseActions, EnterprisePageHeader } from './EnterprisePatterns'
 import { EnterpriseChrome } from './EnterpriseChrome'
-import { ApiError, session as readSession, vessels as readVessels, type Session, type Vessel } from './api'
+import { ApiError, session as readSession, type Session } from './api'
+import { OperationGrid, operationCopy } from './OperationGrid'
 import { ruleCopyOf } from './CompanyRuleParts'
 import { isGuid } from './identifiers'
 import { decodeMoc, emptyMoc, mocApi, mocPath, mocTypes, type Moc, type MocContent, type MocPage, type MocUse } from './moc-api'
@@ -18,21 +19,28 @@ import { name, word } from './technical-screens-view'
 import './risk-workspace.css'
 import { SystemValue } from '../components/CodeLabel'
 import { problemText } from './request-problem'
-import { DataTable, RecordForm, RecordFormActions, RecordFormSection, RecordSummaryPanel, RecordTypeTile, StepProgress, linearSteps, patternText } from '../components/patterns'
+import { DataTable, RecordForm, RecordFormActions, RecordFormSection, RecordSummaryPanel, RecordTypeTile, StepProgress, linearSteps, patternText, type GridColumn } from '../components/patterns'
 import { navigateTo } from './app-navigation';
 import { PersonRef } from './person-directory';
+import { DateTimeText } from '../components/DateTimeText'
 
 // 13.05 management-of-change; 50.01 Rev3 §14-15. The server decides every state and every allowed step. Every step is a record of a person:
 // the product changes nothing on board, and an approval is no work permit.
-export type MocRoute = { vessel: string | null; id: string | null; invalid: boolean }
+export type MocRoute = { vessel: string | null; id: string | null; invalid: boolean; create?: boolean }
 export function readMocRoute(location: { pathname: string; search: string }): MocRoute {
   const match = /^\/app\/management-of-change(?:\/([^/]+))?\/?$/.exec(location.pathname), params = new URLSearchParams(location.search)
   const vessel = match?.[1]?.toLowerCase() ?? null, id = params.get('id')?.toLowerCase() ?? null
-  const invalid = !match || vessel !== null && !isGuid(vessel) || [...params.keys()].some(k => k !== 'id') || params.getAll('id').length > 1 || id !== null && (!vessel || !isGuid(id))
-  return invalid ? { vessel: null, id: null, invalid } : { vessel, id, invalid }
+  // OP-01: ?new=1 on a lead vessel opens the empty form (the all-vessel list asks for the vessel first).
+  const create = params.get('new')
+  const invalid = !match || vessel !== null && !isGuid(vessel) || [...params.keys()].some(k => k !== 'id' && k !== 'new') || params.getAll('id').length > 1 || id !== null && (!vessel || !isGuid(id)) ||
+    params.getAll('new').length > 1 || create !== null && (create !== '1' || !vessel || id !== null)
+  return invalid ? { vessel: null, id: null, invalid } : { vessel, id, invalid, ...(create ? { create: true } : {}) }
 }
 const href = (vessel: string, id?: string) => `/app/management-of-change/${vessel}${id ? '?id=' + id : ''}`
-type Loaded = { user: Session; vessels?: Vessel[]; page?: MocPage; record?: Moc }
+type FleetRow = MocPage['items'][number]
+// At most this many pages of the all-vessel list are read; past it the vessel filter narrows the list.
+const fleetPages = 8
+type Loaded = { user: Session; fleet?: { items: FleetRow[]; vessels: MocPage['fleet']; truncated: boolean }; page?: MocPage; record?: Moc }
 type Editor = { id: string; mocNo: string; content: MocContent; record: Moc | null }
 type Issue = { kind: RiskIssue; code: string | null }
 const noIssue: Issue = { kind: null, code: null }
@@ -61,13 +69,19 @@ function Surface({ route, language, onLanguage, go }: { route: MocRoute; languag
     const controller = new AbortController(), signal = controller.signal
     ;(async (): Promise<Loaded> => {
       const user = await readSession(signal)
-      if (!vessel) return { user, vessels: (await readVessels(0, '', signal)).items }
+      if (!vessel) {
+        const items: FleetRow[] = []; let next = await mocApi.listAll(0, signal), pages = 1; items.push(...next.items)
+        while (next.hasMore && pages < fleetPages) { next = await mocApi.listAll(items.length, signal); items.push(...next.items); pages++ }
+        return { user, fleet: { items, vessels: next.fleet, truncated: next.hasMore } }
+      }
       const [page, record] = await Promise.all([mocApi.list(vessel, offset, signal), id ? mocApi.read(vessel, id, signal) : undefined])
       return { user, page, record }
-    })().then(value => { if (!signal.aborted) { setFailed(null); setLoaded(value) } })
+    })().then(value => { if (!signal.aborted) { setFailed(null); setLoaded(value)
+      // OP-01: the all-vessel list's New opens this lead vessel's empty form once the page says the reader may write here.
+      if (route.create && vessel && value.page?.canWrite) setEditor(current => current ?? { id: crypto.randomUUID(), mocNo: '', content: emptyMoc(vessel), record: null }) } })
       .catch(error => { if (!signal.aborted) setFailed(error instanceof ApiError ? error : new ApiError(0, 'network')) })
     return () => controller.abort()
-  }, [vessel, id, offset, attempt])
+  }, [vessel, id, offset, attempt, route.create])
   const reload = () => { setFailed(null); setIssue(noIssue); setPending(null); setEditor(null); setAttempt(n => n + 1) }
 
   const execute = async (frozen: RiskAttempt) => {
@@ -97,14 +111,14 @@ function Surface({ route, language, onLanguage, go }: { route: MocRoute; languag
     <main id="moc-main" tabIndex={-1} className="risk-workspace" data-testid="management-of-change">
       <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={<span className="risk-gate-notice">{x.o['notice_management-of-change']}</span>} actions={vessel && page?.canWrite && !editor && !offline ?
         <Button onClick={() => setEditor({ id: crypto.randomUUID(), mocNo: '', content: emptyMoc(vessel), record: null })}>{x.o.newChange}</Button> : undefined}/>
+      {vessel && !invalid && <p><Button variant="link" onClick={() => go('/app/management-of-change')}>{operationCopy(language).backToAll}</Button></p>}
       {offline && <RiskBanner issue="offline" t={t}/>}
       {pending && issue.kind === 'offline' && <Button variant="outline" disabled={busy || offline} onClick={() => void execute(pending)}>{t.retry}</Button>}
       <RiskBanner issue={issue.kind === 'offline' ? null : issue.kind} t={t} onReload={reload} missing={why}/>
       {invalid ? <p role="alert">{x.t.invalidRoute}</p>
         : failed ? <div role="alert" className="risk-banner risk-banner-error"><p>{failed.status === 403 ? x.t.forbidden : failed.status === 0 ? t.offline : problemText(failed, t.error)}</p><Button variant="outline" onClick={reload}>{t.retry}</Button></div>
         : !loaded ? <p role="status">{t.loading}</p>
-        : !vessel ? <section className="risk-panel"><p>{x.t.chooseVessel}</p>{!loaded.vessels?.length ? <p role="status">{x.t.noVessels}</p> :
-            <ul className="risk-list">{loaded.vessels.map(v => <li key={v.id}><Button variant="link" onClick={() => go(href(v.id))}>{v.code} · {v.name}</Button></li>)}</ul>}</section>
+        : !vessel ? <FleetChanges loaded={loaded} x={x} language={language} go={go}/>
         : editor && page ? <MocEditor key={editor.id} editor={editor} page={page} x={x} busy={busy || offline} lead={vessel} onCancel={() => setEditor(null)} onSave={next => next.record
             ? command('PUT', `/${next.record.id}/draft`, { expectedVersion: next.record.version, content: next.content }) : command('POST', '', { id: next.id, mocNo: next.mocNo, content: next.content })}/>
         : <div className="risk-layout">
@@ -120,6 +134,22 @@ function Surface({ route, language, onLanguage, go }: { route: MocRoute; languag
           </div>}
     </main>
   </div>
+}
+
+function FleetChanges({ loaded, x, language, go }: { loaded: Loaded; x: SafetyCopy; language: Locale; go: (href: string) => void }) {
+  const o = operationCopy(language), fleet = loaded.fleet ?? { items: [], vessels: [], truncated: false }
+  const columns: GridColumn<FleetRow>[] = [
+    { key: 'mocNo', header: x.o.changeNo, value: r => r.mocNo, sortable: true },
+    { key: 'title', header: o.title, value: r => r.title, cell: r => r.title ?? x.t.notSet },
+    { key: 'type', header: x.e.actionKind, value: r => r.type, cell: r => typeName(r.type, x),
+      filter: { kind: 'select', options: [...new Set(fleet.items.map(r => r.type).filter((v): v is string => !!v))].map(v => ({ value: v, label: typeName(v, x) })) } },
+    { key: 'state', header: patternText('status'), value: r => r.state, sortable: true, cell: r => <><State state={r.state} x={x}/> <Use use={r.currentUse} x={x}/></>,
+      filter: { kind: 'select', options: [...new Set(fleet.items.map(r => r.state))].map(v => ({ value: v, label: changeState(v, x) })) } },
+    { key: 'savedAt', header: o.savedAt, value: r => r.savedAt, sortable: true, cell: r => <DateTimeText value={r.savedAt}/> },
+  ]
+  return <OperationGrid id="management-of-change" label={x.s.list} language={language} rows={fleet.items} vessels={fleet.vessels} columns={columns}
+    rowLabel={r => `${r.mocNo} ${r.vesselCode}`} truncated={fleet.truncated} emptyText={x.r.empty}
+    onOpen={r => go(href(r.vesselId, r.id))} onNew={v => go(`/app/management-of-change/${v}?new=1`)}/>
 }
 
 // Every state is a recorded human decision, never a success colour.

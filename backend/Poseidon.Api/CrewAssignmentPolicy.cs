@@ -17,6 +17,13 @@ public sealed class CrewAssignmentPolicy
     public string[] PlannedStatuses { get; set; } = [];
     public string[] Provenances { get; set; } = [];
     public bool RequireSourceObservation { get; set; } = true;
+    // RAD-004 suitability gate on an onboard declaration (customer setting while its rules are not configured):
+    // "Enforced" (default, requirement) refuses a declaration that is not ELIGIBLE; "Advisory" lets it through, still
+    // evaluates and audits the non-eligible result. Any other value is Enforced (fail safe). It is not part of the
+    // declaration lineage, so switching it never turns saved assignments PolicyStale (excluded from Fingerprint()).
+    public const string GateEnforced = "Enforced", GateAdvisory = "Advisory";
+    [System.Text.Json.Serialization.JsonIgnore] public string SuitabilityGate { get; set; } = GateEnforced;
+    [System.Text.Json.Serialization.JsonIgnore] public bool SuitabilityAdvisory => string.Equals(SuitabilityGate, GateAdvisory, StringComparison.Ordinal);
     public bool Configured => Version.Length is > 0 and <= 80 && TimeZoneResolvable && EffectiveStatuses.Length > 0 && Provenances.Length > 0 &&
         EffectiveStatuses.Concat(PlannedStatuses).All(x => x.Length is > 0 and <= 32 && x != "Draft") &&
         EffectiveStatuses.Intersect(PlannedStatuses, StringComparer.Ordinal).Any() == false;

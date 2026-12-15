@@ -15,7 +15,7 @@ This page records and lists the **reports of service and engineer visits** on th
 - **Engineer:** to enter a report as a draft after a service and submit it for verification (13.03 §6).
 
 ## Before you start
-- If no vessel is selected, the page says **Choose a vessel.** and lists the vessels in your scope. Select the right vessel.
+- The page opens on the reports of every vessel in your scope; narrow it with the **Vessel** column and filter. **New** asks for the vessel of the report.
 - You need service report and equipment read access to see reports. The **New report** button is shown only with write access and while online.
 - Have the equipment, work order, defect and evidence file IDs ready. The work order, defect and evidence fields are shown only if you can read those records.
 

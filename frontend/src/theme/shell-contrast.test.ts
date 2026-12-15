@@ -49,7 +49,7 @@ const protectedScopes = designSystem.filter(rule => rule.declarations['--ring'] 
 // focus styling; only its shell-wide rules are in scope here.
 const shellStylesheets = ['../product/enterprise.css', '../product/design-shell.css', '../product/workspace-context-bar.css',
   '../product/workspace-role-navigation.css', '../product/workspace-vessel-switcher.css', './appearance-controls.css',
-  '../components/LanguageSelector.css', '../components/a11y/form-error-summary.css', '../components/patterns/patterns.css', '../components/insights/insights.css', '../product/enterprise-rail.css', '../components/manage/manage.css']
+  '../components/LanguageSelector.css', '../components/a11y/form-error-summary.css', '../components/patterns/patterns.css', '../components/insights/insights.css', '../product/enterprise-rail.css', '../components/manage/manage.css', '../product/app-shell.css']
 const focusProperties = ['outline', 'outline-color', 'box-shadow', 'border-color']
 type Consumer = Readonly<{ where: string; token: string; protectedScope: boolean; literalSurface?: string }>
 

@@ -7,7 +7,7 @@ import { fill } from './AnalyticsShell'
 import { hours, Confirm, History, Missing, planningCopy, RecordState, say, showInstant, type Ctx } from './crew-planning-shared'
 import { answerBody, answered, RuleAnswerList, RuleAnswers, RuleLine, ruleCopyOf, ruleWord, type AnswerDraft } from './CompanyRuleParts'
 import { checkAnswers, closingAreas, itemsOf, restorationAreas, type RuleAnswer, type RuleKind, type RuleRef } from './company-rule-api'
-import { backups, causes, coverages, criticalities, cyberApi, cyberCommand, effects, exposures, impacts, implementations, integrities, itOtClasses, likelihoods, observations, privacyImpacts, restrictions, severities, targets, threats,
+import { backups, causes, coverages, criticalities, cyberApi, cyberCommand, digitalFields, effects, exposures, impacts, implementations, integrities, itOtClasses, likelihoods, observations, privacyImpacts, restrictions, severities, targets, threats,
   type AssetOption, type CaseList, type CaseStep, type Containment, type ControlList, type CyberAsset, type CyberCase, type CyberControl, type CyberStep, type Evidence, type Option, type RequiredList, type RestoreList, type RestoreTest } from './cyber-records-api'
 import { Facts, HrForm, HrNotice, HrState, reasonField, useHrCommand, useHrData, wall, type Field } from './hr-shared'
 import { useOnline } from './UatWorkspace'
@@ -144,7 +144,7 @@ function AssetForm({ ctx, list, item }: { ctx: View; list: AssetSource; item?: C
     pick(v, 'itOt', itOtClasses, c?.itOt, false), pick(v, 'criticality', criticalities, c?.criticality), { name: 'zoneName', max: 120, initial: c?.zoneName ?? '' }, { name: 'responsibleRole', max: 160, initial: c?.responsibleRole ?? '' },
     ...(vessel && list.equipmentState === 'AVAILABLE' ? [{ name: 'equipmentId', kind: 'select', initial: linked ?? '', options: equipment } satisfies Field] : []), { name: 'notes', kind: 'area', max: 2000, initial: c?.notes ?? '' }]
   return <HrForm t={v} id={'asset-' + (item?.id ?? 'new')} label={item ? v.edit : v.newAsset} submit={v.save} fields={fields} disabled={ctx.disabled} onSubmit={({ companyId, ...x }) => send(ctx, 'cyber-assets',
-    { id, expectedVersion: item?.version ?? null, ...(vessel ? {} : { companyId: item?.companyId ?? companyId }), content: { equipmentId: null, ...x } })}/>
+    { id, expectedVersion: item?.version ?? null, ...(vessel ? {} : { companyId: item?.companyId ?? companyId }), content: { ...(c ? digitalFields(c) : {}), equipmentId: null, ...x } })}/>
 }
 
 function Controls({ ctx }: { ctx: View }) {

@@ -4,15 +4,18 @@ import { useAppLanguage, type Locale as AppLocale } from '../i18n';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
 import { EnterpriseChrome } from './EnterpriseChrome';
-import { ApiError, session, vessels as listVessels, type Session, type Vessel } from './api';
+import { ApiError, session, type Session } from './api';
 import { isGuid } from './identifiers';
 import type { Command } from './tug-readiness-api';
 import {
   barrierFunctions, barrierPerformances, categories, categoryGroups, contexts, isCategoryGroup, type CategoryGroup, decodeEvent, emptyDraft, emptyInvestigation, factorCategories, factorKinds, identityPurposes, missingFields,
-  precisions, safetyApi, severities, verifications, yesNoUnknown, type DraftFields, type FollowUp, type Identity, type InvestigationContent, type Page, type SafetyAction,
+  precisions, safetyApi, severities, verifications, yesNoUnknown, type FleetItem, type FleetVessel, type DraftFields, type FollowUp, type Identity, type InvestigationContent, type Page, type SafetyAction,
   type SafetyEvent,
 } from './safety-events-api';
 import { projectSafetyQueue, SafetyEventOfflineApplication, type SafetyPending } from './safety-event-offline';
+import { OfflineRefusedError } from './offline-refusal';
+import { OfflineRefusedRecords, offlineRefusalStatus } from './OfflineRefusalNotice';
+import { isOfflinePolicyChanged, offlinePolicyChangedStatus } from './offline-policy-change';
 import { useHrData } from './hr-shared';
 import { fieldsCopy, personText, SafetyEventEvidence } from './SafetyEventEvidence';
 import { evidenceApi, type SafetyPerson } from './safety-event-files-api';
@@ -28,6 +31,8 @@ import { CaptureChooser } from './SafetyQuickCapture';
 import { navigateTo } from './app-navigation';
 import { businessProblemMessage, isVersionConflict } from './request-problem';
 import { PersonRef } from './person-directory';
+import { OperationGrid, operationCopy } from './OperationGrid';
+import type { GridColumn } from '../components/patterns';
 
 export const safetyCopy = localizedCopy('SafetyEvents_tsx_copy');
 export type Copy = (typeof safetyCopy)[AppLocale];
@@ -79,7 +84,7 @@ function Select({ id, value, options, onChange, t, prefix, disabled, empty = tru
 export function SafetyEventsWorkspace() {
   const [lang, language] = useAppLanguage(), t = safetyCopy[lang];
   const [route, setRoute] = useState(() => safetyRoute(window.location.href));
-  const [user, setUser] = useState<Session | null>(null), [vesselOptions, setVesselOptions] = useState<Vessel[]>([]);
+  const [user, setUser] = useState<Session | null>(null), [fleet, setFleet] = useState<{ items: FleetItem[]; vessels: FleetVessel[]; truncated: boolean } | null>(null);
   const [page, setPage] = useState<Page | null>(null), [event, setEvent] = useState<SafetyEvent | null>(null), [mine, setMine] = useState(false);
   const [loading, setLoading] = useState(true), [error, setError] = useState(0), [offline, setOffline] = useState(!navigator.onLine), [reload, setReload] = useState(0);
   const [busy, setBusy] = useState(false), [failure, setFailure] = useState<Failure | null>(null), [pending, setPending] = useState<Command | null>(null);
@@ -99,7 +104,12 @@ export function SafetyEventsWorkspace() {
       // UAT5 T39: an `id` address is rewritten to the canonical `event` address of this page (no new history entry).
       if (new URL(window.location.href).searchParams.has('id')) history.replaceState(null, '', routeHref({ vessel: route.vessel, event: route.event, group: route.group }));
       setUser(await session(c.signal));
-      if (!route.vessel) { setVesselOptions((await listVessels(0, '', c.signal)).items); setPage(null); setEvent(null); return; }
+      // OP-01: without a vessel the page opens on the events of every vessel in scope (at most 8 pages; the vessel filter narrows it).
+      if (!route.vessel) {
+        const items: FleetItem[] = []; let next = await safetyApi.listAll({ mine }, c.signal), pages = 1; items.push(...next.items);
+        while (next.hasMore && pages < 8) { next = await safetyApi.listAll({ mine, offset: items.length }, c.signal); items.push(...next.items); pages++; }
+        setFleet({ items, vessels: next.vessels, truncated: next.hasMore }); setPage(null); setEvent(null); return;
+      }
       setPage(await safetyApi.list(route.vessel, { mine, group: route.group }, c.signal));
       setEvent(route.event ? await safetyApi.detail(route.vessel, route.event, c.signal) : null);
       setLoadedAt(Date.now());
@@ -149,11 +159,9 @@ export function SafetyEventsWorkspace() {
         {failure.status === 409 && isVersionConflict(409, failure.code) && <Button type="button" variant="outline" onClick={() => setReload(n => n + 1)}>{t.reload}</Button>}
         {failure.status === 0 && pending && <Button type="button" variant="outline" disabled={busy || offline} onClick={() => void run(pending)}>{t.retryExact}</Button>}
       </div>}
-      {!loading && !error && !route.vessel && <section aria-label={t.chooseVessel}>
-        <h2>{t.chooseVessel}</h2>
-        {vesselOptions.length === 0 ? <p role="status">{t.noVessels}</p> :
-          <ul>{vesselOptions.map(v => <li key={v.id}><a href={routeHref({ vessel: v.id })} onClick={e => { e.preventDefault(); go({ vessel: v.id }); }}>{v.code} · {v.name}</a></li>)}</ul>}
-      </section>}
+      {!loading && !error && !route.vessel && fleet && <FleetEvents t={t} language={lang} fleet={fleet} mine={mine} setMine={setMine}
+        open={r => go({ vessel: r.vesselId, event: r.id })} create={vessel => go({ vessel, creating: true })}/>}
+      {route.vessel && <p><Button type="button" variant="link" onClick={() => { history.pushState(null, '', '/app/safety-events'); setRoute(safetyRoute(window.location.href)); }}>{operationCopy(lang).backToAll}</Button></p>}
       {!loading && !error && page && can && <>
         <BlockerSummary page={page} t={t}/>
         {secret && <section role="alert" aria-label={t.secretHeading} className="safety-secret"><h2>{t.secretHeading}</h2><p>{t.secretBody}</p><code data-testid="follow-up-secret">{secret}</code> <CopyButton value={secret}/>
@@ -163,7 +171,7 @@ export function SafetyEventsWorkspace() {
             : <EventList t={t} page={page} mine={mine} setMine={setMine} open={id => go({ vessel: route.vessel, event: id })} group={route.group} setGroup={group => go({ vessel: route.vessel, group })}
               create={() => go({ vessel: route.vessel, creating: true })}/>}
         {!event && !route.creating && can.canReport && <FollowUpPanel t={t} csrf={user?.csrfToken ?? null} busy={busy || offline}/>}
-        {!event && can.canReport && <OfflinePanel t={t} vessel={route.vessel} available={can.offline.available} online={!offline} onSynced={() => setReload(n => n + 1)}/>}
+        {!event && can.canReport && <OfflinePanel t={t} language={lang} vessel={route.vessel} available={can.offline.available} online={!offline} onSynced={() => setReload(n => n + 1)}/>}
       </>}
     </main></div>;
 }
@@ -199,12 +207,34 @@ export function eventSteps(event: Pick<SafetyEvent, 'state' | 'investigationRequ
   return linearSteps(flow, (flow as readonly string[]).includes(at) ? at as typeof flow[number] : null, s => label(t, 's_' + s), { finished: event.state === 'CLOSED' });
 }
 const groupTabs: (CategoryGroup | null)[] = [null, ...Object.keys(categoryGroups) as CategoryGroup[]];
+function FleetEvents({ t, language, fleet, mine, setMine, open, create }: { t: Copy; language: AppLocale; fleet: { items: FleetItem[]; vessels: FleetVessel[]; truncated: boolean }
+  mine: boolean; setMine: (v: boolean) => void; open: (row: FleetItem) => void; create: (vessel: string) => void }) {
+  const columns: GridColumn<FleetItem>[] = [
+    { key: 'eventNo', header: t.colNo, value: r => r.eventNo, sortable: true, cell: r => <>{r.eventNo}{r.reportingMode === 'CONFIDENTIAL' && <> <Badge tone="neutral">{t.m_CONFIDENTIAL}</Badge></>}</> },
+    { key: 'category', header: t.colCategory, value: r => r.category, cell: r => r.category ? label(t, 'cat_' + r.category) : '—',
+      filter: { kind: 'select', options: [...new Set(fleet.items.map(r => r.category).filter((x): x is string => !!x))].map(x => ({ value: x, label: label(t, 'cat_' + x) })) } },
+    { key: 'summary', header: t.colSummary, value: r => r.summary, cell: r => r.summary ?? '—' },
+    { key: 'occurred', header: t.colOccurred, value: r => r.occurredAt ?? r.occurrenceDate, sortable: true,
+      cell: r => r.occurredAt ? <DateTimeText value={r.occurredAt}/> : r.occurrenceDate ?? (r.occurrencePrecision ? label(t, 'p_' + r.occurrencePrecision) : '—') },
+    { key: 'severity', header: t.colSeverity, value: r => r.severity, cell: r => r.severity ? <Tone value={r.severity} t={t} prefix="sev_"/> : t.severityHidden },
+    { key: 'state', header: t.colState, value: r => r.state, sortable: true, cell: r => <Tone value={r.state} t={t} prefix="s_"/>,
+      filter: { kind: 'select', options: [...new Set(fleet.items.map(r => r.state))].map(x => ({ value: x, label: label(t, 's_' + x) })) } },
+  ];
+  return <section aria-label={t.listHeading}>
+    <h2>{t.listHeading}</h2>
+    <label><input type="checkbox" checked={mine} onChange={e => setMine(e.target.checked)}/> {t.mineOnly}</label>
+    <OperationGrid id="safety-events" allowRetiredForNew label={t.listHeading} language={language} rows={fleet.items} vessels={fleet.vessels} columns={columns}
+      rowLabel={r => `${r.eventNo} ${r.vesselCode}`} truncated={fleet.truncated} emptyText={t.empty} onOpen={open} onNew={create}/>
+  </section>;
+}
+
 function EventList({ t, page, mine, setMine, open, create, group = null, setGroup = () => {} }: { t: Copy; page: Page; mine: boolean; setMine: (v: boolean) => void; open: (id: string) => void; create: () => void
   group?: CategoryGroup | null; setGroup?: (g: CategoryGroup | null) => void }) {
   return <section aria-label={t.listHeading}>
     <h2>{t.listHeading}</h2>
-    <nav className="safety-tabs" aria-label={t.registerTabs}>{groupTabs.map(g => <Button key={g ?? 'ALL'} type="button" variant={g === group ? 'default' : 'outline'} aria-pressed={g === group}
-      data-group={g ?? 'ALL'} onClick={() => setGroup(g)}>{label(t, 'grp_' + (g ?? 'ALL'))}</Button>)}</nav>
+    {/* DESIGN-02 (List.dc.html): the category groups filter the one list; they are compact toggle chips, not a tab row. */}
+    <div role="group" className="safety-tabs erp-filter-chips" aria-label={t.registerTabs}>{groupTabs.map(g => <Button key={g ?? 'ALL'} type="button" variant="outline" size="sm" className="erp-filter-chip" aria-pressed={g === group}
+      data-group={g ?? 'ALL'} onClick={() => setGroup(g)}>{label(t, 'grp_' + (g ?? 'ALL'))}</Button>)}</div>
     {group === 'UNSAFE' && <p role="note" className="safety-note">{t.blameFree}</p>}
     {page.items.length === 0 ? <><div className="safety-toolbar">
       {page.capabilities.canReport && <Button type="button" onClick={create}>{t.report}</Button>}
@@ -510,7 +540,7 @@ export function FollowUpPanel({ t, csrf, busy }: { t: Copy; csrf: string | null;
   </section>;
 }
 
-function OfflinePanel({ t, vessel, available, online, onSynced }: { t: Copy; vessel: string; available: boolean; online: boolean; onSynced: () => void }) {
+function OfflinePanel({ t, language, vessel, available, online, onSynced }: { t: Copy; language: AppLocale; vessel: string; available: boolean; online: boolean; onSynced: () => void }) {
   const [app, setApp] = useState<SafetyEventOfflineApplication | null>(null), [rows, setRows] = useState<SafetyPending[]>([]), [draft, setDraft] = useState(emptyDraft());
   const [status, setStatus] = useState<string | null>(null), [busy, setBusy] = useState(false); const handle = useRef<SafetyEventOfflineApplication | null>(null);
   useEffect(() => () => handle.current?.close(), []);
@@ -518,6 +548,7 @@ function OfflinePanel({ t, vessel, available, online, onSynced }: { t: Copy; ves
     setBusy(true); setStatus(null);
     try { await action(); } catch (e) {
       const m = e instanceof Error ? e.message : '';
+      if (e instanceof OfflineRefusedError) { if (handle.current) setRows(await handle.current.captures().catch(() => rows)); setStatus(offlineRefusalStatus(language)); return; }
       setStatus(m === 'reauthorization_required_data_retained' ? t.offlineReauthorize : m === 'key_lost_data_retained' ? t.offlineKeyLost : t.offlineFailed);
     } finally { setBusy(false); }
   };
@@ -532,9 +563,18 @@ function OfflinePanel({ t, vessel, available, online, onSynced }: { t: Copy; ves
         <DraftEditor t={t} value={draft} onChange={setDraft} disabled={busy}/>
         <Button type="button" disabled={busy} onClick={() => void guard(async () => { await app.capture(draft); setDraft(emptyDraft()); await refresh(app); setStatus(t.offlineQueued); })}>{t.offlineCapture}</Button>{' '}
         <Button type="button" variant="outline" disabled={busy || !online || queue.pending === 0} onClick={() => void guard(async () => {
-          for (const row of (await app.captures()).filter(r => !r.outcome)) await app.replay(row, new AbortController().signal);
-          await refresh(app); setStatus(t.offlineSynced); onSynced(); })}>{t.offlineSync}</Button>{' '}
+          // OFF-01: refused records are terminal (never re-sent); a refusal does not stop the other captures.
+          // OFF-09 QA: a changed offline policy stops the pass with an explicit "renew the enrollment" status; the queue stays.
+          let refused = false, policy = false;
+          for (const row of (await app.captures()).filter(r => !r.outcome && !r.refusal)) {
+            try { await app.replay(row, new AbortController().signal); } catch (error) {
+              if (isOfflinePolicyChanged(error)) { policy = true; break; }
+              if (!(error instanceof OfflineRefusedError)) throw error; refused = true; }
+          }
+          await refresh(app); setStatus(policy ? offlinePolicyChangedStatus(language) : refused ? offlineRefusalStatus(language) : t.offlineSynced); onSynced(); })}>{t.offlineSync}</Button>{' '}
         <Button type="button" variant="ghost" disabled={busy || !online} onClick={() => void guard(async () => { await app.revoke(false, new AbortController().signal); setApp(null); handle.current = null; setStatus(t.offlineRevoked); })}>{t.offlineRevoke}</Button>
+        <OfflineRefusedRecords rows={rows} language={language} busy={busy} onDiscard={commandId => guard(async () => {
+          const row = rows.find(r => r.commandId === commandId); if (row) { await app.discard(row, true); await refresh(app); } })}/>
         {queue.committed.length > 0 && <ul aria-label={t.offlineSynced}>{queue.committed.map(o => <li key={o.commandId}>{o.eventNo}</li>)}</ul>}
       </>}
   </section>;

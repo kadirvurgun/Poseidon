@@ -30,9 +30,9 @@
     "TenantPerson",
     "Unresolved"
   ],
-  "mutationRouteTemplates": 615,
-  "criticalRouteTemplates": 578,
-  "criticalOperations": 603,
+  "mutationRouteTemplates": 646,
+  "criticalRouteTemplates": 609,
+  "criticalOperations": 644,
   "scopeMeaning": "Current exposed HTTP command surface, including aliases. Counts are authoring definitions until actual EndpointDataSource drift and real audit observations pass the phase gate. Technical codes describe accepted commands, never human justification or safety authority.",
   "operations": [
     {"operationId": "MeasurementPointSave", "method": "POST", "routePattern": "/api/v1/equipment-hierarchy/{vessel:guid}/measurement-points", "family": "Maintenance", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "MeasurementCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
@@ -454,6 +454,23 @@
       "kind": "CriticalWrite",
       "reasonCode": "PREPARATION_COMMAND",
       "denialAction": "EquipmentSave",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "ChangeEquipmentStatus",
+      "method": "POST",
+      "routePattern": "/api/v1/equipment-hierarchy/{vessel:guid}/{id:guid}/status",
+      "family": "Equipment",
+      "scope": "Vessel",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "EquipmentStatusChange",
       "variants": [],
       "traceIds": [
         "T-S1-002",
@@ -1004,6 +1021,10 @@
     { "operationId": "SafetyEventFollowUpMessage", "method": "POST", "routePattern": "/api/v1/safety-events/follow-up/messages", "family": "SafetyEvent", "scope": "ResolvedVessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "SafetyEventCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "SafetyEventOfflineEnroll", "method": "POST", "routePattern": "/api/v1/safety-event-offline", "family": "SafetyEventOffline", "scope": "CommandVessel", "kind": "CriticalWrite", "reasonCode": "OFFLINE_LIFECYCLE", "denialAction": "SafetyEventOfflineRequest", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "SafetyEventOfflineAction", "method": "POST", "routePattern": "/api/v1/safety-event-offline/{enrollment:guid}/{action}", "family": "SafetyEventOffline", "scope": "CommandVessel", "kind": "CriticalWrite", "reasonCode": "OFFLINE_LIFECYCLE", "denialAction": "SafetyEventOfflineRequest", "variants": [{ "routeValue": "renew", "operationId": "SafetyEventOfflineRenew" }, { "routeValue": "key", "operationId": "SafetyEventOfflineKeyEnroll" }, { "routeValue": "revoke", "operationId": "SafetyEventOfflineRevoke" }, { "routeValue": "lost", "operationId": "SafetyEventOfflineKeyLost" }, { "routeValue": "cleanup", "operationId": "SafetyEventOfflineCleanup" }, { "routeValue": "replay", "operationId": "SafetyEventOfflineReplay" }], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
+    { "operationId": "PermitToWorkOfflineEnroll", "method": "POST", "routePattern": "/api/v1/permit-to-work-offline", "family": "PermitToWorkOffline", "scope": "CommandVessel", "kind": "CriticalWrite", "reasonCode": "OFFLINE_LIFECYCLE", "denialAction": "PermitToWorkOfflineRequest", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
+    { "operationId": "PermitToWorkOfflineAction", "method": "POST", "routePattern": "/api/v1/permit-to-work-offline/{enrollment:guid}/{action}", "family": "PermitToWorkOffline", "scope": "CommandVessel", "kind": "CriticalWrite", "reasonCode": "OFFLINE_LIFECYCLE", "denialAction": "PermitToWorkOfflineRequest", "variants": [{ "routeValue": "renew", "operationId": "PermitToWorkOfflineRenew" }, { "routeValue": "key", "operationId": "PermitToWorkOfflineKeyEnroll" }, { "routeValue": "revoke", "operationId": "PermitToWorkOfflineRevoke" }, { "routeValue": "lost", "operationId": "PermitToWorkOfflineKeyLost" }, { "routeValue": "cleanup", "operationId": "PermitToWorkOfflineCleanup" }, { "routeValue": "replay", "operationId": "PermitToWorkOfflineReplay" }], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
+    { "operationId": "RiskAssessmentOfflineEnroll", "method": "POST", "routePattern": "/api/v1/risk-assessment-offline", "family": "RiskAssessmentOffline", "scope": "CommandVessel", "kind": "CriticalWrite", "reasonCode": "OFFLINE_LIFECYCLE", "denialAction": "RiskAssessmentOfflineRequest", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
+    { "operationId": "RiskAssessmentOfflineAction", "method": "POST", "routePattern": "/api/v1/risk-assessment-offline/{enrollment:guid}/{action}", "family": "RiskAssessmentOffline", "scope": "CommandVessel", "kind": "CriticalWrite", "reasonCode": "OFFLINE_LIFECYCLE", "denialAction": "RiskAssessmentOfflineRequest", "variants": [{ "routeValue": "renew", "operationId": "RiskAssessmentOfflineRenew" }, { "routeValue": "key", "operationId": "RiskAssessmentOfflineKeyEnroll" }, { "routeValue": "revoke", "operationId": "RiskAssessmentOfflineRevoke" }, { "routeValue": "lost", "operationId": "RiskAssessmentOfflineKeyLost" }, { "routeValue": "cleanup", "operationId": "RiskAssessmentOfflineCleanup" }, { "routeValue": "replay", "operationId": "RiskAssessmentOfflineReplay" }], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "AuditPackCreate", "method": "POST", "routePattern": "/api/v1/audit-ready/packs", "family": "AuditPack", "scope": "CommandVessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "AuditPackCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "AssuranceMappingCreate", "method": "POST", "routePattern": "/api/v1/industry-assurance/mappings", "family": "IndustryAssurance", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "AssuranceCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "AssuranceImportStage", "method": "POST", "routePattern": "/api/v1/industry-assurance/imports", "family": "IndustryAssurance", "scope": "CommandVessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "AssuranceCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
@@ -1167,6 +1188,414 @@
       "operationId": "UpdateVessel",
       "method": "PUT",
       "routePattern": "/api/v1/vessels/{id:guid}",
+      "family": "Directory",
+      "scope": "Vessel",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "DirectoryWrite",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "CreatePartCatalogItem",
+      "method": "POST",
+      "routePattern": "/api/v1/part-catalog",
+      "family": "Directory",
+      "scope": "Tenant",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "DirectoryWrite",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "UpdatePartCatalogItem",
+      "method": "PUT",
+      "routePattern": "/api/v1/part-catalog/{id:guid}",
+      "family": "Directory",
+      "scope": "Tenant",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "DirectoryWrite",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "ChangePartCatalogItemStatus",
+      "method": "POST",
+      "routePattern": "/api/v1/part-catalog/{id:guid}/status",
+      "family": "Directory",
+      "scope": "Tenant",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "DirectoryWrite",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "DeletePartCatalogItem",
+      "method": "DELETE",
+      "routePattern": "/api/v1/part-catalog/{id:guid}",
+      "family": "Directory",
+      "scope": "Tenant",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "DirectoryWrite",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "CreateTrainingType",
+      "method": "POST",
+      "routePattern": "/api/v1/training-types",
+      "family": "Directory",
+      "scope": "Tenant",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "DirectoryWrite",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "UpdateTrainingType",
+      "method": "PUT",
+      "routePattern": "/api/v1/training-types/{id:guid}",
+      "family": "Directory",
+      "scope": "Tenant",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "DirectoryWrite",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "ChangeTrainingTypeStatus",
+      "method": "POST",
+      "routePattern": "/api/v1/training-types/{id:guid}/status",
+      "family": "Directory",
+      "scope": "Tenant",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "DirectoryWrite",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "DeleteTrainingType",
+      "method": "DELETE",
+      "routePattern": "/api/v1/training-types/{id:guid}",
+      "family": "Directory",
+      "scope": "Tenant",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "DirectoryWrite",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "CreateEquipmentType",
+      "method": "POST",
+      "routePattern": "/api/v1/equipment-types",
+      "family": "Directory",
+      "scope": "Tenant",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "DirectoryWrite",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "UpdateEquipmentType",
+      "method": "PUT",
+      "routePattern": "/api/v1/equipment-types/{id:guid}",
+      "family": "Directory",
+      "scope": "Tenant",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "DirectoryWrite",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "ChangeEquipmentTypeStatus",
+      "method": "POST",
+      "routePattern": "/api/v1/equipment-types/{id:guid}/status",
+      "family": "Directory",
+      "scope": "Tenant",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "DirectoryWrite",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "DeleteEquipmentType",
+      "method": "DELETE",
+      "routePattern": "/api/v1/equipment-types/{id:guid}",
+      "family": "Directory",
+      "scope": "Tenant",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "DirectoryWrite",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "CreateFleetGroup",
+      "method": "POST",
+      "routePattern": "/api/v1/fleet-groups",
+      "family": "Directory",
+      "scope": "Tenant",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "DirectoryWrite",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "UpdateFleetGroup",
+      "method": "PUT",
+      "routePattern": "/api/v1/fleet-groups/{id:guid}",
+      "family": "Directory",
+      "scope": "Tenant",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "DirectoryWrite",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "ChangeFleetGroupStatus",
+      "method": "POST",
+      "routePattern": "/api/v1/fleet-groups/{id:guid}/status",
+      "family": "Directory",
+      "scope": "Tenant",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "DirectoryWrite",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "DeleteFleetGroup",
+      "method": "DELETE",
+      "routePattern": "/api/v1/fleet-groups/{id:guid}",
+      "family": "Directory",
+      "scope": "Tenant",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "DirectoryWrite",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "CreateVesselType",
+      "method": "POST",
+      "routePattern": "/api/v1/vessel-types",
+      "family": "Directory",
+      "scope": "Tenant",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "DirectoryWrite",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "UpdateVesselType",
+      "method": "PUT",
+      "routePattern": "/api/v1/vessel-types/{id:guid}",
+      "family": "Directory",
+      "scope": "Tenant",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "DirectoryWrite",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "ChangeVesselTypeStatus",
+      "method": "POST",
+      "routePattern": "/api/v1/vessel-types/{id:guid}/status",
+      "family": "Directory",
+      "scope": "Tenant",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "DirectoryWrite",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "DeleteVesselType",
+      "method": "DELETE",
+      "routePattern": "/api/v1/vessel-types/{id:guid}",
+      "family": "Directory",
+      "scope": "Tenant",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "DirectoryWrite",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "ChangeVesselClassification",
+      "method": "POST",
+      "routePattern": "/api/v1/vessels/{id:guid}/classification",
+      "family": "Directory",
+      "scope": "Vessel",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "DirectoryWrite",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "ChangeVesselStatus",
+      "method": "POST",
+      "routePattern": "/api/v1/vessels/{id:guid}/status",
+      "family": "Directory",
+      "scope": "Vessel",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "DirectoryWrite",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "RecordVesselIdentityEntry",
+      "method": "POST",
+      "routePattern": "/api/v1/vessels/{id:guid}/identity-history",
+      "family": "Directory",
+      "scope": "Vessel",
+      "kind": "CriticalWrite",
+      "reasonCode": "PREPARATION_COMMAND",
+      "denialAction": "DirectoryWrite",
+      "variants": [],
+      "traceIds": [
+        "T-S1-002",
+        "T-S1-003",
+        "T-S1-004",
+        "T-S1-007"
+      ]
+    },
+    {
+      "operationId": "ChangeVesselRegistryParticulars",
+      "method": "POST",
+      "routePattern": "/api/v1/vessels/{id:guid}/registry-particulars",
       "family": "Directory",
       "scope": "Vessel",
       "kind": "CriticalWrite",
@@ -3518,6 +3947,8 @@
     { "operationId": "CompanyRuleDecide", "method": "POST", "routePattern": "/api/v1/company-rules/{id:guid}/decision", "family": "Risk", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "CompanyRuleCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "TenantDefinitionSave", "method": "POST", "routePattern": "/api/v1/tenant-definitions", "family": "Risk", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "TenantDefinitionCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "TenantDefinitionDecide", "method": "POST", "routePattern": "/api/v1/tenant-definitions/{id:guid}/decision", "family": "Risk", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "TenantDefinitionCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
+    { "operationId": "OfflinePolicyPropose", "method": "POST", "routePattern": "/api/v1/offline-policy-settings", "family": "Risk", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "OfflinePolicySettingCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
+    { "operationId": "OfflinePolicyDecide", "method": "POST", "routePattern": "/api/v1/offline-policy-settings/{id:guid}/decision", "family": "Risk", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "OfflinePolicySettingCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "DynamicFieldValuesSave", "method": "PUT", "routePattern": "/api/v1/dynamic-field-values/{recordType}/{id:guid}", "family": "Risk", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "DynamicFieldValuesCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "ReportDefinitionSave", "method": "POST", "routePattern": "/api/v1/reporting/definitions", "family": "Risk", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "ReportDefinitionCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "ReportDefinitionArchive", "method": "POST", "routePattern": "/api/v1/reporting/definitions/{id:guid}/archive", "family": "Risk", "scope": "Tenant", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "ReportDefinitionCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },

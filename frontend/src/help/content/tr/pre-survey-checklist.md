@@ -17,7 +17,7 @@ Sörvey öncesi kontrol listesi, bir sertifikanın sörveyine hazırlık görevl
 
 ## Başlamadan önce
 - Sayfayı görmek için sertifika okuma yetkisi gerekir. Kontrol listesi başlatmak ve yanıtlamak için o gemide sörvey planlama yetkisi, doğrulamak için sörvey inceleme yetkisi gerekir.
-- **Gemi seçin** ile doğru gemiyi seçin (13.03 §1).
+- Sayfa kapsamınızdaki bütün gemilerin kontrol listeleriyle açılır; **Gemi** süzgeciyle ya da üstteki gemi seçimiyle tek gemiye daraltın (13.03 §1).
 - Sertifikanın sörvey penceresi [Sertifika merkezi](/app/certificate-command-center) sayfasında beyan edilmiş olmalıdır.
 - Sayfa canlı okuma gerektirir. Çevrimdışıyken "Çevrimdışı: güncel çevrimiçi okuma gerekir." mesajı görünür.
 

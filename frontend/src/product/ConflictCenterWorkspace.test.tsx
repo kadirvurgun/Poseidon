@@ -3,13 +3,13 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 import * as api from './api'
 import { ConflictCenterWorkspace } from './ConflictCenterWorkspace'
-import { loadSyncConflicts, type SyncConflictItem, type SyncConflictPage } from './sync-conflict-center-api'
+import { loadSyncConflictReview, loadSyncConflicts, loadSyncConflictScope, type SyncConflictItem, type SyncConflictScope, type SyncConflictPage, type SyncConflictReviewItem, type SyncConflictReviewPage, type SyncConflictState } from './sync-conflict-center-api'
 import { openCrewConflictReview, type ConflictReviewSession } from './conflict-center-resolver'
 
 // DEV-035 / T-S4-003 screen offline-conflict-center (S4-WPE-CC-UI-01..10).
 vi.mock('./EnterpriseChrome', () => ({ EnterpriseChrome: ({ onLanguageChange }: { onLanguageChange: (value: 'en' | 'tr') => void }) => <><button onClick={() => onLanguageChange('en')}>EN</button><button onClick={() => onLanguageChange('tr')}>TR</button></> }))
 vi.mock('./api', async original => ({ ...await original<typeof import('./api')>(), session: vi.fn(), vessels: vi.fn() }))
-vi.mock('./sync-conflict-center-api', async original => ({ ...await original<typeof import('./sync-conflict-center-api')>(), loadSyncConflicts: vi.fn() }))
+vi.mock('./sync-conflict-center-api', async original => ({ ...await original<typeof import('./sync-conflict-center-api')>(), loadSyncConflicts: vi.fn(), loadSyncConflictReview: vi.fn(), loadSyncConflictScope: vi.fn() }))
 vi.mock('./conflict-center-resolver', async original => ({ ...await original<typeof import('./conflict-center-resolver')>(), openCrewConflictReview: vi.fn() }))
 
 const vessel = '11111111-1111-4111-8111-111111111111', tenant = '10000000-0000-4000-8000-000000000002'
@@ -18,7 +18,8 @@ const item = (patch: Partial<SyncConflictItem> = {}): SyncConflictItem => ({ sou
   enrollmentId: '33333333-3333-4333-8333-333333333333', commandId: command, baseVersion: 7, serverVersionAtConflict: 8, capturedAt: '2026-11-19T07:00:00Z',
   receivedAt: '2026-11-19T07:30:00Z', state: 'Open', resolutionCommandId: null, resolutionResult: null, ...patch })
 const page = (items: SyncConflictItem[]): SyncConflictPage => ({ vesselId: vessel, readAt: '2026-11-19T08:00:00Z',
-  sources: [{ source: 'crewAssignment', state: 'Included' }, { source: 'tugPlan', state: 'Included' }, { source: 'dailyRecord', state: 'NotPermitted' }, { source: 'workOrderEvidence', state: 'NotPermitted' }, { source: 'tugOperations', state: 'NotPermitted' }, { source: 'certificateRenewal', state: 'NotPermitted' }], items, offset: 0, hasMore: false })
+  sources: [{ source: 'crewAssignment', state: 'Included' }, { source: 'tugPlan', state: 'Included' }, { source: 'dailyRecord', state: 'NotPermitted' }, { source: 'workOrderEvidence', state: 'NotPermitted' }, { source: 'tugOperations', state: 'NotPermitted' }, { source: 'certificateRenewal', state: 'NotPermitted' }, { source: 'permitToWork', state: 'NotPermitted' }, { source: 'riskAssessment', state: 'NotPermitted' }, { source: 'safetyEvent', state: 'CreateOnly' }], items, offset: 0, hasMore: false })
+const scope = (patch: Partial<SyncConflictScope> = {}): SyncConflictScope => ({ readAt: '2026-11-19T08:00:00Z', canReview: false, basis: 'Own', vessels: [], hasMore: false, ...patch })
 const outcome = { commandId: resolution, result: 'Committed' as const, baseVersion: 9, serverVersion: 10, revision: 10, capturedAt: '2026-11-19T08:00:00Z', offsetMinutes: 0, receivedAt: '2026-11-19T08:01:00Z', parentCommandId: command }
 type ReviewMock = Pick<ConflictReviewSession, 'detail' | 'local' | 'actorId'> & { pendingResolution: ConflictReviewSession['pendingResolution']; resolve: Mock; recheck: Mock; discardLocal: Mock; close: Mock }
 let review: ReviewMock
@@ -36,8 +37,9 @@ beforeEach(() => {
   vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true)
   vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible')
   vi.mocked(api.session).mockResolvedValue({ authenticated: true, canRead: true, actorId: tenant, tenantId: tenant, tenantName: 'FICTIONAL tenant', csrfToken: 'synthetic-only', setupRequired: false, canCreate: false, canReadCompanies: false, canSearch: false })
-  vi.mocked(api.vessels).mockResolvedValue({ items: [{ id: vessel, companyId: tenant, code: 'SYN-1', name: 'FICTIONAL vessel', kind: 'Ship', version: 1, canEdit: false }], offset: 0, limit: 25, hasMore: false })
+  vi.mocked(api.vessels).mockResolvedValue({ items: [{ id: vessel, companyId: tenant, code: 'SYN-1', name: 'FICTIONAL vessel', kind: 'Ship', status: 'Active', version: 1, canEdit: false }], offset: 0, limit: 25, hasMore: false })
   vi.mocked(loadSyncConflicts).mockResolvedValue(page([item()]))
+  vi.mocked(loadSyncConflictScope).mockResolvedValue(scope())
   vi.mocked(openCrewConflictReview).mockImplementation(async () => session())
 })
 afterEach(() => { vi.resetAllMocks(); vi.restoreAllMocks(); history.replaceState(null, '', '/') })
@@ -178,5 +180,150 @@ describe('DEV-035 material conflict center', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Önemli çakışma merkezi' })).toBeVisible()
     expect(screen.getByText('Açık — karar gerekli')).toBeVisible()
     expect(loadSyncConflicts).toHaveBeenCalledTimes(1)
+  })
+})
+
+// OFF-08 (RAD-002-AC2): reviewer view. Every actor's conflicts, value-free, filtered by state; values only in the source vertical.
+describe('OFF-08 conflict review list', () => {
+  const owner = '88888888-8888-4888-8888-888888888888'
+  const reviewItem = (state: SyncConflictState, patch: Partial<SyncConflictReviewItem> = {}): SyncConflictReviewItem => ({ source: 'riskAssessment',
+    resourceId: '99999999-9999-4999-8999-999999999999', resourceKind: 'risk-assessment.draft.edit.v1', commandId: command, actorId: owner, actorName: null,
+    actorNameState: 'Restricted', capturedAt: '2026-11-19T05:00:00Z', receivedAt: '2026-11-17T06:00:00Z', state, ...patch })
+  const reviewPage = (state: SyncConflictState, items: SyncConflictReviewItem[]): SyncConflictReviewPage => ({ vesselId: vessel, readAt: '2026-11-19T08:00:00Z', state,
+    sources: page([]).sources, items, offset: 0, hasMore: false })
+  beforeEach(() => {
+    history.replaceState(null, '', `/app/offline-conflict-center?vessel=${vessel}&view=review`)
+    vi.mocked(loadSyncConflictReview).mockImplementation(async (_vessel, state) => reviewPage(state, [reviewItem(state)]))
+  })
+  async function openReview() {
+    const user = userEvent.setup(); render(<ConflictCenterWorkspace />)
+    await user.click(screen.getByRole('button', { name: 'EN' }))
+    await screen.findByRole('region', { name: 'Material conflicts of all users on this vessel' })
+    return user
+  }
+
+  it('OFF-08-UI-01 lists Open by default with who, when and age, never a value, and links to the source vertical', async () => {
+    await openReview()
+    expect(loadSyncConflictReview).toHaveBeenLastCalledWith(vessel, 'Open', 0, expect.any(AbortSignal))
+    expect(loadSyncConflicts).not.toHaveBeenCalled()
+    const row = screen.getByRole('row', { name: /Risk assessment draft/ })
+    expect(within(row).getByText('Open — decision required')).toBeVisible()
+    expect(within(row).getByText('Person restricted')).toBeVisible()
+    expect(within(row).getByText('2 days')).toBeVisible()
+    expect(within(row).getByRole('link', { name: /Open source record: Risk assessment draft/ })).toHaveAttribute('href', `/app/risk-assessment/${vessel}?id=99999999-9999-4999-8999-999999999999`)
+    // No resolution control in the reviewer list: resolution stays with the capture owner.
+    expect(within(row).queryByRole('button')).not.toBeInTheDocument()
+    expect(screen.queryByText(/Base \d/)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'All conflicts (review)' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('OFF-08-UI-02 switches between Open, Superseded and Resolved and shows each state', async () => {
+    const user = await openReview()
+    await user.click(screen.getByRole('button', { name: 'Superseded' }))
+    expect(await screen.findByText('Superseded by a newer conflict')).toBeVisible()
+    expect(loadSyncConflictReview).toHaveBeenLastCalledWith(vessel, 'Superseded', 0, expect.any(AbortSignal))
+    await user.click(screen.getByRole('button', { name: 'Resolved' }))
+    expect(await screen.findByText('Resolved by explicit decision')).toBeVisible()
+    expect(screen.getByRole('button', { name: 'Resolved' })).toHaveAttribute('aria-pressed', 'true')
+    vi.mocked(loadSyncConflictReview).mockImplementation(async (_vessel, state) => reviewPage(state, []))
+    await user.click(screen.getByRole('button', { name: 'Open' }))
+    expect(await screen.findByText('No open material conflicts on this vessel.')).toBeVisible()
+  })
+
+  it('OFF-08-UI-03 shows a visible person name only when the server marks it visible and names the create-only safety event source', async () => {
+    vi.mocked(loadSyncConflictReview).mockImplementation(async (_vessel, state) => reviewPage(state, [reviewItem(state, { actorName: 'FICTIONAL Officer', actorNameState: 'Visible',
+      source: 'dailyRecord', resourceKind: 'Deck', capturedAt: null, receivedAt: '2026-11-19T07:40:00Z' })]))
+    await openReview()
+    const row = screen.getByRole('row', { name: /Daily record · Deck log/ })
+    expect(within(row).getByText('FICTIONAL Officer')).toBeVisible()
+    expect(within(row).getByText('Unknown')).toBeVisible()
+    expect(within(row).getByText('under 1 hour')).toBeVisible()
+    expect(within(row).getByRole('link', { name: /Open source record/ })).toHaveAttribute('href', `/app/deck-daily-log/${vessel}?id=99999999-9999-4999-8999-999999999999`)
+    expect(screen.getAllByRole('note').map(n => n.textContent).join(' ')).toContain('Safety event draft (creates new drafts only, no conflicts possible)')
+  })
+
+  it('OFF-08-UI-04 a caller without the review right gets an explanation, not an empty all-clear list', async () => {
+    vi.mocked(loadSyncConflictReview).mockRejectedValue(new api.ApiError(403, 'permission_denied'))
+    const user = userEvent.setup(); render(<ConflictCenterWorkspace />)
+    await user.click(screen.getByRole('button', { name: 'EN' }))
+    expect(await screen.findByText(/You do not have the conflict review right/)).toBeVisible()
+    expect(screen.queryByText('No open material conflicts on this vessel.')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'My conflicts' }))
+    expect(await screen.findByRole('region', { name: 'Material conflicts' })).toBeVisible()
+    expect(window.location.search).toBe(`?vessel=${vessel}`)
+  })
+
+  it('OFF-08-QA-01 a 401 or 404 is an access explanation and an empty later page is not an all-clear', async () => {
+    vi.mocked(loadSyncConflictReview).mockRejectedValueOnce(new api.ApiError(401, 'unauthenticated'))
+    const user = userEvent.setup(); render(<ConflictCenterWorkspace />)
+    await user.click(screen.getByRole('button', { name: 'EN' }))
+    expect(await screen.findByText('Conflict access is unavailable for this vessel.')).toBeVisible()
+    vi.mocked(loadSyncConflictReview).mockRejectedValueOnce(new api.ApiError(404, 'not_found'))
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(await screen.findByText('Conflict access is unavailable for this vessel.')).toBeVisible()
+    expect(screen.queryByText('No open material conflicts on this vessel.')).not.toBeInTheDocument()
+    vi.mocked(loadSyncConflictReview).mockImplementation(async (_vessel, state, offset) => offset === 0
+      ? { ...reviewPage(state, [reviewItem(state)]), hasMore: true } : { ...reviewPage(state, []), offset })
+    await user.click(screen.getByRole('button', { name: 'Try again' }))
+    await user.click(await screen.findByRole('button', { name: 'Next' }))
+    expect(await screen.findByText('No conflicts on this page.')).toBeVisible()
+    expect(loadSyncConflictReview).toHaveBeenLastCalledWith(vessel, 'Open', 25, expect.any(AbortSignal))
+  })
+
+  it('OFF-08-QA-02 work order conflicts name evidence capture vs completion request and link the record', async () => {
+    vi.mocked(loadSyncConflictReview).mockImplementation(async (_vessel, state) => reviewPage(state, [reviewItem(state, { source: 'workOrderEvidence', resourceKind: 'work-order.completion-request.v1' })]))
+    await openReview()
+    const row = screen.getByRole('row', { name: /Work order evidence · Completion request/ })
+    expect(within(row).getByRole('link', { name: /Open source record/ })).toHaveAttribute('href', `/app/work-order-center/${vessel}?id=99999999-9999-4999-8999-999999999999`)
+  })
+})
+
+// OFF-08 QA finding 1/6: the landing view follows the server capability; the badge count and the landing list agree.
+describe('OFF-08 QA landing scope and reviewer capability', () => {
+  const other = '55555555-5555-4555-8555-555555555555'
+  it('OFF-08-QA-03 a reviewer arriving from the badge (no view) lands on the reviewer list and sees every scoped vessel with open conflicts', async () => {
+    history.replaceState(null, '', '/app/offline-conflict-center')
+    vi.mocked(loadSyncConflictScope).mockResolvedValue(scope({ canReview: true, basis: 'AllActors', vessels: [{ vesselId: other, openCount: 100 }, { vesselId: vessel, openCount: 2 }] }))
+    vi.mocked(loadSyncConflictReview).mockImplementation(async (_vessel, state) => ({ vesselId: vessel, readAt: '2026-11-19T08:00:00Z', state, sources: page([]).sources, items: [], offset: 0, hasMore: false }))
+    const user = userEvent.setup(); render(<ConflictCenterWorkspace />)
+    await user.click(screen.getByRole('button', { name: 'EN' }))
+    const summary = await screen.findByRole('region', { name: 'Open conflicts by vessel' })
+    expect(summary).toHaveTextContent('Open conflicts of all people on the vessels in your scope')
+    expect(within(summary).getByText('99+ open')).toBeVisible()
+    expect(within(summary).getByRole('button', { name: other })).toBeVisible() // a scoped vessel outside the first vessel page keeps its id
+    await user.click(within(summary).getByRole('button', { name: /SYN-1/ }))
+    expect(await screen.findByRole('region', { name: 'Material conflicts of all users on this vessel' })).toBeVisible()
+    expect(loadSyncConflictReview).toHaveBeenLastCalledWith(vessel, 'Open', 0, expect.any(AbortSignal))
+    expect(loadSyncConflicts).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'All conflicts (review)' })).toHaveAttribute('aria-pressed', 'true')
+    expect(window.location.search).toBe(`?vessel=${vessel}`)
+    // An explicit choice of the own list is kept in the address (view=own) so a reload does not switch back.
+    await user.click(screen.getByRole('button', { name: 'My conflicts' }))
+    expect(await screen.findByRole('region', { name: 'Material conflicts' })).toBeVisible()
+    expect(window.location.search).toBe(`?vessel=${vessel}&view=own`)
+  })
+
+  it('OFF-08-QA-04 without the review capability the switch is hidden and the own list opens with the own per-vessel count', async () => {
+    vi.mocked(loadSyncConflictScope).mockResolvedValue(scope({ vessels: [{ vesselId: vessel, openCount: 1 }] }))
+    await open()
+    expect(screen.queryByRole('button', { name: 'All conflicts (review)' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Conflict view' })).not.toBeInTheDocument()
+    expect(screen.getByRole('region', { name: 'Open conflicts by vessel' })).toHaveTextContent('Your open conflicts on the vessels in your scope')
+    expect(loadSyncConflictReview).not.toHaveBeenCalled()
+  })
+
+  it('OFF-08-QA-05 an unreadable capability never opens the reviewer list by default and says so', async () => {
+    vi.mocked(loadSyncConflictScope).mockRejectedValue(new api.ApiError(503))
+    await open()
+    expect(screen.getByText('Open conflicts per vessel could not be read. Choose a vessel to see its list.')).toBeVisible()
+    expect(loadSyncConflictReview).not.toHaveBeenCalled()
+    expect(screen.queryByRole('button', { name: 'All conflicts (review)' })).not.toBeInTheDocument()
+  })
+
+  it('OFF-08-QA-06 the own list explains 404 as access, not as an empty list', async () => {
+    vi.mocked(loadSyncConflicts).mockRejectedValue(new api.ApiError(404, 'not_found'))
+    const user = userEvent.setup(); render(<ConflictCenterWorkspace />); await user.click(screen.getByRole('button', { name: 'EN' }))
+    expect(await screen.findByText('Conflict access is unavailable for this vessel.')).toBeVisible()
+    expect(screen.queryByText('No material conflicts are recorded for you on this vessel.')).not.toBeInTheDocument()
   })
 })

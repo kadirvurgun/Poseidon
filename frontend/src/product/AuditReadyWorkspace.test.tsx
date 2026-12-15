@@ -19,7 +19,7 @@ beforeEach(async () => {
   history.replaceState(null, '', `/app/audit-ready/${arVessel}`)
   vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true)
   vi.mocked(api.session).mockResolvedValue({ authenticated: true, canRead: true, actorId: tenant, tenantId: tenant, tenantName: 'FICTIONAL tenant', csrfToken: 'synthetic-only', setupRequired: false, canCreate: false, canReadCompanies: false, canSearch: false })
-  vi.mocked(api.vessels).mockResolvedValue({ items: [{ id: arVessel, companyId: tenant, code: 'SYN-AR', name: 'FICTIONAL vessel', kind: 'Ship', version: 1, canEdit: false }], offset: 0, limit: 25, hasMore: false })
+  vi.mocked(api.vessels).mockResolvedValue({ items: [{ id: arVessel, companyId: tenant, code: 'SYN-AR', name: 'FICTIONAL vessel', kind: 'Ship', status: 'Active', version: 1, canEdit: false }], offset: 0, limit: 25, hasMore: false })
   vi.mocked(chains).mockResolvedValue(arChains())
   vi.mocked(auditReadyTrace).mockResolvedValue(arTrace())
 })

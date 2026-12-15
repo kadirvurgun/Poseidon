@@ -100,7 +100,7 @@ internal sealed partial class CommandDashboardReader
             await Add(db.CertificateRenewalOfflineOutcomes.AsNoTracking().Where(x => x.ActorId == me && all.Contains(x.VesselId)).Select(x => new Receipt { Source = SyncConflictCenterEndpoints.CertificateRenewalSource, Id = x.CommandId, VesselId = x.VesselId, Result = x.Result, ReceivedAt = x.ReceivedAt, CapturedAt = x.CapturedAt }));
         if (total == 0) return Empty(d, CommandDashboards.NotCollected, "SOURCE_NOT_COLLECTED", all.Length);
         var page = rows.OrderByDescending(x => x.ReceivedAt).ThenBy(x => x.Id).Take(CommandDashboards.MaxRows).Select(x => new CommandRow(d.Key, "OfflineReceipt", x.Id, x.VesselId, Short(x.Id), x.Source,
-            x.Result switch { "Committed" => "OFFLINE_COMMITTED", "MaterialConflict" => "MATERIAL_CONFLICT", "ServerRetained" => "SERVER_RETAINED", _ => "UNKNOWN" }, null, null, x.ReceivedAt, [], $"/app/offline-conflict-center?vessel={x.VesselId}")
+            x.Result switch { "Committed" => "OFFLINE_COMMITTED", "MaterialConflict" => "MATERIAL_CONFLICT", "ServerRetained" => "SERVER_RETAINED", "CompletionRequested" => "COMPLETION_REQUESTED_PENDING_REVIEW", _ => "UNKNOWN" }, null, null, x.ReceivedAt, [], $"/app/offline-conflict-center?vessel={x.VesselId}")
             { Facts = Times(("captured_at", x.CapturedAt)) }).ToArray();
         Candidates.AddRange(page);
         // Own receipts of few vessels are the normal case, so vessels without one are not reported as a gap.

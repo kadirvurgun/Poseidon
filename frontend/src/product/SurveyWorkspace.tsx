@@ -9,7 +9,10 @@ import { decodeTodayVessels } from './today-api'
 import { certificatesApi, type CertificateDto } from './certificates-api'
 import { unsavedState, useUnsavedChangesSource } from './unsaved-changes'
 import { Codes, FitBadge, PreSurveyChecklistPanel, ReadinessBadge, WindowBadge, surveyCopy, type SurveyCopy } from './PreSurveyChecklistPanel'
-import { surveyApi, type Planner, type PreSurveyCapabilities, type PreSurveyChecklist, type PreSurveyPage } from './survey-api'
+import { surveyApi, type Planner, type PreSurveyCapabilities, type PreSurveyChecklist, type PreSurveyListItem, type PreSurveyListPage, type PreSurveyPage } from './survey-api'
+import { OperationGrid, operationCopy } from './OperationGrid'
+import type { GridColumn } from '../components/patterns'
+import { DateTimeText } from '../components/DateTimeText'
 import './certificates-enterprise.css'
 import './product.css'
 import { SystemValue } from '../components/CodeLabel'
@@ -82,24 +85,48 @@ export function SurveyWorkspace() {
           {route.vessel ? route.id
             ? <ChecklistDetail key={`${user?.actorId}:${route.vessel}:${route.id}:${attempt}`} vessel={route.vessel} id={route.id} online={online} t={t} language={language} onDirty={onDirty} onBack={() => go(checklistHref(route.vessel))}/>
             : <ChecklistList key={`${user?.actorId}:${route.vessel}:${attempt}`} vessel={route.vessel} certificateId={route.certificateId} online={online} t={t} onOpen={id => go(checklistHref(route.vessel, id))}/>
-            : <p role="status">{t.chooseVessel}</p>}
+            : <FleetChecklists key={`${user?.actorId}:${attempt}`} online={online} t={t} language={language} onOpen={go}/>}
         </>}
     </main></div>
 }
 
-function VesselPicker({ vessel, online, t, onSelect }: { vessel: string | null; online: boolean; t: SurveyCopy; onSelect: (id: string) => void }) {
-  const [rows, setRows] = useState<api.Vessel[] | null>(null), id = useId()
+function VesselPicker({ vessel, online, t, onSelect }: { vessel: string | null; online: boolean; t: SurveyCopy; onSelect: (id: string | null) => void }) {
+  const [rows, setRows] = useState<api.Vessel[] | null>(null), id = useId(), [language] = useAppLanguage()
   useEffect(() => {
     if (!online) return
     const c = new AbortController(); let active = true
     api.vessels(0, '', c.signal).then(v => decodeTodayVessels(v, 0)).then(v => { if (active) setRows(v.items) }).catch(() => { if (active) setRows([]) })
     return () => { active = false; c.abort() }
   }, [online])
-  return <EnterpriseToolbar><label htmlFor={id}>{t.vessel}</label><select id={id} value={vessel ?? ''} disabled={!online} onChange={e => { if (e.target.value) onSelect(e.target.value) }}>
-    <option value="">{t.chooseVessel}</option>
+  return <EnterpriseToolbar><label htmlFor={id}>{t.vessel}</label><select id={id} value={vessel ?? ''} disabled={!online} onChange={e => onSelect(e.target.value || null)}>
+    <option value="">{operationCopy(language).allVessels}</option>
     {vessel && !rows?.some(r => r.id.toLowerCase() === vessel) && <option value={vessel}>{vessel}</option>}
     {rows?.map(r => <option key={r.id} value={r.id.toLowerCase()}>{r.code} · {presentTitle(r.name)}</option>)}
   </select></EnterpriseToolbar>
+}
+
+// OP-04: without a vessel the checklists of every vessel in scope (at most eight pages). A row opens its vessel's checklist; New leads to a
+// vessel where the server allows writing, whose page holds the create form. Readiness stays advisory, never survey approval.
+function FleetChecklists({ online, t, language, onOpen }: { online: boolean; t: SurveyCopy; language: AppLocale; onOpen: (href: string) => void }) {
+  const result = useLoad<{ items: PreSurveyListItem[]; vessels: PreSurveyListPage['vessels']; truncated: boolean }>(async signal => {
+    let page = await surveyApi.listAll(0, signal), pages = 1; const items = [...page.items]
+    while (page.hasMore && pages < 8) { page = await surveyApi.listAll(items.length, signal); items.push(...page.items); pages++ }
+    return { items, vessels: page.vessels, truncated: page.hasMore }
+  }, online, ['fleet'])
+  if (!result) return online ? <p role="status">{t.loading}</p> : null
+  if (!result.data) return <p role="alert">{failureText(t, result.error)}</p>
+  const { items, vessels, truncated } = result.data
+  const columns: GridColumn<PreSurveyListItem>[] = [
+    { key: 'template', header: t.template, value: r => r.templateCode, sortable: true, cell: r => <><SystemValue value={r.templateCode}/> · r{r.revision}</> },
+    { key: 'readiness', header: t.readiness, value: r => r.readiness.state, cell: r => <ReadinessBadge state={r.readiness.state} t={t}/>,
+      filter: { kind: 'select', options: [...new Set(items.map(r => r.readiness.state))].map(s => ({ value: s, label: (t as Record<string, string>)['readiness' + s] ?? s })) } },
+    { key: 'fit', header: t.fit, value: r => r.voyageFit.state, cell: r => <FitBadge state={r.voyageFit.state} t={t}/> },
+    { key: 'savedAt', header: operationCopy(language).savedAt, value: r => r.savedAt, sortable: true, cell: r => <DateTimeText value={r.savedAt}/> },
+  ]
+  return <section aria-labelledby="survey-list"><h2 id="survey-list">{t.list}</h2>
+    <OperationGrid id="pre-survey-checklist" label={t.list} language={language} rows={items} vessels={vessels} columns={columns} rowLabel={r => `${r.templateCode} ${r.vesselCode}`}
+      truncated={truncated} emptyText={t.noChecklists} onOpen={r => onOpen(checklistHref(r.vesselId, r.id))} onNew={vessel => onOpen(checklistHref(vessel))}/>
+  </section>
 }
 
 type Loaded<T> = { scope: string; data?: T; error?: number }

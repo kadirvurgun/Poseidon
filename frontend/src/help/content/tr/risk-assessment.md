@@ -16,12 +16,12 @@ Risk değerlendirmesi sayfası, bir gemideki iş veya operasyon için tehlikeler
 - **Mürettebat / OOW / Mühendis:** katılımcı olarak onaylanan değerlendirmeyi kendi adına teyit etmek veya itiraz etmek için (13.03 §6).
 
 ## Başlamadan önce
-- Risk değerlendirmelerini açmak için bir gemi seçin. Okumak için risk okuma, taslak yazmak için risk yazma yetkisi ve o gemide düzenleme kapsamı gerekir. İnceleme kararı için risk onay yetkisi ve tek bir insan üyeliği, teyit için risk teyit yetkisi gerekir.
+- Sayfa yetki kapsamınızdaki bütün gemilerin değerlendirmeleriyle açılır; **Gemi** sütunu ve süzgeciyle daraltabilirsiniz. Okumak için risk okuma, taslak yazmak için risk yazma yetkisi ve o gemide düzenleme kapsamı gerekir. İnceleme kararı için risk onay yetkisi ve tek bir insan üyeliği, teyit için risk teyit yetkisi gerekir.
 - Derecelendirme için kiracıda yayımlanmış bir risk yöntemi (matris) olmalıdır. Yoksa derecelendirmeler **Değerlendirilmedi** kalır. Matrisi kiracı HSEQ sahibi yapılandırır, başka bir kişi yayımlar (Risk şablon kütüphanesi sayfası).
 - Risk komutları güncel çevrimiçi bağlantı ister; çevrimdışıyken hiçbir şey kuyruğa alınmaz veya onaylanmaz.
 
 ## Adım adım
-1. Gemiyi seçin ve listeden bir değerlendirmeyi açın ya da **Yeni değerlendirme** düğmesine basın.
+1. Listeden bir değerlendirmeyi açın ya da **Yeni** düğmesine basın. Birden çok gemiye yazabiliyorsanız önce gemiyi seçersiniz.
 2. **Değerlendirme numarası** girin. İsterseniz **İş türü** girip **Yayımlanmış şablondan başla (yalnız kopya)** ile uygun bir şablonu seçin; şablon yeni taslağa yalnız kopyalanır.
 3. **Başlık**, **Operasyon / iş bağlamı**, **İş türü**, **İş kapsamı** ve **Risk yöntemi** alanlarını doldurun. **İşi durdurma gerekli** için **Evet**, **Hayır** veya **Bilinmiyor** seçin ve gerekiyorsa **İşi durdurma koşulları** yazın.
 4. **Tehlike ekle** ile her tehlike için **İş adımı**, **Olası sonuçlar**, **Başlangıç riski** ve **Kalıntı risk** (Olasılık, Şiddet, Gerekçe) girin. **Kontrol ekle** ile **Kontrol önlemleri**, **Kontrol sorumlusu** ve **Bariyer referansları** ekleyin.

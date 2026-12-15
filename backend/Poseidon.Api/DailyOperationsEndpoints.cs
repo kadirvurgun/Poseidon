@@ -23,7 +23,7 @@ public sealed record DailyDraftCommand([property:JsonRequired] Guid Id, [propert
     [property:JsonRequired] Dictionary<string,DailyValue> Fields, [property:JsonRequired] string ReasonCode);
 
 // These routes own declarations, never ship readiness, signatures or safety approval.
-public static class DailyOperationsEndpoints
+public static partial class DailyOperationsEndpoints
 {
     internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { PropertyNameCaseInsensitive = false, MaxDepth = 6, UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow };
     private static readonly (string Kind,string Route,string Destination)[] Families = [
@@ -33,6 +33,7 @@ public static class DailyOperationsEndpoints
             var kind = family.Kind;
             var group = app.MapGroup("/api/v1/" + family.Route).RequireAuthorization("DirectoryRead");
             group.MapGet("", (HttpContext h, PoseidonDbContext db) => Read(kind,null,false,false,h,db)).WithName(kind + "DailyList").Produces<DailyPageDto>();
+            group.MapGet("/fleet", (HttpContext h, PoseidonDbContext db) => Fleet(kind,h,db)).WithName(kind + "DailyFleet").Produces<DailyFleetPageDto>(); // OP-05
             group.MapGet("/capabilities", (HttpContext h, PoseidonDbContext db) => Read(kind,null,false,true,h,db)).WithName(kind + "DailyCapabilities").Produces<DailyCapabilitiesDto>();
             group.MapGet("/{id:guid}", (Guid id,HttpContext h,PoseidonDbContext db) => Read(kind,id,false,false,h,db)).WithName(kind + "DailyRead").Produces<DailyRecordDto>();
             group.MapGet("/{id:guid}/history", (Guid id,HttpContext h,PoseidonDbContext db) => Read(kind,id,true,false,h,db)).WithName(kind + "DailyHistory").Produces<DailyHistoryDto>();

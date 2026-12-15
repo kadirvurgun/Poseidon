@@ -4,10 +4,10 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { TodayWorkspace } from './TodayWorkspace'
 import { changeAppLanguage } from '../i18n'
 
-// DESIGN-WAVE3-20261206 (Bugun.dc.html): the hero is the first item the server returned and "Up next" holds the rest by
-// priority. Synthetic values only.
+// DESIGN-02 (Main.dc.html): "My work" is one dense table of the returned items in server order, each row opening its own
+// link; the detailed cards with their reasons stay below. Synthetic values only.
 const vesselId = '10000000-0000-0000-0000-000000000001', planId = '20000000-0000-0000-0000-000000000001', now = '2026-11-02T00:00:00Z'
-const vessel = { id: vesselId, companyId: '30000000-0000-0000-0000-000000000001', code: 'SYNTHETIC', name: 'FICTIONAL tug', kind: 'Tug', version: 1, canEdit: true }
+const vessel = { id: vesselId, companyId: '30000000-0000-0000-0000-000000000001', code: 'SYNTHETIC', name: 'FICTIONAL tug', kind: 'Tug', status: 'Active', version: 1, canEdit: true }
 const plan = { key: `maintenance-plan:${planId}`, priority: 'Review', source: 'MaintenancePlan', reason: 'MaintenanceReviewRequired', owner: null, nextAction: 'ReviewMaintenancePlan',
   href: `/app/maintenance-plan/${vesselId}?id=${planId}`, sourceRef: { owner: 'PMS', kind: 'MaintenancePlan', id: planId, revision: 2, savedAt: now } }
 const draft = { key: 'regulatory-draft', priority: 'Advisory', source: 'RegulatoryDraft', reason: 'DraftUnverified', owner: null, nextAction: 'ReviewDraft',
@@ -18,30 +18,30 @@ const response = (body: unknown) => new Response(JSON.stringify(body), { status:
 beforeEach(async () => { await changeAppLanguage('en', false) })
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
-it('leads with the first returned item, keeps the rest in priority tabs and opens items through their own links', async () => {
+it('lists the returned items in server order as table rows and opens each item through its own link', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => response(page([plan, draft]))))
   const user = userEvent.setup(), navigate = vi.fn()
   render(<TodayWorkspace id={vesselId} language="en" offline={false} onNavigate={navigate}/>)
   const board = await screen.findByTestId('today-board')
-  const hero = within(board).getByRole('region', { name: 'Priority item' })
-  expect(within(hero).getByRole('heading', { name: 'Maintenance plan' })).toBeVisible()
-  expect(hero).toHaveTextContent('Review required')
-  expect(hero.querySelector('[data-tone="success"]')).toBeNull()
-  await user.click(within(hero).getByRole('link', { name: /Review maintenance plan/i }))
+  expect(board).toHaveAccessibleName('My work')
+  expect(within(board).getAllByRole('columnheader').map(h => h.textContent)).toEqual(['Record', 'Reason', 'Next step', 'Priority'])
+  const rows = within(board).getAllByRole('row').slice(1)
+  expect(rows).toHaveLength(2)
+  expect(rows[0]).toHaveTextContent('Maintenance plan')
+  expect(rows[0]).toHaveTextContent('Review required')
+  expect(rows[1]).toHaveTextContent('Regulatory draft')
+  // No returned item is ever shown with a success ("ready") tone.
+  expect(board.querySelector('[data-tone="success"]')).toBeNull()
+  await user.click(within(rows[0]).getByRole('link', { name: /Review maintenance plan/i }))
   expect(navigate).toHaveBeenCalledWith(plan.href)
-  const queue = within(board).getByRole('region', { name: 'Up next' })
-  // The queue opens on the first tab that holds an item; an empty tab says it is not "no work".
-  expect(within(queue).getByRole('tab', { name: /Advisory/ })).toHaveAttribute('aria-selected', 'true')
-  await user.click(within(queue).getByRole('link', { name: /Regulatory draft/ }))
+  await user.click(within(rows[1]).getByRole('link'))
   expect(navigate).toHaveBeenLastCalledWith(draft.href)
-  await user.click(within(queue).getByRole('tab', { name: /Planning attention/ }))
-  expect(within(queue).getByRole('tabpanel')).toHaveTextContent('No records in this tab')
   // The detailed cards with their reasons stay below the board.
   expect(screen.getByRole('heading', { name: 'All items and their reasons' })).toBeVisible()
   expect(screen.getAllByRole('button', { name: 'Why?' })).toHaveLength(2)
 })
 
-it('shows no hero and no queue when the server returned no item', async () => {
+it('shows no work table when the server returned no item', async () => {
   vi.stubGlobal('fetch', vi.fn(async () => response(page([]))))
   render(<TodayWorkspace id={vesselId} language="en" offline={false} onNavigate={vi.fn()}/>)
   expect(await screen.findByText(/No returned items/)).toBeVisible()

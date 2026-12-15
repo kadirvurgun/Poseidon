@@ -1,9 +1,20 @@
-import type { ComponentProps, ReactNode } from 'react'
+import { useId, type ComponentProps, type ReactNode } from 'react'
+import { ChevronLeft, ChevronRight, Info, Search } from 'lucide-react'
 import { Button } from '../components/ui/button'
+import { Popover } from '../components/patterns/Popover'
+import { usePatternText } from '../components/patterns/text'
 import './enterprise-patterns.css'
 
-export function EnterprisePageHeader({ title, eyebrow, description, actions, actionsLabel }: { title: ReactNode; eyebrow?: ReactNode; description?: ReactNode; actions?: ReactNode; actionsLabel?: string }) {
-  return <div className="enterprise-page-heading enterprise-page-header"><div className="enterprise-heading-copy">{eyebrow && <p className="enterprise-page-eyebrow">{eyebrow}</p>}<h1>{title}</h1>{description && <p>{description}</p>}</div>{actions && <div className="enterprise-heading-actions" role={actionsLabel ? 'group' : undefined} aria-label={actionsLabel}>{actions}</div>}</div>
+// DESIGN-01 (14.12.2026): the page header is the title, one short description line and the page actions on the right.
+// `eyebrow` is kept for API compatibility but no longer rendered (the location row of the top bar already names the area).
+// DESIGN-02 (PO 14.12.2026, "başlık alanı en fazla 3 satır"): one title row: the title, then the actions on the same row.
+// There is no eyebrow and no description paragraph: a description stays available to assistive technology (it describes
+// the heading) and behind the (i) "About this page" button next to the title.
+export function EnterprisePageHeader({ title, description, actions, actionsLabel }: { title: ReactNode; eyebrow?: ReactNode; description?: ReactNode; actions?: ReactNode; actionsLabel?: string }) {
+  const id = useId(), t = usePatternText()
+  return <div className="enterprise-page-heading enterprise-page-header"><div className="enterprise-heading-copy"><h1 aria-describedby={description ? id : undefined}>{title}</h1>
+    {description && <><span id={id} className="sr-only">{description}</span><Popover className="page-header-help" align="start" label={t('pageInfo')} trigger={<Info aria-hidden="true"/>}><p>{description}</p></Popover></>}</div>
+    {actions && <div className="enterprise-heading-actions" role={actionsLabel ? 'group' : undefined} aria-label={actionsLabel}>{actions}</div>}</div>
 }
 
 export function EnterpriseSectionHeader({ title, description, actions, headingId }: { title: ReactNode; description?: ReactNode; actions?: ReactNode; headingId?: string }) {
@@ -18,6 +29,11 @@ export function EnterpriseToolbar({ children, ...props }: ComponentProps<'div'>)
   return <div {...props} className={`enterprise-toolbar${props.className ? ` ${props.className}` : ''}`}>{children}</div>
 }
 
+/** DESIGN-02 (List.dc.html): the list search: an icon, the label as placeholder; the label stays the accessible name. */
+export function EnterpriseSearchField({ label, id, ...input }: Omit<ComponentProps<'input'>, 'placeholder'> & { label: string; id: string }) {
+  return <label className="enterprise-search-field" htmlFor={id}><Search aria-hidden="true"/><span className="sr-only">{label}</span><input type="search" {...input} id={id} placeholder={label}/></label>
+}
+
 export function EnterpriseFormGrid({ children, ...props }: ComponentProps<'fieldset'>) {
   return <fieldset {...props} className={`enterprise-form-grid${props.className ? ` ${props.className}` : ''}`}>{children}</fieldset>
 }
@@ -29,5 +45,5 @@ export function EnterpriseField({ label, htmlFor, children, ...props }: Componen
 export function EnterprisePagination({ previous, next, onPrevious, onNext, previousDisabled, nextDisabled, children, label }: {
   previous: string; next: string; onPrevious: () => void; onNext: () => void; previousDisabled: boolean; nextDisabled: boolean; children?: ReactNode; label: string
 }) {
-  return <nav className="enterprise-pagination" aria-label={label}>{children && <span className="enterprise-pagination-summary">{children}</span>}<div><Button variant="outline" size="sm" disabled={previousDisabled} onClick={onPrevious}>{previous}</Button><Button variant="outline" size="sm" disabled={nextDisabled} onClick={onNext}>{next}</Button></div></nav>
+  return <nav className="enterprise-pagination" aria-label={label}>{children && <span className="enterprise-pagination-summary">{children}</span>}<div><Button variant="ghost" size="icon-sm" aria-label={previous} title={previous} disabled={previousDisabled} onClick={onPrevious}><ChevronLeft aria-hidden="true" data-inline-navigation-icon=""/></Button><Button variant="ghost" size="icon-sm" aria-label={next} title={next} disabled={nextDisabled} onClick={onNext}><ChevronRight aria-hidden="true" data-inline-navigation-icon=""/></Button></div></nav>
 }

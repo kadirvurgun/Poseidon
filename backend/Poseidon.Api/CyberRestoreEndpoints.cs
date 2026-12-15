@@ -34,7 +34,7 @@ public static class CyberRestoreEndpoints
             .WithName("CyberRestoreTestReview").Accepts<CyberStateCommand>("application/json").Produces<CrewCommandOutcome>();
     }
 
-    private static bool Writes(HttpContext h, TrustedActor? a, Guid vessel) => CyberAccess.ReadsControls(a) && a!.HasWriteAttribution && CertificateRenewalEndpoints.Human(h, a) && a.Permissions.Contains(CyberControlPolicy.WritePermission) && a.CanEditVessel(vessel);
+    internal static bool Writes(HttpContext h, TrustedActor? a, Guid vessel) => CyberAccess.ReadsControls(a) && a!.HasWriteAttribution && CertificateRenewalEndpoints.Human(h, a) && a.Permissions.Contains(CyberControlPolicy.WritePermission) && a.CanEditVessel(vessel);
     private static bool Reviews(HttpContext h, TrustedActor? a) => CyberAccess.ReadsControls(a) && a!.HasWriteAttribution && CertificateRenewalEndpoints.Human(h, a) && a.Permissions.Contains(CyberControlPolicy.ApprovePermission);
     internal static CyberRestoreContent Content(CyberRestoreTest t) => JsonSerializer.Deserialize<CyberRestoreContent>(t.ContentJson, Json)!;
 

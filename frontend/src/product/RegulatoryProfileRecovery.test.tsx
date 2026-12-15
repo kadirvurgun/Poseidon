@@ -1,3 +1,5 @@
+import { requestWorkspaceRevalidation } from './use-workspace-revalidation'
+// DESIGN-02: a window focus no longer re-reads; the explicit revalidation request stands in for the former focus refresh.
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -40,7 +42,7 @@ describe('PRO01..08 actual session wire/component recovery sources, execution DE
     await user.type(screen.getByLabelText('Flag'), 'FICTIONAL original unsent text')
     const base = state.row.version
     state.row = { ...state.row, revision: 2, version: base+1, content: { ...state.row.content, flag: { state: 'Known', value: 'FICTIONAL concurrent saved text' } } }
-    if (refresh === 'focus') fireEvent.focus(window)
+    if (refresh === 'focus') act(() => requestWorkspaceRevalidation())
     else await user.click(screen.getByRole('button', { name: 'Retry source read' }))
     await screen.findByText('The saved profile changed. Your draft is retained. Reload explicitly to discard it.')
     expect(screen.getByLabelText('Flag')).toHaveValue('FICTIONAL original unsent text')
@@ -127,7 +129,7 @@ describe('PRO01..08 actual session wire/component recovery sources, execution DE
     await user.selectOptions(await screen.findByLabelText('Flag — Data state'), 'Known')
     await user.type(screen.getByLabelText('Flag'), 'FICTIONAL private declaration')
     if (drift === 'actor') state.session.actorId = crypto.randomUUID(); else state.session.tenantId = crypto.randomUUID()
-    fireEvent.focus(window)
+    act(() => requestWorkspaceRevalidation())
     await waitFor(() => expect(screen.queryByLabelText('Flag')).not.toBeInTheDocument())
     await user.click(screen.getByRole('button', { name: 'Discard local changes' }))
     expect(state.writes).toHaveLength(0)
@@ -164,7 +166,7 @@ describe('PRO01..08 actual session wire/component recovery sources, execution DE
     await user.click(screen.getByRole('button', { name: 'Next step' }))
     await user.click(screen.getByRole('button', { name: 'Save draft' }))
     await screen.findByText(/Fields are frozen/)
-    state.session.actorId = crypto.randomUUID(); fireEvent.focus(window)
+    state.session.actorId = crypto.randomUUID(); act(() => requestWorkspaceRevalidation())
     await waitFor(() => expect(screen.queryByLabelText('GT')).not.toBeInTheDocument())
     const record = { id: crypto.randomUUID(), vesselId: profileVessel, name: 'FICTIONAL-late-private.pdf', state: 'CleanTransport', length: 1, checksum: 'A'.repeat(64), revision: 1, version: 1 }
     await act(async () => { file(profileResponse({ items: [record], offset: 0, hasMore: false, available: true, canWrite: true, maxBytes: 1024 })); history(profileResponse({ items: [{ revision: 1, savedAt: profileRow().savedAt, provenance: 'Synthetic', content: profileRow().content }], offset: 0, limit: 25, hasMore: false })) })

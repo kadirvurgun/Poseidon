@@ -1,4 +1,4 @@
-import { navigationTestIdentity, navigationTestRole, navigationTestWorkspace, openNavigationTestWorkView, openNavigationTestOverview } from './workspace-navigation.test-fixture';
+import { navigationTestIdentity, navigationTestRole, navigationTestWorkspace, openNavigationTestWorkView, openNavigationTestOverview, openNavigationTestUserMenu } from './workspace-navigation.test-fixture';
 vi.mock('./workspace-lens-api', async (original) => ({ ...await original<typeof import('./workspace-lens-api')>(),
     loadLenses: vi.fn(async (tenant: string, actor: string, vessel: string | null) => (await import('./workspace-navigation.test-fixture')).navigationTestLenses(tenant, actor, vessel)) }));
 vi.mock('./workspace-context-api', async (original) => ({ ...await original<typeof import('./workspace-context-api')>(),
@@ -13,6 +13,8 @@ const reply = (data: unknown, status = 200) => ({ ok: status === 200, status, js
 beforeEach(() => window.history.replaceState(null, '', '/app'));
 afterEach(() => vi.unstubAllGlobals());
 describe('FOUNDATION-APP-01 product states (mocked HTTP, not backend acceptance)', () => {
+    // DESIGN-02: /app opens Bugün; the list/detail journeys below start on the company list address.
+    const openCompanies = () => window.history.replaceState(null, '', '/app/companies');
     it('keeps loading accessible while the session request is pending', () => {
         vi.stubGlobal('fetch', vi.fn(() => new Promise(() => { })));
         render(<ProductApp />);
@@ -48,6 +50,7 @@ describe('FOUNDATION-APP-01 product states (mocked HTTP, not backend acceptance)
         } finally { history.replaceState(null, '', '/app'); }
     });
     it.each([401, 403, 503])('distinguishes HTTP %s from an empty list', async (status) => {
+        openCompanies();
         vi.stubGlobal('fetch', vi.fn().mockResolvedValueOnce(reply(signedIn)).mockResolvedValue(reply({}, status)));
         render(<ProductApp />);
         const alert = await screen.findByRole('alert');
@@ -73,6 +76,7 @@ describe('FOUNDATION-APP-01 product states (mocked HTTP, not backend acceptance)
         });
         vi.stubGlobal('fetch', fetchMock);
         const user = userEvent.setup();
+        openCompanies();
         render(<ProductApp />);
         await user.click(await screen.findByRole('button', { name: 'Tekrar dene' }));
         expect(await screen.findByText('Kayıt bulunamadı.')).toBeVisible();
@@ -88,10 +92,11 @@ describe('FOUNDATION-APP-01 product states (mocked HTTP, not backend acceptance)
                 return reply({ id: 'company-one', code: 'C1', name: 'Synthetic Company', version: 1, canEdit: false });
             if (url.includes('companies?'))
                 return reply({ items: [{ id: 'company-one', code: 'C1', name: 'Synthetic Company', version: 1, canEdit: false }], offset: 0, limit: 25, hasMore: false });
-            return reply({ items: [{ id: 'tug-one', companyId: 'company-one', code: 'T1', name: 'Synthetic Tug', kind: 'Tug', version: 1, canEdit: false }], offset: 0, limit: 25, hasMore: false });
+            return reply({ items: [{ id: 'tug-one', companyId: 'company-one', code: 'T1', name: 'Synthetic Tug', kind: 'Tug', status: 'Active', version: 1, canEdit: false }], offset: 0, limit: 25, hasMore: false });
         });
         vi.stubGlobal('fetch', fetchMock);
         const user = userEvent.setup();
+        openCompanies();
         render(<ProductApp />);
         await user.click(await screen.findByRole('button', { name: 'Synthetic Company' }));
         // UAT5-SCREENS-20261207: a company opens in the side panel beside the grid.
@@ -107,7 +112,7 @@ describe('FOUNDATION-APP-01 product states (mocked HTTP, not backend acceptance)
     });
     it.each([
         { tab: 'Şirketler', rowName: 'Synthetic Company', detailUrl: '/api/v1/companies/company-one', listUrl: '/api/v1/companies?offset=0&limit=25', item: { id: 'company-one', code: 'C1', name: 'Synthetic Company', version: 1, canEdit: false } },
-        { tab: 'Filo', rowName: 'Synthetic Vessel', detailUrl: '/api/v1/vessels/vessel-one', listUrl: '/api/v1/vessels?offset=0&limit=25', item: { id: 'vessel-one', companyId: 'company-one', code: 'V1', name: 'Synthetic Vessel', kind: 'Ship', version: 1, canEdit: false } },
+        { tab: 'Filo', rowName: 'Synthetic Vessel', detailUrl: '/api/v1/vessels/vessel-one', listUrl: '/api/v1/vessels?offset=0&limit=25', item: { id: 'vessel-one', companyId: 'company-one', code: 'V1', name: 'Synthetic Vessel', kind: 'Ship', status: 'Active', version: 1, canEdit: false } },
     ])('keeps the selected $tab detail visible after selecting its row again', async ({ tab, rowName, detailUrl, listUrl, item }) => {
         const fetchMock = vi.fn(async (url: string) => {
             if (url.endsWith('auth/session'))
@@ -122,6 +127,7 @@ describe('FOUNDATION-APP-01 product states (mocked HTTP, not backend acceptance)
         });
         vi.stubGlobal('fetch', fetchMock);
         const user = userEvent.setup();
+        openCompanies();
         render(<ProductApp />);
         if (tab === 'Filo') {
             await openNavigationTestWorkView(user);
@@ -159,7 +165,9 @@ describe('S3 gate B1: per-tab UNKNOWN qualification envelopes (mocked HTTP)', ()
         seedEnvelopes();
         vi.stubGlobal('fetch', fetchFor(signedIn));
         render(<ProductApp />);
-        await screen.findByRole('button', { name: 'Oturumu kapat' });
+        // DESIGN-01: the one sign-out command is in the signed-in person's menu of the top bar (the duplicate in the page body is gone).
+        await openNavigationTestUserMenu(userEvent.setup());
+        await screen.findByRole('button', { name: 'Çıkış yap' });
         expect(window.sessionStorage.getItem(foreignKey)).toBeNull();
         expect(window.sessionStorage.getItem('poseidon.qualification.unknown.v1:legacy-rule')).toBeNull();
         expect(window.sessionStorage.getItem(ownKey)).not.toBeNull();
@@ -179,7 +187,8 @@ describe('S3 gate B1: per-tab UNKNOWN qualification envelopes (mocked HTTP)', ()
             vi.stubGlobal('fetch', fetchFor(signedIn));
             const user = userEvent.setup();
             render(<ProductApp />);
-            await user.click(await screen.findByRole('button', { name: 'Oturumu kapat' }));
+            await openNavigationTestUserMenu(user);
+            await user.click(await screen.findByRole('button', { name: 'Çıkış yap' }));
             await waitFor(() => expect(submit).toHaveBeenCalledTimes(1));
             expect(atSubmit).toEqual([null, null]);
         } finally { submit.mockRestore(); }

@@ -17,7 +17,7 @@ Shown in the menu as **Tug command**, this page shows the **source context** of 
 
 ## Before you start
 - You need Tug mode and tug read access. Without it the page shows "Access is not available."
-- If no context is selected, the page lists the authorized tugs under **Select tug**; open one.
+- If no context is selected, the page opens on a grid of the tugs you can see; double-click a row or select it and use **View**.
 - The equipment list also needs equipment read access; without it the equipment source shows as "unavailable or not granted".
 
 ## Step by step

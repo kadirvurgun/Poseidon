@@ -19,7 +19,7 @@ import { DefinitionGrid, DefinitionPanel, matchesSearch } from '../components/pa
 // 54.01 tenant configuration: the rules the sources leave to the company. config.draft enters a version, config.approve of another person approves it.
 // The page shows the approved version first; the server decides who may do what.
 type Run = ReturnType<typeof useHrCommand>['run']
-type Ctx = { c: RuleCopy; language: Locale; list: CompanyRules; disabled: boolean; run: Run }
+type Ctx = { c: RuleCopy; language: Locale; list: CompanyRules; disabled: boolean; run: Run; open?: boolean }
 type KindRow = { kind: RuleKind; name: string; approved: CompanyRule | undefined; draft: CompanyRule | undefined; past: CompanyRule[] }
 const kindRows = (list: CompanyRules, c: RuleCopy): KindRow[] => ruleKinds.map(kind => {
   const rows = list.items.filter(r => r.kind === kind), approved = rows.find(r => r.state === 'APPROVED'), draft = rows.find(r => r.state === 'DRAFT')
@@ -52,12 +52,30 @@ export function CompanyRulesPanel({ language, user, offline }: { language: Local
   </section>
 }
 
+// MD-03 (docs/analysis/product-ux-gap-20261211.md §3): a company list (ports, suppliers, permit work types, required certificates)
+// opens as its own Definitions page. The page shows the entries of the version in use in a grid; adding, correcting and removing
+// an entry still makes a draft version that another person approves (the same server rules as the panel above).
+export type CompanyRuleKindView = { c: RuleCopy; list: CompanyRules; approved: CompanyRule | undefined; draft: CompanyRule | undefined; disabled: boolean; run: Run; edit: () => void }
+export function CompanyRuleKindPanel({ kind, language, user, offline, title, children }: { kind: RuleKind; language: Locale; user: Session | null; offline: boolean; title: string; children: (view: CompanyRuleKindView) => ReactNode }) {
+  const c = ruleCopyOf(language), [reload, setReload] = useState(0), refresh = useCallback(() => setReload(n => n + 1), []), data = useHrData('rules:' + kind + ':' + reload, companyRuleApi.list), cmd = useHrCommand(user, offline, refresh)
+  const t = { ...c.p, code_rule_incomplete: c.p.code_required_fields_missing, code_person_unavailable: c.m.personUnavailable, code_invalid_state: c.p.code_invalid_transition }
+  const [open, setOpen] = useState(0), list = data.data, row = list ? kindRows(list, c).find(r => r.kind === kind) : undefined
+  const ctx = list ? { c, language, list, run: cmd.run, disabled: cmd.busy || offline || cmd.notice === 'uncertain', open: open > 0 } : null
+  const edit = useCallback(() => { setOpen(n => n + 1); requestAnimationFrame(() => document.getElementById('company-list-versions')?.scrollIntoView({ block: 'start' })) }, [])
+  return <section className="hr-workspace" aria-label={title} data-testid="company-list" data-kind={kind}>
+    <HrNotice t={t} cmd={cmd} offline={offline} reload={() => { cmd.clear(); refresh() }}/>
+    {!list || !ctx || !row ? <HrState t={c.p} loading={data.loading} error={data.error} retry={refresh}/>
+      : <>{children({ c, list, approved: row.approved, draft: row.draft, disabled: ctx.disabled, run: cmd.run, edit })}
+        <section id="company-list-versions" aria-label={c.p.stateHistory}><Kind key={open} row={row} ctx={ctx}/></section></>}
+  </section>
+}
+
 function Kind({ row: { kind, approved, draft, past, name }, ctx }: { row: KindRow; ctx: Ctx }) {
   const { c, list } = ctx
   return <section className="parameter-cards" aria-label={name} data-kind={kind}>
     {approved ? <Rule rule={approved} ctx={ctx}/> : <p role="status" data-state="not-configured"><Badge tone="warning">{c.noneApproved}</Badge></p>}
     {draft && <Rule key={draft.id + draft.version} rule={draft} ctx={ctx}/>}
-    {!draft && list.canDraft && <details className="hr-form"><summary>{c.newDraft}</summary><Editor key={approved?.id ?? 'new'} kind={kind} content={approved?.content ?? emptyRule()} rule={null} ctx={ctx}/></details>}
+    {!draft && list.canDraft && <details className="hr-form" open={ctx.open}><summary>{c.newDraft}</summary><Editor key={approved?.id ?? 'new'} kind={kind} content={approved?.content ?? emptyRule()} rule={null} ctx={ctx}/></details>}
     {past.length > 0 && <details><summary>{c.p.stateHistory}</summary>{past.map(r => <Rule key={r.id} rule={r} ctx={ctx}/>)}</details>}
   </section>
 }
@@ -73,7 +91,7 @@ function Rule({ rule: r, ctx }: { rule: CompanyRule; ctx: Ctx }) {
     <Content kind={r.kind} content={r.content} ctx={ctx}/>
     <p><small>{r.actorId ? who(r.actorId) : <span data-writer="example">{c.exampleWriter}</span>} · {when(r.savedAt)}{r.approvedBy && <> · {ruleWord(c, 'st_APPROVED')}: {who(r.approvedBy)} · {when(r.approvedAt!)} · <bdi>{r.approvalReason}</bdi></>}{r.endedAt && <> · {when(r.endedAt)} · <bdi>{r.endReason}</bdi></>}</small></p>
     {r.missing.length > 0 && <><h5>{c.r.blockers}</h5><ul>{r.missing.map(m => <li key={m} data-missing={m}>{missingName(m, r.kind, c)}</li>)}</ul></>}
-    {r.canEdit && <details className="hr-form"><summary>{c.r.edit}</summary><Editor kind={r.kind} content={r.content} rule={r} ctx={ctx}/></details>}
+    {r.canEdit && <details className="hr-form" open={ctx.open}><summary>{c.r.edit}</summary><Editor kind={r.kind} content={r.content} rule={r} ctx={ctx}/></details>}
     {r.state === 'DRAFT' && list.canApprove && r.missing.length === 0 && !r.canApprove && <p role="note" data-state="own-draft">{c.ownDraft}</p>}
     {(r.canApprove || r.canWithdraw) && <><EnterpriseField label={c.r.reason} htmlFor={field}><textarea id={field} rows={2} maxLength={1000} value={reason} onChange={e => setReason(e.target.value)}/></EnterpriseField>
       <EnterpriseActions>{r.canApprove && <Button type="button" disabled={!ready} onClick={() => decide('APPROVE')}>{c.approve}</Button>}{r.canWithdraw && <Button type="button" variant="outline" disabled={!ready} onClick={() => decide('WITHDRAW')}>{c.p.a_WITHDRAW}</Button>}</EnterpriseActions></>}
@@ -85,11 +103,11 @@ const approvalName = (a: string, c: RuleCopy) => a === 'PLAN' ? c.m.plan : a ===
 const inputName = (kind: RuleKind, input: string, language: Locale) => kind === 'CARGO_RULE_SET' ? (ruleCopyOf(language).papers as Readonly<Record<string, string>>)['d_' + input] ?? input
   : kind === 'COPILOT_USE_RULE' ? ruleWord(ruleCopyOf(language), 'sv_' + input) : (reviewCopyOf(language).input as Readonly<Record<string, string>>)[input] ?? input
 // The same four fields mean something else in some kinds; the label says what.
-const labelsOf = (kind: RuleKind, c: RuleCopy) => ({ covered: kind === 'CARGO_RULE_SET' ? c.coveredCargo : kind === 'SAFETY_CULTURE_METHOD' ? c.coveredReports : kind === 'COPILOT_USE_RULE' ? c.coveredRecords : kind === 'CYBER_REQUIRED_CONTROLS' ? c.restoreLevels : kind === 'CREW_HANDOVER_RULE' ? c.acceptUnknown : c.acceptable,
+const labelsOf = (kind: RuleKind, c: RuleCopy) => ({ covered: kind === 'CARGO_RULE_SET' ? c.coveredCargo : kind === 'SAFETY_CULTURE_METHOD' ? c.coveredReports : kind === 'COPILOT_USE_RULE' ? c.coveredRecords : kind === 'CYBER_REQUIRED_CONTROLS' ? c.restoreLevels : kind === 'CREW_HANDOVER_RULE' ? c.acceptUnknown : kind === 'CYBER_INVENTORY_RULE' ? c.inventoryAllowed : c.acceptable,
   inputs: kind === 'CARGO_RULE_SET' ? c.requiredPapers : kind === 'COPILOT_USE_RULE' ? c.answerServices : c.requiredInputs, minimum: kind === 'SAFETY_CULTURE_METHOD' ? c.minimumGroup : kind === 'CUSTOMER_VALUE_METHOD' ? c.minimumSample : c.minimumPresent,
   validity: kind === 'CARGO_RULE_SET' ? c.cargoValidity : kind === 'CYBER_RESPONSE_METHOD' || kind === 'CREW_HANDOVER_RULE' ? c.approvalValidity : kind === 'CYBER_CLOSURE_RULE' ? c.monitoringMinutes : c.validity, items: kind === 'GOVERNANCE_REVIEW_POLICY' ? c.m.requiredAgenda : ruleShape[kind].measured ? c.definitions : kind === 'CYBER_SEVERITY_SCALE' ? c.levels : kind === 'CONFIDENTIAL_REPORTING_RULE' ? c.texts : ruleShape[kind].interval ? c.intervals : c.items,
   item: kind === 'GOVERNANCE_REVIEW_POLICY' ? c.r.fieldTitle : ruleShape[kind].measured || kind === 'CYBER_SEVERITY_SCALE' ? c.definition : kind === 'CONFIDENTIAL_REPORTING_RULE' ? c.textLine : ruleShape[kind].interval ? c.intervalReason : c.question, area: ruleShape[kind].measured ? c.measure : kind === 'CYBER_SEVERITY_SCALE' ? c.level : kind === 'REQUIRED_CERTIFICATES' ? c.vessels : kind === 'DRILL_INTERVAL_RULE' ? c.scenario : c.area,
-  period: ruleShape[kind].aged ? c.oldest : c.period })
+  period: ruleShape[kind].aged ? c.oldest : c.period, days: kind === 'CYBER_INVENTORY_RULE' ? c.maxAgeDays : c.intervalDays })
 const independence = [['chairMayApproveMinutes', 'chairMay'], ['participantMayDecide', 'participantMay'], ['verifierMayEvaluate', 'verifierMay']] as const
 const mandateName = (m: RuleMandate, ctx: Ctx) => m.personId ? personName(m.personId, ctx.list.people, reviewCopyOf(ctx.language)) : m.role === everyHolder ? ctx.c.holder : m.role ? roleName(m.role, ctx.c) : ctx.c.p.notRecorded
 const roleName = (role: string, c: RuleCopy) => (c.roles as Readonly<Record<string, string>>)['bundle_' + role] ?? role
@@ -107,7 +125,7 @@ function Content({ kind, content: v, ctx }: { kind: RuleKind; content: RuleConte
   if (kind === 'COPILOT_USE_RULE') facts.push([c.model, <ModelValue model={v.model ?? null} ctx={ctx}/>])
   if (kind === 'GOVERNANCE_INDEPENDENCE_POLICY') facts.push(...independence.map(([key, label]): [string, ReactNode] => [c[label], yes(v[key])]))
   return <><dl className="hr-facts">{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-    {v.items.length > 0 && <><h5>{listKinds.includes(kind) ? c.entries : l.items}</h5><ol>{v.items.map(i => <li key={i.key}><SystemValue value={i.key}/> {shape.control && <>{i.control ?? none} · </>}{i.text ?? none}<small>{i.area && <> · {ruleWord(c, 'ar_' + i.area)}</>}{i.required !== null && <> · {i.required ? c.r.required : c.optional}</>}{i.allowNotApplicable && <> · {c.allowNa}</>}{i.intervalDays != null && <> · {c.intervalDays}: {i.intervalDays}</>}</small></li>)}</ol></>}
+    {v.items.length > 0 && <><h5>{listKinds.includes(kind) ? c.entries : l.items}</h5><ol>{v.items.map(i => <li key={i.key}><SystemValue value={i.key}/> {shape.control && <>{i.control ?? none} · </>}{i.text ?? none}<small>{i.area && <> · {ruleWord(c, 'ar_' + i.area)}</>}{i.required !== null && <> · {i.required ? c.r.required : c.optional}</>}{i.allowNotApplicable && <> · {c.allowNa}</>}{i.intervalDays != null && <> · {l.days}: {i.intervalDays}</>}</small></li>)}</ol></>}
     {v.mandates.length > 0 && <><h5>{c.mandates}</h5><ul>{v.mandates.map((m, n) => <li key={n}>{mandateName(m, ctx)}: {m.approvals.map(a => approvalName(a, c)).join(', ') || none}</li>)}</ul></>}</>
 }
 
@@ -151,7 +169,7 @@ function Editor({ kind, content, rule, ctx }: { kind: RuleKind; content: RuleCon
     onChange={e => change(e.target.checked ? [...chosen, a] : chosen.filter(x => x !== a))}/>{label(a)}</label>)}</fieldset>
   const item = (key: string, patch: Partial<RuleItem>) => set({ items: v.items.map(i => i.key === key ? { ...i, ...patch } : i) }), mandate = (n: number, patch: Partial<RuleMandate>) => set({ mandates: v.mandates.map((m, i) => i === n ? { ...m, ...patch } : m) })
   const ranged = (value: number | null, min: number, max: number) => value === null || Number.isInteger(value) && value >= min && value <= max, x = reviewCopyOf(language)
-  const holders = v.mandates.map(m => m.personId ?? m.role).filter(Boolean), valid = ranged(v.validityMinutes, 5, shape.validity ?? 0) && ranged(v.minimumPresent, shape.minimum ?? 1, 200) && ranged(v.recoveryMinutes ?? null, 1, 525600) && ranged(v.dataLossMinutes ?? null, 1, 525600) && new Set(holders).size === holders.length && (!listKinds.includes(kind) || codesValid(v.items)) && v.items.every(i => ranged(i.intervalDays ?? null, 1, maxIntervalDays)) &&
+  const holders = v.mandates.map(m => m.personId ?? m.role).filter(Boolean), valid = ranged(v.validityMinutes, 5, shape.validity ?? 0) && ranged(v.minimumPresent, shape.minimum ?? 1, 200) && ranged(v.recoveryMinutes ?? null, 1, 525600) && ranged(v.dataLossMinutes ?? null, 1, 525600) && new Set(holders).size === holders.length && (!listKinds.includes(kind) || codesValid(v.items)) && v.items.every(i => ranged(i.intervalDays ?? null, 1, maxIntervalDays)) && v.items.length <= (shape.maxItems ?? 500) &&
     (v.model == null || list.copilot.models.includes(v.model))
   const save = () => void run(companyRuleCommand('', { id, kind, expectedVersion: rule?.version ?? null, content: { ...v, title: v.title?.trim() || null, basis: v.basis?.trim() || null, items: v.items.map(i => ({ ...i, text: i.text?.trim() || null, ...(i.control === undefined ? {} : { control: i.control?.trim() || null }) })) } }))
   return <form className="parameter-form" aria-label={`${rule ? c.r.edit : c.newDraft}: ${ruleWord(c, 'kind_' + kind)}`} noValidate onSubmit={e => { e.preventDefault(); if (valid && !disabled) save() }}>
@@ -164,17 +182,17 @@ function Editor({ kind, content, rule, ctx }: { kind: RuleKind; content: RuleCon
     {shape.minimum && number('minimumPresent', l.minimum, shape.minimum, 200)}
     {shape.measured || shape.aged ? <EnterpriseField label={l.period} htmlFor={id + '-period'}><select id={id + '-period'} value={v.periodMonths ?? ''} onChange={e => set({ periodMonths: e.target.value === '' ? null : Number(e.target.value) })}><option value="">{c.p.choose}</option>{periods.map(n => <option key={n} value={n}>{n}</option>)}</select></EnterpriseField> : null}
     {shape.objectives && <>{number('recoveryMinutes', c.recoveryMinutes, 1, 525600)}{number('dataLossMinutes', c.dataLossMinutes, 1, 525600)}<p><small>{c.controlsHint}</small></p></>}
-    {kind === 'REQUIRED_CERTIFICATES' && <p><small>{c.certificatesHint}</small></p>}{kind === 'REQUIRED_EVIDENCE' && <p><small>{c.evidenceHint}</small></p>}{kind === 'CREW_HANDOVER_RULE' && <><p><small>{c.unknownHint}</small></p><p role="note"><small>{c.travelHint}</small></p></>}
+    {kind === 'REQUIRED_CERTIFICATES' && <p><small>{c.certificatesHint}</small></p>}{kind === 'CYBER_INVENTORY_RULE' && <p role="note"><small>{c.inventoryHint}</small></p>}{kind === 'REQUIRED_EVIDENCE' && <p><small>{c.evidenceHint}</small></p>}{kind === 'CREW_HANDOVER_RULE' && <><p><small>{c.unknownHint}</small></p><p role="note"><small>{c.travelHint}</small></p></>}
     {shape.inputs && boxes(l.inputs, shape.inputs, v.requiredInputs, i => inputName(kind, i, language), requiredInputs => set({ requiredInputs }))}
     {kind === 'COPILOT_USE_RULE' && <ModelSelect id={id} model={v.model ?? null} ctx={ctx} change={model => set({ model })}/>}
     {kind === 'GOVERNANCE_INDEPENDENCE_POLICY' && independence.map(([key, label]) => <div key={key}>{tri(key, c[label], v[key], value => set({ [key]: value }))}</div>)}
     {items && <><h5>{l.items}</h5>{v.items.map(i => <fieldset key={i.key}><legend>{i.key}</legend>
       <EnterpriseField label={l.item} htmlFor={`${id}-${i.key}`}><input id={`${id}-${i.key}`} maxLength={200} value={i.text ?? ''} onChange={e => item(i.key, { text: tidy(e.target.value) })}/></EnterpriseField>
       {areas && <EnterpriseField label={l.area} htmlFor={`${id}-${i.key}-area`}><select id={`${id}-${i.key}-area`} value={i.area ?? ''} onChange={e => item(i.key, { area: tidy(e.target.value) })}><option value="">{c.p.choose}</option>{areas.map(a => <option key={a} value={a}>{ruleWord(c, 'ar_' + a)}</option>)}</select></EnterpriseField>}
-      {ruleShape[kind].interval && <EnterpriseField label={c.intervalDays} htmlFor={`${id}-${i.key}-days`}><input id={`${id}-${i.key}-days`} type="number" min={1} max={maxIntervalDays} step={1} value={i.intervalDays ?? ''} onChange={e => item(i.key, { intervalDays: e.target.value === '' ? null : Number(e.target.value) })}/></EnterpriseField>}
+      {ruleShape[kind].interval && <EnterpriseField label={l.days} htmlFor={`${id}-${i.key}-days`}><input id={`${id}-${i.key}-days`} type="number" min={1} max={maxIntervalDays} step={1} value={i.intervalDays ?? ''} onChange={e => item(i.key, { intervalDays: e.target.value === '' ? null : Number(e.target.value) })}/></EnterpriseField>}
       {shape.required && tri(i.key + '-required', c.r.required, i.required, required => item(i.key, { required }))}{notApplicable && tri(i.key + '-na', c.allowNa, i.allowNotApplicable, allowNotApplicable => item(i.key, { allowNotApplicable }))}
       <Button type="button" variant="outline" size="sm" onClick={() => set({ items: v.items.filter(o => o.key !== i.key) })}>{c.r.remove}: {i.key}</Button></fieldset>)}
-      {v.items.length < 100 && <EnterpriseActions><Button type="button" variant="outline" onClick={() => set({ items: [...v.items, { key: nextKey('Q', [...content.items, ...v.items].map(i => i.key)), text: null, area: null, required: null, allowNotApplicable: null }] })}>{review ? c.m.addAgenda : shape.measured ? c.addMeasure : kind === 'CYBER_SEVERITY_SCALE' ? c.addLevel : kind === 'CONFIDENTIAL_REPORTING_RULE' ? c.addText : kind === 'DRILL_INTERVAL_RULE' ? c.addInterval : c.addItem}</Button></EnterpriseActions>}</>}
+      {v.items.length < (shape.maxItems ?? 100) && <EnterpriseActions><Button type="button" variant="outline" onClick={() => set({ items: [...v.items, { key: nextKey('Q', [...content.items, ...v.items].map(i => i.key)), text: null, area: null, required: null, allowNotApplicable: null }] })}>{review ? c.m.addAgenda : shape.measured ? c.addMeasure : kind === 'CYBER_SEVERITY_SCALE' ? c.addLevel : kind === 'CONFIDENTIAL_REPORTING_RULE' ? c.addText : kind === 'DRILL_INTERVAL_RULE' || kind === 'CYBER_INVENTORY_RULE' ? c.addInterval : c.addItem}</Button></EnterpriseActions>}</>}
     {listKinds.includes(kind) && <Entries id={id} kind={kind} items={v.items} c={c} change={items => set({ items })}/>}
     {shape.approvals && <><h5>{c.mandates}</h5><p><small>{c.m.personNote}</small></p>{v.mandates.map((m, n) => <fieldset key={n}><legend>{c.mandates} {n + 1}</legend>
       <EnterpriseField label={c.holderLabel} htmlFor={`${id}-m${n}`}><select id={`${id}-m${n}`} value={m.personId ?? m.role ?? ''} onChange={e => { const value = e.target.value; mandate(n, list.people.some(p => p.id === value) ? { personId: value, role: null } : { personId: null, role: value || null }) }}>

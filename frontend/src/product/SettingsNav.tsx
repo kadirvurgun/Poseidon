@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type MouseEvent } from 'react'
-import { Bell, GitBranch, Plug, Server, ShieldCheck, SlidersHorizontal, Sparkles, Upload, Users, type LucideIcon } from 'lucide-react'
+import { Bell, Database, GitBranch, Plug, Server, ShieldCheck, SlidersHorizontal, Sparkles, Upload, Users, type LucideIcon } from 'lucide-react'
 import { localizedText } from '../i18n/messages'
 import type { Locale } from '../i18n'
 import { StateMessage } from '../components/ui/state-message'
@@ -17,16 +17,21 @@ import { SettingsPublication } from './SettingsPublication'
  */
 type Title = { pair: string } | { copy: keyof ManageCopy }
 export type SettingsItem = Readonly<{ id: string; href: string; requires: string; title: Title }>
-export type SettingsCategory = Readonly<{ id: 'access' | 'params' | 'process' | 'notify' | 'integration' | 'ai' | 'import' | 'system' | 'security'; icon: LucideIcon; items: readonly SettingsItem[] }>
+export type SettingsCategory = Readonly<{ id: 'definitions' | 'access' | 'params' | 'process' | 'notify' | 'integration' | 'ai' | 'import' | 'system' | 'security'; icon: LucideIcon; items: readonly SettingsItem[] }>
 const item = (id: string, href: string, title: Title, requires = id): SettingsItem => ({ id, href, requires, title })
 export const settingsCatalog: readonly SettingsCategory[] = [
-  { id: 'access', icon: Users, items: [item('user-admin', '/app/user-admin', { pair: 'pairs.m_7c3d9a1e5b2f4a68' }), item('permission-matrix', '/app/permission-matrix', { pair: 'pairs.m_c0f1a2b3c4d5e604' }),
+  // UX-03 (docs/analysis/product-ux-gap-20261211.md §2): the customer's own master data comes first.
+  { id: 'definitions', icon: Database, items: [item('vessel-registry', '/app/vessel-registry', { pair: 'pairs.m_d3f1000000000001' }),
+    item('fleet-groups', '/app/fleet-groups', { pair: 'pairs.m_d3f1000000000004' }), item('vessel-types', '/app/vessel-types', { pair: 'pairs.m_d3f1000000000005' }), item('part-catalog', '/app/part-catalog', { pair: 'pairs.m_d3f100000000000a' }), item('training-types', '/app/training-types', { pair: 'pairs.m_d3f100000000000c' }), item('equipment-types', '/app/equipment-types', { pair: 'pairs.m_d3f10000000000e7' }),
+    item('ports', '/app/ports', { pair: 'pairs.m_d3f1000000000006' }), item('suppliers', '/app/suppliers', { pair: 'pairs.m_d3f1000000000007' }), item('ptw-work-types', '/app/ptw-work-types', { pair: 'pairs.m_d3f1000000000008' }), item('required-certificates', '/app/required-certificates', { pair: 'pairs.m_d3f1000000000009' }),
+    item('companies', '/app/companies', { pair: 'pairs.m_3ff4996c5348b429' }), item('competency-pool', '/app/competency-pool', { pair: 'pairs.m_5300a0b000000001' }), item('system-lookups', '/app/system-lookups', { pair: 'pairs.m_c0f1a2b3c4d5e601' })] },
+  { id: 'access', icon: Users, items: [item('setup-checklist', '/app/setup-checklist', { pair: 'pairs.m_d3f100000000000b' }), item('user-admin', '/app/user-admin', { pair: 'pairs.m_7c3d9a1e5b2f4a68' }), item('permission-matrix', '/app/permission-matrix', { pair: 'pairs.m_c0f1a2b3c4d5e604' }),
     item('user-groups', '/app/user-groups', { copy: 'itemGroups' }, 'permission-matrix'), item('users-mfa', '/app/users-mfa', { copy: 'itemMfa' }, 'permission-matrix'),
     item('identity-admin', '/app/identity-admin', { pair: 'pairs.m_1d0c1a0000000002' }), item('platform-admin', '/app/platform-admin', { pair: 'pairs.m_1d0c1a0000000003' })] },
   { id: 'params', icon: SlidersHorizontal, items: [item('tenant-configuration', '/app/tenant-configuration', { pair: 'pairs.m_54010c24e7a1b301' }),
     item('parameter-changes', '/app/tenant-configuration/changes', { copy: 'itemChanges' }, 'tenant-configuration'),
     item('company-rules', '/app/tenant-configuration/rules', { copy: 'itemRules' }, 'tenant-configuration'),
-    item('system-lookups', '/app/system-lookups', { pair: 'pairs.m_c0f1a2b3c4d5e601' }), item('dynamic-fields', '/app/dynamic-fields', { copy: 'itemFields' }, 'system-lookups')] },
+    item('dynamic-fields', '/app/dynamic-fields', { copy: 'itemFields' }, 'system-lookups')] },
   { id: 'process', icon: GitBranch, items: [item('workflow-engine', '/app/workflow-engine', { pair: 'pairs.m_1305000000000171' })] },
   { id: 'notify', icon: Bell, items: [item('notification-escalation', '/app/notification-escalation', { pair: 'pairs.m_11fcfe7e5ea66ca5' })] },
   { id: 'integration', icon: Plug, items: [item('integration-hub', '/app/integration-hub', { pair: 'pairs.m_5c0a1d3e7b9f2603' }), item('connector-catalog', '/app/connector-catalog', { pair: 'pairs.m_1305000000000161' }),
@@ -34,7 +39,7 @@ export const settingsCatalog: readonly SettingsCategory[] = [
   { id: 'ai', icon: Sparkles, items: [item('regulatory-ai-governance', '/app/regulatory-ai-governance', { pair: 'pairs.m_13b0000000000004' }), item('poseidon-copilot', '/app/poseidon-copilot', { pair: 'pairs.m_13b0000000000008' })] },
   // The controlled import is opened per vessel (excel-migration/:vessel): the fleet list is the way in.
   { id: 'import', icon: Upload, items: [item('excel-migration', '/app/fleet', { copy: 'itemImport' }, 'fleet')] },
-  { id: 'system', icon: Server, items: [item('system-health', '/app/system-health', { pair: 'pairs.m_4e40e458d82d0a06' }), item('offline-conflict-center', '/app/offline-conflict-center', { pair: 'pairs.m_494839deca172186' }),
+  { id: 'system', icon: Server, items: [item('system-health', '/app/system-health', { pair: 'pairs.m_4e40e458d82d0a06' }), item('offline-conflict-center', '/app/offline-conflict-center', { pair: 'pairs.m_494839deca172186' }), item('offline-policy-settings', '/app/offline-policy-settings', { pair: 'pairs.m_0ff0900000000001' }),
     item('system-branding', '/app/system-branding', { pair: 'pairs.m_c0f1a2b3c4d5e602' }), item('role-uat', '/app/role-uat', { pair: 'pairs.m_5b1e7c9d3a2f4e60' }), item('pilot-gate', '/app/pilot-gate', { pair: 'pairs.m_5b1e7c9d3a2f4e61' })] },
   { id: 'security', icon: ShieldCheck, items: [item('audit', '/app/audit', { pair: 'pairs.m_9f8662ba28b5b4fc' })] },
 ]

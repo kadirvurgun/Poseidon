@@ -107,6 +107,8 @@ public sealed partial class DirectoryWorkspaceTests
         await HrJson(await HrSend(approver, $"hr/assignments/{planId}/status", new { expectedVersion = plan.GetProperty("version").GetUInt32(), targetState = "Approved", reason = "Synthetic plan approval" }));
         Assert.Equal("Synthetic plan approval", Assert.Single((await HrGet(author, $"hr/assignments/{planId}")).GetProperty("stateChanges").EnumerateArray()).GetProperty("reason").GetString());
         Assert.All((await HrGet(author, $"hr/assignments?employmentId={employmentId}")).GetProperty("items").EnumerateArray(), x => Assert.Equal(JsonValueKind.Null, x.GetProperty("stateChanges").ValueKind));
+        // OP-03: the unfiltered list is every assignment in scope (here a shore assignment), never a 400.
+        Assert.Contains((await HrGet(author, "hr/assignments")).GetProperty("items").EnumerateArray(), x => x.GetProperty("id").GetGuid() == planId);
 
         // Reasons never reach audit summaries.
         await using var db = Db();

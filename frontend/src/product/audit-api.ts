@@ -151,6 +151,10 @@ const auditCapabilities = new Set([
   // IDENTITY-LOCAL-01: built-in identity, group/title and platform tenancy administration codes.
   'identity.account.read', 'identity.account.manage', 'identity.session.manage', 'identity.policy.read', 'identity.policy.manage', 'identity.policy.approve',
   'identity.provider.manage', 'identity.impersonate', 'identity.group.read', 'identity.group.manage', 'identity.title.manage', 'platform.tenant.read', 'platform.tenant.manage',
+  // OFF-08 (RAD-002-AC2): value-free review of every actor's offline material conflicts.
+  'sync.conflict.review',
+  // OFF-09: offline policy setting read / proposal / second-person approval.
+  'sync.policy.read', 'sync.policy.draft', 'sync.policy.approve',
 ])
 /** Closed server permission vocabulary (read-only view for tests and diagnostics). */
 export const knownAuditCapabilities: ReadonlySet<string> = auditCapabilities

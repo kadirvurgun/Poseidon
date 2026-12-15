@@ -16,11 +16,13 @@ import { DateTimeText } from '../components/DateTimeText'
 import { presentTitle } from '../lib/synthetic-text'
 import { DiffColumns } from '../components/insights'
 import { navigateTo } from './app-navigation';
+import { OfflineDocumentShelf } from './OfflineDocumentShelf'
 
 // DEV-114 / T-DOC2-001 (18.01 row 115; 58.02 Rev4 §33 CMP-001..T20). A read-only, side-by-side view of
 // two revisions of the same controlled document. No publish/approval command, no AI/OCR diff; a hash
 // match states byte equality only and is never a content review. Content is loaded per panel only
-// through the classification-aware access record; nothing is cached, exported or kept offline.
+// through the classification-aware access record; the compare view caches nothing. The separate OFF-04 shelf keeps
+// only the revisions in force, encrypted, through the same access record (purpose DOWNLOAD).
 export type CompareRoute = { vessel: string | null; document: string | null }
 export function readCompareRoute(location: { pathname: string; search: string }): CompareRoute {
   const match = /^\/app\/document-compare(?:\/([0-9a-fA-F-]{36}))?\/?$/.exec(location.pathname)
@@ -70,6 +72,8 @@ function CompareSurface({ route, language, onLanguage, onNavigate }: { route: Co
     <main id="compare-main" tabIndex={-1} data-testid="document-compare">
       <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={<span className="technical-note">{t.dcNotice}</span>}/>
       {offline && <div className="technical-banner" role="status" data-issue="offline"><p>{t.dcOffline}</p></div>}
+      {/* OFF-04 / RAD-001-AC7: the vessel's controlled documents in force, readable from the last synchronized encrypted copy. */}
+      {route.vessel && <OfflineDocumentShelf vessel={route.vessel} language={language} offline={offline}/>}
       {failed ? <div role="alert" className="technical-banner"><p>{failed.status === 403 ? t.issue_forbidden : failed.status === 404 ? t.dcUnavailable : failed.status === 0 ? t.issue_offline : t.issue_error}</p>
           <Button variant="outline" onClick={reload}>{t.reload}</Button></div>
         : !loaded ? <p role="status">{t.loading}</p>

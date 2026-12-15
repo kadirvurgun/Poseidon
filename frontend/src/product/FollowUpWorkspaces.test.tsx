@@ -27,12 +27,14 @@ beforeEach(async () => { vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(tr
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
 const people = [{ id: owner, roles: ['master'] }]
-const row = (over = {}) => ({ id: id(10), origin: 'PERSON', title: 'FICTIONAL deck lights', source: null, domain: 'SAFETY', priority: 'NORMAL', state: 'OPEN', disposition: 'NONE', ownerId: null, dueDate: null, resumeOn: null, overdue: false, savedAt: at, ...over })
+const row = (over = {}) => ({ id: id(10), origin: 'PERSON', title: 'FICTIONAL deck lights', source: null, domain: 'SAFETY', priority: 'NORMAL', state: 'OPEN', disposition: 'NONE', ownerId: null, dueDate: null, resumeOn: null, overdue: false, savedAt: at, vesselId: vessel, vesselCode: 'FIC-1', vesselName: 'FICTIONAL ship', ...over })
 const source = (state = 'CURRENT') => ({ kind: 'SERVICE_REPORT', id: id(11), revision: 3, reference: 'FICTIONAL-SR-1', state })
 const detail = (over = {}, r = {}) => ({ vesselId: vessel, row: row(r), text: 'FICTIONAL check the lights', version: 7, revision: 2, history: [{ revision: 1, state: 'OPEN', reasonCode: 'CREATE', reason: null, disposition: 'NONE', priority: 'NORMAL', ownerId: null, dueDate: null, resumeOn: null, actorId: owner, savedAt: at }],
   people, owners: people, steps: ['BEGIN', 'CANCEL'], canPlan: true, sourceVersion: '17.01:s34', ...over })
 const report = { id: id(11), revision: 3, reference: 'FICTIONAL-SR-1', serviceProvider: 'FICTIONAL yard', text: 'FICTIONAL replace the seal' }
-const inbox = (over = {}) => ({ schemaVersion: 'recommendation-inbox.v1', vesselId: vessel, asOf: at, items: [row()], offset: 0, limit: 50, hasMore: false, canWrite: true, reportsReadable: true, reports: [report], people, aiOrigin: 'NOT_CONFIGURED', ...over })
+const inbox = (over = {}) => ({ schemaVersion: 'recommendation-inbox.v1', vesselId: vessel, asOf: at, items: [row()], offset: 0, limit: 50, hasMore: false, canWrite: true, reportsReadable: true, reports: [report], people, aiOrigin: 'NOT_CONFIGURED',
+  vessels: [{ id: vessel, code: 'FIC-1', name: 'FICTIONAL ship', kind: 'Ship', status: 'Active', canWrite: true }], coverage: [], ...over })
+const otherVessel = id(40), fleetVessels = [{ id: vessel, code: 'FIC-1', name: 'FICTIONAL ship', kind: 'Ship', status: 'Active', canWrite: true }, { id: otherVessel, code: 'FIC-2', name: 'FICTIONAL tug', kind: 'Tug', status: 'Active', canWrite: true }]
 
 describe('recommendation-inbox', () => {
   const show = (record: unknown, list = inbox(), write: (s: Sent) => Response = () => json(record), path = `/app/recommendation-inbox/${vessel}?id=${id(10)}`) => {
@@ -46,6 +48,31 @@ describe('recommendation-inbox', () => {
     const stale = { origin: 'SERVICE_REPORT', title: null, source: source('STALE') }
     expect(decodeRecommendation(detail({ text: null, canPlan: false, steps: ['CANCEL'] }, stale), vessel).row.source?.state).toBe('STALE')
     for (const over of [{}, { text: null }, { text: null, canPlan: false }]) expect(() => decodeRecommendation(detail(over, stale), vessel)).toThrow()
+    expect(() => decodeRecommendation(detail({}, { vesselId: otherVessel }), vessel)).toThrow()
+  })
+
+  it('OP-06: decodes the all-vessel inbox and refuses a row of a vessel it does not name or reports without a vessel', () => {
+    const all = (over = {}) => inbox({ vesselId: null, reports: [], vessels: fleetVessels, items: [row(), row({ id: id(12), vesselId: otherVessel, vesselCode: 'FIC-2', vesselName: 'FICTIONAL tug' })], ...over })
+    expect(decodeInbox(all(), null).items.map(i => i.vesselId)).toEqual([vessel, otherVessel])
+    expect(() => decodeInbox(all({ vessels: fleetVessels.slice(0, 1) }), null)).toThrow()
+    expect(() => decodeInbox(all({ reports: [report] }), null)).toThrow()
+    expect(() => decodeInbox(all(), vessel)).toThrow()
+    expect(() => decodeInbox(inbox({ items: [row({ vesselId: otherVessel })] }), vessel)).toThrow()
+    expect(readRecommendationRoute({ pathname: '/app/recommendation-inbox', search: '?sort=due&dir=asc' })).toEqual({ vessel: null, id: null, invalid: false })
+    expect(readRecommendationRoute({ pathname: `/app/recommendation-inbox/${vessel}`, search: '?new=1' })).toEqual({ vessel, id: null, invalid: false, create: true })
+    expect(readRecommendationRoute({ pathname: '/app/recommendation-inbox', search: '?new=1' }).invalid).toBe(true)
+  })
+
+  it('OP-06: opens on the follow-ups of every vessel with a vessel column, and a row opens its vessel record', async () => {
+    const reads: string[] = [], user = userEvent.setup()
+    const all = inbox({ vesselId: null, reports: [], vessels: fleetVessels, items: [row(), row({ id: id(12), title: 'FICTIONAL tug fender', vesselId: otherVessel, vesselCode: 'FIC-2', vesselName: 'FICTIONAL tug' })] })
+    serve('/app/recommendation-inbox', route => { reads.push(route); return route === 'recommendation-inbox' ? all : route.startsWith('recommendation-reviews/') ? detail({}, { id: id(12), vesselId: otherVessel, vesselCode: 'FIC-2', vesselName: 'FICTIONAL tug' }) : undefined }, () => json({}))
+    render(<RecommendationInboxWorkspace/>)
+    expect(await screen.findByText('FIC-2 · FICTIONAL tug')).toBeVisible(); expect(screen.getByText('FIC-1 · FICTIONAL ship')).toBeVisible()
+    expect(screen.getByRole('columnheader', { name: /Vessel/ })).toBeVisible()
+    expect(reads).not.toContain('vessels')
+    await user.dblClick(screen.getByText('FICTIONAL tug fender'))
+    await waitFor(() => expect(window.location.pathname + window.location.search).toBe(`/app/recommendation-inbox/${otherVessel}?id=${id(12)}`))
   })
 
   it('follows a report recommendation only with an area and a priority that a person chose, and copies no text', async () => {
@@ -127,9 +154,9 @@ const rule = (over = {}) => ({ id: ruleId, revision: 1, state: 'READABLE', title
 const rules = { contractVersion: 'regulatory-screen.v1', screenId, asOf: at, family: regulatoryScreens[screenId].family ?? null, vesselId: null, sourceId: null, vessels: [{ id: vessel, code: 'FIC-1', name: 'FICTIONAL ship', kind: 'Ship' }], truncated: false, assessment: { state: 'VESSEL_NOT_SELECTED', evaluatedAt: null, blockers: [], href: null },
   profile: null, summary: null, coverage: null, plan: null, schema: null, requirements: null, sources: null, changes: null, impact: null, radar: null, reasons: null, controls: null, gates: null, ruleRowsWithheld: false, rules: { items: [rule()], offset: 0, limit: 25, hasMore: false } }
 const factTypes: Record<string, number> = { 'context.mode': 0, evaluationDate: 2, 'vessel.flag': 0, 'vessel.type': 0, 'vessel.gt': 1, 'vessel.mainPropulsionKw': 1, 'vessel.buildDate': 2, 'vessel.contractForConstructionDate': 2, 'vessel.classSociety': 0, 'vessel.tradingArea': 0, 'vessel.operatingArea': 0, 'operation.jobType': 0, 'operation.profile': 0,
-  'operation.serviceContext': 0, 'cargo.packagedDangerousGoods': 3, 'cargo.type': 0, 'equipment.towingWinchFitted': 3, 'class.rulePack.IACS_M79': 3, 'regulatory.ismApplicable': 3, 'regulatory.msmdVerified': 3, 'crew.requiredRoleEligible': 3, 'evidence.sourceVerified': 3, 'source.lifecycle': 0 }
+  'operation.serviceContext': 0, 'cargo.packagedDangerousGoods': 3, 'cargo.type': 0, 'equipment.towingWinchFitted': 3, 'class.rulePack.IACS_M79': 3, 'regulatory.ismApplicable': 3, 'regulatory.msmdVerified': 3, 'crew.requiredRoleEligible': 3, 'evidence.sourceVerified': 3, 'source.lifecycle': 0, 'voyage.euPortCall': 3 }
 const facts = Object.fromEntries(Object.entries(factTypes).map(([key, type]) => [key, { type, knowledge: 'Missing', value: null, provenance: 'FICTIONAL', revision: '1', observedAt: null, freshUntil: null, authoritativeEmpty: false }]))
-const evaluation = (result: string, asOf: string, over = {}) => ({ id: id(31), vesselId: vessel, savedAt: at, asOf, adapterVersion: 'controlled-input-catalog-v1', profileRevision: null, snapshotHash: hash, snapshot: { adapterVersion: 'controlled-input-catalog-v1', vesselId: vessel, vesselVersion: 1, profileRevision: null, asOf, facts }, ruleSetHash: hash,
+const evaluation = (result: string, asOf: string, over = {}) => ({ id: id(31), vesselId: vessel, savedAt: at, asOf, adapterVersion: 'controlled-input-catalog-v2', profileRevision: null, snapshotHash: hash, snapshot: { adapterVersion: 'controlled-input-catalog-v2', vesselId: vessel, vesselVersion: 1, profileRevision: null, asOf, facts }, ruleSetHash: hash,
   results: [{ ruleId, revision: 1, hash, sourceId: null, sourceRevision: null, requirementId: null, requirementRevision: null, prediction: { result, currentResult: 'REVIEW_REQUIRED', authoritative: false, lifecycle: 'DRAFT', predictedActivations: [], blockers: [],
     reason: { path: '$', truth: 0, reason: 'FACT_UNKNOWN', field: 'vessel.gt', operator: 'GTE', children: [], reviewRequired: true } } }], conflicts: [], preview: true, authoritative: false, currentResult: 'REVIEW_REQUIRED', simulation: true, ...over })
 

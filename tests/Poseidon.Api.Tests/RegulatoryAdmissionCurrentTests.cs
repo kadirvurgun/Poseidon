@@ -30,11 +30,26 @@ public sealed partial class DirectoryWorkspaceTests
         using var response = await Send(c, "rules", new RuleAuthorCommand(0, ApplicabilityEngine.Contract, document ?? FictionalRule(), source.Current.Id, source.Current.Revision, requirement.Current.Id, requirement.Current.Revision, "INITIAL_AUTHORING"));
         Assert.Equal(HttpStatusCode.OK, response.StatusCode); return ((await response.Content.ReadFromJsonAsync<RuleDraftDto>(Ct))!, source, requirement);
     }
+    // RAD-015: synthetic transition evidence and a synthetic PRIMARY declaration. Neither is a real regulatory text.
+    private static readonly TransitionEvidence SyntheticTransitionEvidence = new("synthetic/transition-evidence", "FICTIONAL transition note, no maritime authority");
+    private static readonly QualifiedPrimarySource SyntheticPrimarySource = new("FICTIONAL issuer", "FICTIONAL instrument", "synthetic/primary-text", "PRIMARY");
     private async Task<QualificationDto> Qualify(HttpClient c, IServiceProvider services, RuleDraftDto rule, string state, QualificationContent? content = null, QualificationDto? prior = null, string? key = null)
     {
         var grant = services.GetRequiredService<FederationSettings>().Memberships[0].RegulatoryAuthorities.Single(g => g.VesselId == null);
-        using var response = await Send(c, $"regulatory-source-governance/{rule.Current.Id}/events", new QualificationCommand(prior?.Version ?? 0, rule.Current.Revision, grant.Id, state, content), key);
+        using var response = await Send(c, $"regulatory-source-governance/{rule.Current.Id}/events", new QualificationCommand(prior?.Version ?? 0, rule.Current.Revision, grant.Id, state, content,
+            state == "DRAFT" ? null : SyntheticTransitionEvidence), key);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode); return (await response.Content.ReadFromJsonAsync<QualificationDto>(Ct))!;
+    }
+    // RAD-015: one step at a time, each by a different person than the previous step (two synthetic reviewers alternate).
+    private async Task<QualificationDto> Advance(HttpClient c, IServiceProvider services, RuleDraftDto rule, RegisterDto source, QualificationDto prior, string until, Guid first, Guid second, string? mechanism = null)
+    {
+        var people = new[] { first, second }; var i = 0;
+        foreach (var state in new[] { "IN_REVIEW", "IN_PRINCIPLE", "ADOPTED", "FUTURE_EFFECTIVE", "IN_FORCE" }) {
+            RegulatoryHuman(services, rule.Current.Id, source.Current.Id, source.Current.Revision, people[i++ % 2], mechanism: mechanism); await Token(c);
+            prior = await Qualify(c, services, rule, state, prior: prior);
+            if (state == until) break;
+        }
+        return prior;
     }
     private async Task<(RuleDraftDto Rule, QualificationDto Qualification, EvaluationDto Evaluation)> AdmittedByCommands(HttpClient c, IServiceProvider services, JsonElement? document = null, QualifiedInputPolicy[]? inputs = null, string expected = "APPLICABLE", QualifiedControlPolicy? controlPolicy = null, TugCalculationPolicy? tugCalculation = null, Guid? evaluationVessel = null, QualifiedLiteralBinding[]? literalBindings = null, Func<QualificationContent, QualificationContent>? qualification = null)
     {
@@ -43,15 +58,14 @@ public sealed partial class DirectoryWorkspaceTests
         var (rule, source, _) = await AdmissionInputs(c, document);
         var author = Guid.NewGuid(); RegulatoryHuman(services, rule.Current.Id, source.Current.Id, source.Current.Revision, author); await Token(c);
         var content = new QualificationContent(Convert.ToBase64String("FICTIONAL source bytes, no maritime authority"u8.ToArray()), "FICTIONAL publisher", "1", author, ReviewRole,
-            "FICTIONAL software review", inputs ?? [new("vessel.flag", "Declared")], controlPolicy ?? new(ReviewRole, "FICTIONAL frequency", "FICTIONAL evidence policy", "FICTIONAL independent review", 24, false, false, "synthetic/policy"), TugCalculation: tugCalculation, LiteralBindings: literalBindings, OwningDocuments: literalBindings == null ? null : new[] { "Operation", "ServiceAuthorization", "CargoPlan", "WinchFitment" }.Select(k => new QualifiedOwningDocumentPolicy(k, ReviewRole, ReviewRole, "FICTIONAL/owning-document-policy")).ToArray());
+            "FICTIONAL software review", inputs ?? [new("vessel.flag", "Declared")], controlPolicy ?? new(ReviewRole, "FICTIONAL frequency", "FICTIONAL evidence policy", "FICTIONAL independent review", 24, false, false, "synthetic/policy"), TugCalculation: tugCalculation, LiteralBindings: literalBindings, OwningDocuments: literalBindings == null ? null : new[] { "Operation", "ServiceAuthorization", "CargoPlan", "WinchFitment" }.Select(k => new QualifiedOwningDocumentPolicy(k, ReviewRole, ReviewRole, "FICTIONAL/owning-document-policy")).ToArray(),
+            ImpactReview: "FICTIONAL impact review", PrimarySource: SyntheticPrimarySource);
         if (qualification != null) content = qualification(content);
         var draft = await Qualify(c, services, rule, "DRAFT", content);
-        var review = await Qualify(c, services, rule, "IN_REVIEW", prior: draft);
         // Retain the first owner's real synthetic server appointment while the reader changes.
         var owner = settings.Memberships[0] with { Subject = "synthetic-non-session-owner" };
         settings.Memberships = [settings.Memberships[0], owner];
-        RegulatoryHuman(services, rule.Current.Id, source.Current.Id, source.Current.Revision, Guid.NewGuid()); await Token(c);
-        var qualified = await Qualify(c, services, rule, "IN_FORCE", prior: review);
+        var qualified = await Advance(c, services, rule, source, draft, "IN_FORCE", Guid.NewGuid(), Guid.NewGuid());
         if (evaluationVessel != null) settings.Memberships[0] = settings.Memberships[0] with { Permissions = [..settings.Memberships[0].Permissions, "mode.tug", "mode.cross"] };
         using var evaluated = await Send(c, "applicability/evaluate", new EvaluateCommand(evaluationVessel ?? SeedVessel.Id, [rule.Current.Id]));
         Assert.Equal(HttpStatusCode.OK, evaluated.StatusCode); var evaluation = (await evaluated.Content.ReadFromJsonAsync<EvaluationDto>(Ct))!;
@@ -157,18 +171,26 @@ public sealed partial class DirectoryWorkspaceTests
         var (rule, source, _) = await AdmissionInputs(c, JsonSerializer.SerializeToElement(doc, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
         var mechanism = scenario == "signature" ? "FICTIONAL_REQUIRED_SIGNATURE" : null;
         RegulatoryHuman(host.Services, rule.Current.Id, source.Current.Id, 1, actorId, mechanism: mechanism);
-        var draft = await Qualify(c, host.Services, rule, "DRAFT", new(Convert.ToBase64String("FICTIONAL source bytes"u8.ToArray()), "FICTIONAL publisher", "1", actorId, ReviewRole, "FICTIONAL review", [], null));
+        var draft = await Qualify(c, host.Services, rule, "DRAFT", new(Convert.ToBase64String("FICTIONAL source bytes"u8.ToArray()), "FICTIONAL publisher", "1", actorId, ReviewRole, "FICTIONAL review", [], null,
+            ImpactReview: "FICTIONAL impact review", PrimarySource: SyntheticPrimarySource));
         using (var bytes = await c.GetAsync($"/api/v1/regulatory-source-governance/{rule.Current.Id}/revisions/{draft.Revision}/source", Ct)) {
             Assert.Equal(HttpStatusCode.OK, bytes.StatusCode); Assert.Equal("FICTIONAL source bytes", await bytes.Content.ReadAsStringAsync(Ct));
         }
-        var review = await Qualify(c, host.Services, rule, "IN_REVIEW", prior: draft);
         var settings = host.Services.GetRequiredService<FederationSettings>();
-        if (scenario != "self") {
-            settings.Memberships = [settings.Memberships[0], settings.Memberships[0] with { Subject = "synthetic-retained-owner" }];
-            RegulatoryHuman(host.Services, rule.Current.Id, source.Current.Id, 1, Guid.NewGuid(), mechanism: mechanism); await Token(c);
+        settings.Memberships = [settings.Memberships[0], settings.Memberships[0] with { Subject = "synthetic-retained-owner" }];
+        Guid first = Guid.NewGuid(), second = Guid.NewGuid();
+        // signature: IN_PRINCIPLE is not an admission, so only ADOPTED meets the missing mechanism.
+        var prior = await Advance(c, host.Services, rule, source, draft, scenario switch { "self" => "IN_REVIEW", "signature" => "IN_PRINCIPLE", _ => "FUTURE_EFFECTIVE" }, first, second, mechanism);
+        var next = scenario switch { "self" => "IN_PRINCIPLE", "signature" => "ADOPTED", _ => "IN_FORCE" };
+        if (scenario == "self") {
+            // The draft author returns as the only appointment: a second person, but not independent of the draft.
+            settings.Memberships = [settings.Memberships[0]];
+            RegulatoryHuman(host.Services, rule.Current.Id, source.Current.Id, 1, actorId, mechanism: mechanism); await Token(c);
+        } else {
+            RegulatoryHuman(host.Services, rule.Current.Id, source.Current.Id, 1, prior.ActorId == first ? second : first, mechanism: mechanism); await Token(c);
         }
         var grant = settings.Memberships[0].RegulatoryAuthorities[0];
-        using var qualified = await Send(c, $"regulatory-source-governance/{rule.Current.Id}/events", new QualificationCommand(review.Version, rule.Current.Revision, grant.Id, "IN_FORCE"));
+        using var qualified = await Send(c, $"regulatory-source-governance/{rule.Current.Id}/events", new QualificationCommand(prior.Version, rule.Current.Revision, grant.Id, next, null, SyntheticTransitionEvidence));
         Assert.Equal(HttpStatusCode.Conflict, qualified.StatusCode); Assert.Contains(code, await qualified.Content.ReadAsStringAsync(Ct));
         settings.Memberships[0].RegulatoryAuthorities = [];
         using var revokedRead = await c.GetAsync($"/api/v1/regulatory-source-governance/{rule.Current.Id}/revisions/{draft.Revision}/source", Ct); Assert.Equal(HttpStatusCode.Forbidden, revokedRead.StatusCode);

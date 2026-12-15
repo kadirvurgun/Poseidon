@@ -18,6 +18,7 @@ import { DateTimeText } from '../components/DateTimeText';
 import { SystemValue } from '../components/CodeLabel';
 import { navigateTo } from './app-navigation';
 import { businessProblemMessage, isVersionConflict } from './request-problem';
+import { TugJobGrid, TugVesselGrid } from './TugFleet';
 
 const base = localizedCopy('TugReadiness_tsx_copy'), parameter = localizedCopy('Parameter_tsx_copy'), fieldOps = localizedCopy('FieldOps_tsx_copy');
 const copyOf = (language: AppLocale) => ({ ...base[language], ...tugRecordCopy(language), proposedBy: parameter[language].author, certificate: fieldOps[language].link_CERTIFICATE });
@@ -138,7 +139,11 @@ export function TugReadinessWorkspace() {
         {['conflict', 'stale'].includes(notice) && <Button type="button" variant="outline" onClick={() => { setNotice(''); setReload(n => n + 1); }}>{t.reload}</Button>}</div>}
       {loading && <p role="status">{t.loading}</p>}
       {!loading && error > 0 && <div role="alert"><p>{[400, 401, 403, 404].includes(error) ? t.denied : t.unavailable}</p><Button type="button" variant="outline" onClick={() => setReload(n => n + 1)}>{t.retry}</Button></div>}
-      {!loading && !error && !route.vessel && <p role="status">{t.selectVessel} <a href="/app/tug-command">{t.openTugCommand}</a></p>}
+      {/* OP-05: without a tug, equipment readiness lists the tugs; the job-based screens list the submitted jobs of every tug and open
+          that job's assignments, where an assignment's readiness is reached. */}
+      {!loading && !error && !route.vessel && (route.screen === 'tug-equipment-readiness'
+        ? <TugVesselGrid id={route.screen} language={lang} onOpen={v => move(tugReadinessHref('tug-equipment-readiness', v))}/>
+        : <TugJobGrid id={route.screen} language={lang} state="Submitted" onOpen={r => move(tugReadinessHref('tug-assignment', r.vesselId, { job: r.id }))}/>)}
       {!loading && !error && route.vessel && (route.screen === 'tug-readiness' || route.screen === 'tug-crew-readiness') && !route.assignment &&
         <p role="status">{t.selectAssignment} <a href={tugReadinessHref('tug-assignment', route.vessel)} onClick={e => { e.preventDefault(); move(tugReadinessHref('tug-assignment', route.vessel)); }}>{t.screenAssignment}</a></p>}
       {!loading && !error && board && <section aria-label={t.selectJob}><h2>{t.selectJob}</h2>{board.items.length === 0 ? <p>{t.noJobs}</p> :

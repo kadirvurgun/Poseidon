@@ -1,4 +1,5 @@
 import { ApiError, request } from './api'
+import { isVesselStatus, type VesselStatus } from './directory-contract'
 import { calendar, timestamp } from './date-validation'
 import { isGuid } from './identifiers'
 import { company, filled, flag, guid, list, maybe, one, person, shape, whole } from './integration-definition-api'
@@ -13,11 +14,15 @@ export const steps = ['BEGIN', 'DEFER', 'RESUME', 'CLOSE', 'CANCEL', 'REOPEN'] a
 export type RecommendationState = typeof recommendationStates[number]
 export type Step = typeof steps[number]
 export type RecommendationRow = { id: string; origin: 'SERVICE_REPORT' | 'PERSON'; title: string | null; source: { kind: string; id: string; revision: number; reference: string; state: 'CURRENT' | 'STALE' } | null; domain: string; priority: string
-  state: RecommendationState; disposition: string; ownerId: string | null; dueDate: string | null; resumeOn: string | null; overdue: boolean; savedAt: string }
+  state: RecommendationState; disposition: string; ownerId: string | null; dueDate: string | null; resumeOn: string | null; overdue: boolean; savedAt: string
+  vesselId: string; vesselCode: string; vesselName: string }
 export type RecommendationEvent = { revision: number; state: RecommendationState; reasonCode: string; reason: string | null; disposition: string; priority: string; ownerId: string | null; dueDate: string | null; resumeOn: string | null; actorId: string; savedAt: string }
 export type Recommendation = { vesselId: string; row: RecommendationRow; text: string | null; version: number; revision: number; history: RecommendationEvent[]; people: Person[]; owners: Person[]; steps: Step[]; canPlan: boolean; sourceVersion: string }
 export type ReportRecommendation = { id: string; revision: number; reference: string; serviceProvider: string | null; text: string }
-export type RecommendationInbox = { schemaVersion: string; vesselId: string; asOf: string; items: RecommendationRow[]; offset: number; limit: number; hasMore: boolean; canWrite: boolean; reportsReadable: boolean; reports: ReportRecommendation[]; people: Person[]; aiOrigin: 'NOT_CONFIGURED' }
+// OP-06: vesselId is the vessel the inbox was read for, null for the all-vessel inbox; vessels are the reader's vessels with the create right per vessel.
+export type InboxVessel = { id: string; code: string; name: string; kind: string; canWrite: boolean; status: VesselStatus }
+export type RecommendationInbox = { schemaVersion: string; vesselId: string | null; asOf: string; items: RecommendationRow[]; offset: number; limit: number; hasMore: boolean; canWrite: boolean; reportsReadable: boolean; reports: ReportRecommendation[]; people: Person[]; aiOrigin: 'NOT_CONFIGURED'
+  vessels: InboxVessel[]; coverage: string[] }
 
 type Check = (v: unknown) => boolean
 const all = (...checks: Check[]): Check => v => checks.every(c => c(v))
@@ -27,23 +32,29 @@ const state = one(recommendationStates), outcome = one(['NONE', ...dispositions]
 const actor: Check = v => isGuid(v) || v === '00000000-0000-0000-0000-000000000000'
 // A row of a report always names its source; a text written by a person never pretends to have one. Only a closed row has a result.
 const row = all(shape({ id: guid, origin: one(['SERVICE_REPORT', 'PERSON']), title: maybe(filled), source: maybe(shape({ kind: one(['SERVICE_REPORT']), id: guid, revision, reference: filled, state: one(['CURRENT', 'STALE']) })), domain: one(domains), priority: one(priorities),
-  state, disposition: outcome, ownerId: maybe(guid), dueDate: maybe(day), resumeOn: maybe(day), overdue: flag, savedAt: timestamp }),
+  state, disposition: outcome, ownerId: maybe(guid), dueDate: maybe(day), resumeOn: maybe(day), overdue: flag, savedAt: timestamp, vesselId: guid, vesselCode: filled, vesselName: filled }),
 rule<RecommendationRow>(r => (r.origin === 'PERSON') === (r.source === null) && (r.state === 'CLOSED') === (r.disposition !== 'NONE')))
 const event = shape({ revision, state, reasonCode: filled, reason: maybe(filled), disposition: outcome, priority: one(priorities), ownerId: maybe(guid), dueDate: maybe(day), resumeOn: maybe(day), actorId: actor, savedAt: timestamp })
 const detail = all(shape({ vesselId: guid, row, text: maybe(filled), version: whole(0), revision, history: list(event), people: list(person), owners: list(person), steps: list(one(steps)), canPlan: flag, sourceVersion: filled }),
   // The text of a changed report is never shown as the current one.
-  rule<Recommendation>(d => d.row.source?.state !== 'STALE' || d.text === null && !d.canPlan && d.steps.every(s => s === 'CANCEL')))
-const inbox = all(shape({ schemaVersion: one(['recommendation-inbox.v1']), vesselId: guid, asOf: timestamp, items: list(row), offset: whole(0), limit: revision, hasMore: flag, canWrite: flag, reportsReadable: flag,
-  reports: list(shape({ id: guid, revision, reference: filled, serviceProvider: maybe(filled), text: filled })), people: list(person), aiOrigin: one(['NOT_CONFIGURED']) }),
-rule<RecommendationInbox>(v => v.reportsReadable || v.reports.length === 0 && v.items.every(i => i.origin === 'PERSON')))
+  rule<Recommendation>(d => d.row.vesselId === d.vesselId && (d.row.source?.state !== 'STALE' || d.text === null && !d.canPlan && d.steps.every(s => s === 'CANCEL'))))
+const inboxVessel = shape({ id: guid, code: filled, name: filled, kind: filled, canWrite: flag, status: isVesselStatus })
+const inbox = all(shape({ schemaVersion: one(['recommendation-inbox.v1']), vesselId: maybe(guid), asOf: timestamp, items: list(row), offset: whole(0), limit: revision, hasMore: flag, canWrite: flag, reportsReadable: flag,
+  reports: list(shape({ id: guid, revision, reference: filled, serviceProvider: maybe(filled), text: filled })), people: list(person), aiOrigin: one(['NOT_CONFIGURED']), vessels: list(inboxVessel), coverage: list(filled) }),
+rule<RecommendationInbox>(v => v.reportsReadable || v.reports.length === 0 && v.items.every(i => i.origin === 'PERSON')),
+// Reports offered for a new follow-up belong to one vessel; a row always belongs to a vessel the page names.
+rule<RecommendationInbox>(v => v.vesselId !== null || v.reports.length === 0),
+rule<RecommendationInbox>(v => v.items.every(i => v.vesselId !== null ? i.vesselId === v.vesselId : v.vessels.some(s => s.id === i.vesselId))))
 
 const decoded = <T,>(valid: Check, v: unknown, same: (value: T) => boolean = () => true): T => { if (!valid(v) || !same(v as T)) throw new ApiError(502, 'invalid_follow_up_contract'); return v as T }
-export const decodeInbox = (v: unknown, vessel: string) => decoded<RecommendationInbox>(inbox, v, x => x.vesselId === vessel)
+export const decodeInbox = (v: unknown, vessel: string | null) => decoded<RecommendationInbox>(inbox, v, x => x.vesselId === vessel)
 export const decodeRecommendation = (v: unknown, vessel: string, id?: string) => decoded<Recommendation>(detail, v, x => x.vesselId === vessel && (id === undefined || x.row.id === id))
 const scoped = (path: string, vessel: string) => { if (!isGuid(vessel)) throw new ApiError(400, 'invalid_context'); return `${path}?vesselId=${vessel}` }
 export const recommendationPath = (vessel: string, suffix = '') => scoped('recommendation-reviews' + suffix, vessel)
 export const recommendationApi = {
   inbox: async (vessel: string, offset: number, signal: AbortSignal) => decodeInbox(await request<unknown>(`${scoped('recommendation-inbox', vessel)}&offset=${Math.max(0, Math.trunc(offset))}`, signal), vessel),
+  // OP-06: the follow-ups of every vessel in the reader's scope.
+  inboxAll: async (offset: number, signal: AbortSignal) => decodeInbox(await request<unknown>(`recommendation-inbox?offset=${Math.max(0, Math.trunc(offset))}`, signal), null),
   read: async (vessel: string, id: string, signal: AbortSignal) => decodeRecommendation(await request<unknown>(recommendationPath(vessel, '/' + id), signal), vessel, id),
 }
 

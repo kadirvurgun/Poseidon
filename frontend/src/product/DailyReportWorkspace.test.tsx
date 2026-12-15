@@ -1,3 +1,4 @@
+import { requestWorkspaceRevalidation } from './use-workspace-revalidation'
 import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -118,14 +119,14 @@ describe('T-OPS2 daily source interactions (authored; execution deferred)', () =
     const user = userEvent.setup(); render(<DailyReportWorkspace />); await english(); const form = await newDraft()
     await user.type(within(form).getByLabelText('Weather / sea summary'), 'PRIVATE original identity draft')
     await user.click(within(form).getByRole('button', { name: 'Save draft' })); await screen.findByText(/Save outcome unknown/)
-    delay = true; act(() => { window.dispatchEvent(new Event('focus')) })
+    delay = true; act(() => { requestWorkspaceRevalidation() })
     await waitFor(() => expect(deferredSession).toBeDefined())
     expect(screen.queryByDisplayValue('PRIVATE original identity draft')).not.toBeInTheDocument()
     actor = dailyId; delay = false; await act(async () => { deferredSession!(json(identity(actor))) })
     expect(await screen.findByText(/Retained inputs belong to another verified identity/)).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Retry exact saved command' })).not.toBeInTheDocument()
     expect(fetch.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(1)
-    actor = dailyActor; act(() => { window.dispatchEvent(new Event('focus')) })
+    actor = dailyActor; act(() => { requestWorkspaceRevalidation() })
     expect(await screen.findByDisplayValue('PRIVATE original identity draft')).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Retry exact saved command' })).toBeEnabled()
     expect(fetch.mock.calls.filter(([, init]) => init?.method === 'POST')).toHaveLength(1)

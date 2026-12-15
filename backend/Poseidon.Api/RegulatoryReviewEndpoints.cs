@@ -30,11 +30,16 @@ public sealed record RegulatoryReviewItemDto(Guid Id, int Ordinal, string Kind, 
 public sealed record RegulatoryReviewOwnerRow(string Authority, string Category, int Items, int Open, int Confirmed, string[] OwnerRoles);
 public sealed record RegulatoryReviewSummaryDto(Guid Id, Guid VesselId, string Scope, string State, long? ProfileRevision, Guid? EvaluationId, string PinHash,
     int ItemCount, int OpenItems, int UntrackedOpenItems, int ConfirmedItems, int StaleItems, bool ProfileStale, Guid CreatedBy, DateTimeOffset CreatedAt,
-    Guid? ClosedBy, DateTimeOffset? ClosedAt, int? OpenItemsAtClose, string Provenance, uint Version, string[] Blockers);
+    Guid? ClosedBy, DateTimeOffset? ClosedAt, int? OpenItemsAtClose, string Provenance, uint Version, string[] Blockers,
+    // OP-04: the list names the vessel of each row (code, name). The detail and command answers do not carry them; they stay absent there.
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? VesselCode = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? VesselName = null);
 public sealed record RegulatoryReviewDetailDto(RegulatoryReviewSummaryDto Campaign, RegulatoryReviewItemDto[] Items, RegulatoryReviewOwnerRow[] OwnerMatrix,
     bool CanManage, bool CanReview, RegulatoryReviewerAuthorityDto[] ReviewerAuthorities, string[] Notices, bool Replayed = false,
     string PolicyVersion = RegulatoryReviewPolicy.Version, string CandidateSourcePlan = RegulatoryReviewPolicy.CandidateSourcePlan);
-public sealed record RegulatoryReviewListDto(RegulatoryReviewSummaryDto[] Items, bool CanManage);
+// OP-04: without a vessel the list holds the reviews of every vessel in the reader's scope (20 newest, HasMore says more exist). CanManage is then
+// "on some vessel"; Vessels carries the create predicate per vessel (kind fitting the scope when one is asked). Coverage says when vessels were cut.
+public sealed record RegulatoryReviewListDto(RegulatoryReviewSummaryDto[] Items, bool CanManage, bool HasMore, OperationVesselDto[] Vessels, string[] Coverage);
 
 internal static class RegulatoryReviewAccess
 {
@@ -147,27 +152,39 @@ public static class RegulatoryReviewEndpoints
         return c != null && await ScopedVessel(db, a, c.VesselId, ct) != null ? c : null;
     }
 
+    // OP-04: whether a vessel's kind fits a review scope (SHIP reviews ships, TUG reviews tugs), as Create refuses a mismatch.
+    internal static bool Fits(VesselKind kind, string? scope) => scope == null || kind == VesselKind.Tug == (scope == RegulatoryReviewPolicy.Tug);
+
+    // OP-04: ?vessel= is optional. Given, the read is the vessel-scoped one of before (403, 400, 404 in that order; an unknown and a foreign
+    // vessel are the same 404). Absent, the reviews of every vessel in the reader's scope whose kind fits the asked scope, newest first.
     private static async Task<IResult> ListCampaigns(HttpContext h, PoseidonDbContext db) {
         h.Response.Headers.CacheControl = "no-store";
         var a = TugReadinessHttp.Actor(h); var ct = h.RequestAborted;
         if (!RegulatoryReviewAccess.CanRead(a)) return await TugReadinessHttp.Fail(h, ReadAction, 403, "permission_denied");
         string? scope = h.Request.Query.TryGetValue("scope", out var scopeValue) ? scopeValue[0] : null;
-        if (h.Request.Query.Any(q => q.Key is not ("vessel" or "scope") || q.Value.Count != 1) ||
-            !Guid.TryParseExact(h.Request.Query["vessel"], "D", out var vessel) || vessel == Guid.Empty ||
+        if (!OperationVesselList.KnownKeysOf(h.Request.Query, "vessel", "scope") || !OperationVesselList.OptionalVessel(h.Request.Query, out var filter, "vessel") ||
             scope != null && !RegulatoryReviewPolicy.Scopes.Contains(scope, StringComparer.Ordinal))
             return await TugReadinessHttp.Fail(h, ReadAction, 400, "invalid_query");
-        if (await ScopedVessel(db, a, vessel, ct) == null) return await TugReadinessHttp.Fail(h, ReadAction, 404, "resource_not_found");
-        var campaigns = await db.RegulatoryReviewCampaigns.AsNoTracking().Where(c => c.VesselId == vessel && (scope == null || c.Scope == scope))
-            .OrderByDescending(c => c.CreatedAt).ThenBy(c => c.Id).Take(20).ToArrayAsync(ct);
-        var ids = campaigns.Select(c => c.Id).ToArray();
+        var reach = await OperationVesselList.Reach(db, a!, filter, ct);
+        if (reach == null) return await TugReadinessHttp.Fail(h, ReadAction, 404, "resource_not_found");
+        // A given vessel is read whatever its kind, as before; without one only the vessels whose kind fits the asked scope.
+        var read = filter != null ? reach.Read : [.. reach.Read.Where(v => Fits(v.Kind, scope))];
+        var vesselIds = read.Select(v => v.Id).ToArray();
+        var campaigns = await db.RegulatoryReviewCampaigns.AsNoTracking().Where(c => vesselIds.Contains(c.VesselId) && (scope == null || c.Scope == scope))
+            .OrderByDescending(c => c.CreatedAt).ThenBy(c => c.Id).Take(21).ToArrayAsync(ct);
+        var ids = campaigns.Take(20).Select(c => c.Id).ToArray();
         var items = await db.RegulatoryReviewItems.AsNoTracking().Where(i => ids.Contains(i.CampaignId)).ToArrayAsync(ct);
         var result = new List<RegulatoryReviewSummaryDto>();
-        foreach (var c in campaigns) {
-            var own = items.Where(i => i.CampaignId == c.Id).ToArray();
-            result.Add(Summary(c, own, await Stale(db, c, own, ct)));
+        foreach (var c in campaigns.Take(20)) {
+            var own = items.Where(i => i.CampaignId == c.Id).ToArray(); var named = reach.Named(c.VesselId);
+            result.Add(Summary(c, own, await Stale(db, c, own, ct)) with { VesselCode = named.Code, VesselName = named.Name });
         }
-        await TugReadinessHttp.Observe(h, ReadAction, "Success", vessel);
-        return Results.Ok(new RegulatoryReviewListDto([.. result], RegulatoryReviewAccess.CanManage(a) && RegulatoryReviewAccess.Human(h, a!) && a!.CanEditVessel(vessel)));
+        bool CanCreate(Vessel v) => RegulatoryReviewAccess.CanManage(a) && RegulatoryReviewAccess.Human(h, a!) && a!.CanEditVessel(v.Id) && Fits(v.Kind, scope);
+        var vessels = OperationVesselList.Describe(reach.Scoped.Where(v => Fits(v.Kind, scope)), id => CanCreate(reach.Scoped.First(v => v.Id == id)));
+        await TugReadinessHttp.Observe(h, ReadAction, "Success", filter);
+        // With a vessel CanManage is the predicate of before (its kind is not part of it); without one it is "on some listed vessel".
+        var canManage = filter is { } f ? RegulatoryReviewAccess.CanManage(a) && RegulatoryReviewAccess.Human(h, a!) && a!.CanEditVessel(f) : vessels.Any(v => v.CanWrite);
+        return Results.Ok(new RegulatoryReviewListDto([.. result], canManage, campaigns.Length > 20, vessels, reach.Coverage));
     }
 
     private static async Task<IResult> Detail(Guid id, HttpContext h, PoseidonDbContext db) {

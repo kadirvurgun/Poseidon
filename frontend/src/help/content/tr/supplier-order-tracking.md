@@ -15,10 +15,10 @@ Teknik talepleri ve onaylanan taleplerin ERP dışa aktarım referansını göst
 
 ## Başlamadan önce
 - Yedek parça okuma yetkisi (`spare.read`) gerekir.
-- Önce bir gemi seçin. Gemi seçmeden sayfa yalnız gemi listesini gösterir.
+- Sayfa yetki kapsamınızdaki bütün gemilerin kayıtlarıyla açılır; **Gemi** sütunu ve süzgeciyle daraltabilirsiniz.
 
 ## Adım adım
-1. Listeden gemiyi seçin.
+1. Bir satırı çift tıklayın ya da seçip **Görüntüle**'ye basın; kayıt kendi gemisinin sayfasında açılır.
 2. Talebin durumunu ve onaylanan miktarı okuyun.
 3. **ERP dışa aktarım referansı** değerini ERP ekibine iletin.
 4. Talebi açmak için **Kaynak kaydı aç** düğmesine basın.

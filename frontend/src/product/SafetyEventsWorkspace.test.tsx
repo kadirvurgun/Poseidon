@@ -25,6 +25,9 @@ const page = (patch: Record<string, unknown> = {}) => ({ items: [{ id: eventId, 
   capabilities: { vesselId: vessel, canRead: true, canReport: true, canTriage: false, canInvestigate: false, canReview: false, canWriteActions: false, canVerifyActions: false,
     canReviewEffectiveness: false, canReadIdentity: false, anonymousChannel: 'UNAVAILABLE_GATEWAY_UNCONFIGURED', offline: { available: false, state: 'UNAVAILABLE_POLICY' } }, ...patch })
 
+// OP-01: the list without a vessel names the vessels and has no per-vessel blockers or capabilities.
+const fleetPage = () => ({ ...page(), items: page().items.map(i => ({ ...i, vesselId: vessel, vesselCode: 'FICTIONAL-T1', vesselName: 'Synthetic Tug' })), blockers: null, capabilities: null,
+  vessels: [{ id: vessel, code: 'FICTIONAL-T1', name: 'Synthetic Tug', kind: 'Tug', status: 'Active', canWrite: true }], coverage: [] })
 const fetcher = vi.fn()
 let commands: { url: string; init: RequestInit }[] = []
 let detailBody: unknown = event(), commandResponse: () => Response = () => json(event())
@@ -38,6 +41,7 @@ beforeEach(async () => {
     if (url.includes('/workspace')) return json({ destinations: [], canSearch: false, canWriteRegulatory: false })
     if (init?.method === 'POST' || init?.method === 'PUT') { commands.push({ url, init }); return commandResponse() }
     if (url.includes(`safety-events/${eventId}?`)) return json(detailBody)
+    if (url.includes('safety-events?offset=')) return json(fleetPage())
     if (url.includes('safety-events?')) return json(page())
     return json({}, 404)
   })
@@ -244,4 +248,20 @@ it('tells a business 409 apart from a version conflict', async () => {
   await user.click(screen.getByRole('button', { name: 'Submit report' }))
   expect(await screen.findByText(/The record changed meanwhile\. Reload and review before trying again\./)).toBeTruthy()
   expect(screen.getByRole('button', { name: 'Reload' })).toBeTruthy()
+})
+
+it('opens on the events of all vessels with a vessel column and no all-clear; a row opens its vessel record (OP-01)', async () => {
+  history.replaceState(null, '', '/app/safety-events')
+  render(<SafetyEventsWorkspace/>)
+  const grid = await screen.findByRole('table')
+  expect(within(grid).getByText(/FICTIONAL-T1 · Synthetic Tug/)).toBeInTheDocument()
+  expect(within(grid).getByText('FICTIONAL line parted')).toBeInTheDocument()
+  expect(screen.queryByText(/no open high-severity/i)).toBeNull()
+  await userEvent.setup().dblClick(within(grid).getByText('SE-20261120-22222222'))
+  await waitFor(() => expect(location.search).toBe(`?vessel=${vessel}&event=${eventId}`))
+})
+it('refuses an all-vessel row of a vessel the page does not name', async () => {
+  const { decodeFleetPage } = await import('./safety-events-api')
+  expect(() => decodeFleetPage({ ...fleetPage(), vessels: [] })).toThrow()
+  expect(() => decodeFleetPage({ ...fleetPage(), blockers: page().blockers })).toThrow()
 })

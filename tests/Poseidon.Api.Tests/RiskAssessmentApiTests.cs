@@ -53,7 +53,7 @@ public sealed partial class DirectoryWorkspaceTests
         var draft = await RiskOk<RiskMethodDto>(await Send(c, "hse/risk-methods", new RiskMethodCreateCommand(Guid.NewGuid(), RiskMatrix() with { Code = "FICTIONAL-RM-EDIT" })));
         Assert.True(draft.CanEdit); Assert.False(draft.CanPublish);
         var corrected = RiskMatrix() with { Code = "FICTIONAL-RM-EDIT", Title = "FICTIONAL corrected title" };
-        await AssertCode(await Send(c, $"hse/risk-methods/{draft.Id}", new RiskMethodUpdateCommand(draft.Version, "0" + draft.Hash[1..], corrected), update: true), HttpStatusCode.Conflict, "version_conflict");
+        await AssertCode(await Send(c, $"hse/risk-methods/{draft.Id}", new RiskMethodUpdateCommand(draft.Version, (draft.Hash[0] == '0' ? "1" : "0") + draft.Hash[1..], corrected), update: true), HttpStatusCode.Conflict, "version_conflict");
         await AssertCode(await Send(c, $"hse/risk-methods/{draft.Id}", new RiskMethodUpdateCommand(draft.Version, draft.Hash, corrected with { Code = "FICTIONAL-OTHER" }), update: true), HttpStatusCode.BadRequest, "invalid_request");
         var saved = await RiskOk<RiskMethodDto>(await Send(c, $"hse/risk-methods/{draft.Id}", new RiskMethodUpdateCommand(draft.Version, draft.Hash, corrected), update: true));
         Assert.Equal(("FICTIONAL corrected title", draft.Revision), (saved.Content.Title, saved.Revision)); Assert.NotEqual(draft.Hash, saved.Hash);

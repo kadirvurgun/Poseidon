@@ -134,9 +134,32 @@ describe('DEV-056 PMS command center', () => {
 })
 
 describe('DEV-103 service and engineer report', () => {
+  // OP-02: the page opens on the reports of every vessel; New with one writable vessel opens that vessel's empty form.
+  it('opens on the reports of all vessels and New leads to the only writable vessel form (OP-02)', async () => {
+    history.replaceState(null, '', '/app/service-engineer-report')
+    transport((path, init) => {
+      if (path === '/api/v1/service-reports' && !init?.method) return json({ items: [{ id: techReport, reportNo: 'FICTIONAL-SR-1', serviceProvider: 'FICTIONAL Marine Services',
+        serviceDate: '2026-11-01', state: 'SUBMITTED', revision: 2, assetId: null, workOrderId: null, verifiedRevision: null, savedAt: '2026-11-20T08:00:00Z', provenance: 'UserDeclaredUnverified',
+        vesselId: techVessel, vesselCode: 'FICTIONAL-V1', vesselName: 'Synthetic Tug' }], offset: 0, limit: 25, hasMore: false, canWrite: true,
+        vessels: [{ id: techVessel, code: 'FICTIONAL-V1', name: 'Synthetic Tug', kind: 'Tug', status: 'Active', canWrite: true }], coverage: [] })
+      if (path === '/api/v1/service-reports/capabilities') return json({ vesselId: techVessel, canRead: true, canWrite: true, canVerify: false, canLinkWorkOrder: false,
+        canLinkDefect: false, canAttachEvidence: false, measurementResults: [] })
+      if (path === `/api/v1/equipment-hierarchy/${techVessel}`) return json({ complete: true, canWrite: false, canReadHistory: false, items: [] })
+      return undefined
+    })
+    render(<ServiceReportWorkspace/>)
+    const grid = await screen.findByRole('table')
+    expect(within(grid).getByText('FICTIONAL-V1 · Synthetic Tug')).toBeInTheDocument()
+    await userEvent.setup().click(screen.getByRole('button', { name: /^(Yeni|New)$/ }))
+    expect(await screen.findByRole('button', { name: 'Save draft' })).toBeInTheDocument()
+    expect(window.location.pathname + window.location.search).toBe(`/app/service-engineer-report/${techVessel}?new=1`)
+  })
+
   beforeEach(() => history.replaceState(null, '', `/app/service-engineer-report/${techVessel}?id=${techReport}`))
   it('parses the canonical report route', () => {
     expect(readServiceRoute({ pathname: `/app/service-engineer-report/${techVessel}`, search: `?id=${techReport}` })).toEqual({ vessel: techVessel, id: techReport })
+    expect(readServiceRoute({ pathname: `/app/service-engineer-report/${techVessel}`, search: '?new=1' })).toEqual({ vessel: techVessel, id: null, create: true })
+    expect(readServiceRoute({ pathname: '/app/service-engineer-report', search: '?new=1' })).toEqual({ vessel: null, id: null })
   })
   it('requires a reason before a non-author records verification and keeps the canonical id after the receipt', async () => {
     const fetch = transport((path, init) => {

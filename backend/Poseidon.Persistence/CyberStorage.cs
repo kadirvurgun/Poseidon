@@ -19,6 +19,10 @@ public sealed class CyberAsset : ITenantEntity
     public string Criticality { get; set; } = CyberAssetPolicy.Unknown;
     // The same physical equipment in the technical register. Only a vessel asset can have one.
     public Guid? EquipmentId { get; set; }
+    // RAD-005: copies of the current content for the fleet inventory filters (null: not declared, UNKNOWN).
+    public string? DeviceClass { get; set; }
+    public string? ConnectionState { get; set; }
+    public DateOnly? LastVerifiedOn { get; set; }
     public string State { get; set; } = CyberAssetPolicy.Declared;
     public DateTimeOffset SavedAt { get; set; }
     public long Revision { get; set; } = 1;
@@ -161,7 +165,8 @@ internal static class CyberStorage
         model.Entity<CyberAsset>(b => {
             b.ToTable("CyberAssets", "cyber", t => t.HasCheckConstraint("CK_CyberAsset_Values", In("State", CyberAssetPolicy.States) + " AND " + In("Criticality", CyberAssetPolicy.Criticalities) +
                 " AND (\"ItOt\" IS NULL OR " + In("ItOt", CyberAssetPolicy.Classes) + ") AND \"Revision\">0 AND num_nonnulls(\"VesselId\",\"CompanyId\")=1 AND (\"EquipmentId\" IS NULL OR \"VesselId\" IS NOT NULL)" +
-                " AND \"Code\" ~ '^[A-Z0-9_-]{2,40}$' AND length(btrim(\"Name\"))>0"));
+                " AND \"Code\" ~ '^[A-Z0-9_-]{2,40}$' AND length(btrim(\"Name\"))>0" +
+                " AND (\"DeviceClass\" IS NULL OR " + In("DeviceClass", CyberAssetPolicy.DeviceClasses) + ") AND (\"ConnectionState\" IS NULL OR " + In("ConnectionState", CyberAssetPolicy.ConnectionStates) + ")"));
             b.HasKey(x => new { x.TenantId, x.Id });
             b.HasIndex(x => new { x.TenantId, x.VesselId, x.Code }).IsUnique().HasFilter("\"VesselId\" IS NOT NULL");
             b.HasIndex(x => new { x.TenantId, x.CompanyId, x.Code }).IsUnique().HasFilter("\"CompanyId\" IS NOT NULL");
@@ -169,6 +174,7 @@ internal static class CyberStorage
             b.HasOne<Company>().WithMany().HasForeignKey(x => new { x.TenantId, x.CompanyId }).OnDelete(DeleteBehavior.Restrict);
             b.HasOne<Asset>().WithMany().HasForeignKey(x => new { x.TenantId, x.VesselId, x.EquipmentId }).HasPrincipalKey(x => new { x.TenantId, x.VesselId, x.Id }).OnDelete(DeleteBehavior.Restrict);
             b.Property(x => x.Code).HasMaxLength(40); b.Property(x => x.Name).HasMaxLength(160); b.Property(x => x.ItOt).HasMaxLength(16); b.Property(x => x.Criticality).HasMaxLength(16);
+            b.Property(x => x.DeviceClass).HasMaxLength(32); b.Property(x => x.ConnectionState).HasMaxLength(16);
             b.Property(x => x.State).HasMaxLength(32); b.Property(x => x.Version).IsRowVersion();
         });
         model.Entity<CyberControl>(b => {

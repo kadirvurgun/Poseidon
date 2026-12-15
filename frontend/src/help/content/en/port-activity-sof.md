@@ -18,12 +18,12 @@ The port activity and SOF page keeps the selected ship's **port events** as an o
 - **Fields that link to another record** (voyage, port, port call, letter of protest, evidence) are chosen from a list by name. You need the read permission of that module; without it the form says so and the field can stay Unknown.
 - The port comes from the **Port list** of the company (**Parameters and system definitions**, tab **Company rules**). A second person approves it.
 - The port call is entered in the **Voyage center**. Choose the voyage and the port first; only their calls are offered.
-- In the top context bar, select the **right company and ship**. If no ship is selected, the page shows "Select a ship".
+- Without a ship the page opens on the records of **every ship you can see**, with a **Vessel** column and filter; opening a row goes to that ship's record. **New** asks which ship the record is for (only ships you may write on). The list shows declared values as entered, never as verified.
 - Reading needs `operations.port.read`; saving drafts needs `operations.port.write` and edit rights on this ship.
 - Finalizing needs `operations.port.write`, edit rights on this ship and `operations.port.finalize`, plus a current finalization appointment (Master, Chief Officer or Chief Engineer) for this ship.
 
 ## Step by step
-1. Pick the ship. **Recorded port event timeline** lists the returned events in the server's UTC order. **Filter returned page** narrows this page only.
+1. Pick a row in the all-ships list, or filter by **Vessel**. **Recorded port event timeline** lists the returned events in the server's UTC order. **Filter returned page** narrows this page only.
 2. Read **Statement of Facts timeline** below the list: each event with **Recorded interval**, **Delay reason** and **Remarks**.
 3. Press **New draft record**. Fill in **Port call context**, **Recorded activity and timing**, **Cargo and draught declarations** and **Support, exceptions and evidence**. Event times need Z or an explicit UTC offset.
 4. Press **Save unverified draft**. Each save adds a revision to **Recorded revision history**.

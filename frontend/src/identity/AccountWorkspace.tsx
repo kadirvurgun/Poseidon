@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import { Button } from '../components/ui/button'
 import { Badge } from '../components/ui/badge'
 import { DateTimeText } from '../components/DateTimeText'
@@ -99,28 +99,22 @@ export function AccountWorkspace() {
     readIdentitySession(c.signal).then(s => { if (!c.signal.aborted) setUser(s) }).catch(() => { /* The chrome shows its own state. */ })
     return () => c.abort()
   }, [])
-  const tabRefs = useRef<Record<AccountTab, HTMLButtonElement | null>>({ profile: null, security: null, sessions: null, linked: null })
-  const choose = (next: AccountTab, focus = false) => {
+  const choose = (next: AccountTab) => {
     setTab(next)
     history.replaceState(null, '', next === 'profile' ? base : `${base}?tab=${next}`)
-    if (focus) tabRefs.current[next]?.focus()
-  }
-  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    const i = accountTabs.indexOf(tab)
-    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); choose(accountTabs[(i + (e.key === 'ArrowRight' ? 1 : accountTabs.length - 1)) % accountTabs.length], true) }
-    if (e.key === 'Home') { e.preventDefault(); choose(accountTabs[0], true) }
-    if (e.key === 'End') { e.preventDefault(); choose(accountTabs[accountTabs.length - 1], true) }
+    document.getElementById('account-main')?.focus()
   }
   const tabLabel: Record<AccountTab, string> = { profile: t.tabProfile, security: t.tabSecurity, sessions: t.tabSessions, linked: t.tabLinked }
+  // DESIGN-02 (no in-page tab rows): the account's parts are sub-pages with their own addresses, listed under this screen in
+  // the sidebar; the open one is the last breadcrumb and the heading of the section below.
+  const views = accountTabs.map(k => ({ key: k, label: tabLabel[k], href: k === 'profile' ? base : `${base}?tab=${k}`, current: tab === k }))
+  const move = (href: string) => { if (/^\/app\/account(?:\?|$)/.test(href)) choose(readAccountTab(href)); else navigateTo(href) }
   return <div className="product-shell enterprise-shell account-workspace">
-    <EnterpriseChrome session={user} language={lang} onLanguageChange={setLanguage} onNavigate={href => navigateTo(href)} title={title} mainId="account-main"/>
+    <EnterpriseChrome session={user} language={lang} onLanguageChange={setLanguage} onNavigate={move} title={title} mainId="account-main" localViews={views} record={tab === 'profile' ? null : tabLabel[tab]}/>
     <main id="account-main" tabIndex={-1} data-testid="account">
       <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={t.intro}/>
-      <div role="tablist" aria-label={title} className="identity-tabs" onKeyDown={onKey}>
-        {accountTabs.map(k => <button key={k} type="button" role="tab" id={`account-tab-${k}`} aria-controls={`account-panel-${k}`} aria-selected={tab === k}
-          tabIndex={tab === k ? 0 : -1} ref={el => { tabRefs.current[k] = el }} onClick={() => choose(k)}>{tabLabel[k]}</button>)}
-      </div>
-      <section role="tabpanel" id={`account-panel-${tab}`} aria-labelledby={`account-tab-${tab}`} tabIndex={0}>
+      <section className="erp-section-card identity-admin-section" id={`account-panel-${tab}`} aria-labelledby={`account-heading-${tab}`} data-tab={tab}>
+        <h2 id={`account-heading-${tab}`}>{tabLabel[tab]}</h2>
         {tab === 'profile' && <ProfileTab t={t} shared={shared} language={lang} setLanguage={setLanguage}/>}
         {tab === 'security' && <SecurityTab t={t} shared={shared} language={lang}/>}
         {tab === 'sessions' && <SessionsTab t={t} shared={shared} language={lang}/>}

@@ -27,6 +27,7 @@ Technical readiness shows the maintenance exceptions and the equipment list of t
 ## What the states mean
 - **Access required: not shown:** you may not read this source; no count is shown.
 - **Review required:** the maintenance due could not be calculated; the reason code is shown next to it.
+- **Equipment state — Draft / Active / Inactive:** the equipment hierarchy page (Technical › Equipment) shows the lifecycle of every item. **Draft** is not yet in use and is never shown as green or active; once its code and name are recorded, **Activate** makes it active. **Deactivate** and **Reactivate** ask for a reason of 3–500 characters. Inactive equipment is not deleted; it stays listed with its history, plans and records. Every change creates a new revision and an action history entry. Use the **Equipment state** filter to list equipment by state.
 - **Not held in this product:** fields of the source analysis without a record or connected source. They are unknown, not empty or zero.
 
 ## What you cannot do / caution

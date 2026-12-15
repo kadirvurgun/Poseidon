@@ -15,10 +15,10 @@ Yedek parçaların beyan edilen son sayımını, sayımdan sonra kaydedilen kull
 
 ## Başlamadan önce
 - Yedek parça okuma yetkisi (`spare.read`) gerekir.
-- Önce bir gemi seçin. Gemi seçmeden sayfa yalnız gemi listesini gösterir.
+- Sayfa yetki kapsamınızdaki bütün gemilerin kayıtlarıyla açılır; **Gemi** sütunu ve süzgeciyle daraltabilirsiniz.
 
 ## Adım adım
-1. Listeden gemiyi seçin.
+1. Bir satırı çift tıklayın ya da seçip **Görüntüle**'ye basın; kayıt kendi gemisinin sayfasında açılır.
 2. **Stok durumu** sütununu okuyun.
 3. Son sayım tarihini ve sayımdan beri kullanılan miktarı karşılaştırın.
 4. Yeni sayım için **Yedek parça kaydında düzenle** düğmesine basın.

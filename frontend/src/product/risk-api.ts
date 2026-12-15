@@ -106,6 +106,8 @@ export const assessmentPath = (vessel: string, suffix = '') => {
 export const riskApi = {
   capabilities: (vessel: string, signal: AbortSignal) => request<RiskCapabilities>(assessmentPath(vessel, '/capabilities'), signal),
   list: (vessel: string, offset: number, signal: AbortSignal) => request<RiskAssessmentPage>(assessmentPath(vessel) + '&offset=' + Math.max(0, Math.trunc(offset)), signal),
+  // OP-01: without a vessel the server lists every vessel in the reader's scope and names those vessels (with canWrite).
+  listAll: (offset: number, signal: AbortSignal) => request<RiskAssessmentPage>('hse/risk-assessments?offset=' + Math.max(0, Math.trunc(offset)), signal),
   read: async (vessel: string, id: string, signal: AbortSignal) => decodeRiskAssessment(await request<unknown>(assessmentPath(vessel, '/' + id), signal), vessel, id),
   people: async (vessel: string, signal: AbortSignal) => decodeHr(peopleShape, await request<unknown>(assessmentPath(vessel, '/people'), signal)),
   applicable: (vessel: string, workType: string | null, signal: AbortSignal) => request<RiskApplicableTemplates>('hse/risk-templates/applicable?vesselId=' + vessel +

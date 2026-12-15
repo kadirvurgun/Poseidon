@@ -464,12 +464,12 @@ export function RewardWorkspace() {
   const stale = data !== null && (offline || !fresh && failed !== null)
   const ctx: Ctx | null = data && { t, language, data, me: user?.actorId ?? null, name: personName, busy, send: command.send, go, selected: route.id }
   return <div className="product-shell enterprise-shell">
-    <EnterpriseChrome session={user} vessel={null} language={language} onLanguageChange={setLanguage} onNavigate={go} title={title} mainId="reward-main"/>
+    <EnterpriseChrome session={user} vessel={null} language={language} onLanguageChange={setLanguage} onNavigate={go} title={title} mainId="reward-main"
+      // DESIGN-02 (no in-page tab rows): the views of this screen are sub-pages listed under it in the sidebar.
+      localViews={rewardTabs.map(v => ({ key: v, label: word(t, 'tab_', v), href: rewardHref(v), current: v === route.tab }))}/>
     <main id="reward-main" tabIndex={-1} className="ir-page" data-testid={`reward-${route.tab}`}>
       <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={t.description}/>
       <StateMessage kind="info" title={t.usePolicy}>{t.usePolicyText}</StateMessage>
-      <nav className="ir-tabs" aria-label={t.tabs}>{rewardTabs.map(v => <Button key={v} variant={v === route.tab ? 'default' : 'outline'} size="sm" aria-current={v === route.tab ? 'page' : undefined}
-        onClick={() => go(rewardHref(v))}>{word(t, 'tab_', v)}</Button>)}</nav>
       {offline && <StateMessage kind="offline" title={t.offline}>{t.offlineText}</StateMessage>}
       {stale && <StateMessage kind="warning" title={t.stale} actions={<Button variant="outline" onClick={reload} disabled={offline}>{t.reload}</Button>}>
         {t.staleText} {showInstant(language, data.asOf)}</StateMessage>}

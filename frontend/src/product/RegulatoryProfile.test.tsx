@@ -10,7 +10,7 @@ import { loadProfile, loadProfileHistory, saveProfile, validDecimal } from './pr
 import { profileFields } from './profile-contract';
 import type { Profile, ProfileContent } from './profile-contract';
 import { formatInstant } from '../lib/datetime';
-const vessel = { id: '10000000-0000-0000-0000-000000000001', companyId: '10000000-0000-0000-0000-000000000002', code: 'S1', name: 'Synthetic Ship', kind: 'Ship', version: 7, canEdit: true };
+const vessel = { id: '10000000-0000-0000-0000-000000000001', companyId: '10000000-0000-0000-0000-000000000002', code: 'S1', name: 'Synthetic Ship', kind: 'Ship', status: 'Active', version: 7, canEdit: true };
 const content = { ...Object.fromEntries(profileFields.map(([key]) => [key, { state: 'Missing', value: null }])), constructionRecord: null } as ProfileContent;
 const profile = { tenantId: '10000000-0000-0000-0000-000000000003', vessel, version: 19, revision: 1, savedAt: '2026-01-01T00:00:00Z', provenance: 'Synthetic', content } as Profile;
 const history = { items: [{ revision: 1, savedAt: profile.savedAt, provenance: 'Synthetic', content }], offset: 0, limit: 25, hasMore: false };
@@ -218,7 +218,9 @@ describe('VESSEL-PROFILE-DRAFT-01 component and transport coverage (mocked API, 
         await user.click(vesselButton);
         const details = await screen.findByRole('region', { name: 'Details' });
         expect(details).toBeVisible();
-        const profileButton = await within(details).findByRole('button', { name: 'Regulatory profile' });
+        // DESIGN-02 (Detail.dc.html): record actions sit in the title row of the vessel record page, not inside the details strip.
+        await waitFor(() => expect(details).toHaveTextContent('Synthetic Ship'));
+        const profileButton = await screen.findByRole('button', { name: 'Regulatory profile' });
         expect(profileButton).toBeVisible();
         expect(profileButton).toBeEnabled();
         await user.click(profileButton);

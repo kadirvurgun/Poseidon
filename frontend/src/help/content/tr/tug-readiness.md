@@ -15,6 +15,7 @@ Hazırlık kapısı, bir römorkör atamasının operasyona hazırlığını kay
 - **Römorkör operasyon koordinatörü / Kıyı operasyonları:** hazırlık durumunu ve engelleri izlemek için; karar vermezler (13.03 §7).
 
 ## Başlamadan önce
+- Römorkör seçili değilse sayfa, görebildiğiniz tüm römorkörlerin gönderilmiş işlerini listeler; iş açıldığında o işin atamaları gelir ve atamadan bu sayfaya geçilir.
 - Sayfayı bir atamadan açın: **Atama ve çakışmalar** sayfasında öneri altındaki **Operasyon hazırlık kapısı** bağlantısını kullanın. Atama seçili değilse sayfa "İşin atama listesinden bir atama seçin." gösterir.
 - Karar kaydetmek için römorkör yazma yetkisi ve o römorkör için sunucuda kayıtlı bir **Görevlendirme** (Römorkör Kaptanı veya Kaptan) gerekir; atama da hâlâ Önerildi durumunda olmalıdır.
 - Brifing tamamlanmadan READY olmaz: **Römorkaj risk ve brifing** yayımlanmış ve tüm katılımcılar tarafından teyit edilmiş olmalıdır (13.03 §3).

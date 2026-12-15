@@ -15,7 +15,8 @@ The job board lists the **draft tug job requests** of the selected tug context f
 - **Tug Master:** to see upcoming work for their tug in advance (13.03 §3).
 
 ## Before you start
-- In the top context bar, select the **right company and tug**. The board shows requests of this context only.
+- Opened without a tug, the page lists the jobs of every tug you can see, with a tug column and filter. The list shows only what was entered in the request; readiness and conflicts are assessed on the job record. **New** asks which tug you open the job for.
+- For the board view, select the **right company and tug** in the top context bar. The board shows requests of this context only.
 - You need read access to see the board. Creating a request needs write access; without it the "New request" button is not shown.
 
 ## Step by step

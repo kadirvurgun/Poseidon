@@ -95,6 +95,8 @@ public sealed class WorkOrderOfflineOutcome : ITenantEntity
     public Guid VesselId {get;set;}
     public Guid WorkOrderId {get;set;}
     public Guid? ParentCommandId {get;set;}
+    // OFF-07: evidence capture or completion request; rows written before OFF-07 are evidence captures.
+    public string Operation {get;set;}=Poseidon.Domain.WorkOrderCompletionRequestRules.EvidenceOperation;
     public string Digest {get;set;}="";
     public string Result {get;set;}="";
     public uint BaseVersion {get;set;}
@@ -102,6 +104,28 @@ public sealed class WorkOrderOfflineOutcome : ITenantEntity
     public long Revision {get;set;}
     public string OutcomeJson {get;set;}="";
     public string ProtectedContext {get;set;}="";
+    public DateTimeOffset CapturedAt {get;set;}
+    public DateTimeOffset ReceivedAt {get;set;}
+}
+// OFF-07 (RAD-001-AC5): an offline "completed locally" statement recorded on replay as a request pending review.
+// Immutable and attributed; it never changes the execution head (no Completed/Verified/Effective state, D-STATE-01
+// open). The server re-evaluation against the current online submit rules is recorded as a closed code.
+public sealed class WorkOrderCompletionRequest : ITenantEntity
+{
+    public Guid TenantId {get;set;}
+    public Guid Id {get;set;}
+    public Guid VesselId {get;set;}
+    public Guid WorkOrderId {get;set;}
+    public Guid ActorId {get;set;}
+    public Guid EnrollmentId {get;set;}
+    public Guid CommandId {get;set;}
+    public Guid? PredecessorCommandId {get;set;}
+    public string State {get;set;}=Poseidon.Domain.WorkOrderCompletionRequestRules.PendingReview;
+    public string Provenance {get;set;}=Poseidon.Domain.WorkOrderCompletionRequestRules.Provenance;
+    public long ExecutionRevision {get;set;}
+    public string ExecutionState {get;set;}="";
+    public string EvidenceHash {get;set;}="";
+    public string Evaluation {get;set;}="";
     public DateTimeOffset CapturedAt {get;set;}
     public DateTimeOffset ReceivedAt {get;set;}
 }
@@ -157,7 +181,7 @@ internal static class WorkOrderExecutionStorage
                 .HasPrincipalKey(e=>new{e.TenantId,e.Id,e.ActorId,e.VesselId,e.WorkOrderId}).HasConstraintName("FK_WorkOrderOfflineLifecycle_Enrollment").OnDelete(DeleteBehavior.Restrict);
         });
         model.Entity<WorkOrderOfflineOutcome>(b=> {
-            b.ToTable("WorkOrderOutcomes","offline",t=>t.HasCheckConstraint("CK_WorkOrderOfflineOutcome_State","\"BaseVersion\" > 0 AND \"ServerVersion\" > 0 AND \"Revision\" > 0 AND \"Result\" IN ('Committed','MaterialConflict','ServerRetained') AND (\"Result\" <> 'ServerRetained' OR \"ParentCommandId\" IS NOT NULL)"));
+            b.ToTable("WorkOrderOutcomes","offline",t=>t.HasCheckConstraint("CK_WorkOrderOfflineOutcome_State","\"BaseVersion\" > 0 AND \"ServerVersion\" > 0 AND \"Revision\" > 0 AND \"Result\" IN ('Committed','MaterialConflict','ServerRetained','CompletionRequested') AND (\"Result\" <> 'ServerRetained' OR \"ParentCommandId\" IS NOT NULL) AND \"Operation\" IN ('work-order.execution-evidence.v1','work-order.completion-request.v1') AND (\"Result\" <> 'Committed' OR \"Operation\" = 'work-order.execution-evidence.v1') AND (\"Result\" <> 'CompletionRequested' OR \"Operation\" = 'work-order.completion-request.v1')"));
             b.HasKey(e=>new{e.TenantId,e.ActorId,e.CommandId});
             b.HasAlternateKey(e=>new{e.TenantId,e.ActorId,e.CommandId,e.EnrollmentId}).HasName("AK_WorkOrderOfflineOutcome_ParentScope");
             b.HasIndex(e=>new{e.TenantId,e.EnrollmentId,e.ActorId,e.VesselId,e.WorkOrderId}).HasDatabaseName("IX_WorkOrderOfflineOutcome_Scope");
@@ -168,14 +192,32 @@ internal static class WorkOrderExecutionStorage
             b.HasOne<WorkOrderOfflineOutcome>().WithMany().HasForeignKey(e=>new{e.TenantId,e.ActorId,e.ParentCommandId,e.EnrollmentId})
                 .HasPrincipalKey(e=>new{e.TenantId,e.ActorId,e.CommandId,e.EnrollmentId}).HasConstraintName("FK_WorkOrderOfflineOutcome_Parent").OnDelete(DeleteBehavior.Restrict);
             b.Property(e=>e.Digest).HasMaxLength(64);b.Property(e=>e.Result).HasMaxLength(24);b.Property(e=>e.OutcomeJson).HasColumnType("text");
+            b.Property(e=>e.Operation).HasMaxLength(64).HasDefaultValue(Poseidon.Domain.WorkOrderCompletionRequestRules.EvidenceOperation);
+        });
+        model.Entity<WorkOrderCompletionRequest>(b=> {
+            b.ToTable("WorkOrderCompletionRequests","offline",t=>t.HasCheckConstraint("CK_WorkOrderCompletionRequest_State",
+                "\"State\" = 'PENDING_REVIEW' AND \"Provenance\" = 'OfflineCapturedUnverified' AND \"ExecutionRevision\" > 0 AND \"ExecutionState\" = 'IN_PROGRESS' AND "+
+                "\"Evaluation\" IN ('NO_EVIDENCE_RECORDED','REQUIRED_EVIDENCE_MISSING','REQUIRED_EVIDENCE_POLICY_UNCONFIGURED','EVIDENCE_PRESENT_PENDING_HUMAN_REVIEW')"));
+            b.HasKey(e=>new{e.TenantId,e.Id});
+            b.HasIndex(e=>new{e.TenantId,e.ActorId,e.CommandId}).IsUnique().HasDatabaseName("UX_WorkOrderCompletionRequest_Command");
+            b.HasIndex(e=>new{e.TenantId,e.VesselId,e.WorkOrderId,e.ReceivedAt}).HasDatabaseName("IX_WorkOrderCompletionRequest_WorkOrder");
+            b.HasIndex(e=>new{e.TenantId,e.EnrollmentId,e.ActorId,e.VesselId,e.WorkOrderId}).HasDatabaseName("IX_WorkOrderCompletionRequest_Enrollment");
+            b.HasOne<WorkOrderOfflineOutcome>().WithMany().HasForeignKey(e=>new{e.TenantId,e.ActorId,e.CommandId}).HasPrincipalKey(o=>new{o.TenantId,o.ActorId,o.CommandId})
+                .HasConstraintName("FK_WorkOrderCompletionRequest_Outcome").OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<WorkOrderExecution>().WithMany().HasForeignKey(e=>new{e.TenantId,e.VesselId,e.WorkOrderId}).HasPrincipalKey(h=>new{h.TenantId,h.VesselId,h.WorkOrderId})
+                .HasConstraintName("FK_WorkOrderCompletionRequest_Execution").OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<WorkOrderOfflineEnrollment>().WithMany().HasForeignKey(e=>new{e.TenantId,e.EnrollmentId,e.ActorId,e.VesselId,e.WorkOrderId})
+                .HasPrincipalKey(e=>new{e.TenantId,e.Id,e.ActorId,e.VesselId,e.WorkOrderId}).HasConstraintName("FK_WorkOrderCompletionRequest_Enrollment").OnDelete(DeleteBehavior.Restrict);
+            b.Property(e=>e.State).HasMaxLength(24);b.Property(e=>e.Provenance).HasMaxLength(32);b.Property(e=>e.ExecutionState).HasMaxLength(24);
+            b.Property(e=>e.EvidenceHash).HasMaxLength(64);b.Property(e=>e.Evaluation).HasMaxLength(48);
         });
     }
     private static bool HeadAdvance(EntityEntry e,params string[] allowed)=>e.State==EntityState.Deleted || e.State==EntityState.Modified &&
         (e.Properties.Any(p=>p.IsModified && p.Metadata.Name!="Revision" && !allowed.Contains(p.Metadata.Name)) ||
             (long)e.Property("Revision").CurrentValue! != (long)e.Property("Revision").OriginalValue!+1);
     internal static void Guard(IReadOnlyCollection<EntityEntry> changes) {
-        if(changes.Any(e=>e.Entity is WorkOrderExecutionRevision or WorkOrderExecutionReceipt or WorkOrderOfflineLifecycle or WorkOrderOfflineOutcome && e.State!=EntityState.Added))
-            throw new InvalidOperationException("Work order execution history, receipts and offline lineage are immutable.");
+        if(changes.Any(e=>e.Entity is WorkOrderExecutionRevision or WorkOrderExecutionReceipt or WorkOrderOfflineLifecycle or WorkOrderOfflineOutcome or WorkOrderCompletionRequest && e.State!=EntityState.Added))
+            throw new InvalidOperationException("Work order execution history, receipts, offline lineage and completion requests are immutable.");
         if(changes.Any(e=>e.Entity is WorkOrderExecution && HeadAdvance(e,"State")))
             throw new InvalidOperationException("Work order execution ownership is immutable; append one revision.");
         if(changes.Any(e=>e.Entity is WorkOrderOfflineEnrollment && (e.State==EntityState.Deleted || e.State==EntityState.Modified &&

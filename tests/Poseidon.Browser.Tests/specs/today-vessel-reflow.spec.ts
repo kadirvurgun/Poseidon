@@ -10,7 +10,7 @@ test.describe('Today vessel selector reflow', () => {
     const vessels = Array.from({ length: 6 }, (_, index) => ({
         id: `30000000-0000-0000-0000-${String(index + 1).padStart(12, '0')}`,
         companyId: tenant, code: `SYNTHETIC-${'X'.repeat(53)}${index}`,
-        name: `FICTIONAL-${'Y'.repeat(189)}${index}`, kind: 'Ship', version: 1, canEdit: false,
+        name: `FICTIONAL-${'Y'.repeat(189)}${index}`, kind: 'Ship', status: 'Active', version: 1, canEdit: false,
     }));
 
     for (const scenario of [
@@ -40,7 +40,7 @@ test.describe('Today vessel selector reflow', () => {
                     await route.fulfill({ json: { tenantId: tenant, actorId: actor,
                         roleContext: { state: 'Unavailable', catalogVersion: null, roles: [] },
                         company: selected ? { id: selected.companyId, code: 'SYN-CO', name: 'FICTIONAL company' } : null,
-                        vessel: selected ? { id: selected.id, companyId: selected.companyId, code: selected.code, name: selected.name, kind: selected.kind } : null } }); return;
+                        vessel: selected ? { id: selected.id, companyId: selected.companyId, code: selected.code, name: selected.name, kind: selected.kind, status: selected.status } : null } }); return;
                 }
                 if (path.startsWith('/api/v1/workspace/lenses')) {
                     const selected = vessels.find(vessel => path.endsWith('/' + vessel.id));

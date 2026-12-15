@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ProductApp } from './ProductApp';
 import { readLocation } from './workspace-location';
 import { profileFields } from './profile-contract';
-const vessel = { id: '10000000-0000-0000-0000-000000000001', companyId: '10000000-0000-0000-0000-000000000002', code: 'S1', name: 'Synthetic Ship', kind: 'Ship', version: 7, canEdit: true };
+const vessel = { id: '10000000-0000-0000-0000-000000000001', companyId: '10000000-0000-0000-0000-000000000002', code: 'S1', name: 'Synthetic Ship', kind: 'Ship', status: 'Active', version: 7, canEdit: true };
 const company = { id: vessel.companyId, code: 'C1', name: 'Synthetic Company', version: 7, canEdit: true };
 const session = { ...navigationTestIdentity, authenticated: true, setupRequired: false, canRead: true, canReadCompanies: true, canCreate: true, canSearch: false, csrfToken: crypto.randomUUID() };
 const content = { ...Object.fromEntries(profileFields.map(([key]) => [key, { state: 'Missing', value: null }])), constructionRecord: null };
@@ -66,7 +66,8 @@ describe('NAV-WORKSPACE-01 mocked component journeys, separate from real API/bro
         expect(screen.getByText(/Etkin araç/)).toHaveTextContent('Gemi · Synthetic Ship');
         expect(screen.queryByRole('region', { name: 'Geçerli sayfa özeti' })).not.toBeInTheDocument();
         expect(screen.queryByRole('table')).not.toBeInTheDocument();
-        expect(screen.getByRole('button', { name: 'Oturumu kapat' })).toBeVisible();
+        // DESIGN-01: the signed-in person's menu (with sign out) stays in the top bar while editing.
+        expect(document.querySelector('.user-menu__trigger')).toBeVisible();
         expect(screen.getByRole('button', { name: 'Araca dön' })).toBeVisible();
         expect(window.location.pathname).toBe(`/app/fleet/${vessel.id}/profile`);
     });
@@ -88,6 +89,8 @@ describe('NAV-WORKSPACE-01 mocked component journeys, separate from real API/bro
         expect(await screen.findByRole('link', { name: 'Oturum aç' })).toHaveAttribute('href', path === '/app' ? '/app/sign-in' : `/app/sign-in?returnUrl=${encodeURIComponent(path)}`);
     });
     it('does not discover company or search destinations for restricted readers', async () => {
+        // DESIGN-02: /app opens Bugün; a restricted reader reaches the fleet list by its address.
+        history.replaceState(null, '', '/app/fleet');
         const fetch = mock({ canReadCompanies: false, canCreate: false });
         const user = userEvent.setup();
         render(<ProductApp />);
@@ -128,26 +131,30 @@ describe('NAV-WORKSPACE-01 mocked component journeys, separate from real API/bro
         mock();
         const user = userEvent.setup();
         render(<ProductApp />);
-        expect(await screen.findByRole('region', { name: 'Geçerli sayfa özeti' })).toBeVisible();
+        // DESIGN-02 (Detail.dc.html): an open vessel is its own record page: title, key facts once, related workspaces; no list beside it.
+        await waitFor(() => expect(screen.getByRole('region', { name: 'Ayrıntılar' })).toHaveTextContent(vessel.name));
+        expect(screen.getByRole('heading', { level: 1, name: vessel.name })).toBeVisible();
+        expect(screen.getByRole('navigation', { name: 'Araç çalışma alanları' })).toBeVisible();
+        expect(screen.queryByRole('table')).not.toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'Yeni kayıt' })).not.toBeInTheDocument();
         await user.click(await screen.findByRole('button', { name: 'Düzenle' }));
         expect(screen.getByLabelText('Ad *')).toHaveValue(vessel.name);
-        expect(screen.queryByRole('region', { name: 'Geçerli sayfa özeti' })).not.toBeInTheDocument();
         expect(screen.queryByRole('table')).not.toBeInTheDocument();
         expect(screen.queryByRole('region', { name: 'Ayrıntılar' })).not.toBeInTheDocument();
         expect(screen.queryByRole('navigation', { name: 'Araç çalışma alanları' })).not.toBeInTheDocument();
         expect(screen.getByRole('button', { name: 'Araç değiştir' })).toBeVisible();
-        expect(screen.getByRole('button', { name: 'Oturumu kapat' })).toBeVisible();
+        // DESIGN-01: the signed-in person's menu (with sign out) stays in the top bar while editing.
+        expect(document.querySelector('.user-menu__trigger')).toBeVisible();
         await user.type(screen.getByLabelText('Ad *'), ' retained');
         await user.click(screen.getByRole('button', { name: 'Vazgeç' }));
         await user.click(await screen.findByRole('button', { name: 'Düzenlemeye devam et' }));
         expect(screen.getByLabelText('Ad *')).toHaveValue(vessel.name + ' retained');
-        expect(screen.queryByRole('region', { name: 'Geçerli sayfa özeti' })).not.toBeInTheDocument();
+        expect(screen.queryByRole('region', { name: 'Ayrıntılar' })).not.toBeInTheDocument();
         expect(window.location.pathname).toBe(path);
         await user.click(screen.getByRole('button', { name: 'Vazgeç' }));
         await user.click(await screen.findByRole('button', { name: 'Taslağı bırak' }));
-        expect(await screen.findByRole('region', { name: 'Geçerli sayfa özeti' })).toBeVisible();
-        expect(screen.getByRole('region', { name: 'Ayrıntılar' })).toHaveTextContent(vessel.name);
-        expect(screen.getByRole('table')).toBeVisible();
+        await waitFor(() => expect(screen.getByRole('region', { name: 'Ayrıntılar' })).toHaveTextContent(vessel.name));
+        expect(screen.getByRole('navigation', { name: 'Araç çalışma alanları' })).toBeVisible();
         expect(screen.queryByLabelText('Ad *')).not.toBeInTheDocument();
         expect(window.location.pathname).toBe(path);
     });
@@ -176,6 +183,7 @@ describe('NAV-WORKSPACE-01 mocked component journeys, separate from real API/bro
         expect(screen.getByLabelText('GT')).toHaveValue('42.1');
     });
     it('restores drawer focus and traps keyboard movement without navigation', async () => {
+        history.replaceState(null, '', '/app/companies');
         mock();
         const user = userEvent.setup();
         render(<ProductApp />);
@@ -185,14 +193,15 @@ describe('NAV-WORKSPACE-01 mocked component journeys, separate from real API/bro
         const drawer = screen.getByRole('dialog', { name: 'POSEIDON' });
         const url = window.location.pathname;
         expect(within(drawer).getByRole('link', { name: /^POSEIDON\b/ })).toHaveFocus();
-        // UAT2 menu v2: the role view selector lives in the top bar, not in the drawer.
-        expect(within(drawer).queryByText('Çalışma görünümü', { selector: 'summary' })).not.toBeInTheDocument();
+        // DESIGN-02: the sidebar is the only navigation, so the role view selector sits in the drawer, collapsed by default.
+        expect(within(drawer).getByText('Çalışma görünümü', { selector: 'summary' }).closest('details')).not.toHaveAttribute('open');
         within(drawer).getByRole('link', { name: /^POSEIDON\b/ }).focus();
         await user.tab({ shift: true });
         // HELP-CENTER-01: the static Help center link follows the granted destinations
         // and the visible role controls, so it is the drawer's final tabbable stop.
-        // IDENTITY-LOCAL-01: the signed-in person's footer (opens Hesabım) now follows it as the final stop.
-        expect(within(drawer).getByTestId('enterprise-account-link')).toHaveFocus();
+        // DESIGN-01: Hesabım moved to the top bar's user menu; the sidebar's collapse toggle (hidden by CSS on narrow
+        // screens) closes the sidebar foot.
+        expect(within(drawer).getByRole('button', { name: 'Menüyü daralt' })).toHaveFocus();
         await user.tab({ shift: true });
         expect(within(drawer).getByRole('link', { name: 'Yardım merkezi' })).toHaveFocus();
         await user.tab();
@@ -204,6 +213,7 @@ describe('NAV-WORKSPACE-01 mocked component journeys, separate from real API/bro
         expect(window.location.pathname).toBe(url);
     });
     it('keeps directory unknown saves frozen, blocks history and links, and retries the same command', async () => {
+        history.replaceState(null, '', '/app/companies');
         const fetch = mock();
         let request: RequestInit | undefined;
         vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
@@ -239,6 +249,7 @@ describe('NAV-WORKSPACE-01 mocked component journeys, separate from real API/bro
         await waitFor(() => expect(screen.queryByLabelText('Ad *')).not.toBeInTheDocument());
     });
     it('marks offline data unverified and never turns failed transport into success', async () => {
+        history.replaceState(null, '', '/app/companies');
         mock();
         render(<ProductApp />);
         await screen.findByRole('table');

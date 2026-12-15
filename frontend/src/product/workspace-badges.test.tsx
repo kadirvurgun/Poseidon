@@ -1,5 +1,4 @@
 import { cleanup, render, screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { EnterpriseSidebarNav } from './EnterpriseSidebarNav'
 import { visibleMenu } from './menu-v2'
@@ -43,30 +42,25 @@ describe('badge contract', () => {
 
 describe('rail and panel badges', () => {
   it('shows the section total on the rail icon and the page count in the panel, with words for assistive technology', async () => {
-    const user = userEvent.setup()
     render(<EnterpriseSidebarNav items={items} currentKey="defects" language="en" onNavigate={vi.fn()} badges={badges([['offline-conflict-center', known(3)], ['workflow-engine', { state: 'UNKNOWN' }]])}/>)
-    const today = screen.getByRole('button', { name: 'Today area, 3 open items' })
-    expect(today.querySelector('.enterprise-count-badge')?.textContent).toBe('3')
-    const settings = screen.getByRole('button', { name: 'Settings area, Number of open items could not be read' })
+    // DESIGN-02: Today leads the sidebar as flat page links, so its count shows on the page itself without opening an area.
+    expect(screen.queryByRole('button', { name: /^Today area/ })).toBeNull()
+    const settings = screen.getByRole('button', { name: 'Infrastructure area, Number of open items could not be read' })
     expect(settings.querySelector('.enterprise-count-badge')).toHaveAttribute('data-state', 'UNKNOWN')
     expect(settings.querySelector('.enterprise-count-badge')?.textContent).toBe('?')
     expect(screen.getByRole('button', { name: 'Technical area' }).querySelector('.enterprise-count-badge')).toBeNull()
-    await user.click(today)
     const page = document.querySelector('[data-page="sync-conflicts"]')!
     expect(within(page as HTMLElement).getByText('3')).toHaveClass('enterprise-count-badge')
     expect(page).toHaveAttribute('aria-description', '3 open items')
   })
   it('a failed read shows no badges and hides nothing; a confirmed zero hides sync conflicts in Turkish too', async () => {
-    const user = userEvent.setup()
     const { unmount } = render(<EnterpriseSidebarNav items={items} currentKey="defects" language="en" onNavigate={vi.fn()} badges={null}/>)
     expect(document.querySelector('.enterprise-count-badge')).toBeNull()
-    await user.click(screen.getByRole('button', { name: 'Today area' }))
     expect(document.querySelector('[data-page="sync-conflicts"]')).not.toBeNull()
     unmount()
     render(<EnterpriseSidebarNav items={items} currentKey="defects" language="tr" onNavigate={vi.fn()} badges={badges([['offline-conflict-center', known(0)], ['workflow-engine', known(4)]])}/>)
-    expect(document.querySelector('.enterprise-rail-item .enterprise-count-badge')?.textContent).toBe('4')
+    expect(document.querySelector('.app-nav__trigger .enterprise-count-badge')?.textContent).toBe('4')
     expect(screen.getByRole('button', { name: /4 bekleyen iş$/ })).toBeInTheDocument()
-    await user.click(screen.getAllByRole('button').find(button => button.getAttribute('aria-label')?.startsWith('Bugün'))!)
     expect(document.querySelector('[data-page="sync-conflicts"]')).toBeNull()
   })
 })

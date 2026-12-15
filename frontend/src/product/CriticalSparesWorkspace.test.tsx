@@ -1,7 +1,7 @@
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { RequisitionsView, SparesView, readSparesLocation } from './CriticalSparesWorkspace'
+import { CriticalSparesWorkspace, RequisitionsView, SparesView, readSparesLocation } from './CriticalSparesWorkspace'
 import { sparesCopy } from './CriticalSparesWorkspace'
 import { criticalSpareApi } from './critical-spares-api'
 import { ApiError } from './api'
@@ -100,7 +100,7 @@ describe('DEV-110 critical spares and requisitions', () => {
   })
 
   it('lets only a different human decide and requires a reason for rejection', async () => {
-    vi.spyOn(criticalSpareApi, 'requisitions').mockResolvedValue({ items: [requisitionFixture(), requisitionFixture({ id: '55555555-5555-4555-8555-555555555556', proposedByCurrentActor: true })], offset: 0, limit: 25, hasMore: false })
+    vi.spyOn(criticalSpareApi, 'requisitions').mockResolvedValue({ items: [requisitionFixture(), requisitionFixture({ id: '55555555-5555-4555-8555-555555555556', proposedByCurrentActor: true })], offset: 0, limit: 25, hasMore: false, vessels: [], coverage: [] })
     const send = vi.spyOn(criticalSpareApi, 'send').mockResolvedValue({})
     render(<RequisitionsView vessel={executionVessel} online t={t}/>); const user = userEvent.setup()
     expect(await screen.findByText('You proposed this; another person must decide.')).toBeVisible()
@@ -110,5 +110,19 @@ describe('DEV-110 critical spares and requisitions', () => {
     await user.click(screen.getByRole('button', { name: 'Approve for ERP export' }))
     await waitFor(() => expect(send).toHaveBeenCalledTimes(1))
     expect(JSON.parse(send.mock.calls[0][0].body)).toMatchObject({ decision: 'APPROVE', approvedQuantity: null, reasonCode: null })
+  })
+})
+
+describe('all vessels (OP-02)', () => {
+  beforeEach(async () => { await changeAppLanguage('en', false); vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true) })
+  afterEach(() => { vi.restoreAllMocks(); history.replaceState(null, '', '/') })
+  it('opens the register on every vessel in scope; a row opens that vessel register', async () => {
+    history.replaceState(null, '', '/app/critical-spares')
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify({ items: [], offset: 0, limit: 25, hasMore: false }), { status: 200 }))
+    vi.spyOn(criticalSpareApi, 'listAll').mockResolvedValue(sparePageFixture([spareFixture()]))
+    render(<CriticalSparesWorkspace/>)
+    const row = await screen.findByText('FICTIONAL-V1 · Synthetic Tug')
+    await userEvent.setup().dblClick(row)
+    await waitFor(() => expect(window.location.pathname).toBe(`/app/critical-spares/${executionVessel}`))
   })
 })

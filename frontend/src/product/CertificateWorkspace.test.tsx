@@ -1,3 +1,4 @@
+import { requestWorkspaceRevalidation } from './use-workspace-revalidation'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -90,7 +91,7 @@ describe('T-S6-001 source-owned center interactions (authored; not executed)', (
     await user.click(screen.getByRole('button', { name: 'Save unverified draft' }))
     await screen.findByText(/Outcome unknown/)
     expect(screen.getByLabelText('Certificate number')).toBeDisabled()
-    state.actor = certificateAssignment; act(() => { window.dispatchEvent(new Event('focus')) })
+    state.actor = certificateAssignment; act(() => { requestWorkspaceRevalidation() })
     await screen.findByText(/Retained inputs belong to another verified identity/)
     expect(screen.queryByDisplayValue('PRIVATE retained unknown body')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Retry exact certificate command' })).not.toBeInTheDocument()

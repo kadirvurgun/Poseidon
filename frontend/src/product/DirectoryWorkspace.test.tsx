@@ -17,7 +17,8 @@ const reply = (body: unknown, status = 200) => ({ ok: status >= 200 && status < 
 function props(edit = false) {
   return { target: { resource: 'companies' as const, ...(edit ? { record } : {}) }, language: 'en' as const, csrf: 'csrf-test', onDirty: vi.fn(), onSaving: vi.fn(), onCancel: vi.fn(), onReload: vi.fn(), onSaved: vi.fn() }
 }
-beforeEach(() => window.history.replaceState(null, '', '/app'))
+// DESIGN-02: /app opens Bugün; these list journeys start on the company list address.
+beforeEach(() => window.history.replaceState(null, '', '/app/companies'))
 afterEach(() => vi.restoreAllMocks())
 
 describe('DIR-WORKSPACE-01 mocked UI behavior (not real backend acceptance)', () => {
@@ -76,7 +77,7 @@ describe('DIR-WORKSPACE-01 mocked UI behavior (not real backend acceptance)', ()
     expect(screen.getByLabelText('Type *')).toHaveValue('')
     expect(screen.getByLabelText('Type *')).toHaveAttribute('aria-invalid', 'true')
     await user.selectOptions(screen.getByLabelText('Type *'), 'Tug'); await user.selectOptions(screen.getByLabelText('Company *'), record.id)
-    fetchMock.mockResolvedValue(reply({ id: 'tug-new', companyId: record.id, code: 'T2', name: 'Synthetic Tug', kind: 'Tug', version: 22, canEdit: true }))
+    fetchMock.mockResolvedValue(reply({ id: 'tug-new', companyId: record.id, code: 'T2', name: 'Synthetic Tug', kind: 'Tug', status: 'Active', version: 22, canEdit: true }))
     await user.click(screen.getByRole('button', { name: 'Save' }))
     expect(fetchMock).toHaveBeenLastCalledWith('/api/v1/vessels', expect.objectContaining({ body: JSON.stringify({ code: 'T2', name: 'Synthetic Tug', kind: 'Tug', companyId: record.id }) }))
   })
@@ -147,6 +148,7 @@ describe('DIR-WORKSPACE-01 mocked UI behavior (not real backend acceptance)', ()
   it('uses scoped HTTP search and opens restricted vessel workspace without requesting company metadata', async () => {
     const fetchMock = vi.fn(async (url: string) => url.endsWith('auth/session') ? reply({ ...session, canReadCompanies: false, canCreate: false }) : reply({ items: [], offset: 0, limit: 25, hasMore: false }))
     vi.stubGlobal('fetch', fetchMock)
+    window.history.replaceState(null, '', '/app/fleet')
     const user = userEvent.setup(); render(<ProductApp />)
     await screen.findByRole('heading', { name: 'Filo' })
     expect(screen.queryByRole('button', { name: 'Şirketler' })).not.toBeInTheDocument()

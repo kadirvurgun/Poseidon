@@ -68,3 +68,13 @@ export function writeLensChoice(owner: string | null, value: string | null) {
   try { if (value) window.localStorage.setItem(storageKey('lens', owner), value); else window.localStorage.removeItem(storageKey('lens', owner)) }
   catch { /* storage blocked */ }
 }
+
+// DESIGN-01: the sidebar collapsed to icons (a device presentation preference; it hides no page and grants nothing).
+export const navCollapsedStorageKey = 'poseidon.menu.collapsed'
+export function readNavCollapsed(): boolean {
+  try { return window.localStorage.getItem(navCollapsedStorageKey) === '1' } catch { return false }
+}
+export function writeNavCollapsed(value: boolean) {
+  try { if (value) window.localStorage.setItem(navCollapsedStorageKey, '1'); else window.localStorage.removeItem(navCollapsedStorageKey) }
+  catch { /* storage blocked: the choice lasts for this page only */ }
+}

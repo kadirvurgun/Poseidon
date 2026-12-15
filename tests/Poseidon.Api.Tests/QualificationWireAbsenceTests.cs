@@ -33,7 +33,8 @@ public sealed partial class DirectoryWorkspaceTests
         var grant = settings.Memberships[0].RegulatoryAuthorities[0];
         var content = new QualificationContent(Convert.ToBase64String("FICTIONAL raw-wire source"u8.ToArray()),
             "FICTIONAL publisher", "1", actorId, ReviewRole, "FICTIONAL review", [],
-            new(ReviewRole, "FICTIONAL frequency", "FICTIONAL evidence", "FICTIONAL verifier", 24, false, false, "synthetic/policy", ReviewRole));
+            new(ReviewRole, "FICTIONAL frequency", "FICTIONAL evidence", "FICTIONAL verifier", 24, false, false, "synthetic/policy", ReviewRole),
+            ImpactReview: "FICTIONAL impact review", PrimarySource: SyntheticPrimarySource);
         var body = JsonSerializer.SerializeToNode(new QualificationCommand(0, rule.Current.Revision, grant.Id, "DRAFT", content),
             new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
         var policy = body["content"]!["control"]!.AsObject();
@@ -64,19 +65,29 @@ public sealed partial class DirectoryWorkspaceTests
             Assert.Equal(expected == null ? JsonValueKind.Null : expected.Value ? JsonValueKind.True : JsonValueKind.False, value.ValueKind);
             Assert.Single(await db.RegulatoryQualificationReceipts.Where(r => r.Key == key).ToArrayAsync(Ct));
         }
+        // RAD-015: each step by a different person than the previous one; the draft author keeps an owner appointment.
+        settings.Memberships = [settings.Memberships[0], settings.Memberships[0] with { Subject = "synthetic-retained-wire-owner" }];
+        Guid reviewer = Guid.NewGuid(), second = Guid.NewGuid();
+        RegulatoryHuman(host.Services, rule.Current.Id, source.Current.Id, source.Current.Revision, reviewer); await Token(c);
+        grant = settings.Memberships[0].RegulatoryAuthorities[0];
         using var reviewResponse = await Send(c, $"regulatory-source-governance/{rule.Current.Id}/events",
-            new QualificationCommand(draft.Version, rule.Current.Revision, grant.Id, "IN_REVIEW"));
+            new QualificationCommand(draft.Version, rule.Current.Revision, grant.Id, "IN_REVIEW", null, SyntheticTransitionEvidence));
         if (expected == null) {
             Assert.Contains("CONTROL_POLICY_MISSING", draft.Blockers);
             Assert.Equal(HttpStatusCode.Conflict, reviewResponse.StatusCode);
             Assert.Contains("incomplete_qualification", await reviewResponse.Content.ReadAsStringAsync(Ct));
         } else Assert.Equal(HttpStatusCode.OK, reviewResponse.StatusCode);
         var review = expected == null ? draft : (await reviewResponse.Content.ReadFromJsonAsync<QualificationDto>(Ct))!;
-        settings.Memberships = [settings.Memberships[0], settings.Memberships[0] with { Subject = "synthetic-retained-wire-owner" }];
-        RegulatoryHuman(host.Services, rule.Current.Id, source.Current.Id, source.Current.Revision, Guid.NewGuid()); await Token(c);
+        if (expected != null) {
+            RegulatoryHuman(host.Services, rule.Current.Id, source.Current.Id, source.Current.Revision, second); await Token(c);
+            using var principle = await Send(c, $"regulatory-source-governance/{rule.Current.Id}/events",
+                new QualificationCommand(review.Version, rule.Current.Revision, settings.Memberships[0].RegulatoryAuthorities[0].Id, "IN_PRINCIPLE", null, SyntheticTransitionEvidence));
+            Assert.Equal(HttpStatusCode.OK, principle.StatusCode); review = (await principle.Content.ReadFromJsonAsync<QualificationDto>(Ct))!;
+        }
+        RegulatoryHuman(host.Services, rule.Current.Id, source.Current.Id, source.Current.Revision, expected == null ? second : reviewer); await Token(c);
         grant = settings.Memberships[0].RegulatoryAuthorities[0];
         using var adopt = await Send(c, $"regulatory-source-governance/{rule.Current.Id}/events",
-            new QualificationCommand(review.Version, rule.Current.Revision, grant.Id, "ADOPTED"));
+            new QualificationCommand(review.Version, rule.Current.Revision, grant.Id, "ADOPTED", null, SyntheticTransitionEvidence));
         Assert.Equal(expected == null ? HttpStatusCode.Conflict : HttpStatusCode.OK, adopt.StatusCode);
         if (expected != null) {
             var adopted = (await adopt.Content.ReadFromJsonAsync<QualificationDto>(Ct))!;
@@ -85,7 +96,7 @@ public sealed partial class DirectoryWorkspaceTests
         }
         await using var final = Db();
         var history = await final.RegulatoryQualificationEvents.Where(e => e.RuleId == rule.Current.Id).OrderBy(e => e.Revision).ToArrayAsync(Ct);
-        Assert.Equal(expected == null ? new[] { "DRAFT" } : new[] { "DRAFT", "IN_REVIEW", "ADOPTED" }, history.Select(e => e.State).ToArray());
+        Assert.Equal(expected == null ? new[] { "DRAFT" } : new[] { "DRAFT", "IN_REVIEW", "IN_PRINCIPLE", "ADOPTED" }, history.Select(e => e.State).ToArray());
     }
 
     [Theory]

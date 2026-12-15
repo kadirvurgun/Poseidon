@@ -13,7 +13,11 @@ public sealed record EquipmentCommand(Guid Id, uint? BaseVersion, Guid? ParentId
     string Level, string? SystemFamily, string? EquipmentType, string? Criticality, string? Maker,
     string? Model, string? SerialNumber, string? Location, DateOnly? CommissionDate, Guid? ResponsibleRoleId, string? Notes,
     // Null leaves the stored facts as they are (imports and older clients); an empty object clears them.
-    AssetDetails? Details = null);
+    AssetDetails? Details = null,
+    // MD-03: the tenant catalog equipment type (Tanımlamalar › Ekipman tipleri). A new choice must be an Active type of the tenant; the
+    // type the record already carries is kept even when deactivated. Null (imports, older clients) keeps the current link only while the
+    // EquipmentType text still names that type; otherwise the record is unlinked (review required), never silently re-typed.
+    Guid? EquipmentTypeId = null);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record MaintenanceCommand(Guid Id, uint? BaseVersion, Guid AssetId, Guid? JobId,
     Guid? OwnerRoleId, MaintenanceInputs Inputs, DateTimeOffset ReferenceAt);
@@ -59,9 +63,12 @@ public static class TechnicalEndpoints
         plans.MapPost("/jobs", AddJob).WithName("MaintenanceJobSave");
         plans.MapGet("/{id:guid}/history", PlanHistory).WithName("MaintenanceHistory").Produces<MaintenanceHistoryRow[]>();
         // DEV-109 postponement request/decision routes are owned by MaintenancePostponementEndpoints.
+        // MD-04: the equipment lifecycle command (Draft → Active ⇄ Inactive) is owned by EquipmentLifecycleEndpoints.
+        app.MapEquipmentLifecycle();
     }
     private static TrustedActor Actor(HttpContext h) => h.RequestServices.GetRequiredService<ActorResolver>().Resolve(h.User)!;
-    private static bool Read(TrustedActor a, string module) => a.CanRead && a.Permissions.Contains(module + ".read") && (module != "maintenance" || a.Permissions.Contains("equipment.read"));
+    // Shared with the SET-01 setup checklist so its equipment step uses exactly this read gate.
+    internal static bool Read(TrustedActor a, string module) => a.CanRead && a.Permissions.Contains(module + ".read") && (module != "maintenance" || a.Permissions.Contains("equipment.read"));
     internal static bool Write(TrustedActor a, Guid vessel, string module) => Read(a, module) && a.HasWriteAttribution &&
         a.Permissions.Contains(module + ".write") && (a.TenantWideManage || a.VesselGrants.Any(g => g.VesselId == vessel && g.CanEdit));
     private static Task<bool> Scope(PoseidonDbContext db, TrustedActor a, Guid vessel, CancellationToken ct) =>
@@ -167,9 +174,20 @@ public static class TechnicalEndpoints
             var details = command.Details ?? asset.Details; var links = (details ?? new()).References();
             if (await DailyOperationsEndpoints.References(h).RefusedLink(new(db, Actor(h), vessel, "Asset", h.UtcNow(), links), links, (asset.Details ?? new()).References(), ct) is { } refused) return await Fail(h, 400, "linked_resource_unavailable", refused);
             await EnsureOwner(db, vessel, command.ResponsibleRoleId, ct);
+            // MD-03: the catalog type. Read inside the SERIALIZABLE transaction, so a concurrent deactivation or delete of the type conflicts.
+            // A text that names another type is refused rather than overwritten; a blank text becomes the type's name. QA M1: re-sending the
+            // current link with the record's stored (pre-rename) text is accepted and refreshed to the current name (EquipmentTypePolicy.ResolveLink).
+            var link = await EquipmentTypeEndpoints.ResolveLink(db, command.EquipmentTypeId, command.EquipmentType, asset.EquipmentTypeId, asset.EquipmentType, ct);
+            if (link.Rejection == EquipmentTypePolicy.InactiveSelection) return await Fail(h, 409, "equipment_type_inactive", "equipmentTypeId");
+            if (link.Rejection == EquipmentTypePolicy.UnknownReference) return await Fail(h, 400, "linked_resource_unavailable", "equipmentTypeId");
+            if (link.Rejection != null) return await Fail(h, 400, "validation_failed", "equipmentType");
+            var (typeText, typeId) = (link.Text, link.Id);
+            // MD-04: the save never changes the lifecycle state; activated equipment keeps its identity fields (code, name).
+            if (asset.Status != EquipmentLifecyclePolicy.Draft && EquipmentLifecyclePolicy.MissingIdentity(command.Code, command.Name) is [var missing, ..])
+                return await Fail(h, 422, "required_fields_missing", missing);
             if (command.BaseVersion != null) asset.Revision = checked(asset.Revision + 1);
             asset.ParentId = command.ParentId; asset.Code = command.Code; asset.Name = command.Name; asset.Level = command.Level;
-            asset.SystemFamily = command.SystemFamily; asset.EquipmentType = command.EquipmentType; asset.Criticality = command.Criticality;
+            asset.SystemFamily = command.SystemFamily; asset.EquipmentType = typeText; asset.EquipmentTypeId = typeId; asset.Criticality = command.Criticality;
             asset.Maker = command.Maker; asset.Model = command.Model; asset.SerialNumber = command.SerialNumber; asset.Location = command.Location;
             asset.CommissionDate = command.CommissionDate; asset.ResponsibleRoleId = command.ResponsibleRoleId; asset.Notes = command.Notes; asset.Details = details;
             asset.Provenance = imported ? "ImportedDeclaredUnverified" : asset.Provenance;

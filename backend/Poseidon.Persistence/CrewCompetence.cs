@@ -37,6 +37,9 @@ public sealed class CrewCompetenceRequirement : ITenantEntity
     public Guid PositionId { get; set; }
     public string RequirementType { get; set; } = "";
     public string Reference { get; set; } = "";
+    // MD-03: the tenant catalog training type of a TRAINING/FAMILIARIZATION requirement (RESTRICT FK, TrainingTypeStorage). When set,
+    // Reference is that type's code. Null on such a requirement means free text written before the catalog: review required.
+    public Guid? TrainingTypeId { get; set; }
     public bool Mandatory { get; set; }
     public int? ValidityMonths { get; set; }
     public string? VesselTypeScope { get; set; }

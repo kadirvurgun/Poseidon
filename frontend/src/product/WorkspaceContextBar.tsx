@@ -3,7 +3,7 @@ import { type Locale as AppLocale } from "../i18n";
 import { Button } from '../components/ui/button';
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeftRight, Building2, ChevronDown, Compass, Wifi, WifiOff } from 'lucide-react';
+import { ArrowLeftRight, Building2, ChevronDown, Compass, Ship, Wifi, WifiOff } from 'lucide-react';
 import { ApiError } from './api';
 import type { Session } from './directory-contract';
 import { loadWorkspaceContext } from './workspace-context-api';
@@ -111,10 +111,12 @@ function ScopedWorkspaceContextBar({ session, vessel = null, language, onNavigat
     // on a narrow screen the workspace name (already in the summary name) is aria-hidden; the live
     // region stays exposed on purpose so a verified context switch is still announced (trade-off:
     // a virtual-cursor reader may hear company/vessel/mode/role twice; docs/tasks/s2-dev025-01.md).
+    // Missing / Unavailable company and role context stay explicit (never hidden or turned into a default role).
     const summaryName = showData ? [`${contextLabel}: ${session?.tenantName ?? ''}`, companyText, vesselText, modeText, `${localizedText(en, "pairs.m_fdbbf279aa546fe7")}: ${roleText}`, connectionText].filter(Boolean).join(' · ') : '';
+    const summaryText = current?.data?.vessel ? current.data.vessel.code : current?.data?.company ? current.data.company.name : session?.tenantName ?? '';
     return <section className="workspace-global-context" aria-label={contextLabel} data-collapsible={showData || undefined} data-expanded={showData ? String(expanded) : undefined}>
     {showData && <button type="button" className="context-summary-toggle" aria-expanded={expanded} aria-controls={detailsId} aria-label={summaryName} onClick={() => setExpanded(value => !value)}>
-      <span className="context-summary-text" aria-hidden="true">{current?.data?.vessel ? current.data.vessel.code : vesselText}</span><ChevronDown aria-hidden="true"/>
+      {current?.data?.vessel ? <Ship aria-hidden="true"/> : <Building2 aria-hidden="true"/>}<span className="context-summary-text" aria-hidden="true">{summaryText}</span><ChevronDown aria-hidden="true"/>
     </button>}
     <div id={detailsId} className="context-details">
     <span className="context-workspace" aria-hidden={showData && narrow && !expanded ? true : undefined}>{current?.data && session?.tenantName || (localizedText(en, "pairs.m_e9d69ba1c5c8afd8"))}</span>
@@ -124,13 +126,13 @@ function ScopedWorkspaceContextBar({ session, vessel = null, language, onNavigat
     </> : null}
     <span className="context-live" aria-live="polite" aria-atomic="true">{showData && current?.data && <>
       <span className="context-company"><Building2 aria-hidden="true"/>{localizedText(en, "pairs.m_d9580bbb7b397961")}: <strong>{current.data.company ? `${current.data.company.code} · ${current.data.company.name}` : localizedText(en, "pairs.m_49138f2831bf4262")}</strong></span>
-      <span className="context-vessel">{vesselText}</span>
+      <span className="context-vessel">{current.data.vessel && <Ship aria-hidden="true"/>}{vesselText}</span>
       {current.data.vessel && <span className="context-mode"><Compass aria-hidden="true"/>{modeText}</span>}
       <span className="context-role">{localizedText(en, "pairs.m_fdbbf279aa546fe7")}: {roleText}</span>
     </>}</span>
-    </div>
     {onNavigate && (current?.data || deniedScope) && online && session && <Button variant="outline" size="sm" className="context-switch-trigger" onClick={() => setChooser({ owner: session, epoch })}><ArrowLeftRight aria-hidden="true"/>{deniedScope ? localizedText(en, "pairs.m_5db2b92c3bcc6931") : localizedText(en, "pairs.m_4f3d73f754a89edf")}</Button>}
-    <span className="context-connection">{online ? <Wifi aria-hidden="true"/> : <WifiOff aria-hidden="true"/>}{online ? (localizedText(en, "pairs.m_0772a120920395b6")) : (localizedText(en, "pairs.m_a24f7431b69a1715"))}</span>
+    </div>
+    <span className="context-connection" data-online={online || undefined} title={online ? localizedText(en, "pairs.m_0772a120920395b6") : undefined}>{online ? <Wifi aria-hidden="true"/> : <WifiOff aria-hidden="true"/>}<span className="context-connection-text">{online ? (localizedText(en, "pairs.m_0772a120920395b6")) : (localizedText(en, "pairs.m_a24f7431b69a1715"))}</span></span>
     {chooser?.owner === session && chooser.epoch === epoch && session && onNavigate && createPortal(<WorkspaceVesselSwitcher session={session} vessel={vessel} language={language} onClose={() => setChooser(null)} onNavigate={onNavigate}/>, document.querySelector('.product-shell') ?? document.body)}
   </section>;
 }

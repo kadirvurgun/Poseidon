@@ -1,3 +1,4 @@
+import type { OfflineRefusalCode } from '../offline-refusal'
 import { ApiError } from '../api'
 import { dailySourceVersion } from '../daily-operations-api'
 import { dailyFields, dailyKinds, type DailyKind, type DailyFields, type DailyValue } from '../daily-report-fields'
@@ -18,7 +19,7 @@ export type DailyCapture = { commandId: string; recordId: string; kind: DailyKin
   parentCommandId?: string; expectedServerVersion?: number; choice?: 'keepServer' | 'useCaptured'; reasonCode?: 'CURRENT_SERVER_RETAINED' | 'INPUT_CORRECTED' }
 export type DailyOfflineOutcome = { commandId: string; result: 'Committed' | 'MaterialConflict' | 'ServerRetained'; recordId: string; kind: DailyKind; baseVersion: number;
   serverVersion: number; revision: number; parentCommandId: string | null; receivedAt: string }
-export type DailyPending = { commandId: string; revision: number; body: string; outcome?: DailyOfflineOutcome }
+export type DailyPending = { commandId: string; revision: number; body: string; outcome?: DailyOfflineOutcome; refusal?: OfflineRefusalCode }
 export type DailyConflict = { commandId: string; enrollmentId: string; recordId: string; kind: DailyKind; currentVersion: number;
   fields: { key: string; base: DailyValue; captured: DailyValue; server: DailyValue }[]; choices: ('keepServer' | 'useCaptured')[]; resolved: DailyOfflineOutcome | null }
 export type DailyInventoryItem = { id: string; expiresAt: string; retainUntil: string; revokedAt: string | null; policyVersion: string }
@@ -88,5 +89,5 @@ export function projectDailyQueue(rows: readonly DailyPending[], context: DailyO
     const parent = byId.get(value.body.parentCommandId)
     if (parent?.outcome?.result === 'MaterialConflict' && value.outcome.parentCommandId === parent.row.commandId) resolved.add(parent.row.commandId)
   }
-  return { resolved, pending: admitted.filter(value => !value?.outcome || value.outcome.result === 'MaterialConflict' && !resolved.has(value.row.commandId)).length }
+  return { resolved, pending: admitted.filter(value => !value || !value.outcome && !value.row.refusal || value.outcome?.result === 'MaterialConflict' && !resolved.has(value.row.commandId)).length }
 }

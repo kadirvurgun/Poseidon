@@ -155,6 +155,8 @@ export const hrApi = {
   employment: async (id: string, signal: AbortSignal) => decodeHr(employmentShape, await request<unknown>(`hr/employments/${id}`, signal), same(id)),
   assignments: async (filter: 'personId' | 'employmentId' | 'vesselId', id: string, signal: AbortSignal) =>
     decodeHr(listed(assignmentShape), await request<unknown>(`hr/assignments?${filter}=${id}`, signal)),
+  // OP-03: every assignment in the reader's scope (shore and visible vessels), capped by the server with its truncated flag.
+  allAssignments: async (signal: AbortSignal) => decodeHr(listed(assignmentShape), await request<unknown>('hr/assignments', signal)),
   assignment: async (id: string, signal: AbortSignal) => decodeHr(assignmentShape, await request<unknown>(`hr/assignments/${id}`, signal), same(id)),
   legalEntity: async (id: string, signal: AbortSignal) => decodeHr(legalEntityShape, await request<unknown>(`hr/legal-entities/${id}`, signal), same(id)),
   legalEntityRevisions: (id: string, signal: AbortSignal) => revisions(`hr/legal-entities/${id}/field-revisions`, signal),

@@ -78,7 +78,7 @@ public sealed partial class DirectoryWorkspaceTests
         async Task<SafetyEventBlockerSnapshot> Blockers()
         {
             SafetyActor(host.Services, lead, SafetyPermissions); await Token(c);
-            return (await c.GetFromJsonAsync<SafetyEventPageDto>("/api/v1/" + SafetyPath(), Ct))!.Blockers;
+            return (await c.GetFromJsonAsync<SafetyEventPageDto>("/api/v1/" + SafetyPath(), Ct))!.Blockers!;
         }
 
         // No published policy: a LOW event is not silently harmless; it is a review item and the coverage says the policy is missing.

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { changeAppLanguage } from '../i18n'
@@ -17,7 +17,7 @@ const asset = '44444444-4444-4444-8444-444444444444', job = '55555555-5555-4555-
   order = '88888888-8888-4888-8888-888888888888', spare = '99999999-9999-4999-8999-999999999999', at = '2026-11-20T08:00:00Z', hash = 'a'.repeat(64)
 const history = (over = {}, row = {}) => ({ vesselId: techVessel, state: 'AVAILABLE', reason: null, asOf: at, items: [{ workOrderId: order, workOrderRevision: 2, state: 'VERIFIED', workOrderNo: 'FICTIONAL-WO-1', assetId: asset,
   assetCode: 'FICTIONAL-P1', assetName: 'Pump', jobId: job, jobCode: 'FICTIONAL-J1', jobTitle: 'Overhaul', actualFinish: '2026-11-10', meterAfter: '1200', executorCount: 1, workDone: 'FICTIONAL overhauled', findings: null,
-  partsUsed: [{ spareId: null, quantity: '2', description: 'FICTIONAL gasket' }], evidenceFiles: 1, readingCount: 0, verifiedAt: at, closedAt: null, repeatDefect: 'UNKNOWN', verifiedBy: ['superintendent'], ...row }], ...over })
+  partsUsed: [{ spareId: null, quantity: '2', description: 'FICTIONAL gasket' }], evidenceFiles: 1, readingCount: 0, verifiedAt: at, closedAt: null, repeatDefect: 'UNKNOWN', verifiedBy: ['superintendent'], vesselId: techVessel, vesselCode: 'FICTIONAL-V1', vesselName: 'Synthetic Tug', ...row }], vessels: [{ id: techVessel, code: 'FICTIONAL-V1', name: 'Synthetic Tug', kind: 'Tug', status: 'Active', canWrite: true }], coverage: [], ...over })
 const assets = (over = {}, row = {}) => ({ vesselId: techVessel, state: 'AVAILABLE', reason: null, maintenanceState: 'AVAILABLE', historyState: 'AVAILABLE', defectState: 'AVAILABLE', conditionState: 'AVAILABLE', asOf: at,
   items: [{ assetId: asset, code: 'FICTIONAL-P1', name: 'Pump', systemFamily: null, maker: null, model: null, serialNumber: null, criticality: 'UNKNOWN', status: 'Draft', responsibleRoleId: null, lastMaintenance: null, nextDue: null, openDefects: [],
     revision: 1, savedAt: at, details: null, notes: null, requirements: [], condition: null, verifiedBy: null, returnToService: null, ...row }], ...over })
@@ -29,17 +29,17 @@ const equipment = { complete: true, canWrite: true, canReadHistory: true, items:
   maker: null, model: null, serialNumber: null, location: 'Engine room', commissionDate: null, responsibleRoleId: null, notes: null, status: 'Draft', provenance: 'SyntheticUnverified', revision: 1, version: 3 }] }
 const plans = { canWrite: true, canReadHistory: true, items: [{ id: plan, assetId: asset, jobId: job, ownerRoleId: null, inputs: { triggerType: 'Calendar', intervalValue: '30', intervalUnit: 'Day' }, revision: 1, version: 2, assetRevision: 1, status: 'Draft',
   provenance: 'UserDeclaredUnverified', referenceAt: at, savedAt: at, due: { state: 'ReviewRequired', reason: 'IncompletePlanContext', nextDueDate: null, nextDueMeter: null, algorithm: 'planning-v1' } }] }
-const jobRow = { id: job, code: 'FICTIONAL-J1', title: 'Overhaul', revision: 1, state: 'DRAFT', details: emptyJobDetails, missing: ['job_type'], provenance: 'UserDeclaredUnverified', savedAt: at, canDecide: false, inForce: null }
-const pool = (row = {}, over = {}) => ({ vesselId: techVessel, items: [{ ...jobRow, ...row }], canWrite: true, hasMore: false, canReadHistory: true, ...over })
+const jobRow = { id: job, code: 'FICTIONAL-J1', title: 'Overhaul', revision: 1, state: 'DRAFT', details: emptyJobDetails, missing: ['job_type'], provenance: 'UserDeclaredUnverified', savedAt: at, canDecide: false, inForce: null, vesselId: techVessel, vesselCode: 'FICTIONAL-V1', vesselName: 'Synthetic Tug' }
+const pool = (row = {}, over = {}) => ({ vesselId: techVessel, items: [{ ...jobRow, ...row }], canWrite: true, hasMore: false, canReadHistory: true, vessels: [{ id: techVessel, code: 'FICTIONAL-V1', name: 'Synthetic Tug', kind: 'Tug', status: 'Active', canWrite: true }], coverage: [], ...over })
 const measurement = (id: string, code: string, kind: string, unit: string) => ({ id, assetId: asset, code, kind, unit, source: 'MANUAL', precision: 1, rangeMin: null, rangeMax: null, parentPointId: null, revision: 1, version: 5,
   provenance: 'UserDeclaredUnverified', latest: null, band: kind === 'RUNNING_HOURS' ? 'COUNTER' : 'UNCONFIGURED', policyState: 'UNCONFIGURED', policyVersion: null, freshnessMinutes: null, freshness: 'UNCONFIGURED' })
 const points = { items: [measurement(point, 'FICTIONAL-RH', 'RUNNING_HOURS', 'HOUR'), measurement(order, 'FICTIONAL-TEMP', 'TEMPERATURE', 'CEL')], canWrite: false, kinds: [], units: {}, sources: [], sourceVersion: 'synthetic' }
 const spares = { items: [{ id: spare, vesselId: techVessel, revision: 1, version: 1, definition: { partNumber: 'FICTIONAL-SP', name: 'Seal kit', unit: 'pcs', criticality: 'UNKNOWN', assetId: null, minQuantity: null, maxQuantity: null, location: null,
     partCode: null, manufacturer: null, reorderPoint: null, hazardState: null, shelfLifeDays: null, compatibility: null, preferredSupplier: null, riskImpact: null, responsibleRoleId: null, status: null },
   count: null, stock: { state: 'STOCK_UNKNOWN', counted: null, countedAt: null, consumedSinceCount: null, projected: null, minimum: null, maximum: null, proposedQuantity: null, reasons: [], qualification: 'DECLARED_COUNT_UNVERIFIED_ADVISORY', shortage: null, variance: null },
-  equipmentCriticality: 'UNKNOWN', openWorkOrderDemand: 0, openRequisitionId: null, transition: 'CREATE', sourceVersion: 'synthetic', hash, savedAt: at, provenance: 'UserDeclaredUnverified', currentRevision: true, canEdit: false }],
-  offset: 0, limit: 25, hasMore: false, lowStock: 0, reviewRequired: 1, canWrite: false, canPropose: false, canApprove: false, criticalities: [], rejectReasons: [], qualification: 'synthetic', erpBoundary: 'EXPORT_REFERENCE_ONLY_NO_PURCHASE_ORDER', sourceVersion: 'synthetic' }
-const requisitions = { offset: 0, limit: 25, hasMore: false, items: [{ id: order, vesselId: techVessel, spareId: spare, spareRevision: 1, revision: 2, version: 2, state: 'APPROVED_FOR_ERP_EXPORT', proposedQuantity: '4', basisState: 'LOW_STOCK', basisProjected: '1',
+  equipmentCriticality: 'UNKNOWN', openWorkOrderDemand: 0, openRequisitionId: null, transition: 'CREATE', sourceVersion: 'synthetic', hash, savedAt: at, provenance: 'UserDeclaredUnverified', currentRevision: true, canEdit: false, vesselCode: 'FICTIONAL-V1', vesselName: 'Synthetic Tug' }],
+  offset: 0, limit: 25, hasMore: false, lowStock: 0, reviewRequired: 1, canWrite: false, canPropose: false, canApprove: false, criticalities: [], rejectReasons: [], qualification: 'synthetic', erpBoundary: 'EXPORT_REFERENCE_ONLY_NO_PURCHASE_ORDER', sourceVersion: 'synthetic', vessels: [{ id: techVessel, code: 'FICTIONAL-V1', name: 'Synthetic Tug', kind: 'Tug', status: 'Active', canWrite: true }], coverage: [] }
+const requisitions = { offset: 0, limit: 25, hasMore: false, vessels: [{ id: techVessel, code: 'FICTIONAL-V1', name: 'Synthetic Tug', kind: 'Tug', status: 'Active', canWrite: true }], coverage: [], items: [{ id: order, vesselId: techVessel, vesselCode: 'FICTIONAL-V1', vesselName: 'Synthetic Tug', spareId: spare, spareRevision: 1, revision: 2, version: 2, state: 'APPROVED_FOR_ERP_EXPORT', proposedQuantity: '4', basisState: 'LOW_STOCK', basisProjected: '1',
   basisMinimum: '1', basisMaximum: '5', spareCriticality: 'UNKNOWN', equipmentCriticality: 'UNKNOWN', openWorkOrderDemand: 0, proposedAt: at, approvedQuantity: '4', decidedAt: at, reasonCode: null, proposedByCurrentActor: false, decidedByCurrentActor: false,
   partNumber: 'FICTIONAL-SP', name: 'Seal kit', unit: 'pcs', erpReference: { kind: 'TechnicalRequisition', referenceId: order, vesselId: techVessel, partNumber: 'FICTIONAL-SP', unit: 'pcs', quantity: '4', sourceVersion: 'synthetic',
     boundary: 'EXPORT_REFERENCE_ONLY_NO_PURCHASE_ORDER' }, transition: 'APPROVE', hash, savedAt: at, currentRevision: true, canDecide: false, erpBoundary: 'EXPORT_REFERENCE_ONLY_NO_PURCHASE_ORDER' }] }
@@ -69,10 +69,12 @@ describe('navigation and routes', () => {
     expect(vesselContextHref(`/app/${key}/${techVessel}`, techTenant, 'Ship')).toBe(`/app/${key}/${techTenant}`)
     expect(readTechnicalScreenRoute(`/app/${key}/${techVessel}`)).toEqual({ screen: key, vessel: techVessel, id: null, invalid: false })
   })
-  it('accepts an equipment id only on the equipment card, which is not a menu item (13.05)', () => {
+  it('accepts a record id only on the equipment card and (OP-02) a job of the job pool', () => {
     expect(enterpriseDestinationKeys).not.toContain('equipment-component-profile')
     expect(readTechnicalScreenRoute(`/app/equipment-component-profile/${techVessel}`, `?id=${asset}`)).toMatchObject({ id: asset, invalid: false })
-    expect(readTechnicalScreenRoute(`/app/job-pool/${techVessel}`, `?id=${asset}`).invalid).toBe(true)
+    expect(readTechnicalScreenRoute(`/app/job-pool/${techVessel}`, `?id=${job}`)).toMatchObject({ id: job, invalid: false })
+    expect(readTechnicalScreenRoute('/app/job-pool', `?id=${job}`).invalid).toBe(true)
+    expect(readTechnicalScreenRoute(`/app/inventory-stock/${techVessel}`, `?id=${asset}`).invalid).toBe(true)
     expect(readTechnicalScreenRoute('/app/job-pool/not-a-guid').invalid).toBe(true)
     expect(readTechnicalScreenRoute(`/app/job-pool/${techVessel}`, '?tenant=x').invalid).toBe(true)
   })
@@ -243,5 +245,26 @@ describe('screens', () => {
     const table = await screen.findByRole('table')
     expect(within(table).getAllByText('Unknown').length).toBeGreaterThanOrEqual(8); expect(table).toHaveTextContent('Running-hours readings are not validated')
     expect(screen.getByText(/without a linked defect, not counted: 2/)).toBeInTheDocument()
+  })
+})
+
+describe('all vessels (OP-02)', () => {
+  it('opens the job pool on every vessel with a vessel column; a row opens that job on its vessel', async () => {
+    open('/app/job-pool', { 'pms/jobs': pool({}, { vesselId: null }) })
+    const grid = await screen.findByRole('table')
+    expect(within(grid).getByText('FICTIONAL-V1 · Synthetic Tug')).toBeInTheDocument()
+    await userEvent.setup().dblClick(within(grid).getByText('FICTIONAL-J1'))
+    await waitFor(() => expect(window.location.pathname + window.location.search).toBe(`/app/job-pool/${techVessel}?id=${job}`))
+  })
+  it('shows the all-vessel maintenance history and never claims a repeated defect is ruled out', async () => {
+    open('/app/maintenance-history', { 'pms/maintenance-history': history({ vesselId: null }) })
+    const grid = await screen.findByRole('table')
+    expect(within(grid).getByText('FICTIONAL-V1 · Synthetic Tug')).toBeInTheDocument()
+    expect(within(grid).getAllByText('Unknown').length).toBeGreaterThan(0)
+  })
+  it('refuses an all-vessel row of a vessel the page does not name', async () => {
+    open('/app/job-pool', { 'pms/jobs': pool({}, { vesselId: null, vessels: [] }) })
+    expect((await screen.findAllByRole('alert')).length).toBeGreaterThan(0)
+    expect(screen.queryByRole('table')).toBeNull()
   })
 })

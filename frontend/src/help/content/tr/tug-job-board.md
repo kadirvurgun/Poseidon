@@ -15,7 +15,8 @@ reviewed: false
 - **Tug Master:** kendi römorkörüne gelecek işleri önceden görmek için (13.03 §3).
 
 ## Başlamadan önce
-- Üst bağlam çubuğunda **doğru şirket ve römorkörü** seçin. Pano yalnız bu bağlamın taleplerini gösterir.
+- Römorkör seçmeden açtığınızda sayfa, görebildiğiniz tüm römorkörlerin işlerini römorkör sütunu ve filtresiyle bir listede gösterir. Liste yalnız talepte girilen bilgileri gösterir; hazırlık ve çakışma iş kaydında değerlendirilir. **Yeni**, iş açabileceğiniz römorkörü sorar.
+- Pano görünümü için üst bağlam çubuğunda **doğru şirket ve römorkörü** seçin. Pano yalnız bu bağlamın taleplerini gösterir.
 - Panoyu görmek için okuma yetkisi gerekir. Yeni talep oluşturmak için yazma yetkisi gerekir; yetkiniz yoksa "Yeni talep" düğmesi görünmez.
 
 ## Adım adım

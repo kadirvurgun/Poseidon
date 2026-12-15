@@ -100,6 +100,8 @@ it('reports a refused external link from the return address and removes the code
   render(<AccountWorkspace/>)
   expect(await screen.findByText('This external account is already linked to another POSEIDON account.')).toBeTruthy()
   expect(window.location.search).toBe('?tab=linked')
-  expect(screen.getByRole('tab', { name: 'Linked accounts' }).getAttribute('aria-selected')).toBe('true')
+  // DESIGN-02: the open account part is a sidebar sub-page (aria-current) and the section heading, not a selected tab.
+  expect(screen.getByRole('heading', { level: 2, name: 'Linked accounts' })).toBeTruthy()
+  expect(within(screen.getByRole('navigation', { name: 'POSEIDON' })).getByRole('link', { name: 'Linked accounts' }).getAttribute('aria-current')).toBe('page')
   expect(await screen.findByRole('button', { name: 'Link Google account' })).toBeTruthy()
 })

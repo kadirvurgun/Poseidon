@@ -21,15 +21,55 @@ public sealed record QualificationContent(string? SourceBytesBase64 = null, stri
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] QualifiedOwningDocumentPolicy[]? OwningDocuments = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] QualifiedClassPack? ClassPack = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] QualifiedEligibilityPolicy? Eligibility = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] QualifiedIsmDependency? IsmDependency = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] QualifiedIsmDependency? IsmDependency = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] QualifiedPrimarySource? PrimarySource = null);
+// RAD-015 (po-rad-20261210.md, "Doğrulanmamış bilgiler"): the regulatory text a rule rests on.
+// PRIMARY means the issuing body's own text (e.g. an IMO resolution) is linked by locator;
+// SECONDARY_UNVERIFIED (press, class notes, summaries) can never carry a rule past IN_PRINCIPLE.
+// A recorded declaration of the software reviewers, never proof of legal truth.
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record QualifiedPrimarySource(string? Issuer, string? Instrument, string? SourceLocator, string? Kind);
+// RAD-015: the source the reviewer relied on for one lifecycle transition (locator + note).
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record TransitionEvidence(string? SourceLocator, string? Note);
 
 public static class RegulatoryQualificationPolicy
 {
     public const string Version = "recorded-qualification-v1";
+    // RAD-015 lifecycle (görsel 5): Taslak -> Prensipte onay -> Resmî kabul -> Yürürlük bekleniyor -> Yürürlükte.
+    // IN_REVIEW is the software review step inside "Taslak"; AWAITING (an acceptance trigger) is optional
+    // between ADOPTED and FUTURE_EFFECTIVE. Only IN_FORCE may ever produce a mandatory control.
+    public static readonly string[] States = ["DRAFT", "IN_REVIEW", "IN_PRINCIPLE", "ADOPTED", "AWAITING", "FUTURE_EFFECTIVE", "IN_FORCE", "SUPERSEDED"];
+    public const string Primary = "PRIMARY", SecondaryUnverified = "SECONDARY_UNVERIFIED";
+    // Exactly one step forward. A correction always returns to DRAFT (handled before this table).
+    public static string[] Next(string? prior) => prior switch {
+        null => ["DRAFT"],
+        "DRAFT" => ["IN_REVIEW"],
+        "IN_REVIEW" => ["IN_PRINCIPLE"],
+        "IN_PRINCIPLE" => ["ADOPTED"],
+        "ADOPTED" => ["AWAITING", "FUTURE_EFFECTIVE"],
+        "AWAITING" => ["FUTURE_EFFECTIVE"],
+        "FUTURE_EFFECTIVE" => ["IN_FORCE"],
+        "IN_FORCE" => ["SUPERSEDED"],
+        _ => []
+    };
+    // ADOPTED and every later operative state need a linked primary text. SUPERSEDED retires a rule and is
+    // deliberately not gated: a legacy record must always be retirable.
+    public static bool NeedsPrimarySource(string state) => state is "ADOPTED" or "AWAITING" or "FUTURE_EFFECTIVE" or "IN_FORCE";
+    public static bool HasPrimarySource(QualificationContent c) => c.PrimarySource is { Kind: Primary, SourceLocator: { } locator } && OperationEquipmentInputs.Text(locator);
+    public static void ValidateEvidence(TransitionEvidence? e)
+    {
+        if (e == null) return;
+        if (e.SourceLocator != null && (e.SourceLocator.Length is < 1 or > 2000 || e.SourceLocator != e.SourceLocator.Trim() || e.SourceLocator.Any(char.IsControl)) ||
+            e.Note != null && (e.Note.Length is < 1 or > 2000 || e.Note != e.Note.Trim() || e.Note.Any(ch => char.IsControl(ch) && ch != '\n'))) throw new ArgumentException("invalid_transition_evidence");
+    }
+    public static bool EvidenceComplete(TransitionEvidence? e) => e is { SourceLocator: not null, Note: not null };
     public static readonly string[] ProfileFields = ["vessel.flag", "vessel.type", "vessel.gt", "vessel.buildDate", "vessel.classSociety", "vessel.tradingArea", "cargo.type", "vessel.mainPropulsionKw", "vessel.contractForConstructionDate"];
     public static readonly string[] VerifiedProfileFields = ["vessel.gt", "vessel.buildDate", "vessel.mainPropulsionKw", "vessel.contractForConstructionDate"];
     public static void Validate(QualificationContent c)
     {
+        if (c.PrimarySource is { } primary && (primary.Kind is not (null or Primary or SecondaryUnverified) ||
+            new[] { primary.Issuer, primary.Instrument, primary.SourceLocator }.Any(x => x != null && (x.Length is < 1 or > 2000 || x != x.Trim() || x.Any(char.IsControl))))) throw new ArgumentException("invalid_primary_source");
         if (c.ClassPack is { } pack && new[] { pack.PackReference, pack.Edition, pack.SourceLocator }.Any(x => !OperationEquipmentInputs.Text(x))) throw new ArgumentException("invalid_class_pack_policy");
         if (c.IsmDependency is { } ism && (ism.RuleId == Guid.Empty || ism.RuleRevision is <= 0 || (ism.RuleId == null) != (ism.RuleRevision == null) || !OperationEquipmentInputs.Text(ism.SourceLocator))) throw new ArgumentException("invalid_ism_dependency");
         if (c.Eligibility is { } e && (e.PositionId == Guid.Empty || !OperationEquipmentInputs.Text(e.SourceLocator) || e.Criteria is { } criteria &&
@@ -48,7 +88,7 @@ public static class RegulatoryQualificationPolicy
             try { if (Convert.FromBase64String(c.SourceBytesBase64).Length is < 1 or > 2097152) throw new ArgumentException("source_size"); }
             catch (FormatException) { throw new ArgumentException("source_encoding"); }
         }
-        if (c.Inputs is { } inputs && (inputs.Length > 23 || inputs.Any(p => p == null || !ApplicabilityEngine.Fields.ContainsKey(p.Field) ||
+        if (c.Inputs is { } inputs && (inputs.Length > ApplicabilityEngine.Fields.Count || inputs.Any(p => p == null || !ApplicabilityEngine.Fields.ContainsKey(p.Field) ||
             p.Basis is not ("Declared" or "HumanAttested" or "ProviderVerified") || p.MaxAgeHours is <= 0 or > 87600) || inputs.Select(p => p.Field).Distinct().Count() != inputs.Length))
             throw new ArgumentException("invalid_input_policy");
         // 09.02 Input Catalog6/8 explicitly requires a verified vessel profile.
@@ -69,14 +109,32 @@ public static class RegulatoryQualificationPolicy
         c.ValidationReview == null ? "VALIDATION_REVIEW_MISSING" : null,
         c.Inputs == null ? "INPUT_POLICY_MISSING" : null, c.Control != null && (c.Control.OwnerRole == null || c.Control.OwnerRole == Guid.Empty || c.Control.RequireFile == null || c.Control.RequireAcknowledgment == null || string.IsNullOrWhiteSpace(c.Control.Frequency) || string.IsNullOrWhiteSpace(c.Control.EvidencePolicy) || string.IsNullOrWhiteSpace(c.Control.VerificationPolicy) || string.IsNullOrWhiteSpace(c.Control.SourceLocator) || c.Control.RequireAcknowledgment == true && c.Control.AcknowledgmentRole == null || c.Control.RequiredVerificationMechanism != null && c.Control.VerificationMechanismSourceLocator == null) ? "CONTROL_POLICY_MISSING" : null
     }.Where(s => s != null).Cast<string>().ToArray();
-    public static string? Transition(string? prior, string next, QualificationContent c, bool independent, DateOnly today, RuleLifecycle lifecycle)
+    // RAD-015: one step forward, each transition by a second person, with transition evidence.
+    // secondPerson: the actor is not the one who recorded the prior transition.
+    // independent: the actor is neither the draft author nor the rule author (kept from the v1 policy).
+    // IN_REVIEW and IN_PRINCIPLE may be recorded without the exact source text (a MEPC item known only
+    // from secondary reporting can be tracked); ADOPTED and later need the text and a PRIMARY source.
+    public static string? Transition(string? prior, string next, QualificationContent c, bool independent, bool secondPerson, TransitionEvidence? evidence, DateOnly today, RuleLifecycle lifecycle)
     {
-        if (next == "DRAFT") return null; // Corrections always restart review, including noops.
-        if (next == "IN_REVIEW") return prior == "DRAFT" && Missing(c).Length == 0 ? null : "incomplete_qualification";
-        if (prior is not ("IN_REVIEW" or "ADOPTED" or "AWAITING" or "FUTURE_EFFECTIVE" or "IN_FORCE")) return "invalid_qualification_transition";
-        if (!independent) return "independent_reviewer_required";
-        if (next is not ("ADOPTED" or "AWAITING" or "FUTURE_EFFECTIVE" or "IN_FORCE" or "SUPERSEDED")) return "invalid_qualification_transition";
-        if (Missing(c).Length != 0) return "incomplete_qualification";
+        if (next == "DRAFT")
+        {
+            // Corrections always restart review, including noops. QA 13.12.2026: withdrawing an ADMITTED rule (ADOPTED or later)
+            // removes its mandatory controls at once, so it needs the same second person and source evidence as any transition.
+            if (WithdrawsAdmission(prior))
+            {
+                if (!secondPerson) return "second_person_required";
+                if (!EvidenceComplete(evidence)) return "transition_evidence_required";
+            }
+            return null;
+        }
+        if (!Next(prior).Contains(next)) return "invalid_qualification_transition";
+        if (!secondPerson) return "second_person_required";
+        if (next != "IN_REVIEW" && !independent) return "independent_reviewer_required";
+        if (!EvidenceComplete(evidence)) return "transition_evidence_required";
+        var missing = Missing(c);
+        if (next is "IN_REVIEW" or "IN_PRINCIPLE" ? missing.Any(m => m != "EXACT_SOURCE_BYTES_MISSING") : missing.Length != 0) return "incomplete_qualification";
+        if (next == "IN_PRINCIPLE" && c.ImpactReview == null) return "impact_review_required";
+        if (NeedsPrimarySource(next) && !HasPrimarySource(c)) return "primary_source_required";
         if (next == "AWAITING" && c.Trigger == null) return "acceptance_trigger_required";
         if (next == "FUTURE_EFFECTIVE" && c.ImpactReview == null) return "impact_review_required";
         if (next == "IN_FORCE" && (!ApplicabilityEngine.Date(lifecycle.EffectiveFrom, out var from) || from > today ||
@@ -84,5 +142,6 @@ public static class RegulatoryQualificationPolicy
         if (next == "SUPERSEDED" && c.SupersedingRuleId == null) return "superseding_rule_required";
         return null;
     }
+    public static bool WithdrawsAdmission(string? prior) => prior is "ADOPTED" or "AWAITING" or "FUTURE_EFFECTIVE" or "IN_FORCE";
     public static string SourceHash(QualificationContent c) => c.SourceBytesBase64 == null ? "" : Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Convert.FromBase64String(c.SourceBytesBase64)));
 }

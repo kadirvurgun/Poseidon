@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import { localizedText } from '../i18n/messages'
-import { useAppLanguage } from '../i18n'
+import { useAppLanguage, type Locale } from '../i18n'
+import { EntityGrid, useGridQueryState, type GridColumn } from '../components/patterns'
+import { operationCopy } from './OperationGrid'
 import { Button } from '../components/ui/button'
 import { EnterpriseChrome } from './EnterpriseChrome'
 import { EnterpriseActions, EnterprisePageHeader } from './EnterprisePatterns'
@@ -73,27 +75,38 @@ export function CrewAssignmentsWorkspace() {
 
 function VesselAssignments({ ctx, vesselId }: { ctx: Ctx; vesselId: string }) {
   const { t, ws, go } = ctx
+  // OP-03: the page opens on every assignment in scope; the vessel select narrows it to one vessel (the address keeps it).
   return <>
     <div className="hr-filters"><label htmlFor="hr-vessel">{t.f_vesselId}</label>
       <select id="hr-vessel" value={ws.vessels.some(v => v.id === vesselId) ? vesselId : ''} onChange={e => go(e.target.value ? `${base}?vesselId=${e.target.value}` : base)}>
-        <option value="">{t.choose}</option>{ws.vessels.map(v => <option key={v.id} value={v.id}>{v.code} · {v.name}</option>)}</select>
+        <option value="">{operationCopy(ctx.language as Locale).allVessels}</option>{ws.vessels.map(v => <option key={v.id} value={v.id}>{v.code} · {v.name}</option>)}</select>
       <small>{t.shoreHint}</small></div>
-    {vesselId ? <AssignmentList key={vesselId} ctx={ctx} vesselId={vesselId}/> : <p data-state="choose">{t.chooseVessel}</p>}
+    <AssignmentList key={vesselId || 'all'} ctx={ctx} vesselId={vesselId || null}/>
   </>
 }
 
-function AssignmentList({ ctx, vesselId }: { ctx: Ctx; vesselId: string }) {
+function AssignmentList({ ctx, vesselId }: { ctx: Ctx; vesselId: string | null }) {
   const { t, ws, reload, refresh, go, language } = ctx
-  const { data, error, loading } = useHrData(`vessel:${vesselId}:${reload}`, signal => hrApi.assignments('vesselId', vesselId, signal))
+  const [query, setQuery] = useGridQueryState()
+  const { data, error, loading } = useHrData(`vessel:${vesselId ?? 'all'}:${reload}`, signal => vesselId ? hrApi.assignments('vesselId', vesselId, signal) : hrApi.allAssignments(signal))
+  const columns = useMemo<GridColumn<Assignment>[]>(() => [
+    { key: 'person', header: t.person, value: a => a.person?.displayName ?? null, sortable: true, cell: a => <PersonName t={t} person={a.person}/> },
+    { key: 'vessel', header: t.f_vesselId, value: a => a.kind === 'Shore' ? t.v_Shore : vesselName(ws, t, a.vesselId), sortable: true,
+      filter: { kind: 'select', options: [{ value: t.v_Shore, label: t.v_Shore }, ...ws.vessels.map(v => ({ value: `${v.code} · ${v.name}`, label: `${v.code} · ${v.name}` }))] } },
+    { key: 'position', header: t.f_positionId, value: a => positionName(ws, t, a.positionId) },
+    { key: 'plan', header: t.plan, value: a => a.plan.state, cell: a => <StateBadge t={t} state={a.plan.state}/>,
+      filter: { kind: 'select', options: [...new Set((data?.items ?? []).map(a => a.plan.state))].map(s => ({ value: s, label: value(t, s) })) } },
+    { key: 'actual', header: t.actual, value: a => a.actual.status, cell: a => <>{<StateBadge t={t} state={a.actual.status}/>}{a.actual.pendingReconciliation > 0 && <> <StateBadge t={t} state="PendingReconciliation"/></>}</> },
+    { key: 'from', header: t.f_plannedFrom, value: a => a.plan.plannedFrom, sortable: true, cell: a => showTime(language, a.plan.plannedFrom, a.plan.plannedZoneId, t) },
+    { key: 'to', header: t.f_plannedTo, value: a => a.plan.plannedTo, sortable: true, cell: a => showTime(language, a.plan.plannedTo, a.plan.plannedZoneId, t) },
+  ], [t, ws, data, language])
   if (!data) return <HrState t={t} loading={loading} error={error} retry={refresh}/>
   return <section aria-label={t.assignments}><h2>{t.assignments}</h2>
     {data.truncated && <p role="status" data-state="truncated">{t.truncated}</p>}
-    {data.items.length === 0 ? <p data-state="empty">{t.empty}</p> : <ul className="hr-list">{data.items.map(a => <li key={a.id} data-assignment={a.id}>
-      <span className="entity-avatar" aria-hidden="true">{monogram(a.person?.displayName)}</span><Button type="button" variant="link" onClick={() => go(`${base}/${a.id}`)}><PersonName t={t} person={a.person}/> · {positionName(ws, t, a.positionId)}</Button>{' '}
-      <StateBadge t={t} state={a.plan.state}/> <StateBadge t={t} state={a.actual.status}/>
-      <p>{t.plan}: {showTime(language, a.plan.plannedFrom, a.plan.plannedZoneId, t)} – {showTime(language, a.plan.plannedTo, a.plan.plannedZoneId, t)}</p>
-      <p>{t.actual}: {showTime(language, a.actual.actualFrom, a.plan.plannedZoneId, t)} – {showTime(language, a.actual.actualTo, a.plan.plannedZoneId, t)}
-        {a.actual.pendingReconciliation > 0 && <> · <StateBadge t={t} state="PendingReconciliation"/> {a.actual.pendingReconciliation}</>}</p></li>)}</ul>}
+    <EntityGrid id="crew-assignments" label={t.assignments} mode="client" columns={columns} rows={data.items} rowKey={a => a.id}
+      rowLabel={a => `${a.person?.displayName ?? a.personId.slice(0, 8)} ${a.kind === 'Shore' ? t.v_Shore : vesselName(ws, t, a.vesselId)}`}
+      query={query} onQueryChange={setQuery} selection="single" onOpen={a => go(`${base}/${a.id}`)} exportName="crew-assignments" emptyText={t.empty}
+      commands={[{ key: 'view', kind: 'view', run: picked => go(`${base}/${picked[0].id}`) }]} language={language as Locale}/>
   </section>
 }
 

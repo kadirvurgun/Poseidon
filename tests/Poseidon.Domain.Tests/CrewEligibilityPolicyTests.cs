@@ -24,8 +24,8 @@ public sealed class CrewEligibilityPolicyTests
     private static CrewCompetenceFact Record(Guid requirement, string kind, string? signOff = "CONFIRMED", bool current = true, DateOnly? completed = null) =>
         new(Guid.NewGuid(), requirement, kind, completed ?? new DateOnly(2026, 6, 1), null, signOff, current);
     private static CrewEligibilityInputs Inputs(CrewRequirementFact[] requirements, CrewCredentialFact[] credentials, CrewCompetenceFact[] competence,
-        CrewWorkRestFact? rest = null, string presence = "OnboardDeclaration", string? vesselType = null) =>
-        new(Assignment, Position, presence, Window, new(2026, 11, 1), null, requirements, credentials, competence, rest ?? Rest, vesselType);
+        CrewWorkRestFact? rest = null, string presence = "OnboardDeclaration", string? vesselType = null, string[]? knownTypes = null) =>
+        new(Assignment, Position, presence, Window, new(2026, 11, 1), null, requirements, credentials, competence, rest ?? Rest, vesselType, KnownVesselTypes: knownTypes);
 
     private static CrewEligibilityInputs Complete(CrewWorkRestFact? rest = null) => Inputs([Cert(), Comp(), Fam()], [Credential()],
         [Record(CompReq, CrewCompetenceKinds.CompetenceAssessment), Record(FamReq, CrewCompetenceKinds.Familiarization)], rest);
@@ -128,8 +128,29 @@ public sealed class CrewEligibilityPolicyTests
     {
         var unknown = CrewEligibilityPolicy.Evaluate(Inputs([Cert(vesselScope: "TANKER")], [Credential()], []));
         Assert.Contains(unknown.Gaps, g => g.Reason == "VESSEL_TYPE_SCOPE_CONTEXT_UNKNOWN" && g.State == CrewGapStates.ReviewRequired);
-        var other = CrewEligibilityPolicy.Evaluate(Inputs([Cert(vesselScope: "TANKER"), Comp()], [], [Record(CompReq, CrewCompetenceKinds.CompetenceAssessment)], vesselType: "TUG"));
+        var other = CrewEligibilityPolicy.Evaluate(Inputs([Cert(vesselScope: "TANKER"), Comp()], [], [Record(CompReq, CrewCompetenceKinds.CompetenceAssessment)],
+            vesselType: "TUG", knownTypes: ["TUG", "TANKER"]));
         Assert.Contains(other.Gaps, g => g.RequirementId == CertReq && g.State == CrewGapStates.NotApplicable);
+    }
+
+    // RAD-004 QA: a requirement scope is matched against the tenant's vessel-type catalog. Free text that is not a catalog code
+    // never silently drops the requirement as not applicable.
+    [Theory]
+    [InlineData("TUG", "TUG", new[] { "TUG", "TANKER" }, null)]                          // match: the requirement applies
+    [InlineData(" tug ", "TUG", new[] { "TUG" }, null)]                                  // match ignores case and padding
+    [InlineData("TANKER", "TUG", new[] { "TUG", "TANKER" }, "SCOPE_NOT_APPLICABLE")]     // known other type
+    [InlineData("ALL", "TUG", new[] { "TUG", "TANKER" }, "VESSEL_TYPE_SCOPE_UNRESOLVED")] // not a catalog code
+    [InlineData("TANKER", "TUG", new string[0], "VESSEL_TYPE_SCOPE_UNRESOLVED")]         // empty or truncated catalog
+    [InlineData("TANKER", null, new[] { "TUG", "TANKER" }, "VESSEL_TYPE_SCOPE_CONTEXT_UNKNOWN")] // vessel has no type
+    public void Vessel_type_scope_is_resolved_only_against_the_catalog(string scope, string? vesselType, string[] known, string? reason)
+    {
+        var gap = CrewEligibilityPolicy.Gaps(Inputs([Cert(vesselScope: scope)], [Credential()], [], vesselType: vesselType, knownTypes: known)).Single();
+        if (reason == null) Assert.DoesNotContain("SCOPE", gap.Reason);
+        else Assert.Equal(reason, gap.Reason);
+        Assert.Equal(reason switch { null => gap.State, "SCOPE_NOT_APPLICABLE" => CrewGapStates.NotApplicable, _ => CrewGapStates.ReviewRequired }, gap.State);
+        // Without any catalog a differing scope cannot be resolved either.
+        if (vesselType != null && reason == "SCOPE_NOT_APPLICABLE")
+            Assert.Equal(CrewEligibilityPolicy.VesselTypeScopeUnresolved, CrewEligibilityPolicy.Gaps(Inputs([Cert(vesselScope: scope)], [Credential()], [], vesselType: vesselType)).Single().Reason);
     }
 
     [Fact]

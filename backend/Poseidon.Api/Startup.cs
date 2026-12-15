@@ -60,6 +60,11 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
         services.AddSingleton<IDataTrustSignalSource, DataTrustSignalSource>();
         // S10 WP-C DEV-066: absent operator configuration leaves certificate renewal offline drafts unavailable.
         services.AddSingleton(configuration.GetSection("CertificateRenewalOffline").Get<CertificateRenewalOfflineSettings>(o => o.ErrorOnUnknownConfiguration = true) ?? new());
+        services.AddSingleton(configuration.GetSection("PermitToWorkOffline").Get<PermitToWorkOfflineSettings>(o => o.ErrorOnUnknownConfiguration = true) ?? new());
+        // OFF-06: absent operator configuration leaves risk assessment offline drafts unavailable.
+        services.AddSingleton(configuration.GetSection("RiskAssessmentOffline").Get<RiskAssessmentOfflineSettings>(o => o.ErrorOnUnknownConfiguration = true) ?? new());
+        // OFF-09: per-request reader of the tenant's APPROVED offline policy setting (restricts the operator policies above, never widens them).
+        services.AddScoped<OfflineTenantPolicySource>();
         // S11 WP-D DEV-075: one reader per pilot gate. Not-yet-integrated owners stay DEFERRED (never PASS).
         foreach (var deferred in DeferredPilotGateSource.Defaults()) services.AddSingleton(deferred);
         services.AddSingleton<IPilotGateSource>(new UatPilotGateSource(Poseidon.Domain.UatScenarioCatalog.Ship));
@@ -116,6 +121,8 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
         services.AddScoped<ICrewWorkRestSource, LedgerCrewWorkRestSource>();
         services.AddScoped<CrewEligibilityEvaluator>();
         services.AddScoped<ICrewEligibilityEvaluator>(sp => sp.GetRequiredService<CrewEligibilityEvaluator>());
+        // RAD-004: six-factor assignment suitability (read model and the completion gate of the crew command).
+        services.AddScoped<ICrewAssignmentSuitability, CrewAssignmentSuitabilityReader>();
         // S7 integration: WP-B tug crew readiness (DEV-086) reads the WP-A engine; advisory only, UNKNOWN never PASS.
         services.AddScoped<ITugCrewCompetenceSource, CrewEligibilityTugCompetenceSource>();
         services.AddSingleton<Microsoft.AspNetCore.Authorization.IAuthorizationMiddlewareResultHandler, DirectoryAuthorizationResultHandler>();
@@ -173,6 +180,24 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
                     context.Response.StatusCode = 400;
                     await context.Response.WriteAsJsonAsync(new { code = "invalid_request", correlationId = context.TraceIdentifier });
                 } catch (AuditUnavailableException) {
+                    context.Response.StatusCode = 503;
+                    await context.Response.WriteAsJsonAsync(new { code = "service_unavailable", correlationId = context.TraceIdentifier });
+                }
+            }
+            catch (VesselRetiredException exception)
+            {
+                // B1: the audited SaveChanges refused a new record on a retired vessel; nothing was written (the unit of work and any
+                // open transaction are discarded with the request). One fixed refusal code, attributed and audited like a denial.
+                if (context.Response.HasStarted) throw;
+                try
+                {
+                    await context.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(context, "AccessDenied",
+                        Poseidon.Domain.VesselRegistryPolicy.RetiredRefusal, resourceId: exception.VesselId);
+                    await Results.Problem(statusCode: 409, title: Poseidon.Domain.VesselRegistryPolicy.RetiredRefusal, extensions: new Dictionary<string, object?>
+                        { ["code"] = Poseidon.Domain.VesselRegistryPolicy.RetiredRefusal, ["correlationId"] = context.TraceIdentifier }).ExecuteAsync(context);
+                }
+                catch (AuditUnavailableException)
+                {
                     context.Response.StatusCode = 503;
                     await context.Response.WriteAsJsonAsync(new { code = "service_unavailable", correlationId = context.TraceIdentifier });
                 }
@@ -242,6 +267,8 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapRegulatoryRegister();
             endpoints.MapRequirements();
             endpoints.MapLifecycleApplicability();
+            // RAD-012: emission regulation applicability (read-only candidate view on the same engine).
+            endpoints.MapEmissionApplicability();
             endpoints.MapRegulatoryQualifications();
             endpoints.MapControlEvidence();
             endpoints.MapComplianceWorkspaces();
@@ -283,8 +310,10 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapCrewSelection();
             endpoints.MapCredentials();
             endpoints.MapCrewCompliance();
+            endpoints.MapCrewCertificateOffline();
             endpoints.MapCompetencePool();
             endpoints.MapCrewPlanning();
+            endpoints.MapCrewAssignmentSuitability();
             endpoints.MapCrewWorkRest();
             endpoints.MapWatchHandovers(); // SCREENS-VOYAGE
             endpoints.MapVoyages();
@@ -296,6 +325,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapCyberControls();
             endpoints.MapCyberIncidents();
             endpoints.MapCyberRestoreTests();
+            endpoints.MapCyberResilience(); // RAD-003-B fleet restore tests and resilience overview
             endpoints.MapCargoCases(); // SCREENS-CARGO 62.03, 61.02 section 17
             endpoints.MapImports();
             endpoints.MapLegacyCrewImports();
@@ -321,6 +351,9 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapDataTrust();
             endpoints.MapIndustryAssurance();
             endpoints.MapCertificateRenewalOffline(); // S10 WP-C DEV-066
+            endpoints.MapPermitToWorkOffline(); // OFF-05 RAD-001-AC2
+            endpoints.MapRiskAssessmentOffline(); // OFF-06 RAD-001-AC3
+            endpoints.MapOfflinePolicySettings(); // OFF-09 offline policies as a customer setting
             endpoints.MapDefectLifecycle();
             endpoints.MapServiceReports();
             endpoints.MapVoiceEventDrafts();

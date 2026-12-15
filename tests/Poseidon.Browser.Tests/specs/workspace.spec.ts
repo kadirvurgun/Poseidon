@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 // Synthetic browser transport only. API/PostgreSQL authorization is verified in WorkspaceTests.cs.
 test('workspace URL history, dirty cancel/discard and responsive drawer work with keyboard', async ({ page }) => {
-    const vessel = { id: '10000000-0000-0000-0000-000000000001', companyId: '10000000-0000-0000-0000-000000000002', code: 'T1', name: 'Synthetic Tug', kind: 'Tug', version: 1, canEdit: true };
+    const vessel = { id: '10000000-0000-0000-0000-000000000001', companyId: '10000000-0000-0000-0000-000000000002', code: 'T1', name: 'Synthetic Tug', kind: 'Tug', status: 'Active', version: 1, canEdit: true };
     await page.route('**/api/v1/**', async (route) => {
         const url = route.request().url();
         const body = url.includes('auth/session') ? { authenticated: true, canRead: true, canReadCompanies: false, canCreate: false, canSearch: true, tenantId: vessel.id, actorId: vessel.companyId, csrfToken: 'synthetic' }
@@ -18,7 +18,9 @@ test('workspace URL history, dirty cancel/discard and responsive drawer work wit
     await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
     await page.getByRole('button', { name: vessel.name, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/app/fleet/${vessel.id}$`));
-    await expect(page.getByText(/Current vessel/)).toContainText('Tug');
+    // DESIGN-02: the vessel record shows its type once in the key facts (Details).
+    await expect(page.getByRole('heading', { level: 1, name: vessel.name, exact: true })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Details', exact: true }).getByRole('definition').filter({ hasText: /^Tug$/ })).toHaveCount(1);
     await page.reload();
     await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
     await page.getByRole('button', { name: 'Edit', exact: true }).click();

@@ -16,7 +16,7 @@ The Safety events & near misses page lets you report a safety event on a vessel 
 - Triage, investigation, review, identity reading, action writing, verification and effectiveness review are separate permissions; each user sees only the parts they hold.
 
 ## Before you start
-- Choose the right vessel (**Choose a vessel**). Without access you see "You do not have access to safety events for this vessel."
+- The page opens on the events of every vessel in your scope; the vessel blocker summary shows only in the one-vessel view. Without access you see "You do not have access to safety events for this vessel."
 - Reporting needs the report permission; reading the list needs the read permission.
 - A **Confidential** report and **Submit report** need a connection. Offline you can only save a named draft, and only on a device prepared beforehand.
 - Time is entered in UTC.

@@ -15,7 +15,7 @@ Römorkör günlük defteri; bir tarih ve vardiya için **işleri, makine çalı
 - **Tug Master / Kaptan:** gönderilen kaydı incelemek, doğrulamak veya iade etmek için (13.03 §3).
 
 ## Başlamadan önce
-- Römorkörü **Römorkör operasyonları** sayfasından açın.
+- Römorkör seçili değilse sayfa görebildiğiniz römorkörleri bir listede gösterir; günlüğünü tutacağınız römorkörü açın.
 - Kayıt oluşturmak ve düzenlemek için römorkör yazma yetkisi gerekir.
 - İnceleme için o römorkör için sunucuda kayıtlı bir **Atama** (Römorkör Kaptanı veya Kaptan) gerekir. Kaydı yazan veya gönderen kişi aynı kaydı inceleyemez.
 

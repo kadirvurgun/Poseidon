@@ -3,34 +3,57 @@ import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { analyticsApi, defaultPeriod, readReportRoute, reportHref, type ReportFilter, type ReportLibrary, type ReportResult, type ReportRow, type StandardReport } from './analytics-api'
 import { AnalyticsShell, fill, useAnalyticsLocation, word, type AnalyticsCopy } from './AnalyticsShell'
-import { ApiError } from './api'
 import { EnterpriseActions, EnterpriseField, EnterprisePagination, EnterpriseToolbar } from './EnterprisePatterns'
 import { DateTimeText } from '../components/DateTimeText'
 import { SystemValue } from '../components/CodeLabel'
-import { ReportCard, ReportCardGrid, RunPanel, insightsCopy } from '../components/insights'
-import { useAppLanguage } from '../i18n'
+import { RunPanel, insightsCopy } from '../components/insights'
+import { EntityGrid, SegmentedControl, useGridQueryState, type GridColumn, type GridCommand } from '../components/patterns'
+import { useAppLanguage, type Locale as AppLocale } from '../i18n'
+import { localizedText } from '../i18n/messages'
+import { ApiError, request } from './api'
+import { decodeEnterpriseNavigation, type EnterpriseDestination } from './enterprise-navigation'
+import { screenLabel } from './EnterpriseChrome'
+import { menuPlace, menuViews } from './menu-v2'
 import { localizeCsvHeader } from '../lib/csv-header'
 
 // SCREENS-REPORTS, 55.01 RPT 01 (library) and RPT 04 (parameters and table view) for the fixed standard reports.
-type Loaded = { library: ReportLibrary; report?: StandardReport; result?: ReportResult }
+type Dashboard = { key: string; href: string; name: string; place: string; kind: 'role' | 'analysis' }
+type Loaded = { library: ReportLibrary; report?: StandardReport; result?: ReportResult; dashboards?: readonly EnterpriseDestination[] }
 type Common = { library: ReportLibrary; report: StandardReport; filter: ReportFilter; t: AnalyticsCopy; onNavigate: (href: string) => void }
 const codeColumns = ['vesselKind', 'dateState', 'verification', 'actionKind', 'dueState']
 export const rowHref = (id: string, row: ReportRow) => id === 'STD-02' ? `/app/certificate-command-center/${row.vesselId}` :
   id === 'STD-05' ? `/app/safety-events?vessel=${row.vesselId}&event=${row.sourceId}` : `/app/fleet/${row.vesselId}`
+// RPT-01 (docs/analysis/product-ux-gap-20261211.md §2.1): dashboards are reached from the Reports area. The catalog lists the role
+// views of Bugün and the fleet analysis dashboards; a row exists only when the server navigation projected that destination.
+const analysisDashboards = ['executive-dashboard', 'fleet-dashboard', 'fleet-control-tower', 'safety-intelligence', 'safety-performance', 'fleet-risk-clusters',
+  'fleet-learning', 'cyber-readiness-dashboard', 'crew-hr-dashboard', 'reliability-analytics', 'pms-command-center']
+export const dashboardKeys: readonly string[] = Object.freeze([...new Set([...menuViews.filter(v => v.placement === 'role').map(v => v.key), ...analysisDashboards])])
+export function dashboardRows(destinations: readonly EnterpriseDestination[], language: AppLocale): Dashboard[] {
+  return destinations.flatMap(d => {
+    const place = dashboardKeys.includes(d.key) ? menuPlace(d.key) : null
+    if (!place) return []
+    const where = [place.section.label, place.page.label].map(label => localizedText(language, label)).join(' › ')
+    return [{ key: d.key, href: d.href, name: screenLabel(d.key, language) ?? d.key, place: where, kind: place.view.placement === 'role' ? 'role' as const : 'analysis' as const }]
+  })
+}
 
 export function AnalyticsReportsWorkspace() {
   const [href, navigate] = useAnalyticsLocation('/app/analytics-reports')
-  const { id, filter, invalid } = readReportRoute(href), { vessel, from, to, offset } = filter
+  const { id, view, filter, invalid } = readReportRoute(href), { vessel, from, to, offset } = filter
   const load = useCallback(async (signal: AbortSignal): Promise<Loaded> => {
     const library = await analyticsApi.library(signal)
-    if (!id) return { library }
+    if (!id) return view === 'dashboards' ? { library, dashboards: decodeEnterpriseNavigation(await request<unknown>('workspace', signal)).destinations } : { library }
     const report = library.items.find(r => r.id === id)
     // The library omits reports whose dataset the actor may not read.
     if (!report) throw new ApiError(403, 'permission_denied')
     return report.datasetState === 'ACTIVE' ? { library, report, result: await analyticsApi.run(id, { vessel, from, to, offset }, signal) } : { library, report }
-  }, [id, vessel, from, to, offset])
+  }, [id, view, vessel, from, to, offset])
   return <AnalyticsShell titleKey="pairs.m_7e51a0c3d9b84f11" description={t => t.reportsDescription} invalid={invalid} load={load} vessel={vessel || null} onNavigate={navigate}>
-    {({ library, report, result }, t) => !report ? <Library items={library.items} t={t} onNavigate={navigate}/> : <>
+    {({ library, report, result, dashboards }, t) => !report ? <>
+      <SegmentedControl label={t.viewsLabel} value={view} onChange={next => navigate(next === 'dashboards' ? '/app/analytics-reports?view=dashboards' : '/app/analytics-reports')}
+        options={[{ value: 'library', label: t.tabStandard }, { value: 'dashboards', label: t.tabDashboards }]}/>
+      {view === 'dashboards' ? <Dashboards key="dashboards" destinations={dashboards ?? []} t={t} onNavigate={navigate}/> : <Library key="library" items={library.items} t={t} onNavigate={navigate}/>}
+    </> : <>
       <Button variant="link" onClick={() => navigate('/app/analytics-reports')}>{t.backToReports}</Button>
       <h2>{report.id} · {word(t, 'report_', report.id)}</h2>
       {result ? <ReportTable key={href} library={library} report={report} result={result} filter={filter} t={t} onNavigate={navigate}/>
@@ -39,14 +62,44 @@ export function AnalyticsReportsWorkspace() {
   </AnalyticsShell>
 }
 
-// DESIGN-D5-20261206 (Raporlar.dc.html): the library as a report card grid. A card shows only what the library returned.
+// RPT-01: the library is a grid (search, sort, column filters, CSV of the list). An inactive report keeps its row and says why it
+// cannot be opened; it is never shown as an empty result.
 function Library({ items, t, onNavigate }: { items: StandardReport[]; t: AnalyticsCopy; onNavigate: (href: string) => void }) {
-  if (!items.length) return <p role="status">{t.noReports}</p>
-  return <ReportCardGrid label={t.reportName} data-testid="report-library">{items.map(r => <ReportCard key={r.id} data-report={r.id} state={r.datasetState} code={r.id} title={word(t, 'report_', r.id)}
-    status={r.datasetState === 'ACTIVE' ? undefined : <Badge tone="warning">{t.datasetNotActive}</Badge>}
-    meta={<dl><dt>{t.owner}</dt><dd>{r.datasetState === 'ACTIVE' ? r.ownerModule : t.unknown}</dd><dt>{t.source}</dt><dd><SystemValue value={r.source}/></dd></dl>}
-    actions={r.datasetState === 'ACTIVE' && <Button variant="outline" size="sm" aria-label={`${t.openReport}: ${word(t, 'report_', r.id)}`} onClick={() => onNavigate(reportHref(r.id, defaultPeriod(r)))}>{t.openReport}</Button>}/>)}
-  </ReportCardGrid>
+  const [language] = useAppLanguage()
+  const [query, setQuery] = useGridQueryState({ initial: { sort: 'code' } })
+  const active = (r: StandardReport) => r.datasetState === 'ACTIVE'
+  const open = (r: StandardReport) => { if (active(r)) onNavigate(reportHref(r.id, defaultPeriod(r))) }
+  const columns: GridColumn<StandardReport>[] = [
+    { key: 'code', header: t.reportCode, value: r => r.id, sortable: true },
+    { key: 'name', header: t.reportName, value: r => word(t, 'report_', r.id), sortable: true, filter: { kind: 'text' } },
+    { key: 'owner', header: t.owner, value: r => active(r) ? r.ownerModule : t.unknown, sortable: true },
+    { key: 'source', header: t.source, value: r => r.source, cell: r => <SystemValue value={r.source}/>, sortable: true },
+    { key: 'state', header: t.reportState, value: r => active(r) ? t.datasetActive : t.datasetNotActive, sortable: true,
+      filter: { kind: 'select', options: [{ value: t.datasetActive, label: t.datasetActive }, { value: t.datasetNotActive, label: t.datasetNotActive }] },
+      cell: r => active(r) ? <Badge tone="info">{t.datasetActive}</Badge> : <Badge tone="warning">{t.datasetNotActive}</Badge> },
+  ]
+  const commands: GridCommand<StandardReport>[] = [{ key: 'open', kind: 'view', label: t.openReport,
+    disabledReason: rows => rows.some(r => !active(r)) ? t.reportNotActiveReason : null, run: rows => open(rows[0]) }]
+  return <div data-testid="report-library"><EntityGrid id="report-library" label={t.tabStandard} columns={columns} rows={items} rowKey={r => r.id}
+    rowLabel={r => `${r.id} · ${word(t, 'report_', r.id)}`} query={query} onQueryChange={setQuery} commands={commands} onOpen={open}
+    emptyText={t.noReports} exportName="poseidon-report-library" language={language}/></div>
+}
+
+function Dashboards({ destinations, t, onNavigate }: { destinations: readonly EnterpriseDestination[]; t: AnalyticsCopy; onNavigate: (href: string) => void }) {
+  const [language] = useAppLanguage()
+  const [query, setQuery] = useGridQueryState({ initial: { sort: 'name' } })
+  const rows = dashboardRows(destinations, language)
+  const kindText = (d: Dashboard) => d.kind === 'role' ? t.kindRole : t.kindAnalysis
+  const columns: GridColumn<Dashboard>[] = [
+    { key: 'name', header: t.dashboardName, value: d => d.name, sortable: true, filter: { kind: 'text' } },
+    { key: 'place', header: t.dashboardPlace, value: d => d.place, sortable: true, filter: { kind: 'text' } },
+    { key: 'kind', header: t.dashboardKind, value: kindText, sortable: true,
+      filter: { kind: 'select', options: [{ value: t.kindRole, label: t.kindRole }, { value: t.kindAnalysis, label: t.kindAnalysis }] } },
+  ]
+  return <div data-testid="dashboard-catalog"><p className="technical-note">{t.dashboardsNote}</p>
+    <EntityGrid id="dashboard-catalog" label={t.tabDashboards} columns={columns} rows={rows} rowKey={d => d.key} rowLabel={d => d.name} query={query} onQueryChange={setQuery}
+      commands={[{ key: 'open', kind: 'view', label: t.openDashboard, run: rows => onNavigate(rows[0].href) }]} onOpen={d => onNavigate(d.href)}
+      emptyText={t.noDashboards} exportName="poseidon-dashboards" language={language}/></div>
 }
 
 function ReportTable({ library, report, result, filter, t, onNavigate }: Common & { result: ReportResult }) {

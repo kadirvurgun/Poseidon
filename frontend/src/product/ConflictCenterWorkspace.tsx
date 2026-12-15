@@ -11,7 +11,11 @@ import * as api from './api'
 import { isGuid } from './identifiers'
 import { decodeTodayVessels } from './today-api'
 import { useWorkspaceRevalidation } from './use-workspace-revalidation'
-import { conflictPageSize, loadSyncConflicts, type SyncConflictItem, type SyncConflictPage } from './sync-conflict-center-api'
+import { conflictPageSize, conflictStates, loadSyncConflictReview, loadSyncConflicts, loadSyncConflictScope, type SyncConflictItem, type SyncConflictPage,
+  type SyncConflictReviewItem, type SyncConflictReviewPage, type SyncConflictScope, type SyncConflictSource, type SyncConflictState } from './sync-conflict-center-api'
+import { vesselHref } from './route-registry'
+import { OfflineRefusedError, type OfflineRefusalCode } from './offline-refusal'
+import { offlineRefusalStatus, offlineRefusalText } from './OfflineRefusalNotice'
 import { classifyReviewFailure, openCrewConflictReview, type ConflictReviewFailure, type ConflictReviewSession, type ResolutionResult } from './conflict-center-resolver'
 import { OfflineConflictReview, type OfflineConflictResolution, type OfflineConflictValue } from './OfflineConflictReview'
 import './offline-enterprise.css'
@@ -28,10 +32,23 @@ import { navigateTo } from './app-navigation';
 const copy = localizedCopy('ConflictCenter_tsx_copy')
 type Copy = (typeof copy)[Locale]
 export const conflictCenterPath = '/app/offline-conflict-center'
-function selection() {
-  const query = new URLSearchParams(window.location.search), values = query.getAll('vessel')
-  if ([...query.keys()].some(key => key !== 'vessel') || values.length > 1 || values.length === 1 && !isGuid(values[0])) return { invalid: true, vessel: '' }
-  return { invalid: false, vessel: values[0]?.toLowerCase() ?? '' }
+// OFF-08: `view=review` opens the reviewer list (every actor, value-free); the server decides whether the caller may read it.
+// OFF-08 QA: without a `view`, the view follows the server capability (canReview of /sync/conflicts/scope), so a reviewer
+// arriving from the shell badge (which counts every actor's open conflicts) lands on the reviewer list; `view=own` keeps a
+// reviewer's explicit choice of the own list. `review: null` means "not chosen in the address".
+function selection(): { invalid: boolean; vessel: string; review: boolean | null } {
+  const query = new URLSearchParams(window.location.search), values = query.getAll('vessel'), views = query.getAll('view')
+  if ([...query.keys()].some(key => key !== 'vessel' && key !== 'view') || values.length > 1 || values.length === 1 && !isGuid(values[0]) ||
+    views.length > 1 || views.length === 1 && views[0] !== 'review' && views[0] !== 'own') return { invalid: true, vessel: '', review: null }
+  return { invalid: false, vessel: values[0]?.toLowerCase() ?? '', review: views.length === 1 ? views[0] === 'review' : null }
+}
+function address(vessel: string, review: boolean | null, canReview = false) {
+  const query = new URLSearchParams()
+  if (vessel) query.set('vessel', vessel)
+  if (review === true) query.set('view', 'review')
+  else if (review === false && canReview) query.set('view', 'own')
+  const text = query.toString()
+  return `${conflictCenterPath}${text ? '?' + text : ''}`
 }
 function useConnectivity() {
   const [state, setState] = useState(() => ({ online: navigator.onLine, visible: document.visibilityState !== 'hidden' }))
@@ -46,6 +63,7 @@ function useConnectivity() {
 export function ConflictCenterWorkspace() {
   const [language, setLanguage] = useAppLanguage(), t = copy[language]
   const [route] = useState(selection), [vessel, setVessel] = useState(route.vessel), [attempt, retry] = useState(0)
+  const [reviewChoice, setReviewChoice] = useState(route.review)
   const epoch = useWorkspaceRevalidation(), { online, visible } = useConnectivity()
   const [identity, setIdentity] = useState<{ epoch: number; attempt: number; user?: api.Session; error?: boolean } | null>(null)
   const [vessels, setVessels] = useState<{ epoch: number; rows?: api.Page<api.Vessel>; error?: boolean } | null>(null)
@@ -72,6 +90,22 @@ export function ConflictCenterWorkspace() {
   useEffect(() => { document.title = `POSEIDON · ${t.title}` }, [t.title])
   const stable = owner
   const authorized = !!stable && (!user || user.actorId === stable.actorId && user.tenantId === stable.tenantId) && (!currentIdentity || !!user?.authenticated && !!user.canRead)
+  // OFF-08 QA: capability and per-vessel open conflicts of the caller's scope (the shell badge rule), read for this identity.
+  const scopeKey = `${stable?.tenantId ?? ''}:${stable?.actorId ?? ''}:${epoch}:${attempt}`
+  const [scope, setScope] = useState<{ key: string; data?: SyncConflictScope; error?: boolean } | null>(null)
+  useEffect(() => {
+    if (!authorized || !online || !visible) return
+    const c = new AbortController(); let active = true
+    loadSyncConflictScope(c.signal).then(data => { if (active) setScope({ key: scopeKey, data }) })
+      .catch(() => { if (active) setScope({ key: scopeKey, error: true }) })
+    return () => { active = false; c.abort() }
+  }, [authorized, scopeKey, online, visible])
+  const currentScope = scope?.key === scopeKey ? scope : null
+  const canReview = currentScope?.data?.canReview === true
+  // An unreadable capability never opens the reviewer list by default (the own list is always the caller's own right).
+  const reviewView = reviewChoice ?? (currentScope ? canReview : null)
+  const choose = (review: boolean) => { setReviewChoice(review); history.replaceState(null, '', address(vessel, review, canReview)) }
+  const pick = (id: string) => { setVessel(id); history.replaceState(null, '', address(id, reviewChoice, canReview)) }
   return <div className="product-shell enterprise-shell">
     <EnterpriseChrome session={user} vessel={vessel || null} language={language} onLanguageChange={setLanguage} onNavigate={(href, committed) => { committed?.(); navigateTo(href) }} title={t.title} mainId="conflict-center-main"/>
     <main id="conflict-center-main" tabIndex={-1}>
@@ -83,16 +117,51 @@ export function ConflictCenterWorkspace() {
         : !stable && !currentIdentity ? <p role="status">{t.sessionLoading}</p>
         : !authorized ? <p role="alert">{t.denied}</p>
         : <>
-          <EnterpriseToolbar><label>{t.vessel}<select value={vessel} onChange={event => { const id = event.target.value; setVessel(id); history.replaceState(null, '', `${conflictCenterPath}${id ? '?vessel=' + id : ''}`) }}>
+          {/* The reviewer switch is offered only with the server capability; an address that already asks for the reviewer list
+              keeps a way back to the own list (the server still answers 403 without the right). */}
+          {(canReview || reviewView === true) && <EnterpriseToolbar role="group" aria-label={t.viewLabel}>
+            <Button variant={reviewView ? 'outline' : 'default'} aria-pressed={reviewView === false} onClick={() => choose(false)}>{t.viewOwn}</Button>
+            <Button variant={reviewView ? 'default' : 'outline'} aria-pressed={reviewView === true} onClick={() => choose(true)}>{t.viewReview}</Button>
+          </EnterpriseToolbar>}
+          <ConflictScopeSummary scope={currentScope} vessel={vessel} vessels={vessels?.rows?.items ?? []} language={language} onPick={pick}/>
+          <EnterpriseToolbar><label>{t.vessel}<select value={vessel} onChange={event => pick(event.target.value)}>
             <option value="">{t.chooseVessel}</option>
             {vessel && !vessels?.rows?.items.some(row => row.id === vessel) && <option value={vessel}>{vessel}</option>}
             {vessels?.rows?.items.filter(row => isGuid(row.id)).map(row => <option key={row.id} value={row.id}>{row.code} · {presentTitle(row.name)}</option>)}
           </select></label></EnterpriseToolbar>
           {vessels?.error && <p role="alert">{t.vesselsError}</p>}
-          {vessel ? <ConflictList key={`${stable!.tenantId}:${stable!.actorId}:${vessel}`} vessel={vessel} language={language} refresh={attempt} online={online}/> : <p role="status">{t.selectVessel}</p>}
+          {!vessel ? <p role="status">{t.selectVessel}</p>
+            : reviewView === null ? <p role="status" aria-live="polite">{t.loading}</p>
+            : reviewView ? <ReviewList key={`review:${stable!.tenantId}:${stable!.actorId}:${vessel}`} vessel={vessel} language={language} refresh={attempt} online={online}/>
+            : <ConflictList key={`${stable!.tenantId}:${stable!.actorId}:${vessel}`} vessel={vessel} language={language} refresh={attempt} online={online}/>}
         </>}
     </main>
   </div>
+}
+
+/** Source label; daily records and work orders name their closed kind (OFF-07 QA: evidence capture vs completion request). */
+function sourceLabel(t: Copy, item: { source: SyncConflictSource; resourceKind: string | null }) {
+  if (item.source === 'dailyRecord' && item.resourceKind) return `${t.sources[item.source]} · ${t.dailyKinds[item.resourceKind as keyof Copy['dailyKinds']] ?? item.resourceKind}`
+  if (item.source === 'workOrderEvidence' && item.resourceKind && Object.hasOwn(t.workOrderKinds, item.resourceKind))
+    return `${t.sources[item.source]} · ${t.workOrderKinds[item.resourceKind as keyof Copy['workOrderKinds']]}`
+  return t.sources[item.source]
+}
+
+/** OFF-08 QA: the vessels of the caller's scope with open conflicts, counted by the same rule as the shell badge. */
+function ConflictScopeSummary({ scope, vessel, vessels, language, onPick }: { scope: { data?: SyncConflictScope; error?: boolean } | null; vessel: string
+  vessels: readonly api.Vessel[]; language: Locale; onPick: (id: string) => void }) {
+  const t = copy[language]
+  if (!scope) return null
+  if (!scope.data) return <p role="note">{t.scopeError}</p>
+  const data = scope.data
+  const name = (id: string) => { const row = vessels.find(v => v.id.toLowerCase() === id); return row ? `${row.code} · ${presentTitle(row.name)}` : id }
+  return <section aria-label={t.scopeLabel} className="conflict-center__scope">
+    <p>{data.basis === 'AllActors' ? t.scopeReview : t.scopeOwn}</p>
+    {data.vessels.length === 0 ? <p role="status">{t.scopeNone}</p> : <ul>{data.vessels.map(v => <li key={v.vesselId}>
+      <Button variant="link" size="sm" aria-current={v.vesselId === vessel ? 'true' : undefined} onClick={() => onPick(v.vesselId)}>{name(v.vesselId)}</Button>
+      {' '}<Badge tone="warning">{t.scopeCount.replace('{{count}}', v.openCount >= 100 ? '99+' : String(v.openCount))}</Badge></li>)}</ul>}
+    {data.hasMore && <p role="note">{t.scopeMore}</p>}
+  </section>
 }
 
 function when(value: string | null, t: Copy, language: Locale) {
@@ -114,7 +183,7 @@ function ConflictList({ vessel, language, refresh, online }: { vessel: string; l
     return () => { active = false; c.abort() }
   }, [vessel, offset, key, online])
   const current = page?.key === key ? page : null
-  const label = (item: SyncConflictItem) => item.source === 'dailyRecord' && item.resourceKind ? `${t.sources[item.source]} · ${t.dailyKinds[item.resourceKind as keyof Copy['dailyKinds']] ?? item.resourceKind}` : t.sources[item.source]
+  const label = (item: SyncConflictItem) => sourceLabel(t, item)
   if (!current) return <p role="status" aria-live="polite">{t.loading}</p>
   if (!current.data) return <div role="alert"><p>{[401, 403, 404].includes(current.error ?? 0) ? t.listDenied : t.listError}</p><Button variant="outline" disabled={!online} onClick={() => setReload(n => n + 1)}>{t.retry}</Button></div>
   const data = current.data, excluded = data.sources.filter(s => s.state !== 'Included')
@@ -141,8 +210,76 @@ function ConflictList({ vessel, language, refresh, online }: { vessel: string; l
   </section>
 }
 
+// OFF-08 (RAD-002-AC2): the owning screen of each source. The link opens that vertical for the vessel; the vertical's own
+// protected reads decide what the reviewer may see (a reviewer without its read right sees no value there either).
+const sourceScreens: Record<SyncConflictSource, string> = { crewAssignment: 'crew-roster', tugPlan: 'towage-plan', dailyRecord: 'noon-report',
+  workOrderEvidence: 'work-order-center', tugOperations: 'tug-operations-offline', certificateRenewal: 'renewal-workflow', permitToWork: 'ptw-center',
+  riskAssessment: 'risk-assessment', safetyEvent: 'safety-events' }
+const dailyScreens: Record<string, string> = { Noon: 'noon-report', Deck: 'deck-daily-log', Engine: 'engine-daily-log' }
+// OFF-08 QA: the record parameter of each vertical that opens one record from its address. Crew roster, towage plan and tug
+// operations have no record address yet, so their link opens the vessel view of that vertical.
+const recordParams: Partial<Record<SyncConflictSource, string>> = { dailyRecord: 'id', workOrderEvidence: 'id', certificateRenewal: 'id', permitToWork: 'permit', riskAssessment: 'id' }
+function conflictSourceHref(item: Pick<SyncConflictReviewItem, 'source' | 'resourceKind' | 'resourceId'>, vessel: string): string | null {
+  const screen = item.source === 'dailyRecord' && item.resourceKind && Object.hasOwn(dailyScreens, item.resourceKind) ? dailyScreens[item.resourceKind] : sourceScreens[item.source]
+  const base = vesselHref(screen, vessel), param = recordParams[item.source]
+  if (!base || !param || !isGuid(item.resourceId)) return base
+  const url = new URL(base, 'http://poseidon.local'); url.searchParams.set(param, item.resourceId.toLowerCase())
+  return url.pathname + url.search
+}
+/** Age of a conflict at the server read time; unknown (never zero) when either instant is unusable. */
+function conflictAge(readAt: string, receivedAt: string, t: Pick<Copy, 'unknownTime' | 'ageUnderHour' | 'ageHours' | 'ageDays'>): string {
+  const ms = Date.parse(readAt) - Date.parse(receivedAt)
+  if (!Number.isFinite(ms) || ms < 0) return t.unknownTime
+  const hours = Math.floor(ms / 3600000)
+  return hours < 1 ? t.ageUnderHour : hours < 48 ? t.ageHours.replace('{{count}}', String(hours)) : t.ageDays.replace('{{count}}', String(Math.floor(hours / 24)))
+}
+
+function ReviewList({ vessel, language, refresh, online }: { vessel: string; language: Locale; refresh: number; online: boolean }) {
+  const t = copy[language], [offset, setOffset] = useState(0), [reload, setReload] = useState(0), [state, setState] = useState<SyncConflictState>('Open')
+  const [page, setPage] = useState<{ key: string; data?: SyncConflictReviewPage; error?: number } | null>(null)
+  const key = `${state}:${offset}:${refresh}:${reload}`
+  useEffect(() => {
+    if (!online) return
+    const c = new AbortController(); let active = true
+    loadSyncConflictReview(vessel, state, offset, c.signal).then(data => { if (active) setPage({ key, data }) })
+      .catch(error => { if (active) setPage({ key, error: error instanceof api.ApiError ? error.status : 0 }) })
+    return () => { active = false; c.abort() }
+  }, [vessel, state, offset, key, online])
+  const current = page?.key === key ? page : null
+  const label = (item: SyncConflictReviewItem) => sourceLabel(t, item)
+  const filter = <EnterpriseToolbar role="group" aria-label={t.stateFilter}>{conflictStates.map(value =>
+    <Button key={value} size="sm" variant={value === state ? 'default' : 'outline'} aria-pressed={value === state} onClick={() => { setState(value); setOffset(0) }}>{t.stateFilters[value]}</Button>)}</EnterpriseToolbar>
+  if (!current) return <section aria-label={t.reviewListLabel}>{filter}<p role="status" aria-live="polite">{t.loading}</p></section>
+  if (!current.data) return <section aria-label={t.reviewListLabel}>{filter}<div role="alert"><p>{current.error === 403 ? t.reviewRightMissing : [401, 404].includes(current.error ?? 0) ? t.listDenied : t.listError}</p>
+    <Button variant="outline" disabled={!online} onClick={() => setReload(n => n + 1)}>{t.retry}</Button></div></section>
+  const data = current.data, excluded = data.sources.filter(s => s.state !== 'Included')
+  return <section aria-label={t.reviewListLabel} className="conflict-center">
+    {filter}
+    <p role="note">{t.reviewNote}</p>
+    <p className="conflict-center__meta">{t.readAt}: {when(data.readAt, t, language)}</p>
+    {excluded.length > 0 && <p role="note">{t.notIncluded} {excluded.map(s => `${t.sources[s.source]} (${t.sourceStates[s.state]})`).join(', ')}</p>}
+    {data.items.length === 0 ? <p role="status">{offset ? t.emptyPage : t.reviewEmpty[state]}</p> : <div className="conflict-center__table" tabIndex={0}><table>
+      <caption className="sr-only">{t.reviewListLabel}</caption>
+      <thead><tr><th scope="col">{t.columns.source}</th><th scope="col">{t.columns.resource}</th><th scope="col">{t.columns.actor}</th><th scope="col">{t.columns.captured}</th>
+        <th scope="col">{t.columns.received}</th><th scope="col">{t.columns.age}</th><th scope="col">{t.columns.state}</th><th scope="col">{t.columns.detail}</th></tr></thead>
+      <tbody>{data.items.map(item => { const href = conflictSourceHref(item, vessel); return <tr key={`${item.source}/${item.commandId}`} data-state={item.state}>
+        <th scope="row">{label(item)}</th>
+        <td><SystemValue value={item.resourceId}/></td>
+        <td>{item.actorNameState === 'Visible' && item.actorName ? item.actorName : <><span>{t.actorNameStates[item.actorNameState]}</span> <SystemValue value={item.actorId}/></>}</td>
+        <td>{when(item.capturedAt, t, language)}</td>
+        <td>{when(item.receivedAt, t, language)}</td>
+        <td>{conflictAge(data.readAt, item.receivedAt, t)}</td>
+        <td><Badge tone={item.state === 'Open' ? 'warning' : 'neutral'}>{t.states[item.state]}</Badge></td>
+        <td>{href ? <a href={href} onClick={event => { event.preventDefault(); navigateTo(href) }} aria-label={`${t.openSource}: ${label(item)} ${item.resourceId}`}>{t.openSource}</a> : <span>{t.noAction}</span>}</td>
+      </tr> })}</tbody>
+    </table></div>}
+    <EnterprisePagination label={t.pages} previous={t.previous} next={t.next} previousDisabled={!offset} nextDisabled={!data.hasMore || offset >= 1000}
+      onPrevious={() => setOffset(n => Math.max(0, n - conflictPageSize))} onNext={() => setOffset(n => n + conflictPageSize)}/>
+  </section>
+}
+
 type Operation = 'idle' | 'submitting' | 'outcomeUnknown' | 'failed'
-type Receipt = ResolutionResult | { kind: 'discarded' } | { kind: 'serverChanged' }
+type Receipt = ResolutionResult | { kind: 'discarded' } | { kind: 'serverChanged' } | { kind: 'refused'; refusal: OfflineRefusalCode }
 const asValue = (value: { kind: string; text?: string } | undefined): OfflineConflictValue =>
   value?.kind === 'known' && typeof value.text === 'string' ? { kind: 'known', text: value.text } : value?.kind === 'withheld' ? { kind: 'withheld' } : value?.kind === 'missing' ? { kind: 'missing' } : { kind: 'unknown' }
 
@@ -173,6 +310,8 @@ function ConflictReviewPane({ vessel, item, language, online, onClose }: { vesse
       if (error instanceof api.ApiError && error.status === 409 && error.code === 'offline_conflict_changed') {
         setOperation('idle'); setReceipt({ kind: 'serverChanged' }); return
       }
+      // OFF-01 terminal refusal: nothing applied; not an unknown outcome, never re-sent.
+      if (error instanceof OfflineRefusedError) { setOperation('idle'); setReceipt({ kind: 'refused', refusal: error.refusal }); return }
       // Lost response / dropped network after the frozen command was persisted: outcome is UNKNOWN, not failed or saved.
       setOperation(s.pendingResolution ? 'outcomeUnknown' : 'failed')
       if (classifyReviewFailure(error) === 'denied') setState({ failure: 'denied' })
@@ -190,9 +329,10 @@ function ConflictReviewPane({ vessel, item, language, online, onClose }: { vesse
     <h2 id={heading}>{t.reviewHeading}</h2>
     {!supported ? <p role="status">{t.ownerOnly}</p>
       : !state ? <p role="status" aria-live="polite">{t.opening}</p>
-      : state.failure ? <p role="alert">{state.failure === 'otherDevice' ? t.otherDevice : state.failure === 'denied' ? t.reviewDenied : t.reviewError}</p>
+      : state.failure ? <p role="alert">{state.failure === 'otherDevice' ? t.otherDevice : state.failure === 'denied' ? t.reviewDenied : state.failure === 'refused' ? offlineRefusalStatus(language) : t.reviewError}</p>
       : receipt ? <div role="status" aria-live="polite">
           {receipt.kind === 'committed' ? <p>{t.resolved} <SystemValue value={receipt.outcome.commandId}/>. {t.receiptNotApproval}</p>
+            : receipt.kind === 'refused' ? <p role="alert">{offlineRefusalText(receipt.refusal, language)}</p>
             : receipt.kind === 'conflictAgain' ? <p>{t.conflictAgain}</p> : receipt.kind === 'serverChanged' ? <p>{t.serverChanged}</p> : <p>{t.discarded}</p>}
         </div>
       : conflict && <>

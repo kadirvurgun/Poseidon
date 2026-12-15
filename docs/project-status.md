@@ -2,9 +2,18 @@
 
 
 
-## IDENTITY-LOCAL-01 — Yerleşik kimlik yönetimi, Keycloak kaldırıldı; yerel paket, kabul edilmedi (10.12.2026)
+## IDENTITY-LOCAL-01 — Yerleşik kimlik yönetimi, Keycloak kaldırıldı; CI yeşil, birleşti, UAT'ta; bağımsız QA bekliyor (14.12.2026)
+- 14.12.2026: PR #72 CI yeşil (16c5b1fd), integration'a birleşti (96b57f75); UAT `uat-20261214-96b57f7` (PR #73 deploy düzeltmeleri ile). Kullanıcılar taşındı, sistem yöneticisi `admin` açıldı. Giriş öncesi açık kimlik adresleri PO onayıyla güvenlik kapısına kaydedildi; pilot öncesi insan güvenlik incelemesi gerekir. Ayrıntı: `docs/phases/IDENTITY-LOCAL-01.md`.
 - Kullanıcı kararı (09.12.2026): Keycloak yok. Şifre/MFA (uygulama + e-posta + kurtarma kodu), kilitleme, sıfırlama, e-posta doğrulama, oturumlar, Google/Microsoft/OIDC/LDAP, profil (dil, resim), ünvan, kullanıcı grupları + rol/yetki bağlantıları, kimlik politikası (yazan ≠ onaylayan), login-as (salt okunur), kiracılık modu (SaaS/on-prem).
 - Yerel kapı: Release derleme; Domain 2448/2448, Persistence 310/310, API 752/752; UAT betikleri 46/46; ön yüz tsc/lint temiz, vitest 4788/4797 (9 hata yerel Node 22 kaynaklı çevrimdışı kabuk testi). CI (PR #72, 3c9d22b1): PostgreSQL 1503/1506 — 3 kırmızı (1'i base'de de kırmızı); gizli bilgi taramaları insan onayı bekliyor. CI durma sınırına ulaşıldı, kullanıcı kararı bekleniyor. Ayrıntı: `docs/phases/IDENTITY-LOCAL-01.md`.
+## PRODUCT-UX-19/20 + MD-03 eki — OFF-10 bulguları, RAD-006 gemi kimlik geçmişi, eğitim tipi katalog FK; yerel paket, push edilmedi, kabul edilmedi (13.12.2026)
+- İş emri çevrimdışı kuyruğu yenilemeden sonra yeniden açılır; OFF-10 lab hazırlığı yazıldı; IMO temelli beyan edilen kimlik geçmişi (ad/bayrak/malik/işletmeci/MMSI/çağrı işareti, yalnız ekleme, yaptırım taraması yapılandırılmadı); İK planı ve yetkinlik matrisi eğitim tipini katalogdan seçer.
+- Yerel: build 0/0, Domain 2774/2774, Persistence 351/351, API 819/819 (Integration dışı), tsc 0, ilgili vitest geçti. PostgreSQL ve lab yolculuğu DEFERRED. Ayrıntı: `docs/phases/PRODUCT-UX-19.md`, `docs/phases/PRODUCT-UX-20.md`, `docs/phases/PRODUCT-UX-09.md`.
+
+## PRODUCT-UX-01/02 — Satılabilir ürün düzeni: tanımlar ve tüm gemiler grid'i; yerel paket, push edilmedi, kabul edilmedi (12.12.2026)
+- Tanımlamalar menüsü; EntityGrid; gemiler/römorkörler, filo grupları, gemi tipleri, şirketler, limanlar, tedarikçiler, iş izni iş türleri, zorunlu sertifikalar. İşlem sayfaları (emniyet, teknik, personel) gemi seçtirmeden tüm gemiler grid'iyle açılır.
+- Yerel: backend build 0/0, Domain 2476/2476; vitest ilgili paketler geçti (ürün+bileşen 3547/3548, tek hata koşu sırasında düzenlenen dosya). PostgreSQL ve Playwright DEFERRED. Kimlik taban dalı CI kırmızı olduğu için push yok. Ayrıntı: `docs/phases/PRODUCT-UX-01.md`, `docs/phases/PRODUCT-UX-02.md`.
+
 ## REWARD-INCENTIVE-20261207 — Ödül, takdir ve teşvik (57.01 Rev3) kendi ekranında; yerel alt paket, kabul edilmedi (07.12.2026)
 - `reward-and-incentive` kendi ekranını açar (RewardWorkspace): rubrik ve katalog, program ödül ayarları, bağımsız inceleme, puan defteri, kontrollü ödül, itiraz. 241 rota: AÇILIYOR 217 · ALIAS 24 (PARTIAL 0).
 - Kapalı bırakılanlar (YZ, dış gönderim, parasal ödül, ekip aday gösterme, defter düzeltmesi, duyuru, rapor dışa aktarımı) sayfada ve faz raporunda listelenir.

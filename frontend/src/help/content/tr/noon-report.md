@@ -17,7 +17,8 @@ reviewed: false
 ## Başlamadan önce
 - **Başka bir kayda bağlanan alanlar** (sefer, limanlar) listeden adıyla seçilir. O modülün okuma yetkisi gerekir; yoksa form bunu söyler ve alan Bilinmiyor kalabilir.
 - Sefer **Sefer merkezi** sayfasında girilir.
-- Üst bağlam çubuğunda **doğru şirket ve gemiyi** seçin. Gemi seçili değilse sayfa "Gemi seçin" listesini gösterir.
+- Gemi seçmeden açtığınızda sayfa, görebildiğiniz tüm gemilerin öğlen raporlarını gemi sütunu ve filtresiyle bir listede gösterir. Satırlar gemide beyan edilen taslaklardır; kaydedilen inceleme doğrulama değildir. Bir satırı açmak o geminin kaydını açar; **Yeni**, kayıt açabileceğiniz gemiyi sorar.
+- Tek gemi görünümü için üst bağlam çubuğunda **doğru şirket ve gemiyi** seçin.
 - Okumak için `daily.noon.read` gerekir. Taslak oluşturup kaydetmek için `daily.noon.write` ve bu gemide düzenleme hakkı gerekir; yoksa "Salt okunur erişim. Düzenleme ve kayıt yetkisi verilmemiş." yazar.
 - İnceleme kaydetmek için bu gemide düzenleme hakkıyla `daily.noon.write`, `daily.noon.review` ve bu kesin kayıt için geçerli bir Kaptan görevlendirmesi gerekir.
 

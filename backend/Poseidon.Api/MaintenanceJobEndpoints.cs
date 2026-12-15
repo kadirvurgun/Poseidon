@@ -13,8 +13,11 @@ public sealed record MaintenanceJobSaveCommand([property: JsonRequired] Guid Id,
 public sealed record MaintenanceJobDecisionCommand([property: JsonRequired] long ExpectedVersion, [property: JsonRequired] string Action, [property: JsonRequired] string Reason);
 // InForce is the published revision that applies now. It stays in force while a newer draft is written, until another person publishes that draft or retires the job.
 public sealed record MaintenanceJobInForce(long Revision, MaintenanceJobDetails Details, DateTimeOffset SavedAt);
-public sealed record MaintenanceJobCard(Guid Id, string Code, string Title, long Revision, string State, MaintenanceJobDetails Details, string[] Missing, string Provenance, DateTimeOffset? SavedAt, bool CanDecide, MaintenanceJobInForce? InForce);
-public sealed record MaintenanceJobPool(Guid VesselId, MaintenanceJobCard[] Items, bool CanWrite, bool HasMore, bool CanReadHistory);
+public sealed record MaintenanceJobCard(Guid Id, string Code, string Title, long Revision, string State, MaintenanceJobDetails Details, string[] Missing, string Provenance, DateTimeOffset? SavedAt, bool CanDecide, MaintenanceJobInForce? InForce,
+    Guid VesselId, string VesselCode, string VesselName);
+// OP-02: VesselId is the filter: null when the pool of every vessel in scope is read. Vessels names the reader's vessels with the create predicate
+// of a job per vessel; Coverage says when they were cut. CanWrite is then "on some vessel"; whether a job may be written is decided per vessel.
+public sealed record MaintenanceJobPool(Guid? VesselId, MaintenanceJobCard[] Items, bool CanWrite, bool HasMore, bool CanReadHistory, OperationVesselDto[] Vessels, string[] Coverage);
 // State: DRAFT | PUBLISHED (in force) | SUPERSEDED (was in force) | RETIRED. By: the roles of the person, never an account id.
 public sealed record MaintenanceJobHistoryEntry(long Revision, string Action, string State, MaintenanceJobDetails Details, string? Reason, string[] By, DateTimeOffset SavedAt);
 public sealed record MaintenanceJobHistory(Guid VesselId, Guid JobId, MaintenanceJobHistoryEntry[] Items, bool HasMore);
@@ -45,6 +48,8 @@ public static class MaintenanceJobEndpoints
     {
         var query = db.MaintenanceJobs.AsNoTracking().Where(j => j.VesselId == vessel && (id == null || j.Id == id)).OrderBy(j => j.Code).ThenBy(j => j.Id);
         var jobs = await (limit is { } top ? query.Skip(skip).Take(top) : query).ToArrayAsync(ct); var ids = jobs.Select(j => j.Id).ToArray();
+        if (jobs.Length == 0) return [];
+        var named = await db.Vessels.AsNoTracking().Where(v => v.Id == vessel).Select(v => new { v.Code, v.Name }).SingleAsync(ct);
         var heads = (await db.MaintenanceJobRevisions.AsNoTracking().Where(r => r.VesselId == vessel && ids.Contains(r.JobId) &&
             !db.MaintenanceJobRevisions.Any(n => n.VesselId == r.VesselId && n.JobId == r.JobId && n.Revision > r.Revision)).ToArrayAsync(ct)).ToDictionary(r => r.JobId);
         // The last decision of a job: a publication without a later publication or retirement is in force.
@@ -53,7 +58,7 @@ public static class MaintenanceJobEndpoints
         return [.. jobs.Select(j => {
             var head = heads.GetValueOrDefault(j.Id); var details = head == null ? new() : Details(head.ContentJson); var state = head?.State ?? MaintenanceJobDetails.Draft;
             return new MaintenanceJobCard(j.Id, j.Code, j.Title, head?.Revision ?? 1, state, details, MaintenanceJobDetails.Missing(details), j.Provenance, head?.SavedAt, false,
-                published.GetValueOrDefault(j.Id) is { } p ? new(p.Revision, Details(p.ContentJson), p.SavedAt) : null);
+                published.GetValueOrDefault(j.Id) is { } p ? new(p.Revision, Details(p.ContentJson), p.SavedAt) : null, vessel, named.Code, named.Name);
         })];
     }
     // The declared name of a job keeps no author. The audit of its creation does, and whoever declared a job is an author of it.
@@ -72,12 +77,24 @@ public static class MaintenanceJobEndpoints
     private static Func<PoseidonDbContext, TrustedActor, Guid, Guid, DateTimeOffset, CancellationToken, Task<object?>> Read(HttpContext h) => async (db, a, vessel, id, _, ct) =>
         (await Decidable(h, db, a, vessel, await Cards(db, vessel, id, ct), ct)).SingleOrDefault();
 
+    // OP-02: vesselId is optional. Given, the pool of that vessel as before (400, 403, 404 in that order). Absent, the pools of every vessel
+    // in the reader's scope one after another, in vessel-code order and by job code within a vessel, under the same bound of Limit cards.
+    // Every card is read and decided exactly as in the pool of its own vessel.
     private static async Task<IResult> List(HttpContext h, PoseidonDbContext db)
     {
-        var (actor, vessel, failure) = await TechnicalRecordCommands.ReadGate(h, db, ReadAction, CanRead); if (failure != null) return failure; var ct = h.RequestAborted;
-        var all = await Cards(db, vessel, null, ct, Limit + 1); var items = await Decidable(h, db, actor!, vessel, [.. all.Take(Limit)], ct);
-        await TechnicalRecordCommands.Audit(h, ReadAction, "Success", vessel);
-        return Results.Json(new MaintenanceJobPool(vessel, items, CanWrite(actor!, vessel), all.Length > Limit, actor!.Permissions.Contains(HistoryPermission)), TechnicalRecordCommands.Json);
+        var (actor, reach, failure) = await TechnicalRecordCommands.ListGate(h, db, ReadAction, CanRead); if (failure != null) return failure; var ct = h.RequestAborted; var a = actor!;
+        var items = new List<MaintenanceJobCard>(); var more = false;
+        foreach (var vessel in reach!.Ids)
+        {
+            var room = Limit - items.Count; var cards = await Cards(db, vessel, null, ct, room + 1);
+            if (cards.Length > room) { more = true; cards = cards[..room]; }
+            items.AddRange(await Decidable(h, db, a, vessel, cards, ct));
+            if (more) break;
+        }
+        var vessels = OperationVesselList.Describe(reach.Scoped, v => CanWrite(a, v));
+        await TechnicalRecordCommands.Audit(h, ReadAction, "Success", reach.Filter);
+        return Results.Json(new MaintenanceJobPool(reach.Filter, [.. items], reach.Filter is { } f ? CanWrite(a, f) : vessels.Any(v => v.CanWrite), more,
+            a.Permissions.Contains(HistoryPermission), vessels, reach.Coverage), TechnicalRecordCommands.Json);
     }
 
     private static async Task<IResult> History(Guid id, HttpContext h, PoseidonDbContext db)

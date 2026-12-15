@@ -61,13 +61,13 @@ export function IdeasWorkspace() {
 
   // DESIGN-D2: the shared shell wrapper (layout + U-12 table rules apply only inside .product-shell/.enterprise-shell).
   return <div className="product-shell enterprise-shell">
-    <EnterpriseChrome session={user} vessel={null} language={language} onLanguageChange={setLanguage} onNavigate={go} title={title} mainId="ideas-main"/>
+    <EnterpriseChrome session={user} vessel={null} language={language} onLanguageChange={setLanguage} onNavigate={go} title={title} mainId="ideas-main"
+      // DESIGN-02 (no in-page tab rows): the views of this screen are sub-pages listed under it in the sidebar.
+      localViews={ideaViews.map(v => ({ key: v, label: word(t, 'view_', v), href: ideaHref(v, v === 'new' ? null : id), current: v === view }))}/>
     <main id="ideas-main" tabIndex={-1} className="ir-page" data-testid={`idea-${view}`}>
       <EnterprisePageHeader eyebrow={t.ideasEyebrow} title={title} description={word(t, 'viewText_', view)} actions={data && <EnterpriseActions>
         {view !== 'new' && data.canSubmit && <Button onClick={() => go(ideaHref('new'))}>{t.newIdea}</Button>}
         {view !== 'inbox' && <Button variant="outline" onClick={() => go(ideaHref('inbox', id))}>{t.toInbox}</Button>}</EnterpriseActions>}/>
-      <nav className="ir-tabs" aria-label={t.ideaViews}>{ideaViews.map(v => <Button key={v} variant={v === view ? 'default' : 'outline'} size="sm" aria-current={v === view ? 'page' : undefined}
-        onClick={() => go(ideaHref(v, v === 'new' ? null : id))}>{word(t, 'view_', v)}</Button>)}</nav>
       <CommandState t={t} command={command} offline={offline} onReload={reload}/>
       {route.invalid ? <StateMessage kind="not-found" title={t.invalidAddress}>{t.invalidAddressText}</StateMessage>
         : !data ? <ReadState t={t} failed={failed} onRetry={reload}/>

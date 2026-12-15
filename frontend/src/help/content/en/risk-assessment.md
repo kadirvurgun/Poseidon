@@ -16,12 +16,12 @@ The Risk assessment page records the hazards, potential consequences, control me
 - **Crew / OOW / Engineer:** as participants, acknowledge or dispute the approved assessment for themselves (13.03 §6).
 
 ## Before you start
-- Choose a vessel to open its risk assessments. Reading needs the risk read permission; writing a draft needs the risk write permission and edit scope on that vessel. The review decision needs the risk approve permission and a single human membership; acknowledgement needs the risk acknowledge permission.
+- The page opens on the assessments of every vessel in your scope; narrow it with the **Vessel** column and filter. Reading needs the risk read permission; writing a draft needs the risk write permission and edit scope on that vessel. The review decision needs the risk approve permission and a single human membership; acknowledgement needs the risk acknowledge permission.
 - Ratings need a published risk method (matrix) in the tenant. Without one, ratings stay **Not assessed**. A tenant HSEQ owner configures the matrix and another person publishes it (Risk template library page).
 - Risk commands need a current online connection; nothing is queued or approved offline.
 
 ## Step by step
-1. Choose the vessel and open an assessment from the list, or press **New assessment**.
+1. Open an assessment from the list, or press **New**. If you may write on more than one vessel, you choose the vessel first.
 2. Enter an **Assessment number**. Optionally enter a **Work type** and use **Start from a published template (copy only)** to pick a matching template; the template is only copied into the new draft.
 3. Fill in **Title**, **Operation / work context**, **Work type**, **Work scope** and **Risk method**. For **Stop-work required** choose **Yes**, **No** or **Unknown** and, if needed, write the **Stop-work conditions**.
 4. With **Add hazard**, enter for each hazard the **Job step**, **Potential consequences**, **Initial risk** and **Residual risk** (Likelihood, Severity, Rationale). With **Add control**, add **Control measures**, the **Control owner** and **Barrier references**.

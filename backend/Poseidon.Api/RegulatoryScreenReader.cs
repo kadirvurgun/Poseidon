@@ -418,7 +418,7 @@ internal sealed class RegulatoryScreenReader(HttpContext h, PoseidonDbContext db
         var dated = sources.Values.Select(s => new RegulatoryRadarDto("FUTURE_SOURCE", s.Draft.Id, Known(s.Content.Title), null, Date(s.Content.EffectiveDate), s.Draft.SavedAt, SourceHref(s.Draft.Id)))
             .Concat(requirements.Select(r => new RegulatoryRadarDto("FUTURE_REQUIREMENT", r.Record.Id, Known(r.Record.Content.Instrument), r.Record.Lifecycle, Date(r.Record.Content.EffectiveDate),
                 r.Record.SavedAt, RequirementHref(r.Record.Id)))).Where(x => x.EffectiveDate > today).OrderBy(x => x.EffectiveDate).ThenBy(x => x.Id);
-        var pending = rules.Where(r => qualifications.GetValueOrDefault(r.Id)?.State is "DRAFT" or "IN_REVIEW" or "ADOPTED" or "AWAITING" or "FUTURE_EFFECTIVE")
+        var pending = rules.Where(r => qualifications.GetValueOrDefault(r.Id)?.State is "DRAFT" or "IN_REVIEW" or "IN_PRINCIPLE" or "ADOPTED" or "AWAITING" or "FUTURE_EFFECTIVE")
             .Select(r => new RegulatoryRadarDto("PENDING_QUALIFICATION", r.Id, Label(r, heads), qualifications[r.Id].State, null, qualifications[r.Id].SavedAt, RuleHref(r.RequirementId, r.SourceId)));
         var pinned = requirements.Select(r => (r.Record.SourceId, r.Record.SourceRevision)).ToHashSet();
         var unadopted = sources.Values.Where(s => !pinned.Contains((s.Draft.Id, s.Draft.Revision))).OrderByDescending(s => s.Draft.SavedAt).ThenBy(s => s.Draft.Id)

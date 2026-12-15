@@ -94,7 +94,8 @@ export function ShipRecordsPanel({ screen, sections, vessel, language }: { scree
     <HrNotice t={v} cmd={cmd} offline={offline} reload={() => { cmd.clear(); refresh() }}/>
     {head.error && <HrState t={v} loading={false} error={head.error} retry={refresh}/>}
     <section className="technical-panel" aria-label={title} data-own={sections.join(' ')}><h2>{title}</h2>
-      {kinds.length > 1 && <div role="tablist" aria-label={v.kinds}>{kinds.map(k => <Button key={k} role="tab" type="button" size="sm" variant={k === kind ? 'default' : 'outline'} aria-selected={k === kind}
+      {/* DESIGN-02: the record books of the panel are compact toggle chips, not a tab row. */}
+      {kinds.length > 1 && <div role="group" className="erp-filter-chips" aria-label={v.kinds}>{kinds.map(k => <Button key={k} type="button" size="sm" variant="outline" className="erp-filter-chip" aria-pressed={k === kind}
         data-kind={k} onClick={() => setKind(k)}>{say(v, 'k_' + k, k)}</Button>)}</div>}
       <p><Button type="button" variant="outline" size="sm" onClick={refresh}>{v.refresh}</Button></p>
       <KindView key={kind} ctx={ctx}/></section>

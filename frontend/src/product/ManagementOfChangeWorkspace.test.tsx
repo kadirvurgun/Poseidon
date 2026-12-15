@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { changeAppLanguage } from '../i18n'
@@ -19,8 +19,10 @@ const impact = (over = {}) => ({ id: id(41), purpose: 'CHANGE', rule: method, an
 const noDetail = { planRef: null, observedAt: null, targets: [], deviations: null, evidenceRefs: [], criteria: [], communication: null, trainingDone: [], temporaryResolution: null }
 const approved = (over = {}) => moc({ state: 'APPROVED', currentUse: 'APPROVED_NOT_APPLIED', missing: [], canEdit: false, canRevise: true, decisions: [...reviews, decision(9, 'APPROVAL')], ...over })
 const inReview = (over = {}) => moc({ state: 'IN_REVIEW', missing: [], pendingReviews: ['SAFETY'], canEdit: false, canCancel: false, ...over })
-const page = (over = {}) => ({ items: [{ id: change, vesselId: techVessel, mocNo: 'FICTIONAL-MOC-1', title: null, type: null, state: 'DRAFT', temporary: null, expiryAt: null, currentUse: 'NOT_APPROVED', savedAt: at }], offset: 0, limit: 25, hasMore: false,
-  canWrite: true, types: ['EQUIPMENT', 'PROCEDURE', 'REGULATION', 'SOFTWARE', 'CREW_ORGANIZATION'], approvedRisks: [], vessels, ...over })
+const page = (over = {}) => ({ items: [{ id: change, vesselId: techVessel, mocNo: 'FICTIONAL-MOC-1', title: null, type: null, state: 'DRAFT', temporary: null, expiryAt: null, currentUse: 'NOT_APPROVED', savedAt: at,
+  vesselCode: 'FICTIONAL-V1', vesselName: 'Synthetic Tug' }], offset: 0, limit: 25, hasMore: false,
+  canWrite: true, types: ['EQUIPMENT', 'PROCEDURE', 'REGULATION', 'SOFTWARE', 'CREW_ORGANIZATION'], approvedRisks: [], vessels,
+  fleet: [{ ...vessels[0], kind: 'Tug', status: 'Active', canWrite: true }], coverage: [], ...over })
 
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status })
 function open(record: unknown, write: (body: Record<string, unknown>) => Response = () => json(record)) {
@@ -38,11 +40,36 @@ function open(record: unknown, write: (body: Record<string, unknown>) => Respons
 beforeEach(async () => { vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true); await changeAppLanguage('en', false) })
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
 
+describe('all vessels (OP-01)', () => {
+  it('opens on the changes of all vessels with a vessel column; New opens the only writable vessel form', async () => {
+    window.history.replaceState(null, '', '/app/management-of-change')
+    const fetch = vi.fn(async (url: string) => {
+      const route = new URL(url, 'https://synthetic.invalid'), path = route.pathname.replace('/api/v1/', '')
+      if (path === 'auth/session') return json({ authenticated: true, canRead: true, actorId: techActor, tenantId: techTenant, csrfToken: 'synthetic-csrf' })
+      return path === 'hse/mocs' && !route.searchParams.has('vesselId') ? json(page({ approvedRisks: [] })) : path === 'hse/mocs' ? json(page()) : json({ code: 'permission_denied' }, 403)
+    })
+    vi.stubGlobal('fetch', fetch)
+    render(<ManagementOfChangeWorkspace/>); const user = userEvent.setup()
+    const grid = await screen.findByRole('table')
+    expect(within(grid).getByText(/FICTIONAL-V1 · Synthetic Tug/)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /^(Yeni|New)$/ }))
+    await waitFor(() => expect(window.location.pathname + window.location.search).toBe(`/app/management-of-change/${techVessel}?new=1`))
+    expect(await screen.findByRole('button', { name: /save|kaydet/i })).toBeInTheDocument()
+  })
+  it('refuses a row of a vessel without code', () => {
+    expect(() => decodeMocPage({ ...page(), items: page().items.map(i => ({ ...i, vesselCode: '' })) })).toThrow()
+    expect(() => decodeMocPage({ ...page(), fleet: [{ id: techVessel }] })).toThrow()
+  })
+})
+
 describe('routes and contracts', () => {
   it('accepts a vessel and a change and refuses everything else', () => {
     expect(readMocRoute({ pathname: `/app/management-of-change/${techVessel}`, search: `?id=${change}` })).toEqual({ vessel: techVessel, id: change, invalid: false })
     expect(readMocRoute({ pathname: '/app/management-of-change', search: '' })).toEqual({ vessel: null, id: null, invalid: false })
     expect(readMocRoute({ pathname: '/app/management-of-change', search: `?id=${change}` }).invalid).toBe(true)
+    // OP-01: New from the all-vessel list opens a vessel's empty form; it needs a vessel and no record.
+    expect(readMocRoute({ pathname: `/app/management-of-change/${techVessel}`, search: '?new=1' })).toEqual({ vessel: techVessel, id: null, invalid: false, create: true })
+    for (const search of ['?new=1', '?new=2', `?new=1&id=${change}`]) expect(readMocRoute({ pathname: search === '?new=1' ? '/app/management-of-change' : `/app/management-of-change/${techVessel}`, search }).invalid).toBe(true)
     expect(readMocRoute({ pathname: `/app/management-of-change/${techVessel}`, search: '?tenant=x' }).invalid).toBe(true)
     expect(readMocRoute({ pathname: '/app/management-of-change/not-a-guid', search: '' }).invalid).toBe(true)
   })

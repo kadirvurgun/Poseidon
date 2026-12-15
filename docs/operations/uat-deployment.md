@@ -155,7 +155,8 @@ Bu profiller *Synthetic Ship A* ve *Synthetic Tug A* için `KURGUSAL UAT gorevle
 | Kullanıcılar | Ekran: Ayarlar › Organizasyon › Şirketler ve kullanıcılar. Sunucu: `python3 manage.py list-users` / `add-user` / `adopt-users` / `reset-password` (`set-profile` yalnız yapılandırmada kalan hesaplar için) |
 | Posta kutusu | `https://uat.ALANADI/mail/` (kullanıcı `uat`); yeni parola `python3 manage.py mail-secrets --rotate` |
 | Elle yedek | `bash backup.sh manual` (gece 02:30 UTC otomatik; deploy öncesi `pre-<tag>`; 14 gün) |
-| Gece yedeğinin sonucu | `tail backup.log`; `backup FAILED` satırı veya iki günden eski son yedek bir sorundur |
+| Gece yedeğinin sonucu | `tail backup.log`; `backup FAILED`, `offsite FAILED` veya `WARNING backup_unencrypted` satırı ya da iki günden eski son yedek bir sorundur |
+| Yedek şifreli mi? | `cat backups/encryption-status` (`age-x25519` veya `unencrypted`); bkz. §3 "Şifreli ve sunucu dışı yedek" |
 | Başarısız deploy ayrıntısı | `logs/deploy-<zaman>-<tag>.log` (600, 30 gün); Actions günlüğü herkese açık olduğundan oraya yalnız dosya yolu ve konteyner durumları yazılır |
 | Deploy geçmişi | `cat deploy-history.log` |
 
@@ -187,7 +188,7 @@ Bu ayarlar olmadan API mürettebat atamasını, vardiya/nöbet seçicilerini ve 
 
 | Bölüm | UAT değeri | Kimin kararı (gerçek ortamda) |
 |---|---|---|
-| `CrewAssignmentPolicy` | `UAT-FICTIONAL-crew-assignment-v1`; saat dilimi `Europe/Istanbul`; etkin durum `Onboard`, planlı durum `Planned`; kaynak türleri `SyntheticUnverified`, `UserDeclaredUnverified`, `ImportedDeclaredUnverified`; `RequireSourceObservation=false` | Şirket: durum adları, referans saat dilimi, kaynak gözlemi şartı |
+| `CrewAssignmentPolicy` | `UAT-FICTIONAL-crew-assignment-v1`; saat dilimi `Europe/Istanbul`; etkin durum `Onboard`, planlı durum `Planned`; kaynak türleri `SyntheticUnverified`, `UserDeclaredUnverified`, `ImportedDeclaredUnverified`; `RequireSourceObservation=false`; `SuitabilityGate=Advisory` (RAD-004: onaylı dinlenme saati kuralı henüz yok, REST_HOURS hep UNKNOWN; `Enforced` her gemide bildirimini reddederdi. Advisory'de kayıt engellenmez, sonuç değerlendirilir, `crew_assignment_not_eligible_advisory` ile denetlenir ve panelde uyarı görünür) | Şirket: durum adları, referans saat dilimi, kaynak gözlemi şartı, uygunluk kapısı modu (varsayılan `Enforced`; kurallar yapılandırılınca `Enforced`) |
 | `CrewPositionPolicy` | `UAT-FICTIONAL-crew-position-v1`; KURGUSAL seed pozisyonları (`UatMasterDataFixtures` ShipCrew/TugCrew, 4 gemi × 5 + 2 römorkör × 3 = 26 satır), `StartInclusiveEndExclusive` | Şirket: gerçek pozisyon kataloğu (uygulamadaki taslak→inceleme→kabul akışı bu yapılandırmanın önüne geçer) |
 | `CrewIdentityPolicy` | `UAT-FICTIONAL-crew-identity-v1`; amaç `UAT-FICTIONAL-crew-identity`; `MutableDeclaration`; yalnız UAT kiracısı | Gizlilik/hukuk: işleme amacı, sicil no doğal anahtar kuralı |
 | `CrewProfilePolicy` | `UAT-FICTIONAL-crew-profile-v1`; amaç `UAT-FICTIONAL-crew-profile`; 16 alan (kimlik/iletişim/istihdam/sağlık yetki grupları); KURGUSAL seçenek listeleri (uyruk, dil, gemi tipi deneyimi); anahtar `uat-k1` → `POSEIDON_CREW_PROFILE_KEY_UAT_K1` | Gizlilik/hukuk: amaç, alan listesi, saklama; BT güvenliği: anahtar saklama ve döndürme |
@@ -221,6 +222,23 @@ Veritabanı şeması **geri alınmaz**. Eski sürüm yeni şemayla çalışamıy
 ### Geri dönüş
 Actions → UAT deploy → Run workflow → `ref` = `main`'deki önceki iyi commit'in **tam SHA**'sı. Otomatik koşu asla geri gitmez: dağıtılmış commit'in atası olan bir commit `older_than_deployed` ile reddedilir (eski bir yeşil koşunun yeniden çalıştırılması). Kilitli kurulumdan önceki commit'ler elle de `predates_staged_upload` ile reddedilir. Daha eskisi gerekirse hatayı düzelten yeni bir commit'i normal yoldan yayınlayın.
 
+### Şifreli ve sunucu dışı yedek (RAD-003)
+**Durum: UAT'de şifreleme etkin DEĞİL.** Operatör `backup-recipients.txt` dosyasını koyana kadar `backup.sh` eskisi gibi düz `*.dump` yazar ve her seferinde `WARNING backup_unencrypted` basar. Betikler yalnız sahte `docker`/`age`/`rclone` ile test edildi.
+
+- **Anahtar çifti (sunucu DIŞINDA, operatör bilgisayarında):** `age-keygen -o poseidon-uat-backup.key` → çıktıdaki `Public key: age1...` satırı açık anahtardır. `.key` dosyası özel anahtardır: sunucuya **konmaz**, parola yöneticisi/kasa + çevrimdışı ikinci kopya ile saklanır. Kaybolursa şifreli yedekler açılamaz.
+- **Açık anahtarı sunucuya koyun:** `/opt/poseidon-uat/backup-recipients.txt` (her satırda bir `age1...`; `#` yorum). İkinci bir kurtarma anahtarı için ikinci satır ekleyin. Dosyada `age1...` dışında bir satır varsa (ör. yanlışlıkla yapıştırılmış özel anahtar) yedek `backup_recipients_invalid` ile reddedilir. `age` paketi `bootstrap-vps.sh` ile kurulur; eski sunucuda bir kez `sudo apt-get install age`.
+- Sonra yedek `poseidon-<zaman>-<etiket>.dump.age` + `.sha256` olur; sunucu kendi yedeğini **okuyamaz**, bu yüzden içindekiler listesi (TOC) yedek anında kontrol edilmez — yalnız `age` başlığı ve boyut. İçeriği geri yükleme provası kanıtlar.
+- Ayarlar `/opt/poseidon-uat/backup.env` dosyasındadır (gece cron'u ve deploy da okur; yalnız `POSEIDON_BACKUP_*=değer` satırları, kabuk olarak çalıştırılmaz).
+- Şifrelemeyi zorunlu kılmak (önerilen, anahtar konduktan sonra): `backup.env` içine `POSEIDON_BACKUP_REQUIRE_ENCRYPTION=1`; alıcı dosyası yoksa yedek `backup_encryption_required` ile hata verir (çıkış 2).
+- **Sunucu dışı kopya (izolasyon):** `backup.env` içinde `POSEIDON_BACKUP_OFFSITE=rclone:<uzak>:<yol>` veya `rsync:<kullanıcı@sunucu>:<yol>`. Yalnız şifreli dosya kopyalanır; düz yedek `offsite_refused_plaintext` ile reddedilir. Kimlik bilgileri yalnız operatörün `rclone config`/SSH yapılandırmasındadır, betikte veya logda yoktur; araç çıktısı `logs/backup-offsite-<zaman>.log` (600). Kopya başarısızsa çıkış 4 ve yerel yedek durur; deploy bunu yalnız uyarı olarak yazar. Ayrı saklama: rclone'da `POSEIDON_BACKUP_OFFSITE_RETENTION_DAYS` (varsayılan 90); rsync hedefinde saklama hedef sunucuda bir görevle yapılır. Hedefte sürümleme/silme koruması (ör. nesne kilidi) önerilir.
+- **Geri yükleme:** özel anahtarı yalnız işlem süresince sunucuya getirin (`umask 077`), sonra silin:
+  ```bash
+  bash restore.sh poseidon backups/poseidon-<zaman>-<etiket>.dump.age --identity ~/poseidon-uat-backup.key [--swap]
+  shred -u ~/poseidon-uat-backup.key
+  ```
+  Önce `.sha256` kontrol edilir; dosya geçici 700 dizine açılır ve her durumda silinir. Yanlış anahtar veya bozuk dosyada canlıya dokunulmaz.
+- **Üç ayda bir geri yükleme provası (operatör görevi — henüz YAPILMADI):** sunucu dışı kopyadan bir `.dump.age` alın, `--swap` olmadan geri yükleyin, tablo sayısını ve bir oturum açmayı kontrol edin, `dropdb` ile kopyayı silin; tarih, dosya, süre ve sonucu `deploy-history.log`'a ve faz raporuna yazın.
+
 ### Geri yükleme
 **Bu işlem gerçek bir sunucuda henüz prova edilmedi.** Yalnız sahte `docker` ile test edildi. İhtiyaç doğmadan önce 1. adımı deneyin; canlı veritabanına dokunmaz (risk: yalnız disk alanı ve süre).
 
@@ -235,7 +253,7 @@ Actions → UAT deploy → Run workflow → `ref` = `main`'deki önceki iyi comm
 3. Uygulama **kapalı** kalır. Şema çalışan sürüme uyuyorsa betiğin yazdığı `up -d` komutunu çalıştırın; daha eski bir şemaysa "Geri dönüş" ile uygun sürümü yayınlayın.
 4. Geri almak: eski veritabanı `poseidon_before_<zaman>` adıyla durur. `web api` durdurulup `psql -U poseidon -d postgres` içinde `ALTER DATABASE poseidon RENAME TO poseidon_rejected; ALTER DATABASE poseidon_before_<zaman> RENAME TO poseidon;` çalıştırılır. Fazla kopyaları ancak doğruladıktan sonra `dropdb` ile silin.
 
-Hesaplar, parola özetleri ve MFA kayıtları `poseidon` veritabanındadır; ayrı bir kimlik veritabanı yoktur. `backup.sh` yalnız `poseidon`'u yedekler; `restore.sh` yalnız `poseidon` kabul eder. IDENTITY-LOCAL-01 öncesi yedek setlerindeki `keycloak-*.dump` dosyaları yok sayılır (`restore.sh keycloak ...` reddedilir). Risk: yedekten sonra açılan hesaplar ve değişen parolalar kaybolur; `state/users.json`'da olup veritabanında parolası olmayan hesap için `python3 manage.py reset-password <kullanici>`. Yedekler aynı sunucudadır; sunucunun kaybına karşı koruma değildir.
+Hesaplar, parola özetleri ve MFA kayıtları `poseidon` veritabanındadır; ayrı bir kimlik veritabanı yoktur. `backup.sh` yalnız `poseidon`'u yedekler; `restore.sh` yalnız `poseidon` kabul eder. IDENTITY-LOCAL-01 öncesi yedek setlerindeki `keycloak-*.dump` dosyaları yok sayılır (`restore.sh keycloak ...` reddedilir). Risk: yedekten sonra açılan hesaplar ve değişen parolalar kaybolur; `state/users.json`'da olup veritabanında parolası olmayan hesap için `python3 manage.py reset-password <kullanici>`. `POSEIDON_BACKUP_OFFSITE` ayarlanana kadar yedekler aynı sunucudadır; sunucunun kaybına karşı koruma değildir.
 
 ## 4. Yetki profilleri
 
@@ -244,7 +262,7 @@ Hesaplar, parola özetleri ve MFA kayıtları `poseidon` veritabanındadır; ayr
 Eski biçimdeki dosya ilk render'da dönüştürülür; aslı `state/profiles.json.before-overrides` olarak kalır. Eski dosya hangi sürümde üretildiğini söylemez. Bu yüzden bir yetki, dosyanın herhangi bir profilinde veya `excludedAuthorityPermissions` listesinde adı geçiyorsa "operatör çıkardı", hiç geçmiyorsa "yeni sürümde geldi" sayılır. Yalnız bir profilden çıkarılan yetki çıkarılmış kalır. **Sınırlar:** elle *onay profilleri dahil bütün* profillerden çıkarılmış sıradan bir yetki yeni sanılır ve geri gelir; profilleri farklı sürümlerde üretilmiş bir dosyada yeni bir yetki yanlışlıkla "çıkarılmış" sayılabilir. Render eklenen, çıkan ve çıkarılmış kalan her yetkiyi adıyla yazar (`profile admin: + ...`, `- ...`, `stays removed ...`); ilk deploy'un çıktısını okuyun.
 
 - `admin`: kullanıcı yönetimi dahil sıradan yetkiler (`membership.manage`).
-- `po`: admin'den kullanıcı/kayıt saklama yönetimi çıkarılmış hâli; kiracı genelinde okuma/yazma.
+- `po`: admin'den kullanıcı/kayıt saklama yönetimi çıkarılmış hâli; kiracı genelinde okuma/yazma. Gemi/römorkör, şirket ve personel tanımlar; Limanlar, Tedarikçiler, İş izni iş türleri ve Zorunlu sertifikalar listelerinin taslağını hazırlar (`config.draft`, SET-01 12.12.2026). Listeyi onaylamak (`config.approve`) ikinci, adıyla atanmış `onay`/`admin-onay` hesabındadır.
 - `viewer`: yalnız okuma.
 - `proje` (PO-UAT U-22, 05.12.2026): Rol UAT kayıtları, pilot kapısı/programı/genel görünümü ve ölçülen değer (`uat.*`, `pilot.*`, `value.*` okuma/kayıt yetkileri) yalnız bu profildedir; `admin`, `po`, `viewer`, `admin-onay`, `onay` bu proje ekranlarını görmez. Mevcut kurulumda `python3 manage.py render` ile yeniden üretilir; proje ekibi hesabı `--profile proje` ile eklenir.
 - `excludedAuthorityPermissions`: verify/approve/decide/sign/attest/close/release/owner/override vb. `admin`, `po` ve `viewer` profillerine **varsayılan olarak verilmez** ve bu profiller için atama (`*Authorities`) üretilmez. `admin-onay` ve `onay` için bkz. "Onay testi". Bir akışın uçtan uca denenmesi için birine eklemek, bu SENTETİK ortam için bilinçli bir operatör kararıdır; gerçek bir imza/onay değildir. Düzenleme sonrası `python3 manage.py render` ve API'nin yeniden oluşturulması gerekir (`... compose.uat.yaml up -d --force-recreate --no-deps api`).
@@ -284,6 +302,8 @@ Hiçbiri otomatik uygulanmaz.
 | İlk deploy'dan sonra `python3 manage.py list-users` ile her hesabın profilini, sonra `state/profiles.json` → `_overrides` bölümünü gözden geçirin | Sunucu | Yeni sürümlerin yetkileri ilk kez görünür; beklenmeyen bir yetkiyi dosyadan silip `render` çalıştırın. `admin` hesapları sözleşme/bağlantı yürürlüğe alma ve güvenlik askıya alma yetkisini kaybeder (bkz. "Onay testi") |
 | İçe aktarılmış üyelerin kayıtlı rol bağlamı (aşağıdaki sorgu) | Sunucu | Yalnız okur |
 | Geri yükleme provası (§3 "Geri yükleme", 1. adım) | Sunucu | Yalnız disk alanı; canlı veritabanına dokunmaz |
+| RAD-003: `sudo apt-get install age`; anahtar çiftini sunucu dışında üretip açık anahtarı `backup-recipients.txt`'ye koyun; `bash backup.sh manual` ile `.dump.age` oluştuğunu görün; sonra `backup.env` içine `POSEIDON_BACKUP_REQUIRE_ENCRYPTION=1` (§3 "Şifreli ve sunucu dışı yedek") | Operatör bilgisayarı + sunucu | Özel anahtar kaybolursa şifreli yedekler açılamaz; iki kopya saklayın |
+| RAD-003: sunucu dışı hedef (rclone uzak veya rsync) ve `POSEIDON_BACKUP_OFFSITE`; üç ayda bir geri yükleme provası | Operatör | Hedef kimlik bilgisi yalnız operatör yapılandırmasında |
 | Eski yarım yedekler: 0 baytlık `backups/*.dump` dosyalarını silin (`find backups -size 0`) | Sunucu | Eski betik hata anında yarım dosya bırakabiliyordu; sonucu silmeden önce listeyi okuyun |
 | PO-UAT2: ilk deploy sonrası `python3 manage.py storage` çıktısını ve `clamav` günlüğünü kontrol edin; seed seti `fleet-v2` bir kez çalışır (DEMO-OP Etkin, KURGUSAL ana veri) | Sunucu | Yok; her adım idempotent |
 | **IDENTITY-LOCAL-01 deploy'undan hemen sonra, bir kez:** `python3 manage.py migrate-local` | Sunucu | Keycloak kalktığı için eski hesapların POSEIDON'da parolası yoktur. Komut `state/users.json`'daki her hesaba (`subject` artık `actorId`, `identity: local`) yerel hesap ve ilk girişte değiştirilecek geçici parola verir; her parolayı **bir kez** yazar. Ardından `adopt-users` çalışır (1.6b): kullanıcılar veritabanına devredilir ve ekrandan yönetilir. Tekrar çalıştırmak parola almış ve devredilmiş hesaplara dokunmaz. Parolaları güvenli kanaldan iletin. Bu yapılana kadar eski kullanıcılar giremez. |

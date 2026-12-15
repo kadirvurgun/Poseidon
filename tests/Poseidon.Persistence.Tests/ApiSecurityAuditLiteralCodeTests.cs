@@ -52,6 +52,36 @@ public sealed partial class ApiSecurityAuditLiteralCodeTests
         Assert.All(codes, code => Assert.True(SecurityEventCodes.Results.Contains(code), $"Unregistered refusal code: {code}"));
     }
 
+    // QA 13.12.2026 (MD-01): a local `Fail(status, "code")` helper that audits the code turned an unregistered
+    // duplicate_imo 409 into a 503. Scan endpoint files whose local Fail helper writes the security audit.
+    [Fact]
+    public void Every_code_passed_to_an_audited_local_fail_helper_is_registered()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root != null && !File.Exists(Path.Combine(root.FullName, "Poseidon.slnx"))) root = root.Parent;
+        Assert.NotNull(root);
+        var unregistered = new List<string>();
+        var scanned = 0;
+        foreach (var file in Directory.EnumerateFiles(Path.Combine(root.FullName, "backend", "Poseidon.Api"), "*.cs"))
+        {
+            var text = File.ReadAllText(file);
+            if (!AuditedLocalFail().IsMatch(text)) continue;
+            foreach (Match match in LocalFailCall().Matches(text))
+            {
+                scanned++;
+                if (!SecurityEventCodes.Results.Contains(match.Groups["code"].Value)) unregistered.Add($"{Path.GetFileName(file)}: {match.Groups["code"].Value}");
+            }
+        }
+        Assert.True(scanned > 5, $"Scanner matched only {scanned} local Fail calls.");
+        Assert.Empty(unregistered);
+    }
+
+    [GeneratedRegex("""Task<IResult> Fail\(int \w+, string (?<p>\w+)[^)]*\)\s*\{\s*await [\w.]+\.(?:Try)?WriteAsync\([^;]*\k<p>""")]
+    private static partial Regex AuditedLocalFail();
+
+    [GeneratedRegex("""(?<![\w.])Fail\(\s*\d{3}\s*,\s*"(?<code>[a-z]+(?:_[a-z]+)*)(?=")""")]
+    private static partial Regex LocalFailCall();
+
     // The endpoint passes these codes on through a variable, so the API scan above cannot see them.
     [Fact]
     public void Every_refusal_code_returned_by_a_domain_policy_is_registered()

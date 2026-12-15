@@ -2,6 +2,7 @@ import { ApiError, request } from './api'
 import { isVersionConflict } from './request-problem'
 import type { components } from '../generated/api'
 import { isGuid } from './identifiers'
+import { isVesselStatus } from './directory-contract'
 
 // S9 WP-C: DEV-062 voice-to-event draft, DEV-063 evaluation metrics, DEV-114 controlled document
 // compare/security. Closed wire decoding: a voice draft that claims a confirmation without its human
@@ -53,6 +54,23 @@ export function decodeVoiceDraft(value: unknown, vessel: string, id?: string): V
   return value as unknown as VoiceDraft
 }
 
+// OP-06: a voice draft list of one vessel (vessel given) or of every vessel in the reader's scope (vessel null). Every row names a vessel
+// the page names; a row of another vessel is refused.
+const pageKeys = ['items', 'offset', 'limit', 'hasMore', 'canWrite', 'vessels', 'coverage'], itemKeys = ['id', 'state', 'origin', 'eventType', 'location', 'occurredAt', 'missingCount', 'revision', 'savedAt', 'vesselId', 'vesselCode', 'vesselName']
+const exactKeys = (v: Record<string, unknown>, keys: readonly string[]) => Object.keys(v).length === keys.length && keys.every(k => Object.hasOwn(v, k))
+const filledText = (v: unknown) => typeof v === 'string' && v.trim().length > 0, maybeText = (v: unknown) => v === null || typeof v === 'string'
+const count = (v: unknown) => typeof v === 'number' && Number.isInteger(v) && v >= 0
+export function decodeVoicePage(value: unknown, vessel: string | null): VoiceDraftPage {
+  if (!object(value) || !exactKeys(value, pageKeys) || !count(value.offset) || !count(value.limit) || typeof value.hasMore !== 'boolean' || typeof value.canWrite !== 'boolean' ||
+    !Array.isArray(value.coverage) || !value.coverage.every(filledText) || !Array.isArray(value.vessels) || !Array.isArray(value.items) ||
+    !value.vessels.every(v => object(v) && exactKeys(v, ['id', 'code', 'name', 'kind', 'canWrite', 'status']) && isVesselStatus(v.status) && isGuid(v.id) && filledText(v.code) && filledText(v.name) && filledText(v.kind) && typeof v.canWrite === 'boolean')) invalid()
+  const named = new Set((value.vessels as { id: string }[]).map(v => v.id))
+  if (!value.items.every(i => object(i) && exactKeys(i, itemKeys) && isGuid(i.id) && oneOf(i.state, voiceStates) && oneOf(i.origin, voiceOrigins) && maybeText(i.eventType) && maybeText(i.location) &&
+    maybeText(i.occurredAt) && count(i.missingCount) && count(i.revision) && typeof i.savedAt === 'string' && isGuid(i.vesselId) && filledText(i.vesselCode) && filledText(i.vesselName) &&
+    (vessel !== null ? i.vesselId === vessel : named.has(i.vesselId as string)))) invalid()
+  return value as unknown as VoiceDraftPage
+}
+
 export function decodeDocument(value: unknown, vessel: string, id: string): ControlledDocument {
   if (!object(value) || value.id !== id || value.vesselId !== vessel || !Array.isArray(value.revisions) || !Array.isArray(value.custody) ||
     !value.revisions.every(r => object(r) && typeof r.revision === 'number' && hash(r.contentSha256)) ||
@@ -88,7 +106,9 @@ export function sendS9Command<T>(attempt: S9Attempt, csrf: string, signal: Abort
 export const s9Api = {
   voiceCapabilities: (vessel: string, signal: AbortSignal) => request<VoiceDraftCapabilities>(voicePath(vessel, '/capabilities'), signal),
   voiceMetrics: (vessel: string, signal: AbortSignal) => request<VoiceDraftMetrics>(voicePath(vessel, '/metrics'), signal),
-  voiceList: (vessel: string, offset: number, signal: AbortSignal) => request<VoiceDraftPage>(scoped(vessel, 'voice-event-drafts', '&offset=' + Math.max(0, Math.trunc(offset))), signal),
+  voiceList: async (vessel: string, offset: number, signal: AbortSignal) => decodeVoicePage(await request<unknown>(scoped(vessel, 'voice-event-drafts', '&offset=' + Math.max(0, Math.trunc(offset))), signal), vessel),
+  // OP-06: the drafts of every vessel in the reader's scope.
+  voiceListAll: async (offset: number, signal: AbortSignal) => decodeVoicePage(await request<unknown>('voice-event-drafts?offset=' + Math.max(0, Math.trunc(offset)), signal), null),
   voiceRead: async (vessel: string, id: string, signal: AbortSignal) => {
     if (!isGuid(id)) throw new ApiError(400, 'invalid_context')
     return decodeVoiceDraft(await request<unknown>(voicePath(vessel, '/' + id), signal), vessel, id)

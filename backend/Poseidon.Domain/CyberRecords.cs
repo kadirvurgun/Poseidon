@@ -5,7 +5,11 @@ namespace Poseidon.Domain;
 // SCREENS-CYBER: pure rules of the cyber records (63.06 Rev3, CYP-001..012). Every value is a declaration of a named account.
 // Nothing here scans, isolates, changes or releases a system, and no rule can say that a vessel is ready or secure.
 
-public sealed record CyberAssetContent(string Code, string Name, string? Function, string? ItOt, string Criticality, string? ZoneName, string? ResponsibleRole, Guid? EquipmentId, string? Notes);
+// RAD-005 (docs/requirements/po-rad-20261210.md, PO source L43-L46): the digital infrastructure fields of the same declared system: device class,
+// maker, model, software/firmware version, type approval or certificate reference, connection state and the day a person last checked the
+// entry. All are optional; a field not given stays null (UNKNOWN) and is never filled with a default. Older versions without them read as null.
+public sealed record CyberAssetContent(string Code, string Name, string? Function, string? ItOt, string Criticality, string? ZoneName, string? ResponsibleRole, Guid? EquipmentId, string? Notes,
+    string? DeviceClass = null, string? Manufacturer = null, string? Model = null, string? SoftwareVersion = null, string? TypeApproval = null, string? ConnectionState = null, DateOnly? LastVerifiedOn = null);
 
 public sealed record CyberControlContent(string Code, string Title, string? Scope, string? ResponsibleRole, string? ProcedureRef, string BackupRequired,
     string? ThreatCategory, string? ThreatStatement, string Likelihood, string Exposure, string SafetyImpact, string? Consequence, string ProposedRestriction,
@@ -34,6 +38,14 @@ public static partial class CyberTextPolicy
         return null;
     }
 
+    // QA RAD-005 m1: a company whose approved CYBER_INVENTORY_RULE allows DOTTED_SOFTWARE_VERSION may record a four-part version ("2.1.0.4") in the
+    // software version field. QA (14.12) major: only a whole value of the closed form "[v|V|r|R]a.b.c.d" with at most one build/revision suffix
+    // ("v2.1.0.4 build 7") passes, ASCII digits only. Anything else - a port ("10.0.0.1:8080"), a second address, "host"/"mask" words, a prefix
+    // ("/24", "\\24"), Unicode digits - falls back to the full check and is refused as before. Every other field keeps the full network check.
+    public static string? VersionRefusal(string? version, bool dottedAllowed) => dottedAllowed && version != null && DottedVersion().IsMatch(version) ? null : Refusal(version);
+
+    [GeneratedRegex(@"^[vVrR]?(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?: (?:build|rev|r|b) ?[0-9A-Za-z_-]{1,20})?$", RegexOptions.CultureInvariant, 250)]
+    private static partial Regex DottedVersion();
     [GeneratedRegex(@"(?:\b(?:passwords?|passwd|pwd|passphrase|pin ?code|api[ _-]?key|access[ _-]?key|client[ _-]?secret|secret|token)\b|\b(?:parola|şifre|sifre|gizli anahtar)(?:sı|si|mız|miz)?\b)\s*(?:[:=]|is\b|->)\s*\S|\bbearer\s+\S{12,}|://[^/\s:@]+:[^/\s@]+@",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant, 250)]
     private static partial Regex SecretForm();
@@ -60,6 +72,44 @@ public static class CyberAssetPolicy
     public static readonly string[] Classes = [It, Ot, Integrated];
     public const string Unknown = "UNKNOWN";
     public static readonly string[] Criticalities = [Unknown, "LOW", "MEDIUM", "HIGH", "CRITICAL"];
+
+    // RAD-005: the kind of device (chosen by a person; not chosen stays null) and its declared connection state (null: not declared, UNKNOWN).
+    public static readonly string[] DeviceClasses = ["NETWORK_DEVICE", "SERVER", "WORKSTATION", "OT_CONTROLLER", "NAVIGATION", "COMMUNICATION", "SATELLITE_TERMINAL", "OTHER"];
+    public static readonly string[] ConnectionStates = ["CONNECTED", "DISCONNECTED", "STANDALONE"];
+    // RAD-005 inventory review. An entry with any of these open is REVIEW_REQUIRED; a fully declared one is DECLARED_COMPLETE, which only says
+    // that a person filled every field. Neither value says that the system is secure, approved, compliant or ready.
+    public const string ReviewRequired = "REVIEW_REQUIRED", DeclaredComplete = "DECLARED_COMPLETE";
+    public static readonly string[] Reviews = [ReviewRequired, DeclaredComplete];
+    // QA RAD-005 M1: the source (L45) names type approvals and the maker/model of each device; an undeclared one is UNKNOWN, not "complete".
+    public static readonly string[] InventoryFields = ["deviceClass", "itOt", "criticality", "manufacturer", "model", "softwareVersion", "typeApproval", "connectionState", "lastVerifiedOn"];
+    // QA RAD-005 m2: the last check is older than the company's approved limit (CYBER_INVENTORY_RULE). Without an approved limit no check is old.
+    public const string LastVerifiedStale = "lastVerifiedStale";
+    public static readonly string[] InventoryGapCodes = [.. InventoryFields, LastVerifiedStale];
+    // The company's inventory rule as the inventory reads it. Null content: no approved rule, so no age limit and no dotted versions.
+    public sealed record InventoryRule(int? MaxAgeDays, bool DottedVersions);
+    public static InventoryRule Rule(CompanyRuleContent? approved) => approved == null ? new(null, false) :
+        new(approved.Items.FirstOrDefault(i => i.Area == CompanyRulePolicy.VerificationMaxAge)?.IntervalDays, approved.AcceptableAreas.Contains(CompanyRulePolicy.DottedVersions));
+    // Older than the limit: more than maxAgeDays whole days before today. A day exactly maxAgeDays ago still counts.
+    public static bool Stale(DateOnly? lastVerifiedOn, int? maxAgeDays, DateOnly today) => lastVerifiedOn is { } day && maxAgeDays is { } days && day.AddDays(days) < today;
+    public static string[] InventoryGaps(CyberAssetContent c, int? maxAgeDays = null, DateOnly? today = null)
+    {
+        var gaps = new List<string>();
+        if (c.DeviceClass == null) gaps.Add("deviceClass");
+        if (c.ItOt == null) gaps.Add("itOt");
+        if (c.Criticality == Unknown) gaps.Add("criticality");
+        if (string.IsNullOrWhiteSpace(c.Manufacturer)) gaps.Add("manufacturer");
+        if (string.IsNullOrWhiteSpace(c.Model)) gaps.Add("model");
+        if (string.IsNullOrWhiteSpace(c.SoftwareVersion)) gaps.Add("softwareVersion");
+        if (string.IsNullOrWhiteSpace(c.TypeApproval)) gaps.Add("typeApproval");
+        if (c.ConnectionState == null) gaps.Add("connectionState");
+        if (c.LastVerifiedOn == null) gaps.Add("lastVerifiedOn");
+        else if (today is { } now && Stale(c.LastVerifiedOn, maxAgeDays, now)) gaps.Add(LastVerifiedStale);
+        return [.. gaps];
+    }
+    public static string InventoryReview(CyberAssetContent c, int? maxAgeDays = null, DateOnly? today = null) => InventoryGaps(c, maxAgeDays, today).Length == 0 ? DeclaredComplete : ReviewRequired;
+    // The RAD-005 fields are valid: closed choices, a day that is not after today and no future check.
+    public static bool ValidInventory(CyberAssetContent c, DateOnly today) => (c.DeviceClass == null || DeviceClasses.Contains(c.DeviceClass)) &&
+        (c.ConnectionState == null || ConnectionStates.Contains(c.ConnectionState)) && (c.LastVerifiedOn == null || c.LastVerifiedOn <= today && c.LastVerifiedOn >= new DateOnly(1990, 1, 1));
 
     public static string? Next(string state, string action) => (state, action) switch { (Declared, Retire) => Retired, (Retired, Restore) => Declared, _ => null };
     public static bool Classified(string? itOt, string criticality) => itOt != null && criticality != Unknown;

@@ -94,8 +94,11 @@ TUGS = (TUG, '30000000-0000-0000-0000-000000000007')
 # Fixed window: recorded acts hash their appointment, so a re-render must not change it.
 APPOINTED_FROM, APPOINTED_UNTIL = '2026-12-01T00:00:00+00:00', '2027-06-01T00:00:00+00:00'
 APPOINTMENT_SOURCE = 'KURGUSAL UAT gorevlendirmesi'
+# SET-01 (12.12.2026): config.draft is no longer admin-only. A customer user ('po') must be able to draft the company
+# definition lists (ports, suppliers, permit work types, required certificates); approving them (config.approve) is an
+# authority permission and stays out of 'po', so a second named person still approves each list.
 ADMIN_ONLY = {'membership.manage', 'membership.security.suspend', 'record.hold', 'record.retention.manage',
-              'record.purge.request', 'config.draft'}
+              'record.purge.request'}
 
 
 def fail(code: str) -> None:
@@ -407,7 +410,12 @@ def crew_settings() -> dict:
         'CrewAssignmentPolicy': {'Version': CREW_ASSIGNMENT_VERSION, 'TimeZone': CREW_TIME_ZONE,
                                  'EffectiveStatuses': ['Onboard'], 'PlannedStatuses': ['Planned'],
                                  'Provenances': ['SyntheticUnverified', 'UserDeclaredUnverified', 'ImportedDeclaredUnverified'],
-                                 'RequireSourceObservation': False},
+                                 'RequireSourceObservation': False,
+                                 # RAD-004: no approved rest-hour rule exists yet (LedgerCrewWorkRestSource keeps REST_HOURS
+                                 # UNKNOWN), so an Enforced gate would refuse every onboard declaration. Until the company
+                                 # approves that rule, UAT runs the gate as Advisory: the save is not refused, the result is
+                                 # still evaluated, audited (crew_assignment_not_eligible_advisory) and shown with a warning.
+                                 'SuitabilityGate': 'Advisory'},
         'CrewPositionPolicy': {'Version': CREW_POSITION_VERSION, 'SourceReference': CREW_FICTIONAL + ' (UatMasterDataFixtures crew slots)',
                                'TimeZone': CREW_TIME_ZONE, 'PeriodSemantics': 'StartInclusiveEndExclusive', 'Positions': positions},
         'CrewIdentityPolicy': {'Version': CREW_IDENTITY_VERSION, 'Purpose': CREW_IDENTITY_PURPOSE, 'SourceReference': CREW_FICTIONAL,

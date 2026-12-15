@@ -53,6 +53,18 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 RegulatoryQualificationHead or RegulatoryQualificationEvent or RegulatoryQualificationReceipt or
                 ParameterRoot or ParameterRevision or ParameterDecision or ParameterCommandReceipt => "Tenant",
             CommandReceipt r when r.Action is "CompanyCreate" or "CompanyUpdate" or "SourceDraftSave" or "RequirementDraftSave" => "Tenant",
+            // MD-02 tenant classification catalogs and their receipts (a delete receipt outlives its row).
+            FleetGroup or VesselType => "Tenant",
+            CommandReceipt r when FleetClassificationReceiptActions.Contains(r.Action) => "Tenant",
+            // MD-04 tenant part catalog and its receipts (a delete receipt outlives its row).
+            PartCatalogItem => "Tenant",
+            CommandReceipt r when PartCatalogReceiptActions.Contains(r.Action) => "Tenant",
+            // MD-03 tenant training type catalog and its receipts (a delete receipt outlives its row).
+            TrainingType => "Tenant",
+            CommandReceipt r when TrainingTypeReceiptActions.Contains(r.Action) => "Tenant",
+            // MD-03 tenant equipment type catalog and its receipts (a delete receipt outlives its row).
+            EquipmentType => "Tenant",
+            CommandReceipt r when EquipmentTypeReceiptActions.Contains(r.Action) => "Tenant",
             // IDENTITY-LOCAL-01 WP-D: identity administration receipts (job titles, account profiles, user groups, identity policy, tenancy).
             CommandReceipt r when IdentityReceiptActions.Contains(r.Action) => "Tenant",
             CompetenceDefinition or CompetenceDefinitionRevision => "Tenant",
@@ -60,6 +72,8 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             CommandReceipt r when r.Action is "CyberCompanyAssetSave" or "CyberCompanyAssetState" => "Tenant",
             CommandReceipt r when r.Action is "CompetenceDefinitionSave" or "CompetenceDefinitionState" => "Tenant",
             TenantDefinition or ReportDefinition or ReportSchedule or ReportRun or TenantBranding => "Tenant",
+            // OFF-09: tenant offline policy setting revisions.
+            OfflinePolicySetting => "Tenant",
             InboxNotice { VesselId: null } => "Tenant",
             RiskTemplate or RiskTemplateRevision or RiskTemplateDecision or RiskTemplateSuggestion or RiskMethod or CompanyRule or LearningCard or LearningCardStep or SafetyCultureSnapshot or ValueMeasurement or ManagementReviewStep => "Tenant",
             ManagementReview or ManagementReviewItem or ManagementReviewFact or ManagementReviewEvent or IntegrationDefinition or IntegrationDefinitionRevision or IntegrationDefinitionDecision or WorkflowDefinition or WorkflowDefinitionRevision or WorkflowDefinitionDecision or WorkflowSetting or WorkflowSettingRevision or WorkflowSettingDecision or WorkflowPublication or WorkflowInstance or WorkflowTask or WorkflowInstanceEvent or IntegrationActivation or IntegrationRun or IntegrationRunEvent or RecognitionRecord or RecognitionEvent or RecognitionDecision or RewardDefinition or RewardProgramSetting or RewardReview or RewardLedgerEntry or RewardBudget or RewardStock or RewardAward or RewardAppeal or RewardEvent or IdeaRecord or IdeaEvent or IdeaEvaluation => "Tenant",
@@ -95,9 +109,26 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
         "UserGroupPermissionAdd", "UserGroupPermissionRemove", "IdentityPolicyDraft", "IdentityPolicyApprove", "IdentityPolicyReject",
         "PlatformSettingSave", "PlatformTenantCreate", "PlatformTenantUpdate"];
 
+    internal static readonly string[] PartCatalogReceiptActions = ["PartCatalogCreate", "PartCatalogUpdate", "PartCatalogStatusChange", "PartCatalogDelete"];
+
+    internal static readonly string[] TrainingTypeReceiptActions = ["TrainingTypeCreate", "TrainingTypeUpdate", "TrainingTypeStatusChange", "TrainingTypeDelete"];
+
+    internal static readonly string[] EquipmentTypeReceiptActions = ["EquipmentTypeCreate", "EquipmentTypeUpdate", "EquipmentTypeStatusChange", "EquipmentTypeDelete"];
+
+    internal static readonly string[] FleetClassificationReceiptActions = ["FleetGroupCreate", "FleetGroupUpdate", "FleetGroupStatusChange", "FleetGroupDelete",
+        "VesselTypeCreate", "VesselTypeUpdate", "VesselTypeStatusChange", "VesselTypeDelete"];
+
+    // MD-01 registry particulars of a vessel (audited by field name only).
+    internal static readonly string[] VesselParticularFields = [nameof(Vessel.ImoNumber), nameof(Vessel.Mmsi), nameof(Vessel.CallSign),
+        nameof(Vessel.GrossTonnage), nameof(Vessel.NetTonnage), nameof(Vessel.Deadweight), nameof(Vessel.BuildYear), nameof(Vessel.PortOfRegistry),
+        nameof(Vessel.BollardPullTonnes)];
+
     private static object Field(string field, string? before, string? after, string evidence = "Allowlisted") =>
         new { field, before, after, evidence };
     private static string Fields(params object[] fields) => JsonSerializer.Serialize(fields);
+    // MD-03: the catalog training type id a matrix requirement or plan item references (an id, never the training text).
+    private static string? TrainingTypeRef(object? value) => value is Guid id ? id.ToString("D") : null;
+    private static string? EquipmentTypeRef(object? value) => value is Guid id ? id.ToString("D") : null;
     private static string Number(long value) => value.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
     // IDENTITY-LOCAL-01: identity rows expose closed states, counts and owner ids only. Password hashes, TOTP secrets, token and
@@ -179,6 +210,12 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
         if (ImportReconciliationProjection(entry) is { } reconciliation) return reconciliation;
         if (PilotGateProjection(entry) is { } pilotGate) return pilotGate;
         if (PilotProgramProjection(entry) is { } pilotProgram) return pilotProgram;
+        // RAD-006: closed attribute and correction marker only; the declared value, source and note are withheld.
+        if (entry.Entity is VesselIdentityEntry identityEntry)
+            return new(identityEntry.VesselId, identityEntry.Id, "VesselIdentityEntry", null, null, Fields(
+                Field("Attribute", null, Closed(identityEntry.Attribute, Poseidon.Domain.VesselIdentityHistoryPolicy.Attributes)),
+                Field("Value", null, null, "ValuesWithheld"), Field("Correction", null, identityEntry.SupersedesId == null ? "None" : "Supersedes"),
+                Field("Provenance", null, "Declared"), Field("Binding", null, "OwnerReference")));
         if(entry.Entity is Defect defect)
             return new(defect.VesselId,defect.Id,"Defect",entry.State==EntityState.Added?null:(long?)entry.Property("Revision").OriginalValue,defect.Revision,
                 Fields(Field("Revision",entry.State==EntityState.Added?null:Number((long)entry.Property("Revision").OriginalValue!),Number(defect.Revision)),Field("Binding",null,"OwnerReference")));
@@ -274,8 +311,14 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 Fields(Field("Binding",null,"OwnerReference"),Field("Lifecycle",null,Closed(workOrderLifecycle.Action,"Enrolled","Renewed","KeyEnrolled","Revoked","KeyLost","CleanupAllowed"))));
         if(entry.Entity is WorkOrderOfflineOutcome workOrderOutcome)
             return new(workOrderOutcome.VesselId,workOrderOutcome.WorkOrderId,"WorkOrderOfflineOutcome",null,workOrderOutcome.Revision,
-                Fields(Field("Binding",null,"OwnerReference"),Field("Outcome",null,Closed(workOrderOutcome.Result,"Committed","MaterialConflict","ServerRetained")),
+                Fields(Field("Binding",null,"OwnerReference"),Field("Outcome",null,Closed(workOrderOutcome.Result,"Committed","MaterialConflict","ServerRetained","CompletionRequested")),
+                    Field("Operation",null,Closed(workOrderOutcome.Operation,"work-order.execution-evidence.v1","work-order.completion-request.v1")),
                     Field("ReasonCode",null,workOrderOutcome.ParentCommandId==null?null:workOrderOutcome.Result=="ServerRetained"?"CURRENT_SERVER_RETAINED":"INPUT_CORRECTED")));
+        // OFF-07: completion request pending review; closed codes only, never a completion/verification statement.
+        if(entry.Entity is WorkOrderCompletionRequest completionRequest)
+            return new(completionRequest.VesselId,completionRequest.WorkOrderId,"WorkOrderCompletionRequest",null,completionRequest.ExecutionRevision,
+                Fields(Field("Binding",null,"OwnerReference"),Field("State",null,Closed(completionRequest.State,"PENDING_REVIEW")),
+                    Field("Evaluation",null,Closed(completionRequest.Evaluation,"NO_EVIDENCE_RECORDED","REQUIRED_EVIDENCE_MISSING","REQUIRED_EVIDENCE_POLICY_UNCONFIGURED","EVIDENCE_PRESENT_PENDING_HUMAN_REVIEW"))));
         // S10 WP-C DEV-066: certificate renewal offline lineage; closed codes only, protected values withheld.
         if(entry.Entity is CertificateRenewalOfflineEnrollment renewalEnrollment)
             return new(renewalEnrollment.VesselId,renewalEnrollment.RenewalId,"CertificateRenewalOfflineEnrollment",null,null,
@@ -287,6 +330,30 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             return new(renewalOutcome.VesselId,renewalOutcome.RenewalId,"CertificateRenewalOfflineOutcome",null,renewalOutcome.Revision,
                 Fields(Field("Binding",null,"OwnerReference"),Field("Outcome",null,Closed(renewalOutcome.Result,CertificateRenewalOfflineStorage.Results)),
                     Field("ReasonCode",null,renewalOutcome.ParentCommandId==null?null:renewalOutcome.Result=="ServerRetained"?"CURRENT_SERVER_RETAINED":"INPUT_CORRECTED")));
+        // OFF-05: permit-to-work offline lineage; closed codes only, protected draft/measurement values withheld.
+        if(entry.Entity is PermitToWorkOfflineEnrollment ptwEnrollment)
+            return new(ptwEnrollment.VesselId,ptwEnrollment.Id,"PermitToWorkOfflineEnrollment",null,null,
+                Fields(Field("Binding",entry.State==EntityState.Added?null:"OwnerReference","OwnerReference")));
+        if(entry.Entity is PermitToWorkOfflineLifecycle ptwLifecycle)
+            return new(ptwLifecycle.VesselId,ptwLifecycle.EnrollmentId,"PermitToWorkOfflineLifecycle",null,null,
+                Fields(Field("Binding",null,"OwnerReference"),Field("Lifecycle",null,Closed(ptwLifecycle.Action,PermitToWorkOfflineStorage.LifecycleActions))));
+        if(entry.Entity is PermitToWorkOfflineOutcome ptwOutcome)
+            return new(ptwOutcome.VesselId,ptwOutcome.PermitId,"PermitToWorkOfflineOutcome",null,ptwOutcome.Revision,
+                Fields(Field("Binding",null,"OwnerReference"),Field("Operation",null,Closed(ptwOutcome.Operation,Poseidon.Domain.PermitToWorkOfflineRules.Operations)),
+                    Field("Outcome",null,Closed(ptwOutcome.Result,Poseidon.Domain.PermitToWorkOfflineRules.Results)),
+                    Field("ReasonCode",null,ptwOutcome.ParentCommandId==null?null:ptwOutcome.Result=="ServerRetained"?"CURRENT_SERVER_RETAINED":"INPUT_CORRECTED")));
+        // OFF-06: risk assessment offline lineage; closed codes only, protected draft values withheld.
+        if(entry.Entity is RiskAssessmentOfflineEnrollment raEnrollment)
+            return new(raEnrollment.VesselId,raEnrollment.Id,"RiskAssessmentOfflineEnrollment",null,null,
+                Fields(Field("Binding",entry.State==EntityState.Added?null:"OwnerReference","OwnerReference")));
+        if(entry.Entity is RiskAssessmentOfflineLifecycle raLifecycle)
+            return new(raLifecycle.VesselId,raLifecycle.EnrollmentId,"RiskAssessmentOfflineLifecycle",null,null,
+                Fields(Field("Binding",null,"OwnerReference"),Field("Lifecycle",null,Closed(raLifecycle.Action,RiskAssessmentOfflineStorage.LifecycleActions))));
+        if(entry.Entity is RiskAssessmentOfflineOutcome raOutcome)
+            return new(raOutcome.VesselId,raOutcome.AssessmentId,"RiskAssessmentOfflineOutcome",null,raOutcome.Revision,
+                Fields(Field("Binding",null,"OwnerReference"),Field("Operation",null,Closed(raOutcome.Operation,Poseidon.Domain.RiskAssessmentOfflineRules.Operations)),
+                    Field("Outcome",null,Closed(raOutcome.Result,Poseidon.Domain.RiskAssessmentOfflineRules.Results)),
+                    Field("ReasonCode",null,raOutcome.ParentCommandId==null?null:raOutcome.Result=="ServerRetained"?"CURRENT_SERVER_RETAINED":"INPUT_CORRECTED")));
         if(entry.Entity is CriticalSpare spare)
             return new(spare.VesselId,spare.Id,"CriticalSpare",entry.State==EntityState.Added?null:(long?)entry.Property("Revision").OriginalValue,spare.Revision,
                 Fields(Field("Revision",entry.State==EntityState.Added?null:Number((long)entry.Property("Revision").OriginalValue!),Number(spare.Revision)),Field("Binding",null,"OwnerReference")));
@@ -332,7 +399,8 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 Field("Revision",entry.State==EntityState.Added?null:Number((long)entry.Property("Revision").OriginalValue!),Number(crewRequirement.Revision)),
                 Field("RequirementType",null,Closed(crewRequirement.RequirementType,Poseidon.Domain.CrewRequirementTypes.All)),
                 Field("Status",entry.State==EntityState.Added?null:Closed((string)entry.Property("Status").OriginalValue!,CrewCompetenceStorage.RequirementStatuses),Closed(crewRequirement.Status,CrewCompetenceStorage.RequirementStatuses)),
-                Field("Mandatory",null,crewRequirement.Mandatory?"true":"false"),Field("Reference",null,null,"ValuesWithheld"),Field("Binding",null,"OwnerReference")));
+                Field("Mandatory",null,crewRequirement.Mandatory?"true":"false"),Field("Reference",null,null,"ValuesWithheld"),
+                Field("TrainingTypeId",entry.State==EntityState.Added?null:TrainingTypeRef(entry.Property("TrainingTypeId").OriginalValue),TrainingTypeRef(crewRequirement.TrainingTypeId)),Field("Binding",null,"OwnerReference")));
         if(entry.Entity is CrewCompetenceRecord crewRecord)
             return new(crewRecord.VesselId,crewRecord.AssignmentId,"CrewCompetenceRecord",entry.State==EntityState.Added?null:(long?)entry.Property("Revision").OriginalValue,crewRecord.Revision,Fields(
                 Field("Revision",entry.State==EntityState.Added?null:Number((long)entry.Property("Revision").OriginalValue!),Number(crewRecord.Revision)),
@@ -423,6 +491,8 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             return new(cyberAsset.VesselId, cyberAsset.Id, "CyberAsset", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, cyberAsset.Revision, Fields(
                 Field("State", entry.State == EntityState.Added ? null : Closed((string)entry.Property("State").OriginalValue!, CyberAssetPolicy.States), Closed(cyberAsset.State, CyberAssetPolicy.States)),
                 Field("ItOt", null, cyberAsset.ItOt == null ? null : Closed(cyberAsset.ItOt, CyberAssetPolicy.Classes)), Field("Criticality", null, Closed(cyberAsset.Criticality, CyberAssetPolicy.Criticalities)),
+                Field("DeviceClass", null, cyberAsset.DeviceClass == null ? null : Closed(cyberAsset.DeviceClass, CyberAssetPolicy.DeviceClasses)),
+                Field("ConnectionState", null, cyberAsset.ConnectionState == null ? null : Closed(cyberAsset.ConnectionState, CyberAssetPolicy.ConnectionStates)),
                 Field("EquipmentLinked", null, cyberAsset.EquipmentId != null ? "true" : "false"), Field("Content", null, null, "ValuesWithheld")));
         if (entry.Entity is CyberControl cyberControl)
             return new(cyberControl.VesselId, cyberControl.Id, "CyberControl", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, cyberControl.Revision, Fields(
@@ -733,7 +803,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
         // Do not put exact source bytes, validation rationale or actor-provided text in audit summaries.
         if (entry.Entity is RegulatoryQualificationEvent qualification)
             return new(null, qualification.RuleId, "RegulatoryQualification", null, qualification.Revision,
-                Fields(Field("State", null, Closed(qualification.State, "DRAFT", "IN_REVIEW", "ADOPTED", "AWAITING", "FUTURE_EFFECTIVE", "IN_FORCE", "SUPERSEDED")),
+                Fields(Field("State", null, Closed(qualification.State, "DRAFT", "IN_REVIEW", "IN_PRINCIPLE", "ADOPTED", "AWAITING", "FUTURE_EFFECTIVE", "IN_FORCE", "SUPERSEDED")),
                     Field("RuleRevision", null, Number(qualification.RuleRevision)), Field("Revision", null, Number(qualification.Revision)),
                     Field("AuthorityId", null, qualification.AuthorityId.ToString("D"))));
         if (entry.Entity is RegulatoryFactAttestation fact)
@@ -829,6 +899,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             ControlEvidenceHead e => e.VesselId, ControlEvidenceRevision e => e.VesselId, ControlEvidenceRequirement e => e.VesselId, ControlEvidenceEdge e => e.VesselId, ControlEvidenceReceipt e => e.VesselId,
             ApplicabilityEvaluation e => e.VesselId, ApplicabilityReceipt r => r.VesselId,
             OfflineEnrollment o => o.VesselId, OfflineOutcome o => o.VesselId, OfflineLifecycle o => o.VesselId,
+            OfflineLeaseWindowRecord w => w.VesselId,
             Credential c => c.VesselId, CredentialRevision c => c.VesselId, ImportBatch b => b.VesselId, ImportPreview p => p.VesselId, ImportRowResult r => r.VesselId,
             TugDraftPlan p => p.VesselId, TugDraftPlanRevision p => p.VesselId, TugDraftPlanTug p => p.VesselId,
             TugJob j => j.VesselId, TugJobRevision j => j.VesselId, TugOwner o => o.VesselId, TugAssignment a => a.VesselId,
@@ -838,9 +909,9 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             CrewAssignment c => c.VesselId, CrewAssignmentRevision c => c.VesselId, CrewPosition c => c.VesselId,
             Document d => d.VesselId, DocumentVersion d => d.VesselId,
             FileStage f => f.VesselId, StoredFile f => f.VesselId,
-            Vessel v => v.Id, VesselProfile p => p.VesselId, TugProfile p => p.VesselId,
+            Vessel v => v.Id, VesselProfile p => p.VesselId, TugProfile p => p.VesselId, VesselIdentityEntry e => e.VesselId,
             RegulatoryDraft d => d.VesselId, RegulatoryDraftRevision r => r.VesselId,
-            CommandReceipt r when r.Action is "ProfileSave" or "VesselCreate" or "VesselUpdate" => r.ResourceId,
+            CommandReceipt r when r.Action is "ProfileSave" or "VesselCreate" or "VesselUpdate" or "VesselStatusChange" or "VesselClassificationChange" or "VesselParticularsChange" or "VesselIdentityRecord" => r.ResourceId,
             _ => parentVessel
         };
         Guid? resource = entry.Entity switch {
@@ -853,6 +924,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             RuleDraft d => d.Id, RuleRevision r => r.Id, ApplicabilityEvaluation e => e.Id,
             EvaluationRule r => r.EvaluationId, ApplicabilityReceipt r => r.ResourceId,
             OfflineEnrollment o => o.AssignmentId, OfflineOutcome o => o.AssignmentId, OfflineLifecycle o => o.AssignmentId,
+            OfflineLeaseWindowRecord w => w.EnrollmentId,
             Credential c => c.Id, CredentialRevision c => c.CredentialId, ImportBatch b => b.Id, ImportPreview p => p.BatchId, ImportRowResult r => r.PreviewId,
             TugDraftPlan p => p.JobId, TugDraftPlanRevision p => p.JobId, TugDraftPlanTug p => p.JobId,
             TugJob j => j.Id, TugJobRevision j => j.JobId, TugOwner o => o.Id, TugAssignment a => a.JobId,
@@ -979,6 +1051,110 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             // Do not copy declared Value/Source/Unit/PolicyVersion or imply verification.
             return new(observation.VesselId, observation.Id, "MaintenanceObservation", null, null,
                 Fields(Field("Kind", null, AuditValuePolicy.Value("Kind", observation.Kind)), Field("Binding", null, "OwnerReference")));
+        // MD-04 tenant part catalog: closed status and revision only; code, name, maker, part number, unit, type, notes and reason are withheld.
+        if (entry.Entity is PartCatalogItem part)
+        {
+            long? priorRevision = entry.State == EntityState.Added ? null : (long)entry.Property(nameof(PartCatalogItem.Revision)).OriginalValue!;
+            var partFields = new List<object> {
+                Field("PartStatus", entry.State == EntityState.Added ? null : Closed((string)entry.Property(nameof(PartCatalogItem.Status)).OriginalValue!, PartCatalogStorage.Statuses),
+                    entry.State == EntityState.Deleted ? null : Closed(part.Status, PartCatalogStorage.Statuses)),
+                Field("Revision", priorRevision == null ? null : Number(priorRevision.Value), entry.State == EntityState.Deleted ? null : Number(part.Revision)),
+                Field("Content", null, null, "ValuesWithheld"),
+                Field("Binding", entry.State == EntityState.Added ? null : "OwnerReference", "OwnerReference") };
+            if (part.StatusReason != null || entry.State == EntityState.Modified && entry.Property(nameof(PartCatalogItem.StatusReason)).IsModified)
+                partFields.Add(Field("StatusReason", null, null, "ValuesWithheld"));
+            // MD-03/MD-04 equipment type link (part save or the DbMigrator backfill): the catalog type id before/after only.
+            if (entry.State == EntityState.Added ? part.EquipmentTypeId != null : entry.State == EntityState.Modified && entry.Property(nameof(PartCatalogItem.EquipmentTypeId)).IsModified)
+                partFields.Add(Field("EquipmentTypeId", entry.State == EntityState.Added ? null : EquipmentTypeRef(entry.Property(nameof(PartCatalogItem.EquipmentTypeId)).OriginalValue),
+                    EquipmentTypeRef(part.EquipmentTypeId)));
+            return new(null, part.Id, "PartCatalogItem", priorRevision, entry.State == EntityState.Deleted ? null : part.Revision, Fields([.. partFields]));
+        }
+        // MD-03 tenant training type catalog: closed status, closed category and revision only; code, name, validity, notes and reason are withheld.
+        if (entry.Entity is TrainingType training)
+        {
+            long? priorRevision = entry.State == EntityState.Added ? null : (long)entry.Property(nameof(TrainingType.Revision)).OriginalValue!;
+            var trainingFields = new List<object> {
+                Field("TrainingTypeStatus", entry.State == EntityState.Added ? null : Closed((string)entry.Property(nameof(TrainingType.Status)).OriginalValue!, TrainingTypeStorage.Statuses),
+                    entry.State == EntityState.Deleted ? null : Closed(training.Status, TrainingTypeStorage.Statuses)),
+                Field("TrainingCategory", entry.State == EntityState.Added ? null : Closed((string)entry.Property(nameof(TrainingType.Category)).OriginalValue!, TrainingTypeStorage.Categories),
+                    entry.State == EntityState.Deleted ? null : Closed(training.Category, TrainingTypeStorage.Categories)),
+                Field("Revision", priorRevision == null ? null : Number(priorRevision.Value), entry.State == EntityState.Deleted ? null : Number(training.Revision)),
+                Field("Content", null, null, "ValuesWithheld"),
+                Field("Binding", entry.State == EntityState.Added ? null : "OwnerReference", "OwnerReference") };
+            if (training.StatusReason != null || entry.State == EntityState.Modified && entry.Property(nameof(TrainingType.StatusReason)).IsModified)
+                trainingFields.Add(Field("StatusReason", null, null, "ValuesWithheld"));
+            return new(null, training.Id, "TrainingType", priorRevision, entry.State == EntityState.Deleted ? null : training.Revision, Fields([.. trainingFields]));
+        }
+        // MD-02 tenant catalogs: closed status/kind and owner ids only; code, name, description and reason texts are withheld.
+        if (entry.Entity is FleetGroup or VesselType)
+        {
+            var definition = (IFleetClassification)entry.Entity;
+            string? BeforeStatus() => entry.State == EntityState.Added ? null : Closed((string)entry.Property(nameof(IFleetClassification.Status)).OriginalValue!, FleetClassificationStorage.Statuses);
+            var definitionFields = new List<object> {
+                Field("DefinitionStatus", BeforeStatus(), entry.State == EntityState.Deleted ? null : Closed(definition.Status, FleetClassificationStorage.Statuses)),
+                Field("Code", null, null, "ValuesWithheld"), Field("Name", null, null, "ValuesWithheld"),
+                Field("Binding", entry.State == EntityState.Added ? null : "OwnerReference", "OwnerReference") };
+            if (definition is VesselType typed) definitionFields.Add(Field("Kind", null, typed.Kind == VesselKind.Ship ? "Ship" : "Tug"));
+            if (definition.StatusReason != null || entry.State == EntityState.Modified && entry.Property(nameof(IFleetClassification.StatusReason)).IsModified)
+                definitionFields.Add(Field("StatusReason", null, null, "ValuesWithheld"));
+            return new(null, definition.Id, entry.Entity is FleetGroup ? "FleetGroup" : "VesselType", null, null, Fields([.. definitionFields]));
+        }
+        if (entry.Entity is Vessel classifiedVessel && entry.State == EntityState.Modified &&
+            (entry.Property(nameof(Vessel.FleetGroupId)).IsModified || entry.Property(nameof(Vessel.VesselTypeId)).IsModified))
+        {
+            static string? Id(object? value) => value is Guid id ? id.ToString("D") : null;
+            return new(classifiedVessel.Id, classifiedVessel.Id, "Vessel", null, null, Fields(
+                Field("FleetGroupId", Id(entry.Property(nameof(Vessel.FleetGroupId)).OriginalValue), Id(classifiedVessel.FleetGroupId)),
+                Field("VesselTypeId", Id(entry.Property(nameof(Vessel.VesselTypeId)).OriginalValue), Id(classifiedVessel.VesselTypeId)),
+                Field("Binding", "OwnerReference", "OwnerReference")));
+        }
+        // MD-01 registry particulars: which fields changed, never their values (identifiers and tonnages are withheld).
+        if (entry.Entity is Vessel particularVessel && entry.State == EntityState.Modified &&
+            VesselParticularFields.Any(name => entry.Property(name).IsModified))
+            return new(particularVessel.Id, particularVessel.Id, "Vessel", null, null, Fields([
+                .. VesselParticularFields.Where(name => entry.Property(name).IsModified && !Equals(entry.Property(name).OriginalValue, entry.Property(name).CurrentValue)).Select(name => Field(name, null, null, "ValuesWithheld")),
+                Field("Binding", "OwnerReference", "OwnerReference")]));
+        // MD-03 equipment type catalog: closed status and revision only; code, name, category, description and reason are withheld.
+        if (entry.Entity is EquipmentType equipmentType)
+        {
+            long? priorRevision = entry.State == EntityState.Added ? null : (long)entry.Property(nameof(EquipmentType.Revision)).OriginalValue!;
+            var typeFields = new List<object> {
+                Field("EquipmentTypeStatus", entry.State == EntityState.Added ? null : Closed((string)entry.Property(nameof(EquipmentType.Status)).OriginalValue!, EquipmentTypeStorage.Statuses),
+                    entry.State == EntityState.Deleted ? null : Closed(equipmentType.Status, EquipmentTypeStorage.Statuses)),
+                Field("Revision", priorRevision == null ? null : Number(priorRevision.Value), entry.State == EntityState.Deleted ? null : Number(equipmentType.Revision)),
+                Field("Content", null, null, "ValuesWithheld"),
+                Field("Binding", entry.State == EntityState.Added ? null : "OwnerReference", "OwnerReference") };
+            if (equipmentType.StatusReason != null || entry.State == EntityState.Modified && entry.Property(nameof(EquipmentType.StatusReason)).IsModified)
+                typeFields.Add(Field("StatusReason", null, null, "ValuesWithheld"));
+            return new(null, equipmentType.Id, "EquipmentType", priorRevision, entry.State == EntityState.Deleted ? null : equipmentType.Revision, Fields([.. typeFields]));
+        }
+        // MD-03 equipment type link (equipment save or the DbMigrator backfill): the catalog type id before/after and the revision; the
+        // equipment texts stay withheld. The lifecycle command never changes the link.
+        if (entry.Entity is Asset typedAsset && entry.State is EntityState.Added or EntityState.Modified && !(entry.State == EntityState.Modified && entry.Property(nameof(Asset.Status)).IsModified) &&
+            (entry.State == EntityState.Added ? typedAsset.EquipmentTypeId != null : entry.Property(nameof(Asset.EquipmentTypeId)).IsModified))
+        {
+            long? priorRevision = entry.State == EntityState.Added ? null : (long)entry.Property(nameof(Asset.Revision)).OriginalValue!;
+            return new(typedAsset.VesselId, typedAsset.Id, "Asset", priorRevision, typedAsset.Revision, Fields(
+                Field("Revision", priorRevision == null ? null : Number(priorRevision.Value), Number(typedAsset.Revision)),
+                Field("EquipmentTypeId", entry.State == EntityState.Added ? null : EquipmentTypeRef(entry.Property(nameof(Asset.EquipmentTypeId)).OriginalValue), EquipmentTypeRef(typedAsset.EquipmentTypeId)),
+                Field("Content", null, null, "ValuesWithheld"), Field("Binding", entry.State == EntityState.Added ? null : "OwnerReference", "OwnerReference")));
+        }
+        // MD-04 equipment lifecycle: the closed state and revision before/after; the reason text is never copied.
+        if (entry.Entity is Asset lifecycleAsset && entry.State == EntityState.Modified && entry.Property(nameof(Asset.Status)).IsModified)
+        {
+            var priorRevision = (long)entry.Property(nameof(Asset.Revision)).OriginalValue!;
+            return new(lifecycleAsset.VesselId, lifecycleAsset.Id, "Asset", priorRevision, lifecycleAsset.Revision, Fields(
+                Field("Revision", Number(priorRevision), Number(lifecycleAsset.Revision)),
+                Field("EquipmentStatus", Closed((string)entry.Property(nameof(Asset.Status)).OriginalValue!, Poseidon.Domain.EquipmentLifecyclePolicy.States),
+                    Closed(lifecycleAsset.Status, Poseidon.Domain.EquipmentLifecyclePolicy.States)),
+                Field("StatusReason", null, null, "ValuesWithheld"), Field("Binding", "OwnerReference", "OwnerReference")));
+        }
+        // MD-01 registry lifecycle: the closed status before/after only; the reason text is never copied.
+        if (entry.Entity is Vessel statusVessel && entry.State == EntityState.Modified && entry.Property(nameof(Vessel.Status)).IsModified)
+            return new(statusVessel.Id, statusVessel.Id, "Vessel", null, null, Fields(
+                Field("RegistryStatus", Closed((string)entry.Property(nameof(Vessel.Status)).OriginalValue!, Poseidon.Domain.VesselRegistryPolicy.Statuses),
+                    Closed(statusVessel.Status, Poseidon.Domain.VesselRegistryPolicy.Statuses)),
+                Field("StatusReason", null, null, "ValuesWithheld"), Field("Binding", "OwnerReference", "OwnerReference")));
         if (entry.Entity is Vessel fencedVessel && entry.State == EntityState.Modified &&
             entry.Property(nameof(Vessel.Name)).IsModified && entry.Properties.Count(p => p.IsModified) == 1 &&
             Equals(entry.Property(nameof(Vessel.Name)).OriginalValue, entry.Property(nameof(Vessel.Name)).CurrentValue))
@@ -1019,6 +1195,14 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             if (to.Result is not ("Committed" or "MaterialConflict")) throw new InvalidOperationException("Unsupported tug replay outcome.");
             return new(vessel, resource, "TugOfflineOutcome", null, to.Revision,
                 Fields(Field("Outcome", null, to.Result), Field("ServerVersion", null, Number(to.ServerVersion))));
+        }
+        if (entry.Entity is OfflineLeaseWindowRecord window) {
+            if (!OfflineLeaseWindowStorage.Modules.Contains(window.Module, StringComparer.Ordinal))
+                throw new InvalidOperationException("Unsupported offline lease window module.");
+            // The window is append-only, server-issued lease context bound to its enrollment
+            // (resource = EnrollmentId); the closed Binding records that ownership.
+            return new(vessel, resource, "OfflineLeaseWindow", null, null, Fields(Field("LeaseWindow", null, window.Module),
+                Field("Provenance", null, window.LegacyDerived ? "LegacyDerived" : "Issued"), Field("Binding", null, "ServerOwnedContext")));
         }
         if (entry.Entity is OfflineLifecycle lifecycle) {
             if (lifecycle.Action is not ("Enrolled" or "KeyEnrolled" or "Renewed" or "Revoked" or "KeyLost" or "CleanupAllowed"))
@@ -1121,6 +1305,11 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 Field("Topic", null, Closed(n.Topic, Poseidon.Domain.WorkflowNoticePolicy.Topics)), Field("RecordKind", null, Closed(n.RecordKind, Poseidon.Domain.WorkflowNoticePolicy.Kinds)),
                 Field("ReadState", entry.State == EntityState.Added ? null : "Unread", n.ReadAt == null ? "Unread" : "Read"), Field("Recipient", null, null, "ValuesWithheld"),
                 Field("Binding", entry.State == EntityState.Added ? null : "OwnerReference", "OwnerReference"))),
+            // OFF-09: closed state and revision only; the module values and the reasons are a revision reference, never copied.
+            OfflinePolicySetting o => new(null, o.Id, "OfflinePolicySetting", entry.State == EntityState.Added ? null : o.Revision, o.Revision, Fields(
+                Field("Revision", null, Number(o.Revision)),
+                Field("State", BeforeState(Poseidon.Domain.OfflinePolicySettingsPolicy.States), Closed(o.State, Poseidon.Domain.OfflinePolicySettingsPolicy.States)),
+                Field("ContentJson", null, null, "RevisionReference"))),
             TenantDefinition d => new(null, d.Id, "TenantDefinition", entry.State == EntityState.Added ? null : d.Revision, d.Revision, Fields(
                 Field("Kind", null, Closed(d.Kind, Poseidon.Domain.TenantDefinitionPolicy.Kinds)), Field("Revision", null, Number(d.Revision)),
                 Field("State", BeforeState(Poseidon.Domain.TenantDefinitionPolicy.States), Closed(d.State, Poseidon.Domain.TenantDefinitionPolicy.States)), Field("ContentJson", null, null, "RevisionReference"),
@@ -1222,9 +1411,11 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             WorkPermitIsolation x => new(x.VesselId, x.PermitId, "WorkPermitIsolation",
                 entry.State == EntityState.Added ? null : PermitRevision(x)?.Before, PermitRevision(x)?.After, Fields(
                 Field("State", BeforeState("State", Poseidon.Domain.PermitToWorkPolicy.IsolationStates), Closed(x.State, Poseidon.Domain.PermitToWorkPolicy.IsolationStates)),
-                Field("Description", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
+                Field("Description", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"),
+                Field("Provenance", null, x.CapturedOffline ? "CapturedOfflineUnverified" : "Online"))),
             WorkPermitGasReading x => new(x.VesselId, x.PermitId, "WorkPermitGasReading", null, null, Fields(
-                Field("Result", null, Closed(x.Result, Poseidon.Domain.PermitToWorkPolicy.GasResults)), Field("Values", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
+                Field("Result", null, Closed(x.Result, Poseidon.Domain.PermitToWorkPolicy.GasResults)), Field("Values", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"),
+                Field("Provenance", null, x.CapturedOffline ? "CapturedOfflineUnverified" : "Online"))),
             // SIMOPS review record (50.01 Rev3 paragraphs 176-177, 831-838): closed state/decision codes, revisions and the frozen membership hash
             // only. Coordination text, measures and reasons are never copied.
             SimopsReview x => new(x.VesselId, x.Id, "SimopsReview", Before("Revision"), x.Revision, Fields(
@@ -1808,7 +1999,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
     internal static readonly string[] RiskOperations = ["RiskAssessmentCreate", "RiskAssessmentUpdate", "RiskAssessmentSubmit", "RiskAssessmentReview",
         "RiskAssessmentAmend", "RiskAssessmentAcknowledge", "RiskTemplateCreate", "RiskTemplateUpdate", "RiskTemplateSubmit", "RiskTemplateReview",
         "RiskTemplateRevise", "RiskTemplateSuggest", "RiskTemplateSuggestionReview", "RiskMethodCreate", "RiskMethodUpdate", "RiskMethodPublish", "InboxNoticeMarkRead",
-        "MocCreate", "MocUpdate", "MocSubmit", "MocReview", "MocApprove", "MocCancel", "MocRevise", "MocImpactRecord", "MocStepRecord", "TugClosureRequest", "TugClosureDecide", "TugClosureWithdraw", "CompanyRuleSave", "CompanyRuleDecide", "TenantDefinitionSave", "TenantDefinitionDecide", "DynamicFieldValuesSave", "ReportDefinitionSave", "ReportDefinitionArchive", "ReportScheduleSave", "ReportRunCreate", "ReportDueRunsProduce", "TenantBrandingSave", "PermitCreate", "PermitUpdate", "PermitStep", "PermitIsolationRecord", "PermitGasRecord", "PermitSimopsReview", "SimopsReviewCreate", "SimopsReviewUpdate", "SimopsReviewSubmit", "SimopsReviewDecide", "SimopsReviewRevise", "SimopsReviewWithdraw", "ShipRecordSave", "ShipRecordStep", "ValueMeasurementRecord", "ValueMeasurementReview", "SafetyCultureRefresh", "LearningCardSave", "LearningCardStepRecord",
+        "MocCreate", "MocUpdate", "MocSubmit", "MocReview", "MocApprove", "MocCancel", "MocRevise", "MocImpactRecord", "MocStepRecord", "TugClosureRequest", "TugClosureDecide", "TugClosureWithdraw", "CompanyRuleSave", "CompanyRuleDecide", "TenantDefinitionSave", "OfflinePolicyPropose", "OfflinePolicyDecide", "TenantDefinitionDecide", "DynamicFieldValuesSave", "ReportDefinitionSave", "ReportDefinitionArchive", "ReportScheduleSave", "ReportRunCreate", "ReportDueRunsProduce", "TenantBrandingSave", "PermitCreate", "PermitUpdate", "PermitStep", "PermitIsolationRecord", "PermitGasRecord", "PermitSimopsReview", "SimopsReviewCreate", "SimopsReviewUpdate", "SimopsReviewSubmit", "SimopsReviewDecide", "SimopsReviewRevise", "SimopsReviewWithdraw", "ShipRecordSave", "ShipRecordStep", "ValueMeasurementRecord", "ValueMeasurementReview", "SafetyCultureRefresh", "LearningCardSave", "LearningCardStepRecord",
         "ManagementReviewCreate", "ManagementReviewDraftSave", "ManagementReviewFactRecord", "ManagementReviewCancel", "ManagementReviewStepRecord",
         "ConnectorCreate", "ConnectorDraftSave", "ConnectorSubmit", "ConnectorDecide", "ConnectorRevise", "ConnectorRetire", "IntegrationMappingCreate", "IntegrationMappingDraftSave", "IntegrationMappingSubmit", "IntegrationMappingDecide", "IntegrationMappingRevise", "IntegrationMappingRetire",
         "RecommendationCreate", "RecommendationPlan", "RecommendationStep", "RecognitionProgramSave", "RecognitionProgramSubmit", "RecognitionProgramDecide", "RecognitionProgramClose", "RecognitionNominationSave", "RecognitionNominationSubmit", "RecognitionNominationDecide", "RecognitionNominationWithdraw", "RewardRubricCreate", "RewardRubricDraftSave", "RewardRubricCommand", "RewardCatalogCreate", "RewardCatalogDraftSave", "RewardCatalogCommand", "RewardProgramSettingsSave", "RewardReviewOpen", "RewardReviewCommand", "RewardLedgerReverse", "RewardAwardCreate", "RewardAwardCommand", "RewardAppealCreate", "RewardAppealCommand", "IdeaSave", "IdeaSubmit", "IdeaEvaluate", "IdeaBenefitRecord", "IdeaImplement", "IdeaWithdraw", "RiskReviewDecide",
@@ -1902,7 +2093,8 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 Field("DefinitionId", null, l.DefinitionId?.ToString("D")), Field("Binding", null, "OwnerReference"))),
             HrTrainingPlanItem t => new(null, t.Id, "HrTrainingPlanItem", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, t.Revision, Fields(
                 State(entry, "State", Poseidon.Domain.HrTrainingPlanPolicy.States), State(entry, "VerificationState", Poseidon.Domain.HrTrainingPlanPolicy.VerificationStates),
-                Field("Source", null, Closed(t.Source, Poseidon.Domain.HrTrainingPlanPolicy.Sources)), Field("Title", null, null, "ValuesWithheld"), Field("Dates", null, null, "ValuesWithheld"))),
+                Field("Source", null, Closed(t.Source, Poseidon.Domain.HrTrainingPlanPolicy.Sources)), Field("Title", null, null, "ValuesWithheld"), Field("Dates", null, null, "ValuesWithheld"),
+                Field("TrainingTypeId", entry.State == EntityState.Added ? null : TrainingTypeRef(entry.Property("TrainingTypeId").OriginalValue), TrainingTypeRef(t.TrainingTypeId)))),
             HrTrainingPlanEvent e => new(null, e.ItemId, "HrTrainingPlanEvent", null, e.Revision, Fields(
                 Field("Revision", null, Number(e.Revision)), Field("Action", null, Closed(e.Action, "Create", "Edit", "Schedule", "Complete", "Cancel", "Verify")),
                 Field("State", null, Closed(e.State, Poseidon.Domain.HrTrainingPlanPolicy.States)), Field("Reason", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),

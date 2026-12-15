@@ -36,6 +36,7 @@ Gemideki her kişi için seçilen tarihlerde göreve uygunluğu etkileyen bütü
 - Bu sayfa kimseyi onaylamaz, göreve başlatmaz ve sağlık değerlendirmesi yapmaz.
 - Dinlenme kuralları onaylanmadığı için çalışma/dinlenme konusu şu an her zaman inceleme ister.
 - Kişiler sıralanmaz; listedeki sıra bir değerlendirme değildir.
+- Kişi kartındaki **Atama uygunluğu** paneli STCW yeterliliği, sağlık raporu, gemi tipi uygunluğu, zorunlu eğitimler, dinlenme süreleri ve pozisyon yetkinliklerini tek ekranda gösterir. Biri başarısız, eksik veya bilinmiyorsa sonuç "Uygun değil" olur ve gemide (etkin) durum kaydı reddedilir; taslak veya planlanan kayıt yapılabilir. "Uygun" sonucu atama kararının yerine geçmez; atamayı yetkili kişi verir.
 
 ## Sorun olursa
 - **Herkes "İnceleme gerekli":** önce pozisyon gereksinimlerinin ve dinlenme kayıtlarının girilip girilmediğine bakın.

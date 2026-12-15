@@ -28,14 +28,32 @@ type Step<C> = { revision: number; state: string; action: string; reason: string
 const step = <C extends object>(state: Check<string>, action: Check<string>, content: Check<C>) =>
   rec<Step<C>>({ revision: int, state, action, reason: nul(long), actorId: guid, actorIsYou: bool, savedAt: time, content } as { [K in keyof Step<C>]-?: Check<Step<C>[K]> })
 
-export type AssetContent = { code: string; name: string; function: string | null; itOt: typeof itOtClasses[number] | null; criticality: typeof criticalities[number]; zoneName: string | null; responsibleRole: string | null; equipmentId: string | null; notes: string | null }
-const assetContent = rec<AssetContent>({ code: text, name: text, function: nul(text), itOt: nul(one(itOtClasses)), criticality: one(criticalities), zoneName: nul(text), responsibleRole: nul(text), equipmentId: nul(guid), notes: nul(long) })
+// RAD-005 (docs/requirements/po-rad-20261210.md L43-L46): the digital infrastructure fields of the same system. null is "not declared" (UNKNOWN).
+export const deviceClasses = ['NETWORK_DEVICE', 'SERVER', 'WORKSTATION', 'OT_CONTROLLER', 'NAVIGATION', 'COMMUNICATION', 'SATELLITE_TERMINAL', 'OTHER'] as const
+export const connectionStates = ['CONNECTED', 'DISCONNECTED', 'STANDALONE'] as const
+export const inventoryReviews = ['REVIEW_REQUIRED', 'DECLARED_COMPLETE'] as const
+export const inventoryFields = ['deviceClass', 'itOt', 'criticality', 'manufacturer', 'model', 'softwareVersion', 'typeApproval', 'connectionState', 'lastVerifiedOn'] as const
+// QA RAD-005 m2: the last check is older than the company's approved limit (CYBER_INVENTORY_RULE); without a limit the server never sends it.
+export const inventoryGapCodes = [...inventoryFields, 'lastVerifiedStale'] as const
+const day: Check<string> = (v): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
+export type DigitalFields = { deviceClass: typeof deviceClasses[number] | null; manufacturer: string | null; model: string | null; softwareVersion: string | null; typeApproval: string | null
+  connectionState: typeof connectionStates[number] | null; lastVerifiedOn: string | null }
+export const digitalFields = (c: DigitalFields): DigitalFields => ({ deviceClass: c.deviceClass, manufacturer: c.manufacturer, model: c.model, softwareVersion: c.softwareVersion, typeApproval: c.typeApproval,
+  connectionState: c.connectionState, lastVerifiedOn: c.lastVerifiedOn })
+export type AssetContent = { code: string; name: string; function: string | null; itOt: typeof itOtClasses[number] | null; criticality: typeof criticalities[number]; zoneName: string | null; responsibleRole: string | null; equipmentId: string | null; notes: string | null } & DigitalFields
+const assetContent = rec<AssetContent>({ code: text, name: text, function: nul(text), itOt: nul(one(itOtClasses)), criticality: one(criticalities), zoneName: nul(text), responsibleRole: nul(text), equipmentId: nul(guid), notes: nul(long),
+  deviceClass: nul(one(deviceClasses)), manufacturer: nul(text), model: nul(text), softwareVersion: nul(text), typeApproval: nul(text), connectionState: nul(one(connectionStates)), lastVerifiedOn: nul(day) })
 const assetStates = one(['DECLARED', 'RETIRED'])
-export type CyberAsset = { id: string; companyId: string | null; state: 'DECLARED' | 'RETIRED'; revision: number; version: number; content: AssetContent; equipmentState: 'NOT_LINKED' | 'LINKED' | 'WITHHELD'; equipmentLabel: string | null; savedAt: string }
-const asset0 = rec<CyberAsset>({ id: guid, companyId: nul(guid), state: assetStates, revision: int, version: int, content: assetContent, equipmentState: one(['NOT_LINKED', 'LINKED', 'WITHHELD']), equipmentLabel: nul(text), savedAt: time })
-const asset: Check<CyberAsset> = (v): v is CyberAsset => asset0(v) && (v.equipmentState === 'LINKED') === (v.content.equipmentId !== null)
+export type CyberAsset = { id: string; companyId: string | null; state: 'DECLARED' | 'RETIRED'; revision: number; version: number; content: AssetContent; equipmentState: 'NOT_LINKED' | 'LINKED' | 'WITHHELD'; equipmentLabel: string | null; savedAt: string
+  inventoryReview: typeof inventoryReviews[number]; inventoryGaps: typeof inventoryGapCodes[number][] }
+const asset0 = rec<CyberAsset>({ id: guid, companyId: nul(guid), state: assetStates, revision: int, version: int, content: assetContent, equipmentState: one(['NOT_LINKED', 'LINKED', 'WITHHELD']), equipmentLabel: nul(text), savedAt: time,
+  inventoryReview: one(inventoryReviews), inventoryGaps: arr(one(inventoryGapCodes), inventoryGapCodes.length) })
+// An entry is DECLARED_COMPLETE only with no open field; an UNKNOWN never reads as complete.
+const asset: Check<CyberAsset> = (v): v is CyberAsset => asset0(v) && (v.equipmentState === 'LINKED') === (v.content.equipmentId !== null) &&
+  (v.inventoryReview === 'DECLARED_COMPLETE') === (v.inventoryGaps.length === 0)
 const readState = one(['AVAILABLE', 'WITHHELD'])
 type ReadState = 'AVAILABLE' | 'WITHHELD'
+export { asset as cyberAssetShape, options as cyberOptions }
 export type AssetList = { vesselId: string; items: CyberAsset[]; truncated: boolean; equipmentState: ReadState; equipment: Option[]; canWrite: boolean }
 const assetList = rec<AssetList>({ vesselId: guid, items: arr(asset, 100), truncated: bool, equipmentState: readState, equipment: options, canWrite: bool })
 export type CompanyAssetList = { companies: Option[]; items: CyberAsset[]; truncated: boolean; canWrite: boolean }
@@ -63,7 +81,7 @@ const control0 = rec<CyberControl>({ id: guid, state: one(controlStates), revisi
 const control: Check<CyberControl> = (v): v is CyberControl => control0(v) && (v.state !== 'APPROVED' || v.reviewedRevision === v.revision)
 // The approved company list with the targets of a restore test.
 export type RequiredList = { rule: RuleRef; recoveryMinutes: number; dataLossMinutes: number; periodMonths: number }
-const requiredList = nul(rec<RequiredList>({ rule: refOf('CYBER_REQUIRED_CONTROLS'), recoveryMinutes: int, dataLossMinutes: int, periodMonths: int }))
+export const requiredList = nul(rec<RequiredList>({ rule: refOf('CYBER_REQUIRED_CONTROLS'), recoveryMinutes: int, dataLossMinutes: int, periodMonths: int }))
 export type ControlList = { vesselId: string; items: CyberControl[]; truncated: boolean; assets: AssetOption[]; evidenceState: ReadState; evidence: Option[]; canWrite: boolean; canReview: boolean; required: RequiredList | null }
 const controlList = rec<ControlList>({ vesselId: guid, items: arr(control, 100), truncated: bool, assets: assetOptions, evidenceState: readState, evidence: options, canWrite: bool, canReview: bool, required: requiredList })
 export type ControlView = { control: CyberControl; history: Step<ControlContent>[]; historyTruncated: boolean; canWrite: boolean; canReview: boolean }
@@ -71,7 +89,7 @@ const controlView = rec<ControlView>({ control, history: arr(step(one(controlSta
 
 export type RestoreContent = { summary: string; backupCapturedAt: string; failureAt: string; startedAt: string; completedAt: string; dataRestoredThrough: string | null; dataUnknownReason: string | null; integrity: typeof integrities[number]; coverage: typeof coverages[number] }
 const restoreContent = rec<RestoreContent>({ summary: long, backupCapturedAt: time, failureAt: time, startedAt: time, completedAt: time, dataRestoredThrough: nul(time), dataUnknownReason: nul(text), integrity: one(integrities), coverage: one(coverages) })
-const minutes: Check<number> = (v): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0
+export const minutes: Check<number> = (v): v is number => typeof v === 'number' && Number.isFinite(v) && v >= 0
 export type RestoreTest = { id: string; assetId: string; state: 'RECORDED' | 'VERIFIED' | 'RETURNED'; outcome: 'PASS' | 'FAIL' | 'UNKNOWN'; content: RestoreContent; recoveryMinutes: number; dataLossMinutes: number | null; recordedByYou: boolean; recordedAt: string
   verifyReason: string | null; verifiedAt: string | null; version: number }
 const restoreTest0 = rec<RestoreTest>({ id: guid, assetId: guid, state: one(['RECORDED', 'VERIFIED', 'RETURNED']), outcome: one(['PASS', 'FAIL', 'UNKNOWN']), content: restoreContent, recoveryMinutes: minutes, dataLossMinutes: nul(minutes), recordedByYou: bool,

@@ -39,6 +39,27 @@ public sealed class Vessel : ITenantEntity
     public required string Code { get; set; }
     public required string Name { get; set; }
     public VesselKind Kind { get; set; }
+    // MD-01: registry lifecycle. A retired vessel is kept (history, audit and references stay intact), never deleted.
+    // Closed values: Poseidon.Domain.VesselRegistryPolicy.Statuses. Existing rows migrate as Active.
+    public string Status { get; set; } = "Active";
+    public DateTimeOffset? StatusChangedAt { get; set; }
+    public string? StatusReason { get; set; }
+    // MD-02: the tenant's own classification (one fleet group, one catalog vessel type; both optional). The type's kind
+    // equals the vessel kind (composite FK on TenantId, VesselTypeId, Kind). Not the regulatory ShipType particular.
+    public Guid? FleetGroupId { get; set; }
+    public Guid? VesselTypeId { get; set; }
+    // MD-01 registry particulars (Poseidon.Domain.VesselRegistryParticularsPolicy): customer-declared identity and tonnage, all
+    // optional; null = not recorded (never 0). Not verified evidence and not the regulatory profile or tug planning source.
+    // ImoNumber is unique per tenant when present (filtered unique index).
+    public string? ImoNumber { get; set; }
+    public string? Mmsi { get; set; }
+    public string? CallSign { get; set; }
+    public decimal? GrossTonnage { get; set; }
+    public decimal? NetTonnage { get; set; }
+    public decimal? Deadweight { get; set; }
+    public int? BuildYear { get; set; }
+    public string? PortOfRegistry { get; set; }
+    public decimal? BollardPullTonnes { get; set; }
     public uint Version { get; set; }
 }
 

@@ -1,0 +1,285 @@
+Denizcilik teknolojisi sağlayıcısı SmartSea, gemilerde kullanılacak yazılımların kabul testlerine 24 saatlik internet kesintisi senaryosunun eklenmesini önerdi. Kullanıcı işlem yaparken ve gemi-kara veri senkronizasyonu devam ederken bağlantının kesilmesi özellikle vurgulandı. 
+Bu bir yasal zorunluluk değil, sektör tarafından önerilen bir kabul testi uygulamasıdır.
+POSEIDON için önerilen kabul kriterleri:
+Test senaryosu
+Beklenen sonuç
+24 saat internet kesintisi
+Kritik modüller çalışmaya devam etmeli
+İş izni oluştururken bağlantı kesilmesi
+Veri kaybı olmamalı
+Risk değerlendirmesi sırasında kesinti
+Taslak korunmalı
+Personel sertifikası sorgulama
+Yerel verilerden erişilebilmeli
+Bakım kaydı oluşturma
+Yerel kayıt tamamlanabilmeli
+Senkronizasyon sırasında kesinti
+İşlem güvenli biçimde yeniden başlatılmalı
+Gemi ve karada aynı kaydın değiştirilmesi
+Veri çakışması yönetilmeli
+Bağlantının geri gelmesi
+Mükerrer kayıt oluşmamalı
+İnternetsiz yetki kontrolü
+Yetkisiz işlemler engellenmeli
+Çevrimdışı doküman erişimi
+Son senkronize kontrollü revizyon gösterilmeli
+Etkilenen modüller: Tüm gemi ve römorkör modülleri, sistem altyapısı, kullanıcı yetkilendirme, doküman yönetimi ve UAT.
+Denizcilik siber güvenlik şirketi CYTUR'un raporuna göre gemicilik şirketleri, limanlar ve tersaneleri hedefleyen fidye yazılımı vakalarında ciddi artış yaşandı. 
+POSEIDON için önerilen güvenlik gereksinimleri:
+Gemi ve kara sistemleri arasında güvenli veri aktarımı.
+IT ve OT ağlarının ayrıştırılması.
+Çok faktörlü kimlik doğrulama.
+Değiştirilmeye karşı korumalı işlem kayıtları.
+Şifreli ve izole yedekleme.
+Şüpheli bağlantılarda senkronizasyonun güvenli durdurulması.
+Siber olay bildirim ve müdahale yönetimi.
+Yedekten geri dönüş ve felaket kurtarma testleri.
+Ürün fırsatı: POSEIDON Cyber Resilience Center — filo bazlı siber risk değerlendirme, olay yönetimi ve güvenlik kontrol merkezi.
+Etkilenen modüller: Sistem altyapısı, risk yönetimi, olay yönetimi, acil durum yönetimi ve denetim.
+Elvictor'un Athena testlerinde dijital mürettebat değerlendirme işlemlerinin dakikalar seviyesine indirildiği bildirildi. Test sonuçları sektör basınında yayımlandı; performans iddiası bağımsız olarak doğrulanmadı. 
+POSEIDON ürün fırsatı: Akıllı personel-gemi uygunluk motoru.
+Personel gemiye atanmadan önce STCW belgeleri, sertifika geçerlilikleri, pozisyon gereksinimleri, gemi tipi, sağlık belgeleri, eğitimler ve dinlenme süreleri birlikte değerlendirilmeli.
+Etkilenen modüller: HR, personel, pozisyon yönetimi, eğitim, sertifikasyon, STCW ve vardiya yönetimi.
+Digital Ship, Robustel'in üç ağ ürününün DNV tip onayı aldığını bildirdi. Bu gelişme gemi üzerindeki güvenli iletişim altyapısının önemini gösteriyor. Ürünlerin onay belgeleri bu taramada ayrıca doğrulanmadı. 
+POSEIDON ürün fırsatı: Gemi dijital altyapı envanteri.
+Ağ cihazları, sertifikalar, tip onayları, yazılım sürümleri, bağlantı durumları, bakım kayıtları ve siber güvenlik kontrolleri gemi bazında takip edilebilir.
+Etkilenen modüller: Ekipman yönetimi, PMS, siber güvenlik, doküman yönetimi ve denetim.
+MOZN, gemilerin isim veya bayrak değişiklikleri nedeniyle gizlenebilen yaptırım risklerini belirlemeye yönelik yeni bir çözüm duyurdu. Ürün öncelikle finans kuruluşlarına ve deniz ticareti risk değerlendirmelerine yönelik geliştirildi. 
+POSEIDON ürün fırsatı: IMO numarası temelli gemi kimlik ve uyumluluk geçmişi.
+Gemi adı, bayrak, sahiplik ve işletmeci değişiklikleri geçmişe dönük saklanabilir. Yetkili harici veri kaynaklarıyla entegrasyon kurularak risk değerlendirmelerine destek sağlanabilir.
+Etkilenen modüller: Filo yönetimi, risk yönetimi, yasal mevzuat ve tedarikçi değerlendirme.
+Yapay zekâ destekli draft ölçümü
+Tymor Marine'in DRFT MRKS çözümünün genişletilmesine ilişkin 7 Aralık tarihli haberde, uygulamanın 1.500'den fazla kullanıcıya ulaştığı ve 183'ten fazla limanda kullanıldığı bildirildi. Kullanım rakamları bağımsız olarak doğrulanmadı. 
+POSEIDON fırsatı: Kamera destekli teknik kontrol, ekipman etiketi okuma, sayaç değerlerinin kaydedilmesi ve fotoğraftan denetim bulgusu taslağı oluşturulması.
+Modüller: PMS, saha denetimi, ekipman yönetimi.
+Otonom deniz operasyonları
+Havoc, 7 Aralık'ta ABD İç Güvenlik Bakanlığı ile 23 milyon dolarlık otonom deniz gözetimi sözleşmesi imzaladığını duyurdu. Su üzerindeki operasyonların 2027 başında başlaması bekleniyor. 
+POSEIDON fırsatı: Gelecekte uzaktan yönetilen ve yarı otonom gemiler için operasyon kayıtları, alarm entegrasyonu ve insan müdahalesi gerektiren durumların yönetimi.
+Modüller: Filo yönetimi, operasyon yönetimi, alarm ve risk yönetimi.
+7 Aralık tarihli IHMM mevzuat bülteninde, 4 Aralık'ta tamamlandığı bildirilen IMO MEPC 85 toplantısına ilişkin gelişmeler aktarıldı. 
+IHMM
+Regülasyon
+Bildirilen gelişme
+Hukuki durum
+MARPOL Annex I
+Sintine suyu tankları ve Oil Record Book düzenlemeleri
+Kabul edildiği bildirildi; yürürlük tarihi doğrulanmadı
+BWM Convention
+Balast suyu yönetimi değişiklikleri
+Beklenen yürürlük: 1 Mayıs 2029
+Sera gazı düzenlemeleri
+İlave emisyon azaltım tedbirleri
+Müzakere aşaması
+SOLAS
+Yeni değişiklik doğrulanamadı
+—
+ISM Code
+Yeni değişiklik doğrulanamadı
+—
+STCW
+Yeni değişiklik doğrulanamadı
+—
+EU ETS
+Yeni değişiklik doğrulanamadı
+—
+FuelEU Maritime
+Yeni değişiklik doğrulanamadı
+—
+CII
+Yeni değişiklik doğrulanamadı
+—
+MEPC gelişmelerinin birincil IMO karar metinleri bu taramada doğrulanmadığından bunları kesinleşmiş yazılım gereksinimi olarak değerlendirmiyorum.
+POSEIDON önerilen geliştirme listesi
+Öneri kodu
+Geliştirme
+Öncelik
+RAD-001
+24 saat çevrimdışı çalışma
+P0
+RAD-002
+Veri senkronizasyonu ve çakışma yönetimi
+P0
+RAD-003
+Siber güvenlik ve felaket kurtarma
+P0
+RAD-004
+Akıllı personel uygunluk motoru
+P1
+RAD-005
+Dijital altyapı ve ağ envanteri
+P1
+RAD-006
+Gemi kimlik ve yaptırım riski
+P1
+RAD-007
+Fotoğraf destekli AI denetim
+P2
+RAD-008
+Otonom operasyon entegrasyonu
+P2
+Rakip yazılım takip durumu
+Rakip / sağlayıcı
+Yeni gelişme durumu
+SpecTec AMOS
+Doğrulanamadı
+ShipManager
+Doğrulanamadı
+SERTICA
+Doğrulanamadı
+ABS Wavesight
+Doğrulanamadı
+BASSnet
+Doğrulanamadı
+MarineTraffic
+Doğrulanamadı
+Ocean Technologies Group
+Doğrulanamadı
+SmartSea
+Çevrimdışı kabul testi önerisi
+MOZN
+Vessel Intelligence duyurusu
+Elvictor
+Dijital personel değerlendirme testleri
+POSEIDON için yönetim değerlendirmesi
+Bugünkü en önemli stratejik çıkarım, POSEIDON'un çevrimdışı çalışma kabiliyetinin sıradan bir yazılım özelliği olarak değil, ürünün temel mimari prensibi ve pilot müşteri kabul kriteri olarak ele alınması gerektiğidir.
+Merkezi yapay zekâ entegrasyonu
+P1 – Yüksek öncelik
+Bilgi
+Açıklama
+İlk tespit edilen yayın
+7 Aralık 2026
+Yeni sektör yayını
+8 Aralık 2026
+Firma
+Orion Marine Concepts
+Teknoloji
+AI, ERP entegrasyonu
+Durum
+Ürün lansmanı bildirildi
+Orion Marine Concepts, denizcilik şirketlerinin farklı kurumsal yazılımlarındaki verilere doğal dil kullanarak erişmesini sağlayan bir yapay zekâ bağlantı çözümü geliştirdi. Böylece farklı sistemlerde tutulan bilgiler ortak bir sorgulama katmanından erişilebilir hale geliyor. 
+İş etkisi: Farklı yazılımlarda tutulan operasyonel bilgilerin bir araya getirilmesi, yönetici raporlarının hazırlanması ve karar destek süreçlerinin hızlandırılması.
+POSEIDON ürün fırsatı: Fleet Intelligence
+POSEIDON içerisindeki yapay zekâ yalnızca bulunduğu modüle değil, kullanıcının yetkisi dahilindeki bütün modüllere erişebilmeli.
+POSEIDON Fleet Intelligence
+Önerilen mimari – kavramsal tasarım
+Örnek kullanıcı sorguları
+Filomdaki hangi gemiler önümüzdeki 30 gün içerisinde denetime hazır değil?
+Kritik bakımı gecikmiş ekipmanları ve bunlarla ilişkili açık riskleri göster.
+STCW belgeleri eksik olan ve vardiya planına dahil edilmiş personelleri listele.
+Son altı ayda tekrarlanan ramak kala olaylarının ortak kök nedenlerini analiz et.
+Hangi römorkörlerde operasyonel emniyeti etkileyen açık uygunsuzluklar bulunuyor?
+Güncel olmayan kontrollü dokümanları ve ilişkili iş izinlerini göster.
+Önerilen fonksiyonel gereksinimler
+Kod
+Gereksinim
+AI-INT-001
+Modüller arası doğal dil sorgulama
+AI-INT-002
+Kullanıcı ve gemi bazlı yetki kontrolü
+AI-INT-003
+AI yanıtlarında kaynak kayıt bağlantısı
+AI-INT-004
+Veri güncelliği ve son senkronizasyon bilgisi
+AI-INT-005
+Modüller arası risk ilişkilendirmesi
+AI-INT-006
+Harici yazılımlar için parametrik API bağlantıları
+AI-INT-007
+AI işlem geçmişi ve denetim izi
+AI-INT-008
+Kullanıcı onayı olmadan kritik kayıtların değiştirilmemesi
+[ListeParagraf] Etkilenen modüller: Sistem altyapısı, AI, PMS, HR, risk, olay, denetim, doküman yönetimi, raporlama ve dashboard.
+AI destekli FuelEU analizi
+P1 – Yüksek öncelik
+Bilgi
+Açıklama
+Yayın tarihi
+8 Aralık 2026
+Firmalar
+Sedna, Incremental Maritime
+Teknoloji
+AI destekli sözleşme ve emisyon analizi
+Durum
+Sektör basınında yayımlanan ürün gelişmesi
+Yasal niteliği
+Yeni mevzuat zorunluluğu değil
+Sedna ve Incremental Maritime, gemi kiralama sözleşmelerindeki FuelEU Maritime kaynaklı tasarruf fırsatlarının yapay zekâ ile kısa sürede değerlendirilmesine yönelik bir çözüm geliştirdi. 
+Bu gelişme, denizcilik yazılımlarının yalnızca emisyon raporlayan sistemlerden, emisyonların ticari sonuçlarını da analiz eden karar destek platformlarına doğru ilerlediğini gösteriyor.
+POSEIDON ürün fırsatı: Environmental Compliance Intelligence
+Fonksiyon
+Önerilen kapsam
+FuelEU hesaplama
+Sera gazı yoğunluğu ve uyum bakiyesi
+EU ETS
+Emisyon yükümlülüğü ve tahmini maliyet
+CII
+Yıllık performans ve derecelendirme tahmini
+IMO DCS
+Yakıt tüketimi verilerinin yönetimi
+EU MRV
+İzleme, raporlama ve doğrulama
+Sözleşme analizi
+Emisyon maliyetlerinin taraflara dağılımı
+Senaryo analizi
+Alternatif yakıt ve operasyon senaryoları
+AI önerileri
+Maliyet ve uyumluluk optimizasyonu
+Önemli tasarım kararı: Gemi ve römorkör ayrımı mutlaka korunmalı. Her gemiye bütün emisyon düzenlemeleri otomatik uygulanmamalı; gemi tipi, tonaj, operasyon bölgesi, sefer ve ilgili muafiyetler üzerinden mevzuat uygulanabilirlik motoru oluşturulmalı.
+Etkilenen modüller: Çevre yönetimi, filo yönetimi, operasyon, yasal mevzuat, AI, raporlama ve ticari yönetim.
+Resmî mevzuat doğrulaması
+Dünkü raporda birincil IMO kaynaklarından doğrulanamayan düzenlemeler bugün resmî IMO açıklaması üzerinden kontrol edildi.
+Toplantı tarihi: 30 Kasım – 4 Aralık 2026.
+Resmî açıklama tarihi: 4 Aralık 2026.
+Bu başlık yeni bir toplantı veya yeni bir düzenleme değil, önceki bulgunun kaynak doğrulamasıdır.
+Düzenleme
+Doğrulanan hukuki durum
+IMO küresel sera gazı çerçevesi
+Nihai metin henüz kabul edilmedi
+MARPOL Annex VI yeni sera gazı tedbirleri
+Müzakereler devam ediyor
+NOx Technical Code 2008
+İlgili değişiklikler kabul edildi
+Yolcu gemileri için yeni CII metriği
+Prensipte onaylandı; uygulanması beklemeye alındı
+Rüzgâr destekli sevk sistemleri
+Geçici izleme ve doğrulama rehberi onaylandı
+Oman Arabian Sea PSSA
+Prensipte kabul edildi; ilave süreçler devam ediyor
+MEPC 86
+8 Nisan 2027 tarihinde yapılması planlanıyor
+IMO, yeni küresel emisyon düzenlemelerinin nihai metni üzerinde henüz anlaşma sağlanmadığını açıkça belirtiyor. Bu nedenle POSEIDON içerisinde söz konusu taslakların yürürlükteki zorunluluklar gibi işletilmemesi gerekiyor. 
+POSEIDON için mevzuat yaşam döngüsü
+Bu yapının parametrik olması, mevzuat değişikliklerinde yazılım kodunun sürekli yeniden düzenlenmesi ihtiyacını azaltabilir.
+Rakip ve kaynak takip tablosu
+Kaynak / ürün
+Bugünkü bulgu
+IMO
+MEPC 85 resmî açıklaması doğrulandı
+DNV
+Yeni birincil duyuru doğrulanamadı
+EMSA
+Yeni duyuru doğrulanamadı
+ABS / ABS Wavesight
+Yeni ürün duyurusu doğrulanamadı
+AMOS
+Yeni sürüm doğrulanamadı
+ShipManager
+Yeni sürüm doğrulanamadı
+SERTICA
+Yeni sürüm doğrulanamadı
+BASSnet
+Yeni sürüm doğrulanamadı
+MarineTraffic
+Yeni özellik doğrulanamadı
+Ocean Technologies Group
+Yeni özellik doğrulanamadı
+Orion Marine Concepts
+Merkezi AI bağlantı çözümü
+Sedna
+AI destekli FuelEU analizi
+Dünkü raporda bulunan 24 saatlik çevrimdışı kabul testi ve fidye yazılımı gelişmeleri bugün başka sektör kaynaklarında da yer aldı. Mükerrer bildirim oluşturmamak için tekrar raporlanmadı.
+POSEIDON güncel aday geliştirme listesi
+Dünkü RAD-001 – RAD-008 numaralandırmasını devam ettiriyorum.
+Yönetim değerlendirmesi
+POSEIDON için önerdiğim ürün geliştirme öncelikleri:
+Benim önerim, POSEIDON'un yapay zekâ mimarisini birbirinden bağımsız modül asistanları şeklinde değil, bütün modülleri ilişkilendirebilen merkezi bir denizcilik karar destek motoru olarak kurgulamamız. Modül bazlı AI özellikleri de bu merkezi motor üzerinden beslenmeli.

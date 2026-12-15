@@ -12,6 +12,8 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { ApiError, session } from './api';
 import type { Session } from './directory-contract';
 import { EquipmentHierarchyTree } from './EquipmentHierarchyTree';
+import { EquipmentLifecyclePanel, EquipmentStateBadge, equipmentStateLabel } from './EquipmentLifecyclePanel';
+import { localizedCopy } from '../i18n/messages';
 import { assetFields, planFields } from './technical-fields';
 import { AssetDetailsList, TechnicalOverview, TechnicalPlanList, TechnicalEmptyDetail, EquipmentSummary, MaintenancePlanSummary } from './TechnicalReadViews';
 import { Button } from '../components/ui/button';
@@ -30,11 +32,14 @@ import { SystemValue } from '../components/CodeLabel';
 import { presentTitle } from '../lib/synthetic-text';
 import { navigateTo } from './app-navigation';
 import { businessProblemMessage, isVersionConflict } from './request-problem';
+import { EquipmentTypeSelect, useEquipmentTypeOptions } from './EquipmentTypeSelect';
+import type { EquipmentTypeRow } from './equipment-types-api';
 type Route = {
     vessel: string;
     plan: boolean;
     id: string | null;
 };
+const lifecycleCopy = localizedCopy('EquipmentLifecyclePanel_tsx_copy');
 const guid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function read(): Route | null {
     const match = /^\/app\/(equipment-hierarchy|maintenance-plan)\/([0-9a-f-]{36})\/?$/i.exec(location.pathname);
@@ -70,7 +75,11 @@ export function TechnicalWorkspace() {
     const [history, setHistory] = useState<unknown[] | null>(null), [historyError, setHistoryError] = useState(false);
     const [dirty, setDirty] = useState(false), [busy, setBusy] = useState(false), [uncertain, setUncertain] = useState(false);
     const [notice, setNotice] = useState(''), [offline, setOffline] = useState(!navigator.onLine), [filter, setFilter] = useState('');
+    // MD-04: equipment state filter (all / Draft / Active / Inactive); inactive equipment stays listed with its state.
+    const [stateFilter, setStateFilter] = useState<'' | api.EquipmentState>('');
     const [pending, setPending] = useState<(() => void) | null>(null);
+    // MD-03: the tenant equipment type catalog, read only while an equipment form is open.
+    const equipmentTypes = useEquipmentTypeOptions(!!editor && !('inputs' in editor));
     const historyGeneration = useRef(0);
     const savedAttempt = useRef<TechnicalAttempt | null>(null);
     const mounted = useRef(false), running = useRef(false), writer = useRef<AbortController | null>(null);
@@ -174,6 +183,7 @@ export function TechnicalWorkspace() {
         setOwners([]);
         setError(0);
         setFilter('');
+        setStateFilter('');
         setHistory(null);
         setHistoryError(false);
         setPending(null);
@@ -240,15 +250,25 @@ export function TechnicalWorkspace() {
                 inputs: {}, referenceAt: new Date().toISOString() } : plan ? { id: plan.id, baseVersion: plan.version, assetId: plan.assetId, jobId: plan.jobId, ownerRoleId: plan.ownerRoleId, inputs: plan.inputs, referenceAt: plan.referenceAt } : null);
         else
             setEditor(create ? { id: crypto.randomUUID(), baseVersion: null, parentId: null, code: null, name: null, level: 'Equipment', systemFamily: null,
-                equipmentType: null, criticality: null, maker: null, model: null, serialNumber: null, location: null, commissionDate: null, responsibleRoleId: null, notes: null, details: null }
+                equipmentType: null, equipmentTypeId: null, criticality: null, maker: null, model: null, serialNumber: null, location: null, commissionDate: null, responsibleRoleId: null, notes: null, details: null }
                 : asset ? { id: asset.id, baseVersion: asset.version, parentId: asset.parentId, code: asset.code, name: asset.name, level: asset.level, systemFamily: asset.systemFamily,
-                    equipmentType: asset.equipmentType, criticality: asset.criticality, maker: asset.maker, model: asset.model, serialNumber: asset.serialNumber, location: asset.location,
+                    equipmentType: asset.equipmentType, equipmentTypeId: asset.equipmentTypeId ?? null, criticality: asset.criticality, maker: asset.maker, model: asset.model, serialNumber: asset.serialNumber, location: asset.location,
                     commissionDate: asset.commissionDate, responsibleRoleId: asset.responsibleRoleId, notes: asset.notes, details: asset.details ?? null } : null);
     });
     const change = (name: string, value: string, inputs = false) => {
         if (!editor || !canShowPrivate || busy || uncertain || conflict)
             return;
         setEditor(inputs && 'inputs' in editor ? { ...editor, inputs: { ...editor.inputs, [name]: value || null } } : { ...editor, [name]: value || null });
+        setDirty(true);
+        savedAttempt.current = null;
+    };
+    // MD-03: choosing a catalog type stores its id and name; clearing it records no type (the server decides, 409 equipment_type_inactive).
+    const changeType = (type: EquipmentTypeRow | null) => {
+        if (!editor || 'inputs' in editor || !canShowPrivate || busy || uncertain || conflict) return;
+        // QA minor 1: clearing the choice on a record that was saved unlinked restores its own free text (still review required);
+        // the UNKNOWN evidence is never dropped silently.
+        const original = asset && asset.id === editor.id && !asset.equipmentTypeId ? asset.equipmentType ?? null : null;
+        setEditor({ ...editor, equipmentTypeId: type?.id ?? null, equipmentType: type ? type.name : original });
         setDirty(true);
         savedAttempt.current = null;
     };
@@ -374,6 +394,11 @@ export function TechnicalWorkspace() {
     };
     if (!route)
         return <main><p role="alert">{localizedText(en, "pairs.m_6a8ef4f6b2013466")}</p><a href="/app/fleet">{localizedText(en, "pairs.m_624c9bbf6ccfa3dd")}</a></main>;
+    const tabBlocked = busy || uncertain || observationBusy || observationUncertain || (!!draftContext || observationDirty) && !canShowPrivate;
+    const technicalViews = [
+        { key: 'equipment', label: localizedText(en, "pairs.m_77e9d3d4c2e4b44f"), href: path({ ...route, plan: false, id: null }), current: !route.plan, disabled: tabBlocked },
+        { key: 'plans', label: localizedText(en, "pairs.m_aa23756ffbae97e7"), href: path({ ...route, plan: true, id: null }), current: route.plan, disabled: tabBlocked },
+    ];
     return <div className="product-shell enterprise-shell technical-workspace" onClickCapture={e => {
             const a = (e.target as HTMLElement).closest('a');
             // Chrome closes its mobile drawer before invoking this workspace's guard.
@@ -387,9 +412,14 @@ export function TechnicalWorkspace() {
             }
         }}>
 
-    <EnterpriseChrome session={user} vessel={route.vessel} language={language} onLanguageChange={setLanguage} onNavigate={(href, committed) => guard(() => { committed?.(); navigateTo(href); })} title={route.plan ? (localizedText(en, "pairs.m_2546e6e66d60b12f")) : (localizedText(en, "pairs.m_d0517aed8e15637a"))} mainId="technical-main"/>
+    {/* DESIGN-02 (no in-page tab rows): equipment and plans are sub-pages of this screen listed under it in the sidebar; they stay
+        inert while a write is in flight or a result is uncertain, and a dirty draft still asks before leaving. */}
+    <EnterpriseChrome session={user} vessel={route.vessel} language={language} onLanguageChange={setLanguage} localViews={technicalViews} onNavigate={(href, committed) => {
+        const local = technicalViews.find(view => view.href === href);
+        if (local) { if (!local.disabled) navigate({ ...route, plan: local.key === 'plans', id: null }); return; }
+        guard(() => { committed?.(); navigateTo(href); });
+    }} title={route.plan ? (localizedText(en, "pairs.m_2546e6e66d60b12f")) : (localizedText(en, "pairs.m_d0517aed8e15637a"))} mainId="technical-main"/>
     <main id="technical-main" tabIndex={-1}><EnterprisePageHeader eyebrow={localizedText(en, "pairs.m_3f733356f26f9757")} title={route.plan ? (localizedText(en, "pairs.m_2546e6e66d60b12f")) : (localizedText(en, "pairs.m_d0517aed8e15637a"))} description={localizedText(en, "pairs.m_c75e40d5e0f8d2bc")} actionsLabel={localizedText(en, "pairs.m_18eedcbac7ec94d9")} actions={canWrite && !editor && !jobDraft && !error && <Button disabled={busy || uncertain || observationBusy || observationUncertain || offline} onClick={() => start(true)}><Plus aria-hidden="true"/>{localizedText(en, "pairs.m_9b0263faba2b6d6f")}</Button>}/>
-      <nav className="enterprise-section-tabs" aria-label={localizedText(en, "pairs.m_3c3c7be095bfceaa")}><Button variant={!route.plan ? 'secondary' : 'ghost'} aria-current={!route.plan ? 'page' : undefined} disabled={busy || uncertain || observationBusy || observationUncertain || (!!draftContext || observationDirty) && !canShowPrivate} onClick={() => navigate({ ...route, plan: false, id: null })}>{localizedText(en, "pairs.m_77e9d3d4c2e4b44f")}</Button><Button variant={route.plan ? 'secondary' : 'ghost'} aria-current={route.plan ? 'page' : undefined} disabled={busy || uncertain || observationBusy || observationUncertain || (!!draftContext || observationDirty) && !canShowPrivate} onClick={() => navigate({ ...route, plan: true, id: null })}>{localizedText(en, "pairs.m_aa23756ffbae97e7")}</Button></nav>
       {offline && <p role="alert">{localizedText(en, "pairs.m_20305c523753febe")}</p>}
       {owner && (!sameOwner || !sameObservationOwner) && <p role="alert">{localizedText(en, 'pairs.m_1110a2b47b9eb7dd')}</p>}
       {(error || uncertain || draftContext && !canShowPrivate || (observationDirty || observationUncertain) && !canShowPrivate) && <EnterpriseActions align="start" aria-label={localizedText(en, 'pairs.m_79b34eda155292bd')}><Button variant="outline" disabled={busy || observationBusy || offline || !visible} onClick={() => setAttempt(x => x + 1)}>{localizedText(en, 'pairs.m_542619365a11df9d')}</Button></EnterpriseActions>}
@@ -398,14 +428,18 @@ export function TechnicalWorkspace() {
         <p className="technical-boundary">{localizedText(en, "pairs.m_4bef44fe990058ed")}</p>
         <TechnicalOverview assets={assets} plans={route.plan ? plans : null} en={en}/>
         <label className="technical-filter"><span>{localizedText(en, "pairs.m_53b2085feaa0cc74")}</span><div><Search aria-hidden="true"/><input type="search" value={filter} onChange={e => setFilter(e.target.value)}/></div></label>
+        {!route.plan && <label className="technical-filter"><span>{lifecycleCopy[language].stateFilter}</span><select value={stateFilter} onChange={e => setStateFilter(e.target.value as '' | api.EquipmentState)}>
+          <option value="">{lifecycleCopy[language].stateAll}</option>{api.equipmentStates.map(state => <option key={state} value={state}>{equipmentStateLabel(lifecycleCopy[language], state)}</option>)}</select></label>}
         <div className="technical-columns"><section className="technical-record-panel" aria-label={localizedText(en, "pairs.m_37307219f1c6d3ae")}><h2>{route.plan ? (localizedText(en, "pairs.m_fc89847cf2eb3c14")) : (localizedText(en, "pairs.m_61ce25c54dbc0a2f"))}</h2>
           {route.plan ? <TechnicalPlanList plans={plans!.items} assets={assets.items} references={refs} filter={filter} selectedId={route.id} en={en} onSelect={id => navigate({ ...route, id })}/>
-                : <><EquipmentHierarchyTree scopeKey={`${user?.tenantId}:${user?.actorId}:${route.vessel}`} language={language} nodes={assets!.items.map(a => ({ id: a.id, parentId: a.parentId, label: a.name || a.code, criticality: a.criticality }))} selectedId={route.id} onSelect={id => navigate({ ...route, id })}/>
-              {filter && <ul aria-label={localizedText(en, "pairs.m_56337645601df143")}>{assets!.items.filter(a => `${a.name ?? ''} ${a.code ?? ''}`.toLocaleLowerCase(language).includes(filter.toLocaleLowerCase(language))).map(a => <li key={a.id}><button onClick={() => navigate({ ...route, id: a.id })}>{a.name || a.code || a.id}</button></li>)}</ul>}</>}
+                : <><EquipmentHierarchyTree scopeKey={`${user?.tenantId}:${user?.actorId}:${route.vessel}`} language={language} nodes={assets!.items.map(a => ({ id: a.id, parentId: a.parentId, label: a.name || a.code, criticality: a.criticality, status: a.status }))} selectedId={route.id} onSelect={id => navigate({ ...route, id })}/>
+              {(filter || stateFilter) && <ul aria-label={localizedText(en, "pairs.m_56337645601df143")}>{assets!.items.filter(a => `${a.name ?? ''} ${a.code ?? ''}`.toLocaleLowerCase(language).includes(filter.toLocaleLowerCase(language)) && (!stateFilter || a.status === stateFilter)).map(a => <li key={a.id}><button onClick={() => navigate({ ...route, id: a.id })}>{a.name || a.code || a.id}</button> <EquipmentStateBadge status={a.status} language={language}/></li>)}</ul>}</>}
         </section><section aria-label={localizedText(en, "pairs.m_bf14f1c0eb80dc29")}>
           {route.id && !(route.plan ? plan : asset) && <p role="alert">{localizedText(en, "pairs.m_d3956072850197af")}</p>}
           {!route.id && !editor && <TechnicalEmptyDetail plan={route.plan} en={en}/>}
           {!editor && asset && !route.plan && <EquipmentSummary asset={asset} vessel={route.vessel} roles={assets.roles} language={language} en={en}/>}
+          {!editor && asset && !route.plan && canShowPrivate && <EquipmentLifecyclePanel key={`${owner}:${asset.id}:${asset.version}`} vessel={route.vessel} asset={asset} canWrite={!!canWrite} language={language}
+              disabled={dirty || observationDirty || busy || observationBusy || uncertain || observationUncertain || offline} onChanged={() => setAttempt(x => x + 1)}/>}
           {!editor && asset && !route.plan && <button onClick={() => guard(() => navigateTo(`/app/equipment-component-profile/${route.vessel}?id=${asset.id}`))}>{screensCopy[language].openCard}</button>}
           {!editor && asset && !route.plan && user && <DefectEquipmentLaunch session={user} vessel={route.vessel} assetId={asset.id} revision={asset.revision} language={language} disabled={dirty || observationDirty || busy || observationBusy || uncertain || observationUncertain || offline} onNavigate={href => guard(() => navigateTo(href))}/>}
           {!editor && plan && route.plan && <MaintenancePlanSummary plan={plan} asset={assets.items.find(asset => asset.id === plan.assetId)} references={refs} roles={assets.roles} language={language} en={en}/>}
@@ -449,7 +483,9 @@ export function TechnicalWorkspace() {
           <label>{localizedText(en, "pairs.m_95b612a214a9ed88")}<select value={editor.parentId ?? ''} onChange={e => change('parentId', e.target.value)}><option value="">{localizedText(en, "pairs.m_fff1cf175aa1a66a")}</option>{assets?.items.filter(a => a.id !== editor.id).map(a => <option key={a.id} value={a.id}>{a.name || a.code || a.id}</option>)}</select></label>
           <label>{localizedText(en, "pairs.m_496c84d8d0354fa1")}<select value={editor.level} onChange={e => change('level', e.target.value)}><option value="System">{localizedText(en, "pairs.m_0e986037a7ebffd5")}</option><option value="Equipment">{localizedText(en, "pairs.m_77e9d3d4c2e4b44f")}</option><option value="Component">{localizedText(en, "pairs.m_1015c6735bd0c910")}</option></select></label>
           <label>{localizedText(en, "pairs.m_4932250e7b636bb1")}<select value={editor.responsibleRoleId ?? ''} onChange={e => change('responsibleRoleId', e.target.value)}><option value="">{localizedText(en, "pairs.m_a5a7675bd7000dbd")}</option>{owners.map(o => <option key={o} value={o}>{ownerRoleName(o, assets?.roles, language)}</option>)}</select></label>
-          {assetFields.map(([key, english, turkish]) => <label key={key}>{localizedLabel({ en: english, tr: turkish }, en)}{key === 'criticality'
+          <EquipmentTypeSelect id="technical-equipment-type" value={editor.equipmentTypeId ?? null} currentId={asset?.id === editor.id ? asset.equipmentTypeId ?? null : null}
+            recordedText={editor.equipmentType} options={equipmentTypes} disabled={busy || uncertain || conflict || offline || !canWrite} onChange={changeType}/>
+          {assetFields.filter(([key]) => key !== 'equipmentType').map(([key, english, turkish]) => <label key={key}>{localizedLabel({ en: english, tr: turkish }, en)}{key === 'criticality'
             // DEV-052: closed criticality vocabulary; an empty choice stays UNKNOWN, never "not critical".
             ? <select value={editor.criticality ?? ''} onChange={e => change('criticality', e.target.value)}><option value="">{pmsCopy[language].crit_UNKNOWN}</option>
                 {(['CRITICAL', 'IMPORTANT', 'STANDARD'] as const).map(c => <option key={c} value={c}>{pmsCopy[language][`crit_${c}`]}</option>)}</select>

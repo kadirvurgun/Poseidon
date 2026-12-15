@@ -145,7 +145,8 @@ export function useQualificationRecovery({ rule, ruleRevision, vessel, offline, 
   const [expired] = useState(() => initial && 'expired' in initial ? initial.expired : null)
   const [sourceMismatch, setSourceMismatch] = useState(false)
   const [data, setData] = useState<api.Page | null>(null), [content, setContent] = useState(() => restoredContent(restored) ?? api.blank())
-  const [state, setState] = useState('ADOPTED'), [until, setUntil] = useState('')
+  // RAD-015: every step after DRAFT carries the source the reviewer relied on and a note.
+  const [evidenceLocator, setEvidenceLocator] = useState(''), [evidenceNote, setEvidenceNote] = useState(''), [until, setUntil] = useState('')
   const [profile, setProfile] = useState<Profile | null>(null)
   const [historyRows, setHistoryRows] = useState<api.Qualification[]>([]), [historyMore, setHistoryMore] = useState(false)
   const [trusted, setTrusted] = useState<{ scope: string; owner: string } | null>(null)
@@ -228,7 +229,7 @@ export function useQualificationRecovery({ rule, ruleRevision, vessel, offline, 
       setHistoryRows(page.items); setHistoryMore(page.hasMore); setError(null)
       if (!frozen.current && draft.current && draft.current.version !== (page.items[0]?.version ?? 0)) setConflict(true)
       if (!frozen.current && !draft.current) {
-        setContent(page.items[0]?.content ?? api.blank()); setState('ADOPTED'); setUntil(''); confirm(null)
+        setContent(page.items[0]?.content ?? api.blank()); setEvidenceLocator(''); setEvidenceNote(''); setUntil(''); confirm(null)
       }
     }
     read().catch(problem => {
@@ -308,7 +309,10 @@ export function useQualificationRecovery({ rule, ruleRevision, vessel, offline, 
     const action = next === 'DRAFT' ? 'draft' : next === 'IN_REVIEW' ? 'review' : 'qualify'
     const authorityId = data?.authorities.find(grant => grant.action === action)?.authorityId
     if (!authorityId) return
-    capture('events', { expectedVersion: binding?.version ?? current?.version ?? 0, ruleRevision, authorityId, state: next, content: next === 'DRAFT' ? content : null })
+    const needsEvidence = next !== 'DRAFT' || api.withdrawsAdmission(current?.state)
+    const evidence = needsEvidence ? api.transitionEvidence(evidenceLocator, evidenceNote) : null
+    if (needsEvidence && !evidence) return
+    capture('events', { expectedVersion: binding?.version ?? current?.version ?? 0, ruleRevision, authorityId, state: next, content: next === 'DRAFT' ? content : null, ...(evidence ? { evidence } : {}) })
   }
   async function source(file: File | undefined) {
     if (locked || running.current || frozen.current || receipt.current) return
@@ -340,7 +344,7 @@ export function useQualificationRecovery({ rule, ruleRevision, vessel, offline, 
   function discard() {
     if (busy || frozen.current) return
     sourceEpoch.current++
-    bind(null); confirm(null); setDirty(false); setConflict(false); setNotice(null); setContent(api.blank()); setState('ADOPTED'); setUntil(''); setReload(value => value + 1)
+    bind(null); confirm(null); setDirty(false); setConflict(false); setNotice(null); setContent(api.blank()); setEvidenceLocator(''); setEvidenceNote(''); setUntil(''); setReload(value => value + 1)
   }
   async function more() {
     if (!canShow || locked || !historyMore || !historyRows.length || !owner) return
@@ -354,11 +358,11 @@ export function useQualificationRecovery({ rule, ruleRevision, vessel, offline, 
       if (valid(captured, c.signal)) { setTrusted(null); setData(null); setProfile(null); setError(problem instanceof ApiError ? problem.status : 0) }
     }
   }
-  return { data, content, profile, historyRows, historyMore, dirty, busy, error, attempt, conflict, refusal, confirmed, state, until,
+  return { data, content, profile, historyRows, historyMore, dirty, busy, error, attempt, conflict, refusal, confirmed, evidenceLocator, evidenceNote, until,
     notice: !!notice && notice.owner === owner && notice.context === context, locked, current, canShow,
     available, canRetry: available && !busy && !!attempt && !attempt.withheld && attempt.owner === owner && attempt.context === context,
     withheld: !!attempt?.withheld && attempt.owner === owner && attempt.context === context, sourceMismatch,
     expired: !!expired && expired === owner && !attempt, resupply,
-    edit, chooseState: (value: string) => choose(value, setState), chooseUntil: (value: string) => choose(value, setUntil),
+    edit, chooseEvidenceLocator: (value: string) => choose(value, setEvidenceLocator), chooseEvidenceNote: (value: string) => choose(value, setEvidenceNote), chooseUntil: (value: string) => choose(value, setUntil),
     send, capture, transition, source, discard, recheck, more }
 }

@@ -11,6 +11,29 @@ const crewPath = new RegExp(`^/app/crew-roster/${uuid}(?:/crew-profile/${uuid})?
 const tugPath = new RegExp(`^/app/tug-job-detail/${uuid}$`)
 const dailyPath = new RegExp(`^/app/(?:noon-report|deck-daily-log|engine-daily-log)/${uuid}/?$`)
 const vesselId = new RegExp(`^${uuid}$`)
+// OFF-02 (RAD-001 AC1/AC4/AC7): record screens whose closed context is GUIDs only. Each entry is
+// [path pattern, keys that MUST appear, keys that MAY appear]; every value must be exactly one GUID.
+// Paging, filters, plan selectors and any other key are refused (the online app still serves them).
+const scopedRoutes = [
+  [new RegExp(`^/app/work-order-center/${uuid}/?$`), [], ['id']],
+  [new RegExp(`^/app/certificate-command-center/${uuid}/?$`), [], ['id']],
+  [new RegExp(`^/app/renewal-workflow/${uuid}/?$`), [], ['id', 'certificateId']],
+  [new RegExp(`^/app/crew-certificates/${uuid}/?$`), [], []],
+  [new RegExp(`^/app/risk-assessment/${uuid}/?$`), [], ['id']],
+  [/^\/app\/safety-events\/?$/, ['vessel'], ['event']],
+  [/^\/app\/(?:tug-operation-history|tug-operations-offline)\/?$/, ['vessel'], ['job']],
+  [/^\/app\/ptw-(?:center|application|hazard-controls|isolation|gas-check|approval|closeout)\/?$/, ['vessel'], ['permit']],
+  // OFF-04 (RAD-001 AC7): controlled documents in force for one vessel (offline copy shelf + optional document).
+  [new RegExp(`^/app/document-compare/${uuid}/?$`), [], ['document']],
+]
+function scopedNavigation(url) {
+  const keys = [...url.searchParams.keys()]
+  return scopedRoutes.some(([path, required, optional]) => path.test(url.pathname) &&
+    required.every(key => url.searchParams.has(key)) &&
+    keys.every(key => (required.includes(key) || optional.includes(key)) && url.searchParams.getAll(key).length === 1 && vesselId.test(url.searchParams.get(key))) &&
+    // At most one record key besides the required context (renewal: id OR certificateId, never both).
+    keys.filter(key => optional.includes(key)).length <= 1)
+}
 async function publicArtifact(entry) {
   const response = await fetch(entry.path, { credentials: 'omit', cache: 'no-cache', redirect: 'error' })
   if (!response.ok || response.redirected) throw new Error('static_shell_unavailable')
@@ -59,13 +82,14 @@ self.addEventListener('fetch', event => {
   const daily = event.request.mode === 'navigate' && dailyPath.test(url.pathname) &&
     (dailyKeys.length === 0 || dailyKeys.length === 1 && ['id', 'draft'].includes(dailyKeys[0]) &&
       vesselId.test(url.searchParams.get(dailyKeys[0])))
-  if (url.search && !tug && !daily) return
+  const scoped = event.request.mode === 'navigate' && scopedNavigation(url)
+  if (url.search && !tug && !daily && !scoped) return
   const crew = event.request.mode === 'navigate' && crewPath.test(url.pathname)
   const entry = inventory.get(url.pathname)
-  if (!crew && !tug && !daily && (!entry || url.pathname === '/index.html')) return
+  if (!crew && !tug && !daily && !scoped && (!entry || url.pathname === '/index.html')) return
   event.respondWith((async () => {
     const cache = await caches.open(shellCache)
-    if (crew || tug || daily) {
+    if (crew || tug || daily || scoped) {
       try { return await fetch(event.request) }
       catch { const response = await cache.match('/index.html'); if (response) return response; throw new Error('static_shell_unavailable') }
     }

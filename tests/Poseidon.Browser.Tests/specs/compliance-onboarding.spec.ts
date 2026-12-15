@@ -6,7 +6,7 @@ import { complianceVessel, otherComplianceVessel } from '../../../frontend/src/p
 for (const width of [390, 1440])
     test(`onboarding retains draft between steps and guards leaving at ${width}px`, async ({ page }) => {
         await page.setViewportSize({ width, height: 900 });
-        const vessel = { id: complianceVessel, companyId: otherComplianceVessel, code: 'SYN', name: 'FICTIONAL onboarding vessel', kind: 'Ship', version: 1, canEdit: true };
+        const vessel = { id: complianceVessel, companyId: otherComplianceVessel, code: 'SYN', name: 'FICTIONAL onboarding vessel', kind: 'Ship', status: 'Active', version: 1, canEdit: true };
         const keys = ['imo', 'flag', 'shipType', 'classSociety', 'classNumber', 'gt', 'nt', 'dwt', 'loa', 'breadth', 'draft', 'buildDate', 'tradingArea', 'cargoContext', 'declaration', 'sourceReference', 'sourceObservedAt', 'mainPropulsionKw', 'contractForConstructionDate', 'constructionRecordReference'];
         const content = { ...Object.fromEntries(keys.map(key => [key, { state: 'Missing', value: null }])), constructionRecord: null };
         const profile = { tenantId: otherComplianceVessel, vessel, version: 19, revision: 1, savedAt: '2026-11-04T08:00:00Z', provenance: 'DeclaredUnverified', content };

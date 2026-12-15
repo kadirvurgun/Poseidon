@@ -1,3 +1,4 @@
+import { requestWorkspaceRevalidation } from './use-workspace-revalidation'
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -8,7 +9,7 @@ import type { ShipOpsRecord } from './ship-operations-api';
 import { shipOpsActor, shipOpsCapsFixture, shipOpsOriginFixture, shipOpsOriginPinFixture, shipOpsRecordFixture, shipOpsRecordId, shipOpsTenant, shipOpsVessel } from './ship-operation-test-fixtures';
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status });
 function transport(kind: ShipOpsKind = 'Fuel') {
-    const state = { actor: shipOpsActor, writable: true, writeStatus: 200, refusal: null as unknown, sessionDenied: false, denyAfterReceipt: false, originCurrent: true, readStatus: 200 };
+    const state = { actor: shipOpsActor, writable: true, writeStatus: 200, refusal: null as unknown, sessionDenied: false, denyAfterReceipt: false, originCurrent: true, readStatus: 200, coverage: [] as string[] };
     const rows = new Map<string, ShipOpsRecord>([[shipOpsRecordId, shipOpsRecordFixture(kind)]]), receipts = new Map<string, ShipOpsRecord>();
     const api = kind === 'Fuel' ? '/api/v1/fuel-bunker-logs' : '/api/v1/port-activity-sof';
     const fetch = vi.fn(async (url: string, init?: RequestInit) => {
@@ -16,7 +17,7 @@ function transport(kind: ShipOpsKind = 'Fuel') {
         if (path === '/api/v1/auth/session')
             return state.sessionDenied ? json({}, 403) : json({ authenticated: true, canRead: true, actorId: state.actor, tenantId: shipOpsTenant, csrfToken: 'synthetic-operational-csrf' });
         if (path === '/api/v1/vessels/' + shipOpsVessel)
-            return json({ id: shipOpsVessel, companyId: shipOpsTenant, code: 'SYN-OPS', name: 'Synthetic operations vessel', kind: 'Ship', version: 1, canEdit: state.writable });
+            return json({ id: shipOpsVessel, companyId: shipOpsTenant, code: 'SYN-OPS', name: 'Synthetic operations vessel', kind: 'Ship', status: 'Active', version: 1, canEdit: state.writable });
         if (path.includes('/ship-operation-origins/'))
             return json({ ...shipOpsOriginFixture(), current: state.originCurrent });
         if (path === api + '/capabilities')
@@ -39,7 +40,7 @@ function transport(kind: ShipOpsKind = 'Fuel') {
         if (path === api + (kind === 'Fuel' ? '/ledger' : '/timeline'))
             return json(kind === 'Fuel' ? fuelLedgerFixture() : portTimelineFixture());
         if (path === api)
-            return json({ items: [...rows.values()], offset: 0, limit: 25, hasMore: false, canWrite: state.writable, sourceVersion: shipOpsSourceVersion, offline: shipOpsCapsFixture(kind).offline });
+            return json({ items: [...rows.values()], offset: 0, limit: 25, hasMore: false, canWrite: state.writable, sourceVersion: shipOpsSourceVersion, offline: shipOpsCapsFixture(kind).offline, fleet: [{ id: shipOpsVessel, code: 'SYN-OPS', name: 'Synthetic operations vessel', kind: 'Ship', status: 'Active', canWrite: state.writable }], coverage: state.coverage });
         const record = [...rows.values()].find(row => path === api + '/' + row.id || path === api + '/' + row.id + '/history');
         if (record && path.endsWith('/history'))
             return json({ items: [record], offset: 0, limit: 25, hasMore: false });
@@ -119,13 +120,13 @@ describe('T-OPS2-004/005 scoped operational workspace — sources only', () => {
         await user.click(screen.getByRole('button', { name: 'Save unverified draft' }));
         await screen.findByRole('button', { name: 'Retry exact operational command' });
         state.actor = shipOpsRecordId;
-        act(() => window.dispatchEvent(new Event('focus')));
+        act(() => requestWorkspaceRevalidation());
         await screen.findByText(/Retained fields and commands belong to another verified identity/);
         expect(screen.queryByDisplayValue('PRIVATE declared BDN')).not.toBeInTheDocument();
         expect(writes(fetch)).toHaveLength(1);
         state.actor = shipOpsActor;
         state.writeStatus = 200;
-        act(() => window.dispatchEvent(new Event('focus')));
+        act(() => requestWorkspaceRevalidation());
         await user.click(await screen.findByRole('button', { name: 'Retry exact operational command' }));
         await screen.findByText(/Command outcome recorded for revision/);
         expect(writes(fetch)).toHaveLength(2);
@@ -185,4 +186,43 @@ it('names the linked record that the server refused', async () => {
     const { state } = transport(); state.writeStatus = 400; state.refusal = { code: 'linked_resource_unavailable', errors: { supplier: ['linked_resource_unavailable'] } };
     const user = await open(); await newFuel(user); await user.click(screen.getByRole('button', { name: 'Save unverified draft' }));
     expect(await screen.findByText(/^Supplier.*: The linked record is not available to you/)).toHaveAttribute('role', 'alert'); expect(screen.getByLabelText('BDN number')).toHaveValue('PRIVATE declared BDN');
+});
+describe('OP-05 all-vessel fuel/bunker and port activity grid', () => {
+    it('opens on the records of every ship in scope with a vessel column and never as verified', async () => {
+        const { state, fetch } = transport('Port');
+        state.coverage = ['ShipOperationsWithheld'];
+        history.replaceState(null, '', '/app/port-activity-sof');
+        render(<ShipOperationsWorkspace />);
+        const user = userEvent.setup();
+        await user.selectOptions(screen.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }), "en");
+        expect(await screen.findAllByText('SYN-OPS · Synthetic operations vessel')).not.toHaveLength(0);
+        expect(screen.getByText('The list shows the draft values as entered. Nothing here is verified or reviewed.')).toBeInTheDocument();
+        expect(screen.getByText(/a linked source is no longer available to you/)).toBeInTheDocument();
+        const list = fetch.mock.calls.map(([url]) => new URL(url, 'https://synthetic.invalid')).find(url => url.pathname === '/api/v1/port-activity-sof');
+        expect(list?.searchParams.get('vesselId')).toBeNull();
+        expect(list?.searchParams.get('offset')).toBe('0');
+    });
+    it('New with one writable ship opens that ship\'s empty form through ?new=1', async () => {
+        transport();
+        history.replaceState(null, '', '/app/fuel-bunker-log');
+        render(<ShipOperationsWorkspace />);
+        const user = userEvent.setup();
+        await user.selectOptions(screen.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }), "en");
+        await screen.findAllByText('SYN-OPS · Synthetic operations vessel');
+        await user.click(screen.getByRole('button', { name: /^New/ }));
+        await waitFor(() => expect(window.location.pathname + window.location.search).toBe('/app/fuel-bunker-log/' + shipOpsVessel + '?new=1'));
+        expect(await screen.findByRole('button', { name: 'Save unverified draft' })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Back to the list of all vessels' })).toBeInTheDocument();
+    });
+    it('a reader without write rights gets no New action on any ship', async () => {
+        const { state } = transport();
+        state.writable = false;
+        history.replaceState(null, '', '/app/fuel-bunker-log');
+        render(<ShipOperationsWorkspace />);
+        const user = userEvent.setup();
+        await user.selectOptions(screen.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }), "en");
+        await screen.findAllByText('SYN-OPS · Synthetic operations vessel');
+        const create = screen.queryByRole('button', { name: /^New/ });
+        if (create) expect(create).toBeDisabled();
+    });
 });

@@ -1,3 +1,4 @@
+import { requestWorkspaceRevalidation } from './use-workspace-revalidation'
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -9,7 +10,7 @@ const json = (value: unknown, status = 200) => new Response(JSON.stringify(value
 function transport() {
     const state = { actor: defectActor, writable: true, writeStatus: 200, readStatus: 200, assetStatus: 200, sessionDenied: false, denyAfterReceipt: false, linked: false };
     const rows = new Map<string, DefectRecord>([[defectId, defectRecordFixture()]]), receipts = new Map<string, DefectRecord>();
-    const vessel = { id: defectVessel, companyId: defectTenant, code: 'SYN-DEFECT', name: 'Synthetic technical vessel', kind: 'Tug', version: 1, canEdit: true };
+    const vessel = { id: defectVessel, companyId: defectTenant, code: 'SYN-DEFECT', name: 'Synthetic technical vessel', kind: 'Tug', status: 'Active', version: 1, canEdit: true };
     const fetch = vi.fn(async (url: string, init?: RequestInit) => {
         const path = new URL(url, 'https://synthetic.invalid').pathname;
         if (path === '/api/v1/auth/session')
@@ -114,13 +115,13 @@ describe('T-S8-004 defect workspace — authored, not executed', () => {
         await user.click(screen.getByRole('button', { name: 'Save unassessed declaration' }));
         await screen.findByRole('button', { name: 'Retry exact defect command' });
         state.actor = defectId;
-        act(() => window.dispatchEvent(new Event('focus')));
+        act(() => requestWorkspaceRevalidation());
         await screen.findByText(/This retained draft belongs to another signed-in context/);
         expect(screen.queryByDisplayValue('PRIVATE retained declaration')).not.toBeInTheDocument();
         expect(writes(fetch)).toHaveLength(1);
         state.actor = defectActor;
         state.writeStatus = 200;
-        act(() => window.dispatchEvent(new Event('focus')));
+        act(() => requestWorkspaceRevalidation());
         await user.click(await screen.findByRole('button', { name: 'Retry exact defect command' }));
         await screen.findByText(/Declaration outcome recorded for revision/);
         expect(writes(fetch)).toHaveLength(2);

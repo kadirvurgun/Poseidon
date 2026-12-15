@@ -34,7 +34,9 @@ public static class SyncOperationReconciliation
     public const string DailyDeck = "DailyDeck";
     public const string DailyEngine = "DailyEngine";
     public const string WorkOrderEvidence = "WorkOrderEvidence";
-    public static IReadOnlyList<string> Domains { get; } = [CrewWatchGroup, TugPlanWindow, DailyNoon, DailyDeck, DailyEngine, WorkOrderEvidence];
+    public const string PermitToWorkDraft = "PermitToWorkDraft"; // OFF-05 RAD-001-AC2
+    public const string RiskAssessmentDraft = "RiskAssessmentDraft"; // OFF-06 RAD-001-AC3
+    public static IReadOnlyList<string> Domains { get; } = [CrewWatchGroup, TugPlanWindow, DailyNoon, DailyDeck, DailyEngine, WorkOrderEvidence, PermitToWorkDraft, RiskAssessmentDraft];
 
     // Daily offline kinds are stored as Noon/Deck/Engine; the sync domain is explicit.
     public static string? DailyKind(string domain) => domain switch

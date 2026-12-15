@@ -17,7 +17,8 @@ Makine günlük kaydı, seçili geminin **makine vardiya kayıtlarını** kayıt
 ## Başlamadan önce
 - **Başka bir kayda bağlanan alanlar** (vardiya mühendisi, iş emirleri, kanıt) listeden adıyla seçilir. O modülün okuma yetkisi gerekir; yoksa form bunu söyler ve alan Bilinmiyor kalabilir.
 - Vardiya mühendisi, kayıt tarihinde geçerli mürettebat atamalarından gelir. Önce tarihi girin. Adları görmek için mürettebat kimlik yetkisi gerekir.
-- Üst bağlam çubuğunda **doğru şirket ve gemiyi** seçin.
+- Gemi seçmeden açtığınızda sayfa, görebildiğiniz tüm gemilerin makine jurnali kayıtlarını gemi sütunu ve filtresiyle bir listede gösterir. Satırlar gemide beyan edilen taslaklardır; kaydedilen inceleme doğrulama değildir. Bir satırı açmak o geminin kaydını açar; **Yeni**, kayıt açabileceğiniz gemiyi sorar.
+- Tek gemi görünümü için üst bağlam çubuğunda **doğru şirket ve gemiyi** seçin.
 - Okumak için `daily.engine.read`, kaydetmek için `daily.engine.write` ve bu gemide düzenleme hakkı gerekir. İnceleme kaydetmek için bu gemide düzenleme hakkıyla `daily.engine.write`, `daily.engine.review` ve bu kesin kayıt için geçerli Başmühendis görevlendirmesi gerekir.
 - İş emri veya arıza bağlamak için o kayıtları okuma yetkisi de gerekir.
 

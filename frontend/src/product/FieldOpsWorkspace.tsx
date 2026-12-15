@@ -21,6 +21,7 @@ import { SystemValue } from '../components/CodeLabel';
 import { TimeLane, insightsCopy, type LaneTone } from '../components/insights';
 import { navigateTo } from './app-navigation';
 import { businessProblemMessage, isVersionConflict } from './request-problem';
+import { TugJobGrid, TugVesselGrid } from './TugFleet';
 
 const base = localizedCopy('FieldOps_tsx_copy'), readiness = localizedCopy('TugReadiness_tsx_copy'), pack = localizedCopy('AuditPack_tsx_copy');
 const copyOf = (language: AppLocale) => ({ ...base[language], recordNo: tugRecordCopy(language).recordNo, equipment: readiness[language].cat_equipment, defectIds: base[language].link_DEFECT, targetId: pack[language].resource });
@@ -171,7 +172,10 @@ export function FieldOpsWorkspace() {
       {loading && <p role="status">{t.loading}</p>}
       {!loading && error > 0 && <div role="alert"><p>{[401, 403].includes(error) ? t.denied : error === 404 || error === 400 ? t.notFound : t.unavailable}</p>
         <Button type="button" variant="outline" onClick={() => setReload(n => n + 1)}>{t.retry}</Button></div>}
-      {!loading && !error && !route.vessel && <p role="status">{t.selectVessel}</p>}
+      {/* OP-05: without a tug, execution lists the submitted jobs of every tug in scope; the daily log and drydock list the tugs. */}
+      {!loading && !error && !route.vessel && (route.screen === 'towage-execution'
+        ? <TugJobGrid id={route.screen} language={lang} state="Submitted" onOpen={r => move(fieldOpsHref('towage-execution', r.vesselId, { job: r.id }))}/>
+        : <TugVesselGrid id={route.screen} language={lang} onOpen={v => move(fieldOpsHref(route.screen, v))}/>)}
       {!loading && !error && board && <section aria-label={t.selectJob}><h2>{t.selectJob}</h2>{board.items.length === 0 ? <p>{t.noJobs}</p> :
         <ul>{board.items.map(row => <li key={row.request.id}><a href={fieldOpsHref('towage-execution', route.vessel, { job: row.request.id })}
           onClick={e => { e.preventDefault(); move(fieldOpsHref('towage-execution', route.vessel, { job: row.request.id })); }}>{row.request.jobNumber}</a></li>)}</ul>}</section>}

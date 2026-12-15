@@ -1,6 +1,6 @@
 import { localizedCopy, localizedText } from "../i18n/messages";
 import { type Locale as AppLocale } from "../i18n";
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import * as api from './api';
 import * as service from './today-api';
 import { loginHref } from './workspace-location';
@@ -15,8 +15,6 @@ import { TodayOverview } from './TodayOverview';
 import { EnterpriseActions, EnterprisePagination } from './EnterprisePatterns';
 import { DateTimeText } from '../components/DateTimeText';
 import { presentTitle } from '../lib/synthetic-text';
-import { HeroTaskCard } from '../components/cards/hero-task-card';
-import { TaskQueue, kindTile, type QueueItem } from '../components/cards/task-queue';
 import { cardsCopy } from '../components/cards/cards-copy';
 const copy = localizedCopy("TodayWorkspace_tsx_copy");
 type Load<T> = {
@@ -135,14 +133,24 @@ function TodayContext({ id, language, offline, onNavigate }: Props) {
       <Button variant="ghost" disabled={offline} onClick={refresh}><RefreshCw aria-hidden="true"/>{t.refresh}</Button>
       <EnterprisePagination label={t.select} previous={t.previous} next={t.next} previousDisabled={!offset || offline} nextDisabled={!vessels.data.hasMore || offline || offset >= 100000} onPrevious={() => { setVessels({ state: 'loading' }); setOffset(v => Math.max(0, v - 25)); }} onNext={() => { setVessels({ state: 'loading' }); setOffset(v => v + 25); }}/>
     </EnterpriseActions></>}</section>;
-    return <section aria-label={localizedText(language, "pairs.m_14d5741b2e6e2585")} aria-busy={!offline && data.state === 'loading'} data-today-state={offline ? 'offline' : data.state}><EnterpriseActions align="start" className="today-card-toolbar" aria-label={localizedText(language, "pairs.m_76ee6d9d280d1972")}><Button variant="outline" disabled={offline || data.state === 'loading'} onClick={refresh}><RefreshCw aria-hidden="true"/>{t.refresh}</Button><Button variant="ghost" onClick={() => onNavigate('/app/today')}><ArrowLeft data-inline-navigation-icon aria-hidden="true"/>{t.switch}</Button></EnterpriseActions>
-    {data.state === 'loading' ? <p role="status">{offline ? t.offlineEmpty : t.loading}</p> : data.state === 'error' ? <TodayError code={data.status} contract={data.contract} retry={refresh} offline={offline} t={t}/> : <>
-      <h2>{t.context}: {data.data.vessel.kind === 'Tug' ? (localizedText(language, "pairs.m_306aaabcb4e04a9f")) : (localizedText(language, "pairs.m_bb1dbfbac5d5c650"))} · {data.data.vessel.code} · {presentTitle(data.data.vessel.name)}</h2>
-      <p role="status">{offline ? t.offline : t.stale}</p><p>{t.read}: <DateTimeText value={data.data.readAt}/></p>
-      <TodayViewStateNotice state={data.data.viewState} t={t}/>
+    // DESIGN-02 (Main.dc.html): one muted context line under the title (vehicle · code · name · server read time, the compact
+    // composition notice) with the page actions (Refresh, Switch vehicle) as small buttons at its end. The staleness hint stays
+    // for assistive technology and on the Refresh button; offline speaks visibly.
+    const toolbar = <EnterpriseActions align="end" className="today-card-toolbar" aria-label={localizedText(language, "pairs.m_76ee6d9d280d1972")}><Button variant="outline" size="sm" title={t.stale} disabled={offline || data.state === 'loading'} onClick={refresh}><RefreshCw aria-hidden="true"/>{t.refresh}</Button><Button variant="ghost" size="sm" onClick={() => onNavigate('/app/today')}><ArrowLeft data-inline-navigation-icon aria-hidden="true"/>{t.switch}</Button></EnterpriseActions>;
+    return <section aria-label={localizedText(language, "pairs.m_14d5741b2e6e2585")} aria-busy={!offline && data.state === 'loading'} data-today-state={offline ? 'offline' : data.state}>
+    {data.state === 'loading' ? <><div className="today-context-line">{toolbar}</div><p role="status">{offline ? t.offlineEmpty : t.loading}</p></> : data.state === 'error' ? <><div className="today-context-line">{toolbar}</div><TodayError code={data.status} contract={data.contract} retry={refresh} offline={offline} t={t}/></> : <>
+      <div className="today-context-line">
+        <h2 className="today-context-line__vessel"><span className="sr-only">{t.context}: </span>{data.data.vessel.kind === 'Tug' ? (localizedText(language, "pairs.m_306aaabcb4e04a9f")) : (localizedText(language, "pairs.m_bb1dbfbac5d5c650"))} · {data.data.vessel.code} · {presentTitle(data.data.vessel.name)}</h2>
+        <span className="today-context-line__read">{t.read}: <DateTimeText value={data.data.readAt}/></span>
+        <TodayViewStateNotice state={data.data.viewState} t={t}/>
+        {toolbar}
+      </div>
+      <p role="status" className={offline ? 'today-offline-note' : 'sr-only'}>{offline ? t.offline : t.stale}</p>
       <TodayOverview data={data.data} language={language}/>
-      <TodayBoard data={data.data} language={language} t={t} onNavigate={onNavigate}/>
-      <h3>{t.coverage}</h3><ul className="today-source-coverage">{data.data.coverage.map(c => <li key={c.source}>{t[c.source as keyof typeof t]}: {t[c.status as keyof typeof t]}</li>)}</ul>
+      <div className="today-layout">
+        <TodayBoard data={data.data} language={language} t={t} onNavigate={onNavigate}/>
+        <aside className="today-panel today-coverage-panel"><div className="today-panel__head"><h3>{t.coverage}</h3></div><ul className="today-source-coverage">{data.data.coverage.map(c => <li key={c.source} data-status={c.status}>{t[c.source as keyof typeof t]}: {t[c.status as keyof typeof t]}</li>)}</ul></aside>
+      </div>
       {data.data.cards.items.length === 0 ? <p>{t.empty}</p> : <h3 className="today-all-items">{cardsCopy[language].allItems}</h3>}
       {data.data.cards.items.map(card => {
                 const open = expanded === card.key;
@@ -166,34 +174,33 @@ function TodayContext({ id, language, offline, onNavigate }: Props) {
     </>}
   </section>;
 }
-// DESIGN-WAVE3-20261206 (Bugun.dc.html): the first returned item (server order: Attention, Review, Advisory) leads as the hero;
-// the rest follow in "Sırada" tabs by the same priorities. Nothing is added, ranked or coloured green by the browser: the
-// hero action is the item's own link, and the detailed cards with their "Why?" disclosure stay below.
+// DESIGN-02 (Main.dc.html "Bugün", PO 14.12.2026): "My work" is one dense table of the items the server returned, in the
+// server's order (Attention, Review, Advisory). Nothing is added, ranked or coloured green by the browser; the next-step link
+// is the item's own link, and the detailed cards with their "Why?" disclosure stay below. No in-page tabs.
 function TodayBoard({ data, language, t, onNavigate }: {
     data: service.Today;
     language: AppLocale;
     t: Record<keyof typeof copy.en, string>;
     onNavigate: (href: string) => void;
 }) {
-    const c = cardsCopy[language], items = data.cards.items;
+    const c = cardsCopy[language], items = data.cards.items, headingId = useId();
     if (items.length === 0)
         return null;
-    const [first, ...rest] = items;
     const word = (key: string) => t[key as keyof typeof t] ?? key;
     const tugRef = (key: string) => key.startsWith('tug-job:') ? ` · ${key.slice('tug-job:'.length, 'tug-job:'.length + 8)}` : '';
     const open = (href: string) => (event: { preventDefault: () => void }) => { event.preventDefault(); onNavigate(href); };
-    const queue = (priority: string): QueueItem[] => rest.filter(card => card.priority === priority).map(card => ({
-        id: card.key, kind: kindTile(word(card.source)), kindLabel: word(card.source), title: `${word(card.source)}${tugRef(card.key)}`,
-        meta: `${word(card.reason)} · ${word(card.nextAction)}`, status: { label: word(card.priority), tone: todayPriorityTone(card.priority) },
-        href: card.href, onOpen: () => onNavigate(card.href),
-    }));
-    return <div className="today-board today-board-single" data-testid="today-board">
-      <HeroTaskCard aria-label={c.heroTop} eyebrow={c.heroTop} status={{ label: word(first.priority), tone: todayPriorityTone(first.priority) }}
-        reference={word(first.sourceRef.owner)} title={`${word(first.source)}${tugRef(first.key)}`}
-        // The reason stays on the detailed card below (with its Why), not repeated here: one statement, one place.
-        actions={<a href={first.href} onClick={open(first.href)}>{word(first.nextAction)}<ArrowUpRight aria-hidden="true"/></a>}/>
-      <TaskQueue title={c.queueTitle} emptyNote={c.queuePageNote} tabs={['Attention', 'Review', 'Advisory'].map(priority => ({ id: priority, label: word(priority), items: queue(priority) }))}/>
-    </div>;
+    return <section className="today-board today-panel" data-testid="today-board" aria-labelledby={headingId}>
+      <div className="today-panel__head"><h3 id={headingId}>{c.myWork}</h3></div>
+      <div className="today-panel__scroll"><table className="today-table">
+        <thead><tr><th scope="col">{c.colRecord}</th><th scope="col">{c.reason}</th><th scope="col">{c.colNextStep}</th><th scope="col">{c.colPriority}</th></tr></thead>
+        <tbody>{items.map(card => <tr key={card.key} data-priority={card.priority}>
+          <td>{word(card.source)}{tugRef(card.key)}</td>
+          <td>{word(card.reason)}</td>
+          <td><a href={card.href} onClick={open(card.href)}>{word(card.nextAction)}</a></td>
+          <td><Badge tone={todayPriorityTone(card.priority)}>{word(card.priority)}</Badge></td>
+        </tr>)}</tbody>
+      </table></div>
+    </section>;
 }
 function TodayError({ code, contract, retry, offline, t }: {
     code: number;
@@ -215,7 +222,9 @@ function TodayViewStateNotice({ state, t }: {
 }) {
     const Icon = state === 'Ready' ? Info : TriangleAlert;
     const text = state === 'Ready' ? t.viewReady : state === 'Empty' ? t.viewEmpty : state === 'Partial' ? t.viewPartial : t.viewUnavailable;
-    return <p className="today-view-state" data-view-state={state}><Icon aria-hidden="true"/>{text}</p>;
+    // DESIGN-02: one compact line (icon + text, truncated); focusing or tapping it shows the whole explanation, and the full
+    // text is always in the DOM (title + accessible text), so the honesty caveat is never hidden.
+    return <p className="today-view-state" data-view-state={state} tabIndex={0} title={text}><Icon aria-hidden="true"/>{text}</p>;
 }
 function TodayCardSource({ source, language, t }: {
     source: service.TodaySourceRef;

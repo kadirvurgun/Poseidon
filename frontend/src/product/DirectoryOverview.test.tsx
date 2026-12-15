@@ -6,7 +6,7 @@ import type { Company, Vessel } from './directory-contract'
 vi.mock('./ScopedDistribution', () => ({ ScopedDistribution: ({ data, label }: { data: { name: string; value: number }[]; label: string }) =>
   <figure aria-label={label}>{data.map(row => `${row.name}: ${row.value}`).join(' · ')}</figure> }))
 
-const tug: Vessel = { id: 'fictional-tug', companyId: 'fictional-company', code: 'DEMO-T1', name: 'FICTIONAL Tug', kind: 'Tug', version: 1, canEdit: false }
+const tug: Vessel = { id: 'fictional-tug', companyId: 'fictional-company', code: 'DEMO-T1', name: 'FICTIONAL Tug', kind: 'Tug', status: 'Active', version: 1, canEdit: false }
 const ship: Vessel = { ...tug, id: 'fictional-ship', code: 'DEMO-S1', name: 'FICTIONAL Ship', kind: 'Ship', canEdit: true }
 const company: Company = { id: 'fictional-company', code: 'DEMO-C1', name: 'FICTIONAL Company', version: 1, canEdit: false }
 

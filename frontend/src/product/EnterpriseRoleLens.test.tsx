@@ -31,7 +31,8 @@ it('DEV-022 selects the first genuine role and replaces the primary sidebar when
   // UAT2 menu v2: the crew roster is the "Crew" page of the People section; the role view selector sits in the top bar.
   const people = await within(nav).findByRole('button', { name: 'People area' })
   await openNavigationTestWorkView(user)
-  await user.click(people)
+  // DESIGN-01: the area of the open page starts expanded in the single sidebar.
+  expect(people).toHaveAttribute('aria-expanded', 'true')
   const crew = within(nav).getByRole('button', { name: 'Crew' })
   expect(crew).toHaveAttribute('aria-current', 'page')
   const lens = screen.getByRole('combobox', { name: 'Menu lens' })
@@ -41,7 +42,8 @@ it('DEV-022 selects the first genuine role and replaces the primary sidebar when
   await user.click(crew)
   expect(props.onNavigate).toHaveBeenCalledWith(`/app/crew-roster/${vessel}`, expect.any(Function))
   await user.selectOptions(lens, engineer)
-  await user.click(await within(nav).findByRole('button', { name: 'Technical area' }))
+  // DESIGN-02: work areas are listed expanded.
+  expect(await within(nav).findByRole('button', { name: 'Technical area' })).toHaveAttribute('aria-expanded', 'true')
   expect(within(nav).getByRole('button', { name: 'Maintenance jobs' })).toBeVisible()
   expect(within(nav).queryByRole('button', { name: 'People area' })).not.toBeInTheDocument()
   expect(props.onNavigate).toHaveBeenCalledTimes(1)

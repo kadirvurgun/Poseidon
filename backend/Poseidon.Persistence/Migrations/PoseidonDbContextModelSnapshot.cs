@@ -632,6 +632,9 @@ namespace Poseidon.Persistence.Migrations
                     b.Property<string>("EquipmentType")
                         .HasColumnType("text");
 
+                    b.Property<Guid?>("EquipmentTypeId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("Level")
                         .IsRequired()
                         .HasColumnType("text");
@@ -671,6 +674,13 @@ namespace Poseidon.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<DateTimeOffset?>("StatusChangedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("StatusReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<string>("SystemFamily")
                         .HasColumnType("text");
 
@@ -685,6 +695,9 @@ namespace Poseidon.Persistence.Migrations
 
                     b.HasKey("TenantId", "Id");
 
+                    b.HasIndex("TenantId", "EquipmentTypeId")
+                        .HasDatabaseName("IX_Assets_EquipmentType");
+
                     b.HasIndex("TenantId", "VesselId");
 
                     b.HasIndex("TenantId", "VesselId", "Code")
@@ -696,11 +709,15 @@ namespace Poseidon.Persistence.Migrations
 
                     b.ToTable("Assets", "technical", t =>
                         {
-                            t.HasCheckConstraint("CK_Asset_Draft", "\"Status\" = 'Draft'");
+                            t.HasCheckConstraint("CK_Asset_Inactive", "\"Status\" <> 'Inactive' OR \"StatusReason\" IS NOT NULL");
 
                             t.HasCheckConstraint("CK_Asset_Level", "\"Level\" IN ('System','Equipment','Component')");
 
                             t.HasCheckConstraint("CK_Asset_SelfParent", "\"ParentId\" IS NULL OR \"ParentId\" <> \"Id\"");
+
+                            t.HasCheckConstraint("CK_Asset_Status", "\"Status\" IN ('Draft','Active','Inactive')");
+
+                            t.HasCheckConstraint("CK_Asset_StatusChange", "\"Status\" = 'Draft' OR \"StatusChangedAt\" IS NOT NULL");
                         });
                 });
 
@@ -2059,6 +2076,9 @@ namespace Poseidon.Persistence.Migrations
                         .HasDatabaseName("UX_CertificateRenewalOfflineOutcome_Resolution")
                         .HasFilter("\"ParentCommandId\" IS NOT NULL");
 
+                    b.HasIndex("TenantId", "VesselId", "Result")
+                        .HasDatabaseName("IX_CertificateRenewalOfflineOutcome_VesselResult");
+
                     b.HasIndex("TenantId", "ActorId", "ParentCommandId", "EnrollmentId")
                         .HasDatabaseName("IX_CertificateRenewalOfflineOutcome_ParentScope");
 
@@ -2443,7 +2463,7 @@ namespace Poseidon.Persistence.Migrations
 
                     b.ToTable("CompanyRules", "config", t =>
                         {
-                            t.HasCheckConstraint("CK_CompanyRule_State", "\"Revision\">0 AND \"Kind\" IN ('MOC_IMPACT_METHOD','ARRIVAL_CHECKLIST','VOYAGE_CLOSURE_RULE','GOVERNANCE_REVIEW_POLICY','GOVERNANCE_MANDATE_POLICY','GOVERNANCE_INDEPENDENCE_POLICY','CARGO_RULE_SET','SAFETY_CULTURE_METHOD','CUSTOMER_VALUE_METHOD','COPILOT_USE_RULE','CONFIDENTIAL_REPORTING_RULE','PORT_LIST','SUPPLIER_LIST','CYBER_SEVERITY_SCALE','CYBER_RESPONSE_METHOD','CYBER_CLOSURE_RULE','CYBER_REQUIRED_CONTROLS','CREW_HANDOVER_RULE','REQUIRED_CERTIFICATES','REQUIRED_EVIDENCE','DRILL_INTERVAL_RULE','TUG_JOB_CLOSURE_RULE','RECORD_BOOK_CODES','LOADLINE_METHODS','PTW_WORK_TYPES','PTW_GAS_LIMITS','IDEA_EVALUATION_METHOD','RISK_REVIEW_INTERVAL') AND \"State\" IN ('DRAFT','APPROVED','SUPERSEDED','WITHDRAWN') AND \"Provenance\" IN ('UserDeclaredUnverified','SyntheticUnverified') AND (\"ApprovedBy\" IS NULL)=(\"ApprovedAt\" IS NULL) AND (\"ApprovedBy\" IS NULL)=(\"ApprovalReason\" IS NULL) AND (\"EndedBy\" IS NULL)=(\"EndedAt\" IS NULL) AND (\"EndedBy\" IS NULL)=(\"EndReason\" IS NULL) AND (\"State\" NOT IN ('APPROVED','SUPERSEDED') OR \"ApprovedBy\" IS NOT NULL) AND (\"State\"<>'DRAFT' OR \"ApprovedBy\" IS NULL) AND (\"State\" IN ('SUPERSEDED','WITHDRAWN'))=(\"EndedBy\" IS NOT NULL) AND (\"ApprovedBy\" IS NULL OR (position(\"ApprovedBy\"::text in \"AuthorsJson\")=0 OR \"SelfApproved\") AND \"ApprovedBy\"<>'00000000-0000-0000-0000-000000000000'::uuid) AND (NOT \"SelfApproved\" OR \"ApprovedBy\" IS NOT NULL)");
+                            t.HasCheckConstraint("CK_CompanyRule_State", "\"Revision\">0 AND \"Kind\" IN ('MOC_IMPACT_METHOD','ARRIVAL_CHECKLIST','VOYAGE_CLOSURE_RULE','GOVERNANCE_REVIEW_POLICY','GOVERNANCE_MANDATE_POLICY','GOVERNANCE_INDEPENDENCE_POLICY','CARGO_RULE_SET','SAFETY_CULTURE_METHOD','CUSTOMER_VALUE_METHOD','COPILOT_USE_RULE','CONFIDENTIAL_REPORTING_RULE','PORT_LIST','SUPPLIER_LIST','CYBER_SEVERITY_SCALE','CYBER_RESPONSE_METHOD','CYBER_CLOSURE_RULE','CYBER_REQUIRED_CONTROLS','CREW_HANDOVER_RULE','REQUIRED_CERTIFICATES','REQUIRED_EVIDENCE','DRILL_INTERVAL_RULE','TUG_JOB_CLOSURE_RULE','RECORD_BOOK_CODES','LOADLINE_METHODS','PTW_WORK_TYPES','PTW_GAS_LIMITS','IDEA_EVALUATION_METHOD','RISK_REVIEW_INTERVAL','CYBER_INVENTORY_RULE') AND \"State\" IN ('DRAFT','APPROVED','SUPERSEDED','WITHDRAWN') AND \"Provenance\" IN ('UserDeclaredUnverified','SyntheticUnverified') AND (\"ApprovedBy\" IS NULL)=(\"ApprovedAt\" IS NULL) AND (\"ApprovedBy\" IS NULL)=(\"ApprovalReason\" IS NULL) AND (\"EndedBy\" IS NULL)=(\"EndedAt\" IS NULL) AND (\"EndedBy\" IS NULL)=(\"EndReason\" IS NULL) AND (\"State\" NOT IN ('APPROVED','SUPERSEDED') OR \"ApprovedBy\" IS NOT NULL) AND (\"State\"<>'DRAFT' OR \"ApprovedBy\" IS NULL) AND (\"State\" IN ('SUPERSEDED','WITHDRAWN'))=(\"EndedBy\" IS NOT NULL) AND (\"ApprovedBy\" IS NULL OR (position(\"ApprovedBy\"::text in \"AuthorsJson\")=0 OR \"SelfApproved\") AND \"ApprovedBy\"<>'00000000-0000-0000-0000-000000000000'::uuid) AND (NOT \"SelfApproved\" OR \"ApprovedBy\" IS NOT NULL)");
                         });
                 });
 
@@ -4100,6 +4120,9 @@ namespace Poseidon.Persistence.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
 
+                    b.Property<Guid?>("TrainingTypeId")
+                        .HasColumnType("uuid");
+
                     b.Property<int?>("ValidityMonths")
                         .HasColumnType("integer");
 
@@ -4118,6 +4141,9 @@ namespace Poseidon.Persistence.Migrations
 
                     b.HasKey("TenantId", "Id");
 
+                    b.HasIndex("TenantId", "TrainingTypeId")
+                        .HasDatabaseName("IX_CompetenceRequirements_TrainingType");
+
                     b.HasIndex("TenantId", "PositionId", "VesselId");
 
                     b.HasIndex("TenantId", "VesselId", "PositionId", "RequirementType", "Reference")
@@ -4125,6 +4151,8 @@ namespace Poseidon.Persistence.Migrations
 
                     b.ToTable("CompetenceRequirements", "crew", t =>
                         {
+                            t.HasCheckConstraint("CK_CrewCompetenceRequirement_TrainingType", "\"TrainingTypeId\" IS NULL OR \"RequirementType\" IN ('TRAINING', 'FAMILIARIZATION')");
+
                             t.HasCheckConstraint("CK_CrewCompetenceRequirement_Values", "\"RequirementType\" IN ('CERTIFICATE','ENDORSEMENT','MEDICAL','TRAINING','COMPETENCE','FAMILIARIZATION') AND \"Status\" IN ('ACTIVE','RETIRED') AND (\"ValidityMonths\" IS NULL OR \"ValidityMonths\" BETWEEN 1 AND 240) AND \"Revision\">0 AND (\"EffectiveFrom\" IS NULL OR \"EffectiveTo\" IS NULL OR \"EffectiveTo\">=\"EffectiveFrom\")");
                         });
                 });
@@ -5068,10 +5096,18 @@ namespace Poseidon.Persistence.Migrations
                     b.Property<Guid?>("CompanyId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("ConnectionState")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
                     b.Property<string>("Criticality")
                         .IsRequired()
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
+
+                    b.Property<string>("DeviceClass")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
 
                     b.Property<Guid?>("EquipmentId")
                         .HasColumnType("uuid");
@@ -5079,6 +5115,9 @@ namespace Poseidon.Persistence.Migrations
                     b.Property<string>("ItOt")
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
+
+                    b.Property<DateOnly?>("LastVerifiedOn")
+                        .HasColumnType("date");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -5119,7 +5158,7 @@ namespace Poseidon.Persistence.Migrations
 
                     b.ToTable("CyberAssets", "cyber", t =>
                         {
-                            t.HasCheckConstraint("CK_CyberAsset_Values", "\"State\" IN ('DECLARED','RETIRED') AND \"Criticality\" IN ('UNKNOWN','LOW','MEDIUM','HIGH','CRITICAL') AND (\"ItOt\" IS NULL OR \"ItOt\" IN ('IT','OT','INTEGRATED')) AND \"Revision\">0 AND num_nonnulls(\"VesselId\",\"CompanyId\")=1 AND (\"EquipmentId\" IS NULL OR \"VesselId\" IS NOT NULL) AND \"Code\" ~ '^[A-Z0-9_-]{2,40}$' AND length(btrim(\"Name\"))>0");
+                            t.HasCheckConstraint("CK_CyberAsset_Values", "\"State\" IN ('DECLARED','RETIRED') AND \"Criticality\" IN ('UNKNOWN','LOW','MEDIUM','HIGH','CRITICAL') AND (\"ItOt\" IS NULL OR \"ItOt\" IN ('IT','OT','INTEGRATED')) AND \"Revision\">0 AND num_nonnulls(\"VesselId\",\"CompanyId\")=1 AND (\"EquipmentId\" IS NULL OR \"VesselId\" IS NOT NULL) AND \"Code\" ~ '^[A-Z0-9_-]{2,40}$' AND length(btrim(\"Name\"))>0 AND (\"DeviceClass\" IS NULL OR \"DeviceClass\" IN ('NETWORK_DEVICE','SERVER','WORKSTATION','OT_CONTROLLER','NAVIGATION','COMMUNICATION','SATELLITE_TERMINAL','OTHER')) AND (\"ConnectionState\" IS NULL OR \"ConnectionState\" IN ('CONNECTED','DISCONNECTED','STANDALONE'))");
                         });
                 });
 
@@ -5919,6 +5958,9 @@ namespace Poseidon.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("UX_DailyOfflineOutcome_Resolution")
                         .HasFilter("\"ParentCommandId\" IS NOT NULL");
+
+                    b.HasIndex("TenantId", "VesselId", "Result")
+                        .HasDatabaseName("IX_DailyOfflineOutcome_VesselResult");
 
                     b.HasIndex("TenantId", "ActorId", "ParentCommandId", "EnrollmentId")
                         .HasDatabaseName("IX_DailyOfflineOutcome_ParentScope");
@@ -7284,6 +7326,73 @@ namespace Poseidon.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Poseidon.Persistence.EquipmentType", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Category")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasDefaultValue("Active");
+
+                    b.Property<DateTimeOffset?>("StatusChangedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("StatusReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("IX_EquipmentTypes_Code");
+
+                    b.ToTable("EquipmentTypes", "core", t =>
+                        {
+                            t.HasCheckConstraint("CK_EquipmentTypes_Inactive", "\"Status\" = 'Active' OR (\"StatusChangedAt\" IS NOT NULL AND \"StatusReason\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_EquipmentTypes_Revision", "\"Revision\" >= 1");
+
+                            t.HasCheckConstraint("CK_EquipmentTypes_Status", "\"Status\" IN ('Active', 'Inactive')");
+
+                            t.HasCheckConstraint("CK_EquipmentTypes_Text", "\"Code\" ~ '^[A-Z0-9][A-Z0-9_.-]{0,39}$' AND length(btrim(\"Name\")) BETWEEN 1 AND 200");
+                        });
+                });
+
             modelBuilder.Entity("Poseidon.Persistence.EvaluationOwningReference", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -7698,6 +7807,64 @@ namespace Poseidon.Persistence.Migrations
                     b.ToTable("CatalogDraftRevisions", "fleet", t =>
                         {
                             t.HasCheckConstraint("CK_FleetCatalogDraftRevisions", "\"Revision\" > 0 AND \"ExpectedRevision\" = \"Revision\" - 1 AND (\"PriorRevisionId\" IS NULL) = (\"Revision\" = 1) AND \"Provenance\" IN ('DeclaredUnverified','SyntheticUnverified') AND (\"CommandId\" IS NOT NULL OR \"Provenance\" = 'SyntheticUnverified')");
+                        });
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.FleetGroup", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasDefaultValue("Active");
+
+                    b.Property<DateTimeOffset?>("StatusChangedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("StatusReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("IX_FleetGroups_Code");
+
+                    b.ToTable("FleetGroups", "core", t =>
+                        {
+                            t.HasCheckConstraint("CK_FleetGroups_Retirement", "\"Status\" = 'Active' OR (\"StatusChangedAt\" IS NOT NULL AND \"StatusReason\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_FleetGroups_Status", "\"Status\" IN ('Active', 'Retired')");
+
+                            t.HasCheckConstraint("CK_FleetGroups_Text", "\"Code\" ~ '^[A-Z0-9][A-Z0-9_.-]{0,39}$' AND length(btrim(\"Name\")) BETWEEN 1 AND 120");
                         });
                 });
 
@@ -10087,6 +10254,9 @@ namespace Poseidon.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<Guid?>("TrainingTypeId")
+                        .HasColumnType("uuid");
+
                     b.Property<string>("VerificationState")
                         .IsRequired()
                         .HasMaxLength(16)
@@ -10111,6 +10281,9 @@ namespace Poseidon.Persistence.Migrations
                     b.HasKey("TenantId", "Id");
 
                     b.HasIndex("TenantId", "PersonId");
+
+                    b.HasIndex("TenantId", "TrainingTypeId")
+                        .HasDatabaseName("IX_TrainingPlanItems_TrainingType");
 
                     b.HasIndex("TenantId", "VesselId");
 
@@ -14316,6 +14489,58 @@ namespace Poseidon.Persistence.Migrations
                     b.ToTable("Enrollments", "offline");
                 });
 
+            modelBuilder.Entity("Poseidon.Persistence.OfflineLeaseWindowRecord", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AuthorityDigest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("EnrollmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Grants")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<DateTimeOffset>("IssuedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("LegacyDerived")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Module")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid>("VesselId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "Module", "EnrollmentId", "ActorId", "IssuedAt");
+
+                    b.ToTable("LeaseWindows", "offline", t =>
+                        {
+                            t.HasCheckConstraint("CK_OfflineLeaseWindow_Module", "\"Module\" IN ('Crew','Daily','WorkOrder','SafetyEvent','CertRenewal','Tug','PermitToWork','RiskAssessment')");
+
+                            t.HasCheckConstraint("CK_OfflineLeaseWindow_Range", "\"ExpiresAt\" > \"IssuedAt\"");
+                        });
+                });
+
             modelBuilder.Entity("Poseidon.Persistence.OfflineLifecycle", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -14412,6 +14637,9 @@ namespace Poseidon.Persistence.Migrations
                         .IsUnique()
                         .HasFilter("\"ParentCommandId\" IS NOT NULL");
 
+                    b.HasIndex("TenantId", "VesselId", "Result")
+                        .HasDatabaseName("IX_OfflineOutcome_VesselResult");
+
                     b.HasIndex("TenantId", "ActorId", "EnrollmentId", "ReceivedAt");
 
                     b.HasIndex("TenantId", "ActorId", "ParentCommandId", "EnrollmentId")
@@ -14420,6 +14648,82 @@ namespace Poseidon.Persistence.Migrations
                     b.HasIndex("TenantId", "EnrollmentId", "ActorId", "VesselId", "AssignmentId");
 
                     b.ToTable("Outcomes", "offline");
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.OfflinePolicySetting", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ContentJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset?>("DecidedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DecidedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("DecisionReason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<string>("Hash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("ProposalReason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTimeOffset>("ProposedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("ProposedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Provenance")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<DateTimeOffset?>("SupersededAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "Revision")
+                        .IsUnique();
+
+                    b.HasIndex("TenantId", "State")
+                        .IsUnique()
+                        .HasDatabaseName("IX_OfflinePolicySetting_OneOpen")
+                        .HasFilter("\"State\" IN ('PROPOSED','APPROVED')");
+
+                    b.ToTable("PolicySettings", "offline", t =>
+                        {
+                            t.HasCheckConstraint("CK_OfflinePolicySetting_State", "\"Revision\">0 AND \"State\" IN ('PROPOSED','APPROVED','SUPERSEDED','REJECTED','WITHDRAWN') AND \"Provenance\" IN ('UserDeclaredUnverified','SyntheticUnverified') AND (\"DecidedBy\" IS NULL)=(\"DecidedAt\" IS NULL) AND (\"DecidedBy\" IS NULL)=(\"DecisionReason\" IS NULL) AND (\"State\"='PROPOSED')=(\"DecidedBy\" IS NULL) AND (\"State\"='SUPERSEDED')=(\"SupersededAt\" IS NOT NULL) AND (\"State\" NOT IN ('APPROVED','SUPERSEDED','REJECTED') OR \"DecidedBy\"<>\"ProposedBy\") AND (\"State\"<>'WITHDRAWN' OR \"DecidedBy\"=\"ProposedBy\") AND \"ProposedBy\"<>'00000000-0000-0000-0000-000000000000'::uuid");
+                        });
                 });
 
             modelBuilder.Entity("Poseidon.Persistence.OperationEquipmentBinding", b =>
@@ -14758,6 +15062,92 @@ namespace Poseidon.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Poseidon.Persistence.PartCatalogItem", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("EquipmentType")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid?>("EquipmentTypeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Maker")
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("MakerPartNumber")
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasDefaultValue("Active");
+
+                    b.Property<DateTimeOffset?>("StatusChangedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("StatusReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("IX_PartCatalogItems_Code");
+
+                    b.HasIndex("TenantId", "EquipmentTypeId")
+                        .HasDatabaseName("IX_PartCatalogItems_EquipmentType");
+
+                    b.ToTable("PartCatalogItems", "core", t =>
+                        {
+                            t.HasCheckConstraint("CK_PartCatalogItems_Inactive", "\"Status\" = 'Active' OR (\"StatusChangedAt\" IS NOT NULL AND \"StatusReason\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_PartCatalogItems_Revision", "\"Revision\" >= 1");
+
+                            t.HasCheckConstraint("CK_PartCatalogItems_Status", "\"Status\" IN ('Active', 'Inactive')");
+
+                            t.HasCheckConstraint("CK_PartCatalogItems_Text", "\"Code\" ~ '^[A-Z0-9][A-Z0-9_.-]{0,39}$' AND length(btrim(\"Name\")) BETWEEN 1 AND 200 AND length(btrim(\"Unit\")) BETWEEN 1 AND 16");
+                        });
+                });
+
             modelBuilder.Entity("Poseidon.Persistence.PasswordHistoryEntry", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -14783,6 +15173,216 @@ namespace Poseidon.Persistence.Migrations
                         .HasDatabaseName("IX_PasswordHistory_Account");
 
                     b.ToTable("PasswordHistory", "identity");
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.PermitToWorkOfflineEnrollment", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AuthorityDigest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Challenge")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("DeviceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("KeyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("PolicyDigest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("PolicyVersion")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("PublicKey")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<DateTimeOffset>("RetainUntil")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("SourceVersion")
+                        .IsRequired()
+                        .HasMaxLength(192)
+                        .HasColumnType("character varying(192)");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<Guid>("VesselId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("TenantId", "Id");
+
+                    b.HasAlternateKey("TenantId", "Id", "ActorId", "VesselId")
+                        .HasName("AK_PermitToWorkOfflineEnrollment_Scope");
+
+                    b.HasIndex("TenantId", "VesselId");
+
+                    b.HasIndex("TenantId", "ActorId", "VesselId", "CreatedAt")
+                        .HasDatabaseName("IX_PermitToWorkOfflineEnrollment_Owner");
+
+                    b.ToTable("PermitToWorkEnrollments", "offline", t =>
+                        {
+                            t.HasCheckConstraint("CK_PermitToWorkOfflineEnrollment_State", "\"ExpiresAt\" > \"CreatedAt\" AND \"RetainUntil\" >= \"ExpiresAt\"");
+                        });
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.PermitToWorkOfflineLifecycle", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("EnrollmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("VesselId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "EnrollmentId", "ActorId", "VesselId")
+                        .HasDatabaseName("IX_PermitToWorkOfflineLifecycle_Scope");
+
+                    b.ToTable("PermitToWorkLifecycle", "offline", t =>
+                        {
+                            t.HasCheckConstraint("CK_PermitToWorkOfflineLifecycle_Action", "\"Action\" IN ('Enrolled','Renewed','KeyEnrolled','Revoked','KeyLost','CleanupAllowed')");
+                        });
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.PermitToWorkOfflineOutcome", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CommandId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("BaseVersion")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("CapturedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Digest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("EnrollmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Operation")
+                        .IsRequired()
+                        .HasMaxLength(48)
+                        .HasColumnType("character varying(48)");
+
+                    b.Property<string>("OutcomeJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("ParentCommandId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PermitId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ProtectedContext")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Result")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("ServerVersion")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("VesselId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("TenantId", "ActorId", "CommandId");
+
+                    b.HasAlternateKey("TenantId", "ActorId", "CommandId", "EnrollmentId")
+                        .HasName("AK_PermitToWorkOfflineOutcome_ParentScope");
+
+                    b.HasIndex("TenantId", "ActorId", "ParentCommandId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_PermitToWorkOfflineOutcome_Resolution")
+                        .HasFilter("\"ParentCommandId\" IS NOT NULL");
+
+                    b.HasIndex("TenantId", "VesselId", "PermitId");
+
+                    b.HasIndex("TenantId", "VesselId", "Result")
+                        .HasDatabaseName("IX_PermitToWorkOfflineOutcome_VesselResult");
+
+                    b.HasIndex("TenantId", "ActorId", "ParentCommandId", "EnrollmentId")
+                        .HasDatabaseName("IX_PermitToWorkOfflineOutcome_ParentScope");
+
+                    b.HasIndex("TenantId", "ActorId", "VesselId", "Result", "ReceivedAt")
+                        .HasDatabaseName("IX_PermitToWorkOfflineOutcome_Conflicts");
+
+                    b.HasIndex("TenantId", "EnrollmentId", "ActorId", "VesselId", "PermitId")
+                        .HasDatabaseName("IX_PermitToWorkOfflineOutcome_Scope");
+
+                    b.ToTable("PermitToWorkOutcomes", "offline", t =>
+                        {
+                            t.HasCheckConstraint("CK_PermitToWorkOfflineOutcome_State", "\"ServerVersion\" > 0 AND \"Revision\" > 0 AND \"Result\" IN ('Committed','MaterialConflict','ServerRetained') AND \"Operation\" IN ('permit-to-work.draft.create.v1','permit-to-work.draft.edit.v1','permit-to-work.gas.capture.v1','permit-to-work.isolation.capture.v1') AND (\"Result\" <> 'ServerRetained' OR \"ParentCommandId\" IS NOT NULL) AND (\"BaseVersion\" > 0 OR \"Operation\" = 'permit-to-work.draft.create.v1') AND (\"Operation\" <> 'permit-to-work.draft.create.v1' OR \"Result\" = 'Committed' AND \"BaseVersion\" = 0 AND \"ParentCommandId\" IS NULL)");
+                        });
                 });
 
             modelBuilder.Entity("Poseidon.Persistence.Person", b =>
@@ -16891,6 +17491,9 @@ namespace Poseidon.Persistence.Migrations
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("EvidenceJson")
+                        .HasColumnType("text");
+
                     b.Property<string>("Hash")
                         .IsRequired()
                         .HasColumnType("text");
@@ -16933,7 +17536,7 @@ namespace Poseidon.Persistence.Migrations
 
                     b.ToTable("RegulatoryQualificationEvents", "core", t =>
                         {
-                            t.HasCheckConstraint("CK_RegulatoryQualificationEvents", "\"Revision\" > 0 AND \"State\" IN ('DRAFT','IN_REVIEW','ADOPTED','AWAITING','FUTURE_EFFECTIVE','IN_FORCE','SUPERSEDED')");
+                            t.HasCheckConstraint("CK_RegulatoryQualificationEvents", "\"Revision\" > 0 AND \"State\" IN ('DRAFT','IN_REVIEW','IN_PRINCIPLE','ADOPTED','AWAITING','FUTURE_EFFECTIVE','IN_FORCE','SUPERSEDED')");
                         });
                 });
 
@@ -18359,6 +18962,216 @@ namespace Poseidon.Persistence.Migrations
                     b.ToTable("RiskAssessmentDecisions", "hse", t =>
                         {
                             t.HasCheckConstraint("CK_RiskAssessmentDecision_Kind", "\"Decision\" IN ('APPROVE','RETURN') AND \"ResultRevision\"=\"Revision\"+1 AND length(\"Reason\")>=10");
+                        });
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.RiskAssessmentOfflineEnrollment", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("AuthorityDigest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Challenge")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("DeviceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("KeyId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("PolicyDigest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("PolicyVersion")
+                        .IsRequired()
+                        .HasMaxLength(80)
+                        .HasColumnType("character varying(80)");
+
+                    b.Property<string>("PublicKey")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<DateTimeOffset>("RetainUntil")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("RevokedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("SourceVersion")
+                        .IsRequired()
+                        .HasMaxLength(192)
+                        .HasColumnType("character varying(192)");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.Property<Guid>("VesselId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("TenantId", "Id");
+
+                    b.HasAlternateKey("TenantId", "Id", "ActorId", "VesselId")
+                        .HasName("AK_RiskAssessmentOfflineEnrollment_Scope");
+
+                    b.HasIndex("TenantId", "VesselId");
+
+                    b.HasIndex("TenantId", "ActorId", "VesselId", "CreatedAt")
+                        .HasDatabaseName("IX_RiskAssessmentOfflineEnrollment_Owner");
+
+                    b.ToTable("RiskAssessmentEnrollments", "offline", t =>
+                        {
+                            t.HasCheckConstraint("CK_RiskAssessmentOfflineEnrollment_State", "\"ExpiresAt\" > \"CreatedAt\" AND \"RetainUntil\" >= \"ExpiresAt\"");
+                        });
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.RiskAssessmentOfflineLifecycle", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Action")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("EnrollmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("VesselId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "EnrollmentId", "ActorId", "VesselId")
+                        .HasDatabaseName("IX_RiskAssessmentOfflineLifecycle_Scope");
+
+                    b.ToTable("RiskAssessmentLifecycle", "offline", t =>
+                        {
+                            t.HasCheckConstraint("CK_RiskAssessmentOfflineLifecycle_Action", "\"Action\" IN ('Enrolled','Renewed','KeyEnrolled','Revoked','KeyLost','CleanupAllowed')");
+                        });
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.RiskAssessmentOfflineOutcome", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CommandId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("AssessmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("BaseVersion")
+                        .HasColumnType("bigint");
+
+                    b.Property<DateTimeOffset>("CapturedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Digest")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<Guid>("EnrollmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Operation")
+                        .IsRequired()
+                        .HasMaxLength(48)
+                        .HasColumnType("character varying(48)");
+
+                    b.Property<string>("OutcomeJson")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<Guid?>("ParentCommandId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("ProtectedContext")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Result")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("ServerVersion")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("VesselId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("TenantId", "ActorId", "CommandId");
+
+                    b.HasAlternateKey("TenantId", "ActorId", "CommandId", "EnrollmentId")
+                        .HasName("AK_RiskAssessmentOfflineOutcome_ParentScope");
+
+                    b.HasIndex("TenantId", "ActorId", "ParentCommandId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_RiskAssessmentOfflineOutcome_Resolution")
+                        .HasFilter("\"ParentCommandId\" IS NOT NULL");
+
+                    b.HasIndex("TenantId", "VesselId", "AssessmentId");
+
+                    b.HasIndex("TenantId", "VesselId", "Result")
+                        .HasDatabaseName("IX_RiskAssessmentOfflineOutcome_VesselResult");
+
+                    b.HasIndex("TenantId", "ActorId", "ParentCommandId", "EnrollmentId")
+                        .HasDatabaseName("IX_RiskAssessmentOfflineOutcome_ParentScope");
+
+                    b.HasIndex("TenantId", "ActorId", "VesselId", "Result", "ReceivedAt")
+                        .HasDatabaseName("IX_RiskAssessmentOfflineOutcome_Conflicts");
+
+                    b.HasIndex("TenantId", "EnrollmentId", "ActorId", "VesselId", "AssessmentId")
+                        .HasDatabaseName("IX_RiskAssessmentOfflineOutcome_Scope");
+
+                    b.ToTable("RiskAssessmentOutcomes", "offline", t =>
+                        {
+                            t.HasCheckConstraint("CK_RiskAssessmentOfflineOutcome_State", "\"ServerVersion\" > 0 AND \"Revision\" > 0 AND \"Result\" IN ('Committed','MaterialConflict','ServerRetained') AND \"Operation\" IN ('risk-assessment.draft.create.v1','risk-assessment.draft.edit.v1') AND (\"Result\" <> 'ServerRetained' OR \"ParentCommandId\" IS NOT NULL) AND (\"BaseVersion\" > 0 OR \"Operation\" = 'risk-assessment.draft.create.v1') AND (\"Operation\" <> 'risk-assessment.draft.create.v1' OR \"Result\" = 'Committed' AND \"BaseVersion\" = 0 AND \"ParentCommandId\" IS NULL)");
                         });
                 });
 
@@ -22558,6 +23371,81 @@ namespace Poseidon.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Poseidon.Persistence.TrainingType", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Notes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasDefaultValue("Active");
+
+                    b.Property<DateTimeOffset?>("StatusChangedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("StatusReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<int?>("ValidityMonths")
+                        .HasColumnType("integer");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("IX_TrainingTypes_Code");
+
+                    b.ToTable("TrainingTypes", "core", t =>
+                        {
+                            t.HasCheckConstraint("CK_TrainingTypes_Category", "\"Category\" IN ('Stcw', 'Company', 'Familiarization', 'Other')");
+
+                            t.HasCheckConstraint("CK_TrainingTypes_Inactive", "\"Status\" = 'Active' OR (\"StatusChangedAt\" IS NOT NULL AND \"StatusReason\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_TrainingTypes_Revision", "\"Revision\" >= 1");
+
+                            t.HasCheckConstraint("CK_TrainingTypes_Status", "\"Status\" IN ('Active', 'Inactive')");
+
+                            t.HasCheckConstraint("CK_TrainingTypes_Text", "\"Code\" ~ '^[A-Z0-9][A-Z0-9_.-]{0,39}$' AND length(btrim(\"Name\")) BETWEEN 1 AND 200");
+
+                            t.HasCheckConstraint("CK_TrainingTypes_Validity", "\"ValidityMonths\" IS NULL OR \"ValidityMonths\" BETWEEN 1 AND 240");
+                        });
+                });
+
             modelBuilder.Entity("Poseidon.Persistence.TugAssignment", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -23593,6 +24481,9 @@ namespace Poseidon.Persistence.Migrations
                         .IsUnique()
                         .HasFilter("\"ParentCommandId\" IS NOT NULL");
 
+                    b.HasIndex("TenantId", "VesselId", "Result")
+                        .HasDatabaseName("IX_TugOfflineOutcome_VesselResult");
+
                     b.HasIndex("TenantId", "ActorId", "ParentCommandId", "EnrollmentId");
 
                     b.HasIndex("TenantId", "VesselId", "JobId", "Revision");
@@ -23685,6 +24576,9 @@ namespace Poseidon.Persistence.Migrations
                         .IsUnique()
                         .HasDatabaseName("IX_TugOperationOfflineOutcome_Parent")
                         .HasFilter("\"ParentCommandId\" IS NOT NULL");
+
+                    b.HasIndex("TenantId", "VesselId", "Result")
+                        .HasDatabaseName("IX_TugOperationOfflineOutcome_VesselResult");
 
                     b.HasIndex("TenantId", "ActorId", "ParentCommandId", "SnapshotId");
 
@@ -24586,6 +25480,17 @@ namespace Poseidon.Persistence.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("uuid");
 
+                    b.Property<decimal?>("BollardPullTonnes")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("numeric(8,2)");
+
+                    b.Property<int?>("BuildYear")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("CallSign")
+                        .HasMaxLength(12)
+                        .HasColumnType("character varying(12)");
+
                     b.Property<string>("Code")
                         .IsRequired()
                         .HasMaxLength(64)
@@ -24594,21 +25499,65 @@ namespace Poseidon.Persistence.Migrations
                     b.Property<Guid>("CompanyId")
                         .HasColumnType("uuid");
 
+                    b.Property<decimal?>("Deadweight")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
+
+                    b.Property<Guid?>("FleetGroupId")
+                        .HasColumnType("uuid");
+
+                    b.Property<decimal?>("GrossTonnage")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
+
+                    b.Property<string>("ImoNumber")
+                        .HasMaxLength(7)
+                        .HasColumnType("character varying(7)");
+
                     b.Property<string>("Kind")
                         .IsRequired()
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Mmsi")
+                        .HasMaxLength(9)
+                        .HasColumnType("character varying(9)");
 
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<decimal?>("NetTonnage")
+                        .HasPrecision(12, 2)
+                        .HasColumnType("numeric(12,2)");
+
+                    b.Property<string>("PortOfRegistry")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasDefaultValue("Active");
+
+                    b.Property<DateTimeOffset?>("StatusChangedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("StatusReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<uint>("Version")
                         .IsConcurrencyToken()
                         .ValueGeneratedOnAddOrUpdate()
                         .HasColumnType("xid")
                         .HasColumnName("xmin");
+
+                    b.Property<Guid?>("VesselTypeId")
+                        .HasColumnType("uuid");
 
                     b.HasKey("TenantId", "Id");
 
@@ -24617,7 +25566,35 @@ namespace Poseidon.Persistence.Migrations
 
                     b.HasIndex("TenantId", "CompanyId");
 
-                    b.ToTable("Vessels", "core");
+                    b.HasIndex("TenantId", "FleetGroupId")
+                        .HasDatabaseName("IX_Vessels_FleetGroup");
+
+                    b.HasIndex("TenantId", "ImoNumber")
+                        .IsUnique()
+                        .HasDatabaseName("IX_Vessels_TenantId_ImoNumber")
+                        .HasFilter("\"ImoNumber\" IS NOT NULL");
+
+                    b.HasIndex("TenantId", "VesselTypeId", "Kind")
+                        .HasDatabaseName("IX_Vessels_VesselType");
+
+                    b.ToTable("Vessels", "core", t =>
+                        {
+                            t.HasCheckConstraint("CK_Vessels_BollardPull", "\"BollardPullTonnes\" IS NULL OR (\"BollardPullTonnes\" > 0 AND \"Kind\" = 'Tug')");
+
+                            t.HasCheckConstraint("CK_Vessels_BuildYear", "\"BuildYear\" IS NULL OR \"BuildYear\" >= 1850");
+
+                            t.HasCheckConstraint("CK_Vessels_CallSign", "\"CallSign\" IS NULL OR \"CallSign\" ~ '^[A-Z0-9]{2,12}$'");
+
+                            t.HasCheckConstraint("CK_Vessels_ImoNumber", "\"ImoNumber\" IS NULL OR \"ImoNumber\" ~ '^[0-9]{7}$'");
+
+                            t.HasCheckConstraint("CK_Vessels_Mmsi", "\"Mmsi\" IS NULL OR \"Mmsi\" ~ '^[0-9]{9}$'");
+
+                            t.HasCheckConstraint("CK_Vessels_Retirement", "\"Status\" = 'Active' OR (\"StatusChangedAt\" IS NOT NULL AND \"StatusReason\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_Vessels_Status", "\"Status\" IN ('Active', 'Retired')");
+
+                            t.HasCheckConstraint("CK_Vessels_Tonnage", "(\"GrossTonnage\" IS NULL OR \"GrossTonnage\" > 0) AND (\"NetTonnage\" IS NULL OR \"NetTonnage\" > 0) AND (\"Deadweight\" IS NULL OR \"Deadweight\" > 0) AND (\"NetTonnage\" IS NULL OR \"GrossTonnage\" IS NULL OR \"NetTonnage\" <= \"GrossTonnage\")");
+                        });
                 });
 
             modelBuilder.Entity("Poseidon.Persistence.VesselCertificate", b =>
@@ -24728,6 +25705,76 @@ namespace Poseidon.Persistence.Migrations
                     b.ToTable("CertificateRevisions", "assurance", t =>
                         {
                             t.HasCheckConstraint("CK_VesselCertificateRevision_Binding", "\"Revision\" > 0 AND \"RecordVersion\" > 0 AND ((\"FileId\" IS NULL AND \"FileRevision\" IS NULL AND \"Checksum\" IS NULL) OR (\"FileId\" IS NOT NULL AND \"FileRevision\" > 0 AND \"Checksum\" IS NOT NULL))");
+                        });
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.VesselIdentityEntry", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Attribute")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<DateOnly>("EffectiveFrom")
+                        .HasColumnType("date");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("RecordedBy")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("SourceReference")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<Guid?>("SupersedesId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Value")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid>("VesselId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("TenantId", "Id");
+
+                    b.HasAlternateKey("TenantId", "VesselId", "Attribute", "Id")
+                        .HasName("AK_VesselIdentityEntries_Scope");
+
+                    b.HasIndex("TenantId", "SupersedesId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_VesselIdentityEntries_Supersedes")
+                        .HasFilter("\"SupersedesId\" IS NOT NULL");
+
+                    b.HasIndex("TenantId", "VesselId", "Attribute", "EffectiveFrom")
+                        .HasDatabaseName("IX_VesselIdentityEntries_History");
+
+                    b.HasIndex("TenantId", "VesselId", "Attribute", "SupersedesId");
+
+                    b.ToTable("VesselIdentityEntries", "core", t =>
+                        {
+                            t.HasCheckConstraint("CK_VesselIdentityEntries_Attribute", "\"Attribute\" IN ('Name', 'Flag', 'RegisteredOwner', 'Operator', 'Mmsi', 'CallSign')");
+
+                            t.HasCheckConstraint("CK_VesselIdentityEntries_CorrectionNote", "\"SupersedesId\" IS NULL OR \"Note\" IS NOT NULL");
+
+                            t.HasCheckConstraint("CK_VesselIdentityEntries_Effective", "\"EffectiveFrom\" >= DATE '1850-01-01'");
+
+                            t.HasCheckConstraint("CK_VesselIdentityEntries_Supersedes", "\"SupersedesId\" IS NULL OR \"SupersedesId\" <> \"Id\"");
+
+                            t.HasCheckConstraint("CK_VesselIdentityEntries_Value", "length(btrim(\"Value\")) BETWEEN 1 AND 200");
                         });
                 });
 
@@ -24875,6 +25922,70 @@ namespace Poseidon.Persistence.Migrations
                     b.ToTable("VesselProfileFieldSourceReceipts", "core", t =>
                         {
                             t.HasCheckConstraint("CK_VesselProfileFieldSourceReceipts_Sequence", "\"Sequence\" > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.VesselType", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasDefaultValue("Active");
+
+                    b.Property<DateTimeOffset?>("StatusChangedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("StatusReason")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<uint>("Version")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("TenantId", "Id");
+
+                    b.HasAlternateKey("TenantId", "Id", "Kind")
+                        .HasName("AK_VesselTypes_Kind");
+
+                    b.HasIndex("TenantId", "Code")
+                        .IsUnique()
+                        .HasDatabaseName("IX_VesselTypes_Code");
+
+                    b.ToTable("VesselTypes", "core", t =>
+                        {
+                            t.HasCheckConstraint("CK_VesselTypes_Kind", "\"Kind\" IN ('Ship', 'Tug')");
+
+                            t.HasCheckConstraint("CK_VesselTypes_Retirement", "\"Status\" = 'Active' OR (\"StatusChangedAt\" IS NOT NULL AND \"StatusReason\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_VesselTypes_Status", "\"Status\" IN ('Active', 'Retired')");
+
+                            t.HasCheckConstraint("CK_VesselTypes_Text", "\"Code\" ~ '^[A-Z0-9][A-Z0-9_.-]{0,39}$' AND length(btrim(\"Name\")) BETWEEN 1 AND 120");
                         });
                 });
 
@@ -25677,6 +26788,84 @@ namespace Poseidon.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Poseidon.Persistence.WorkOrderCompletionRequest", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("Id")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CapturedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("CommandId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("EnrollmentId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Evaluation")
+                        .IsRequired()
+                        .HasMaxLength(48)
+                        .HasColumnType("character varying(48)");
+
+                    b.Property<string>("EvidenceHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<long>("ExecutionRevision")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("ExecutionState")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<Guid?>("PredecessorCommandId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Provenance")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<DateTimeOffset>("ReceivedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("State")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<Guid>("VesselId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("WorkOrderId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("TenantId", "Id");
+
+                    b.HasIndex("TenantId", "ActorId", "CommandId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_WorkOrderCompletionRequest_Command");
+
+                    b.HasIndex("TenantId", "VesselId", "WorkOrderId", "ReceivedAt")
+                        .HasDatabaseName("IX_WorkOrderCompletionRequest_WorkOrder");
+
+                    b.HasIndex("TenantId", "EnrollmentId", "ActorId", "VesselId", "WorkOrderId")
+                        .HasDatabaseName("IX_WorkOrderCompletionRequest_Enrollment");
+
+                    b.ToTable("WorkOrderCompletionRequests", "offline", t =>
+                        {
+                            t.HasCheckConstraint("CK_WorkOrderCompletionRequest_State", "\"State\" = 'PENDING_REVIEW' AND \"Provenance\" = 'OfflineCapturedUnverified' AND \"ExecutionRevision\" > 0 AND \"ExecutionState\" = 'IN_PROGRESS' AND \"Evaluation\" IN ('NO_EVIDENCE_RECORDED','REQUIRED_EVIDENCE_MISSING','REQUIRED_EVIDENCE_POLICY_UNCONFIGURED','EVIDENCE_PRESENT_PENDING_HUMAN_REVIEW')");
+                        });
+                });
+
             modelBuilder.Entity("Poseidon.Persistence.WorkOrderExecution", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -26008,6 +27197,13 @@ namespace Poseidon.Persistence.Migrations
                     b.Property<Guid>("EnrollmentId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("Operation")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasDefaultValue("work-order.execution-evidence.v1");
+
                     b.Property<string>("OutcomeJson")
                         .IsRequired()
                         .HasColumnType("text");
@@ -26049,6 +27245,9 @@ namespace Poseidon.Persistence.Migrations
                         .HasDatabaseName("UX_WorkOrderOfflineOutcome_Resolution")
                         .HasFilter("\"ParentCommandId\" IS NOT NULL");
 
+                    b.HasIndex("TenantId", "VesselId", "Result")
+                        .HasDatabaseName("IX_WorkOrderOfflineOutcome_VesselResult");
+
                     b.HasIndex("TenantId", "ActorId", "ParentCommandId", "EnrollmentId")
                         .HasDatabaseName("IX_WorkOrderOfflineOutcome_ParentScope");
 
@@ -26057,7 +27256,7 @@ namespace Poseidon.Persistence.Migrations
 
                     b.ToTable("WorkOrderOutcomes", "offline", t =>
                         {
-                            t.HasCheckConstraint("CK_WorkOrderOfflineOutcome_State", "\"BaseVersion\" > 0 AND \"ServerVersion\" > 0 AND \"Revision\" > 0 AND \"Result\" IN ('Committed','MaterialConflict','ServerRetained') AND (\"Result\" <> 'ServerRetained' OR \"ParentCommandId\" IS NOT NULL)");
+                            t.HasCheckConstraint("CK_WorkOrderOfflineOutcome_State", "\"BaseVersion\" > 0 AND \"ServerVersion\" > 0 AND \"Revision\" > 0 AND \"Result\" IN ('Committed','MaterialConflict','ServerRetained','CompletionRequested') AND (\"Result\" <> 'ServerRetained' OR \"ParentCommandId\" IS NOT NULL) AND \"Operation\" IN ('work-order.execution-evidence.v1','work-order.completion-request.v1') AND (\"Result\" <> 'Committed' OR \"Operation\" = 'work-order.execution-evidence.v1') AND (\"Result\" <> 'CompletionRequested' OR \"Operation\" = 'work-order.completion-request.v1')");
                         });
                 });
 
@@ -26350,6 +27549,9 @@ namespace Poseidon.Persistence.Migrations
                     b.Property<DateOnly?>("CalibrationDueOn")
                         .HasColumnType("date");
 
+                    b.Property<bool>("CapturedOffline")
+                        .HasColumnType("boolean");
+
                     b.Property<decimal?>("Co")
                         .HasPrecision(9, 2)
                         .HasColumnType("numeric(9,2)");
@@ -26430,6 +27632,9 @@ namespace Poseidon.Persistence.Migrations
 
                     b.Property<Guid?>("AssetId")
                         .HasColumnType("uuid");
+
+                    b.Property<bool>("CapturedOffline")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("Description")
                         .IsRequired()
@@ -27336,6 +28541,12 @@ namespace Poseidon.Persistence.Migrations
 
             modelBuilder.Entity("Poseidon.Persistence.Asset", b =>
                 {
+                    b.HasOne("Poseidon.Persistence.EquipmentType", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "EquipmentTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_Assets_EquipmentType");
+
                     b.HasOne("Poseidon.Persistence.Vessel", null)
                         .WithMany()
                         .HasForeignKey("TenantId", "VesselId")
@@ -28111,6 +29322,12 @@ namespace Poseidon.Persistence.Migrations
 
             modelBuilder.Entity("Poseidon.Persistence.CrewCompetenceRequirement", b =>
                 {
+                    b.HasOne("Poseidon.Persistence.TrainingType", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "TrainingTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_CompetenceRequirements_TrainingType");
+
                     b.HasOne("Poseidon.Persistence.CrewPosition", null)
                         .WithMany()
                         .HasForeignKey("TenantId", "PositionId", "VesselId")
@@ -28836,6 +30053,16 @@ namespace Poseidon.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Poseidon.Persistence.EquipmentType", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_EquipmentTypes_Tenant");
+                });
+
             modelBuilder.Entity("Poseidon.Persistence.EvaluationOwningReference", b =>
                 {
                     b.HasOne("Poseidon.Persistence.ApplicabilityEvaluation", null)
@@ -28983,6 +30210,16 @@ namespace Poseidon.Persistence.Migrations
                         .HasPrincipalKey("TenantId", "CatalogId", "Id", "Revision")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("FK_FleetCatalogDraftRevision_Prior");
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.FleetGroup", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_FleetGroups_Tenant");
                 });
 
             modelBuilder.Entity("Poseidon.Persistence.HrAbsence", b =>
@@ -29421,6 +30658,12 @@ namespace Poseidon.Persistence.Migrations
                         .HasForeignKey("TenantId", "PersonId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Poseidon.Persistence.TrainingType", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "TrainingTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_TrainingPlanItems_TrainingType");
 
                     b.HasOne("Poseidon.Persistence.Vessel", null)
                         .WithMany()
@@ -30325,6 +31568,15 @@ namespace Poseidon.Persistence.Migrations
                         .HasConstraintName("FK_OfflineOutcome_Enrollment");
                 });
 
+            modelBuilder.Entity("Poseidon.Persistence.OfflinePolicySetting", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("Poseidon.Persistence.OperationEquipmentBinding", b =>
                 {
                     b.HasOne("Poseidon.Persistence.CrewPosition", null)
@@ -30411,6 +31663,22 @@ namespace Poseidon.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Poseidon.Persistence.PartCatalogItem", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_PartCatalogItems_Tenant");
+
+                    b.HasOne("Poseidon.Persistence.EquipmentType", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "EquipmentTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_PartCatalogItems_EquipmentType");
+                });
+
             modelBuilder.Entity("Poseidon.Persistence.PasswordHistoryEntry", b =>
                 {
                     b.HasOne("Poseidon.Persistence.LocalCredential", null)
@@ -30419,6 +31687,53 @@ namespace Poseidon.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("FK_PasswordHistory_Credential");
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.PermitToWorkOfflineEnrollment", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.Vessel", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "VesselId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_PermitToWorkOffline_Vessel");
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.PermitToWorkOfflineLifecycle", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.PermitToWorkOfflineEnrollment", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "EnrollmentId", "ActorId", "VesselId")
+                        .HasPrincipalKey("TenantId", "Id", "ActorId", "VesselId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_PermitToWorkOfflineLifecycle_Enrollment");
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.PermitToWorkOfflineOutcome", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.WorkPermit", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "VesselId", "PermitId")
+                        .HasPrincipalKey("TenantId", "VesselId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_PermitToWorkOfflineOutcome_Permit");
+
+                    b.HasOne("Poseidon.Persistence.PermitToWorkOfflineOutcome", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ActorId", "ParentCommandId", "EnrollmentId")
+                        .HasPrincipalKey("TenantId", "ActorId", "CommandId", "EnrollmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_PermitToWorkOfflineOutcome_Parent");
+
+                    b.HasOne("Poseidon.Persistence.PermitToWorkOfflineEnrollment", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "EnrollmentId", "ActorId", "VesselId")
+                        .HasPrincipalKey("TenantId", "Id", "ActorId", "VesselId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_PermitToWorkOfflineOutcome_Enrollment");
                 });
 
             modelBuilder.Entity("Poseidon.Persistence.Person", b =>
@@ -30992,6 +32307,53 @@ namespace Poseidon.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("FK_RiskAssessmentDecision_Revision");
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.RiskAssessmentOfflineEnrollment", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.Vessel", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "VesselId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_RiskAssessmentOffline_Vessel");
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.RiskAssessmentOfflineLifecycle", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.RiskAssessmentOfflineEnrollment", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "EnrollmentId", "ActorId", "VesselId")
+                        .HasPrincipalKey("TenantId", "Id", "ActorId", "VesselId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_RiskAssessmentOfflineLifecycle_Enrollment");
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.RiskAssessmentOfflineOutcome", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.RiskAssessment", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "VesselId", "AssessmentId")
+                        .HasPrincipalKey("TenantId", "VesselId", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_RiskAssessmentOfflineOutcome_Assessment");
+
+                    b.HasOne("Poseidon.Persistence.RiskAssessmentOfflineOutcome", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ActorId", "ParentCommandId", "EnrollmentId")
+                        .HasPrincipalKey("TenantId", "ActorId", "CommandId", "EnrollmentId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_RiskAssessmentOfflineOutcome_Parent");
+
+                    b.HasOne("Poseidon.Persistence.RiskAssessmentOfflineEnrollment", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "EnrollmentId", "ActorId", "VesselId")
+                        .HasPrincipalKey("TenantId", "Id", "ActorId", "VesselId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_RiskAssessmentOfflineOutcome_Enrollment");
                 });
 
             modelBuilder.Entity("Poseidon.Persistence.RiskAssessmentRevision", b =>
@@ -31755,6 +33117,16 @@ namespace Poseidon.Persistence.Migrations
                         .IsRequired();
                 });
 
+            modelBuilder.Entity("Poseidon.Persistence.TrainingType", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_TrainingTypes_Tenant");
+                });
+
             modelBuilder.Entity("Poseidon.Persistence.TugAssignment", b =>
                 {
                     b.HasOne("Poseidon.Persistence.Vessel", null)
@@ -32167,6 +33539,19 @@ namespace Poseidon.Persistence.Migrations
                         .HasForeignKey("TenantId", "CompanyId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Poseidon.Persistence.FleetGroup", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "FleetGroupId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_Vessels_FleetGroup");
+
+                    b.HasOne("Poseidon.Persistence.VesselType", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "VesselTypeId", "Kind")
+                        .HasPrincipalKey("TenantId", "Id", "Kind")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_Vessels_VesselType");
                 });
 
             modelBuilder.Entity("Poseidon.Persistence.VesselCertificate", b =>
@@ -32194,6 +33579,23 @@ namespace Poseidon.Persistence.Migrations
                         .HasPrincipalKey("TenantId", "VesselId", "Id", "Revision", "Checksum")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("FK_CertificateRevision_File");
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.VesselIdentityEntry", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.Vessel", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "VesselId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_VesselIdentityEntries_Vessel");
+
+                    b.HasOne("Poseidon.Persistence.VesselIdentityEntry", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "VesselId", "Attribute", "SupersedesId")
+                        .HasPrincipalKey("TenantId", "VesselId", "Attribute", "Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("FK_VesselIdentityEntries_Supersedes");
                 });
 
             modelBuilder.Entity("Poseidon.Persistence.VesselProfile", b =>
@@ -32230,6 +33632,16 @@ namespace Poseidon.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("FK_VesselProfileFieldSourceReceipt_Declaration");
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.VesselType", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.Tenant", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_VesselTypes_Tenant");
                 });
 
             modelBuilder.Entity("Poseidon.Persistence.VoiceEventDraft", b =>
@@ -32383,6 +33795,32 @@ namespace Poseidon.Persistence.Migrations
                         .HasForeignKey("TenantId", "VesselId", "PlanId", "PlanRevision")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("FK_WorkOrder_PlanRevision");
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.WorkOrderCompletionRequest", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.WorkOrderOfflineOutcome", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "ActorId", "CommandId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_WorkOrderCompletionRequest_Outcome");
+
+                    b.HasOne("Poseidon.Persistence.WorkOrderExecution", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "VesselId", "WorkOrderId")
+                        .HasPrincipalKey("TenantId", "VesselId", "WorkOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_WorkOrderCompletionRequest_Execution");
+
+                    b.HasOne("Poseidon.Persistence.WorkOrderOfflineEnrollment", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "EnrollmentId", "ActorId", "VesselId", "WorkOrderId")
+                        .HasPrincipalKey("TenantId", "Id", "ActorId", "VesselId", "WorkOrderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("FK_WorkOrderCompletionRequest_Enrollment");
                 });
 
             modelBuilder.Entity("Poseidon.Persistence.WorkOrderExecution", b =>

@@ -8,17 +8,17 @@ screenshots: []
 reviewed: false
 ---
 ## Bu sayfa ne işe yarar
-Bir geminin olaylarındaki düzeltici ve önleyici faaliyetleri (DÖF) son tarih ve durumla tek listede gösterir.
+Gemilerinizin emniyet olaylarındaki düzeltici ve önleyici faaliyetleri (DÖF) son tarih ve durumla tek listede gösterir.
 
 ## Kim kullanır
 - **DPA / HSEQ, Master:** aksiyonları okur (`hse.safety_event.read`).
 
 ## Başlamadan önce
 - Olay okuma yetkisi (`hse.safety_event.read`) gerekir.
-- Bir gemi seçilmelidir.
+- Liste yetki kapsamınızdaki bütün gemilerle açılır; **Gemi** seçimiyle tek gemiye daraltabilirsiniz.
 
 ## Adım adım
-1. Gemiyi seçin.
+1. Gerekirse gemiyi seçin.
 2. Durum süzgecini kullanın.
 3. Olay numarasıyla aksiyonun olayını açın.
 

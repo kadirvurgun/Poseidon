@@ -22,7 +22,7 @@ public sealed record HrTrainingEventDto(long Revision, string Action, string Sta
 // FitnessForDuty is always NotDecidedHere: a completed or verified training is never shown as fitness for duty.
 public sealed record HrTrainingPlanItemDto(Guid Id, Guid PersonId, HrPersonLabelDto? Person, Guid? VesselId, Guid? RequirementId, string? RequirementCode, string Title, string Source,
     string? DueDate, string? PlannedDate, string? Provider, string State, string? CompletedOn, string VerificationState, DateTimeOffset? VerifiedAt, string FitnessForDuty, string Timeliness,
-    long Revision, uint Version, string[] AllowedActions, HrTrainingEventDto[] History);
+    long Revision, uint Version, string[] AllowedActions, HrTrainingEventDto[] History, TrainingTypeRefDto? TrainingType, string TrainingTypeState);
 public sealed record HrTrainingGapDto(Guid PersonId, HrPersonLabelDto? Person, Guid AssignmentId, Guid RequirementId, string RequirementType, string Reference, string? PositionCode, string Reason);
 // GapState: NotRequested (no vessel chosen), Value, NotPermitted (no matrix read right) or NotConfigured (no crew assignment rule).
 public sealed record HrTrainingPlanDto(HrTrainingPlanItemDto[] Items, bool Truncated, string GapState, HrTrainingGapDto[] Gaps, bool GapsTruncated, string Today, HrTalentCapabilitiesDto Capabilities);
@@ -46,9 +46,11 @@ public sealed record HrPositionStatusCommand(uint? ExpectedVersion, string? Acti
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record HrPositionLinkCommand(uint? ExpectedVersion, Guid? DefinitionId);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record HrTrainingPlanCreateCommand(Guid? PersonId, Guid? VesselId, Guid? RequirementId, string? RequirementCode, string? Title, string? DueDate, string? PlannedDate, string? Provider);
+public sealed record HrTrainingPlanCreateCommand(Guid? PersonId, Guid? VesselId, Guid? RequirementId, string? RequirementCode, string? Title, string? DueDate, string? PlannedDate, string? Provider,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? TrainingTypeId = null);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record HrTrainingPlanUpdateCommand(uint? ExpectedVersion, string? RequirementCode, string? Title, string? DueDate, string? PlannedDate, string? Provider);
+public sealed record HrTrainingPlanUpdateCommand(uint? ExpectedVersion, string? RequirementCode, string? Title, string? DueDate, string? PlannedDate, string? Provider,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? TrainingTypeId = null);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record HrTrainingPlanStepCommand(uint? ExpectedVersion, string? Action, string? CompletedOn = null, string? Reason = null);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -273,8 +275,23 @@ public static partial class HrEndpoints
         if (!await c.Db.Persons.AnyAsync(x => x.Id == cmd.PersonId, c.Ct) || cmd.VesselId is { } vessel && !await c.Db.Vessels.AnyAsync(x => x.Id == vessel, c.Ct)) return Outcome.Fail(404, "resource_not_found");
         if (requirement != null && await c.Db.HrTrainingPlanItems.AnyAsync(x => x.PersonId == cmd.PersonId && x.RequirementId == requirement.Id && HrTrainingPlanPolicy.OpenStates.Contains(x.State), c.Ct))
             return Outcome.Fail(409, "hr_training_item_open");
+        // MD-03: a chosen catalog type (same tenant, Active) gives the code; a gap item inherits the matrix requirement's type.
+        if (cmd.TrainingTypeId != null && requirement != null && !TrainingTypePolicy.AppliesTo(requirement.RequirementType))
+            return Outcome.Fail(400, "validation_failed", Errors(("trainingTypeId", TrainingTypePolicy.NotTrainingRequirement)));
+        var (typeId, code, typeFailure) = await PlanTrainingType(c, cmd.TrainingTypeId, cmd.RequirementCode, null);
+        if (typeFailure != null) return typeFailure;
+        // QA MD-03 #4: an inherited type keeps the invariant "a linked item's code is its type's code"; a different text is refused.
+        // The requirement's type is inherited even when it was deactivated since: the gap names that requirement, not a new choice.
+        if (typeId == null && requirement?.TrainingTypeId is { } inherited)
+        {
+            var inheritedCode = await c.Db.TrainingTypes.AsNoTracking().Where(t => t.Id == inherited).Select(t => t.Code).SingleOrDefaultAsync(c.Ct);
+            if (inheritedCode == null) return Outcome.Fail(409, "version_conflict");
+            if (!TrainingTypePolicy.CodeMatches(code, inheritedCode))
+                return Outcome.Fail(400, "validation_failed", Errors(("requirementCode", TrainingTypePolicy.CodeMismatch)));
+            (typeId, code) = (inherited, inheritedCode);
+        }
         var row = new HrTrainingPlanItem { TenantId = c.Actor.TenantId, Id = Guid.NewGuid(), PersonId = cmd.PersonId!.Value, VesselId = cmd.VesselId, RequirementId = requirement?.Id,
-            RequirementCode = Trimmed(cmd.RequirementCode) ?? requirement?.RequirementType, Title = title!.Trim(), Source = requirement != null ? HrTrainingPlanPolicy.MatrixGap : HrTrainingPlanPolicy.Manual,
+            TrainingTypeId = typeId, RequirementCode = code ?? requirement?.RequirementType, Title = title!.Trim(), Source = requirement != null ? HrTrainingPlanPolicy.MatrixGap : HrTrainingPlanPolicy.Manual,
             DueDate = due, PlannedDate = planned, Provider = Trimmed(cmd.Provider), CreatedBy = c.ActorId, CreatedAt = c.Now };
         c.Db.HrTrainingPlanItems.Add(row);
         TrainingEvent(c, row, "Create", null);
@@ -294,9 +311,33 @@ public static partial class HrEndpoints
         if (!HrTrainingPlanPolicy.OpenStates.Contains(row.State)) return Outcome.Fail(409, "invalid_transition");
         // A scheduled item keeps its date and provider; clearing them goes through a cancellation and a new plan item.
         if (row.State == HrTrainingPlanPolicy.Scheduled && (planned == null || Trimmed(cmd.Provider) == null)) return Outcome.Fail(409, "training_schedule_incomplete");
-        (row.Title, row.RequirementCode, row.DueDate, row.PlannedDate, row.Provider, row.Revision) = (cmd.Title!.Trim(), Trimmed(cmd.RequirementCode), due, planned, Trimmed(cmd.Provider), checked(row.Revision + 1));
+        // The edit replaces the whole item, its training type included: the type it already carries stays valid even when deactivated.
+        if (cmd.TrainingTypeId != null && row.RequirementId is { } requirementId && await c.Db.CrewCompetenceRequirements.AsNoTracking()
+                .Where(x => x.Id == requirementId).Select(x => x.RequirementType).SingleOrDefaultAsync(c.Ct) is { } requirementType && !TrainingTypePolicy.AppliesTo(requirementType))
+            return Outcome.Fail(400, "validation_failed", Errors(("trainingTypeId", TrainingTypePolicy.NotTrainingRequirement)));
+        // QA MD-03 #5: an edit without trainingTypeId keeps the item's type while its code text is still that type's code.
+        var chosenType = cmd.TrainingTypeId;
+        if (chosenType == null && row.TrainingTypeId is { } currentType)
+            chosenType = TrainingTypePolicy.RetainedLink(null, currentType,
+                await c.Db.TrainingTypes.AsNoTracking().Where(t => t.Id == currentType).Select(t => t.Code).SingleOrDefaultAsync(c.Ct), cmd.RequirementCode);
+        var (typeId, code, typeFailure) = await PlanTrainingType(c, chosenType, cmd.RequirementCode, row.TrainingTypeId);
+        if (typeFailure != null) return typeFailure;
+        (row.Title, row.RequirementCode, row.TrainingTypeId, row.DueDate, row.PlannedDate, row.Provider, row.Revision) = (cmd.Title!.Trim(), code, typeId, due, planned, Trimmed(cmd.Provider), checked(row.Revision + 1));
         TrainingEvent(c, row, "Edit", null);
         return Outcome.Ok(row.Id);
+    }
+
+    // Without a type the code stays the planner's text (shown as review required when it names a training). With a type the code is the
+    // type's code; another text sent with it is refused. Unknown (or another tenant's) type: 400; a deactivated new choice: 409.
+    private static async Task<(Guid? TypeId, string? Code, Outcome? Failure)> PlanTrainingType(Ctx c, Guid? chosen, string? requirementCode, Guid? current)
+    {
+        if (chosen is not { } id) return (null, Trimmed(requirementCode), null);
+        if (id == Guid.Empty) return (null, null, Outcome.Fail(400, "validation_failed", Errors(("trainingTypeId", TrainingTypePolicy.UnknownReference))));
+        var (type, rejection) = await TrainingTypeEndpoints.Choose(c.Db, id, current, c.Ct);
+        if (rejection == TrainingTypePolicy.InactiveSelection) return (null, null, Outcome.Fail(409, TrainingTypePolicy.InactiveSelection, Errors(("trainingTypeId", rejection))));
+        if (rejection != null) return (null, null, Outcome.Fail(400, "validation_failed", Errors(("trainingTypeId", rejection))));
+        if (!TrainingTypePolicy.CodeMatches(requirementCode, type!.Code)) return (null, null, Outcome.Fail(400, "validation_failed", Errors(("requirementCode", TrainingTypePolicy.CodeMismatch))));
+        return (type.Id, type.Code, null);
     }
 
     private static async Task<Outcome> StepTrainingItem(Ctx c, Guid? id, HrTrainingPlanStepCommand cmd, string[] allowed)
@@ -336,21 +377,32 @@ public static partial class HrEndpoints
         return Outcome.Ok(row.Id);
     }
 
-    private static HrTrainingPlanItemDto TrainingItemDto(HttpContext h, TrustedActor a, HrTrainingPlanItem x, HrPersonLabelDto? person, HrTrainingEventDto[] history, DateOnly today)
+    private static HrTrainingPlanItemDto TrainingItemDto(HttpContext h, TrustedActor a, HrTrainingPlanItem x, HrPersonLabelDto? person, HrTrainingEventDto[] history, DateOnly today,
+        IReadOnlyDictionary<Guid, TrainingTypeRefDto> types, IReadOnlyDictionary<Guid, string> requirementTypes)
     {
         var (plan, record) = (Writes(a, "training.plan"), Writes(a, "training.record"));
         var verify = Decides(h, a, "training.verify") && HrTrainingPlanPolicy.VerifyRejection(x.State, x.VerificationState, x.CompletedBy, a.Id.ToString()) == null;
         var open = HrTrainingPlanPolicy.OpenStates.Contains(x.State);
         return new(x.Id, x.PersonId, person, x.VesselId, x.RequirementId, x.RequirementCode, x.Title, x.Source, DayOrNull(x.DueDate), DayOrNull(x.PlannedDate), x.Provider, x.State,
             DayOrNull(x.CompletedOn), x.VerificationState, x.VerifiedAt, HrTrainingPlanPolicy.FitnessForDuty, HrTrainingPlanPolicy.TimelinessOf(x.State, x.DueDate, today), x.Revision, x.Version,
-            Actions((plan && open, "Edit"), (plan && x.State == HrTrainingPlanPolicy.Planned, "Schedule"), (plan && open, "Cancel"), (record && open, "Complete"), (verify, "Verify")), history);
+            Actions((plan && open, "Edit"), (plan && x.State == HrTrainingPlanPolicy.Planned, "Schedule"), (plan && open, "Cancel"), (record && open, "Complete"), (verify, "Verify")), history,
+            x.TrainingTypeId is { } type ? types.GetValueOrDefault(type) : null, TrainingTypePolicy.PlanLinkState(x.RequirementCode, x.TrainingTypeId,
+                x.RequirementId is { } requirement ? requirementTypes.GetValueOrDefault(requirement) : null));
+    }
+    // The matrix requirement type behind gap items (tenant query filter); only the closed type word is read.
+    private static async Task<IReadOnlyDictionary<Guid, string>> RequirementTypes(PoseidonDbContext db, IEnumerable<Guid?> ids, CancellationToken ct)
+    {
+        var wanted = ids.OfType<Guid>().Distinct().ToArray();
+        return wanted.Length == 0 ? new Dictionary<Guid, string>()
+            : await db.CrewCompetenceRequirements.AsNoTracking().Where(x => wanted.Contains(x.Id)).ToDictionaryAsync(x => x.Id, x => x.RequirementType, ct);
     }
     private static async Task<object?> TrainingItemRepresentation(Ctx c, Guid id)
     {
         if (await c.Db.HrTrainingPlanItems.AsNoTracking().SingleOrDefaultAsync(x => x.Id == id, c.Ct) is not { } row) return null;
         var history = await c.Db.HrTrainingPlanEvents.AsNoTracking().Where(x => x.ItemId == id).OrderByDescending(x => x.Revision).Take(TalentPage)
             .Select(x => new HrTrainingEventDto(x.Revision, x.Action, x.State, x.VerificationState, x.Reason, x.ActorId, x.RecordedAt)).ToArrayAsync(c.Ct);
-        return TrainingItemDto(c.Http, c.Actor, row, (await Labels(c.Http, c.Actor, [row.PersonId])).GetValueOrDefault(row.PersonId), history, Today(c.Now));
+        return TrainingItemDto(c.Http, c.Actor, row, (await Labels(c.Http, c.Actor, [row.PersonId])).GetValueOrDefault(row.PersonId), history, Today(c.Now),
+            await TrainingTypeEndpoints.Refs(c.Db, [row.TrainingTypeId], c.Ct), await RequirementTypes(c.Db, [row.RequirementId], c.Ct));
     }
 
     private static async Task<IResult> ListTrainingPlan(HttpContext h)
@@ -368,8 +420,10 @@ public static partial class HrEndpoints
             .ToLookup(x => x.ItemId, x => new HrTrainingEventDto(x.Revision, x.Action, x.State, x.VerificationState, x.Reason, x.ActorId, x.RecordedAt));
         var (gapState, gaps, gapsTruncated) = f.ContainsKey("vesselId") ? await TrainingGaps(h, actor!, db, vessel, today, ct) : ("NotRequested", Array.Empty<HrTrainingGapDto>(), false);
         var names = await Labels(h, actor!, shown.Select(x => x.PersonId).Concat(gaps.Select(x => x.PersonId)));
+        var types = await TrainingTypeEndpoints.Refs(db, shown.Select(x => x.TrainingTypeId), ct);
+        var requirementTypes = await RequirementTypes(db, shown.Select(x => x.RequirementId), ct);
         await h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h, ReadAction, "Success");
-        return Results.Ok(new HrTrainingPlanDto(shown.Select(x => TrainingItemDto(h, actor!, x, names.GetValueOrDefault(x.PersonId), [.. history[x.Id].OrderByDescending(e => e.Revision)], today)).ToArray(),
+        return Results.Ok(new HrTrainingPlanDto(shown.Select(x => TrainingItemDto(h, actor!, x, names.GetValueOrDefault(x.PersonId), [.. history[x.Id].OrderByDescending(e => e.Revision)], today, types, requirementTypes)).ToArray(),
             rows.Length > TalentPage, gapState, gaps.Select(x => x with { Person = names.GetValueOrDefault(x.PersonId) }).ToArray(), gapsTruncated, Day(today), TalentCapabilities(h, actor!)));
     }
 

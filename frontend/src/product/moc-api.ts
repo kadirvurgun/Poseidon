@@ -1,4 +1,5 @@
 import { ApiError, request } from './api'
+import { isVesselStatus, type VesselStatus } from './directory-contract'
 import { answersMatch, ruleAnswers, ruleRef, type RuleAnswer, type RuleRef } from './company-rule-api'
 import { timestamp } from './date-validation'
 import { isGuid } from './identifiers'
@@ -29,8 +30,12 @@ export type Moc = { id: string; vesselId: string; mocNo: string; revision: numbe
   risk: MocRisk | null; missing: string[]; pendingReviews: MocReviewType[]; impactState: 'UNKNOWN' | 'COMPLETE'; currentUse: MocUse; decisions: MocDecision[]; revisions: MocRevision[]; reviewTypes: MocReviewType[]
   canEdit: boolean; canSubmit: boolean; canReview: boolean; canApprove: boolean; canCancel: boolean; canRevise: boolean; provenance: string; savedAt: string; sourceVersion: string
   method: RuleRef | null; impact: MocImpact | null; rollbackImpact: MocImpact | null; canAssessImpact: boolean; steps: MocStep[]; stepActions: MocAction[] }
-export type MocListItem = { id: string; vesselId: string; mocNo: string; title: string | null; type: string | null; state: MocState; temporary: boolean | null; expiryAt: string | null; currentUse: MocUse; savedAt: string }
-export type MocPage = { items: MocListItem[]; offset: number; limit: number; hasMore: boolean; canWrite: boolean; types: string[]; approvedRisks: MocRisk[]; vessels: MocVessel[] }
+export type MocListItem = { id: string; vesselId: string; mocNo: string; title: string | null; type: string | null; state: MocState; temporary: boolean | null; expiryAt: string | null; currentUse: MocUse; savedAt: string
+  vesselCode: string; vesselName: string }
+// OP-01: fleet names the reader's vessels and whether a change may be opened there; coverage says when that list was cut.
+export type MocFleetVessel = { id: string; code: string; name: string; kind: string; canWrite: boolean; status: VesselStatus }
+export type MocPage = { items: MocListItem[]; offset: number; limit: number; hasMore: boolean; canWrite: boolean; types: string[]; approvedRisks: MocRisk[]; vessels: MocVessel[]
+  fleet: MocFleetVessel[]; coverage: string[] }
 
 const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 const exact = (v: unknown, keys: readonly string[]): v is Record<string, unknown> => object(v) && Object.keys(v).length === keys.length && keys.every(k => Object.hasOwn(v, k))
@@ -78,15 +83,18 @@ export function decodeMoc(v: unknown, lead: string, id?: string): Moc {
   return moc
 }
 export function decodeMocPage(v: unknown): MocPage {
-  if (!exact(v, ['items', 'offset', 'limit', 'hasMore', 'canWrite', 'types', 'approvedRisks', 'vessels']) || !whole(v.offset, 0) || !whole(v.limit) || !flag(v.hasMore) || !flag(v.canWrite) || !list(v.types, t => one(t, mocTypes)) ||
-    !list(v.approvedRisks, risk) || !list(v.vessels, vessel) ||
-    !list(v.items, i => exact(i, ['id', 'vesselId', 'mocNo', 'title', 'type', 'state', 'temporary', 'expiryAt', 'currentUse', 'savedAt']) && isGuid(i.id) && isGuid(i.vesselId) && filled(i.mocNo) && text(i.title) &&
+  if (!exact(v, ['items', 'offset', 'limit', 'hasMore', 'canWrite', 'types', 'approvedRisks', 'vessels', 'fleet', 'coverage']) || !whole(v.offset, 0) || !whole(v.limit) || !flag(v.hasMore) || !flag(v.canWrite) || !list(v.types, t => one(t, mocTypes)) ||
+    !list(v.approvedRisks, risk) || !list(v.vessels, vessel) || !list(v.coverage, filled) ||
+    !list(v.fleet, f => exact(f, ['id', 'code', 'name', 'kind', 'canWrite', 'status']) && isVesselStatus(f.status) && isGuid(f.id) && filled(f.code) && filled(f.name) && filled(f.kind) && flag(f.canWrite)) ||
+    !list(v.items, i => exact(i, ['id', 'vesselId', 'mocNo', 'title', 'type', 'state', 'temporary', 'expiryAt', 'currentUse', 'savedAt', 'vesselCode', 'vesselName']) && isGuid(i.id) && isGuid(i.vesselId) &&
+      filled(i.vesselCode) && filled(i.vesselName) && filled(i.mocNo) && text(i.title) &&
       (i.type === null || one(i.type, mocTypes)) && one(i.state, mocStates) && (i.temporary === null || flag(i.temporary)) && instant(i.expiryAt) && validUse(i.state, i.currentUse) && timestamp(i.savedAt))) invalid()
   return v as unknown as MocPage
 }
 
 export const mocPath = (lead: string, suffix = '') => { if (!isGuid(lead)) throw new ApiError(400, 'invalid_context'); return `hse/mocs${suffix}?vesselId=${lead}` }
 export const mocApi = {
+  listAll: async (offset: number, signal: AbortSignal) => decodeMocPage(await request<unknown>(`hse/mocs?offset=${Math.max(0, Math.trunc(offset))}`, signal)),
   list: async (lead: string, offset: number, signal: AbortSignal) => decodeMocPage(await request<unknown>(`${mocPath(lead)}&offset=${Math.max(0, Math.trunc(offset))}`, signal)),
   read: async (lead: string, id: string, signal: AbortSignal) => decodeMoc(await request<unknown>(mocPath(lead, '/' + id), signal), lead, id),
 }

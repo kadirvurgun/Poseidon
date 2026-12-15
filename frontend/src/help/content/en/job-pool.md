@@ -15,10 +15,10 @@ Shows the maintenance jobs of the vessel: what the job is, when it repeats, what
 
 ## Before you start
 - You need equipment and maintenance read permission (`equipment.read`, `maintenance.read`). Writing a job needs `maintenance.write`. Publishing and retiring need `maintenance.job.approve`. The history of a job needs `maintenance.history.read`.
-- Choose a vessel first. Without a vessel the page only shows the vessel list.
+- The page opens on the records of every vessel in your scope; narrow it with the **Vessel** column and filter.
 
 ## Step by step
-1. Choose the vessel from the list.
+1. Double-click a row, or select it and press **View**; the record opens on its own vessel's page.
 2. Search the job by code or title.
 3. Press a plan in the **Maintenance plans** column to open it.
 4. For a new job enter **Code** and **Title**, fill in what you know and press **Add job**. A draft may be incomplete.

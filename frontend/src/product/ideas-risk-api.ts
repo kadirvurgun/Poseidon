@@ -1,4 +1,5 @@
 import { ApiError, request } from './api'
+import { isVesselStatus, type VesselStatus } from './directory-contract'
 import { calendar, timestamp } from './date-validation'
 import { isGuid } from './identifiers'
 import { company, filled, flag, guid, list, maybe, one, person, shape, text, whole } from './integration-definition-api'
@@ -85,13 +86,19 @@ export const readRiskReviews = async (vessel: string | null, signal: AbortSignal
 // ---- Action register (action-plan) ------------------------------------------------------
 export const actionStates = ['OPEN', 'COMPLETED', 'VERIFIED'] as const
 export const effectivenessStates = ['PENDING', 'EFFECTIVE', 'NOT_EFFECTIVE', 'INCONCLUSIVE', 'NO_ACTIONS', 'WITHHELD'] as const
-export type ActionRow = { id: string; eventId: string; eventNo: string; eventCategory: string | null; kind: string; title: string; ownerId: string; dueDate: string; overdue: boolean; state: string; effectiveness: string; createdAt: string }
-export type ActionRegister = { vesselId: string; asOf: string; items: ActionRow[]; hasMore: boolean; sourceVersion: string }
+export type ActionRow = { id: string; eventId: string; eventNo: string; eventCategory: string | null; kind: string; title: string; ownerId: string; dueDate: string; overdue: boolean; state: string; effectiveness: string; createdAt: string
+  vesselId: string; vesselCode: string; vesselName: string }
+export type ActionVessel = { id: string; code: string; name: string; kind: string; canWrite: boolean; status: VesselStatus }
+// OP-01: vesselId is null when the register lists every vessel in scope; the page then names its vessels.
+export type ActionRegister = { vesselId: string | null; asOf: string; items: ActionRow[]; hasMore: boolean; sourceVersion: string; vessels: ActionVessel[]; coverage: string[] }
 const actionRow = all(shape({ id: guid, eventId: guid, eventNo: filled, eventCategory: maybe(filled), kind: one(['CORRECTIVE', 'PREVENTIVE']), title: text, ownerId: guid, dueDate: day, overdue: flag,
-  state: one(actionStates), effectiveness: one(effectivenessStates), createdAt: timestamp }), rule<ActionRow>(a => !a.overdue || a.state === 'OPEN'))
-const actionRegister = shape({ vesselId: guid, asOf: day, items: list(actionRow), hasMore: flag, sourceVersion: filled })
-export const decodeActionRegister = (v: unknown, vessel: string) => decoded<ActionRegister>(actionRegister, v, x => x.vesselId === vessel)
-export const readActionRegister = async (vessel: string, signal: AbortSignal) => {
-  if (!isGuid(vessel)) throw new ApiError(400, 'invalid_context')
-  return decodeActionRegister(await request<unknown>(`safety-events/actions?vesselId=${vessel}`, signal), vessel)
+  state: one(actionStates), effectiveness: one(effectivenessStates), createdAt: timestamp, vesselId: guid, vesselCode: filled, vesselName: filled }), rule<ActionRow>(a => !a.overdue || a.state === 'OPEN'))
+const actionVessel = shape({ id: guid, code: filled, name: filled, kind: filled, canWrite: flag, status: isVesselStatus })
+const actionRegister = shape({ vesselId: maybe(guid), asOf: day, items: list(actionRow), hasMore: flag, sourceVersion: filled, vessels: list(actionVessel), coverage: list(filled) })
+// A row of another vessel than the asked one, or of a vessel the page does not name, is refused.
+export const decodeActionRegister = (v: unknown, vessel: string | null) => decoded<ActionRegister>(actionRegister, v, x => x.vesselId === vessel &&
+  x.items.every(a => (vessel === null || a.vesselId === vessel) && x.vessels.some(s => s.id === a.vesselId)))
+export const readActionRegister = async (vessel: string | null, signal: AbortSignal) => {
+  if (vessel !== null && !isGuid(vessel)) throw new ApiError(400, 'invalid_context')
+  return decodeActionRegister(await request<unknown>('safety-events/actions' + (vessel ? `?vesselId=${vessel}` : ''), signal), vessel)
 }

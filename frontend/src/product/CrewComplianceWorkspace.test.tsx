@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { changeAppLanguage } from '../i18n'
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { CrewCompetencePanel, CrewComplianceWorkspace } from './CrewComplianceWorkspace'
 import { credentialTone, decodeEligibility, decodeRegister, decodeSafeManning, eligibilityTone } from './crew-compliance-api'
@@ -169,6 +169,32 @@ describe('competence records and the training matrix', () => {
     await vi.waitFor(() => expect(sent).toHaveLength(1))
     expect(sent[0].body).toEqual({ id: assignment, expectedVersion: 6, positionId: position, requirementType: 'TRAINING', reference: 'DEMO.COURSE', mandatory: true, status: 'ACTIVE', validityMonths: null, vesselTypeScope: null, cargoScope: null,
       competenceLinkId: credential, familiarizationLinkId: null, requiredLevel: 'DEMO 3', owner: 'DEMO training office' })
+  })
+  it('MD-03: a training requirement takes its type from the active catalog; a deactivated type stays named on its row only', async () => {
+    const row = (patch: Record<string, unknown>) => ({ id: credential, positionId: position, positionCode: 'DEMO.MASTER', requirementType: 'TRAINING', reference: 'FIC-OLD', mandatory: true, validityMonths: null, vesselTypeScope: null, cargoScope: null,
+      competenceLinkId: null, familiarizationLinkId: null, status: 'ACTIVE', provenance: 'x', revision: 1, version: 5, savedAt: '2026-11-02T08:00:00Z', requiredLevel: null, renewalRule: null, regulatoryReference: null, companyStandardReference: null, owner: null,
+      effectiveFrom: null, effectiveTo: null, notes: null, trainingType: { id: position, code: 'FIC-OLD', name: 'FICTIONAL old course', status: 'Inactive' }, trainingTypeState: 'Linked', ...patch })
+    const type = (id: string, code: string, status: string) => ({ id, code, name: `FICTIONAL ${code} course`, category: 'Company', validityMonths: null, notes: null, status,
+      statusChangedAt: status === 'Inactive' ? '2026-11-01T00:00:00Z' : null, statusReason: status === 'Inactive' ? 'FICTIONAL retired' : null, revision: 1, version: 2, canManage: false, canDelete: false })
+    serve({ '/competence-matrix': { vesselId: vessel, items: [row({}), row({ id: assignment, reference: 'FIC-TYPED', trainingType: null, trainingTypeState: 'ReviewRequired', version: 6 })], canWrite: true, requirementTypes: [], qualifications: [] },
+      '/positions': [{ id: position, code: 'DEMO.MASTER', rank: null, capacity: null, department: null, provenance: 'x' }],
+      '/training-types': { items: [type(vessel, 'FIC-BST', 'Active'), type(position, 'FIC-OLD', 'Inactive')], offset: 0, limit: 100, total: 2 } })
+    const user = userEvent.setup()
+    render(<CrewComplianceWorkspace view="matrix" vessel={vessel}/>)
+    expect(await screen.findByText('FIC-OLD · FICTIONAL old course (Inactive)')).toBeVisible()
+    expect(screen.getByText(/Review required/)).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Add requirement' }))
+    await user.selectOptions(screen.getByLabelText('Requirement type'), 'TRAINING')
+    expect(screen.queryByLabelText('Reference')).toBeNull()
+    const select = screen.getByLabelText('Training type')
+    await vi.waitFor(() => expect(select).toBeEnabled())
+    // A new choice offers only Active types; the save waits for one.
+    expect(within(select).getAllByRole('option').map(o => o.textContent)).toEqual(['Choose a training type', 'FIC-BST · FICTIONAL FIC-BST course'])
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled()
+    await user.selectOptions(select, vessel)
+    await user.click(screen.getByRole('button', { name: 'Save' }))
+    await vi.waitFor(() => expect(sent).toHaveLength(1))
+    expect(sent[0].body).toMatchObject({ requirementType: 'TRAINING', reference: 'FIC-BST', trainingTypeId: vessel })
   })
   it('names positions and people of the safe manning table and shows the document facts', async () => {
     serve({ '/safe-manning/evaluate': { ...manning({ roles: [{ positionId: position, required: 1, qualified: 0, unknown: 1, state: 'REVIEW_REQUIRED' }] }), members: [{ assignmentId: assignment, ...person, presence: 'Unknown' }], positions: [{ id: position, code: 'DEMO.MASTER', rank: 'DEMO rank' }],

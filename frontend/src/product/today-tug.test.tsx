@@ -8,7 +8,7 @@ const vesselId = '10000000-0000-0000-0000-000000000001'
 const jobId = '20000000-0000-0000-0000-000000000001'
 const planId = '30000000-0000-0000-0000-000000000001'
 const now = '2026-11-02T00:00:00Z'
-const vessel = { id: vesselId, companyId: planId, code: 'SYN-TT', name: 'FICTIONAL tug', kind: 'Tug', version: 1, canEdit: true }
+const vessel = { id: vesselId, companyId: planId, code: 'SYN-TT', name: 'FICTIONAL tug', kind: 'Tug', status: 'Active', version: 1, canEdit: true }
 const draft = { key: 'regulatory-draft', priority: 'Advisory', source: 'RegulatoryDraft', reason: 'DraftAbsent',
   owner: null, nextAction: 'ReviewDraft', href: `/app/fleet/${vesselId}/profile`, sourceRef: { owner: 'REGULATORY', kind: 'RegulatoryDraft', id: vesselId, revision: null, savedAt: null } }
 const card = { key: `tug-job:${jobId}`, priority: 'Review', source: 'TugJob', reason: 'TugPlanMissing',
@@ -44,7 +44,7 @@ it('shows a real missing-plan explanation in TR/EN and follows only its scoped j
   vi.stubGlobal('fetch', vi.fn(async (url: string) => response(url.includes('why-engine') ? why : page)))
   const navigate = vi.fn(); const user = userEvent.setup()
   const view = render(<TodayWorkspace id={vesselId} language="tr" offline={false} onNavigate={navigate} />)
-  expect(await screen.findByText('Bu iş için görünür taslak plan yok.')).toBeVisible()
+  expect((await screen.findAllByText('Bu iş için görünür taslak plan yok.'))[0]).toBeVisible() // DESIGN-02: the reason shows in the 'My work' table and on its detailed card.
   view.rerender(<TodayWorkspace id={vesselId} language="en" offline={false} onNavigate={navigate} />)
   const article = screen.getByRole('heading', { name: 'Review required · Tug job' }).closest('article')!
   const button = within(article).getByRole('button', { name: 'Why?' }); button.focus(); await user.keyboard('{Enter}')

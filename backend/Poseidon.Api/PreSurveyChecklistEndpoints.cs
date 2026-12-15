@@ -25,8 +25,14 @@ public sealed record PreSurveyPortCallDto(Guid Id,long Revision,string Reference
 public sealed record PreSurveyChecklistDto(Guid Id,Guid VesselId,Guid CertificateId,long CertificateRevision,uint CertificateVersion,long Revision,uint Version,
     string TemplateCode,string TemplateRevision,string TemplateStatus,string SurveyType,PreSurveyPlan Plan,PreSurveyItemDto[] Items,PreSurveyReadiness Readiness,
     SurveyWindowDto Window,SurveyFitDto VoyageFit,PreSurveyPortCallDto? PortCall,string Transition,string SourceVersion,string Hash,DateTimeOffset SavedAt,string Provenance,
-    bool CurrentRevision,bool CanEdit,bool CanVerify,string Qualification,string VoyageReference="UNKNOWN_NO_VOYAGE_MODULE");
+    bool CurrentRevision,bool CanEdit,bool CanVerify,string Qualification,string VoyageReference="UNKNOWN_NO_VOYAGE_MODULE",
+    // OP-04: the list names the vessel of each row (code, name). Detail, history and command answers do not carry them; they stay absent there.
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? VesselCode=null,
+    [property:JsonIgnore(Condition=JsonIgnoreCondition.WhenWritingNull)] string? VesselName=null);
 public sealed record PreSurveyPageDto(PreSurveyChecklistDto[] Items,int Offset,int Limit,bool HasMore);
+// OP-04: the list page. Without a vessel it holds the checklists of every vessel in the reader's scope; Vessels carries the create predicate
+// per vessel (Write) and Coverage says when vessels were cut. Capabilities stay a read of one vessel (/capabilities?vesselId=).
+public sealed record PreSurveyListPageDto(PreSurveyChecklistDto[] Items,int Offset,int Limit,bool HasMore,OperationVesselDto[] Vessels,string[] Coverage);
 public sealed record PreSurveyTemplateDto(string Code,string Revision,string SurveyType,string Status,PreSurveyTemplateItem[] Items);
 public sealed record PreSurveyCapabilitiesDto(Guid VesselId,bool CanWrite,bool CanVerify,RenewalOwnerDto[] OwnerOptions,PreSurveyTemplateDto[] Templates,bool CanReadPortCalls,
     string SourceVersion,string[] Answers,string[] RejectReasons,string Qualification);
@@ -60,7 +66,7 @@ public static class PreSurveyChecklistEndpoints
 
     public static void MapPreSurveyChecklists(this IEndpointRouteBuilder app) {
         var g=app.MapGroup("/api/v1/pre-survey-checklists").RequireAuthorization("DirectoryRead");
-        g.MapGet("",(HttpContext h,PoseidonDbContext db)=>List(h,db)).WithName("PreSurveyChecklists").Produces<PreSurveyPageDto>();
+        g.MapGet("",(HttpContext h,PoseidonDbContext db)=>List(h,db)).WithName("PreSurveyChecklists").Produces<PreSurveyListPageDto>();
         g.MapGet("/capabilities",(HttpContext h,PoseidonDbContext db)=>Capabilities(h,db)).WithName("PreSurveyCapabilities").Produces<PreSurveyCapabilitiesDto>();
         g.MapGet("/port-calls",(HttpContext h,PoseidonDbContext db)=>PortCallOptions(h,db)).WithName("PreSurveyPortCalls").Produces<PreSurveyPortCallPageDto>();
         g.MapGet("/{id:guid}",(Guid id,HttpContext h,PoseidonDbContext db)=>Detail(id,false,h,db)).WithName("PreSurveyChecklistRead").Produces<PreSurveyChecklistDto>();
@@ -79,6 +85,14 @@ public static class PreSurveyChecklistEndpoints
         var heads=db.PreSurveyChecklists.Where(x=>x.VesselId==vessel);
         return currentOnly?rows.Where(r=>heads.Any(x=>x.Id==r.ChecklistId && x.Revision==r.Revision)):
             rows.Where(r=>heads.Any(x=>x.Id==r.ChecklistId && rows.Any(c=>c.ChecklistId==x.Id && c.Revision==x.Revision)));
+    }
+    // OP-04: the current checklist revisions of several vessels, each under exactly the rule Visible applies to its own vessel.
+    internal static IQueryable<PreSurveyChecklistRevision> VisibleIn(PoseidonDbContext db,TrustedActor a,Guid[] vessels) {
+        var certificates=CertificateReader.VisibleIn(db,a,vessels);
+        var rows=db.PreSurveyChecklistRevisions.AsNoTracking().Where(r=>vessels.Contains(r.VesselId) &&
+            certificates.Any(c=>c.VesselId==r.VesselId && c.CertificateId==r.CertificateId && c.Revision==r.CertificateRevision && c.RecordVersion==r.CertificateVersion));
+        var heads=db.PreSurveyChecklists.Where(x=>vessels.Contains(x.VesselId));
+        return rows.Where(r=>heads.Any(x=>x.VesselId==r.VesselId && x.Id==r.ChecklistId && x.Revision==r.Revision));
     }
     // Evidence pins live inside the immutable content; a revision whose pinned files the actor
     // cannot see is withheld as a whole, never partially redacted (same rule as renewal files).
@@ -116,11 +130,12 @@ public static class PreSurveyChecklistEndpoints
             port==null?null:new(c.Plan.PortCallId!.Value,c.Plan.PortCallRevision!.Value,port.Reference,port.From,port.To),row.Transition,row.SourceVersion,row.Hash,row.SavedAt,row.Provenance,
             current,current && Write(a,row.VesselId),current && Review(h,a,row.VesselId),PreSurveyChecklistPolicy.Qualification);
     }
-    internal static async Task<PreSurveyChecklistDto[]> Project(PoseidonDbContext db,TrustedActor a,Guid vessel,PreSurveyChecklistRevision[] rows,Func<PreSurveyChecklistRevision,bool> current,
+    // Each row is projected under its own vessel (OP-04: a page without a vessel holds rows of several).
+    internal static async Task<PreSurveyChecklistDto[]> Project(PoseidonDbContext db,TrustedActor a,PreSurveyChecklistRevision[] rows,Func<PreSurveyChecklistRevision,bool> current,
         DateOnly today,HttpContext h) {
         var result=new List<PreSurveyChecklistDto>();
         foreach(var row in rows) {
-            var content=Content(row);
+            var content=Content(row);var vessel=row.VesselId;
             if(!await FilesVisible(db,a,vessel,content.Items.SelectMany(i=>i.Evidence),h.RequestAborted))continue;
             var certificate=await CertificateReader.Visible(db,a,vessel,false).SingleOrDefaultAsync(c=>c.CertificateId==row.CertificateId && c.Revision==row.CertificateRevision,h.RequestAborted);
             if(certificate==null)continue;
@@ -130,23 +145,32 @@ public static class PreSurveyChecklistEndpoints
     }
     // Pre/post-audit fence: the same actor rights, vessel visibility, exact returned revisions and
     // (for writes) the same write authority and owner set must still hold in a fresh scope.
-    internal static async Task<bool> Current(HttpContext h,Guid vessel,string rights,PreSurveyChecklistDto[] records,string? ownerHash=null,bool write=false) {
+    internal static Task<bool> Current(HttpContext h,Guid vessel,string rights,PreSurveyChecklistDto[] records,string? ownerHash=null,bool write=false)=>
+        Fence(h,[vessel],rights,records,write?vessel:null,ownerHash);
+    // The fence over a set of vessels (OP-04: every vessel of the rows a page without a vessel holds). Each record is re-read under its own vessel,
+    // which must be one of the set; the owner set is fenced for a write on that one vessel.
+    private static async Task<bool> Fence(HttpContext h,Guid[] vessels,string rights,PreSurveyChecklistDto[] records,Guid? writeVessel,string? ownerHash) {
         await using var scope=h.RequestServices.GetRequiredService<IServiceScopeFactory>().CreateAsyncScope();var resolver=scope.ServiceProvider.GetRequiredService<ActorResolver>();var a=resolver.Resolve(h.User);
         if(a==null || !Read(a) || CertificateReader.Rights(a)!=rights)return false;
         PoseidonDbContext db;try{db=scope.ServiceProvider.GetRequiredService<PoseidonDbContext>();}catch(UnauthorizedAccessException){return false;}
-        if(db.TenantId!=a.TenantId || !await a.Scope(db.Vessels.AsNoTracking()).AnyAsync(v=>v.Id==vessel,h.RequestAborted))return false;
+        if(db.TenantId!=a.TenantId)return false;
+        var fenced=vessels.Distinct().ToArray();
+        if(await a.Scope(db.Vessels.AsNoTracking()).CountAsync(v=>fenced.Contains(v.Id),h.RequestAborted)!=fenced.Length)return false;
         foreach(var r in records) {
+            var vessel=r.VesselId;if(!fenced.Contains(vessel))return false;
             var row=await Visible(db,a,vessel,false).SingleOrDefaultAsync(x=>x.ChecklistId==r.Id && x.Revision==r.Revision && x.RecordVersion==r.Version && x.Hash==r.Hash,h.RequestAborted);
             if(row==null || r.CurrentRevision && !await db.PreSurveyChecklists.AnyAsync(x=>x.VesselId==vessel && x.Id==r.Id && x.Revision==r.Revision,h.RequestAborted))return false;
             if(!await FilesVisible(db,a,vessel,r.Items.SelectMany(i=>i.Evidence),h.RequestAborted))return false;
         }
         var live=resolver.Resolve(h.User);
-        return live!=null && Read(live) && CertificateReader.Rights(live)==rights && (!write || ownerHash!=null && OwnerHash(h,live,vessel)==ownerHash);
+        return live!=null && Read(live) && CertificateReader.Rights(live)==rights && (writeVessel is not {} w || ownerHash!=null && OwnerHash(h,live,w)==ownerHash);
     }
-    private static async Task<IResult> Ok(HttpContext h,Guid vessel,string rights,PreSurveyChecklistDto[] records,object result,Guid? resource) {
-        if(!await Current(h,vessel,rights,records))return await ReadFail(h,403,"permission_denied");
-        await h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h,"PreSurveyRead","Success",resourceId:resource??vessel);
-        if(!await Current(h,vessel,rights,records))return await ReadFail(h,403,"permission_denied");
+    private static Task<IResult> Ok(HttpContext h,Guid vessel,string rights,PreSurveyChecklistDto[] records,object result,Guid? resource)=>
+        Fenced(h,[vessel],resource??vessel,rights,records,result);
+    private static async Task<IResult> Fenced(HttpContext h,Guid[] vessels,Guid? audit,string rights,PreSurveyChecklistDto[] records,object result) {
+        if(!await Fence(h,vessels,rights,records,null,null))return await ReadFail(h,403,"permission_denied");
+        await h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h,"PreSurveyRead","Success",resourceId:audit);
+        if(!await Fence(h,vessels,rights,records,null,null))return await ReadFail(h,403,"permission_denied");
         return Results.Ok(result);
     }
     private static async Task<(TrustedActor? Actor,Guid Vessel,int Offset,IResult? Error)> Begin(HttpContext h,PoseidonDbContext db,HashSet<string> keys) {
@@ -157,15 +181,24 @@ public static class PreSurveyChecklistEndpoints
         if(!await a.Scope(db.Vessels).AnyAsync(v=>v.Id==vessel,h.RequestAborted))return (null,vessel,0,await ReadFail(h,404,"resource_not_found"));
         return (a,vessel,offset,null);
     }
+    // OP-04: vesselId is optional. Given, the read is the vessel-scoped one of before (400, 403, 404, then certificateId). Absent, the current
+    // checklists of every vessel in the reader's scope, newest first, each under the visibility, redaction and rights of its own vessel.
     private static async Task<IResult> List(HttpContext h,PoseidonDbContext db) {
-        var (a,vessel,offset,error)=await Begin(h,db,["vesselId","offset","certificateId"]);if(error!=null)return error;
+        h.Response.Headers.CacheControl="no-store";
+        if(!CertificateEndpoints.Offset(h,new HashSet<string>(["vesselId","offset","certificateId"]),out var offset) || !OperationVesselList.OptionalVessel(h.Request.Query,out var filter))
+            return await ReadFail(h,400,"invalid_query");
+        var a=CertificateEndpoints.Actor(h);if(a==null || !Read(a))return await ReadFail(h,403,"permission_denied");
+        var reach=await OperationVesselList.Reach(db,a,filter,h.RequestAborted);if(reach==null)return await ReadFail(h,404,"resource_not_found");
         Guid? certificate=null;
         if(h.Request.Query.ContainsKey("certificateId")) {if(!Guid.TryParseExact(h.Request.Query["certificateId"],"D",out var c) || c==Guid.Empty)return await ReadFail(h,400,"invalid_query");certificate=c;}
-        var rights=CertificateReader.Rights(a!);var today=DateOnly.FromDateTime(CertificateEndpoints.Now(h).UtcDateTime);
-        var query=Visible(db,a!,vessel);if(certificate!=null)query=query.Where(r=>r.CertificateId==certificate);
+        var rights=CertificateReader.Rights(a);var today=DateOnly.FromDateTime(CertificateEndpoints.Now(h).UtcDateTime);
+        var query=filter is {} vessel?Visible(db,a,vessel):VisibleIn(db,a,reach.Ids);if(certificate!=null)query=query.Where(r=>r.CertificateId==certificate);
         var rows=await query.OrderByDescending(r=>r.SavedAt).ThenBy(r=>r.ChecklistId).Skip(offset).Take(26).ToArrayAsync(h.RequestAborted);
-        var items=await Project(db,a!,vessel,rows.Take(25).ToArray(),_=>true,today,h);
-        return await Ok(h,vessel,rights,items,new PreSurveyPageDto(items,offset,25,rows.Length>25),null);
+        var items=(await Project(db,a,rows.Take(25).ToArray(),_=>true,today,h)).Select(i=>i with{VesselCode=reach.Named(i.VesselId).Code,VesselName=reach.Named(i.VesselId).Name}).ToArray();
+        var vessels=OperationVesselList.Describe(reach.Scoped,v=>Write(a,v));
+        var page=new PreSurveyListPageDto(items,offset,25,rows.Length>25,vessels,reach.Coverage);
+        // The fence covers the given vessel, or every vessel whose rows the page holds; the audit names the filter (none without one).
+        return filter is {} f?await Ok(h,f,rights,items,page,null):await Fenced(h,[.. items.Select(i=>i.VesselId).Distinct()],null,rights,items,page);
     }
     private static async Task<IResult> Detail(Guid id,bool history,HttpContext h,PoseidonDbContext db) {
         var (a,vessel,offset,error)=await Begin(h,db,history?["vesselId","offset"]:["vesselId"]);if(error!=null)return error;
@@ -173,7 +206,7 @@ public static class PreSurveyChecklistEndpoints
         if(head==null)return await ReadFail(h,404,"resource_not_found");
         var rights=CertificateReader.Rights(a!);var today=DateOnly.FromDateTime(CertificateEndpoints.Now(h).UtcDateTime);
         var rows=await Visible(db,a!,vessel,!history).Where(r=>r.ChecklistId==id).OrderByDescending(r=>r.Revision).Skip(offset).Take(history?26:1).ToArrayAsync(h.RequestAborted);
-        var items=await Project(db,a!,vessel,rows.Take(25).ToArray(),r=>r.Revision==head.Revision,today,h);
+        var items=await Project(db,a!,rows.Take(25).ToArray(),r=>r.Revision==head.Revision,today,h);
         if(items.Length==0 && (!history || offset==0))return await ReadFail(h,404,"resource_not_found");
         return await Ok(h,vessel,rights,items,history?new PreSurveyPageDto(items,offset,25,rows.Length>25):items[0],id);
     }

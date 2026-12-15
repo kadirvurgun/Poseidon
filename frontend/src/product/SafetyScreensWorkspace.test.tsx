@@ -207,6 +207,11 @@ describe('screens', () => {
     const control = (await screen.findByText(/FICTIONAL control/)).closest('tr')!
     expect(control).toHaveTextContent('FICTIONAL-V1'); expect(control.querySelector('[data-state="UNVERIFIED"]')).toBeInTheDocument(); expect(control).toHaveTextContent('verification_missing')
   })
+  it('opens the control status on all vessels without asking for a vessel (OP-01)', async () => {
+    open('/app/safety-intelligence', { 'hse/control-status': status(null) })
+    const control = (await screen.findByText(/FICTIONAL control/)).closest('tr')!
+    expect(control).toHaveTextContent('FICTIONAL-V1')
+  })
   it('shows the own contribution without points, rank or the own confidential reports', async () => {
     open('/app/my-safety-impact', { 'hse/my-safety-impact': impact() })
     await userEvent.setup().click(await screen.findByRole('button', { name: 'Show' }))

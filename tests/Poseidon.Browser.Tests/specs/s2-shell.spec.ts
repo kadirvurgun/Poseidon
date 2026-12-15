@@ -6,8 +6,8 @@ const actorId = '10000000-0000-0000-0000-000000000099';
 const masterRole = '20000000-0000-0000-0000-000000000001';
 const engineerRole = '20000000-0000-0000-0000-000000000002';
 const vessels = [
-    { id: '30000000-0000-0000-0000-000000000001', companyId: tenantId, code: 'SYN-A', name: 'FICTIONAL Alpha', kind: 'Ship', version: 1, canEdit: true },
-    { id: '30000000-0000-0000-0000-000000000002', companyId: tenantId, code: 'SYN-B', name: 'FICTIONAL Beta', kind: 'Ship', version: 1, canEdit: true },
+    { id: '30000000-0000-0000-0000-000000000001', companyId: tenantId, code: 'SYN-A', name: 'FICTIONAL Alpha', kind: 'Ship', status: 'Active', version: 1, canEdit: true },
+    { id: '30000000-0000-0000-0000-000000000002', companyId: tenantId, code: 'SYN-B', name: 'FICTIONAL Beta', kind: 'Ship', status: 'Active', version: 1, canEdit: true },
 ];
 const roles = [
     { reference: masterRole, tr: 'KURGUSAL kaptan', en: 'FICTIONAL Master' },
@@ -57,7 +57,7 @@ async function mockShell(page: Page, options: { search?: boolean } = {}) {
             await route.fulfill({ json: { tenantId: selected?.id === vessels[1].id && control.wrongTenant ? actorId : tenantId,
                     actorId, roleContext: { state: 'Configured', catalogVersion: 'synthetic-menu-v1', roles },
                     company: selected ? { id: selected.companyId, code: 'SYN-CO', name: selected.id === vessels[0].id ? 'FICTIONAL Alpha company' : 'FICTIONAL Beta company' } : null,
-                    vessel: selected ? { id: selected.id, companyId: selected.companyId, code: selected.code, name: selected.name, kind: selected.kind } : null } });
+                    vessel: selected ? { id: selected.id, companyId: selected.companyId, code: selected.code, name: selected.name, kind: selected.kind, status: selected.status } : null } });
             return;
         }
         if (path.startsWith('/api/v1/workspace/lenses')) {
@@ -176,36 +176,52 @@ test('L17-AC-RTL: Arabic navigation indents from the inline start while retainin
     await expect(page.getByLabel('الاسم *', { exact: true })).toHaveValue('SYNTHETIC retained RTL draft');
     const trigger = page.locator('.workspace-menu');
     if (await trigger.isVisible()) await trigger.click();
-    // UAT2 menu v2: the current section's rail button opens the panel holding the fleet page.
-    await page.locator('.enterprise-rail-list .enterprise-nav-group-trigger[data-current="true"]').click();
-    const group = page.locator('.enterprise-nav-group-content').filter({ has: page.locator('[data-navigation-key="fleet"]') });
-    await expect(group).toBeVisible();
-    await expect(group).toHaveCSS('padding-right', '4px');
-    await expect(group).toHaveCSS('padding-left', '0px');
+    // DESIGN-02: the sidebar is the only navigation; the area of the current page starts expanded and lists the fleet page.
+    // In RTL the sidebar sits at the inline-start (right) edge and each entry starts its label at the inline start.
+    const fleetItem = page.locator('#workspace-navigation [data-navigation-key="fleet"]').first();
+    const area = page.locator('#workspace-navigation .app-nav__trigger[data-current="true"]');
+    if (await area.getAttribute('aria-expanded') !== 'true') await area.click();
+    await expect(fleetItem).toBeVisible();
+    const inlineStart = () => fleetItem.evaluate(el => {
+        const item = el.getBoundingClientRect(), label = el.querySelector('span')!.getBoundingClientRect();
+        const nav = document.querySelector('#workspace-navigation')!.getBoundingClientRect();
+        return { rtl: getComputedStyle(el).direction === 'rtl', labelGap: getComputedStyle(el).direction === 'rtl' ? item.right - label.right : label.left - item.left,
+            navEdge: getComputedStyle(el).direction === 'rtl' ? innerWidth - nav.right : nav.left };
+    });
+    await expect.poll(inlineStart).toMatchObject({ rtl: true });
+    let edge = await inlineStart();
+    expect(Math.abs(edge.labelGap - 10), 'RTL label starts at the inline-start padding').toBeLessThanOrEqual(2);
+    expect(Math.abs(edge.navEdge), 'RTL sidebar is anchored to the inline-start edge').toBeLessThanOrEqual(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     if (await trigger.isVisible()) await page.keyboard.press('Escape');
     await selector.selectOption('en');
     await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
     await expect(name).toHaveValue('SYNTHETIC retained RTL draft');
-    const current = page.locator('.enterprise-nav-group-content').filter({ has: page.locator('[data-navigation-key="fleet"]') });
-    await expect(current).toHaveCSS('padding-left', '4px');
-    await expect(current).toHaveCSS('padding-right', '0px');
+    if (await trigger.isVisible()) await trigger.click();
+    await expect.poll(inlineStart).toMatchObject({ rtl: false });
+    edge = await inlineStart();
+    expect(Math.abs(edge.labelGap - 10), 'LTR label starts at the inline-start padding').toBeLessThanOrEqual(2);
+    expect(Math.abs(edge.navEdge), 'LTR sidebar is anchored to the inline-start edge').toBeLessThanOrEqual(1);
     expect(control.writes).toBe(0);
 });
 test('S2 primary menu follows the selected role lens without granting full product search', async ({ page }) => {
     await mockShell(page);
     await page.goto(`/app/today/${vessels[0].id}`);
     await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
-    // UAT2 menu v2: the role view selector sits in the top bar; the rail lists sections and a section panel lists its pages.
-    await page.locator('summary').filter({ hasText: /^Work view$/ }).click();
-    await page.getByRole('combobox', { name: 'Menu lens', exact: true }).selectOption(engineerRole);
-    await expect(page.getByRole('button', { name: 'Search workspace', exact: true })).toHaveCount(0);
+    // DESIGN-02: the role view selector ("Work view") heads the sidebar, which a narrow screen opens as a drawer;
+    // the sidebar lists the work areas and an area lists its pages.
     const trigger = page.getByRole('button', { name: 'Menu', exact: true });
     if (await trigger.isVisible())
         await trigger.click();
+    await page.locator('summary').filter({ hasText: /^Work view$/ }).click();
+    await page.getByRole('combobox', { name: 'Menu lens', exact: true }).selectOption(engineerRole);
+    await expect(page.getByRole('button', { name: 'Search workspace', exact: true })).toHaveCount(0);
     const navigation = page.getByRole('navigation', { name: 'POSEIDON', exact: true })
         .or(page.getByRole('dialog', { name: 'POSEIDON', exact: true }));
-    await navigation.getByRole('button', { name: 'Technical area', exact: true }).click();
+    // DESIGN-02: the area of the current page starts expanded; expand it only when it is folded.
+    const area = navigation.getByRole('button', { name: 'Technical area', exact: true });
+    if (await area.getAttribute('aria-expanded') !== 'true') await area.click();
+    await expect(area).toHaveAttribute('aria-expanded', 'true');
     await expect(navigation.getByRole('button', { name: 'Maintenance jobs', exact: true })).toBeVisible();
     await expect(navigation.getByRole('button', { name: 'Today area', exact: true })).toHaveCount(0);
     if (await trigger.isVisible()) {

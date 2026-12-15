@@ -15,10 +15,10 @@ Shows technical requisitions and the ERP export reference of approved requisitio
 
 ## Before you start
 - You need spare read permission (`spare.read`).
-- Choose a vessel first. Without a vessel the page only shows the vessel list.
+- The page opens on the records of every vessel in your scope; narrow it with the **Vessel** column and filter.
 
 ## Step by step
-1. Choose the vessel from the list.
+1. Double-click a row, or select it and press **View**; the record opens on its own vessel's page.
 2. Read the requisition state and the approved quantity.
 3. Give the **ERP export reference** to the ERP team.
 4. Press **Open source record** to open the requisition.

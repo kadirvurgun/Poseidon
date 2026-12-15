@@ -77,12 +77,14 @@ export function ConfigShell<T>({ titleKey, description, tabs, load, onNavigate, 
   const view = user ? { user, t, language, offline, reload } : null
   const tabList = tabs(t)
   return <div className="product-shell enterprise-shell config-workspace">
-    <EnterpriseChrome session={user} vessel={null} language={language} onLanguageChange={setLanguage} onNavigate={onNavigate} title={title} mainId="config-main"/>
+    {/* DESIGN-02 (no in-page tab rows): the sections of this configuration screen are sub-pages listed under it in the sidebar;
+        the open one is the last breadcrumb. */}
+    <EnterpriseChrome session={user} vessel={null} language={language} onLanguageChange={setLanguage} onNavigate={onNavigate} title={title} mainId="config-main"
+      localViews={tabList.length > 1 ? tabList.map(tab => ({ key: tab.href, label: tab.label, href: tab.href, current: tab.current, badge: tab.badge })) : undefined}
+      record={tabList.length > 1 && !tabList[0].current ? tabList.find(tab => tab.current)?.label ?? null : null}/>
     <main id="config-main" tabIndex={-1}><>
       <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={description(t)}
         actions={current?.data !== undefined && view && actions ? actions(current.data as T, view) : undefined}/>
-      {tabList.length > 1 && <nav className="config-tabs" aria-label={t.sections}>{tabList.map(tab => <a key={tab.href} href={tab.href} aria-current={tab.current ? 'page' : undefined}
-        onClick={event => { event.preventDefault(); onNavigate(tab.href) }}>{tab.label}{tab.badge ? <span className="config-tab-badge">{tab.badge}</span> : null}</a>)}</nav>}
       {offline && <StateMessage kind="offline" title={t.offline}/>}
       {!current ? <StateMessage kind="loading" title={t.loading}/>
         : current.error ? <StateMessage kind={current.error.status === 403 ? 'denied' : current.error.status === 404 ? 'not-found' : 'error'}

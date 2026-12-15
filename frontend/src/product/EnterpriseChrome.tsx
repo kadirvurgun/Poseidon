@@ -6,7 +6,7 @@ import { type Locale as AppLocale } from "../i18n";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { PoseidonMark } from './PoseidonMark';
-import { Sparkles, Anchor, ArrowLeft, BookOpen, ArrowUpRight, Building2, CircleHelp, ClipboardList, FileCheck2, FolderCheck, Gauge, LayoutDashboard, LogOut, Menu, Search, ShieldCheck, Ship, SlidersHorizontal, UserCog, Users, Wrench, Upload, Waves, X } from 'lucide-react';
+import { Sparkles, Anchor, ArrowLeft, BookOpen, Building2, CircleHelp, ClipboardList, FileCheck2, FolderCheck, Gauge, LayoutDashboard, Menu, Search, ShieldCheck, Ship, SlidersHorizontal, UserCog, Users, Wrench, Upload, Waves, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import type { Session } from './directory-contract';
@@ -17,7 +17,7 @@ import { WorkspaceSearch } from './WorkspaceSearch';
 import { NoticeBell } from './NoticeBell';
 import { takeRootEntry, useEnterpriseNavigation } from './enterprise-navigation';
 import { enterpriseFocusTargets } from './enterprise-focus';
-import { EnterpriseSidebarNav, MenuPageBar } from './EnterpriseSidebarNav';
+import { EnterpriseSidebarNav, MenuPageBar, type LocalView } from './EnterpriseSidebarNav';
 import { menuGroup, menuPlace, menuViews, screenMenuKey, visibleMenu, type MenuPlacement, type VesselKind } from './menu-v2';
 import { menuOwner, readFavorites, readLensChoice, rememberRecentPage, toggleFavorite } from './menu-prefs';
 import { useWorkspaceBadges } from './workspace-badges';
@@ -25,9 +25,7 @@ import { menuSynonyms } from './route-aliases';
 import type { PaletteScreen } from './WorkspaceSearch';
 import { rememberRecentScreen } from './recent-screens';
 import { AppearanceControls } from '../theme/AppearanceControls';
-import { submitSignOut } from './sign-out';
-import type { IdentitySession } from '../identity/identity-http';
-import { AccountAvatar } from '../identity/AccountAvatar';
+import { UserMenu } from './UserMenu';
 import '../identity/identity.css';
 import './sign-in.css';
 import { HelpPanel } from '../help/HelpPanel';
@@ -36,6 +34,7 @@ import { localizedCopy } from '../i18n/messages';
 import './enterprise.css';
 import './design-shell.css';
 import './enterprise-rail.css';
+import './app-shell.css';
 const labels: Record<string, {
     tr: string;
     en: string;
@@ -94,6 +93,8 @@ const labels: Record<string, {
     'requirement-master': { tr: sourceText("tr", "pairs.m_7c1d2e9a4b6f3006"), en: sourceText("en", "pairs.m_7c1d2e9a4b6f3006"), icon: ShieldCheck, group: 'assurance' },
     'regulatory-trace': { tr: sourceText("tr", "pairs.m_7c1d2e9a4b6f3007"), en: sourceText("en", "pairs.m_7c1d2e9a4b6f3007"), icon: ShieldCheck, group: 'assurance' },
     'applicability': { tr: sourceText("tr", "pairs.m_7c1d2e9a4b6f3008"), en: sourceText("en", "pairs.m_7c1d2e9a4b6f3008"), icon: ShieldCheck, group: 'assurance' },
+    // RAD-012: emission regulation applicability (candidate regimes on the shared engine).
+    'emission-applicability': { tr: sourceText("tr", "pairs.m_e1a5000000000001"), en: sourceText("en", "pairs.m_e1a5000000000001"), icon: ShieldCheck, group: 'assurance' },
     'regulatory-source-governance': { tr: sourceText("tr", "pairs.m_7c1d2e9a4b6f3009"), en: sourceText("en", "pairs.m_7c1d2e9a4b6f3009"), icon: ShieldCheck, group: 'assurance' },
     'ism-requirements': { tr: sourceText("tr", "pairs.m_7c1d2e9a4b6f300a"), en: sourceText("en", "pairs.m_7c1d2e9a4b6f300a"), icon: BookOpen, group: 'assurance' },
     'ism-atomic': { tr: sourceText("tr", "pairs.m_7c1d2e9a4b6f300b"), en: sourceText("en", "pairs.m_7c1d2e9a4b6f300b"), icon: BookOpen, group: 'assurance' },
@@ -175,6 +176,8 @@ const labels: Record<string, {
     'cyber-control': { tr: sourceText("tr", "pairs.m_5c0a1d3e7b9f260a"), en: sourceText("en", "pairs.m_5c0a1d3e7b9f260a"), icon: ShieldCheck, group: 'assurance' },
     'cyber-readiness': { tr: sourceText("tr", "pairs.m_5c0a1d3e7b9f260b"), en: sourceText("en", "pairs.m_5c0a1d3e7b9f260b"), icon: ShieldCheck, group: 'assurance' },
     'cyber-readiness-dashboard': { tr: sourceText("tr", "pairs.m_5c0a1d3e7b9f260c"), en: sourceText("en", "pairs.m_5c0a1d3e7b9f260c"), icon: ShieldCheck, group: 'assurance' },
+    'digital-assets': { tr: sourceText("tr", "pairs.m_4ad0050000000001"), en: sourceText("en", "pairs.m_4ad0050000000001"), icon: ShieldCheck, group: 'assurance' },
+    'cyber-resilience': { tr: sourceText("tr", "pairs.m_4ad0030000000001"), en: sourceText("en", "pairs.m_4ad0030000000001"), icon: ShieldCheck, group: 'assurance' },
     'psc-readiness-2026': { tr: sourceText("tr", "pairs.m_5c0a1d3e7b9f2701"), en: sourceText("en", "pairs.m_5c0a1d3e7b9f2701"), icon: ShieldCheck, group: 'assurance' },
     'statutory-readiness': { tr: sourceText("tr", "pairs.m_5c0a1d3e7b9f2702"), en: sourceText("en", "pairs.m_5c0a1d3e7b9f2702"), icon: FileCheck2, group: 'assurance' },
     'cert-document-register': { tr: sourceText("tr", "pairs.m_5c0a1d3e7b9f2703"), en: sourceText("en", "pairs.m_5c0a1d3e7b9f2703"), icon: FileCheck2, group: 'assurance' },
@@ -242,9 +245,23 @@ const labels: Record<string, {
     audit: { tr: sourceText("tr", "pairs.m_9f8662ba28b5b4fc"), en: sourceText("en", "pairs.m_9f8662ba28b5b4fc"), icon: Gauge, group: 'assurance' },
     'audit-ready': { tr: sourceText("tr", "pairs.m_372c48ba7e84c124"), en: sourceText("en", "pairs.m_372c48ba7e84c124"), icon: ShieldCheck, group: 'assurance' },
     companies: { tr: sourceText("tr", "pairs.m_3ff4996c5348b429"), en: sourceText("en", "pairs.m_3ff4996c5348b429"), icon: Building2, group: 'workspace' },
+    // MD-01: Tanımlamalar › Gemiler ve römorkörler.
+    'vessel-registry': { tr: sourceText("tr", "pairs.m_d3f1000000000001"), en: sourceText("en", "pairs.m_d3f1000000000001"), icon: Ship, group: 'workspace' },
+    'fleet-groups': { tr: sourceText("tr", "pairs.m_d3f1000000000004"), en: sourceText("en", "pairs.m_d3f1000000000004"), icon: Ship, group: 'workspace' },
+    'vessel-types': { tr: sourceText("tr", "pairs.m_d3f1000000000005"), en: sourceText("en", "pairs.m_d3f1000000000005"), icon: Ship, group: 'workspace' },
+    'part-catalog': { tr: sourceText("tr", "pairs.m_d3f100000000000a"), en: sourceText("en", "pairs.m_d3f100000000000a"), icon: ClipboardList, group: 'workspace' },
+    'training-types': { tr: sourceText("tr", "pairs.m_d3f100000000000c"), en: sourceText("en", "pairs.m_d3f100000000000c"), icon: ClipboardList, group: 'workspace' },
+    'equipment-types': { tr: sourceText("tr", "pairs.m_d3f10000000000e7"), en: sourceText("en", "pairs.m_d3f10000000000e7"), icon: ClipboardList, group: 'workspace' },
+    'setup-checklist': { tr: sourceText("tr", "pairs.m_d3f100000000000b"), en: sourceText("en", "pairs.m_d3f100000000000b"), icon: ClipboardList, group: 'workspace' },
+    // MD-03: company lists.
+    'ports': { tr: sourceText("tr", "pairs.m_d3f1000000000006"), en: sourceText("en", "pairs.m_d3f1000000000006"), icon: Anchor, group: 'workspace' },
+    'suppliers': { tr: sourceText("tr", "pairs.m_d3f1000000000007"), en: sourceText("en", "pairs.m_d3f1000000000007"), icon: Building2, group: 'workspace' },
+    'ptw-work-types': { tr: sourceText("tr", "pairs.m_d3f1000000000008"), en: sourceText("en", "pairs.m_d3f1000000000008"), icon: ClipboardList, group: 'workspace' },
+    'required-certificates': { tr: sourceText("tr", "pairs.m_d3f1000000000009"), en: sourceText("en", "pairs.m_d3f1000000000009"), icon: ClipboardList, group: 'workspace' },
     'system-health': { tr: sourceText("tr", "pairs.m_4e40e458d82d0a06"), en: sourceText("en", "pairs.m_4e40e458d82d0a06"), icon: Gauge, group: 'workspace' },
     'notification-escalation': { tr: sourceText("tr", "pairs.m_11fcfe7e5ea66ca5"), en: sourceText("en", "pairs.m_11fcfe7e5ea66ca5"), icon: ClipboardList, group: 'workspace' },
     'offline-conflict-center': { tr: sourceText("tr", "pairs.m_494839deca172186"), en: sourceText("en", "pairs.m_494839deca172186"), icon: ClipboardList, group: 'workspace' },
+    'offline-policy-settings': { tr: sourceText("tr", "pairs.m_0ff0900000000001"), en: sourceText("en", "pairs.m_0ff0900000000001"), icon: ClipboardList, group: 'workspace' },
     'position-definitions': { tr: sourceText("tr", "pairs.m_7a1e000000000001"), en: sourceText("en", "pairs.m_7a1e000000000001"), icon: ClipboardList, group: 'operations' },
     'training-plan': { tr: sourceText("tr", "pairs.m_7a1e000000000002"), en: sourceText("en", "pairs.m_7a1e000000000002"), icon: BookOpen, group: 'operations' },
     'crew-qualification-review': { tr: sourceText("tr", "pairs.m_7a1e000000000003"), en: sourceText("en", "pairs.m_7a1e000000000003"), icon: FileCheck2, group: 'operations' },
@@ -279,7 +296,6 @@ function isHelpShortcut(event: KeyboardEvent): boolean {
         return false;
     return !document.querySelector('[aria-modal="true"], dialog[open]');
 }
-const signOutCopy = localizedCopy('SignIn_tsx_copy');
 const v2Copy = localizedCopy('MenuV2_tsx_copy');
 // UAT2 menu v2: "Tüm menüler" is offered only to callers the server already gave an administration or project page.
 const allMenuKeys = ['user-admin', 'identity-admin', 'platform-admin', 'permission-matrix', 'tenant-configuration', 'role-uat', 'pilot-gate', 'pilot-program', 'pilot-mode'];
@@ -326,10 +342,15 @@ type Props = {
     drawer?: boolean;
     onDrawerChange?: (open: boolean) => void;
     parentManagesFocus?: boolean;
+    /** Runs sign-out through the page's unsaved-draft guard (DESIGN-01: sign-out moved into the user menu). */
+    guardSignOut?: (signOut: () => void) => void;
+    /** DESIGN-02: title of the record open on the page (breadcrumb: page › record). */
+    record?: string | null;
+    /** DESIGN-02: sub-pages of this screen (its former in-page tabs), listed under it in the sidebar. */
+    localViews?: readonly LocalView[];
 };
 let rememberedNavScroll = 0;
-export function EnterpriseChrome({ session, vessel = null, language, onLanguageChange, onNavigate, title, mainId, drawer: controlledDrawer, onDrawerChange, parentManagesFocus = false }: Props) {
-    const [signOutFailed, setSignOutFailed] = useState(false);
+export function EnterpriseChrome({ session, vessel = null, language, onLanguageChange, onNavigate, title, mainId, drawer: controlledDrawer, onDrawerChange, parentManagesFocus = false, guardSignOut, record = null, localViews }: Props) {
     const en = language === 'en';
     const navigation = useEnterpriseNavigation(session);
     const owner = menuOwner(session?.authenticated ? session : null);
@@ -367,7 +388,7 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
     const currentLens = roleLens?.owner === session && roleLens.vessel === vessel && roleLens.epoch === navigation.epoch ? roleLens : null;
     // A service-observation utility remains separately granted by the server;
     // selecting a role lens never grants it or hides it from an assigned operator.
-    const menuItems = currentLens ? [...currentLens.items, ...navigation.destinations.filter(item => ['system-health', 'notification-escalation', 'offline-conflict-center', 'user-admin', 'identity-admin', 'platform-admin', 'permission-matrix', 'tenant-configuration', 'system-lookups', 'system-branding', 'role-uat', 'pilot-gate', 'pilot-program'].includes(item.key) && !currentLens.items.some(lens => lens.key === item.key))] : navigation.destinations;
+    const menuItems = currentLens ? [...currentLens.items, ...navigation.destinations.filter(item => ['system-health', 'notification-escalation', 'offline-conflict-center', 'offline-policy-settings', 'user-admin', 'identity-admin', 'platform-admin', 'permission-matrix', 'tenant-configuration', 'system-lookups', 'system-branding', 'role-uat', 'pilot-gate', 'pilot-program'].includes(item.key) && !currentLens.items.some(lens => lens.key === item.key))] : navigation.destinations;
     const menuButton = useRef<HTMLButtonElement>(null);
     // USER-GUIDE-01 UG-1: page guide panel. Opening it issues no API request, command or AI call.
     const helpButton = useRef<HTMLButtonElement>(null);
@@ -476,7 +497,7 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
         return () => window.removeEventListener('keydown', key);
     }, [navigation.canSearch, navigation.epoch, session, onDrawerChange]);
     const path = window.location.pathname;
-    const currentKey = path === '/app' || path === '/app/' ? (session?.canReadCompanies ? 'companies' : 'fleet') : path.startsWith('/app/tug-job-detail') ? 'tug-job-board' : menuItems
+    const currentKey = path === '/app' || path === '/app/' ? 'today' : path.startsWith('/app/tug-job-detail') ? 'tug-job-board' : menuItems
         .find(item => { const target = item.href.split('?')[0]; return path === target || path.startsWith(target + '/'); })?.key
         ?? screenMenuKey(/^\/app\/([a-z0-9-]+)/.exec(path)?.[1] ?? '') ?? undefined;
     const authorizedKey = currentKey && menuItems.some(item => item.key === currentKey) ? currentKey : undefined;
@@ -494,34 +515,42 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
     const openSearch = navigation.canSearch && session ? () => { setDrawer(false); setSearchOwner({ owner: session }); } : undefined;
     const v2 = v2Copy[language];
     const helpTrigger = <Button ref={helpButton} variant="ghost" size="icon-sm" className="help-trigger" aria-label={helpCopy[language].open} aria-keyshortcuts="Shift+?" aria-haspopup="dialog" aria-expanded={helpOpen} onClick={() => setHelpOpen(true)}><CircleHelp aria-hidden="true"/></Button>;
+    const brand = <a className="enterprise-brand app-topbar__brand" href="/app" onClick={event => { event.preventDefault(); move('/app'); }}><span className="enterprise-brand-mark"><PoseidonMark/></span><span className="app-topbar__brand-text">POSEIDON{' '}<small>{presentationLabel(language, 'maritimeOperations')}</small></span>{branding?.configured && <span className="enterprise-tenant-mark" title={branding.displayName ?? undefined} data-palette={branding.palette}>{branding.shortName}</span>}</a>;
+    // DESIGN-02 (PO 14.12.2026): one 48 px top bar over the full width (brand · search · scope · notices · help · user menu),
+    // the sidebar beneath it holds ALL navigation (pages and the views of the open page), and a single breadcrumb line opens
+    // the content. There is no page-tab bar any more.
     return <>
     <a className="skip-link" href={`#${mainId}`}>{localizedText(en, "pairs.m_c5380d7bc08b74cb")}</a>
-    <header ref={header} className="product-header enterprise-topbar" inert={drawer}>
+    <header ref={header} className="product-header enterprise-topbar app-topbar" inert={drawer}>
+      <div className="app-topbar__row">
       <Button ref={menuButton} variant="ghost" size="icon" className="workspace-menu" aria-expanded={drawer} aria-controls="workspace-navigation" aria-label={localizedText(en, "pairs.m_489a9d5d52c1f266")} onClick={() => setDrawer(!drawer)}><Menu /></Button>
-      {vessel && <Button variant="ghost" size="icon-sm" className="menu-v2-back" asChild><a href={`/app/fleet/${vessel}`} aria-label={localizedText(en, "pairs.m_09d51047be4de855")} onClick={event => { event.preventDefault(); move(`/app/fleet/${vessel}`); }}><ArrowLeft aria-hidden="true"/></a></Button>}
-      <WorkspaceContextBar session={session} vessel={vessel} language={language} onNavigate={move} onVesselKind={reportKind}/>
+      {brand}
       {navigation.canSearch && <Button variant="outline" className="enterprise-search-trigger" aria-keyshortcuts="Control+K Meta+K" aria-label={localizedText(en, "pairs.m_a959c1a640f4b9b6")} title={v2.search} onClick={() => { if (session)
-        setSearchOwner({ owner: session }); }}><Search /><span>{localizedText(en, "pairs.m_a959c1a640f4b9b6")}</span><kbd aria-hidden="true" data-shortcut="⌘ / Ctrl K" /></Button>}
+        setSearchOwner({ owner: session }); }}><Search /><span>{localizedText(en, "pairs.m_a959c1a640f4b9b6")}</span><kbd aria-hidden="true" data-shortcut="Ctrl K" /></Button>}
+      <span className="app-topbar__spacer" aria-hidden="true"/>
       <div className="enterprise-topbar-actions">
-        <details className="enterprise-role-settings menu-v2-role"><summary>{localizedText(en, "pairs.m_10b48db6980a8159")}</summary><WorkspaceRoleNavigation session={session} vessel={vessel} language={language} onNavigate={move} embedded primary scopeEpoch={navigation.epoch} onProjection={projectLens} allowAll={allowAll} choiceOwner={owner}/></details>
-        {copilot && <Button variant="outline" className="menu-v2-copilot" asChild><a href={copilot.href} onClick={event => { event.preventDefault(); move(copilot.href); }}><Sparkles aria-hidden="true"/><span>{v2.copilot}</span></a></Button>}
+        {vessel && <Button variant="ghost" size="icon-sm" className="menu-v2-back" asChild><a href={`/app/fleet/${vessel}`} aria-label={localizedText(en, "pairs.m_09d51047be4de855")} onClick={event => { event.preventDefault(); move(`/app/fleet/${vessel}`); }}><ArrowLeft aria-hidden="true"/></a></Button>}
+        <WorkspaceContextBar session={session} vessel={vessel} language={language} onNavigate={move} onVesselKind={reportKind}/>
+        {copilot && <Button variant="ghost" size="icon-sm" title={v2.copilot} className="menu-v2-copilot" asChild><a href={copilot.href} onClick={event => { event.preventDefault(); move(copilot.href); }}><Sparkles aria-hidden="true"/><span className="sr-only">{v2.copilot}</span></a></Button>}
         <NoticeBell session={session} language={language} onNavigate={href => move(href)}/>
-        <AppearanceControls language={language} />
-        <LanguageSelector locale={language} onChange={onLanguageChange} />
-        {session?.authenticated && <Button variant="ghost" className="enterprise-signout" title={signOutCopy[language].signout} onClick={() => { if (!submitSignOut(session.csrfToken)) setSignOutFailed(true); }}><LogOut aria-hidden="true"/><span>{signOutCopy[language].signout}</span></Button>}
-        {signOutFailed && <span role="alert" className="sr-only">{signOutCopy[language].signoutFailed}</span>}
+        {helpTrigger}
+        <LanguageSelector locale={language} onChange={onLanguageChange} className="app-topbar__language" />
+        {session?.authenticated ? <UserMenu session={session} language={language} onNavigate={href => move(href)} helpHref={session.canRead ? '/app/help' : undefined} guardSignOut={guardSignOut}/> : <AppearanceControls language={language} />}
       </div>
-      <div className="menu-v2-page-bar">
-        <MenuPageBar items={menuItems} currentKey={currentKey} language={language} onNavigate={href => move(href)} labelOf={labelOf} title={title} trailing={helpTrigger}
-          favorite={!!currentPage && favorites.includes(currentPage)} onToggleFavorite={owner ? page => setFavoriteState({ owner, pages: toggleFavorite(owner, page) }) : undefined}/>
       </div>
     </header>
+    <div className="app-location">
+      <MenuPageBar items={menuItems} currentKey={currentKey} language={language} onNavigate={href => move(href)} labelOf={labelOf} title={title} record={record}
+        favorite={!!currentPage && favorites.includes(currentPage)} onToggleFavorite={owner ? page => setFavoriteState({ owner, pages: toggleFavorite(owner, page) }) : undefined}/>
+    </div>
     {drawer && <button type="button" className="enterprise-nav-overlay" aria-label={localizedText(en, "pairs.m_7cf3ab76311a388d")} onClick={() => setDrawer(false)}/>}
     <nav id="workspace-navigation" className={`product-nav enterprise-sidebar ${drawer ? 'is-open' : ''}`} aria-label="POSEIDON" role={drawer ? 'dialog' : undefined} aria-modal={drawer ? true : undefined}>
-      <div className="enterprise-brand-row"><a className="enterprise-brand" href="/app" onClick={event => { event.preventDefault(); move('/app'); }}><span className="enterprise-brand-mark"><PoseidonMark/></span><span>POSEIDON{' '}<small>{presentationLabel(language, 'maritimeOperations')}</small></span>{branding?.configured && <span className="enterprise-tenant-mark" title={branding.displayName ?? undefined} data-palette={branding.palette}>{branding.shortName}</span>}</a>{drawer && <Button variant="ghost" size="icon" aria-label={localizedText(en, "pairs.m_99627faa6a096fa8")} onClick={() => setDrawer(false)}><X /></Button>}</div>
+      {drawer && <div className="enterprise-brand-row">{brand}<Button variant="ghost" size="icon" aria-label={localizedText(en, "pairs.m_99627faa6a096fa8")} onClick={() => setDrawer(false)}><X /></Button></div>}
       <div className="enterprise-nav-scroll">
         <EnterpriseSidebarNav key={`${session?.tenantId}:${session?.actorId}:${vessel}`} items={menuItems} currentKey={currentKey} language={language} onNavigate={href => move(href)}
-          vesselKind={vesselKind} favorites={favorites} owner={owner} onSearch={openSearch} badges={badges}
+          vesselKind={vesselKind} favorites={favorites} owner={owner} onSearch={openSearch} badges={badges} labelOf={labelOf} localViews={localViews} localTitle={title}
+          // The role view (menu lens) chooses which menu the sidebar shows, so it sits at the top of the sidebar.
+          panelStart={<details className="enterprise-role-settings menu-v2-role"><summary>{localizedText(en, "pairs.m_10b48db6980a8159")}</summary><WorkspaceRoleNavigation session={session} vessel={vessel} language={language} onNavigate={move} embedded primary scopeEpoch={navigation.epoch} onProjection={projectLens} allowAll={allowAll} choiceOwner={owner}/></details>}
           // HELP-CENTER-01: the help center is not a server navigation destination; it grants nothing and lists only granted pages' guides; shown to a signed-in reader.
           railEnd={session?.authenticated && session.canRead ? <a className="enterprise-rail-item enterprise-help-center-link" href="/app/help" aria-current={/^\/app\/help\/?$/.test(path) ? 'page' : undefined} onClick={event => { event.preventDefault(); move('/app/help'); }}><BookOpen aria-hidden="true"/><span className="enterprise-rail-label">{helpCenterCopy[language].title}</span></a> : undefined}
           panelEnd={<>
@@ -530,13 +559,6 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
         {currentLens && menuItems.length === 0 && <p className="enterprise-nav-loading" role="status">{localizedText(en, "pairs.m_aa0ed8645844937f")}</p>}
         </>}/>
       </div>
-      {/* IDENTITY-LOCAL-01: the signed-in person (avatar + name) opens My account; signed out it stays the workspace label. The visible
-          text is the accessible name (no aria-label: WCAG 2.5.3 label in name). */}
-      {session?.authenticated ? <a className="enterprise-sidebar-footer enterprise-account-link" href="/app/account" data-testid="enterprise-account-link"
-        onClick={event => { if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return; event.preventDefault(); move('/app/account'); }}>
-        <AccountAvatar session={session as IdentitySession} language={language}/>
-        <div><strong>{(session as IdentitySession).displayName ?? session.tenantName ?? (localizedText(en, "pairs.m_bdd972f1b143ec8b"))}</strong><span>{(session as IdentitySession).displayName && session.tenantName ? session.tenantName : localizedText(language, "pairs.m_1d0c1a0000000001")}</span></div><ArrowUpRight aria-hidden="true"/></a>
-      : <div className="enterprise-sidebar-footer"><span className="enterprise-workspace-avatar">{session?.tenantName?.slice(0, 2).toLocaleUpperCase(language) ?? 'PO'}</span><div><strong>{session?.tenantName ?? (localizedText(en, "pairs.m_bdd972f1b143ec8b"))}</strong><span>{localizedText(en, "pairs.m_3a6354178aac6256")}</span></div><ArrowUpRight aria-hidden="true"/></div>}
     </nav>
     {helpOpen && createPortal(<HelpPanel pageKey={currentKey} title={title} language={language} destinations={navigation.destinations.flatMap(item => { const label = labels[item.key]; return label ? [{ ...item, label: localizedLabel(label, en) }] : []; })} onNavigate={href => { setHelpOpen(false); move(href); }} onClose={() => setHelpOpen(false)}/>, document.querySelector('.product-shell') ?? document.body)}
     {searchOpen && createPortal(<WorkspaceSearch language={language} screens={menuPaletteScreens(menuItems, language, vesselKind)} authorization={navigation.loading ? 'pending' : navigation.failed ? 'unavailable' : navigation.canSearch ? 'allowed' : 'denied'} grant={navigation.searchGrant} onRetryAuthorization={navigation.retry} onClose={() => setSearchOwner(null)} onNavigate={href => move(href, () => setSearchOwner(null))}/>, document.querySelector('.product-shell') ?? document.body)}

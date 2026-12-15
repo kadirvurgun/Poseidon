@@ -68,8 +68,9 @@ function JobHistoryPanel({ vessel, job, x }: { vessel: string; job: string; x: C
 }
 
 // 13.05 job-pool: the maintenance jobs with their content, and the plans that use them. Another person publishes a job.
-export function JobPoolScreen({ vessel, x, go }: ScreenProps) {
-  const d = detailsCopy[x.language], [open, setOpen] = useState<string | null>(null), [editing, setEditing] = useState(false), [history, setHistory] = useState(false)
+// OP-02: id (from the all-vessel list) opens that job of the vessel.
+export function JobPoolScreen({ vessel, x, go, id = null }: ScreenProps & { id?: string | null }) {
+  const d = detailsCopy[x.language], [open, setOpen] = useState<string | null>(id), [editing, setEditing] = useState(false), [history, setHistory] = useState(false)
   const load = useCallback(async (signal: AbortSignal) => {
     const [pool, plans, equipment] = await Promise.all([jobApi.pool(vessel, signal), readPlans(vessel, signal), snapshot(vessel, signal)])
     return { pool, plans, assets: new Map(equipment.items.map(a => [a.id, a])) }

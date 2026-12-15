@@ -16,7 +16,7 @@ Olaylar ve ramak kala sayfası, bir gemide yaşanan emniyet olayını hızlıca 
 - Ön değerlendirme, inceleme, onay, kimlik okuma, aksiyon yazma, doğrulama ve etkinlik değerlendirme ayrı yetkilerdir; her kullanıcı yalnız yetkisi olan bölümü görür.
 
 ## Başlamadan önce
-- Doğru gemiyi seçin (**Gemi seçin**). Gemiye erişiminiz yoksa "Bu gemi için olay kayıtlarına erişiminiz yok." mesajı görünür.
+- Sayfa yetki kapsamınızdaki bütün gemilerin olaylarıyla açılır; gemi engel özeti yalnız tek gemi görünümünde gösterilir. Gemiye erişiminiz yoksa "Bu gemi için olay kayıtlarına erişiminiz yok." mesajı görünür.
 - Bildirim için olay bildirme yetkisi, listeyi okumak için olay okuma yetkisi gerekir.
 - **Gizli** bildirim ve **Bildirimi gönder** bağlantı gerektirir. Çevrimdışıyken yalnız açık kimlikli taslak kaydedilebilir ve bunun için cihazın önceden hazırlanmış olması gerekir.
 - Saat UTC olarak girilir.

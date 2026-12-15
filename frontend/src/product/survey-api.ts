@@ -1,4 +1,5 @@
 import { ApiError, request } from './api'
+import { isVesselStatus, type VesselStatus } from './directory-contract'
 import { isGuid } from './identifiers'
 import { calendar, timestamp } from './date-validation'
 import type { CertificateFilePin } from './certificate-content'
@@ -25,6 +26,10 @@ export type SurveyFit = { state: FitState; reasons: string[]; basis: string[] }
 export type PortCallReference = { id: string; revision: number; reference: 'CURRENT' | 'SUPERSEDED' | 'NOT_FOUND' | 'NOT_VISIBLE'; from: string | null; to: string | null; qualification: string }
 export type PreSurveyChecklist = { id: string; vesselId: string; certificateId: string; certificateRevision: number; certificateVersion: number; revision: number; version: number; templateCode: string; templateRevision: string; templateStatus: 'STARTER_UNAPPROVED'; surveyType: string; plan: PreSurveyPlan; items: PreSurveyItem[]; readiness: Readiness; window: SurveyWindow; voyageFit: SurveyFit; portCall: PortCallReference | null; transition: 'CREATE' | 'UPDATE' | 'VERIFY'; sourceVersion: string; hash: string; savedAt: string; provenance: 'UserDeclaredUnverified' | 'SyntheticUnverified'; currentRevision: boolean; canEdit: boolean; canVerify: boolean; qualification: 'ADVISORY_NOT_SURVEY_APPROVAL'; voyageReference: 'UNKNOWN_NO_VOYAGE_MODULE' }
 export type PreSurveyPage = { items: PreSurveyChecklist[]; offset: number; limit: 25; hasMore: boolean }
+// OP-04: a list row names its vessel; the list page names the reader's vessels (canWrite = may start a checklist there) and its coverage.
+export type PreSurveyListItem = PreSurveyChecklist & { vesselCode: string; vesselName: string }
+export type SurveyOperationVessel = { id: string; code: string; name: string; kind: string; canWrite: boolean; status: VesselStatus }
+export type PreSurveyListPage = { items: PreSurveyListItem[]; offset: number; limit: 25; hasMore: boolean; vessels: SurveyOperationVessel[]; coverage: string[] }
 export type PreSurveyTemplate = { code: string; revision: string; surveyType: string; status: 'STARTER_UNAPPROVED'; items: { itemCode: string; critical: boolean; required: boolean; evidenceRequired: boolean; allowNotApplicable: boolean }[] }
 export type PreSurveyCapabilities = { vesselId: string; canWrite: boolean; canVerify: boolean; ownerOptions: { roleId: string }[]; templates: PreSurveyTemplate[]; canReadPortCalls: boolean; sourceVersion: string; answers: Answer[]; rejectReasons: RejectReason[]; qualification: 'ADVISORY_NOT_SURVEY_APPROVAL' }
 export type PortCallOption = { id: string; revision: number; from: string | null; to: string | null; label: string; qualification: string }
@@ -77,9 +82,12 @@ function decodePlan(v: unknown): PreSurveyPlan {
     !(v.portCallRevision === null || int(v.portCallRevision, 1)) || (v.portCallId === null) !== (v.portCallRevision === null) || !text(v.locationText, 200)) fail()
   return v as PreSurveyPlan
 }
-export function decodeChecklist(v: unknown, vessel: string, id?: string): PreSurveyChecklist {
-  if (!exact(v, ['id', 'vesselId', 'certificateId', 'certificateRevision', 'certificateVersion', 'revision', 'version', 'templateCode', 'templateRevision', 'templateStatus', 'surveyType', 'plan', 'items', 'readiness', 'window', 'voyageFit', 'portCall', 'transition', 'sourceVersion', 'hash', 'savedAt', 'provenance', 'currentRevision', 'canEdit', 'canVerify', 'qualification', 'voyageReference']) ||
-    !isGuid(v.id) || id !== undefined && v.id !== id || v.vesselId !== vessel || !isGuid(v.certificateId) || !int(v.certificateRevision, 1) || !int(v.certificateVersion, 1, 4294967295) || !int(v.revision, 1) || !int(v.version, 1, 4294967295) ||
+const checklistKeys = ['id', 'vesselId', 'certificateId', 'certificateRevision', 'certificateVersion', 'revision', 'version', 'templateCode', 'templateRevision', 'templateStatus', 'surveyType', 'plan', 'items', 'readiness', 'window', 'voyageFit', 'portCall', 'transition', 'sourceVersion', 'hash', 'savedAt', 'provenance', 'currentRevision', 'canEdit', 'canVerify', 'qualification', 'voyageReference'] as const
+const label = (v: unknown): v is string => typeof v === 'string' && v.length > 0 && v.length <= 200
+// vessel null (OP-04 list of every vessel): any vessel id, which the page must name. named: a list row, which also carries vesselCode/vesselName.
+export function decodeChecklist(v: unknown, vessel: string | null, id?: string, named = false): PreSurveyChecklist {
+  if (!exact(v, named ? [...checklistKeys, 'vesselCode', 'vesselName'] : checklistKeys) || named && (!label(v.vesselCode) || !label(v.vesselName)) ||
+    !isGuid(v.id) || id !== undefined && v.id !== id || (vessel === null ? !isGuid(v.vesselId) : v.vesselId !== vessel) || !isGuid(v.certificateId) || !int(v.certificateRevision, 1) || !int(v.certificateVersion, 1, 4294967295) || !int(v.revision, 1) || !int(v.version, 1, 4294967295) ||
     typeof v.templateCode !== 'string' || typeof v.templateRevision !== 'string' || v.templateStatus !== 'STARTER_UNAPPROVED' || typeof v.surveyType !== 'string' || !Array.isArray(v.items) || v.items.length === 0 || v.items.length > 500 ||
     !one(v.transition, ['CREATE', 'UPDATE', 'VERIFY'] as const) || typeof v.sourceVersion !== 'string' || !hash(v.hash) || !timestamp(v.savedAt) || !one(v.provenance, ['UserDeclaredUnverified', 'SyntheticUnverified'] as const) ||
     !['currentRevision', 'canEdit', 'canVerify'].every(k => typeof v[k] === 'boolean') || v.qualification !== 'ADVISORY_NOT_SURVEY_APPROVAL' || v.voyageReference !== 'UNKNOWN_NO_VOYAGE_MODULE') fail()
@@ -98,6 +106,17 @@ function decodePage(v: unknown, vessel: string, offset: number, id?: string): Pr
   const items = v.items.map(row => decodeChecklist(row, vessel, id))
   if (new Set(items.map(i => id ? String(i.revision) : i.id)).size !== items.length) fail()
   return { items, offset, limit: 25, hasMore: v.hasMore }
+}
+const operationVessel = (v: unknown): v is SurveyOperationVessel => exact(v, ['id', 'code', 'name', 'kind', 'canWrite', 'status']) && isVesselStatus(v.status) && isGuid(v.id) && label(v.code) && label(v.name) && one(v.kind, ['Ship', 'Tug'] as const) && typeof v.canWrite === 'boolean'
+// OP-04: the list page. With a vessel every row is of that vessel; without one (vessel null) every row is of a vessel the page names.
+export function decodeListPage(v: unknown, vessel: string | null, offset: number): PreSurveyListPage {
+  if (!exact(v, ['items', 'offset', 'limit', 'hasMore', 'vessels', 'coverage']) || !Array.isArray(v.items) || v.items.length > 25 || v.offset !== offset || v.limit !== 25 || typeof v.hasMore !== 'boolean' ||
+    !Array.isArray(v.vessels) || v.vessels.length > 500 || !v.vessels.every(operationVessel) || new Set(v.vessels.map(x => x.id)).size !== v.vessels.length ||
+    !Array.isArray(v.coverage) || v.coverage.length > 8 || !v.coverage.every(c => typeof c === 'string' && /^[A-Za-z0-9_]{1,80}$/.test(c))) fail()
+  const vessels = v.vessels as SurveyOperationVessel[]
+  const items = v.items.map(row => decodeChecklist(row, vessel, undefined, true) as PreSurveyListItem)
+  if (new Set(items.map(i => i.id)).size !== items.length || vessel === null && items.some(i => !vessels.some(x => x.id === i.vesselId))) fail()
+  return { items, offset, limit: 25, hasMore: v.hasMore, vessels, coverage: v.coverage as string[] }
 }
 export function decodeCapabilities(v: unknown, vessel: string): PreSurveyCapabilities {
   if (!exact(v, ['vesselId', 'canWrite', 'canVerify', 'ownerOptions', 'templates', 'canReadPortCalls', 'sourceVersion', 'answers', 'rejectReasons', 'qualification']) || v.vesselId !== vessel ||
@@ -150,7 +169,9 @@ const vesselQuery = (vessel: string) => { if (!isGuid(vessel)) throw new ApiErro
 const write = (command: SurveyCommand, csrf: string, method: 'POST' | 'PUT'): RequestInit => ({ method, headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Idempotency-Key': command.key }, body: command.body })
 export const surveyApi = {
   capabilities: async (vessel: string, signal: AbortSignal) => decodeCapabilities(await request<unknown>(`pre-survey-checklists/capabilities?${vesselQuery(vessel)}`, signal), vessel),
-  list: async (vessel: string, offset: number, signal: AbortSignal) => decodePage(await request<unknown>(`pre-survey-checklists?${vesselQuery(vessel)}&offset=${offset}`, signal), vessel, offset),
+  list: async (vessel: string, offset: number, signal: AbortSignal) => decodeListPage(await request<unknown>(`pre-survey-checklists?${vesselQuery(vessel)}&offset=${offset}`, signal), vessel, offset),
+  // OP-04: the checklists of every vessel in the reader's scope.
+  listAll: async (offset: number, signal: AbortSignal) => decodeListPage(await request<unknown>(`pre-survey-checklists?offset=${Math.max(0, Math.trunc(offset))}`, signal), null, Math.max(0, Math.trunc(offset))),
   read: async (vessel: string, id: string, signal: AbortSignal) => { if (!isGuid(id)) throw new ApiError(400, 'invalid_context'); return decodeChecklist(await request<unknown>(`pre-survey-checklists/${id}?${vesselQuery(vessel)}`, signal), vessel, id) },
   history: async (vessel: string, id: string, offset: number, signal: AbortSignal) => { if (!isGuid(id)) throw new ApiError(400, 'invalid_context'); return decodePage(await request<unknown>(`pre-survey-checklists/${id}/history?${vesselQuery(vessel)}&offset=${offset}`, signal), vessel, offset, id) },
   portCalls: async (vessel: string, signal: AbortSignal) => decodePortCalls(await request<unknown>(`pre-survey-checklists/port-calls?${vesselQuery(vessel)}`, signal)),

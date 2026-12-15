@@ -146,7 +146,9 @@ describe('design patterns (D2)', () => {
     expect(within(region).getByRole('button', { name: 'FICTIONAL-PTW-1' }).closest('td')?.querySelector('.record-type-tile')).toHaveAttribute('aria-hidden', 'true')
     const chips = screen.getByRole('list', { name: 'Active filters' })
     expect(within(chips).getByRole('button', { name: /Remove filter Stage/ })).toBeInTheDocument()
-    expect(screen.getByRole('radiogroup', { name: 'Row density' })).toBeInTheDocument()
+    // DESIGN-02: one fixed dense density, no row-size switch.
+    expect(region.closest('[data-slot="data-table"]')).toHaveAttribute('data-density', 'compact')
+    expect(screen.queryByRole('radiogroup', { name: 'Row density' })).not.toBeInTheDocument()
   })
   it('marks the record stage as the current step and the open screen as the page, never a later step as done', async () => {
     open(`/app/ptw-gas-check?vessel=${techVessel}&permit=${permitId}`, permit())

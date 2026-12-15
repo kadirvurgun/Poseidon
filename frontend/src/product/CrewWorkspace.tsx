@@ -17,6 +17,7 @@ import { CrewPersonalFiles } from './CrewPersonalFiles';
 import { CrewPersonalProfile } from './CrewPersonalProfile';
 import { CertificatePanel } from './CertificatePanel';
 import { CrewCompetencePanel } from './CrewComplianceWorkspace';
+import { CrewSuitabilityPanel } from './CrewSuitabilityPanel';
 import { useEffect, useRef, useState } from 'react';
 import { ApiError, session } from './api';
 import type { Session } from './directory-contract';
@@ -246,6 +247,8 @@ export function CrewWorkspace({ vessel, assignment }: {
       {destination && <dialog ref={dialog} aria-label={t.dirty} onCancel={() => { navigationCommit.current = null; setDestination(null); }}><p>{t.dirty}</p><button autoFocus disabled={saving || result === 'uncertain'} onClick={() => { navigationCommit.current?.(); navigationCommit.current = null; navigateTo(destination); }}>{t.reload}</button><button onClick={() => { navigationCommit.current = null; setDestination(null); }}>{t.cancel}</button></dialog>}
       {assignment && detail && user && !editor && !paused && online && error === 0 && <details className="crew-enterprise-disclosure"><summary>{localizedText(language, "pairs.m_ff2239b7ea2f296a")}</summary><div><CrewIdentityHistory key={`identity:${user.actorId}:${user.tenantId}:${user.csrfToken}:${vessel}:${assignment}`} vessel={vessel} assignment={assignment} language={language}/></div></details>}
       {assignment && detail && user && !editor && !paused && online && error === 0 && <details className="crew-enterprise-disclosure"><summary>{localizedText(language, "pairs.m_44f33c577ce6a69b")}</summary><div><CrewAssignmentHistory key={`assignment-history:${user.actorId}:${user.tenantId}:${user.csrfToken}:${vessel}:${assignment}`} vessel={vessel} assignment={assignment} language={language}/></div></details>}
+      {/* The panel evaluates the saved record; while the editor is open it would describe values the user is changing, so it is hidden. */}
+      {assignment && detail && user && !editor && !paused && online && error === 0 && <CrewSuitabilityPanel key={`suitability:${user.actorId}:${user.tenantId}:${vessel}:${assignment}`} vessel={vessel} assignment={assignment} language={language} refresh={generation}/>}
       {assignment && detail && user && !editor && !paused && online && error === 0 && <CrewCompetencePanel key={`competence:${user.actorId}:${user.tenantId}:${vessel}:${assignment}`} vessel={vessel} assignment={assignment} language={language}/>}
       {assignment && detail && user && !editor && !paused && online && error === 0 && <CrewOwningInputs key={`owning-inputs:${user.actorId}:${user.tenantId}:${user.csrfToken}:${vessel}:${assignment}`} vessel={vessel} assignment={assignment} language={language}/>}
       {assignment && detail && user && !editor && !paused && error === 0 && <CrewPersonalProfile key={`profile:${user.actorId}:${user.tenantId}:${user.csrfToken}:${vessel}:${assignment}`} vessel={vessel} assignment={assignment} language={language} csrf={user.csrfToken} onDirty={setProfileDirty}/>}

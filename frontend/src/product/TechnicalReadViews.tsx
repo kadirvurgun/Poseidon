@@ -16,6 +16,8 @@ import { assetDetailRows, assetLinks } from './TechnicalDetailFields';
 import './technical-enterprise.css';
 import { DateTimeText } from '../components/DateTimeText';
 import { presentTitle } from '../lib/synthetic-text';
+import { equipmentTypeSelectCopy } from './EquipmentTypeSelect';
+import { equipmentTypeLinkState } from './equipment-types-api';
 function Field({ label, children }: {
     label: string;
     children: ReactNode;
@@ -85,7 +87,7 @@ export function EquipmentSummary({ asset, vessel, roles, language, en }: {
         { title: localizedText(en, "pairs.m_11363e2c839c0d1e"), keys: ['maker', 'model', 'serialNumber', 'location', 'commissionDate'] }];
     return <div className="technical-read-detail" aria-label={localizedText(en, "pairs.m_233d9695574bc7ad")}>
     <div className="technical-detail-heading"><div><Badge>{asset.level === 'System' ? (localizedText(en, "pairs.m_0e986037a7ebffd5")) : asset.level === 'Component' ? (localizedText(en, "pairs.m_1015c6735bd0c910")) : (localizedText(en, "pairs.m_77e9d3d4c2e4b44f"))}</Badge><h2>{asset.name || asset.code || unknown}</h2><p>{asset.code ?? unknown} · {provenance(asset.provenance, en)}</p></div><Badge>r{asset.revision}</Badge></div>
-    <div className="technical-detail-cards">{groups.map(group => <Card key={group.title}><CardHeader><CardTitle>{group.title}</CardTitle></CardHeader><CardContent><dl>{assetFields.filter(([key]) => group.keys.includes(key)).map(([key, english, turkish]) => <Field key={key} label={localizedLabel({ en: english, tr: turkish }, en)}>{asset[key] ?? unknown}</Field>)}</dl></CardContent></Card>)}</div>
+    <div className="technical-detail-cards">{groups.map(group => <Card key={group.title}><CardHeader><CardTitle>{group.title}</CardTitle></CardHeader><CardContent><dl>{assetFields.filter(([key]) => group.keys.includes(key)).map(([key, english, turkish]) => <Field key={key} label={localizedLabel({ en: english, tr: turkish }, en)}>{asset[key] ?? unknown}{key === 'equipmentType' && equipmentTypeLinkState(asset.equipmentTypeId, asset.equipmentType) === 'ReviewRequired' && <> <Badge tone="warning" data-equipment-type="review">{equipmentTypeSelectCopy[language].reviewRequiredShort}</Badge></>}</Field>)}</dl></CardContent></Card>)}</div>
     <Card className="technical-notes"><CardHeader><CardTitle>{localizedText(en, "pairs.m_9672c29ab351df60")}</CardTitle></CardHeader><CardContent><dl><Field label={localizedText(en, "pairs.m_4932250e7b636bb1")}>{ownerRoleName(asset.responsibleRoleId, roles, language) ?? unknown}</Field><Field label={localizedText(en, "pairs.m_0fb9c90ba8619153")}>{asset.notes ?? unknown}</Field></dl></CardContent></Card>
     <Card><CardHeader><CardTitle>{detailsCopy[language].assetFacts}</CardTitle></CardHeader><CardContent><AssetDetailsList vessel={vessel} details={asset.details} language={language}/><p className="technical-note">{detailsCopy[language].assetNote}</p></CardContent></Card>
     <details className="technical-lineage"><summary>{localizedText(en, "pairs.m_b1ea11227320f32e")}</summary><dl><Field label={localizedText(en, "pairs.m_8dd47e82f3b62583")}>{asset.id}</Field><Field label={localizedText(en, "pairs.m_706de0dcd6d6c4ae")}>{asset.parentId ?? (localizedText(en, "pairs.m_bb68aba6e277efbc"))}</Field><Field label={localizedText(en, "pairs.m_9063738166a73fc0")}>{asset.revision}</Field></dl></details>

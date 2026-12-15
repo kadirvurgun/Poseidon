@@ -17,7 +17,8 @@ The noon report page keeps the selected ship's **daily noon declarations** as dr
 ## Before you start
 - **Fields that link to another record** (voyage, ports) are chosen from a list by name. You need the read permission of that module; without it the form says so and the field can stay Unknown.
 - The voyage is entered in the **Voyage center**.
-- In the top context bar, select the **right company and ship**. If no ship is selected, the page shows "Select a ship".
+- Opened without a ship, the page lists the noon reports of every ship you can see, with a vessel column and filter. Rows are drafts as declared on board; a recorded review is not verification. Opening a row opens that ship's record; **New** asks which ship you open the record for.
+- For the one-ship view, select the **right company and ship** in the top context bar.
 - Reading needs `daily.noon.read`. Creating and saving drafts needs `daily.noon.write` and edit rights on this ship; without them you see "Read-only access. Editing and saving are not granted."
 - Recording a review needs `daily.noon.write` with edit rights on this ship, `daily.noon.review`, plus a current Master appointment for this exact record.
 

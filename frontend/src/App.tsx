@@ -29,6 +29,7 @@ import { ConfidentialReportingWorkspace } from './product/ConfidentialReportingW
 import { SystemHealthWorkspace } from './product/SystemHealthWorkspace';
 import { NotificationWorkspace } from './product/NotificationWorkspace';
 import { ConflictCenterWorkspace } from './product/ConflictCenterWorkspace';
+import { OfflinePolicySettingsWorkspace } from './product/OfflinePolicySettingsWorkspace';
 import { ShipOperationsWorkspace } from './product/ShipOperationsWorkspace';
 import { CertificateWorkspace } from './product/CertificateWorkspace';
 import { DefectWorkspace } from './product/DefectWorkspace';
@@ -91,6 +92,17 @@ import { SignInPage } from './identity/SignInPage';
 import { ResetPasswordPage, VerifyEmailPage } from './identity/TokenPages';
 import { AccountWorkspace } from './identity/AccountWorkspace';
 import { IdentityAdminWorkspace } from './identity/IdentityAdminWorkspace';
+import { VesselRegistryWorkspace } from './product/VesselRegistryWorkspace';
+import { ClassificationWorkspace } from './product/ClassificationWorkspace';
+import { PartCatalogWorkspace } from './product/PartCatalogWorkspace';
+import { TrainingTypeWorkspace } from './product/TrainingTypeWorkspace';
+import { EquipmentTypeWorkspace } from './product/EquipmentTypeWorkspace';
+import { DigitalAssetsWorkspace } from './product/DigitalAssetsWorkspace';
+import { CyberResilienceWorkspace } from './product/CyberResilienceWorkspace';
+import { EmissionApplicabilityWorkspace } from './product/EmissionApplicabilityWorkspace';
+import { SetupChecklistWorkspace } from './product/SetupChecklistWorkspace';
+import { CompanyListWorkspace } from './product/CompanyListWorkspace';
+import { CompaniesWorkspace } from './product/CompaniesWorkspace';
 import { PlatformAdminWorkspace } from './identity/PlatformAdminWorkspace';
 type Connection = 'loading' | 'available' | 'error';
 const content = localizedCopy("App_tsx_content");
@@ -124,6 +136,8 @@ const appRoutes: readonly AppRouteRule[] = [
     ['SystemHealthWorkspace', path => !!(path === '/app/system-health'), () => <SystemHealthWorkspace />],
     ['NotificationWorkspace', path => !!(path === '/app/notification-escalation'), () => <NotificationWorkspace />],
     ['ConflictCenterWorkspace', path => !!(path === '/app/offline-conflict-center'), () => <ConflictCenterWorkspace />],
+    // OFF-09: offline policies as a customer setting (Altyapı).
+    ['OfflinePolicySettingsWorkspace', path => /^\/app\/offline-policy-settings(?:\/new)?\/?$/.test(path), () => <OfflinePolicySettingsWorkspace />],
     // S11 WP-A DEV-070 pilot data reconciliation report and data owner sign-off.
     ['DataReconciliationWorkspace', path => /^\/app\/data-reconciliation\/[0-9a-fA-F-]{36}\/?$/.test(path), () => <DataReconciliationWorkspace />],
     ['TugReadinessWorkspace', path => /^\/app\/tug-(assignment|readiness|equipment-readiness|crew-readiness)(?:\/|$)/.test(path), () => <TugReadinessWorkspace />],
@@ -160,6 +174,8 @@ const appRoutes: readonly AppRouteRule[] = [
     // SCREENS-REMAINING-B
     ['RecommendationInboxWorkspace', path => /^\/app\/recommendation-inbox(?:\/|$)/.test(path), () => <RecommendationInboxWorkspace />],
     ['RuleTrialWorkspace', path => /^\/app\/future-regulation-sandbox(?:\/|$)/.test(path), () => <RuleTrialWorkspace />],
+    // RAD-012: emission regulation applicability (Uyum › Mevzuat).
+    ['EmissionApplicabilityWorkspace', path => /^\/app\/emission-applicability(?:\/|$)/.test(path), () => <EmissionApplicabilityWorkspace />],
     ['RecognitionWorkspace', path => /^\/app\/recognition-review(?:\/|$)/.test(path), () => <RecognitionWorkspace />],
     // IDEAS-RISK (PO UAT 05.12.2026 U-01)
     ['IdeasWorkspace', path => /^\/app\/idea-(inbox|new|evaluation|benefit|history)(?:\/|$)/.test(path), () => <IdeasWorkspace />],
@@ -185,6 +201,27 @@ const appRoutes: readonly AppRouteRule[] = [
     ['VerifyEmailPage', path => /^\/app\/verify-email\/?$/.test(path), () => <VerifyEmailPage />],
     ['AccountWorkspace', path => /^\/app\/account(?:\/|$)/.test(path), () => <AccountWorkspace />],
     ['IdentityAdminWorkspace', path => /^\/app\/identity-admin(?:\/|$)/.test(path), () => <IdentityAdminWorkspace />],
+    // MD-01: vessel and tug definitions (list, new, record, edit).
+    ['VesselRegistryWorkspace', path => /^\/app\/vessel-registry(?:\/|$)/.test(path), () => <VesselRegistryWorkspace />],
+    // MD-02: fleet groups and the vessel type catalog (Tanımlamalar).
+    ['FleetGroupsWorkspace', path => /^\/app\/fleet-groups(?:\/|$)/.test(path), () => <ClassificationWorkspace resource="fleet-groups" />],
+    ['VesselTypesWorkspace', path => /^\/app\/vessel-types(?:\/|$)/.test(path), () => <ClassificationWorkspace resource="vessel-types" />],
+    // MD-04: the tenant part catalog (Tanımlamalar).
+    ['PartCatalogWorkspace', path => /^\/app\/part-catalog(?:\/|$)/.test(path), () => <PartCatalogWorkspace />],
+    // MD-03: the tenant training type catalog (Tanımlamalar).
+    ['TrainingTypeWorkspace', path => /^\/app\/training-types(?:\/|$)/.test(path), () => <TrainingTypeWorkspace />],
+    // MD-03: the tenant equipment type catalog (Tanımlamalar).
+    ['EquipmentTypeWorkspace', path => /^\/app\/equipment-types(?:\/|$)/.test(path), () => <EquipmentTypeWorkspace />],
+    // RAD-005: the fleet digital infrastructure inventory (list, new, record, edit).
+    ['DigitalAssetsWorkspace', path => /^\/app\/digital-assets(?:\/|$)/.test(path), () => <DigitalAssetsWorkspace />],
+    // RAD-003-B: the fleet cyber resilience center (overview, restore tests).
+    ['CyberResilienceWorkspace', path => /^\/app\/cyber-resilience(?:\/|$)/.test(path), () => <CyberResilienceWorkspace />],
+    // SET-01: first-time setup checklist (Altyapı).
+    ['SetupChecklistWorkspace', path => /^\/app\/setup-checklist\/?$/.test(path), () => <SetupChecklistWorkspace />],
+    ['CompanyList:ports', path => /^\/app\/ports(?:\/|$)/.test(path), () => <CompanyListWorkspace page="ports" />],
+    ['CompanyList:suppliers', path => /^\/app\/suppliers(?:\/|$)/.test(path), () => <CompanyListWorkspace page="suppliers" />],
+    ['CompanyList:ptw-work-types', path => /^\/app\/ptw-work-types(?:\/|$)/.test(path), () => <CompanyListWorkspace page="ptw-work-types" />],
+    ['CompanyList:required-certificates', path => /^\/app\/required-certificates(?:\/|$)/.test(path), () => <CompanyListWorkspace page="required-certificates" />],
     ['PlatformAdminWorkspace', path => /^\/app\/platform-admin(?:\/|$)/.test(path), () => <PlatformAdminWorkspace />],
     // USER-ADMIN-02: invitation acceptance; reached only through an invitation link, never a navigation destination.
     ['AcceptInvitationPage', path => /^\/app\/accept-invitation\/?$/.test(path), () => <AcceptInvitationPage />],
@@ -209,6 +246,8 @@ const appRoutes: readonly AppRouteRule[] = [
     // S7 WP-A: crew certificates (DEV-048), training-position matrix (DEV-049), Safe Manning (DEV-050).
     ['CrewComplianceWorkspace', path => compliancePattern.test(path), path => { const compliance = compliancePattern.exec(path)!; return <CrewComplianceWorkspace key={`${compliance[1]}:${compliance[2]}`} view={compliance[1] === 'crew-certificates' ? 'certificates' : compliance[1] === 'training-position-matrix' ? 'matrix' : 'safe-manning'} vessel={compliance[2]}/>; }],
     // ProductApp tabs: /app, companies, fleet, today, sources, requirements, audit.
+    // MD-03: Tanımlamalar › Şirketler is a grid-first page of its own (list, /new, /<id>, /<id>/edit).
+    ['CompaniesWorkspace', path => /^\/app\/companies(?:\/|$)/.test(path), () => <CompaniesWorkspace />],
     ['ProductApp', path => /^\/app(?:\/(?:companies|fleet|today|sources|requirements|audit)(?:\/.*)?)?\/?$/.test(path), () => <ProductApp />],
 ];
 /** Name of the page an /app address opens, or null when no page matches (exported for the route tests). */

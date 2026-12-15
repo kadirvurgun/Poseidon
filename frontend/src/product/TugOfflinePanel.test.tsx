@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { ApiError } from './api'
+import { OfflineRefusedError } from './offline-refusal'
 import { TugOfflinePanel } from './TugOfflinePanel'
 import { changeAppLanguage } from '../i18n'
 
@@ -11,7 +12,7 @@ vi.mock('./offline-application', () => ({ prepareOfflineShell: mock.shell }))
 const job = '11111111-1111-4111-8111-111111111111', vessel = '22222222-2222-4222-8222-222222222222'
 const pending = { commandId: job, revision: 1, body: '{"frozen":"synthetic"}' }
 const app = { context: { id: job, plannedStart: null, plannedEnd: null }, active: vi.fn(() => true), close: vi.fn(),
-  captures: vi.fn(), capture: vi.fn(), replay: vi.fn(), conflict: vi.fn(), lifecycle: vi.fn() }
+  captures: vi.fn(), capture: vi.fn(), replay: vi.fn(), conflict: vi.fn(), lifecycle: vi.fn(), discard: vi.fn() }
 beforeEach(() => {
   vi.clearAllMocks(); mock.authorize.mockResolvedValue(app); mock.inventory.mockResolvedValue([]); mock.shell.mockResolvedValue(undefined)
   app.captures.mockResolvedValue([]); app.capture.mockResolvedValue([pending]); app.replay.mockResolvedValue({ result: 'Committed' })
@@ -137,4 +138,20 @@ it('closes a late authorization after eventless reconnect before the handle mate
     view.unmount(); view = undefined
     expect(vi.getTimerCount()).toBe(0)
   } finally { view?.unmount(); vi.useRealTimers() }
+})
+
+it('OFF-01: a tug capture refused outside every lease window is kept on the device with keep/discard and is never replayable', async () => {
+  const refused = { ...pending, revision: 2, refusal: 'offline_capture_outside_lease' as const }
+  app.captures.mockResolvedValueOnce([pending]).mockResolvedValue([refused])
+  app.replay.mockRejectedValue(new OfflineRefusedError('offline_capture_outside_lease')); app.discard.mockResolvedValue(undefined)
+  render(<TugOfflinePanel job={job} vessel={vessel} language="en" />)
+  await authorize()
+  await userEvent.click(screen.getByRole('button', { name: 'Replay exact capture' }))
+  expect(await screen.findByText(/The server refused a record: nothing was applied/)).toBeVisible()
+  expect(screen.getByText(/captured outside any offline lease that was valid at that time/)).toHaveAttribute('role', 'alert')
+  expect(screen.getByRole('button', { name: 'Replay exact capture' })).toBeDisabled()
+  expect(app.close).not.toHaveBeenCalled(); expect(app.discard).not.toHaveBeenCalled(); expect(app.replay).toHaveBeenCalledOnce()
+  await userEvent.click(screen.getByRole('checkbox', { name: /discarding permanently deletes this record/ }))
+  await userEvent.click(screen.getByRole('button', { name: 'Discard from device' }))
+  await waitFor(() => expect(app.discard).toHaveBeenCalledWith(refused, true))
 })

@@ -1,0 +1,39 @@
+---
+key: ptw-work-types
+title: İş izni iş türleri
+roles: [Tenant Admin]
+permissions: [config.read, config.draft, config.approve]
+related: [ports, suppliers, required-certificates]
+screenshots: []
+reviewed: false
+---
+## Bu sayfa ne işe yarar
+Şirketinizin iş izinlerinde seçilen iş türlerini tanımlarsınız. Diğer ekranlar bu listeyi seçenek olarak sunar. İş izni açarken yalnız onaylı sürümdeki kayıtlar seçilebilir.
+
+## Kim kullanır
+- **Parametre taslağı yetkisi olan kişi:** yeni sürüm girer, kayıt ekler, düzeltir veya çıkarır.
+- **Parametre onay yetkisi olan başka bir kişi:** taslağı onaylar veya geri çeker.
+- **Okuma yetkisi olanlar:** listeyi görüntüler ve dışa aktarır.
+
+## Başlamadan önce
+- Liste sürümlüdür. Her değişiklik bir taslak sürüm oluşturur ve taslağı giren kişi kendi taslağını onaylayamaz.
+
+## Adım adım
+1. Liste, kullanımdaki sürümün kayıtlarını gösterir; arama, sıralama, filtre ve dışa aktarma kullanılabilir.
+2. **Yeni** veya **Düzenle** listenin altındaki sürüm bölümünü açar. Kod ve ad girin; kod büyük harf, rakam, tire veya alt çizgi içerir.
+3. **Sil** seçili kaydı bir taslak sürümden çıkarır.
+4. Taslağı kaydedin. Başka bir yetkili gerekçe yazarak onaylayınca yeni sürüm kullanıma girer.
+
+## Durumlar ne anlama gelir
+- **Kullanımdaki sürüm:** diğer ekranların sunduğu kayıtlar.
+- **Onay bekleyen taslak:** henüz kullanılmayan değişiklikler.
+- **Onaylı sürüm yok:** liste diğer ekranlarda seçilemez.
+
+## Yapamazsınız / dikkat
+- Bir kaydın kodu sonradan değiştirilmemelidir; kayıtlı işlemler kodu ve kullandıkları sürümü saklar. Adı düzeltmek için kodu koruyun.
+- Başka bir kişinin taslağı beklerken yeni değişiklik giremezsiniz.
+
+## Sorun olursa
+- **Kayıt başka biri tarafından değiştirildi:** sayfayı yenileyip yeniden deneyin.
+
+## İlgili sayfalar

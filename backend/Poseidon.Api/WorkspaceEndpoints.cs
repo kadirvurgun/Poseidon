@@ -21,6 +21,8 @@ public static class WorkspaceEndpoints
         if (SystemHealthEndpoints.Permitted(actor)) destinations = [.. destinations, new("system-health", "/app/system-health")];
         if (NotificationEndpoints.CanRead(actor)) destinations = [.. destinations, new("notification-escalation", "/app/notification-escalation")];
         if (SyncConflictCenterEndpoints.CanOpen(actor)) destinations = [.. destinations, new("offline-conflict-center", "/app/offline-conflict-center")];
+        // OFF-09: offline policy settings (Altyapı), same predicate as GET /api/v1/offline-policy-settings.
+        if (OfflinePolicySettingEndpoints.CanRead(actor)) destinations = [.. destinations, new("offline-policy-settings", "/app/offline-policy-settings")];
         if (DefectAssetContextReader.CanRead(actor)) destinations = [.. destinations, new("defects", "/app/defects")];
         if (WorkOrderEndpoints.CanRead(actor)) destinations = [.. destinations, new("work-order-center", "/app/work-order-center")];
         // DEV-056/DEV-103: the same server predicates as their endpoints.
@@ -47,6 +49,8 @@ public static class WorkspaceEndpoints
         if (MembershipEndpoints.ShowsUserAdministration(actor)) destinations = [.. destinations, new("user-admin", "/app/user-admin")];
         // 54.01 CFG-S01..S07 (module 24): the same server predicate as the parameter reads (config.read, tenant-wide).
         if (ParameterEndpoints.Can(actor, "config.read")) destinations = [.. destinations, new("tenant-configuration", "/app/tenant-configuration")];
+        // MD-03: the company lists as Definitions pages; the same predicate as GET /api/v1/company-rules (config.read, tenant-wide).
+        if (ParameterEndpoints.Can(actor, "config.read")) destinations = [.. destinations, new("ports", "/app/ports"), new("suppliers", "/app/suppliers"), new("ptw-work-types", "/app/ptw-work-types"), new("required-certificates", "/app/required-certificates")];
         // v6 system-lookups/dynamic-fields and system-branding: the same predicate as GET /api/v1/tenant-definitions (config.read, tenant-wide).
         if (TenantDefinitionEndpoints.CanRead(actor)) destinations = [.. destinations, new("system-lookups", "/app/system-lookups"), new("system-branding", "/app/system-branding")];
         // v6 report-builder/saved/scheduled reports: the same predicate as GET /api/v1/reporting/definitions; every result keeps the reader's own rights.
@@ -79,6 +83,10 @@ public static class WorkspaceEndpoints
         if (RiskTemplateEndpoints.CanRead(actor)) destinations = [.. destinations, new("risk-template-library", "/app/risk-template-library")];
         // DEV-110: same server read authority as the critical spare endpoints (spare.read).
         if (CriticalSpareEndpoints.CanRead(actor)) destinations = [.. destinations, new("critical-spares", "/app/critical-spares")];
+        // RAD-005: same server predicate as GET /api/v1/cyber-assets (cyber.asset.read).
+        if (CyberAccess.ReadsAssets(actor)) destinations = [.. destinations, new("digital-assets", "/app/digital-assets")];
+        // RAD-003-B: same server predicate as GET /api/v1/cyber-resilience and /cyber-restore-tests (cyber.asset.read + cyber.control.read).
+        if (CyberAccess.ReadsControls(actor)) destinations = [.. destinations, new("cyber-resilience", "/app/cyber-resilience")];
         // S8 WP-D DEV-107: same server predicate as GET /api/v1/hse/high-risk-work.
         if (HighRiskWorkEndpoints.CanRead(actor)) destinations = [.. destinations, new("high-risk-work", "/app/high-risk-work")];
         // PTW: same server predicate as GET /api/v1/hse/permits (hse.ptw.read).
@@ -139,6 +147,8 @@ public static class WorkspaceEndpoints
             new("regulatory-impact", "/app/regulatory-impact"), new("regulatory-change-radar", "/app/regulatory-change-radar"),
             new("why-engine", "/app/why-engine"), new("operational-control-library", "/app/operational-control-library"), new("verification-gates", "/app/verification-gates"),
             new("applicability-rule-builder", "/app/applicability-rule-builder")];
+        // RAD-012: the same predicate as GET /api/v1/emission-applicability.
+        if (EmissionApplicabilityEndpoints.CanRead(actor)) destinations = [.. destinations, new("emission-applicability", "/app/emission-applicability")];
         if (CertificateReader.Read(actor)) destinations = [.. destinations,
             new("certificate-command-center", "/app/certificate-command-center"), new("renewal-workflow", "/app/renewal-workflow"),
             // DEV-104/DEV-112: same server read authority as their endpoints (certificate.read).
@@ -191,7 +201,15 @@ public static class WorkspaceEndpoints
 
     private static NavigationDto[] BaseDestinations(TrustedActor actor) =>
         actor.TenantWideRead || actor.TenantWideManage
-            ? [new("today", "/app/today"), new("companies", "/app/companies"), new("fleet", "/app/fleet")]
+            // MD-01: the vessel and tug definitions list (Tanımlamalar) sits with the company list: tenant-wide readers and managers.
+            ? [new("today", "/app/today"), new("companies", "/app/companies"), new("fleet", "/app/fleet"), new("vessel-registry", "/app/vessel-registry"),
+                new("fleet-groups", "/app/fleet-groups"), new("vessel-types", "/app/vessel-types"), new("part-catalog", "/app/part-catalog"),
+                // MD-03: the tenant training type catalog (Tanımlamalar), same readers and managers.
+                new("training-types", "/app/training-types"),
+                // MD-03: the tenant equipment type catalog (Tanımlamalar), same readers and managers.
+                new("equipment-types", "/app/equipment-types"),
+                // SET-01: the first-time setup checklist, same predicate as GET /api/v1/setup-checklist.
+                new("setup-checklist", "/app/setup-checklist")]
             : [new("today", "/app/today"), new("fleet", "/app/fleet")];
 
     private static readonly string[] SearchQueryKeys = ["q", "offset", "limit"];

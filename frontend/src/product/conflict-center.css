@@ -10,3 +10,8 @@
 .conflict-center__review:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
 .conflict-center__discard { min-width: 0; border: 1px solid currentColor; border-radius: .6rem; padding: 1rem; }
 .conflict-center__discard input:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+/* OFF-08 QA: open conflicts per scoped vessel (badge rule). The count is text, not colour only. */
+.conflict-center__scope { display: grid; gap: .4rem; margin-block: .5rem; }
+.conflict-center__scope p { margin: 0; }
+.conflict-center__scope ul { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin: 0; padding: 0; list-style: none; }
+.conflict-center__scope [aria-current='true'] { font-weight: 600; }

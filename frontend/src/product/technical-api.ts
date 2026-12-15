@@ -8,9 +8,13 @@ import { validAssetDetails, type AssetDetails } from './technical-details'
 export type Asset = {
   id: string; vesselId: string; parentId: string | null; code: string | null; name: string | null;
   level: string; systemFamily: string | null; equipmentType: string | null; criticality: string | null;
+  // MD-03: the tenant catalog equipment type; null with an equipmentType text = review required (free text only).
+  equipmentTypeId?: string | null;
   maker: string | null; model: string | null; serialNumber: string | null; location: string | null;
   commissionDate: string | null; responsibleRoleId: string | null; notes: string | null;
   status: string; provenance: string; revision: number; version: number;
+  // MD-04 lifecycle: Draft → Active ⇄ Inactive; when and why the state last changed (null while Draft).
+  statusChangedAt?: string | null; statusReason?: string | null;
   // Null: nothing recorded yet. In a command null leaves the stored facts as they are.
   details?: AssetDetails | null;
 }
@@ -26,7 +30,7 @@ export type Plan = { id: string; assetId: string; jobId: string | null; ownerRol
 export type Snapshot = { items: Asset[]; complete: boolean; canWrite: boolean; canReadHistory: boolean; roles?: OwnerRole[] }
 export type Plans = { items: Plan[]; canWrite: boolean; canReadHistory: boolean }
 export type References = { jobs: { id: string; code: string; title: string; provenance: string }[]; owners: string[]; policy: string }
-export type EquipmentCommand = Omit<Asset, 'vesselId' | 'version' | 'revision' | 'status' | 'provenance'> & { baseVersion: number | null }
+export type EquipmentCommand = Omit<Asset, 'vesselId' | 'version' | 'revision' | 'status' | 'provenance' | 'statusChangedAt' | 'statusReason'> & { baseVersion: number | null }
 export type PlanCommand = { id: string; baseVersion: number | null; assetId: string; jobId: string | null; ownerRoleId: string | null; inputs: Inputs; referenceAt: string }
 export type Saved = { id: string; revision: number; version: number; replayed: boolean }
 export const equipmentPath = (vessel: string) => `equipment-hierarchy/${encodeURIComponent(vessel)}`
@@ -75,4 +79,17 @@ export async function save(vessel: string, plan: boolean, body: EquipmentCommand
   if (!object(value) || !sameResource(value.id, body.id) || !positive(value.revision) || !positive(value.version) || typeof value.replayed !== 'boolean')
     throw new ApiError(502, 'invalid_technical_save_receipt')
   return { id: value.id as string, revision: value.revision as number, version: value.version as number, replayed: value.replayed }
+}
+// MD-04: activate a draft (code and name required ⇒ 422 required_fields_missing), deactivate or reactivate with a reason.
+export type EquipmentState = 'Draft' | 'Active' | 'Inactive'
+export const equipmentStates: readonly EquipmentState[] = ['Draft', 'Active', 'Inactive']
+export const equipmentState = (value: string | null | undefined): EquipmentState | 'Unknown' =>
+  value === 'Draft' || value === 'Active' || value === 'Inactive' ? value : 'Unknown'
+export async function changeEquipmentStatus(vessel: string, id: string, body: { targetStatus: 'Active' | 'Inactive'; reason: string | null; expectedVersion: number },
+  csrf: string, key: string, signal: AbortSignal): Promise<Asset> {
+  const value = await request<unknown>(`${equipmentPath(vessel)}/${encodeURIComponent(id)}/status`, signal, { method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Idempotency-Key': key }, body: JSON.stringify(body) })
+  if (!object(value) || !sameResource(value.id, id) || value.vesselId !== vessel || !positive(value.version) || typeof value.status !== 'string')
+    throw new ApiError(502, 'invalid_equipment_status_receipt')
+  return value as Asset
 }

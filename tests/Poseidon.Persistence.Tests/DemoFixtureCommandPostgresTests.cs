@@ -38,6 +38,16 @@ public sealed class DemoFixtureCommandPostgresTests : IAsyncLifetime
         Assert.All(await first.TowageBriefings.Where(b => tugs.Contains(b.VesselId)).ToArrayAsync(ct), b => Assert.Equal("DRAFT", b.State));
         Assert.Empty(await first.TowageExecutions.Where(x => tugs.Contains(x.VesselId)).ToArrayAsync(ct));
         var rules = await first.CompanyRules.ToArrayAsync(ct); Assert.Equal(seed.Tenants.Count() * Poseidon.Domain.CompanyRulePolicy.Kinds.Length, rules.Length);
+        // MD-02: FICTIONAL fleet groups and a starter type catalog, all Active; no vessel is classified by the fixture.
+        Assert.Equal(seed.Tenants.Count() * FleetClassificationFixtures.Groups.Length, await first.FleetGroups.CountAsync(g => g.Status == "Active", ct));
+        Assert.Equal(seed.Tenants.Count() * FleetClassificationFixtures.Types.Length, await first.VesselTypes.CountAsync(t => t.Status == "Active", ct));
+        Assert.False(await first.Vessels.AnyAsync(v => v.FleetGroupId != null || v.VesselTypeId != null, ct));
+        // MD-04: FICTIONAL catalog parts, all Active.
+        Assert.Equal(seed.Tenants.Count() * PartCatalogFixtures.Parts.Length, await first.PartCatalogItems.CountAsync(p => p.Status == "Active", ct));
+        // MD-03: FICTIONAL training types, all Active, none with an asserted validity.
+        Assert.Equal(seed.Tenants.Count() * TrainingTypeFixtures.Types.Length, await first.TrainingTypes.CountAsync(t => t.Status == "Active" && t.ValidityMonths == null, ct));
+        // MD-03: FICTIONAL equipment types, all Active, and no equipment record is linked to them by the fixture.
+        Assert.Equal(seed.Tenants.Count() * EquipmentTypeFixtures.Types.Length, await first.EquipmentTypes.CountAsync(t => t.Status == "Active" && t.Code.StartsWith("KURGUSAL-EQT-"), ct));
         Assert.All(rules, r => Assert.Equal(("DRAFT", "SyntheticUnverified", (Guid?)null), (r.State, r.Provenance, r.ApprovedBy)));
         var musters = await first.SafetyRecords.ToArrayAsync(ct); Assert.Equal(seed.Vessels.Count(), musters.Length); Assert.All(musters, m => Assert.Equal(("MUSTER", "DRAFT", 1L), (m.Kind, m.State, m.Revision)));
         // U-13: untouched synthetic profiles get one FICTIONAL, still Synthetic (unverified) revision; a second run adds none.

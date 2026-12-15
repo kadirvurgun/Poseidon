@@ -1,5 +1,6 @@
+import { requestWorkspaceRevalidation } from './use-workspace-revalidation'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { TechnicalWorkspace } from './TechnicalWorkspace';
 const vessel = '11111111-1111-1111-1111-111111111111', id = '22222222-2222-2222-2222-222222222222';
@@ -96,7 +97,7 @@ describe('DEV-052/053 authored product behavior (mock UI only; execution deferre
         await english();
         await userEvent.click(screen.getByRole('button', { name: 'Add draft' }));
         await userEvent.type(screen.getByLabelText('Equipment name'), 'FICTIONAL retained');
-        await userEvent.click(screen.getByRole('button', { name: 'Plans' }));
+        await userEvent.click(screen.getByRole('link', { name: 'Plans' }));
         await userEvent.click(screen.getByRole('button', { name: 'Stay' }));
         expect(screen.getByLabelText('Equipment name')).toHaveValue('FICTIONAL retained');
     });
@@ -330,7 +331,7 @@ describe('TECHNICAL-COMMAND-OWNER-RECOVERY-01 (authored UI cases; execution defe
         render(<TechnicalWorkspace />); await english(); await addEquipment();
         const original = { ...currentSession };
         currentSession = { ...original, tenantId: child };
-        fireEvent(window, new Event('focus'));
+        requestWorkspaceRevalidation();
         await screen.findByText(/Only the original account can continue/);
         expect(screen.queryByLabelText('Equipment name')).not.toBeInTheDocument();
         currentSession = original; await reauthorize();
@@ -474,10 +475,10 @@ describe('owning observation recovery inside the actual technical workspace', ()
     it('discards observation inputs only after explicit dirty-navigation confirmation and never resurrects them on return', async () => {
         actualObservationTransport();
         render(<TechnicalWorkspace />); await english(); await fillObservationDraft();
-        await userEvent.click(screen.getByRole('button', { name: 'Plans' }));
+        await userEvent.click(screen.getByRole('link', { name: 'Plans' }));
         await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Discard' }));
         await screen.findByRole('heading', { name: 'Maintenance plan' });
-        await userEvent.click(screen.getByRole('button', { name: 'Equipment' }));
+        await userEvent.click(screen.getByRole('link', { name: 'Equipment' }));
         await userEvent.click(await screen.findByRole('treeitem', { name: 'FICTIONAL engine' }));
         expect(await screen.findByLabelText('Observed value (exact declaration)')).toHaveValue('');
         expect(screen.getByLabelText('Source revision')).toHaveValue('');
@@ -490,15 +491,15 @@ describe('owning observation recovery inside the actual technical workspace', ()
         render(<TechnicalWorkspace />); await english(); await fillObservationDraft();
         await userEvent.click(screen.getByRole('button', { name: 'Record observation' }));
         await waitFor(() => expect(posts()).toHaveLength(1));
-        expect(screen.getByRole('button', { name: 'Plans' })).toBeDisabled();
+        expect(screen.getByRole('link', { name: 'Plans' })).toHaveAttribute('aria-disabled', 'true');
         expect(screen.getByRole('button', { name: 'Add draft' })).toBeDisabled();
-        await userEvent.click(screen.getByRole('button', { name: 'Plans' }));
+        await userEvent.click(screen.getByRole('link', { name: 'Plans' }));
         expect(location.pathname).toBe(`/app/equipment-hierarchy/${vessel}`);
         expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
         const body = JSON.parse(posts()[0][1].body);
         await act(async () => outcome.resolve(json({ id: body.id, replayed: false })));
         await screen.findByText('Draft saved.');
-        await waitFor(() => expect(screen.getByRole('button', { name: 'Plans' })).toBeEnabled());
+        await waitFor(() => expect(screen.getByRole('link', { name: 'Plans' })).not.toHaveAttribute('aria-disabled'));
     });
     it('withdraws the entire former-owner private workspace and restores the same uncertain observation only for that owner', async () => {
         actualObservationTransport();
@@ -508,7 +509,7 @@ describe('owning observation recovery inside the actual technical workspace', ()
         await userEvent.click(screen.getByRole('button', { name: 'Record observation' }));
         await screen.findByText('Outcome uncertain. The exact original attempt is locked until retry.');
         currentSession = { ...original, actorId: child };
-        await act(async () => fireEvent(window, new Event('focus')));
+        await act(async () => requestWorkspaceRevalidation());
         await screen.findByText(/Only the original account can continue/);
         expect(screen.queryByLabelText('Observed value (exact declaration)')).not.toBeInTheDocument();
         expect(screen.queryByText('FICTIONAL engine')).not.toBeInTheDocument();
@@ -529,7 +530,7 @@ describe('owning observation recovery inside the actual technical workspace', ()
         actualObservationTransport();
         render(<TechnicalWorkspace />); await english(); await fillObservationDraft();
         currentSession = { ...currentSession, csrfToken: 'synthetic-rotated-observation-csrf' };
-        await act(async () => fireEvent(window, new Event('focus')));
+        await act(async () => requestWorkspaceRevalidation());
         expect(await screen.findByLabelText('Observed value (exact declaration)')).toHaveValue('19.5000');
         expect(screen.getByLabelText('Source revision')).toHaveValue('17');
         expect(posts()).toHaveLength(0);
@@ -539,4 +540,37 @@ it('names the drawing that the server refused and keeps the equipment draft', as
     mutate = async () => json({ code: 'linked_resource_unavailable', errors: { drawing_ref: ['linked_resource_unavailable'] } }, 400);
     render(<TechnicalWorkspace />); await english(); await addEquipment(); await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
     expect(await screen.findByText(/^Drawing.*: The linked record is not available to you/)).toBeVisible(); expect(screen.getByLabelText('Equipment name')).toHaveValue('FICTIONAL private draft');
+});
+describe('MD-03 equipment type catalog in the equipment form (mock UI only)', () => {
+    const typeId = '44444444-4444-4444-8444-444444444441', oldId = '44444444-4444-4444-8444-444444444442';
+    const type = (id: string, code: string, name: string, status = 'Active') => ({ id, code, name, category: null, description: null, status,
+        statusChangedAt: status === 'Inactive' ? '2026-12-01T00:00:00Z' : null, statusReason: status === 'Inactive' ? 'FICTIONAL' : null, revision: 1, version: 1, canManage: false, canDelete: false });
+    const withCatalog = () => {
+        const base = fetcher.getMockImplementation()!;
+        fetcher.mockImplementation(async (url: string, init?: RequestInit) => url.includes('/equipment-types?')
+            ? json({ items: [type(typeId, 'FIC-PUMP', 'FICTIONAL pump type'), type(oldId, 'FIC-OLD', 'FICTIONAL retired type', 'Inactive')], offset: 0, limit: 100, total: 2 })
+            : base(url, init));
+    };
+    it('sends the chosen active catalog type with its name and never offers an inactive type anew', async () => {
+        withCatalog();
+        render(<TechnicalWorkspace />); await english(); await addEquipment();
+        const select = await screen.findByLabelText('Equipment type');
+        await waitFor(() => expect(select).toBeEnabled());
+        expect(within(select).queryByText(/FIC-OLD/)).toBeNull();
+        await userEvent.selectOptions(select, typeId);
+        await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+        await waitFor(() => expect(posts()).toHaveLength(1));
+        expect(JSON.parse(posts()[0][1].body as string)).toMatchObject({ equipmentTypeId: typeId, equipmentType: 'FICTIONAL pump type' });
+    });
+    it('explains a 409 for a deactivated type and keeps the draft', async () => {
+        withCatalog();
+        mutate = async () => json({ code: 'equipment_type_inactive', errors: { equipmentTypeId: ['equipment_type_inactive'] } }, 409);
+        render(<TechnicalWorkspace />); await english(); await addEquipment();
+        const select = await screen.findByLabelText('Equipment type');
+        await waitFor(() => expect(select).toBeEnabled());
+        await userEvent.selectOptions(select, typeId);
+        await userEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+        expect(await screen.findByText('The equipment type is inactive; choose an active one.')).toBeVisible();
+        expect(screen.getByLabelText('Equipment name')).toHaveValue('FICTIONAL private draft');
+    });
 });

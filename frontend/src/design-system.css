@@ -100,11 +100,28 @@
   /* Builder radius delta (0 at preset 0.625rem); domain radii add it so the radius choice reaches every surface. */
   --radius-delta: calc(var(--radius) - 0.625rem);
   /* Design radii: 8 tag, 12 field, 16 tile, 24 card, pill for buttons/chips; they follow the builder radius. */
-  --radius-tag: max(0px, calc(8px + var(--radius-delta)));
-  --radius-field: max(0px, calc(12px + var(--radius-delta)));
-  --radius-tile: max(0px, calc(16px + var(--radius-delta)));
-  --radius-card: max(0px, calc(20px + var(--radius-delta)));
-  --radius-panel: max(0px, calc(24px + var(--radius-delta)));
+  /* DESIGN-01 (14.12.2026): one calm enterprise scale: 6 tag, 8 field/tile/card, 10 panel. */
+  --radius-tag: max(0px, calc(6px + var(--radius-delta)));
+  --radius-field: max(0px, calc(8px + var(--radius-delta)));
+  --radius-tile: max(0px, calc(8px + var(--radius-delta)));
+  --radius-card: max(0px, calc(8px + var(--radius-delta)));
+  --radius-panel: max(0px, calc(10px + var(--radius-delta)));
+  /* DESIGN-02 navigation surfaces (artboards .runtime/design-02): the 48 px top bar and the sidebar are the dark navy rail of
+     every palette and mode. They alias the contrast-checked --sidebar tokens (theme/shell-contrast.test.ts), so the theme
+     builder, dark mode and every palette keep working: top bar = --sidebar, sidebar a step lighter, the current page filled
+     with the accent (--primary / --primary-foreground). */
+  --nav-top: var(--sidebar);
+  --nav-top-foreground: var(--sidebar-foreground);
+  --nav-field: var(--sidebar-accent);
+  --nav: color-mix(in srgb, var(--sidebar) 75%, var(--sidebar-accent));
+  --nav-foreground: var(--sidebar-foreground);
+  --nav-muted-foreground: var(--sidebar-muted-foreground);
+  --nav-hover: var(--sidebar-accent);
+  --nav-hover-foreground: var(--sidebar-accent-foreground);
+  --nav-current: var(--primary);
+  --nav-current-foreground: var(--primary-foreground);
+  --nav-primary: var(--sidebar-primary);
+  --nav-border: var(--sidebar-border);
   --radius-pill: 999px;
   --selection-surface: color-mix(in srgb, var(--primary) 10%, var(--card));
   --selection-border: color-mix(in srgb, var(--primary) 40%, var(--border));

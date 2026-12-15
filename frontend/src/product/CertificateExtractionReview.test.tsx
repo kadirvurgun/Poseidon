@@ -1,3 +1,4 @@
+import { requestWorkspaceRevalidation } from './use-workspace-revalidation'
 import { act, render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -47,9 +48,9 @@ describe('DEV045 human confirmation interaction source, not executed', () => {
     const view = render(<CertificateExtractionReview {...p} />), user = await selectFact(); await user.click(screen.getByRole('button', { name: 'Confirm selected facts and save draft' })); await waitFor(() => expect(complete).toBeDefined())
     state.actor = extractionId; view.rerender(<CertificateExtractionReview {...p} enabled={false} />)
     expect(screen.queryByDisplayValue('MASKED-CORRECTED')).not.toBeInTheDocument(); await act(async () => { complete!(json(extractionSavedFixture())) }); expect(p.onApplied).not.toHaveBeenCalled()
-    view.rerender(<CertificateExtractionReview {...p} />); act(() => { window.dispatchEvent(new Event('focus')) }); await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('original identity'))
+    view.rerender(<CertificateExtractionReview {...p} />); act(() => { requestWorkspaceRevalidation() }); await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('original identity'))
     expect(screen.queryByDisplayValue('MASKED-CORRECTED')).not.toBeInTheDocument(); expect(p.onDirty).toHaveBeenLastCalledWith(true)
-    state.actor = extractionActor; act(() => { window.dispatchEvent(new Event('focus')) }); expect(await screen.findByDisplayValue('MASKED-CORRECTED')).toBeDisabled(); expect(p.onSaving).toHaveBeenLastCalledWith(true)
+    state.actor = extractionActor; act(() => { requestWorkspaceRevalidation() }); expect(await screen.findByDisplayValue('MASKED-CORRECTED')).toBeDisabled(); expect(p.onSaving).toHaveBeenLastCalledWith(true)
   })
   it.each([401, 403, 'network'] as const)('retains a received owning receipt when its subsequent session fence fails with %s', async fault => {
     const { state, fetch } = transport(), p = props(); let receiptDelivered = false, fenceFailed = false
@@ -76,7 +77,7 @@ describe('DEV045 human confirmation interaction source, not executed', () => {
     expect(fetch.mock.calls.filter(([url]) => url.endsWith('/confirm'))).toHaveLength(1)
     // A later different authenticated owner may not acquire the committed
     // command or its private values. Only the original owner may retry it.
-    state.actor = extractionId; act(() => { window.dispatchEvent(new Event('focus')) })
+    state.actor = extractionId; act(() => { requestWorkspaceRevalidation() })
     await waitFor(() => expect(screen.getByRole('button', { name: 'Reauthorize original context' })).toBeEnabled())
     expect(screen.queryByDisplayValue('MASKED-CORRECTED')).not.toBeInTheDocument(); expect(screen.queryByRole('button', { name: 'Retry exact confirmation' })).not.toBeInTheDocument()
     state.actor = extractionActor; await user.click(screen.getByRole('button', { name: 'Reauthorize original context' }))

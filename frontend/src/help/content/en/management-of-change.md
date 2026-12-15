@@ -20,7 +20,7 @@ Use it to take a change from the first draft to the end: equipment, procedure, r
 - **Verifier:** checks the result; not a preparer, submitter or implementer (`hse.moc.verify`).
 
 ## Before you start
-- Choose a vessel first. Without a vessel the page only shows the vessel list.
+- The page opens on the changes of every vessel in your scope. **New** asks for the lead vessel of the change.
 - A complete draft also needs an approved risk assessment of the vessel.
 - Every affected vessel must be in your scope.
 

@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Hosting;
+﻿using Microsoft.AspNetCore.Hosting;
 using System.Buffers.Binary;
 using System.Net;
 using System.Net.Http.Json;
@@ -23,9 +23,9 @@ public sealed partial class DirectoryWorkspaceTests
         var settings = services.GetRequiredService<FederationSettings>();
         settings.Memberships[0] = settings.Memberships[0] with { Permissions = write ? ["directory.read", "directory.write", "file.read", "file.write", "audit.read"] : ["directory.read", "file.read"] };
     }
-    private async Task<FileDto> StagePng(HttpClient client, string? key = null, string? checksum = null)
+    private async Task<FileDto> StagePng(HttpClient client, string? key = null, string? checksum = null, int? length = null)
     {
-        using var response = await Send(client, $"vessels/{SeedVessel.Id}/files", new { name = "synthetic.png", mime = "image/png", length = Png.Length, checksum = checksum ?? Convert.ToHexString(SHA256.HashData(Png)) }, key);
+        using var response = await Send(client, $"vessels/{SeedVessel.Id}/files", new { name = "synthetic.png", mime = "image/png", length = length ?? Png.Length, checksum = checksum ?? Convert.ToHexString(SHA256.HashData(Png)) }, key);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode); return (await response.Content.ReadFromJsonAsync<FileDto>(Ct))!;
     }
     private async Task<HttpResponseMessage> PutPng(HttpClient client, Guid id, byte[]? bytes = null)

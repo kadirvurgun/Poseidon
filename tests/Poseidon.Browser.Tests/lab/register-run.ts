@@ -5,6 +5,7 @@ import { writeFileSync, readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { login } from './journeys.ts';
 import { registerCases } from '../register-specs/cases.ts';
+import { offlineAcceptanceCases } from '../register-specs/offline-acceptance-cases.ts';
 import { loadRegisterLaneFixture, registerLaneEnvironment } from './register-lane-fixture.ts';
 import { runSignedCase, type SignedCasePhase } from './signed-case.ts';
 import { publicFailure, responseLedger, type PublicFailure } from './register-diagnostics.ts';
@@ -18,7 +19,13 @@ Object.assign(process.env, {
   POSEIDON_REGISTER_AUTHENTICATION: 'GenuinePerCase',
 });
 const { default: config } = await import('../register.playwright.config.ts');
-const selectedCases = registerCases.filter(entry => !process.env.POSEIDON_REGISTER_CASE || process.env.POSEIDON_REGISTER_CASE === entry.name);
+// OFF-10: the 24 h offline acceptance journey is its own manifest (it needs the explicit synthetic offline policy fixture);
+// the shared register manifest stays independent of it. Unknown manifest names fail closed.
+const manifests = { register: registerCases, 'offline-acceptance': offlineAcceptanceCases } as const;
+const manifestName = process.env.POSEIDON_REGISTER_MANIFEST ?? 'register';
+if (!Object.hasOwn(manifests, manifestName)) throw new Error('Unknown register manifest');
+const manifest: readonly (typeof registerCases[number] | typeof offlineAcceptanceCases[number])[] = manifests[manifestName as keyof typeof manifests];
+const selectedCases = manifest.filter(entry => !process.env.POSEIDON_REGISTER_CASE || process.env.POSEIDON_REGISTER_CASE === entry.name);
 const selectedProjects = config.projects!.filter(project => !process.env.POSEIDON_REGISTER_PROJECT || process.env.POSEIDON_REGISTER_PROJECT === project.name);
 const diagnosticSourceRoot = resolve(import.meta.dirname, '../register-specs');
 const diagnosticSources = { root: diagnosticSourceRoot, files: Object.fromEntries(readdirSync(diagnosticSourceRoot)

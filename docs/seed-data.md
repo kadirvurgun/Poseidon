@@ -1,3 +1,55 @@
+## MD-03 — tenant equipment type catalog (`core.EquipmentTypes`), opt-in
+
+`EquipmentTypeFixtures` is loaded only with `--demo-fixtures`, after the MD-03 training type fixtures. Per seeded tenant it adds five
+Active FICTIONAL equipment types (KURGUSAL-EQT-ME main engine, KURGUSAL-EQT-GEN generator, KURGUSAL-EQT-PUMP pump, KURGUSAL-EQT-CRANE
+crane, KURGUSAL-EQT-TWINCH towing winch; categories Propulsion/Electrical/Auxiliary/Deck/Towing are the company's own grouping).
+**The entries are not a class-approved equipment list or a maker catalog; no equipment record is linked to them by the fixture, and no
+equipment is verified or declared fit for service because of them.** Add-missing by deterministic id and code; an operator row with the
+same code (also an inactive one) is kept. Default seed and audit totals are unchanged. Existing free-text `technical.Assets.EquipmentType`
+values are linked only by the DbMigrator backfill (`EquipmentTypeLinkBackfill`, audited SaveChanges, system actor
+`system:equipment-type-link-backfill`) when the text is exactly the code, or exactly the name of exactly one type, of the same tenant;
+everything else stays unlinked and is shown as review required. Unit tests `EquipmentTypeFixtureTests` were executed; the real-PostgreSQL
+API tests `EquipmentTypeTests` and `DemoFixtureCommandPostgresTests` are AUTHORED, execution DEFERRED (CI).
+## RAD-005 — digital infrastructure inventory (`cyber.CyberAssets`), opt-in
+
+`DigitalAssetFixtures` is loaded only with `--demo-fixtures`, last, and only on vessels that are not retired. Per synthetic vessel it
+adds three FICTIONAL declared systems with a device class (KURGUSAL-NET-SW `NETWORK_DEVICE`/IT, KURGUSAL-SAT-TERM `SATELLITE_TERMINAL`,
+KURGUSAL-NAV-WS `NAVIGATION`/OT) and a FICTIONAL maker. **No software version, connection state, check day or type approval is
+asserted and criticality stays UNKNOWN, so every entry stays REVIEW_REQUIRED; no network address, credential or verification is
+seeded.** Each row has its first SAVE revision; writes go through the audited administrative SaveChanges path. Add-missing by
+deterministic id and vessel code; operator edits are kept. Unit test of the guard (`RetiredVesselGuardTests`) was executed; the
+real-PostgreSQL API tests `DigitalAssetInventoryTests` are AUTHORED, execution DEFERRED (CI).
+
+## MD-03 — tenant training type catalog (`core.TrainingTypes`), opt-in
+
+`TrainingTypeFixtures` is loaded only with `--demo-fixtures`, after the MD-04 part catalog fixtures. Per seeded tenant it adds three
+Active FICTIONAL training types (KURGUSAL-TRN-001 `Stcw`, KURGUSAL-TRN-002 `Company`, KURGUSAL-FAM-003 `Familiarization`). The category is
+the company's own grouping; **the entries are not an approved STCW or company catalog, no validity is asserted (`ValidityMonths` stays
+null = not recorded), and nobody is trained, competent or fit for duty because of them. No matrix requirement or training plan item
+refers to them.** There was no approved training rule list to migrate (CompanyRulePolicy has no training list kind). Add-missing by
+deterministic id and code; an operator row with the same code (also an inactive one) is kept. Default seed and audit totals are
+unchanged. Unit tests `TrainingTypeFixtureTests` were executed; the real-PostgreSQL API tests `TrainingTypeTests` are AUTHORED,
+execution DEFERRED (CI).
+
+## MD-04 — tenant part catalog (`PartCatalogItems`), opt-in
+
+`PartCatalogFixtures` is loaded only with `--demo-fixtures`, after the MD-02 classification fixtures. Per seeded tenant it adds four
+Active FICTIONAL catalog parts (KURGUSAL-FLT-001, KURGUSAL-GSK-002, KURGUSAL-IMP-003, KURGUSAL-OIL-004) with invented maker names and
+part numbers. A catalog part says what a part is; **nothing is stocked, requisitioned, approved or declared fit for any equipment, and
+no equipment, spare or plan references the parts.** Add-missing by deterministic id and code; an operator row with the same code (also
+an inactive one) is kept. Default seed and audit totals are unchanged. Unit tests `PartCatalogFixtureTests` were executed; the
+real-PostgreSQL API tests `PartCatalogTests` are AUTHORED, execution DEFERRED (CI).
+
+## MD-02 — fleet groups and a starter vessel type catalog (`core.FleetGroups`, `core.VesselTypes`), opt-in
+
+`FleetClassificationFixtures` is loaded only with `--demo-fixtures`, after the identity organization fixtures. Per seeded tenant it adds two
+FICTIONAL fleet groups (KURGUSAL-DOGU, KURGUSAL-LIMAN) and six Active vessel types (BULK, TANKER-OC, CONTAINER, GENERAL-CARGO for ships;
+HARBOUR-TUG, ASD-TUG for tugs). A type is the company's own classification for lists and filters, not a class, flag or survey fact:
+**no vessel is classified, no regulatory profile ShipType is written, and nothing is verified, approved or receipted.** Add-missing by
+deterministic id and code; an operator row with the same code (also a retired one) is kept. Default seed and audit totals are unchanged.
+Unit tests `FleetClassificationFixtureTests` were executed; the real-PostgreSQL API tests `FleetGroupAndVesselTypeTests` are AUTHORED,
+execution DEFERRED (CI).
+
 ## PO-UAT2 blockers 2 and 4 — active synthetic operator and FICTIONAL master data (`--demo-fixtures`, optional)
 
 `UatMasterDataFixtures` (called by `DemoFixtureCommand`, Development/Test and the documented UAT exception) adds, add-missing by deterministic ids:
@@ -28,6 +80,8 @@ Tests:
 ## UAT-PO-20261205 U-13/U-18 — richer fictional fleet and module records (optional)
 
 `backend/seed/synthetic-fleet.json` is a second manifest of the same `synthetic-demo` dataset: tenant DEMO-A gets four more FICTIONAL vessels (DEMO-CHEM chemical tanker GT 4200, DEMO-BULK bulk carrier GT 28500, DEMO-ROPAX ro-ro passenger GT 2950, DEMO-TUG2 harbour tug GT 290). `synthetic-demo.json` is unchanged, so the default seed counts stay exact. The `--demo-fixtures` command now also runs `VesselProfileFixtures`: an untouched synthetic profile (revision 1, provenance `Synthetic`) gets revision 2 with FICTIONAL particulars (made-up IMO 1000xxx with a valid check digit, flag, type, fictional class society, GT spread below 500 / 500-3000 / above 3000, build date, trading area, cargo context). Provenance stays `Synthetic`, the declaration and the source reference say FICTIONAL/KURGUSAL and the observation time stays Unknown, so applicability reads every field as Unverified; an operator-edited profile is never touched. It also runs the existing incomplete `DefectFixtures`, `WorkOrderFixtures`, `CriticalSpareFixtures` and `VesselCertificateFixtures` drafts, so dashboards read a module instead of "no record": nothing is released, closed, verified or given an expiry. UAT: `infra/uat/deploy.sh` loads both manifests with `--seed` and `--demo-fixtures` once per seed set name (`state/seed-set`, now `fleet-v1`), also on a database seeded by an older build; `manage.py` gives the approval profiles the same FICTIONAL duties on the new vessels (earlier appointment ids unchanged). Unit tests `VesselProfileFixtureTests` executed; real-PostgreSQL `DemoFixtureCommandPostgresTests` extended, execution DEFERRED (CI).
+
+MD-01 registry particulars: `--demo-fixtures` also runs `VesselRegistryParticularsFixtures` after `VesselProfileFixtures`. A synthetic demo vessel whose registry particulars are all empty gets FICTIONAL declared values: the same made-up IMO 1000xxx numbers as its profile fixture (valid check digit), an MMSI on MID 200 (not allocated to any administration, so never a real ship station), an `FIC000n` call sign, a `KURGUSAL Liman` port of registry, the fictional profile GT/NT/DWT and build year, and a bollard pull only for DEMO-TUG (65 t, the existing tug profile value; DEMO-TUG2 stays unknown). A vessel with any operator-entered registry value, or an IMO number already used in the tenant, is skipped; nothing is verified. Unit test `VesselRegistryParticularsFixtureTests` executed; the real-PostgreSQL run stays DEFERRED (CI).
 
 ## USER-GUIDE-01 UG-2 — demo fixture command for documentation screenshots (optional)
 
@@ -470,6 +524,10 @@ proposal, so it cannot be sent as it is). No submission, evaluation, score, bene
 seeded: each of them is a record of a person. `CompanyRuleFixtures` adds one unapproved FICTIONAL draft each of `IDEA_EVALUATION_METHOD` (three
 criteria, anonymous sending allowed) and `RISK_REVIEW_INTERVAL` (hot work and enclosed space 180 days, maintenance 365 days); nothing can be
 evaluated and no review date exists until a second account approves them. Add-missing only.
+
+`CompanyRuleFixtures` also adds one unapproved FICTIONAL `CYBER_INVENTORY_RULE` draft (QA RAD-005 m1/m2) with a title and a basis only: no age limit
+for the last check of a digital system and no allowed dotted software version. No number of days is invented; until the company enters its own and a
+second account approves it, no inventory entry is old and a four-part dotted version stays refused as a network address. Add-missing only.
 
 ## HR-PARTIAL-SCREENS — position catalog, training plan item, qualification review (`hr.PositionDefinitions`, `hr.TrainingPlanItems`, `hr.QualificationReviews`), opt-in
 

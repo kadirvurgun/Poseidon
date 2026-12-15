@@ -30,7 +30,8 @@ it('translates the brand caption without replacing the tenant, navigation grant 
   expect(within(brand).getByText('OPERAZIONI MARITTIME')).toBeVisible()
   // QA low note (19.11.2026): the visible tagline is part of the announced link name (no aria-hidden, no overriding aria-label).
   expect(brand).toHaveAccessibleName(/^POSEIDON\s+OPERAZIONI MARITTIME$/)
-  expect(screen.getByText('FICTIONAL workspace')).toBeVisible()
+  // DESIGN-01: the workspace name is shown on the signed-in person's menu button of the top bar (and repeated inside its closed panel).
+  expect(within(document.querySelector<HTMLElement>('.user-menu__trigger')!).getByText('FICTIONAL workspace')).toBeVisible()
   // One menu read; the UAT4 badge counts (workspace/badges) and the notice bell (/me/notices) are separate reads.
   expect((fetcher.mock.calls as unknown[][]).filter(([url]) => !String(url).endsWith('workspace/badges') && !String(url).includes('/me/notices'))).toHaveLength(1)
   expect(props.onNavigate).not.toHaveBeenCalled()
@@ -47,9 +48,12 @@ it('renders grouped server-authorized navigation with a current-page marker and 
   // UAT2 menu v2: the section panel opens over the content on demand; the fleet list is the "Fleet overview" page.
   const area = await within(nav).findByRole('button', { name: 'Fleet area' })
   expect(area).toHaveAttribute('data-current', 'true')
+  // DESIGN-01: the area of the open page starts expanded in the single sidebar.
+  expect(area).toHaveAttribute('aria-expanded', 'true')
+  await user.click(area); expect(area).toHaveAttribute('aria-expanded', 'false')
   await user.click(area)
   expect(within(nav).getByRole('button', { name: 'Fleet overview' })).toHaveAttribute('aria-current', 'page')
-  expect(within(nav).queryByRole('button', { name: 'Settings area' })).not.toBeInTheDocument()
+  expect(within(nav).queryByRole('button', { name: 'Infrastructure area' })).not.toBeInTheDocument()
   expect(within(nav).queryByRole('button', { name: 'Tug area' })).not.toBeInTheDocument()
   // The location row names section and page.
   expect(within(screen.getByRole('navigation', { name: 'Location' })).getAllByRole('listitem').map(item => item.textContent)).toEqual(['Fleet', 'Fleet overview'])
@@ -92,13 +96,15 @@ it('supports mobile menu focus containment, Escape dismissal and focus restorati
   expect(document.body.style.overflow).toBe('hidden')
   const brand = within(dialog).getByRole('link', { name: /^POSEIDON\b/ })
   expect(brand).toHaveFocus()
-  // UAT2 menu v2: the role view selector is in the top bar (inert while the drawer is open), never in the drawer loop.
-  expect(within(dialog).queryByText('Work view', { selector: 'summary' })).not.toBeInTheDocument()
+  // DESIGN-02: the role view (menu lens) chooses the sidebar menu, so it sits at the top of the sidebar (and the drawer);
+  // while folded its actions are not in the focus loop.
+  expect(within(dialog).getByText('Work view', { selector: 'summary' })).toBeInTheDocument()
   const hiddenAction = screen.getByText('Hidden work-view action').closest('button')!
   brand.focus()
   // HELP-CENTER-01: the help center link is the drawer's last stop, after the granted destinations.
-  // IDENTITY-LOCAL-01: the signed-in person's footer (opens My account) is the drawer's final tabbable stop, after Help center.
-  await user.tab({ shift: true }); expect(within(dialog).getByTestId('enterprise-account-link')).toHaveFocus()
+  // DESIGN-01: My account moved to the top bar's user menu; the menu's collapse toggle closes the sidebar foot (hidden by CSS
+  // on narrow screens, where this drawer is used).
+  await user.tab({ shift: true }); expect(within(dialog).getByRole('button', { name: 'Collapse menu' })).toHaveFocus()
   await user.tab({ shift: true }); expect(within(dialog).getByRole('link', { name: 'Help center' })).toHaveFocus()
   await user.tab()
   expect(hiddenAction).not.toHaveFocus()
@@ -122,7 +128,7 @@ it.each([
     <div className="product-shell enterprise-shell"><EnterpriseChrome {...props} language={language} /><main id="test-main" /></div></>)
   const trigger = await screen.findByRole('button', { name: label })
   expect(within(trigger).getByText(label)).not.toBeVisible()
-  expect(trigger.querySelector('kbd[data-shortcut="⌘ / Ctrl K"]')).not.toBeVisible()
+  expect(trigger.querySelector('kbd[data-shortcut="Ctrl K"]')).not.toBeVisible()
   expect(trigger).toHaveAccessibleName(label)
   await user.click(trigger)
   expect(screen.getByRole('dialog', { name: 'Workspace search' })).toBeVisible()

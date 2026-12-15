@@ -11,7 +11,7 @@ const why = { vesselId, cardKey: 'regulatory-draft', rule: 'TW-DRAFT-01', reason
   inputs: { known: 0, missing: 20, unknown: 0, reason: 'DraftUnverified' }, readAt: now, savedAt: now, sourceObservedAt: null,
   freshness: 'Unverified', provenance: 'Missing', blockers: ['VerificationUnavailable', 'OperationalSourcesUnavailable'],
   owner: null, nextAction: 'ReviewDraft', href }
-const today = { vessel: { id: vesselId, companyId: other, code: 'SYN-1', name: 'FICTIONAL vessel', kind: 'Ship', version: 1, canEdit: true }, readAt: now,
+const today = { vessel: { id: vesselId, companyId: other, code: 'SYN-1', name: 'FICTIONAL vessel', kind: 'Ship', status: 'Active', version: 1, canEdit: true }, readAt: now,
   coverage: ['RegulatoryDraft', 'OperationalTasks', 'SafetyDecisions', 'Permits', 'EvidenceVerification', 'TechnicalMaintenance', 'TugPlanning'].map((source, i) => ({ source, status: i ? 'Unavailable' : 'Available' })),
   cards: { items: [{ key: 'regulatory-draft', priority: 'Advisory', source: 'RegulatoryDraft', reason: 'DraftUnverified', owner: null, nextAction: 'ReviewDraft', href, sourceRef: { owner: 'REGULATORY', kind: 'RegulatoryDraft', id: vesselId, revision: 1, savedAt: now } }], offset: 0, limit: 25, hasMore: false }, viewState: 'Partial' }
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })

@@ -15,7 +15,7 @@ The tug daily log records, for one date and watch, **jobs, engine runtime meters
 - **Tug Master / Master:** to review a submitted log and verify or return it (13.03 §3).
 
 ## Before you start
-- Open the tug from **Tug operations**.
+- Without a selected tug, the page lists the tugs you can see; open the tug whose log you keep.
 - Creating and editing a log needs tug write access.
 - Review needs a server-recorded **Appointment** (Tug Master or Master) for that tug. Whoever wrote or submitted the log cannot review it.
 

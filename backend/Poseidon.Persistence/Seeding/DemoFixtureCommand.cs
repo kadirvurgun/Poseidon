@@ -34,6 +34,9 @@ public static class DemoFixtureCommand
         var vesselIds = seed.Vessels.Select(v => v.Id).ToArray();
         if (await db.Vessels.CountAsync(v => vesselIds.Contains(v.Id), ct) != vesselIds.Length)
             throw new InvalidOperationException("Run the synthetic seed import before loading demo fixtures.");
+        // B1 QA (13.12.2026): a synthetic vessel retired in UAT takes no new fixture record (RetiredVesselGuard would refuse it and
+        // break the deploy); its existing records stay as they are.
+        seed = await RetiredVesselGuard.WithoutRetiredVesselsAsync(db, seed, ct);
         await using var transaction = await db.Database.BeginTransactionAsync(ct);
         await TugDemoFixtures.AddMissingAsync(db, seed.Vessels, ct);
         // One FICTIONAL account/membership per tenant on the reserved ".invalid" issuer: no grant,
@@ -53,6 +56,8 @@ public static class DemoFixtureCommand
         await SafetyRecordFixtures.AddMissingAsync(db, seed.Vessels, ct);
         // U-13: FICTIONAL, unverified vessel particulars (flag, type, GT, class, build date, trading area, cargo) on untouched synthetic profiles.
         await VesselProfileFixtures.AddMissingAsync(db, seed.Vessels, ct);
+        // MD-01: FICTIONAL registry particulars (IMO 1000xxx with check digit, MMSI on the unallocated MID 200, FIC call signs) on untouched vessels.
+        await VesselRegistryParticularsFixtures.AddMissingAsync(db, seed.Vessels, ct);
         // U-18: one incomplete FICTIONAL record per vessel in the modules the dashboards read (defects, work orders, critical spares,
         // vessel certificates), so an indicator can be read instead of "no record in this module". Nothing is closed, released, verified
         // or given an expiry: an incomplete spare and certificate stay UNKNOWN (review required), never a zero.
@@ -72,6 +77,14 @@ public static class DemoFixtureCommand
         await TenantRoleFixtures.AddMissingAsync(db, seed.Tenants, ct);
         // IDENTITY-LOCAL-01: three example job titles and two FICTIONAL user groups without members or permissions (IdentityOrganizationFixtures).
         await IdentityOrganizationFixtures.AddMissingAsync(db, seed.Tenants, ct);
+        // MD-02: two FICTIONAL fleet groups and a starter vessel type catalog per tenant; no vessel is classified (FleetClassificationFixtures).
+        await FleetClassificationFixtures.AddMissingAsync(db, seed.Tenants, ct);
+        // MD-04: a few FICTIONAL tenant catalog parts (PartCatalogFixtures); nothing stocked, requisitioned or approved.
+        await PartCatalogFixtures.AddMissingAsync(db, seed.Tenants, ct);
+        // MD-03: a few FICTIONAL training types (TrainingTypeFixtures); no approved catalog, no validity, nobody trained.
+        await TrainingTypeFixtures.AddMissingAsync(db, seed.Tenants, ct);
+        // MD-03: a few FICTIONAL equipment types (EquipmentTypeFixtures); no equipment linked, verified or declared fit for service.
+        await EquipmentTypeFixtures.AddMissingAsync(db, seed.Tenants, ct);
         // PO-UAT2 blocker 4: tow equipment per tug (towline, winch, hook, emergency release, FiFi; condition Unknown, nothing verified) and
         // one FICTIONAL incomplete voyage and watch handover draft per ship, so the towage plan and the daily records have something to pick.
         await TowEquipmentFixtures.AddMissingAsync(db, seed.Vessels, ct);
@@ -79,6 +92,8 @@ public static class DemoFixtureCommand
         // PO-UAT2 blockers 2 and 4: the synthetic operator completed and Active, Draft people/employments/crew assignments with a Master,
         // an equipment hierarchy per vessel, a planned voyage and a Turkish port-list DRAFT (UatMasterDataFixtures). No approval or verification.
         await UatMasterDataFixtures.AddMissingAsync(db, seed, ct);
+        // RAD-005: three FICTIONAL digital infrastructure entries per vessel, none checked, so each stays REVIEW_REQUIRED (DigitalAssetFixtures).
+        await DigitalAssetFixtures.AddMissingAsync(db, seed.Vessels, ct);
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
     }

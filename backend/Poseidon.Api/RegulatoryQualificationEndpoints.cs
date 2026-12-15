@@ -15,13 +15,14 @@ public sealed record RegulatoryAuthority(Guid Id, Guid RuleId, Guid SourceId, lo
     string[] Actions, DateTimeOffset ValidFrom, DateTimeOffset ValidUntil, RegulatorySourceContract Contract, Guid? VesselId = null);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record QualificationCommand([property: JsonRequired] uint ExpectedVersion, long RuleRevision, Guid AuthorityId,
-    string State, QualificationContent? Content = null);
+    string State, QualificationContent? Content = null, TransitionEvidence? Evidence = null);
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record FactAttestationCommand(Guid AuthorityId, Guid VesselId, long ProfileRevision, uint ProfileVersion, long QualificationRevision, uint QualificationVersion,
     string[] Fields, DateTimeOffset ValidUntil);
 public sealed record QualificationDto(Guid RuleId, long Revision, uint Version, long RuleRevision, string State,
     QualificationContent Content, string SourceHash, string Hash, string? PriorHash, string PolicyVersion,
-    Guid ActorId, Guid RoleId, Guid AuthorityId, string AuthorityHash, RegulatorySourceContract? Contract, DateTimeOffset SavedAt, string[] Blockers);
+    Guid ActorId, Guid RoleId, Guid AuthorityId, string AuthorityHash, RegulatorySourceContract? Contract, DateTimeOffset SavedAt, string[] Blockers,
+    TransitionEvidence? Evidence = null, string[]? NextStates = null);
 
 public static class RegulatoryQualificationEndpoints
 {
@@ -44,7 +45,8 @@ public static class RegulatoryQualificationEndpoints
     internal static QualificationContent Content(RegulatoryQualificationEvent e) => JsonSerializer.Deserialize<QualificationContent>(e.ContentJson, Json)!;
     private static QualificationDto Dto(RegulatoryQualificationEvent e, uint version) => new(e.RuleId, e.Revision, version, e.RuleRevision, e.State,
         Content(e) with { SourceBytesBase64 = null }, e.SourceHash, e.Hash, e.PriorHash, e.PolicyVersion, e.ActorId, e.RoleId, e.AuthorityId, e.AuthorityHash,
-        JsonSerializer.Deserialize<RegulatorySourceContract>(e.ContractJson, Json)!, e.SavedAt, RegulatoryQualificationPolicy.Missing(Content(e)));
+        JsonSerializer.Deserialize<RegulatorySourceContract>(e.ContractJson, Json)!, e.SavedAt, RegulatoryQualificationPolicy.Missing(Content(e)),
+        e.EvidenceJson == null ? null : JsonSerializer.Deserialize<TransitionEvidence>(e.EvidenceJson, Json), RegulatoryQualificationPolicy.Next(e.State));
     private static async Task<IResult> Fail(HttpContext h, int status, string code) {
         await h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h, "RegulatoryQualification", code);
         return Results.Problem(statusCode: status, title: code, extensions: new Dictionary<string, object?> { ["code"] = code });
@@ -114,7 +116,7 @@ public static class RegulatoryQualificationEndpoints
                 if (fact.AuthorityId == Guid.Empty || fact.VesselId == Guid.Empty || fact.ProfileRevision <= 0 || fact.ProfileVersion == 0 || fact.QualificationRevision <= 0 || fact.QualificationVersion == 0 ||
                     !doc.RootElement.TryGetProperty("validUntil", out var until) || until.ValueKind != JsonValueKind.String || !System.Text.RegularExpressions.Regex.IsMatch(until.GetString()!, @"\A\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,7})?(?:Z|[+-]\d{2}:\d{2})\z")) throw new JsonException();
             }
-            else { cmd = JsonSerializer.Deserialize<QualificationCommand>(body, Json) ?? throw new JsonException(); if (cmd.Content != null) RegulatoryQualificationPolicy.Validate(cmd.Content); if (cmd.RuleRevision <= 0 || cmd.AuthorityId == Guid.Empty || cmd.State is not ("DRAFT" or "IN_REVIEW" or "ADOPTED" or "AWAITING" or "FUTURE_EFFECTIVE" or "IN_FORCE" or "SUPERSEDED")) throw new JsonException(); }
+            else { cmd = JsonSerializer.Deserialize<QualificationCommand>(body, Json) ?? throw new JsonException(); if (cmd.Content != null) RegulatoryQualificationPolicy.Validate(cmd.Content); RegulatoryQualificationPolicy.ValidateEvidence(cmd.Evidence); if (cmd.RuleRevision <= 0 || cmd.AuthorityId == Guid.Empty || !RegulatoryQualificationPolicy.States.Contains(cmd.State)) throw new JsonException(); }
         } catch (Exception e) when (e is JsonException or ArgumentException or InvalidDataException) { return await Fail(h, 400, "invalid_request"); }
         var action = attest ? "attest" : cmd!.State == "DRAFT" ? "draft" : cmd.State == "IN_REVIEW" ? "review" : "qualify";
         RegulatoryAuthority? Live() { var actor = Actor(h); return actor?.Id == a.Id && actor.TenantId == a.TenantId ? Grant(h, actor, rule, action, fact?.VesselId) : null; }
@@ -198,10 +200,12 @@ public static class RegulatoryQualificationEndpoints
                 if (cmd.State != "DRAFT" && (prior == null || prior.RuleRevision != r.Revision)) return await Fail(h, 409, "review_context_changed");
                 if (cmd.State != "DRAFT" && r.RuleJson == null) return await Fail(h, 409, "incomplete_rule");
                 if (cmd.State != "DRAFT" && ApplicabilityEngine.Parse(r.RuleJson!).ExampleOnly) return await Fail(h, 409, "example_rule_not_admissible");
-                if (cmd.State is not ("DRAFT" or "IN_REVIEW") && grant.Contract.RequiredMechanism != null) return Results.Problem(statusCode: 409, title: "source_mechanism_unavailable",
+                if (cmd.State is not ("DRAFT" or "IN_REVIEW" or "IN_PRINCIPLE") && grant.Contract.RequiredMechanism != null) return Results.Problem(statusCode: 409, title: "source_mechanism_unavailable",
                     extensions: new Dictionary<string, object?> { ["code"] = "source_mechanism_unavailable", ["mechanism"] = grant.Contract.RequiredMechanism, ["sourceLocator"] = grant.Contract.SourceLocator });
+                // RAD-015: every transition after DRAFT is recorded by a different person than the previous one,
+                // on top of the draft-author/rule-author independence; each carries its own source evidence.
                 var failure = RegulatoryQualificationPolicy.Transition(prior?.State, cmd.State, content, prior?.AuthorId != a.Id && r.ActorId != a.Id,
-                    DateOnly.FromDateTime(now.UtcDateTime), r.RuleJson == null ? new("DRAFT", "9999-12-31") : ApplicabilityEngine.Parse(r.RuleJson).Lifecycle);
+                    prior?.ActorId != a.Id, cmd.Evidence, DateOnly.FromDateTime(now.UtcDateTime), r.RuleJson == null ? new("DRAFT", "9999-12-31") : ApplicabilityEngine.Parse(r.RuleJson).Lifecycle);
                 if (failure != null) return await Fail(h, 409, failure);
                 if (content.OwnerId != null) {
                     var owners = h.RequestServices.GetRequiredService<FederationSettings>().People(a.TenantId).Where(m => m.ActorId == content.OwnerId && m.ActorKind == "Human" &&
@@ -214,11 +218,14 @@ public static class RegulatoryQualificationEndpoints
                 else db.Entry(head).Property(x => x.Revision).IsModified = true;
                 head.Revision++;
                 var contentJson = JsonSerializer.Serialize(content, Json);
+                var evidenceJson = cmd.Evidence == null ? null : JsonSerializer.Serialize(cmd.Evidence, Json);
                 var e = new RegulatoryQualificationEvent { TenantId = a.TenantId, RuleId = rule, Revision = head.Revision, RuleRevision = r.Revision,
                     State = cmd.State, ContentJson = contentJson, SourceHash = RegulatoryQualificationPolicy.SourceHash(content), PriorHash = prior?.Hash, SupersedingRuleId = content.SupersedingRuleId, SupersedingRuleRevision = content.SupersedingRuleRevision,
                     AuthorId = cmd.State == "DRAFT" ? a.Id : prior!.AuthorId, ActorId = a.Id, AuthorityId = grant.Id, RoleId = grant.RoleId,
-                    AuthorityHash = authorityHash, ContractJson = JsonSerializer.Serialize(grant.Contract, Json), PolicyVersion = RegulatoryQualificationPolicy.Version, SavedAt = now,
-                    Hash = RegisterStorage.Hash(JsonSerializer.Serialize(new { contentJson, r.Hash, cmd.State, priorHash = prior?.Hash, authorityHash, now, policy = RegulatoryQualificationPolicy.Version }, Json)) };
+                    AuthorityHash = authorityHash, ContractJson = JsonSerializer.Serialize(grant.Contract, Json), PolicyVersion = RegulatoryQualificationPolicy.Version, SavedAt = now, EvidenceJson = evidenceJson,
+                    // An event without evidence keeps the v1 hash shape; recorded evidence is part of the chained hash.
+                    Hash = evidenceJson == null ? RegisterStorage.Hash(JsonSerializer.Serialize(new { contentJson, r.Hash, cmd.State, priorHash = prior?.Hash, authorityHash, now, policy = RegulatoryQualificationPolicy.Version }, Json))
+                        : RegisterStorage.Hash(JsonSerializer.Serialize(new { contentJson, r.Hash, cmd.State, priorHash = prior?.Hash, authorityHash, now, policy = RegulatoryQualificationPolicy.Version, evidenceJson }, Json)) };
                 db.RegulatoryQualificationEvents.Add(e); await db.SaveChangesAsync(ct); outcome = Dto(e, head.Version);
             }
             var json = JsonSerializer.Serialize(outcome, Json);

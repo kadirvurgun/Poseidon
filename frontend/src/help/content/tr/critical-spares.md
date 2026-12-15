@@ -19,7 +19,7 @@ Kritik yedekler ve talepler sayfası, seçili geminin **beyan edilen stokunu, mi
 - **Gemi** listesinden doğru gemiyi seçin.
 
 ## Adım adım
-1. Gemiyi seçin. **Kritik yedekler** görünümü açılır. Üstteki **Düşük stok** ve **İnceleme gerekli** sayılarını okuyun.
+1. Sayfa kapsamınızdaki bütün gemilerin yedekleriyle açılır; bir satırı çift tıklayın ya da gemiyi seçin, geminin **Kritik yedekler** görünümü açılır. Üstteki **Düşük stok** ve **İnceleme gerekli** sayılarını okuyun.
 2. Tablodaki her satırda **Yedek kritikliği**, **Ekipman kritikliği**, **Stok durumu**, **Öngörülen**, **Min / maks** ve **Açık iş emirleri** sütunlarını okuyun.
 3. Yeni yedek için **Yeni kritik yedek**, mevcut için **Düzenle** düğmesine basın. **Parça numarası**, **Ad**, **Birim**, **Minimum stok**, **Maksimum stok** ve **Yeniden sipariş noktası** alanlarını girin. Karar verilmediyse eşikleri boş bırakın. Ekipmanı, tercih edilen tedarikçiyi ve sorumlu rolü adıyla seçin.
 4. Sayım girmek için **Yeni stok sayımı kaydet** kutusunu işaretleyip **Sayılan miktar** alanını doldurun; parçada yazıyorsa parti numarasını ve son kullanma tarihini de girin. **Kaydet** düğmesine basın. Sunucu o anda beklediği miktarı saklar.

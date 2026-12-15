@@ -17,7 +17,7 @@ Menüde **Römorkör merkezi** olarak görünen bu sayfa, seçili römorkörün 
 
 ## Başlamadan önce
 - Römorkör modu ve römorkör okuma yetkisi gerekir. Yetkiniz yoksa sayfa "Erişim kullanılamıyor." gösterir.
-- Bağlam seçili değilse sayfa **Römorkör seç** başlığıyla yetkili römorkörleri listeler; birini açın.
+- Bağlam seçili değilse sayfa görebildiğiniz römorkörleri bir liste (grid) olarak açar; satırı çift tıklayın veya seçip **Görüntüle** ile açın.
 - Ekipman listesi ayrıca ekipman okuma yetkisi ister; yoksa ekipman kaynağı "kullanılamıyor veya yetki verilmemiş" olarak görünür.
 
 ## Adım adım

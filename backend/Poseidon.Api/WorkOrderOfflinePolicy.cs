@@ -12,8 +12,13 @@ public sealed record WorkOrderOfflineField(string Key,string ClassificationRefer
 // only the most restrictive existing class (RestrictedOperationalDraft) for every evidence part and
 // every part must be classified. Missing/incomplete configuration never permits local persistence.
 // Gate WO-OFFLINE-CLASSIFICATION remains open until an authorized privacy/retention decision exists.
-public sealed class WorkOrderOfflinePolicy
+public sealed class WorkOrderOfflinePolicy : IOfflineTenantOverlay, IOfflineTenantQuota, IOfflineTenantCompletion
 {
+    // OFF-09: digest of the approved tenant setting that restricted this policy (null = operator policy only); part of the fingerprint.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? TenantSetting { get; set; }
+    int IOfflineTenantQuota.TenantQuota { get => MaxRecords; set => MaxRecords = value; }
+
     public const string RequiredPrivacyClass="RestrictedOperationalDraft";
     public const string Operation="work-order.execution-evidence.v1";
     public static readonly string[] EvidenceParts=["readings","spares","files","workDone","findings"];
@@ -33,6 +38,11 @@ public sealed class WorkOrderOfflinePolicy
     public int MaxDeviceEncryptedBytes {get;set;}
     public WorkOrderOfflineField[] Fields {get;set;}=[];
     public WorkOrderOfflineScope[] Scopes {get;set;}=[];
+    // OFF-07 (RAD-001-AC5): opt-in for the offline "completed locally" statement, replayed only as a completion request
+    // pending review (never a state change). Off unless explicitly configured; omitted from the fingerprint while off so
+    // an existing configuration keeps its fingerprint, and switching it on changes the fingerprint (forced re-enrollment).
+    [System.Text.Json.Serialization.JsonIgnore(Condition=System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool AllowCompletionRequest {get;set;}
     private static bool Text(string? value,int maximum=256)=>value is {Length:>0} && value.Length<=maximum && !string.IsNullOrWhiteSpace(value) && !value.Any(char.IsControl);
     internal bool Configured=>Text(Version,80) && SourceVersion==WorkOrderExecutionPolicy.SourceVersion &&
         new[]{StoragePolicyReference,KeyPolicyReference,RetentionPolicyReference}.All(v=>Text(v)) &&
@@ -45,11 +55,11 @@ public sealed class WorkOrderOfflinePolicy
         Scopes is {Length:>0 and <=256} && Scopes.All(s=>s!=null && s.TenantId!=Guid.Empty && s.ActorId!=Guid.Empty && s.VesselId!=Guid.Empty) && Scopes.Distinct().Count()==Scopes.Length;
     internal string Fingerprint()=>RegisterStorage.Hash(JsonSerializer.Serialize(this));
     internal bool Allows(Guid tenant,Guid actor,Guid vessel,DateTimeOffset now)=>Configured && now>=NotBefore && now<ExpiresAt && Scopes.Contains(new(tenant,actor,vessel));
-    internal WorkOrderOfflinePolicy Snapshot()=>new(){Version=Version,SourceVersion=SourceVersion,StoragePolicyReference=StoragePolicyReference,KeyPolicyReference=KeyPolicyReference,
+    internal WorkOrderOfflinePolicy Snapshot()=>new(){ TenantSetting = TenantSetting,Version=Version,SourceVersion=SourceVersion,StoragePolicyReference=StoragePolicyReference,KeyPolicyReference=KeyPolicyReference,
         RetentionPolicyReference=RetentionPolicyReference,RetentionSeconds=RetentionSeconds,LeaseSeconds=LeaseSeconds,NotBefore=NotBefore,ExpiresAt=ExpiresAt,MaxEnrollments=MaxEnrollments,
         MaxRecords=MaxRecords,MaxEncryptedBytes=MaxEncryptedBytes,MaxDeviceRecords=MaxDeviceRecords,MaxDeviceEncryptedBytes=MaxDeviceEncryptedBytes,
         Fields=Fields.Select(f=>f with{}).OrderBy(f=>f.Key,StringComparer.Ordinal).ToArray(),
-        Scopes=Scopes.OrderBy(s=>s.TenantId).ThenBy(s=>s.ActorId).ThenBy(s=>s.VesselId).ToArray()};
+        Scopes=Scopes.OrderBy(s=>s.TenantId).ThenBy(s=>s.ActorId).ThenBy(s=>s.VesselId).ToArray(),AllowCompletionRequest=AllowCompletionRequest};
 }
 public sealed class WorkOrderOfflineSettings
 {

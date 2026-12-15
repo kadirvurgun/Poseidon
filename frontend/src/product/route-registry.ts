@@ -34,7 +34,7 @@ const screens: Record<string, RouteEntry> = {
   'tug-command': q(), 'tug-job-board': q(), 'tug-job-intake': q(), 'tug-job-detail': none, 'tug-assignment': q(), 'tug-readiness': q(),
   'tug-equipment-readiness': q(), 'tug-crew-readiness': q(), 'towage-plan': q(), 'towage-risk-briefing': q(), 'towage-execution': q(),
   'tug-daily-log': q(), 'tug-operation-history': q(), 'tug-operations-offline': q(), 'tug-demo-journey': q(), 'drydock-planning': q(),
-  'system-health': q(), 'notification-escalation': q(), 'offline-conflict-center': q(),
+  'system-health': q(), 'notification-escalation': q(), 'offline-conflict-center': q(), 'offline-policy-settings': none,
   'safety-events': q(), 'confidential-reporting': q(), 'data-trust-center': q(), 'industry-assurance': q(), 'executive-dashboard': q(),
   'high-risk-work': q('vesselId'),
   // PTW: the register reads an optional ?vessel=; the record screens read ?vessel= and ?permit=.
@@ -61,6 +61,22 @@ const screens: Record<string, RouteEntry> = {
   // REWARD-INCENTIVE-20261207: the reward page owns its address (?tab= and ?id=).
   'reward-and-incentive': none, 'recognition-review': none, 'competency-pool': none, 'people-workspace': none, 'crew-assignments': none, 'user-admin': none,
   // IDENTITY-LOCAL-01: own account, identity administration, tenancy/platform; sign-in and e-mailed token pages are public.
+  // MD-01: the vessel definitions page owns its address (/new, /<id>, /<id>/edit, grid query).
+  'vessel-registry': none,
+  'fleet-groups': none,
+  'vessel-types': none,
+  'part-catalog': none,
+  'training-types': none,
+  'equipment-types': none,
+  // RAD-005: the digital infrastructure inventory owns its address (/new?vessel=, /<id>, /<id>/edit, grid query).
+  'digital-assets': none,
+  // RAD-003-B: the cyber resilience center owns its address (/tests, grid query).
+  'cyber-resilience': none,
+  // RAD-012: the emission applicability page owns its address (grid query, /<vessel>).
+  'emission-applicability': none,
+  'setup-checklist': none,
+  // MD-03: company lists (ports, suppliers, permit work types, required certificates) as Definitions pages.
+  ports: none, suppliers: none, 'ptw-work-types': none, 'required-certificates': none,
   account: none, 'identity-admin': none, 'platform-admin': none, 'sign-in': none, 'reset-password': none, 'verify-email': none,
   'tenant-configuration': none, 'role-uat': none, 'pilot-gate': none, 'pilot-program': none,
   // IDEAS-RISK (05.12.2026, U-01): employee ideas (company scope, record in ?id=), the fleet risk register and periodic review,

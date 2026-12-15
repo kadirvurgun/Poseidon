@@ -22,10 +22,14 @@ public sealed record RiskAssessmentDto(Guid Id, Guid VesselId, string Assessment
 public sealed record RiskAssessmentRevisionDto(Guid AssessmentId, Guid VesselId, long Revision, string State, string ReasonCode, RiskAssessmentContent Content,
     RiskLinkPin[] Links, RiskTemplatePin? Template, Guid? MethodId, string Hash, Guid ActorId, DateTimeOffset SavedAt, string Provenance);
 public sealed record RiskAssessmentListItemDto(Guid Id, string AssessmentNo, string? Title, string State, long Revision, bool? StopWorkRequired,
-    long? ApprovedRevision, DateTimeOffset SavedAt, string Provenance);
-public sealed record RiskAssessmentPageDto(RiskAssessmentListItemDto[] Items, int Offset, int Limit, bool HasMore, bool CanWrite);
+    long? ApprovedRevision, DateTimeOffset SavedAt, string Provenance, Guid VesselId, string VesselCode, string VesselName);
+// OP-01: without vesselId the page holds the assessments of every vessel in the reader's scope. CanWrite is the create right for the
+// filtered vessel, or for at least one vessel of Vessels when there is no filter. Coverage names a vessel scope that was cut.
+public sealed record RiskAssessmentPageDto(RiskAssessmentListItemDto[] Items, int Offset, int Limit, bool HasMore, bool CanWrite,
+    OperationVesselDto[] Vessels, string[] Coverage);
+// OfflineDraft (OFF-06): CONFIGURED_UNVERIFIED when this reader may prepare offline drafts on the vessel (never a pilot-approved offline mode), else UNAVAILABLE_POLICY.
 public sealed record RiskCapabilitiesDto(Guid VesselId, bool CanRead, bool CanWrite, bool CanApprove, bool CanAcknowledge, bool MethodConfigured,
-    RiskMethodSummaryDto[] PublishedMethods, string[] LinkKinds, string[] WorkTypes, string SourceVersion);
+    RiskMethodSummaryDto[] PublishedMethods, string[] LinkKinds, string[] WorkTypes, string SourceVersion, string OfflineDraft);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record RiskAssessmentCreateCommand([property: JsonRequired] Guid Id, [property: JsonRequired] string AssessmentNo,
@@ -86,8 +90,8 @@ public static class RiskAssessmentEndpoints
             .WithName("RiskAssessmentAcknowledge").Accepts<RiskAssessmentAcknowledgeCommand>("application/json").Produces<RiskAssessmentDto>();
     }
 
-    private static RiskAssessmentContent Content(string json) => JsonSerializer.Deserialize<RiskAssessmentContent>(json, RiskCommands.Json) ?? throw new InvalidDataException("risk_content_unavailable");
-    private static RiskLinkPin[] Links(string json) => JsonSerializer.Deserialize<RiskLinkPin[]>(json, RiskCommands.Json) ?? [];
+    internal static RiskAssessmentContent Content(string json) => JsonSerializer.Deserialize<RiskAssessmentContent>(json, RiskCommands.Json) ?? throw new InvalidDataException("risk_content_unavailable");
+    internal static RiskLinkPin[] Links(string json) => JsonSerializer.Deserialize<RiskLinkPin[]>(json, RiskCommands.Json) ?? [];
     // UAT-RISK-02: a control's evidence reference must be one of the assessment's own pinned Evidence links (the shared evidence register).
     private static Guid[] EvidenceIds(RiskLinkPin[] links) => [.. links.Where(l => l.Kind == "Evidence").Select(l => l.Id)];
     // Evidence is no job: it does not replace the linked work or the scope.
@@ -118,7 +122,8 @@ public static class RiskAssessmentEndpoints
         return added.All(id => people.Any(p => p.Id == id && p.CanOwn));
     }
 
-    private static async Task<RiskOutcome> Create(HttpContext h, RiskContext<RiskAssessmentCreateCommand> c)
+    // Also the effect of an offline draft create replay (RiskAssessmentOfflineEndpoints): same validation, links and lookups.
+    internal static async Task<RiskOutcome> Create(HttpContext h, RiskContext<RiskAssessmentCreateCommand> c)
     {
         var cmd = c.Command; var vessel = c.Vessel!.Value; var db = c.Db;
         if (cmd.Id == Guid.Empty || !RiskPolicy.TextShort(cmd.AssessmentNo) || cmd.AssessmentNo.Length > 50 ||
@@ -163,7 +168,8 @@ public static class RiskAssessmentEndpoints
     private static Task<RiskAssessment?> Tracked(PoseidonDbContext db, Guid vessel, Guid id, CancellationToken ct) =>
         db.RiskAssessments.SingleOrDefaultAsync(r => r.Id == id && r.VesselId == vessel, ct);
 
-    private static async Task<RiskOutcome> Update(HttpContext h, RiskContext<RiskAssessmentUpdateCommand> c)
+    // Also the effect of a committed offline draft edit replay (expected version = the replay's base version).
+    internal static async Task<RiskOutcome> Update(HttpContext h, RiskContext<RiskAssessmentUpdateCommand> c)
     {
         var vessel = c.Vessel!.Value; var row = await Tracked(c.Db, vessel, c.RouteId!.Value, c.Ct);
         if (row == null) return RiskOutcome.Fail(404, "resource_not_found");
@@ -256,17 +262,31 @@ public static class RiskAssessmentEndpoints
         return (actor, vessel, null);
     }
 
+    // OP-01: vesselId is optional here. Given, the read is the vessel-scoped one of before (400, 403, 404 in that order);
+    // absent, the rows of every vessel in a.Scope(db.Vessels) are read, newest first. Query keys stay closed.
     private static async Task<IResult> List(HttpContext h, PoseidonDbContext db)
     {
-        var (actor, vessel, failure) = await ReadGate(h, db, ["offset"]); if (failure != null) return failure;
+        h.Response.Headers.CacheControl = "no-store";
         var offset = 0;
-        if (h.Request.Query.ContainsKey("offset") && (!int.TryParse(h.Request.Query["offset"], NumberStyles.None, CultureInfo.InvariantCulture, out offset) || offset > 100000))
+        if (!OperationVesselList.KnownKeys(h.Request.Query, "offset") || !OperationVesselList.OptionalVessel(h.Request.Query, out var filter) ||
+            h.Request.Query.ContainsKey("offset") && (!int.TryParse(h.Request.Query["offset"], NumberStyles.None, CultureInfo.InvariantCulture, out offset) || offset > 100000))
             return await RiskCommands.Fail(h, Read, 400, "invalid_query");
-        var rows = await db.RiskAssessments.AsNoTracking().Where(r => r.VesselId == vessel).OrderByDescending(r => r.SavedAt).ThenBy(r => r.Id).Skip(offset).Take(26).ToArrayAsync(h.RequestAborted);
-        var items = rows.Take(25).Select(r => { var content = Content(r.ContentJson); return new RiskAssessmentListItemDto(r.Id, r.AssessmentNo, content.Title, r.State, r.Revision,
-            content.StopWorkRequired, r.ApprovedRevision, r.SavedAt, r.Provenance); }).ToArray();
-        await RiskCommands.Audit(h, Read, "Success", vessel);
-        return Results.Json(new RiskAssessmentPageDto(items, offset, 25, rows.Length > 25, CanWrite(actor, vessel)), RiskCommands.Json);
+        var actor = RiskCommands.Actor(h); var ct = h.RequestAborted;
+        if (!CanRead(actor) || db.TenantId != actor!.TenantId) return await RiskCommands.Fail(h, Read, 403, "permission_denied");
+        // An unknown and a foreign vessel read the same 404, so no existence leaks.
+        var wanted = filter is { } f ? await RiskCommands.Vessels(db, actor, f).SingleOrDefaultAsync(ct) : null;
+        if (filter != null && wanted == null) return await RiskCommands.Fail(h, Read, 404, "resource_not_found");
+        var (scoped, limited) = await OperationVesselList.Scoped(db, actor, ct);
+        var names = scoped.ToDictionary(v => v.Id); if (wanted != null) names[wanted.Id] = wanted;
+        var ids = wanted != null ? [wanted.Id] : names.Keys.ToArray();
+        var rows = await db.RiskAssessments.AsNoTracking().Where(r => ids.Contains(r.VesselId)).OrderByDescending(r => r.SavedAt).ThenBy(r => r.Id).Skip(offset).Take(26).ToArrayAsync(ct);
+        var items = rows.Take(25).Select(r => { var content = Content(r.ContentJson); var v = names[r.VesselId]; return new RiskAssessmentListItemDto(r.Id, r.AssessmentNo, content.Title, r.State, r.Revision,
+            content.StopWorkRequired, r.ApprovedRevision, r.SavedAt, r.Provenance, v.Id, v.Code, v.Name); }).ToArray();
+        var vessels = OperationVesselList.Describe(scoped, v => CanWrite(actor, v));
+        var canWrite = wanted != null ? CanWrite(actor, wanted.Id) : vessels.Any(v => v.CanWrite);
+        await RiskCommands.Audit(h, Read, "Success", filter);
+        return Results.Json(new RiskAssessmentPageDto(items, offset, 25, rows.Length > 25, canWrite, vessels,
+            limited && wanted == null ? [OperationVesselList.VesselLimitExceeded] : []), RiskCommands.Json);
     }
 
     private static async Task<IResult> Capabilities(HttpContext h, PoseidonDbContext db)
@@ -277,7 +297,7 @@ public static class RiskAssessmentEndpoints
         var summaries = methods.Select(m => new RiskMethodSummaryDto(m.Id, m.Code, m.Revision, m.Status, JsonSerializer.Deserialize<RiskMethodContent>(m.ContentJson, RiskCommands.Json)!.Title)).ToArray();
         await RiskCommands.Audit(h, Read, "Success", vessel);
         return Results.Json(new RiskCapabilitiesDto(vessel, true, CanWrite(actor, vessel), CanApprove(h, actor), CanAcknowledge(actor), summaries.Length > 0, summaries,
-            RiskPolicy.LinkKinds, RiskPolicy.WorkTypes, RiskPolicy.SourceVersion), RiskCommands.Json);
+            RiskPolicy.LinkKinds, RiskPolicy.WorkTypes, RiskPolicy.SourceVersion, RiskAssessmentOfflineEndpoints.Capability(h, actor!, vessel)), RiskCommands.Json);
     }
 
     // The accounts that can take part, by role only. CanOwn = the account may open this vessel and acknowledge an assessment.

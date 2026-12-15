@@ -1,4 +1,5 @@
 import { ApiError, request } from './api'
+import { isVesselStatus, type VesselStatus } from './directory-contract'
 import { isGuid } from './identifiers'
 import { timestamp } from './date-validation'
 import type { Command } from './tug-readiness-api'
@@ -29,7 +30,11 @@ export type ReviewOwnerRow = { authority: string; category: typeof reviewCategor
 export type ReviewDetail = { campaign: ReviewSummary; items: ReviewItem[]; ownerMatrix: ReviewOwnerRow[]; canManage: boolean; canReview: boolean
   reviewerAuthorities: { id: string; scopes: ReviewScope[]; sourceAuthorities: string[]; qualificationVerified: boolean }[]; notices: string[]; replayed: boolean
   policyVersion: string; candidateSourcePlan: string }
-export type ReviewList = { items: ReviewSummary[]; canManage: boolean }
+// OP-04: a list row names its vessel; the list names the reader's vessels (canWrite = may open a review there, kind fitting the scope),
+// says when more than 20 reviews exist (hasMore) and its coverage.
+export type ReviewListItem = ReviewSummary & { vesselCode: string; vesselName: string }
+export type ReviewOperationVessel = { id: string; code: string; name: string; kind: 'Ship' | 'Tug'; canWrite: boolean; status: VesselStatus }
+export type ReviewList = { items: ReviewListItem[]; canManage: boolean; hasMore: boolean; vessels: ReviewOperationVessel[]; coverage: string[] }
 
 const object = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 function fail(): never { throw new ApiError(502, 'invalid_regulatory_review_contract') }
@@ -86,18 +91,25 @@ export function decodeReviewDetail(v: unknown, vessel: string): ReviewDetail {
   return { ...(v as unknown as ReviewDetail), campaign, items }
 }
 
-export function decodeReviewList(v: unknown, vessel: string): ReviewList {
-  if (!object(v) || !list(v.items, 20) || typeof v.canManage !== 'boolean') fail()
-  const items = (v.items as unknown[]).map(summary)
-  if (items.some(i => i.vesselId !== vessel)) fail()
-  return { items, canManage: v.canManage }
+const label = (v: unknown) => typeof v === 'string' && v.length > 0 && v.length <= 200
+const operationVessel = (v: unknown) => object(v) && isGuid(v.id) && label(v.code) && label(v.name) && oneOf(v.kind, ['Ship', 'Tug'] as const) && typeof v.canWrite === 'boolean' && isVesselStatus(v.status)
+// With a vessel every row is of that vessel; without one (vessel null, OP-04) every row is of a vessel the list names, and of the asked scope.
+export function decodeReviewList(v: unknown, vessel: string | null, scope: ReviewScope | null = null): ReviewList {
+  if (!object(v) || !list(v.items, 20) || typeof v.canManage !== 'boolean' || typeof v.hasMore !== 'boolean' || !list(v.vessels, 500) || !v.vessels.every(operationVessel) ||
+    !list(v.coverage, 8) || !v.coverage.every(c => typeof c === 'string' && /^[A-Za-z0-9_]{1,80}$/.test(c))) fail()
+  const vessels = v.vessels as ReviewOperationVessel[]
+  const items = (v.items as unknown[]).map(row => { const s = summary(row); if (!object(row) || !label(row.vesselCode) || !label(row.vesselName)) fail(); return s as ReviewListItem })
+  if (items.some(i => vessel === null ? !vessels.some(x => x.id === i.vesselId) : i.vesselId !== vessel) || scope !== null && items.some(i => i.scope !== scope)) fail()
+  return { items, canManage: v.canManage, hasMore: v.hasMore, vessels, coverage: v.coverage as string[] }
 }
 
 export type VerdictInput = { verdict: ReviewVerdict; sourceAuthority: string | null; ownerRole: string; sourceReference: string | null; sourceEdition: string | null
   trackedIssueId: string | null; note: string }
 
 export const regulatoryReviewApi = {
-  list: async (vessel: string, scope: ReviewScope, signal: AbortSignal) => decodeReviewList(await request<unknown>(`regulatory-reviews?vessel=${vessel}&scope=${scope}`, signal), vessel),
+  list: async (vessel: string, scope: ReviewScope, signal: AbortSignal) => decodeReviewList(await request<unknown>(`regulatory-reviews?vessel=${vessel}&scope=${scope}`, signal), vessel, scope),
+  // OP-04: the reviews of every vessel in the reader's scope (of the vessels whose kind fits the scope when one is given).
+  listAll: async (scope: ReviewScope | null, signal: AbortSignal) => decodeReviewList(await request<unknown>(scope === null ? 'regulatory-reviews' : `regulatory-reviews?scope=${scope}`, signal), null, scope),
   detail: async (vessel: string, id: string, signal: AbortSignal) => decodeReviewDetail(await request<unknown>(`regulatory-reviews/${id}`, signal), vessel),
   create: (vessel: string, scope: ReviewScope): Command => ({ key: crypto.randomUUID(), method: 'POST', path: 'regulatory-reviews', body: { vesselId: vessel, scope } }),
   verdict: (campaign: string, i: ReviewItem, authorityId: string, input: VerdictInput): Command =>

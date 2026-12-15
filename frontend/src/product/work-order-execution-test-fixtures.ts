@@ -22,17 +22,18 @@ export const executionViewFixture = (current: Execution | null = executionFixtur
     returnReasons: ['EVIDENCE_INSUFFICIENT', 'READING_NOT_ACCEPTED', 'WORK_INCOMPLETE', 'OTHER_SEE_FINDINGS'], offline: { supported: false, state: 'UNAVAILABLE_POLICY' }, sourceVersion: 'synthetic',
     qualification: 'HUMAN_RECORDED_NOT_RETURN_TO_SERVICE', ...caps } })
 export const spareFixture = (patch: Partial<CriticalSpare> = {}): CriticalSpare => ({
-  id: spareId, vesselId: executionVessel, revision: 1, version: 3, definition: { partNumber: 'FICT-1', name: 'Fictional seal kit', unit: 'pcs', criticality: 'CRITICAL_DECLARED', assetId: null, minQuantity: '2', maxQuantity: '10', location: null,
+  id: spareId, vesselId: executionVessel, vesselCode: 'FICTIONAL-V1', vesselName: 'Synthetic Tug', revision: 1, version: 3, definition: { partNumber: 'FICT-1', name: 'Fictional seal kit', unit: 'pcs', criticality: 'CRITICAL_DECLARED', assetId: null, minQuantity: '2', maxQuantity: '10', location: null,
     partCode: null, manufacturer: null, reorderPoint: null, hazardState: null, shelfLifeDays: null, compatibility: null, preferredSupplier: null, riskImpact: null, responsibleRoleId: null, status: null },
   count: { quantity: '1', countedAt: '2026-11-20T07:00:00Z', batchNo: null, expiresOn: null, expected: null }, stock: { state: 'LOW_STOCK', counted: '1', countedAt: '2026-11-20T07:00:00Z', consumedSinceCount: '0', projected: '1', minimum: '2', maximum: '10',
     proposedQuantity: '9', reasons: ['COUNT_DECLARED_UNVERIFIED'], qualification: 'DECLARED_COUNT_UNVERIFIED_ADVISORY', shortage: '1', variance: null }, equipmentCriticality: 'UNKNOWN', openWorkOrderDemand: 0, openRequisitionId: null,
   transition: 'CREATE', sourceVersion: 'synthetic', hash: 'c'.repeat(64), savedAt: '2026-11-20T07:00:00Z', provenance: 'UserDeclaredUnverified', currentRevision: true, canEdit: true, ...patch })
 export const sparePageFixture = (items: CriticalSpare[] = [spareFixture()], patch: Partial<CriticalSparePage> = {}): CriticalSparePage => ({
   items, offset: 0, limit: 25, hasMore: false, lowStock: items.filter(i => i.stock.state === 'LOW_STOCK').length, reviewRequired: items.filter(i => !['LOW_STOCK', 'ABOVE_MINIMUM'].includes(i.stock.state)).length,
+  vessels: [{ id: executionVessel, code: 'FICTIONAL-V1', name: 'Synthetic Tug', kind: 'Tug', status: 'Active', canWrite: true }], coverage: [],
   canWrite: true, canPropose: true, canApprove: false, criticalities: ['CRITICAL_DECLARED', 'NON_CRITICAL_DECLARED', 'UNKNOWN'],
   rejectReasons: ['STOCK_COUNT_DISPUTED', 'DEMAND_COVERED_ELSEWHERE', 'QUANTITY_NOT_ACCEPTED', 'OTHER_SEE_ERP'], qualification: 'DECLARED_COUNT_UNVERIFIED_ADVISORY', erpBoundary: 'EXPORT_REFERENCE_ONLY_NO_PURCHASE_ORDER', sourceVersion: 'synthetic', ...patch })
 export const requisitionFixture = (patch: Partial<Requisition> = {}): Requisition => ({
-  id: requisitionId, vesselId: executionVessel, spareId, spareRevision: 1, revision: 1, version: 4, state: 'PROPOSED', proposedQuantity: '9', basisState: 'LOW_STOCK', basisProjected: '1', basisMinimum: '2', basisMaximum: '10',
+  id: requisitionId, vesselId: executionVessel, vesselCode: 'FICTIONAL-V1', vesselName: 'Synthetic Tug', spareId, spareRevision: 1, revision: 1, version: 4, state: 'PROPOSED', proposedQuantity: '9', basisState: 'LOW_STOCK', basisProjected: '1', basisMinimum: '2', basisMaximum: '10',
   spareCriticality: 'CRITICAL_DECLARED', equipmentCriticality: 'UNKNOWN', openWorkOrderDemand: 0, proposedAt: '2026-11-20T08:00:00Z', approvedQuantity: null, decidedAt: null, reasonCode: null,
   proposedByCurrentActor: false, decidedByCurrentActor: false, partNumber: 'FICT-1', name: 'Fictional seal kit', unit: 'pcs', erpReference: null, transition: 'PROPOSE', hash: 'd'.repeat(64),
   savedAt: '2026-11-20T08:00:00Z', currentRevision: true, canDecide: true, erpBoundary: 'EXPORT_REFERENCE_ONLY_NO_PURCHASE_ORDER', ...patch })

@@ -285,17 +285,28 @@ public static class SafetyEventEndpoints
         return Results.Json(ConfidentialReportingChannelDto.For(vessel, a!.HasWriteAttribution, CompanyRuleEndpoints.Ref(await CompanyRuleEndpoints.Current(db, CompanyRulePolicy.Reporting, h.RequestAborted))), SafetyEventCommands.Json);
     }
 
+    // The create right of a report on a vessel of the reader's scope: the same predicate SafetyEventCommands.Run checks for SafetyEventCreate.
+    internal static bool CanReport(TrustedActor a) => a.HasWriteAttribution && SafetyEventAccess.Reporter(a);
+
+    // OP-01: vesselId is optional. Given, the read is the vessel-scoped one of before (403, 400, 404 in that order); absent, the reports of
+    // every vessel in a.Scope(db.Vessels) are read. Visibility is decided per row by the same predicate in both cases: other people's
+    // drafts and withdrawn reports stay hidden, severity is a reader's field, "mine" includes a vaulted (confidential) report of the actor.
     private static async Task<IResult> List(HttpContext h, PoseidonDbContext db)
     {
         h.Response.Headers.CacheControl = "no-store"; var ct = h.RequestAborted;
         var a = SafetyEventCommands.Actor(h);
         if (!SafetyEventAccess.Any(a)) return await SafetyEventCommands.Fail(h, SafetyEventCommands.ReadAction, 403, "permission_denied");
-        if (!SafetyEventCommands.Query(h, out var vessel, "state", "mine", "offset", "limit", "group") || !Paging(h, out var state, out var mineOnly, out var offset, out var limit) || !Group(h, out var group))
+        if (!OperationVesselList.KnownKeys(h.Request.Query, "state", "mine", "offset", "limit", "group") || !OperationVesselList.OptionalVessel(h.Request.Query, out var filter) ||
+            !Paging(h, out var state, out var mineOnly, out var offset, out var limit) || !Group(h, out var group))
             return await SafetyEventCommands.Fail(h, SafetyEventCommands.ReadAction, 400, "invalid_query");
-        if (!await SafetyEventCommands.Vessels(db, a!, vessel).AnyAsync(ct)) return await SafetyEventCommands.Fail(h, SafetyEventCommands.ReadAction, 404, "resource_not_found");
+        var wanted = filter is { } f ? await SafetyEventCommands.Vessels(db, a!, f).SingleOrDefaultAsync(ct) : null;
+        if (filter != null && wanted == null) return await SafetyEventCommands.Fail(h, SafetyEventCommands.ReadAction, 404, "resource_not_found");
+        var (scoped, limited) = await OperationVesselList.Scoped(db, a!, ct);
+        var names = scoped.ToDictionary(v => v.Id); if (wanted != null) names[wanted.Id] = wanted;
+        var ids = wanted != null ? [wanted.Id] : names.Keys.ToArray();
         var actor = a!.Id; var reader = SafetyEventAccess.Reader(a);
-        var vaulted = db.SafetyEventIdentities.Where(i => i.VesselId == vessel && i.ReporterId == actor).Select(i => i.EventId);
-        var query = db.SafetyEvents.AsNoTracking().Where(e => e.VesselId == vessel);
+        var vaulted = db.SafetyEventIdentities.Where(i => ids.Contains(i.VesselId) && i.ReporterId == actor).Select(i => i.EventId);
+        var query = db.SafetyEvents.AsNoTracking().Where(e => ids.Contains(e.VesselId));
         // Not a reader (or "mine"): only the actor's own reports. Readers never see other people's drafts.
         query = !reader || mineOnly ? query.Where(e => e.ReportedBy == actor || vaulted.Contains(e.Id))
             : query.Where(e => e.ReportedBy == actor || vaulted.Contains(e.Id) || e.State != SafetyEventPolicy.Draft && e.State != SafetyEventPolicy.Withdrawn);
@@ -303,16 +314,19 @@ public static class SafetyEventEndpoints
         // A register tab: only the categories of the group. A report without a category yet is never put into a register.
         if (group != null) query = query.Where(e => e.Category != null && group.Contains(e.Category));
         var rows = await query.OrderByDescending(e => e.SavedAt).ThenBy(e => e.Id).Skip(offset).Take(limit + 1)
-            .Select(e => new { e.Id, e.EventNo, e.State, e.ReportingMode, e.Category, e.ContentJson, e.Severity, e.Origin, e.SavedAt, Mine = e.ReportedBy == actor || vaulted.Contains(e.Id) })
+            .Select(e => new { e.Id, e.VesselId, e.EventNo, e.State, e.ReportingMode, e.Category, e.ContentJson, e.Severity, e.Origin, e.SavedAt, Mine = e.ReportedBy == actor || vaulted.Contains(e.Id) })
             .ToArrayAsync(ct);
         var items = rows.Take(limit).Select(r => {
-            var f = SafetyEventReader.Fields(r.ContentJson);
+            var f = SafetyEventReader.Fields(r.ContentJson); var v = names[r.VesselId];
             return new SafetyEventListItemDto(r.Id, r.EventNo, r.State, r.ReportingMode, r.Category, f.Summary, f.OccurrencePrecision, f.OccurredAt, f.OccurrenceDate,
-                reader ? r.Severity : null, r.Mine, r.Origin, r.SavedAt);
+                reader ? r.Severity : null, r.Mine, r.Origin, r.SavedAt, v.Id, v.Code, v.Name);
         }).ToArray();
-        var blockers = await h.RequestServices.GetRequiredService<ISafetyEventBlockerSource>().ForVessel(db, a, vessel, SafetyEventCommands.Now(h), ct);
-        await SafetyEventCommands.Audit(h, SafetyEventCommands.ReadAction, "Success", vessel);
-        return Results.Json(new SafetyEventPageDto(items, offset, limit, rows.Length > limit, blockers, Capabilities(h, a, vessel)), SafetyEventCommands.Json);
+        // Blockers and capabilities are facts of one vessel; without a filter they are not computed (null), never reported as clear.
+        var blockers = wanted != null ? await h.RequestServices.GetRequiredService<ISafetyEventBlockerSource>().ForVessel(db, a, wanted.Id, SafetyEventCommands.Now(h), ct) : null;
+        var vessels = OperationVesselList.Describe(scoped, _ => CanReport(a));
+        await SafetyEventCommands.Audit(h, SafetyEventCommands.ReadAction, "Success", filter);
+        return Results.Json(new SafetyEventPageDto(items, offset, limit, rows.Length > limit, blockers, wanted != null ? Capabilities(h, a, wanted.Id) : null, vessels,
+            limited && wanted == null ? [OperationVesselList.VesselLimitExceeded] : []), SafetyEventCommands.Json);
     }
 
     private static async Task<IResult> Detail(Guid id, HttpContext h, PoseidonDbContext db)

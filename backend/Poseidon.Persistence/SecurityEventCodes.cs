@@ -12,11 +12,11 @@ public static class SecurityEventCodes
         "ApplicabilityHistory", "ApplicabilityRead", "ApplicabilitySimulation", "AuditDetail",
         "AuditQuery", "AuditRevision", "CompaniesRead", "CompanyCreate",
         "CompanyUpdate", "ControlEvidence", "ControlEvidenceCommand", "ControlEvidenceRead",
-        "ControlEvidenceReplay", "ControlOrphans", "ControlOwners", "CredentialRead",
+        "ControlEvidenceReplay", "ControlOrphans", "ControlOwners", "CredentialRead", "CredentialOfflineSnapshotRead",
         "CredentialSave", "CrewCatalog", "CrewCatalogRead", "CrewCurrentAssignmentRead",
         "CrewHistory", "CrewPositions", "CrewProfile", "CrewProfileHistory",
         "CrewProfileRead", "CrewProfileSave", "CrewRead", "CrewSave",
-        "DirectoryWrite", "EquipmentRead", "EquipmentSave", "FileAccessIssue",
+        "DirectoryWrite", "EquipmentRead", "EquipmentSave", "EquipmentStatusChange", "FileAccessIssue",
         "FileDetail", "FileDownload", "FileList", "FileRequest",
         "HumanReview", "HumanReviewCommand", "HumanReviewReplay", "HumanTraceRead",
         "ImportRead", "ImportReport", "ImportSave", "Login",
@@ -27,7 +27,26 @@ public static class SecurityEventCodes
         "RegisterRead", "RegisterSave", "RegulatoryQualification", "RegulatoryQualificationRead",
         "RegulatorySourceBytesRead", "RuleCapabilities", "RulesRead", "Session",
         "TodayRead", "TodayWhyRead", "MetricCatalogRead", "MetricScalarRead", "ExecutiveDashboardRead", "CommandDashboardRead", "RegulatoryScreenRead", "StandardReportRead", "StandardReportExport", "TenantDefinitionRead", "TenantDefinitionCommand", "DynamicFieldValuesRead", "DynamicFieldValuesCommand", "ReportDefinitionRead", "ReportDefinitionCommand", "ReportDefinitionExport", "TenantBrandingRead", "TenantBrandingCommand", "TugRead", "TugSave",
-        "VesselCreate", "VesselUpdate", "VesselsRead", "WorkspaceRead",
+        "VesselCreate", "VesselUpdate", "VesselsRead", "VesselStatusChange", "VesselRegistryRead", "WorkspaceRead",
+        // MD-03 company registry grid (read-only; the status change is the HR legal-entity command).
+        "CompanyRegistryRead",
+        // MD-02 tenant classification catalogs (fleet groups, vessel types) and the vessel assignment.
+        "FleetGroupRead", "FleetGroupCreate", "FleetGroupUpdate", "FleetGroupStatusChange", "FleetGroupDelete",
+        "VesselTypeRead", "VesselTypeCreate", "VesselTypeUpdate", "VesselTypeStatusChange", "VesselTypeDelete", "VesselClassificationChange",
+        // MD-01 registry particulars (IMO, MMSI, call sign, tonnages, build year, port of registry, bollard pull).
+        "VesselParticularsChange",
+        // RAD-006 vessel identity history (declared, append-only).
+        "VesselIdentityRecord", "VesselIdentityRead",
+        // MD-04 tenant part catalog.
+        "PartCatalogRead", "PartCatalogCreate", "PartCatalogUpdate", "PartCatalogStatusChange", "PartCatalogDelete",
+        // MD-03 tenant training type catalog.
+        "TrainingTypeRead", "TrainingTypeCreate", "TrainingTypeUpdate", "TrainingTypeStatusChange", "TrainingTypeDelete",
+        // MD-03 tenant equipment type catalog.
+        "EquipmentTypeRead", "EquipmentTypeCreate", "EquipmentTypeUpdate", "EquipmentTypeStatusChange", "EquipmentTypeDelete",
+        // SET-01 first-time setup checklist (read-only).
+        "SetupChecklistRead",
+        // RAD-012 emission regulation applicability (read-only).
+        "EmissionApplicabilityRead",
         "WorkspaceSearch", "SystemHealthRead", "NotificationRead", "NotificationCommand", "ComplianceWorkspaceRead", "CriticalStateRead", "DailyOfflineRead", "DailyOfflineRequest", "DailyOperationsRead", "DailyOperationsCommand", "DailyReviewRead", "DailyReviewCommand", "ShipOperationsRead", "ShipRecordRead", "ShipRecordCommand", "ShipRecordExport", "ShipOperationsCommand",
         "TugAssignmentRead", "TugAssignmentCommand", "TugReadinessRead", "TugReadinessDecision", "TugEquipmentRead", "TugEquipmentCommand", "TugCrewReadinessRead",
         "TowagePlanRead", "TowagePlanCommand", "TowageBriefingRead", "TowageBriefingCommand", "HighRiskWorkRead", "PermitRead", "PermitCommand",
@@ -35,8 +54,8 @@ public static class SecurityEventCodes
         "TowageExecutionRead", "TowageExecutionCommand", "TugDailyLogRead", "TugDailyLogCommand", "DrydockRead", "DrydockCommand",
         "TugOperationHistoryRead", "TugDirectoryRead", "TugJobRecordRead", "TugClosureCommand", "TugOperationsOfflineRead", "TugOperationsOfflineCommand",
         "ParameterRead", "ParameterCommand", "HrRead", "HrCommand", "RewardRead", "RewardCommand", "MembershipRead", "MembershipCommand", "SessionRevalidation", "MembershipInvitation",
-        "ControlledDocument", "ControlledDocumentRead", "ControlledDocumentCommand", "ControlledDocumentReplay",
-        "SyncOperationRead", "SyncConflictList",
+        "ControlledDocument", "ControlledDocumentRead", "ControlledDocumentOfflineSnapshotRead", "ControlledDocumentCommand", "ControlledDocumentReplay",
+        "SyncOperationRead", "SyncConflictList", "SyncConflictReview", "SyncConflictScope", "OfflinePolicySettingRead", "OfflinePolicySettingCommand",
         "ApplicabilityOverrideRead", "ApplicabilityOverrideCommand", "ApplicabilityOverrideReplay", "ComplianceControlCandidateCommand", "ComplianceControlCandidateReplay",
         "ControlLifecycleRead", "ControlLifecycleCommand", "ControlLifecycleReplay", "ControlSupportingEvidenceRead", "HumanReviewRead",
         "DailyEngineReferenceRead", "DailyEngineReferenceCommand",
@@ -64,6 +83,10 @@ public static class SecurityEventCodes
         "AuditPackRead", "AuditPackCommand", "DataTrustRead", "AssuranceRead", "AssuranceCommand",
         // S10 WP-C DEV-066 certificate renewal offline draft capture.
         "CertificateRenewalOfflineRead", "CertificateRenewalOfflineRequest",
+        // OFF-05 (RAD-001-AC2) permit-to-work offline draft / measurement capture.
+        "PermitToWorkOfflineRead", "PermitToWorkOfflineRequest",
+        // OFF-06 (RAD-001-AC3) risk assessment offline draft capture.
+        "RiskAssessmentOfflineRead", "RiskAssessmentOfflineRequest",
         // S11 WP-A DEV-069 / DEV-070.
         "ImportProvenanceRead", "ImportReconciliationRead", "ImportReconciliationCommand",
         // S11 WP-B DEV-072.
@@ -83,6 +106,26 @@ public static class SecurityEventCodes
     [
         "Attempted", "Authorized", "Denied", "Failed", "equipment_differs_from_plan", "job_differs_from_plan", "asset_context_stale", "plan_context_stale", "origin_context_stale",
         "Invalid", "NotFound", "SetupRequired", "Success", "Unavailable",
+        // B1: a new operational record on a retired vessel (AccessDenied; Startup maps VesselRetiredException).
+        "vessel_retired",
+        // RAD-004: an onboard declaration whose six assignment factors do not all PASS (CrewSave).
+        "crew_assignment_not_eligible",
+        // RAD-004: an onboard declaration (or one whose position is cleared) has no position, so it can never be eligible.
+        "crew_assignment_position_required",
+        // RAD-004 Advisory gate (CrewAssignmentPolicy.SuitabilityGate): the save went on although the result was not ELIGIBLE.
+        "crew_assignment_not_eligible_advisory",
+        // MD-01 registry particulars: the IMO number is already recorded on another vessel of the tenant.
+        "duplicate_imo",
+        // RAD-006 identity history: a correction names an entry that is already corrected, or one of another vessel/attribute.
+        "identity_entry_superseded", "identity_entry_mismatch",
+        // MD-04 equipment lifecycle: a refused state transition (found 13.12.2026 by the local Fail helper scan; was a 503).
+        "transition_not_allowed",
+        // MD-03 training types: the code of a referenced type cannot change (text references would break).
+        "code_in_use",
+        // MD-03 remainder: a deactivated training type chosen anew on a matrix requirement or HR training plan item.
+        "training_type_inactive",
+        // MD-03 equipment types: a deactivated equipment type chosen anew on an equipment record.
+        "equipment_type_inactive",
         "Unauthenticated", "acknowledgment_role_required", "assignment_policy_denied", "attestation_authority_changed",
         "attestation_policy_mismatch", "authoritative_evaluation_unavailable", "catalog_authority_changed", "catalog_version_reused",
         "catalog_incomplete", "invalid_transition", "command_outcome_withheld",
@@ -103,6 +146,7 @@ public static class SecurityEventCodes
         "invalid_rule", "invalid_rule_set", "known_profile_value_required", "lineage_conflict",
         "lineage_unavailable", "linked_resource_unavailable", "linked_version_conflict", "observation_policy_denied",
         "offline_command_reused", "offline_conflict_changed", "offline_hash_mismatch", "offline_key_proof_denied",
+        "offline_authority_withdrawn", "offline_capture_outside_lease",
         "offline_policy_denied", "offline_recovery_required", "offline_resolution_exists", "offline_retry",
         "owner_unavailable", "owning_context_changed", "owning_document_author_required", "owning_document_verifier_required",
         "owning_verification_requires_independent_evaluation", "permission_denied", "profile_context_conflict", "profile_unavailable",
@@ -122,6 +166,7 @@ public static class SecurityEventCodes
         "risk_review_required", "postponement_pending", "independent_reviewer_required",
         "sof_finalized", "sof_record_incomplete", "sof_references_not_acknowledged", "downtime_record_incomplete", "downtime_lifecycle_locked",
         "incomplete_qualification", "acceptance_trigger_required", "impact_review_required",
+        "second_person_required", "transition_evidence_required", "primary_source_required",
         "hr_position_code_duplicate", "hr_position_definition_inactive", "hr_training_item_open", "training_schedule_incomplete", "hr_account_link_exists", "hr_account_not_linked", "hr_account_unavailable", "hr_attendance_disputed", "hr_attendance_import_invalid", "hr_checklist_exists", "hr_checklist_not_configured", "hr_checklist_not_started", "hr_checklist_open", "hr_checklist_process_fixed", "hr_checklist_rule_ambiguous", "hr_checklist_step_required", "hr_department_head_exists", "hr_department_not_active", "hr_leave_accrual_changed", "hr_leave_accrual_current", "hr_leave_accrual_open", "hr_leave_opening_after_accrual", "hr_leave_opening_required", "hr_leave_rule_ambiguous", "hr_leave_rule_missing", "hr_placement_manager_circular", "hr_placement_manager_unavailable", "hr_placement_open", "hr_placement_start_earlier", "hr_rule_code_duplicate", "hr_rule_inactive", "hr_rule_kind_exists", "hr_rule_period_overlap", "hr_rule_revision_open", "hr_rule_start_not_later", "hr_shift_absence_confirmed", "hr_shift_attendance_missing", "hr_shift_attendance_open", "hr_shift_case_exists", "hr_shift_case_open", "hr_shift_case_stale", "hr_shift_not_started", "hr_shift_pattern_empty", "hr_shift_period_closed", "hr_shift_period_running", "hr_work_time_rule_ambiguous", "hr_work_time_rule_missing", "hr_work_time_violation", "hr_shift_time_invalid", "hr_shift_local_ambiguous", "hr_shift_limit", "hr_shift_unfilled", "hr_shift_roster_empty", "hr_attendance_open", "hr_attendance_outside_shift", "hr_shift_revision_open", "hr_shift_template_code_duplicate", "hr_shift_template_inactive", "hr_shift_department_inactive", "hr_shift_roster_overlap", "hr_shift_duplicate", "hr_shift_started", "hr_shift_overlap", "hr_shift_not_published", "hr_attendance_exists", "hr_shift_person_unavailable", "hr_attendance_conflict", "outside_effective_dates", "superseding_rule_required", "hr_reference_incomplete", "hr_identifier_duplicate", "hr_department_code_duplicate", "hr_department_cycle", "hr_department_has_children", "hr_department_parent_inactive", "hr_effective_in_future", "hr_change_set_required", "hr_role_overlap", "hr_employee_no_overlap", "hr_person_not_verified", "hr_legal_entity_inactive", "hr_employer_role_missing", "hr_employment_not_active", "hr_period_outside_employment", "hr_operator_path_missing", "hr_assignment_overlap", "hr_active_assignment_at_exit", "hr_actual_exists", "hr_event_conflict", "hr_employment_outside_legal_entity", "hr_leave_type_code_duplicate", "hr_leave_type_inactive", "hr_leave_overlap", "hr_leave_started", "hr_leave_not_approved", "hr_leave_minutes_required", "hr_leave_balance_not_configured", "hr_leave_balance_insufficient", "hr_leave_before_opening", "hr_leave_opening_exists", "hr_leave_mode_without_balance", "hr_absence_overlap", "hr_contract_type_code_duplicate", "hr_contract_type_inactive", "hr_contract_code_duplicate", "hr_contract_previous_not_active", "hr_contract_renewal_start", "hr_contract_successor_open", "hr_contract_evidence_missing", "hr_contract_evidence_not_verified", "hr_contract_overlap", "hr_contract_end_outside_period", "hr_impact_changed", "hr_exit_plan_required", "hr_exit_plan_open", "hr_exit_end_reached", "hr_transfer_reserved", "hr_transfer_other_person", "hr_transfer_same_company", "hr_transfer_target_not_draft", "hr_transfer_checklist_missing", "hr_employment_outside_employer_role", "last_admin", "identity_unavailable", "self_modification", "configuration_managed", "publisher_is_author", "self_elevation", "publisher_not_human", "automated_role_level", "role_draft_exists", "role_draft_missing", "role_grants_empty", "role_not_published", "role_content_changed", "role_code_taken", "role_limit_reached", "role_already_assigned", "role_not_assigned", "role_synthetic", "exceeds_grantor_authority", "self_approved_by_system_administrator", "membership_inactive", "invitation_unavailable", "invitation_closed", "invitation_expired", "invitation_subject_mismatch", "invitation_token_invalid",
         "legal_hold_active", "legal_hold_not_active", "retention_not_elapsed", "retention_unconfigured", "intake_not_released",
         "document_disposed", "document_disposal_pending", "precondition_required",
@@ -129,7 +174,7 @@ public static class SecurityEventCodes
         "invalid_metric_query", "invalid_metric_scope", "metric_not_found", "report_dataset_not_active", "report_row_limit_exceeded",
         "owner_field_not_writable", "invariant_not_writable", "alias_read_only", "family_not_writable", "type_mismatch", "out_of_range",
         "unresolved_reference", "scenario_mismatch", "scope_not_allowed", "selector_invalid", "definition_version_mismatch", "effective_from_in_past",
-        "pending_change_exists", "ambiguous_selection", "synthetic_not_approvable",
+        "pending_change_exists", "offline_policy_setting_unreadable", "ambiguous_selection", "synthetic_not_approvable",
         "tug_assignment_scope_stale", "tug_assignment_active_exists", "tug_go_not_permitted", "tug_authority_required", "assessment_stale",
         "towage_record_incomplete", "towage_plan_not_approved",
         "safety_event_incomplete", "safety_record_incomplete", "assignee_unavailable", "decision_not_current", "occurrence_in_future", "anonymous_channel_unavailable", "identity_not_protected", "investigation_incomplete",
@@ -161,6 +206,13 @@ public static class SecurityEventCodes
         "diff_changed", "media_type_unavailable", "pack_scope_empty",
         // S10 WP-B DEV-092.
         "offline_snapshot_unavailable",
+        // OFF-05 (RAD-001-AC2): offline permit create on an existing id; offline capture on a permit state that admits no offline write.
+        "offline_permit_exists", "permit_state_locked", "offline_predecessor_pending",
+        // OFF-05 QA #4: a broken replay invariant or storage guard refusal (rolled back, nothing applied).
+        "offline_replay_invariant",
+        // OFF-06 (RAD-001-AC3): offline assessment create on an existing id; a state that admits no offline write; a new control
+        // effectiveness PASS (online statement); a replay stopped by its own state guard (nothing written).
+        "offline_assessment_exists", "assessment_state_locked", "offline_effectiveness_online", "offline_replay_refused",
         // S11 WP-A DEV-069 / DEV-070.
         "invalid_decision", "invalid_exception", "invalid_sample", "reconciliation_superseded", "reconciliation_stale", "reconciliation_open_items",
         "reconciliation_exceptions_required", "reconciliation_batch_unavailable", "data_owner_authority_required",
@@ -221,6 +273,8 @@ public static class SecurityEventCodes
         "external_already_linked", "external_link_exists", "external_domain_not_allowed", "last_sign_in_method",
         // IDENTITY-LOCAL-01 WP-D: user groups never carry a decision authority; tenancy mode refusals.
         "decision_authority_not_groupable", "single_tenant_mode", "tenancy_multiple_tenants",
+        // MD-01 vessel registry: retire/reactivate asked for the status the vessel already has.
+        "status_unchanged",
     ]).ToFrozenSet(StringComparer.Ordinal);
     public static bool Allows(string action, string result) => Actions.Contains(action) && Results.Contains(result);
 }

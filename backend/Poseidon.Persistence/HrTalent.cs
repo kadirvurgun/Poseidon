@@ -67,6 +67,8 @@ public sealed class HrTrainingPlanItem : ITenantEntity
     public Guid? VesselId { get; set; }
     public Guid? RequirementId { get; set; }
     public string? RequirementCode { get; set; }
+    // MD-03: the tenant catalog training type (RESTRICT FK, TrainingTypeStorage); when set, RequirementCode is that type's code.
+    public Guid? TrainingTypeId { get; set; }
     public required string Title { get; set; }
     public string Source { get; set; } = HrTrainingPlanPolicy.Manual;
     public DateOnly? DueDate { get; set; }
@@ -131,7 +133,7 @@ internal static class HrTalentStorage
 {
     private static string In(IEnumerable<string> values) => string.Join(',', values.Select(x => $"'{x}'"));
     private static readonly string[] DefinitionEditable = ["Title", "Department", "RankLevel", "RequiredCertificates", "RequiredCompetences", "State", "UpdatedBy", "UpdatedAt", "Revision", "Version"];
-    private static readonly string[] ItemEditable = ["Title", "RequirementCode", "DueDate", "PlannedDate", "Provider", "State", "CompletedOn", "CompletedBy", "VerificationState", "VerifiedBy", "VerifiedAt", "Revision", "Version"];
+    private static readonly string[] ItemEditable = ["Title", "RequirementCode", "TrainingTypeId", "DueDate", "PlannedDate", "Provider", "State", "CompletedOn", "CompletedBy", "VerificationState", "VerifiedBy", "VerifiedAt", "Revision", "Version"];
 
     internal static void Guard(IReadOnlyCollection<EntityEntry> changes)
     {
@@ -141,8 +143,9 @@ internal static class HrTalentStorage
             throw new InvalidOperationException("HR records are retained; retire, cancel or unlink them.");
         if (changes.Any(e => e.Entity is HrPositionDefinition && e.State == EntityState.Modified && e.Properties.Any(p => p.IsModified && !DefinitionEditable.Contains(p.Metadata.Name))))
             throw new InvalidOperationException("The code and authorship of a catalog position are immutable.");
-        // A closed item is history: only the verification of a completed item may still change.
-        if (changes.Any(e => e.Entity is HrTrainingPlanItem && e.State == EntityState.Modified && (e.Properties.Any(p => p.IsModified && !ItemEditable.Contains(p.Metadata.Name)) ||
+        // A closed item is history: only the verification of a completed item may still change. The one exception is the MD-03 link
+        // backfill: an unlinked item may gain the catalog type its code names (TrainingTypeId null -> value, nothing else).
+        if (changes.Any(e => e.Entity is HrTrainingPlanItem && e.State == EntityState.Modified && !LinkOnly(e) && (e.Properties.Any(p => p.IsModified && !ItemEditable.Contains(p.Metadata.Name)) ||
                 (string)e.Property("State").OriginalValue! is HrTrainingPlanPolicy.Cancelled ||
                 (string)e.Property("State").OriginalValue! is HrTrainingPlanPolicy.Completed && e.Properties.Any(p => p.IsModified && p.Metadata.Name is not ("VerificationState" or "VerifiedBy" or "VerifiedAt" or "Revision" or "Version")))))
             throw new InvalidOperationException("A closed training plan item is immutable.");
@@ -152,6 +155,10 @@ internal static class HrTalentStorage
         if (changes.Any(e => e.Entity is HrPositionLink && e.State == EntityState.Modified && e.Properties.Any(p => p.IsModified && p.Metadata.Name is "CrewPositionId" or "VesselId")))
             throw new InvalidOperationException("A position link keeps its crew position.");
     }
+
+    // QA MD-03 #3: only the administrative backfill context (DbMigrator, system actor) may add the link to a closed item.
+    private static bool LinkOnly(EntityEntry e) => e.Context is PoseidonDbContext { IsAdministrativeImport: true } && e.Property("TrainingTypeId").IsModified && e.Property("TrainingTypeId").OriginalValue == null &&
+        e.Property("TrainingTypeId").CurrentValue != null && e.Properties.All(p => !p.IsModified || p.Metadata.Name is "TrainingTypeId" or "Version");
 
     internal static void Configure(ModelBuilder model)
     {

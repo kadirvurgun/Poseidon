@@ -4,13 +4,15 @@ import { Button } from '../components/ui/button'
 import { StateMessage } from '../components/ui/state-message'
 import { EnterprisePageHeader, EnterpriseToolbar } from './EnterprisePatterns'
 import { EnterpriseChrome } from './EnterpriseChrome'
-import { ApiError, session as readSession, vessels as listVessels, type Session } from './api'
+import { ApiError, session as readSession, type Session } from './api'
 import { isGuid } from './identifiers'
 import { usePageRoute } from './follow-up-view'
 import { actionStates, readActionRegister, type ActionRegister } from './ideas-risk-api'
 import { ReadState, showDay, StatusBadge, ideasRiskCopy, word } from './ideas-risk-view'
+import { operationCopy } from './OperationGrid'
 
-// action-plan (KayitListe; v6 INC, PO UAT 05.12.2026 U-01): corrective and preventive actions of one vessel across its safety events. Read-only:
+// action-plan (KayitListe; v6 INC, PO UAT 05.12.2026 U-01): corrective and preventive actions across safety events; OP-01: all vessels in scope
+// by default, one vessel with ?vessel=. Read-only:
 // completing, verifying and judging an action stay steps of a person inside its event; this list only leads there.
 type Route = { vessel: string | null; state: string | null; invalid: boolean }
 export function readActionRoute(location: { pathname: string; search: string }): Route {
@@ -20,11 +22,14 @@ export function readActionRoute(location: { pathname: string; search: string }):
   return { vessel: invalid ? null : vessel, state: invalid ? null : state, invalid }
 }
 const inside = /^\/app\/action-plan(?:\/|$|\?)/
-const href = (vessel: string, state: string | null = null) => `/app/action-plan?vessel=${vessel}${state ? `&state=${state}` : ''}`
+const href = (vessel: string | null, state: string | null = null) => {
+  const q = new URLSearchParams(); if (vessel) q.set('vessel', vessel); if (state) q.set('state', state)
+  return '/app/action-plan' + (q.size ? '?' + q.toString() : '')
+}
 
 export function ActionRegisterWorkspace() {
-  const [language, setLanguage] = useAppLanguage(), t = ideasRiskCopy[language], [route, go] = usePageRoute(inside, readActionRoute), title = t.actionRegister
-  const [user, setUser] = useState<Session | null>(null), [loaded, setData] = useState<ActionRegister | null>(null), [choices, setChoices] = useState<{ id: string; name: string }[] | null>(null)
+  const [language, setLanguage] = useAppLanguage(), t = ideasRiskCopy[language], o = operationCopy(language), [route, go] = usePageRoute(inside, readActionRoute), title = t.actionRegister
+  const [user, setUser] = useState<Session | null>(null), [loaded, setData] = useState<ActionRegister | null>(null)
   const [failed, setFailed] = useState<ApiError | null>(null), [attempt, setAttempt] = useState(0)
   useEffect(() => { document.title = `POSEIDON · ${title}` }, [title])
   // UAT4 (B-13 follow-up): the session is read on its own, so the top context bar (fleet, company, role, sign out) stays when the data read fails.
@@ -36,8 +41,8 @@ export function ActionRegisterWorkspace() {
   useEffect(() => {
     if (route.invalid) return
     const controller = new AbortController(), signal = controller.signal
-    Promise.all([route.vessel ? readActionRegister(route.vessel, signal) : Promise.resolve(null), route.vessel ? Promise.resolve(null) : listVessels(0, '', signal)])
-      .then(([register, list]) => { if (signal.aborted) return; setFailed(null); setData(register); setChoices(list ? list.items.map(v => ({ id: v.id, name: v.name })) : null) })
+    readActionRegister(route.vessel, signal)
+      .then(register => { if (signal.aborted) return; setFailed(null); setData(register) })
       .catch(error => { if (!signal.aborted) setFailed(error instanceof ApiError ? error : new ApiError(0, 'network')) })
     return () => controller.abort()
   }, [route.invalid, route.vessel, attempt])
@@ -51,20 +56,21 @@ export function ActionRegisterWorkspace() {
       <EnterprisePageHeader eyebrow={t.safetyEyebrow} title={title} description={t.actionRegisterText}/>
       {route.invalid ? <StateMessage kind="not-found" title={t.invalidAddress}>{t.invalidAddressText}</StateMessage>
         : failed ? <ReadState t={t} failed={failed} onRetry={() => setAttempt(n => n + 1)}/>
-        : !route.vessel ? (choices === null ? <ReadState t={t} failed={null} onRetry={() => setAttempt(n => n + 1)}/> : <section className="ir-panel" aria-label={t.chooseVessel}><h2>{t.chooseVessel}</h2>
-            <ul className="ir-list">{choices.map(v => <li key={v.id}><Button variant="link" onClick={() => go(href(v.id))}>{v.name}</Button></li>)}</ul></section>)
         : !data ? <ReadState t={t} failed={null} onRetry={() => setAttempt(n => n + 1)}/>
         : <section className="ir-panel" aria-label={t.actionRegister}>
           <EnterpriseToolbar className="ir-filters" aria-label={t.filters}>
-            <label>{t.state} <select value={route.state ?? ''} onChange={e => go(href(route.vessel!, e.target.value || null))}><option value="">{t.all}</option>
+            <label>{o.vessel} <select value={route.vessel ?? ''} onChange={e => go(href(e.target.value || null, route.state))}><option value="">{o.allVessels}</option>
+              {data.vessels.map(v => <option key={v.id} value={v.id}>{v.code} · {v.name}</option>)}</select></label>
+            <label>{t.state} <select value={route.state ?? ''} onChange={e => go(href(route.vessel, e.target.value || null))}><option value="">{t.all}</option>
               {actionStates.map(s => <option key={s} value={s}>{word(t, 'as_', s)}</option>)}</select></label>
             <span>{t.overdueCount}: <strong>{data.items.filter(a => a.overdue).length}</strong></span>
           </EnterpriseToolbar>
           {rows.length === 0 ? <StateMessage kind="empty" title={data.items.length ? t.noMatch : t.noActions}>{t.noActionsText}</StateMessage>
-            : <table className="ir-table"><thead><tr><th scope="col">{t.event}</th><th scope="col">{t.category}</th><th scope="col">{t.actionKind}</th><th scope="col">{t.titleField}</th>
+            : <table className="ir-table"><thead><tr><th scope="col">{o.vessel}</th><th scope="col">{t.event}</th><th scope="col">{t.category}</th><th scope="col">{t.actionKind}</th><th scope="col">{t.titleField}</th>
               <th scope="col">{t.dueDate}</th><th scope="col">{t.state}</th><th scope="col">{t.effectiveness}</th></tr></thead>
               <tbody>{rows.map(a => <tr key={a.id} data-overdue={a.overdue}>
-                <td><Button variant="link" onClick={() => go(`/app/safety-events?vessel=${data.vesselId}&event=${a.eventId}`)}>{a.eventNo}</Button></td>
+                <td>{a.vesselCode} · {a.vesselName}</td>
+                <td><Button variant="link" onClick={() => go(`/app/safety-events?vessel=${a.vesselId}&event=${a.eventId}`)}>{a.eventNo}</Button></td>
                 <td>{word(t, 'cat_', a.eventCategory)}</td><td>{word(t, 'ak_', a.kind)}</td><td>{a.title}</td>
                 <td>{showDay(language, a.dueDate)}{a.overdue && <> <StatusBadge t={t} prefix="rs_" code="OVERDUE"/></>}</td>
                 <td><StatusBadge t={t} prefix="as_" code={a.state}/></td><td><StatusBadge t={t} prefix="ef_" code={a.effectiveness}/></td></tr>)}</tbody></table>}

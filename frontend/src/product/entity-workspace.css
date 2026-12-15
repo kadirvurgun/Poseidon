@@ -1,0 +1,22 @@
+/* UX-02 list/record shell (EntityWorkspace.tsx): back link, record sections, fact grid, form actions. */
+.entity-workspace__back { margin: 0 0 12px; font-size: 14px; }
+.entity-workspace__back a { color: var(--primary); text-decoration: none; }
+.entity-workspace__back a:hover, .entity-workspace__back a:focus-visible { text-decoration: underline; }
+.entity-workspace main section + section, .vessel-registry__section { margin-top: 16px; }
+.vessel-registry__section { padding: 16px; border: 1px solid var(--border); border-radius: var(--radius-tile); background: var(--card); }
+.vessel-registry__section h2 { margin: 0 0 12px; font-size: 16px; }
+.vessel-registry__facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px 24px; margin: 0; }
+.vessel-registry__facts dt { color: var(--muted-foreground); font-size: 12px; }
+.vessel-registry__facts dd { margin: 2px 0 0; font-weight: 500; overflow-wrap: anywhere; }
+.vessel-registry__hint { color: var(--muted-foreground); font-size: 13px; }
+.vessel-registry__section textarea { display: block; width: 100%; min-height: 80px; margin: 6px 0; padding: 8px; border: 1px solid var(--input); border-radius: var(--radius-control, 6px); background: var(--background); color: inherit; font: inherit; }
+.vessel-registry__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+/* DESIGN-01: record form layout — labelled fields stacked with their hints, a readable width, actions in a footer row. */
+.vessel-registry__section { padding: 20px 24px; border-radius: var(--radius-card); }
+form.vessel-registry__section { display: grid; gap: 16px; max-width: 760px; }
+.classification-form__field { display: grid; gap: 6px; min-width: 0; }
+.classification-form__field > label, .classification-form__field > span { font-size: 13px; font-weight: 500; color: var(--foreground); }
+.classification-form__field > :is(input, select, textarea) { width: 100%; max-width: 100%; box-sizing: border-box; }
+.classification-form__field > p { margin: 0; }
+.classification-form__field .vessel-registry__hint { font-size: 12px; }
+form.vessel-registry__section .vessel-registry__actions { margin-top: 4px; padding-top: 16px; border-top: 1px solid var(--border); }

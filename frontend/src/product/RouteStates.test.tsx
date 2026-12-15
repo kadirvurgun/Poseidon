@@ -25,7 +25,7 @@ describe('PO-UAT route states', () => {
 
   it('U-17 shows the vessel picker; each vessel opens the screen for that vessel', async () => {
     vi.mocked(api.session).mockResolvedValue(session())
-    vi.mocked(api.vessels).mockResolvedValue({ items: [{ id: vessel.toUpperCase(), companyId: 'd1a00000-0000-4000-8000-0000000000c1', code: 'DEMO-SHIP', name: 'Kurgusal Gemi', kind: 'Ship', version: 1, canEdit: false }], offset: 0, limit: 25, hasMore: false } as unknown as api.Page<api.Vessel>)
+    vi.mocked(api.vessels).mockResolvedValue({ items: [{ id: vessel.toUpperCase(), companyId: 'd1a00000-0000-4000-8000-0000000000c1', code: 'DEMO-SHIP', name: 'Kurgusal Gemi', kind: 'Ship', status: 'Active', version: 1, canEdit: false }], offset: 0, limit: 25, hasMore: false } as unknown as api.Page<api.Vessel>)
     render(<RouteVesselPicker screen="crew-roster" target="/app/crew-roster/{vessel}" />)
     // U-24: loading first, never an access message while the session is unknown.
     expect(screen.getByRole('status')).toHaveTextContent('Yükleniyor…')

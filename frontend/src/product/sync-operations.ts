@@ -4,7 +4,7 @@ import { isGuid } from './identifiers'
 // DEV-033/DEV-034 (18.01 Backlog rows 34/35). Hand-authored strict decoder for
 // POST /api/v1/sync/operations; generated types live in src/generated/api.d.ts.
 // Reconciliation is read-only on the server: it never replays or re-signs a command.
-export const syncDomains = ['CrewWatchGroup', 'TugPlanWindow', 'DailyNoon', 'DailyDeck', 'DailyEngine', 'WorkOrderEvidence'] as const
+export const syncDomains = ['CrewWatchGroup', 'TugPlanWindow', 'DailyNoon', 'DailyDeck', 'DailyEngine', 'WorkOrderEvidence', 'PermitToWorkDraft', 'RiskAssessmentDraft'] as const
 export type SyncDomain = typeof syncDomains[number]
 export const syncStates = ['NotReceived', 'Recorded', 'PayloadMismatch', 'KeyReused', 'Unavailable'] as const
 export type SyncState = typeof syncStates[number]
@@ -37,7 +37,9 @@ export function decodeSyncResult(value: unknown, vesselId: string, refs: readonl
       item.operationId !== ref.operationId || item.domain !== ref.domain || item.resourceId !== ref.resourceId ||
       !syncStates.includes(item.state as SyncState)) return invalid()
     if (item.state === 'Recorded') {
-      if (!['Committed', 'MaterialConflict', 'ServerRetained'].includes(String(item.result)) || !int(item.baseVersion, 0, 4294967295) ||
+      // OFF-07: CompletionRequested is a work order completion REQUEST receipt (pending review), never a completion.
+      if (!['Committed', 'MaterialConflict', 'ServerRetained', 'CompletionRequested'].includes(String(item.result)) ||
+        item.result === 'CompletionRequested' && item.domain !== 'WorkOrderEvidence' || !int(item.baseVersion, 0, 4294967295) ||
         !int(item.serverVersion, 0, 4294967295) || !int(item.revision, 0, Number.MAX_SAFE_INTEGER) || !isTime(item.receivedAt) ||
         item.parentCommandId !== null && !isGuid(item.parentCommandId)) return invalid()
     } else if (['result', 'baseVersion', 'serverVersion', 'revision', 'parentCommandId', 'receivedAt'].some(k => item[k] !== null)) return invalid()
@@ -65,11 +67,14 @@ export type QueuedOperation = Readonly<{
   outcome?: Readonly<{ result: string }> | null; sync?: SyncState | null
   // Explicit human resolution of a retained conflict (immutable parent lineage).
   parentOperationId?: string | null
+  // OFF-01: terminally refused by the server (outside lease / authority withdrawn); kept on device, never sent.
+  refused?: boolean | null
 }>
 
 export function queueDisplayState(op: QueuedOperation): Exclude<QueueDisplayState, 'blocked'> {
   // ServerRetained is a terminal explicit human resolution receipt (Daily keep-server).
-  if (op.outcome?.result === 'Committed' || op.outcome?.result === 'ServerRetained') return 'recorded'
+  // OFF-07: a recorded completion request is a server receipt pending review, not a completion.
+  if (op.outcome?.result === 'Committed' || op.outcome?.result === 'ServerRetained' || op.outcome?.result === 'CompletionRequested') return 'recorded'
   if (op.outcome?.result === 'MaterialConflict') return 'conflict'
   if (op.sync === 'PayloadMismatch' || op.sync === 'KeyReused') return 'rejected'
   if (op.sync === 'Unavailable') return 'unavailable'
@@ -87,6 +92,8 @@ export function orderReplayQueue<T extends QueuedOperation>(ops: readonly T[]): 
   const blocked = new Set<string>()
   const resolving = new Set(ops.map(op => op.parentOperationId).filter((id): id is string => typeof id === 'string'))
   return sorted.map(op => {
+    // A refused capture can never apply, so it neither blocks a newer capture nor is ever sendable.
+    if (op.refused) return { op, state: 'rejected' as const, sendable: false }
     const state = queueDisplayState(op)
     if (blocked.has(op.resourceKey) && state === 'pending') return { op, state: 'blocked' as const, sendable: false }
     // A conflict whose explicit resolution is queued no longer holds the resource;
@@ -103,7 +110,7 @@ export function orderReplayQueue<T extends QueuedOperation>(ops: readonly T[]): 
 
 // Panel helper: derive ordering inputs from the frozen body without rewriting it.
 // Malformed bodies sort last and stay pending; nothing here supplies replay values.
-export function replayGate(rows: readonly { commandId: string; body: string; outcome?: Readonly<{ result: string }> | null }[],
+export function replayGate(rows: readonly { commandId: string; body: string; outcome?: Readonly<{ result: string }> | null; refusal?: string }[],
   resourceKey: string, states: ReadonlyMap<string, SyncState>): ReadonlyMap<string, { state: QueueDisplayState; sendable: boolean }> {
   const ops = rows.map(row => {
     let capturedAt = '', parentOperationId: string | null = null
@@ -115,7 +122,7 @@ export function replayGate(rows: readonly { commandId: string; body: string; out
         if (isGuid(v.parentCommandId)) parentOperationId = v.parentCommandId
       }
     } catch { /* malformed body: remains pending, ordered last */ }
-    return { operationId: row.commandId, resourceKey, capturedAt, outcome: row.outcome ?? null, sync: states.get(row.commandId) ?? null, parentOperationId }
+    return { operationId: row.commandId, resourceKey, capturedAt, outcome: row.outcome ?? null, sync: states.get(row.commandId) ?? null, parentOperationId, refused: !!row.refusal }
   })
   return new Map(orderReplayQueue(ops).map(entry => [entry.op.operationId, { state: entry.state, sendable: entry.sendable }]))
 }

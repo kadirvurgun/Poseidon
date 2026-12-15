@@ -340,6 +340,25 @@ public static class CrewEndpoints
             if (assignment == null && command.PersonId != null && (command.FullName != null || command.EmployeeNo != null)) return await Fail(h, 400, "invalid_request");
             // Do not expose other-vessel identifiers or periods in the conflict response.
             if (await Overlaps(db, personId, command.Id, command.From, command.To, ct)) return await Fail(h, 409, "version_conflict");
+            // RAD-004: an effective (onboard) declaration completes the assignment and needs all six factors PASS. The
+            // result is read again here, in the transaction of the command; it never makes the decision itself. In a deployment
+            // whose gate is Advisory (CrewAssignmentPolicy.SuitabilityGate) the save goes on, but the evaluation still runs and a
+            // result that is not ELIGIBLE is audited with its own outcome; nothing is ever shown or recorded as eligible.
+            var gate = CrewAssignmentSuitabilityEndpoints.Gate(assignment, command, assignmentPolicy);
+            if (gate == CrewSuitabilityGate.PositionRequired && !assignmentPolicy.SuitabilityAdvisory)
+                return await Fail(h, 409, CrewAssignmentSuitabilityEndpoints.PositionRequired);
+            if (gate != CrewSuitabilityGate.None) {
+                var proposed = new CrewAssignment { TenantId = a.TenantId, Id = command.Id, VesselId = vessel, PersonId = personId, PositionId = command.PositionId,
+                    From = command.From, To = command.To, Status = CrewAssignmentSuitabilityEndpoints.ResultingStatus(assignment, command),
+                    Provenance = imported ? "ImportedDeclaredUnverified" : assignment?.Provenance ?? "UserDeclaredUnverified", SourceObservedAt = command.SourceObservedAt?.ToUniversalTime(),
+                    AssignmentPolicyVersion = command.DeclaredStatus != null ? assignmentPolicy.Version : assignment?.AssignmentPolicyVersion,
+                    AssignmentPolicyFingerprint = command.DeclaredStatus != null ? assignmentPolicy.Fingerprint() : assignment?.AssignmentPolicyFingerprint };
+                var suitability = await h.RequestServices.GetRequiredService<ICrewAssignmentSuitability>().EvaluateAsync(proposed, h.UtcNow(), ct);
+                if (suitability.Result != CrewEligibilityStates.Eligible) {
+                    if (!assignmentPolicy.SuitabilityAdvisory) return await Fail(h, 409, CrewAssignmentSuitabilityEndpoints.NotEligible);
+                    await h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h, "CrewSave", "crew_assignment_not_eligible_advisory", resourceId: command.Id);
+                }
+            }
             if (assignment == null) {
                 if (command.PersonId == null) {
                     var person = new Person { TenantId = a.TenantId, Id = personId,

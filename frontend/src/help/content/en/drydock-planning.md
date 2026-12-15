@@ -15,7 +15,7 @@ Drydock planning holds the selected vessel's **drydock packages** (project, ship
 - **Chief Engineer:** to follow how the scope links to defect and work order records and, with permission, verify a package someone else completed (13.03 §5).
 
 ## Before you start
-- Select the right vessel. If no vessel is selected, the page says **Select a vessel from the workspace to continue.**
+- Select the right tug. If no tug is selected, the page lists the tugs you can see; open one.
 - You need drydock read access to see packages. Creating, editing and changing status need write access; verifying needs verify access.
 - Have the identifiers and revisions of the work order, defect, certificate and survey checklist records you will link.
 

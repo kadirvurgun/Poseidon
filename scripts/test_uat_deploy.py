@@ -87,6 +87,16 @@ class CapabilityTests(unittest.TestCase):
             self.assertIn('directory.read', profiles[name])
         self.assertIn('membership.manage', profiles['admin'])
         self.assertNotIn('membership.manage', profiles['po'])
+
+    def test_po_defines_vessels_and_drafts_definition_lists_but_never_approves_them(self):
+        # SET-01: the customer user defines vessels/companies (directory.write, tenant-wide manage) and drafts the
+        # company definition lists; the approval of a list stays with a second, named approval account.
+        profiles = manage.default_profiles(capabilities())
+        for permission in ('directory.write', 'config.draft'):
+            self.assertIn(permission, profiles['po'])
+        self.assertIn('po', manage.MANAGE_PROFILES)
+        self.assertNotIn('config.approve', profiles['po'])
+        self.assertIn('config.approve', profiles['onay'])
         self.assertTrue(all(p.endswith('.read') or p in ('workspace.search', 'mode.tug', 'mode.cross', 'notification.acknowledge')
                             for p in profiles['viewer']))
 
@@ -372,6 +382,9 @@ class CrewPolicyConfigTests(unittest.TestCase):
         for status in assignment['EffectiveStatuses'] + assignment['PlannedStatuses']:
             self.assertTrue(0 < len(status) <= 32 and status != 'Draft')
         self.assertTrue(all(p.endswith('Unverified') for p in assignment['Provenances']))
+        # RAD-004: UAT runs the suitability gate as Advisory until a rest-hour rule is approved; only the two known values bind.
+        self.assertEqual(assignment['SuitabilityGate'], 'Advisory')
+        self.assertIn(assignment['SuitabilityGate'], ('Enforced', 'Advisory'))
         self.assertEqual(position['PeriodSemantics'], 'StartInclusiveEndExclusive')
         # CrewIdentityPolicy.Configured: the UAT tenant, both fields with the same purpose and the named capabilities.
         self.assertEqual(identity['TenantIds'], [manage.TENANT])

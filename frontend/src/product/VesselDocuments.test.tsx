@@ -51,13 +51,15 @@ it('withholds old document rows after a failed refresh and rejects forged author
   for (const value of [{ ...row, status: 'Effective' }, { ...row, vesselId: id }, { ...row, revision: '2' }]) expect(() => decodeDocument(value, vessel)).toThrow()
 })
 
-it('prevents a context switch while a document draft is dirty', async () => {
+// DESIGN-02: files and document drafts are stacked sections; a dirty document draft arms the page guard instead of locking a mode switch.
+it('arms the page draft guard while a document draft is dirty, with the files section still shown', async () => {
   vi.spyOn(files, 'filePage').mockResolvedValue({ items: [], canWrite: false, available: false, maxBytes: 0, allowedTypes: ['image/png'], offset: 0, hasMore: false })
   vi.spyOn(documents, 'documents').mockResolvedValue({ items: [], canWrite: true, offset: 0, hasMore: false })
-  const user = userEvent.setup(); render(<VesselAttachments {...props()} />)
-  await user.click(screen.getByRole('button', { name: 'Document drafts' }))
+  const p = props(), user = userEvent.setup(); render(<VesselAttachments {...p} />)
+  expect(screen.queryByRole('button', { name: 'Document drafts' })).not.toBeInTheDocument()
   await user.click(await screen.findByRole('button', { name: 'New document draft' }))
-  expect(screen.getByRole('button', { name: 'Vessel attachments' })).toBeDisabled()
+  expect(p.onDirty).toHaveBeenLastCalledWith(true)
+  expect(screen.getByRole('heading', { name: 'Vessel files' })).toBeVisible()
   await user.click(screen.getByRole('button', { name: 'Discard local draft' }))
-  expect(screen.getByRole('button', { name: 'Vessel attachments' })).toBeEnabled()
+  expect(p.onDirty).toHaveBeenLastCalledWith(false)
 })

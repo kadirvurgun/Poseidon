@@ -1,4 +1,4 @@
-using System.Net;
+﻿using System.Net;
 using System.Net.Http.Json;
 using System.Reflection;
 using System.Reflection.Metadata;
@@ -118,9 +118,19 @@ public sealed partial class DirectoryWorkspaceTests
         // critical: own LDAP link and unlink, own profile and avatar save/delete, 7 identity administration (credential create/status,
         // unlock, MFA reset, reset mail, session revoke-all, login-as), 3 job title / account profile, 3 identity policy, 8 user group,
         // 3 identity provider (create, update, administrator unlink) and 3 platform tenancy commands.
-        Assert.Equal(615, observed.Count);
-        Assert.Equal(578, observed.Count(x => x.IsCritical));
-        Assert.Equal(603, S1SecurityContract.CriticalOperationIds.Count);
+        // MD-01 adds 1: vessel retire/reactivate (POST /api/v1/vessels/{id}/status).
+        // MD-02 adds 9: fleet group and vessel type create/update/status/delete (8) and the vessel classification command.
+        // MD-04 adds 5: equipment activate/deactivate (POST /api/v1/equipment-hierarchy/{vessel}/{id}/status) and the tenant part
+        // catalog create/update/status/delete.
+        // MD-01 registry particulars adds 1 (POST /api/v1/vessels/{id}/registry-particulars).
+        // MD-03 adds 4: tenant training type create/update/status/delete.
+        // RAD-006 adds 1: vessel identity history entry (POST /api/v1/vessels/{id}/identity-history).
+        // MD-03 equipment types add 4: tenant equipment type create/update/status/delete.
+        // OFF-05/OFF-06 add 4 routes / 14 operations: permit-to-work and risk assessment offline enroll + action (6 variants each:
+        // key enroll, renew, revoke, key lost, cleanup, replay). OFF-09 adds 2: offline policy setting propose and decision (maker-checker).
+        Assert.Equal(646, observed.Count);
+        Assert.Equal(609, observed.Count(x => x.IsCritical));
+        Assert.Equal(644, S1SecurityContract.CriticalOperationIds.Count);
         Assert.Equal(37, observed.Count(x => !x.IsCritical));
         // Anonymous commands are exactly the explicit identity operations; the only critical one derives its tenant and attribution
         // from the server-located invitation row (Startup S1 gate exemption).

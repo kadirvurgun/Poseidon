@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -107,7 +108,9 @@ public sealed partial class DirectoryWorkspaceTests
     }
     [Fact]
     public async Task Crew_current_assignment_uses_configured_status_period_provenance_and_real_position_context() {
-        using var host = ProfileHost().WithWebHostBuilder(b => b.ConfigureAppConfiguration((_, c) => c.AddInMemoryCollection(new Dictionary<string, string?> {
+        // The onboard declaration is only the setup of this test: the RAD-004 gate is replaced (tested in CrewSuitabilityTests).
+        using var host = ProfileHost().WithWebHostBuilder(b => b.ConfigureTestServices(s => s.AddScoped<ICrewAssignmentSuitability, SetupOnlySuitabilityGate>())
+            .ConfigureAppConfiguration((_, c) => c.AddInMemoryCollection(new Dictionary<string, string?> {
             ["CrewAssignmentPolicy:Version"] = "synthetic-period-v1", ["CrewAssignmentPolicy:TimeZone"] = "UTC",
             ["CrewAssignmentPolicy:EffectiveStatuses:0"] = "SyntheticOnboard", ["CrewAssignmentPolicy:PlannedStatuses:0"] = "SyntheticPlanned",
             ["CrewAssignmentPolicy:Provenances:0"] = "SyntheticUnverified", ["Authentication:Oidc:Memberships:0:Permissions:33"] = "crew.assignment.declare"

@@ -17,8 +17,13 @@ public sealed record SafetyEventOfflineField(string Key, string ClassificationRe
 // restrictive existing class and a missing/incomplete policy never permits local persistence (UNAVAILABLE_POLICY).
 // Only NAMED draft capture is offline: CONFIDENTIAL reports, submit, triage, investigation and closure stay online.
 // Gate SAFETY-OFFLINE-CLASSIFICATION remains open until an authorized privacy/retention decision exists.
-public sealed class SafetyEventOfflinePolicy
+public sealed class SafetyEventOfflinePolicy : IOfflineTenantOverlay, IOfflineTenantQuota
 {
+    // OFF-09: digest of the approved tenant setting that restricted this policy (null = operator policy only); part of the fingerprint.
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? TenantSetting { get; set; }
+    int IOfflineTenantQuota.TenantQuota { get => MaxRecords; set => MaxRecords = value; }
+
     public const string RequiredPrivacyClass = "RestrictedOperationalDraft";
     public const string Operation = "safety-event.capture.v1";
     public static readonly string[] Parts = ["classification", "occurrence", "context", "description", "immediateAction"];
@@ -50,7 +55,7 @@ public sealed class SafetyEventOfflinePolicy
         Scopes is { Length: > 0 and <= 256 } && Scopes.All(s => s != null && s.TenantId != Guid.Empty && s.ActorId != Guid.Empty && s.VesselId != Guid.Empty) && Scopes.Distinct().Count() == Scopes.Length;
     internal string Fingerprint() => RegisterStorage.Hash(JsonSerializer.Serialize(Snapshot()));
     internal bool Allows(Guid tenant, Guid actor, Guid vessel, DateTimeOffset now) => Configured && now >= NotBefore && now < ExpiresAt && Scopes.Contains(new(tenant, actor, vessel));
-    internal SafetyEventOfflinePolicy Snapshot() => new() { Version = Version, SourceVersion = SourceVersion, StoragePolicyReference = StoragePolicyReference,
+    internal SafetyEventOfflinePolicy Snapshot() => new() { TenantSetting = TenantSetting, Version = Version, SourceVersion = SourceVersion, StoragePolicyReference = StoragePolicyReference,
         KeyPolicyReference = KeyPolicyReference, RetentionPolicyReference = RetentionPolicyReference, RetentionSeconds = RetentionSeconds, LeaseSeconds = LeaseSeconds,
         NotBefore = NotBefore, ExpiresAt = ExpiresAt, MaxEnrollments = MaxEnrollments, MaxRecords = MaxRecords, MaxEncryptedBytes = MaxEncryptedBytes,
         MaxDeviceRecords = MaxDeviceRecords, MaxDeviceEncryptedBytes = MaxDeviceEncryptedBytes,
@@ -91,7 +96,7 @@ public static class SafetyEventOfflineEndpoints
     }
     private static TrustedActor? Actor(HttpContext h) => SafetyEventCommands.Actor(h);
     private static DateTimeOffset Now(HttpContext h) { var now = SafetyEventCommands.Now(h).ToUniversalTime(); return now.AddTicks(-(now.Ticks % 10)); }
-    private static SafetyEventOfflinePolicy? Policy(HttpContext h, Guid vessel) => Actor(h) is { } a ? h.RequestServices.GetRequiredService<SafetyEventOfflineSettings>().For(a.TenantId, a.Id, vessel, Now(h)) : null;
+    private static SafetyEventOfflinePolicy? Policy(HttpContext h, Guid vessel) => Actor(h) is { } a ? OfflineTenantPolicy.Apply(h, a.TenantId, OfflinePolicySettingsPolicy.SafetyEvent, h.RequestServices.GetRequiredService<SafetyEventOfflineSettings>().For(a.TenantId, a.Id, vessel, Now(h))) : null;
     private static bool Rights(TrustedActor? a) => SafetyEventAccess.Reporter(a) && a!.HasWriteAttribution;
     private static string Authority(TrustedActor a) => RegisterStorage.Hash(string.Join(',', a.Permissions.Where(p => p.StartsWith("hse.safety_event.", StringComparison.Ordinal)).Order(StringComparer.Ordinal)));
     internal static SafetyEventOfflineDto Capability(HttpContext h, TrustedActor a, Guid vessel) =>
@@ -180,6 +185,7 @@ public static class SafetyEventOfflineEndpoints
                 AuthorityDigest = gate.Rights, SourceVersion = p.SourceVersion, CreatedAt = now, ExpiresAt = new[] { now.AddSeconds(p.LeaseSeconds), p.ExpiresAt }.Min(),
                 RetainUntil = now.AddSeconds(p.RetentionSeconds) };
             db.SafetyEventOfflineEnrollments.Add(e); Event(db, e, "Enrolled", now);
+            OfflineLeaseLedger.Issue(db, OfflineLeaseLedger.SafetyEvent, e.TenantId, e.Id, e.ActorId, e.VesselId, now, e.ExpiresAt, e.AuthorityDigest);
             await db.SaveChangesAsync(h.RequestAborted);
             if (!Rights(Actor(h)) || Authority(Actor(h)!) != gate.Rights || !Matches(h, e, Policy(h, gate.Vessel), Now(h))) return await Fail(h, 403, "permission_denied");
             await tx.CommitAsync(h.RequestAborted); committed = e;
@@ -214,7 +220,8 @@ public static class SafetyEventOfflineEndpoints
             else
             {
                 if (!Matches(h, e, p, now)) return await Fail(h, 403, "offline_policy_denied");
-                if (action == "renew") { e.ExpiresAt = new[] { now.AddSeconds(p!.LeaseSeconds), p.ExpiresAt, e.RetainUntil }.Min(); Event(db, e, "Renewed", now); }
+                if (action == "renew") { await OfflineLeaseLedger.PreserveLegacyWindow(db, OfflineLeaseLedger.SafetyEvent, e.TenantId, e.Id, e.ActorId, e.VesselId, e.ExpiresAt, e.AuthorityDigest, h.RequestAborted); e.ExpiresAt = new[] { now.AddSeconds(p!.LeaseSeconds), p.ExpiresAt, e.RetainUntil }.Min(); Event(db, e, "Renewed", now);
+                    OfflineLeaseLedger.Issue(db, OfflineLeaseLedger.SafetyEvent, e.TenantId, e.Id, e.ActorId, e.VesselId, now, e.ExpiresAt, e.AuthorityDigest); }
                 else if (action == "replay") return await Replay(h, db, tx, e, gate.Rights);
                 else
                 {
@@ -260,7 +267,11 @@ public static class SafetyEventOfflineEndpoints
             if (!await Fresh(h, e, rights, e.PublicKey)) return await Fail(h, 403, "permission_denied");
             return await Committed(h, e, rights, () => Results.Content(old.OutcomeJson, "application/json"), audit: true);
         }
-        if (e.ExpiresAt <= now || !OfflineWatchCapture.ValidCaptureTime(capture.CapturedAt, capture.OffsetMinutes, e.CreatedAt, now, e.ExpiresAt)) return await Fail(h, 409, "offline_recovery_required");
+        if (e.ExpiresAt <= now) return await Fail(h, 409, "offline_recovery_required");
+        // OFF-01: claimed capture time is judged against the issued lease-window history, never the renewed expiry.
+        var lease = await OfflineLeaseLedger.Judge(db, OfflineLeaseLedger.SafetyEvent, e.Id, e.ActorId, e.ExpiresAt, capture.CapturedAt, capture.OffsetMinutes, now, ct);
+        if (lease == OfflineLeaseJudgement.OutsideWindow) return await Fail(h, 409, "offline_capture_outside_lease");
+        if (lease != OfflineLeaseJudgement.Inside) return await Fail(h, 409, "offline_recovery_required");
         if (await db.SafetyEvents.AnyAsync(x => x.Id == capture.EventId, ct)) return await Fail(h, 409, "offline_event_exists");
         if (Actor(h) is not { } writer || writer.Id != e.ActorId || writer.TenantId != e.TenantId) return await Fail(h, 403, "permission_denied");
         var created = await SafetyEventEndpoints.CreateDraft(db, writer, e.VesselId, capture.EventId, SafetyEventPolicy.Named, capture.Fields, null, "OFFLINE", now, ct);

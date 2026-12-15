@@ -100,13 +100,18 @@ export function decodeReportResult(x: unknown, id: string, filter: ReportFilter)
 }
 
 // Closed URL state of the report run page; a malformed vessel, period or offset is refused, never silently widened.
-export function readReportRoute(href: string): { id: string | null; filter: ReportFilter; invalid: boolean } {
+// RPT-01: the library and the dashboard catalog are grids; their search, sort, page and column filters stay in the address.
+const gridKey = (k: string) => ['q', 'sort', 'dir', 'page', 'pageSize'].includes(k) || k.startsWith('f.')
+export type ReportLibraryView = 'library' | 'dashboards'
+export function readReportRoute(href: string): { id: string | null; view: ReportLibraryView; filter: ReportFilter; invalid: boolean } {
   const url = new URL(href, window.location.origin), p = url.searchParams, value = (k: string) => p.get(k) ?? ''
   const match = /^\/app\/analytics-reports(?:\/(std-(?:0[1-9]|10)))?\/?$/.exec(url.pathname), offset = value('offset'), keys = [...p.keys()]
-  const invalid = !match || keys.some(k => !['vessel', 'from', 'to', 'offset'].includes(k) || p.getAll(k).length !== 1) || !match[1] && keys.length > 0 ||
+  const view: ReportLibraryView = !match?.[1] && value('view') === 'dashboards' ? 'dashboards' : 'library'
+  const invalid = !match || keys.some(k => p.getAll(k).length !== 1) ||
+    (match[1] ? keys.some(k => !['vessel', 'from', 'to', 'offset'].includes(k)) : keys.some(k => k === 'view' ? value(k) !== 'dashboards' : !gridKey(k))) ||
     value('vessel') !== '' && !isGuid(value('vessel')) || ['from', 'to'].some(k => value(k) !== '' && !calendar(value(k))) ||
     value('from') !== '' && value('to') !== '' && value('from') > value('to') || offset !== '' && !/^(0|[1-9][0-9]{0,3}|10000)$/.test(offset)
-  return { id: match?.[1]?.toUpperCase() ?? null, invalid, filter: invalid ? { vessel: '', from: '', to: '', offset: 0 } :
+  return { id: match?.[1]?.toUpperCase() ?? null, view, invalid, filter: invalid ? { vessel: '', from: '', to: '', offset: 0 } :
     { vessel: value('vessel').toLowerCase(), from: value('from'), to: value('to'), offset: Number(offset || 0) } }
 }
 const params = (filter: Partial<ReportFilter>, vesselKey: 'vessel' | 'vesselId') => {

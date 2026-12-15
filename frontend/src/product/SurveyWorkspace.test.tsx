@@ -1,10 +1,12 @@
 import { render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { PlannerView, checklistHref, readSurveyLocation } from './SurveyWorkspace'
+import { PlannerView, SurveyWorkspace, checklistHref, readSurveyLocation } from './SurveyWorkspace'
 import { surveyCopy } from './PreSurveyChecklistPanel'
 import { ApiError } from './api'
 import { surveyApi, type Planner } from './survey-api'
-import { surveyCertificateId, surveyChecklistId, surveyVessel } from './survey-test-fixtures'
+import { checklistFixture, surveyCertificateId, surveyChecklistId, surveyVessel } from './survey-test-fixtures'
+import * as api from './api'
+import userEvent from '@testing-library/user-event'
 
 const row = (id: string, window: Planner['items'][number]['window'], fit: Planner['items'][number]['fit'], checklist: Planner['items'][number]['checklist'] = null): Planner['items'][number] => ({
   vesselId: surveyVessel, vesselCode: 'FICT-1', vesselName: 'Fictional One', vesselKind: 'Ship', certificateId: id, certificateRevision: 1, certificateVersion: 3, certificateType: 'SYNTHETIC-CERT',
@@ -69,5 +71,22 @@ describe('DESIGN-D5 survey window lane', () => {
     expect(lane.querySelector('.time-lane-bar[data-tone="info"]')).not.toBeNull()
     expect(lane.querySelector('.time-lane-chip[data-tone="unknown"]')).not.toBeNull()
     expect(lane.querySelector('[data-tone="success"]')).toBeNull()
+  })
+})
+
+describe('all vessels (OP-04)', () => {
+  afterEach(() => { vi.restoreAllMocks(); history.replaceState(null, '', '/') })
+  it('opens the checklists of every vessel in scope; a row opens that checklist on its vessel', async () => {
+    history.replaceState(null, '', '/app/pre-survey-checklist')
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true)
+    vi.spyOn(api, 'session').mockResolvedValue({ authenticated: true, canRead: true, tenantId: surveyCertificateId, actorId: surveyChecklistId, csrfToken: 'csrf' } as api.Session)
+    vi.spyOn(api, 'vessels').mockResolvedValue({ items: [], offset: 0, limit: 25, hasMore: false })
+    vi.spyOn(surveyApi, 'listAll').mockResolvedValue({ items: [{ ...checklistFixture(), vesselCode: 'FICTIONAL-V1', vesselName: 'Synthetic Tug' }], offset: 0, limit: 25, hasMore: false,
+      vessels: [{ id: surveyVessel, code: 'FICTIONAL-V1', name: 'Synthetic Tug', kind: 'Tug', status: 'Active', canWrite: true }], coverage: [] })
+    render(<SurveyWorkspace/>)
+    const grid = await screen.findByRole('table')
+    await userEvent.setup().dblClick(within(grid).getByText('FICTIONAL-V1 · Synthetic Tug'))
+    expect(location.pathname).toBe(`/app/pre-survey-checklist/${surveyVessel}`)
+    expect(location.search).toBe(`?id=${checklistFixture().id}`)
   })
 })

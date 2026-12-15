@@ -21,7 +21,7 @@ This page plans who serves on which vessel or ashore, and records when people ac
 - For a vessel assignment the company role Operator must be recorded for the vessel and the whole period.
 
 ## Step by step
-1. Choose a **Vessel** to see its assignments. Assignments ashore are opened from the person card.
+1. The page opens on every assignment in your scope (vessel and shore). Choose a **Vessel** to see one vessel; double-click a row or press **View** to open it.
 2. Press **Plan assignment**. Choose the company and the employment, then **Vessel** or **Shore**.
 3. For a vessel assignment choose the vessel and, if known, the position. Enter the plan time zone, the planned start and the planned end. Press **Save draft**.
 4. Another authorized person opens the assignment, checks it, writes a reason and presses **Approve**.

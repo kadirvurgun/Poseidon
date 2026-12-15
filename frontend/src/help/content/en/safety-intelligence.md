@@ -15,10 +15,10 @@ Shows the safety controls of one vessel with their requirement, evidence rule an
 
 ## Before you start
 - All of the control, evidence, file and applicability read permissions are needed.
-- Choose a vessel first. Without a vessel the page only shows the vessel list.
+- The page opens on the control status of every vessel in your scope; choose a vessel to see one.
 
 ## Step by step
-1. Choose the vessel.
+1. Narrow to one vessel if needed.
 2. Read the control and its requirement.
 3. Check the codes in the **Missing data** column.
 4. For a correction open the vessel from **Fleet** and go to the control record.

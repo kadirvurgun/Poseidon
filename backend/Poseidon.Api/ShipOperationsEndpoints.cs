@@ -15,7 +15,10 @@ public sealed record ShipOpsRecordDto(Guid Id,Guid VesselId,string Kind,long Rev
 public sealed record ShipOpsOfflineDto(bool Supported,string State,string Operation);
 public sealed record ShipOpsCapabilitiesDto(Guid VesselId,string Kind,bool CanRead,bool CanWrite,bool CanReview,bool CanSubmit,
     ShipOpsFieldDefinition[] Schema,string SourceVersion,ShipOpsOfflineDto Offline);
-public sealed record ShipOpsPageDto(ShipOpsRecordDto[] Items,int Offset,int Limit,bool HasMore,bool CanWrite,string SourceVersion,ShipOpsOfflineDto Offline);
+// OP-05: Fleet names the reader's Ships with the create predicate per Ship (the all-vessel grid's vessel filter, row vessel names and New
+// dialog); Coverage says when the all-vessel page was cut by the vessel bound or withheld rows a one-vessel read would refuse.
+public sealed record ShipOpsPageDto(ShipOpsRecordDto[] Items,int Offset,int Limit,bool HasMore,bool CanWrite,string SourceVersion,ShipOpsOfflineDto Offline,
+    OperationVesselDto[] Fleet,string[] Coverage);
 public sealed record ShipOpsHistoryDto(ShipOpsRecordDto[] Items,int Offset,int Limit,bool HasMore);
 public sealed record FuelLedgerEntryDto(ShipOpsRecordDto Record,FuelLedgerAssessment Assessment);
 public sealed record FuelLedgerDto(Guid VesselId,FuelLedgerEntryDto[] Entries,ShipOpsRecordDto[] Unplaced,int Window,bool Truncated,string Unit,string Grouping,string[] Qualifications,string SourceVersion);
@@ -104,7 +107,14 @@ public static partial class ShipOperationsEndpoints
     }
     private sealed record HeadPin(Guid Id,long Revision,uint Version,string? OriginJson);
     private static async Task<IResult> Read(string kind,Guid? id,bool history,bool capabilities,HttpContext h,PoseidonDbContext db) {
-        h.Response.Headers.CacheControl="no-store";if(!Query(h,history || id==null && !capabilities,out var vessel,out var offset))return await Fail(h,400,"invalid_query");
+        h.Response.Headers.CacheControl="no-store";
+        // OP-05: the list's vesselId is optional. Absent (keys still closed), the list reads every Ship in the reader's scope.
+        if(id==null && !history && !capabilities && !h.Request.Query.ContainsKey("vesselId")) {
+            var all=0;if(!OperationVesselList.KnownKeys(h.Request.Query,"offset") || h.Request.Query.ContainsKey("offset") &&
+                (!int.TryParse(h.Request.Query["offset"],NumberStyles.None,CultureInfo.InvariantCulture,out all) || all>100000))return await Fail(h,400,"invalid_query");
+            return await Fleet(kind,all,h,db);
+        }
+        if(!Query(h,history || id==null && !capabilities,out var vessel,out var offset))return await Fail(h,400,"invalid_query");
         var actor=Actor(h);if(!CanRead(actor,kind))return await Fail(h,403,"permission_denied");var rights=Rights(actor!);
         if(!await Vessels(db,actor!,vessel).AnyAsync(h.RequestAborted))return await Fail(h,404,"resource_not_found");
         var canWrite=CanWrite(actor,kind,vessel);ShipOpsRecordDto[] records=[];object result;
@@ -118,11 +128,42 @@ public static partial class ShipOperationsEndpoints
             }else if(id!=null){records=[Dto(head!,true,canWrite)];result=records[0];}
             else {
                 var rows=await heads.OrderByDescending(r=>r.OccurredAt??r.SavedAt).ThenBy(r=>r.Id).Skip(offset).Take(26).ToArrayAsync(h.RequestAborted);
-                records=rows.Take(25).Select(r=>Dto(r,true,canWrite)).ToArray();result=new ShipOpsPageDto(records,offset,25,rows.Length>25,canWrite,ShipOperationsPolicy.SourceVersion,Offline);
+                records=rows.Take(25).Select(r=>Dto(r,true,canWrite)).ToArray();var (ships,_)=await Ships(db,actor!,h.RequestAborted);
+                result=new ShipOpsPageDto(records,offset,25,rows.Length>25,canWrite,ShipOperationsPolicy.SourceVersion,Offline,OperationVesselList.Describe(ships,v=>CanWrite(actor,kind,v)),[]);
             }
         }
         if(!await Current(h,kind,vessel,rights,records))return await Fail(h,403,"permission_denied");await Audit(h,"Success",id??vessel);
         if(!await Current(h,kind,vessel,rights,records))return await Fail(h,403,"permission_denied");return Results.Ok(result);
+    }
+    internal const string RowsWithheld="ShipOperationsWithheld";
+    // The reader's Ships, by code; Limited says that more exist than were read.
+    private static async Task<(Vessel[] Ships,bool Limited)> Ships(PoseidonDbContext db,TrustedActor actor,CancellationToken ct) {
+        var rows=await actor.Scope(db.Vessels.AsNoTracking()).Where(v=>v.Kind==VesselKind.Ship).OrderBy(v=>v.Code).ThenBy(v=>v.Id).Take(OperationVesselList.MaxVessels+1).ToArrayAsync(ct);
+        return rows.Length>OperationVesselList.MaxVessels?(rows[..OperationVesselList.MaxVessels],true):(rows,false);
+    }
+    private static async Task<bool> SameRights(HttpContext h,string kind,string rights) {
+        await using var scope=h.RequestServices.GetRequiredService<IServiceScopeFactory>().CreateAsyncScope();var actor=scope.ServiceProvider.GetRequiredService<ActorResolver>().Resolve(h.User);
+        return CanRead(actor,kind) && Rights(actor!)==rights;
+    }
+    // OP-05 (docs/analysis/product-ux-gap-20261211.md §2.2): current heads of every Ship in the reader's scope, newest first, 25 per page.
+    // Each row is the one-vessel list's row (CanEdit by that Ship's write right) and the rows of each Ship pass that Ship's own fresh
+    // rights/visibility fence before and after audit. A Ship whose rows the one-vessel read would refuse (a retained origin no longer
+    // visible) is withheld and named in Coverage, never returned; a change of the reader's rights refuses the whole page.
+    private static async Task<IResult> Fleet(string kind,int offset,HttpContext h,PoseidonDbContext db) {
+        var actor=Actor(h);if(!CanRead(actor,kind))return await Fail(h,403,"permission_denied");var rights=Rights(actor!);var ct=h.RequestAborted;
+        var (ships,limited)=await Ships(db,actor!,ct);var ids=ships.Select(v=>v.Id).ToArray();
+        var rows=await db.ShipOperations.AsNoTracking().Where(r=>ids.Contains(r.VesselId) && r.Kind==kind).OrderByDescending(r=>r.OccurredAt??r.SavedAt).ThenBy(r=>r.Id)
+            .Skip(offset).Take(26).ToArrayAsync(ct);
+        var records=rows.Take(25).Select(r=>Dto(r,true,CanWrite(actor,kind,r.VesselId))).ToArray();var kept=new HashSet<Guid>();
+        foreach(var group in records.GroupBy(r=>r.VesselId))if(await Current(h,kind,group.Key,rights,[..group]))kept.Add(group.Key);
+        if(!await SameRights(h,kind,rights))return await Fail(h,403,"permission_denied");
+        var withheld=records.Any(r=>!kept.Contains(r.VesselId));records=[..records.Where(r=>kept.Contains(r.VesselId))];
+        var fleet=OperationVesselList.Describe(ships,v=>CanWrite(actor,kind,v));
+        var result=new ShipOpsPageDto(records,offset,25,rows.Length>25,fleet.Any(v=>v.CanWrite),ShipOperationsPolicy.SourceVersion,Offline,fleet,
+            [..OperationVesselList.Coverage(limited,null),..withheld?new[]{RowsWithheld}:[]]);
+        await Audit(h,"Success");
+        foreach(var group in records.GroupBy(r=>r.VesselId))if(!await Current(h,kind,group.Key,rights,[..group]))return await Fail(h,403,"permission_denied");
+        if(!await SameRights(h,kind,rights))return await Fail(h,403,"permission_denied");return Results.Ok(result);
     }
     // DEV-100/101 derived review aid over the newest current heads of one Ship.
     // Read-only: findings are REVIEW_REQUIRED flags; nothing is corrected,

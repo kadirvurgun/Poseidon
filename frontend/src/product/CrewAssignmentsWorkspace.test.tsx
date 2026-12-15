@@ -30,7 +30,7 @@ beforeEach(async () => {
         calendarRead: false, absenceRead: false, absenceCapture: false, absenceVerify: false }, contracts: { read: false, write: false, verify: false, activate: false, typeWrite: false, transferRead: false, transferWrite: false, transferApprove: false },
       shifts: { templateRead: false, templateWrite: false, templateApprove: false, rosterRead: false, rosterWrite: false, rosterApprove: false,
         attendanceRead: false, attendanceCapture: false, attendanceVerify: false, self: false, accountWrite: false, accountApprove: false }, rules: { read: false, write: false, approve: false } })
-    if (url.includes('hr/assignments?')) return json({ items, truncated: false })
+    if (url.includes('hr/assignments?') || url.endsWith('hr/assignments')) return json({ items, truncated: false })
     if (url.endsWith(`hr/assignments/${id}`)) return json(row(detail))
     if (url.includes('/workspace')) return json({ destinations: [], canSearch: false, canWriteRegulatory: false })
     return json({}, 404)
@@ -40,11 +40,14 @@ beforeEach(async () => {
 })
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); history.replaceState(null, '', '/') })
 
-it('asks for a vessel first, then shows its assignments and the empty state', async () => {
-  items = []
+it('opens on every assignment in scope as a grid; the vessel select narrows it and keeps the vessel in the address (OP-03)', async () => {
   const user = userEvent.setup()
   render(<CrewAssignmentsWorkspace/>)
-  await user.selectOptions(await screen.findByLabelText('Vessel'), vesselId)
+  const grid = await screen.findByRole('table')
+  expect(within(grid).getByText('DEMO-SHIP · FICTIONAL ship')).toBeTruthy()
+  expect(fetcher.mock.calls.some(([url]) => String(url).endsWith('/api/v1/hr/assignments'))).toBe(true)
+  items = []
+  await user.selectOptions(screen.getByLabelText('Vessel', { selector: 'select#hr-vessel' }), vesselId)
   expect(await screen.findByText('No records.')).toBeTruthy()
   expect(window.location.search).toBe(`?vesselId=${vesselId}`)
 })

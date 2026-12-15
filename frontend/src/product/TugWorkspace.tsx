@@ -26,6 +26,7 @@ import { navigateTo } from './app-navigation';
 import { businessProblemMessage, fieldCodeMessage, isVersionConflict } from './request-problem';
 import { presentationText } from '../i18n/presentation';
 import { tugRequestFieldLabel } from './TugRequestFields';
+import { TugJobGrid, TugVesselGrid } from './TugFleet';
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const text = localizedCopy("TugWorkspace_tsx_text");
 const readinessLink = localizedCopy("TugReadiness_tsx_copy");
@@ -46,7 +47,7 @@ export function TugWorkspace() {
     const [lang, language] = useAppLanguage(), t = text[lang];
     const [route, setRoute] = useState(location), [reload, setReload] = useState(0);
     const [user, setUser] = useState<Session | null>(null);
-    const [ctx, context] = useState<TugContext | null>(null), [vessels, setVessels] = useState<TugContext['vessel'][]>([]);
+    const [ctx, context] = useState<TugContext | null>(null);
     const [board, setBoard] = useState<TugBoard | null>(null), [record, setRecord] = useState<TugRequest | null>(null);
     const [inputs, setInputs] = useState<TugInputs>(emptyTugInputs), [csrf, setCsrf] = useState('');
     const [loading, setLoading] = useState(true), [error, setError] = useState(0), [notice, setNotice] = useState('');
@@ -160,12 +161,9 @@ export function TugWorkspace() {
                 setCsrf(s.csrfToken);
                 setUser(s);
             }
-            if (!route.vessel) {
-                const list = await tugApi.vessels(c.signal);
-                if (active)
-                    setVessels(list.vessels);
+            // OP-05: without a tug the page renders the fleet grid, which reads its own list.
+            if (!route.vessel)
                 return;
-            }
             const v = await tugApi.context(route.vessel, c.signal, s.tenantId ?? undefined);
             if (!active)
                 return;
@@ -313,7 +311,10 @@ export function TugWorkspace() {
     <main id="tug-main" tabIndex={-1}><div className="enterprise-page-heading"><div><p className="enterprise-page-eyebrow">{t.title}</p><h1>{pageTitle}</h1><p>{localizedText(lang, "pairs.m_7650a9d70b658ff3")}</p></div>
       {!loading && !error && ctx?.canWrite && ['tug-command', 'tug-job-board'].includes(route.screen ?? '') && <Button onClick={() => move(href('tug-job-intake'))}><Plus />{localizedText(lang, "pairs.m_8e8286012600f519")}</Button>}</div><p className="tug-planning-boundary">{t.boundary}</p>{offline && <p role="alert">{t.offline}</p>}
       {loading && <p role="status">{t.loading}</p>}{error > 0 && <div role="alert"><p>{[401, 403, 404].includes(error) ? t.denied : t.unavailable}</p><button onClick={() => guard(() => setReload(n => n + 1))}>{t.retry}</button></div>}
-      {!loading && !error && !route.vessel && <section><h2>{t.select}</h2>{vessels.length === 0 && <p>{t.empty}</p>}{vessels.map(v => <p key={v.id}><a href={`/app/tug-command?vessel=${v.id}`} onClick={e => { e.preventDefault(); move(`/app/tug-command?vessel=${v.id}`); }}>{v.code} · {v.name}</a></p>)}</section>}
+      {/* OP-05: without a tug the command page lists the tugs, the job pages the jobs of every tug in scope. */}
+      {!loading && !error && !route.vessel && (route.screen === 'tug-command'
+        ? <TugVesselGrid id="tug-command-tugs" language={lang} onOpen={v => move(`/app/tug-command?vessel=${v}`)}/>
+        : <TugJobGrid id="tug-jobs" language={lang} onOpen={r => move(`/app/tug-job-detail/${r.id}?vessel=${r.vesselId}`)} onNew={v => move(`/app/tug-job-intake?vessel=${v}`)}/>)}
       {!loading && !error && route.vessel && !authorityAvailable && <div role="alert"><p>{localizedText(lang, "pairs.m_485e91b0c4a27e9f")}</p><Button variant="outline" disabled={busy || offline} onClick={() => retryAuthority(n => n + 1)}>{localizedText(lang, "pairs.m_7c6221de9ba4a937")}</Button></div>}
       {!loading && !error && authorityAvailable && ctx && <><p>{t.context}: <strong>{ctx.vessel.code} · {presentTitle(ctx.vessel.name)}</strong> · {ctx.mode}</p>
         <nav aria-label={t.title}>{(['tug-command', 'tug-job-board', ...(ctx.canWrite ? ['tug-job-intake'] : [])] as const).map((s, i) => <a key={s} aria-current={route.screen === s ? 'page' : undefined} href={href(s)} onClick={e => { e.preventDefault(); move(href(s)); }}>{[t.context, t.board, t.intake][i]} </a>)}</nav>

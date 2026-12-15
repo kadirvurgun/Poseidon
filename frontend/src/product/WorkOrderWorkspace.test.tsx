@@ -1,3 +1,4 @@
+import { requestWorkspaceRevalidation } from './use-workspace-revalidation'
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -9,7 +10,7 @@ const json = (value: unknown, status = 200) => new Response(JSON.stringify(value
 function transport() {
     const state = { actor: workOrderActor, writable: true, writeStatus: 200, refusal: null as unknown, readStatus: 200, planStatus: 200, sessionDenied: false, denyAfterReceipt: false, linked: false };
     const rows = new Map<string, WorkOrderRecord>([[workOrderId, workOrderRecordFixture()]]), receipts = new Map<string, WorkOrderRecord>();
-    const vessel = { id: workOrderVessel, companyId: workOrderTenant, code: 'SYN-WORK-ORDER', name: 'Synthetic technical vessel', kind: 'Tug', version: 1, canEdit: true };
+    const vessel = { id: workOrderVessel, companyId: workOrderTenant, code: 'SYN-WORK-ORDER', name: 'Synthetic technical vessel', kind: 'Tug', status: 'Active', version: 1, canEdit: true };
     const fetch = vi.fn(async (url: string, init?: RequestInit) => {
         const path = new URL(url, 'https://synthetic.invalid').pathname;
         if (path === '/api/v1/auth/session')
@@ -112,13 +113,13 @@ describe('T-S8-003 workOrder workspace — authored, not executed', () => {
         await user.click(screen.getByRole('button', { name: 'Save unassessed draft' }));
         await screen.findByRole('button', { name: 'Retry exact work order command' });
         state.actor = workOrderId;
-        act(() => window.dispatchEvent(new Event('focus')));
+        act(() => requestWorkspaceRevalidation());
         await screen.findByText(/This retained draft belongs to another signed-in context/);
         expect(screen.queryByDisplayValue('PRIVATE retained work order')).not.toBeInTheDocument();
         expect(writes(fetch)).toHaveLength(1);
         state.actor = workOrderActor;
         state.writeStatus = 200;
-        act(() => window.dispatchEvent(new Event('focus')));
+        act(() => requestWorkspaceRevalidation());
         await user.click(await screen.findByRole('button', { name: 'Retry exact work order command' }));
         await screen.findByText(/Draft outcome recorded for revision/);
         expect(writes(fetch)).toHaveLength(2);

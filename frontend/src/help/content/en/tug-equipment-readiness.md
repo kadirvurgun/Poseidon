@@ -15,7 +15,7 @@ This page shows the selected tug's **tow equipment declarations** (towing winch,
 - **Chief Engineer:** to verify or not verify declarations and record the readiness effect of a critical defect (13.03 §5).
 
 ## Before you start
-- Open the tug from **Tug operations**; this screen needs no assignment.
+- Without a selected tug, the page lists the tugs you can see; open one. This screen needs no assignment.
 - Adding or editing a declaration needs tug write and equipment write access.
 - Recording a verification needs a server-recorded **Chief Engineer** appointment for that tug.
 

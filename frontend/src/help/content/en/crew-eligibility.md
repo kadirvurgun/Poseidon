@@ -36,6 +36,7 @@ Brings together every reason that affects whether each person can take up duty o
 - This page approves nobody, starts no duty and gives no medical assessment.
 - The rest rules are not approved yet, so work/rest always needs a review for now.
 - People are not ranked; the order of the list is not an assessment.
+- The **Assignment eligibility** panel on the crew profile shows STCW competency, medical fitness, vessel-type suitability, mandatory training, rest hours and position competence on one view. If any of them is failed, missing or unknown the result is "Not eligible" and an onboard (effective) status is refused; a draft or planned record can still be saved. "Eligible" does not replace the assignment decision; an authorised person makes the assignment.
 
 ## If something goes wrong
 - **Everyone shows "Review required":** check first whether position requirements and rest records have been entered.

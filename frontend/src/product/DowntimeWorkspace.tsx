@@ -14,7 +14,7 @@ import { DowntimeFieldsForm } from './DowntimeFieldsForm';
 import { linkRefusal, ReferenceNames } from './RecordReferences';
 import { DowntimeLifecyclePanel } from './ShipOpsLifecyclePanel';
 import { DowntimeOriginAside, DowntimeRecordHistory, DowntimeRecordList, DowntimeSourceSummary } from './DowntimeRecordView';
-import { useWorkspaceRevalidation } from './use-workspace-revalidation';
+import { useRevalidationPending, useWorkspaceRevalidation } from './use-workspace-revalidation';
 import { unsavedState, useUnsavedChangesSource } from './unsaved-changes';
 import { UncertainOutcomePanel } from './UncertainOutcomePanel';
 import { navigateTo } from './app-navigation';
@@ -86,8 +86,10 @@ function DowntimeSurface({ route, language, onLanguage, onNavigate, onCanonical,
         value: DowntimeRecord;
     } | null>(null);
     const mounted = useRef(false), running = useRef(false), writer = useRef<AbortController | null>(null), committed = useRef({ owner: null as string | null, scope: '' });
-    const online = navigator.onLine, visible = document.visibilityState !== 'hidden', scope = downtimeLocationPath(route) + '/' + epoch + '/' + attempt + '/' + historyOffset;
-    const current = source?.scope === scope && online && visible ? source : null, user = current?.user, owner = identity(user);
+    const online = navigator.onLine, visible = document.visibilityState !== 'hidden', scope = downtimeLocationPath(route) + '/' + attempt + '/' + historyOffset;
+    // DESIGN-02: a revalidation keeps the list on screen; an open or retained editor is withheld until the identity is read again.
+    const pending = useRevalidationPending(source, epoch);
+    const current = source?.scope === scope && (!pending || !editor && !frozen) && online && visible ? source : null, user = current?.user, owner = identity(user);
     const title = (localizedText(en, "pairs.m_ceee93655e45d98d")), sameOwner = !editor || editor.owner === owner, sameAttempt = !frozen || frozen.owner === owner;
     const sourceChanged = !!editor?.record && !!current?.record && (editor.record.version !== current.record.version || editor.record.revision !== current.record.revision);
     const conflict = !frozen && (failure?.status === 409 && isVersionConflict(failure.status, failure.code) || sourceChanged), denied = !!failure && [401, 403, 404].includes(failure.status);
@@ -164,7 +166,7 @@ function DowntimeSurface({ route, language, onLanguage, onNavigate, onCanonical,
         load().catch(() => { if (active)
             setSource({ scope, failed: true }); }).finally(() => clearTimeout(timer));
         return () => { active = false; c.abort(); clearTimeout(timer); };
-    }, [route, scope, route.vessel, historyOffset, online, visible, draftId]);
+    }, [route, scope, epoch, route.vessel, historyOffset, online, visible, draftId]);
     const change = (fields: DowntimeFields) => { if (!editable || !editor)
         return; setEditor({ ...editor, fields, dirty: true }); onDirty(true); setFieldErrors({}); setFailure(null); setReceipt(null); };
     async function save() {

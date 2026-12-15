@@ -38,8 +38,9 @@ test('product navigation is keyboard accessible and direct technical route is pr
         await expect(drawer).toHaveAttribute('aria-modal', 'true');
         const brand = drawer.getByRole('link', { name: /^POSEIDON\b/ });
         await expect(brand).toBeFocused();
-        // UAT2-MENU-V2: the work-view (role) selector moved to the top bar; the drawer holds the brand, the section rail and its panel.
-        await expect(drawer.locator('summary').filter({ hasText: /^Çalışma görünümü$/ })).toHaveCount(0);
+        // DESIGN-02: the sidebar is the only navigation, so the work-view (role) selector heads the drawer, never the top bar.
+        await expect(drawer.locator('summary').filter({ hasText: /^Çalışma görünümü$/ })).toHaveCount(1);
+        await expect(page.locator('header.enterprise-topbar summary').filter({ hasText: /^Çalışma görünümü$/ })).toHaveCount(0);
         // HELP-CENTER-01: this smoke runs without a signed-in session, so the Help center link
         // (signed-in readers only; covered by EnterpriseChrome/Workspace component tests) must be absent.
         await expect(drawer.getByRole('link', { name: 'Yardım merkezi', exact: true })).toHaveCount(0);

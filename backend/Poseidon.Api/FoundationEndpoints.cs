@@ -23,7 +23,8 @@ public sealed record SessionDto(bool Authenticated, bool SetupRequired, string? 
 }
 public sealed record ImpersonationSessionDto(Guid ImpersonatorId, DateTimeOffset? ExpiresAt);
 public sealed record CompanyDto(Guid Id, string Code, string Name, uint Version, bool CanEdit);
-public sealed record VesselDto(Guid Id, Guid CompanyId, string Code, string Name, string Kind, uint Version, bool CanEdit);
+// B1: Status (VesselRegistryPolicy.Statuses) lets every picker mark a retired vessel and keep it out of "new record" choices.
+public sealed record VesselDto(Guid Id, Guid CompanyId, string Code, string Name, string Kind, uint Version, bool CanEdit, string Status);
 public sealed record PageDto<T>(T[] Items, int Offset, int Limit, bool HasMore);
 
 public static class FoundationEndpoints
@@ -112,6 +113,13 @@ public static class FoundationEndpoints
         }).RequireAuthorization().WithName("Logout").Produces(302).Produces(401).Produces(403).Produces(503);
 
         app.MapDirectoryCommands();
+        app.MapVesselRegistry();
+        app.MapCompanyRegistry();
+        app.MapFleetClassification();
+        app.MapPartCatalog();
+        app.MapTrainingTypes();
+        app.MapEquipmentTypes();
+        app.MapSetupChecklist();
         app.MapWorkspace();
 
         var companies = app.MapGroup("/api/v1/companies").RequireAuthorization("DirectoryRead");
@@ -148,14 +156,14 @@ public static class FoundationEndpoints
             query = query.Where(x => search == "" || x.Code.Contains(search) || x.Name.Contains(search));
             if (kind != null) query = query.Where(x => x.Kind == (kind == "Ship" ? VesselKind.Ship : VesselKind.Tug));
             var rows = await query.OrderBy(x => x.Code).ThenBy(x => x.Id).Skip(skip).Take(take + 1)
-                .Select(x => new VesselDto(x.Id, x.CompanyId, x.Code, x.Name, x.Kind.ToString(), x.Version, false)).ToArrayAsync(http.RequestAborted);
+                .Select(x => new VesselDto(x.Id, x.CompanyId, x.Code, x.Name, x.Kind.ToString(), x.Version, false, x.Status)).ToArrayAsync(http.RequestAborted);
             await audit.WriteAsync(http, "VesselsRead", "Success");
             return Results.Ok(new PageDto<VesselDto>(rows.Take(take).Select(x => x with { CanEdit = actor.CanEditVessel(x.Id) }).ToArray(), skip, take, rows.Length > take));
         }).WithName("ListVessels").Produces<PageDto<VesselDto>>().Produces(400).Produces(401).Produces(403).Produces(503);
         vessels.MapGet("/{id:guid}", async (Guid id, HttpContext http, PoseidonDbContext db, SecurityAudit audit, ActorResolver actors) =>
         {
             var row = await actors.Resolve(http.User)!.Scope(db.Vessels.AsNoTracking()).Where(x => x.Id == id)
-                .Select(x => new VesselDto(x.Id, x.CompanyId, x.Code, x.Name, x.Kind.ToString(), x.Version, false)).SingleOrDefaultAsync(http.RequestAborted);
+                .Select(x => new VesselDto(x.Id, x.CompanyId, x.Code, x.Name, x.Kind.ToString(), x.Version, false, x.Status)).SingleOrDefaultAsync(http.RequestAborted);
             await audit.WriteAsync(http, "VesselsRead", row == null ? "NotFound" : "Success", resourceId: id);
             return row == null ? Results.NotFound() : Results.Ok(row with { CanEdit = actors.Resolve(http.User)!.CanEditVessel(row.Id) });
         }).WithName("GetVessel").Produces<VesselDto>().Produces(401).Produces(403).Produces(404).Produces(503);

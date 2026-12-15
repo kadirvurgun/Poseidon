@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { decodeEvaluation, decodeReason, decodeRule, ruleContract } from './applicability-api'
+import { catalogFields, decodeEvaluation, decodeReason, decodeRule, ruleContract, validEvaluationSnapshot } from './applicability-api'
 
 export const ruleFixture = () => ({ version: 7, current: { id: '10000000-0000-4000-8000-000000000001', revision: 1,
   contract: ruleContract, ruleJson: null, rule: null, hash: 'A'.repeat(64), sourceId: null, sourceRevision: null, requirementId: null, requirementRevision: null,
@@ -11,12 +11,12 @@ export const simulationFixture = () => {
     'vessel.buildDate': 2, 'vessel.contractForConstructionDate': 2, 'vessel.classSociety': 0, 'vessel.tradingArea': 0, 'vessel.operatingArea': 0,
     'operation.jobType': 0, 'operation.profile': 0, 'operation.serviceContext': 0, 'cargo.packagedDangerousGoods': 3, 'cargo.type': 0,
     'equipment.towingWinchFitted': 3, 'class.rulePack.IACS_M79': 3, 'regulatory.ismApplicable': 3, 'regulatory.msmdVerified': 3,
-    'crew.requiredRoleEligible': 3, 'evidence.sourceVerified': 3, 'source.lifecycle': 0,
+    'crew.requiredRoleEligible': 3, 'evidence.sourceVerified': 3, 'source.lifecycle': 0, 'voyage.euPortCall': 3,
   }
-  const facts = Object.fromEntries(Object.entries(fields).map(([field, type]) => [field, { type, knowledge: 'Unknown', value: null as unknown, provenance: 'AdapterUnavailable', revision: 'controlled-input-catalog-v1', observedAt: null, freshUntil: null, authoritativeEmpty: false }]))
+  const facts = Object.fromEntries(Object.entries(fields).map(([field, type]) => [field, { type, knowledge: 'Unknown', value: null as unknown, provenance: 'AdapterUnavailable', revision: 'controlled-input-catalog-v2', observedAt: null, freshUntil: null, authoritativeEmpty: false }]))
   return { id: '10000000-0000-4000-8000-000000000002', vesselId: ruleFixture().current.id, savedAt: '2026-11-02T00:00:00Z', asOf: '2026-11-02T00:00:00Z',
-    adapterVersion: 'controlled-input-catalog-v1', profileRevision: null, snapshotHash: 'B'.repeat(64), ruleSetHash: 'C'.repeat(64),
-    snapshot: { adapterVersion: 'controlled-input-catalog-v1', vesselId: ruleFixture().current.id, vesselVersion: 19, profileRevision: null, asOf: '2026-11-02T00:00:00Z', facts },
+    adapterVersion: 'controlled-input-catalog-v2', profileRevision: null, snapshotHash: 'B'.repeat(64), ruleSetHash: 'C'.repeat(64),
+    snapshot: { adapterVersion: 'controlled-input-catalog-v2', vesselId: ruleFixture().current.id, vesselVersion: 19, profileRevision: null, asOf: '2026-11-02T00:00:00Z', facts },
     results: [{ ruleId: ruleFixture().current.id, revision: 1, hash: 'A'.repeat(64), sourceId: null, sourceRevision: null, requirementId: null, requirementRevision: null,
       prediction: { result: 'REVIEW_REQUIRED', currentResult: 'REVIEW_REQUIRED', authoritative: false, lifecycle: 'DRAFT', reason: { path: 'when', truth: 0, reason: 'Missing', field: 'vessel.flag', operator: 'EQ', children: [], reviewRequired: true }, predictedActivations: [], blockers: ['preview_only'] } }],
     conflicts: [], preview: true, simulation: true, authoritative: false, currentResult: 'REVIEW_REQUIRED' }
@@ -34,6 +34,25 @@ describe('LA-08 strict consumer boundaries (AUTHORED / NOT RUN)', () => {
     expect(() => decodeEvaluation({ ...value, currentResult: 'READY' })).toThrow()
     expect(() => decodeEvaluation({ ...value, snapshot: { ...value.snapshot, medicalExpiry: '2030-01-01' } })).toThrow()
     expect(() => decodeEvaluation({ ...value, snapshot: { ...value.snapshot, facts: { ...value.snapshot.facts, 'private.health': {} } } })).toThrow()
+  })
+  it('reads immutable v1 snapshots with the 23-field catalog and v2 with the RAD-012 voyage field (M1)', () => {
+    const v2 = simulationFixture()
+    expect(Object.keys(v2.snapshot.facts)).toHaveLength(24)
+    expect(decodeEvaluation(v2).adapterVersion).toBe('controlled-input-catalog-v2')
+    // A result recorded before RAD-012: version v1, no voyage.euPortCall.
+    const { 'voyage.euPortCall': _voyage, ...v1Facts } = v2.snapshot.facts
+    void _voyage
+    const v1 = { ...v2, adapterVersion: 'controlled-input-catalog-v1', snapshot: { ...v2.snapshot, adapterVersion: 'controlled-input-catalog-v1', facts: v1Facts } }
+    expect(Object.keys(v1.snapshot.facts)).toHaveLength(23)
+    expect(decodeEvaluation(v1).adapterVersion).toBe('controlled-input-catalog-v1')
+    expect(catalogFields('controlled-input-catalog-v1')).toHaveLength(23)
+    expect(catalogFields('controlled-input-catalog-v2')).toHaveLength(24)
+    // The fact set must match the recorded version exactly; versions must agree; an unknown version is refused.
+    expect(() => decodeEvaluation({ ...v1, snapshot: { ...v1.snapshot, facts: v2.snapshot.facts } })).toThrow()
+    expect(() => decodeEvaluation({ ...v2, snapshot: { ...v2.snapshot, facts: v1Facts } })).toThrow()
+    expect(() => decodeEvaluation({ ...v2, adapterVersion: 'controlled-input-catalog-v1' })).toThrow()
+    expect(() => decodeEvaluation({ ...v2, adapterVersion: 'controlled-input-catalog-v3', snapshot: { ...v2.snapshot, adapterVersion: 'controlled-input-catalog-v3' } })).toThrow()
+    expect(validEvaluationSnapshot(v1.snapshot, v1.vesselId, v1.asOf, null)).toBe(true)
   })
   it('preserves true false unknown as actual enums and bounds hostile reason trees', () => {
     const reason = simulationFixture().results[0].prediction.reason

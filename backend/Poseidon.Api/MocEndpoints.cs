@@ -37,8 +37,11 @@ public sealed record MocDto(Guid Id, Guid VesselId, string MocNo, long Revision,
     MocRiskDto? Risk, string[] Missing, string[] PendingReviews, string ImpactState, string CurrentUse, MocDecisionDto[] Decisions, MocRevisionDto[] Revisions,
     string[] ReviewTypes, bool CanEdit, bool CanSubmit, bool CanReview, bool CanApprove, bool CanCancel, bool CanRevise, string Provenance, DateTimeOffset SavedAt, string SourceVersion,
     CompanyRuleRefDto? Method, MocImpactDto? Impact, MocImpactDto? RollbackImpact, bool CanAssessImpact, MocStepDto[] Steps, string[] StepActions);
-public sealed record MocListItemDto(Guid Id, Guid VesselId, string MocNo, string? Title, string? Type, string State, bool? Temporary, DateTimeOffset? ExpiryAt, string CurrentUse, DateTimeOffset SavedAt);
-public sealed record MocPageDto(MocListItemDto[] Items, int Offset, int Limit, bool HasMore, bool CanWrite, string[] Types, MocRiskDto[] ApprovedRisks, MocVesselDto[] Vessels);
+public sealed record MocListItemDto(Guid Id, Guid VesselId, string MocNo, string? Title, string? Type, string State, bool? Temporary, DateTimeOffset? ExpiryAt, string CurrentUse, DateTimeOffset SavedAt,
+    string VesselCode, string VesselName);
+// OP-01: Fleet names the reader's vessels with the create predicate per vessel (the all-vessel list's filter and New dialog); Coverage says when it was cut.
+public sealed record MocPageDto(MocListItemDto[] Items, int Offset, int Limit, bool HasMore, bool CanWrite, string[] Types, MocRiskDto[] ApprovedRisks, MocVesselDto[] Vessels,
+    OperationVesselDto[] Fleet, string[] Coverage);
 
 // 50.01 Rev3 §14 (180): whether the effects of one exact change record are known.
 public interface IMocImpactSource { Task<MocImpact> StateAsync(PoseidonDbContext db, MocRecord record, CancellationToken ct); }
@@ -278,26 +281,40 @@ public static class MocEndpoints
         return (actor, vessel, null);
     }
 
+    // OP-01: vesselId is optional. Given, the read is the vessel-scoped one of before (400, 403, 404 in that order): changes affecting that
+    // vessel whose lead vessel is readable. Absent, the changes led by every vessel in the reader's scope, newest first; approved risks
+    // (offered as links in the editor of one lead vessel) are then empty.
     private static async Task<IResult> List(HttpContext h, PoseidonDbContext db)
     {
-        var (found, vessel, failure) = await ReadGate(h, db, ["offset"]); if (failure != null) return failure;
-        var a = found!; var ct = h.RequestAborted; var now = RiskCommands.Now(h); var offset = 0;
-        if (h.Request.Query.ContainsKey("offset") && (!int.TryParse(h.Request.Query["offset"], NumberStyles.None, CultureInfo.InvariantCulture, out offset) || offset > 100000))
+        h.Response.Headers.CacheControl = "no-store";
+        var offset = 0;
+        if (!OperationVesselList.KnownKeys(h.Request.Query, "offset") || !OperationVesselList.OptionalVessel(h.Request.Query, out var filter) ||
+            h.Request.Query.ContainsKey("offset") && (!int.TryParse(h.Request.Query["offset"], NumberStyles.None, CultureInfo.InvariantCulture, out offset) || offset > 100000))
             return await RiskCommands.Fail(h, Read, 400, "invalid_query");
+        var a = RiskCommands.Actor(h); var ct = h.RequestAborted; var now = RiskCommands.Now(h);
+        if (!CanRead(a) || db.TenantId != a!.TenantId) return await RiskCommands.Fail(h, Read, 403, "permission_denied");
+        // An unknown and a foreign vessel read the same 404, so no existence leaks.
+        if (filter is { } f && !await RiskCommands.Vessels(db, a, f).AnyAsync(ct)) return await RiskCommands.Fail(h, Read, 404, "resource_not_found");
         // A change is listed for every vessel it affects; its lead vessel, where it opens, must be readable too.
         var scope = a.Scope(db.Vessels.AsNoTracking());
-        var rows = await db.MocRecords.AsNoTracking().Where(r => db.MocVessels.Any(v => v.MocId == r.Id && v.VesselId == vessel) && scope.Any(v => v.Id == r.VesselId)).OrderByDescending(r => r.SavedAt).ThenBy(r => r.Id).Skip(offset).Take(Page + 1).ToArrayAsync(ct);
+        var query = db.MocRecords.AsNoTracking().Where(r => scope.Any(v => v.Id == r.VesselId));
+        if (filter is { } vessel) query = query.Where(r => db.MocVessels.Any(v => v.MocId == r.Id && v.VesselId == vessel));
+        var rows = await query.OrderByDescending(r => r.SavedAt).ThenBy(r => r.Id).Skip(offset).Take(Page + 1).ToArrayAsync(ct);
         // Approved assessments of the lead vessel are offered as links only to a person who may read them.
-        var risks = RiskAssessmentEndpoints.CanRead(a) ? await db.RiskAssessments.AsNoTracking().Where(x => x.VesselId == vessel && x.State == RiskPolicy.Approved).OrderBy(x => x.AssessmentNo).Take(200)
+        var risks = filter is { } lead && RiskAssessmentEndpoints.CanRead(a) ? await db.RiskAssessments.AsNoTracking().Where(x => x.VesselId == lead && x.State == RiskPolicy.Approved).OrderBy(x => x.AssessmentNo).Take(200)
             .Select(x => new { x.Id, x.AssessmentNo, x.ContentJson, x.State, x.ApprovedRevision }).ToArrayAsync(ct) : [];
         var leads = rows.Select(r => r.VesselId).Distinct().ToArray(); var linked = rows.Select(r => Content(r.ContentJson).RiskAssessmentId).OfType<Guid>().ToArray();
         var current = (await db.RiskAssessments.AsNoTracking().Where(x => leads.Contains(x.VesselId) && linked.Contains(x.Id) && x.State == RiskPolicy.Approved).Select(x => new { x.Id, x.ApprovedRevision }).ToArrayAsync(ct)).ToDictionary(x => x.Id, x => x.ApprovedRevision);
-        var items = rows.Take(Page).Select(r => { var c = Content(r.ContentJson); return new MocListItemDto(r.Id, r.VesselId, r.MocNo, c.Title, c.Type, r.State, c.Temporary, c.ExpiryAt,
-            MocPolicy.CurrentUse(r.State, c, c.RiskAssessmentId is { } id && current.GetValueOrDefault(id) == r.RiskRevision && r.RiskRevision != null, now, r.RollbackFrom != null), r.SavedAt); }).ToArray();
+        var names = (await scope.Where(v => leads.Contains(v.Id)).Select(v => new { v.Id, v.Code, v.Name }).ToArrayAsync(ct)).ToDictionary(v => v.Id);
+        var items = rows.Take(Page).Select(r => { var c = Content(r.ContentJson); var n = names[r.VesselId]; return new MocListItemDto(r.Id, r.VesselId, r.MocNo, c.Title, c.Type, r.State, c.Temporary, c.ExpiryAt,
+            MocPolicy.CurrentUse(r.State, c, c.RiskAssessmentId is { } id && current.GetValueOrDefault(id) == r.RiskRevision && r.RiskRevision != null, now, r.RollbackFrom != null), r.SavedAt, n.Code, n.Name); }).ToArray();
         var vessels = await a.Scope(db.Vessels.AsNoTracking()).OrderBy(v => v.Code).Take(MocPolicy.MaxVessels).Select(v => new MocVesselDto(v.Id, v.Code, v.Name)).ToArrayAsync(ct);
-        await RiskCommands.Audit(h, Read, "Success", vessel);
-        return Results.Json(new MocPageDto(items, offset, Page, rows.Length > Page, CanWrite(a, vessel), MocPolicy.Types,
-            risks.Select(x => new MocRiskDto(x.Id, x.AssessmentNo, RiskTitle(x.ContentJson), x.State, null, x.ApprovedRevision, "CURRENT")).ToArray(), vessels), RiskCommands.Json);
+        var (scoped, limited) = await OperationVesselList.Scoped(db, a, ct);
+        var fleet = OperationVesselList.Describe(scoped, v => CanWrite(a, v));
+        await RiskCommands.Audit(h, Read, "Success", filter);
+        return Results.Json(new MocPageDto(items, offset, Page, rows.Length > Page, filter is { } w ? CanWrite(a, w) : fleet.Any(v => v.CanWrite), MocPolicy.Types,
+            risks.Select(x => new MocRiskDto(x.Id, x.AssessmentNo, RiskTitle(x.ContentJson), x.State, null, x.ApprovedRevision, "CURRENT")).ToArray(), vessels, fleet,
+            limited && filter == null ? [OperationVesselList.VesselLimitExceeded] : []), RiskCommands.Json);
     }
     private static string? RiskTitle(string json) => JsonSerializer.Deserialize<RiskAssessmentContent>(json, RiskCommands.Json)?.Title;
 

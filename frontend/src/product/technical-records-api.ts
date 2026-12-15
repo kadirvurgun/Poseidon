@@ -94,6 +94,12 @@ export const servicePath = (vessel: string, suffix = '') => scoped(vessel, `serv
 export const technicalApi = {
   lifecycle: async (vessel: string, defect: string, signal: AbortSignal) => decodeLifecycle(await request<unknown>(lifecyclePath(vessel, defect), signal), vessel, defect),
   serviceCapabilities: (vessel: string, signal: AbortSignal) => request<ServiceReportCapabilities>(servicePath(vessel, '/capabilities'), signal),
+  // OP-02: every vessel in the reader's scope; rows name their vessel and the page names the vessels (canWrite = may write a report there).
+  serviceListAll: async (offset: number, signal: AbortSignal) => {
+    const page = await request<ServiceReportPage>('service-reports?offset=' + Math.max(0, Math.trunc(offset)), signal)
+    if (!Array.isArray(page?.items) || !Array.isArray(page.vessels) || page.items.some(i => !isGuid(i.vesselId) || !page.vessels.some(v => v.id === i.vesselId))) throw new ApiError(502, 'invalid_contract')
+    return page
+  },
   serviceList: (vessel: string, offset: number, signal: AbortSignal) => request<ServiceReportPage>(scoped(vessel, 'service-reports', '&offset=' + Math.max(0, Math.trunc(offset))), signal),
   serviceRead: async (vessel: string, id: string, signal: AbortSignal) => {
     if (!isGuid(id)) throw new ApiError(400, 'invalid_context')

@@ -16,6 +16,7 @@ import { SystemValue } from '../components/CodeLabel';
 import { navigateTo } from './app-navigation';
 import { hasPresentationText } from '../i18n/presentation';
 import { businessProblemMessage } from './request-problem';
+import { TugVesselGrid } from './TugFleet';
 
 // S10 WP-B screens: DEV-091 tug-operation-history (13.02 screen 185), DEV-092 tug-operations-offline (Tug Ops offline
 // queue) and DEV-119 tug-demo-journey. Server authority only: nothing here starts, releases, verifies or resolves on
@@ -61,7 +62,7 @@ export function TugOperationsWorkspace() {
       <div className="enterprise-page-heading"><div><p className="enterprise-page-eyebrow">{t.title}</p><h1>{titles[route.screen]}</h1></div></div>
       <p className="tug-planning-boundary">{label(t, 'boundary_' + route.screen)}</p>
       {offline && <p role="alert">{route.screen === 'tug-operations-offline' ? t.offlineQueue : t.offline}</p>}
-      {route.invalid ? <p role="alert">{t.notFound}</p> : !route.vessel ? <p role="status">{t.selectVessel}</p>
+      {route.invalid ? <p role="alert">{t.notFound}</p> : !route.vessel ? <TugVesselGrid id={route.screen} language={lang} onOpen={v => navigateTo(tugOperationsHref(route.screen, v))}/>
         : route.screen === 'tug-operation-history' ? <HistoryPanel vessel={route.vessel} job={route.job} t={t} offline={offline}/>
         : route.screen === 'tug-operations-offline' ? <OfflinePanel vessel={route.vessel} job={route.job} t={t} offline={offline}/>
         : <DemoPanel vessel={route.vessel} job={route.job} t={t}/>}

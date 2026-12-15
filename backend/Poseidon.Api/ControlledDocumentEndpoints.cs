@@ -119,6 +119,8 @@ public static class ControlledDocumentEndpoints
                     (db, a, c, d, ct) => ControlledDocumentAccessEndpoints.AcknowledgeAsync(h, db, a, d!, revision, c, ct)))
             .WithName("AcknowledgeControlledDocumentRevision").Accepts<ControlledDocumentAcknowledgeCommand>("application/json").Produces<ControlledDocumentDto>();
         ControlledDocumentAccessEndpoints.MapControlledDocumentAccess(g);
+        // OFF-04 / RAD-001-AC7: read-only offline copy of the revisions in force.
+        ControlledDocumentOfflineEndpoints.MapControlledDocumentOffline(g);
     }
 
     internal static TrustedActor? Actor(HttpContext h) => h.RequestServices.GetRequiredService<ActorResolver>().Resolve(h.User);
