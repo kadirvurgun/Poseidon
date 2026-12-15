@@ -21,13 +21,13 @@ Sefer merkezinde seçili geminin **sefer kaydı** elle tutulur: limanlar, planla
 - Seferi kapatmak için `operations.voyage.close` yetkisi gerekir. Şirketin, **Parametreler ve sistem tanımları** sayfasının **Şirket kuralları** sekmesinde onaylı bir **Sefer kapatma kuralı** olmalıdır.
 
 ## Adım adım
-1. Sayfayı açın ve listeden bir gemi seçin. Gemi otomatik seçilmez.
-2. **Yeni sefer** bölümünü açın; sefer numarasını, limanları ve planlanan saatleri yazıp **Kaydet** düğmesine basın. Saatler UTC'dir. **Liman uğrakları** bölümünde **Liman uğrağı ekle** düğmesine basın: sıra numarası, onaylı **Liman listesi** içinden liman, terminal ve planlanan saatler. Liman faaliyeti kayıtları bu uğrakları seçer.
+1. Sayfa, görebildiğiniz tüm gemilerin kayıtlarını **Gemi** sütunuyla bir listede gösterir. Tek gemiye bakmak için listenin üstündeki **Gemi** alanından gemiyi seçin; gemi otomatik seçilmez. Bir satırı açmak veya **Görüntüle** kaydı okunur hâlde açar; **Düzenle** ve **Kaydı iptal et** yalnız izin verilen kayıtlarda görünür.
+2. **Yeni** düğmesine basın, sorulursa gemiyi seçin; sefer numarasını, limanları ve planlanan saatleri yazıp **Kaydet** düğmesine basın. Saatler UTC'dir. **Liman uğrakları** bölümünde **Liman uğrağı ekle** düğmesine basın: sıra numarası, onaylı **Liman listesi** içinden liman, terminal ve planlanan saatler. Liman faaliyeti kayıtları bu uğrakları seçer.
 3. Eksik alan kalmayınca **Planlandı olarak işaretle** düğmesine basın.
 4. Gemi kalkınca **Gerçekleşen kalkışı kaydet**, varınca **Gerçekleşen varışı kaydet** bölümünü kullanın. Kayıtlı bir saati değiştirmek için gerekçe yazın.
 5. Plan değişirse **Yeni taslak aç** düğmesini kullanın. Başlamamış bir sefer iptal edilebilir.
 6. Varıştan sonra, bu sefer kaydını hiç yazmamış bir kişi **Seferi kapat** bölümünü açar, şirket kuralındaki soruları yanıtlar ve gerekçe yazar.
-7. Altta öğle raporu ve güverte jurnali değerlerini okuyun; **Kayıt zamanı** değerine bakın.
+7. Bir gemi seçiliyken listenin altında öğle raporu ve güverte jurnali değerlerini okuyun; **Kayıt zamanı** değerine bakın.
 
 ## Durumlar ne anlama gelir
 - **Planlandı:** plan tamamlandı. Kalkış onayı değildir.

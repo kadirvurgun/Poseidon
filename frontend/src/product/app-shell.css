@@ -48,7 +48,7 @@
 .enterprise-shell .app-topbar .notice-bell > :is(button, #d2):hover { background: var(--nav-field); }
 
 /* Language: a compact select with the globe icon (the icon is positioned by LanguageSelector.css). */
-.enterprise-shell .app-topbar .app-topbar__language.language-selector > .language-selector-control > select { min-block-size: 32px; height: 32px; min-inline-size: 0; max-inline-size: 104px; padding: 0 18px 0 30px; border: 0; border-radius: var(--radius-field); background-color: transparent; color: var(--nav-top-foreground); font-size: 13px; box-shadow: none; }
+.enterprise-shell .app-topbar .app-topbar__language.language-selector > .language-selector-control > select { min-block-size: 32px; height: 32px; min-inline-size: 0; max-inline-size: 104px; padding-block: 0; padding-inline: 30px 18px; border: 0; border-radius: var(--radius-field); background-color: transparent; color: var(--nav-top-foreground); font-size: 13px; box-shadow: none; }
 .enterprise-shell .app-topbar .app-topbar__language.language-selector > .language-selector-control > select:hover { background-color: var(--nav-field); }
 .enterprise-shell .app-topbar .app-topbar__language.language-selector > .language-selector-control > select option { background: var(--popover); color: var(--popover-foreground); }
 .enterprise-shell .app-topbar .app-topbar__language .language-selector-control svg { color: var(--nav-top-foreground); }
@@ -113,8 +113,7 @@
 /* DESIGN-03 (PO 15.12.2026: "menü düz yazı oldu, eski hali daha iyiydi"): an area is a clear group header again: its icon,
    its name (13 px, semibold) and the fold chevron on a 34 px row; the area of the open page shows its icon in the accent colour.
    Its pages follow as 32 px rows with their own icon; the open page has a tinted row and an accent bar at the inline start. */
-.product-shell.enterprise-shell .app-nav .app-nav__trigger[data-slot="button"] { position: relative; display: flex; justify-content: flex-start; align-items: center; gap: 10px; width: 100%; --button-height: 34px; min-height: 34px; margin-top: 6px; padding: 0 10px; border: 0; border-radius: var(--radius-field); background: transparent; color: var(--nav-foreground); font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; text-align: start; box-shadow: none; }
-.product-shell.enterprise-shell .app-nav .app-nav__list > .app-nav__area:first-child > .app-nav__trigger[data-slot="button"] { margin-top: 0; }
+.product-shell.enterprise-shell .app-nav .app-nav__trigger[data-slot="button"] { position: relative; display: flex; justify-content: flex-start; align-items: center; gap: 10px; width: 100%; --button-height: 34px; min-height: 34px; margin-top: 0; padding: 0 10px; border: 0; border-radius: var(--radius-field); background: transparent; color: var(--nav-foreground); font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; text-align: start; box-shadow: none; }
 .product-shell.enterprise-shell .app-nav .app-nav__trigger > svg:first-child { flex: none; width: 18px; height: 18px; color: var(--nav-muted-foreground); }
 .product-shell.enterprise-shell .app-nav .app-nav__trigger:hover { background: var(--nav-hover); color: var(--nav-hover-foreground); }
 .product-shell.enterprise-shell .app-nav .app-nav__trigger:hover > svg:first-child { color: var(--nav-hover-foreground); }
@@ -131,7 +130,7 @@
 .app-nav__pages-title { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .app-nav .enterprise-nav-subgroup { display: grid; gap: 2px; margin: 0; }
 .app-nav .enterprise-nav-subgroup + .enterprise-nav-subgroup { margin-top: 2px; }
-.app-nav .enterprise-nav-subgroup-title { margin: 8px 10px 2px 38px; font-family: var(--font-sans); font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--nav-muted-foreground); }
+.app-nav .enterprise-nav-subgroup-title { margin-block: 8px 2px; margin-inline: 20px 10px; font-family: var(--font-sans); font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--nav-muted-foreground); }
 .product-shell.enterprise-shell .app-nav ul.enterprise-nav-group-content { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .product-shell.enterprise-shell .app-nav .enterprise-nav-item[data-slot="button"] { position: relative; display: flex; justify-content: flex-start; align-items: center; gap: 10px; width: 100%; --button-height: 32px; min-height: 32px; padding-block: 0; padding-inline: 20px 10px; border: 0; border-radius: var(--radius-field); background: transparent; color: var(--nav-foreground); font-size: 13px; font-weight: 400; box-shadow: none; }
 .product-shell.enterprise-shell .app-nav .enterprise-nav-item > .app-nav__item-icon { flex: none; width: 16px; height: 16px; color: var(--nav-muted-foreground); }
@@ -145,13 +144,16 @@
 /* Long page names end in an ellipsis inside the 232 px sidebar (grid items would otherwise grow to their nowrap text). */
 .app-nav :is(ul, li) { min-width: 0; }
 .product-shell.enterprise-shell .app-nav .enterprise-nav-item[data-slot="button"] { min-width: 0; max-width: 100%; }
-.app-nav .enterprise-nav-item > span:first-of-type { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A long page name takes a second line too. */
+.product-shell.enterprise-shell .app-nav .enterprise-nav-item[data-slot="button"] { height: auto; }
+.app-nav .enterprise-nav-item > span:first-of-type { flex: 1 1 auto; min-width: 0; padding-block: 5px; line-height: 18px; text-align: start; white-space: normal; overflow-wrap: anywhere; }
 .app-nav .enterprise-nav-filter-hint { margin: 4px 10px; font-size: 11px; line-height: 1.45; color: var(--nav-muted-foreground); }
 .product-shell.enterprise-shell .app-nav .enterprise-nav-loading { padding: 8px; font-size: 12px; color: var(--nav-muted-foreground); }
 
 /* Views of the open page (former tabs, filters, role views, actions): a short indented list under the page. */
 .app-nav__views { display: grid; gap: 1px; margin: 2px 0 6px; padding-block: 0; padding-inline: 8px 0; list-style: none; border-inline-start: 1px solid var(--nav-border); margin-inline-start: 27px; }
-.enterprise-shell .app-nav a.app-nav__view { display: flex; align-items: center; min-height: 28px; margin: 0; padding: 0 8px; border-radius: var(--radius-tag); color: var(--nav-foreground); font-size: 12.5px; font-weight: 400; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* A long view name takes a second line inside its row; it is never cut (a flex row cannot end its text in an ellipsis). */
+.enterprise-shell .app-nav a.app-nav__view { display: flex; align-items: center; min-height: 28px; margin: 0; padding: 5px 8px; line-height: 18px; border-radius: var(--radius-tag); color: var(--nav-foreground); font-size: 12.5px; font-weight: 400; text-decoration: none; white-space: normal; overflow-wrap: anywhere; }
 .enterprise-shell .app-nav a.app-nav__view:hover { background: var(--nav-hover); color: var(--nav-hover-foreground); }
 .enterprise-shell .app-nav a.app-nav__view[aria-current="page"] { color: var(--nav-hover-foreground); font-weight: 600; background: var(--nav-hover); }
 .enterprise-shell .app-nav a.app-nav__view[data-placement="action"]::before { content: "+"; margin-inline-end: 6px; color: var(--nav-muted-foreground); }
@@ -160,15 +162,75 @@
 .product-shell.enterprise-shell .app-nav .enterprise-count-badge { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; font-size: 11px; font-weight: 600; line-height: 1; background: var(--nav-hover); color: var(--nav-hover-foreground); border: 0; }
 .product-shell.enterprise-shell .app-nav .enterprise-count-badge[data-state="UNKNOWN"] { background: transparent; color: var(--nav-foreground); border: 1px dashed var(--nav-muted-foreground); }
 
-/* Role view (menu lens) at the top of the sidebar: it chooses which menu the sidebar shows. */
-.enterprise-shell .enterprise-sidebar .enterprise-role-settings.menu-v2-role { margin: 0 0 6px; padding: 0; border: 0; }
-.enterprise-shell .enterprise-sidebar .menu-v2-role > summary { display: flex; align-items: center; min-height: 28px; padding: 0 10px; border: 1px solid var(--nav-border); border-radius: var(--radius-tag); background: transparent; color: var(--nav-muted-foreground); font-size: 12px; font-weight: 500; cursor: pointer; }
-.enterprise-shell .enterprise-sidebar .menu-v2-role > summary:hover, .enterprise-shell .enterprise-sidebar .menu-v2-role[open] > summary { background: var(--nav-hover); color: var(--nav-hover-foreground); }
-/* In the sidebar the work view opens in flow under its summary (not the top-bar popover of enterprise-rail.css, which was
-   wider than the 232 px sidebar, clipped at its inline-start edge and covering the area list). */
-.enterprise-shell .enterprise-sidebar .menu-v2-role[open] > .workspace-role-navigation { position: static; min-width: 0; border: 1px solid var(--nav-border); box-shadow: none; margin-top: 6px; padding: 8px; border-radius: var(--radius-field); background: var(--popover); color: var(--popover-foreground); font-size: 12px; }
-.enterprise-shell .enterprise-sidebar .menu-v2-role .workspace-role-navigation :is(label, p) { color: var(--muted-foreground); font-size: 12px; }
-.enterprise-shell .enterprise-sidebar .menu-v2-role .workspace-role-navigation :is(select, button) { min-height: 32px; border: 1px solid var(--input); border-radius: var(--radius-field); background: var(--background); color: var(--foreground); font-size: 12px; font-weight: 500; }
+/* A long area (Ayarlar) unfolds to its groups: 30 px group rows with a chevron, no icon (the area and the pages carry icons). */
+.product-shell.enterprise-shell .app-nav .app-nav__group[data-slot="button"] { display: flex; justify-content: flex-start; align-items: center; gap: 8px; width: 100%; --button-height: 30px; min-height: 30px; padding-block: 0; padding-inline: 20px 10px; border: 0; border-radius: var(--radius-field); background: transparent; color: var(--nav-foreground); font-size: 13px; font-weight: 500; box-shadow: none; }
+.product-shell.enterprise-shell .app-nav .app-nav__group[data-slot="button"]:hover { background: var(--nav-hover); color: var(--nav-hover-foreground); }
+.product-shell.enterprise-shell .app-nav .app-nav__group[data-current="true"] { font-weight: 600; }
+.product-shell.enterprise-shell .app-nav .enterprise-nav-subgroup[data-folding] .enterprise-nav-item[data-slot="button"] { --button-height: 30px; min-height: 30px; padding-inline-start: 32px; }
+.app-nav__group > span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: start; }
+.app-nav__group[aria-expanded="true"] .app-nav__chevron { transform: rotate(90deg); }
+:root[dir="rtl"] .app-nav__group[aria-expanded="true"] .app-nav__chevron { transform: rotate(90deg); }
+
+/* DESIGN-04: the dashboards of Bugün, one compact row under the page path; the rest open from "Diğer panolar". */
+.today-tabs { display: flex; align-items: stretch; min-width: 0; margin-block: 8px; border-bottom: 1px solid var(--border); }
+.today-tabs ul { margin: 0; padding: 0; list-style: none; }
+/* The hidden copy of all labels from which PageViews measures how many tabs fit on the line (current tabs are semibold). */
+.today-tabs__ruler { position: absolute; display: flex; width: max-content; height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
+.today-tabs__ruler > span { flex: none; box-sizing: border-box; max-width: 220px; padding: 0 12px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.today-tabs__ruler > span[data-more] { padding-inline-end: 30px; }
+.today-tabs__row { display: flex; min-width: 0; gap: 4px; }
+.today-tabs__row > li { display: flex; min-width: 0; }
+.today-tabs__row > li:first-child { flex: none; }
+.enterprise-shell .today-tabs__row a { display: block; min-width: 0; max-width: 220px; margin-bottom: -1px; padding: 0 12px; line-height: 34px; border-bottom: 2px solid transparent; border-radius: 0; color: var(--muted-foreground); font-size: 13px; font-weight: 500; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.enterprise-shell .today-tabs__row a:hover { color: var(--foreground); }
+.enterprise-shell .today-tabs__row a[aria-current="page"] { border-bottom-color: var(--primary); color: var(--primary); font-weight: 600; }
+.today-tabs__more { position: relative; flex: none; display: flex; }
+.enterprise-shell .today-tabs__trigger:is(button, #d2) { display: inline-flex; align-items: center; gap: 4px; min-height: 34px; padding: 0 12px; border: 0; border-radius: 0; background: transparent; box-shadow: none; color: var(--muted-foreground); font-size: 13px; font-weight: 500; white-space: nowrap; }
+.enterprise-shell .today-tabs__trigger:is(button, #d2):is(:hover, [aria-expanded="true"]) { color: var(--foreground); }
+.today-tabs__trigger svg { width: 14px; height: 14px; }
+.today-tabs__trigger[aria-expanded="true"] svg { transform: rotate(180deg); }
+.today-tabs .today-tabs__list { position: absolute; z-index: 30; top: calc(100% + 4px); inset-inline-end: 0; width: 260px; max-width: calc(100vw - 32px); max-height: min(60vh, 420px); overflow-y: auto; padding: 6px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--popover); box-shadow: var(--shadow-popover); }
+.today-tabs .today-tabs__list[hidden] { display: none; }
+.enterprise-shell .today-tabs__list a { display: flex; align-items: center; min-height: 32px; padding: 0 10px; border-radius: var(--radius-field); color: var(--popover-foreground); font-size: 13px; font-weight: 400; text-decoration: none; }
+.enterprise-shell .today-tabs__list a:hover { background: var(--muted); }
+.enterprise-shell .today-tabs :is(a, button, #d2):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+/* Grouped views of other pages (Gelen kutum, certificate types ...): the toggle chips of a list (erp-filter-chips), as links. */
+.page-chips > ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; padding: 0; list-style: none; }
+.enterprise-shell .page-chips a { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 12px; border: 1px solid var(--border); border-radius: 15px; background: var(--card); color: var(--foreground); font-size: 12px; font-weight: 500; text-decoration: none; }
+.enterprise-shell .page-chips a:hover { border-color: var(--primary); }
+.enterprise-shell .page-chips a[aria-current="page"] { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 12%, var(--card)); color: var(--primary); }
+.enterprise-shell .page-chips a:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 1px; }
+.page-chips .enterprise-count-badge { min-width: 16px; padding: 0 4px; border-radius: 8px; background: var(--muted); color: var(--foreground); font-size: 11px; font-weight: 600; line-height: 16px; text-align: center; }
+/* Touch layouts: 44px targets in the menu (drawer and sidebar) and the top bar. */
+@media (pointer: coarse) {
+  .product-shell.enterprise-shell .app-nav :is(.app-nav__trigger, .app-nav__group, .enterprise-nav-item, .app-nav__collapse, .app-nav__search)[data-slot="button"],
+  .product-shell.enterprise-shell .app-nav .enterprise-nav-subgroup[data-folding] .enterprise-nav-item[data-slot="button"] { --button-height: 44px; min-height: 44px; }
+  .enterprise-shell .app-nav a.app-nav__view, .product-shell.enterprise-shell .app-nav .app-nav__foot .enterprise-help-center-link { min-height: 44px; }
+  .product-shell.enterprise-shell .app-nav .app-nav__foot .app-nav__collapse[data-slot="button"] { --button-height: 44px; min-height: 44px; }
+  .product-shell.enterprise-shell .app-topbar .app-topbar__brand { min-width: 44px; justify-content: flex-start; }
+  .product-shell.enterprise-shell .enterprise-sidebar .enterprise-brand-row [data-slot="button"],
+  .product-shell.enterprise-shell .app-topbar :is(.workspace-menu, .enterprise-search-trigger)[data-slot="button"],
+  .enterprise-shell .app-topbar .enterprise-topbar-actions [data-slot="button"][data-size^="icon"],
+  .enterprise-shell .app-topbar .notice-bell > :is(button, #d2) { --button-height: 44px; min-width: 44px; min-height: 44px; height: 44px; }
+  .enterprise-shell .app-topbar .app-topbar__language.language-selector > .language-selector-control > select { min-block-size: 44px; height: 44px; }
+  .product-shell.enterprise-shell .app-topbar .user-menu .user-menu__trigger:is(button, #d2),
+  .product-shell.enterprise-shell .app-topbar .workspace-global-context[data-collapsible] .context-summary-toggle:is(button, #d2) { min-width: 44px; min-height: 44px; height: 44px; }
+  .enterprise-shell .user-menu__panel :is(a, button, summary):is(a, button, summary, #d2) { min-height: 44px; }
+  .enterprise-shell .app-location .menu-v2-location a { display: inline-flex; align-items: center; min-width: 44px; min-height: 44px; }
+  .enterprise-shell .app-location .menu-v2-location .menu-v2-favorite[data-slot="button"] { --button-height: 44px; width: 44px; height: 44px; min-height: 44px; }
+}
+@media (pointer: coarse) { .enterprise-shell .today-tabs__row a { line-height: 44px; } .enterprise-shell :is(.today-tabs__trigger, #d2), .enterprise-shell .today-tabs__list a, .enterprise-shell .page-chips a { min-height: 44px; } }
+
+/* Language inside the user menu (phones): a full-width field with its name. */
+.enterprise-shell .user-menu__language { padding: 4px 6px; }
+.enterprise-shell .user-menu__language :is(.language-selector, .language-selector-control) { inline-size: 100%; max-inline-size: none; }
+.enterprise-shell .enterprise-topbar .user-menu__language .language-selector > .language-selector-control > select { inline-size: 100%; max-inline-size: none; min-block-size: 44px; border-radius: var(--radius-field); background: var(--background); color: var(--foreground); }
+/* Role view (menu lens) selector in the user menu: it chooses which menu the sidebar shows; absent for a single choice. */
+.enterprise-shell .user-menu__panel .workspace-role-navigation { display: grid; gap: 6px; margin: 0 0 4px; padding: 8px 10px 10px; border: 0; border-block: 1px solid var(--border); font-size: 12px; color: var(--muted-foreground); }
+.enterprise-shell .user-menu__panel .workspace-role-navigation__title { color: var(--popover-foreground); font-size: 13px; font-weight: 600; }
+.enterprise-shell .user-menu__panel .workspace-role-navigation label { display: grid; gap: 4px; font-size: 12px; }
+.enterprise-shell .user-menu__panel .workspace-role-navigation select { width: 100%; min-width: 0; min-height: 32px; border: 1px solid var(--input); border-radius: var(--radius-field); background: var(--background); color: var(--foreground); font-size: 13px; }
+@media (pointer: coarse) { .enterprise-shell .user-menu__panel .workspace-role-navigation select { min-height: 44px; } }
 
 /* Help centre link and the collapse toggle at the foot. */
 .product-shell.enterprise-shell .app-nav__foot .enterprise-help-center-link { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 10px; min-height: 32px; margin: 0; padding: 0 10px; border-radius: var(--radius-tag); color: var(--nav-foreground); font-size: 13px; font-weight: 400; text-decoration: none; background: transparent; }
@@ -185,7 +247,7 @@
   .product-shell.enterprise-shell .enterprise-sidebar:has(.app-nav[data-collapsed]) { overflow: visible; }
   .enterprise-sidebar:has(.app-nav[data-collapsed]) .enterprise-nav-scroll { overflow: visible; }
   .app-nav[data-collapsed] :is(.app-nav__label, .enterprise-rail-label) { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .app-nav[data-collapsed] .app-nav__chevron { display: none; }
+  .app-nav[data-collapsed] .app-nav__trigger .app-nav__chevron { display: none; }
   .product-shell.enterprise-shell .app-nav[data-collapsed] .app-nav__trigger > svg:first-child { display: block; }
   .product-shell.enterprise-shell .app-nav[data-collapsed] :is(.app-nav__trigger, .app-nav__collapse)[data-slot="button"],
   .product-shell.enterprise-shell .app-nav[data-collapsed] .app-nav__foot .enterprise-help-center-link { justify-content: center; padding: 0; min-height: 40px; margin-top: 0; }
@@ -205,7 +267,8 @@
   .product-shell.enterprise-shell:has(.app-nav[data-collapsed]) .app-topbar :is(.app-topbar__brand-text, .enterprise-tenant-mark) { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .app-nav[data-collapsed] .app-nav__trigger > .enterprise-count-badge { position: absolute; top: 1px; inset-inline-end: 4px; transform: scale(.85); }
   .app-nav[data-collapsed] .app-nav__area { position: relative; }
-  .app-nav[data-collapsed] .menu-v2-role { display: none; }
+  .product-shell.enterprise-shell .app-nav[data-collapsed] .app-nav__group[data-slot="button"] { padding-inline-start: 10px; color: var(--popover-foreground); }
+  .product-shell.enterprise-shell .app-nav[data-collapsed] .enterprise-nav-subgroup[data-folding] .enterprise-nav-item[data-slot="button"] { padding-inline-start: 22px; }
   .app-nav[data-collapsed] .app-nav__pages:not([hidden]) { position: absolute; z-index: 40; top: 0; inset-inline-start: calc(100% + 12px); width: 260px; max-height: min(70vh, 560px); overflow-y: auto; padding: 8px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--popover); box-shadow: var(--shadow-popover); --nav-foreground: var(--popover-foreground); --nav-muted-foreground: var(--muted-foreground); --nav-hover: var(--muted); --nav-hover-foreground: var(--foreground); }
   .app-nav[data-collapsed] .app-nav__pages-title { position: static; width: auto; height: auto; margin: 2px 8px 6px; overflow: visible; clip-path: none; font-size: 13px; font-weight: 600; color: var(--popover-foreground); }
   .app-nav[data-collapsed] .enterprise-nav-subgroup-title, .app-nav[data-collapsed] .enterprise-nav-filter-hint { margin-inline-start: 8px; }
@@ -250,6 +313,10 @@
 .enterprise-shell .enterprise-page-header .page-header-help .pattern-popover__trigger:is(button, #d2) { display: inline-grid; place-items: center; width: 22px; height: 22px; min-height: 22px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted-foreground); }
 .enterprise-shell .enterprise-page-header .page-header-help .pattern-popover__trigger:is(button, #d2):hover { background: var(--muted); color: var(--foreground); }
 .enterprise-shell .enterprise-page-header .page-header-help .pattern-popover__trigger svg { width: 15px; height: 15px; }
+/* Touch: a 44px target around the same small icon; the negative margins keep the title row as high as it is. */
+@media (pointer: coarse) {
+  .enterprise-shell .enterprise-page-header .page-header-help .pattern-popover__trigger:is(button, #d2) { width: 44px; inline-size: 44px; height: 44px; block-size: 44px; min-height: 44px; margin-block: -7px; margin-inline: -8px -11px; }
+}
 .enterprise-shell .enterprise-page-header .page-header-help .pattern-popover__panel { width: min(420px, 80vw); font-size: 13px; line-height: 1.5; font-weight: 400; color: var(--popover-foreground); }
 .enterprise-shell .enterprise-page-eyebrow, .enterprise-shell .enterprise-eyebrow { display: none; }
 
@@ -266,7 +333,12 @@
 .enterprise-shell [role="alert"] { border-radius: var(--radius-card); }
 
 @media (max-width: 1100px) {
-  .enterprise-shell .app-topbar .enterprise-search-trigger[data-slot="button"] { flex: 0 0 32px; min-width: 32px; width: 32px; padding: 0; justify-content: center; }
+  /* A long company or vessel name shortens; the actions and the signed-in person never leave the bar. */
+  .enterprise-shell .app-topbar .enterprise-topbar-actions { flex: 0 1 auto; min-width: 0; }
+  .enterprise-shell .app-topbar .enterprise-topbar-actions > * { flex-shrink: 0; }
+  .enterprise-shell .app-topbar .enterprise-topbar-actions > .workspace-global-context { flex-shrink: 1; min-width: 0; }
+  .enterprise-shell .app-topbar .workspace-global-context[data-collapsible] .context-summary-toggle:is(button, #d2) { max-width: 100%; }
+  .enterprise-shell .app-topbar .enterprise-search-trigger[data-slot="button"] { flex: 0 0 auto; min-width: 32px; width: 32px; padding: 0; justify-content: center; }
   .enterprise-shell .app-topbar .enterprise-search-trigger > span, .enterprise-shell .app-topbar .enterprise-search-trigger kbd { display: none; }
 }
 @media (max-width: 900px) {
@@ -283,16 +355,55 @@
 }
 @media (max-width: 640px) {
   .app-location .menu-v2-location li:not(:last-child) { display: none; }
+  :is(:root, :root[dir="rtl"]) .app-location .menu-v2-location li:last-child::before { content: none; }
+  /* The appearance choice keeps its name inside the user menu (the bar-only icon form is for narrow top bars). */
+  .user-menu__section .appearance-controls > summary > span { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+  /* The overflow list of the dashboards hangs from the row, not from its button, so it stays inside a phone's width. */
+  .today-tabs { position: relative; }
+  .today-tabs__more { position: static; }
   /* Visually hidden, not removed: the icon-only brand link keeps "POSEIDON …" as its accessible name (axe link-name). */
   .enterprise-shell .app-topbar .app-topbar__brand-text { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .enterprise-shell .app-topbar .workspace-global-context[data-collapsible] .context-summary-toggle:is(button, #d2) { max-width: 120px; }
-  /* DEV-025 reflow (320-640 CSS px): the bar grows instead of letting the actions spill above/below a fixed 48 px row
-     (they were unreachable at y < 0). The actions take a second row, wrapping again at 320 px; nothing scrolls sideways. */
-  .app-topbar__row { flex-wrap: wrap; height: auto; min-height: var(--topbar-height); row-gap: 0; }
+  .enterprise-shell .app-topbar .workspace-global-context[data-collapsible] .context-summary-toggle:is(button, #d2) { width: 100%; max-width: 100%; }
+  /* DEV-025 reflow (320-640 CSS px): one row - menu, mark, search, the company/vessel scope (the only part that gives way), notices
+     and the signed-in person, whose menu holds language, page guide and Copilot. The bar grows only for a context that failed
+     or a lost connection, which then take a row of their own, and for a visitor without a session. Nothing scrolls sideways. */
+  .app-topbar__row { flex-wrap: wrap; justify-content: flex-start; height: auto; min-height: var(--topbar-height); gap: 0 4px; padding: 0 6px; }
   .app-topbar__spacer { display: none; }
-  .enterprise-shell .app-topbar .enterprise-topbar-actions { flex: 1 1 auto; flex-wrap: wrap; justify-content: flex-end; gap: 0 2px; min-width: 0; max-width: 100%; }
-  .enterprise-shell .app-topbar .app-topbar__language.language-selector > .language-selector-control > select { max-inline-size: 64px; }
+  .enterprise-shell .app-topbar .enterprise-topbar-actions { display: contents; }
+  .enterprise-shell .app-topbar .app-topbar__brand { justify-content: center; padding: 0; }
+  .enterprise-shell .app-topbar .workspace-global-context { flex: 1 1 60px; gap: 0; }
+  .enterprise-shell .app-topbar .workspace-global-context:not([data-collapsible]) .context-details { flex-wrap: nowrap; overflow: hidden; }
+  .enterprise-shell .app-topbar .workspace-global-context:is(:has([role="alert"]), :has(.context-connection:not([data-online]))) { order: 1; flex-basis: 100%; gap: 6px; padding-block: 4px; }
+  .enterprise-shell .app-topbar .workspace-global-context .context-details > [role="status"] { white-space: normal; }
+  .enterprise-shell .app-topbar .workspace-global-context:is(:has([role="alert"]), :has(.context-connection:not([data-online]))) .context-details { flex-wrap: wrap; }
+  .enterprise-shell .app-topbar .workspace-global-context[data-collapsible] .context-summary-toggle:is(button, #d2) { flex: 1 1 0; padding: 0 8px; }
+  .enterprise-shell .app-topbar .workspace-global-context .context-connection[data-online] { padding: 0 4px; }
+  .enterprise-shell .app-topbar .user-menu .user-menu__trigger:is(button, #d2) { justify-content: center; padding: 0 8px; }
+  .enterprise-shell .app-topbar .user-menu__chevron { display: none; }
+  .enterprise-shell .app-topbar .notice-bell { position: static; margin-inline-start: auto; }
+  .enterprise-shell .app-topbar .app-topbar__row .help-trigger[data-slot="button"] { margin-inline-start: auto; }
+  .enterprise-shell .app-topbar .notice-bell-panel { top: calc(100% + 4px); inset-inline: 8px; width: auto; max-width: none; }
+  .enterprise-shell .app-topbar .user-menu { position: static; }
+  .enterprise-shell .app-topbar .user-menu__panel { top: calc(100% + 4px); inset-inline-end: 8px; max-width: calc(100vw - 16px); max-height: calc(100dvh - 72px); overflow-y: auto; overscroll-behavior: contain; }
+  /* The opened context hangs below the bar and stays inside the window. */
+  .enterprise-shell .app-topbar .workspace-global-context[data-collapsible][data-expanded="true"] { position: static; }
+  .enterprise-shell .app-topbar .workspace-global-context[data-collapsible][data-expanded="true"] .context-details { top: calc(100% + 4px); inset-inline-end: 8px; max-width: calc(100vw - 16px); }
+  .enterprise-shell .app-topbar .app-topbar__language.language-selector > .language-selector-control > select { max-inline-size: min(104px, 26vw); }
 }
+
+@media (max-width: 400px) {
+  /* With a vessel open the bar also holds the way back to it; the mark is then in the drawer only. */
+  .enterprise-shell .app-topbar__row:has(.menu-v2-back) > .app-topbar__brand:is(a, #d2) { display: none; }
+  /* The name matters more than its icon. */
+  .enterprise-shell .app-topbar .workspace-global-context[data-collapsible] .context-summary-toggle svg:first-child { display: none; }
+}
+.enterprise-shell .app-topbar .workspace-global-context[data-collapsible] .context-details .context-company strong { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 340px) {
+  .app-topbar__row { gap: 0 2px; padding: 0 2px; }
+  .enterprise-shell .app-topbar .workspace-global-context[data-collapsible] .context-summary-toggle:is(button, #d2) { padding: 0 4px; }
+  .enterprise-shell .app-topbar .workspace-global-context[data-collapsible] .context-summary-toggle svg:last-child { display: none; }
+}
+.workspace-global-context .context-state { display: flex; align-items: center; gap: 8px; color: var(--muted-foreground); }
 
 /* ---- Fields: 36px controls, 13px text (coarse pointers keep the 44px targets of enterprise.css) ---- */
 @media (pointer: fine) {
@@ -349,6 +460,21 @@
 .enterprise-shell .enterprise-vessel-card .enterprise-vessel-card-identity h3 { flex: 0 1 auto; min-width: 0; overflow-wrap: anywhere; margin: 0; font-size: 13px; font-weight: 600; }
 .enterprise-shell .enterprise-vessel-card .enterprise-vessel-card-identity p { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--muted-foreground); }
 .enterprise-shell .enterprise-vessel-card .enterprise-vessel-card-action[data-slot="button"] { flex: 0 0 auto; width: auto; --button-height: 28px; min-height: 28px; margin: 0; font-size: 12px; }
+/* Phone: the code on its own line (never broken), the whole name under it, and the entire row opens the vessel. The action keeps its
+   full accessible name behind its arrow. */
+@media (max-width: 640px) {
+  .enterprise-shell .enterprise-vessel-grid > .enterprise-vessel-card { position: relative; gap: 8px; min-height: 56px; padding: 8px 4px 8px 12px; }
+  :root[dir="rtl"] .enterprise-shell .enterprise-vessel-grid > .enterprise-vessel-card { padding: 8px 12px 8px 4px; }
+  .enterprise-shell .enterprise-vessel-card .enterprise-vessel-card-identity { flex: 1 1 0; flex-direction: column; align-items: flex-start; gap: 1px; }
+  .enterprise-shell .enterprise-vessel-card .enterprise-vessel-card-identity :is(h3, p) { max-width: 100%; }
+  :root[dir="rtl"] .enterprise-shell .enterprise-vessel-card .enterprise-vessel-card-identity :is(h3, p) { text-align: right; }
+  .enterprise-shell .enterprise-vessel-card .enterprise-vessel-card-identity h3 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; overflow-wrap: normal; }
+  .enterprise-shell .enterprise-vessel-card .enterprise-vessel-card-identity p { overflow: visible; white-space: normal; overflow-wrap: anywhere; line-height: 1.35; }
+  .enterprise-shell .enterprise-vessel-card .enterprise-vessel-card-action[data-slot="button"] { position: static; justify-content: center; width: 44px; inline-size: 44px; --button-height: 44px; min-height: 44px; padding: 0; border-color: transparent; background: transparent; }
+  .enterprise-shell .enterprise-vessel-card .enterprise-vessel-card-action > span { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .enterprise-shell .enterprise-vessel-card .enterprise-vessel-card-action::after { content: ""; position: absolute; inset: 0; }
+  .enterprise-shell .enterprise-vessel-card:has(.enterprise-vessel-card-action:focus-visible) { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+}
 @media (max-width: 900px) { .enterprise-shell .enterprise-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .enterprise-shell .today-board.today-panel { display: block; grid-template-columns: none; padding: 0; gap: 0; }
 /* The Bugün context lines (vessel, freshness, read time, composition state) as compact meta text. */

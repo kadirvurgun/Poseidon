@@ -18,10 +18,10 @@ The metric catalog shows the **definition, unit, owner and source** of every ind
 - Only the indicators you may read are listed.
 
 ## Step by step
-1. Open the page and find the indicator in the **Definition** column. Its identifier and version are below the name.
+1. Open the page and find the indicator in the **Definition** column. An opened row shows the current value, the reasons and, under **Technical details**, the identifier and version.
 2. Read the **Unit**, **Owner** and **Source** columns. The source names the place in the analysis document.
-3. See the state and the current value in the **Can it be calculated?** column.
-4. For partial indicators, or indicators that cannot be calculated, read the reason below the state.
+3. See the state in the **Can it be calculated?** column.
+4. For partial indicators, or indicators that cannot be calculated, open the row and read the reason.
 5. Press **Refresh** to check again.
 
 ## What the states mean

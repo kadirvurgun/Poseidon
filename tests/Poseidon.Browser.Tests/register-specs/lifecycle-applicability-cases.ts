@@ -1,3 +1,4 @@
+import { chooseLanguage } from './choose-language.ts';
 import { expect, type Page } from '@playwright/test';
 // LA-08/10; genuine signed host, actual PostgreSQL/API. No route mocks or login
 // fabrication. Explicit synthetic writer capabilities must be provisioned at the
@@ -8,7 +9,7 @@ async function writer(page: Page) {
     const c = await capabilities.json();
     expect(c.canRead && c.canWrite && c.canReview && c.canEvaluate && c.canActivate === false).toBe(true);
     await page.goto('/app/sources');
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await page.getByRole('button', { name: 'Lifecycle and applicability', exact: true }).click();
     const region = page.getByRole('region', { name: 'Lifecycle and applicability preparation', exact: true });
     const [saved] = await Promise.all([

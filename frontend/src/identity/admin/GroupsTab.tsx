@@ -1,11 +1,13 @@
 import { useMemo, useState } from 'react'
 import { Button } from '../../components/ui/button'
 import { Badge } from '../../components/ui/badge'
-import { ConfirmAction } from '../../components/patterns/DefinitionGrid'
+import { ConfirmAction, DefinitionGrid, DefinitionPanel, DeleteRecord } from '../../components/patterns/DefinitionGrid'
+import type { GridCommand } from '../../components/patterns/EntityGrid'
+import { usePatternText } from '../../components/patterns/text'
 import type { Locale } from '../../i18n'
 import { userAdminApi, type PermissionOption } from '../../product/user-admin-api'
 import { accessRolesApi } from '../../product/access-roles-api'
-import { identityAdminApi, type GroupDetail } from '../identity-admin-api'
+import { identityAdminApi, type GroupDetail, type GroupSummary } from '../identity-admin-api'
 import type { IdentitySession } from '../identity-http'
 import { identitySharedCopy } from '../identity-ui'
 import { CommandNotice, ReadState, identityAdminCopy, useCommand, useRead, type AdminCopy } from './admin-shared'
@@ -13,53 +15,82 @@ import { CommandNotice, ReadState, identityAdminCopy, useCommand, useRead, type 
 // IDENTITY-LOCAL-01 IDN-08 "Gruplar": a user group gives its members published tenant roles and individual permissions.
 // Every link is bounded by the editor's own authority; decision-authority permissions never come from a group (they are
 // appointments). The server refuses and names the reason; the picker only previews what it will refuse.
+// DEF-GRID-20261215: the standard definition grid with New / View / Edit / Deactivate or Activate / Delete. Only an empty group is
+// deleted, so a delete never takes access away; a group with members, roles or permissions is retired or emptied first.
 export function GroupsTab({ language, session }: { language: Locale; session: IdentitySession | null }) {
-  const t = identityAdminCopy[language], shared = identitySharedCopy[language]
+  const t = identityAdminCopy[language], shared = identitySharedCopy[language], pt = usePatternText(language)
   const list = useRead(signal => identityAdminApi.groups(signal), [])
-  const [selected, setSelected] = useState<string | null>(null)
+  const [selected, setSelected] = useState<string | null>(null), [mode, setMode] = useState<'view' | 'edit' | 'new'>('view')
   const cmd = useCommand()
   const [code, setCode] = useState(''), [name, setName] = useState(''), [description, setDescription] = useState('')
-  const codeOk = /^[A-Z][A-Z0-9_-]{1,39}$/.test(code)
+  const codeOk = /^[A-Z][A-Z0-9_-]{1,39}$/.test(code), manage = !!list.value?.canManage
+  const open = (id: string, next: 'view' | 'edit') => { cmd.clear(); setSelected(id); setMode(next) }
+  const close = () => { setSelected(null); setMode('view') }
   const create = async () => {
     if (!codeOk || !name.trim()) return
     const created = await cmd.run(signal => identityAdminApi.createGroup({ code, name: name.trim(), description: description.trim() || null }, signal), 'created')
     if (created !== undefined) {
-      setCode(''); setName(''); setDescription(''); list.reload()
+      list.reload()
       const id = created && typeof created === 'object' && 'group' in created && created.group && typeof created.group === 'object' && 'id' in created.group ? String(created.group.id)
         : created && typeof created === 'object' && 'id' in created ? String(created.id) : null
-      if (id) setSelected(id)
+      // The new group opens in edit mode: its members, roles and permissions are added there.
+      if (id) { setSelected(id); setMode('edit') } else close()
     }
   }
-  return <div className="identity-section" data-testid="identity-groups">
-    <p>{t.groupsIntro}</p>
-    <CommandNotice state={cmd} language={language} t={t} onReload={list.reload}/>
-    <ReadState loading={list.loading} error={list.error} language={language} onRetry={list.reload}/>
-    {list.value && <>
-      {list.value.items.length === 0 ? <p data-state="empty">{t.groupsEmpty}</p> : <table className="identity-table">
-        <thead><tr><th scope="col">{t.name}</th><th scope="col">{t.status}</th><th scope="col">{t.groupMembers}</th><th scope="col">{t.groupRoles}</th><th scope="col">{t.groupPermissions}</th><th scope="col"><span className="sr-only">{t.actions}</span></th></tr></thead>
-        <tbody>{list.value.items.map(g => <tr key={g.id} data-group={g.id} aria-selected={selected === g.id}>
-          <th scope="row">{g.name} <code>{g.code}</code></th>
-          <td><Badge tone={g.status === 'Active' ? 'success' : 'neutral'}>{g.status === 'Active' ? t.status_Active : t.retired}</Badge></td>
-          <td>{g.memberCount}</td><td>{g.roleCount}</td><td>{g.permissionCount}</td>
-          <td><Button type="button" size="sm" variant="outline" onClick={() => setSelected(g.id)}>{t.open}</Button></td>
-        </tr>)}</tbody></table>}
-      {list.value.canManage && <form className="identity-form" aria-label={t.groupCreate} onSubmit={e => { e.preventDefault(); void create() }}>
-        <h3>{t.groupCreate}</h3>
+  const setStatus = async (g: GroupSummary, status: 'Active' | 'Retired') => {
+    if (await cmd.run(signal => identityAdminApi.updateGroup(g.id, { name: g.name, description: g.description, status, expectedVersion: g.version }, signal)) !== undefined) list.reload()
+  }
+  const remove = async (g: GroupSummary) => {
+    if (await cmd.run(signal => identityAdminApi.deleteGroup(g.id, g.version, signal), 'deleted', pt('entity.deleted', { name: g.name })) !== undefined) { close(); list.reload() }
+  }
+  const named = (g: GroupSummary | undefined) => ({ name: g ? `${g.name} (${g.code})` : '' })
+  const used = (g: GroupSummary) => g.memberCount + g.roleCount + g.permissionCount > 0 ? pt('entity.inUse') : null
+  const commands: GridCommand<GroupSummary>[] = manage ? [
+    { key: 'new', kind: 'new', run: () => { cmd.clear(); setCode(''); setName(''); setDescription(''); setSelected(null); setMode('new') } },
+    { key: 'edit', kind: 'edit', run: rows => open(rows[0].id, 'edit') },
+    { key: 'retire', kind: 'retire', selection: 'one', hidden: g => g.status !== 'Active', confirm: rows => pt('entity.retireConfirm', named(rows[0])), run: rows => setStatus(rows[0], 'Retired') },
+    { key: 'activate', kind: 'activate', hidden: g => g.status === 'Active', confirm: rows => pt('entity.activateConfirm', named(rows[0])), run: rows => setStatus(rows[0], 'Active') },
+    { key: 'delete', kind: 'delete', selection: 'one', disabledReason: rows => rows[0] ? used(rows[0]) : null, confirm: rows => pt('entity.deleteConfirm', named(rows[0])), run: rows => remove(rows[0]) },
+  ] : []
+  const row = list.value?.items.find(g => g.id === selected) ?? null
+  const panel = mode === 'new' && manage ? <DefinitionPanel title={t.groupCreate} eyebrow={t.tab_groups} language={language} onClose={close}>
+      <form className="identity-form" aria-label={t.groupCreate} onSubmit={e => { e.preventDefault(); void create() }}>
         <div className="identity-field"><label htmlFor="group-code">{t.code}</label>
           <input id="group-code" value={code} maxLength={40} onChange={e => setCode(e.target.value.toUpperCase())} aria-invalid={code !== '' && !codeOk} aria-describedby="group-code-hint"/>
           <small id="group-code-hint" className="identity-hint">{t.codeHint}</small></div>
         <div className="identity-field"><label htmlFor="group-name">{t.name}</label><input id="group-name" value={name} maxLength={200} onChange={e => setName(e.target.value)}/></div>
         <div className="identity-field"><label htmlFor="group-desc">{t.description}</label><textarea id="group-desc" value={description} maxLength={1000} onChange={e => setDescription(e.target.value)}/></div>
-        <div className="identity-actions"><Button type="submit" disabled={cmd.busy || !codeOk || !name.trim()}>{t.create}</Button></div>
-      </form>}
-    </>}
-    {selected && <GroupEditor key={selected} id={selected} language={language} t={t} groupable={list.value?.groupablePermissions ?? []} onChanged={list.reload}
-      onClose={() => setSelected(null)} closeLabel={shared.close} actorId={session?.actorId ?? null}/>}
+        <div className="identity-actions definition-panel__actions"><Button type="submit" disabled={cmd.busy || !codeOk || !name.trim()}>{t.create}</Button>
+          <Button type="button" variant="outline" onClick={close}>{shared.cancel}</Button></div>
+      </form></DefinitionPanel>
+    : selected ? <DefinitionPanel key={selected} title={row?.name ?? t.groupDetail} eyebrow={t.tab_groups} code={row?.code} language={language} onClose={close} testId="group-detail"
+        actions={manage && row ? mode === 'edit' ? <Button type="button" variant="outline" onClick={() => setMode('view')}>{shared.close}</Button> : <>
+          <Button type="button" variant="outline" disabled={cmd.busy} onClick={() => open(row.id, 'edit')}>{pt('entity.command.edit')}</Button>
+          {row.status === 'Active'
+            ? <ConfirmAction variant="outline" language={language} disabled={cmd.busy} label={pt('entity.command.retire')} title={pt('entity.command.retire')} description={pt('entity.retireConfirm', named(row))} onConfirm={() => void setStatus(row, 'Retired')}/>
+            : <Button type="button" variant="outline" disabled={cmd.busy} onClick={() => void setStatus(row, 'Active')}>{pt('entity.command.activate')}</Button>}
+          <DeleteRecord confirm={pt('entity.deleteConfirm', named(row))} blocked={used(row)} busy={cmd.busy} onDelete={() => void remove(row)} language={language}/>
+        </> : undefined}>
+        <GroupEditor key={mode + (row?.status ?? '')} id={selected} language={language} t={t} edit={mode === 'edit'} groupable={list.value?.groupablePermissions ?? []} onChanged={list.reload} actorId={session?.actorId ?? null}/>
+      </DefinitionPanel>
+    : undefined
+  return <div className="identity-section identity-section--grid" data-testid="identity-groups">
+    <p>{t.groupsIntro}</p>
+    <CommandNotice state={cmd} language={language} t={t} onReload={list.reload}/>
+    <ReadState loading={list.loading && !list.value} error={list.error} language={language} onRetry={list.reload}/>
+    {list.value && <DefinitionGrid id="identity-groups" label={t.tab_groups} language={language} rows={list.value.items} rowKey={g => g.id} rowTitle={g => g.name} rowMeta={g => g.code} titleHeader={t.name}
+      columns={[
+        { key: 'status', header: t.status, value: g => g.status, cell: g => <Badge tone={g.status === 'Active' ? 'success' : 'neutral'}>{g.status === 'Active' ? t.status_Active : t.retired}</Badge>,
+          filter: { kind: 'select', options: [{ value: 'Active', label: t.status_Active }, { value: 'Retired', label: t.retired }] } },
+        { key: 'members', header: t.groupMembers, value: g => g.memberCount, cell: g => g.memberCount, align: 'end' },
+        { key: 'roles', header: t.groupRoles, value: g => g.roleCount, cell: g => g.roleCount, align: 'end' },
+        { key: 'permissions', header: t.groupPermissions, value: g => g.permissionCount, cell: g => g.permissionCount, align: 'end' }]}
+      selected={selected} onSelect={id => open(id, 'view')} commands={commands} empty={t.groupsEmpty} exportName="gruplar" panel={panel}/>}
   </div>
 }
 
-function GroupEditor({ id, language, t, groupable, onChanged, onClose, closeLabel }: {
-  id: string; language: Locale; t: AdminCopy; groupable: string[]; onChanged: () => void; onClose: () => void; closeLabel: string; actorId: string | null
+function GroupEditor({ id, language, t, groupable, edit, onChanged }: {
+  id: string; language: Locale; t: AdminCopy; groupable: string[]; edit: boolean; onChanged: () => void; actorId: string | null
 }) {
   const detail = useRead(signal => identityAdminApi.group(id, signal), [id])
   const cmd = useCommand()
@@ -67,11 +98,11 @@ function GroupEditor({ id, language, t, groupable, onChanged, onClose, closeLabe
   const link = async (kind: 'members' | 'roles' | 'permissions', value: string, add: boolean) => {
     if (await cmd.run(signal => identityAdminApi.groupLink(id, kind, value, add, signal), add ? 'linked' : 'unlinkedRow') !== undefined) reload()
   }
-  return <section aria-label={t.groupDetail} className="identity-section" data-testid="group-detail">
-    <div className="identity-actions"><h3>{detail.value?.group.name ?? t.groupDetail}</h3><Button type="button" size="sm" variant="outline" onClick={onClose}>{closeLabel}</Button></div>
+  return <section aria-label={t.groupDetail} className="identity-section">
     <CommandNotice state={cmd} language={language} t={t} onReload={reload}/>
-    <ReadState loading={detail.loading} error={detail.error} language={language} onRetry={detail.reload}/>
-    {detail.value && <GroupBody g={detail.value} t={t} language={language} groupable={groupable} busy={cmd.busy} link={link}
+    <ReadState loading={detail.loading && !detail.value} error={detail.error} language={language} onRetry={detail.reload}/>
+    {/* View is read-only whatever the reader may do; Edit shows the forms the server allows. */}
+    {detail.value && <GroupBody g={edit ? detail.value : { ...detail.value, canManage: false }} t={t} language={language} groupable={groupable} busy={cmd.busy} link={link}
       save={async body => { if (await cmd.run(signal => identityAdminApi.updateGroup(id, body, signal)) !== undefined) reload() }}/>}
   </section>
 }
@@ -94,9 +125,7 @@ function GroupBody({ g, t, language, groupable, busy, link, save }: {
     <form className="identity-form" aria-label={t.groupEdit} onSubmit={e => { e.preventDefault(); if (name.trim()) void save({ name: name.trim(), description: description.trim() || null, status: g.group.status, expectedVersion: g.group.version }) }}>
       <div className="identity-field"><label htmlFor={`g-name-${g.group.id}`}>{t.name}</label><input id={`g-name-${g.group.id}`} value={name} maxLength={200} disabled={!manage} onChange={e => setName(e.target.value)}/></div>
       <div className="identity-field"><label htmlFor={`g-desc-${g.group.id}`}>{t.description}</label><textarea id={`g-desc-${g.group.id}`} value={description} maxLength={1000} disabled={!manage} onChange={e => setDescription(e.target.value)}/></div>
-      {manage && <div className="identity-actions"><Button type="submit" disabled={disabled || !name.trim()}>{shared.save}</Button>
-        <Button type="button" variant="outline" disabled={disabled} onClick={() => void save({ name: g.group.name, description: g.group.description, status: g.group.status === 'Active' ? 'Retired' : 'Active', expectedVersion: g.group.version })}>
-          {g.group.status === 'Active' ? t.retire : t.reactivate}</Button></div>}
+      {manage && <div className="identity-actions"><Button type="submit" disabled={disabled || !name.trim()}>{shared.save}</Button></div>}
     </form>
 
     <h4>{t.groupMembers}</h4>

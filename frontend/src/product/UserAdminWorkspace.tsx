@@ -5,6 +5,7 @@ import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { fillText, useManageCopy } from '../components/manage'
 import { ConfirmAction, DefinitionGrid, DefinitionPanel, type DefinitionColumn } from '../components/patterns/DefinitionGrid'
+import type { GridCommand } from '../components/patterns/EntityGrid'
 import { presentationText } from '../i18n/presentation'
 import { personLabel } from '../lib/person-label'
 import { StepProgress, type StepState } from '../components/patterns/StepProgress'
@@ -194,6 +195,17 @@ export function UserAdminWorkspace() {
     return () => c.abort()
   }, [route, reload, lastQuery])
   const disabled = cmd.busy || offline || !!cmd.retained && cmd.notice !== 'uncertain'
+  // DEF-GRID-20261215: an account is suspended or its membership revoked, never deleted: records, approvals and the audit trail name the person.
+  // "Edit" opens the grant editor of the record; the server decides there whether this membership may be edited.
+  const [edit, setEdit] = useState<string | null>(null), off = () => disabled ? offline ? t.offline : t.loading : null
+  const memberCommands: GridCommand<MemberSummary>[] = catalog?.canManage ? [
+    { key: 'new', kind: 'new', disabledReason: off, run: () => move(`${base}/new`) },
+    { key: 'edit', kind: 'edit', hidden: m => m.grantRevision === null, disabledReason: off, run: picked => { setEdit(grantKey(picked[0])); move(`${base}/${picked[0].id}`) } },
+    { key: 'retire', kind: 'retire', selection: 'one', label: t.suspend, hidden: m => m.status !== 'Active' || m.self, disabledReason: off, confirm: picked => picked[0] ? `${t.suspend}: ${memberName(t, picked[0], lang)}. ${t.lifecycleNote}` : '',
+      run: picked => cmd.run(userAdminApi.transition(picked[0].id, 'suspend', picked[0].version)) },
+    { key: 'activate', kind: 'activate', label: t.resume, hidden: m => m.status !== 'Suspended', disabledReason: off, confirm: picked => picked[0] ? `${t.resume}: ${memberName(t, picked[0], lang)}` : '',
+      run: picked => cmd.run(userAdminApi.transition(picked[0].id, 'resume', picked[0].version)) },
+  ] : []
   return <div className="product-shell enterprise-shell user-admin-workspace">
     <EnterpriseChrome session={user} language={lang} onLanguageChange={setLanguage} onNavigate={move} title={title} mainId="user-admin-main"/>
     <main id="user-admin-main" tabIndex={-1} aria-busy={loading || cmd.busy} data-testid="user-admin">
@@ -201,7 +213,6 @@ export function UserAdminWorkspace() {
       <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={<span>{t.boundary}</span>}
         actions={<EnterpriseActions>
           {route.view !== 'list' && <Button variant="outline" disabled={cmd.busy} onClick={() => move(base)}>{t.back}</Button>}
-          {route.view === 'list' && catalog?.canManage && <Button disabled={cmd.busy || offline} onClick={() => move(`${base}/new`)}>{t.newMember}</Button>}
           <Button variant="outline" disabled={offline || cmd.busy} onClick={refresh}>{t.refresh}</Button></EnterpriseActions>}/>
       {offline && <p role="alert" data-state="offline">{t.offline}</p>}
       <Notice t={t} cmd={cmd} offline={offline} reload={refresh}/>
@@ -209,19 +220,19 @@ export function UserAdminWorkspace() {
       {!loading && error && <div role="alert" data-state={error.status === 403 ? 'forbidden' : 'error'}>
         <p>{error.code === 'invalid_route' ? t.invalidRoute : error.status === 403 ? t.forbidden : error.status === 404 ? t.notFound : error.status === 0 ? t.offline : problemText(error, t.error)}</p>
         {error.code !== 'invalid_route' && error.status !== 403 && <Button type="button" variant="outline" onClick={refresh}>{t.retry}</Button>}</div>}
-      {!loading && !error && catalog && route.view === 'list' && settings &&
-        <InvitationSettingsPanel key={`${settings.version}-${settings.lifetimeHours}`} t={t} settings={settings} disabled={disabled} run={cmd.run}/>}
       {!loading && !error && catalog && page &&
         <MemberList t={t} language={lang} catalog={catalog} page={page} query={route.view === 'list' ? route.query : lastQuery}
-          selected={route.view === 'detail' ? route.id : null} open={id => move(`${base}/${id}`)} filter={q => move(listHref(q))}
+          commands={memberCommands} selected={route.view === 'detail' ? route.id : null} open={id => { setEdit(null); move(`${base}/${id}`) }} filter={q => move(listHref(q))}
           panel={route.view === 'new' ? <DefinitionPanel title={t.create} eyebrow={t.members} onClose={() => move(listHref(lastQuery))} language={lang} testId="user-admin-panel">
               {catalog.canManage ? <CreateForm t={t} catalog={catalog} disabled={disabled} run={cmd.run} deliveryConfigured={settings?.deliveryConfigured ?? false}/>
                 : <p role="alert" data-state="forbidden">{t.blocked_not_manager}</p>}</DefinitionPanel>
             : route.view === 'detail' && access ? <DefinitionPanel title={memberName(t, access.membership, lang)} eyebrow={t.summary} onClose={() => move(listHref(lastQuery))}
               language={lang} testId="user-admin-panel">
               <MemberDetail t={t} language={lang} catalog={catalog} access={access} delegations={delegations} active={active} known={page.items} disabled={disabled} run={cmd.run}
-                open={id => move(`${base}/${id}`)} issued={issued?.membershipId === access.membership.id ? issued : null}
+                startEditing={edit === grantKey(access.membership)} open={id => move(`${base}/${id}`)} issued={issued?.membershipId === access.membership.id ? issued : null}
                 deliveryConfigured={settings?.deliveryConfigured ?? false}/></DefinitionPanel> : null}/>}
+      {!loading && !error && catalog && route.view === 'list' && settings &&
+        <InvitationSettingsPanel key={`${settings.version}-${settings.lifetimeHours}`} t={t} settings={settings} disabled={disabled} run={cmd.run}/>}
       </>
     </main>
   </div>
@@ -281,7 +292,8 @@ function MemberBadges({ t, m }: { t: Copy; m: MemberSummary }) {
     {m.administrator && <> <Badge tone="info" data-admin="true">{t.admin}</Badge></>}{m.self && <> <Badge tone="neutral" data-self="true">{t.you}</Badge></>}</>
 }
 
-function MemberList({ t, language, catalog, page, query, selected, open, filter, panel }: { t: Copy; language: AppLocale; catalog: Catalog; page: MemberPage
+const grantKey = (m: MemberSummary) => `${m.id}:${m.grantRevision}`
+function MemberList({ t, language, catalog, page, query, selected, open, filter, panel, commands }: { commands: readonly GridCommand<MemberSummary>[]; t: Copy; language: AppLocale; catalog: Catalog; page: MemberPage
   query: ListQuery; selected: string | null; open: (id: string) => void; filter: (q: ListQuery) => void; panel: ReactNode }) {
   const [q, setQ] = useState(query.q), [status, setStatus] = useState(query.status), [bundle, setBundle] = useState(query.bundle), mc = useManageCopy()
   // DESIGN-D6-20261206 / UAT5 (PO 021 Kullanıcılar): the member grid with the side panel. Only server facts: the person's name as
@@ -297,7 +309,7 @@ function MemberList({ t, language, catalog, page, query, selected, open, filter,
     <DefinitionGrid id="user-admin-members" label={t.members} language={language} rows={page.items} rowKey={m => m.id} titleHeader={t.person}
       rowTitle={m => <span data-member={m.id} data-name-state={m.nameState}>{memberName(t, m, language)}</span>}
       rowMeta={m => <>{t.account} <bdi dir="ltr"><SystemValue value={shortId(m.accountId)}/></bdi></>}
-      columns={columns} selected={selected} onSelect={open} total={page.total} empty={<span data-state="empty">{t.empty}</span>} panel={panel}
+      columns={columns} commands={commands} exportName={null} selected={selected} onSelect={open} total={page.total} empty={<span data-state="empty">{t.empty}</span>} panel={panel}
       filters={<form role="search" aria-label={t.search} className="user-admin-filters" onSubmit={e => { e.preventDefault(); filter({ q, status, bundle, offset: 0 }) }}>
         <label htmlFor="ua-q">{t.search}</label>
         <input id="ua-q" type="search" maxLength={255} value={q} aria-describedby="ua-q-hint" onChange={e => setQ(e.target.value)}/>
@@ -456,7 +468,7 @@ function InvitationPanel({ t, m, issued, canManage, disabled, run, deliveryConfi
   </Section>
 }
 
-function MemberDetail({ t, language, catalog, access, delegations, active, known, disabled, run, open, issued, deliveryConfigured }: { t: Copy; language: AppLocale
+function MemberDetail({ t, language, catalog, access, delegations, active, known, disabled, run, open, issued, deliveryConfigured, startEditing }: { startEditing: boolean; t: Copy; language: AppLocale
   catalog: Catalog; access: MemberAccess; delegations: Delegation[]; active: MemberSummary[]; known: MemberSummary[]; disabled: boolean
   run: (c: AdminCommand) => Promise<void>; open: (id: string) => void; issued: IssuedLink | null; deliveryConfigured: boolean }) {
   const m = access.membership
@@ -469,7 +481,8 @@ function MemberDetail({ t, language, catalog, access, delegations, active, known
     return x ? memberName(t, x, language) : personLabel(membership, { locale: language }) }
   const vessel = (id: string) => catalog.vessels.find(v => v.id === id)
   const company = access.activeCompanyId ? catalog.companies.find(c => c.id === access.activeCompanyId) : null
-  const [editing, setEditing] = useState(false)
+  const [editing, setEditing] = useState(startEditing && access.editable), editor = useRef<HTMLDivElement>(null)
+  useEffect(() => { if (startEditing) editor.current?.scrollIntoView?.({ block: 'start' }) }, [startEditing])
   const [grant, setGrant] = useState<GrantInput>(() => ({ bundles: [...m.bundles], permissions: [...access.individualPermissions], tenantWideRead: m.tenantWideRead,
     tenantWideManage: m.tenantWideManage, activeCompanyId: access.activeCompanyId, vesselGrants: access.vesselGrants.map(v => ({ ...v })) }))
   const transition = (action: 'suspend' | 'resume' | 'revoke' | 'security-suspend') => void run(userAdminApi.transition(m.id, action, m.version))
@@ -510,7 +523,7 @@ function MemberDetail({ t, language, catalog, access, delegations, active, known
         {m.status === 'Active' && catalog.canSecuritySuspend && <Button type="button" variant="destructive" disabled={disabled} onClick={() => transition('security-suspend')}>{t.securitySuspend}</Button>}
       </EnterpriseActions>
     </Section>}
-    <Section label={t.editGrant}>
+    <div ref={editor}><Section label={t.editGrant}>
       {!access.editable ? <p role="note" data-state="edit-blocked" data-reason={access.editBlockedReason ?? ''}>{word(t, 'blocked_' + access.editBlockedReason)}</p>
         : !editing ? <Button type="button" disabled={disabled} onClick={() => setEditing(true)}>{t.editGrant}</Button>
         : <form aria-label={t.editGrant} className="user-admin-form" onSubmit={e => { e.preventDefault()
@@ -518,7 +531,7 @@ function MemberDetail({ t, language, catalog, access, delegations, active, known
           <GrantFields t={t} catalog={catalog} value={grant} onChange={setGrant} prefix="ua-edit"/>
           <EnterpriseActions layout="form" aria-label={t.editGrant}><Button type="submit" disabled={disabled || grant.bundles.length === 0}>{t.save}</Button></EnterpriseActions>
         </form>}
-    </Section>
+    </Section></div>
     <Section label={t.history}>
       {access.history.length === 0 ? <p data-state="empty">{t.noHistory}</p> : <ol reversed>{access.history.map(h => <li key={h.revision} data-revision={h.revision}>
         {t.revision} {h.revision} · <DateTimeText value={h.createdAt}/> · {t.grantedBy} <span data-granted-by={h.grantedBy ?? 'operator'}>{grantor(h.grantedBy)}</span> ·{' '}

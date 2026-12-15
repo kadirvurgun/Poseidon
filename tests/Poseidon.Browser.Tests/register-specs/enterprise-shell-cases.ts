@@ -1,3 +1,4 @@
+import { chooseLanguage } from './choose-language.ts';
 import { expect, type Page } from '@playwright/test';
 import { expectMenuPanels, openEnterpriseMenu, shellMenuItems } from './enterprise-shell-navigation.ts';
 // Genuine signed-host sources. These require a dense server-provisioned menu
@@ -29,20 +30,22 @@ async function singleNavigationScroll(page: Page) {
         for (const viewport of [{ width: 1280, height: 900 }, { width: 1280, height: 720 }, { width: 390, height: 844 }, { width: 844, height: 390 }]) {
             await page.setViewportSize(viewport);
             await page.goto('/app/fleet');
-            await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
-            // Menu v2: one panel at a time; each rail section's panel lists that section's pages (no vessel selected here).
+            await chooseLanguage(page, "en");
+            // DESIGN-04: one area unfolded at a time, listing that section's pages (no vessel selected here).
             await expectMenuPanels(page, expectedItems, null);
-            const nav = await openEnterpriseMenu(page), groups = nav.locator('.enterprise-rail-list .enterprise-nav-group-trigger');
+            const nav = await openEnterpriseMenu(page), groups = nav.locator('.app-nav__trigger');
             expect(await groups.count()).toBeGreaterThanOrEqual(5);
-            // The role view disclosure is in the top bar, closed by default, never inside the navigation.
-            await expect(nav.locator('.enterprise-role-settings')).toHaveCount(0);
-            await expect(page.locator('.enterprise-topbar .enterprise-role-settings')).not.toHaveAttribute('open');
+            // The role view selector is in the user menu, closed by default, never inside the navigation.
+            await expect(nav.getByRole('combobox', { name: 'Menu lens', exact: true })).toHaveCount(0);
+            await expect(page.locator('.user-menu__trigger')).toHaveAttribute('aria-expanded', 'false');
             for (const trigger of await groups.all()) {
                 if (await trigger.getAttribute('aria-expanded') !== 'true')
                     await trigger.click();
-                await expect(nav.locator('.enterprise-nav-group-trigger[aria-expanded="true"]')).toHaveCount(1);
+                await expect(nav.locator('.app-nav__trigger[aria-expanded="true"]')).toHaveCount(1);
                 const metrics = await nav.evaluate(element => {
-                    const scroll = element.querySelector<HTMLElement>('.enterprise-nav-scroll')!, footer = element.querySelector<HTMLElement>('.enterprise-sidebar-footer')!;
+                    const scroll = element.querySelector<HTMLElement>('.enterprise-nav-scroll')!, footer = element.querySelector<HTMLElement>('.app-nav__foot')!;
+                    // The foot (settings, help) follows the areas in the one scroll container and is reachable at its end.
+                    scroll.scrollTop = scroll.scrollHeight;
                     return { outer: getComputedStyle(element).overflowY, inner: getComputedStyle(scroll).overflowY,
                         scrollHeight: scroll.scrollHeight, clientHeight: scroll.clientHeight, footerBottom: footer.getBoundingClientRect().bottom,
                         documentFits: document.documentElement.scrollWidth <= innerWidth };
@@ -51,9 +54,13 @@ async function singleNavigationScroll(page: Page) {
                 expect(metrics.inner).toBe('auto');
                 expect(metrics.documentFits).toBe(true);
                 expect(metrics.footerBottom <= viewport.height + 1).toBe(true);
-                if (viewport.height >= 900)
-                    expect(metrics.scrollHeight <= metrics.clientHeight + 1).toBe(true);
             }
+            // With every area folded the whole menu fits a 900 px screen without scrolling.
+            const unfolded = nav.locator('.app-nav__trigger[aria-expanded="true"]');
+            await unfolded.click();
+            await expect(unfolded).toHaveCount(0);
+            if (viewport.height >= 900)
+                expect(await nav.locator('.enterprise-nav-scroll').evaluate(element => element.scrollHeight <= element.clientHeight + 1)).toBe(true);
             if (viewport.width <= 900) {
                 expect(await page.evaluate(() => document.body.style.overflow)).toBe('hidden');
                 const overlay = page.getByRole('button', { name: 'Close menu', exact: true });
@@ -81,7 +88,7 @@ async function sharedFormControls(page: Page) {
     }) => item.canEdit === true);
     expect(!!vessel).toBe(true);
     await page.goto('/app/fleet/' + vessel.id);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await page.getByRole('button', { name: 'Edit', exact: true }).click();
     const form = page.getByRole('form', { name: 'Directory record form', exact: true }), actions = form.getByRole('group', { name: 'Form actions', exact: true });
     const previous = page.viewportSize();

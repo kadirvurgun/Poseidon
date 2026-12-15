@@ -6,7 +6,7 @@ import { EnterpriseChrome } from './EnterpriseChrome'
 import { ApiError, session as readSession, type Session } from './api'
 import { isGuid } from './identifiers'
 import { definitionState, eventName } from './integration-definition-view'
-import { State } from './IntegrationDefinitionWorkspace'
+import { State, definitionCommands } from './IntegrationDefinitionWorkspace'
 import { personName } from './management-review-view'
 import { failureKind, freezeRiskCommand, sendRiskCommand, type RiskAttempt } from './risk-api'
 import { RiskBanner, RiskReason, reasonValid, type RiskIssue } from './RiskWorkspaceParts'
@@ -42,19 +42,21 @@ type Command = (method: 'POST' | 'PUT', suffix: string, body: unknown) => void
 
 export function WorkflowWorkspace() {
   const [language, setLanguage] = useAppLanguage(), [route, setRoute] = useState(() => readWorkflowRoute(window.location))
+  // The record whose draft editor the row menu asked for; the server still decides whether it may be edited (canEdit).
+  const [edit, setEdit] = useState<{ id: string; at: number } | null>(null)
   useEffect(() => { const pop = () => setRoute(readWorkflowRoute(window.location)); window.addEventListener('popstate', pop); return () => window.removeEventListener('popstate', pop) }, [])
-  const navigate = useCallback((target: string) => {
+  const navigate = useCallback((target: string, edit: string | null = null) => {
     if (target !== '/app' && !target.startsWith('/app/') || /[\\\p{Cc}]/u.test(target)) return
-    if (/^\/app\/workflow-engine(?:\/|$|\?)/.test(target)) { window.history.pushState(null, '', target); setRoute(readWorkflowRoute(window.location)) }
+    if (/^\/app\/workflow-engine(?:\/|$|\?)/.test(target)) { window.history.pushState(null, '', target); setEdit(edit === null ? null : { id: edit, at: Date.now() }); setRoute(readWorkflowRoute(window.location)) }
     else navigateTo(target)
   }, [])
-  return <Surface key={`${route.tab} ${route.id}`} route={route} language={language} onLanguage={setLanguage} go={navigate}/>
+  return <Surface key={`${route.tab} ${route.id} ${edit?.at ?? ''}`} route={route} editing={edit !== null && edit.id === route.id} language={language} onLanguage={setLanguage} go={navigate}/>
 }
 
-function Surface({ route: { tab, id, invalid }, language, onLanguage, go }: { route: WorkflowRoute; language: Locale; onLanguage: (value: Locale) => void; go: (href: string) => void }) {
+function Surface({ route: { tab, id, invalid }, editing, language, onLanguage, go }: { route: WorkflowRoute; editing: boolean; language: Locale; onLanguage: (value: Locale) => void; go: (href: string, edit?: string | null) => void }) {
   const x = workflowCopyOf(language), { r: t, w } = x
   const [loaded, setLoaded] = useState<Loaded | null>(null), [failed, setFailed] = useState<ApiError | null>(null), [attempt, setAttempt] = useState(0), [offset, setOffset] = useState(0)
-  const [form, setForm] = useState<Form>(null), [issue, setIssue] = useState<{ kind: RiskIssue; code: string | null }>({ kind: null, code: null }), [busy, setBusy] = useState(false)
+  const [form, setForm] = useState<Form>(editing ? 'edit' : null), [issue, setIssue] = useState<{ kind: RiskIssue; code: string | null }>({ kind: null, code: null }), [busy, setBusy] = useState(false)
   const [pending, setPending] = useState<{ frozen: RiskAttempt; back: string | null } | null>(null), [offline, setOffline] = useState(() => navigator.onLine === false), [query, setQuery] = useState('')
   useEffect(() => { const on = () => setOffline(false), off = () => setOffline(true); window.addEventListener('online', on); window.addEventListener('offline', off)
     return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off) } }, [])
@@ -102,9 +104,9 @@ function Surface({ route: { tab, id, invalid }, language, onLanguage, go }: { ro
   const locked = busy || offline, close = () => setForm(null), why = refusalText(issue.code, x), { page, options, record, steps, settings, setting, runs, run, tasks } = loaded ?? {}, shared = { x, busy: locked, send, go }
   // DESIGN-D4: the shared shell wrapper (layout, rail and U-12 table rules apply only inside .product-shell/.enterprise-shell).
   return <div className="product-shell enterprise-shell">
-    <EnterpriseChrome session={loaded?.user ?? null} vessel={null} language={language} onLanguageChange={onLanguage} onNavigate={go} title={x.title} mainId="workflow-main"/>
+    <EnterpriseChrome session={loaded?.user ?? null} vessel={null} language={language} onLanguageChange={onLanguage} onNavigate={href => go(href)} title={x.title} mainId="workflow-main"/>
     <main id="workflow-main" tabIndex={-1} className="risk-workspace" data-testid="workflow-engine">
-      <EnterprisePageHeader eyebrow={x.eyebrow} title={x.title} description={<span className="risk-gate-notice">{w.notice}</span>} actions={options && !form && !offline ? <Button onClick={() => setForm('create')}>{w.newDefinition}</Button> : undefined}/>
+      <EnterprisePageHeader eyebrow={x.eyebrow} title={x.title} description={<span className="risk-gate-notice">{w.notice}</span>}/>
       <p className="risk-banner" role="note">{w.scopeNote}</p>
       <nav aria-label={x.title}><EnterpriseActions align="start">{([[null, w.stepsTitle], ['tasks', w.tasksTab], ['runs', w.runsTab], ['settings', w.settingsTab]] as const).map(([key, text]) => <Button key={text} variant="outline" aria-current={key === tab && !id ? 'page' : undefined}
         onClick={() => go(`/app/workflow-engine${key ? `?tab=${key}` : ''}`)}>{text}</Button>)}</EnterpriseActions></nav>
@@ -114,14 +116,14 @@ function Surface({ route: { tab, id, invalid }, language, onLanguage, go }: { ro
       {invalid ? <p role="alert">{x.t.invalidRoute}</p>
         : failed ? <div role="alert" className="risk-banner risk-banner-error"><p>{failed.status === 403 ? x.t.forbidden : failed.status === 0 ? t.offline : w.readFailed}</p><Button variant="outline" onClick={reload}>{t.retry}</Button></div>
         : !loaded ? <p role="status">{t.loading}</p>
-        : form === 'edit' && setting ? <SettingEditor record={setting} {...shared} onCancel={close}/>
         : tasks ? <Tasks view={tasks} x={x} go={go}/>
-        : settings ? <Settings view={settings} current={id} {...shared} panel={setting && <SettingDetail key={`${setting.id}:${setting.version}`} record={setting} {...shared} problem={why} onEdit={() => setForm('edit')}/>}/>
+        : settings ? <Settings view={settings} current={id} {...shared} panel={form === 'edit' && setting?.canEdit ? <SettingEditor record={setting} {...shared} onCancel={close}/> : setting && <SettingDetail key={`${setting.id}:${setting.version}`} record={setting} {...shared} problem={why} onEdit={() => setForm('edit')}/>}/>
         : runs ? <div className={id ? 'risk-layout' : undefined}><div><Runs page={runs} options={loaded.start} current={id} {...shared} onPage={setOffset}/></div>{run && <RunDetail key={`${run.id}:${run.version}`} record={run} {...shared}/>}</div>
         : <>
             {!id && steps && <StepsView view={steps} x={x} go={go}/>}
             {page && <DefinitionGrid id="workflow-definitions" label={w.definitions} rows={page.items.filter(v => matchesSearch(query, v.code, v.name))} total={page.items.length} rowKey={v => v.id} selected={id}
               onSelect={key => go(`/app/workflow-engine?id=${key}`)} titleHeader={w.definitions} rowTitle={v => v.name ?? v.code} rowMeta={v => v.code} search={query} onSearch={setQuery}
+              commands={definitionCommands<(typeof page.items)[number]>({ canWrite: !!options, offline, offlineText: t.offline, language, onNew: () => setForm('create'), onEdit: key => go(`/app/workflow-engine?id=${key}`, key), onRetire: key => go(`/app/workflow-engine?id=${key}`) })}
               empty={!page.items.length ? t.empty : undefined}
               columns={[{ key: 'state', header: patternText('status', undefined, language), cell: v => <State state={v.state} x={x}/> }, { key: 'subject', header: w.recordType, cell: v => subjectName(v.subjectType, x) },
                 { key: 'version', header: x.i.versionNo, cell: v => v.versionNo }, { key: 'company', header: x.m.company, cell: v => v.company.code },
@@ -132,7 +134,7 @@ function Surface({ route: { tab, id, invalid }, language, onLanguage, go }: { ro
               panel={form === 'create' && options ? <DefinitionPanel title={w.newDefinition} stage="draft" onClose={close} language={language} testId="workflow-form">
                   {why && <div role="alert" className="risk-banner risk-banner-incomplete" data-code={issue.code}><p>{why}</p></div>}
                   <WorkflowCreate options={options} x={x} busy={locked} onCancel={close} onSave={body => command('POST', '', body)}/></DefinitionPanel>
-                : form === 'edit' && record ? <DefinitionPanel title={record.code} code={`${x.i.versionNo} ${record.versionNo}`} stage="draft" onClose={close} language={language} testId="workflow-form">
+                : form === 'edit' && record?.canEdit ? <DefinitionPanel title={record.code} code={`${x.i.versionNo} ${record.versionNo}`} stage="draft" onClose={close} language={language} testId="workflow-form">
                   {why && <div role="alert" className="risk-banner risk-banner-incomplete" data-code={issue.code}><p>{why}</p></div>}
                   <WorkflowEditor record={record} options={options} x={x} busy={locked} onCancel={close} onSave={content => command('PUT', `/${record.id}/draft`, { expectedVersion: record.version, content })}/></DefinitionPanel>
                 : record && <Detail key={`${record.id}:${record.version}`} record={record} user={loaded.user} x={x} busy={locked} command={command} go={go} problem={why} onEdit={() => setForm('edit')}/>}/>}</>}

@@ -21,12 +21,12 @@ Vardiya devri sayfasında devreden zabit bir **devir kaydı** hazırlar ve sunar
 - Zabitleri adlarıyla seçmek için personel okuma yetkisi gerekir.
 
 ## Adım adım
-1. Sayfayı açın ve listeden bir gemi seçin. Gemi otomatik seçilmez.
-2. **Yeni devir** bölümünü açın, alanları doldurup **Kaydet** düğmesine basın. Yazılacak bir şey yoksa "yok" yazın. Saatler UTC'dir.
+1. Sayfa, görebildiğiniz tüm gemilerin kayıtlarını **Gemi** sütunuyla bir listede gösterir. Tek gemiye bakmak için listenin üstündeki **Gemi** alanından gemiyi seçin; gemi otomatik seçilmez. Bir satırı açmak veya **Görüntüle** kaydı okunur hâlde açar; **Düzenle** yalnız açık taslakta görünür. Sunulmuş veya kabul edilmiş devir silinmez.
+2. **Yeni** düğmesine basın, sorulursa gemiyi seçin, alanları doldurup **Kaydet** düğmesine basın. Yazılacak bir şey yoksa "yok" yazın. Saatler UTC'dir.
 3. Eksik alan kalmayınca kaydı kontrol edip **Devri sun** düğmesine basın. Başlamamış bir vardiya sunulamaz.
 4. Devralan zabit kendi hesabıyla kaydı açar, daimi emirleri okuduğunu işaretler ve **Devri kabul et** düğmesine basar. Eksik veya yanlış varsa gerekçe yazıp **Geri gönder** düğmesini kullanır.
 5. Kabul edilmiş bir kayıtta yanlış varsa **Düzeltme başlat** düğmesine basıp gerekçe yazın. Yeni sürüm için iki imza yeniden gerekir.
-6. Altta jurnal devir notlarını okuyun. **Metin burada kısaltıldı** uyarısı varsa kaydı açın.
+6. Bir gemi seçiliyken listenin altında jurnal devir notlarını okuyun. **Metin burada kısaltıldı** uyarısı varsa kaydı açın.
 
 ## Durumlar ne anlama gelir
 - **Taslak:** kayıt hazırlanıyor; devir yapılmadı.

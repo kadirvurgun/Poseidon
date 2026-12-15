@@ -20,7 +20,7 @@ This page shows an **advisory readiness assessment** for the selected ship and p
 - The decide permission alone is not enough to record a decision: you also need a **current Master appointment** for this ship. Without it the page says "You hold no current Master appointment for this ship. Decisions are read-only."
 
 ## Step by step
-1. Pick the ship from the "Choose a ship" list.
+1. The page opens on the **Master decisions** of every ship you can see. A row opens the decision to read; a decision is never edited or deleted. For a new readiness assessment press **New** and choose the ship if asked.
 2. In **Planned departure window**, fill in "Departure date" and "Voyage end date" and press **Assess readiness**.
 3. In the **Assessment** line, read the state badge, the "Current" or "Forecast" mode, "Assessed at" and "Valid until".
 4. In the category list of the Assessment section, check the Crew, Technical, Statutory, Emergency and Safety events results.

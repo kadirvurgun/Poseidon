@@ -22,7 +22,7 @@ Use this page to say which field of another system fills which field of POSEIDON
 - Have the list of fields of the other system ready.
 
 ## Step by step
-1. Press **New field mapping**. Choose the connector, a short code and the target, then press **Save draft**.
+1. Press **New**. Choose the connector, a short code and the target, then press **Save draft**.
 2. Press **Edit draft**. Add each source field with its path, for example `/vessel/name`, and its type.
 3. Mark the source field that identifies the record. First mark **The value does not change**, then **Identifies the record**.
 4. Under **Add target field**, choose a field. Choose its source field, the conversion steps and what happens if a value cannot be read.

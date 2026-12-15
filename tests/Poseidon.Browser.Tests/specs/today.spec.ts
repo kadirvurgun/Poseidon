@@ -1,3 +1,4 @@
+import { chooseLanguage } from '../register-specs/choose-language.ts';
 import { test, expect } from '@playwright/test';
 test('Today Tug draft Why is scoped to its job and withdraws the feed after revocation', async ({ page }) => {
     const vesselId = '10000000-0000-0000-0000-000000000001', jobId = '20000000-0000-0000-0000-000000000001';
@@ -34,7 +35,7 @@ test('Today Tug draft Why is scoped to its job and withdraws the feed after revo
                 cards: { items: [card, draft], offset: 0, limit: 25, hasMore: false }, viewState: 'Partial' } });
     });
     await page.goto(`/app/today/${vesselId}`);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     const article = page.getByRole('article', { name: `Tug job ${jobId}`, exact: true });
     await expect(article).toBeVisible();
     const why = article.getByRole('button', { name: 'Why?', exact: true });
@@ -73,7 +74,7 @@ test('Today honest coverage, Why reauthorization, refresh and offline on desktop
         await route.fulfill({ json: body });
     });
     await page.goto(`/app/today/${id}`);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     // DESIGN-02: the vessel line is a heading whose "Current vessel:" prefix is screen-reader only.
     await expect(page.getByRole('heading', { name: /^Current vessel: / })).toContainText('Tug');
     await expect(page.getByText(/Unavailable in this context/)).toHaveCount(6);
@@ -136,7 +137,7 @@ test('Today maintenance explanation binds to its own card and clears the feed af
                 cards: { items: [card, draft], offset: 0, limit: 25, hasMore: false }, viewState: 'Partial' } });
     });
     await page.goto(`/app/today/${id}`);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     const maintenance = page.locator('article').filter({ has: page.getByRole('heading', { name: 'Review required · Maintenance plan' }) });
     const regulatory = page.locator('article').filter({ has: page.getByRole('heading', { name: 'Advisory · Regulatory draft' }) });
     await maintenance.getByRole('button', { name: 'Why?', exact: true }).focus();
@@ -181,8 +182,9 @@ test('DEV-023 Today item names its owning source, authorized next action and det
         }
         await route.fulfill({ status: 404, json: { code: 'unconfigured_synthetic_read' } });
     });
+    // English from the start: choosing it in the person's menu on a phone would move the focus this test is about.
+    await page.addInitScript(() => localStorage.setItem('poseidon.locale', 'en'));
     await page.goto(`/app/today/${id}`);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
     await expect(page.getByRole('alert')).toContainText('Too many requests. Wait, then retry.');
     await expect(page.getByRole('alert')).toBeFocused();
     await page.getByRole('button', { name: 'Retry', exact: true }).click();

@@ -19,7 +19,7 @@ Operasyon çalışma alanı gemi operasyon modülünün giriş sayfasıdır. Kal
 - Sayfa yalnız gemileri kapsar; römorkörler listelenmez.
 
 ## Adım adım
-1. Sayfayı açın. Tek bir gemiye bakmak için **Gemi** alanından gemi seçin.
+1. Sayfa, görebildiğiniz tüm gemilerin sefer kayıtlarını listeler. Tek bir gemiye bakmak için listenin üstündeki **Gemi** alanını kullanın.
 2. İş kuyruğunda en üstteki kayıttan başlayın.
 3. Ayrıntı için **İlgili ekranlar** bölümünden çalışma sayfasına geçin.
 4. Bir kaydın adına basıp sahibi olan ekranı açın; işi orada yapın.

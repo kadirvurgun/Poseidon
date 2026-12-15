@@ -208,12 +208,17 @@ export const identityAdminApi = {
   createJobTitle: (body: { code: string; name: string }, signal: AbortSignal) => identityCall('identity/job-titles', { ...admin, body, signal }),
   updateJobTitle: (id: string, body: { name: string; status: 'Active' | 'Retired'; expectedVersion: number }, signal: AbortSignal) =>
     identityCall(`identity/job-titles/${encodeURIComponent(id)}`, { ...admin, method: 'PUT', body, signal }),
+  /** Only an unused record is deleted; 409 resource_in_use otherwise. */
+  deleteJobTitle: (id: string, expectedVersion: number, signal: AbortSignal) =>
+    identityCall(`identity/job-titles/${encodeURIComponent(id)}`, { ...admin, method: 'DELETE', body: { expectedVersion }, signal }),
 
   groups: async (signal: AbortSignal) => decodeGroups(await identityCall('identity/groups', { signal })),
   group: async (id: string, signal: AbortSignal) => decodeGroup(await identityCall(`identity/groups/${encodeURIComponent(id)}`, { signal })),
   createGroup: (body: { code: string; name: string; description: string | null }, signal: AbortSignal) => identityCall('identity/groups', { ...admin, body, signal }),
   updateGroup: (id: string, body: { name: string; description: string | null; status: string; expectedVersion: number }, signal: AbortSignal) =>
     identityCall(`identity/groups/${encodeURIComponent(id)}`, { ...admin, method: 'PUT', body, signal }),
+  deleteGroup: (id: string, expectedVersion: number, signal: AbortSignal) =>
+    identityCall(`identity/groups/${encodeURIComponent(id)}`, { ...admin, method: 'DELETE', body: { expectedVersion }, signal }),
   groupLink: (id: string, kind: 'members' | 'roles' | 'permissions', value: string, add: boolean, signal: AbortSignal) => {
     const base = `identity/groups/${encodeURIComponent(id)}/${kind}`
     const body = kind === 'members' ? { membershipId: value } : kind === 'roles' ? { roleId: value } : { permission: value }
@@ -224,6 +229,8 @@ export const identityAdminApi = {
   createProvider: (body: ProviderCommand, signal: AbortSignal) => identityCall('identity/providers', { ...admin, body, signal }),
   updateProvider: (id: string, version: number, body: ProviderCommand, signal: AbortSignal) =>
     identityCall(`identity/providers/${encodeURIComponent(id)}`, { ...admin, method: 'PUT', ifMatch: version, body, signal }),
+  deleteProvider: (id: string, expectedVersion: number, signal: AbortSignal) =>
+    identityCall(`identity/providers/${encodeURIComponent(id)}`, { ...admin, method: 'DELETE', body: { expectedVersion }, signal }),
   testProvider: async (id: string, signal: AbortSignal) => {
     const o = obj(await identityCall(`identity/providers/${encodeURIComponent(id)}/test`, { ...admin, body: {}, signal }))
     return str(o.result)

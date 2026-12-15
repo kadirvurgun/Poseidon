@@ -191,13 +191,14 @@ internal static class DepartureReadinessAssessor
 // DEV-058 GET /api/v1/departure-readiness and DEV-059 POST /api/v1/departure-signoff (15.01 paragraphs 1203-1213).
 // The readiness read is advisory; the sign-off is the Master's human record bound to the assessment hash. A Master
 // sign-off is not an external commitment or official departure clearance (60.01 p220) and changes no other state.
-public static class DepartureReadinessEndpoints
+public static partial class DepartureReadinessEndpoints
 {
     private const string ReadAction = "DepartureReadinessRead", CommandAction = "DepartureSignoffCommand", ReceiptAction = "DepartureSignoffRecord";
 
     public static void MapDepartureReadiness(this IEndpointRouteBuilder app) {
         var g = app.MapGroup("/api/v1").RequireAuthorization("DirectoryRead");
         g.MapGet("/departure-readiness", Readiness).WithName("DepartureReadinessRead").Produces<DepartureReadinessView>();
+        g.MapGet("/departure-decisions", (HttpContext h, PoseidonDbContext db) => Fleet(h, db)).WithName("DepartureDecisionFleetList").Produces<OperationFleetPage<DepartureDecisionFleetRow>>();
         g.MapPost("/departure-signoff", Signoff).WithName("DepartureSignoffRecord").Accepts<DepartureSignoffCommand>("application/json")
             .Produces<DepartureDecisionDto>().Produces(422);
     }

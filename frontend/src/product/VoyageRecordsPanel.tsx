@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import type { Locale } from '../i18n'
@@ -10,10 +10,12 @@ import { answerBody, answered, draftOf, ruleCopyOf, RuleAnswerList, RuleAnswers,
 import { Confirm, History, memberText, Missing, planningCopy, RecordState, say, showInstant, Steps, type Ctx } from './crew-planning-shared'
 import { Facts, HrForm, HrNotice, HrState, reasonField, useHrCommand, useHrData, wall, type Field } from './hr-shared'
 import { useOnline } from './UatWorkspace'
-import { departments, navigationStates, voyageApi, voyageCommand, type Arrival, type ArrivalRow, type Handover, type HandoverList, type PortCall, type Voyage } from './voyage-records-api'
+import { departments, navigationStates, voyageApi, voyageCommand, type Arrival, type ArrivalRow, type Handover, type HandoverList, type HandoverView, type PortCall, type Voyage, type VoyageView } from './voyage-records-api'
 import './hr.css'
 import { SystemValue } from '../components/CodeLabel'
-import { navigateTo } from './app-navigation';
+import { planningCommand } from './crew-planning-api'
+import { RecordHead } from './OperationRecordView'
+import type { RecordNav } from './operation-record-route'
 
 // SCREENS-VOYAGE (60.01 section 8, 9 and 11): the records behind watch-handover, voyage-live and arrival-readiness. Every value is a
 // declaration of a named account. Nothing here is a live position or a fitness result, and no state has a "safe" colour.
@@ -42,18 +44,22 @@ export const voyageWord = (language: Locale, key: string): string | undefined =>
 const factKeys: Record<string, string> = { planned_departure: 'f_plannedDepartureAt', planned_arrival: 'f_plannedArrivalAt', actual_departure: 'f_actualDepartureAt', actual_arrival: 'f_actualArrivalAt', watch_start: 'f_watchStart', watch_end: 'f_watchEnd' }
 export const voyageFact = (language: Locale, key: string) => voyageWord(language, factKeys[key] ?? '') ?? key
 
-type View = Ctx & { v: Copy }
-export function VoyageRecordsPanel({ screen, vessel, language }: { screen: RecordScreen; vessel: string; language: Locale }) {
+type View = Ctx & { v: Copy; nav: RecordNav }
+// UX-OPS-GRID: the panel shows one record or the form of a new one; the list of the records is the grid of the page.
+export function VoyageRecordsPanel({ screen, vessel, language, nav }: { screen: RecordScreen; vessel: string; language: Locale; nav: RecordNav }) {
   const v = useMemo(() => copyOf(language), [language]), offline = useOnline()
   const [reload, setReload] = useState(0), refresh = useCallback(() => setReload(x => x + 1), [setReload])
   // The signature belongs to the account the records were read with; another account on the same browser is refused.
   const head = useHrData(`session:${reload}`, readSession), user = head.data
-  const cmd = useHrCommand(user, offline, refresh)
-  const ctx: View = { t: v, v, language, vessel, window: null, reload, refresh, disabled: cmd.busy || offline || user === null || cmd.notice === 'uncertain', run: cmd.run, go: href => navigateTo(href) }
+  const at = useRef(nav)
+  useEffect(() => { at.current = nav })
+  // After a save, a new record and a closed form go to the record view; the steps of the view stay on it.
+  const saved = useCallback((id: string) => { refresh(); const n = at.current; if (n.record === 'new') n.go(n.href(id)); else if (n.mode !== 'view') n.go(n.href(n.record)) }, [refresh])
+  const cmd = useHrCommand(user, offline, saved)
+  const ctx: View = { t: v, v, nav, language, vessel, window: null, reload, refresh, disabled: cmd.busy || offline || user === null || cmd.notice === 'uncertain', run: cmd.run, go: nav.go }
   const title = dashboard[language][`sec_${ownSections[screen]}`]
-  const Body = { 'watch-handover': Handovers, 'voyage-live': Voyages, 'arrival-readiness': Arrivals }[screen]
+  const Body = { 'watch-handover': HandoverRecord, 'voyage-live': VoyageRecord, 'arrival-readiness': ArrivalRecord }[screen]
   return <section className="technical-panel hr-workspace" aria-label={title} data-testid="voyage-records">
-    <h2>{title}</h2>
     <HrNotice t={v} cmd={cmd} offline={offline} reload={() => { cmd.clear(); refresh() }}/>
     {head.error && <HrState t={v} loading={false} error={head.error} retry={refresh}/>}
     <Body ctx={ctx}/>
@@ -63,39 +69,36 @@ export function VoyageRecordsPanel({ screen, vessel, language }: { screen: Recor
 const span = (ctx: View, from: string | null, to: string | null) => `${showInstant(ctx.language, from, ctx.t)} – ${showInstant(ctx.language, to, ctx.t)}`
 const note = (v: string | null, t: Copy) => v === null ? t.notRecorded : <bdi className="voyage-text">{v}</bdi>
 
-function Handovers({ ctx }: { ctx: View }) {
-  const { v, vessel, reload } = ctx, [open, setOpen] = useState<string | null>(null)
-  const list = useHrData(`${vessel}:${reload}`, signal => voyageApi.handovers(vessel, signal)), data = list.data
-  if (!data) return <HrState t={v} loading={list.loading} error={list.error} retry={ctx.refresh}/>
-  return <>
-    <p className="technical-note">{v.handoverNote}</p><p className="technical-note" data-unproven={data.unprovenSources.length}>{v.unproven}</p>
-    {data.truncated && <p className="technical-note">{v.truncated}</p>}
-    {data.items.length === 0 ? <p role="status" data-state="empty">{v.empty}</p> : <ul className="hr-list">{data.items.map(w => <li key={w.id} data-record={w.id}>
-      <Button type="button" variant="link" aria-expanded={open === w.id} onClick={() => setOpen(open === w.id ? null : w.id)}>{v[`dep_${w.content.department}`]} · {span(ctx, w.content.watchStart, w.content.watchEnd)}</Button> <RecordState t={v} state={w.state}/>
-      {open === w.id && <HandoverDetail key={w.revision} ctx={ctx} item={w} list={data}/>}</li>)}</ul>}
-    {data.canPrepare && <HandoverForm ctx={ctx} list={data} key={'new' + reload}/>}
-  </>
+function HandoverRecord({ ctx }: { ctx: View }) {
+  const { v, vessel, reload, nav } = ctx, fresh = nav.record === 'new'
+  // The crew names belong to the list read; the record and its history to the record read.
+  const read = useHrData(`${vessel}:${nav.record}:${reload}`, signal => Promise.all([voyageApi.handovers(vessel, signal), fresh ? null : voyageApi.handover(vessel, nav.record, signal)])), [list, detail] = read.data ?? []
+  const back = <RecordHead language={ctx.language} nav={nav} title={fresh ? v.newHandover : ''}/>
+  if (!list) return <>{back}<HrState t={v} loading={read.loading} error={read.error} retry={ctx.refresh}/></>
+  if (!detail) return <>{back}<p className="technical-note">{v.handoverNote}</p>{list.canPrepare ? <HandoverForm ctx={ctx} list={list}/> : <p role="alert">{v.forbidden}</p>}</>
+  return <HandoverDetail key={detail.handover.revision} ctx={ctx} item={detail.handover} list={list} history={detail.history}/>
 }
 
-function HandoverDetail({ ctx, item: w, list }: { ctx: View; item: Handover; list: HandoverList }) {
-  const { v, vessel, language } = ctx, path = `watch-handovers/${w.id}/state`
-  const detail = useHrData(`${w.id}:${w.revision}:${ctx.reload}`, signal => voyageApi.handover(vessel, w.id, signal))
-  const c = w.content, signed = detail.data?.history.find(r => r.action === 'ACCEPT'), step = `vessels/${encodeURIComponent(vessel)}/${path}`
-  const relieve = w.state === 'OFFERED' && list.canAccept && !w.preparedByYou
-  return <div>
+function HandoverDetail({ ctx, item: w, list, history }: { ctx: View; item: Handover; list: HandoverList; history: HandoverView['history'] }) {
+  const { v, vessel, language, nav } = ctx, path = `watch-handovers/${w.id}/state`
+  const c = w.content, signed = history.find(r => r.action === 'ACCEPT'), step = `vessels/${encodeURIComponent(vessel)}/${path}`
+  const relieve = w.state === 'OFFERED' && list.canAccept && !w.preparedByYou, open = w.state === 'DRAFT' || w.state === 'RETURNED', canEdit = open && list.canPrepare
+  const head = <RecordHead language={language} nav={nav} title={<>{v[`dep_${c.department}`]} · {span(ctx, c.watchStart, c.watchEnd)}</>} badges={<RecordState t={v} state={w.state}/>} edit={canEdit && nav.mode !== 'edit' ? () => nav.go(nav.href(w.id, 'edit')) : null}/>
+  if (nav.mode === 'edit' && canEdit) return <>{head}<HandoverForm ctx={ctx} list={list} item={w}/></>
+  return <div data-record={w.id}>{head}
+    <p className="technical-note">{v.handoverNote}</p><p className="technical-note" data-unproven={list.unprovenSources.length}>{v.unproven}</p>
     <Facts items={[[v.f_outgoingAssignmentId, officer(v, list, c.outgoingAssignmentId)], [v.f_incomingAssignmentId, officer(v, list, c.incomingAssignmentId)],
       [v.f_navigationState, c.navigationState ? say(v, 'nav_' + c.navigationState) : v.notRecorded], [v.f_traffic, note(c.traffic, v)], [v.f_visibility, note(c.visibility, v)], [v.f_machinery, note(c.machinery, v)],
       [v.f_openOperations, note(c.openOperations, v)], [v.f_standingOrders, note(c.standingOrders, v)], [v.f_notes, note(c.notes, v)],
       ...(signed && w.state === 'ACCEPTED' ? [[v.f_takenOverAt, showInstant(language, signed.takenOverAt, v)] as [string, ReactNode]] : [])]}/>
     {w.acceptedRevision !== null && w.state !== 'ACCEPTED' && <p className="technical-note">{fill(v.acceptedKept, { n: w.acceptedRevision })}</p>}
-    {(w.state === 'DRAFT' || w.state === 'RETURNED') && <Missing t={v} fields={w.missingFields} label={v.missing}/>}
-    {(w.state === 'DRAFT' || w.state === 'RETURNED') && list.canPrepare && <><HandoverForm ctx={ctx} list={list} item={w}/>
-      {w.missingFields.length === 0 && list.canSign && <Steps ctx={ctx} id={w.id} path={step} version={w.version} actions={['OFFER']}/>}</>}
+    {open && <Missing t={v} fields={w.missingFields} label={v.missing}/>}
+    {canEdit && w.missingFields.length === 0 && list.canSign && <Steps ctx={ctx} id={w.id} path={step} version={w.version} actions={['OFFER']}/>}
     {w.state === 'OFFERED' && w.preparedByYou && <p className="technical-note">{v.preparedByYou}</p>}
     {relieve && <><AcceptForm ctx={ctx} item={w}/><Steps ctx={ctx} id={w.id} path={step} version={w.version} actions={['RETURN']}/></>}
     {w.state === 'ACCEPTED' && list.canSign && <HrForm t={v} id={'correct-' + w.id} label={v.a_CORRECT} submit={v.a_CORRECT} disabled={ctx.disabled} fields={[{ ...reasonField(v), max: 1000 }]}
       onSubmit={x => void ctx.run(voyageCommand(vessel, path, { expectedVersion: w.version, action: 'CORRECT', reason: x.reason }))}/>}
-    {!detail.data ? <HrState t={v} loading={detail.loading} error={detail.error} retry={ctx.refresh}/> : <History ctx={ctx} rows={detail.data.history} extra={i => detail.data!.history[i].action === 'ACCEPT' && <><br/>{v.acknowledged}</>}/>}
+    <History ctx={ctx} rows={history} extra={i => history[i].action === 'ACCEPT' && <><br/>{v.acknowledged}</>}/>
   </div>
 }
 const officer = (v: Copy, list: HandoverList, id: string | null) => { const m = id && list.crew.find(x => x.assignmentId === id); return !id ? v.notRecorded : m ? <bdi>{memberText(v, m)}</bdi> : <bdi dir="ltr"><SystemValue value={id.slice(0, 8)}/></bdi> }
@@ -119,49 +122,50 @@ function HandoverForm({ ctx, list, item }: { ctx: View; list: HandoverList; item
     ...(list.crewState === 'AVAILABLE' ? [{ name: 'outgoingAssignmentId', kind: 'select', options: people(c?.outgoingAssignmentId), initial: c?.outgoingAssignmentId ?? '' },
       { name: 'incomingAssignmentId', kind: 'select', options: people(c?.incomingAssignmentId), initial: c?.incomingAssignmentId ?? '' }] satisfies Field[] : []),
     { name: 'navigationState', kind: 'select', options: navigationStates.map(x => [x, say(v, 'nav_' + x)]), initial: c?.navigationState ?? '' }, ...(['traffic', 'visibility', 'machinery', 'openOperations', 'standingOrders', 'notes'] as const).map(area)]
-  return <HrForm t={v} id={'handover-' + (item?.id ?? 'new')} label={item ? v.edit : v.newHandover} submit={v.save} zone="UTC" fields={fields} disabled={ctx.disabled} onSubmit={x => void ctx.run(voyageCommand(vessel, 'watch-handovers',
+  return <HrForm open t={v} id={'handover-' + (item?.id ?? 'new')} label={item ? v.edit : v.newHandover} submit={v.save} zone="UTC" fields={fields} disabled={ctx.disabled} onSubmit={x => void ctx.run(voyageCommand(vessel, 'watch-handovers',
     { id, expectedVersion: item?.version ?? null, content: { outgoingAssignmentId: c?.outgoingAssignmentId ?? null, incomingAssignmentId: c?.incomingAssignmentId ?? null, ...x } }))}>
     {list.crewState === 'WITHHELD' && <p className="technical-note">{v.crewWithheld}</p>}</HrForm>
 }
 
-function Voyages({ ctx }: { ctx: View }) {
-  const { v, vessel, reload } = ctx, [open, setOpen] = useState<string | null>(null)
-  const list = useHrData(`${vessel}:${reload}`, signal => voyageApi.voyages(vessel, signal)), data = list.data
-  if (!data) return <HrState t={v} loading={list.loading} error={list.error} retry={ctx.refresh}/>
-  return <>
-    <p className="technical-note">{v.voyageNote}</p><RuleLine rule={data.closureRule} kind="VOYAGE_CLOSURE_RULE" language={ctx.language} go={ctx.go}/>{data.truncated && <p className="technical-note">{v.truncated}</p>}
-    {data.items.length === 0 ? <p role="status" data-state="empty">{v.empty}</p> : <ul className="hr-list">{data.items.map(x => <li key={x.id} data-record={x.id}>
-      <Button type="button" variant="link" aria-expanded={open === x.id} onClick={() => setOpen(open === x.id ? null : x.id)}><bdi>{x.content.code}</bdi> · <bdi>{x.content.fromPort ?? v.notRecorded} – {x.content.toPort ?? v.notRecorded}</bdi></Button>
-      {' '}<RecordState t={v} state={x.state}/> <Badge tone={x.phase === 'CONFLICT' ? 'danger' : 'neutral'} data-phase={x.phase}>{v[`PHASE_${x.phase}`]}</Badge>
-      {open === x.id && <VoyageDetail key={x.revision} ctx={ctx} item={x} canWrite={data.canWrite} rule={data.closureRule}/>}</li>)}</ul>}
-    {data.canWrite && <VoyageForm ctx={ctx} key={'new' + reload}/>}
-  </>
+function VoyageRecord({ ctx }: { ctx: View }) {
+  const { v, vessel, reload, nav } = ctx, fresh = nav.record === 'new'
+  // The closing rule of the company comes with the list read of the vessel.
+  const read = useHrData(`${vessel}:${nav.record}:${reload}`, signal => Promise.all([voyageApi.voyages(vessel, signal), fresh ? null : voyageApi.voyage(vessel, nav.record, signal)])), [list, detail] = read.data ?? []
+  const back = <RecordHead language={ctx.language} nav={nav} title={fresh ? v.newVoyage : ''}/>
+  if (!list) return <>{back}<HrState t={v} loading={read.loading} error={read.error} retry={ctx.refresh}/></>
+  if (!detail) return <>{back}<p className="technical-note">{v.voyageNote}</p>{list.canWrite ? <VoyageForm ctx={ctx}/> : <p role="alert">{v.forbidden}</p>}</>
+  return <VoyageDetail key={detail.voyage.revision} ctx={ctx} detail={detail} rule={list.closureRule}/>
 }
 const times = (ctx: View, x: Pick<Voyage, 'content' | 'actualDepartureAt' | 'actualArrivalAt'>): [string, ReactNode][] => { const { v, language } = ctx, at = (iso: string | null) => showInstant(language, iso, v)
   return [[v.f_plannedDepartureAt, at(x.content.plannedDepartureAt)], [v.f_actualDepartureAt, at(x.actualDepartureAt)], [v.f_plannedArrivalAt, at(x.content.plannedArrivalAt)], [v.f_actualArrivalAt, at(x.actualArrivalAt)]] }
 
-function VoyageDetail({ ctx, item: x, canWrite, rule }: { ctx: View; item: Voyage; canWrite: boolean; rule: RuleRef | null }) {
-  const { v, vessel, language } = ctx, started = (x.actualDepartureAt ?? x.actualArrivalAt) !== null
-  const detail = useHrData(`${x.id}:${x.revision}:${ctx.reload}`, signal => voyageApi.voyage(vessel, x.id, signal))
+function VoyageDetail({ ctx, detail, rule }: { ctx: View; detail: VoyageView; rule: RuleRef | null }) {
+  const { v, vessel, language, nav } = ctx, x = detail.voyage, canWrite = detail.canWrite, started = (x.actualDepartureAt ?? x.actualArrivalAt) !== null
+  const canEdit = canWrite && x.state === 'DRAFT', canCancel = canWrite && x.state !== 'CANCELLED' && x.state !== 'CLOSED' && !started, show = (mode: 'edit' | 'remove') => () => nav.go(nav.href(x.id, mode))
   const step = `vessels/${encodeURIComponent(vessel)}/voyages/${x.id}/state`
   const actual = (event: 'DEPARTURE' | 'ARRIVAL', at: string | null) => <HrForm t={v} id={`${event}-${x.id}`} label={v[`record_${event}`]} submit={v.save} zone="UTC" disabled={ctx.disabled}
     fields={[{ name: 'occurredAt', kind: 'time', required: at === null, initial: wall(at, 'UTC'), iso: at, hint: at === null ? undefined : v.actualHint }, { ...reasonField(v), required: at !== null || x.state === 'CANCELLED' || x.state === 'CLOSED', max: 1000 }]}
     onSubmit={y => void ctx.run(voyageCommand(vessel, `voyages/${x.id}/actuals`, { expectedVersion: x.version, event, occurredAt: y.occurredAt, reason: y.reason }))}/>
-  return <div>
+  const head = <RecordHead language={language} nav={nav} title={<><bdi>{x.content.code}</bdi> · <bdi>{x.content.fromPort ?? v.notRecorded} – {x.content.toPort ?? v.notRecorded}</bdi></>}
+    badges={<><RecordState t={v} state={x.state}/><Badge tone={x.phase === 'CONFLICT' ? 'danger' : 'neutral'} data-phase={x.phase}>{v[`PHASE_${x.phase}`]}</Badge></>}
+    edit={canEdit && nav.mode !== 'edit' ? show('edit') : null} remove={canCancel && nav.mode !== 'remove' ? { label: v.a_CANCEL, run: show('remove') } : null}/>
+  if (nav.mode === 'edit' && canEdit) return <>{head}<VoyageForm ctx={ctx} item={x}/></>
+  if (nav.mode === 'remove' && canCancel) return <>{head}<Facts items={times(ctx, x)}/><HrForm open t={v} id={'step-CANCEL-' + x.id} label={v.a_CANCEL} submit={v.a_CANCEL} disabled={ctx.disabled} fields={[{ ...reasonField(v), max: 1000 }]}
+    onSubmit={y => void ctx.run(planningCommand(step, { expectedVersion: x.version, action: 'CANCEL', reason: y.reason }))}/></>
+  return <div data-record={x.id}>{head}
+    <p className="technical-note">{v.voyageNote}</p><RuleLine rule={rule} kind="VOYAGE_CLOSURE_RULE" language={language} go={ctx.go}/>
     <Facts items={[...times(ctx, x), [v.f_notes, note(x.content.notes, v)]]}/>
     {x.state === 'DRAFT' && <Missing t={v} fields={x.missingFields} label={v.missing}/>}
     {canWrite && <>
-      {x.state === 'DRAFT' && <VoyageForm ctx={ctx} item={x}/>}
       {x.state === 'DRAFT' && x.missingFields.length === 0 && <Steps ctx={ctx} id={x.id} path={step} version={x.version} actions={['PLAN']}/>}
       {x.state === 'PLANNED' && <Steps ctx={ctx} id={x.id} path={step} version={x.version} actions={['REVISE']}/>}
-      {actual('DEPARTURE', x.actualDepartureAt)}{actual('ARRIVAL', x.actualArrivalAt)}
-      {x.state !== 'CANCELLED' && x.state !== 'CLOSED' && !started && <Steps ctx={ctx} id={x.id} path={step} version={x.version} actions={['CANCEL']}/>}</>}
-    {detail.data && <PortCalls ctx={ctx} voyage={x} calls={detail.data.portCalls} list={detail.data.portList} canWrite={detail.data.canWrite && x.state !== 'CANCELLED' && x.state !== 'CLOSED'}/>}
-    {detail.data?.canClose && rule && <CloseForm key={rule.id} ctx={ctx} item={x} rule={rule}/>}
-    {detail.data && detail.data.closures.length > 0 && <section aria-label={v.closures}><h3>{v.closures}</h3><ol className="hr-list">{detail.data.closures.map(c => <li key={c.revision} data-closure={c.revision}>
+      {actual('DEPARTURE', x.actualDepartureAt)}{actual('ARRIVAL', x.actualArrivalAt)}</>}
+    <PortCalls ctx={ctx} voyage={x} calls={detail.portCalls} list={detail.portList} canWrite={canWrite && x.state !== 'CANCELLED' && x.state !== 'CLOSED'}/>
+    {detail.canClose && rule && <CloseForm key={rule.id} ctx={ctx} item={x} rule={rule}/>}
+    {detail.closures.length > 0 && <section aria-label={v.closures}><h3>{v.closures}</h3><ol className="hr-list">{detail.closures.map(c => <li key={c.revision} data-closure={c.revision}>
       {c.revision} · {showInstant(language, c.recordedAt, v)} · {c.actorIsYou ? v.you : v.otherPerson}<RuleLine rule={c.rule} kind="VOYAGE_CLOSURE_RULE" language={language} go={ctx.go}/><RuleAnswerList items={c.rule.items} answers={c.answers} language={language}/></li>)}</ol></section>}
-    {!detail.data ? <HrState t={v} loading={detail.loading} error={detail.error} retry={ctx.refresh}/> : <History ctx={ctx} rows={detail.data.history} extra={i => { const r = detail.data!.history[i]
-      return r.action === 'DEPARTURE' || r.action === 'ARRIVAL' ? <><br/>{showInstant(language, r.action === 'DEPARTURE' ? r.actualDepartureAt : r.actualArrivalAt, v)}</> : null }}/>}
+    <History ctx={ctx} rows={detail.history} extra={i => { const r = detail.history[i]
+      return r.action === 'DEPARTURE' || r.action === 'ARRIVAL' ? <><br/>{showInstant(language, r.action === 'DEPARTURE' ? r.actualDepartureAt : r.actualArrivalAt, v)}</> : null }}/>
   </div>
 }
 // 60.01 paragraph 261-266: the planned calls of this voyage in their order. A call is no port approval and no arrival; the ports come from the approved list of the company.
@@ -194,32 +198,35 @@ function CloseForm({ ctx, item: x, rule }: { ctx: View; item: Voyage; rule: Rule
 }
 function VoyageForm({ ctx, item }: { ctx: View; item?: Voyage }) {
   const { v, vessel } = ctx, c = item?.content, [id] = useState(() => item?.id ?? crypto.randomUUID())
-  return <HrForm t={v} id={'voyage-' + (item?.id ?? 'new')} label={item ? v.edit : v.newVoyage} submit={v.save} zone="UTC" disabled={ctx.disabled} fields={[{ name: 'code', required: true, max: 64, initial: c?.code},
+  return <HrForm open t={v} id={'voyage-' + (item?.id ?? 'new')} label={item ? v.edit : v.newVoyage} submit={v.save} zone="UTC" disabled={ctx.disabled} fields={[{ name: 'code', required: true, max: 64, initial: c?.code},
     { name: 'fromPort', initial: c?.fromPort ?? '' }, { name: 'toPort', initial: c?.toPort ?? '' }, { name: 'plannedDepartureAt', kind: 'time', initial: wall(c?.plannedDepartureAt ?? null, 'UTC'), iso: c?.plannedDepartureAt },
     { name: 'plannedArrivalAt', kind: 'time', initial: wall(c?.plannedArrivalAt ?? null, 'UTC'), iso: c?.plannedArrivalAt }, { name: 'notes', kind: 'area', max: 2000, initial: c?.notes ?? '' }]}
     onSubmit={x => void ctx.run(voyageCommand(vessel, 'voyages', { id, expectedVersion: item?.version ?? null, content: x }))}/>
 }
 
-function Arrivals({ ctx }: { ctx: View }) {
-  const { v, vessel, reload } = ctx, view = useHrData(`${vessel}:${reload}`, signal => voyageApi.arrival(vessel, signal)), data = view.data
-  if (!data) return <HrState t={v} loading={view.loading} error={view.error} retry={ctx.refresh}/>
-  const d = departure[ctx.language]
-  return <>
+function ArrivalRecord({ ctx }: { ctx: View }) {
+  const { v, vessel, reload, nav } = ctx, fresh = nav.record === 'new', view = useHrData(`${vessel}:${nav.record}:${reload}`, signal => voyageApi.arrival(vessel, signal, fresh ? null : nav.record)), data = view.data
+  const back = <RecordHead language={ctx.language} nav={nav} title={fresh ? v.assess : ''}/>
+  if (!data) return <>{back}<HrState t={v} loading={view.loading} error={view.error} retry={ctx.refresh}/></>
+  const d = departure[ctx.language], row = data.voyages[0], open = data.canAssess ? data.voyages.filter(x => x.refusal === null) : []
+  // A new assessment belongs to one voyage of the ship, so the voyage is chosen first.
+  if (fresh) return <>{back}<p className="technical-note">{v.arrivalNote}</p>{data.truncated && <p className="technical-note">{v.truncated}</p>}
+    {open.length === 0 ? <p role="status" data-state="empty">{v.noVoyage}</p> : <ul className="hr-list">{open.map(x => <li key={x.voyage.id} data-voyage={x.voyage.id}><Button type="button" variant="link" onClick={() => nav.go(nav.href(x.voyage.id))}>
+      <bdi>{x.voyage.content.code}</bdi> · <bdi>{x.voyage.content.fromPort ?? v.notRecorded} – {x.voyage.content.toPort ?? v.notRecorded}</bdi></Button> <RecordState t={v} state={x.voyage.state}/></li>)}</ul>}</>
+  if (!row || row.voyage.id.toLowerCase() !== nav.record) return <>{back}<p role="alert">{v.notFound}</p></>
+  return <section aria-label={row.voyage.content.code} data-record={row.voyage.id}>
+    <RecordHead language={ctx.language} nav={nav} title={<><bdi>{row.voyage.content.code}</bdi> · <bdi>{row.voyage.content.fromPort ?? v.notRecorded} – {row.voyage.content.toPort ?? v.notRecorded}</bdi></>}
+      badges={<><RecordState t={v} state={row.voyage.state}/><Badge tone="neutral">{v[`PHASE_${row.voyage.phase}`]}</Badge></>}/>
     <p className="technical-note">{v.arrivalNote}</p><RuleLine rule={data.checklist} kind="ARRIVAL_CHECKLIST" language={ctx.language} go={ctx.go}/>
-    {data.truncated && <p className="technical-note">{v.truncated}</p>}
-    {data.voyages.length === 0 && <p role="status" data-state="empty">{v.noVoyage}</p>}
-    {data.voyages.map(row => <section key={row.voyage.id} aria-label={row.voyage.content.code} data-record={row.voyage.id}>
-      <h3><bdi>{row.voyage.content.code}</bdi> · <bdi>{row.voyage.content.fromPort ?? v.notRecorded} – {row.voyage.content.toPort ?? v.notRecorded}</bdi> <RecordState t={v} state={row.voyage.state}/> <Badge tone="neutral">{v[`PHASE_${row.voyage.phase}`]}</Badge></h3>
-      <Facts items={times(ctx, row.voyage)}/>
-      {row.refusal ? <p className="technical-note">{v[`code_${row.refusal}`]}</p> : data.canAssess && (data.checklist ? <AssessForm key={data.checklist.id + reload} ctx={ctx} row={row} rule={data.checklist}/> : <Confirm t={v} label={v.assess} disabled={ctx.disabled} strong={false}
-        onConfirm={() => void ctx.run(voyageCommand(vessel, `voyages/${row.voyage.id}/arrival-assessments`, { expectedVersion: row.voyage.version, ruleId: null, answers: null }))}/>)}
-      <Assessments ctx={ctx} row={row}/>
-      {row.assessments[0]?.current && (data.canDecide ? <DecideForm key={row.assessments[0].id} ctx={ctx} row={row} data={data}/> : <p className="technical-note">{v.noAppointment}</p>)}
-      {row.decisions.length > 0 && <><h4>{d.decisions}</h4><ol className="hr-list">{row.decisions.map(x => <li key={x.id} data-decision={x.decision}>
-        {d[`decision_${x.decision}`]} · {d.duty_Master} · {showInstant(ctx.language, x.recordedAt, v)} · {x.actorIsYou ? v.you : v.otherPerson}{x.validUntil && <> · {d.validUntil}: {showInstant(ctx.language, x.validUntil, v)}</>}{!x.current && <> · {v.outdated}</>}<br/><bdi>{x.reason}</bdi>
-        {x.conditions.length > 0 && <><br/>{v.accepted}<ul>{x.conditions.map(c => <li key={c.component} data-condition={c.component}>{say(v, 'comp_' + c.component)}: <bdi>{c.safeguard}</bdi></li>)}</ul></>}</li>)}</ol></>}
-    </section>)}
-  </>
+    <Facts items={times(ctx, row.voyage)}/>
+    {row.refusal ? <p className="technical-note">{v[`code_${row.refusal}`]}</p> : data.canAssess && (data.checklist ? <AssessForm key={data.checklist.id + reload} ctx={ctx} row={row} rule={data.checklist}/> : <Confirm t={v} label={v.assess} disabled={ctx.disabled} strong={false}
+      onConfirm={() => void ctx.run(voyageCommand(vessel, `voyages/${row.voyage.id}/arrival-assessments`, { expectedVersion: row.voyage.version, ruleId: null, answers: null }))}/>)}
+    <Assessments ctx={ctx} row={row}/>
+    {row.assessments[0]?.current && (data.canDecide ? <DecideForm key={row.assessments[0].id} ctx={ctx} row={row} data={data}/> : <p className="technical-note">{v.noAppointment}</p>)}
+    {row.decisions.length > 0 && <><h3>{d.decisions}</h3><ol className="hr-list">{row.decisions.map(x => <li key={x.id} data-decision={x.decision}>
+      {d[`decision_${x.decision}`]} · {d.duty_Master} · {showInstant(ctx.language, x.recordedAt, v)} · {x.actorIsYou ? v.you : v.otherPerson}{x.validUntil && <> · {d.validUntil}: {showInstant(ctx.language, x.validUntil, v)}</>}{!x.current && <> · {v.outdated}</>}<br/><bdi>{x.reason}</bdi>
+      {x.conditions.length > 0 && <><br/>{v.accepted}<ul>{x.conditions.map(c => <li key={c.component} data-condition={c.component}>{say(v, 'comp_' + c.component)}: <bdi>{c.safeguard}</bdi></li>)}</ul></>}</li>)}</ol></>}
+  </section>
 }
 // One answer for every item of the company checklist; an unknown point stays unknown.
 function AssessForm({ ctx, row, rule }: { ctx: View; row: ArrivalRow; rule: RuleRef }) {

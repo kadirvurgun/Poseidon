@@ -25,8 +25,8 @@ The Users and permissions page manages the **memberships** in your workspace. It
 
 ## Step by step
 1. See members in the **Members** list. Filter by **Status** (for example **Invited**) and **Role bundle**, then press **Apply**. To search, enter a membership or account id prefix or the exact IdP subject and press **Search**.
-2. Open a member with **Open**. Review **Effective permissions**, **Vessel scope**, **Invitation**, **Grant history** and **Delegations**.
-3. To invite a member press **Add member**. Check **IdP issuer**, optionally enter the **Expected IdP subject (optional)**, choose at least one **Role bundle**, add **Individual permissions** if needed and set the scope (tenant-wide or at least one vessel). Then press **Create membership**.
+2. Open a member by selecting its row. Review **Effective permissions**, **Vessel scope**, **Invitation**, **Grant history** and **Delegations**.
+3. To invite a member press **New** above the list. Check **IdP issuer**, optionally enter the **Expected IdP subject (optional)**, choose at least one **Role bundle**, add **Individual permissions** if needed and set the scope (tenant-wide or at least one vessel). Then press **Create membership**.
 4. The member opens as **Invited** with the **Invitation link**. Press **Copy invitation link** and hand the link over. The link is shown only now; it works once and expires after 24 hours.
 5. If the link was lost or expired, press **Create a new invitation link**; the previous link stops working. To withdraw the invitation press **Revoke invitation**.
 6. The invited person opens the link, signs in, checks what the invitation grants and presses **Accept invitation**. After signing in again they work with the grant you set; the member then shows **Active** and **Invitation accepted**.
@@ -47,6 +47,7 @@ The Users and permissions page manages the **memberships** in your workspace. It
 ## What you cannot do / caution
 - You cannot grant a permission, vessel or tenant-wide access you do not hold.
 - You cannot change your own membership; the last active administrator cannot be removed.
+- A membership is not deleted; it is suspended or revoked. Records, approvals and the action history keep naming the person.
 - An account can hold an accepted membership in one organisation only. An invitation never moves an account that already belongs elsewhere; the invited person then sees only that the invitation cannot be accepted.
 - Treat the invitation link like a key: anyone who holds it and signs in can accept it unless you entered an expected subject. Do not post it in shared channels. Always pass on the whole link: the secret part after **#** is read only by the browser and never reaches the server or its logs.
 - Decision, verification and approval permissions are never in a bundle. Only an administrator who holds them can grant them, one by one. An invited person can use them after accepting the invitation personally. An account without an accepted invitation, or with a second entry in the operator configuration, cannot decide. Appointment-gated actions (for example tug or departure decisions) also need an operator appointment. Granting a role bundle does not appoint anyone as Master or verifier.

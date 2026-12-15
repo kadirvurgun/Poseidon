@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
-import { ConfirmAction, DefinitionGrid, DefinitionPanel, FourEyesNote } from '../components/patterns'
+import { ConfirmAction, DefinitionFacts, DefinitionGrid, DefinitionPanel, FourEyesNote, patternText, type GridCommand } from '../components/patterns'
 import { EnterpriseActions } from './EnterprisePatterns'
 import { ApiError } from './api'
 import { configApi, policySeverities, severityOutcomes, type DefinitionList, type SeverityRule } from './config-reports-api'
@@ -29,8 +29,12 @@ function SeverityPolicyEditor({ policy, view, notify, csrf, t, language }: { pol
   const draft = group?.draft ?? null, inForce = group?.inForce ?? null
   const [rules, setRules] = useState<Rules>(() => rulesOf((draft ?? group?.published)?.content.severities))
   const [name, setName] = useState(() => (draft ?? group?.published)?.content.name ?? '')
-  const [errors, setErrors] = useState<Record<string, string[]>>({}), [problem, setProblem] = useState<string | null>(null), [busy, setBusy] = useState(false), [reason, setReason] = useState(''), [open, setOpen] = useState<string | null>(null)
+  const [errors, setErrors] = useState<Record<string, string[]>>({}), [problem, setProblem] = useState<string | null>(null), [busy, setBusy] = useState(false), [reason, setReason] = useState(''), [open, setOpen] = useState<string | null>(null), [editing, setEditing] = useState(false)
   const editable = policy.canDraft && (!draft || draft.canEdit) && !view.offline && !!csrf
+  // DEF-GRID-20261215: the four levels are fixed, so there is no "New" and no "Delete"; one draft holds all of them.
+  const show = (level: string) => { setEditing(false); setOpen(level) }, edit = (level: string) => { setProblem(null); setErrors({}); setEditing(true); setOpen(level) }
+  const commands: GridCommand<(typeof policySeverities)[number]>[] = policy.canDraft ? [{ key: 'edit', kind: 'edit', run: rows => edit(rows[0]),
+    disabledReason: () => editable ? null : view.offline ? t.offline : patternText('entity.draftLocked', undefined, language) }] : []
   const run = async (action: () => Promise<unknown>, done: string) => {
     if (!csrf) return
     setBusy(true); setErrors({}); setProblem(null)
@@ -53,11 +57,15 @@ function SeverityPolicyEditor({ policy, view, notify, csrf, t, language }: { pol
     {draft && <p className="config-meta">{fill(t.draftRevision, { revision: draft.revision, date: when(draft.savedAt, language)! })}
       {draft.provenance === 'SyntheticUnverified' && <> · <Badge tone="unknown">{t.fictional}</Badge></>}</p>}
     {/* UAT5 (PO 030 "Ayar ve tanım"): the levels as a definition grid; a level opens the editor of the whole draft in the side panel. */}
-    <DefinitionGrid id="severity-policy-levels" label={t.severityTitle} language={language} rows={policySeverities} rowKey={s => s} selected={open} onSelect={setOpen}
+    <DefinitionGrid id="severity-policy-levels" label={t.severityTitle} language={language} rows={policySeverities} rowKey={s => s} selected={open} onSelect={show} commands={commands}
       titleHeader={t.severityLevel} rowTitle={s => word(t, 'sevp_', s)}
       columns={[{ key: 'inForce', header: t.severityInForceColumn, cell: s => shown?.[s] ? word(t, 'outcome_', shown[s]!) : t.outcomeUnset },
         { key: 'draft', header: t.severityDraftColumn, cell: s => saved[s] ? word(t, 'outcome_', saved[s]!) : t.outcomeUnset }]}
-      panel={open && <DefinitionPanel title={draft ? t.editDraft : t.newRevision} eyebrow={t.severityTitle} code={code} stage={draft ? 'draft' : inForce ? 'published' : 'unknown'}
+      panel={open && !editing ? <DefinitionPanel title={word(t, 'sevp_', open)} eyebrow={t.severityTitle} code={code} stage={draft ? 'draft' : inForce ? 'published' : 'unknown'}
+          onClose={() => setOpen(null)} language={language} testId="severity-policy-view" actions={editable ? <Button type="button" variant="outline" onClick={() => edit(open)}>{patternText('entity.command.edit', undefined, language)}</Button> : undefined}>
+          <DefinitionFacts items={[{ key: 'inForce', label: t.severityInForceColumn, value: shown?.[open as SeverityRule['severity']] ? word(t, 'outcome_', shown[open as SeverityRule['severity']]!) : t.outcomeUnset },
+            { key: 'draft', label: t.severityDraftColumn, value: saved[open as SeverityRule['severity']] ? word(t, 'outcome_', saved[open as SeverityRule['severity']]!) : t.outcomeUnset }]}/>
+        </DefinitionPanel> : open && <DefinitionPanel title={draft ? t.editDraft : t.newRevision} eyebrow={t.severityTitle} code={code} stage={draft ? 'draft' : inForce ? 'published' : 'unknown'}
           onClose={() => setOpen(null)} language={language} testId="severity-policy-editor">
         {problem && <p role="alert" className="config-error">{problem}</p>}
         <fieldset className="config-form" disabled={!editable || busy}>
@@ -71,7 +79,7 @@ function SeverityPolicyEditor({ policy, view, notify, csrf, t, language }: { pol
                 <option value="">{t.outcomeUnset}</option>{severityOutcomes.map(o => <option key={o} value={o}>{word(t, 'outcome_', o)}</option>)}</select></td></tr>)}</tbody></table>
           {fieldError(t, errors, 'severities') && <p className="config-error">{fieldError(t, errors, 'severities')}</p>}
           <p className="config-hint">{t.severityUnassessed}</p>
-          <EnterpriseActions><Button type="button" onClick={() => void save()}>{t.saveDraft}</Button></EnterpriseActions>
+          <EnterpriseActions><Button type="button" variant="outline" onClick={() => setEditing(false)}>{t.cancel}</Button><Button type="button" onClick={() => void save()}>{t.saveDraft}</Button></EnterpriseActions>
         </fieldset>
       </DefinitionPanel>}/>
     {problem && !open && <p role="alert" className="config-error">{problem}</p>}

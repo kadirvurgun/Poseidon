@@ -10018,6 +10018,9 @@
       "areaName": "{{area}} area"
     },
     "MenuV2_tsx_copy": {
+      "dashboards": "Dashboards",
+      "otherDashboards": "Other dashboards",
+      "pageViews": "Page views",
       "search": "Search pages, former screen names or records",
       "searchRail": "Search",
       "favorites": "Favorites",
@@ -11455,7 +11458,7 @@
       "mfah_Required": "Users without it are taken to set it up at their next sign-in.",
       "mfa_RequiredForAdmins": "Required for administrators",
       "mfah_RequiredForAdmins": "Required for accounts with identity or membership administration permissions, optional for others.",
-      "titlesIntro": "Corporate job titles (e.g. Fleet Manager, DPA) show on profiles. Titles are never deleted; a retired title stays on its holders but cannot be chosen again. A title grants no permission.",
+      "titlesIntro": "Corporate job titles (e.g. Fleet Manager, DPA) show on profiles. A title that was never used can be deleted; a retired title stays on its holders but cannot be chosen again. A title grants no permission.",
       "titlesEmpty": "No job titles yet.",
       "titleCreate": "New job title",
       "groupsIntro": "A user group gives its members published tenant roles and individual permissions. You can add only permissions you hold; decision/approval permissions never come from a group.",
@@ -11885,7 +11888,7 @@
     },
     "SetupChecklistWorkspace_tsx_copy": {
       "title": "First-time setup",
-      "eyebrow": "Infrastructure",
+      "eyebrow": "Settings",
       "intro": "The recommended order of definitions after purchase. Each step counts the records in your tenant; open a step's page to complete it. This page changes no record.",
       "notFound": "Page not found.",
       "loading": "Loading the setup status…",
@@ -12377,7 +12380,7 @@
     },
     "OfflinePolicySettingsWorkspace_tsx_copy": {
       "title": "Offline policies",
-      "eyebrow": "Infrastructure",
+      "eyebrow": "Settings",
       "intro": "Which module may work offline, the lease duration, the quota and the field classification reference. The operator configuration is the upper bound: a customer setting can switch a module off, shorten the lease or lower the quota, never widen anything. A change is a proposal that another person approves.",
       "notFound": "Page not found.",
       "loading": "Loading offline policies…",
@@ -12875,6 +12878,7 @@
     }
   },
   "pairs": {
+    "m_d4e0000000000001": "Voyage and cargo",
     "m_65cd629e1c21ba82": "POSEIDON · Development operations",
     "m_dcf657183d7745b8": "Companies and fleet",
     "m_7c98a73bc97d1a74": "Development operations",

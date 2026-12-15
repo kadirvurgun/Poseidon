@@ -19,10 +19,10 @@ Define the certificates vessels must hold and which vessels they apply to for yo
 - The list is versioned. Every change makes a draft version, and the person who entered a draft cannot approve it.
 
 ## Step by step
-1. The list shows the entries of the version in use; search, sort, filter and export are available.
-2. **New** or **Edit** opens the version section below the list. Enter a code and a name; the code has capitals, digits, hyphen or underscore.
-3. **Delete** removes the selected entry in a draft version.
-4. Save the draft. When another authorised person approves it with a reason, the new version takes effect.
+1. The list shows the entries of the version in use and, with their state, the entries a waiting draft adds, changes or removes; search, sort, filter and export are available.
+2. An opened row is read-only. Enter a code and a name and the vessels it applies to with **New**; correct the name with **Edit**. The code has capitals, digits, hyphen or underscore.
+3. **Delete** removes the entry in a draft version; the version in use does not change until the approval.
+4. Under **Versions and approval**, enter the title and basis of the list and see its history. When another authorised person approves the draft there with a reason, the new version takes effect.
 
 ## What the states mean
 - **Version in use:** the entries other screens offer.

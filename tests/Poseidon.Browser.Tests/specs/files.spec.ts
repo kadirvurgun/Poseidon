@@ -1,3 +1,4 @@
+import { chooseLanguage } from '../register-specs/choose-language.ts';
 import { test, expect } from '@playwright/test';
 // Browser transport negative case only; no mock successful upload or backend authority claim.
 test('quarantined transport cannot be downloaded and malformed success is withheld', async ({ page }) => {
@@ -13,7 +14,7 @@ test('quarantined transport cannot be downloaded and malformed success is withhe
         await route.fulfill({ json: body });
     });
     await page.goto(`/app/fleet/${vessel.id}`);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     const region = page.getByRole('region', { name: 'Vessel files', exact: true });
     await region.getByRole('button', { name: pending.name, exact: true }).click();
     await expect(region.getByRole('article', { name: 'File details' }).getByText('Quarantined / interrupted', { exact: true })).toHaveCount(1);

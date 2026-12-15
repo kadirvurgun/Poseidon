@@ -122,7 +122,7 @@ describe('a run', () => {
   })
   it('hides content that the reader may not see', async () => {
     openRun(run({ content: { state: 'ACCESS_REQUIRED', headers: [], rows: [], document: null }, canAccept: false, canReject: false }))
-    expect(await screen.findByText('You do not have permission to see this content.')).toBeInTheDocument(); expect(screen.queryByRole('table')).toBeNull()
+    expect(await screen.findByText('You do not have permission to see this content.')).toBeInTheDocument(); expect(within(screen.getByTestId('integration-run')).queryByRole('table')).toBeNull()
   })
   it('never calls an unknown result delivered and repeats it only on request of a person', async () => {
     const writes = openRun(run({ results: [], content: { state: 'AVAILABLE', headers: [], rows: [], document: '{"schema":"poseidon.export.v1"}' }, reviewedBy: reviewer, reviewedAt: at, mappingCode: null, mappingVersionNo: null, canAccept: false, canReject: false, canCancel: true, canReplay: true },

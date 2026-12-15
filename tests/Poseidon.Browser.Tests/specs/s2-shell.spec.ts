@@ -1,3 +1,4 @@
+import { chooseLanguage } from '../register-specs/choose-language.ts';
 import { test, expect, type Page } from '@playwright/test';
 // DEV-021/022/025; T-S2-002/003/006. Authored, execution deferred to S2 bundle.
 // Synthetic transport proves browser behavior only, never server authorization.
@@ -106,7 +107,7 @@ async function openChooser(page: Page) {
 test('S2 keyboard vessel switch rechecks current access and rejects a mismatched tenant projection', async ({ page }) => {
     const control = await mockShell(page);
     await page.goto(`/app/today/${vessels[0].id}`);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     const context = await openChooser(page);
     const target = context.getByRole('button', { name: 'SYN-B · FICTIONAL Beta · Ship', exact: true });
     control.denyTarget = true;
@@ -133,7 +134,7 @@ test('S2 keyboard vessel switch rechecks current access and rejects a mismatched
 test('S2 global context change preserves a dirty form until explicit discard', async ({ page }) => {
     const control = await mockShell(page);
     await page.goto(`/app/fleet/${vessels[0].id}`);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await page.getByRole('button', { name: 'Edit', exact: true }).click();
     await page.getByLabel('Name *', { exact: true }).fill('Unsaved operator draft');
     let context = await openChooser(page);
@@ -159,66 +160,79 @@ test('S2 global context change preserves a dirty form until explicit discard', a
 test('L17-AC-RTL: Arabic navigation indents from the inline start while retaining a dirty vessel form', async ({ page }) => {
     const control = await mockShell(page);
     await page.goto(`/app/today/${vessels[0].id}`);
-    const selector = page.locator('.language-selector select');
-    await selector.selectOption('ar');
+    await chooseLanguage(page, 'ar');
     const back = page.locator('.today-card-toolbar [data-inline-navigation-icon]');
     await expect(back).toHaveCSS('transform', 'matrix(-1, 0, 0, -1, 0, 0)');
-    await selector.selectOption('en');
+    await chooseLanguage(page, 'en');
     await expect(back).toHaveCSS('transform', 'none');
     await page.goto(`/app/fleet/${vessels[0].id}`);
     await page.getByRole('button', { name: 'Edit', exact: true }).click();
     await page.getByLabel('Name *', { exact: true }).fill('SYNTHETIC retained RTL draft');
     // The field label is localized (17-locale i18n), so retention is tracked by the stable input id.
     const name = page.locator('#dir-name');
-    await selector.selectOption('ar');
+    await chooseLanguage(page, 'ar');
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
     await expect(name).toHaveValue('SYNTHETIC retained RTL draft');
     await expect(page.getByLabel('الاسم *', { exact: true })).toHaveValue('SYNTHETIC retained RTL draft');
     const trigger = page.locator('.workspace-menu');
     if (await trigger.isVisible()) await trigger.click();
     // DESIGN-02: the sidebar is the only navigation; the area of the current page starts expanded and lists the fleet page.
-    // In RTL the sidebar sits at the inline-start (right) edge and each entry starts its label at the inline start.
+    // In RTL the sidebar sits at the inline-start (right) edge; each entry is its icon at the inline-start padding, then its label.
     const fleetItem = page.locator('#workspace-navigation [data-navigation-key="fleet"]').first();
     const area = page.locator('#workspace-navigation .app-nav__trigger[data-current="true"]');
     if (await area.getAttribute('aria-expanded') !== 'true') await area.click();
     await expect(fleetItem).toBeVisible();
     const inlineStart = () => fleetItem.evaluate(el => {
-        const item = el.getBoundingClientRect(), label = el.querySelector('span')!.getBoundingClientRect();
-        const nav = document.querySelector('#workspace-navigation')!.getBoundingClientRect();
-        return { rtl: getComputedStyle(el).direction === 'rtl', labelGap: getComputedStyle(el).direction === 'rtl' ? item.right - label.right : label.left - item.left,
-            navEdge: getComputedStyle(el).direction === 'rtl' ? innerWidth - nav.right : nav.left };
+        const item = el.getBoundingClientRect(), icon = el.querySelector('svg')!.getBoundingClientRect(), label = el.querySelector('span')!.getBoundingClientRect();
+        const nav = document.querySelector('#workspace-navigation')!.getBoundingClientRect(), style = getComputedStyle(el), rtl = style.direction === 'rtl';
+        return { rtl, padding: parseFloat(style.paddingInlineStart), gap: parseFloat(style.columnGap), iconWidth: icon.width,
+            iconInset: rtl ? item.right - icon.right : icon.left - item.left, labelGap: rtl ? icon.left - label.right : label.left - icon.right,
+            navEdge: rtl ? innerWidth - nav.right : nav.left };
     });
     await expect.poll(inlineStart).toMatchObject({ rtl: true });
     let edge = await inlineStart();
-    expect(Math.abs(edge.labelGap - 10), 'RTL label starts at the inline-start padding').toBeLessThanOrEqual(2);
+    const expectStart = (direction: string) => {
+        expect(edge.padding, `${direction} rows are indented`).toBeGreaterThanOrEqual(10);
+        expect(edge.iconWidth, `${direction} rows show their icon`).toBeGreaterThan(0);
+        expect(Math.abs(edge.iconInset - edge.padding), `${direction} icon starts at the inline-start padding`).toBeLessThanOrEqual(2);
+        expect(edge.gap, `${direction} icon and label are set apart`).toBeGreaterThan(0);
+        expect(Math.abs(edge.labelGap - edge.gap), `${direction} label starts directly after the icon`).toBeLessThanOrEqual(2);
+    };
+    expectStart('RTL');
+    const rtlPadding = edge.padding;
     expect(Math.abs(edge.navEdge), 'RTL sidebar is anchored to the inline-start edge').toBeLessThanOrEqual(1);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     if (await trigger.isVisible()) await page.keyboard.press('Escape');
-    await selector.selectOption('en');
+    await chooseLanguage(page, 'en');
     await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
     await expect(name).toHaveValue('SYNTHETIC retained RTL draft');
     if (await trigger.isVisible()) await trigger.click();
     await expect.poll(inlineStart).toMatchObject({ rtl: false });
     edge = await inlineStart();
-    expect(Math.abs(edge.labelGap - 10), 'LTR label starts at the inline-start padding').toBeLessThanOrEqual(2);
+    expectStart('LTR');
+    expect(edge.padding, 'both directions use the same indent').toBe(rtlPadding);
     expect(Math.abs(edge.navEdge), 'LTR sidebar is anchored to the inline-start edge').toBeLessThanOrEqual(1);
     expect(control.writes).toBe(0);
 });
 test('S2 primary menu follows the selected role lens without granting full product search', async ({ page }) => {
     await mockShell(page);
     await page.goto(`/app/today/${vessels[0].id}`);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
-    // DESIGN-02: the role view selector ("Work view") heads the sidebar, which a narrow screen opens as a drawer;
-    // the sidebar lists the work areas and an area lists its pages.
+    await chooseLanguage(page, "en");
+    // DESIGN-04: the role view selector ("Work view") is a section of the signed-in person's menu; the sidebar, which a narrow
+    // screen opens as a drawer, lists the work areas and an area lists its pages.
     const trigger = page.getByRole('button', { name: 'Menu', exact: true });
+    await expect(page.locator('#workspace-navigation').getByText('Work view', { exact: true })).toHaveCount(0);
+    const userMenu = page.locator('.user-menu__trigger');
+    await userMenu.click();
+    await page.getByRole('combobox', { name: 'Menu lens', exact: true }).selectOption(engineerRole);
+    await page.keyboard.press('Escape');
+    await expect(userMenu).toHaveAttribute('aria-expanded', 'false');
     if (await trigger.isVisible())
         await trigger.click();
-    await page.locator('summary').filter({ hasText: /^Work view$/ }).click();
-    await page.getByRole('combobox', { name: 'Menu lens', exact: true }).selectOption(engineerRole);
     await expect(page.getByRole('button', { name: 'Search workspace', exact: true })).toHaveCount(0);
     const navigation = page.getByRole('navigation', { name: 'POSEIDON', exact: true })
         .or(page.getByRole('dialog', { name: 'POSEIDON', exact: true }));
-    // DESIGN-02: the area of the current page starts expanded; expand it only when it is folded.
+    // DESIGN-04: only the area of the current page starts unfolded; unfold this one when it is folded.
     const area = navigation.getByRole('button', { name: 'Technical area', exact: true });
     if (await area.getAttribute('aria-expanded') !== 'true') await area.click();
     await expect(area).toHaveAttribute('aria-expanded', 'true');
@@ -234,7 +248,7 @@ test('S2 primary menu follows the selected role lens without granting full produ
 test('existing vessel form actions align and remain keyboard accessible without horizontal overflow', async ({ page }, testInfo) => {
     await mockShell(page);
     await page.goto(`/app/fleet/${vessels[0].id}`);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await page.getByRole('button', { name: 'Edit', exact: true }).click();
     await expect(page.getByLabel('Name *', { exact: true })).toHaveValue(vessels[0].name);
     const actions = page.getByRole('group', { name: 'Form actions', exact: true });
@@ -262,10 +276,173 @@ test('existing vessel form actions align and remain keyboard accessible without 
     // inspection at the bundle gate without capturing IdP or real-person data.
     await page.screenshot({ path: testInfo.outputPath('vessel-form-actions.png'), fullPage: true });
 });
+test('DESIGN-04 the sidebar is an accordion and the dashboards of Today are one authorized row with an overflow list', async ({ page }) => {
+    const control = await mockShell(page);
+    const dashboards = ['command-center', 'command-bridge', 'decision-center', 'executive-dashboard', 'master-dashboard', 'dpa-dashboard', 'crew-dashboard'];
+    const items = ['today', ...dashboards, 'fleet', 'defects', 'user-admin', 'companies', 'ports'].map(key => ({ key, href: '/app/' + key }));
+    await page.route('**/api/v1/workspace', route => route.fulfill({ json: { destinations: items, canSearch: false, canWriteRegulatory: false } }));
+    await page.route('**/api/v1/workspace/lenses', route => route.fulfill({ json: { tenantId, actorId, vesselId: null, mode: 'Fleet', state: 'Missing', version: null, canSearch: false, lenses: [] } }));
+    await page.goto('/app/today');
+    await chooseLanguage(page, "en");
+    const row = page.getByRole('navigation', { name: 'Dashboards', exact: true });
+    const more = row.getByRole('button', { name: 'Other dashboards', exact: true });
+    await expect(row.getByRole('link').first()).toHaveAttribute('aria-current', 'page');
+    await more.click();
+    // Exactly the projected dashboards: the row and the list together, nothing that the server did not project.
+    expect((await row.getByRole('link').evaluateAll(links => links.map(link => link.getAttribute('href')))).sort()).toEqual(['today', ...dashboards].map(key => '/app/' + key).sort());
+    const list = row.getByRole('list', { name: 'Other dashboards', exact: true });
+    const box = (await list.boundingBox())!, width = page.viewportSize()!.width;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(width);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.keyboard.press('Escape');
+    await expect(list).toBeHidden();
+    await expect(more).toBeFocused();
+    const trigger = page.getByRole('button', { name: 'Menu', exact: true });
+    if (await trigger.isVisible()) await trigger.click();
+    const nav = page.locator('#workspace-navigation'), open = nav.locator('.app-nav__trigger[aria-expanded="true"]');
+    await expect(nav.locator('.app-nav__leading [data-page]')).toHaveCount(1);
+    await expect(nav.locator('.app-nav__leading [data-page="today"]')).toHaveAttribute('aria-current', 'page');
+    await expect(open).toHaveCount(0);
+    for (const area of ['fleet', 'technical', 'settings']) {
+        await nav.locator(`[data-area="${area}"]`).click();
+        await expect(open).toHaveCount(1);
+        await expect(open).toHaveAttribute('data-area', area);
+    }
+    expect(control.writes).toBe(0);
+});
+for (const viewport of [{ width: 360, height: 740 }, { width: 390, height: 844 }, { width: 768, height: 1024 }, { width: 1024, height: 768 }])
+    for (const locale of ['tr', 'ar'])
+        test(`DESIGN-04 responsive menu at ${viewport.width} px (${locale}): no sideways scroll, one tab line, drawer accordion and focus return`, async ({ page }, info) => {
+            const control = await mockShell(page);
+            const items = ['today', 'command-center', 'command-bridge', 'decision-center', 'executive-dashboard', 'master-dashboard', 'dpa-dashboard', 'masters-command', 'mobile-task-center', 'safety-inbox', 'fleet', 'noon-report', 'defects', 'user-admin', 'companies', 'ports', 'poseidon-copilot']
+                .map(key => ({ key, href: '/app/' + key }));
+            await page.route('**/api/v1/workspace', route => route.fulfill({ json: { destinations: items, canSearch: true, canWriteRegulatory: false } }));
+            await page.route('**/api/v1/workspace/lenses', route => route.fulfill({ json: { tenantId, actorId, vesselId: null, mode: 'Fleet', state: 'Missing', version: null, canSearch: true, lenses: [] } }));
+            // A long company name must shorten rather than push the actions out of the bar.
+            await page.route('**/api/v1/workspace/context', route => route.fulfill({ json: { tenantId, actorId, roleContext: { state: 'Missing', catalogVersion: null, roles: [] },
+                company: { id: tenantId, code: 'SYN-CO', name: 'FICTIONAL Deniz Tasimaciligi ve Romorkor Isletmeciligi' }, vessel: null } }));
+            await page.setViewportSize(viewport);
+            await page.goto('/app/masters-command');
+            const phone = viewport.width <= 640, userMenu = page.locator('.user-menu__trigger');
+            await chooseLanguage(page, locale);
+            await expect(page.locator('html')).toHaveAttribute('dir', locale === 'ar' ? 'rtl' : 'ltr');
+            const fits = async (state: string) => expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), state).toBeLessThanOrEqual(0);
+            const touch = !!info.project.use.hasTouch;
+            // Every named control lies inside the window; on touch layouts it offers at least 44 x 44 px.
+            const reachable = async (selector: string) => {
+                for (const box of await page.locator(selector).evaluateAll(nodes => nodes.filter(node => node.getClientRects().length).map(node => {
+                    const r = node.getBoundingClientRect(); return { name: (node.getAttribute('aria-label') ?? node.textContent ?? '').trim(), left: r.left, right: r.right, width: r.width, height: r.height };
+                }))) {
+                    expect(box.left, box.name).toBeGreaterThanOrEqual(-0.5);
+                    expect(box.right, box.name).toBeLessThanOrEqual(viewport.width + 0.5);
+                    if (touch) { expect(box.height, box.name).toBeGreaterThanOrEqual(44); expect(box.width, box.name).toBeGreaterThanOrEqual(44); }
+                }
+            };
+            await fits('page');
+            await expect(page.locator('.user-menu__trigger')).toBeVisible();
+            await reachable('.app-topbar :is(.workspace-menu, .user-menu__trigger, .enterprise-search-trigger, .context-summary-toggle, .menu-v2-copilot, .help-trigger, .notice-bell > button, select)');
+            const bar = page.locator('.app-topbar'), tools = page.locator('.user-menu__panel');
+            // One instance of language, page guide and Copilot at any width: in the bar, or on a phone in the person's menu.
+            const language = page.locator('.enterprise-shell .language-selector select'), guide = page.locator('[aria-keyshortcuts="Shift+?"]'), copilot = page.locator('.app-topbar a[href="/app/poseidon-copilot"]');
+            await expect(language).toHaveCount(1); await expect(guide).toHaveCount(1); await expect(copilot).toHaveCount(1);
+            if (phone) {
+                const height = (await bar.boundingBox())!.height;
+                expect(height).toBeGreaterThanOrEqual(48);
+                expect(height, 'one-row phone bar').toBeLessThanOrEqual(56);
+                const tops = await page.locator('.app-topbar :is(.workspace-menu, .app-topbar__brand, .enterprise-search-trigger, .context-summary-toggle, .notice-bell > button, .user-menu__trigger)')
+                    .evaluateAll(nodes => nodes.map(node => { const r = node.getBoundingClientRect(); return Math.round(r.top + r.height / 2); }));
+                expect(tops.length).toBe(6);
+                expect(Math.max(...tops) - Math.min(...tops), 'all controls in one row').toBeLessThanOrEqual(2);
+                for (const control of [language, guide, copilot]) await expect(control).toBeHidden();
+                // Keyboard: the menu opens with Enter and Tab reaches each of them.
+                await userMenu.focus(); await page.keyboard.press('Enter');
+                for (const control of [language, guide, copilot]) await expect(control).toBeVisible();
+                const reached = new Set<string>();
+                for (let step = 0; step < 12; step++) {
+                    await page.keyboard.press('Tab');
+                    reached.add(await page.evaluate(() => { const node = document.activeElement!; return node.matches('.language-selector select') ? 'language' : node.matches('[aria-keyshortcuts="Shift+?"]') ? 'guide' : node.matches('a[href="/app/poseidon-copilot"]') ? 'copilot' : ''; }));
+                }
+                expect([...reached].filter(Boolean).sort()).toEqual(['copilot', 'guide', 'language']);
+                await reachable('.user-menu__panel :is(a, button, select, summary)');
+                await fits('user menu');
+                if (await tools.isHidden()) await userMenu.click();
+                await guide.click();
+                const panel = page.getByRole('dialog');
+                await expect(panel).toBeVisible();
+                await page.keyboard.press('Escape');
+                await expect(panel).toHaveCount(0);
+                await expect(userMenu).toBeFocused();
+                // The connection state is a dot in the bar and words in the opened context.
+                await page.locator('.context-summary-toggle').click();
+                await expect(page.locator('.context-details .context-state')).toBeVisible();
+                await reachable('.context-details button');
+                await fits('context');
+                await page.locator('.context-summary-toggle').click();
+            } else {
+                for (const control of [language, guide, copilot]) await expect(control).toBeVisible();
+                await expect(tools).toBeHidden();
+            }
+            // The dashboards stay on one line with the open one among them; the rest is in the overflow list, inside the window.
+            await expect(page.locator('.today-tabs__row a[aria-current="page"]')).toHaveAttribute('data-navigation-key', 'masters-command');
+            await page.locator('.today-tabs__trigger').click();
+            expect(new Set(await page.locator('.today-tabs__row a, .today-tabs__trigger').evaluateAll(nodes => nodes.map(node => Math.round(node.getBoundingClientRect().top)))).size).toBe(1);
+            await reachable('.today-tabs :is(a, button)');
+            await fits('overflow list');
+            await page.keyboard.press('Escape');
+            const menu = page.locator('.workspace-menu'), nav = page.locator('#workspace-navigation'), drawer = viewport.width <= 900;
+            await expect(menu).toBeVisible({ visible: drawer });
+            if (drawer) await menu.click();
+            for (const area of ['settings', 'operations']) {
+                await nav.locator(`[data-area="${area}"]`).click();
+                await expect(nav.locator('.app-nav__trigger[aria-expanded="true"]')).toHaveCount(1);
+            }
+            await reachable('#workspace-navigation :is(.app-nav__trigger, .enterprise-nav-item, .app-nav__group, .enterprise-help-center-link)');
+            expect(await nav.locator('.app-nav__label, .enterprise-nav-item > span').evaluateAll(nodes => nodes.filter(node => node.clientWidth > 1 && node.scrollWidth > node.clientWidth + 1).map(node => node.textContent)), 'no shortened menu label').toEqual([]);
+            await fits('menu');
+            await nav.locator('[data-page="noon"]').click();
+            await expect(page).toHaveURL(/\/app\/noon-report/);
+            if (drawer) { await expect(nav).not.toHaveClass(/is-open/); await expect(menu).toBeFocused(); }
+            await fits('after navigation');
+            expect(control.writes).toBe(0);
+        });
+for (const locale of ['tr', 'ar'])
+    test(`DESIGN-04 long sidebar names wrap inside their row and the page info button fits the window (${locale})`, async ({ page }, info) => {
+        await mockShell(page);
+        const items = ['today', 'arrival-readiness', 'departure-signoff', 'port-activity-sof', 'tenant-configuration', 'integration-hub'].map(key => ({ key, href: '/app/' + key }));
+        await page.route('**/api/v1/workspace', route => route.fulfill({ json: { destinations: items, canSearch: false, canWriteRegulatory: false } }));
+        await page.route('**/api/v1/workspace/lenses', route => route.fulfill({ json: { tenantId, actorId, vesselId: null, mode: 'Fleet', state: 'Missing', version: null, canSearch: false, lenses: [] } }));
+        await page.addInitScript(value => localStorage.setItem('poseidon.locale', value), locale);
+        await page.goto('/app/departure-readiness');
+        await expect(page.locator('html')).toHaveAttribute('dir', locale === 'ar' ? 'rtl' : 'ltr');
+        const help = page.locator('.page-header-help button');
+        const size = (await help.boundingBox())!;
+        // 44 px on touch; on desktop the small icon does not raise the title row.
+        if (info.project.use.hasTouch) { expect(size.width).toBeGreaterThanOrEqual(44); expect(size.height).toBeGreaterThanOrEqual(44); }
+        expect((await page.locator('.enterprise-page-header').boundingBox())!.height).toBeLessThanOrEqual(40);
+        await help.click();
+        const panel = (await page.locator('.page-header-help .pattern-popover__panel').boundingBox())!;
+        expect(panel.x).toBeGreaterThanOrEqual(0);
+        expect(panel.x + panel.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+        await page.keyboard.press('Escape');
+        await expect(help).toBeFocused();
+        const trigger = page.locator('.workspace-menu');
+        if (await trigger.isVisible()) await trigger.click();
+        const inside = () => page.locator('#workspace-navigation :is(.app-nav__view, .enterprise-nav-item)').evaluateAll(rows => rows.filter(row => row.getClientRects().length).map(row => {
+            const range = document.createRange(); range.selectNodeContents(row);
+            const text = range.getBoundingClientRect(), box = row.getBoundingClientRect();
+            return { name: row.textContent, fits: text.left >= box.left && text.right <= box.right && text.top >= box.top && text.bottom <= box.bottom && row.scrollWidth <= row.clientWidth + 1 };
+        }));
+        await expect(page.locator('.app-nav__view[aria-current="page"]')).toHaveAttribute('data-navigation-key', 'departure-signoff');
+        for (const row of await inside()) expect(row).toMatchObject({ fits: true });
+        await page.locator('#workspace-navigation [data-area="settings"]').click();
+        for (const row of await inside()) expect(row).toMatchObject({ fits: true });
+    });
 test('DEV-022 menu search and authorized search never name, count or match hidden entries', async ({ page }) => {
     const control = await mockShell(page, { search: true });
     await page.goto(`/app/today/${vessels[0].id}`);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     const trigger = page.getByRole('button', { name: 'Menu', exact: true });
     if (await trigger.isVisible())
         await trigger.click();
@@ -316,7 +493,7 @@ test('DEV-022 menu search and authorized search never name, count or match hidde
 test('DEV022-AC-11 a direct URL to an unprojected audit screen shows neither its name nor data', async ({ page }) => {
     const control = await mockShell(page);
     await page.goto('/app/audit');
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await expect(page.getByRole('alert').filter({ hasText: 'Audit permission is required.' })).toBeVisible();
     await expect(page.getByText('Action history', { exact: true })).toHaveCount(0);
     await expect(page.locator('[data-navigation-key="audit"]')).toHaveCount(0);

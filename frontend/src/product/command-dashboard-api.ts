@@ -3,6 +3,7 @@ import { decodeIndicator, decodeVessels, type AnalyticsVessel, type Indicator } 
 import { ruleRef, type RuleRef } from './company-rule-api'
 import { calendar, timestamp } from './date-validation'
 import { isGuid } from './identifiers'
+import { isRecordScreen, readRecordRoute, type RecordRoute } from './operation-record-route'
 import { lensHref, lensLabels, reviewKeys } from './workspace-lens-api'
 
 // SCREENS-COMMAND: closed decoder for GET /api/v1/command-dashboards/{screen}. The server filters sections and rows; the
@@ -98,11 +99,13 @@ export function decodeCommandDashboard(x: unknown, screen: CommandScreenId, vess
 }
 
 // /app/<screen>[?vessel=<id>]. Own and tenant screens take no vessel; anything else is refused, never silently widened.
-export function readCommandRoute(href: string): { screen: CommandScreenId | null; vessel: string | null; invalid: boolean } {
+// UX-OPS-GRID: a record screen also takes its grid query and the address of one record (operation-record-route.ts).
+export function readCommandRoute(href: string): { screen: CommandScreenId | null; vessel: string | null; invalid: boolean; record?: RecordRoute } {
   const url = new URL(href, window.location.origin), id = /^\/app\/([a-z0-9-]+)\/?$/.exec(url.pathname)?.[1], p = url.searchParams, vessel = p.get('vessel')
   const screen = id && Object.hasOwn(commandScopes, id) ? id as CommandScreenId : null
-  const invalid = !screen || [...p.keys()].some(k => k !== 'vessel') || p.getAll('vessel').length > 1 || vessel !== null && (!isGuid(vessel) || !commandScopes[screen].startsWith('VESSEL'))
-  return { screen, vessel: invalid ? null : vessel?.toLowerCase() ?? null, invalid }
+  const record = screen ? readRecordRoute(screen, p) : null
+  const invalid = !screen || record === null || p.getAll('vessel').length > 1 || vessel !== null && (!isGuid(vessel) || !commandScopes[screen].startsWith('VESSEL'))
+  return { screen, vessel: invalid ? null : vessel?.toLowerCase() ?? null, invalid, ...(!invalid && isRecordScreen(screen) ? { record } : {}) }
 }
 
 export const readCommandDashboard = async (screen: CommandScreenId, signal: AbortSignal, vesselId?: string) =>

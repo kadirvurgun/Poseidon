@@ -1,3 +1,4 @@
+import { chooseLanguage } from './choose-language.ts';
 import { expect, type Page } from '@playwright/test';
 import { certificateFixture, certificateLane, certificateSession, prepareCertificate } from './certificate-fixture.ts';
 // Source-only genuine disposable-host cases. Real signed principal and scoped
@@ -6,7 +7,7 @@ import { certificateFixture, certificateLane, certificateSession, prepareCertifi
 async function declarationExactReceipt(page: Page) {
     const fixture = certificateFixture(), lane = certificateLane(page), { id, base, row } = await prepareCertificate(page, fixture, lane, 'declaration');
     await page.goto('/app/certificate-command-center/' + fixture.vesselId + '?id=' + id);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     const form = page.getByRole('form', { name: 'Certificate declaration form', exact: true });
     await expect(form).toBeVisible();
     await expect(form.getByLabel('Issue date', { exact: true })).toHaveValue('');
@@ -79,7 +80,7 @@ async function renewalRetainsOriginal(page: Page) {
             roleId: string;
         }) => option.roleId === fixture.ownerRoleId)).toBe(true);
     await page.goto('/app/certificate-command-center/' + fixture.vesselId + '?id=' + original.id);
-    await page.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }).selectOption("en");
+    await chooseLanguage(page, "en");
     await page.getByRole('button', { name: 'Prepare renewal', exact: true }).click();
     const form = page.getByRole('form', { name: 'Certificate renewal form', exact: true });
     await expect(form).toBeVisible();

@@ -160,10 +160,11 @@
 .definition-panel__code { margin: 0; font-family: var(--font-mono); font-size: 12px; color: var(--muted-foreground); overflow-wrap: anywhere; }
 .definition-panel__note { margin: 0; padding: 10px 12px; border-radius: var(--radius-tile); background: var(--muted); color: var(--secondary-foreground); font-size: 13px; }
 .definition-panel__actions { display: flex; flex-wrap: wrap; gap: 8px; padding-block-start: 12px; border-block-start: 1px solid var(--border); }
-.definition-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 0; }
-.definition-facts > div { padding: 10px 12px; border-radius: var(--radius-tile); background: var(--muted); }
+.definition-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr)); gap: 8px; margin: 0; }
+.definition-facts > div { min-width: 0; padding: 10px 12px; border-radius: var(--radius-tile); background: var(--muted); }
 .definition-facts dt { font-size: 12px; color: var(--muted-foreground); }
 .definition-facts dd { margin: 2px 0 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.definition-facts dd > * { max-width: 100%; white-space: normal; }
 .form-field { display: flex; flex-direction: column; gap: 4px; min-inline-size: 0; }
 .form-field > label { font-size: 13px; font-weight: 500; }
 .form-field__required { font-weight: 400; color: var(--muted-foreground); }
@@ -258,11 +259,12 @@
 .entity-grid__sort[data-sorted] { color: var(--foreground); }
 .entity-grid__sort[data-sorted] .entity-grid__sort-mark { opacity: 1; color: var(--primary); }
 .entity-grid__check { inline-size: 44px; }
+.entity-grid__pick:is(label, #d2) { display: inline-grid; place-items: center; margin: 0; cursor: pointer; }
 .entity-grid__none { color: var(--muted-foreground); }
 
 /* The first cell's own link/button reads as a plain link, never as a pill. */
-.entity-grid__table > tbody > tr > td :is(a, button:not([data-slot="button"]):not(.pattern-popover__trigger)):is(a, button, #d2) { min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--primary); font: inherit; font-weight: 500; text-align: start; text-decoration: none; cursor: pointer; }
-.entity-grid__table > tbody > tr > td :is(a, button:not([data-slot="button"]):not(.pattern-popover__trigger)):is(a, button, #d2):hover { text-decoration: underline; background: none; }
+.entity-grid__table > tbody > tr > td :is(a, button:not([data-slot="button"]):not(.pattern-popover__trigger, .pattern-menu__item)):is(a, button, #d2) { min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--primary); font: inherit; font-weight: 500; text-align: start; text-decoration: none; cursor: pointer; }
+.entity-grid__table > tbody > tr > td :is(a, button:not([data-slot="button"]):not(.pattern-popover__trigger, .pattern-menu__item)):is(a, button, #d2):hover { text-decoration: underline; background: none; }
 .entity-grid__table > tbody > tr > td [data-slot="button"][data-variant="link"] { min-block-size: 0; padding: 0; }
 
 /* Row commands (kebab). */
@@ -324,3 +326,81 @@
 .data-table [data-slot="badge"] { padding: 2px 8px; border-radius: 10px; font-size: 12px; font-weight: 500; }
 .filter-chip { min-block-size: 30px; padding: 0 2px 0 10px; border: 1px solid var(--primary); border-radius: 15px; font-size: 12px; font-weight: 500; }
 .data-table__options .pattern-popover__trigger { min-height: 30px; height: 30px; }
+
+/* ---- DEF-GRID-20261215 responsive (PO 15.12.2026: "tasarım responsive olmalı") ------------------------------------------
+   One place for every record grid. Tablet: the table scrolls inside its own frame and the row menu stays at the inline end.
+   Phone (EntityGrid sets data-stacked at 640 px): each row is one labelled block, nothing scrolls sideways. Touch targets are
+   44 px from tablet width down and on every coarse pointer. */
+.pattern-popover__panel[popover] { color: var(--popover-foreground); max-inline-size: calc(100vw - 16px); }
+.entity-grid__table > tbody > tr > td.entity-grid__row-actions { position: sticky; inset-inline-end: 0; background: var(--card); }
+.entity-grid__table > tbody > tr:hover > td.entity-grid__row-actions { background: var(--muted); }
+.entity-grid__table > tbody > tr:is([data-selected], [aria-current="true"]) > td.entity-grid__row-actions { background: var(--accent); }
+.entity-grid__table > thead th.entity-grid__row-actions { position: sticky; inset-inline-end: 0; }
+.entity-grid__sort-select > label:is(label, #d2) { min-block-size: 0; padding: 0; border: 0; background: none; color: var(--muted-foreground); white-space: nowrap; }
+.entity-grid__sort-select { display: flex; align-items: center; gap: 8px; flex: 1 1 100%; min-inline-size: 0; font-size: 13px; }
+.entity-grid__sort-select select { flex: 1; min-inline-size: 0; border: 1px solid var(--border); border-radius: var(--radius-field); background: var(--card); color: var(--foreground); padding-inline: 10px; }
+@media (max-width: 900px), (pointer: coarse) {
+  .data-table__toolbar { padding: 10px; }
+  .data-table__toolbar [data-slot="button"], .entity-grid__confirm [data-slot="button"], .entity-grid__error [data-slot="button"], .confirm-action__buttons [data-slot="button"],
+  .confirm-action > [data-slot="button"], .definition-panel__actions [data-slot="button"], .record-form-actions [data-slot="button"] { --button-height: 44px; min-height: 44px; min-inline-size: 44px; font-size: 14px; }
+  .entity-grid__pager [data-slot="button"] { --button-height: 44px; min-height: 44px; min-inline-size: 44px; }
+  .data-table__toolbar :is(input:not([type="checkbox"]):not([type="radio"]), select), .entity-grid__filters :is(input, select),
+  .enterprise-shell .data-table .definition-grid__search input, .data-table .definition-grid__search input,
+  .enterprise-shell .entity-grid__footer select, .entity-grid__footer select { block-size: 44px; min-block-size: 44px; font-size: 16px; }
+  .definition-grid__chip:is(button, #d2), .filter-chip { min-block-size: 44px; }
+  .filter-chip__remove:is(button, #d2) { min-inline-size: 44px; min-block-size: 42px; }
+  .data-table__options .pattern-popover__trigger:is(button, #d2), .entity-grid__row-menu .pattern-popover__trigger:is(button, #d2) { inline-size: 44px; block-size: 44px; min-height: 44px; min-block-size: 44px; }
+  .pattern-menu__item:is(button, #d2) { min-height: 44px; min-block-size: 44px; font-size: 14px; }
+  .entity-grid__columns label { min-block-size: 44px; }
+  /* The name that opens the record, the way back and the controls inside a record panel are touch targets too. */
+  .entity-grid__table.entity-grid__table > tbody > tr > td:is(:first-child, .entity-grid__check + td) > :is(a, button.definition-grid__open, span > a):is(a, button, #d2) { display: inline-flex; align-items: center; min-block-size: 44px; min-inline-size: 44px; }
+  .entity-workspace__back > a, .entity-workspace__link > a { display: inline-flex; align-items: center; min-block-size: 44px; }
+  .detail-drawer :is(summary, input:not([type="checkbox"]):not([type="radio"]), select):is(summary, input, select, #d2) { min-block-size: 44px; }
+  .detail-drawer summary { align-content: center; }
+  .detail-drawer label:has(> :is(input[type="checkbox"], input[type="radio"])) { min-block-size: 44px; }
+  .entity-grid__check input { inline-size: 22px; block-size: 22px; }
+  .entity-grid__sort:is(button, #d2) { min-block-size: 44px; min-inline-size: 44px; }
+  .entity-grid__table.entity-grid__table > thead > tr.entity-grid__head > th { padding-block: 0; }
+  .entity-grid__pick:is(label, #d2) { min-inline-size: 44px; min-block-size: 44px; }
+  .entity-grid__table.entity-grid__table > tbody > tr > td.entity-grid__check { padding: 0; }
+  .form-field :is(input, select, textarea):not([type="checkbox"]):not([type="radio"]) { min-block-size: 44px; font-size: 16px; }
+}
+@media (max-width: 640px) {
+  .definition-grid__search.entity-grid__search { flex: 1 1 100%; }
+  .entity-grid__commands { flex: 1 1 100%; }
+  .entity-grid__commands > [data-slot="button"] { flex: 1 1 auto; }
+  .entity-grid__selection { flex: 1 1 100%; }
+  .data-table__toolbar-spacer, .entity-grid__footer > .data-table__toolbar-spacer { display: none; }
+  .entity-grid__footer { justify-content: space-between; }
+  .entity-grid__pager { flex: 1 1 100%; justify-content: space-between; margin-inline-start: 0; }
+  .entity-grid__confirm > p, .entity-grid__error > span { flex-basis: 100%; }
+  .entity-grid__confirm > [data-slot="button"] { flex: 1 1 0; }
+  .definition-grid__chips { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; padding-block-end: 4px; }
+  .definition-grid__chip:is(button, #d2) { flex: none; }
+  .record-form__main { padding: 14px; flex-basis: 100%; }
+  .definition-panel__actions > *, .definition-panel__actions [data-slot="button"] { flex: 1 1 auto; }
+  .confirm-action__dialog { position: fixed; inset: auto 12px 12px; inline-size: auto; }
+}
+.entity-grid[data-stacked] .entity-grid__table { display: block; min-inline-size: 0; inline-size: 100%; }
+.entity-grid[data-stacked] .entity-grid__table > :is(thead, tbody) { display: block; }
+.entity-grid[data-stacked] .entity-grid__head { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.entity-grid[data-stacked] .entity-grid__filters { display: grid; gap: 8px; padding: 10px 12px; border-block-end: 1px solid var(--border); }
+.entity-grid[data-stacked] .entity-grid__filters > td { display: grid; gap: 4px; padding: 0; min-inline-size: 0; border: 0; }
+.entity-grid[data-stacked] .entity-grid__filters > td:empty { display: none; }
+.entity-grid[data-stacked] .entity-grid__filters > td[data-label]::before { content: attr(data-label) / ""; font-size: 12px; color: var(--muted-foreground); }
+/* Twice the class: the density row height above (.data-table[data-density] ... > tr) must not fix the height of a stacked row. */
+.entity-grid.entity-grid[data-stacked] .entity-grid__table > tbody > tr { position: relative; display: block; block-size: auto; padding: 10px 12px; border-block-start: 1px solid var(--border); }
+.entity-grid[data-stacked] .entity-grid__table > tbody > tr:first-child { border-block-start: 0; }
+.entity-grid[data-stacked] .entity-grid__table > tbody > tr:is([data-selected], [aria-current="true"]) { background: var(--accent); box-shadow: inset 3px 0 0 var(--primary); }
+.entity-grid[data-stacked] .entity-grid__table.entity-grid__table > tbody > tr > td { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 10px; align-items: baseline; min-inline-size: 0; inline-size: auto; padding: 4px 0; border: 0; background: none; box-shadow: none; white-space: normal; text-align: start; font-size: 14px; overflow-wrap: anywhere !important; }
+.entity-grid[data-stacked] .entity-grid__table > tbody > tr > td[data-label]::before { content: attr(data-label); font-size: 12px; color: var(--muted-foreground); }
+/* Several nodes in one cell (a name and its code) stay together in the value column. */
+.entity-grid[data-stacked] .entity-grid__table > tbody > tr > td[data-label] > * { grid-column: 2; justify-self: start; max-inline-size: 100%; }
+/* The first column names the row: no label, full width, next to the row menu. */
+.entity-grid[data-stacked] .entity-grid__table.entity-grid__table > tbody > tr > td:is(:first-child, .entity-grid__check + td):not(.entity-grid__check, .entity-grid__empty) { display: block; min-block-size: 44px; padding-inline-end: 52px; align-content: center; font-size: 15px; font-weight: 600; }
+.entity-grid[data-stacked] .entity-grid__table > tbody > tr > td:is(:first-child, .entity-grid__check + td)::before { content: none; }
+.entity-grid[data-stacked] .entity-grid__table.entity-grid__table > tbody > tr > td.entity-grid__check { position: absolute; inset-block-start: 10px; inset-inline-start: 2px; display: grid; grid-template-columns: 1fr; place-items: center; inline-size: 44px; block-size: 44px; padding: 0; }
+.entity-grid[data-stacked] .entity-grid__table.entity-grid__table > tbody > tr > td.entity-grid__check + td { padding-inline-start: 38px; }
+.entity-grid[data-stacked] .entity-grid__table.entity-grid__table > tbody > tr > td.entity-grid__row-actions { position: absolute; inset-block-start: 10px; inset-inline-end: 6px; display: block; inline-size: 44px; block-size: 44px; padding: 0; }
+.entity-grid[data-stacked] .entity-grid__table.entity-grid__table > tbody > tr > td.entity-grid__empty { display: block; text-align: center; }
+.entity-grid[data-stacked] .definition-grid__open:is(button, #d2) { min-block-size: 24px; font-weight: 600; }

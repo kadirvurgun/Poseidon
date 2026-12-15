@@ -56,6 +56,8 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             // MD-02 tenant classification catalogs and their receipts (a delete receipt outlives its row).
             FleetGroup or VesselType => "Tenant",
             CommandReceipt r when FleetClassificationReceiptActions.Contains(r.Action) => "Tenant",
+            // DEF-GRID-20261215: the receipt of a deleted vessel outlives its row, so it is bound to the tenant, not to a vessel.
+            CommandReceipt { Action: "VesselDelete" } => "Tenant",
             // MD-04 tenant part catalog and its receipts (a delete receipt outlives its row).
             PartCatalogItem => "Tenant",
             CommandReceipt r when PartCatalogReceiptActions.Contains(r.Action) => "Tenant",
@@ -104,8 +106,8 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
         return metadata with { Summary = summary };
     }
 
-    internal static readonly string[] IdentityReceiptActions = ["IdentityJobTitleCreate", "IdentityJobTitleUpdate", "IdentityAccountProfile",
-        "UserGroupCreate", "UserGroupUpdate", "UserGroupMemberAdd", "UserGroupMemberRemove", "UserGroupRoleAdd", "UserGroupRoleRemove",
+    internal static readonly string[] IdentityReceiptActions = ["IdentityJobTitleCreate", "IdentityJobTitleUpdate", "IdentityJobTitleDelete", "IdentityAccountProfile",
+        "UserGroupCreate", "UserGroupUpdate", "UserGroupDelete", "IdentityProviderDelete", "UserGroupMemberAdd", "UserGroupMemberRemove", "UserGroupRoleAdd", "UserGroupRoleRemove",
         "UserGroupPermissionAdd", "UserGroupPermissionRemove", "IdentityPolicyDraft", "IdentityPolicyApprove", "IdentityPolicyReject",
         "PlatformSettingSave", "PlatformTenantCreate", "PlatformTenantUpdate"];
 
@@ -1149,6 +1151,11 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                     Closed(lifecycleAsset.Status, Poseidon.Domain.EquipmentLifecyclePolicy.States)),
                 Field("StatusReason", null, null, "ValuesWithheld"), Field("Binding", "OwnerReference", "OwnerReference")));
         }
+        // DEF-GRID-20261215 removal of an unused vessel: the closed status it had and the owner reference; code, name and particulars are withheld.
+        if (entry.Entity is Vessel deletedVessel && entry.State == EntityState.Deleted)
+            return new(deletedVessel.Id, deletedVessel.Id, "Vessel", null, null, Fields(
+                Field("RegistryStatus", Closed((string)entry.Property(nameof(Vessel.Status)).OriginalValue!, Poseidon.Domain.VesselRegistryPolicy.Statuses), null),
+                Field("Content", null, null, "ValuesWithheld"), Field("Binding", "OwnerReference", "OwnerReference")));
         // MD-01 registry lifecycle: the closed status before/after only; the reason text is never copied.
         if (entry.Entity is Vessel statusVessel && entry.State == EntityState.Modified && entry.Property(nameof(Vessel.Status)).IsModified)
             return new(statusVessel.Id, statusVessel.Id, "Vessel", null, null, Fields(

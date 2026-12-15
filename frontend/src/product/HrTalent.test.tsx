@@ -184,7 +184,7 @@ describe('HR talent screens', () => {
     const catalog = { items: [], truncated: false, vesselPositions: [], vesselPositionsTruncated: false, capabilities: caps() }
     const sent = serve('/app/position-definitions', route => route === 'hr/position-definitions' ? catalog : undefined), user = userEvent.setup()
     render(<HrTalentWorkspace/>)
-    await user.click(await screen.findByRole('button', { name: 'New position' }))
+    await user.click(await screen.findByRole('button', { name: 'New' }))
     await user.type(screen.getByLabelText('Code'), 'FIC-2O'); await user.type(screen.getByLabelText('Title'), 'FICTIONAL second officer')
     await user.type(screen.getByLabelText('Required certificates'), 'FIC-CERT-1{Enter}FIC-CERT-2')
     await user.click(screen.getByRole('button', { name: 'Save' }))

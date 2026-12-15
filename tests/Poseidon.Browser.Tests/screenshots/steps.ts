@@ -40,6 +40,8 @@ export const allowedClicks: ReadonlyArray<Readonly<{ kind: 'button' | 'disclosur
   // Departure readiness: GET /api/v1/departure-readiness with the page's prefilled window; it reads and
   // assesses, it never records a Master decision (that is the separate "Record" command, not listed).
   { kind: 'button', name: { tr: 'Hazırlığı değerlendir', en: 'Assess readiness' } },
+  // Grid toolbar: opens the empty form or the departure assessment of one vessel. It is navigation; nothing is stored before Save.
+  { kind: 'button', name: { tr: 'Yeni', en: 'New' } },
 ])
 export const clickKind = (target: ClickTarget) => 'disclosure' in target ? 'disclosure' as const : 'button' as const
 export const clickName = (target: ClickTarget): Localized => 'disclosure' in target ? target.disclosure : target.name

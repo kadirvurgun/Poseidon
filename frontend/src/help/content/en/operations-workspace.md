@@ -19,7 +19,7 @@ The operations workspace is the entry page of the ship operations module. It sho
 - The page covers ships only; tugs are not listed.
 
 ## Step by step
-1. Open the page. To look at one vessel, choose it in the **Vessel** field.
+1. The page lists the voyage records of every vessel you can see. To look at one vessel, use the **Vessel** field above the list.
 2. Start with the first record of the work queue.
 3. For details, go to the working page in **Related screens**.
 4. Press the name of a record to open the screen that owns it, and do the work there.

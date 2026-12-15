@@ -1,3 +1,4 @@
+import { chooseLanguage } from './choose-language.ts';
 import { expect, type Page } from '@playwright/test';
 // DEV-032 / T-S3-007 (18.01 Backlog row:33). Real signed-provider session + actual PostgreSQL/API,
 // run only through the existing private safe runner. Prerequisite: QA provisions, in disposable
@@ -5,7 +6,7 @@ import { expect, type Page } from '@playwright/test';
 // evidence/control chain. A missing appointment is an unmet prerequisite and FAILS; it is never
 // skipped, and no authorization, verification or decision is fabricated by this journey.
 async function language(page: Page, locale: 'en' | 'tr') {
-    await page.getByRole('combobox', { name: /^(Dil seçin|Choose language)$/ }).selectOption(locale);
+    await chooseLanguage(page, locale);
 }
 async function appointedChain(page: Page) {
     const workspace = await (await page.request.get('/api/v1/workspace')).json();

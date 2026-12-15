@@ -23,6 +23,7 @@ function transport(kind: DailyKind, options: { writable?: boolean; row?: boolean
     if (selected && url.includes('/reviews?')) return json({ items: [], offset: 0, limit: 25, hasMore: false })
     if (selected && !url.includes('/offline')) return json(selected)
     if (url.includes('/record-references/options?')) return options.references ? options.references(url) : json({}, 403)
+    if (url.includes(`/${route}/fleet`)) return json({ items: [], truncated: false, canWrite: options.writable !== false, fleet: [{ id: dailyVessel, code: 'FICT-A', name: 'FICTIONAL SHIP A', kind: 'Ship', canWrite: options.writable !== false, status: 'Active' }], coverage: [] })
     if (url.includes(`/${route}/capabilities?`)) return json(options.caps ?? dailyCapsFixture(kind, options.writable !== false))
     if (url.includes(`/${route}/${dailyId}/review-capabilities?`)) return json({ recordId: dailyId, vesselId: dailyVessel, kind, recordRevision: 1, recordVersion: 17, reviewVersion: 0, canRecord: false, authorities: [], blockers: ['HUMAN_REVIEW_AUTHORITY_UNAVAILABLE'], sourceVersion: dailySourceVersion })
     if (url.includes(`/${route}/${dailyId}/reviews?`)) return json({ items: [], offset: 0, limit: 25, hasMore: false })
@@ -35,7 +36,7 @@ function transport(kind: DailyKind, options: { writable?: boolean; row?: boolean
   vi.stubGlobal('fetch', fetch); return fetch
 }
 async function english() { await userEvent.setup().selectOptions(screen.getByRole('combobox', { name: /^(Dil seçin|Choose language)$/ }), 'en'); await waitFor(() => expect(screen.getByRole('combobox', { name: 'Choose language' })).toHaveValue('en')) }
-async function newDraft() { await userEvent.setup().click(await screen.findByRole('button', { name: 'New draft' })); return screen.findByRole('form', { name: 'Daily declaration form' }) }
+async function newDraft() { await waitFor(() => expect(screen.getByRole('button', { name: 'New' })).toBeEnabled()); await userEvent.setup().click(screen.getByRole('button', { name: 'New' })); return screen.findByRole('form', { name: 'Daily declaration form' }) }
 beforeEach(() => { window.history.replaceState(null, '', `/app/noon-report/${dailyVessel}`); vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true) })
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
 describe('T-OPS2 daily source interactions (authored; execution deferred)', () => {
@@ -99,11 +100,11 @@ describe('T-OPS2 daily source interactions (authored; execution deferred)', () =
     const unload = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(unload); expect(unload.defaultPrevented).toBe(true)
     await user.click(screen.getByRole('button', { name: 'Back to daily records' }))
     await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Discard draft' }))
-    await screen.findByRole('heading', { name: 'Recorded drafts' })
+    await waitFor(() => expect(screen.getByRole('button', { name: 'New' })).toBeEnabled())
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument(); expect(screen.queryByRole('form')).not.toBeInTheDocument()
   })
   it.each(['Deck', 'Engine'] as const)('uses the server-gated %s schema, readonly state and immutable history', async kind => {
-    history.replaceState(null, '', `/app/${dailyRoutes[kind].app}/${dailyVessel}?id=${dailyId}`)
+    history.replaceState(null, '', `/app/${dailyRoutes[kind].app}/${dailyVessel}?id=${dailyId}&edit=1`)
     transport(kind, { writable: false }); render(<DailyReportWorkspace />); await english()
     await screen.findByText('Read-only access. Editing and saving are not granted.')
     expect(screen.getByLabelText('Log date')).toBeDisabled(); expect(screen.queryByRole('button', { name: 'Save draft' })).not.toBeInTheDocument()

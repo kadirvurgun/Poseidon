@@ -98,7 +98,7 @@ export function decodeDailyFleetPage(value: unknown, kind: DailyKind, vessel?: s
 const root = (kind: DailyKind, vessel: string) => { if (!isGuid(vessel)) throw new ApiError(400, 'invalid_context'); return `${dailyRoutes[kind].api}?vesselId=${vessel}` }
 const offsetQuery = (offset: number) => { if (!integer(offset, 0, 100000)) throw new ApiError(400, 'invalid_context'); return `&offset=${offset}` }
 export const dailyApi = {
-  fleet: async (kind: DailyKind, signal: AbortSignal) => decodeDailyFleetPage(await request<unknown>(`${dailyRoutes[kind].api}/fleet`, signal), kind),
+  fleet: async (kind: DailyKind, signal: AbortSignal, vessel: string | null = null) => decodeDailyFleetPage(await request<unknown>(`${dailyRoutes[kind].api}/fleet${vessel ? `?vesselId=${vessel}` : ''}`, signal), kind, vessel ?? undefined),
   capabilities: async (kind: DailyKind, vessel: string, signal: AbortSignal) => decodeDailyCapabilities(await request<unknown>(`${dailyRoutes[kind].api}/capabilities?vesselId=${vessel}`, signal), vessel, kind),
   list: async (kind: DailyKind, vessel: string, offset: number, signal: AbortSignal) => decodeDailyPage(await request<unknown>(root(kind, vessel) + offsetQuery(offset), signal), vessel, kind, offset, true) as DailyCollection,
   read: async (kind: DailyKind, vessel: string, id: string, signal: AbortSignal) => { if (!isGuid(id) || !isGuid(vessel)) throw new ApiError(400, 'invalid_context'); return decodeDailyRecord(await request<unknown>(`${dailyRoutes[kind].api}/${id}?vesselId=${vessel}`, signal), vessel, kind, id) },

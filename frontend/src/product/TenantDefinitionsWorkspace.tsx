@@ -2,7 +2,7 @@ import { Fragment, useCallback, useMemo, useState } from 'react'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { EnterpriseActions } from './EnterprisePatterns'
-import { ConfirmAction, DefinitionGrid, DefinitionPanel, FormField, FourEyesNote, fieldProps, matchesSearch, patternText, useSuccessToast } from '../components/patterns'
+import { ConfirmAction, DefinitionGrid, DefinitionPanel, FormField, FourEyesNote, fieldProps, matchesSearch, patternText, useSuccessToast, type GridCommand } from '../components/patterns'
 import { configApi, type Definition, type DefinitionContent, type DefinitionKind, type DefinitionList, type FieldDefinition, type LookupItem } from './config-reports-api'
 import { DynamicFieldConditionEditor, type ListOption } from './DynamicFieldConditionEditor'
 import { SeverityPolicyPanel } from './SeverityPolicyPanel'
@@ -17,7 +17,8 @@ export const definitionRoute = (pathname: string) => {
   return match ? { kind: (match[1] === 'system-lookups' ? 'LOOKUP_LIST' : 'FIELD_SET') as DefinitionKind } : null
 }
 type Loaded = { lists: DefinitionList; fields?: DefinitionList; severity?: DefinitionList | ApiError }
-type Group = { code: string; inForce: Definition | null; published: Definition | null; draft: Definition | null; history: Definition[] }
+/** `system`: the values of a list that comes with the product; it is shown in the same grid and is never changed here. */
+type Group = { code: string; inForce: Definition | null; published: Definition | null; draft: Definition | null; history: Definition[]; system?: readonly string[] }
 
 export function groupDefinitions(items: Definition[]): Group[] {
   const codes = [...new Set(items.map(i => i.code))].sort()
@@ -27,7 +28,7 @@ export function groupDefinitions(items: Definition[]): Group[] {
   })
 }
 
-type Selection = { kind: DefinitionKind; code: string | null; creating: boolean }
+type Selection = { kind: DefinitionKind; code: string | null; creating: boolean; editing?: boolean }
 type Notify = (message: string) => void
 
 export function TenantDefinitionsWorkspace() {
@@ -54,72 +55,87 @@ export function TenantDefinitionsWorkspace() {
 }
 
 function stateBadge(t: ConfigCopy, g: Group) {
+  if (g.system) return <Badge tone="neutral">{t.readOnly}</Badge>
   if (g.inForce && g.published && g.published.id !== g.inForce.id) return <Badge tone="info">{t.stateScheduled}</Badge>
   if (g.inForce) return <Badge tone="success">{fill(t.stateInForce, { revision: g.inForce.revision })}</Badge>
   if (g.published) return <Badge tone="info">{t.stateScheduled}</Badge>
   return <Badge tone="unknown">{t.stateNotPublished}</Badge>
 }
 const emptyGroup = (code: string): Group => ({ code, inForce: null, published: null, draft: null, history: [] })
-type Filter = 'all' | 'inForce' | 'draft' | 'unpublished'
-const filterOf = (g: Group): Filter[] => ['all', ...(g.inForce || g.published ? ['inForce' as const] : ['unpublished' as const]), ...(g.draft ? ['draft' as const] : [])]
+type Filter = 'all' | 'inForce' | 'draft' | 'unpublished' | 'system'
+const filterOf = (g: Group): Filter[] => g.system ? ['all', 'system'] : ['all', ...(g.inForce || g.published ? ['inForce' as const] : ['unpublished' as const]), ...(g.draft ? ['draft' as const] : [])]
 export const validListCode = (code: string, taken: readonly string[]) => /^[A-Z][A-Z0-9_]{1,39}$/.test(code) && !code.startsWith('SYS_') && !taken.includes(code)
 
-// PO 022 "Kod listeleri / Parametrik alanlar": one compact grid with chips and search; a row opens the side panel.
+// PO 022 "Kod listeleri / Parametrik alanlar": one compact grid with chips and search. DEF-GRID-20261215: the screen opens on the grid; a row
+// opens its read-only view, "Edit" the draft editor. There is no delete: records keep the version they used, a value is made inactive, a draft
+// is withdrawn in the view. The form list of the added fields is closed (one per record type), so only code lists have "New".
 function Definitions({ kind, list, lookups, view, selection, onSelect, notify }: { kind: DefinitionKind; list: DefinitionList; lookups: DefinitionList; view: ConfigView
-  selection: Selection | null; onSelect: (next: { code: string | null; creating: boolean } | null) => void; notify: Notify }) {
+  selection: Selection | null; onSelect: (next: { code: string | null; creating: boolean; editing?: boolean } | null) => void; notify: Notify }) {
   const { t, language } = view
   const groups = useMemo(() => groupDefinitions(list.items), [list.items])
   const codes = kind === 'LOOKUP_LIST' ? groups.map(g => g.code) : list.recordTypes
   const [query, setQuery] = useState(''), [filter, setFilter] = useState<Filter>('all'), [newCode, setNewCode] = useState('')
-  const rows = codes.map(code => groups.find(g => g.code === code) ?? emptyGroup(code))
-  const nameOf = (g: Group) => kind === 'LOOKUP_LIST' ? (g.draft ?? g.published ?? g.inForce)?.content.name ?? t.unnamed : word(t, 'record_', g.code)
+  const rows: Group[] = [...codes.map(code => groups.find(g => g.code === code) ?? emptyGroup(code)),
+    ...(kind === 'LOOKUP_LIST' ? list.systemLists.map(l => ({ ...emptyGroup(l.code), system: l.codes })) : [])]
+  const nameOf = (g: Group) => g.system ? word(t, 'sys_', g.code) : kind === 'LOOKUP_LIST' ? (g.draft ?? g.published ?? g.inForce)?.content.name ?? t.unnamed : word(t, 'record_', g.code)
   const shown = rows.filter(g => filterOf(g).includes(filter) && matchesSearch(query, nameOf(g), g.code))
-  // Without a choice the first row is open, as in the design; a closed panel stays closed.
-  const selected = selection ? selection.code : codes[0] ?? null
-  const creating = selection?.creating === true
+  const selected = selection?.code ?? null
+  const creating = selection?.creating === true, editing = selection?.editing === true
+  const canEdit = (g: Group) => !g.system && list.canDraft && (!g.draft || g.draft.canEdit) && !view.offline
+  const startNew = () => { setNewCode(''); onSelect({ code: null, creating: true }) }
+  const commands: GridCommand<Group>[] = list.canDraft ? [
+    ...(kind === 'LOOKUP_LIST' ? [{ key: 'new', kind: 'new' as const, disabledReason: () => view.offline ? t.offline : null, run: startNew }] : []),
+    { key: 'edit', kind: 'edit', disabledReason: picked => picked[0]?.system ? patternText('entity.systemLocked', undefined, language) : view.offline ? t.offline
+      : picked[0] && !canEdit(picked[0]) ? patternText('entity.draftLocked', undefined, language) : null, run: picked => onSelect({ code: picked[0].code, creating: false, editing: true }) },
+  ] : []
   const group = selected ? rows.find(g => g.code === selected) ?? emptyGroup(selected) : null
   const codeProblem = newCode === '' ? null : !/^[A-Z][A-Z0-9_]{1,39}$/.test(newCode) || newCode.startsWith('SYS_') ? t.listCodeHint : codes.includes(newCode) ? t.err_duplicate_code : null
   const chip = (key: Filter, label: string) => ({ key, label, count: rows.filter(g => filterOf(g).includes(key)).length })
   return <>
     <DefinitionGrid id={`definitions-${kind}`} label={kind === 'LOOKUP_LIST' ? t.tabLookups : t.tabFields} language={language}
-      rows={shown} total={rows.length} rowKey={g => g.code} rowTitle={nameOf} rowMeta={g => kind === 'LOOKUP_LIST' ? g.code : undefined}
+      rows={shown} total={rows.length} rowKey={g => g.code} rowTitle={nameOf} rowMeta={g => kind === 'LOOKUP_LIST' && !g.system ? g.code : undefined}
       titleHeader={kind === 'LOOKUP_LIST' ? t.list : t.form} selected={creating ? null : selected} onSelect={code => onSelect({ code, creating: false })}
-      categories={[chip('all', patternText('grid.all', undefined, language)), chip('inForce', t.state_PUBLISHED), chip('draft', t.draftOpen), chip('unpublished', t.stateNotPublished)]}
+      categories={[chip('all', patternText('grid.all', undefined, language)), chip('inForce', t.state_PUBLISHED), chip('draft', t.draftOpen), chip('unpublished', t.stateNotPublished), ...(rows.some(g => g.system) ? [chip('system', t.systemLists)] : [])]}
       category={filter} onCategory={key => setFilter(key as Filter)} search={query} onSearch={setQuery}
-      toolbar={kind === 'LOOKUP_LIST' && list.canDraft && !view.offline ? <Button variant="outline" onClick={() => { setNewCode(''); onSelect({ code: null, creating: true }) }}>{t.newList}</Button> : undefined}
-      empty={!codes.length ? (kind === 'LOOKUP_LIST' ? t.noLists : t.noRecordTypes) : undefined}
+      commands={commands} exportName={kind === 'LOOKUP_LIST' ? 'kod-listeleri' : 'ek-alanlar'}
+      empty={!rows.length ? (kind === 'LOOKUP_LIST' ? t.noLists : t.noRecordTypes) : undefined}
       columns={[
         { key: 'state', header: t.status, cell: g => <>{stateBadge(t, g)}{g.draft && <> <Badge tone="warning">{t.draftOpen}</Badge></>}</> },
         { key: 'size', header: kind === 'LOOKUP_LIST' ? t.code : t.fieldKey, cell: g => { const head = g.draft ?? g.published ?? g.inForce
-          return head ? String(kind === 'LOOKUP_LIST' ? head.content.items.length : head.content.fields.length) : '—' } },
+          return g.system ? String(g.system.length) : head ? String(kind === 'LOOKUP_LIST' ? head.content.items.length : head.content.fields.length) : '—' } },
         { key: 'usage', header: t.usage, cell: g => { const head = g.draft ?? g.published ?? g.inForce
-          return (head?.inUse.length ?? 0) > 0 ? fill(t.inUseCount, { count: head!.inUse.length }) : t.notUsed } },
+          return g.system ? '—' : (head?.inUse.length ?? 0) > 0 ? fill(t.inUseCount, { count: head!.inUse.length }) : t.notUsed } },
       ]}
       panel={creating ? <DefinitionPanel title={t.newList} onClose={() => onSelect(null)} language={language} testId="definition-new">
-          <form className="config-form" onSubmit={e => { e.preventDefault(); if (validListCode(newCode, codes)) { onSelect({ code: newCode, creating: false }); setNewCode('') } }}>
+          <form className="config-form" onSubmit={e => { e.preventDefault(); if (validListCode(newCode, codes)) { onSelect({ code: newCode, creating: false, editing: true }); setNewCode('') } }}>
             <FormField id="new-list-code" label={t.listCode} required hint={t.listCodeHint} error={codeProblem} language={language}>
               <input {...fieldProps('new-list-code', codeProblem, true)} value={newCode} maxLength={40} onChange={e => setNewCode(e.target.value.toUpperCase())}/>
             </FormField>
             <EnterpriseActions><Button type="button" variant="outline" onClick={() => onSelect(null)}>{t.cancel}</Button><Button type="submit" disabled={!validListCode(newCode, codes)}>{t.continue}</Button></EnterpriseActions>
           </form></DefinitionPanel>
-        : group && <DefinitionEditor key={`${kind}:${group.code}:${group.draft?.version ?? 0}:${group.published?.id ?? ''}`} kind={kind} group={group} list={list} lookups={lookups} view={view}
-            onClose={() => onSelect({ code: null, creating: false })} notify={notify}/>}/>
-    {kind === 'LOOKUP_LIST' && <SystemLists t={t} lists={list.systemLists}/>}
+        : group?.system ? <DefinitionPanel key={group.code} title={nameOf(group)} onClose={() => onSelect(null)} language={language} testId="definition-system">
+            <p><Badge tone="neutral">{t.readOnly}</Badge></p><p className="config-hint">{t.systemListsHint}</p>
+            <ul>{group.system.map(c => <li key={c}>{word(t, 'sysv_', c)}</li>)}</ul></DefinitionPanel>
+        : group && <DefinitionEditor editing={editing && canEdit(group)} onEditing={on => onSelect({ code: group.code, creating: false, editing: on })} key={`${kind}:${group.code}:${group.draft?.version ?? 0}:${group.published?.id ?? ''}`} kind={kind} group={group} list={list} lookups={lookups} view={view}
+            onClose={() => onSelect(null)} notify={notify}/>}/>
   </>
 }
 
-function SystemLists({ t, lists }: { t: ConfigCopy; lists: DefinitionList['systemLists'] }) {
-  return <section aria-labelledby="system-lists-title" className="config-panel config-system">
-    <h2 id="system-lists-title">{t.systemLists}</h2><p className="config-hint">{t.systemListsHint}</p>
-    <ul>{lists.map(l => <li key={l.code}><strong>{word(t, 'sys_', l.code)}</strong> <Badge tone="neutral">{t.readOnly}</Badge>
-      <span className="config-secondary">{l.codes.map(c => word(t, 'sysv_', c)).join(' · ')}</span></li>)}</ul>
-  </section>
+/** The read-only view of the current content: what the version in use (or the open draft) holds. */
+function DefinitionContentView({ kind, content, used, optionLabel, t }: { kind: DefinitionKind; content: DefinitionContent; used: ReadonlySet<string>; optionLabel: (code: string | null) => string; t: ConfigCopy }) {
+  const size = kind === 'LOOKUP_LIST' ? content.items.length : content.fields.length
+  if (!size) return <p className="config-hint" data-state="empty">{patternText('entity.empty')}</p>
+  const flags = (active: boolean, key: string) => <>{!active && <> <Badge tone="neutral">{t.inactive}</Badge></>}{used.has(key) && <> <Badge tone="info" title={t.inUseHint}>{t.inUse}</Badge></>}</>
+  return <ul className="config-values" data-testid="definition-view">{kind === 'LOOKUP_LIST'
+    ? [...content.items].sort((a, b) => a.order - b.order).map(i => <li key={i.code} data-code={i.code}><strong>{i.label}</strong> <span className="config-secondary">{i.code}</span>{flags(i.active, i.code)}</li>)
+    : [...content.fields].sort((a, b) => a.order - b.order).map(f => <li key={f.key} data-key={f.key}><strong>{f.label}</strong> <span className="config-secondary">{f.key} · {word(t, 'type_', f.type)}{f.type === 'LOOKUP' && <> · {optionLabel(f.listCode)}</>}
+        {f.required && <> · {t.required}</>}{(f.visibleWhen || f.requiredWhen) && <> · {fill(t.conditionsCount, { count: (f.visibleWhen ? 1 : 0) + (f.requiredWhen ? 1 : 0) })}</>}</span>{flags(f.active, f.key)}</li>)}</ul>
 }
 
 const emptyContent = (kind: DefinitionKind): DefinitionContent => kind === 'LOOKUP_LIST' ? { name: null, items: [], fields: [] } : { name: null, items: [], fields: [] }
 const toLocal = (iso: string | null) => iso === null ? '' : new Date(new Date(iso).getTime() - new Date(iso).getTimezoneOffset() * 60000).toISOString().slice(0, 16)
 
-function DefinitionEditor({ kind, group, list, lookups, view, onClose, notify }: { kind: DefinitionKind; group: Group; list: DefinitionList; lookups: DefinitionList; view: ConfigView; onClose: () => void; notify: Notify }) {
+function DefinitionEditor({ editing, onEditing, kind, group, list, lookups, view, onClose, notify }: { editing: boolean; onEditing: (on: boolean) => void; kind: DefinitionKind; group: Group; list: DefinitionList; lookups: DefinitionList; view: ConfigView; onClose: () => void; notify: Notify }) {
   const { t, language, user } = view
   const base = group.draft?.content ?? group.published?.content ?? emptyContent(kind)
   const [content, setContent] = useState<DefinitionContent>(() => structuredClone(base))
@@ -136,11 +152,12 @@ function DefinitionEditor({ kind, group, list, lookups, view, onClose, notify }:
     if (system) return system.codes.map(c => ({ code: c, label: word(t, 'sysv_', c) }))
     return groupDefinitions(lookups.items).find(g => g.code === code)?.published?.content.items.map(i => ({ code: i.code, label: i.label })) ?? []
   }
+  const optionLabel = (code: string | null) => listOptions.find(o => o.code === code)?.label ?? code ?? '—'
   const run = async (action: () => Promise<unknown>, done: string) => {
     if (!user.csrfToken) return
     setBusy(true); setErrors({}); setProblem(null)
     // Success: a toast (the panel is read again); refusal: the message stays in the panel, next to the form.
-    try { await action(); notify(done); view.reload() }
+    try { await action(); notify(done); onEditing(false); view.reload() }
     catch (error) { setErrors((error as { errors?: Record<string, string[]> }).errors ?? {}); setProblem(failureText(t, error)) }
     finally { setBusy(false) }
   }
@@ -160,7 +177,9 @@ function DefinitionEditor({ kind, group, list, lookups, view, onClose, notify }:
       {group.draft.provenance === 'SyntheticUnverified' && <> · <Badge tone="unknown">{t.fictional}</Badge></>}</p>}
     {problem && <p role="alert" className="config-error">{problem}</p>}
     {err('code') && <p role="alert" className="config-error">{err('code')}</p>}
-    <fieldset disabled={!editable || busy} className="config-form">
+    {!editing && <DefinitionContentView kind={kind} content={base} used={used} optionLabel={optionLabel} t={t}/>}
+    {!editing && editable && <EnterpriseActions align="start"><Button type="button" variant="outline" onClick={() => onEditing(true)}>{patternText('entity.command.edit', undefined, language)}</Button></EnterpriseActions>}
+    {editing && <fieldset disabled={!editable || busy} className="config-form">
       <legend>{group.draft ? t.editDraft : t.newRevision}</legend>
       {kind === 'LOOKUP_LIST' && <><label htmlFor="list-name">{t.listName}</label>
         <input id="list-name" value={content.name ?? ''} maxLength={120} aria-invalid={!!err('name') || undefined} onChange={e => setContent(c => ({ ...c, name: e.target.value || null }))}/>
@@ -171,32 +190,32 @@ function DefinitionEditor({ kind, group, list, lookups, view, onClose, notify }:
           : <><th scope="col">{t.fieldKey}</th><th scope="col">{t.label}</th><th scope="col">{t.type}</th><th scope="col">{t.list}</th><th scope="col">{t.required}</th><th scope="col">{t.conditions}</th><th scope="col">{t.order}</th><th scope="col">{t.active}</th><th scope="col"><span className="sr-only">{t.actions}</span></th></>}</tr></thead>
         <tbody>{kind === 'LOOKUP_LIST' ? content.items.map((item, i) => { const locked = published.has(item.code); const inUse = used.has(item.code)
           return <tr key={i} data-code={item.code}>
-            <td><input aria-label={`${t.code} ${i + 1}`} value={item.code} readOnly={locked} maxLength={40} aria-invalid={!!err(`items[${i}].code`) || undefined} onChange={e => setItem(i, { code: e.target.value.toUpperCase() })}/>
+            <td data-label={t.code}><input aria-label={`${t.code} ${i + 1}`} value={item.code} readOnly={locked} maxLength={40} aria-invalid={!!err(`items[${i}].code`) || undefined} onChange={e => setItem(i, { code: e.target.value.toUpperCase() })}/>
               {err(`items[${i}].code`) && <span className="config-error">{err(`items[${i}].code`)}</span>}</td>
-            <td><input aria-label={`${t.label} ${i + 1}`} value={item.label} maxLength={120} aria-invalid={!!err(`items[${i}].label`) || undefined} onChange={e => setItem(i, { label: e.target.value })}/>
+            <td data-label={t.label}><input aria-label={`${t.label} ${i + 1}`} value={item.label} maxLength={120} aria-invalid={!!err(`items[${i}].label`) || undefined} onChange={e => setItem(i, { label: e.target.value })}/>
               {err(`items[${i}].label`) && <span className="config-error">{err(`items[${i}].label`)}</span>}</td>
-            <td><input aria-label={`${t.order} ${i + 1}`} type="number" min={0} max={9999} value={item.order} onChange={e => setItem(i, { order: Number(e.target.value) || 0 })}/></td>
-            <td><input aria-label={`${t.active} ${i + 1}`} type="checkbox" checked={item.active} onChange={e => setItem(i, { active: e.target.checked })}/></td>
+            <td data-label={t.order}><input aria-label={`${t.order} ${i + 1}`} type="number" min={0} max={9999} value={item.order} onChange={e => setItem(i, { order: Number(e.target.value) || 0 })}/></td>
+            <td><label className="config-check"><input aria-label={`${t.active} ${i + 1}`} type="checkbox" checked={item.active} onChange={e => setItem(i, { active: e.target.checked })}/><span aria-hidden="true">{t.active}</span></label></td>
             <td>{inUse ? <Badge tone="info" title={t.inUseHint}>{t.inUse}</Badge>
               : <Button type="button" variant="outline" size="sm" onClick={() => setContent(c => ({ ...c, items: c.items.filter((_, j) => j !== i) }))}>{t.remove}</Button>}
               {err(`items.${item.code}`) && <span className="config-error">{err(`items.${item.code}`)}</span>}</td></tr> })
           : content.fields.map((f, i) => { const locked = published.has(f.key); const inUse = used.has(f.key)
             const count = (f.visibleWhen ? 1 : 0) + (f.requiredWhen ? 1 : 0), conditionErrors = Object.keys(errors).some(k => k.startsWith(`fields[${i}].visibleWhen`) || k.startsWith(`fields[${i}].requiredWhen`))
             return <Fragment key={i}><tr data-key={f.key}>
-              <td><input aria-label={`${t.fieldKey} ${i + 1}`} value={f.key} readOnly={locked} maxLength={40} aria-invalid={!!err(`fields[${i}].key`) || undefined} onChange={e => setField(i, { key: e.target.value.toLowerCase() })}/>
+              <td data-label={t.fieldKey}><input aria-label={`${t.fieldKey} ${i + 1}`} value={f.key} readOnly={locked} maxLength={40} aria-invalid={!!err(`fields[${i}].key`) || undefined} onChange={e => setField(i, { key: e.target.value.toLowerCase() })}/>
                 {err(`fields[${i}].key`) && <span className="config-error">{err(`fields[${i}].key`)}</span>}</td>
-              <td><input aria-label={`${t.label} ${i + 1}`} value={f.label} maxLength={120} aria-invalid={!!err(`fields[${i}].label`) || undefined} onChange={e => setField(i, { label: e.target.value })}/>
+              <td data-label={t.label}><input aria-label={`${t.label} ${i + 1}`} value={f.label} maxLength={120} aria-invalid={!!err(`fields[${i}].label`) || undefined} onChange={e => setField(i, { label: e.target.value })}/>
                 <input aria-label={`${t.help} ${i + 1}`} placeholder={t.help} value={f.help ?? ''} maxLength={300} onChange={e => setField(i, { help: e.target.value || null })}/></td>
-              <td><select aria-label={`${t.type} ${i + 1}`} value={f.type} disabled={locked} onChange={e => setField(i, { type: e.target.value as FieldDefinition['type'], listCode: e.target.value === 'LOOKUP' ? f.listCode : null })}>
+              <td data-label={t.type}><select aria-label={`${t.type} ${i + 1}`} value={f.type} disabled={locked} onChange={e => setField(i, { type: e.target.value as FieldDefinition['type'], listCode: e.target.value === 'LOOKUP' ? f.listCode : null })}>
                 {list.fieldTypes.map(type => <option key={type} value={type}>{word(t, 'type_', type)}</option>)}</select></td>
-              <td>{f.type === 'LOOKUP' ? <select aria-label={`${t.list} ${i + 1}`} value={f.listCode ?? ''} disabled={locked} aria-invalid={!!err(`fields[${i}].listCode`) || undefined}
+              <td data-label={t.list}>{f.type === 'LOOKUP' ? <select aria-label={`${t.list} ${i + 1}`} value={f.listCode ?? ''} disabled={locked} aria-invalid={!!err(`fields[${i}].listCode`) || undefined}
                   onChange={e => setField(i, { listCode: e.target.value || null })}><option value="">{t.choose}</option>{listOptions.map(o => <option key={o.code} value={o.code}>{o.label}</option>)}</select> : '—'}
                 {err(`fields[${i}].listCode`) && <span className="config-error">{err(`fields[${i}].listCode`)}</span>}</td>
-              <td><input aria-label={`${t.required} ${i + 1}`} type="checkbox" checked={f.required} onChange={e => setField(i, { required: e.target.checked, requiredWhen: e.target.checked ? null : f.requiredWhen })}/></td>
-              <td><Button type="button" variant="outline" size="sm" aria-expanded={conditionRow === i} aria-controls={`conditions-row-${i}`} aria-invalid={conditionErrors || undefined}
+              <td><label className="config-check"><input aria-label={`${t.required} ${i + 1}`} type="checkbox" checked={f.required} onChange={e => setField(i, { required: e.target.checked, requiredWhen: e.target.checked ? null : f.requiredWhen })}/><span aria-hidden="true">{t.required}</span></label></td>
+              <td data-label={t.conditions}><Button type="button" variant="outline" size="sm" aria-expanded={conditionRow === i} aria-controls={`conditions-row-${i}`} aria-invalid={conditionErrors || undefined}
                 onClick={() => setConditionRow(r => r === i ? null : i)}>{count ? fill(t.conditionsCount, { count }) : t.conditions}</Button></td>
-              <td><input aria-label={`${t.order} ${i + 1}`} type="number" min={0} max={9999} value={f.order} onChange={e => setField(i, { order: Number(e.target.value) || 0 })}/></td>
-              <td><input aria-label={`${t.active} ${i + 1}`} type="checkbox" checked={f.active} onChange={e => setField(i, { active: e.target.checked })}/></td>
+              <td data-label={t.order}><input aria-label={`${t.order} ${i + 1}`} type="number" min={0} max={9999} value={f.order} onChange={e => setField(i, { order: Number(e.target.value) || 0 })}/></td>
+              <td><label className="config-check"><input aria-label={`${t.active} ${i + 1}`} type="checkbox" checked={f.active} onChange={e => setField(i, { active: e.target.checked })}/><span aria-hidden="true">{t.active}</span></label></td>
               <td>{inUse ? <Badge tone="info" title={t.inUseHint}>{t.inUse}</Badge>
                 : <Button type="button" variant="outline" size="sm" onClick={() => setContent(c => ({ ...c, fields: c.fields.filter((_, j) => j !== i) }))}>{t.remove}</Button>}
                 {err(`fields.${f.key}`) && <span className="config-error">{err(`fields.${f.key}`)}</span>}</td></tr>
@@ -209,12 +228,13 @@ function DefinitionEditor({ kind, group, list, lookups, view, onClose, notify }:
         <Button type="button" variant="outline" onClick={() => setContent(c => kind === 'LOOKUP_LIST'
           ? { ...c, items: [...c.items, { code: '', label: '', active: true, order: (c.items.length + 1) * 10 }] }
           : { ...c, fields: [...c.fields, { key: '', label: '', type: 'TEXT', required: false, listCode: null, order: (c.fields.length + 1) * 10, active: true, help: null, visibleWhen: null, requiredWhen: null }] })}>{kind === 'LOOKUP_LIST' ? t.addValue : t.addField}</Button>
+        <Button type="button" variant="outline" onClick={() => { setContent(structuredClone(base)); setErrors({}); setProblem(null); onEditing(false) }}>{t.cancel}</Button>
         <Button type="button" onClick={() => void save()}>{t.saveDraft}</Button>
       </EnterpriseActions>
-    </fieldset>
+    </fieldset>}
     {group.draft && group.draft.missing.length > 0 && <><h3>{t.missingTitle}</h3><ul>{group.draft.missing.map(m => <li key={m} data-missing={m}>
       {m.startsWith('list:') ? fill(t.missingList, { code: m.slice(5) }) : m.startsWith('condition:') ? fill(t.missingCondition, { field: m.slice(10) }) : word(t, 'missing_', m)}</li>)}</ul></>}
-    {group.draft && (group.draft.canPublish || group.draft.canWithdraw) && <fieldset className="config-form config-decision" disabled={busy || view.offline}>
+    {!editing && group.draft && (group.draft.canPublish || group.draft.canWithdraw) && <fieldset className="config-form config-decision" disabled={busy || view.offline}>
       <legend>{t.decision}</legend>
       <label htmlFor="decision-reason">{t.reason}</label>
       <textarea id="decision-reason" rows={2} value={reason} maxLength={2000} onChange={e => setReason(e.target.value)} aria-describedby="decision-reason-hint"/>
@@ -229,6 +249,6 @@ function DefinitionEditor({ kind, group, list, lookups, view, onClose, notify }:
     {group.history.length > 0 && <details><summary>{t.history}</summary><ul>{group.history.map(r => <li key={r.id}>
       {fill(t.revisionLine, { revision: r.revision, state: word(t, 'state_', r.state) })}{r.effectiveFrom && <> · {when(r.effectiveFrom, language)}</>}{r.effectiveTo && <> → {when(r.effectiveTo, language)}</>}
       {/* UAT-DYN-04 rollback: an earlier version (with its conditions) becomes the editor content; saving makes a new draft that another person publishes. */}
-      {r.state === 'SUPERSEDED' && !group.draft && editable && <> <Button type="button" variant="outline" size="sm" onClick={() => { setContent(structuredClone(r.content)); setErrors({}) }}>{t.useRevision}</Button></>}</li>)}</ul></details>}
+      {r.state === 'SUPERSEDED' && !group.draft && editable && <> <Button type="button" variant="outline" size="sm" onClick={() => { setContent(structuredClone(r.content)); setErrors({}); onEditing(true) }}>{t.useRevision}</Button></>}</li>)}</ul></details>}
   </DefinitionPanel>
 }
