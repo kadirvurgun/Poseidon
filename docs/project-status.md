@@ -3,8 +3,8 @@
 
 
 ## NP-01/02 — Kalkış ve römorkör kararlarının eksik kaynakları; yerel paket, push edilmedi, kabul edilmedi (15.12.2026)
-- Acil durum ve gerekli sertifika kontrolleri gerçek kayıtları okur; römorkaj hava durumu kaydı, iki kişilik şirket sınırları ve ekranı eklendi. Olgular tamamsa Kaptan RELEASE, atanmış Tug Master GO verebilir; tek eksik olguda sunucu reddeder. Yetki kuralları değişmedi.
-- Hedefli yerel testler geçti; menü yeri testi `tug-weather` menüye eklenene kadar kırmızıdır. Tam paketler, Playwright, bağımsız QA ve CI yapılmadı. Ayrıntı: `docs/phases/NP-01.md`, `docs/phases/NP-02.md`.
+- Acil durum ve gerekli sertifika kontrolleri gerçek kayıtları okur; römorkaj hava durumu kaydı, iki kişilik şirket sınırları ve ekranı eklendi. Olgular tamamsa Kaptan RELEASE, atanmış Tug Master GO verebilir; eksik olguda sunucu reddeder. Yetki kuralları değişmedi. Emniyet QA 1 (`a2e06c31`) ret verdi; bulgular düzeltildi (hava için ikinci kişi ve güncel gözlem, gemiden ayrılan görevli, onaylı dinlenme kuralı, donanımda olmayan ekipman).
+- Hedefli yerel testler geçti; menü yeri testi `tug-weather` menüye eklenene kadar kırmızıdır. Tam paketler, Playwright, yeniden bağımsız QA ve CI yapılmadı. Ayrıntı: `docs/phases/NP-01.md`, `docs/phases/NP-02.md`.
 
 ## IDENTITY-LOCAL-01 — Yerleşik kimlik yönetimi, Keycloak kaldırıldı; CI yeşil, birleşti, UAT'ta; bağımsız QA bekliyor (14.12.2026)
 - 14.12.2026: PR #72 CI yeşil (16c5b1fd), integration'a birleşti (96b57f75); UAT `uat-20261214-96b57f7` (PR #73 deploy düzeltmeleri ile). Kullanıcılar taşındı, sistem yöneticisi `admin` açıldı. Giriş öncesi açık kimlik adresleri PO onayıyla güvenlik kapısına kaydedildi; pilot öncesi insan güvenlik incelemesi gerekir. Ayrıntı: `docs/phases/IDENTITY-LOCAL-01.md`.

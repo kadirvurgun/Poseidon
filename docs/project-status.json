@@ -19029,7 +19029,7 @@
     ],
     "local_checks": "see docs/phases/NP-02.md",
     "playwright": "NOT_RUN",
-    "independent_qa": "PENDING",
+    "independent_qa": "REJECTED at a2e06c31; findings fixed, recheck PENDING",
     "required_ci": "NOT_RUN (not pushed)",
     "uat_deploy": "NOT_DEPLOYED",
     "canonical_counts_changed": false

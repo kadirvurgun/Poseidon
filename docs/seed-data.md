@@ -568,6 +568,6 @@ fixture is DEFERRED to the bundle gate (CI).
 ## NP-02 — towage weather example (`tug.WeatherRecords`, `tug.WeatherRevisions`), opt-in
 
 `TugWeatherFixtures` is loaded only with `--demo-fixtures`. For the synthetic towage job of each seeded tug it adds one FICTIONAL forecast whose
-window lies in the past and whose visibility and current are empty, so it can never make a weather check pass. `CompanyRuleFixtures` adds one
-FICTIONAL **draft** of `TUG_WEATHER_LIMITS`; nothing is approved. No GO, no verified evidence. Deterministic id; add-missing only, a corrected or
+window lies in the past and whose visibility and current are empty, so it can never make a weather check pass; it is a DRAFT that nobody verified. `CompanyRuleFixtures` adds one
+FICTIONAL **draft** each of `TUG_WEATHER_LIMITS` and `CREW_REST_RULE`; nothing is approved. No GO, no verified evidence. Deterministic id; add-missing only, a corrected or
 withdrawn record is kept. Real-PostgreSQL execution: `DemoFixtureCommandPostgresTests`.
