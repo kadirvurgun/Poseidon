@@ -1277,7 +1277,8 @@
       "declarationHint": "儲存將記錄一項未核驗的聲明。任何變更都需要輪機長重新核驗。",
       "cancel": "取消",
       "openFromJob": "指派與就緒",
-      "goConditional": "此評估為「有條件」。GO 需要「就緒」評估：沒有任何資料來源定義哪些條件允許 GO，因此伺服器會拒絕。請消除條件後重新評估，或記錄 NO-GO。"
+      "goConditional": "此評估為「有條件」。GO 需要「就緒」評估：沒有任何資料來源定義哪些條件允許 GO，因此伺服器會拒絕。請消除條件後重新評估，或記錄 NO-GO。",
+      "cond_NotFitted": "未安裝"
     },
     "CrewCompliance_tsx_copy": {
       "titleCertificates": "船員證書",
@@ -1572,7 +1573,10 @@
       "planState": "計畫狀態",
       "acknowledgements": "確認紀錄",
       "openBriefing": "開啟拖帶風險與簡報",
-      "openPlan": "開啟拖帶計畫"
+      "openPlan": "開啟拖帶計畫",
+      "requiredEquipment": "此工作需要拖船提供的設備",
+      "requiredStated": "計劃已寫明",
+      "requiredHint": "請勾選工作需要的全部設備。只有不需要任何拖帶設備時才可全部留空。沒有回答時，未安裝的設備保持未知。"
     },
     "HighRiskWork_tsx_copy": {
       "title": "高風險作業",
@@ -5771,7 +5775,8 @@
       "code_rotation_period_too_long": "期間超過 366 天，無法檢查。請在新草稿中縮短。",
       "code_field_policy_denied": "船舶的職位規則目前不允許此職位。",
       "sr_PERIOD_TOO_LONG": "期間超出檢查涵蓋範圍（366 天）。",
-      "sr_WORK_REST": "已記錄違反休息時間的情況。"
+      "sr_WORK_REST": "已記錄違反休息時間的情況。",
+      "ruleApproved": "檢查使用公司核准的休息規則。沒有完整且已核實的記錄時，結果保持未知。"
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "要求記錄及其來源、版本、適用性、控制與驗證。本頁不含法規原文，也不作合規結論。",
@@ -7638,7 +7643,18 @@
       "weatherHint": "請為所列每種作業類型填寫全部五項限值：風、陣風和水流用節，浪高用公尺，能見度用海里。沒有限值的作業類型保持未知。",
       "mi_limits": "每種作業類型須有全部五項限值且各一次，陣風限值不低於風限值",
       "limitMax": "上限",
-      "limitMin": "下限"
+      "limitMin": "下限",
+      "restHint": "請填寫全部六項限值。規則可以比 MLC 2006 標準 A2.3 和 STCW 章程 A-VIII/1 更嚴，不能更寬。",
+      "ar_REST_24H_MIN_HOURS": "24 小時內最少休息（小時）",
+      "ar_REST_7D_MIN_HOURS": "7 天內最少休息（小時）",
+      "ar_REST_PARTS_MAX": "每天最多休息段數",
+      "ar_REST_LONGEST_PART_MIN_HOURS": "最長休息段的最短時長（小時）",
+      "ar_REST_GAP_MAX_HOURS": "兩次休息之間的最長時間（小時）",
+      "ar_RECORD_MAX_AGE_HOURS": "已核實記錄結束時間的最大時限（小時）",
+      "ar_OBSERVATION_MAX_AGE_MINUTES": "可使用的最舊觀測（分鐘）",
+      "ar_OBSERVATION_BEFORE_START_MINUTES": "開始前的最後觀測（分鐘）",
+      "observationHint": "還請說明觀測最多可有多舊，以及必須多接近開始時間。",
+      "kind_CREW_REST_RULE": "休息時間"
     },
     "HrRule_tsx_copy": {
       "settings": "設定",
@@ -12912,7 +12928,12 @@
       "noAssignment": "此作業沒有提議的指派。",
       "limits": "公司限值，版本 {{n}}：記錄最多可有 {{m}} 分鐘之久。",
       "records": "天氣記錄",
-      "noJobs": "沒有您可以記錄天氣的拖帶作業。"
+      "noJobs": "沒有您可以記錄天氣的拖帶作業。",
+      "otherRequest": "不適用於目前的請求",
+      "secondPerson": "必須由另一人把此記錄與來源核對。在此之前不計入。",
+      "verifyHint": "請把每個數值與來源核對。核實記錄，或說明理由後退回。",
+      "observationLimits": "觀測最多可有 {{m}} 分鐘，並且必須有一次觀測在開始前 {{s}} 分鐘以內。",
+      "boundArea": "記錄的作業區域"
     }
   },
   "pairs": {

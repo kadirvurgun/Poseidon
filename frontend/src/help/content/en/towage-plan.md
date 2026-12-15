@@ -21,7 +21,7 @@ The towage plan records, for a submitted tug job, the **tug roles and configurat
 
 ## Step by step
 1. Read **State** and **Revision**, then the **Missing before submission** list.
-2. In **Tug roles and configuration**, use **Add** for each tug; enter **Position**, **Towing method**, **Coordinating (lead) tug**, **Towline source**, **Connection point**, **Towline equipment id** and **Emergency release equipment id**.
+2. In **Tug roles and configuration**, use **Add** for each tug; enter **Position**, **Towing method**, **Coordinating (lead) tug**, **Towline source**, **Connection point**, **Towline equipment id** and **Emergency release equipment id**. In **Equipment this work needs from the tug**, tick everything the work needs; without an answer, equipment that is not fitted stays unknown.
 3. Write the **Master / pilot / Tug Master information exchange** text.
 4. In **Operating limits (plan inputs)**, enter a **Value** and **Source of the limit** for each **Parameter**. A new limit starts empty.
 5. Fill in **Communication plan** (primary and standby channel, working language, loss of communication procedure), **Emergency release**, **Contingency** and **Snap-back zone controls**.

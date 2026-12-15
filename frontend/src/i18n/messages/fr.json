@@ -1277,7 +1277,8 @@
       "declarationHint": "L'enregistrement crée une déclaration non vérifiée. Toute modification exige une nouvelle vérification du chef mécanicien.",
       "cancel": "Annuler",
       "openFromJob": "Affectations et préparation",
-      "goConditional": "Cette évaluation est CONDITIONNEL. Un GO exige une évaluation PRÊT : aucune source ne définit quelles conditions permettraient un GO, le serveur le refuse donc. Levez les conditions et réévaluez, ou enregistrez NO-GO."
+      "goConditional": "Cette évaluation est CONDITIONNEL. Un GO exige une évaluation PRÊT : aucune source ne définit quelles conditions permettraient un GO, le serveur le refuse donc. Levez les conditions et réévaluez, ou enregistrez NO-GO.",
+      "cond_NotFitted": "Non installé"
     },
     "CrewCompliance_tsx_copy": {
       "titleCertificates": "Certificats de l'équipage",
@@ -1572,7 +1573,10 @@
       "planState": "État du plan",
       "acknowledgements": "Accusés de réception",
       "openBriefing": "Ouvrir risques et briefing de remorquage",
-      "openPlan": "Ouvrir le plan de remorquage"
+      "openPlan": "Ouvrir le plan de remorquage",
+      "requiredEquipment": "Équipement du remorqueur nécessaire à ce travail",
+      "requiredStated": "Le plan l’indique",
+      "requiredHint": "Cochez tout ce qui est nécessaire. Ne cochez rien seulement si aucun matériel de remorquage n’est nécessaire. Sans réponse, un équipement non installé reste inconnu."
     },
     "HighRiskWork_tsx_copy": {
       "title": "Travaux à haut risque",
@@ -5771,7 +5775,8 @@
       "code_rotation_period_too_long": "La période dépasse 366 jours et ne peut pas être vérifiée. Raccourcissez-la dans un nouveau brouillon.",
       "code_field_policy_denied": "La règle des postes du navire n'autorise pas ce poste actuellement.",
       "sr_PERIOD_TOO_LONG": "La période dépasse ce que couvre la vérification (366 jours).",
-      "sr_WORK_REST": "Un manquement aux heures de repos est enregistré."
+      "sr_WORK_REST": "Un manquement aux heures de repos est enregistré.",
+      "ruleApproved": "Le contrôle utilise la règle de repos approuvée de la compagnie. Sans registre complet et vérifié, le résultat reste inconnu."
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Exigences avec leur source, édition, applicabilité, contrôle et vérification. La page ne contient aucun texte légal et ne rend aucun verdict de conformité.",
@@ -7638,7 +7643,18 @@
       "weatherHint": "Donnez les cinq limites pour chaque type de travail cité : vent, rafale et courant en nœuds, vagues en mètres, visibilité en milles marins. Un type de travail sans limites reste inconnu.",
       "mi_limits": "Un type de travail exige les cinq limites, chacune une fois, et la limite de rafale n’est pas inférieure à celle du vent",
       "limitMax": "limite supérieure",
-      "limitMin": "limite inférieure"
+      "limitMin": "limite inférieure",
+      "restHint": "Indiquez les six limites. La règle peut être plus stricte que la norme A2.3 de la MLC 2006 et le Code STCW A-VIII/1, jamais plus souple.",
+      "ar_REST_24H_MIN_HOURS": "Repos minimal sur 24 heures (heures)",
+      "ar_REST_7D_MIN_HOURS": "Repos minimal sur 7 jours (heures)",
+      "ar_REST_PARTS_MAX": "Nombre maximal de périodes de repos par jour",
+      "ar_REST_LONGEST_PART_MIN_HOURS": "Durée minimale de la plus longue période de repos (heures)",
+      "ar_REST_GAP_MAX_HOURS": "Temps maximal entre deux périodes de repos (heures)",
+      "ar_RECORD_MAX_AGE_HOURS": "Ancienneté maximale de la fin du registre vérifié (heures)",
+      "ar_OBSERVATION_MAX_AGE_MINUTES": "Observation la plus ancienne utilisable (minutes)",
+      "ar_OBSERVATION_BEFORE_START_MINUTES": "Dernière observation avant le début (minutes)",
+      "observationHint": "Indiquez aussi l’âge maximal d’une observation et sa proximité avec le début.",
+      "kind_CREW_REST_RULE": "Heures de repos"
     },
     "HrRule_tsx_copy": {
       "settings": "Paramètres",
@@ -12912,7 +12928,12 @@
       "noAssignment": "Aucune affectation n’est proposée pour ce travail.",
       "limits": "Limites de la compagnie, version {{n}} : un relevé peut dater d’au plus {{m}} minutes.",
       "records": "Relevés météo",
-      "noJobs": "Il n’y a aucun travail de remorquage pour lequel vous pouvez noter la météo."
+      "noJobs": "Il n’y a aucun travail de remorquage pour lequel vous pouvez noter la météo.",
+      "otherRequest": "Ne concerne pas la demande actuelle",
+      "secondPerson": "Une autre personne doit comparer ce relevé à sa source. D’ici là, il ne compte pas.",
+      "verifyHint": "Comparez chaque valeur à la source. Vérifiez le relevé ou renvoyez-le avec un motif.",
+      "observationLimits": "Une observation peut dater de {{m}} minutes au plus, et une doit être faite au plus {{s}} minutes avant le début.",
+      "boundArea": "Zone d’opération du relevé"
     }
   },
   "pairs": {

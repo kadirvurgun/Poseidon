@@ -1277,7 +1277,8 @@
       "declarationHint": "A mentés igazolatlan nyilatkozatot rögzít. Minden változtatás új gépüzemvezetői ellenőrzést igényel.",
       "cancel": "Mégse",
       "openFromJob": "Kiosztások és készenlét",
-      "goConditional": "Ez az értékelés FELTÉTELES. A GO-hoz KÉSZ értékelés szükséges: egyetlen forrás sem határozza meg, mely feltételek engednék a GO-t, ezért a szerver elutasítja. Szüntesse meg a feltételeket és értékeljen újra, vagy rögzítsen NO-GO-t."
+      "goConditional": "Ez az értékelés FELTÉTELES. A GO-hoz KÉSZ értékelés szükséges: egyetlen forrás sem határozza meg, mely feltételek engednék a GO-t, ezért a szerver elutasítja. Szüntesse meg a feltételeket és értékeljen újra, vagy rögzítsen NO-GO-t.",
+      "cond_NotFitted": "Nincs felszerelve"
     },
     "CrewCompliance_tsx_copy": {
       "titleCertificates": "Személyzeti bizonyítványok",
@@ -1572,7 +1573,10 @@
       "planState": "Terv állapota",
       "acknowledgements": "Tudomásulvételek",
       "openBriefing": "Vontatási kockázat és eligazítás megnyitása",
-      "openPlan": "Vontatási terv megnyitása"
+      "openPlan": "Vontatási terv megnyitása",
+      "requiredEquipment": "A munkához a vontatótól szükséges felszerelés",
+      "requiredStated": "A terv megadja",
+      "requiredHint": "Jelöljön meg mindent, amit a munka igényel. Csak akkor hagyja üresen, ha nem kell vontatófelszerelés. Válasz nélkül a fel nem szerelt eszköz ismeretlen marad."
     },
     "HighRiskWork_tsx_copy": {
       "title": "Magas kockázatú munkák",
@@ -5771,7 +5775,8 @@
       "code_rotation_period_too_long": "Az időszak hosszabb 366 napnál, és nem ellenőrizhető. Rövidítse le egy új tervezetben.",
       "code_field_policy_denied": "A hajó beosztási szabálya most nem engedi ezt a beosztást.",
       "sr_PERIOD_TOO_LONG": "Az időszak hosszabb, mint amit az ellenőrzés lefed (366 nap).",
-      "sr_WORK_REST": "A pihenőidő megsértése rögzítve van."
+      "sr_WORK_REST": "A pihenőidő megsértése rögzítve van.",
+      "ruleApproved": "Az ellenőrzés a vállalat jóváhagyott pihenőidő-szabályát használja. Teljes, ellenőrzött nyilvántartás nélkül az eredmény ismeretlen marad."
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Követelmények forrással, kiadással, alkalmazhatósággal, ellenőrzéssel és igazolással. Az oldal nem tartalmaz jogszabályszöveget, és nem mond megfelelőségi ítéletet.",
@@ -7638,7 +7643,18 @@
       "weatherHint": "Adja meg mind az öt határértéket minden felsorolt munkafajtához: szél, széllökés és áramlat csomóban, hullám méterben, látótávolság tengeri mérföldben. A határérték nélküli munkafajta ismeretlen marad.",
       "mi_limits": "Egy munkafajtához mind az öt határérték kell, egyszer-egyszer, és a széllökés határértéke nem kisebb a szélénél",
       "limitMax": "felső határérték",
-      "limitMin": "alsó határérték"
+      "limitMin": "alsó határérték",
+      "restHint": "Adja meg mind a hat határértéket. A szabály szigorúbb lehet az MLC 2006 A2.3 szabványnál és az STCW Kódex A-VIII/1 szakaszánál, enyhébb soha.",
+      "ar_REST_24H_MIN_HOURS": "Legkevesebb pihenő 24 óra alatt (óra)",
+      "ar_REST_7D_MIN_HOURS": "Legkevesebb pihenő 7 nap alatt (óra)",
+      "ar_REST_PARTS_MAX": "Legtöbb pihenőszakasz naponta",
+      "ar_REST_LONGEST_PART_MIN_HOURS": "A leghosszabb pihenőszakasz legkisebb hossza (óra)",
+      "ar_REST_GAP_MAX_HOURS": "Leghosszabb idő két pihenő között (óra)",
+      "ar_RECORD_MAX_AGE_HOURS": "Az ellenőrzött nyilvántartás végének legnagyobb kora (óra)",
+      "ar_OBSERVATION_MAX_AGE_MINUTES": "A legrégebbi használható megfigyelés (perc)",
+      "ar_OBSERVATION_BEFORE_START_MINUTES": "Utolsó megfigyelés a kezdés előtt (perc)",
+      "observationHint": "Adja meg azt is, milyen régi lehet egy megfigyelés, és milyen közel kell lennie a kezdéshez.",
+      "kind_CREW_REST_RULE": "Pihenőidő"
     },
     "HrRule_tsx_copy": {
       "settings": "Beállítások",
@@ -12912,7 +12928,12 @@
       "noAssignment": "Ehhez a munkához nincs javasolt kiosztás.",
       "limits": "Vállalati határértékek, {{n}}. változat: egy bejegyzés legfeljebb {{m}} perces lehet.",
       "records": "Időjárási bejegyzések",
-      "noJobs": "Nincs olyan vontatási munka, amelyhez időjárást jegyezhet fel."
+      "noJobs": "Nincs olyan vontatási munka, amelyhez időjárást jegyezhet fel.",
+      "otherRequest": "Nem a jelenlegi kéréshez tartozik",
+      "secondPerson": "Egy másik személynek össze kell vetnie a bejegyzést a forrással. Addig nem számít.",
+      "verifyHint": "Vesse össze minden értéket a forrással. Hagyja jóvá a bejegyzést, vagy küldje vissza indoklással.",
+      "observationLimits": "Egy megfigyelés legfeljebb {{m}} perces lehet, és egynek legfeljebb {{s}} perccel a kezdés előtt kell készülnie.",
+      "boundArea": "A bejegyzés működési területe"
     }
   },
   "pairs": {

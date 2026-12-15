@@ -6,7 +6,7 @@ import { arr, bool, decodeHr, guid, int, nul, one, rec, text, time, type Check, 
 export const ruleKinds = ['MOC_IMPACT_METHOD', 'ARRIVAL_CHECKLIST', 'VOYAGE_CLOSURE_RULE', 'GOVERNANCE_REVIEW_POLICY', 'GOVERNANCE_MANDATE_POLICY', 'GOVERNANCE_INDEPENDENCE_POLICY',
   'CARGO_RULE_SET', 'SAFETY_CULTURE_METHOD', 'CUSTOMER_VALUE_METHOD', 'COPILOT_USE_RULE', 'CONFIDENTIAL_REPORTING_RULE', 'PORT_LIST', 'SUPPLIER_LIST',
   'CYBER_SEVERITY_SCALE', 'CYBER_RESPONSE_METHOD', 'CYBER_CLOSURE_RULE', 'CYBER_REQUIRED_CONTROLS', 'CREW_HANDOVER_RULE', 'REQUIRED_CERTIFICATES', 'REQUIRED_EVIDENCE', 'DRILL_INTERVAL_RULE', 'TUG_JOB_CLOSURE_RULE',
-  'RECORD_BOOK_CODES', 'LOADLINE_METHODS', 'PTW_WORK_TYPES', 'PTW_GAS_LIMITS', 'IDEA_EVALUATION_METHOD', 'RISK_REVIEW_INTERVAL', 'CYBER_INVENTORY_RULE', 'TUG_WEATHER_LIMITS'] as const
+  'RECORD_BOOK_CODES', 'LOADLINE_METHODS', 'PTW_WORK_TYPES', 'PTW_GAS_LIMITS', 'IDEA_EVALUATION_METHOD', 'RISK_REVIEW_INTERVAL', 'CYBER_INVENTORY_RULE', 'TUG_WEATHER_LIMITS', 'CREW_REST_RULE'] as const
 // IDEAS-RISK: the work types a review interval is set for (RiskPolicy.WorkTypes) and the one choice of the idea criteria.
 export const riskReviewAreas = ['MAINTENANCE', 'HOT_WORK', 'ENCLOSED_SPACE', 'BUNKERING', 'CARGO', 'NAVIGATION', 'TOWAGE', 'OTHER'] as const
 export const ideaCovered = ['ANONYMOUS_SUBMISSION'] as const
@@ -25,7 +25,11 @@ export const gasLimitAreas = ['O2_MIN', 'O2_MAX', 'LEL_MAX', 'H2S_MAX', 'CO_MAX'
 export const towageWork = ['Harbour Towage', 'Escort', 'Berthing Assist', 'Unberthing Assist', 'Standby', 'Emergency Towage', 'Sea Towage'] as const
 export const weatherMetrics = ['WIND_MAX', 'GUST_MAX', 'WAVE_MAX', 'VISIBILITY_MIN', 'CURRENT_MAX'] as const
 export const weatherArea = (work: string, metric: string) => `${work.toUpperCase().replaceAll(' ', '_')}__${metric}`
-export const weatherLimitAreas = towageWork.flatMap(w => weatherMetrics.map(m => weatherArea(w, m)))
+// The two times of an observation belong to the same rule and not to one type of work.
+export const weatherTimes = ['OBSERVATION_MAX_AGE_MINUTES', 'OBSERVATION_BEFORE_START_MINUTES'] as const
+export const weatherLimitAreas = [...towageWork.flatMap(w => weatherMetrics.map(m => weatherArea(w, m))), ...weatherTimes]
+// 58.04 (MLC 2006 A2.3, STCW A-VIII/1): the hours of rest of the company, one value per area (CrewRestRulePolicy.Areas); the server refuses a looser value.
+export const restAreas = ['REST_24H_MIN_HOURS', 'REST_7D_MIN_HOURS', 'REST_PARTS_MAX', 'REST_LONGEST_PART_MIN_HOURS', 'REST_GAP_MAX_HOURS', 'RECORD_MAX_AGE_HOURS'] as const
 export const ruleKey = /^[A-Z0-9][A-Z0-9_-]{0,39}$/
 export type RuleKind = typeof ruleKinds[number]
 const ruleStates = ['DRAFT', 'APPROVED', 'SUPERSEDED', 'WITHDRAWN'] as const
@@ -65,7 +69,7 @@ export const ruleShape: Record<RuleKind, Choices> = {
   RECORD_BOOK_CODES: { areas: recordBooks }, LOADLINE_METHODS: {}, PTW_WORK_TYPES: {}, PTW_GAS_LIMITS: { areas: gasLimitAreas },
   IDEA_EVALUATION_METHOD: { covered: ideaCovered }, RISK_REVIEW_INTERVAL: { areas: riskReviewAreas, interval: true },
   CYBER_INVENTORY_RULE: { areas: inventoryAreas, covered: inventoryAllowed, interval: true, maxItems: 1 },
-  TUG_WEATHER_LIMITS: { areas: weatherLimitAreas, validity: 10080 },
+  TUG_WEATHER_LIMITS: { areas: weatherLimitAreas, validity: 10080 }, CREW_REST_RULE: { areas: restAreas },
 }
 export const everyHolder = 'PERMISSION_HOLDER'
 export const checkAnswers = ['YES', 'NO', 'UNKNOWN', 'NOT_APPLICABLE'] as const
@@ -81,7 +85,7 @@ const key: Check<string> = (v): v is string => typeof v === 'string' && ruleKey.
 const hash: Check<string> = (v): v is string => typeof v === 'string' && /^[A-Fa-f0-9]{64}$/.test(v)
 export type RuleItem = { key: string; text: string | null; area: string | null; required: boolean | null; allowNotApplicable: boolean | null; control?: string | null; intervalDays?: number | null }
 const item0 = extra<Omit<RuleItem, 'intervalDays'>>(['control'], nul(text), { key, text: nul(text), area: nul(one([...mocAreas, ...arrivalAreas, ...cargoAreas, ...cultureMeasures, ...valueMeasures, ...reportingAreas,
-  ...severityLevels, ...responseAreas, ...closureAreas, ...controlAreas, ...vesselAreas, ...emergencyScenarios, ...recordBooks, ...gasLimitAreas, ...riskReviewAreas, ...inventoryAreas, ...weatherLimitAreas])), required: nul(bool), allowNotApplicable: nul(bool) } as never)
+  ...severityLevels, ...responseAreas, ...closureAreas, ...controlAreas, ...vesselAreas, ...emergencyScenarios, ...recordBooks, ...gasLimitAreas, ...riskReviewAreas, ...inventoryAreas, ...weatherLimitAreas, ...restAreas])), required: nul(bool), allowNotApplicable: nul(bool) } as never)
 // Only a drill interval has days; the server leaves the field out everywhere else.
 const item: Check<RuleItem> = (v): v is RuleItem => {
   if (typeof v !== 'object' || v === null || !('intervalDays' in v)) return item0(v)

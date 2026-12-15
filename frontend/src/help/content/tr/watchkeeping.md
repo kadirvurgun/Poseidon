@@ -32,7 +32,9 @@ Mürettebatın gerçekleşen çalışma ve dinlenme sürelerini kaydeder ve baş
 - **Doğrulanmış kayıt yok:** hesaplanacak bilgi yok.
 - **Kayıt eksik:** dönemin bir bölümü kayıtlı değil; o süre dinlenme sayılmaz.
 - **Belirtilen asgari sürenin altında:** tam kayıtlı bir dönemde dinlenme, gösterilen sınırın altında.
-- **Belirtilen asgari süre karşılanıyor, kurallar onaylanmadı:** hesap sınırın üstünde; ancak kural seti onaylanmadığı için uygunluk sonucu verilmez.
+- **Belirtilen asgari süre karşılanıyor, kurallar onaylanmadı:** hesap sınırın üstünde; ancak şirketin onaylı dinlenme kuralı olmadığı için uygunluk sonucu verilmez.
+- **Dinlenme süreleri onaylı şirket kuralına uyuyor:** son 7 günün eksiksiz ve doğrulanmış kaydı, ikinci bir kişinin onayladığı kuralın (şirket kuralları sayfasında **Dinlenme süreleri**) her sınırına uyuyor.
+- **Dinlenmenin nasıl bölündüğüne bir kişi bakmalı:** 6 saat çalışma 6 saat dinlenme gibi her gün bölünen dinlenme, 24 saat içinde birden çok biçimde ayrılabilir. Sistem buna karar vermez; sonuç bilinmiyor kalır.
 
 ## Yapamazsınız / dikkat
 - Eksik süreyi dinlenme olarak doldurmayın; yalnız gerçekte olanı yazın.

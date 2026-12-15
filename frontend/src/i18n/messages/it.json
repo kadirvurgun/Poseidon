@@ -1277,7 +1277,8 @@
       "declarationHint": "Il salvataggio registra una dichiarazione non verificata. Ogni modifica richiede una nuova verifica del direttore di macchina.",
       "cancel": "Annulla",
       "openFromJob": "Assegnazioni e prontezza",
-      "goConditional": "Questa valutazione è CONDIZIONATO. GO richiede una valutazione PRONTO: nessuna fonte definisce quali condizioni consentirebbero GO, quindi il server lo rifiuta. Risolvi le condizioni e rivaluta, oppure registra NO-GO."
+      "goConditional": "Questa valutazione è CONDIZIONATO. GO richiede una valutazione PRONTO: nessuna fonte definisce quali condizioni consentirebbero GO, quindi il server lo rifiuta. Risolvi le condizioni e rivaluta, oppure registra NO-GO.",
+      "cond_NotFitted": "Non installata"
     },
     "CrewCompliance_tsx_copy": {
       "titleCertificates": "Certificati dell'equipaggio",
@@ -1572,7 +1573,10 @@
       "planState": "Stato del piano",
       "acknowledgements": "Conferme di ricezione",
       "openBriefing": "Apri rischi e briefing di rimorchio",
-      "openPlan": "Apri piano di rimorchio"
+      "openPlan": "Apri piano di rimorchio",
+      "requiredEquipment": "Attrezzatura del rimorchiatore necessaria per questo lavoro",
+      "requiredStated": "Il piano lo indica",
+      "requiredHint": "Selezioni tutto ciò che serve. Non selezioni nulla solo se non serve attrezzatura di rimorchio. Senza risposta, l’attrezzatura non installata resta sconosciuta."
     },
     "HighRiskWork_tsx_copy": {
       "title": "Lavori ad alto rischio",
@@ -5771,7 +5775,8 @@
       "code_rotation_period_too_long": "Il periodo supera i 366 giorni e non può essere verificato. Accorciarlo in una nuova bozza.",
       "code_field_policy_denied": "La regola delle posizioni della nave non consente ora questa posizione.",
       "sr_PERIOD_TOO_LONG": "Il periodo è più lungo di quanto copre la verifica (366 giorni).",
-      "sr_WORK_REST": "È registrata una violazione delle ore di riposo."
+      "sr_WORK_REST": "È registrata una violazione delle ore di riposo.",
+      "ruleApproved": "Il controllo usa la regola di riposo approvata della compagnia. Senza un registro completo e verificato il risultato resta sconosciuto."
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Requisiti con fonte, edizione, applicabilità, controllo e verifica. La pagina non contiene testo di legge e non esprime un giudizio di conformità.",
@@ -7638,7 +7643,18 @@
       "weatherHint": "Indichi tutti e cinque i limiti per ogni tipo di lavoro elencato: vento, raffica e corrente in nodi, onde in metri, visibilità in miglia nautiche. Un tipo di lavoro senza limiti resta sconosciuto.",
       "mi_limits": "Un tipo di lavoro richiede tutti e cinque i limiti, ciascuno una volta, e il limite di raffica non è inferiore a quello del vento",
       "limitMax": "limite superiore",
-      "limitMin": "limite inferiore"
+      "limitMin": "limite inferiore",
+      "restHint": "Indichi tutti e sei i limiti. La regola può essere più severa della norma A2.3 della MLC 2006 e del Codice STCW A-VIII/1, mai meno severa.",
+      "ar_REST_24H_MIN_HOURS": "Riposo minimo in 24 ore (ore)",
+      "ar_REST_7D_MIN_HOURS": "Riposo minimo in 7 giorni (ore)",
+      "ar_REST_PARTS_MAX": "Numero massimo di periodi di riposo al giorno",
+      "ar_REST_LONGEST_PART_MIN_HOURS": "Durata minima del periodo di riposo più lungo (ore)",
+      "ar_REST_GAP_MAX_HOURS": "Tempo massimo tra due periodi di riposo (ore)",
+      "ar_RECORD_MAX_AGE_HOURS": "Età massima della fine del registro verificato (ore)",
+      "ar_OBSERVATION_MAX_AGE_MINUTES": "Osservazione più vecchia utilizzabile (minuti)",
+      "ar_OBSERVATION_BEFORE_START_MINUTES": "Ultima osservazione prima dell’inizio (minuti)",
+      "observationHint": "Indichi anche l’età massima di un’osservazione e quanto deve essere vicina all’inizio.",
+      "kind_CREW_REST_RULE": "Ore di riposo"
     },
     "HrRule_tsx_copy": {
       "settings": "Impostazioni",
@@ -12912,7 +12928,12 @@
       "noAssignment": "Nessuna assegnazione è proposta per questo lavoro.",
       "limits": "Limiti aziendali, versione {{n}}: una registrazione può avere al massimo {{m}} minuti.",
       "records": "Registrazioni meteo",
-      "noJobs": "Non c’è alcun lavoro di rimorchio per cui può annotare il meteo."
+      "noJobs": "Non c’è alcun lavoro di rimorchio per cui può annotare il meteo.",
+      "otherRequest": "Non riguarda la richiesta attuale",
+      "secondPerson": "Un’altra persona deve confrontare questo dato con la fonte. Fino ad allora non conta.",
+      "verifyHint": "Confronti ogni valore con la fonte. Verifichi il dato o lo restituisca con un motivo.",
+      "observationLimits": "Un’osservazione può avere al massimo {{m}} minuti, e una deve essere fatta al massimo {{s}} minuti prima dell’inizio.",
+      "boundArea": "Area operativa del dato"
     }
   },
   "pairs": {

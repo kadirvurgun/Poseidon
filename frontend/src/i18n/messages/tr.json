@@ -1277,7 +1277,8 @@
       "declarationHint": "Kaydetmek doğrulanmamış bir beyan oluşturur. Her değişiklik yeni bir Başmühendis doğrulaması gerektirir.",
       "cancel": "İptal",
       "openFromJob": "Atamalar ve hazırlık",
-      "goConditional": "Bu değerlendirme KOŞULLU. DEVAM için HAZIR değerlendirme gerekir: hangi koşulların DEVAM kararına izin verdiğini tanımlayan bir kaynak yok, bu nedenle sunucu reddeder. Koşulları giderip yeniden değerlendirin veya DURDUR kaydedin."
+      "goConditional": "Bu değerlendirme KOŞULLU. DEVAM için HAZIR değerlendirme gerekir: hangi koşulların DEVAM kararına izin verdiğini tanımlayan bir kaynak yok, bu nedenle sunucu reddeder. Koşulları giderip yeniden değerlendirin veya DURDUR kaydedin.",
+      "cond_NotFitted": "Takılı değil"
     },
     "CrewCompliance_tsx_copy": {
       "titleCertificates": "Mürettebat sertifikaları",
@@ -1572,7 +1573,10 @@
       "planState": "Plan durumu",
       "acknowledgements": "Teyitler",
       "openBriefing": "Römorkaj risk ve brifingi aç",
-      "openPlan": "Römorkaj operasyon planını aç"
+      "openPlan": "Römorkaj operasyon planını aç",
+      "requiredEquipment": "Bu işin römorkörden istediği ekipman",
+      "requiredStated": "Plan belirtiyor",
+      "requiredHint": "İşin gerektirdiği her şeyi işaretleyin. Yalnızca iş hiçbir çeki ekipmanı gerektirmiyorsa boş bırakın. Yanıt yoksa takılı olmayan ekipman bilinmiyor kalır."
     },
     "HighRiskWork_tsx_copy": {
       "title": "Yüksek riskli işler",
@@ -5771,7 +5775,8 @@
       "code_rotation_period_too_long": "Dönem 366 günden uzun ve kontrol edilemiyor. Yeni bir taslakta kısaltın.",
       "code_field_policy_denied": "Geminin pozisyon politikası bu pozisyona şu anda izin vermiyor.",
       "sr_PERIOD_TOO_LONG": "Dönem, kontrolün kapsadığı süreden (366 gün) uzun.",
-      "sr_WORK_REST": "Dinlenme saatlerinin ihlali kayıtlı."
+      "sr_WORK_REST": "Dinlenme saatlerinin ihlali kayıtlı.",
+      "ruleApproved": "Kontrol, şirketin onaylı dinlenme kuralını kullanır. Eksiksiz ve doğrulanmış kayıt yoksa sonuç bilinmiyor kalır."
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Gereksinim kayıtları; kaynağı, sürümü, uygulanabilirliği, kontrolü ve doğrulamasıyla birlikte. Sayfada mevzuat metni yoktur ve uyum hükmü verilmez.",
@@ -7638,7 +7643,18 @@
       "weatherHint": "Yazdığınız her iş türü için beş sınırın tümünü girin: rüzgâr, hamle ve akıntı knot; dalga metre; görüş deniz mili. Sınırı olmayan iş türü bilinmiyor olarak kalır.",
       "mi_limits": "Bir iş türü için beş sınırın her biri bir kez girilmeli ve hamle sınırı rüzgâr sınırından düşük olmamalı",
       "limitMax": "üst sınır",
-      "limitMin": "alt sınır"
+      "limitMin": "alt sınır",
+      "restHint": "Altı sınırın hepsini girin. Kural, MLC 2006 Standart A2.3 ve STCW Kod A-VIII/1'den daha sıkı olabilir, daha gevşek olamaz.",
+      "ar_REST_24H_MIN_HOURS": "24 saatte en az dinlenme (saat)",
+      "ar_REST_7D_MIN_HOURS": "7 günde en az dinlenme (saat)",
+      "ar_REST_PARTS_MAX": "Bir günde en çok dinlenme bölümü",
+      "ar_REST_LONGEST_PART_MIN_HOURS": "En uzun dinlenme bölümü en az (saat)",
+      "ar_REST_GAP_MAX_HOURS": "İki dinlenme arası en çok (saat)",
+      "ar_RECORD_MAX_AGE_HOURS": "Doğrulanmış kaydın sonu en çok ne kadar eski olabilir (saat)",
+      "ar_OBSERVATION_MAX_AGE_MINUTES": "Kontrolün kullanabileceği en eski gözlem (dakika)",
+      "ar_OBSERVATION_BEFORE_START_MINUTES": "Başlangıçtan önceki son gözlem en çok (dakika)",
+      "observationHint": "Gözlemin en çok ne kadar eski olabileceğini ve başlangıca ne kadar yakın yapılması gerektiğini de girin.",
+      "kind_CREW_REST_RULE": "Dinlenme süreleri"
     },
     "HrRule_tsx_copy": {
       "settings": "Ayarlar",
@@ -12912,7 +12928,12 @@
       "noAssignment": "Bu iş için önerilmiş atama yok.",
       "limits": "Şirket sınırları, sürüm {{n}}: bir kayıt en çok {{m}} dakika eski olabilir.",
       "records": "Hava durumu kayıtları",
-      "noJobs": "Hava durumu yazabileceğiniz bir römorkaj işi yok."
+      "noJobs": "Hava durumu yazabileceğiniz bir römorkaj işi yok.",
+      "otherRequest": "Güncel iş için geçerli değil",
+      "secondPerson": "Bu kaydı kaynağıyla başka bir kişi karşılaştırmalı. O zamana kadar sayılmaz.",
+      "verifyHint": "Her değeri kaynağıyla karşılaştırın. Kaydı doğrulayın veya gerekçesiyle geri gönderin.",
+      "observationLimits": "Gözlem en çok {{m}} dakikalık olabilir; başlangıçtan en çok {{s}} dakika önce yapılmış bir gözlem gerekir.",
+      "boundArea": "Kaydın operasyon bölgesi"
     }
   },
   "pairs": {

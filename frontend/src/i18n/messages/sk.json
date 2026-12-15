@@ -1277,7 +1277,8 @@
       "declarationHint": "Uloženie zaznamená neoverené vyhlásenie. Každá zmena vyžaduje nové overenie hlavným strojníkom.",
       "cancel": "Zrušiť",
       "openFromJob": "Pridelenia a pripravenosť",
-      "goConditional": "Toto hodnotenie je PODMIENENÉ. GO vyžaduje hodnotenie PRIPRAVENÉ: žiadny zdroj nedefinuje, ktoré podmienky by GO dovolili, preto ho server odmietne. Vyriešte podmienky a znovu vyhodnoťte, alebo zaznamenajte NO-GO."
+      "goConditional": "Toto hodnotenie je PODMIENENÉ. GO vyžaduje hodnotenie PRIPRAVENÉ: žiadny zdroj nedefinuje, ktoré podmienky by GO dovolili, preto ho server odmietne. Vyriešte podmienky a znovu vyhodnoťte, alebo zaznamenajte NO-GO.",
+      "cond_NotFitted": "Nie je namontované"
     },
     "CrewCompliance_tsx_copy": {
       "titleCertificates": "Certifikáty posádky",
@@ -1572,7 +1573,10 @@
       "planState": "Stav plánu",
       "acknowledgements": "Potvrdenia prevzatia",
       "openBriefing": "Otvoriť riziko vleku a briefing",
-      "openPlan": "Otvoriť plán vleku"
+      "openPlan": "Otvoriť plán vleku",
+      "requiredEquipment": "Vybavenie, ktoré táto práca od remorkéra vyžaduje",
+      "requiredStated": "Plán to uvádza",
+      "requiredHint": "Označte všetko, čo práca vyžaduje. Nič neoznačte len vtedy, keď netreba žiadne vlečné vybavenie. Bez odpovede zostáva nenamontované vybavenie neznáme."
     },
     "HighRiskWork_tsx_copy": {
       "title": "Vysoko rizikové práce",
@@ -5771,7 +5775,8 @@
       "code_rotation_period_too_long": "Obdobie je dlhšie ako 366 dní a nedá sa overiť. Skráťte ho v novom návrhu.",
       "code_field_policy_denied": "Pravidlá pozícií plavidla túto pozíciu teraz nepovoľujú.",
       "sr_PERIOD_TOO_LONG": "Obdobie je dlhšie, ako pokrýva kontrola (366 dní).",
-      "sr_WORK_REST": "Je zaznamenané porušenie času odpočinku."
+      "sr_WORK_REST": "Je zaznamenané porušenie času odpočinku.",
+      "ruleApproved": "Kontrola používa schválené pravidlo odpočinku spoločnosti. Bez úplného overeného záznamu zostáva výsledok neznámy."
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Záznamy požiadaviek so zdrojom, vydaním, použiteľnosťou, kontrolou a overením. Stránka neobsahuje právny text ani verdikt o súlade.",
@@ -7638,7 +7643,18 @@
       "weatherHint": "Uveďte všetkých päť limitov pre každý druh práce: vietor, náraz a prúd v uzloch, vlny v metroch, dohľadnosť v námorných míľach. Druh práce bez limitov zostáva neznámy.",
       "mi_limits": "Druh práce potrebuje všetkých päť limitov, každý raz, a limit nárazu nie je nižší ako limit vetra",
       "limitMax": "horný limit",
-      "limitMin": "dolný limit"
+      "limitMin": "dolný limit",
+      "restHint": "Uveďte všetkých šesť limitov. Pravidlo môže byť prísnejšie ako norma A2.3 MLC 2006 a Kódex STCW A-VIII/1, nikdy miernejšie.",
+      "ar_REST_24H_MIN_HOURS": "Najmenej odpočinku za 24 hodín (hodiny)",
+      "ar_REST_7D_MIN_HOURS": "Najmenej odpočinku za 7 dní (hodiny)",
+      "ar_REST_PARTS_MAX": "Najviac častí odpočinku za deň",
+      "ar_REST_LONGEST_PART_MIN_HOURS": "Najkratšia dĺžka najdlhšej časti odpočinku (hodiny)",
+      "ar_REST_GAP_MAX_HOURS": "Najdlhší čas medzi dvoma odpočinkami (hodiny)",
+      "ar_RECORD_MAX_AGE_HOURS": "Najväčší vek konca overeného záznamu (hodiny)",
+      "ar_OBSERVATION_MAX_AGE_MINUTES": "Najstaršie použiteľné pozorovanie (minúty)",
+      "ar_OBSERVATION_BEFORE_START_MINUTES": "Posledné pozorovanie pred začiatkom (minúty)",
+      "observationHint": "Uveďte aj, aké staré smie pozorovanie byť a ako blízko začiatku musí byť.",
+      "kind_CREW_REST_RULE": "Časy odpočinku"
     },
     "HrRule_tsx_copy": {
       "settings": "Nastavenia",
@@ -12912,7 +12928,12 @@
       "noAssignment": "Pre túto prácu nie je navrhnuté pridelenie.",
       "limits": "Limity spoločnosti, verzia {{n}}: záznam smie byť starý najviac {{m}} minút.",
       "records": "Záznamy počasia",
-      "noJobs": "Nie je žiadna vlečná práca, pre ktorú smiete zapísať počasie."
+      "noJobs": "Nie je žiadna vlečná práca, pre ktorú smiete zapísať počasie.",
+      "otherRequest": "Neplatí pre aktuálnu požiadavku",
+      "secondPerson": "Záznam musí so zdrojom porovnať iná osoba. Dovtedy sa nepočíta.",
+      "verifyHint": "Porovnajte každú hodnotu so zdrojom. Záznam overte alebo ho vráťte s dôvodom.",
+      "observationLimits": "Pozorovanie smie byť staré najviac {{m}} minút a jedno musí byť najviac {{s}} minút pred začiatkom.",
+      "boundArea": "Oblasť prevádzky záznamu"
     }
   },
   "pairs": {

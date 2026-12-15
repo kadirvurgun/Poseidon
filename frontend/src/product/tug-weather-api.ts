@@ -6,30 +6,34 @@ import { sendAssessmentCommand } from './risk-api'
 // NP-02 (60.02 Rev2 §9): weather that a person writes down for a towage job (/api/v1/tug-weather). Units are fixed: knots, metres, nautical miles.
 // A value that the source does not give stays null and is never shown as zero; `fresh` is null while the company has no approved limits.
 export const weatherKinds = ['FORECAST', 'OBSERVATION'] as const
-export const weatherStates = ['RECORDED', 'WITHDRAWN'] as const
+export const weatherStates = ['DRAFT', 'VERIFIED', 'RETURNED', 'WITHDRAWN'] as const
+export const weatherActions = ['CREATE', 'CORRECT', 'VERIFY', 'RETURN', 'WITHDRAW'] as const
 export const weatherValues = ['windKnots', 'gustKnots', 'waveMetres', 'visibilityMiles', 'currentKnots'] as const
 export type WeatherValue = typeof weatherValues[number]
 export type WeatherInputs = Readonly<{ kind: typeof weatherKinds[number]; source: string; issuedAt: string; validFrom: string; validTo: string; location: string; notes: string | null } & Record<WeatherValue, number | null>>
-export type WeatherHistory = Readonly<{ revision: number; action: 'CREATE' | 'CORRECT' | 'WITHDRAW'; state: typeof weatherStates[number]; actorId: string | null; reason: string | null; savedAt: string; inputs: WeatherInputs }>
+export type WeatherHistory = Readonly<{ revision: number; action: typeof weatherActions[number]; state: typeof weatherStates[number]; actorId: string | null; reason: string | null; savedAt: string; inputs: WeatherInputs }>
 export type WeatherRow = Readonly<{ id: string; vesselId: string; vesselName: string; jobId: string; jobType: string | null; operationArea: string | null; state: typeof weatherStates[number]; revision: number; version: number
-  inputs: WeatherInputs; createdBy: string | null; createdAt: string; savedAt: string; fresh: boolean | null; canWrite: boolean; history: WeatherHistory[] | null }>
+  inputs: WeatherInputs; createdBy: string | null; createdAt: string; savedAt: string; fresh: boolean | null; canWrite: boolean
+  // boundArea and currentRequest: the place the record was written for, and whether the request is still the same one. Otherwise it does not count.
+  canReview: boolean; boundArea: string | null; currentRequest: boolean; history: WeatherHistory[] | null }>
 export type WeatherJob = Readonly<{ id: string; vesselId: string; vesselName: string; jobType: string | null; operationArea: string | null; requestedStart: string | null; requestedEnd: string | null; canWrite: boolean }>
 export type WeatherAssessment = Readonly<{ assignmentId: string; tugId: string; from: string; to: string; result: 'PASS' | 'FAIL' | 'UNKNOWN'; reasons: string[] }>
-export type WeatherPage = Readonly<{ items: WeatherRow[]; offset: number; limit: number; total: number; jobs: WeatherJob[]; jobsTruncated: boolean; limitRule: number | null; maximumAgeMinutes: number | null; assessments: WeatherAssessment[]; asOf: string }>
+export type WeatherPage = Readonly<{ items: WeatherRow[]; offset: number; limit: number; total: number; jobs: WeatherJob[]; jobsTruncated: boolean; limitRule: number | null; maximumAgeMinutes: number | null; observationAgeMinutes: number | null; startWithinMinutes: number | null; assessments: WeatherAssessment[]; asOf: string }>
 
 const value: Check<number | null> = (v): v is number | null => v === null || typeof v === 'number' && Number.isFinite(v) && v >= 0
 const string: Check<string> = (v): v is string => typeof v === 'string'
 const inputs = rec<WeatherInputs>({ kind: one(weatherKinds), source: text, issuedAt: time, validFrom: time, validTo: time, location: text, notes: nul(string), windKnots: value, gustKnots: value, waveMetres: value, visibilityMiles: value, currentKnots: value } as never)
-const past = rec<WeatherHistory>({ revision: int, action: one(['CREATE', 'CORRECT', 'WITHDRAW']), state: one(weatherStates), actorId: nul(guid), reason: nul(string), savedAt: time, inputs } as never)
+const past = rec<WeatherHistory>({ revision: int, action: one(weatherActions), state: one(weatherStates), actorId: nul(guid), reason: nul(string), savedAt: time, inputs } as never)
 const row = rec<WeatherRow>({ id: guid, vesselId: guid, vesselName: string, jobId: guid, jobType: nul(text), operationArea: nul(string), state: one(weatherStates), revision: int, version: int, inputs, createdBy: nul(guid), createdAt: time, savedAt: time,
-  fresh: nul(bool), canWrite: bool, history: nul(arr(past, 200)) } as never)
+  fresh: nul(bool), canWrite: bool, canReview: bool, boundArea: nul(string), currentRequest: bool, history: nul(arr(past, 200)) } as never)
 const job = rec<WeatherJob>({ id: guid, vesselId: guid, vesselName: string, jobType: nul(text), operationArea: nul(string), requestedStart: nul(time), requestedEnd: nul(time), canWrite: bool } as never)
 const assessment = rec<WeatherAssessment>({ assignmentId: guid, tugId: guid, from: time, to: time, result: one(['PASS', 'FAIL', 'UNKNOWN']), reasons: arr(text, 1000) } as never)
-const page = rec<WeatherPage>({ items: arr(row, 200), offset: int, limit: int, total: int, jobs: arr(job, 500), jobsTruncated: bool, limitRule: nul(int), maximumAgeMinutes: nul(int), assessments: arr(assessment, 50), asOf: time } as never)
+const page = rec<WeatherPage>({ items: arr(row, 200), offset: int, limit: int, total: int, jobs: arr(job, 500), jobsTruncated: bool, limitRule: nul(int), maximumAgeMinutes: nul(int), observationAgeMinutes: nul(int), startWithinMinutes: nul(int), assessments: arr(assessment, 50), asOf: time } as never)
 function decode<T>(check: Check<T>, v: unknown, more: (v: T) => boolean = () => true): T { if (!check(v) || !more(v)) throw new ApiError(502, 'invalid_contract'); return v }
+const reviewable = (r: WeatherRow) => !r.canReview || r.state === 'DRAFT'
 // An age is judged only against an approved limit setting; without one nothing may be called fresh, and no check may pass.
-export const decodeWeatherPage = (v: unknown) => decode(page, v, p => (p.limitRule === null) === (p.maximumAgeMinutes === null) && (p.limitRule !== null || p.items.every(i => i.fresh === null) && p.assessments.every(a => a.result !== 'PASS')))
-export const decodeWeatherRow = (v: unknown) => decode(row, v)
+export const decodeWeatherPage = (v: unknown) => decode(page, v, p => [p.maximumAgeMinutes, p.observationAgeMinutes, p.startWithinMinutes].every(m => (m === null) === (p.limitRule === null)) && p.items.every(reviewable) && (p.limitRule !== null || p.items.every(i => i.fresh === null) && p.assessments.every(a => a.result !== 'PASS')))
+export const decodeWeatherRow = (v: unknown) => decode(row, v, reviewable)
 
 const sorts: Readonly<Record<string, string>> = { validFrom: 'validFrom', issuedAt: 'issuedAt', source: 'source', location: 'location' }
 const id = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -80,3 +84,4 @@ const post = async (path: string, vessel: string, body: object, csrf: string, ke
 export const createWeather = (vessel: string, body: { id: string; jobId: string; inputs: WeatherInputs }, csrf: string, key: string, signal: AbortSignal) => post('', vessel, body, csrf, key, signal)
 export const correctWeather = (vessel: string, recordId: string, body: { expectedVersion: number; inputs: WeatherInputs; reason: string }, csrf: string, key: string, signal: AbortSignal) => post(`/${recordId}/corrections`, vessel, body, csrf, key, signal)
 export const withdrawWeather = (vessel: string, recordId: string, body: { expectedVersion: number; reason: string }, csrf: string, key: string, signal: AbortSignal) => post(`/${recordId}/withdraw`, vessel, body, csrf, key, signal)
+export const reviewWeather = (vessel: string, recordId: string, body: { expectedVersion: number; decision: 'VERIFY' | 'RETURN'; reason: string }, csrf: string, key: string, signal: AbortSignal) => post(`/${recordId}/review`, vessel, body, csrf, key, signal)

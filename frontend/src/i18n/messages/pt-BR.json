@@ -1277,7 +1277,8 @@
       "declarationHint": "Salvar registra uma declaração não verificada. Qualquer alteração exige nova verificação do chefe de máquinas.",
       "cancel": "Cancelar",
       "openFromJob": "Atribuições e prontidão",
-      "goConditional": "Esta avaliação é CONDICIONAL. GO exige uma avaliação PRONTO: nenhuma fonte define quais condições permitiriam GO, por isso o servidor o recusa. Resolva as condições e reavalie, ou registre NO-GO."
+      "goConditional": "Esta avaliação é CONDICIONAL. GO exige uma avaliação PRONTO: nenhuma fonte define quais condições permitiriam GO, por isso o servidor o recusa. Resolva as condições e reavalie, ou registre NO-GO.",
+      "cond_NotFitted": "Não instalado"
     },
     "CrewCompliance_tsx_copy": {
       "titleCertificates": "Certificados da tripulação",
@@ -1572,7 +1573,10 @@
       "planState": "Estado do plano",
       "acknowledgements": "Confirmações de recebimento",
       "openBriefing": "Abrir risco e briefing de reboque",
-      "openPlan": "Abrir plano de reboque"
+      "openPlan": "Abrir plano de reboque",
+      "requiredEquipment": "Equipamento que este trabalho exige do rebocador",
+      "requiredStated": "O plano informa",
+      "requiredHint": "Marque tudo o que o trabalho exige. Não marque nada somente se nenhum equipamento de reboque for necessário. Sem resposta, equipamento não instalado fica desconhecido."
     },
     "HighRiskWork_tsx_copy": {
       "title": "Trabalhos de alto risco",
@@ -5771,7 +5775,8 @@
       "code_rotation_period_too_long": "O período passa de 366 dias e não pode ser verificado. Encurte-o em um novo rascunho.",
       "code_field_policy_denied": "A política de cargos da embarcação não permite este cargo agora.",
       "sr_PERIOD_TOO_LONG": "O período é mais longo do que a verificação cobre (366 dias).",
-      "sr_WORK_REST": "Há registro de descumprimento das horas de descanso."
+      "sr_WORK_REST": "Há registro de descumprimento das horas de descanso.",
+      "ruleApproved": "A verificação usa a regra de descanso aprovada da empresa. Sem registro completo e verificado, o resultado fica desconhecido."
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Requisitos com fonte, edição, aplicabilidade, controle e verificação. A página não contém texto legal nem emite parecer de conformidade.",
@@ -7638,7 +7643,18 @@
       "weatherHint": "Informe os cinco limites para cada tipo de trabalho listado: vento, rajada e corrente em nós, ondas em metros, visibilidade em milhas náuticas. Um tipo de trabalho sem limites continua desconhecido.",
       "mi_limits": "Um tipo de trabalho precisa dos cinco limites, cada um uma vez, e o limite de rajada não é menor que o de vento",
       "limitMax": "limite superior",
-      "limitMin": "limite inferior"
+      "limitMin": "limite inferior",
+      "restHint": "Informe os seis limites. A regra pode ser mais rígida que a Norma A2.3 da MLC 2006 e o Código STCW A-VIII/1, nunca mais branda.",
+      "ar_REST_24H_MIN_HOURS": "Descanso mínimo em 24 horas (horas)",
+      "ar_REST_7D_MIN_HOURS": "Descanso mínimo em 7 dias (horas)",
+      "ar_REST_PARTS_MAX": "Máximo de períodos de descanso por dia",
+      "ar_REST_LONGEST_PART_MIN_HOURS": "Duração mínima do maior período de descanso (horas)",
+      "ar_REST_GAP_MAX_HOURS": "Tempo máximo entre dois períodos de descanso (horas)",
+      "ar_RECORD_MAX_AGE_HOURS": "Idade máxima do fim do registro verificado (horas)",
+      "ar_OBSERVATION_MAX_AGE_MINUTES": "Observação mais antiga que pode ser usada (minutos)",
+      "ar_OBSERVATION_BEFORE_START_MINUTES": "Última observação antes do início (minutos)",
+      "observationHint": "Informe também a idade máxima de uma observação e quão perto do início ela deve ser feita.",
+      "kind_CREW_REST_RULE": "Horas de descanso"
     },
     "HrRule_tsx_copy": {
       "settings": "Configurações",
@@ -12912,7 +12928,12 @@
       "noAssignment": "Nenhuma atribuição foi proposta para este trabalho.",
       "limits": "Limites da empresa, versão {{n}}: um registro pode ter no máximo {{m}} minutos.",
       "records": "Registros meteorológicos",
-      "noJobs": "Não há trabalho de reboque para o qual você possa registrar o tempo."
+      "noJobs": "Não há trabalho de reboque para o qual você possa registrar o tempo.",
+      "otherRequest": "Não é da solicitação atual",
+      "secondPerson": "Outra pessoa deve comparar este registro com a fonte. Até lá, ele não conta.",
+      "verifyHint": "Compare cada valor com a fonte. Verifique o registro ou devolva-o com um motivo.",
+      "observationLimits": "Uma observação pode ter no máximo {{m}} minutos, e uma deve ser feita no máximo {{s}} minutos antes do início.",
+      "boundArea": "Área de operação do registro"
     }
   },
   "pairs": {

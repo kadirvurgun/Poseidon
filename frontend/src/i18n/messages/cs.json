@@ -1277,7 +1277,8 @@
       "declarationHint": "Uložení zaznamená neověřené prohlášení. Každá změna vyžaduje nové ověření vrchním strojníkem.",
       "cancel": "Zrušit",
       "openFromJob": "Přidělení a připravenost",
-      "goConditional": "Toto hodnocení je PODMÍNĚNĚ. GO vyžaduje hodnocení PŘIPRAVENO: žádný zdroj nedefinuje, které podmínky by GO dovolily, proto ho server odmítne. Vyřešte podmínky a znovu vyhodnoťte, nebo zaznamenejte NO-GO."
+      "goConditional": "Toto hodnocení je PODMÍNĚNĚ. GO vyžaduje hodnocení PŘIPRAVENO: žádný zdroj nedefinuje, které podmínky by GO dovolily, proto ho server odmítne. Vyřešte podmínky a znovu vyhodnoťte, nebo zaznamenejte NO-GO.",
+      "cond_NotFitted": "Není namontováno"
     },
     "CrewCompliance_tsx_copy": {
       "titleCertificates": "Certifikáty posádky",
@@ -1572,7 +1573,10 @@
       "planState": "Stav plánu",
       "acknowledgements": "Potvrzení převzetí",
       "openBriefing": "Otevřít riziko vleku a briefing",
-      "openPlan": "Otevřít plán vleku"
+      "openPlan": "Otevřít plán vleku",
+      "requiredEquipment": "Vybavení, které tato práce od remorkéru vyžaduje",
+      "requiredStated": "Plán to uvádí",
+      "requiredHint": "Označte vše, co práce vyžaduje. Nic neoznačte jen tehdy, když není potřeba žádné vlečné vybavení. Bez odpovědi zůstává nenamontované vybavení neznámé."
     },
     "HighRiskWork_tsx_copy": {
       "title": "Vysoce rizikové práce",
@@ -5771,7 +5775,8 @@
       "code_rotation_period_too_long": "Období je delší než 366 dní a nelze ho ověřit. Zkraťte ho v novém návrhu.",
       "code_field_policy_denied": "Pravidla pozic plavidla tuto pozici nyní nepovolují.",
       "sr_PERIOD_TOO_LONG": "Období je delší, než pokrývá kontrola (366 dní).",
-      "sr_WORK_REST": "Je zaznamenáno porušení doby odpočinku."
+      "sr_WORK_REST": "Je zaznamenáno porušení doby odpočinku.",
+      "ruleApproved": "Kontrola používá schválené pravidlo odpočinku společnosti. Bez úplného ověřeného záznamu zůstává výsledek neznámý."
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Záznamy požadavků se zdrojem, vydáním, použitelností, kontrolou a ověřením. Stránka neobsahuje právní text ani verdikt o shodě.",
@@ -7638,7 +7643,18 @@
       "weatherHint": "Uveďte všech pět limitů pro každý druh práce: vítr, náraz a proud v uzlech, vlny v metrech, dohlednost v námořních mílích. Druh práce bez limitů zůstává neznámý.",
       "mi_limits": "Druh práce potřebuje všech pět limitů, každý jednou, a limit nárazu není nižší než limit větru",
       "limitMax": "horní limit",
-      "limitMin": "dolní limit"
+      "limitMin": "dolní limit",
+      "restHint": "Uveďte všech šest limitů. Pravidlo může být přísnější než norma A2.3 MLC 2006 a Kodex STCW A-VIII/1, nikdy mírnější.",
+      "ar_REST_24H_MIN_HOURS": "Nejméně odpočinku za 24 hodin (hodiny)",
+      "ar_REST_7D_MIN_HOURS": "Nejméně odpočinku za 7 dní (hodiny)",
+      "ar_REST_PARTS_MAX": "Nejvíce částí odpočinku za den",
+      "ar_REST_LONGEST_PART_MIN_HOURS": "Nejkratší délka nejdelší části odpočinku (hodiny)",
+      "ar_REST_GAP_MAX_HOURS": "Nejdelší doba mezi dvěma odpočinky (hodiny)",
+      "ar_RECORD_MAX_AGE_HOURS": "Největší stáří konce ověřeného záznamu (hodiny)",
+      "ar_OBSERVATION_MAX_AGE_MINUTES": "Nejstarší použitelné pozorování (minuty)",
+      "ar_OBSERVATION_BEFORE_START_MINUTES": "Poslední pozorování před začátkem (minuty)",
+      "observationHint": "Uveďte také, jak staré smí pozorování být a jak blízko začátku musí být.",
+      "kind_CREW_REST_RULE": "Doby odpočinku"
     },
     "HrRule_tsx_copy": {
       "settings": "Nastavení",
@@ -12912,7 +12928,12 @@
       "noAssignment": "Pro tuto práci není navrženo přidělení.",
       "limits": "Limity společnosti, verze {{n}}: záznam smí být starý nejvýše {{m}} minut.",
       "records": "Záznamy počasí",
-      "noJobs": "Není žádná vlečná práce, pro kterou smíte zapsat počasí."
+      "noJobs": "Není žádná vlečná práce, pro kterou smíte zapsat počasí.",
+      "otherRequest": "Neplatí pro aktuální požadavek",
+      "secondPerson": "Záznam musí se zdrojem porovnat jiná osoba. Do té doby se nepočítá.",
+      "verifyHint": "Porovnejte každou hodnotu se zdrojem. Záznam ověřte, nebo ho vraťte s důvodem.",
+      "observationLimits": "Pozorování smí být staré nejvýše {{m}} minut a jedno musí být nejvýše {{s}} minut před začátkem.",
+      "boundArea": "Oblast provozu záznamu"
     }
   },
   "pairs": {

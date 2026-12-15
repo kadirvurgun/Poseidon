@@ -1277,7 +1277,8 @@
       "declarationHint": "Speichern erfasst eine ungeprüfte Erklärung. Jede Änderung erfordert eine neue Prüfung durch den Leitenden Ingenieur.",
       "cancel": "Abbrechen",
       "openFromJob": "Zuweisungen und Bereitschaft",
-      "goConditional": "Diese Bewertung ist BEDINGT. GO erfordert eine Bewertung BEREIT: Keine Quelle legt fest, welche Bedingungen GO erlauben, daher lehnt der Server es ab. Bedingungen beheben und neu bewerten oder NO-GO erfassen."
+      "goConditional": "Diese Bewertung ist BEDINGT. GO erfordert eine Bewertung BEREIT: Keine Quelle legt fest, welche Bedingungen GO erlauben, daher lehnt der Server es ab. Bedingungen beheben und neu bewerten oder NO-GO erfassen.",
+      "cond_NotFitted": "Nicht eingebaut"
     },
     "CrewCompliance_tsx_copy": {
       "titleCertificates": "Besatzungszertifikate",
@@ -1572,7 +1573,10 @@
       "planState": "Planstatus",
       "acknowledgements": "Bestätigungen",
       "openBriefing": "Schlepprisiko und Briefing öffnen",
-      "openPlan": "Schleppplan öffnen"
+      "openPlan": "Schleppplan öffnen",
+      "requiredEquipment": "Ausrüstung, die diese Arbeit vom Schlepper braucht",
+      "requiredStated": "Der Plan gibt es an",
+      "requiredHint": "Kreuzen Sie alles an, was die Arbeit braucht. Lassen Sie nur dann alles frei, wenn keine Schleppausrüstung nötig ist. Ohne Antwort bleibt nicht eingebaute Ausrüstung unbekannt."
     },
     "HighRiskWork_tsx_copy": {
       "title": "Arbeiten mit hohem Risiko",
@@ -5771,7 +5775,8 @@
       "code_rotation_period_too_long": "Der Zeitraum ist länger als 366 Tage und kann nicht geprüft werden. Kürzen Sie ihn in einem neuen Entwurf.",
       "code_field_policy_denied": "Die Positionsregel des Schiffs lässt diese Position derzeit nicht zu.",
       "sr_PERIOD_TOO_LONG": "Der Zeitraum ist länger als die Prüfung abdeckt (366 Tage).",
-      "sr_WORK_REST": "Ein Verstoß gegen die Ruhezeiten ist erfasst."
+      "sr_WORK_REST": "Ein Verstoß gegen die Ruhezeiten ist erfasst.",
+      "ruleApproved": "Die Prüfung nutzt die genehmigte Ruhezeitregel des Unternehmens. Ohne vollständigen geprüften Nachweis bleibt das Ergebnis unbekannt."
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Anforderungen mit Quelle, Ausgabe, Anwendbarkeit, Kontrolle und Verifizierung. Die Seite enthält keinen Gesetzestext und kein Compliance-Urteil.",
@@ -7638,7 +7643,18 @@
       "weatherHint": "Geben Sie für jede genannte Arbeitsart alle fünf Grenzwerte an: Wind, Böe und Strömung in Knoten, Wellen in Metern, Sicht in Seemeilen. Eine Arbeitsart ohne Grenzwerte bleibt unbekannt.",
       "mi_limits": "Eine Arbeitsart braucht alle fünf Grenzwerte je einmal, und der Böengrenzwert liegt nicht unter dem Windgrenzwert",
       "limitMax": "oberer Grenzwert",
-      "limitMin": "unterer Grenzwert"
+      "limitMin": "unterer Grenzwert",
+      "restHint": "Geben Sie alle sechs Grenzwerte an. Die Regel darf strenger sein als MLC 2006 Norm A2.3 und STCW-Code A-VIII/1, nie lockerer.",
+      "ar_REST_24H_MIN_HOURS": "Mindestruhe in 24 Stunden (Stunden)",
+      "ar_REST_7D_MIN_HOURS": "Mindestruhe in 7 Tagen (Stunden)",
+      "ar_REST_PARTS_MAX": "Höchstzahl der Ruheabschnitte pro Tag",
+      "ar_REST_LONGEST_PART_MIN_HOURS": "Mindestlänge des längsten Ruheabschnitts (Stunden)",
+      "ar_REST_GAP_MAX_HOURS": "Längste Zeit zwischen zwei Ruheabschnitten (Stunden)",
+      "ar_RECORD_MAX_AGE_HOURS": "Höchstalter des Endes des geprüften Nachweises (Stunden)",
+      "ar_OBSERVATION_MAX_AGE_MINUTES": "Älteste verwendbare Beobachtung (Minuten)",
+      "ar_OBSERVATION_BEFORE_START_MINUTES": "Späteste Beobachtung vor Beginn (Minuten)",
+      "observationHint": "Geben Sie auch an, wie alt eine Beobachtung sein darf und wie nahe am Beginn sie liegen muss.",
+      "kind_CREW_REST_RULE": "Ruhezeiten"
     },
     "HrRule_tsx_copy": {
       "settings": "Einstellungen",
@@ -12912,7 +12928,12 @@
       "noAssignment": "Für diesen Auftrag ist keine Zuweisung vorgeschlagen.",
       "limits": "Firmengrenzwerte, Version {{n}}: Ein Eintrag darf höchstens {{m}} Minuten alt sein.",
       "records": "Wettereinträge",
-      "noJobs": "Es gibt keinen Schleppauftrag, für den Sie Wetter eintragen dürfen."
+      "noJobs": "Es gibt keinen Schleppauftrag, für den Sie Wetter eintragen dürfen.",
+      "otherRequest": "Nicht für den aktuellen Auftrag",
+      "secondPerson": "Eine andere Person muss diesen Eintrag mit der Quelle vergleichen. Bis dahin zählt er nicht.",
+      "verifyHint": "Vergleichen Sie jeden Wert mit der Quelle. Bestätigen Sie den Eintrag oder geben Sie ihn mit Begründung zurück.",
+      "observationLimits": "Eine Beobachtung darf höchstens {{m}} Minuten alt sein, und eine muss höchstens {{s}} Minuten vor Beginn erfolgt sein.",
+      "boundArea": "Einsatzgebiet des Eintrags"
     }
   },
   "pairs": {

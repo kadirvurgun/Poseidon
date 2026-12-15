@@ -1277,7 +1277,8 @@
       "declarationHint": "Tallennus kirjaa varmentamattoman ilmoituksen. Jokainen muutos vaatii uuden konepäällikön varmennuksen.",
       "cancel": "Peruuta",
       "openFromJob": "Osoitukset ja valmius",
-      "goConditional": "Tämä arvio on EHDOLLINEN. GO edellyttää arviota VALMIS: mikään lähde ei määritä, mitkä ehdot sallisivat GO:n, joten palvelin hylkää sen. Poista ehdot ja arvioi uudelleen tai kirjaa NO-GO."
+      "goConditional": "Tämä arvio on EHDOLLINEN. GO edellyttää arviota VALMIS: mikään lähde ei määritä, mitkä ehdot sallisivat GO:n, joten palvelin hylkää sen. Poista ehdot ja arvioi uudelleen tai kirjaa NO-GO.",
+      "cond_NotFitted": "Ei asennettu"
     },
     "CrewCompliance_tsx_copy": {
       "titleCertificates": "Miehistön pätevyyskirjat",
@@ -1572,7 +1573,10 @@
       "planState": "Suunnitelman tila",
       "acknowledgements": "Kuittaukset",
       "openBriefing": "Avaa hinausriski ja tiedotustilaisuus",
-      "openPlan": "Avaa hinaussuunnitelma"
+      "openPlan": "Avaa hinaussuunnitelma",
+      "requiredEquipment": "Varusteet, jotka tämä työ vaatii hinaajalta",
+      "requiredStated": "Suunnitelma kertoo sen",
+      "requiredHint": "Merkitse kaikki, mitä työ vaatii. Jätä tyhjäksi vain, jos hinausvarusteita ei tarvita. Ilman vastausta asentamaton varuste jää tuntemattomaksi."
     },
     "HighRiskWork_tsx_copy": {
       "title": "Korkean riskin työt",
@@ -5771,7 +5775,8 @@
       "code_rotation_period_too_long": "Jakso on yli 366 päivää eikä sitä voi tarkistaa. Lyhennä sitä uudessa luonnoksessa.",
       "code_field_policy_denied": "Aluksen tehtäväkäytäntö ei nyt salli tätä tehtävää.",
       "sr_PERIOD_TOO_LONG": "Jakso on pidempi kuin tarkistus kattaa (366 päivää).",
-      "sr_WORK_REST": "Lepoaikojen rikkominen on kirjattu."
+      "sr_WORK_REST": "Lepoaikojen rikkominen on kirjattu.",
+      "ruleApproved": "Tarkistus käyttää yhtiön hyväksyttyä leposääntöä. Ilman täydellistä vahvistettua kirjausta tulos jää tuntemattomaksi."
     },
     "RegulatoryScreens_tsx_copy": {
       "desc_requirements": "Vaatimukset lähteineen, painoksineen, sovellettavuuksineen, kontrolleineen ja varmennuksineen. Sivulla ei ole säädöstekstiä eikä vaatimustenmukaisuuspäätöstä.",
@@ -7638,7 +7643,18 @@
       "weatherHint": "Anna kaikki viisi rajaa jokaiselle luetellulle työlajille: tuuli, puuska ja virtaus solmuina, aallot metreinä, näkyvyys meripeninkulmina. Työlaji ilman rajoja pysyy tuntemattomana.",
       "mi_limits": "Työlaji tarvitsee kaikki viisi rajaa, kunkin kerran, eikä puuskaraja ole tuulirajaa pienempi",
       "limitMax": "yläraja",
-      "limitMin": "alaraja"
+      "limitMin": "alaraja",
+      "restHint": "Anna kaikki kuusi rajaa. Sääntö voi olla tiukempi kuin MLC 2006 -standardi A2.3 ja STCW-koodi A-VIII/1, ei koskaan väljempi.",
+      "ar_REST_24H_MIN_HOURS": "Vähimmäislepo 24 tunnissa (tuntia)",
+      "ar_REST_7D_MIN_HOURS": "Vähimmäislepo 7 päivässä (tuntia)",
+      "ar_REST_PARTS_MAX": "Lepojaksoja enintään vuorokaudessa",
+      "ar_REST_LONGEST_PART_MIN_HOURS": "Pisimmän lepojakson vähimmäispituus (tuntia)",
+      "ar_REST_GAP_MAX_HOURS": "Pisin aika kahden lepojakson välillä (tuntia)",
+      "ar_RECORD_MAX_AGE_HOURS": "Vahvistetun kirjauksen lopun enimmäisikä (tuntia)",
+      "ar_OBSERVATION_MAX_AGE_MINUTES": "Vanhin käytettävä havainto (minuuttia)",
+      "ar_OBSERVATION_BEFORE_START_MINUTES": "Viimeinen havainto ennen alkua (minuuttia)",
+      "observationHint": "Kerro myös, kuinka vanha havainto saa olla ja kuinka lähellä alkua se on tehtävä.",
+      "kind_CREW_REST_RULE": "Lepoajat"
     },
     "HrRule_tsx_copy": {
       "settings": "Asetukset",
@@ -12912,7 +12928,12 @@
       "noAssignment": "Tälle työlle ei ole ehdotettu osoitusta.",
       "limits": "Yhtiön rajat, versio {{n}}: kirjaus saa olla enintään {{m}} minuuttia vanha.",
       "records": "Sääkirjaukset",
-      "noJobs": "Ei ole hinaustyötä, jolle voit kirjata säätä."
+      "noJobs": "Ei ole hinaustyötä, jolle voit kirjata säätä.",
+      "otherRequest": "Ei koske nykyistä pyyntöä",
+      "secondPerson": "Toisen henkilön on verrattava tietoa lähteeseen. Siihen asti sitä ei oteta huomioon.",
+      "verifyHint": "Vertaa jokaista arvoa lähteeseen. Vahvista tieto tai palauta se perustellen.",
+      "observationLimits": "Havainto saa olla enintään {{m}} minuuttia vanha, ja yhden on oltava enintään {{s}} minuuttia ennen alkua.",
+      "boundArea": "Tiedon toiminta-alue"
     }
   },
   "pairs": {

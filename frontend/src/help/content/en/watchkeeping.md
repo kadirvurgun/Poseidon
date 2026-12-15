@@ -32,7 +32,9 @@ Records the work and rest periods of the crew as they happened and has another p
 - **No verified record:** there is nothing to calculate.
 - **Record incomplete:** part of the period is not recorded; that time is not counted as rest.
 - **Below the stated minimum:** in a completely recorded period the rest is below the limit shown.
-- **Stated minimum met, rules not approved:** the total is above the limit, but the rule set is not approved, so no compliance result is given.
+- **Stated minimum met, rules not approved:** the total is above the limit, but the company has no approved rest rule, so no compliance result is given.
+- **The rest hours meet the approved company rule:** a complete verified record of the last 7 days keeps every limit of the rule that a second person approved (**Hours of rest** on the company rules page).
+- **A person must check how the rest is divided:** rest that is split every day, such as 6 hours on and 6 hours off, can be divided in more than one way in 24 hours. The system does not decide it, and the result stays unknown.
 
 ## What you cannot do / caution
 - Never fill missing time with rest; write only what happened.
