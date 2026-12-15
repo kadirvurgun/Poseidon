@@ -975,7 +975,7 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             var added = entry.State == EntityState.Added;
             return new(towItem.VesselId, towItem.Id, "TowEquipment", added ? null : (long?)entry.Property(nameof(TowEquipmentItem.Revision)).OriginalValue, towItem.Revision, Fields(
                 Field("Revision", added ? null : Number((long)entry.Property(nameof(TowEquipmentItem.Revision)).OriginalValue!), Number(towItem.Revision)),
-                Field("Kind", null, Closed(towItem.Kind, TowEquipmentPolicy.Kinds)),
+                Field("Kind", null, Closed(towItem.Kind, TowEquipmentPolicy.Recordable)),
                 Field("Condition", added ? null : Closed((string)entry.Property(nameof(TowEquipmentItem.Condition)).OriginalValue!, TowEquipmentPolicy.Conditions), Closed(towItem.Condition, TowEquipmentPolicy.Conditions)),
                 Field("Content", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference")));
         }

@@ -155,7 +155,7 @@ public static class WorkspaceEndpoints
             new("pre-survey-checklist", "/app/pre-survey-checklist"), new("survey-planner", "/app/survey-planner")];
         if (actor.CanReadTug) destinations = [.. destinations, new("tug-command", "/app/tug-command"), new("tug-job-board", "/app/tug-job-board"), new("tug-job-intake", "/app/tug-job-intake"),
             // S7 WP-B DEV-083..086: assignment, readiness gate, tow equipment and crew readiness screens.
-            new("tug-assignment", "/app/tug-assignment"), new("tug-readiness", "/app/tug-readiness"), new("tug-equipment-readiness", "/app/tug-equipment-readiness"), new("tug-crew-readiness", "/app/tug-crew-readiness"),
+            new("tug-assignment", "/app/tug-assignment"), new("tug-readiness", "/app/tug-readiness"), new("tug-equipment-readiness", "/app/tug-equipment-readiness"), new("tug-crew-readiness", "/app/tug-crew-readiness"), new("tug-weather", "/app/tug-weather"),
             // S8 WP-D DEV-087/088: towage plan and towage risk & briefing screens.
             new("towage-plan", "/app/towage-plan"), new("towage-risk-briefing", "/app/towage-risk-briefing"),
             // S9 WP-D DEV-089/090: towage execution console and tug daily log (same CanReadTug predicate as the endpoints).

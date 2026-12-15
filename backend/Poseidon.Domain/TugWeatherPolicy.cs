@@ -103,7 +103,7 @@ public static class TugWeatherPolicy
             used.AddRange(fresh);
             foreach (var r in fresh)
                 foreach (var (metric, value, over) in new (string, decimal?, bool)[] { ("Wind", r.WindKnots, r.WindKnots > limits?.WindKnots), ("Gust", r.GustKnots, r.GustKnots > limits?.GustKnots), ("Wave", r.WaveMetres, r.WaveMetres > limits?.WaveMetres),
-                    ("Visibility", r.VisibilityMiles, r.VisibilityMiles < limits?.VisibilityMiles), ("Current", r.CurrentKnots, r.CurrentKnots > limits?.CurrentKnots) })
+                    ("Visibility", r.VisibilityMiles, r.VisibilityMiles < limits?.VisibilityMiles), ("WaterCurrent", r.CurrentKnots, r.CurrentKnots > limits?.CurrentKnots) })
                     if (value == null) result.Add(Check(TugReadinessEngine.Unknown, "WeatherValueMissing:" + metric, r));
                     else if (over) result.Add(Check(TugReadinessEngine.Fail, metric == "Visibility" ? "WeatherBelowLimit:Visibility" : "WeatherAboveLimit:" + metric, r));
         }

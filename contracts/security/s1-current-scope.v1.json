@@ -30,9 +30,9 @@
     "TenantPerson",
     "Unresolved"
   ],
-  "mutationRouteTemplates": 646,
-  "criticalRouteTemplates": 609,
-  "criticalOperations": 644,
+  "mutationRouteTemplates": 649,
+  "criticalRouteTemplates": 612,
+  "criticalOperations": 647,
   "scopeMeaning": "Current exposed HTTP command surface, including aliases. Counts are authoring definitions until actual EndpointDataSource drift and real audit observations pass the phase gate. Technical codes describe accepted commands, never human justification or safety authority.",
   "operations": [
     {"operationId": "MeasurementPointSave", "method": "POST", "routePattern": "/api/v1/equipment-hierarchy/{vessel:guid}/measurement-points", "family": "Maintenance", "scope": "Vessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "MeasurementCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"]},
@@ -3996,6 +3996,9 @@
     { "operationId": "SafetyRecordCreate", "method": "POST", "routePattern": "/api/v1/safety-records", "family": "SafetyRecord", "scope": "CommandVessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "SafetyRecordCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "SafetyRecordSave", "method": "PUT", "routePattern": "/api/v1/safety-records/{id:guid}", "family": "SafetyRecord", "scope": "CommandVessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "SafetyRecordCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "SafetyRecordStep", "method": "POST", "routePattern": "/api/v1/safety-records/{id:guid}/steps", "family": "SafetyRecord", "scope": "CommandVessel", "kind": "CriticalWrite", "reasonCode": "HUMAN_REVIEW_WORKFLOW", "denialAction": "SafetyRecordCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
+    { "operationId": "TugWeatherCreate", "method": "POST", "routePattern": "/api/v1/tug-weather", "family": "TugWeather", "scope": "CommandVessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "TugWeatherCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
+    { "operationId": "TugWeatherCorrect", "method": "POST", "routePattern": "/api/v1/tug-weather/{id:guid}/corrections", "family": "TugWeather", "scope": "CommandVessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "TugWeatherCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
+    { "operationId": "TugWeatherWithdraw", "method": "POST", "routePattern": "/api/v1/tug-weather/{id:guid}/withdraw", "family": "TugWeather", "scope": "CommandVessel", "kind": "CriticalWrite", "reasonCode": "PREPARATION_COMMAND", "denialAction": "TugWeatherCommand", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "PasswordSignIn", "method": "POST", "routePattern": "/api/v1/auth/password", "family": "Authentication", "scope": "Session", "kind": "SecurityObservation", "reasonCode": null, "denialAction": "PasswordSignIn", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "SendSignInEmailCode", "method": "POST", "routePattern": "/api/v1/auth/mfa/email-code", "family": "Authentication", "scope": "Session", "kind": "SecurityObservation", "reasonCode": null, "denialAction": "MfaChallenge", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },
     { "operationId": "VerifySignInSecondFactor", "method": "POST", "routePattern": "/api/v1/auth/mfa/verify", "family": "Authentication", "scope": "Session", "kind": "SecurityObservation", "reasonCode": null, "denialAction": "MfaChallenge", "variants": [], "traceIds": ["T-S1-002", "T-S1-003", "T-S1-004", "T-S1-007"] },

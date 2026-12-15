@@ -52,17 +52,20 @@ public sealed class MigrationRollbackTests
     public void The_joined_rule_kinds_are_complete_and_their_rollback_keeps_the_rows()
     {
         var migration = new Migrations.Wave10CompanyRuleKinds { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" };
-        // Kinds added after wave 10 (CyberInventoryRuleKind, QA RAD-005) are not in its list.
-        var up = UncheckedRuleList(migration); Assert.All(Poseidon.Domain.CompanyRulePolicy.Kinds.Except([Poseidon.Domain.CompanyRulePolicy.CyberInventory]), kind => Assert.Contains($"'{kind}'", up, StringComparison.Ordinal));
+        // Kinds added after wave 10 (CyberInventoryRuleKind, QA RAD-005; TugWeather, NP-02) are not in its list.
+        var up = UncheckedRuleList(migration); Assert.All(Poseidon.Domain.CompanyRulePolicy.Kinds.Except([Poseidon.Domain.CompanyRulePolicy.CyberInventory, Poseidon.Domain.CompanyRulePolicy.TugWeather]), kind => Assert.Contains($"'{kind}'", up, StringComparison.Ordinal));
         // The newest step checks the complete list against every row, so a rollback and the way up again keep the rules of later kinds.
-        var newest = new Migrations.CyberInventoryRuleKind { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" };
+        var newest = new Migrations.TugWeather { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" };
         var check = Assert.Single(newest.UpOperations.OfType<AddCheckConstraintOperation>(), o => o.Table == "CompanyRules").Sql; Assert.All(Poseidon.Domain.CompanyRulePolicy.Kinds, kind => Assert.Contains($"'{kind}'", check, StringComparison.Ordinal));
         Assert.DoesNotContain(migration.DownOperations, o => o is AddCheckConstraintOperation or DeleteDataOperation);
         Assert.EndsWith("NOT VALID;", Assert.Single(migration.DownOperations.OfType<SqlOperation>(), o => o.Sql.Contains("CK_CompanyRule_State", StringComparison.Ordinal)).Sql);
-        // Going back over the inventory rule kind keeps its rows: the older list holds for new and changed rows only.
-        Assert.DoesNotContain(newest.DownOperations, o => o is AddCheckConstraintOperation { Table: "CompanyRules" } or DeleteDataOperation);
-        Assert.EndsWith("NOT VALID;", Assert.Single(newest.DownOperations.OfType<SqlOperation>(), o => o.Sql.Contains("CK_CompanyRule_State", StringComparison.Ordinal)).Sql);
-        Assert.DoesNotContain("'CYBER_INVENTORY_RULE'", Assert.Single(newest.DownOperations.OfType<SqlOperation>()).Sql, StringComparison.Ordinal);
+        // Going back over the inventory rule kind keeps its rows, and so does going back over the weather limits (NP-02): the older list holds for new and changed rows only.
+        foreach (var (last, kind) in new (Migration, string)[] { (newest, "TUG_WEATHER_LIMITS"), (new Migrations.CyberInventoryRuleKind { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" }, "CYBER_INVENTORY_RULE") })
+        {
+            Assert.DoesNotContain(last.DownOperations, o => o is AddCheckConstraintOperation { Table: "CompanyRules" } or DeleteDataOperation);
+            var back = Assert.Single(last.DownOperations.OfType<SqlOperation>(), o => o.Sql.Contains("CK_CompanyRule_State", StringComparison.Ordinal)).Sql;
+            Assert.EndsWith("NOT VALID;", back); Assert.DoesNotContain($"'{kind}'", back, StringComparison.Ordinal);
+        }
         // Going back over either package keeps the rows of the other package's kinds too.
         foreach (var previous in new Migration[] { new Migrations.PermitToWork { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" }, new Migrations.IdeasRiskReviews { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" } })
         {

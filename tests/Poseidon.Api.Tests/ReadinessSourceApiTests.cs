@@ -1,0 +1,155 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Poseidon.Api;
+using Poseidon.Domain;
+using Poseidon.Persistence;
+using Xunit;
+
+namespace Poseidon.Api.Tests;
+
+// NP-01 and NP-02 through the real host and a real PostgreSQL database, by the same commands a person uses. FICTIONAL content and synthetic people only.
+public sealed partial class DirectoryWorkspaceTests
+{
+    private static readonly string[] SailingRights = ["departure.readiness.read", "departure.decide", "crew.safe_manning.read", "certificate.read"];
+    private const string SailingReason = "FICTIONAL checked against the records on board";
+
+    [Fact]
+    [Trait("Requirement", "NP-01")]
+    public async Task The_emergency_category_becomes_current_only_from_approved_lists_reviewed_drills_and_approved_intervals()
+    {
+        await using var host = OfficerHost(); using var c = Client(host); var ship = SeedVessel.Id; Assert.Equal(DepartureShip.Id, ship);
+        var today = DateOnly.FromDateTime(DateTime.UtcNow); var now = DateTimeOffset.UtcNow; Guid author = Guid.NewGuid(), second = Guid.NewGuid();
+        var (person, _) = await RecordCrew(host.Services, c, today.AddDays(-5), today.AddDays(20)); string[] all = [.. EmergencyAll, .. SailingRights];
+        // The seeded assignment of the ship has no dates and would count as a person on board who never drilled: the crew office records that it ended.
+        await using (var db = Db())
+        {
+            var seeded = await db.CrewAssignments.AsNoTracking().SingleAsync(a => a.VesselId == ship && a.Id == ship, Ct);
+            using var ended = await Send(c, CrewUrl, NewCrew() with { Id = seeded.Id, PersonId = seeded.PersonId, BaseVersion = seeded.Version, From = today.AddDays(-40), To = today.AddDays(-10), PositionId = SeedVessel.Id, PositionPolicyVersion = "synthetic-position-v1",
+                DeclaredStatus = "FICTIONAL-onboard", AssignmentPolicyVersion = "FICTIONAL-oow-assignment-v1", SourceObservedAt = DateTimeOffset.UtcNow.AddSeconds(-1) });
+            Assert.True(ended.StatusCode == HttpStatusCode.OK, await ended.Content.ReadAsStringAsync(Ct));
+        }
+        string[] crew = [person];
+        async Task As(Guid actor) { RecordActor(host.Services, actor, all); await Token(c); }
+        async Task<DepartureReadinessView> View(int days = 3) => (await c.GetFromJsonAsync<DepartureReadinessView>($"/api/v1/departure-readiness?vessel={ship}&from={Day(today)}&to={Day(today.AddDays(days))}", Ct))!;
+        static DepartureCategoryState Emergency(DepartureReadinessView v) => v.Categories.Single(x => x.Category == "emergency");
+
+        // Nothing recorded: every emergency says what is missing, nothing is called ready.
+        await As(author); var view = await View(); var state = Emergency(view); Assert.Equal(DepartureReadinessEngine.Unknown, state.Result); Assert.DoesNotContain("EMERGENCY_SOURCE_UNAVAILABLE", state.Reasons);
+        foreach (var scenario in SafetyRecordPolicy.Scenarios) { Assert.Contains("MUSTER_LIST_NOT_APPROVED:" + scenario, state.Reasons); Assert.Contains("DRILL_INTERVAL_MISSING:" + scenario, state.Reasons); }
+        Assert.Contains("CREW_DRILL_REQUIRED_WITHIN_24_HOURS_OF_SAILING", state.Reasons);
+
+        // The company sets an interval for every emergency and another person approves it: what was never drilled is now a known failure.
+        await OpenRule(c, host.Services, CompanyRulePolicy.Drills, CompanyRuleContent.Empty with { Title = "FICTIONAL intervals", Basis = "FICTIONAL basis", Items = [.. SafetyRecordPolicy.Scenarios.Select(s => new RuleItem(s.Replace('_', '-'), "FICTIONAL " + s, s, null, null, IntervalDays: 30))] });
+        await As(author); Assert.Contains("DRILL_NEVER_HELD:FIRE", Emergency(await View()).Reasons);
+
+        var lists = new Dictionary<string, Guid>();
+        async Task<(Func<Task> Review, Guid Id)> Held(string scenario, DrillFinding[] findings)
+        {
+            await As(author); var pin = (await Choices(c, RecordReferences.SafetyRecord, "muster_list")).Items.Single(i => i.Id == lists[scenario]).Token;
+            var held = now.AddDays(-1); var drill = await RecordCreate(c, ship, SafetyRecordPolicy.Drill, new(Drill: new(scenario, held.AddHours(-2), held, "FICTIONAL SMS 4", pin, null, person, "FICTIONAL objective", [.. crew.Select(p => new DrillPerson(p, "FICTIONAL duty", "UNKNOWN", "NOT_OBSERVED", null))], [], null, null, null, null, [], null, null, [], null)));
+            drill = await RecordStep(c, drill, "EXECUTE"); drill = await RecordSave(c, drill, new(Drill: drill.Content.Drill! with { People = [.. crew.Select(p => new DrillPerson(p, "FICTIONAL duty", "PRESENT", "SATISFACTORY", null))], StartedAt = held.AddHours(-1), EndedAt = held, Outcome = "COMPLETED", Result = "MET",
+                FindingsComplete = true, Findings = findings, Learning = "FICTIONAL lesson" })); drill = await RecordStep(c, drill, "SUBMIT");
+            return (async () => { await As(second); drill = await RecordStep(c, drill, "ACCEPT", RecordReason); await As(author); }, drill.Id);
+        }
+        foreach (var scenario in SafetyRecordPolicy.Scenarios)
+        {
+            await As(author); var list = await RecordCreate(c, ship, SafetyRecordPolicy.Muster, new(Muster: new(scenario, today, "FICTIONAL SMS 4", [new("A", "FICTIONAL aft deck", 20)], [new("D1", "FICTIONAL team", person, [], "A", true, null)], [new("DPA", "FICTIONAL channel 1")], [], "FICTIONAL channel 16", [], null)));
+            list = await RecordStep(c, list, "SUBMIT"); if (scenario == "FIRE") Assert.Contains("MUSTER_LIST_IN_REVIEW:FIRE", Emergency(await View()).Reasons);
+            await As(second); list = await RecordStep(c, list, "APPROVE", RecordReason); lists[scenario] = list.Id;
+            var (review, _) = await Held(scenario, []);
+            // A drill that nobody reviewed does not count yet.
+            if (scenario == "FIRE") Assert.Contains("DRILL_NEVER_HELD:FIRE", Emergency(await View()).Reasons);
+            await review();
+        }
+
+        // Every list approved, every drill reviewed and current, the crew on board took part: the category passes and gives no open reason.
+        view = await View(); Assert.DoesNotContain(view.Why, w => w.Category == "emergency"); Assert.Equal(DepartureReadinessEngine.Pass, Emergency(view).Result);
+
+        // One open critical finding makes it a known failure, and the reason links to the drill that holds it.
+        var (accept, id) = await Held("SECURITY", [new("FICTIONAL gate left open", "CRITICAL", "FICTIONAL closed it", null)]); await accept();
+        view = await View(); Assert.Equal(DepartureReadinessEngine.Fail, Emergency(view).Result); var why = Assert.Single(view.Why, w => w.Category == "emergency");
+        Assert.Equal(("DRILL_CRITICAL_FINDING_OPEN:SECURITY", EmergencyReadinessPolicy.DrillKind, (Guid?)id), (why.Reason, why.SourceKind, why.SourceId));
+        // A voyage longer than the interval leaves room for a drill that falls due on the way.
+        Assert.Contains("DRILL_DUE_DURING_VOYAGE:FIRE", Emergency(await View(30)).Reasons);
+
+        // Without the module right the same facts are unreadable, never ready.
+        RecordActor(host.Services, author, SailingRights); await Token(c); Assert.Equal(["EMERGENCY_ACCESS_REQUIRED"], Emergency(await View()).Reasons);
+    }
+
+    [Fact]
+    [Trait("Requirement", "NP-01")]
+    public async Task The_certificate_question_is_answered_by_the_approved_company_list()
+    {
+        await using var host = OfficerHost(); using var c = Client(host); var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        async Task<string[]> Reasons() { RecordActor(host.Services, actorId, SailingRights); await Token(c); return (await c.GetFromJsonAsync<DepartureReadinessView>($"/api/v1/departure-readiness?vessel={DepartureShip.Id}&from={Day(today)}&to={Day(today)}", Ct))!.Categories.Single(x => x.Category == "statutory").Reasons; }
+        Assert.Contains(CertificateInventoryPolicy.Unestablished, await Reasons());
+        await OpenRule(c, host.Services, CompanyRulePolicy.Certificates, CompanyRuleContent.Empty with { Title = "FICTIONAL list", Basis = "FICTIONAL basis", Items = [new("FIC-SAFETY", "FICTIONAL safety certificate", CompanyRulePolicy.Ships, null, null)] });
+        var reasons = await Reasons(); Assert.DoesNotContain(CertificateInventoryPolicy.Unestablished, reasons); Assert.Contains(reasons, r => r.StartsWith("REQUIRED_CERTIFICATE_NOT_RECORDED:", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    [Trait("Requirement", "NP-02")]
+    public async Task Weather_covers_the_whole_window_only_with_fresh_records_within_limits_that_a_second_person_approved()
+    {
+        using var host = ReadinessHost(true); using var c = Client(host); await Token(c); var job = await SubmittedJob(c);
+        var p = (await (await Send(c, $"tug-assignments?vessel={Tug.Id}", Proposal(job))).Content.ReadFromJsonAsync<TugAssignmentDto>(Ct))!; var path = $"tug-weather?vesselId={Tug.Id}";
+        async Task<TugReadinessView> View() => (await c.GetFromJsonAsync<TugReadinessView>($"/api/v1/tug-readiness?vessel={Tug.Id}&assignment={p.Id}", Ct))!;
+        async Task<(string Result, string[] Reasons)> Weather() { var w = (await View()).Categories.Single(x => x.Category == "weather"); return (w.Result, w.Reasons); }
+        async Task Says(string result, string[] reasons) { var w = await Weather(); Assert.Equal(reasons, w.Reasons); Assert.Equal(result, w.Result); }
+        var start = DateTimeOffset.UtcNow.AddMinutes(30); var half = DateTimeOffset.UtcNow.AddHours(3); var end = DateTimeOffset.UtcNow.AddHours(6);
+        TugWeatherInputs Forecast(DateTimeOffset from, DateTimeOffset to) => new(TugWeatherPolicy.Forecast, "FICTIONAL weather office", DateTimeOffset.UtcNow.AddMinutes(-10), from, to, "FICTIONAL bay", 10, 15, 0.5m, 5, 1, null);
+
+        await Says("UNKNOWN", ["WeatherLimitSettingMissing", "WeatherRecordMissing"]);
+        var key = Guid.NewGuid().ToString(); var create = new TugWeatherCreateCommand(Guid.NewGuid(), job.Id, Forecast(start, half)); var first = await RiskOk<TugWeatherDto>(await Send(c, path, create, key));
+        Assert.Equal((1L, "RECORDED", true), (first.Revision, first.State, first.CanWrite)); Assert.Null(first.Fresh); Assert.Equal(first.Id, (await RiskOk<TugWeatherDto>(await Send(c, path, create, key))).Id);
+        Assert.Equal(["WeatherLimitSettingMissing", "WeatherWindowNotCovered"], (await Weather()).Reasons);
+
+        // A draft limit counts for nothing; another person approves it.
+        await OpenRule(c, host.Services, CompanyRulePolicy.TugWeather); await Says("UNKNOWN", ["WeatherWindowNotCovered"]);
+        var rest = await RiskOk<TugWeatherDto>(await Send(c, path, new TugWeatherCreateCommand(Guid.NewGuid(), job.Id, Forecast(half, end)))); Assert.True(rest.Fresh);
+        await Says("PASS", ["WholeWindowWithinApprovedLimits"]); var hash = (await View()).AssessmentHash;
+        // The other categories still stand on their own: a passing weather check gives no GO.
+        var view = await View(); Assert.NotEqual(TugReadinessEngine.Ready, view.State);
+        Assert.Equal((HttpStatusCode)422, (await Send(c, $"tug-readiness/decisions?vessel={Tug.Id}", new TugReadinessDecisionCommand(p.Id, view.AssessmentHash, "GO", "FICTIONAL reason", TugMasterGrant))).StatusCode);
+
+        // A correction is a new revision with a reason; the earlier one stays, and the assessment changes.
+        async Task<HttpResponseMessage> Correct(TugWeatherInputs x, uint version, string reason = "FICTIONAL typing error in the wind") => await Send(c, $"tug-weather/{rest.Id}/corrections?vesselId={Tug.Id}", new TugWeatherCorrectCommand(version, x, reason));
+        await AssertCode(await Correct(rest.Inputs, rest.Version, "no"), HttpStatusCode.BadRequest, "invalid_reason");
+        var stale = rest.Version; rest = await RiskOk<TugWeatherDto>(await Correct(rest.Inputs with { WindKnots = 40, GustKnots = 45 }, rest.Version)); Assert.Equal((2L, 2), (rest.Revision, rest.History!.Length)); Assert.Equal(10, rest.History[1].Inputs.WindKnots);
+        await Says("FAIL", ["WeatherAboveLimit:Gust", "WeatherAboveLimit:Wind"]); Assert.NotEqual(hash, (await View()).AssessmentHash);
+        await AssertCode(await Correct(rest.Inputs, stale), HttpStatusCode.Conflict, "version_conflict");
+        rest = await RiskOk<TugWeatherDto>(await Correct(rest.Inputs with { WindKnots = 10, GustKnots = 15, CurrentKnots = null }, rest.Version)); await Says("UNKNOWN", ["WeatherValueMissing:WaterCurrent"]);
+        rest = await RiskOk<TugWeatherDto>(await Correct(rest.Inputs with { CurrentKnots = 1, IssuedAt = DateTimeOffset.UtcNow.AddHours(-13) }, rest.Version)); Assert.False(rest.Fresh); await Says("UNKNOWN", ["WeatherRecordStale"]);
+
+        // The grid shows the same check for the chosen request; a withdrawn record no longer counts and cannot change.
+        var page = (await c.GetFromJsonAsync<TugWeatherPageDto>($"/api/v1/tug-weather?job={job.Id}", Ct))!; Assert.Equal((2, 720), (page.Total, page.MaximumAgeMinutes)); Assert.Equal("UNKNOWN", Assert.Single(page.Assessments).Result);
+        rest = await RiskOk<TugWeatherDto>(await Send(c, $"tug-weather/{rest.Id}/withdraw?vesselId={Tug.Id}", new TugWeatherWithdrawCommand(rest.Version, "FICTIONAL recorded for the wrong job"))); Assert.Equal(("WITHDRAWN", false), (rest.State, rest.CanWrite));
+        Assert.Equal(["WeatherWindowNotCovered"], (await Weather()).Reasons); await AssertCode(await Correct(rest.Inputs, rest.Version), HttpStatusCode.Conflict, "invalid_state");
+
+        // Nobody measures the future, impossible values name their field, and a request of another tug is not found.
+        using (var refused = await Send(c, path, new TugWeatherCreateCommand(Guid.NewGuid(), job.Id, Forecast(start, end) with { Kind = TugWeatherPolicy.Observation, GustKnots = 1 })))
+        { Assert.Equal((HttpStatusCode)422, refused.StatusCode); var body = await refused.Content.ReadFromJsonAsync<JsonElement>(Ct); Assert.Equal("weather_record_invalid", body.GetProperty("code").GetString()); Assert.Equal(["valid_to", "gust"], body.GetProperty("missing").EnumerateArray().Select(e => e.GetString())); }
+        await AssertCode(await Send(c, path, new TugWeatherCreateCommand(Guid.NewGuid(), Guid.NewGuid(), Forecast(start, end))), HttpStatusCode.NotFound, "resource_not_found");
+        await AssertCode(await c.GetAsync("/api/v1/tug-weather?tenant=x", Ct), HttpStatusCode.BadRequest, "invalid_query");
+        using (var reader = Host(tugRead: true)) { using var r = Client(reader); await Token(r); Assert.Equal(HttpStatusCode.OK, (await r.GetAsync("/api/v1/tug-weather", Ct)).StatusCode); await AssertCode(await Send(r, path, new TugWeatherCreateCommand(Guid.NewGuid(), job.Id, Forecast(start, end))), HttpStatusCode.Forbidden, "permission_denied"); }
+
+        // The audit holds no text and no value, and the history cannot be changed in the database either.
+        await using var db = Db(); var id = rest.Id; var audit = JsonSerializer.Serialize(await db.AuditEvents.Where(e => e.ResourceId == id).ToArrayAsync(Ct)); Assert.Contains("TugWeather", audit); Assert.DoesNotContain("FICTIONAL", audit);
+        await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.Database.ExecuteSqlAsync($"""UPDATE tug."WeatherRevisions" SET "WindKnots"=1 WHERE "RecordId"={id}""", Ct));
+        await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.Database.ExecuteSqlAsync($"""DELETE FROM tug."WeatherRecords" WHERE "Id"={id}""", Ct));
+    }
+
+    [Fact]
+    [Trait("Requirement", "NP-02")]
+    public async Task Every_offered_kind_of_tow_equipment_can_be_saved()
+    {
+        using var host = ReadinessHost(true); using var c = Client(host); await Token(c); var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        foreach (var kind in TowEquipmentPolicy.Recordable)
+            Assert.Equal(HttpStatusCode.OK, (await Send(c, $"tug-tow-equipment?vessel={Tug.Id}", new TowEquipmentSaveCommand(Guid.NewGuid(), null, new(kind, "FICTIONAL " + kind, null, today, today.AddDays(90), "Serviceable", true, null, null, null)))).StatusCode);
+    }
+}

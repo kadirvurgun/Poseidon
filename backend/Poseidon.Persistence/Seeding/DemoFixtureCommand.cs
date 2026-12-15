@@ -88,6 +88,8 @@ public static class DemoFixtureCommand
         // PO-UAT2 blocker 4: tow equipment per tug (towline, winch, hook, emergency release, FiFi; condition Unknown, nothing verified) and
         // one FICTIONAL incomplete voyage and watch handover draft per ship, so the towage plan and the daily records have something to pick.
         await TowEquipmentFixtures.AddMissingAsync(db, seed.Vessels, ct);
+        // NP-02: one FICTIONAL, incomplete and expired forecast per synthetic towage request; it never makes a weather check pass (TugWeatherFixtures).
+        await TugWeatherFixtures.AddMissingAsync(db, seed.Vessels, ct);
         await VoyageRecordFixtures.AddMissingAsync(db, seed.Vessels, ct);
         // PO-UAT2 blockers 2 and 4: the synthetic operator completed and Active, Draft people/employments/crew assignments with a Master,
         // an equipment hierarchy per vessel, a planned voyage and a Turkish port-list DRAFT (UatMasterDataFixtures). No approval or verification.

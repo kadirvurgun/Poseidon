@@ -28,8 +28,8 @@ public sealed class TugWeatherPolicyTests
     {
         { "none", "UNKNOWN", "WeatherRecordMissing" }, { "outside", "UNKNOWN", "WeatherWindowNotCovered" }, { "gap", "UNKNOWN", "WeatherWindowNotCovered" }, { "late", "UNKNOWN", "WeatherWindowNotCovered" }, { "stale", "UNKNOWN", "WeatherRecordStale" },
         { "unreadable", "UNKNOWN", "WeatherSourceUnavailable" }, { "norule", "UNKNOWN", "WeatherLimitSettingMissing" }, { "nojob", "UNKNOWN", "WeatherOperationTypeMissing" }, { "otherjob", "UNKNOWN", "WeatherLimitMissingForOperation" }, { "toomany", "UNKNOWN", "WeatherRecordLimitExceeded" },
-        { "nowind", "UNKNOWN", "WeatherValueMissing:Wind" }, { "nogust", "UNKNOWN", "WeatherValueMissing:Gust" }, { "nowave", "UNKNOWN", "WeatherValueMissing:Wave" }, { "novisibility", "UNKNOWN", "WeatherValueMissing:Visibility" }, { "nocurrent", "UNKNOWN", "WeatherValueMissing:Current" },
-        { "wind", "FAIL", "WeatherAboveLimit:Wind" }, { "gust", "FAIL", "WeatherAboveLimit:Gust" }, { "wave", "FAIL", "WeatherAboveLimit:Wave" }, { "visibility", "FAIL", "WeatherBelowLimit:Visibility" }, { "current", "FAIL", "WeatherAboveLimit:Current" }
+        { "nowind", "UNKNOWN", "WeatherValueMissing:Wind" }, { "nogust", "UNKNOWN", "WeatherValueMissing:Gust" }, { "nowave", "UNKNOWN", "WeatherValueMissing:Wave" }, { "novisibility", "UNKNOWN", "WeatherValueMissing:Visibility" }, { "nocurrent", "UNKNOWN", "WeatherValueMissing:WaterCurrent" },
+        { "wind", "FAIL", "WeatherAboveLimit:Wind" }, { "gust", "FAIL", "WeatherAboveLimit:Gust" }, { "wave", "FAIL", "WeatherAboveLimit:Wave" }, { "visibility", "FAIL", "WeatherBelowLimit:Visibility" }, { "current", "FAIL", "WeatherAboveLimit:WaterCurrent" }
     };
 
     [Theory, MemberData(nameof(Gaps))]

@@ -13,7 +13,7 @@ namespace Poseidon.Api.Tests;
 
 // S9 WP-A DEV-058 / T-S9-001 and DEV-059 / T-S9-002 (18.01 Backlog rows 59-60; 60.01 Rev3 paragraphs 220, 936, 952):
 // real PostgreSQL + actual host. Synthetic identities and a FICTIONAL appointment only. No source can make the
-// synthetic ship READY (emergency source unavailable, certificate inventory unestablished), so no RELEASE is ever
+// synthetic ship READY (emergency records unreadable, no approved certificate list), so no RELEASE is ever
 // recorded; the recorded human act is a HOLD bound to the exact advisory assessment.
 public sealed partial class DirectoryWorkspaceTests
 {
@@ -73,7 +73,8 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal(DepartureReadinessEngine.Categories, view.Categories.Select(x => x.Category));
         Assert.NotEqual(DepartureReadinessEngine.Ready, view.State);
         Assert.Equal(DepartureReadinessEngine.Current, view.Mode);
-        Assert.Contains("emergency:EMERGENCY_SOURCE_UNAVAILABLE", view.ReviewReasons);
+        // NP-01: this synthetic Master has no right to read the emergency records, and the company has no approved certificate list.
+        Assert.Contains("emergency:EMERGENCY_ACCESS_REQUIRED", view.ReviewReasons);
         // S9 integration: this synthetic Master lacks hse.safety_event.read, so the DEV-060 input is UNKNOWN.
         Assert.Contains("safety:SAFETY_EVENT_SOURCE_UNAVAILABLE", view.ReviewReasons);
         Assert.Contains("statutory:CERTIFICATE_INVENTORY_COMPLETENESS_UNESTABLISHED", view.ReviewReasons);
