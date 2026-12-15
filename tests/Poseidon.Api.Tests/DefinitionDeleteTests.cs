@@ -103,9 +103,9 @@ public sealed partial class DirectoryWorkspaceTests
             await Refused(await SendDelete(member, path, version), HttpStatusCode.Forbidden, "permission_denied");
 
         // In use: a title an account carries, a group with a permission, a provider with a linked account.
-        await Accepted<AccountProfileDto>(await Put(admin, $"identity/accounts/{memberB}/profile", new { displayName = "FICTIONAL crew", jobTitleId = title.Id }));
+        var titled = await Accepted<AccountProfileDto>(await Put(admin, $"identity/accounts/{memberB}/profile", new { displayName = "FICTIONAL crew", jobTitleId = title.Id }));
         await Refused(await SendDelete(admin, $"identity/job-titles/{title.Id}", title.Version), HttpStatusCode.Conflict, "resource_in_use");
-        await Accepted<AccountProfileDto>(await Put(admin, $"identity/accounts/{memberB}/profile", new { displayName = "FICTIONAL crew", jobTitleId = (Guid?)null }));
+        await Accepted<AccountProfileDto>(await Put(admin, $"identity/accounts/{memberB}/profile", new { expectedVersion = titled.Version, displayName = "FICTIONAL crew", jobTitleId = (Guid?)null }));
         await Accepted<UserGroupDetailDto>(await Post(admin, $"identity/groups/{group.Id}/permissions", new { permission = "crew.read" }));
         await Refused(await SendDelete(admin, $"identity/groups/{group.Id}", group.Version), HttpStatusCode.Conflict, "resource_in_use");
         await Accepted<UserGroupDetailDto>(await Post(admin, $"identity/groups/{group.Id}/permissions/crew.read/remove", new { }));
