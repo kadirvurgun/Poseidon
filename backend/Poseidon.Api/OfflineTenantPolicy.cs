@@ -36,7 +36,7 @@ internal sealed class OfflineTenantPolicySource(IServiceProvider services)
     internal OfflineModuleRule Rule(Guid tenant, string module)
     {
         var transaction = Transaction();
-        if (loaded is not { } cached || cached.Tenant != tenant || cached.Transaction != transaction) loaded = cached = (tenant, transaction, Load(tenant));
+        if (loaded is not { } cached || cached.Tenant != tenant || cached.Transaction != transaction) loaded = cached = (tenant, transaction, Load(tenant, transaction != null));
         return cached.Rules.SingleOrDefault(r => r.Module == module) ?? OfflineModuleRule.Closed(module);
     }
 
@@ -46,7 +46,11 @@ internal sealed class OfflineTenantPolicySource(IServiceProvider services)
         catch (Exception ex) when (ex is UnauthorizedAccessException or InvalidOperationException) { return null; }
     }
 
-    private OfflineModuleRule[] Load(Guid tenant)
+    // Inside a (SERIALIZABLE) transaction a database failure is NOT a closed policy: PostgreSQL SSI may abort this read with
+    // 40001/40P01 when a concurrent transaction commits, and the transaction is then dead anyway. Swallowing it as Closed() turned a
+    // racing duplicate replay into 403 offline_policy_denied/permission_denied; it propagates to the caller's PostgresFailure
+    // classification (409/503 offline_retry) instead. Outside a transaction an unreadable setting still fails closed.
+    private OfflineModuleRule[] Load(Guid tenant, bool inTransaction)
     {
         try
         {
@@ -60,7 +64,8 @@ internal sealed class OfflineTenantPolicySource(IServiceProvider services)
             var content = Read(rows[0].ContentJson);
             return [.. OfflinePolicySettingsPolicy.ModuleKeys.Select(k => OfflinePolicySettingsPolicy.Rule(k, rows[0].Id, rows[0].Revision, content, content == null))];
         }
-        catch (Exception ex) when (ex is UnauthorizedAccessException or InvalidOperationException || PostgresFailure.IsDatabase(ex)) { return Closed(); }
+        catch (Exception ex) when (!(inTransaction && PostgresFailure.IsDatabase(ex)) &&
+            (ex is UnauthorizedAccessException or InvalidOperationException || PostgresFailure.IsDatabase(ex))) { return Closed(); }
     }
     private static OfflineModuleRule[] Closed() => [.. OfflinePolicySettingsPolicy.ModuleKeys.Select(OfflineModuleRule.Closed)];
     internal static OfflinePolicySettingContent? Read(string json)

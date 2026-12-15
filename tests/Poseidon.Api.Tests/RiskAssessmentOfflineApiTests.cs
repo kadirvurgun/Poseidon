@@ -49,7 +49,13 @@ public sealed partial class DirectoryWorkspaceTests
         Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(JsonSerializer.Serialize(capture, new JsonSerializerOptions(JsonSerializerDefaults.Web)))));
     private async Task<HttpResponseMessage> DeliverRisk(HttpClient c, RiskAssessmentOfflineContextDto e, RiskAssessmentOfflineCapture capture)
     {
-        await Token(c); var body = JsonSerializer.Serialize(capture, new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        await Token(c); return await SendRisk(c, e, capture);
+    }
+    // No token refresh: Token(c) rewrites the shared HttpClient.DefaultRequestHeaders (Remove + Add), which is not safe while
+    // other requests on the same client are being sent. Concurrent deliveries refresh once beforehand and use this.
+    private async Task<HttpResponseMessage> SendRisk(HttpClient c, RiskAssessmentOfflineContextDto e, RiskAssessmentOfflineCapture capture)
+    {
+        var body = JsonSerializer.Serialize(capture, new JsonSerializerOptions(JsonSerializerDefaults.Web));
         var digest = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(body)));
         using var message = new HttpRequestMessage(HttpMethod.Post, "/api/v1/" + RiskOfflinePath(e.Id, "replay")) { Content = new StringContent(body, Encoding.UTF8, "application/json") };
         message.Headers.Add("Idempotency-Key", capture.CommandId.ToString("D")); message.Headers.Add("X-Offline-Hash", digest);
@@ -276,13 +282,17 @@ public sealed partial class DirectoryWorkspaceTests
         var e = await EnrollRiskOffline(c);
         var create = RiskCaptured(e, RiskAssessmentOfflineRules.Create, Guid.NewGuid(), clock.Current) with { AssessmentNo = "FICTIONAL-RAO-" + Guid.NewGuid().ToString("N")[..6], Content = OfflineContent(), Links = [] };
         await Token(c);
-        var answers = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => DeliverRisk(c, e, create)));
+        // Four requests on one client at once: the CSRF header is set once above, never rewritten while they are in flight.
+        var answers = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => SendRisk(c, e, create)));
         foreach (var answer in answers)
         {
             using (answer)
             {
-                if (answer.StatusCode == HttpStatusCode.OK) Assert.Equal(RiskAssessmentOfflineRules.Committed, JsonSerializer.Deserialize<RiskAssessmentOfflineResult>(await answer.Content.ReadAsStringAsync(Ct), PermitWeb)!.Result);
-                else await AssertCode(answer, HttpStatusCode.Conflict, "offline_retry");
+                var text = await answer.Content.ReadAsStringAsync(Ct);
+                if (answer.StatusCode == HttpStatusCode.OK) { Assert.Equal(RiskAssessmentOfflineRules.Committed, JsonSerializer.Deserialize<RiskAssessmentOfflineResult>(text, PermitWeb)!.Result); continue; }
+                // Code first: the API gate prints expected/actual only for listed result codes and status names, so a failure names the refusal.
+                Assert.Equal("offline_retry", JsonSerializer.Deserialize<JsonElement>(text).GetProperty("code").GetString());
+                Assert.Equal(HttpStatusCode.Conflict, answer.StatusCode);
             }
         }
         Assert.Contains(answers, a => a.StatusCode == HttpStatusCode.OK);
