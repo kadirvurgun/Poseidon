@@ -128,9 +128,10 @@ public sealed partial class DirectoryWorkspaceTests
         // MD-03 equipment types add 4: tenant equipment type create/update/status/delete.
         // OFF-05/OFF-06 add 4 routes / 14 operations: permit-to-work and risk assessment offline enroll + action (6 variants each:
         // key enroll, renew, revoke, key lost, cleanup, replay). OFF-09 adds 2: offline policy setting propose and decision (maker-checker).
-        Assert.Equal(646, observed.Count);
-        Assert.Equal(609, observed.Count(x => x.IsCritical));
-        Assert.Equal(644, S1SecurityContract.CriticalOperationIds.Count);
+        // NP-03 adds 3: due notice rule save and decision (maker-checker) and the own notice channel preference.
+        Assert.Equal(649, observed.Count);
+        Assert.Equal(612, observed.Count(x => x.IsCritical));
+        Assert.Equal(647, S1SecurityContract.CriticalOperationIds.Count);
         Assert.Equal(37, observed.Count(x => !x.IsCritical));
         // Anonymous commands are exactly the explicit identity operations; the only critical one derives its tenant and attribution
         // from the server-located invitation row (Startup S1 gate exemption).

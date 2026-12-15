@@ -1,0 +1,121 @@
+using System.Globalization;
+using System.Text.Json.Serialization;
+
+namespace Poseidon.Domain;
+
+// NP-03: reminders that something falls due. The company writes the rules (what, how many days before, which role, which channels); one person
+// enters a rule and another one approves it. A rule may be incomplete as a draft (POL-DEFAULT-01); nothing here has a default threshold.
+// A reminder states a date. It approves, renews, verifies or completes nothing, and it never says that a record without a date is in order.
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record DueNoticeRuleContent(string? Name, string? Source, [property: JsonRequired] int[] ThresholdDays, bool? NotifyOverdue, string? RecipientRole,
+    string? EscalationRole, int? EscalateAfterDays, [property: JsonRequired] string[] Channels, bool? Mandatory, bool? Active)
+{ public override string ToString() => nameof(DueNoticeRuleContent); }
+
+
+public static class DueNoticePolicy
+{
+    public const string VesselCertificate = "VESSEL_CERTIFICATE", CrewCertificate = "CREW_CERTIFICATE", Drill = "DRILL", TrainingItem = "TRAINING_PLAN_ITEM", TemporaryMoc = "TEMPORARY_MOC";
+    public static readonly string[] Sources = [VesselCertificate, CrewCertificate, Drill, TrainingItem, TemporaryMoc];
+    public const string DueSoon = "DUE_SOON", Overdue = "DUE_OVERDUE", Review = "DUE_REVIEW", Escalated = "DUE_ESCALATED";
+    public static readonly string[] Topics = [DueSoon, Overdue, Review, Escalated];
+    public const string OverdueStep = "OVERDUE", ReviewStep = "REVIEW";
+    public const string Primary = "PRIMARY", Escalation = "ESCALATION";
+    public static readonly string[] Levels = [Primary, Escalation];
+    public const string Raised = "RAISED", NoRecipient = "NO_RECIPIENT";
+    public static readonly string[] EmissionStates = [Raised, NoRecipient];
+    // The part of a record the date belongs to. A drill names its scenario (SafetyRecordPolicy.Scenarios).
+    public const string Endorsement = "ENDORSEMENT", IntervalNotSet = "INTERVAL_NOT_SET";
+    public static readonly string[] Details = [Endorsement, IntervalNotSet, .. SafetyRecordPolicy.Scenarios];
+
+    public const string InApp = "IN_APP", Email = "EMAIL";
+    // Closed channel codes. A later channel (web push) adds its code here and an INoticeChannel; rules, outbox and preferences need no new shape.
+    public static readonly string[] Channels = [InApp, Email];
+    // Everybody who may read the record, whatever their role.
+    public const string PermissionHolder = CompanyRulePolicy.PermissionHolder;
+    public static string[] Roles => [PermissionHolder, .. MembershipRoleBundles.Codes];
+    // Offered by the screen as a suggestion only; a rule keeps what the company enters.
+    public static readonly int[] SuggestedThresholds = [90, 60, 30];
+    public const int MaxThresholds = 12, MaxThresholdDays = 1095, MaxEscalationDays = 90, MaxName = 200, MaxKey = 256;
+
+    public static string KindOf(string source) => source == TemporaryMoc ? WorkflowNoticePolicy.Moc : source;
+    // The record kind of an in-app notice and back; null for a kind that has no due date.
+    public static string? SourceOf(string kind) => kind == WorkflowNoticePolicy.Moc ? TemporaryMoc : Sources.Contains(kind, StringComparer.Ordinal) ? kind : null;
+
+    public static bool ValidDraft(DueNoticeRuleContent? c) => c is { ThresholdDays: not null, Channels: not null } &&
+        (c.Name == null || c.Name is { Length: > 0 and <= MaxName } && c.Name.Trim() == c.Name && !c.Name.Any(char.IsControl)) &&
+        (c.Source == null || Sources.Contains(c.Source, StringComparer.Ordinal)) &&
+        c.ThresholdDays.Length <= MaxThresholds && c.ThresholdDays.All(d => d is >= 0 and <= MaxThresholdDays) && c.ThresholdDays.Distinct().Count() == c.ThresholdDays.Length &&
+        (c.RecipientRole == null || Roles.Contains(c.RecipientRole, StringComparer.Ordinal)) && (c.EscalationRole == null || Roles.Contains(c.EscalationRole, StringComparer.Ordinal)) &&
+        c.EscalateAfterDays is null or >= 1 and <= MaxEscalationDays &&
+        c.Channels.Length <= Channels.Length && c.Channels.All(x => Channels.Contains(x, StringComparer.Ordinal)) && c.Channels.Distinct(StringComparer.Ordinal).Count() == c.Channels.Length;
+
+    // What an approval still needs. An unanswered question stays unanswered.
+    public static string[] Missing(DueNoticeRuleContent c)
+    {
+        var missing = new List<string>();
+        if (c.Name == null) missing.Add("name");
+        if (c.Source == null) missing.Add("source");
+        if (c.NotifyOverdue == null) missing.Add("notify_overdue");
+        if (c.ThresholdDays.Length == 0 && c.NotifyOverdue != true) missing.Add("thresholds");
+        if (c.RecipientRole == null) missing.Add("recipient_role");
+        // The two belong together: a role without a delay, or a delay without a role, escalates nothing.
+        if (c.EscalationRole == null != (c.EscalateAfterDays == null)) missing.Add("escalation");
+        if (c.Channels.Length == 0) missing.Add("channels");
+        if (c.Mandatory == null) missing.Add("mandatory");
+        // A mandatory reminder always reaches the inbox of the person; e-mail alone can be lost.
+        else if (c.Mandatory == true && !c.Channels.Contains(InApp, StringComparer.Ordinal)) missing.Add("in_app_channel");
+        if (c.Active == null) missing.Add("active");
+        return [.. missing];
+    }
+
+    // Only the point the record has reached now: a record first seen 20 days before its date gives the 30-day reminder, not 90 and 60 as well.
+    // D<days>, OVERDUE or, without a date, REVIEW - always. Null: nothing to tell yet.
+    public static string? Step(DateOnly? due, DateOnly today, IEnumerable<int> thresholds, bool notifyOverdue)
+    {
+        if (due is not { } date) return ReviewStep;
+        var left = date.DayNumber - today.DayNumber;
+        if (left < 0) return notifyOverdue ? OverdueStep : null;
+        var reached = thresholds.Where(t => left <= t).ToArray();
+        return reached.Length == 0 ? null : "D" + reached.Min().ToString(CultureInfo.InvariantCulture);
+    }
+    public static string TopicOf(string step, string level) => level == Escalation ? Escalated : step switch { OverdueStep => Overdue, ReviewStep => Review, _ => DueSoon };
+    // A crew certificate serves only as long as its required endorsement does; a required endorsement without a date is an unknown date.
+    public static (DateOnly? Due, string? Detail) CrewDue(DateOnly? expiry, bool? endorsementRequired, DateOnly? endorsementExpiry) =>
+        endorsementRequired != true || expiry == null ? (expiry, null) : endorsementExpiry == null || endorsementExpiry < expiry ? (endorsementExpiry, Endorsement) : (expiry, null);
+    public static bool IsStep(string? value) => value is OverdueStep or ReviewStep ||
+        value is { Length: >= 2 and <= 5 } && value[0] == 'D' && value.Skip(1).All(char.IsAsciiDigit) && int.Parse(value.AsSpan(1), CultureInfo.InvariantCulture) <= MaxThresholdDays;
+
+    // One reminder per rule, record, date, point and level. A renewal changes the date and so arms every point again.
+    public static string OccurrenceKey(Guid ruleKey, string source, Guid record, string? detail, DateOnly? due, string step, string level) =>
+        Bounded($"{ruleKey:N}:{Subject(source, record, detail, due, step)}:{level}");
+    // One message per person and channel, also when two rules of the company tell the same thing.
+    public static string DeliveryKey(string source, Guid record, string? detail, DateOnly? due, string step, string level, Guid recipient, string channel) =>
+        Bounded($"DUE:{Subject(source, record, detail, due, step)}:{level}:{recipient:N}:{channel}");
+    private static string Subject(string source, Guid record, string? detail, DateOnly? due, string step) =>
+        $"{source}:{record:N}:{detail ?? "-"}:{due?.ToString("yyyyMMdd", CultureInfo.InvariantCulture) ?? "-"}:{step}";
+    private static string Bounded(string key) => key.Length <= MaxKey ? key : throw new ArgumentOutOfRangeException(nameof(key));
+
+    // The escalation role is told when the delay passed, the same date still stands, and nobody opened the first reminder; an overdue or undated
+    // record is escalated also when somebody opened it, because reading renews nothing.
+    public static bool EscalationDue(DateTimeOffset raisedAt, int? afterDays, DateTimeOffset now, string step, bool anyRead) =>
+        afterDays is { } days && now >= raisedAt.AddDays(days) && (!anyRead || step is OverdueStep or ReviewStep);
+
+    // A person may switch a channel off per source. A mandatory reminder is always shown in the app.
+    public static bool Muted(string channel, bool mandatory, string source, IReadOnlyCollection<string> mutedInApp, IReadOnlyCollection<string> mutedEmail) => channel switch
+    {
+        InApp => !mandatory && mutedInApp.Contains(source),
+        _ => mutedEmail.Contains(source)
+    };
+    public static bool ValidMutes(string[]? sources) => sources != null && sources.Length <= Sources.Length && sources.All(s => Sources.Contains(s, StringComparer.Ordinal)) &&
+        sources.Distinct(StringComparer.Ordinal).Count() == sources.Length;
+}
+
+// The outbox of reminders. Same life cycle, attempts and backoff as invitation mail (InvitationDeliveryPolicy); only the reasons differ.
+public static class NoticeDeliveryPolicy
+{
+    public const string Queued = "QUEUED", Sent = "SENT", Failed = "FAILED", NotConfigured = "NOT_CONFIGURED", Cancelled = "CANCELLED";
+    public static string[] States => InvitationDeliveryPolicy.States;
+    public const string MutedByPerson = "muted_by_person", AddressUnavailable = "address_unavailable", NoAccess = "recipient_no_access", SourceChanged = "source_changed", RuleEnded = "rule_ended";
+    public static readonly string[] ErrorCodes = [InvitationDeliveryPolicy.ErrorTransient, InvitationDeliveryPolicy.ErrorRejected, InvitationDeliveryPolicy.ErrorExhausted,
+        InvitationDeliveryPolicy.ErrorNotConfigured, InvitationDeliveryPolicy.ErrorPayloadUnavailable, MutedByPerson, AddressUnavailable, NoAccess, SourceChanged, RuleEnded];
+}
