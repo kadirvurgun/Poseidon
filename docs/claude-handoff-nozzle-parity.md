@@ -8,15 +8,32 @@ Entegrasyon dalı `feature/nozzle-parity-20261215` (worktree `.runtime/worktrees
 | Paket | Dal | Durum |
 |---|---|---|
 | NP-03 | `feature/np-notices-20261215` (085b5ed9) | QA 1: **REJECT** (3 major, 9 minor); yazar ajan düzeltiyor, sonra yeniden QA |
-| NP-01/02 | `feature/np-readiness-20261215` (a2e06c31) | Yazıldı; emniyet QA'sı sürüyor |
+| NP-01/02 | `feature/np-readiness-20261215` (a2e06c31) | Emniyet QA 1: **REJECT** (4 blocker, 5 major); düzeltme BAŞLAMADI (kota), aşağıdaki liste |
 | NP-12 | `feature/np-purchasing-20261215` | Yazılıyor |
 
-Açık sorular (NP-01/02): tatbikat günü sefer içinde dolunca CONDITIONAL → uzun sefer hiç RELEASE alamaz (öneri: son günden önce planlanmış tatbikat kaydı varsa PASS); 60.02 hava kaydında ikinci kişi doğrulaması; ek açılan sertifika ve römorkör personel/ekipman kontrolleri.
+NP-01/02 açık soruları QA ile kapandı, kararlar aşağıda.
 
 ## NP-03 QA 1 bulguları (085b5ed9)
 Major: (1) isteğe bağlı kuralın `CANCELLED/muted` satırı zorunlu hatırlatmayı yutuyor (`DueNoticeEngine.cs:145-148`); (2) eskalasyon süresi her eşikte baştan başlıyor, 90/60/30 + 45 gün hiç çalışmıyor (`:87-91`); (3) migration Down, gelen kutusunda hatırlatma varken `CK_InboxNotice_Shape` ile düşüyor.
 Minor: zehirli satır sınırsız deneniyor ve kuyruğu/kaynağı durduruyor; alıcı yokken eskalasyon süresi işliyor; yeni sürümdeki yeni role mevcut adım söylenmiyor; gelen kutusu ve teslimat listesi modülün okuma kuralını tam uygulamıyor; iki gemili kişinin yenilemesi; kişi x kayıt sorgu maliyeti; "Vize" çevirisi ve "Teslim edildi"; menü yeri.
 Kararlar: eskalasyon saati kayıt + son tarih için ilk gerçek teslimden başlar, eşikte sıfırlanmaz; yeni sürümle eklenen role mevcut adım bir kez söylenir.
+
+## NP-01/02 emniyet QA 1 (a2e06c31) ve düzeltme kararları
+Blocker:
+1. `TugWeatherPolicy.cs:83-110`: yalnız tahminle GO mümkün, 60 kn gözlem yok sayılıyor. Karar (60.02 p179, p194, p412-413): GO için hem tüm pencereyi kapsayan tahmin hem başlangıçta güncel gözlem gerekir; güncel gözlem limit üstündeyse FAIL, eski/eksikse UNKNOWN. Gözlem tazelik süresi ve başlangıç yakınlığı onaylı şirket ayarıdır.
+2. `TugWeatherEndpoints.cs:54-84`: ikinci kişi doğrulaması yok. Karar (p180): DRAFT → VERIFIED/RETURNED, doğrulayan giren kişi olamaz; düzeltme yeni revizyon açar ve eskisini HOLD yapar; yalnız VERIFIED sayılır.
+3. `EmergencyReadinessReader.cs:47`: `To >= from` ayrılanı sayıyor; `To` hariçtir (`CrewEligibilityEvaluator.cs:48`).
+4. `EmergencyReadinessReader.cs:24-36`: kritik görevli gemiden ayrılınca onaylı liste geçerli kalıyor (61.02 GWT13 p912-914): FAIL/UNKNOWN olmalı.
+Major:
+5. `CrewWorkRestEndpoints.cs:158` `LedgerCrewWorkRestSource` hiç Compliant dönmez, RELEASE ve GO hâlâ imkânsız. Karar: ikinci kişinin onayladığı, sürümlü şirket dinlenme kuralı (10/24, 77/168, en fazla iki parça ve biri ≥6 s, ara ≤14 s; MLC A2.3/STCW A-VIII/1'den gevşek olamaz). Onaylı kural + eksiksiz doğrulanmış kayıt → Compliant; ihlal → NonCompliant; kural/kayıt eksik → Unknown. Bu, NP-04'ün kural kısmını öne alır.
+6. `TowEquipmentPolicy.cs:116`: FiFi/kanca olmayan römorkör hiç GO alamaz. Karar (p196): NOT_REQUIRED yalnız kaynaklı koşuldan türer (onaylı çekme planının ekipman gereği + Başmühendisin doğruladığı "donanımda yok" kaydı); elle N/A seçilemez; gerekli olup donanımda yoksa FAIL.
+7. `EmergencyReadinessPolicy.cs:46`: en kısa aralıktan uzun sefer RELEASE alamaz. Karar: kalkışta hepsi güncel olmalı; sefer içinde dolan her tatbikat için son günden önceye planlanmış tatbikat kaydı varsa PASS, yoksa CONDITIONAL.
+8. Hava kaydı çalışma alanına ve iş revizyonuna bağlı değil (p173 `jobRevisionId`, `areaRevisionId`): bağlanacak, farklı alanların kayıtları birbirini tamamlayamaz.
+9. Geçmiş `from` tarihi yanlış ekibi değerlendiriyor (`EmergencyReadinessReader.cs:47-49`): bugünkü ekip esas alınır.
+Değişen kapılar: okunamayan ek sertifika artık hiç kontrol üretmiyor → UNKNOWN üretmeli (`DepartureReadinessEndpoints.cs:170-178`); MEDICAL gereği tanımlı değilse römorkör ekip uygunluğu UNKNOWN kalmalı; ana makine sorusunu ilgisiz ekipman türü cevaplayamaz; `NotDue` → PASS değişikliği belgelenecek.
+Minor: ekipmansız tatbikat "ekipman geçti" sayılmamalı; 128 ekipman sınırı sessiz kesmemeli (kesilirse UNKNOWN).
+Kabul: kaynak taklidi olmadan, gerçek PostgreSQL üzerinde her karar için bir uçtan uca HTTP testi (RELEASE ve GO verilebilir) ve her eksik olgu için ret testi. Her bulgu için regresyon testi. Sonra yeniden bağımsız emniyet QA'sı.
+Yazar ajan: a944c39ecd2fb577b (SendMessage ile sürdürülebilir).
 
 ## Sıra
 1. QA bulgularını paketin kendi dalında düzelt, yeniden denetlet.
