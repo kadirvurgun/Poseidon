@@ -58,3 +58,10 @@ NP-01/02 düzeltmesi, NP-03 düzeltmesi ve NP-12 sonu yazar ajanlarda sürüyor.
 - NP-12: yazıldı (6441639e); QA 1 **REJECT**: 4 high (fazla mal kabulü ve sipariş bölme onay limitini aşıyor; bağlı kritik yedeğin stoku yanlış; 500 satır sonrası stok erişilemez), 4 medium, 4 low. Düzeltme yazar ajanda (a7e89f296ef743654). Kararlar: kabul en çok sipariş + onaylı tolerans (yoksa 0); limit aynı talep/RFQ siparişlerinin toplamına uygulanır; fiyat görme ayrı yetki; bağlı yedekte tek kaynak stok defteri; siparişi yazan mal kabul yapamaz.
 - NP-01/02 düzeltmesi (a944c39ecd2fb577b) ve NP-11 (a498b9a1f8cf157a0) sürüyor.
 - Birleştirmede: UAT test profillerine yeni yetkiler verilecek; product-ux 7f3b2722 (CI düzeltmesi) alınacak.
+
+## Durum 16.12 01:20
+- Taban product-ux 7f3b2722 (CI yeşil) birleşti (2faecfb3).
+- NP-03 QA 2 **REJECT** (N1 major: ilk role ulaşılamazsa eskalasyon yok; N2-N5 minor), düzeltme sürüyor. YENİ KURAL (önceki eskalasyon kararının yerine geçer): saat hatırlatma oluşunca başlar, eskalasyondan önceki ilk gerçek teslim onu bir kez yeniden başlatır, eşikler sıfırlamaz.
+- Migration sırası: product-ux `20261215195541_RecordCancellations` önce ve aynı kimlikle; bizimkiler birleşik model üzerinde yeniden üretilir.
+- İPTAL EDİLEN KAYITLAR: product-ux'un sonraki commit'i WorkOrder, Defect, Noon, Deck, Engine, WatchHandover, Port, Fuel, Downtime kayıtlarına ayrı satırla iptal ekliyor; kaydın kendi durumu DEĞİŞMEZ. Birleştirmede bu kayıtları kanıt/açık iş/toplam olarak okuyan her NP sorgusuna (özellikle RELEASE/GO, yedek parça tüketimi, NP-05 yakıt/mesafe) `.Kept(db)` eklenir ve iptal edilmiş kayıtla test yazılır.
+- Ekran kuralı: grid üstünde en çok üç satır; help ekran görüntüsü dosyalarına dokunulmaz.
