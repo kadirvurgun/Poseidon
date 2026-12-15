@@ -96,6 +96,8 @@ import { VesselRegistryWorkspace } from './product/VesselRegistryWorkspace';
 import { ClassificationWorkspace } from './product/ClassificationWorkspace';
 import { PartCatalogWorkspace } from './product/PartCatalogWorkspace';
 import { TrainingTypeWorkspace } from './product/TrainingTypeWorkspace';
+import { DueNoticeWorkspace } from './product/DueNoticeWorkspace';
+import { DueNoticeDeliveries } from './product/DueNoticeDeliveries';
 import { EquipmentTypeWorkspace } from './product/EquipmentTypeWorkspace';
 import { DigitalAssetsWorkspace } from './product/DigitalAssetsWorkspace';
 import { CyberResilienceWorkspace } from './product/CyberResilienceWorkspace';
@@ -210,6 +212,9 @@ const appRoutes: readonly AppRouteRule[] = [
     ['PartCatalogWorkspace', path => /^\/app\/part-catalog(?:\/|$)/.test(path), () => <PartCatalogWorkspace />],
     // MD-03: the tenant training type catalog (Tanımlamalar).
     ['TrainingTypeWorkspace', path => /^\/app\/training-types(?:\/|$)/.test(path), () => <TrainingTypeWorkspace />],
+    // NP-03: due date reminder rules and what became of every reminder.
+    ['DueNoticeDeliveries', path => /^\/app\/due-notices\/deliveries\/?$/.test(path), () => <DueNoticeDeliveries />],
+    ['DueNoticeWorkspace', path => /^\/app\/due-notices(?:\/|$)/.test(path), () => <DueNoticeWorkspace />],
     // MD-03: the tenant equipment type catalog (Tanımlamalar).
     ['EquipmentTypeWorkspace', path => /^\/app\/equipment-types(?:\/|$)/.test(path), () => <EquipmentTypeWorkspace />],
     // RAD-005: the fleet digital infrastructure inventory (list, new, record, edit).

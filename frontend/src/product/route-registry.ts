@@ -66,7 +66,7 @@ const screens: Record<string, RouteEntry> = {
   'fleet-groups': none,
   'vessel-types': none,
   'part-catalog': none,
-  'training-types': none,
+  'training-types': none, 'due-notices': none,
   'equipment-types': none,
   // RAD-005: the digital infrastructure inventory owns its address (/new?vessel=, /<id>, /<id>/edit, grid query).
   'digital-assets': none,

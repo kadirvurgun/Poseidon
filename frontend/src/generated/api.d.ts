@@ -5800,6 +5800,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/due-notices/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DueNoticeRuleList"];
+        put?: never;
+        post: operations["DueNoticeRuleSave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/due-notices/rules/{id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["DueNoticeRuleDecide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/due-notices/deliveries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["DueNoticeDeliveryList"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/notice-preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NoticePreferenceRead"];
+        put?: never;
+        post: operations["NoticePreferenceSave"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/noon-reports": {
         parameters: {
             query?: never;
@@ -22939,6 +23003,113 @@ export interface components {
             /** @default 18.01:row112;11.01:2316/rows1542-1559;13.03:p85;59.04:p1038,p2378-2400 */
             sourceVersion: string;
         };
+        DueNoticeEmissionDto: {
+            /** Format: uuid */
+            id: string;
+            ruleName: null | string;
+            /** Format: int64 */
+            ruleRevision: number;
+            source: string;
+            detail: null | string;
+            /** Format: uuid */
+            vesselId: null | string;
+            vesselName: null | string;
+            /** Format: date */
+            dueDate: null | string;
+            step: string;
+            level: string;
+            state: string;
+            mandatory: boolean;
+            /** Format: date-time */
+            raisedAt: string;
+            deliveries: components["schemas"]["NoticeDeliveryDto"][];
+        };
+        DueNoticeEmissionPageDto: {
+            items: components["schemas"]["DueNoticeEmissionDto"][];
+            vessels: components["schemas"]["DueNoticeVesselDto"][];
+            /** Format: int32 */
+            offset: number;
+            /** Format: int32 */
+            limit: number;
+            /** Format: int32 */
+            total: number;
+            emailState: string;
+        };
+        DueNoticeRuleCommand: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            ruleKey: string;
+            /** Format: uint32 */
+            expectedVersion: null | number;
+            content: components["schemas"]["DueNoticeRuleContent"];
+        };
+        DueNoticeRuleContent: {
+            name: null | string;
+            source: null | string;
+            thresholdDays: number[];
+            notifyOverdue: null | boolean;
+            recipientRole: null | string;
+            escalationRole: null | string;
+            /** Format: int32 */
+            escalateAfterDays: null | number;
+            channels: string[];
+            mandatory: null | boolean;
+            active: null | boolean;
+        };
+        DueNoticeRuleDecisionCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            contentHash: string;
+            decision: string;
+            reason: string;
+        };
+        DueNoticeRuleDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            ruleKey: string;
+            /** Format: int64 */
+            revision: number;
+            /** Format: uint32 */
+            version: number;
+            state: string;
+            content: components["schemas"]["DueNoticeRuleContent"];
+            hash: string;
+            missing: string[];
+            /** Format: uuid */
+            actorId: null | string;
+            /** Format: date-time */
+            savedAt: string;
+            provenance: string;
+            /** Format: uuid */
+            approvedBy: null | string;
+            /** Format: date-time */
+            approvedAt: null | string;
+            approvalReason: null | string;
+            /** Format: date-time */
+            endedAt: null | string;
+            endReason: null | string;
+            canEdit: boolean;
+            canApprove: boolean;
+            canWithdraw: boolean;
+        };
+        DueNoticeRuleListDto: {
+            items: components["schemas"]["DueNoticeRuleDto"][];
+            sources: string[];
+            roles: string[];
+            channels: string[];
+            suggestedThresholds: number[];
+            canDraft: boolean;
+            canApprove: boolean;
+            emailState: string;
+            checkRunning: boolean;
+        };
+        DueNoticeVesselDto: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
         DutyLedgerCommand: {
             /** Format: uuid */
             id: string;
@@ -26491,6 +26662,9 @@ export interface components {
             recordState: null | string;
             href: null | string;
             masked: boolean;
+            /** Format: date */
+            dueDate: null | string;
+            mandatory: boolean;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -28296,6 +28470,38 @@ export interface components {
             consumers: string[];
             emissionsBasis: string;
             sourceVersion: string;
+        };
+        NoticeDeliveryDto: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            recipientId: string;
+            roles: string[];
+            channel: string;
+            state: string;
+            /** Format: int32 */
+            attempts: number;
+            /** Format: date-time */
+            nextAttemptAt: null | string;
+            /** Format: date-time */
+            completedAt: null | string;
+            errorCode: null | string;
+        };
+        NoticePreferenceCommand: {
+            /** Format: uint32 */
+            expectedVersion: null | number;
+            mutedInApp: string[];
+            mutedEmail: string[];
+        };
+        NoticePreferenceDto: {
+            /** Format: uint32 */
+            version: null | number;
+            mutedInApp: string[];
+            mutedEmail: string[];
+            sources: string[];
+            mandatorySources: string[];
+            emailState: string;
+            emailAddressConfirmed: boolean;
         };
         NotificationAckCommand: {
             /** Format: uint32 */
@@ -53778,6 +53984,149 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["InboxNoticeDto"];
+                };
+            };
+        };
+    };
+    DueNoticeRuleList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DueNoticeRuleListDto"];
+                };
+            };
+        };
+    };
+    DueNoticeRuleSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DueNoticeRuleCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DueNoticeRuleDto"];
+                };
+            };
+        };
+    };
+    DueNoticeRuleDecide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DueNoticeRuleDecisionCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DueNoticeRuleDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    DueNoticeDeliveryList: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DueNoticeEmissionPageDto"];
+                };
+            };
+        };
+    };
+    NoticePreferenceRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoticePreferenceDto"];
+                };
+            };
+        };
+    };
+    NoticePreferenceSave: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoticePreferenceCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoticePreferenceDto"];
                 };
             };
         };
