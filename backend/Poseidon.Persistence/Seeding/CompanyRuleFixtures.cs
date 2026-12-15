@@ -114,6 +114,11 @@ public static class CompanyRuleFixtures
              new("MAINT", "FICTIONAL maintenance review", "MAINTENANCE", null, null, IntervalDays: 365)] },
         // QA RAD-005 m1/m2: a draft with no age limit and no allowed case. No day count is invented; the company enters its own and another person approves it.
         CompanyRulePolicy.CyberInventory => CompanyRuleContent.Empty with { Title = "FICTIONAL cyber inventory rule", Basis = Basis },
+        // NP-02: FICTIONAL numbers for testing the screens only. The draft counts for nothing until another person approves the company's own limits.
+        CompanyRulePolicy.TugWeather => CompanyRuleContent.Empty with { Title = "FICTIONAL towage weather limits for testing", Basis = Basis, ValidityMinutes = 720, Items =
+            [new("WIND", "25", TugWeatherPolicy.Area("Harbour Towage", TugWeatherPolicy.Wind), null, null), new("GUST", "35", TugWeatherPolicy.Area("Harbour Towage", TugWeatherPolicy.Gust), null, null),
+             new("WAVE", "1.5", TugWeatherPolicy.Area("Harbour Towage", TugWeatherPolicy.Wave), null, null), new("VISIBILITY", "1", TugWeatherPolicy.Area("Harbour Towage", TugWeatherPolicy.Visibility), null, null),
+             new("CURRENT", "2", TugWeatherPolicy.Area("Harbour Towage", TugWeatherPolicy.Current), null, null)] },
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
 

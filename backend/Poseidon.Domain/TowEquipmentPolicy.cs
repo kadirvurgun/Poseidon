@@ -23,7 +23,10 @@ public static class TowEquipmentPolicy
     // 60.02 paragraph 520 also names fender and navigation/communication equipment. They can be recorded; a missing one adds no check,
     // so the assessments and hashes of tugs without such a record stay the same.
     public const string Fender = "Fender", NavigationComms = "NavigationComms";
-    public static readonly string[] Recordable = [.. Kinds, Fender, NavigationComms];
+    // NP-02: any other equipment of the tug (main engine, generator, steering). Its condition becomes known the same way: declared by one person,
+    // linked to the equipment record, and verified by the Chief Engineer.
+    public const string OtherEquipment = "OtherEquipment";
+    public static readonly string[] Recordable = [.. Kinds, Fender, NavigationComms, OtherEquipment];
     // Load-bearing kinds need a declared SWL and a linked test certificate.
     public static readonly string[] LoadBearing = [Winch, TowHook, Towline, EmergencyRelease];
     public const string Serviceable = "Serviceable", Degraded = "Degraded", Failed = "Failed", ConditionUnknown = "Unknown";

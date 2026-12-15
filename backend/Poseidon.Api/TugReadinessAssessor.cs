@@ -153,16 +153,25 @@ internal static class TugReadinessAssessor
             checks.Add(TugReadinessEngine.FromFact(Category(f.Source), f.State, f.Source + ":" + f.Why, f.Id, f.Revision));
         }
         var crew = await Crew(h, db, a, p, now, ct);
-        checks.AddRange(crew.Checks.Where(c => c.Category == "crew_competence"));
         var equipment = await Equipment(h, db, a, p.TugId, p.PlannedEnd, ct);
+        // NP-02: the open questions of the crew and equipment readers are answered only by the qualified records of these two assessments.
+        var proven = TugReadinessEvidencePolicy.CrewProven(crew.EvaluatorState == "Observed", crew.Checks);
+        var changed = await (from x in db.Assets.AsNoTracking() join r in db.AssetRevisions.AsNoTracking() on new { x.VesselId, AssetId = x.Id, x.Revision } equals new { r.VesselId, r.AssetId, r.Revision }
+            where x.VesselId == p.TugId select new { x.Id, r.SavedAt }).ToDictionaryAsync(x => x.Id, x => (DateTimeOffset?)x.SavedAt, ct);
+        checks = [.. checks.Select(c => c.Category switch {
+            "crew" or "certificate" => TugReadinessEvidencePolicy.Crew(c, proven),
+            "equipment" when c.SourceId is { } asset => TugReadinessEvidencePolicy.Equipment(c, [.. equipment.Items.Where(i => i.Inputs.AssetId == asset).Select(i => (i.Check.Result,
+                i.Verifications.Where(v => v.ItemRevision == i.Revision && v.Outcome == TowEquipmentPolicy.Verified).Max(v => (DateTimeOffset?)v.RecordedAt)))], changed.GetValueOrDefault(asset)),
+            _ => c })];
+        checks.AddRange(crew.Checks.Where(c => c.Category == "crew_competence"));
         checks.AddRange(equipment.Checks.Select(c => c.Category == "pms" ? c : c with { Category = "tow_equipment" }));
         // S8 DEV-087/088: the communication input comes only from a current approved towage plan that covers this
         // tug (otherwise UNKNOWN); an incomplete towage risk briefing is a FAIL that blocks READY.
         var towage = await TowageReader.Read(db, a, p.VesselId, p.JobId, ct);
         checks.Add(TowagePlanPolicy.Communication(towage.Plan, p.TugId, job.Revision));
         checks.AddRange(TowageBriefingPolicy.Checks(towage.Briefing, towage.Plan, towage.Risk, towage.RiskReadable));
-        // No whole-window weather source exists yet (60.02 paragraph 196): UNKNOWN.
-        checks.Add(new("weather", TugReadinessEngine.Unknown, "WholeWindowWeatherSourceUnavailable"));
+        // NP-02 (60.02 paragraph 196): recorded weather over the whole planned window against the approved limits of the company.
+        checks.AddRange(await TugWeatherReader.Checks(h, db, a, job, p.PlannedStart, p.PlannedEnd, now, ct));
         var capacity = evidence.OwnedBp?.SingleOrDefault(c => c.TugId == p.TugId);
         decimal? available = capacity is { State: "CurrentPlanningCapacity", Tonnes: { } t } && decimal.TryParse(t, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var v) ? v : null;
         var (margin, bp) = TugReadinessEngine.BollardPullMargin(job.RequiredBollardPull, available);
