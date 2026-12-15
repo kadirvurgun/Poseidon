@@ -12,8 +12,8 @@ export const anyReader = 'PERMISSION_HOLDER'
 export const ruleStates = ['DRAFT', 'APPROVED', 'SUPERSEDED', 'WITHDRAWN'] as const
 export const deliveryStates = ['QUEUED', 'SENT', 'FAILED', 'NOT_CONFIGURED', 'CANCELLED'] as const
 export const deliveryErrors = ['smtp_transient', 'smtp_rejected', 'smtp_retries_exhausted', 'not_configured', 'payload_unavailable', 'muted_by_person',
-  'address_unavailable', 'recipient_no_access', 'source_changed', 'rule_ended'] as const
-export const missingParts = ['name', 'source', 'notify_overdue', 'thresholds', 'recipient_role', 'escalation', 'channels', 'mandatory', 'in_app_channel', 'active'] as const
+  'address_unavailable', 'recipient_no_access', 'source_changed', 'rule_ended', 'already_told'] as const
+export const missingParts = ['name', 'source', 'notify_overdue', 'thresholds', 'recipient_role', 'escalation', 'escalation_late', 'channels', 'mandatory', 'in_app_channel', 'active'] as const
 export type DueSource = typeof dueSources[number]
 export type NoticeChannelCode = typeof noticeChannels[number]
 
@@ -22,18 +22,22 @@ export type DueRuleContent = { name: string | null; source: DueSource | null; th
   escalationRole: string | null; escalateAfterDays: number | null; channels: NoticeChannelCode[]; mandatory: boolean | null; active: boolean | null }
 export type DueRule = { id: string; ruleKey: string; revision: number; version: number; state: typeof ruleStates[number]; content: DueRuleContent; hash: string
   missing: typeof missingParts[number][]; actorId: string | null; savedAt: string; provenance: string; approvedBy: string | null; approvedAt: string | null; approvalReason: string | null
-  endedAt: string | null; endReason: string | null; canEdit: boolean; canApprove: boolean; canWithdraw: boolean }
+  endedAt: string | null; endReason: string | null; canEdit: boolean; canApprove: boolean; canWithdraw: boolean; unreadable: boolean }
+// Which day counts as today: the approved company calendar, or UTC without one or with several zones.
+export const calendarBases = ['COMPANY_CALENDAR', 'UTC_NO_CALENDAR', 'UTC_SEVERAL_ZONES'] as const
 export type DueRules = { items: DueRule[]; sources: string[]; roles: string[]; channels: NoticeChannelCode[]; suggestedThresholds: number[]; canDraft: boolean; canApprove: boolean
-  emailState: 'CONFIGURED' | 'NOT_CONFIGURED'; checkRunning: boolean }
+  emailState: 'CONFIGURED' | 'NOT_CONFIGURED'; checkRunning: boolean; calendarZone: string; calendarBasis: typeof calendarBases[number]
+  lastCheck: { at: string; failedSources: DueSource[]; failed: number } | null }
 const emailState = one(['CONFIGURED', 'NOT_CONFIGURED'])
 const reason: Check<string> = (v): v is string => typeof v === 'string' && v.length > 0 && v.length <= 4000
 const content = rec<DueRuleContent>({ name: nul(text), source: nul(one(dueSources)), thresholdDays: arr(int, 12), notifyOverdue: nul(bool), recipientRole: nul(text), escalationRole: nul(text),
   escalateAfterDays: nul(int), channels: arr(one(noticeChannels), 2), mandatory: nul(bool), active: nul(bool) })
 const rule0 = rec<DueRule>({ id: guid, ruleKey: guid, revision: int, version: int, state: one(ruleStates), content, hash: text, missing: arr(one(missingParts), 20), actorId: nul(guid), savedAt: time, provenance: text,
-  approvedBy: nul(guid), approvedAt: nul(time), approvalReason: nul(reason), endedAt: nul(time), endReason: nul(reason), canEdit: bool, canApprove: bool, canWithdraw: bool })
+  approvedBy: nul(guid), approvedAt: nul(time), approvalReason: nul(reason), endedAt: nul(time), endReason: nul(reason), canEdit: bool, canApprove: bool, canWithdraw: bool, unreadable: bool })
 const rule: Check<DueRule> = (v): v is DueRule => rule0(v) && (v.state !== 'APPROVED' || v.approvedAt !== null && v.approvedBy !== null) && (v.state !== 'DRAFT' || v.approvedAt === null) &&
   (!v.canEdit || v.state === 'DRAFT') && (!v.canApprove || v.state === 'DRAFT' && v.missing.length === 0)
-const rules = rec<DueRules>({ items: arr(rule, 500), sources: arr(one(dueSources)), roles: arr(text, 50), channels: arr(one(noticeChannels)), suggestedThresholds: arr(int, 12), canDraft: bool, canApprove: bool, emailState, checkRunning: bool })
+const rules = rec<DueRules>({ items: arr(rule, 500), sources: arr(one(dueSources)), roles: arr(text, 50), channels: arr(one(noticeChannels)), suggestedThresholds: arr(int, 12), canDraft: bool, canApprove: bool, emailState, checkRunning: bool,
+  calendarZone: text, calendarBasis: one(calendarBases), lastCheck: nul(rec<NonNullable<DueRules['lastCheck']>>({ at: time, failedSources: arr(one(dueSources)), failed: int })) })
 // A rule never has two approved versions.
 const oneApproved = (v: DueRules) => { const keys = v.items.filter(r => r.state === 'APPROVED').map(r => r.ruleKey); return new Set(keys).size === keys.length }
 export const decodeDueRules = (v: unknown) => decodeHr(rules, v, oneApproved)
@@ -41,15 +45,16 @@ export const decodeDueRules = (v: unknown) => decodeHr(rules, v, oneApproved)
 export type NoticeDelivery = { id: string; recipientId: string; roles: string[]; channel: NoticeChannelCode; state: typeof deliveryStates[number]; attempts: number
   nextAttemptAt: string | null; completedAt: string | null; errorCode: typeof deliveryErrors[number] | null }
 export type DueReminder = { id: string; ruleName: string | null; ruleRevision: number; source: DueSource; detail: string | null; vesselId: string | null; vesselName: string | null; dueDate: string | null
-  step: string; level: 'PRIMARY' | 'ESCALATION'; state: 'RAISED' | 'NO_RECIPIENT'; mandatory: boolean; raisedAt: string; deliveries: NoticeDelivery[] }
+  step: string | null; level: 'PRIMARY' | 'ESCALATION'; state: 'RAISED' | 'NO_RECIPIENT'; mandatory: boolean; raisedAt: string; deliveries: NoticeDelivery[]
+  /** The viewer may not read the record: date, step and detail are left out. */ withheld: boolean }
 export type DueReminderPage = { items: DueReminder[]; vessels: { id: string; name: string }[]; offset: number; limit: number; total: number; emailState: 'CONFIGURED' | 'NOT_CONFIGURED' }
 const date: Check<string> = (v): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
 const step: Check<string> = (v): v is string => typeof v === 'string' && /^(?:D\d{1,4}|OVERDUE|REVIEW)$/.test(v)
 const delivery = rec<NoticeDelivery>({ id: guid, recipientId: guid, roles: arr(text, 50), channel: one(noticeChannels), state: one(deliveryStates), attempts: int, nextAttemptAt: nul(time), completedAt: nul(time), errorCode: nul(one(deliveryErrors)) })
-const reminder0 = rec<DueReminder>({ id: guid, ruleName: nul(text), ruleRevision: int, source: one(dueSources), detail: nul(text), vesselId: nul(guid), vesselName: nul(text), dueDate: nul(date), step, level: one(['PRIMARY', 'ESCALATION']),
-  state: one(['RAISED', 'NO_RECIPIENT']), mandatory: bool, raisedAt: time, deliveries: arr(delivery, 2000) })
-// Only a reminder to review has no date; one that nobody may read has no delivery.
-const reminder: Check<DueReminder> = (v): v is DueReminder => reminder0(v) && (v.dueDate === null) === (v.step === 'REVIEW') && (v.state !== 'NO_RECIPIENT' || v.deliveries.length === 0)
+const reminder0 = rec<DueReminder>({ id: guid, ruleName: nul(text), ruleRevision: int, source: one(dueSources), detail: nul(text), vesselId: nul(guid), vesselName: nul(text), dueDate: nul(date), step: nul(step), level: one(['PRIMARY', 'ESCALATION']),
+  state: one(['RAISED', 'NO_RECIPIENT']), mandatory: bool, raisedAt: time, deliveries: arr(delivery, 2000), withheld: bool })
+// A withheld reminder says nothing about its record. Otherwise only a reminder to review has no date; one that nobody may read has no delivery.
+const reminder: Check<DueReminder> = (v): v is DueReminder => reminder0(v) && (v.withheld ? v.dueDate === null && v.step === null && v.detail === null : v.step !== null && (v.dueDate === null) === (v.step === 'REVIEW')) && (v.state !== 'NO_RECIPIENT' || v.deliveries.length === 0)
 const page = rec<DueReminderPage>({ items: arr(reminder, 100), vessels: arr(rec<{ id: string; name: string }>({ id: guid, name: text })), offset: int, limit: int, total: int, emailState })
 export const decodeReminderPage = (v: unknown) => decodeHr(page, v)
 export function remindersPath(query: GridQuery) {

@@ -24,12 +24,22 @@ public sealed class DueNoticeDatabase(IConfiguration configuration, IHostEnviron
     internal static bool Isolated(Exception e, CancellationToken ct) => !(e is OperationCanceledException && ct.IsCancellationRequested);
 }
 
+// What the last check of a tenant on this instance could not do, for the administrators on the rule screen. A rule or a record that cannot be read is
+// named by the rule and by its reminder themselves; this is the rest (a source or a reminder that failed, for example while the database was away).
+public sealed record DueNoticeCheckDto(DateTimeOffset At, string[] FailedSources, int Failed);
+public sealed class DueNoticeHealth
+{
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, DueNoticeCheckDto> last = new();
+    internal void Set(Guid tenant, DueNoticeCheckDto check) => last[tenant] = check;
+    internal DueNoticeCheckDto? Last(Guid tenant) => last.GetValueOrDefault(tenant);
+}
+
 internal sealed record DueNoticeRun(int Raised, int Escalated, int WithoutRecipient, int Errored);
 
 // Finds the point each record has reached and writes the reminder, the in-app notices and the outbox rows in one audited transaction. The unique
 // occurrence key makes a restart, a second instance and a repeated run harmless. It decides nothing about a record.
 public sealed class DueNoticeEvaluator(DueNoticeDatabase database, DueNoticeSettings options, FederationSettings settings, IEnumerable<INoticeChannel> channels, NoticePayloadProtection protection,
-    TimeProvider time, ILogger<DueNoticeEvaluator> logger) : BackgroundService
+    DueNoticeHealth health, TimeProvider time, ILogger<DueNoticeEvaluator> logger) : BackgroundService
 {
     public const string ActorId = "system:due-notices";
     // A bound for one tenant in one run; the rest follows in the next run.
@@ -37,7 +47,9 @@ public sealed class DueNoticeEvaluator(DueNoticeDatabase database, DueNoticeSett
     private static readonly TimeSpan FirstRun = TimeSpan.FromSeconds(30);
     private sealed record Due(DueNoticeRule Rule, DueNoticeRuleContent Content, DueRecord Record, string Step)
     {
-        internal string Key(string level) => DueNoticePolicy.OccurrenceKey(Rule.RuleKey, Record.Source, Record.Id, Record.Detail, Record.DueDate, Step, level);
+        internal string Role(string level) => level == DueNoticePolicy.Primary ? Content.RecipientRole! : Content.EscalationRole!;
+        internal string Key(string level) => DueNoticePolicy.OccurrenceKey(Rule.RuleKey, Record.Source, Record.Id, Record.Detail, Record.DueDate, Step, level, Role(level), Content.Mandatory == true);
+        internal IEnumerable<string> Levels => Content.EscalationRole == null ? [DueNoticePolicy.Primary] : DueNoticePolicy.Levels;
     }
 
     internal async Task<DueNoticeRun> RunOnceAsync(CancellationToken ct)
@@ -59,42 +71,55 @@ public sealed class DueNoticeEvaluator(DueNoticeDatabase database, DueNoticeSett
 
     internal async Task<DueNoticeRun> RunTenantAsync(Guid tenant, CancellationToken ct)
     {
+        var failed = new List<string>();
+        try { var run = await CheckTenantAsync(tenant, failed, ct); health.Set(tenant, new(time.GetUtcNow(), [.. failed], run.Errored)); return run; }
+        catch (Exception e) when (DueNoticeDatabase.Isolated(e, ct)) { health.Set(tenant, new(time.GetUtcNow(), [.. failed], failed.Count + 1)); throw; }
+    }
+
+    private async Task<DueNoticeRun> CheckTenantAsync(Guid tenant, List<string> failed, CancellationToken ct)
+    {
         await using var db = database.Open(tenant, ActorId); if (db == null) return new(0, 0, 0, 0);
-        var now = time.GetUtcNow(); var today = DateOnly.FromDateTime(now.UtcDateTime);
+        var now = time.GetUtcNow(); var today = (await CompanyDay.Load(db, now, ct)).Today;
+        // A rule that cannot be read is left out and shown as such on the rule screen; the other rules work on.
         var rules = (await db.DueNoticeRules.AsNoTracking().Where(r => r.State == CompanyRulePolicy.Approved).OrderBy(r => r.RuleKey).ToArrayAsync(ct))
-            .Select(r => (Rule: r, Content: DueNoticeEndpoints.Content(r))).Where(r => r.Content.Active == true && DueNoticePolicy.Missing(r.Content).Length == 0).ToArray();
+            .Select(r => (Rule: r, Content: DueNoticeEndpoints.Readable(r)!)).Where(r => r.Content is { Active: true } && DueNoticePolicy.Missing(r.Content).Length == 0).ToArray();
         int raised = 0, escalated = 0, unheard = 0, errored = 0, written = 0; var due = new List<Due>();
         foreach (var group in rules.GroupBy(r => r.Content.Source!))
         {
             // One unreadable source does not silence the others.
             DueRecord[] records;
             try { records = await DueNoticeSources.Load(db, group.Key, today, null, ct); }
-            catch (Exception e) when (DueNoticeDatabase.Isolated(e, ct)) { errored++; logger.LogWarning("Due dates of source {Source} could not be read ({ExceptionType}).", group.Key, e.GetType().Name); continue; }
+            catch (Exception e) when (DueNoticeDatabase.Isolated(e, ct)) { errored++; failed.Add(group.Key); logger.LogWarning("Due dates of source {Source} could not be read ({ExceptionType}).", group.Key, e.GetType().Name); continue; }
             foreach (var (rule, content) in group) foreach (var record in records)
                 if (DueNoticePolicy.Step(record.DueDate, today, content.ThresholdDays, content.NotifyOverdue == true) is { } step) due.Add(new(rule, content, record, step));
         }
         if (due.Count == 0) return new(0, 0, 0, errored);
         var people = await NoticePeople.Load(settings, db, ct);
-        // The earliest date first, also when the bound of one run is reached; records without a date follow.
-        foreach (var chunk in due.OrderBy(d => d.Record.DueDate ?? DateOnly.MaxValue).ThenBy(d => d.Key(DueNoticePolicy.Primary), StringComparer.Ordinal).Chunk(500))
+        var reader = new DueNoticeReader(db, due.Select(d => d.Record.Id));
+        // The earliest date first, also when the bound of one run is reached; records without a date follow. Of two rules the mandatory one speaks first.
+        foreach (var chunk in due.OrderBy(d => d.Record.DueDate ?? DateOnly.MaxValue).ThenBy(d => d.Record.Id).ThenBy(d => d.Content.Mandatory != true).ThenBy(d => d.Key(DueNoticePolicy.Primary), StringComparer.Ordinal).Chunk(500))
         {
-            var keys = chunk.SelectMany(d => DueNoticePolicy.Levels.Select(d.Key)).ToArray();
-            var known = (await db.DueNoticeEmissions.AsNoTracking().Where(e => keys.Contains(e.OccurrenceKey)).Select(e => new { e.OccurrenceKey, e.Id, e.State, e.RaisedAt }).ToArrayAsync(ct)).ToDictionary(e => e.OccurrenceKey);
-            foreach (var d in chunk) foreach (var level in DueNoticePolicy.Levels)
+            var keys = chunk.SelectMany(d => d.Levels.Select(d.Key)).ToArray();
+            var known = (await db.DueNoticeEmissions.AsNoTracking().Where(e => keys.Contains(e.OccurrenceKey)).Select(e => new { e.OccurrenceKey, e.State }).ToArrayAsync(ct)).ToDictionary(e => e.OccurrenceKey);
+            var clocks = await ClocksAsync(db, [.. chunk.Where(d => d.Content.EscalationRole != null).Select(d => d.Record.Id).Distinct()], ct);
+            foreach (var d in chunk) foreach (var level in d.Levels)
             {
                 var existing = known.GetValueOrDefault(d.Key(level));
                 if (existing is { State: DueNoticePolicy.Raised }) continue;
                 if (level == DueNoticePolicy.Escalation)
                 {
-                    // Anybody's reading counts only where it is asked for: after the delay.
-                    if (d.Content.EscalationRole == null || known.GetValueOrDefault(d.Key(DueNoticePolicy.Primary)) is not { } first || !DueNoticePolicy.EscalationDue(first.RaisedAt, d.Content.EscalateAfterDays, now, d.Step, false)) continue;
-                    if (!DueNoticePolicy.EscalationDue(first.RaisedAt, d.Content.EscalateAfterDays, now, d.Step, await ReadAsync(db, first.Id, ct))) continue;
+                    // Nobody was told yet: there is no clock, and nothing to pass on.
+                    if (!clocks.TryGetValue((d.Record.Source, d.Record.Id, d.Record.Detail, d.Record.DueDate), out var clock) || !DueNoticePolicy.EscalationDue(clock.Start, d.Content.EscalateAfterDays, now, d.Step, clock.Read)) continue;
                 }
                 if (written >= MaxPerRun) return new(raised, escalated, unheard, errored);
                 ct.ThrowIfCancellationRequested();
                 try
                 {
-                    var state = await RaiseAsync(db, d, level, people, ct);
+                    var recipients = new List<Guid>();
+                    foreach (var p in people) if (p.Holds(d.Role(level)) && await reader.MayRead(p.Actor, d.Record, ct)) recipients.Add(p.Actor.Id);
+                    // Still nobody: the reminder says so already, and nothing is written.
+                    if (existing != null && recipients.Count == 0) { unheard++; continue; }
+                    var state = await RaiseAsync(db, d, level, recipients, ct);
                     if (state == DueNoticePolicy.NoRecipient) { unheard++; if (existing == null) written++; }
                     else if (state == DueNoticePolicy.Raised) { written++; if (level == DueNoticePolicy.Primary) raised++; else escalated++; }
                 }
@@ -105,15 +130,23 @@ public sealed class DueNoticeEvaluator(DueNoticeDatabase database, DueNoticeSett
         return new(raised, escalated, unheard, errored);
     }
 
-    private static Task<bool> ReadAsync(PoseidonDbContext db, Guid emission, CancellationToken ct) =>
-        db.InboxNotices.AsNoTracking().AnyAsync(n => n.ReadAt != null && db.NoticeDeliveries.Any(d => d.EmissionId == emission && d.DeliveryKey == n.DedupeKey), ct);
+    // When the first person was really told about a record and its date, at whatever point and by whatever rule, and whether one of these notices was opened.
+    private static async Task<Dictionary<(string, Guid, string?, DateOnly?), (DateTimeOffset Start, bool Read)>> ClocksAsync(PoseidonDbContext db, Guid[] records, CancellationToken ct)
+    {
+        if (records.Length == 0) return [];
+        var told = db.NoticeDeliveries.AsNoTracking().Where(x => x.State == NoticeDeliveryPolicy.Sent)
+            .Join(db.DueNoticeEmissions.AsNoTracking().Where(e => e.Level == DueNoticePolicy.Primary && records.Contains(e.RecordId)), x => x.EmissionId, e => e.Id,
+                (x, e) => new { e.Source, e.RecordId, e.Detail, e.DueDate, x.CompletedAt, x.DeliveryKey });
+        var starts = await told.GroupBy(x => new { x.Source, x.RecordId, x.Detail, x.DueDate }).Select(g => new { g.Key, Start = g.Min(x => x.CompletedAt) }).ToArrayAsync(ct);
+        var read = (await told.Where(x => db.InboxNotices.Any(n => n.DedupeKey == x.DeliveryKey && n.ReadAt != null)).Select(x => new { x.Source, x.RecordId, x.Detail, x.DueDate }).Distinct().ToArrayAsync(ct)).ToHashSet();
+        return starts.ToDictionary(x => (x.Key.Source, x.Key.RecordId, x.Key.Detail, x.Key.DueDate), x => (x.Start!.Value, read.Contains(x.Key)));
+    }
 
     // One reminder in one transaction. Returns its state, or null when nothing was written (another instance was first, or the rule ended).
-    private async Task<string?> RaiseAsync(PoseidonDbContext db, Due d, string level, NoticePerson[] people, CancellationToken ct)
+    private async Task<string?> RaiseAsync(PoseidonDbContext db, Due d, string level, List<Guid> recipients, CancellationToken ct)
     {
         db.ChangeTracker.Clear();
-        var key = d.Key(level); var role = level == DueNoticePolicy.Primary ? d.Content.RecipientRole! : d.Content.EscalationRole!; var recipients = new List<Guid>();
-        foreach (var p in people) if (p.Holds(role) && await DueNoticeSources.MayRead(db, p.Actor, d.Record, ct)) recipients.Add(p.Actor.Id);
+        var key = d.Key(level);
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         try
         {
@@ -141,14 +174,19 @@ public sealed class DueNoticeEvaluator(DueNoticeDatabase database, DueNoticeSett
         var languages = await db.AccountProfiles.AsNoTracking().Where(p => recipients.Contains(p.AccountId)).ToDictionaryAsync(p => p.AccountId, p => p.Language, ct);
         string Key(Guid person, string channel) => DueNoticePolicy.DeliveryKey(emission.Source, emission.RecordId, emission.Detail, emission.DueDate, emission.Step, emission.Level, person, channel);
         var keys = recipients.SelectMany(r => codes.Select(c => Key(r, c))).ToArray();
-        // Two rules of the company can tell one person the same thing: it is told once.
-        var told = (await db.NoticeDeliveries.AsNoTracking().Where(x => keys.Contains(x.DeliveryKey)).Select(x => x.DeliveryKey).ToArrayAsync(ct)).ToHashSet(StringComparer.Ordinal);
+        // Two rules of the company, or two versions of one, can tell a person the same thing: it is told once. Only a message that was really sent counts; one
+        // that was switched off, failed or is still waiting does not. A waiting one is compared again before it is sent.
+        var told = (await db.NoticeDeliveries.AsNoTracking().Where(x => keys.Contains(x.DeliveryKey) && x.State == NoticeDeliveryPolicy.Sent).Select(x => x.DeliveryKey).ToArrayAsync(ct)).ToHashSet(StringComparer.Ordinal);
+        // A notice can be in the inbox without its delivery row after the package was rolled back and installed again.
+        var shown = await db.InboxNotices.AsNoTracking().Where(n => keys.Contains(n.DedupeKey)).ToDictionaryAsync(n => n.DedupeKey, n => n.CreatedAt, StringComparer.Ordinal, ct);
         foreach (var person in recipients) foreach (var code in codes)
         {
-            var key = Key(person, code); if (told.Contains(key)) continue;
+            var key = Key(person, code);
             var row = new NoticeDelivery { TenantId = db.TenantId, Id = Guid.NewGuid(), EmissionId = emission.Id, RecipientId = person, Channel = code, DeliveryKey = key, CreatedAt = now };
             db.NoticeDeliveries.Add(row); var p = preferences.GetValueOrDefault(person);
             void End(string state, string? error) { row.State = state; row.LastErrorCode = error; row.CompletedAt = now; }
+            if (told.Contains(key)) { End(NoticeDeliveryPolicy.Cancelled, NoticeDeliveryPolicy.AlreadyTold); continue; }
+            if (shown.TryGetValue(key, out var at)) { End(NoticeDeliveryPolicy.Sent, null); row.CompletedAt = at; continue; }
             if (DueNoticePolicy.Muted(code, emission.Mandatory, emission.Source, p?.MutedInApp ?? [], p?.MutedEmail ?? [])) { End(NoticeDeliveryPolicy.Cancelled, NoticeDeliveryPolicy.MutedByPerson); continue; }
             if (code == DueNoticePolicy.InApp)
             {
@@ -219,7 +257,27 @@ public sealed class NoticeDeliveryDispatcher(DueNoticeDatabase database, Federat
         finally { gate.Release(); }
     }
 
+    // Whatever goes wrong with one message costs it one of its attempts, also before it could be sent: it waits longer each time and ends as FAILED, so
+    // that it never blocks the messages behind it.
     private async Task<string?> DeliverAsync(PoseidonDbContext db, Guid id, CancellationToken ct)
+    {
+        var attempt = new Attempt();
+        try { return await TryDeliverAsync(db, id, attempt, ct); }
+        // Another rule's message with the same words is on its way to the same person, or another instance changed the row: the next run sees the result.
+        catch (Exception e) when (PostgresFailure.IsWriteConflict(e)) { db.ChangeTracker.Clear(); return null; }
+        catch (Exception e) when (DueNoticeDatabase.Isolated(e, ct))
+        {
+            logger.LogWarning("Notice delivery {DeliveryId} could not be processed ({ExceptionType}).", id, e.GetType().Name);
+            db.ChangeTracker.Clear(); var row = await db.NoticeDeliveries.SingleOrDefaultAsync(d => d.Id == id, ct);
+            if (row == null || row.State != NoticeDeliveryPolicy.Queued || !attempt.Counted && row.LeaseUntil >= time.GetUtcNow()) return null;
+            if (!attempt.Counted) row.Attempts = Math.Min(row.Attempts + 1, InvitationDeliveryPolicy.MaxAttempts);
+            var step = InvitationDeliveryPolicy.After(row.Attempts, InvitationSendOutcome.TransientFailure, time.GetUtcNow());
+            return await Finish(db, row, InvitationDeliveryPolicy.Wire(step.State), step.ErrorCode, step.NextAttemptAt, ct);
+        }
+    }
+    private sealed class Attempt { internal bool Counted { get; set; } }
+
+    private async Task<string?> TryDeliverAsync(PoseidonDbContext db, Guid id, Attempt counted, CancellationToken ct)
     {
         db.ChangeTracker.Clear(); var now = time.GetUtcNow();
         var row = await db.NoticeDeliveries.SingleOrDefaultAsync(d => d.Id == id, ct);
@@ -234,7 +292,8 @@ public sealed class NoticeDeliveryDispatcher(DueNoticeDatabase database, Federat
         if (await channel.AddressAsync(db, row.RecipientId, ct) is not { } address) return await Finish(db, row, NoticeDeliveryPolicy.Cancelled, NoticeDeliveryPolicy.AddressUnavailable, null, ct);
         if (row.Attempts >= InvitationDeliveryPolicy.MaxAttempts) return await Finish(db, row, NoticeDeliveryPolicy.Failed, InvitationDeliveryPolicy.ErrorExhausted, null, ct);
         var attempt = row.Attempts + 1; row.Attempts = attempt; row.LeaseUntil = now + TimeSpan.FromSeconds(mail.LeaseSeconds);
-        try { await db.SaveChangesAsync(ct); } catch (DbUpdateConcurrencyException) { return null; }
+        // The unique index refuses the lease while another row is sending the same message to the same person.
+        await db.SaveChangesAsync(ct); counted.Counted = true;
         var vessel = emission.VesselId is { } v ? await db.Vessels.AsNoTracking().Where(x => x.Id == v).Select(x => x.Name).SingleAsync(ct) : null;
         InvitationSendOutcome outcome;
         using (var deadline = CancellationTokenSource.CreateLinkedTokenSource(ct))
@@ -250,13 +309,14 @@ public sealed class NoticeDeliveryDispatcher(DueNoticeDatabase database, Federat
     // Why a message is no longer sent; null when it still is.
     private async Task<string?> StopAsync(PoseidonDbContext db, NoticeDelivery row, DueNoticeEmission emission, DateTimeOffset now, CancellationToken ct)
     {
+        if (await db.NoticeDeliveries.AsNoTracking().AnyAsync(d => d.DeliveryKey == row.DeliveryKey && d.State == NoticeDeliveryPolicy.Sent, ct)) return NoticeDeliveryPolicy.AlreadyTold;
         var rule = await db.DueNoticeRules.AsNoTracking().SingleOrDefaultAsync(r => r.RuleKey == emission.RuleKey && r.State == CompanyRulePolicy.Approved, ct);
         if (rule == null || DueNoticeEndpoints.Content(rule) is not { Active: true } content || content.Source != emission.Source || !content.Channels.Contains(row.Channel)) return NoticeDeliveryPolicy.RuleEnded;
-        var record = (await DueNoticeSources.Load(db, emission.Source, DateOnly.FromDateTime(now.UtcDateTime), emission.VesselId, ct)).SingleOrDefault(r => r.Id == emission.RecordId && r.Detail == emission.Detail);
+        var record = (await DueNoticeSources.Load(db, emission.Source, (await CompanyDay.Load(db, now, ct)).Today, emission.VesselId, ct)).SingleOrDefault(r => r.Id == emission.RecordId && r.Detail == emission.Detail);
         if (record == null || record.DueDate != emission.DueDate) return NoticeDeliveryPolicy.SourceChanged;
         var role = emission.Level == DueNoticePolicy.Primary ? content.RecipientRole : content.EscalationRole;
         var person = (await NoticePeople.Load(settings, db, ct)).SingleOrDefault(p => p.Actor.Id == row.RecipientId);
-        if (person == null || role == null || !person.Holds(role) || !await DueNoticeSources.MayRead(db, person.Actor, record, ct)) return NoticeDeliveryPolicy.NoAccess;
+        if (person == null || role == null || !person.Holds(role) || !await new DueNoticeReader(db, [record.Id]).MayRead(person.Actor, record, ct)) return NoticeDeliveryPolicy.NoAccess;
         var preference = await db.NoticeChannelPreferences.AsNoTracking().SingleOrDefaultAsync(p => p.ActorId == row.RecipientId, ct);
         return DueNoticePolicy.Muted(row.Channel, emission.Mandatory, emission.Source, preference?.MutedInApp ?? [], preference?.MutedEmail ?? []) ? NoticeDeliveryPolicy.MutedByPerson : null;
     }

@@ -95,6 +95,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
         // NP-03: reminders of due dates (company rules) and their outbox over the same SMTP settings. A further channel is one more INoticeChannel.
         services.AddSingleton((configuration.GetSection("DueNotices").Get<DueNoticeSettings>(o => o.ErrorOnUnknownConfiguration = true) ?? new()).Validated());
         services.AddSingleton<DueNoticeDatabase>();
+        services.AddSingleton<DueNoticeHealth>();
         services.AddSingleton<NoticePayloadProtection>();
         services.AddSingleton<INoticeChannel, EmailNoticeChannel>();
         services.AddSingleton<DueNoticeEvaluator>();

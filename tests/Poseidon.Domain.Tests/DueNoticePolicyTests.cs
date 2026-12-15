@@ -29,10 +29,14 @@ public sealed class DueNoticePolicyTests
     public void A_renewal_changes_the_key_and_everything_else_keeps_it()
     {
         Guid rule = Guid.NewGuid(), record = Guid.NewGuid();
-        string Key(DateOnly? due, string step = "D30", string? detail = null, string level = DueNoticePolicy.Primary) => DueNoticePolicy.OccurrenceKey(rule, DueNoticePolicy.Drill, record, detail, due, step, level);
+        string Key(DateOnly? due, string step = "D30", string? detail = null, string level = DueNoticePolicy.Primary, string role = "dpa-hseq", bool mandatory = false) => DueNoticePolicy.OccurrenceKey(rule, DueNoticePolicy.Drill, record, detail, due, step, level, role, mandatory);
         Assert.Equal(Key(Today), Key(Today));
         Assert.Equal(6, new[] { Key(Today), Key(Today.AddYears(1)), Key(Today, "D60"), Key(Today, detail: "FIRE"), Key(Today, level: DueNoticePolicy.Escalation), Key(null) }.Distinct().Count());
+        // Another role, or a rule that became mandatory, tells the current point again; a record is passed on once per date, whatever point it reached.
+        Assert.Equal(3, new[] { Key(Today), Key(Today, role: "shore-ops"), Key(Today, mandatory: true) }.Distinct().Count());
+        Assert.Equal(Key(Today, "D60", level: DueNoticePolicy.Escalation), Key(Today, "OVERDUE", level: DueNoticePolicy.Escalation)); Assert.NotEqual(Key(Today, level: DueNoticePolicy.Escalation), Key(Today.AddDays(1), level: DueNoticePolicy.Escalation));
         // The longest possible key still fits.
+        Assert.All(DueNoticePolicy.Roles, r => Assert.True(DueNoticePolicy.OccurrenceKey(rule, DueNoticePolicy.TrainingItem, record, DueNoticePolicy.IntervalNotSet, Today, "OVERDUE", DueNoticePolicy.Escalation, r, true).Length <= DueNoticePolicy.MaxKey));
         Assert.True(DueNoticePolicy.DeliveryKey(DueNoticePolicy.TrainingItem, record, DueNoticePolicy.IntervalNotSet, Today, "OVERDUE", DueNoticePolicy.Escalation, Guid.NewGuid(), DueNoticePolicy.InApp).Length <= DueNoticePolicy.MaxKey);
     }
 
@@ -58,6 +62,9 @@ public sealed class DueNoticePolicyTests
         Assert.Equal(["thresholds"], DueNoticePolicy.Missing(Complete with { ThresholdDays = [], NotifyOverdue = false }));
         Assert.Equal(["escalation"], DueNoticePolicy.Missing(Complete with { EscalationRole = "shore-ops" }));
         Assert.Equal(["escalation"], DueNoticePolicy.Missing(Complete with { EscalateAfterDays = 3 }));
+        // The delay could never end: it is longer than the earliest reminder and passed dates are not told.
+        var quiet = Complete with { EscalationRole = "shore-ops", NotifyOverdue = false }; Assert.Equal(["escalation_late"], DueNoticePolicy.Missing(quiet with { EscalateAfterDays = 90, ThresholdDays = [60, 30] }));
+        Assert.Empty(DueNoticePolicy.Missing(quiet with { EscalateAfterDays = 90 })); Assert.Empty(DueNoticePolicy.Missing(quiet with { EscalateAfterDays = 90, ThresholdDays = [30], NotifyOverdue = true }));
         Assert.Equal(["in_app_channel"], DueNoticePolicy.Missing(Complete with { Mandatory = true, Channels = [DueNoticePolicy.Email] }));
         DueNoticeRuleContent[] refused = [Complete with { Source = "PLAN" }, Complete with { ThresholdDays = [30, 30] }, Complete with { ThresholdDays = [-1] }, Complete with { RecipientRole = "captain" },
             Complete with { EscalateAfterDays = 0 }, Complete with { Channels = ["PUSH"] }, Complete with { Name = " x" }, Complete with { ThresholdDays = null! }, Complete with { Channels = null! }];
@@ -76,6 +83,8 @@ public sealed class DueNoticePolicyTests
         Assert.False(DueNoticePolicy.EscalationDue(raised, 7, raised.AddDays(7), "D30", true));
         Assert.True(DueNoticePolicy.EscalationDue(raised, 7, raised.AddDays(7), "OVERDUE", true)); Assert.True(DueNoticePolicy.EscalationDue(raised, 7, raised.AddDays(7), "REVIEW", true));
         Assert.False(DueNoticePolicy.EscalationDue(raised, null, raised.AddYears(1), "OVERDUE", false));
+        // Nobody was told yet: the clock does not run.
+        Assert.False(DueNoticePolicy.EscalationDue(null, 7, raised.AddYears(1), "OVERDUE", false));
     }
 
     [Fact]

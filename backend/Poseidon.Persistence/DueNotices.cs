@@ -134,8 +134,11 @@ internal static class DueNoticeStorage
                 "((\"State\"='QUEUED' AND \"ProtectedPayload\" IS NOT NULL AND \"NextAttemptAt\" IS NOT NULL AND \"CompletedAt\" IS NULL) OR " +
                 "(\"State\"<>'QUEUED' AND \"ProtectedPayload\" IS NULL AND \"CompletedAt\" IS NOT NULL AND \"LeaseUntil\" IS NULL))"));
             b.HasKey(d => new { d.TenantId, d.Id }); b.Property(d => d.Version).IsRowVersion();
-            b.HasIndex(d => new { d.TenantId, d.DeliveryKey }).IsUnique().HasDatabaseName("UX_NoticeDelivery_Key");
-            b.HasIndex(d => new { d.TenantId, d.EmissionId }).HasDatabaseName("IX_NoticeDelivery_Emission");
+            // Several rules may tell a person the same thing, each with its own row. Only one of them can be sent, or be on its way, so that a row that
+            // reached nobody never stands for one that did.
+            b.HasIndex(d => new { d.TenantId, d.DeliveryKey }).HasDatabaseName("IX_NoticeDelivery_Key");
+            b.HasIndex(d => new { d.TenantId, d.DeliveryKey }, "UX_NoticeDelivery_Told").IsUnique().HasFilter("\"State\" = 'SENT' OR \"LeaseUntil\" IS NOT NULL").HasDatabaseName("UX_NoticeDelivery_Told");
+            b.HasIndex(d => new { d.TenantId, d.EmissionId, d.RecipientId, d.Channel }).IsUnique().HasDatabaseName("UX_NoticeDelivery_Person");
             b.HasIndex(d => new { d.TenantId, d.CreatedAt }).HasDatabaseName("IX_NoticeDelivery_Created");
             b.HasIndex(d => d.NextAttemptAt).HasFilter("\"State\" = 'QUEUED'").HasDatabaseName("IX_NoticeDelivery_Due");
             b.HasOne<DueNoticeEmission>().WithMany().HasForeignKey(d => new { d.TenantId, d.EmissionId }).HasConstraintName("FK_NoticeDelivery_Emission").OnDelete(DeleteBehavior.Restrict);

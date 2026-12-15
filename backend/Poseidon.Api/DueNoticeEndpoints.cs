@@ -17,12 +17,16 @@ public sealed record DueNoticeRuleDecisionCommand([property: JsonRequired] uint 
 public sealed record NoticePreferenceCommand(uint? ExpectedVersion, [property: JsonRequired] string[] MutedInApp, [property: JsonRequired] string[] MutedEmail);
 
 public sealed record DueNoticeRuleDto(Guid Id, Guid RuleKey, long Revision, uint Version, string State, DueNoticeRuleContent Content, string Hash, string[] Missing, Guid? ActorId, DateTimeOffset SavedAt, string Provenance,
-    Guid? ApprovedBy, DateTimeOffset? ApprovedAt, string? ApprovalReason, DateTimeOffset? EndedAt, string? EndReason, bool CanEdit, bool CanApprove, bool CanWithdraw);
+    Guid? ApprovedBy, DateTimeOffset? ApprovedAt, string? ApprovalReason, DateTimeOffset? EndedAt, string? EndReason, bool CanEdit, bool CanApprove, bool CanWithdraw, bool Unreadable);
+// Unreadable: the stored text of this version cannot be read; its content is empty and an approved one tells nobody. CalendarZone and CalendarBasis
+// (COMPANY_CALENDAR, UTC_NO_CALENDAR, UTC_SEVERAL_ZONES) say which day counts as today. LastCheck: the last check on the answering server, if any.
 // EmailState and CheckRunning say what this server can do, so that an approved rule never looks as if it reached somebody when it cannot.
-public sealed record DueNoticeRuleListDto(DueNoticeRuleDto[] Items, string[] Sources, string[] Roles, string[] Channels, int[] SuggestedThresholds, bool CanDraft, bool CanApprove, string EmailState, bool CheckRunning);
+public sealed record DueNoticeRuleListDto(DueNoticeRuleDto[] Items, string[] Sources, string[] Roles, string[] Channels, int[] SuggestedThresholds, bool CanDraft, bool CanApprove, string EmailState, bool CheckRunning,
+    string CalendarZone, string CalendarBasis, DueNoticeCheckDto? LastCheck);
 public sealed record NoticeDeliveryDto(Guid Id, Guid RecipientId, string[] Roles, string Channel, string State, int Attempts, DateTimeOffset? NextAttemptAt, DateTimeOffset? CompletedAt, string? ErrorCode);
-public sealed record DueNoticeEmissionDto(Guid Id, string? RuleName, long RuleRevision, string Source, string? Detail, Guid? VesselId, string? VesselName, DateOnly? DueDate, string Step, string Level, string State, bool Mandatory,
-    DateTimeOffset RaisedAt, NoticeDeliveryDto[] Deliveries);
+// Withheld: the viewer may see that there was a reminder, but not read that record: its date, detail and step (which tells the date) are left out.
+public sealed record DueNoticeEmissionDto(Guid Id, string? RuleName, long RuleRevision, string Source, string? Detail, Guid? VesselId, string? VesselName, DateOnly? DueDate, string? Step, string Level, string State, bool Mandatory,
+    DateTimeOffset RaisedAt, NoticeDeliveryDto[] Deliveries, bool Withheld);
 public sealed record DueNoticeVesselDto(Guid Id, string Name);
 public sealed record DueNoticeEmissionPageDto(DueNoticeEmissionDto[] Items, DueNoticeVesselDto[] Vessels, int Offset, int Limit, int Total, string EmailState);
 // MandatorySources: the company has a mandatory rule for them, so they stay in the app.
@@ -54,6 +58,13 @@ public static class DueNoticeEndpoints
     }
 
     internal static DueNoticeRuleContent Content(DueNoticeRule r) => JsonSerializer.Deserialize<DueNoticeRuleContent>(r.ContentJson, RiskCommands.Json) ?? throw new InvalidDataException("due_notice_rule_unavailable");
+    // Null: the stored text cannot be read. One such rule never hides the others or stops their reminders.
+    internal static DueNoticeRuleContent? Readable(DueNoticeRule r) => DueNoticeSources.Read(() => Content(r)) is { ThresholdDays: not null, Channels: not null } c ? c : null;
+    private static readonly DueNoticeRuleContent Nothing = new(null, null, [], null, null, null, null, [], null, null);
+    // The source of a rule that was approved once is fixed; when its text cannot be read, the reminders it raised still name the source.
+    private static async Task<bool> OtherSource(PoseidonDbContext db, DueNoticeRule[] versions, Guid ruleKey, string? source, CancellationToken ct) =>
+        versions.Where(r => r.ApprovedAt != null).Select(Readable).Any(c => c != null && c.Source != source) ||
+        versions.Any(r => r.ApprovedAt != null && Readable(r) == null) && await db.DueNoticeEmissions.AnyAsync(e => e.RuleKey == ruleKey && e.Source != source, ct);
     private static string EmailState(HttpContext h) => h.RequestServices.GetServices<INoticeChannel>().Any(c => c is { Code: DueNoticePolicy.Email, Configured: true }) ? "CONFIGURED" : NoticeDeliveryPolicy.NotConfigured;
 
     private static async Task<RiskOutcome> Save(RiskContext<DueNoticeRuleCommand> c)
@@ -67,14 +78,14 @@ public static class DueNoticeEndpoints
             var earlier = await c.Db.DueNoticeRules.AsNoTracking().Where(r => r.RuleKey == cmd.RuleKey).ToArrayAsync(c.Ct);
             if (earlier.Any(r => r.State == CompanyRulePolicy.Draft)) return RiskOutcome.Fail(409, "version_conflict");
             // The raised reminders of a rule name one source; another source is another rule.
-            if (earlier.Any(r => r.ApprovedAt != null && Content(r).Source != cmd.Content.Source)) return RiskOutcome.Fail(409, "rule_identity_immutable");
+            if (await OtherSource(c.Db, earlier, cmd.RuleKey, cmd.Content.Source, c.Ct)) return RiskOutcome.Fail(409, "rule_identity_immutable");
             if (await c.Db.DueNoticeRules.CountAsync(c.Ct) >= Limit) return RiskOutcome.Fail(409, "definition_limit_reached");
             // Whoever wrote an earlier version does not approve a later one that may repeat the same text.
             row = new() { TenantId = c.Actor.TenantId, Id = cmd.Id, RuleKey = cmd.RuleKey, Revision = earlier.Select(r => r.Revision).DefaultIfEmpty(0).Max() + 1,
                 AuthorsJson = JsonSerializer.Serialize(earlier.SelectMany(r => RiskCommands.AuthorIds(r.AuthorsJson)).Distinct().Order().ToArray(), RiskCommands.Json) };
             c.Db.DueNoticeRules.Add(row);
         }
-        else if (await c.Db.DueNoticeRules.AsNoTracking().Where(r => r.RuleKey == cmd.RuleKey && r.ApprovedAt != null).ToArrayAsync(c.Ct) is var used && used.Any(r => Content(r).Source != cmd.Content.Source))
+        else if (await c.Db.DueNoticeRules.AsNoTracking().Where(r => r.RuleKey == cmd.RuleKey && r.ApprovedAt != null).ToArrayAsync(c.Ct) is var used && await OtherSource(c.Db, used, cmd.RuleKey, cmd.Content.Source, c.Ct))
             return RiskOutcome.Fail(409, "rule_identity_immutable");
         row.ContentJson = JsonSerializer.Serialize(cmd.Content with { ThresholdDays = [.. cmd.Content.ThresholdDays.OrderDescending()] }, RiskCommands.Json); row.AuthorsJson = RiskCommands.WithAuthor(row.AuthorsJson, c.Actor.Id);
         row.Hash = RegisterStorage.Hash(JsonSerializer.Serialize(new { row.Id, row.RuleKey, row.Revision, content = row.ContentJson }, RiskCommands.Json));
@@ -87,7 +98,7 @@ public static class DueNoticeEndpoints
     {
         var cmd = c.Command; var row = await c.Db.DueNoticeRules.SingleOrDefaultAsync(r => r.Id == c.RouteId, c.Ct); if (row == null) return RiskOutcome.Fail(404, "resource_not_found");
         if (row.Version != cmd.ExpectedVersion || row.Hash != cmd.ContentHash) return RiskOutcome.Fail(409, "version_conflict");
-        var missing = DueNoticePolicy.Missing(Content(row));
+        var missing = DueNoticePolicy.Missing(Readable(row) ?? Nothing);
         if (CompanyRulePolicy.Decide(row.State, cmd.Decision, cmd.Reason, c.Actor.Id, RiskCommands.AuthorIds(row.AuthorsJson), missing) is { } failure)
             return RiskOutcome.Fail(failure switch { "invalid_request" => 400, "separation_of_duties" => 403, "rule_incomplete" => 422, _ => 409 }, failure, failure == "rule_incomplete" ? missing : null);
         if (cmd.Decision == "WITHDRAW") End(row, CompanyRulePolicy.Withdrawn);
@@ -104,10 +115,10 @@ public static class DueNoticeEndpoints
 
     private static DueNoticeRuleDto Dto(HttpContext h, TrustedActor a, DueNoticeRule r)
     {
-        var c = Content(r); var missing = r.State == CompanyRulePolicy.Draft ? DueNoticePolicy.Missing(c) : []; var reason = new string('x', 10); var approve = CanApprove(h, a); var authors = RiskCommands.AuthorIds(r.AuthorsJson);
+        var text = Readable(r); var c = text ?? Nothing; var missing = r.State == CompanyRulePolicy.Draft ? DueNoticePolicy.Missing(c) : []; var reason = new string('x', 10); var approve = CanApprove(h, a); var authors = RiskCommands.AuthorIds(r.AuthorsJson);
         bool May(string decision) => approve && CompanyRulePolicy.Decide(r.State, decision, reason, a.Id, authors, missing) == null;
         return new(r.Id, r.RuleKey, r.Revision, r.Version, r.State, c, r.Hash, missing, r.ActorId == Guid.Empty ? null : r.ActorId, r.SavedAt, r.Provenance, r.ApprovedBy, r.ApprovedAt, r.ApprovalReason, r.EndedAt, r.EndReason,
-            r.State == CompanyRulePolicy.Draft && CanDraft(h, a), May("APPROVE"), May("WITHDRAW"));
+            r.State == CompanyRulePolicy.Draft && CanDraft(h, a), May("APPROVE"), May("WITHDRAW"), text == null);
     }
     private static Func<PoseidonDbContext, TrustedActor, Guid?, Guid, CancellationToken, Task<object?>> Fresh(HttpContext h) => async (db, a, _, id, ct) =>
         await db.DueNoticeRules.AsNoTracking().SingleOrDefaultAsync(r => r.Id == id, ct) is { } row ? Dto(h, a, row) : null;
@@ -119,9 +130,11 @@ public static class DueNoticeEndpoints
         var a = RiskCommands.Actor(h);
         if (!ParameterEndpoints.Can(a, CompanyRulePolicy.ReadPermission) || db.TenantId != a!.TenantId) return await RiskCommands.Fail(h, Read, 403, "permission_denied");
         var rows = await db.DueNoticeRules.AsNoTracking().OrderBy(r => r.RuleKey).ThenByDescending(r => r.Revision).Take(Limit).ToArrayAsync(h.RequestAborted);
+        var day = await CompanyDay.Load(db, h.RequestServices.GetRequiredService<TimeProvider>().GetUtcNow(), h.RequestAborted);
         await RiskCommands.Audit(h, Read, "Success");
         return Results.Json(new DueNoticeRuleListDto([.. rows.Select(r => Dto(h, a, r))], DueNoticePolicy.Sources, DueNoticePolicy.Roles, DueNoticePolicy.Channels, DueNoticePolicy.SuggestedThresholds, CanDraft(h, a), CanApprove(h, a),
-            EmailState(h), h.RequestServices.GetRequiredService<DueNoticeSettings>().Enabled), RiskCommands.Json);
+            EmailState(h), h.RequestServices.GetRequiredService<DueNoticeSettings>().Enabled,
+            day.Zone, day.Basis, h.RequestServices.GetRequiredService<DueNoticeHealth>().Last(a.TenantId)), RiskCommands.Json);
     }
 
     // What became of every reminder. A person without access to the vessel does not see its reminders; addresses, record ids and links are never shown here.
@@ -145,14 +158,17 @@ public static class DueNoticeEndpoints
         var rules = await db.DueNoticeRules.AsNoTracking().Where(r => ruleIds.Contains(r.Id)).ToDictionaryAsync(r => r.Id, ct);
         var vessels = await db.Vessels.AsNoTracking().Where(v => vesselIds.Contains(v.Id)).ToDictionaryAsync(v => v.Id, v => v.Name, ct);
         var people = ManagementReviewEndpoints.People(h, a.TenantId).ToDictionary(p => p.Id, p => p.Roles);
+        // config.read shows that a reminder went out; what the record says needs the reading right of its own module.
+        var reader = new DueNoticeReader(db, page.Select(e => e.RecordId)); var readable = new HashSet<Guid>();
+        foreach (var e in page) if (await reader.MayRead(a, e.Source, e.RecordId, e.VesselId, ct)) readable.Add(e.Id);
         await RiskCommands.Audit(h, Read, "Success");
-        return Results.Json(new DueNoticeEmissionPageDto([.. page.Select(e => new DueNoticeEmissionDto(e.Id, Content(rules[e.RuleId]).Name, rules[e.RuleId].Revision, e.Source, e.Detail, e.VesselId, e.VesselId is { } v ? vessels[v] : null, e.DueDate, e.Step, e.Level,
-            e.State, e.Mandatory, e.RaisedAt, [.. deliveries[e.Id].Select(d => new NoticeDeliveryDto(d.Id, d.RecipientId, people.GetValueOrDefault(d.RecipientId) ?? [], d.Channel, d.State, d.Attempts, d.State == NoticeDeliveryPolicy.Queued ? d.NextAttemptAt : null, d.CompletedAt, d.LastErrorCode))]))],
+        return Results.Json(new DueNoticeEmissionPageDto([.. page.Select(e => new DueNoticeEmissionDto(e.Id, Readable(rules[e.RuleId])?.Name, rules[e.RuleId].Revision, e.Source, readable.Contains(e.Id) ? e.Detail : null, e.VesselId, e.VesselId is { } v ? vessels[v] : null, readable.Contains(e.Id) ? e.DueDate : null, readable.Contains(e.Id) ? e.Step : null, e.Level,
+            e.State, e.Mandatory, e.RaisedAt, [.. deliveries[e.Id].Select(d => new NoticeDeliveryDto(d.Id, d.RecipientId, people.GetValueOrDefault(d.RecipientId) ?? [], d.Channel, d.State, d.Attempts, d.State == NoticeDeliveryPolicy.Queued ? d.NextAttemptAt : null, d.CompletedAt, d.LastErrorCode))], !readable.Contains(e.Id)))],
             await a.Scope(db.Vessels.AsNoTracking()).OrderBy(v => v.Name).ThenBy(v => v.Id).Select(v => new DueNoticeVesselDto(v.Id, v.Name)).ToArrayAsync(ct), offset, limit, total, EmailState(h)), RiskCommands.Json);
     }
 
     private static async Task<string[]> Mandatory(PoseidonDbContext db, CancellationToken ct) =>
-        [.. (await db.DueNoticeRules.AsNoTracking().Where(r => r.State == CompanyRulePolicy.Approved).ToArrayAsync(ct)).Select(Content).Where(c => c is { Active: true, Mandatory: true }).Select(c => c.Source!).Distinct().Order(StringComparer.Ordinal)];
+        [.. (await db.DueNoticeRules.AsNoTracking().Where(r => r.State == CompanyRulePolicy.Approved).ToArrayAsync(ct)).Select(Readable).Where(c => c is { Active: true, Mandatory: true }).Select(c => c!.Source!).Distinct().Order(StringComparer.Ordinal)];
     private static async Task<NoticePreferenceDto> Preference(HttpContext h, PoseidonDbContext db, TrustedActor a, CancellationToken ct)
     {
         var row = await db.NoticeChannelPreferences.AsNoTracking().SingleOrDefaultAsync(p => p.ActorId == a.Id, ct); var email = h.RequestServices.GetServices<INoticeChannel>().SingleOrDefault(c => c.Code == DueNoticePolicy.Email);

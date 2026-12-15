@@ -36,13 +36,18 @@ Decide who is told, how many days before, and how, when a vessel certificate, a 
 - **No due date: needs review:** the record has no date. It is not in order; somebody has to look at it.
 - **Nobody could be told:** no person in the chosen role may read the record. The reminder goes out as soon as somebody may.
 - **Not sent: e-mail not set up:** the message did not leave this server.
-- **Handed over:** the reminder is in the app, or the mail server accepted the message. It does not prove that somebody read it.
+- **In the notice inbox:** the reminder is in the in-app notices of the person.
+- **Accepted by the mail server:** the mail server took the message. It does not prove that it arrived or that somebody read it.
+- **Record cannot be read:** the stored text of the record is damaged; its date is unknown and somebody has to look at it.
+- **Withheld:** you may see that there was a reminder, but you may not read the record itself.
 
 ## What you cannot do / caution
 - A reminder does not extend, renew or approve anything.
 - A person without access to the record gets no reminder. The message names only the kind of record, the vessel, the date and a link.
 - A mandatory reminder cannot be switched off in the app.
 - A new due date, for example after a renewal, starts the reminders again.
+- The next role is told once per record and due date. The days count from the first reminder that really reached somebody; later reminders do not start them again.
+- Days are counted in the time zone of the approved company calendar, or in UTC without one. The page says which of them applies.
 
 ## If something goes wrong
 - **Approve is closed:** read the line above the button; something is missing or you wrote this version.

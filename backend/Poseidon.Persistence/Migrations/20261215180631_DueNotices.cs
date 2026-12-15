@@ -121,7 +121,7 @@ namespace Poseidon.Persistence.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_DueNoticeEmissions", x => new { x.TenantId, x.Id });
-                    table.CheckConstraint("CK_DueNoticeEmission_Shape", "\"Source\" IN ('VESSEL_CERTIFICATE','CREW_CERTIFICATE','DRILL','TRAINING_PLAN_ITEM','TEMPORARY_MOC') AND \"Level\" IN ('PRIMARY','ESCALATION') AND \"State\" IN ('RAISED','NO_RECIPIENT') AND (\"Detail\" IS NULL OR \"Detail\" IN ('ENDORSEMENT','INTERVAL_NOT_SET','FIRE','COLLISION','GROUNDING','FLOODING','POLLUTION','MOB','BLACKOUT','STEERING_FAILURE','ABANDON_SHIP','MEDICAL','SECURITY')) AND (\"State\"='RAISED')=(\"RecipientCount\">0) AND \"Route\" LIKE '/app/%' AND (\"Step\"='REVIEW')=(\"DueDate\" IS NULL) AND \"RecordId\"<>'00000000-0000-0000-0000-000000000000'::uuid");
+                    table.CheckConstraint("CK_DueNoticeEmission_Shape", "\"Source\" IN ('VESSEL_CERTIFICATE','CREW_CERTIFICATE','DRILL','TRAINING_PLAN_ITEM','TEMPORARY_MOC') AND \"Level\" IN ('PRIMARY','ESCALATION') AND \"State\" IN ('RAISED','NO_RECIPIENT') AND (\"Detail\" IS NULL OR \"Detail\" IN ('ENDORSEMENT','INTERVAL_NOT_SET','UNREADABLE','FIRE','COLLISION','GROUNDING','FLOODING','POLLUTION','MOB','BLACKOUT','STEERING_FAILURE','ABANDON_SHIP','MEDICAL','SECURITY')) AND (\"State\"='RAISED')=(\"RecipientCount\">0) AND \"Route\" LIKE '/app/%' AND (\"Step\"='REVIEW')=(\"DueDate\" IS NULL) AND \"RecordId\"<>'00000000-0000-0000-0000-000000000000'::uuid");
                     table.ForeignKey(
                         name: "FK_DueNoticeEmission_Rule",
                         columns: x => new { x.TenantId, x.RuleId },
@@ -162,7 +162,7 @@ namespace Poseidon.Persistence.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_NoticeDeliveries", x => new { x.TenantId, x.Id });
-                    table.CheckConstraint("CK_NoticeDelivery_Closed", "\"Channel\" IN ('IN_APP','EMAIL') AND \"State\" IN ('QUEUED','SENT','FAILED','NOT_CONFIGURED','CANCELLED') AND \"Attempts\">=0 AND \"Attempts\"<=5 AND \"RecipientId\"<>'00000000-0000-0000-0000-000000000000'::uuid AND (\"LastErrorCode\" IS NULL OR \"LastErrorCode\" IN ('smtp_transient','smtp_rejected','smtp_retries_exhausted','not_configured','payload_unavailable','muted_by_person','address_unavailable','recipient_no_access','source_changed','rule_ended')) AND ((\"State\"='QUEUED' AND \"ProtectedPayload\" IS NOT NULL AND \"NextAttemptAt\" IS NOT NULL AND \"CompletedAt\" IS NULL) OR (\"State\"<>'QUEUED' AND \"ProtectedPayload\" IS NULL AND \"CompletedAt\" IS NOT NULL AND \"LeaseUntil\" IS NULL))");
+                    table.CheckConstraint("CK_NoticeDelivery_Closed", "\"Channel\" IN ('IN_APP','EMAIL') AND \"State\" IN ('QUEUED','SENT','FAILED','NOT_CONFIGURED','CANCELLED') AND \"Attempts\">=0 AND \"Attempts\"<=5 AND \"RecipientId\"<>'00000000-0000-0000-0000-000000000000'::uuid AND (\"LastErrorCode\" IS NULL OR \"LastErrorCode\" IN ('smtp_transient','smtp_rejected','smtp_retries_exhausted','not_configured','payload_unavailable','muted_by_person','address_unavailable','recipient_no_access','source_changed','rule_ended','already_told')) AND ((\"State\"='QUEUED' AND \"ProtectedPayload\" IS NOT NULL AND \"NextAttemptAt\" IS NOT NULL AND \"CompletedAt\" IS NULL) OR (\"State\"<>'QUEUED' AND \"ProtectedPayload\" IS NULL AND \"CompletedAt\" IS NOT NULL AND \"LeaseUntil\" IS NULL))");
                     table.ForeignKey(
                         name: "FK_NoticeDelivery_Emission",
                         columns: x => new { x.TenantId, x.EmissionId },
@@ -232,17 +232,25 @@ namespace Poseidon.Persistence.Migrations
                 filter: "\"State\" = 'QUEUED'");
 
             migrationBuilder.CreateIndex(
-                name: "IX_NoticeDelivery_Emission",
+                name: "IX_NoticeDelivery_Key",
                 schema: "engagement",
                 table: "NoticeDeliveries",
-                columns: new[] { "TenantId", "EmissionId" });
+                columns: new[] { "TenantId", "DeliveryKey" });
 
             migrationBuilder.CreateIndex(
-                name: "UX_NoticeDelivery_Key",
+                name: "UX_NoticeDelivery_Person",
+                schema: "engagement",
+                table: "NoticeDeliveries",
+                columns: new[] { "TenantId", "EmissionId", "RecipientId", "Channel" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "UX_NoticeDelivery_Told",
                 schema: "engagement",
                 table: "NoticeDeliveries",
                 columns: new[] { "TenantId", "DeliveryKey" },
-                unique: true);
+                unique: true,
+                filter: "\"State\" = 'SENT' OR \"LeaseUntil\" IS NOT NULL");
         }
 
         /// <inheritdoc />
@@ -279,11 +287,11 @@ namespace Poseidon.Persistence.Migrations
                 schema: "engagement",
                 table: "InboxNotices");
 
-            migrationBuilder.AddCheckConstraint(
-                name: "CK_InboxNotice_Shape",
-                schema: "engagement",
-                table: "InboxNotices",
-                sql: "\"Topic\" IN ('RECORD_RETURNED','RECORD_APPROVED','RECORD_REJECTED','TASK_ASSIGNED') AND \"RecordKind\" IN ('TENANT_DEFINITION','WORKFLOW_DEFINITION','WORKFLOW_SETTING','RISK_METHOD','RISK_TEMPLATE','RISK_ASSESSMENT','REWARD_DEFINITION','REWARD_REVIEW','REWARD_APPEAL','WORK_PERMIT','SAFETY_EVENT','SAFETY_INVESTIGATION','MOC','INTEGRATION_DEFINITION','HR_LEAVE_REQUEST','HR_CONTRACT','HR_PLACEMENT','HR_EXIT_PLAN','HR_TRANSFER','HR_SHIFT_ROSTER','WORKFLOW_TASK') AND \"Route\" LIKE '/app/%' AND \"RecipientId\" <> '00000000-0000-0000-0000-000000000000' AND (\"ReadAt\" IS NULL OR \"ReadAt\" >= \"CreatedAt\")");
+            // Reminders of due dates stay in the inboxes of the people who got them: going back keeps the rows. The list of the step before then holds for
+            // new and changed rows only. The way up checks the complete list again.
+            migrationBuilder.Sql("ALTER TABLE engagement.\"InboxNotices\" ADD CONSTRAINT \"CK_InboxNotice_Shape\" CHECK (" +
+                "\"Topic\" IN ('RECORD_RETURNED','RECORD_APPROVED','RECORD_REJECTED','TASK_ASSIGNED') AND \"RecordKind\" IN ('TENANT_DEFINITION','WORKFLOW_DEFINITION','WORKFLOW_SETTING','RISK_METHOD','RISK_TEMPLATE','RISK_ASSESSMENT','REWARD_DEFINITION','REWARD_REVIEW','REWARD_APPEAL','WORK_PERMIT','SAFETY_EVENT','SAFETY_INVESTIGATION','MOC','INTEGRATION_DEFINITION','HR_LEAVE_REQUEST','HR_CONTRACT','HR_PLACEMENT','HR_EXIT_PLAN','HR_TRANSFER','HR_SHIFT_ROSTER','WORKFLOW_TASK') AND \"Route\" LIKE '/app/%' AND \"RecipientId\" <> '00000000-0000-0000-0000-000000000000' AND (\"ReadAt\" IS NULL OR \"ReadAt\" >= \"CreatedAt\")" +
+                ") NOT VALID;");
         }
     }
 }

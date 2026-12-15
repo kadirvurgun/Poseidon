@@ -24,8 +24,9 @@ public static class DueNoticePolicy
     public const string Raised = "RAISED", NoRecipient = "NO_RECIPIENT";
     public static readonly string[] EmissionStates = [Raised, NoRecipient];
     // The part of a record the date belongs to. A drill names its scenario (SafetyRecordPolicy.Scenarios).
-    public const string Endorsement = "ENDORSEMENT", IntervalNotSet = "INTERVAL_NOT_SET";
-    public static readonly string[] Details = [Endorsement, IntervalNotSet, .. SafetyRecordPolicy.Scenarios];
+    // UNREADABLE: the stored text of the record (or of the rule its date comes from) cannot be read, so its date is unknown and it needs review.
+    public const string Endorsement = "ENDORSEMENT", IntervalNotSet = "INTERVAL_NOT_SET", Unreadable = "UNREADABLE";
+    public static readonly string[] Details = [Endorsement, IntervalNotSet, Unreadable, .. SafetyRecordPolicy.Scenarios];
 
     public const string InApp = "IN_APP", Email = "EMAIL";
     // Closed channel codes. A later channel (web push) adds its code here and an INoticeChannel; rules, outbox and preferences need no new shape.
@@ -60,6 +61,8 @@ public static class DueNoticePolicy
         if (c.RecipientRole == null) missing.Add("recipient_role");
         // The two belong together: a role without a delay, or a delay without a role, escalates nothing.
         if (c.EscalationRole == null != (c.EscalateAfterDays == null)) missing.Add("escalation");
+        // The delay starts with the first reminder: longer than the earliest one, and silent after the date, it could never end in time.
+        else if (c.EscalateAfterDays is { } delay && c.NotifyOverdue == false && c.ThresholdDays.Length > 0 && delay > c.ThresholdDays.Max()) missing.Add("escalation_late");
         if (c.Channels.Length == 0) missing.Add("channels");
         if (c.Mandatory == null) missing.Add("mandatory");
         // A mandatory reminder always reaches the inbox of the person; e-mail alone can be lost.
@@ -85,20 +88,24 @@ public static class DueNoticePolicy
     public static bool IsStep(string? value) => value is OverdueStep or ReviewStep ||
         value is { Length: >= 2 and <= 5 } && value[0] == 'D' && value.Skip(1).All(char.IsAsciiDigit) && int.Parse(value.AsSpan(1), CultureInfo.InvariantCulture) <= MaxThresholdDays;
 
-    // One reminder per rule, record, date, point and level. A renewal changes the date and so arms every point again.
-    public static string OccurrenceKey(Guid ruleKey, string source, Guid record, string? detail, DateOnly? due, string step, string level) =>
-        Bounded($"{ruleKey:N}:{Subject(source, record, detail, due, step)}:{level}");
+    // One reminder per rule, record, date, point, level and role. A renewal changes the date and so arms every point again. A new version of the rule
+    // that tells another role, or that became mandatory, tells the current point again; whoever was told already is left out (DeliveryKey).
+    public static string OccurrenceKey(Guid ruleKey, string source, Guid record, string? detail, DateOnly? due, string step, string level, string role, bool mandatory) =>
+        Bounded($"{ruleKey:N}:{Subject(source, record, detail, due, Point(step, level))}:{level}:{role}{(mandatory ? ":M" : "")}");
     // One message per person and channel, also when two rules of the company tell the same thing.
     public static string DeliveryKey(string source, Guid record, string? detail, DateOnly? due, string step, string level, Guid recipient, string channel) =>
-        Bounded($"DUE:{Subject(source, record, detail, due, step)}:{level}:{recipient:N}:{channel}");
+        Bounded($"DUE:{Subject(source, record, detail, due, Point(step, level))}:{level}:{recipient:N}:{channel}");
+    // A record is passed on once per date, whichever point it has reached by then.
+    private static string Point(string step, string level) => level == Escalation ? "-" : step;
     private static string Subject(string source, Guid record, string? detail, DateOnly? due, string step) =>
         $"{source}:{record:N}:{detail ?? "-"}:{due?.ToString("yyyyMMdd", CultureInfo.InvariantCulture) ?? "-"}:{step}";
     private static string Bounded(string key) => key.Length <= MaxKey ? key : throw new ArgumentOutOfRangeException(nameof(key));
 
-    // The escalation role is told when the delay passed, the same date still stands, and nobody opened the first reminder; an overdue or undated
-    // record is escalated also when somebody opened it, because reading renews nothing.
-    public static bool EscalationDue(DateTimeOffset raisedAt, int? afterDays, DateTimeOffset now, string step, bool anyRead) =>
-        afterDays is { } days && now >= raisedAt.AddDays(days) && (!anyRead || step is OverdueStep or ReviewStep);
+    // One clock per record and due date. It starts when the first person was really told (startedAt; null: nobody yet) and later points do not start it
+    // again. A renewal changes the date and ends it. Opening any of the reminders ends it as well, except for an overdue or undated record: reading
+    // renews nothing.
+    public static bool EscalationDue(DateTimeOffset? startedAt, int? afterDays, DateTimeOffset now, string step, bool anyRead) =>
+        afterDays is { } days && startedAt is { } start && now >= start.AddDays(days) && (!anyRead || step is OverdueStep or ReviewStep);
 
     // A person may switch a channel off per source. A mandatory reminder is always shown in the app.
     public static bool Muted(string channel, bool mandatory, string source, IReadOnlyCollection<string> mutedInApp, IReadOnlyCollection<string> mutedEmail) => channel switch
@@ -115,7 +122,7 @@ public static class NoticeDeliveryPolicy
 {
     public const string Queued = "QUEUED", Sent = "SENT", Failed = "FAILED", NotConfigured = "NOT_CONFIGURED", Cancelled = "CANCELLED";
     public static string[] States => InvitationDeliveryPolicy.States;
-    public const string MutedByPerson = "muted_by_person", AddressUnavailable = "address_unavailable", NoAccess = "recipient_no_access", SourceChanged = "source_changed", RuleEnded = "rule_ended";
+    public const string MutedByPerson = "muted_by_person", AddressUnavailable = "address_unavailable", NoAccess = "recipient_no_access", SourceChanged = "source_changed", RuleEnded = "rule_ended", AlreadyTold = "already_told";
     public static readonly string[] ErrorCodes = [InvitationDeliveryPolicy.ErrorTransient, InvitationDeliveryPolicy.ErrorRejected, InvitationDeliveryPolicy.ErrorExhausted,
-        InvitationDeliveryPolicy.ErrorNotConfigured, InvitationDeliveryPolicy.ErrorPayloadUnavailable, MutedByPerson, AddressUnavailable, NoAccess, SourceChanged, RuleEnded];
+        InvitationDeliveryPolicy.ErrorNotConfigured, InvitationDeliveryPolicy.ErrorPayloadUnavailable, MutedByPerson, AddressUnavailable, NoAccess, SourceChanged, RuleEnded, AlreadyTold];
 }

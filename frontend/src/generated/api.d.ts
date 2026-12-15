@@ -23003,6 +23003,13 @@ export interface components {
             /** @default 18.01:row112;11.01:2316/rows1542-1559;13.03:p85;59.04:p1038,p2378-2400 */
             sourceVersion: string;
         };
+        DueNoticeCheckDto: {
+            /** Format: date-time */
+            at: string;
+            failedSources: string[];
+            /** Format: int32 */
+            failed: number;
+        };
         DueNoticeEmissionDto: {
             /** Format: uuid */
             id: string;
@@ -23016,13 +23023,14 @@ export interface components {
             vesselName: null | string;
             /** Format: date */
             dueDate: null | string;
-            step: string;
+            step: null | string;
             level: string;
             state: string;
             mandatory: boolean;
             /** Format: date-time */
             raisedAt: string;
             deliveries: components["schemas"]["NoticeDeliveryDto"][];
+            withheld: boolean;
         };
         DueNoticeEmissionPageDto: {
             items: components["schemas"]["DueNoticeEmissionDto"][];
@@ -23093,6 +23101,7 @@ export interface components {
             canEdit: boolean;
             canApprove: boolean;
             canWithdraw: boolean;
+            unreadable: boolean;
         };
         DueNoticeRuleListDto: {
             items: components["schemas"]["DueNoticeRuleDto"][];
@@ -23104,6 +23113,9 @@ export interface components {
             canApprove: boolean;
             emailState: string;
             checkRunning: boolean;
+            calendarZone: string;
+            calendarBasis: string;
+            lastCheck: null | components["schemas"]["DueNoticeCheckDto"];
         };
         DueNoticeVesselDto: {
             /** Format: uuid */

@@ -19,7 +19,9 @@ const pick = (from: object, key: string) => { const v = (from as Readonly<Record
 export const word = (c: DueNoticeCopy, key: string) => pick(c, key) ?? key.replace(/^[a-z]+_/, '')
 export const fill = (value: string, parts: Readonly<Record<string, string | number>>) => value.replace(/\{\{(\w+)\}\}/g, (all, key: string) => String(parts[key] ?? all))
 export const roleName = (c: DueNoticeCopy, role: string | null) => role === null ? '—' : role === anyReader ? c.anyone : pick(c.roles, 'bundle_' + role) ?? role
-export const detailName = (c: DueNoticeCopy, detail: string | null) => detail === null ? null : detail === 'ENDORSEMENT' ? c.endorsement : detail === 'INTERVAL_NOT_SET' ? c.intervalNotSet : pick(c.rules, 'ar_' + detail) ?? detail
+export const detailName = (c: DueNoticeCopy, detail: string | null) => detail === null ? null : detail === 'ENDORSEMENT' ? c.endorsement : detail === 'INTERVAL_NOT_SET' ? c.intervalNotSet : detail === 'UNREADABLE' ? c.unreadableRecord : pick(c.rules, 'ar_' + detail) ?? detail
+// What the server can claim: an in-app notice is in the inbox, an e-mail was accepted by the mail server. Neither says that somebody read it.
+export const deliveryName = (c: DueNoticeCopy, channel: string, state: string) => state === 'SENT' && channel === 'IN_APP' ? c.ds_IN_APP_SENT : word(c, 'ds_' + state)
 export const stepName = (c: DueNoticeCopy, step: string) => step === 'REVIEW' ? c.needsReview : step === 'OVERDUE' ? c.overdue : fill(c.daysBefore, { days: step.slice(1) })
 export const when = (iso: string) => formatInstant(iso)
 // A due date is a calendar day, not an instant: it never moves with the reader's time zone.

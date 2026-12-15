@@ -36,13 +36,18 @@ Gemi sertifikası, personel sertifikası, talim, planlı eğitim veya geçici de
 - **Tarih yok: gözden geçirin:** kayıtta tarih yoktur. Bu, her şeyin yolunda olduğu anlamına gelmez; birinin bakması gerekir.
 - **Haber verilecek kimse yok:** seçilen rolde kaydı okuyabilen kimse yoktur. Biri okuyabildiği anda hatırlatma gönderilir.
 - **Gönderilmedi: e-posta ayarlı değil:** ileti bu sunucudan çıkmamıştır.
-- **Teslim edildi:** hatırlatma uygulamadadır veya e-posta sunucusu iletiyi kabul etmiştir. Birinin okuduğunu kanıtlamaz.
+- **Bildirim kutusunda:** hatırlatma kişinin uygulama içi bildirimlerindedir.
+- **Sunucuya iletildi:** e-posta sunucusu iletiyi kabul etmiştir. İletinin ulaştığını veya okunduğunu kanıtlamaz.
+- **Kayıt okunamıyor:** kaydın saklanan metni bozuktur; tarihi bilinmez ve birinin bakması gerekir.
+- **Gizli:** hatırlatmanın oluştuğunu görebilirsiniz ama kaydın kendisini okuma yetkiniz yoktur.
 
 ## Yapamazsınız / dikkat
 - Hatırlatma hiçbir şeyi uzatmaz, yenilemez veya onaylamaz.
 - Kayda erişimi olmayan kişiye hatırlatma gitmez. İletide yalnız kayıt türü, gemi, tarih ve bağlantı bulunur.
 - Zorunlu hatırlatma uygulama içinde kapatılamaz.
 - Yeni bir bitiş tarihi, örneğin yenileme sonrası, hatırlatmaları yeniden başlatır.
+- Sonraki role, kayıt ve bitiş tarihi başına bir kez haber verilir. Süre, birine gerçekten ulaşan ilk hatırlatmayla başlar; sonraki hatırlatmalar süreyi yeniden başlatmaz.
+- Günler, onaylı şirket takviminin saat dilimine göre, takvim yoksa UTC’ye göre sayılır. Sayfa hangisinin geçerli olduğunu yazar.
 
 ## Sorun olursa
 - **Onayla düğmesi kapalı:** düğmenin üstündeki satırı okuyun; bir bilgi eksiktir veya bu sürümü siz yazmışsınızdır.

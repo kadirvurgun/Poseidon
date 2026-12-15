@@ -80440,6 +80440,30 @@
           }
         }
       },
+      "DueNoticeCheckDto": {
+        "required": [
+          "at",
+          "failedSources",
+          "failed"
+        ],
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "failedSources": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "failed": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "DueNoticeEmissionDto": {
         "required": [
           "id",
@@ -80455,7 +80479,8 @@
           "state",
           "mandatory",
           "raisedAt",
-          "deliveries"
+          "deliveries",
+          "withheld"
         ],
         "type": "object",
         "properties": {
@@ -80503,7 +80528,10 @@
             "format": "date"
           },
           "step": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "level": {
             "type": "string"
@@ -80523,6 +80551,9 @@
             "items": {
               "$ref": "#/components/schemas/NoticeDeliveryDto"
             }
+          },
+          "withheld": {
+            "type": "boolean"
           }
         }
       },
@@ -80721,7 +80752,8 @@
           "endReason",
           "canEdit",
           "canApprove",
-          "canWithdraw"
+          "canWithdraw",
+          "unreadable"
         ],
         "type": "object",
         "properties": {
@@ -80811,6 +80843,9 @@
           },
           "canWithdraw": {
             "type": "boolean"
+          },
+          "unreadable": {
+            "type": "boolean"
           }
         }
       },
@@ -80824,7 +80859,10 @@
           "canDraft",
           "canApprove",
           "emailState",
-          "checkRunning"
+          "checkRunning",
+          "calendarZone",
+          "calendarBasis",
+          "lastCheck"
         ],
         "type": "object",
         "properties": {
@@ -80870,6 +80908,22 @@
           },
           "checkRunning": {
             "type": "boolean"
+          },
+          "calendarZone": {
+            "type": "string"
+          },
+          "calendarBasis": {
+            "type": "string"
+          },
+          "lastCheck": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DueNoticeCheckDto"
+              }
+            ]
           }
         }
       },

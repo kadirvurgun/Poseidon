@@ -16,7 +16,7 @@ import { asApiError, dueNoticeCopy, dueNoticeFailure, fill, roleName, when, word
 const base = '/app/due-notices', deliveriesHref = `${base}/deliveries`
 const stateBadge = (c: DueNoticeCopy, r: DueRule) => <span data-slot="badge" data-tone={r.state === 'APPROVED' ? r.content.active ? 'success' : 'neutral' : r.state === 'DRAFT' ? 'warning' : 'neutral'}>
   {word(c, 'st_' + r.state)}{r.state === 'APPROVED' && !r.content.active ? ` · ${c.switchedOff}` : ''}</span>
-const ruleName = (c: DueNoticeCopy, r: DueRule) => r.content.name ?? c.noName
+const ruleName = (c: DueNoticeCopy, r: DueRule) => r.content.name ?? (r.unreadable ? c.unreadableRecord : c.noName)
 const timing = (c: DueNoticeCopy, x: DueRuleContent) => [x.thresholdDays.length ? fill(c.daysBefore, { days: x.thresholdDays.join(' / ') }) : null, x.notifyOverdue ? c.overdue : null].filter(Boolean).join(' · ') || '—'
 const escalation = (c: DueNoticeCopy, x: DueRuleContent) => x.escalationRole && x.escalateAfterDays ? fill(c.escalatesTo, { role: roleName(c, x.escalationRole), days: x.escalateAfterDays }) : '—'
 const channelNames = (c: DueNoticeCopy, x: DueRuleContent) => x.channels.map(k => word(c, 'ch_' + k)).join(', ') || '—'
@@ -62,7 +62,10 @@ function RuleViews({ title, id, mode, session, go, setDirty }: { title: string; 
 // An approved rule must not look as if it reached anybody when this server cannot send, or does not check at all.
 function ServerState({ c, data }: { c: DueNoticeCopy; data: DueRules }) {
   return <>{!data.checkRunning && <p role="status" data-state="check-stopped" className="vessel-registry__hint">{c.checkStopped}</p>}
-    {data.emailState === 'NOT_CONFIGURED' && <p role="status" data-state="email-not-configured" className="vessel-registry__hint">{c.emailNotConfigured}</p>}</>
+    {data.emailState === 'NOT_CONFIGURED' && <p role="status" data-state="email-not-configured" className="vessel-registry__hint">{c.emailNotConfigured}</p>}
+    {data.lastCheck && data.lastCheck.failed > 0 && <p role="status" data-state="check-failed">{fill(c.checkFailed, { date: when(data.lastCheck.at), n: data.lastCheck.failed })}
+      {data.lastCheck.failedSources.length > 0 && ` ${data.lastCheck.failedSources.map(s => word(c, 'src_' + s)).join(', ')}`}</p>}
+    <p className="vessel-registry__hint" data-calendar={data.calendarBasis}>{data.calendarBasis === 'COMPANY_CALENDAR' ? fill(c.dayCalendar, { zone: data.calendarZone }) : data.calendarBasis === 'UTC_NO_CALENDAR' ? c.dayUtcNone : c.dayUtcSeveral}</p></>
 }
 // Editing an approved rule opens a new draft; the approved version works on until the draft is approved.
 function editRefusal(c: DueNoticeCopy, data: DueRules, row: DueRule | undefined) {
@@ -84,7 +87,7 @@ function RuleList({ c, title, data, loading, failed, retry, go }: { c: DueNotice
     { key: 'recipient', header: c.recipient, value: r => roleName(c, r.content.recipientRole) },
     { key: 'escalation', header: c.escalation, value: r => escalation(c, r.content) },
     { key: 'channels', header: c.channels, value: r => channelNames(c, r.content) },
-    { key: 'state', header: c.status, value: r => r.state, sortable: true, cell: r => stateBadge(c, r), filter: { kind: 'select', options: ruleStates.filter(s => s !== 'SUPERSEDED').map(value => ({ value, label: word(c, 'st_' + value) })) } },
+    { key: 'state', header: c.status, value: r => r.state, sortable: true, cell: r => <>{stateBadge(c, r)}{r.unreadable && <span data-slot="badge" data-tone="danger">{c.unreadableRecord}</span>}</>, filter: { kind: 'select', options: ruleStates.filter(s => s !== 'SUPERSEDED').map(value => ({ value, label: word(c, 'st_' + value) })) } },
   ]
   const commands: GridCommand<DueRule>[] = [
     ...(data?.canDraft ? [{ key: 'new', kind: 'new' as const, run: () => go(`${base}/new`) }] : []),
@@ -173,6 +176,7 @@ function RuleRecord({ c, data, row, csrf, go, back, note, onDecided, reload }: {
     {back}
     {refused && <p id="dn-edit-refused" className="vessel-registry__hint">{refused}</p>}
     <ServerState c={c} data={data}/>
+    {row.unreadable && <p role="alert" data-state="unreadable">{c.unreadableRule}</p>}
     {row.provenance === 'SyntheticUnverified' && <p role="note">{c.fictional}</p>}
     {note && <p role="status">{note}</p>}
     {failure && <div role="alert"><p>{failure}</p><Button size="sm" variant="outline" onClick={reload}>{pt('entity.retry')}</Button></div>}

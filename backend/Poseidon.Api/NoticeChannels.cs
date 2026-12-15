@@ -53,7 +53,7 @@ public static class NoticeMail
     {
         [DueNoticePolicy.VesselCertificate] = ("Gemi sertifikası", "Vessel certificate"), [DueNoticePolicy.CrewCertificate] = ("Mürettebat sertifikası", "Crew certificate"),
         [DueNoticePolicy.Drill] = ("Talim", "Drill"), [DueNoticePolicy.TrainingItem] = ("Eğitim planı kalemi", "Training plan item"), [DueNoticePolicy.TemporaryMoc] = ("Geçici değişiklik", "Temporary change"),
-        [DueNoticePolicy.Endorsement] = ("bayrak devleti onayı", "flag state endorsement"), [DueNoticePolicy.IntervalNotSet] = ("aralık belirlenmemiş", "no interval set"),
+        [DueNoticePolicy.Endorsement] = ("onay belgesi (endorsement)", "endorsement"), [DueNoticePolicy.Unreadable] = ("kayıt okunamıyor", "record cannot be read"), [DueNoticePolicy.IntervalNotSet] = ("aralık belirlenmemiş", "no interval set"),
         ["FIRE"] = ("yangın", "fire"), ["COLLISION"] = ("çatışma", "collision"), ["GROUNDING"] = ("karaya oturma", "grounding"), ["FLOODING"] = ("su alma", "flooding"), ["POLLUTION"] = ("kirlilik", "pollution"),
         ["MOB"] = ("denize adam düşmesi", "man overboard"), ["BLACKOUT"] = ("enerji kaybı", "blackout"), ["STEERING_FAILURE"] = ("dümen arızası", "steering failure"), ["ABANDON_SHIP"] = ("gemiyi terk", "abandon ship"),
         ["MEDICAL"] = ("tıbbi acil durum", "medical emergency"), ["SECURITY"] = ("güvenlik", "security")

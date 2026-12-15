@@ -14,13 +14,13 @@ const json = (value: unknown, status = 200) => new Response(JSON.stringify(value
 const content = { name: 'FICTIONAL vessel rule', source: 'VESSEL_CERTIFICATE', thresholdDays: [90, 30], notifyOverdue: true, recipientRole: 'master', escalationRole: 'dpa-hseq', escalateAfterDays: 7, channels: ['IN_APP', 'EMAIL'], mandatory: true, active: true }
 const empty = { name: null, source: null, thresholdDays: [], notifyOverdue: null, recipientRole: null, escalationRole: null, escalateAfterDays: null, channels: [], mandatory: null, active: null }
 const rule = (patch: Record<string, unknown> = {}) => ({ id: id(1), ruleKey: id(101), revision: 1, version: 3, state: 'DRAFT', content, hash: 'a'.repeat(64), missing: [], actorId: id(201), savedAt: '2026-12-15T08:00:00Z', provenance: 'UserDeclaredUnverified',
-  approvedBy: null, approvedAt: null, approvalReason: null, endedAt: null, endReason: null, canEdit: true, canApprove: true, canWithdraw: true, ...patch })
+  approvedBy: null, approvedAt: null, approvalReason: null, endedAt: null, endReason: null, canEdit: true, canApprove: true, canWithdraw: true, unreadable: false, ...patch })
 const approved = (patch: Record<string, unknown> = {}) => rule({ state: 'APPROVED', approvedBy: id(202), approvedAt: '2026-12-15T09:00:00Z', approvalReason: 'FICTIONAL reason', canEdit: false, canApprove: false, ...patch })
 const list = (items: unknown[], patch: Record<string, unknown> = {}) => ({ items, sources: ['VESSEL_CERTIFICATE', 'CREW_CERTIFICATE', 'DRILL', 'TRAINING_PLAN_ITEM', 'TEMPORARY_MOC'], roles: ['PERMISSION_HOLDER', 'master', 'dpa-hseq'], channels: ['IN_APP', 'EMAIL'],
-  suggestedThresholds: [90, 60, 30], canDraft: true, canApprove: true, emailState: 'CONFIGURED', checkRunning: true, ...patch })
+  suggestedThresholds: [90, 60, 30], canDraft: true, canApprove: true, emailState: 'CONFIGURED', checkRunning: true, calendarZone: 'UTC', calendarBasis: 'UTC_NO_CALENDAR', lastCheck: null, ...patch })
 const delivery = (patch: Record<string, unknown> = {}) => ({ id: id(31), recipientId: id(203), roles: ['master'], channel: 'IN_APP', state: 'SENT', attempts: 0, nextAttemptAt: null, completedAt: '2026-12-15T09:10:00Z', errorCode: null, ...patch })
 const reminder = (patch: Record<string, unknown> = {}) => ({ id: id(21), ruleName: 'FICTIONAL vessel rule', ruleRevision: 1, source: 'VESSEL_CERTIFICATE', detail: null, vesselId: id(301), vesselName: 'FICTIONAL One', dueDate: '2027-01-10', step: 'D30', level: 'PRIMARY',
-  state: 'RAISED', mandatory: true, raisedAt: '2026-12-15T09:10:00Z', deliveries: [delivery()], ...patch })
+  state: 'RAISED', mandatory: true, raisedAt: '2026-12-15T09:10:00Z', deliveries: [delivery()], withheld: false, ...patch })
 const page = (items: unknown[], patch: Record<string, unknown> = {}) => ({ items, vessels: [{ id: id(301), name: 'FICTIONAL One' }], offset: 0, limit: 25, total: items.length, emailState: 'CONFIGURED', ...patch })
 const preference = (patch: Record<string, unknown> = {}) => ({ version: null, mutedInApp: [], mutedEmail: [], sources: ['VESSEL_CERTIFICATE', 'DRILL'], mandatorySources: ['VESSEL_CERTIFICATE'], emailState: 'CONFIGURED', emailAddressConfirmed: true, ...patch })
 
@@ -53,6 +53,9 @@ describe('wire contract', () => {
     expect(() => decodeReminderPage(page([reminder({ dueDate: null })]))).toThrow() // an unknown date never counts as a step before the date
     expect(() => decodeReminderPage(page([reminder({ deliveries: [delivery({ state: 'READ' })] })]))).toThrow()
     expect(() => decodeReminderPage(page([reminder({ deliveries: [delivery({ address: 'fictional@example.invalid' })] })]))).toThrow() // an address is never part of it
+    expect(decodeReminderPage(page([reminder({ withheld: true, dueDate: null, step: null })])).items[0].withheld).toBe(true)
+    expect(() => decodeReminderPage(page([reminder({ withheld: true })]))).toThrow() // withheld, yet the date is there
+    expect(() => decodeReminderPage(page([reminder({ step: null })]))).toThrow()
     expect(() => decodePreference(preference({ mutedInApp: ['WEATHER'] }))).toThrow()
   })
   it('reads thresholds and builds the delivery address from known filters only', () => {
@@ -79,6 +82,17 @@ describe('reminder rules', () => {
     expect(within(grid).getByText('DPA / HSEQ, after 7 days')).toBeInTheDocument()
     expect(screen.getByText(/No reminder goes out by e-mail/)).toBeInTheDocument()
     expect(screen.getByText(/due date check is switched off/)).toBeInTheDocument()
+  })
+  it('names the day that counts, what the last check missed and a version that cannot be read', async () => {
+    rules = list([approved({ content: empty, unreadable: true })], { calendarZone: 'Europe/Istanbul', calendarBasis: 'COMPANY_CALENDAR', lastCheck: { at: '2026-12-15T09:00:00Z', failedSources: ['DRILL'], failed: 2 } })
+    open(`/app/due-notices/${id(1)}`)
+    expect(await screen.findByText(/stored text of this version cannot be read/)).toHaveAttribute('role', 'alert')
+    expect(screen.getByText(/approved company calendar: Europe\/Istanbul/)).toBeInTheDocument()
+    expect(screen.getByText(/was incomplete: 2 problems/)).toHaveTextContent('Drill')
+  })
+  it('explains on the form that one clock runs from the first reminder that arrived', async () => {
+    open('/app/due-notices/new')
+    expect(await screen.findByText(/count from the first reminder that really reached somebody; later reminders do not start them again/)).toBeInTheDocument()
   })
   it('presets nothing: a suggestion is offered and unanswered questions are sent as unanswered', async () => {
     const user = userEvent.setup()
@@ -139,6 +153,18 @@ describe('delivery status', () => {
     expect(within(grid).getByText('Nobody could be told')).toBeInTheDocument()
     await user.dblClick(within(grid).getByText('Drill · Fire'))
     expect(screen.getByText(/as soon as somebody may/)).toBeInTheDocument()
+  })
+})
+
+describe('what a reminder may claim', () => {
+  it('claims no more than the mail server said, and withholds what the viewer may not read', async () => {
+    const user = userEvent.setup()
+    reminders = page([reminder({ withheld: true, dueDate: null, step: null, deliveries: [delivery(), delivery({ id: id(32), channel: 'EMAIL' })] })])
+    history.replaceState(null, '', '/app/due-notices/deliveries'); render(<DueNoticeDeliveries/>)
+    const grid = await screen.findByRole('table')
+    expect(await within(grid).findByText('In the notice inbox: 1')).toBeInTheDocument(); expect(within(grid).getByText('Accepted by the mail server: 1')).toBeInTheDocument()
+    expect(within(grid).getAllByText('Withheld').length).toBeGreaterThan(0)
+    await user.dblClick(within(grid).getByText('Vessel certificate')); expect(screen.getByText(/Its due date and details are withheld/)).toBeInTheDocument()
   })
 })
 
