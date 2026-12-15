@@ -19014,5 +19014,27 @@
     "required_ci": "NOT_RUN (push stopped: base identity branch CI red)",
     "uat_deploy": "NOT_DEPLOYED",
     "canonical_counts_changed": false
+  },
+  "np_12_purchasing_stock_20261215": {
+    "status": "LOCAL_PACKAGE_NOT_ACCEPTED",
+    "branch": "feature/np-purchasing-20261215",
+    "phase_report": "docs/phases/NP-12-PURCHASING-STOCK.md",
+    "delivered": [
+      "supplier master",
+      "stock locations and append-only ledger",
+      "requisition",
+      "RFQ, quotations and comparison",
+      "purchase order and approval limits",
+      "goods receipt"
+    ],
+    "postgres_tests": "NP-12 trait 6/6 local; full suites DEFERRED",
+    "playwright": "NOT_RUN",
+    "independent_qa": "PENDING",
+    "required_ci": "NOT_RUN",
+    "uat_deploy": "NOT_DEPLOYED",
+    "known_failing": [
+      "frontend/src/product/menu-v2.test.ts: places every server destination key (menu placement belongs to the coordinator)"
+    ],
+    "canonical_counts_changed": false
   }
 }

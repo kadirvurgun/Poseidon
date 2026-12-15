@@ -323,9 +323,9 @@ public static class CriticalSpareEndpoints
             if(head!=null && (await SpareLedger.Read(db,e.Vessel,h.RequestAborted)).GetValueOrDefault(head.Id) is {} ledger) {
                 // The form sends back the stock it was shown; any other count belongs into the stock ledger, and so does the unit of the linked part.
                 var shown=SpareLedger.Apply(before!,null,ledger).Content.Count;
-                if(command.Count is {} sent && !(sent.Quantity==shown?.Quantity && sent.CountedAt==shown.CountedAt))return (null,0,0,null,await Fail(h,e.AuditAction,409,"stock_in_ledger","count"));
-                if(command.Definition.Unit!=before!.Definition.Unit)return (null,0,0,null,await Fail(h,e.AuditAction,409,"stock_in_ledger","unit"));
-                count=before.Count;
+                var changed=command.Count is {} sent && !(sent.Quantity==shown?.Quantity && sent.CountedAt==shown.CountedAt)?"count":command.Definition.Unit!=before!.Definition.Unit?"unit":null;
+                if(changed!=null)return (null,0,0,null,await Fail(h,e.AuditAction,409,"stock_in_ledger",changed));
+                count=before!.Count;
             }
             if(head==null){head=new(){TenantId=e.Actor.TenantId,VesselId=e.Vessel,Id=command.Id};db.CriticalSpares.Add(head);}else head.Revision++;
             await db.SaveChangesAsync(h.RequestAborted);
