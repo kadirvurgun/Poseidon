@@ -11,15 +11,15 @@ using Xunit;
 
 namespace Poseidon.Api.Tests;
 
-// NP-03, findings of the independent QA: every test here failed on the version that was examined. Real host and owned PostgreSQL; all data is FICTIONAL.
+// NP-03, one regression test or more for each behavioural finding of the independent QA. Real host and owned PostgreSQL; all data is FICTIONAL.
 public sealed partial class DirectoryWorkspaceTests
 {
     private static readonly DueNoticeRuleContent InAppNotice = CertificateNotice with { Channels = [DueNoticePolicy.InApp], EscalationRole = null, EscalateAfterDays = null };
     // One host with its evaluator, dispatcher and people; the day is the company's own.
     private sealed record NoticeStage(WebApplicationFactory<Program> Host, HttpClient Client, FederationSettings Settings, DueNoticeEvaluator Evaluator, NoticeDeliveryDispatcher Dispatcher, MembershipClock Clock, DateOnly Today, Guid Tenant) : IAsyncDisposable
     {
-        public Task<DueNoticeRun> Check() => Evaluator.RunTenantAsync(Tenant, Ct);
-        public async Task Drain() { while (await Dispatcher.RunOnceAsync(Ct) > 0) { } }
+        public Task<DueNoticeRun> Check() => Evaluator.RunTenantAsync(Tenant, TestContext.Current.CancellationToken);
+        public async Task Drain() { while (await Dispatcher.RunOnceAsync(TestContext.Current.CancellationToken) > 0) { } }
         public async ValueTask DisposeAsync() { Client.Dispose(); await Host.DisposeAsync(); }
     }
     private async Task<NoticeStage> Stage(NoticeTransport mail)
@@ -40,7 +40,7 @@ public sealed partial class DirectoryWorkspaceTests
         await using var db = Db(); db.NoticeChannelPreferences.Add(new() { TenantId = seed.Tenants[0].Id, ActorId = person, MutedInApp = inApp, MutedEmail = email, SavedAt = DateTimeOffset.UtcNow }); await db.SaveChangesAsync(Ct);
     }
     // A controlled fixture, not a business write: a stored text that no command could have written, or a row whose owners do not exist. Triggers and foreign keys are off.
-    private static async Task Raw(PoseidonDbContext db, string sql, params object[] values)
+    private async Task Raw(PoseidonDbContext db, string sql, params object[] values)
     {
         var own = db.Database.CurrentTransaction == null ? await db.Database.BeginTransactionAsync(Ct) : null;
         await db.Database.ExecuteSqlRawAsync("SET LOCAL session_replication_role = replica", Ct); Assert.True(await db.Database.ExecuteSqlRawAsync(sql, values, Ct) > 0);

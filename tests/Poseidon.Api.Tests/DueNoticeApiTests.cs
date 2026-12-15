@@ -134,7 +134,7 @@ public sealed partial class DirectoryWorkspaceTests
         await using (var db = Db()) Assert.Equal(2, await db.DueNoticeEmissions.CountAsync(e => e.RecordId == id && e.Level == "PRIMARY", Ct));
 
         // Administrators see what became of it; the address and the record id are not part of it.
-        var plain = settings.Memberships[0]; await NoticeActor(c, settings, plain, Guid.NewGuid(), RulePermissions);
+        var plain = settings.Memberships[0]; await NoticeActor(c, settings, plain, Guid.NewGuid(), [.. RulePermissions, "certificate.read"]);
         var raw = await c.GetStringAsync($"/api/v1/due-notices/deliveries?vesselId={SeedVessel.Id}&source=VESSEL_CERTIFICATE", Ct);
         Assert.DoesNotContain("example.invalid", raw, StringComparison.Ordinal); Assert.DoesNotContain(id.ToString("D"), raw, StringComparison.Ordinal);
         var page = await c.GetFromJsonAsync<DueNoticeEmissionPageDto>("/api/v1/due-notices/deliveries?state=SENT", Ct);
