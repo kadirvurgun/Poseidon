@@ -81,6 +81,8 @@ public static class DemoFixtureCommand
         await FleetClassificationFixtures.AddMissingAsync(db, seed.Tenants, ct);
         // MD-04: a few FICTIONAL tenant catalog parts (PartCatalogFixtures); nothing stocked, requisitioned or approved.
         await PartCatalogFixtures.AddMissingAsync(db, seed.Tenants, ct);
+        // NP-12: FICTIONAL suppliers, stores, an incomplete requisition draft per vessel and an approval limit draft (PurchasingFixtures); no stock, price or approval.
+        await PurchasingFixtures.AddMissingAsync(db, seed.Tenants, seed.Vessels, ct);
         // MD-03: a few FICTIONAL training types (TrainingTypeFixtures); no approved catalog, no validity, nobody trained.
         await TrainingTypeFixtures.AddMissingAsync(db, seed.Tenants, ct);
         // MD-03: a few FICTIONAL equipment types (EquipmentTypeFixtures); no equipment linked, verified or declared fit for service.

@@ -313,6 +313,12 @@ public static class CriticalSparePolicy
         return new(low?"LOW_STOCK":"ABOVE_MINIMUM",c.Count.Quantity,c.Count.CountedAt,Str(used),Str(projected),d.MinQuantity,d.MaxQuantity,proposed,reasons.ToArray(),Qualification);
     }
 
+    // NP-12: a spare that a person linked to a catalog part takes its stock from the stock ledger. Use reported by a work order still counts until
+    // the issue for that work order is posted; use from before the link is part of the opening balance. No movement at all stays unknown.
+    public static (CriticalSpareContent Content,IReadOnlyCollection<SpareConsumption>? Consumption) WithLedger(CriticalSpareContent c,IReadOnlyCollection<SpareConsumption>? consumption,
+        decimal? balance,DateTimeOffset linkedAt,IReadOnlySet<Guid> issuedWorkOrders)=>
+        (c with{Count=balance is {} held?new(SupplyAmounts.Text(held),linkedAt):null},consumption?.Where(x=>!issuedWorkOrders.Contains(x.WorkOrderId)).ToArray());
+
     // The system proposes; a human actor triggers and is recorded as the proposer.
     public static (TechnicalRequisitionContent? Content,string? Error) Propose(Guid spare,long revision,CriticalSpareContent c,SpareStockProjection p,string equipmentCriticality,
         int demand,Guid actor,DateTimeOffset now)=>c.Definition.Status==AssetDetails.Retired ? (null,"spare_retired") : p.State!="LOW_STOCK" ? (null,"stock_not_low") :
