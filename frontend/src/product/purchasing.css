@@ -1,0 +1,13 @@
+/* NP-12: wide tables scroll inside their own region, so the page itself stays within 320 px. */
+.purchasing-table { max-width: 100%; overflow-x: auto; }
+.purchasing-table table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.purchasing-table :is(th, td) { padding: 8px 12px 8px 0; border-bottom: 1px solid var(--border); text-align: start; vertical-align: top; }
+.purchasing-table th { color: var(--muted-foreground); font-size: 12px; font-weight: 500; }
+.purchasing-table [data-lowest] { background: var(--muted); }
+.purchasing-table small { display: block; color: var(--muted-foreground); }
+.purchasing-amount { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.purchasing-form { display: grid; gap: 16px; max-width: 960px; }
+.purchasing-form__row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 12px; align-items: start; }
+.purchasing-form__line { display: grid; gap: 12px; margin: 0; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius-tile); min-width: 0; }
+.purchasing-form :is(input:not([type='checkbox']), select, textarea) { width: 100%; max-width: 100%; box-sizing: border-box; }
+.purchasing-check { display: flex; gap: 8px; align-items: center; min-height: 32px; }

@@ -253,6 +253,14 @@ const labels: Record<string, {
     'training-types': { tr: sourceText("tr", "pairs.m_d3f100000000000c"), en: sourceText("en", "pairs.m_d3f100000000000c"), icon: ClipboardList, group: 'workspace' },
     'equipment-types': { tr: sourceText("tr", "pairs.m_d3f10000000000e7"), en: sourceText("en", "pairs.m_d3f10000000000e7"), icon: ClipboardList, group: 'workspace' },
     'setup-checklist': { tr: sourceText("tr", "pairs.m_d3f100000000000b"), en: sourceText("en", "pairs.m_d3f100000000000b"), icon: ClipboardList, group: 'workspace' },
+    // NP-12: suppliers, stock and purchasing.
+    'supplier-master': { tr: sourceText("tr", "pairs.m_a120000000000001"), en: sourceText("en", "pairs.m_a120000000000001"), icon: ClipboardList, group: 'workspace' },
+    'stock-ledger': { tr: sourceText("tr", "pairs.m_a120000000000002"), en: sourceText("en", "pairs.m_a120000000000002"), icon: ClipboardList, group: 'operations' },
+    'stock-locations': { tr: sourceText("tr", "pairs.m_a120000000000003"), en: sourceText("en", "pairs.m_a120000000000003"), icon: ClipboardList, group: 'workspace' },
+    'purchase-requisitions': { tr: sourceText("tr", "pairs.m_a120000000000004"), en: sourceText("en", "pairs.m_a120000000000004"), icon: ClipboardList, group: 'operations' },
+    'purchase-rfqs': { tr: sourceText("tr", "pairs.m_a120000000000005"), en: sourceText("en", "pairs.m_a120000000000005"), icon: ClipboardList, group: 'operations' },
+    'purchase-orders': { tr: sourceText("tr", "pairs.m_a120000000000006"), en: sourceText("en", "pairs.m_a120000000000006"), icon: ClipboardList, group: 'operations' },
+    'purchase-approval-limits': { tr: sourceText("tr", "pairs.m_a120000000000007"), en: sourceText("en", "pairs.m_a120000000000007"), icon: ClipboardList, group: 'workspace' },
     // MD-03: company lists.
     'ports': { tr: sourceText("tr", "pairs.m_d3f1000000000006"), en: sourceText("en", "pairs.m_d3f1000000000006"), icon: Anchor, group: 'workspace' },
     'suppliers': { tr: sourceText("tr", "pairs.m_d3f1000000000007"), en: sourceText("en", "pairs.m_d3f1000000000007"), icon: Building2, group: 'workspace' },

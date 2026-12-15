@@ -3,6 +3,7 @@ import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { criticalSpareApi, type CriticalSpare, type Requisition } from './critical-spares-api'
 import { equipmentName, loadSpareSources, type SpareSources } from './CriticalSparesWorkspace'
+import { PurchasingLink } from './PurchasingLink'
 import { codeName, detailsCopy } from './technical-details'
 import { linkFacts } from './TechnicalDetailFields'
 import { factValue, ReferenceNames } from './RecordReferences'
@@ -41,7 +42,7 @@ export function SparesScreen({ vessel, x, go, stock }: ScreenProps & { stock: bo
       [x.c.equipmentCriticality, s => word(x.p, 'crit_', s.equipmentCriticality)], [x.c.minMax, s => `${limit(s.definition.minQuantity, s.definition.unit)} / ${limit(s.definition.maxQuantity, s.definition.unit)}`],
       [x.location, s => s.definition.location], [x.s.provenance, s => <SystemValue value={s.provenance}/>]]
   const title = x.s.list
-  return <><Read load={load} x={x}>{({ page, sources }) => <ReferenceNames vessel={vessel} kind="Spare" records={linkFacts(page.items.map(s => ['preferred_supplier', s.definition.preferredSupplier] as const))}><Panel title={title}><p className="technical-note">{x.c.qualification}</p>
+  return <><Read load={load} x={x}>{({ page, sources }) => <ReferenceNames vessel={vessel} kind="Spare" records={linkFacts(page.items.map(s => ['preferred_supplier', s.definition.preferredSupplier] as const))}><Panel title={title}><p className="technical-note">{x.c.qualification}</p>{stock && <PurchasingLink to="stock-ledger" go={go}/>}
     <Grid rows={page.items} id={s => s.id} columns={columns(sources)} search={s => [s.definition.partCode, s.definition.partNumber, s.definition.name, s.definition.location, s.definition.manufacturer].join(' ')} caption={title} x={x}/>
     <Pages offset={offset} hasMore={page.hasMore} onOffset={setOffset} x={x}/>
     <Button variant="outline" onClick={() => go(`/app/critical-spares/${vessel}`)}>{page.canWrite ? x.s.editSpares : x.t.openSource}</Button></Panel></ReferenceNames>}</Read>
@@ -57,7 +58,7 @@ export function OrdersScreen({ vessel, x, go }: ScreenProps) {
     [x.c.proposedQuantity, r => <Quantity value={r.proposedQuantity} unit={r.unit} x={x}/>], [x.c.approvedQuantity, r => r.approvedQuantity && `${r.approvedQuantity} ${r.unit}`],
     [x.s.decided, r => r.decidedAt && <time dateTime={r.decidedAt}>{formatInstant(r.decidedAt, { locale: x.language })}</time>], [x.c.erpReference, r => r.erpReference && <SystemValue value={r.erpReference.referenceId}/>],
     [x.s.orderState, r => r.state === 'APPROVED_FOR_ERP_EXPORT' ? <Badge tone="warning" data-state="UNKNOWN">{x.t.unknown}</Badge> : x.s.notOrdered]]
-  return <><p className="technical-banner" role="note">{x.c.erpBoundary}</p>
+  return <><p className="technical-banner" role="note">{x.c.erpBoundary}</p><PurchasingLink to="purchase-orders" go={go}/>
     <Read load={load} x={x}>{page => <Panel title={x.s.list}><Grid rows={page.items} id={r => r.id} columns={columns} search={r => r.partNumber + ' ' + r.name} caption={x.s.list} x={x}/>
       <Pages offset={offset} hasMore={page.hasMore} onOffset={setOffset} x={x}/>
       <Button variant="outline" onClick={() => go(`/app/critical-spares/${vessel}?tab=requisitions`)}>{x.t.openSource}</Button></Panel>}</Read>

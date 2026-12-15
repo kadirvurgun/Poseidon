@@ -1,0 +1,49 @@
+---
+key: purchase-orders
+title: Satın alma siparişleri
+roles: [Purchasing, Technical Superintendent, Chief Engineer]
+permissions: [purchase.read, purchase.buy, purchase.order.approve, stock.write]
+related: [purchase-rfqs, purchase-approval-limits, stock-ledger, supplier-order-tracking]
+screenshots: []
+reviewed: false
+---
+## Bu sayfa ne işe yarar
+Bir tedarikçinin seçilen tekliflerinden sipariş oluşturur, şirket limitleri içinde onaylatır ve teslim alınanı kaydedersiniz.
+
+## Kim kullanır
+- **Satın alma:** siparişi hazırlar ve verildi olarak işaretler.
+- **Limiti olan onaylayan:** siparişi onaylar.
+- **Stok yetkisi olan gemi veya ambar personeli:** mal kabulü kaydeder.
+
+## Başlamadan önce
+- Teklif isteğinde tedarikçi seçilmiş olmalıdır.
+- Onay limitleri yürürlükte olmalıdır; **Sipariş onay limitleri** sayfasına bakın.
+
+## Adım adım
+1. **Yeni** veya teklif isteğindeki **Sipariş oluştur** ile başlayın; miktarları kontrol edin ve malzeme beyanı (MD) ya da tedarikçi uygunluk beyanı (SDoC) istenen satırları işaretleyin.
+2. Siparişi onaya gönderin.
+3. Başka bir kişi onaylar. Rol limiti siparişin para biriminde toplamı karşılamalıdır.
+4. Siparişi tedarikçiye kendiniz iletin, sonra verildi olarak işaretleyin.
+5. Mal gelince gelen ve hasarlı miktarları, yeri ve varsa farkın nedenini kaydedin.
+6. Başka bir şey gelmeyecekse siparişi kapatın.
+
+## Durumlar ne anlama gelir
+- **Onay bekliyor:** kararı başka bir kişi verir.
+- **Verildi:** bir kişi siparişin tedarikçiye ulaştığını kaydetti.
+- **Kısmen teslim alındı:** bazı mallar hâlâ bekleniyor.
+- **Teslim alındı, Kapalı:** başka teslimat beklenmiyor.
+
+## Yapamazsınız / dikkat
+- Talebi yazan, tedarikçiyi seçen veya siparişi yazan kişiler onaylayamaz.
+- Onaylı limit yoksa hiç kimse sipariş onaylayamaz.
+- Siparişi revize etmek onayını kaldırır.
+- Hasarlı mal stoğa eklenmez ve bekleyen miktarda kalır. Katalog malzemesi olmayan satırlar stokta tutulmaz.
+- Farklı para birimlerindeki tutarlar hiçbir zaman toplanmaz.
+
+## Sorun olursa
+- **Yürürlükte onay limiti yok:** limitlerin yazılıp onaylanmasını isteyin.
+- **Toplam limitinizin üstünde:** limiti daha yüksek bir kişiden onay isteyin.
+- **Yer gerekli:** katalog malzemesinin nereye konduğunu seçin.
+- **Kayıt başka biri tarafından değiştirildi:** sayfayı yenileyip yeniden deneyin.
+
+## İlgili sayfalar
