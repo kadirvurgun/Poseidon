@@ -11807,7 +11807,9 @@
       "allVessels": "Összes hajó",
       "backToAll": "Vissza az összes hajó listájához",
       "noWritable": "Nincs olyan hajó, amelyhez rekordot nyithatna.",
-      "retired": "Inaktív"
+      "retired": "Inaktív",
+      "filterVessels": "Hajók és vontatók szűrése",
+      "noVesselMatch": "Egy hajó sem felel meg a szűrőnek."
     },
     "TugFleet_tsx_copy": {
       "jobs": "Vontatóhajó-munkák",
@@ -16237,6 +16239,7 @@
     "m_0ff0900000000001": "Offline szabályzatok",
     "m_4ad0050000000001": "Digitális infrastruktúra-nyilvántartás",
     "m_e1a5000000000001": "Kibocsátási alkalmazhatóság",
-    "m_4ad0030000000001": "Kiberrezíliencia"
+    "m_4ad0030000000001": "Kiberrezíliencia",
+    "m_d3e5000000000001": "Bejelentkezett felhasználó"
   }
 }

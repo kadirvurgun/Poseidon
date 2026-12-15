@@ -11807,7 +11807,9 @@
       "allVessels": "Todos los buques",
       "backToAll": "Volver a la lista de todos los buques",
       "noWritable": "No hay ningún buque para el que pueda abrir un registro.",
-      "retired": "Inactivo"
+      "retired": "Inactivo",
+      "filterVessels": "Filtrar buques y remolcadores",
+      "noVesselMatch": "Ningún buque coincide con el filtro."
     },
     "TugFleet_tsx_copy": {
       "jobs": "Trabajos de remolcador",
@@ -16237,6 +16239,7 @@
     "m_0ff0900000000001": "Políticas sin conexión",
     "m_4ad0050000000001": "Inventario de infraestructura digital",
     "m_e1a5000000000001": "Aplicabilidad de emisiones",
-    "m_4ad0030000000001": "Ciberresiliencia"
+    "m_4ad0030000000001": "Ciberresiliencia",
+    "m_d3e5000000000001": "Usuario conectado"
   }
 }

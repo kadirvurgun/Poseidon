@@ -331,6 +331,10 @@ export function screenLabel(key: string, language: AppLocale): string | null {
     const label = labels[labelKeys[key] ?? key];
     return label ? localizedLabel(label, language) : null;
 }
+/** DESIGN-03: icon of a screen key (the sidebar shows one on every page row). */
+function screenIcon(key: string): LucideIcon | null {
+    return labels[labelKeys[key] ?? key]?.icon ?? null;
+}
 type Props = {
     session: Session | null;
     vessel?: string | null;
@@ -549,6 +553,7 @@ export function EnterpriseChrome({ session, vessel = null, language, onLanguageC
       <div className="enterprise-nav-scroll">
         <EnterpriseSidebarNav key={`${session?.tenantId}:${session?.actorId}:${vessel}`} items={menuItems} currentKey={currentKey} language={language} onNavigate={href => move(href)}
           vesselKind={vesselKind} favorites={favorites} owner={owner} onSearch={openSearch} badges={badges} labelOf={labelOf} localViews={localViews} localTitle={title}
+          iconOf={screenIcon} searchLabel={localizedText(en, "pairs.m_a959c1a640f4b9b6")}
           // The role view (menu lens) chooses which menu the sidebar shows, so it sits at the top of the sidebar.
           panelStart={<details className="enterprise-role-settings menu-v2-role"><summary>{localizedText(en, "pairs.m_10b48db6980a8159")}</summary><WorkspaceRoleNavigation session={session} vessel={vessel} language={language} onNavigate={move} embedded primary scopeEpoch={navigation.epoch} onProjection={projectLens} allowAll={allowAll} choiceOwner={owner}/></details>}
           // HELP-CENTER-01: the help center is not a server navigation destination; it grants nothing and lists only granted pages' guides; shown to a signed-in reader.

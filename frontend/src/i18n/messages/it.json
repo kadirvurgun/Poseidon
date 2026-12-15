@@ -11807,7 +11807,9 @@
       "allVessels": "Tutte le navi",
       "backToAll": "Torna all’elenco di tutte le navi",
       "noWritable": "Non c’è alcuna nave per cui potete aprire un record.",
-      "retired": "Inattivo"
+      "retired": "Inattivo",
+      "filterVessels": "Filtra navi e rimorchiatori",
+      "noVesselMatch": "Nessuna nave corrisponde al filtro."
     },
     "TugFleet_tsx_copy": {
       "jobs": "Lavori rimorchiatore",
@@ -16237,6 +16239,7 @@
     "m_0ff0900000000001": "Criteri offline",
     "m_4ad0050000000001": "Inventario dell’infrastruttura digitale",
     "m_e1a5000000000001": "Applicabilità delle emissioni",
-    "m_4ad0030000000001": "Resilienza informatica"
+    "m_4ad0030000000001": "Resilienza informatica",
+    "m_d3e5000000000001": "Utente connesso"
   }
 }

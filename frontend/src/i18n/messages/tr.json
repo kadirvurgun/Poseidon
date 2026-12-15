@@ -11807,7 +11807,9 @@
       "allVessels": "Tüm gemiler",
       "backToAll": "Tüm gemilerin listesine dön",
       "noWritable": "Kayıt açabileceğiniz bir gemi yok.",
-      "retired": "Pasif"
+      "retired": "Pasif",
+      "filterVessels": "Gemi veya römorkör ara",
+      "noVesselMatch": "Aramaya uyan gemi yok."
     },
     "TugFleet_tsx_copy": {
       "jobs": "Römorkör işleri",
@@ -16237,6 +16239,7 @@
     "m_0ff0900000000001": "Çevrimdışı politikalar",
     "m_4ad0050000000001": "Dijital altyapı envanteri",
     "m_e1a5000000000001": "Emisyon uygulanabilirliği",
-    "m_4ad0030000000001": "Siber dayanıklılık"
+    "m_4ad0030000000001": "Siber dayanıklılık",
+    "m_d3e5000000000001": "Oturum açan kullanıcı"
   }
 }

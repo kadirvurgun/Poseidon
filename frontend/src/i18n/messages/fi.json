@@ -11807,7 +11807,9 @@
       "allVessels": "Kaikki alukset",
       "backToAll": "Takaisin kaikkien alusten luetteloon",
       "noWritable": "Ei alusta, jolle voisit avata tietueen.",
-      "retired": "Ei käytössä"
+      "retired": "Ei käytössä",
+      "filterVessels": "Suodata alukset ja hinaajat",
+      "noVesselMatch": "Mikään alus ei vastaa suodatinta."
     },
     "TugFleet_tsx_copy": {
       "jobs": "Hinaajatyöt",
@@ -16237,6 +16239,7 @@
     "m_0ff0900000000001": "Offline-käytännöt",
     "m_4ad0050000000001": "Digitaalisen infrastruktuurin luettelo",
     "m_e1a5000000000001": "Päästöjen soveltuvuus",
-    "m_4ad0030000000001": "Kyberresilienssi"
+    "m_4ad0030000000001": "Kyberresilienssi",
+    "m_d3e5000000000001": "Kirjautunut käyttäjä"
   }
 }

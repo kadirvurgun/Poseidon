@@ -1,7 +1,7 @@
 import { localizedCopy, localizedText } from "../i18n/messages";
 import { type Locale as AppLocale } from "../i18n";
 import { useEffect, useId, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
-import { Anchor, ChartColumn, ChevronRight, Compass, FileCheck2, House, LayoutDashboard, PanelLeftClose, PanelLeftOpen, Settings, ShieldCheck, Ship, Star, Users, Wrench, type LucideIcon } from 'lucide-react';
+import { Anchor, ChartColumn, ChevronRight, CircleDot, Compass, FileCheck2, House, LayoutDashboard, PanelLeftClose, PanelLeftOpen, Search, Settings, ShieldCheck, Ship, Star, Users, Wrench, type LucideIcon } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import { cardsCopy } from '../components/cards/cards-copy';
 import { footerSectionKeys, menuGroup, menuPage, menuPlace, visibleMenu, type VesselKind, type VisiblePage, type VisibleSection } from './menu-v2';
@@ -75,6 +75,10 @@ type RailProps = {
     localViews?: readonly LocalView[];
     /** Name of the open screen; labels its sub-pages when the screen is not itself a sidebar entry. */
     localTitle?: string;
+    /** DESIGN-03: icon of a route key (EnterpriseChrome's label map); every page row shows one (presentation only). */
+    iconOf?: (key: string) => LucideIcon | null;
+    /** DESIGN-03: label of the search entry; folded to icons the search is an icon button at the top of the rail. */
+    searchLabel?: string;
 };
 /** One sub-page of the open screen: its own address, label and whether it is shown now. */
 export type LocalView = { key: string; label: string; href: string; current: boolean; badge?: number;
@@ -86,7 +90,7 @@ export type LocalView = { key: string; label: string; href: string; current: boo
 // listed under that page instead of a tab bar above the content; collapsed to icons, an area opens its pages in a flyout beside the icon (Escape and an
 // outside click close it). Presentation only: choosing an area creates neither a link nor a permission, and areas and pages
 // appear only with an authorized, server-projected view.
-export function EnterpriseSidebarNav({ items, currentKey, language, onNavigate, vesselKind = null, favorites = [], owner = null, panelStart, panelEnd, railEnd, badges = null, labelOf, localViews = [], localTitle = '' }: RailProps) {
+export function EnterpriseSidebarNav({ items, currentKey, language, onNavigate, vesselKind = null, favorites = [], owner = null, onSearch, panelStart, panelEnd, railEnd, badges = null, labelOf, localViews = [], localTitle = '', iconOf, searchLabel }: RailProps) {
     const id = useId(), copy = menuCopy[language], v2 = v2Copy[language];
     const root = useRef<HTMLDivElement>(null);
     const narrow = useNarrowScreen();
@@ -127,10 +131,12 @@ export function EnterpriseSidebarNav({ items, currentKey, language, onNavigate, 
           <a className="app-nav__view" href={view.href} data-navigation-key={view.view.key} data-placement={view.view.placement} aria-current={view.view.key === currentKey && !localViews.some(local => local.current) ? 'page' : undefined}
             onClick={event => inApp(event, () => go(view.href))}>{view.text ?? cardsCopy[language].overview}</a>{view.view.key === currentKey && localList(view.text ?? label)}</li>)}</ul>;
     };
+    // DESIGN-03 (PO 15.12.2026, "menü düz yazı oldu"): every page row carries its icon (the page's own, else its area's).
+    const itemIcon = (key: string, section?: string) => { const Icon = iconOf?.(key) ?? (section ? sectionIcons[section] : undefined) ?? CircleDot; return <Icon aria-hidden="true" className="app-nav__item-icon"/>; };
     const pageButton = (page: VisiblePage) => { const badge = pageBadge(page, badges), words = badgeWords(badge), label = localizedText(language, page.page.label);
         return <li key={page.page.id}><Button variant="ghost" className="enterprise-nav-item" title={label} data-navigation-key={page.landing.view.key} data-page={page.page.id}
       aria-current={place?.page.id === page.page.id ? 'page' : undefined} aria-description={words || undefined} onClick={() => go(page.href)}>
-      <span>{label}</span>{badgeMark(badge)}
+      {itemIcon(page.landing.view.key, menuPlace(page.landing.view.key)?.section.key)}<span>{label}</span>{badgeMark(badge)}
     </Button>{pageViews(page, label)}</li>; };
     const pageList = (pages: VisiblePage[], labelledBy: string) => <ul className="enterprise-nav-group-content" aria-labelledby={labelledBy}>{pages.map(pageButton)}</ul>;
     // DESIGN-02: the other views of a Today page (the role home pages) are real pages of their own, so they are listed as
@@ -141,9 +147,9 @@ export function EnterpriseSidebarNav({ items, currentKey, language, onNavigate, 
         const badge = pageBadge(page, badges), words = badgeWords(badge);
         return [<li key={page.page.id}><Button variant="ghost" className="enterprise-nav-item" title={label} data-navigation-key={page.landing.view.key} data-page={page.page.id}
           aria-current={place?.page.id === page.page.id && (currentKey === page.landing.view.key || !others.some(view => view.view.key === currentKey)) ? 'page' : undefined} aria-description={words || undefined} onClick={() => go(page.href)}>
-          <span>{label}</span>{badgeMark(badge)}</Button></li>,
+          {itemIcon(page.landing.view.key, 'today')}<span>{label}</span>{badgeMark(badge)}</Button></li>,
           ...others.map(view => <li key={view.view.key}><Button variant="ghost" className="enterprise-nav-item" title={view.text} data-navigation-key={view.view.key} data-page={page.page.id}
-            aria-current={view.view.key === currentKey ? 'page' : undefined} onClick={() => go(view.href)}><span>{view.text}</span></Button></li>)];
+            aria-current={view.view.key === currentKey ? 'page' : undefined} onClick={() => go(view.href)}>{itemIcon(view.view.key, 'today')}<span>{view.text}</span></Button></li>)];
     };
     const group = (key: string, label: string, Icon: LucideIcon, body: ReactNode, options: { ariaLabel?: string; current?: boolean; badge?: ReactNode } = {}) => {
         const open = isOpen(key), panelId = `${id}-${key}`, titleId = `${panelId}-title`;
@@ -195,6 +201,9 @@ export function EnterpriseSidebarNav({ items, currentKey, language, onNavigate, 
             }
             else arrows(event);
         }}>
+    {/* DESIGN-03: folded to icons, the search is an icon button at the top of the rail (the top-bar field is hidden then). */}
+    {collapsed && onSearch && <Button variant="ghost" className="app-nav__search" aria-label={searchLabel ?? v2.search} title={searchLabel ?? v2.search} aria-keyshortcuts="Control+K Meta+K"
+      onClick={onSearch}><Search aria-hidden="true"/></Button>}
     {panelStart}
     {/* The open screen is not a listed sidebar entry (e.g. no granted menu page): its sub-pages still lead the sidebar. */}
     {!collapsed && localViews.length > 1 && !(place && visiblePages.has(place.page.id)) && <div className="app-nav__leading app-nav__local">{localList(localTitle)}</div>}

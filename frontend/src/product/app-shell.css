@@ -110,33 +110,47 @@
 .app-nav__foot { display: grid; gap: 2px; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--nav-border); }
 .app-nav__leading { display: grid; margin-bottom: 2px; }
 
-/* Area = a small uppercase caption that folds its pages (the icon only shows folded to icons). */
-.product-shell.enterprise-shell .app-nav .app-nav__trigger[data-slot="button"] { position: relative; display: flex; justify-content: flex-start; align-items: center; gap: 6px; width: 100%; --button-height: 28px; min-height: 28px; margin-top: 8px; padding: 0 10px; border: 0; border-radius: var(--radius-tag); background: transparent; color: var(--nav-muted-foreground); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; text-align: start; box-shadow: none; }
-.product-shell.enterprise-shell .app-nav .app-nav__trigger > svg:first-child { display: none; width: 18px; height: 18px; color: var(--nav-muted-foreground); }
-.product-shell.enterprise-shell .app-nav .app-nav__trigger:hover { background: transparent; color: var(--nav-foreground); }
+/* DESIGN-03 (PO 15.12.2026: "menü düz yazı oldu, eski hali daha iyiydi"): an area is a clear group header again: its icon,
+   its name (13 px, semibold) and the fold chevron on a 34 px row; the area of the open page shows its icon in the accent colour.
+   Its pages follow as 32 px rows with their own icon; the open page has a tinted row and an accent bar at the inline start. */
+.product-shell.enterprise-shell .app-nav .app-nav__trigger[data-slot="button"] { position: relative; display: flex; justify-content: flex-start; align-items: center; gap: 10px; width: 100%; --button-height: 34px; min-height: 34px; margin-top: 6px; padding: 0 10px; border: 0; border-radius: var(--radius-field); background: transparent; color: var(--nav-foreground); font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; text-align: start; box-shadow: none; }
+.product-shell.enterprise-shell .app-nav .app-nav__list > .app-nav__area:first-child > .app-nav__trigger[data-slot="button"] { margin-top: 0; }
+.product-shell.enterprise-shell .app-nav .app-nav__trigger > svg:first-child { flex: none; width: 18px; height: 18px; color: var(--nav-muted-foreground); }
+.product-shell.enterprise-shell .app-nav .app-nav__trigger:hover { background: var(--nav-hover); color: var(--nav-hover-foreground); }
+.product-shell.enterprise-shell .app-nav .app-nav__trigger:hover > svg:first-child { color: var(--nav-hover-foreground); }
 .product-shell.enterprise-shell .app-nav .app-nav__trigger[data-current="true"] { color: var(--nav-foreground); }
+.product-shell.enterprise-shell .app-nav .app-nav__trigger[data-current="true"] > svg:first-child { color: var(--nav-primary); }
 .app-nav__label { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .app-nav__chevron { width: 12px !important; height: 12px !important; color: var(--nav-muted-foreground); transition: transform .15s; }
 .app-nav__trigger[aria-expanded="true"] .app-nav__chevron { transform: rotate(90deg); }
 :root[dir="rtl"] .app-nav__chevron { transform: rotate(180deg); }
 :root[dir="rtl"] .app-nav__trigger[aria-expanded="true"] .app-nav__chevron { transform: rotate(90deg); }
 
-.app-nav__pages { display: grid; gap: 2px; padding: 2px 0 2px; }
+.app-nav__pages { display: grid; gap: 1px; padding: 2px 0 4px; }
 .app-nav__pages[hidden] { display: none; }
 .app-nav__pages-title { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .app-nav .enterprise-nav-subgroup { display: grid; gap: 2px; margin: 0; }
 .app-nav .enterprise-nav-subgroup + .enterprise-nav-subgroup { margin-top: 2px; }
-.app-nav .enterprise-nav-subgroup-title { margin: 6px 10px 2px; font-family: var(--font-sans); font-size: 11px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--nav-muted-foreground); }
+.app-nav .enterprise-nav-subgroup-title { margin: 8px 10px 2px 38px; font-family: var(--font-sans); font-size: 10.5px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--nav-muted-foreground); }
 .product-shell.enterprise-shell .app-nav ul.enterprise-nav-group-content { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
-.product-shell.enterprise-shell .app-nav .enterprise-nav-item[data-slot="button"] { display: flex; justify-content: flex-start; align-items: center; gap: 8px; width: 100%; --button-height: 32px; min-height: 32px; padding: 0 10px; border: 0; border-radius: var(--radius-tag); background: transparent; color: var(--nav-foreground); font-size: 13px; font-weight: 400; box-shadow: none; }
+.product-shell.enterprise-shell .app-nav .enterprise-nav-item[data-slot="button"] { position: relative; display: flex; justify-content: flex-start; align-items: center; gap: 10px; width: 100%; --button-height: 32px; min-height: 32px; padding-block: 0; padding-inline: 20px 10px; border: 0; border-radius: var(--radius-field); background: transparent; color: var(--nav-foreground); font-size: 13px; font-weight: 400; box-shadow: none; }
+.product-shell.enterprise-shell .app-nav .enterprise-nav-item > .app-nav__item-icon { flex: none; width: 16px; height: 16px; color: var(--nav-muted-foreground); }
+/* The Today pages lead the sidebar without an area header: their rows start at the header's icon column. */
+.product-shell.enterprise-shell .app-nav .app-nav__leading .enterprise-nav-item[data-slot="button"] { padding-inline-start: 10px; }
 .product-shell.enterprise-shell .app-nav .enterprise-nav-item[data-slot="button"]:hover { background: var(--nav-hover); color: var(--nav-hover-foreground); }
-.product-shell.enterprise-shell .app-nav .enterprise-nav-item[data-slot="button"][aria-current="page"] { background: var(--nav-current); color: var(--nav-current-foreground); font-weight: 600; box-shadow: none; }
-.app-nav .enterprise-nav-item > span:first-child { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.product-shell.enterprise-shell .app-nav .enterprise-nav-item[data-slot="button"]:hover > .app-nav__item-icon { color: var(--nav-hover-foreground); }
+.product-shell.enterprise-shell .app-nav .enterprise-nav-item[data-slot="button"][aria-current="page"] { background: color-mix(in srgb, var(--nav-primary) 22%, transparent); color: var(--nav-foreground); font-weight: 600; box-shadow: inset 3px 0 0 var(--nav-primary); }
+:root[dir="rtl"] .product-shell.enterprise-shell .app-nav .enterprise-nav-item[data-slot="button"][aria-current="page"] { box-shadow: inset -3px 0 0 var(--nav-primary); }
+.product-shell.enterprise-shell .app-nav .enterprise-nav-item[data-slot="button"][aria-current="page"] > .app-nav__item-icon { color: var(--nav-primary); }
+/* Long page names end in an ellipsis inside the 232 px sidebar (grid items would otherwise grow to their nowrap text). */
+.app-nav :is(ul, li) { min-width: 0; }
+.product-shell.enterprise-shell .app-nav .enterprise-nav-item[data-slot="button"] { min-width: 0; max-width: 100%; }
+.app-nav .enterprise-nav-item > span:first-of-type { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .app-nav .enterprise-nav-filter-hint { margin: 4px 10px; font-size: 11px; line-height: 1.45; color: var(--nav-muted-foreground); }
 .product-shell.enterprise-shell .app-nav .enterprise-nav-loading { padding: 8px; font-size: 12px; color: var(--nav-muted-foreground); }
 
 /* Views of the open page (former tabs, filters, role views, actions): a short indented list under the page. */
-.app-nav__views { display: grid; gap: 1px; margin: 2px 0 6px; padding-block: 0; padding-inline: 12px 0; list-style: none; border-inline-start: 1px solid var(--nav-border); margin-inline-start: 14px; }
+.app-nav__views { display: grid; gap: 1px; margin: 2px 0 6px; padding-block: 0; padding-inline: 8px 0; list-style: none; border-inline-start: 1px solid var(--nav-border); margin-inline-start: 27px; }
 .enterprise-shell .app-nav a.app-nav__view { display: flex; align-items: center; min-height: 28px; margin: 0; padding: 0 8px; border-radius: var(--radius-tag); color: var(--nav-foreground); font-size: 12.5px; font-weight: 400; text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .enterprise-shell .app-nav a.app-nav__view:hover { background: var(--nav-hover); color: var(--nav-hover-foreground); }
 .enterprise-shell .app-nav a.app-nav__view[aria-current="page"] { color: var(--nav-hover-foreground); font-weight: 600; background: var(--nav-hover); }
@@ -175,8 +189,20 @@
   .product-shell.enterprise-shell .app-nav[data-collapsed] .app-nav__trigger > svg:first-child { display: block; }
   .product-shell.enterprise-shell .app-nav[data-collapsed] :is(.app-nav__trigger, .app-nav__collapse)[data-slot="button"],
   .product-shell.enterprise-shell .app-nav[data-collapsed] .app-nav__foot .enterprise-help-center-link { justify-content: center; padding: 0; min-height: 40px; margin-top: 0; }
-  .product-shell.enterprise-shell .app-nav[data-collapsed] .app-nav__trigger[data-current="true"] { background: var(--nav-current); }
-  .product-shell.enterprise-shell .app-nav[data-collapsed] .app-nav__trigger[data-current="true"] > svg:first-child { color: var(--nav-current-foreground); }
+  .product-shell.enterprise-shell .app-nav[data-collapsed] .app-nav__trigger[data-current="true"] { background: color-mix(in srgb, var(--nav-primary) 22%, transparent); box-shadow: inset 3px 0 0 var(--nav-primary); }
+  .product-shell.enterprise-shell .app-nav[data-collapsed] .app-nav__trigger[data-current="true"] > svg:first-child { color: var(--nav-primary); }
+  /* Flyout rows: light popover surface, so the pages sit at the start without the tree indent. */
+  .product-shell.enterprise-shell .app-nav[data-collapsed] .enterprise-nav-item[data-slot="button"] { padding-inline-start: 10px; }
+  .app-nav[data-collapsed] .enterprise-nav-subgroup-title { margin-inline-start: 10px; }
+  /* DESIGN-03: the search is an icon button at the top of the rail, the top-bar field is hidden; the brand keeps the mark only. */
+  .product-shell.enterprise-shell .app-nav .app-nav__search[data-slot="button"] { display: flex; justify-content: center; align-items: center; width: 100%; --button-height: 40px; min-height: 40px; margin: 0 0 6px; padding: 0; border: 1px solid var(--nav-border); border-radius: var(--radius-field); background: transparent; color: var(--nav-foreground); box-shadow: none; }
+  .product-shell.enterprise-shell .app-nav .app-nav__search[data-slot="button"]:hover { background: var(--nav-hover); color: var(--nav-hover-foreground); }
+  .app-nav__search > svg { width: 18px; height: 18px; }
+  .product-shell.enterprise-shell:has(.app-nav[data-collapsed]) .app-topbar .enterprise-search-trigger[data-slot="button"] { display: none; }
+  .product-shell.enterprise-shell:has(.app-nav[data-collapsed]) .app-topbar .app-topbar__brand { justify-content: center; gap: 0; padding: 0; }
+  .product-shell.enterprise-shell:has(.app-nav[data-collapsed]) .app-topbar .app-topbar__brand .enterprise-brand-mark { flex-basis: 32px; width: 32px; height: 32px; }
+  .product-shell.enterprise-shell:has(.app-nav[data-collapsed]) .app-topbar .app-topbar__brand .enterprise-brand-mark svg { width: 22px; height: 22px; }
+  .product-shell.enterprise-shell:has(.app-nav[data-collapsed]) .app-topbar :is(.app-topbar__brand-text, .enterprise-tenant-mark) { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .app-nav[data-collapsed] .app-nav__trigger > .enterprise-count-badge { position: absolute; top: 1px; inset-inline-end: 4px; transform: scale(.85); }
   .app-nav[data-collapsed] .app-nav__area { position: relative; }
   .app-nav[data-collapsed] .menu-v2-role { display: none; }
@@ -195,9 +221,14 @@
 .user-menu__chevron { width: 14px; height: 14px; color: var(--muted-foreground); }
 .user-menu__panel { position: absolute; z-index: 60; top: calc(100% + 8px); inset-inline-end: 0; display: grid; gap: 2px; width: 280px; padding: 6px; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--popover); color: var(--popover-foreground); box-shadow: var(--shadow-popover); }
 .user-menu__panel[hidden] { display: none; }
-.user-menu__who { display: grid; gap: 2px; padding: 8px 10px 10px; margin-bottom: 4px; border-bottom: 1px solid var(--border); }
-.user-menu__who strong { font-size: 13px; font-weight: 600; }
-.user-menu__who span { font-size: 12px; color: var(--muted-foreground); }
+/* DESIGN-03: who is signed in: the person's avatar and name, the own sign-in name, then the organisation (tenant) as a muted line. */
+.user-menu__who { display: flex; align-items: center; gap: 10px; padding: 8px 10px 10px; margin-bottom: 4px; border-bottom: 1px solid var(--border); }
+.user-menu__who .enterprise-workspace-avatar { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 50%; background: var(--primary); color: var(--primary-foreground); font-size: 13px; font-weight: 600; object-fit: cover; }
+.user-menu__who-text { display: grid; gap: 1px; min-width: 0; }
+.user-menu__who strong { font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.user-menu__who-text > span { font-size: 12px; color: var(--muted-foreground); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.user-menu__tenant { display: inline-flex; align-items: center; gap: 4px; }
+.user-menu__tenant svg { flex: none; width: 12px; height: 12px; }
 .enterprise-shell .user-menu__item:is(a, button, #d2), .user-menu__item:is(a, button, #d2) { display: flex; align-items: center; justify-content: flex-start; gap: 10px; width: 100%; min-height: 34px; padding: 0 10px; border: 0; border-radius: var(--radius-field); background: transparent; color: var(--popover-foreground); font: inherit; font-size: 13px; font-weight: 500; text-align: start; text-decoration: none; box-shadow: none; cursor: pointer; }
 .enterprise-shell .user-menu__item:is(a, button, #d2):hover, .user-menu__item:is(a, button, #d2):hover { background: var(--muted); color: var(--popover-foreground); }
 .user-menu__item:is(a, button, #d2):focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
@@ -334,7 +365,7 @@
 .enterprise-shell .app-topbar .user-menu__trigger:is(button, #d2) { color: var(--nav-top-foreground); height: 32px; min-height: 32px; }
 .enterprise-shell .app-topbar .user-menu__trigger:is(button, #d2):hover, .enterprise-shell .app-topbar .user-menu[data-open] .user-menu__trigger:is(button, #d2) { background: var(--nav-field); }
 .enterprise-shell .app-topbar .user-menu__chevron { color: var(--nav-muted-foreground); }
-@media (min-width: 1200px) {
+@media (min-width: 1024px) {
   .enterprise-shell .app-topbar .user-menu__name { position: static; width: auto; height: auto; margin: 0; max-width: 160px; overflow: hidden; clip-path: none; text-overflow: ellipsis; white-space: nowrap; }
 }
 

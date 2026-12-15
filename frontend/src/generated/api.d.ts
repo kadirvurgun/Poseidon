@@ -34650,6 +34650,7 @@ export interface components {
             /** @default false */
             invitationSession: boolean;
             displayName?: null | string;
+            accountName?: null | string;
             language?: null | string;
             signInMethod?: null | string;
             impersonation?: null | components["schemas"]["ImpersonationSessionDto"];

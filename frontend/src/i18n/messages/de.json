@@ -11807,7 +11807,9 @@
       "allVessels": "Alle Schiffe",
       "backToAll": "Zurück zur Liste aller Schiffe",
       "noWritable": "Es gibt kein Schiff, für das Sie einen Datensatz anlegen können.",
-      "retired": "Inaktiv"
+      "retired": "Inaktiv",
+      "filterVessels": "Schiffe und Schlepper filtern",
+      "noVesselMatch": "Kein Schiff entspricht dem Filter."
     },
     "TugFleet_tsx_copy": {
       "jobs": "Schlepperaufträge",
@@ -16237,6 +16239,7 @@
     "m_0ff0900000000001": "Offline-Richtlinien",
     "m_4ad0050000000001": "Inventar der digitalen Infrastruktur",
     "m_e1a5000000000001": "Emissionsanwendbarkeit",
-    "m_4ad0030000000001": "Cyber-Resilienz"
+    "m_4ad0030000000001": "Cyber-Resilienz",
+    "m_d3e5000000000001": "Angemeldeter Benutzer"
   }
 }

@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
-import { BookOpen, ChevronDown, LogOut, UserCog } from 'lucide-react';
+import { BookOpen, Building2, ChevronDown, LogOut, UserCog } from 'lucide-react';
 import { localizedCopy, localizedText } from '../i18n/messages';
 import type { Locale as AppLocale } from '../i18n';
 import type { Session } from './directory-contract';
@@ -13,6 +13,20 @@ const helpCenterCopy = localizedCopy('HelpCenter_tsx_copy');
 
 /** Plain left click on an in-app link: guarded in-app navigation; modified clicks keep the browser behaviour. */
 const plainClick = (event: ReactMouseEvent) => !(event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey);
+
+/**
+ * DESIGN-03 (PO 15.12.2026, "kim oturum açmış belli değil"): the name of the signed-in PERSON: the saved display name, else the
+ * caller's own sign-in name from the session (an e-mail login shows its local part). Never the tenant: the organisation is a
+ * separate, secondary line of the menu. Null when the server named nobody (the menu then says "Signed-in user").
+ */
+export function signedInName(session: Session): string | null {
+  const display = (session as IdentitySession).displayName?.trim();
+  if (display) return display;
+  const account = session.accountName?.trim();
+  if (!account) return null;
+  const at = account.indexOf('@');
+  return at > 0 ? account.slice(0, at) : account;
+}
 
 /**
  * DESIGN-01 (14.12.2026): the signed-in person's menu at the end of the top bar. The trigger shows the avatar and the name;
@@ -40,8 +54,10 @@ export function UserMenu({ session, language, onNavigate, helpHref, guardSignOut
     return () => document.removeEventListener('mousedown', outside);
   }, [open]);
   const identity = session as IdentitySession;
-  const name = identity.displayName ?? session.tenantName ?? localizedText(language, 'pairs.m_bdd972f1b143ec8b');
-  const sub = identity.displayName && session.tenantName ? session.tenantName : null;
+  const person = signedInName(session);
+  const name = person ?? localizedText(language, 'pairs.m_d3e5000000000001');
+  // The full sign-in name under the person's name when the top line shows something else (display name or local part).
+  const account = session.accountName?.trim() && session.accountName.trim() !== name ? session.accountName.trim() : null;
   const go = (href: string) => (event: ReactMouseEvent<HTMLAnchorElement>) => { if (!plainClick(event)) return; event.preventDefault(); setOpen(false); onNavigate(href); };
   return <div ref={root} className="user-menu" data-open={open || undefined} onKeyDown={event => {
     if (event.key === 'Escape' && open && !event.defaultPrevented && !(event.target instanceof Element && event.target.closest('details[open]'))) {
@@ -49,12 +65,16 @@ export function UserMenu({ session, language, onNavigate, helpHref, guardSignOut
     }
   }}>
     <button ref={trigger} type="button" className="user-menu__trigger" aria-expanded={open} aria-controls={panelId} onClick={() => setOpen(value => !value)}>
-      <AccountAvatar session={identity} language={language}/>
-      <span className="user-menu__name">{name}</span>
+      <AccountAvatar session={identity} language={language} name={person}/>
+      <span className="user-menu__name" data-testid="user-menu-name">{name}</span>
       <ChevronDown aria-hidden="true" className="user-menu__chevron"/>
     </button>
     <div className="user-menu__panel" id={panelId} hidden={!open}>
-      <div className="user-menu__who"><strong>{name}</strong>{sub && <span>{sub}</span>}</div>
+      <div className="user-menu__who" data-testid="user-menu-who">
+        <AccountAvatar session={identity} language={language} name={person}/>
+        <div className="user-menu__who-text"><strong>{name}</strong>{account && <span className="user-menu__account">{account}</span>}
+          {session.tenantName && <span className="user-menu__tenant"><Building2 aria-hidden="true"/>{session.tenantName}</span>}</div>
+      </div>
       <a className="user-menu__item enterprise-account-link" href="/app/account" data-testid="enterprise-account-link" onClick={go('/app/account')}>
         <UserCog aria-hidden="true"/>{localizedText(language, 'pairs.m_1d0c1a0000000001')}</a>
       {helpHref && <a className="user-menu__item" href={helpHref} onClick={go(helpHref)}><BookOpen aria-hidden="true"/>{helpCenterCopy[language].title}</a>}

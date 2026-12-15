@@ -30,8 +30,12 @@ it('translates the brand caption without replacing the tenant, navigation grant 
   expect(within(brand).getByText('OPERAZIONI MARITTIME')).toBeVisible()
   // QA low note (19.11.2026): the visible tagline is part of the announced link name (no aria-hidden, no overriding aria-label).
   expect(brand).toHaveAccessibleName(/^POSEIDON\s+OPERAZIONI MARITTIME$/)
-  // DESIGN-01: the workspace name is shown on the signed-in person's menu button of the top bar (and repeated inside its closed panel).
-  expect(within(document.querySelector<HTMLElement>('.user-menu__trigger')!).getByText('FICTIONAL workspace')).toBeVisible()
+  // DESIGN-03 (PO 15.12.2026): the menu button names the signed-in PERSON, never the workspace; the workspace (tenant) is the
+  // secondary line inside the panel. This session carries no name, so the button says "Signed-in user" in the chosen language.
+  const trigger = document.querySelector<HTMLElement>('.user-menu__trigger')!
+  expect(within(trigger).queryByText('FICTIONAL workspace')).toBeNull()
+  expect(within(trigger).getByText('Utente connesso')).toBeVisible()
+  expect(document.querySelector('.user-menu__tenant')!.textContent).toBe('FICTIONAL workspace')
   // One menu read; the UAT4 badge counts (workspace/badges) and the notice bell (/me/notices) are separate reads.
   expect((fetcher.mock.calls as unknown[][]).filter(([url]) => !String(url).endsWith('workspace/badges') && !String(url).includes('/me/notices'))).toHaveLength(1)
   expect(props.onNavigate).not.toHaveBeenCalled()

@@ -154,6 +154,8 @@ public sealed partial class DirectoryWorkspaceTests
             codes.Add(await MembershipCode(refused));
         }
         Assert.Equal(["sign_in_failed", "sign_in_failed"], codes);
+        // DESIGN-03: an anonymous session names nobody.
+        Assert.Null((await stranger.GetFromJsonAsync<SessionDto>("/api/v1/auth/session", Ct))!.AccountName);
 
         using var browser = Browser(host);
         using (var signedIn = await SignIn(browser, "Local-Operator@Example.Invalid"))
@@ -165,6 +167,9 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.True(session.Authenticated);
         Assert.Equal(localOperator.ToString(), session.ActorId);
         Assert.Equal("Password", session.SignInMethod);
+        // DESIGN-03: with no saved display name the top bar names the signed-in person by their OWN sign-in name (stored form).
+        Assert.Null(session.DisplayName);
+        Assert.Equal("local-operator@example.invalid", session.AccountName);
         await using (var db = Db())
             Assert.Equal(1, await db.UserSessions.AsNoTracking().CountAsync(s => s.AccountId == localOperator && s.RevokedAt == null, Ct));
         using (var logout = await LocalCommand(browser, "/api/v1/auth/logout"))

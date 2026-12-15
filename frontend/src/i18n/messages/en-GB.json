@@ -11807,7 +11807,9 @@
       "allVessels": "All vessels",
       "backToAll": "Back to the list of all vessels",
       "noWritable": "There is no vessel you can open a record for.",
-      "retired": "Inactive"
+      "retired": "Inactive",
+      "filterVessels": "Filter vessels and tugs",
+      "noVesselMatch": "No vessel matches the filter."
     },
     "TugFleet_tsx_copy": {
       "jobs": "Tug jobs",
@@ -16237,6 +16239,7 @@
     "m_0ff0900000000001": "Offline policies",
     "m_4ad0050000000001": "Digital infrastructure inventory",
     "m_e1a5000000000001": "Emission applicability",
-    "m_4ad0030000000001": "Cyber resilience"
+    "m_4ad0030000000001": "Cyber resilience",
+    "m_d3e5000000000001": "Signed-in user"
   }
 }

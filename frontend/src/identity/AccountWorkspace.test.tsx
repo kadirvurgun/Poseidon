@@ -59,6 +59,23 @@ it('saves the profile with its version and switches the UI language at once', as
   expect(await screen.findByText('Kaydedildi.')).toBeTruthy()
 })
 
+// DESIGN-03 (PO 15.12.2026): a seeded or new account has no profile row yet; the server answers version null and no display
+// name. The page used to refuse that reply as a broken contract ("The request could not be completed"); it now opens the
+// empty profile and the first save creates it without an expected version.
+it('opens an account that has no saved profile yet and creates it on the first save', async () => {
+  const user = userEvent.setup()
+  profile = { ...profile, displayName: null, version: null }
+  replies['PUT account/profile'] = () => json({ ...profile, displayName: 'FICTIONAL Person', version: 0 })
+  render(<AccountWorkspace/>)
+  const name = await screen.findByLabelText('Display name')
+  expect(screen.queryByRole('alert')).toBeNull()
+  await user.type(name, 'FICTIONAL Person')
+  await user.click(screen.getByRole('button', { name: 'Save' }))
+  await waitFor(() => expect(calls.some(c => c.init?.method === 'PUT')).toBe(true))
+  const put = calls.find(c => c.init?.method === 'PUT')!
+  expect(JSON.parse(String(put.init!.body))).toEqual({ displayName: 'FICTIONAL Person', language: 'en', timeZone: 'UTC', expectedVersion: null })
+})
+
 it('shows the conflict state with a reload when the profile changed meanwhile', async () => {
   const user = userEvent.setup()
   replies['PUT account/profile'] = () => json({ code: 'version_conflict' }, 409)

@@ -11807,7 +11807,9 @@
       "allVessels": "Tous les navires",
       "backToAll": "Retour à la liste de tous les navires",
       "noWritable": "Aucun navire pour lequel vous pouvez créer un enregistrement.",
-      "retired": "Inactif"
+      "retired": "Inactif",
+      "filterVessels": "Filtrer les navires et remorqueurs",
+      "noVesselMatch": "Aucun navire ne correspond au filtre."
     },
     "TugFleet_tsx_copy": {
       "jobs": "Missions de remorquage",
@@ -16237,6 +16239,7 @@
     "m_0ff0900000000001": "Politiques hors ligne",
     "m_4ad0050000000001": "Inventaire de l’infrastructure numérique",
     "m_e1a5000000000001": "Applicabilité des émissions",
-    "m_4ad0030000000001": "Cyber-résilience"
+    "m_4ad0030000000001": "Cyber-résilience",
+    "m_d3e5000000000001": "Utilisateur connecté"
   }
 }

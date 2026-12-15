@@ -137,7 +137,7 @@ function ProfileTab({ t, shared, language, setLanguage }: { t: Copy; shared: Sha
   const [key, setKey] = useState(0)
   const [load, setProfile] = useLoad(accountApi.profile, key)
   const offline = useOnline(), cmd = useCommand()
-  const [edit, setEdit] = useState<{ version: number; displayName: string; language: string; timeZone: string } | null>(null)
+  const [edit, setEdit] = useState<{ version: number | null; displayName: string; language: string; timeZone: string } | null>(null)
   const [notice, setNotice] = useState<Notice>(null), [conflict, setConflict] = useState(false)
   const [avatarVersion, setAvatarVersion] = useState(() => Date.now())
   const [preview, setPreview] = useState<{ file: File; url: string } | null>(null)

@@ -75,7 +75,7 @@ it('opens New on the only writable vessel and asks when several are writable', a
   render(<DailyReportGrid kind="Noon" label="Noon reports" language="en" onOpen={vi.fn()} onNew={onNew}/>)
   await screen.findByText('2026-11-20')
   await userEvent.click(screen.getByRole('button', { name: /new/i }))
-  await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'FICT-B · FICTIONAL SHIP B' }))
+  await userEvent.click(within(screen.getByRole('dialog')).getByRole('option', { name: 'FICT-B · FICTIONAL SHIP B' }))
   expect(onNew).toHaveBeenCalledWith(shipB)
 })
 

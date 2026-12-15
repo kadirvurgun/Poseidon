@@ -11807,7 +11807,9 @@
       "allVessels": "Všechny lodě",
       "backToAll": "Zpět na seznam všech lodí",
       "noWritable": "Není loď, pro kterou můžete založit záznam.",
-      "retired": "Neaktivní"
+      "retired": "Neaktivní",
+      "filterVessels": "Filtrovat lodě a remorkéry",
+      "noVesselMatch": "Filtru neodpovídá žádné plavidlo."
     },
     "TugFleet_tsx_copy": {
       "jobs": "Práce remorkérů",
@@ -16237,6 +16239,7 @@
     "m_0ff0900000000001": "Offline zásady",
     "m_4ad0050000000001": "Inventář digitální infrastruktury",
     "m_e1a5000000000001": "Použitelnost emisí",
-    "m_4ad0030000000001": "Kybernetická odolnost"
+    "m_4ad0030000000001": "Kybernetická odolnost",
+    "m_d3e5000000000001": "Přihlášený uživatel"
   }
 }
