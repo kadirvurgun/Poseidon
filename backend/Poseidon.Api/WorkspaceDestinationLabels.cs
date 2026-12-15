@@ -203,6 +203,7 @@ internal static class WorkspaceDestinationLabels
         ["fatigue-intelligence"] = ["Yorgunluk ve çalışma/dinlenme", "Fatigue and work/rest"],
         ["user-admin"] = ["Kullanıcılar ve yetkiler", "Users and permissions"],
         ["tenant-configuration"] = ["Parametreler ve sistem tanımları", "Parameters and system definitions"],
+        ["due-notices"] = ["Süre hatırlatmaları", "Due date reminders"],
         ["system-lookups"] = ["Kod listeleri ve ek alanlar", "Code lists and added fields"],
         ["system-branding"] = ["Marka ve görünüm", "Branding and appearance"],
         ["report-builder"] = ["Rapor tasarımcısı", "Report designer"],

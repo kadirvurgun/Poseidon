@@ -21,6 +21,9 @@ public sealed class InboxNotice : ITenantEntity
     public string RecordState { get; set; } = "";
     public string Route { get; set; } = "";
     public string DedupeKey { get; set; } = "";
+    // NP-03: the date a reminder is about (empty: the record has no usable date) and whether the person may switch it off.
+    public DateOnly? DueDate { get; set; }
+    public bool Mandatory { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? ReadAt { get; set; }
     public uint Version { get; set; }

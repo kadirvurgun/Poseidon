@@ -357,6 +357,8 @@ const extraRows: [key: string, page: string, placement: MenuPlacement][] = [
   ['vessel-registry', 'vessels-tugs', 'page'], ['fleet-groups', 'fleet-groups-page', 'page'], ['vessel-types', 'vessel-types-page', 'page'], ['part-catalog', 'part-catalog-page', 'page'], ['training-types', 'training-types-page', 'page'], ['equipment-types', 'equipment-types-page', 'page'], ['setup-checklist', 'setup-checklist-page', 'page'],
   // OFF-09: offline policies (customer setting) are a tab of the system definitions page.
   ['offline-policy-settings', 'system-definitions', 'tab'],
+  // NP-03: due-date reminder rules sit beside the workflow and its notifications.
+  ['due-notices', 'workflow-notifications', 'tab'],
   // RAD-005: the fleet digital infrastructure inventory is a view of the cyber security page.
   ['digital-assets', 'cyber', 'tab'],
   // RAD-003-B: the fleet cyber resilience center (restore tests of every vessel) is a view of the cyber security page.

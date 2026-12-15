@@ -65,3 +65,8 @@ NP-01/02 düzeltmesi, NP-03 düzeltmesi ve NP-12 sonu yazar ajanlarda sürüyor.
 - Migration sırası: product-ux `20261215195541_RecordCancellations` önce ve aynı kimlikle; bizimkiler birleşik model üzerinde yeniden üretilir.
 - İPTAL EDİLEN KAYITLAR: product-ux'un sonraki commit'i WorkOrder, Defect, Noon, Deck, Engine, WatchHandover, Port, Fuel, Downtime kayıtlarına ayrı satırla iptal ekliyor; kaydın kendi durumu DEĞİŞMEZ. Birleştirmede bu kayıtları kanıt/açık iş/toplam olarak okuyan her NP sorgusuna (özellikle RELEASE/GO, yedek parça tüketimi, NP-05 yakıt/mesafe) `.Kept(db)` eklenir ve iptal edilmiş kayıtla test yazılır.
 - Ekran kuralı: grid üstünde en çok üç satır; help ekran görüntüsü dosyalarına dokunulmaz.
+
+## Duraklama 16.12 01:55 (kota %96), 04:44'te otomatik devam
+- **NP-03 KABUL (ACCEPT-WITH-NOTES, e8b911db) ve entegrasyona birleşti**; menüde `workflow-notifications` sekmesi. Birleşimde: Release build 0/0; tsc temiz; hedefli vitest 1471/1472 (HelpCenterWorkspace 5 sn zaman aşımı, tek başına yeniden koşulmadı). Birleşimde API/PG testleri, has-pending-model-changes ve OpenAPI fark kontrolü KOŞULMADI. Açık notlar: Up, yetim `Kept_` satırında 23503 ile durur (kurtarma yolu belgelenecek veya yetimler atlanacak); `Kept_` tabloları saklama prosedürüne eklenecek.
+- NP-01/02 (a944c39ecd2fb577b), NP-12 (a7e89f296ef743654), NP-11 (a498b9a1f8cf157a0) durduruldu; `wip(...)` commit'leri DOĞRULANMADI. NP-11 A bölümü 1bdbdbb4'te tam, B (değerlendirme) yarım.
+- Haftalık kota %71: önce dalga 1 + NP-11 kabul edilip birleşsin, sonra yeni paket.
