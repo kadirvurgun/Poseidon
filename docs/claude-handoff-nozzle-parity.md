@@ -103,3 +103,9 @@ NP-01/02 düzeltmesi, NP-03 düzeltmesi ve NP-12 sonu yazar ajanlarda sürüyor.
 - NP-01/02: a6059bf5 emniyet QA 3'te (ab2819c8f72a018a1). Birleştirmede menüye `tug-weather` → `tug-prep`.
 - **NP-01/02 emniyet QA 3: REJECT (a6059bf5).** Önceki bulgular kapalı; karar veren tek kişi zorunlu sertifika gereğini emekliye ayırarak, planı vadesinden önce değiştirerek veya asgari yedeği düşürerek RELEASE/GO açabiliyor. Karar: tek tek yama yerine tek mekanizma (gevşeten her değişiklik ikinci kişi onayına kadar sayılmaz, okuyucular için kaynak guard testi, kişi bazlı ayrım). Yazar (a944c39ecd2fb577b) önce a302eb50'yi kendi dalına birleştiriyor, sonra düzeltiyor; ardından emniyet QA 4 (ab2819c8f72a018a1) birleşik hal üzerinde.
 - DESIGN-06 (diğer oturum) birleşince yeni ekranlar RecordForm/RecordFormSection/RecordFormActions/EnterpriseField/useLeaveGuard ile taşınacak; düğmeler "Vazgeç", "Taslağı kaydet", "Kaydet". Listemiz dışındaki bir forma dokunmadan önce o oturuma haber ver.
+
+## Durum 16.12 13:00
+- **Taslak PR #77** (`feature/nozzle-parity-20261215` 5154b00e → `integration/po-uat2-20261207`): NP-03, NP-12, NP-11. CI koşuyor. Koşu sürerken push yok (koşuyu iptal eder). Bütünün bağımsız QA'sı açık; NP-11/NP-12 kapanış notları da onun kapsamında.
+- Gizli bilgi taraması CI ile aynı ayarla temiz (7008 dosya, 0 bulgu). Push için `gh auth git-credential` yardımcısı gerekir.
+- NP-01/02: ortak ikinci kişi kuralı yazıldı, testleri sürüyor (son ara kayıt 89fc7eed). Sonra emniyet QA 4.
+- **Haftalık kota %93** (yenilenme 20.12 03:00). Yeni ajan yok; %96'da dur. 20.12 03:08'e devam görevi kuruldu (oturum kapanırsa kaybolur).
