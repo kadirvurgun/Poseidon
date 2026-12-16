@@ -8,6 +8,7 @@ import { formatInstant } from '../lib/datetime'
 import { CompanyRuleKindPanel, type CompanyRuleKindView } from './CompanyRulesPanel'
 import { ruleWord } from './CompanyRuleParts'
 import { companyRuleCommand, emptyRule, ruleKey, ruleShape, type RuleItem, type RuleKind } from './company-rule-api'
+import { PurchasingLink } from './PurchasingLink'
 import { EntityWorkspace } from './EntityWorkspace'
 import { EnterprisePageHeader } from './EnterprisePatterns'
 import { useOnline } from './UatWorkspace'
@@ -26,9 +27,10 @@ export function CompanyListWorkspace({ page }: { page: CompanyListPage }) {
   const [language] = useAppLanguage(), offline = useOnline(), kind = companyListKinds[page], c = copy[language]
   const base = '/app/' + page
   return <EntityWorkspace base={base} title={c.eyebrow} testId={page} className="company-list-workspace" notFound={c.notFound}>
-    {({ session }) => <CompanyRuleKindPanel kind={kind} language={language} user={session} offline={offline} title={page} versionsInPanel={page !== 'suppliers'}>
+    {({ session, go }) => <CompanyRuleKindPanel kind={kind} language={language} user={session} offline={offline} title={page} versionsInPanel={page !== 'suppliers'}>
       {view => <>
         <EnterprisePageHeader eyebrow={c.eyebrow} title={ruleWord(view.c, 'kind_' + kind)} description={<span>{c[intro[page]]}</span>}/>
+        {page === 'suppliers' && <PurchasingLink to="supplier-master" go={go}/>}
         {page === 'suppliers' ? <CompanyListGrid page={page} kind={kind} view={view}/> : <CompanyEntryGrid page={page} kind={kind} view={view}/>}
       </>}
     </CompanyRuleKindPanel>}

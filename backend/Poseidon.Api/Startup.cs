@@ -92,6 +92,16 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             sp => new SmtpIdentityMailTransport(sp.GetRequiredService<InvitationDeliverySettings>(), sp.GetRequiredService<ILogger<SmtpIdentityMailTransport>>()));
         services.AddSingleton<IdentityMailDispatcher>();
         services.AddHostedService(sp => sp.GetRequiredService<IdentityMailDispatcher>());
+        // NP-03: reminders of due dates (company rules) and their outbox over the same SMTP settings. A further channel is one more INoticeChannel.
+        services.AddSingleton((configuration.GetSection("DueNotices").Get<DueNoticeSettings>(o => o.ErrorOnUnknownConfiguration = true) ?? new()).Validated());
+        services.AddSingleton<DueNoticeDatabase>();
+        services.AddSingleton<DueNoticeHealth>();
+        services.AddSingleton<NoticePayloadProtection>();
+        services.AddSingleton<INoticeChannel, EmailNoticeChannel>();
+        services.AddSingleton<DueNoticeEvaluator>();
+        services.AddHostedService(sp => sp.GetRequiredService<DueNoticeEvaluator>());
+        services.AddSingleton<NoticeDeliveryDispatcher>();
+        services.AddHostedService(sp => sp.GetRequiredService<NoticeDeliveryDispatcher>());
         // 54.03: moves open workflow runs to the decisions their modules recorded. It gives no decision itself.
         services.AddSingleton(configuration.GetSection("Workflow").Get<WorkflowRuntimeSettings>() ?? new());
         services.AddSingleton<WorkflowRunWorker>();
@@ -300,6 +310,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapSystemHealth();
             endpoints.MapNotifications();
             endpoints.MapInboxNotices(); // UAT4-NOTIFY own in-app notices (58.01 PL-S08)
+            endpoints.MapDueNotices(); // NP-03 reminder rules, delivery status and own channel preferences
             endpoints.MapDailyOperations();
             endpoints.MapCertificates();
             endpoints.MapCertificateRenewals();
@@ -362,6 +373,8 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapSafetyInvestigations();
             endpoints.MapSafetyEventFiles();
             endpoints.MapSafetyRecords();
+            endpoints.MapSmsReviews();
+            endpoints.MapCrewAppraisals();
             endpoints.MapSafetyEventOffline();
             // S10 WP-A DEV-064 / DEV-065 / DEV-113.
             endpoints.MapAuditPacks();
@@ -396,6 +409,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapRecognition(); // 57.01
             endpoints.MapReward(); // 57.01 Rev3 reward and incentive
             endpoints.MapIdeas(); // v6 IDEA-01..07
+            endpoints.MapSuppliers(); endpoints.MapStock(); endpoints.MapSupplyChoices(); endpoints.MapPurchaseRequisitions(); endpoints.MapPurchaseRfqs(); endpoints.MapPurchaseOrders(); endpoints.MapPurchaseLimits(); // NP-12
             endpoints.MapRiskReviews(); // v6 RISK-01..07
             endpoints.MapWorkflows(); // 54.03: steps, texts, company settings and runs
             endpoints.MapSafetyInsight();

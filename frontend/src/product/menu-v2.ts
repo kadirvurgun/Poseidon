@@ -123,6 +123,11 @@ const pageRows: [id: string, section: MenuSectionKey, group: string | null, labe
   // MD-03: the company lists that other screens offer as a choice (versioned, approved by another person).
   ['ports-page', 'settings', 'definitions', 'pairs.m_d3f1000000000006', null, 'admin'], // Limanlar
   ['suppliers-page', 'settings', 'definitions', 'pairs.m_d3f1000000000007', null, 'admin'], // Tedarikçiler
+  // NP-12: master data of purchasing and stock.
+  ['stock-locations-page', 'settings', 'definitions', 'pairs.m_a120000000000003', null, 'technical-office'], // Stok yerleri
+  ['purchase-approval-limits-page', 'settings', 'definitions', 'pairs.m_a120000000000007', null, 'technical-office'], // Sipariş onay limitleri
+  // NP-11: the company's appraisal templates.
+  ['appraisal-templates-page', 'settings', 'definitions', 'pairs.m_11b0000000000002', null, 'people-office'], // Değerlendirme şablonları
   ['ptw-work-types-page', 'settings', 'definitions', 'pairs.m_d3f1000000000008', null, 'admin'], // İş izni iş türleri
   ['required-certificates-page', 'settings', 'definitions', 'pairs.m_d3f1000000000009', null, 'admin'], // Zorunlu sertifikalar
   ['companies-page', 'settings', 'definitions', 'pairs.m_3ff4996c5348b429', null, 'admin'], // Şirketler
@@ -357,6 +362,13 @@ const extraRows: [key: string, page: string, placement: MenuPlacement][] = [
   ['vessel-registry', 'vessels-tugs', 'page'], ['fleet-groups', 'fleet-groups-page', 'page'], ['vessel-types', 'vessel-types-page', 'page'], ['part-catalog', 'part-catalog-page', 'page'], ['training-types', 'training-types-page', 'page'], ['equipment-types', 'equipment-types-page', 'page'], ['setup-checklist', 'setup-checklist-page', 'page'],
   // OFF-09: offline policies (customer setting) are a tab of the system definitions page.
   ['offline-policy-settings', 'system-definitions', 'tab'],
+  // NP-03: due-date reminder rules sit beside the workflow and its notifications.
+  ['due-notices', 'workflow-notifications', 'tab'],
+  // NP-11: the Master's review beside the management review; appraisals beside the training plan.
+  ['master-sms-review', 'management-review-page', 'tab'], ['crew-appraisals', 'competence', 'tab'], ['appraisal-templates', 'appraisal-templates-page', 'page'],
+  // NP-12 purchasing and stock.
+  ['purchase-requisitions', 'purchasing', 'tab'], ['purchase-rfqs', 'purchasing', 'tab'], ['purchase-orders', 'purchasing', 'tab'], ['stock-ledger', 'spares-stock', 'tab'],
+  ['supplier-master', 'suppliers-page', 'tab'], ['stock-locations', 'stock-locations-page', 'page'], ['purchase-approval-limits', 'purchase-approval-limits-page', 'page'],
   // RAD-005: the fleet digital infrastructure inventory is a view of the cyber security page.
   ['digital-assets', 'cyber', 'tab'],
   // RAD-003-B: the fleet cyber resilience center (restore tests of every vessel) is a view of the cyber security page.
@@ -370,7 +382,7 @@ const extraRows: [key: string, page: string, placement: MenuPlacement][] = [
 // PO 16.12.2026: a view that carries the name of its page IS the page. It is what the page row opens (whenever the caller may open it) and is
 // not listed a second time under that row.
 export const pageNamedViews: ReadonlySet<string> = new Set(['fleet-dashboard', 'voyage-live', 'tug-command', 'ptw-center', 'risk-assessment', 'emergency-readiness', 'crew',
-  'crew-eligibility', 'watchkeeping', 'applicability', 'management-review', 'user-admin', 'tenant-configuration'])
+  'crew-eligibility', 'watchkeeping', 'applicability', 'management-review', 'user-admin', 'tenant-configuration', 'suppliers'])
 
 const placementOrder: Record<MenuPlacement, number> = { page: 0, tab: 1, filter: 2, role: 3, action: 4, topbar: 5, mobile: 6 }
 /** Every view, sheet rows first, then the extra destinations. */
@@ -409,7 +421,7 @@ const viewGroupRows: [page: string, kind: MenuViewGroupKind, keys: string[]][] =
   ['permits', 'chips', ['ptw-center', 'high-risk-work']],
   ['fitness', 'chips', ['crew-eligibility', 'safe-manning']],
   ['watch-rest', 'chips', ['watchkeeping', 'fatigue-intelligence']],
-  ['management-review-page', 'chips', ['management-review', 'management-governance']],
+  ['management-review-page', 'chips', ['management-review', 'management-governance', 'master-sms-review']],
   ['certificates', 'chips', ['certificate-command-center', 'statutory-readiness', 'ism-certification', 'mlc-certification', 'isps-security']],
   ['regulatory-center', 'chips', ['regulatory-library', 'compliance-workspace', 'regulatory-control', 'unified-regulatory', 'regulatory-coverage-matrix']],
   ['regulatory-center', 'chips', ['regulatory-change-register', 'regulatory-versioning', 'regulatory-impact', 'regulatory-change-radar', 'future-regulation-sandbox']],

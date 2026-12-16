@@ -23,6 +23,8 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             // HR-PARTIAL-SCREENS-20261207: the position catalog is tenant data; plans and reviews are about one person.
             HrPositionDefinition or HrPositionDefinitionRevision or HrPositionLink => "Tenant",
             HrTrainingPlanItem or HrTrainingPlanEvent or HrQualificationReview or HrQualificationDecision => "TenantPerson",
+            // NP-11: a template is a company setting; an appraisal itself belongs to its vessel.
+            AppraisalTemplate or AppraisalTemplateRevision => "Tenant",
             CommandReceipt { Action: "HrPositionDefinitionCreate" or "HrPositionDefinitionUpdate" or "HrPositionDefinitionStatus" or "HrPositionLinkSave" } => "Tenant",
             CommandReceipt { Action: "HrTrainingPlanCreate" or "HrTrainingPlanUpdate" or "HrTrainingPlanStatus" or "HrTrainingPlanCompletion" or "HrTrainingPlanVerification" or
                 "HrQualificationReviewOpen" or "HrQualificationReviewDecision" } => "TenantPerson",
@@ -77,8 +79,9 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             // OFF-09: tenant offline policy setting revisions.
             OfflinePolicySetting => "Tenant",
             InboxNotice { VesselId: null } => "Tenant",
+            DueNoticeRule or DueNoticeEmission { VesselId: null } or NoticeDelivery or NoticeChannelPreference => "Tenant",
             RiskTemplate or RiskTemplateRevision or RiskTemplateDecision or RiskTemplateSuggestion or RiskMethod or CompanyRule or LearningCard or LearningCardStep or SafetyCultureSnapshot or ValueMeasurement or ManagementReviewStep => "Tenant",
-            ManagementReview or ManagementReviewItem or ManagementReviewFact or ManagementReviewEvent or IntegrationDefinition or IntegrationDefinitionRevision or IntegrationDefinitionDecision or WorkflowDefinition or WorkflowDefinitionRevision or WorkflowDefinitionDecision or WorkflowSetting or WorkflowSettingRevision or WorkflowSettingDecision or WorkflowPublication or WorkflowInstance or WorkflowTask or WorkflowInstanceEvent or IntegrationActivation or IntegrationRun or IntegrationRunEvent or RecognitionRecord or RecognitionEvent or RecognitionDecision or RewardDefinition or RewardProgramSetting or RewardReview or RewardLedgerEntry or RewardBudget or RewardStock or RewardAward or RewardAppeal or RewardEvent or IdeaRecord or IdeaEvent or IdeaEvaluation => "Tenant",
+            ManagementReview or ManagementReviewItem or ManagementReviewFact or ManagementReviewEvent or IntegrationDefinition or IntegrationDefinitionRevision or IntegrationDefinitionDecision or WorkflowDefinition or WorkflowDefinitionRevision or WorkflowDefinitionDecision or WorkflowSetting or WorkflowSettingRevision or WorkflowSettingDecision or WorkflowPublication or WorkflowInstance or WorkflowTask or WorkflowInstanceEvent or IntegrationActivation or IntegrationRun or IntegrationRunEvent or RecognitionRecord or RecognitionEvent or RecognitionDecision or RewardDefinition or RewardProgramSetting or RewardReview or RewardLedgerEntry or RewardBudget or RewardStock or RewardAward or RewardAppeal or RewardEvent or IdeaRecord or IdeaEvent or IdeaEvaluation or Supplier or ExchangeRate or PurchaseLimitSet or StockLocation { VesselId: null } or StockLevel { VesselId: null } or StockMovement { VesselId: null } => "Tenant",
             RiskCommandReceipt { VesselId: null } => "Tenant",
             // S10 WP-A DEV-113: an import mapping is tenant configuration (no vessel); its receipt carries no vessel either.
             AssuranceImportMapping or AssuranceReceipt { VesselId: null } => "Tenant",
@@ -1317,6 +1320,21 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
                 Field("Topic", null, Closed(n.Topic, Poseidon.Domain.WorkflowNoticePolicy.Topics)), Field("RecordKind", null, Closed(n.RecordKind, Poseidon.Domain.WorkflowNoticePolicy.Kinds)),
                 Field("ReadState", entry.State == EntityState.Added ? null : "Unread", n.ReadAt == null ? "Unread" : "Read"), Field("Recipient", null, null, "ValuesWithheld"),
                 Field("Binding", entry.State == EntityState.Added ? null : "OwnerReference", "OwnerReference"))),
+            // NP-03: closed codes and counts only. Rule text, thresholds, record, due date, person, address and what a person switched off are withheld.
+            DueNoticeRule x => new(null, x.Id, "DueNoticeRule", entry.State == EntityState.Added ? null : x.Revision, x.Revision, Fields(
+                Field("Revision", null, Number(x.Revision)), Field("State", BeforeState(Poseidon.Domain.CompanyRulePolicy.States), Closed(x.State, Poseidon.Domain.CompanyRulePolicy.States)),
+                Field("ContentJson", null, null, "RevisionReference"))),
+            DueNoticeEmission x => new(x.VesselId, x.Id, "DueNoticeEmission", null, null, Fields(
+                Field("Source", null, Closed(x.Source, Poseidon.Domain.DueNoticePolicy.Sources)), Field("Level", null, Closed(x.Level, Poseidon.Domain.DueNoticePolicy.Levels)), Field("Role", null, Closed(x.Role, Poseidon.Domain.DueNoticePolicy.Roles)),
+                Field("State", BeforeState(Poseidon.Domain.DueNoticePolicy.EmissionStates), Closed(x.State, Poseidon.Domain.DueNoticePolicy.EmissionStates)),
+                Field("RecipientCount", null, Number(x.RecipientCount)), Field("DueDate", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
+            NoticeDelivery x => new(null, x.Id, "NoticeDelivery", null, null, Fields(
+                Field("Channel", null, Closed(x.Channel, Poseidon.Domain.DueNoticePolicy.Channels)),
+                Field("State", BeforeState(Poseidon.Domain.NoticeDeliveryPolicy.States), Closed(x.State, Poseidon.Domain.NoticeDeliveryPolicy.States)), Field("Attempts", null, Number(x.Attempts)),
+                Field("ErrorCode", null, x.LastErrorCode == null ? null : Closed(x.LastErrorCode, Poseidon.Domain.NoticeDeliveryPolicy.ErrorCodes)),
+                Field("Recipient", null, null, "ValuesWithheld"), Field("ProtectedPayload", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
+            NoticeChannelPreference x => new(null, x.ActorId, "NoticeChannelPreference", Before(), x.Revision, Fields(
+                Field("Revision", null, Number(x.Revision)), Field("MutedInApp", null, null, "ValuesWithheld"), Field("MutedEmail", null, null, "ValuesWithheld"))),
             // OFF-09: closed state and revision only; the module values and the reasons are a revision reference, never copied.
             OfflinePolicySetting o => new(null, o.Id, "OfflinePolicySetting", entry.State == EntityState.Added ? null : o.Revision, o.Revision, Fields(
                 Field("Revision", null, Number(o.Revision)),
@@ -1354,6 +1372,8 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
     {
         long? Before(string property) => entry.State == EntityState.Added ? null : (long?)entry.Property(property).OriginalValue;
         string? BeforeState(string property, string[] allowed) => entry.State == EntityState.Added ? null : Closed((string)entry.Property(property).OriginalValue!, allowed);
+        // NP-12: a purchasing line is saved together with its head, which names the vessel.
+        Guid? VesselOf<T>(Guid id) where T : class, IPurchaseHead => entry.Context.ChangeTracker.Entries<T>().SingleOrDefault(e => e.Entity.Id == id)?.Entity.VesselId;
         // The tracked permit head saved in the same unit of work; without a revision step there is no lineage to claim.
         (long Before, long After)? PermitRevision(WorkPermitIsolation point)
         {
@@ -1479,6 +1499,33 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             RecommendationEvent x => new(x.VesselId, x.ReviewId, "RecommendationEvent", null, x.Revision, Fields(
                 Field("Revision", null, Number(x.Revision)), Field("State", null, Closed(x.State, Poseidon.Domain.RecommendationPolicy.States)), Field("ReasonCode", null, Closed(x.ReasonCode, Poseidon.Domain.RecommendationPolicy.ReasonCodes)), Field("Reason", null, null, "ValuesWithheld"))),
             // 57.01: neither the nominee nor any text of a nomination is copied into the audit list.
+            // NP-12: revisions, closed states and kinds only. Names, contacts, quantities, prices, currencies, remarks and reasons are withheld.
+            Supplier x => new(null, x.Id, "Supplier", Before("Revision"), x.Revision, Fields(
+                Field("Revision", Before("Revision") is { } was ? Number(was) : null, Number(x.Revision)), Field("Status", BeforeState("Status", Poseidon.Domain.SupplierPolicy.Statuses), Closed(x.Status, Poseidon.Domain.SupplierPolicy.Statuses)), Field("Content", null, null, "ValuesWithheld"))),
+            StockLocation x => new(x.VesselId, x.Id, "StockLocation", Before("Revision"), x.Revision, Fields(
+                Field("Revision", Before("Revision") is { } was ? Number(was) : null, Number(x.Revision)), Field("Status", BeforeState("Status", Poseidon.Domain.SupplierPolicy.Statuses), Closed(x.Status, Poseidon.Domain.SupplierPolicy.Statuses)), Field("Content", null, null, "ValuesWithheld"))),
+            StockLevel x => new(x.VesselId, x.LocationId, "StockLevel", null, x.Revision, Fields(Field("Content", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
+            StockMovement x => new(x.VesselId, x.Id, "StockMovement", null, null, Fields(Field("Kind", null, Closed(x.Kind, Poseidon.Domain.StockPolicy.MovementKinds)), Field("Sequence", null, Number(x.Sequence)), Field("Content", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
+            CriticalSpareStockLink x => new(x.VesselId, x.SpareId, "CriticalSpareStockLink", null, null, Fields(Field("Content", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
+            PurchaseRequisition x => new(x.VesselId, x.Id, "PurchaseRequisition", Before("Revision"), x.Revision, Fields(
+                Field("Revision", Before("Revision") is { } was ? Number(was) : null, Number(x.Revision)), Field("State", BeforeState("State", Poseidon.Domain.PurchasePolicy.RequisitionStates), Closed(x.State, Poseidon.Domain.PurchasePolicy.RequisitionStates)), Field("Content", null, null, "ValuesWithheld"))),
+            PurchaseRfq x => new(x.VesselId, x.Id, "PurchaseRfq", Before("Revision"), x.Revision, Fields(
+                Field("Revision", Before("Revision") is { } was ? Number(was) : null, Number(x.Revision)), Field("State", BeforeState("State", Poseidon.Domain.PurchasePolicy.RfqStates), Closed(x.State, Poseidon.Domain.PurchasePolicy.RfqStates)), Field("Content", null, null, "ValuesWithheld"))),
+            PurchaseOrder x => new(x.VesselId, x.Id, "PurchaseOrder", Before("Revision"), x.Revision, Fields(
+                Field("Revision", Before("Revision") is { } was ? Number(was) : null, Number(x.Revision)), Field("State", BeforeState("State", Poseidon.Domain.PurchasePolicy.OrderStates), Closed(x.State, Poseidon.Domain.PurchasePolicy.OrderStates)), Field("Content", null, null, "ValuesWithheld"))),
+            PurchaseRequisitionLine x => new(VesselOf<PurchaseRequisition>(x.RequisitionId), x.RequisitionId, "PurchaseRequisitionLine", null, null, Fields(Field("Content", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
+            PurchaseRfqLine x => new(VesselOf<PurchaseRfq>(x.RfqId), x.RfqId, "PurchaseRfqLine", null, null, Fields(Field("Content", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
+            PurchaseRfqSupplier x => new(VesselOf<PurchaseRfq>(x.RfqId), x.RfqId, "PurchaseRfqSupplier", null, null, Fields(Field("Content", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
+            PurchaseOrderLine x => new(VesselOf<PurchaseOrder>(x.OrderId), x.OrderId, "PurchaseOrderLine", null, null, Fields(Field("Content", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
+            SupplierQuotation x => new(x.VesselId, x.Id, "SupplierQuotation", null, null, Fields(Field("Content", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
+            SupplierQuotationLine x => new(VesselOf<PurchaseRfq>(x.RfqId), x.QuotationId, "SupplierQuotationLine", null, null, Fields(Field("Content", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
+            ExchangeRate x => new(null, x.Id, "ExchangeRate", null, null, Fields(Field("Content", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
+            PurchaseAward x => new(x.VesselId, x.RfqId, "PurchaseAward", null, null, Fields(Field("Basis", null, Closed(x.Basis, Poseidon.Domain.PurchasePolicy.AwardBases)), Field("Content", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
+            GoodsReceipt x => new(x.VesselId, x.Id, "GoodsReceipt", null, null, Fields(Field("Content", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
+            GoodsReceiptLine x => new(VesselOf<PurchaseOrder>(x.OrderId), x.ReceiptId, "GoodsReceiptLine", null, null, Fields(Field("Content", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
+            PurchaseEvent x => new(x.VesselId, x.Id, "PurchaseEvent", null, x.Revision, Fields(Field("Action", null, Closed(x.Action, PurchaseStorage.EventActions)), Field("Content", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
+            PurchaseLimitSet x => new(null, x.Id, "PurchaseLimitSet", Before("Revision"), x.Revision, Fields(
+                Field("Revision", entry.State == EntityState.Added ? null : Number(x.Revision), Number(x.Revision)), Field("State", BeforeState("State", Poseidon.Domain.CompanyRulePolicy.States), Closed(x.State, Poseidon.Domain.CompanyRulePolicy.States)), Field("Content", null, null, "ValuesWithheld"))),
             // Ideas: the text, the reason and the scores are withheld; an anonymous submitter is never named in an audit summary either.
             IdeaRecord x => new(null, x.Id, "IdeaRecord", Before("Revision"), x.Revision, Fields(
                 Field("Revision", Before("Revision") is { } wasIdea ? Number(wasIdea) : null, Number(x.Revision)), Field("State", BeforeState("State", Poseidon.Domain.IdeaPolicy.States), Closed(x.State, Poseidon.Domain.IdeaPolicy.States)),
@@ -1779,6 +1826,27 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             SafetyRecordRevision r => new(r.VesselId, r.RecordId, "SafetyRecordRevision", null, r.Revision, Fields(
                 Field("Action", null, Closed(r.Action, Poseidon.Domain.SafetyRecordPolicy.Actions)), Field("Revision", null, Number(r.Revision)), Field("State", null, Closed(r.State, Poseidon.Domain.SafetyRecordPolicy.States)),
                 Field("Reason", null, null, "ValuesWithheld"), Field("ContentJson", null, null, "RevisionReference"))),
+            // NP-11 B: closed states and revisions only. A rating, a remark, a comment, a reason and the appraised person are never an audit value.
+            AppraisalTemplate t => new(null, t.Id, "AppraisalTemplate", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, t.Revision, Fields(
+                Field("Revision", null, Number(t.Revision)), Field("VersionNo", null, Number(t.VersionNo)), Field("State", BeforeState("State", Poseidon.Domain.CrewAppraisalPolicy.TemplateStates), Closed(t.State, Poseidon.Domain.CrewAppraisalPolicy.TemplateStates)), Field("ContentJson", null, null, "RevisionReference"))),
+            AppraisalTemplateRevision t => new(null, t.TemplateId, "AppraisalTemplateRevision", null, t.Revision, Fields(
+                Field("Action", null, Closed(t.Action, Poseidon.Domain.CrewAppraisalPolicy.TemplateActions)), Field("Revision", null, Number(t.Revision)), Field("State", null, Closed(t.State, Poseidon.Domain.CrewAppraisalPolicy.TemplateStates)), Field("Reason", null, null, "ValuesWithheld"), Field("ContentJson", null, null, "RevisionReference"))),
+            CrewAppraisal r => new(r.VesselId, r.Id, "CrewAppraisal", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, r.Revision, Fields(
+                Field("Revision", null, Number(r.Revision)), Field("State", BeforeState("State", Poseidon.Domain.CrewAppraisalPolicy.States), Closed(r.State, Poseidon.Domain.CrewAppraisalPolicy.States)), Field("Personal", null, null, "ValuesWithheld"))),
+            CrewAppraisalRevision r => new(r.VesselId, r.AppraisalId, "CrewAppraisalRevision", null, r.Revision, Fields(
+                Field("Action", null, Closed(r.Action, Poseidon.Domain.CrewAppraisalPolicy.Actions)), Field("Revision", null, Number(r.Revision)), Field("State", null, Closed(r.State, Poseidon.Domain.CrewAppraisalPolicy.States)), Field("Personal", null, null, "ValuesWithheld"))),
+            CrewAppraisalTraining r => new(r.VesselId, r.AppraisalId, "CrewAppraisalTraining", null, null, Fields(Field("Binding", null, "TrainingPlanReference"))),
+            // NP-11: closed states, steps, editions and revisions only. The words of the Master and every reason stay in the review.
+            SmsReview r => new(r.VesselId, r.Id, "SmsReview", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, r.Revision, Fields(
+                Field("Revision", null, Number(r.Revision)), Field("Edition", null, Number(r.Edition)), Field("State", BeforeState("State", Poseidon.Domain.SmsReviewPolicy.States), Closed(r.State, Poseidon.Domain.SmsReviewPolicy.States)),
+                Field("ContentJson", null, null, "RevisionReference"))),
+            SmsReviewRevision r => new(r.VesselId, r.ReviewId, "SmsReviewRevision", null, r.Revision, Fields(
+                Field("Action", null, Closed(r.Action, Poseidon.Domain.SmsReviewPolicy.Actions)), Field("Revision", null, Number(r.Revision)), Field("Edition", null, Number(r.Edition)), Field("State", null, Closed(r.State, Poseidon.Domain.SmsReviewPolicy.States)),
+                Field("Reason", null, null, "ValuesWithheld"), Field("ContentJson", null, null, "RevisionReference"))),
+            SmsReviewAction r => new(r.VesselId, r.Id, "SmsReviewAction", entry.State == EntityState.Added ? null : (long?)entry.Property("Revision").OriginalValue, r.Revision, Fields(
+                Field("Revision", null, Number(r.Revision)), Field("State", BeforeState("State", Poseidon.Domain.SmsReviewPolicy.ActionStates), Closed(r.State, Poseidon.Domain.SmsReviewPolicy.ActionStates)), Field("Binding", null, "OwnerReference"))),
+            SmsReviewActionStep s => new(s.VesselId, s.ActionId, "SmsReviewActionStep", null, s.Revision, Fields(
+                Field("Action", null, Closed(s.Action, Poseidon.Domain.SmsReviewPolicy.ActionSteps)), Field("Revision", null, Number(s.Revision)), Field("State", null, Closed(s.State, Poseidon.Domain.SmsReviewPolicy.ActionStates)), Field("Reason", null, null, "ValuesWithheld"))),
             // A report file is audited against its own id, never the event id.
             SafetyEventFile f => new(f.VesselId, f.Purpose == SafetyEventFile.Report ? f.Id : f.EventId, "SafetyEventFile", null, null, Fields(
                 Field("State", BeforeState("State", SafetyEventFile.States), Closed(f.State, SafetyEventFile.States)), Field("Purpose", null, Closed(f.Purpose, SafetyEventFile.Purposes)),
@@ -2010,14 +2078,16 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
     }
     internal static readonly string[] RiskOperations = ["RiskAssessmentCreate", "RiskAssessmentUpdate", "RiskAssessmentSubmit", "RiskAssessmentReview",
         "RiskAssessmentAmend", "RiskAssessmentAcknowledge", "RiskTemplateCreate", "RiskTemplateUpdate", "RiskTemplateSubmit", "RiskTemplateReview",
-        "RiskTemplateRevise", "RiskTemplateSuggest", "RiskTemplateSuggestionReview", "RiskMethodCreate", "RiskMethodUpdate", "RiskMethodPublish", "InboxNoticeMarkRead",
+        "RiskTemplateRevise", "RiskTemplateSuggest", "RiskTemplateSuggestionReview", "RiskMethodCreate", "RiskMethodUpdate", "RiskMethodPublish", "InboxNoticeMarkRead", "DueNoticeRuleSave", "DueNoticeRuleDecide", "NoticePreferenceSave",
         "MocCreate", "MocUpdate", "MocSubmit", "MocReview", "MocApprove", "MocCancel", "MocRevise", "MocImpactRecord", "MocStepRecord", "TugClosureRequest", "TugClosureDecide", "TugClosureWithdraw", "CompanyRuleSave", "CompanyRuleDecide", "TenantDefinitionSave", "OfflinePolicyPropose", "OfflinePolicyDecide", "TenantDefinitionDecide", "DynamicFieldValuesSave", "ReportDefinitionSave", "ReportDefinitionArchive", "ReportScheduleSave", "ReportRunCreate", "ReportDueRunsProduce", "TenantBrandingSave", "PermitCreate", "PermitUpdate", "PermitStep", "PermitIsolationRecord", "PermitGasRecord", "PermitSimopsReview", "SimopsReviewCreate", "SimopsReviewUpdate", "SimopsReviewSubmit", "SimopsReviewDecide", "SimopsReviewRevise", "SimopsReviewWithdraw", "ShipRecordSave", "ShipRecordStep", "ValueMeasurementRecord", "ValueMeasurementReview", "SafetyCultureRefresh", "LearningCardSave", "LearningCardStepRecord",
         "ManagementReviewCreate", "ManagementReviewDraftSave", "ManagementReviewFactRecord", "ManagementReviewCancel", "ManagementReviewStepRecord",
         "ConnectorCreate", "ConnectorDraftSave", "ConnectorSubmit", "ConnectorDecide", "ConnectorRevise", "ConnectorRetire", "IntegrationMappingCreate", "IntegrationMappingDraftSave", "IntegrationMappingSubmit", "IntegrationMappingDecide", "IntegrationMappingRevise", "IntegrationMappingRetire",
         "RecommendationCreate", "RecommendationPlan", "RecommendationStep", "RecognitionProgramSave", "RecognitionProgramSubmit", "RecognitionProgramDecide", "RecognitionProgramClose", "RecognitionNominationSave", "RecognitionNominationSubmit", "RecognitionNominationDecide", "RecognitionNominationWithdraw", "RewardRubricCreate", "RewardRubricDraftSave", "RewardRubricCommand", "RewardCatalogCreate", "RewardCatalogDraftSave", "RewardCatalogCommand", "RewardProgramSettingsSave", "RewardReviewOpen", "RewardReviewCommand", "RewardLedgerReverse", "RewardAwardCreate", "RewardAwardCommand", "RewardAppealCreate", "RewardAppealCommand", "IdeaSave", "IdeaSubmit", "IdeaEvaluate", "IdeaBenefitRecord", "IdeaImplement", "IdeaWithdraw", "RiskReviewDecide",
+        "SupplierSave", "SupplierStatus", "SupplierImport", "StockLocationSave", "StockLocationStatus", "StockLevelSave", "StockMovementPost", "SpareStockLink", "PurchaseRequisitionSave", "PurchaseRequisitionStep", "PurchaseRfqSave", "PurchaseRfqStep",
+        "PurchaseQuotationRecord", "PurchaseAwardRecord", "ExchangeRateRecord", "PurchaseOrderSave", "PurchaseOrderStep", "PurchaseOrderReceive", "PurchaseOrderTakeOver", "PurchaseLimitSave", "PurchaseLimitDecide",
         "WorkflowDefinitionCreate", "WorkflowDefinitionDraftSave", "WorkflowDefinitionSubmit", "WorkflowDefinitionDecide", "WorkflowDefinitionRevise", "WorkflowDefinitionRetire",
         "WorkflowDefinitionPublish", "WorkflowDefinitionUnpublish", "WorkflowSettingCreate", "WorkflowSettingDraftSave", "WorkflowSettingSubmit", "WorkflowSettingDecide", "WorkflowSettingRevise", "WorkflowSettingRetire",
-        "WorkflowInstanceStart", "WorkflowInstanceAdvance", "WorkflowInstanceCancel", "WorkflowInstanceAssign", "WorkflowTaskVote", "IntegrationActivationCreate", "IntegrationActivationState", "IntegrationRunStart", "IntegrationRunFile", "IntegrationRunReview", "IntegrationRunCancel", "IntegrationRunReplay", "WorkflowTaskReassign", "SafetyRecordCreate", "SafetyRecordSave", "SafetyRecordStep"];
+        "WorkflowInstanceStart", "WorkflowInstanceAdvance", "WorkflowInstanceCancel", "WorkflowInstanceAssign", "WorkflowTaskVote", "IntegrationActivationCreate", "IntegrationActivationState", "IntegrationRunStart", "IntegrationRunFile", "IntegrationRunReview", "IntegrationRunCancel", "IntegrationRunReplay", "WorkflowTaskReassign", "AppraisalTemplateCreate", "AppraisalTemplateSave", "AppraisalTemplateStep", "CrewAppraisalCreate", "CrewAppraisalSave", "CrewAppraisalStep", "CrewAppraisalTrainingPlan", "SmsReviewCreate", "SmsReviewSave", "SmsReviewStep", "SmsReviewRecommendationStep", "SafetyRecordCreate", "SafetyRecordSave", "SafetyRecordStep"];
 
     // PLAN-1511-5201: closed HR audit summaries. Names, legal names, registration values, employee numbers,
     // source references and reasons are never copied into audit summaries.

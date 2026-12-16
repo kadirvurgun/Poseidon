@@ -9,6 +9,8 @@ export const code: Check<string> = (v): v is string => typeof v === 'string' && 
 export const day: Check<string> = (v): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
 export const long: Check<string> = (v): v is string => typeof v === 'string' && v.length > 0 && v.length <= 4000
 export const fleetVessel = rec<OperationVessel & { kind: string }>({ id: guid, code: text, name: text, kind: one(['Ship', 'Tug']), canWrite: bool, status: text })
+// Only an address inside the product is ever a link.
+export const href: Check<string> = (v): v is string => typeof v === 'string' && /^\/app\/[\w\-/?=&.]+$/.test(v)
 export type Fleet<T> = { items: T[]; truncated: boolean; canWrite: boolean; fleet: OperationVessel[]; coverage: string[] }
 export type Named = { id: string; vesselId: string; vesselCode: string; vesselName: string }
 export const named = { id: guid, vesselId: guid, vesselCode: text, vesselName: text }

@@ -97,6 +97,11 @@ public sealed class PoseidonDbContext(
     public DbSet<MocImpactAssessment> MocImpactAssessments => Set<MocImpactAssessment>();
     public DbSet<MocStep> MocSteps => Set<MocStep>();
     public DbSet<CompanyRule> CompanyRules => Set<CompanyRule>();
+    // NP-03 reminders of due dates.
+    public DbSet<DueNoticeRule> DueNoticeRules => Set<DueNoticeRule>();
+    public DbSet<DueNoticeEmission> DueNoticeEmissions => Set<DueNoticeEmission>();
+    public DbSet<NoticeDelivery> NoticeDeliveries => Set<NoticeDelivery>();
+    public DbSet<NoticeChannelPreference> NoticeChannelPreferences => Set<NoticeChannelPreference>();
     public DbSet<TenantDefinition> TenantDefinitions => Set<TenantDefinition>();
     public DbSet<DynamicFieldValueSet> DynamicFieldValues => Set<DynamicFieldValueSet>();
     public DbSet<DynamicFieldUse> DynamicFieldUses => Set<DynamicFieldUse>();
@@ -133,6 +138,27 @@ public sealed class PoseidonDbContext(
     public DbSet<IdeaRecord> Ideas => Set<IdeaRecord>();
     public DbSet<IdeaEvent> IdeaEvents => Set<IdeaEvent>();
     public DbSet<IdeaEvaluation> IdeaEvaluations => Set<IdeaEvaluation>();
+    // NP-12 purchasing and stock.
+    public DbSet<Supplier> Suppliers => Set<Supplier>();
+    public DbSet<StockLocation> StockLocations => Set<StockLocation>();
+    public DbSet<StockLevel> StockLevels => Set<StockLevel>();
+    public DbSet<StockMovement> StockMovements => Set<StockMovement>();
+    public DbSet<CriticalSpareStockLink> CriticalSpareStockLinks => Set<CriticalSpareStockLink>();
+    public DbSet<PurchaseRequisition> PurchaseRequisitions => Set<PurchaseRequisition>();
+    public DbSet<PurchaseRequisitionLine> PurchaseRequisitionLines => Set<PurchaseRequisitionLine>();
+    public DbSet<PurchaseRfq> PurchaseRfqs => Set<PurchaseRfq>();
+    public DbSet<PurchaseRfqLine> PurchaseRfqLines => Set<PurchaseRfqLine>();
+    public DbSet<PurchaseRfqSupplier> PurchaseRfqSuppliers => Set<PurchaseRfqSupplier>();
+    public DbSet<SupplierQuotation> SupplierQuotations => Set<SupplierQuotation>();
+    public DbSet<SupplierQuotationLine> SupplierQuotationLines => Set<SupplierQuotationLine>();
+    public DbSet<ExchangeRate> ExchangeRates => Set<ExchangeRate>();
+    public DbSet<PurchaseAward> PurchaseAwards => Set<PurchaseAward>();
+    public DbSet<PurchaseOrder> PurchaseOrders => Set<PurchaseOrder>();
+    public DbSet<PurchaseOrderLine> PurchaseOrderLines => Set<PurchaseOrderLine>();
+    public DbSet<GoodsReceipt> GoodsReceipts => Set<GoodsReceipt>();
+    public DbSet<GoodsReceiptLine> GoodsReceiptLines => Set<GoodsReceiptLine>();
+    public DbSet<PurchaseEvent> PurchaseEvents => Set<PurchaseEvent>();
+    public DbSet<PurchaseLimitSet> PurchaseLimitSets => Set<PurchaseLimitSet>();
     public DbSet<RiskPeriodicReview> RiskPeriodicReviews => Set<RiskPeriodicReview>();
     public DbSet<IntegrationDefinition> IntegrationDefinitions => Set<IntegrationDefinition>();
     public DbSet<IntegrationDefinitionRevision> IntegrationDefinitionRevisions => Set<IntegrationDefinitionRevision>();
@@ -351,6 +377,15 @@ public sealed class PoseidonDbContext(
     public DbSet<SafetyEventFile> SafetyEventFiles => Set<SafetyEventFile>();
     public DbSet<SafetyRecord> SafetyRecords => Set<SafetyRecord>();
     public DbSet<SafetyRecordRevision> SafetyRecordRevisions => Set<SafetyRecordRevision>();
+    public DbSet<SmsReview> SmsReviews => Set<SmsReview>();
+    public DbSet<SmsReviewRevision> SmsReviewRevisions => Set<SmsReviewRevision>();
+    public DbSet<SmsReviewAction> SmsReviewActions => Set<SmsReviewAction>();
+    public DbSet<SmsReviewActionStep> SmsReviewActionSteps => Set<SmsReviewActionStep>();
+    public DbSet<AppraisalTemplate> AppraisalTemplates => Set<AppraisalTemplate>();
+    public DbSet<AppraisalTemplateRevision> AppraisalTemplateRevisions => Set<AppraisalTemplateRevision>();
+    public DbSet<CrewAppraisal> CrewAppraisals => Set<CrewAppraisal>();
+    public DbSet<CrewAppraisalRevision> CrewAppraisalRevisions => Set<CrewAppraisalRevision>();
+    public DbSet<CrewAppraisalTraining> CrewAppraisalTrainings => Set<CrewAppraisalTraining>();
     public DbSet<SafetyEventOfflineEnrollment> SafetyEventOfflineEnrollments => Set<SafetyEventOfflineEnrollment>();
     public DbSet<SafetyEventOfflineLifecycle> SafetyEventOfflineLifecycles => Set<SafetyEventOfflineLifecycle>();
     public DbSet<SafetyEventOfflineOutcome> SafetyEventOfflineOutcomes => Set<SafetyEventOfflineOutcome>();
@@ -618,6 +653,11 @@ public sealed class PoseidonDbContext(
         model.Entity<NotificationEpisode>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         InboxNoticeStorage.Configure(model);
         model.Entity<InboxNotice>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        DueNoticeStorage.Configure(model);
+        model.Entity<DueNoticeRule>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<DueNoticeEmission>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<NoticeDelivery>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<NoticeChannelPreference>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         ControlEvidenceStorage.Configure(model);
         ApplicabilityOverrideStorage.Configure(model);
         HumanReviewStorage.Configure(model);
@@ -747,6 +787,17 @@ public sealed class PoseidonDbContext(
         SafetyEventStorage.Configure(model);
         SafetyEventFileStorage.Configure(model);
         SafetyRecordStorage.Configure(model);
+        SmsReviewStorage.Configure(model);
+        model.Entity<SmsReview>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<SmsReviewRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<SmsReviewAction>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<SmsReviewActionStep>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        CrewAppraisalStorage.Configure(model);
+        model.Entity<AppraisalTemplate>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<AppraisalTemplateRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<CrewAppraisal>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<CrewAppraisalRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<CrewAppraisalTraining>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<SafetyEventFile>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<SafetyRecord>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<SafetyRecordRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
@@ -918,6 +969,8 @@ public sealed class PoseidonDbContext(
         RecognitionStorage.Configure(model);
         RewardStorage.Configure(model);
         IdeaStorage.Configure(model);
+        SupplyStorage.Configure(model);
+        PurchaseStorage.Configure(model);
         RiskReviewStorage.Configure(model);
         WorkflowStorage.Configure(model);
         WorkflowRunStorage.Configure(model);
@@ -948,6 +1001,26 @@ public sealed class PoseidonDbContext(
         model.Entity<IdeaRecord>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<IdeaEvent>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<IdeaEvaluation>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<Supplier>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<StockLocation>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<StockLevel>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<StockMovement>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<CriticalSpareStockLink>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<PurchaseRequisition>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<PurchaseRequisitionLine>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<PurchaseRfq>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<PurchaseRfqLine>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<PurchaseRfqSupplier>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<SupplierQuotation>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<SupplierQuotationLine>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<ExchangeRate>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<PurchaseAward>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<PurchaseOrder>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<PurchaseOrderLine>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<GoodsReceipt>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<GoodsReceiptLine>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<PurchaseEvent>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        model.Entity<PurchaseLimitSet>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<RiskPeriodicReview>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<IntegrationDefinition>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<IntegrationDefinitionRevision>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
@@ -1432,6 +1505,7 @@ public sealed class PoseidonDbContext(
         if (changes.Any(e => e.Entity is AuditEvent or SecurityEvent))
             throw new InvalidOperationException("Audit events are generated by the context and cannot be directly changed.");
         InboxNoticeStorage.Guard(changes);
+        DueNoticeStorage.Guard(changes);
         if (changes.Any(e => e.Entity is RateLimitCounter))
             throw new InvalidOperationException("Rate-limit counters are technical state outside the audited business write path.");
         if(changes.Any(e=>e.Entity is VesselCertificateRevision or CertificateRenewalRevision or CertificateAssertionEvent or CertificateCommandReceipt or CertificateSupersession && e.State!=EntityState.Added))
@@ -1486,6 +1560,7 @@ public sealed class PoseidonDbContext(
         RecognitionStorage.Guard(changes);
         RewardStorage.Guard(changes);
         IdeaStorage.Guard(changes);
+        SupplyStorage.Guard(changes);
         RiskReviewStorage.Guard(changes);
         WorkflowStorage.Guard(changes);
         WorkflowRunStorage.Guard(changes);
@@ -1500,6 +1575,8 @@ public sealed class PoseidonDbContext(
         SafetyEventStorage.Guard(changes);
         SafetyEventFileStorage.Guard(changes);
         SafetyRecordStorage.Guard(changes);
+        SmsReviewStorage.Guard(changes);
+        CrewAppraisalStorage.Guard(changes);
         FieldOperationsStorage.Guard(changes);
         if(changes.Any(e=>e.Entity is ShipOpsLifecycleEvent && e.State!=EntityState.Added))
             throw new InvalidOperationException("Ship operations lifecycle events are immutable.");

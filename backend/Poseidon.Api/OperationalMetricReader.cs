@@ -82,8 +82,9 @@ internal sealed class OperationalMetricReader(PoseidonDbContext db, TrustedActor
             try
             {
                 var consumption = await CriticalSpareEndpoints.Consumption(db, vessel, ct);
-                var states = rows.Select(r => CriticalSparePolicy.Project(CriticalSpareEndpoints.Content(r),
-                    consumption == null ? null : consumption.GetValueOrDefault(r.SpareId) ?? []).State).ToArray();
+                var ledger = await SpareLedger.Read(db, vessel, ct);
+                var states = rows.Select(r => SpareLedger.Project(CriticalSpareEndpoints.Content(r),
+                    consumption == null ? null : consumption.GetValueOrDefault(r.SpareId) ?? [], ledger.GetValueOrDefault(r.SpareId)).State).ToArray();
                 result[vessel] = new(states.Count(s => s == "LOW_STOCK"), states.Count(s => s is not ("LOW_STOCK" or "ABOVE_MINIMUM")), rows.Max(r => (DateTimeOffset?)r.SavedAt));
             }
             catch (Exception e) when (e is InvalidDataException or JsonException) { result[vessel] = new(null, 0, null); }

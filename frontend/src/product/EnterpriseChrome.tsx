@@ -6,7 +6,7 @@ import { type Locale as AppLocale } from "../i18n";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { PoseidonMark } from './PoseidonMark';
-import { Sparkles, Anchor, ArrowLeft, BookOpen, Building2, CircleHelp, ClipboardList, FileCheck2, FolderCheck, Gauge, LayoutDashboard, Menu, Search, ShieldCheck, Ship, SlidersHorizontal, UserCog, Users, Wrench, Upload, Waves, X } from 'lucide-react';
+import { Sparkles, Anchor, ArrowLeft, BookOpen, Building2, CircleHelp, Bell, ClipboardList, FileCheck2, FolderCheck, Gauge, LayoutDashboard, Menu, Search, ShieldCheck, Ship, SlidersHorizontal, UserCog, Users, Wrench, Upload, Waves, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { Button } from '../components/ui/button';
 import type { Session } from './directory-contract';
@@ -96,6 +96,9 @@ const labels: Record<string, {
     'applicability': { tr: sourceText("tr", "pairs.m_7c1d2e9a4b6f3008"), en: sourceText("en", "pairs.m_7c1d2e9a4b6f3008"), icon: ShieldCheck, group: 'assurance' },
     // RAD-012: emission regulation applicability (candidate regimes on the shared engine).
     'emission-applicability': { tr: sourceText("tr", "pairs.m_e1a5000000000001"), en: sourceText("en", "pairs.m_e1a5000000000001"), icon: ShieldCheck, group: 'assurance' },
+    'master-sms-review': { tr: sourceText("tr", "pairs.m_11a0000000000001"), en: sourceText("en", "pairs.m_11a0000000000001"), icon: ShieldCheck, group: 'assurance' },
+    'crew-appraisals': { tr: sourceText("tr", "pairs.m_11b0000000000001"), en: sourceText("en", "pairs.m_11b0000000000001"), icon: Users, group: 'operations' },
+    'appraisal-templates': { tr: sourceText("tr", "pairs.m_11b0000000000002"), en: sourceText("en", "pairs.m_11b0000000000002"), icon: ClipboardList, group: 'operations' },
     'regulatory-source-governance': { tr: sourceText("tr", "pairs.m_7c1d2e9a4b6f3009"), en: sourceText("en", "pairs.m_7c1d2e9a4b6f3009"), icon: ShieldCheck, group: 'assurance' },
     'ism-requirements': { tr: sourceText("tr", "pairs.m_7c1d2e9a4b6f300a"), en: sourceText("en", "pairs.m_7c1d2e9a4b6f300a"), icon: BookOpen, group: 'assurance' },
     'ism-atomic': { tr: sourceText("tr", "pairs.m_7c1d2e9a4b6f300b"), en: sourceText("en", "pairs.m_7c1d2e9a4b6f300b"), icon: BookOpen, group: 'assurance' },
@@ -252,8 +255,17 @@ const labels: Record<string, {
     'vessel-types': { tr: sourceText("tr", "pairs.m_d3f1000000000005"), en: sourceText("en", "pairs.m_d3f1000000000005"), icon: Ship, group: 'workspace' },
     'part-catalog': { tr: sourceText("tr", "pairs.m_d3f100000000000a"), en: sourceText("en", "pairs.m_d3f100000000000a"), icon: ClipboardList, group: 'workspace' },
     'training-types': { tr: sourceText("tr", "pairs.m_d3f100000000000c"), en: sourceText("en", "pairs.m_d3f100000000000c"), icon: ClipboardList, group: 'workspace' },
+    'due-notices': { tr: sourceText("tr", "pairs.m_d3f10000000000f3"), en: sourceText("en", "pairs.m_d3f10000000000f3"), icon: Bell, group: 'workspace' },
     'equipment-types': { tr: sourceText("tr", "pairs.m_d3f10000000000e7"), en: sourceText("en", "pairs.m_d3f10000000000e7"), icon: ClipboardList, group: 'workspace' },
     'setup-checklist': { tr: sourceText("tr", "pairs.m_d3f100000000000b"), en: sourceText("en", "pairs.m_d3f100000000000b"), icon: ClipboardList, group: 'workspace' },
+    // NP-12: suppliers, stock and purchasing.
+    'supplier-master': { tr: sourceText("tr", "pairs.m_a120000000000001"), en: sourceText("en", "pairs.m_a120000000000001"), icon: ClipboardList, group: 'workspace' },
+    'stock-ledger': { tr: sourceText("tr", "pairs.m_a120000000000002"), en: sourceText("en", "pairs.m_a120000000000002"), icon: ClipboardList, group: 'operations' },
+    'stock-locations': { tr: sourceText("tr", "pairs.m_a120000000000003"), en: sourceText("en", "pairs.m_a120000000000003"), icon: ClipboardList, group: 'workspace' },
+    'purchase-requisitions': { tr: sourceText("tr", "pairs.m_a120000000000004"), en: sourceText("en", "pairs.m_a120000000000004"), icon: ClipboardList, group: 'operations' },
+    'purchase-rfqs': { tr: sourceText("tr", "pairs.m_a120000000000005"), en: sourceText("en", "pairs.m_a120000000000005"), icon: ClipboardList, group: 'operations' },
+    'purchase-orders': { tr: sourceText("tr", "pairs.m_a120000000000006"), en: sourceText("en", "pairs.m_a120000000000006"), icon: ClipboardList, group: 'operations' },
+    'purchase-approval-limits': { tr: sourceText("tr", "pairs.m_a120000000000007"), en: sourceText("en", "pairs.m_a120000000000007"), icon: ClipboardList, group: 'workspace' },
     // MD-03: company lists.
     'ports': { tr: sourceText("tr", "pairs.m_d3f1000000000006"), en: sourceText("en", "pairs.m_d3f1000000000006"), icon: Anchor, group: 'workspace' },
     'suppliers': { tr: sourceText("tr", "pairs.m_d3f1000000000007"), en: sourceText("en", "pairs.m_d3f1000000000007"), icon: Building2, group: 'workspace' },

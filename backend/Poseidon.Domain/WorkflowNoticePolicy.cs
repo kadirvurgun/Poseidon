@@ -9,7 +9,7 @@ public static class WorkflowNoticePolicy
 {
     public const string SourceVersion = "58.01-Rev3:PL-033,PL-034,PL-037,PL-042,PL-045,PL-046,PL-S08;54.03-Rev4:s8";
     public const string Returned = "RECORD_RETURNED", Approved = "RECORD_APPROVED", Rejected = "RECORD_REJECTED", Assigned = "TASK_ASSIGNED";
-    public static readonly string[] Topics = [Returned, Approved, Rejected, Assigned];
+    public static readonly string[] Topics = [Returned, Approved, Rejected, Assigned, .. DueNoticePolicy.Topics];
 
     public const string TenantDefinition = "TENANT_DEFINITION", WorkflowDefinition = "WORKFLOW_DEFINITION", WorkflowSetting = "WORKFLOW_SETTING",
         RiskMethod = "RISK_METHOD", RiskTemplate = "RISK_TEMPLATE", RiskAssessment = "RISK_ASSESSMENT", RewardDefinition = "REWARD_DEFINITION",
@@ -19,7 +19,9 @@ public static class WorkflowNoticePolicy
         HrTransfer = "HR_TRANSFER", HrShiftRoster = "HR_SHIFT_ROSTER", WorkflowTask = "WORKFLOW_TASK";
     public static readonly string[] Kinds = [TenantDefinition, WorkflowDefinition, WorkflowSetting, RiskMethod, RiskTemplate, RiskAssessment,
         RewardDefinition, RewardReview, RewardAppeal, WorkPermit, SafetyEvent, SafetyInvestigation, Moc, IntegrationDefinition,
-        HrLeaveRequest, HrContract, HrPlacement, HrExitPlan, HrTransfer, HrShiftRoster, WorkflowTask];
+        HrLeaveRequest, HrContract, HrPlacement, HrExitPlan, HrTransfer, HrShiftRoster, WorkflowTask,
+        // NP-03: records with a due date; a temporary change uses MOC.
+        DueNoticePolicy.VesselCertificate, DueNoticePolicy.CrewCertificate, DueNoticePolicy.Drill, DueNoticePolicy.TrainingItem];
 
     public const int PageSize = 25, MaxOffset = 100000, MaxRoute = 300, MaxState = 32, MaxKey = 256;
 

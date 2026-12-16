@@ -12,11 +12,11 @@ import { localizedText } from '../i18n/messages'
 const counts = (placement: string) => menuViews.filter(view => view.source === 'sheet' && view.placement === placement).length
 
 describe('menu v2 data (Yeni menü)', () => {
-  it('has the 10 sections of the PO order, 13 groups and 71 pages; Ayarlar sits at the foot (DESIGN-04: one section for definitions and settings)', () => {
+  it('has the 10 sections of the PO order, 13 groups and 74 pages; Ayarlar sits at the foot (DESIGN-04: one section for definitions and settings)', () => {
     expect(menuSections.map(section => section.key)).toEqual(['today', 'fleet', 'operations', 'tug', 'safety', 'technical', 'people', 'compliance', 'analysis', 'settings'])
     expect(menuGroups).toHaveLength(13)
-    expect(menuPages).toHaveLength(71)
-    expect(menuSections.map(section => section.pages.length)).toEqual([3, 2, 7, 5, 7, 9, 5, 10, 3, 20])
+    expect(menuPages).toHaveLength(74)
+    expect(menuSections.map(section => section.pages.length)).toEqual([3, 2, 7, 5, 7, 9, 5, 10, 3, 23])
     expect(footerSectionKeys).toEqual(['settings'])
     expect(menuGroups.filter(group => group.section === 'settings').map(group => localizedText('tr', group.label))).toEqual(['Tanımlar', 'Organizasyon', 'Sistem'])
     // No one-item groups anywhere, and the pages of a group stand together.
@@ -145,10 +145,12 @@ describe('one visible place for every view (DESIGN-04)', () => {
     const pages = new Map(visibleMenu(everything, null).flatMap(section => section.pages).map(page => [page.page.id, page]))
     for (const key of pageNamedViews) expect(pages.get(menuPlace(key)!.page.id)!.landing.view.key, key).toBe(key)
     // Two views of one page stand in the page as chips, not as one lone row under the page row.
-    for (const id of ['voyage-center', 'tug-center', 'permits', 'fitness', 'watch-rest', 'management-review-page']) {
+    for (const id of ['voyage-center', 'tug-center', 'permits', 'fitness', 'watch-rest']) {
       expect(sidebarChildren(pages.get(id)!), id).toEqual([])
       expect(visibleViewGroup(pages.get(id)!, pages.get(id)!.landing.view.key), id).toMatchObject({ kind: 'chips', views: [{}, {}] })
     }
+    expect(sidebarChildren(pages.get('management-review-page')!)).toEqual([])
+    expect(visibleViewGroup(pages.get('management-review-page')!, 'management-review')).toMatchObject({ kind: 'chips', views: [{}, {}, {}] }) // NP-11 adds the Master's review.
   })
   it('groups only views of one page, each once, and shows the dashboards and the inbox as one sidebar row each', () => {
     const members = menuViewGroups.flatMap(group => group.keys.map(key => [key, group.page]))

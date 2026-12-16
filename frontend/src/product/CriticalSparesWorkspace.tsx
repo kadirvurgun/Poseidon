@@ -10,7 +10,7 @@ import * as api from './api'
 import { isGuid } from './identifiers'
 import { decodeTodayVessels } from './today-api'
 import { criticalities, criticalSpareApi, freezeDecision, freezeProposal, freezeSpare, quantity, rejectReasons,
-  hazardStates, spareStatuses, type SpareCount, type CriticalSpare, type CriticalSparePage, type RejectReason, type Requisition, type RequisitionPage, type SpareDefinition, type SupplyCommand } from './critical-spares-api'
+  hazardStates, spareStatuses, stockStates, type SpareCount, type CriticalSpare, type CriticalSparePage, type RejectReason, type Requisition, type RequisitionPage, type SpareDefinition, type SupplyCommand } from './critical-spares-api'
 import { owners, snapshot, type Snapshot } from './technical-api'
 import { codeName, detailsCopy, ownerRoleName } from './technical-details'
 import { ChosenList, CodeSelect, linkFacts, ReferenceField } from './TechnicalDetailFields'
@@ -174,8 +174,8 @@ export function SparesView({ vessel, online, t, at, go }: { vessel: string; onli
     [x.equipment, s => equipmentName(sources, s.definition.assetId, language), { value: s => equipmentName(sources, s.definition.assetId, language) }],
     [t.criticality, s => t[`crit${s.definition.criticality}`], { keep: true, value: s => s.definition.criticality, options: criticalities.map(value => ({ value, label: t[`crit${value}`] })) }],
     [t.equipmentCriticality, s => s.equipmentCriticality === 'UNKNOWN' ? t.unknown : criticalityName(s.equipmentCriticality, language), { value: s => criticalityName(s.equipmentCriticality, language) }],
-    [t.stock, stock, { keep: true, value: s => s.stock.state, options: (['LOW_STOCK', 'ABOVE_MINIMUM', 'STOCK_UNKNOWN'] as const).map(value => ({ value, label: t[`stock${value}`] })) }],
-    [t.projected, s => <>{s.stock.projected ?? '—'} {s.definition.unit}</>, { keep: true, value: s => s.stock.projected }], [t.minMax, s => <>{s.definition.minQuantity ?? t.unconfigured} / {s.definition.maxQuantity ?? t.unconfigured}</>],
+    [t.stock, stock, { keep: true, value: s => s.stock.state, options: stockStates.map(value => ({ value, label: t[`stock${value}`] })) }],
+    [t.projected, s => s.stock.state === 'CONSUMPTION_UNRESOLVED' && s.stock.consumedSinceCount !== null ? <>{x.s.counted}: {s.count?.quantity ?? '—'} {s.definition.unit}<br/>{x.s.consumed}: {s.stock.consumedSinceCount} {s.definition.unit}</> : <>{s.stock.projected ?? '—'} {s.definition.unit}</>, { keep: true, value: s => s.stock.projected }], [t.minMax, s => <>{s.definition.minQuantity ?? t.unconfigured} / {s.definition.maxQuantity ?? t.unconfigured}</>],
     [d.shortage, s => s.stock.shortage === null ? t.unknown : `${s.stock.shortage} ${s.definition.unit}`, { value: s => s.stock.shortage }], [t.demand, s => String(s.openWorkOrderDemand), { value: s => s.openWorkOrderDemand }], [d.riskImpact, s => s.definition.riskImpact, { value: s => s.definition.riskImpact }],
     [x.s.responsible, s => ownerRoleName(s.definition.responsibleRoleId, sources?.equipment.roles, language), { value: s => ownerRoleName(s.definition.responsibleRoleId, sources?.equipment.roles, language) }],
     [t.openRequisition, s => s.openRequisitionId ? <Badge tone="info">{t.openRequisition}</Badge> : x.p.none, { value: s => s.openRequisitionId ? 1 : 0 }]]

@@ -10,7 +10,7 @@ namespace Poseidon.Api;
 // caller; nobody reads or marks another person's notice. A notice whose vessel the caller no longer sees is masked: kind and
 // topic stay, the record id, state and link are withheld.
 public sealed record InboxNoticeDto(Guid Id, string Topic, string RecordKind, Guid? RecordId, string? RecordState, string? Href,
-    bool Masked, DateTimeOffset CreatedAt, DateTimeOffset? ReadAt, uint Version);
+    bool Masked, DateOnly? DueDate, bool Mandatory, DateTimeOffset CreatedAt, DateTimeOffset? ReadAt, uint Version);
 public sealed record InboxNoticePageDto(InboxNoticeDto[] Items, int Offset, bool HasMore, int UnreadCount, string Delivery, string SourceVersion);
 // PL-045: marking read needs no version; the first read time is kept and a repeat changes nothing.
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
@@ -30,16 +30,22 @@ public static class InboxNoticeEndpoints
             .WithName("InboxNoticeMarkRead").Accepts<InboxNoticeReadCommand>("application/json").Produces<InboxNoticeDto>();
     }
 
-    private static async Task<HashSet<Guid>> VisibleVessels(PoseidonDbContext db, TrustedActor a, IEnumerable<Guid?> vessels, CancellationToken ct)
+    // What the person may still see. NP-03: a reminder also needs the reading right of the module the record belongs to, exactly as when it was sent
+    // (a certificate with a file only for people who may read the file); the vessel alone does not tell.
+    private static async Task<HashSet<Guid>> Shown(PoseidonDbContext db, TrustedActor a, InboxNotice[] notices, CancellationToken ct)
     {
-        var ids = vessels.OfType<Guid>().Distinct().ToArray();
-        return ids.Length == 0 ? [] : (await a.Scope(db.Vessels.AsNoTracking()).Where(v => ids.Contains(v.Id)).Select(v => v.Id).ToArrayAsync(ct)).ToHashSet();
+        var ids = notices.Select(n => n.VesselId).OfType<Guid>().Distinct().ToArray();
+        HashSet<Guid> vessels = ids.Length == 0 ? [] : [.. await a.Scope(db.Vessels.AsNoTracking()).Where(v => ids.Contains(v.Id)).Select(v => v.Id).ToArrayAsync(ct)];
+        var reader = new DueNoticeReader(db, notices.Where(n => DueNoticePolicy.Topics.Contains(n.Topic)).Select(n => n.RecordId)); var shown = new HashSet<Guid>();
+        foreach (var n in notices)
+            if ((n.VesselId is not { } v || vessels.Contains(v)) && (!DueNoticePolicy.Topics.Contains(n.Topic) || DueNoticePolicy.SourceOf(n.RecordKind) is { } source && await reader.MayRead(a, source, n.RecordId, n.VesselId, ct))) shown.Add(n.Id);
+        return shown;
     }
-    internal static InboxNoticeDto Dto(InboxNotice n, HashSet<Guid> vessels)
+    private static InboxNoticeDto Dto(InboxNotice n, HashSet<Guid> shown)
     {
-        var masked = n.VesselId is { } v && !vessels.Contains(v);
+        var masked = !shown.Contains(n.Id);
         return new(n.Id, n.Topic, n.RecordKind, masked ? null : n.RecordId, masked ? null : n.RecordState, masked || !WorkflowNoticePolicy.SafeRoute(n.Route) ? null : n.Route,
-            masked, n.CreatedAt, n.ReadAt, n.Version);
+            masked, masked ? null : n.DueDate, n.Mandatory, n.CreatedAt, n.ReadAt, n.Version);
     }
 
     private static async Task<IResult> List(HttpContext h, PoseidonDbContext db)
@@ -57,9 +63,9 @@ public static class InboxNoticeEndpoints
             .Skip(offset).Take(WorkflowNoticePolicy.PageSize + 1).ToArrayAsync(ct);
         var unread = await own.CountAsync(n => n.ReadAt == null, ct);
         var page = rows.Take(WorkflowNoticePolicy.PageSize).ToArray();
-        var vessels = await VisibleVessels(db, a, page.Select(n => n.VesselId), ct);
+        var shown = await Shown(db, a, page, ct);
         await RiskCommands.Audit(h, Read, "Success");
-        return Results.Json(new InboxNoticePageDto([.. page.Select(n => Dto(n, vessels))], offset, rows.Length > WorkflowNoticePolicy.PageSize, unread,
+        return Results.Json(new InboxNoticePageDto([.. page.Select(n => Dto(n, shown))], offset, rows.Length > WorkflowNoticePolicy.PageSize, unread,
             "InAppOnly", WorkflowNoticePolicy.SourceVersion), RiskCommands.Json);
     }
 
@@ -79,6 +85,6 @@ public static class InboxNoticeEndpoints
     private static async Task<object?> Fresh(PoseidonDbContext db, TrustedActor a, Guid? _, Guid id, CancellationToken ct)
     {
         var notice = await db.InboxNotices.AsNoTracking().SingleOrDefaultAsync(n => n.Id == id && n.RecipientId == a.Id, ct);
-        return notice == null ? null : Dto(notice, await VisibleVessels(db, a, [notice.VesselId], ct));
+        return notice == null ? null : Dto(notice, await Shown(db, a, [notice], ct));
     }
 }

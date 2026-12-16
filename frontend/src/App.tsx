@@ -96,11 +96,22 @@ import { IdentityAdminWorkspace } from './identity/IdentityAdminWorkspace';
 import { VesselRegistryWorkspace } from './product/VesselRegistryWorkspace';
 import { ClassificationWorkspace } from './product/ClassificationWorkspace';
 import { PartCatalogWorkspace } from './product/PartCatalogWorkspace';
+import { SupplierMasterWorkspace } from './product/SupplierMasterWorkspace';
+import { PurchaseRequisitionWorkspace } from './product/PurchaseRequisitionWorkspace';
+import { PurchaseRfqWorkspace } from './product/PurchaseRfqWorkspace';
+import { PurchaseOrderWorkspace } from './product/PurchaseOrderWorkspace';
+import { PurchaseLimitWorkspace } from './product/PurchaseLimitWorkspace';
+import { StockLedgerWorkspace, StockLocationsWorkspace } from './product/StockWorkspace';
 import { TrainingTypeWorkspace } from './product/TrainingTypeWorkspace';
+import { DueNoticeWorkspace } from './product/DueNoticeWorkspace';
+import { DueNoticeDeliveries } from './product/DueNoticeDeliveries';
 import { EquipmentTypeWorkspace } from './product/EquipmentTypeWorkspace';
 import { DigitalAssetsWorkspace } from './product/DigitalAssetsWorkspace';
 import { CyberResilienceWorkspace } from './product/CyberResilienceWorkspace';
 import { EmissionApplicabilityWorkspace } from './product/EmissionApplicabilityWorkspace';
+import { AppraisalTemplatesWorkspace } from './product/AppraisalTemplatesWorkspace';
+import { CrewAppraisalsWorkspace } from './product/CrewAppraisalsWorkspace';
+import { MasterSmsReviewWorkspace } from './product/MasterSmsReviewWorkspace';
 import { SetupChecklistWorkspace } from './product/SetupChecklistWorkspace';
 import { CompanyListWorkspace } from './product/CompanyListWorkspace';
 import { CompaniesWorkspace } from './product/CompaniesWorkspace';
@@ -178,6 +189,9 @@ const appRoutes: readonly AppRouteRule[] = [
     ['RuleTrialWorkspace', path => /^\/app\/future-regulation-sandbox(?:\/|$)/.test(path), () => <RuleTrialWorkspace />],
     // RAD-012: emission regulation applicability (Uyum › Mevzuat).
     ['EmissionApplicabilityWorkspace', path => /^\/app\/emission-applicability(?:\/|$)/.test(path), () => <EmissionApplicabilityWorkspace />],
+    ['MasterSmsReviewWorkspace', path => /^\/app\/master-sms-review(?:\/|$)/.test(path), () => <MasterSmsReviewWorkspace />],
+    ['CrewAppraisalsWorkspace', path => /^\/app\/crew-appraisals(?:\/|$)/.test(path), () => <CrewAppraisalsWorkspace />],
+    ['AppraisalTemplatesWorkspace', path => /^\/app\/appraisal-templates(?:\/|$)/.test(path), () => <AppraisalTemplatesWorkspace />],
     ['RecognitionWorkspace', path => /^\/app\/recognition-review(?:\/|$)/.test(path), () => <RecognitionWorkspace />],
     // IDEAS-RISK (PO UAT 05.12.2026 U-01)
     ['IdeasWorkspace', path => /^\/app\/idea-(inbox|new|evaluation|benefit|history)(?:\/|$)/.test(path), () => <IdeasWorkspace />],
@@ -210,8 +224,19 @@ const appRoutes: readonly AppRouteRule[] = [
     ['VesselTypesWorkspace', path => /^\/app\/vessel-types(?:\/|$)/.test(path), () => <ClassificationWorkspace resource="vessel-types" />],
     // MD-04: the tenant part catalog (Tanımlamalar).
     ['PartCatalogWorkspace', path => /^\/app\/part-catalog(?:\/|$)/.test(path), () => <PartCatalogWorkspace />],
+    // NP-12: suppliers, stock and purchasing.
+    ['SupplierMasterWorkspace', path => /^\/app\/supplier-master(?:\/|$)/.test(path), () => <SupplierMasterWorkspace />],
+    ['StockLedgerWorkspace', path => /^\/app\/stock-ledger(?:\/|$)/.test(path), () => <StockLedgerWorkspace />],
+    ['StockLocationsWorkspace', path => /^\/app\/stock-locations(?:\/|$)/.test(path), () => <StockLocationsWorkspace />],
+    ['PurchaseRequisitionWorkspace', path => /^\/app\/purchase-requisitions(?:\/|$)/.test(path), () => <PurchaseRequisitionWorkspace />],
+    ['PurchaseRfqWorkspace', path => /^\/app\/purchase-rfqs(?:\/|$)/.test(path), () => <PurchaseRfqWorkspace />],
+    ['PurchaseOrderWorkspace', path => /^\/app\/purchase-orders(?:\/|$)/.test(path), () => <PurchaseOrderWorkspace />],
+    ['PurchaseLimitWorkspace', path => /^\/app\/purchase-approval-limits(?:\/|$)/.test(path), () => <PurchaseLimitWorkspace />],
     // MD-03: the tenant training type catalog (Tanımlamalar).
     ['TrainingTypeWorkspace', path => /^\/app\/training-types(?:\/|$)/.test(path), () => <TrainingTypeWorkspace />],
+    // NP-03: due date reminder rules and what became of every reminder.
+    ['DueNoticeDeliveries', path => /^\/app\/due-notices\/deliveries\/?$/.test(path), () => <DueNoticeDeliveries />],
+    ['DueNoticeWorkspace', path => /^\/app\/due-notices(?:\/|$)/.test(path), () => <DueNoticeWorkspace />],
     // MD-03: the tenant equipment type catalog (Tanımlamalar).
     ['EquipmentTypeWorkspace', path => /^\/app\/equipment-types(?:\/|$)/.test(path), () => <EquipmentTypeWorkspace />],
     // RAD-005: the fleet digital infrastructure inventory (list, new, record, edit).

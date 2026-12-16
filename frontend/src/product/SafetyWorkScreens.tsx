@@ -100,7 +100,7 @@ export function EmergencyReadinessScreen({ vessel, x, go }: SafetyScreenProps & 
   return <><Read load={load} x={x}>{view => {
     const gated = (state: string, cell: ReactNode) => state === 'AVAILABLE' ? cell : word(x.t, 'sst_', state), critical = view.items.filter(a => a.criticality === 'CRITICAL'), undecided = view.items.some(a => a.criticality === 'UNKNOWN')
     const columns: Column<typeof critical[number]>[] = [[x.equipment, a => <Open href={`/app/equipment-component-profile/${vessel}?id=${a.assetId}`} text={name(a.code, a.name) || x.s.openCard} go={go}/>],
-      [x.s.lastMaintenance, a => gated(view.historyState, a.lastMaintenance)], [x.s.nextDue, a => gated(view.maintenanceState, a.nextDue ? <>{word(x.s, 'due_', a.nextDue.state)} {a.nextDue.date}</> : x.s.noPlan)],
+      [x.s.lastMaintenance, a => gated(view.historyState, a.lastMaintenance)], [x.s.nextDue, a => gated(view.maintenanceState, a.nextDue ? <>{word(x.s, 'due_', a.nextDue.state)} {a.nextDue.date && <DateTimeText value={a.nextDue.date}/>}</> : x.s.noPlan)],
       [x.s.openDefects, a => gated(view.defectState, a.openDefects?.length ? <ul>{a.openDefects.map(d => <li key={d.defectId}><Open href={`/app/defects/${vessel}?id=${d.defectId}`} text={d.defectNo ?? x.t.defectLink} go={go}/> {d.failureConsequence}</li>)}</ul> : x.s.empty)]]
     return <Panel title={x.o.criticalEquipment}>{view.state !== 'AVAILABLE' ? <Unavailable reason={view.reason} x={x}/> : <>{undecided && <p className="technical-banner" role="status">{x.o.criticalityGap}</p>}
       <Grid rows={critical} id={a => a.assetId} columns={columns} search={a => name(a.code, a.name)} caption={x.o.criticalEquipment} x={x}/></>}</Panel>

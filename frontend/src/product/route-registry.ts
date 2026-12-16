@@ -69,7 +69,9 @@ const screens: Record<string, RouteEntry> = {
   'fleet-groups': none,
   'vessel-types': none,
   'part-catalog': none,
-  'training-types': none,
+  'training-types': none, 'due-notices': none,
+  // NP-12: every purchasing and stock page owns its address (/new?vessel=, /<id>, /<id>/edit, grid query).
+  'supplier-master': none, 'stock-ledger': none, 'stock-locations': none, 'purchase-requisitions': none, 'purchase-rfqs': none, 'purchase-orders': none, 'purchase-approval-limits': none,
   'equipment-types': none,
   // RAD-005: the digital infrastructure inventory owns its address (/new?vessel=, /<id>, /<id>/edit, grid query).
   'digital-assets': none,
@@ -77,6 +79,12 @@ const screens: Record<string, RouteEntry> = {
   'cyber-resilience': none,
   // RAD-012: the emission applicability page owns its address (grid query, /<vessel>).
   'emission-applicability': none,
+  // NP-11: the page owns its address (?vessel=&record=&mode=, grid query).
+  'appraisal-templates': none,
+  // NP-11: the page owns its address (?vessel=&record=&mode=, grid query).
+  'crew-appraisals': none,
+  // NP-11: the page owns its address (?vessel=&record=&mode=, grid query).
+  'master-sms-review': none,
   'setup-checklist': none,
   // MD-03: company lists (ports, suppliers, permit work types, required certificates) as Definitions pages.
   ports: none, suppliers: none, 'ptw-work-types': none, 'required-certificates': none,
