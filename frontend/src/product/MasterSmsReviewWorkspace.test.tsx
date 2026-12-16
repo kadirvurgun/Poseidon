@@ -42,6 +42,8 @@ describe('the Master\'s SMS review', () => {
     open('/app/master-sms-review')
     const status = await screen.findByTestId('sms-review-due')
     expect(within(status).getByText('No interval set')).toBeInTheDocument()
+    // At most three rows stand above a grid: the status table comes after it.
+    expect(document.querySelector('[data-record-grid]')!.compareDocumentPosition(status) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(status.querySelector('[data-state="NO_INTERVAL"]')).toHaveTextContent('nobody can say whether a review is due')
     expect(status.querySelector('[data-status="NOT_DUE"]')).toBeNull()
     expect((await screen.findAllByText('Submitted to the DPA')).length).toBeGreaterThan(0)

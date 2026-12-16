@@ -64,10 +64,10 @@ function ReviewList({ language, w, vessel, go }: { language: Locale; w: Words; v
       { ...count('openActions', r => r.openActions + r.awaitingAnswer), cell: r => <>{r.openActions + r.awaitingAnswer}{r.overdueActions > 0 && <> <Badge tone="danger" data-status="OVERDUE">{x('st_OVERDUE')}: {r.overdueActions}</Badge></>}</> }, savedColumn(language)]
   }, [language])
   return <>
-    <DueState language={language} w={w} vessel={vessel}/>
     <RecordGrid id={screen} label={w('title')} language={language} vessel={vessel} load={smsReviewApi.list} columns={columns} open={open} rowLabel={r => `${r.periodTo ?? t.notRecorded} · ${r.vesselCode}`} emptyText={t.empty} onVessel={v => go(`${base}?vessel=${v}`)}
       commands={[{ key: 'edit', kind: 'edit', hidden: r => !r.canEdit, run: ([r]) => open(r.vesselId, r.id, 'edit') },
         { key: 'withdraw', kind: 'delete', selection: 'one', label: w('a_WITHDRAW'), hidden: r => !r.canWithdraw, run: ([r]) => open(r.vesselId, r.id, 'remove') }]}/>
+    <DueState language={language} w={w} vessel={vessel}/>
   </>
 }
 // Without an approved interval the company cannot say that a review is in time, so this page does not say it either.
