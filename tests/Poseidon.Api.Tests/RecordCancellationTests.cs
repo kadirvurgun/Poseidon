@@ -50,7 +50,7 @@ public sealed class RecordCancellationAuditContractTests
 public sealed partial class DirectoryWorkspaceTests
 {
     private static readonly string[] CancelRights = ["equipment.read", "maintenance.read", "workorder.read", "workorder.write", "defect.read", "defect.write", "daily.noon.read", "daily.noon.write", "daily.deck.read", "daily.deck.write",
-        "daily.engine.read", "daily.engine.write", "operations.fuel.read", "operations.fuel.write", "operations.port.read", "operations.port.write", "operations.downtime.read", "operations.downtime.write", "operations.watch.read", "operations.watch.write"];
+        "daily.engine.read", "daily.engine.write", "operations.fuel.read", "operations.fuel.write", "operations.port.read", "operations.port.write", "operations.downtime.read", "operations.downtime.write", "operations.watch.read", "operations.watch.prepare"];
     private void CancelActor(IServiceProvider services, string kind = "Human", params string[] without) {
         var settings = services.GetRequiredService<FederationSettings>(); var m = settings.Memberships[0];
         settings.Memberships[0] = m with { ActorId = actorId, ActorKind = kind, Permissions = [.. m.Permissions.Except(CancelRights), .. CancelRights.Except(without)] };

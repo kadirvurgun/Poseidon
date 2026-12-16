@@ -28,7 +28,7 @@ public sealed partial class DirectoryWorkspaceTests
     private static readonly string[] SafetyFleetPaths = ["certificate-command-center/fleet", "renewal-workflow/fleet", "tug-daily-logs/fleet", "drydock-packages/fleet", "hse/safety-work/fleet", "hse/safety-controls/fleet"];
     private static void SafetyFleetActor(IServiceProvider services, Guid actor, params string[] permissions) {
         var settings = services.GetRequiredService<FederationSettings>(); var m = settings.Memberships[0];
-        settings.Memberships[0] = m with { ActorId = actor, ActorKind = "Human", Permissions = ["directory.read", .. permissions] };
+        settings.Memberships[0] = m with { ActorId = actor, ActorKind = "Human", Permissions = ["directory.read", "mode.tug", "mode.cross", .. permissions] };
     }
 
     [Fact]
