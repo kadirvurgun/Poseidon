@@ -64,6 +64,18 @@ public sealed class MeasurementReading : ITenantEntity
 }
 // DEV-109: one postponement request and its single human decision. Defects and work orders are
 // read-only id references (owned by other modules); no foreign key is added to their tables.
+// A second person confirmed that the earlier due state of a plan no longer counts. FromRevision: the first due revision it answers for; Revision: the one that was confirmed.
+public sealed class MaintenancePlanConfirmation : ITenantEntity
+{
+    public Guid TenantId { get; set; }
+    public Guid VesselId { get; set; }
+    public Guid PlanId { get; set; }
+    public long Revision { get; set; }
+    public long FromRevision { get; set; }
+    public Guid ActorId { get; set; }
+    public string Reason { get; set; } = "";
+    public DateTimeOffset RecordedAt { get; set; }
+}
 public sealed class MaintenancePostponement : ITenantEntity
 {
     public Guid TenantId { get; set; }
@@ -108,7 +120,7 @@ public sealed class PmsCommandReceipt : ITenantEntity
 
 internal static class PmsStorage
 {
-    internal static readonly string[] Operations = ["MeasurementPointSave", "MeasurementReadingRecord", "MaintenancePostpone", "MaintenancePostponementDecide"];
+    internal static readonly string[] Operations = ["MeasurementPointSave", "MeasurementReadingRecord", "MaintenancePostpone", "MaintenancePostponementDecide", "MaintenancePlanConfirm"];
 
     internal static void Configure(ModelBuilder model)
     {
@@ -177,6 +189,11 @@ internal static class PmsStorage
             b.HasOne<MaintenancePlan>().WithMany().HasForeignKey(x => new { x.TenantId, x.VesselId, x.PlanId })
                 .HasPrincipalKey(x => new { x.TenantId, x.VesselId, x.Id }).OnDelete(DeleteBehavior.Restrict);
         });
+        model.Entity<MaintenancePlanConfirmation>(b => {
+            b.ToTable("PlanConfirmations", "technical", t => t.HasCheckConstraint("CK_PlanConfirmation", "\"FromRevision\" > 0 AND \"FromRevision\" < \"Revision\" AND btrim(\"Reason\") <> ''"));
+            b.HasKey(x => new { x.TenantId, x.VesselId, x.PlanId, x.Revision }); b.Property(x => x.Reason).HasMaxLength(2000);
+            b.HasOne<MaintenancePlanRevision>().WithMany().HasForeignKey(x => new { x.TenantId, x.VesselId, x.PlanId, x.Revision }).OnDelete(DeleteBehavior.Restrict);
+        });
         model.Entity<PmsCommandReceipt>(b => {
             b.ToTable("PmsCommandReceipts", "technical", t => t.HasCheckConstraint("CK_PmsCommandReceipt_Revision", "\"Revision\" > 0"));
             b.HasKey(x => new { x.TenantId, x.ActorId, x.Key });
@@ -190,7 +207,7 @@ internal static class PmsStorage
     // moves once from REQUESTED to a recorded decision.
     internal static void Guard(IReadOnlyCollection<EntityEntry> changes)
     {
-        if (changes.Any(e => e.Entity is MeasurementPointRevision or MeasurementReading or PmsCommandReceipt && e.State != EntityState.Added))
+        if (changes.Any(e => e.Entity is MeasurementPointRevision or MeasurementReading or PmsCommandReceipt or MaintenancePlanConfirmation && e.State != EntityState.Added))
             throw new InvalidOperationException("Measurement history, readings and PMS command outcomes are immutable.");
         if (changes.Any(e => e.Entity is MeasurementPoint && (e.State == EntityState.Deleted || e.State == EntityState.Modified &&
             (Changed(e, "Code", "Kind", "Unit", "Source", "Precision", "RangeMin", "RangeMax", "ParentPointId", "Revision", "ActorId", "SavedAt") ||

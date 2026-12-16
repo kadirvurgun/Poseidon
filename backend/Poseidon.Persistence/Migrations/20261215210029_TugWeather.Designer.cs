@@ -12794,6 +12794,42 @@ namespace Poseidon.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Poseidon.Persistence.MaintenancePlanConfirmation", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("VesselId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("PlanId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("Revision")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<long>("FromRevision")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<DateTimeOffset>("RecordedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("TenantId", "VesselId", "PlanId", "Revision");
+
+                    b.ToTable("PlanConfirmations", "technical", t =>
+                        {
+                            t.HasCheckConstraint("CK_PlanConfirmation", "\"FromRevision\" > 0 AND \"FromRevision\" < \"Revision\" AND btrim(\"Reason\") <> ''");
+                        });
+                });
+
             modelBuilder.Entity("Poseidon.Persistence.MaintenancePlanRevision", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -31341,6 +31377,15 @@ namespace Poseidon.Persistence.Migrations
                         .HasPrincipalKey("TenantId", "VesselId", "AssetId", "Id")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("FK_Plans_ObservationScope");
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.MaintenancePlanConfirmation", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.MaintenancePlanRevision", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "VesselId", "PlanId", "Revision")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Poseidon.Persistence.MaintenancePlanRevision", b =>

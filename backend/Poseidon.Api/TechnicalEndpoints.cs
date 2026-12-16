@@ -30,7 +30,11 @@ public sealed record EquipmentSnapshot(Asset[] Items, bool Complete, bool CanWri
 public sealed record EquipmentHistoryRow(long Revision, DateTimeOffset SavedAt, Asset Asset);
 public sealed record MaintenanceRow(Guid Id, Guid AssetId, Guid? JobId, Guid? OwnerRoleId, uint Version, long Revision,
     string Status, string Provenance, MaintenanceInputs Inputs, MaintenanceDue Due, DateTimeOffset ReferenceAt, DateTimeOffset SavedAt, long AssetRevision, string ObservationState = "NotRequested", DateTimeOffset? ObservationAssessedAt = null,
-    MaintenancePostponementSummary? Postponement = null, string AssetCriticality = "UNKNOWN");
+    MaintenancePostponementSummary? Postponement = null, string AssetCriticality = "UNKNOWN", MaintenanceConfirmationDue? Confirmation = null);
+// An edit took a due state away. Due says the earlier state until a second person confirms; Proposed is what the plan says now.
+public sealed record MaintenanceConfirmationDue(long FromRevision, long DueRevision, bool Critical, MaintenanceDue Proposed, bool CanConfirm);
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record MaintenancePlanConfirmCommand([property: JsonRequired] uint ExpectedVersion, [property: JsonRequired] string Reason);
 public sealed record MaintenancePage(MaintenanceRow[] Items, bool CanWrite, bool CanReadHistory);
 public sealed record MaintenanceJobRow(Guid Id, string Code, string Title, string Provenance);
 public sealed record TechnicalReferences(MaintenanceJobRow[] Jobs, Guid[] Owners, string Policy);
@@ -60,6 +64,10 @@ public static class TechnicalEndpoints
         plans.MapGet("", Plans).WithName("MaintenanceRead").Produces<MaintenancePage>();
         plans.MapPost("", SavePlan).WithName("MaintenanceSave").Produces<TechnicalSaved>();
         plans.MapGet("/references", References).WithName("MaintenanceReferences").Produces<TechnicalReferences>();
+        // The same right that decides about a postponement: both let due maintenance wait on the word of a second person.
+        plans.MapPost("/{id:guid}/confirm", (Guid vessel, Guid id, HttpContext h, PoseidonDbContext db) => PmsCommands.Run<MaintenancePlanConfirmCommand>(h, db, vessel, "MaintenancePlanConfirm", "MaintenancePostponementCommand", id, null,
+            (a, v) => MaintenancePostponementEndpoints.CanDecide(a, v), _ => id, Confirm, async (db, a, v, plan, h, _) => (await MaintenanceCurrentReader.Read(v, h, db, a, h.UtcNow(), plan))?.Select(x => Shown(x, a, h)).SingleOrDefault(), humanOnly: true))
+            .WithName("MaintenancePlanConfirm").Accepts<MaintenancePlanConfirmCommand>("application/json").Produces<MaintenanceRow>().Produces<PmsFailure>(422);
         plans.MapPost("/jobs", AddJob).WithName("MaintenanceJobSave");
         plans.MapGet("/{id:guid}/history", PlanHistory).WithName("MaintenanceHistory").Produces<MaintenanceHistoryRow[]>();
         // DEV-109 postponement request/decision routes are owned by MaintenancePostponementEndpoints.
@@ -198,12 +206,24 @@ public static class TechnicalEndpoints
             if (tx != null) await tx.RollbackAsync(ct); return await Fail(h, 409, "version_conflict");
         }
     }
+    private static MaintenanceRow Shown(MaintenanceCurrentProjection x, TrustedActor a, HttpContext h) => x.Held is not { } held ? x.Row : x.Row with { Confirmation = x.Row.Confirmation! with {
+        CanConfirm = MaintenancePostponementEndpoints.CanDecide(h, a, h.Request.RouteValues.TryGetValue("vessel", out var v) && Guid.TryParse(v?.ToString(), out var routed) ? routed : Guid.TryParse(h.Request.Query["vessel"], out var asked) ? asked : Guid.Empty)
+            && MaintenanceDueRemovalPolicy.Confirm(held.Step, new string('x', MaintenanceDueRemovalPolicy.MinReason), a.Id, held.Editors) == null } };
+    private static async Task<PmsOutcome> Confirm(PmsContext<MaintenancePlanConfirmCommand> c) {
+        var current = (await MaintenanceCurrentReader.Read(c.Vessel, c.Http, c.Db, c.Actor, c.Now, c.RouteId))?.SingleOrDefault();
+        if (current == null) return PmsOutcome.Fail(404, "resource_not_found");
+        if (current.Row.Version != c.Command.ExpectedVersion) return PmsOutcome.Fail(409, "version_conflict");
+        if (MaintenanceDueRemovalPolicy.Confirm(current.Held?.Step, c.Command.Reason, c.Actor.Id, current.Held?.Editors ?? []) is { } failure)
+            return PmsOutcome.Fail(failure switch { "separation_of_duties" => 403, "invalid_state" => 409, _ => 422 }, failure);
+        c.Db.MaintenancePlanConfirmations.Add(new() { TenantId = c.Actor.TenantId, VesselId = c.Vessel, PlanId = current.Row.Id, Revision = current.Row.Revision, FromRevision = current.Held!.FromRevision, ActorId = c.Actor.Id, Reason = c.Command.Reason.Trim(), RecordedAt = c.Now });
+        await c.Db.SaveChangesAsync(c.Ct); return PmsOutcome.Ok(current.Row.Id, current.Row.Revision);
+    }
     private static async Task<IResult> Plans(Guid vessel, HttpContext h, PoseidonDbContext db) {
         var failure = await Gate(h, db, vessel, "maintenance"); if (failure != null) return failure;
         var rows = await MaintenanceCurrentReader.Read(vessel, h, db, Actor(h), h.UtcNow());
         if (rows == null) return await Fail(h, 403, "permission_denied");
         await Observe(h, vessel);
-        return Results.Ok(new MaintenancePage(rows.Select(x => x.Row).ToArray(), Write(Actor(h), vessel, "maintenance"), Actor(h).Permissions.Contains("maintenance.history.read")));
+        return Results.Ok(new MaintenancePage(rows.Select(x => Shown(x, Actor(h), h)).ToArray(), Write(Actor(h), vessel, "maintenance"), Actor(h).Permissions.Contains("maintenance.history.read")));
     }
     private static async Task<IResult> References(Guid vessel, HttpContext h, PoseidonDbContext db) {
         var failure = await Gate(h, db, vessel, "maintenance"); if (failure != null) return failure;

@@ -42,15 +42,11 @@ internal static class TugReadinessAssessor
             join r in db.VesselCertificateRevisions.AsNoTracking() on new { c.VesselId, Id = c.Id, c.Revision } equals new { r.VesselId, Id = r.CertificateId, r.Revision }
             where c.VesselId == tug && certificateIds.Contains(c.Id) select new { c.Id, r.ExpiryDate }).ToArrayAsync(ct) : null;
         var date = DateOnly.FromDateTime(asOf.UtcDateTime);
-        // One person who makes a due plan not due settles nothing: the Chief Engineer looks at the equipment again after the change, and not the person who made it.
-        var assetIds = items.Where(x => x.AssetId != null).Select(x => x.AssetId!.Value).Distinct().ToArray();
-        var edited = assetIds.Length == 0 ? [] : await (from p in db.MaintenancePlans.AsNoTracking() join r in db.MaintenancePlanRevisions.AsNoTracking() on new { PlanId = p.Id, p.Revision } equals new { r.PlanId, r.Revision }
-            where p.VesselId == tug && assetIds.Contains(p.AssetId) select new { p.AssetId, r.SavedAt, Editors = db.CommandReceipts.Where(t => t.Action == "MaintenanceSave" && t.ResourceId == p.Id && t.RegisterRevision == r.Revision).Select(t => t.ActorId).ToArray() }).ToArrayAsync(ct);
         var rows = items.Select(x => {
             var own = verifications.Where(v => v.ItemId == x.Id).ToArray();
             var current = own.Where(v => v.ItemRevision == x.Revision).OrderByDescending(v => v.RecordedAt).FirstOrDefault();
-            string? due = x.AssetId == null || pms == null ? null : pms.Where(p => p.Row.AssetId == x.AssetId).Select(p => p.Row.Due.State).ToArray() switch {
-                { Length: 0 } => null, var states => states.Contains("Due") ? "Due" : states.All(s => s == "NotDue") && edited.Where(e => e.AssetId == x.AssetId).All(e => current != null && e.SavedAt <= current.RecordedAt && !e.Editors.Contains(current.ActorId)) ? "NotDue" : null };
+            string? due = x.AssetId == null || pms == null ? null : pms.Where(p => p.Row.AssetId == x.AssetId || p.Held?.Step.AssetId == x.AssetId).Select(p => p.Row.Due.State).ToArray() switch {
+                { Length: 0 } => null, var states => states.Contains("Due") ? "Due" : states.All(s => s == "NotDue") ? "NotDue" : null };
             var certificate = certificates?.SingleOrDefault(c => c.Id == x.CertificateId);
             var evidence = new TowEquipmentEvidence(current?.Outcome, due, certificate != null, certificate?.ExpiryDate);
             return new TowEquipmentRow(x.Id, x.Revision, x.Version, x.Inputs(), x.Provenance, x.SavedAt,

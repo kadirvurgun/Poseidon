@@ -73,7 +73,7 @@ public static class PmsCommandCenterEndpoints
                 foreach (var p in rows)
                 {
                     var inputs = p.Row.Inputs;
-                    var classified = PmsCommandCenterPolicy.Classify(p.Row.Id, p.Row.Revision, p.Row.AssetId, p.Row.Due, inputs.Criticality, p.Row.AssetCriticality,
+                    var classified = PmsCommandCenterPolicy.Classify(p.Row.Id, p.Row.Revision, p.Row.AssetId, p.Row.Due, p.Held?.Step.Critical == true ? EquipmentCriticality.Critical : inputs.Criticality, p.Row.AssetCriticality,
                         inputs.TimeZone, p.SourceObservedAt, now);
                     if (classified == null) { if (PmsCommandCenterPolicy.IsCritical(inputs.Criticality, p.Row.AssetCriticality)) quietCritical++; else quiet++; continue; }
                     (classified.Value.Section == "critical_overdue_jobs" ? critical : other).Add(classified.Value.Item);

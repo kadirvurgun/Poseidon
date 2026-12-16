@@ -28,6 +28,47 @@ namespace Poseidon.Persistence.Migrations
                 schema: "config",
                 table: "CompanyRules");
 
+            // A due state that an edit took away counts until a second person confirms the change (safety decision of 16.12.2026).
+            migrationBuilder.CreateTable(
+                name: "PlanConfirmations",
+                schema: "technical",
+                columns: table => new
+                {
+                    TenantId = table.Column<Guid>(type: "uuid", nullable: false),
+                    VesselId = table.Column<Guid>(type: "uuid", nullable: false),
+                    PlanId = table.Column<Guid>(type: "uuid", nullable: false),
+                    Revision = table.Column<long>(type: "bigint", nullable: false),
+                    FromRevision = table.Column<long>(type: "bigint", nullable: false),
+                    ActorId = table.Column<Guid>(type: "uuid", nullable: false),
+                    Reason = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: false),
+                    RecordedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_PlanConfirmations", x => new { x.TenantId, x.VesselId, x.PlanId, x.Revision });
+                    table.CheckConstraint("CK_PlanConfirmation", "\"FromRevision\" > 0 AND \"FromRevision\" < \"Revision\" AND btrim(\"Reason\") <> ''");
+                    table.ForeignKey(
+                        name: "FK_PlanConfirmations_PlanRevisions_TenantId_VesselId_PlanId_Re~",
+                        columns: x => new { x.TenantId, x.VesselId, x.PlanId, x.Revision },
+                        principalSchema: "technical",
+                        principalTable: "PlanRevisions",
+                        principalColumns: new[] { "TenantId", "VesselId", "PlanId", "Revision" },
+                        onDelete: ReferentialAction.Restrict);
+                });
+            migrationBuilder.Sql("""
+                CREATE FUNCTION technical.guard_plan_confirmation() RETURNS trigger LANGUAGE plpgsql AS $$
+                BEGIN
+                  IF TG_OP<>'INSERT' THEN RAISE EXCEPTION 'The confirmation of a maintenance plan is immutable' USING ERRCODE='55000'; END IF;
+                  IF NOT EXISTS (SELECT 1 FROM technical."Plans" p WHERE p."TenantId"=NEW."TenantId" AND p."VesselId"=NEW."VesselId" AND p."Id"=NEW."PlanId" AND p."Revision"=NEW."Revision") THEN RAISE EXCEPTION 'Only the newest revision of a maintenance plan is confirmed' USING ERRCODE='23514'; END IF;
+                  IF EXISTS (SELECT 1 FROM technical."PlanRevisions" r WHERE r."TenantId"=NEW."TenantId" AND r."PlanId"=NEW."PlanId" AND r."Revision">NEW."FromRevision" AND r."Revision"<=NEW."Revision"
+                    AND NOT EXISTS (SELECT 1 FROM core."CommandReceipts" c WHERE c."TenantId"=NEW."TenantId" AND c."Action"='MaintenanceSave' AND c."ResourceId"=NEW."PlanId" AND c."RegisterRevision"=r."Revision"))
+                    OR EXISTS (SELECT 1 FROM core."CommandReceipts" c WHERE c."TenantId"=NEW."TenantId" AND c."Action"='MaintenanceSave' AND c."ResourceId"=NEW."PlanId" AND c."RegisterRevision">NEW."FromRevision" AND c."RegisterRevision"<=NEW."Revision" AND c."ActorId"=NEW."ActorId")
+                    THEN RAISE EXCEPTION 'Who changed a due maintenance plan cannot confirm the change' USING ERRCODE='23514'; END IF;
+                  RETURN NEW;
+                END $$;
+                CREATE TRIGGER "PlanConfirmations_Guard" BEFORE INSERT OR UPDATE OR DELETE ON technical."PlanConfirmations" FOR EACH ROW EXECUTE FUNCTION technical.guard_plan_confirmation();
+                """);
+
             migrationBuilder.CreateTable(
                 name: "WeatherRecords",
                 schema: "tug",
@@ -229,6 +270,7 @@ namespace Poseidon.Persistence.Migrations
                 DO $$ BEGIN
                   IF EXISTS (SELECT 1 FROM tug."WeatherRevisions") THEN RAISE EXCEPTION 'tug_weather_rollback_refused: weather history exists' USING ERRCODE='55000'; END IF;
                   IF EXISTS (SELECT 1 FROM core."ControlEvidenceHeads" WHERE "WithdrawnAt" IS NOT NULL) THEN RAISE EXCEPTION 'evidence_withdrawal_rollback_refused: withdrawn evidence drafts exist' USING ERRCODE='55000'; END IF;
+                  IF EXISTS (SELECT 1 FROM technical."PlanConfirmations") THEN RAISE EXCEPTION 'plan_confirmation_rollback_refused: confirmed maintenance plans exist' USING ERRCODE='55000'; END IF;
                 END $$;
                 DROP TRIGGER "ReadinessDecisions_Weather" ON tug."ReadinessDecisions"; DROP FUNCTION tug.guard_go_weather();
                 """);
@@ -252,6 +294,11 @@ namespace Poseidon.Persistence.Migrations
                 name: "WithdrawnBy",
                 schema: "core",
                 table: "ControlEvidenceHeads");
+
+            migrationBuilder.DropTable(
+                name: "PlanConfirmations",
+                schema: "technical");
+            migrationBuilder.Sql("DROP FUNCTION technical.guard_plan_confirmation();");
 
             migrationBuilder.DropTable(
                 name: "WeatherRevisions",
