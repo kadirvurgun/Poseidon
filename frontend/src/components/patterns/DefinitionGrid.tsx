@@ -78,7 +78,7 @@ export function DefinitionGrid<T>({ id, label, rows, rowKey, rowTitle, rowMeta, 
     <EntityGrid id={id} label={label} language={language} columns={gridColumns} rows={rows} rowKey={rowKey} rowLabel={titleText} selection="none"
       query={external ? { ...query, q: search ?? '' } : query} onQueryChange={change} externalSearch={external} searchPlaceholder={searchPlaceholder ?? t('grid.searchPlaceholder')}
       commands={[{ key: 'view', kind: 'view', run: picked => onSelect(rowKey(picked[0])) }, ...commands]} onOpen={row => onSelect(rowKey(row))} openOnClick activeKey={selected}
-      toolbar={filters || toolbar ? <>{filters}{toolbar}</> : undefined} emptyText={empty ?? t('grid.noMatch')} exportName={exportName === null ? undefined : exportName ?? id} footer={footer}/>
+      toolbar={filters} scope={toolbar} emptyText={empty ?? t('grid.noMatch')} exportName={exportName === null ? undefined : exportName ?? id} footer={footer}/>
   </div>
   return <DrawerLayout list={list} drawer={panel ?? null}/>
 }

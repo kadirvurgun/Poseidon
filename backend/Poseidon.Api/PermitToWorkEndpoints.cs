@@ -45,8 +45,9 @@ public sealed record PermitDto(Guid Id, Guid VesselId, string VesselCode, string
     bool CanEdit, bool CanIsolate, bool CanVerifyIsolation, bool CanRecordGas, string[] Actions, string Provenance, DateTimeOffset SavedAt, DateTimeOffset EvaluatedAt, string SourceVersion,
     PermitEquipmentDto[] Equipment);
 public sealed record PermitListItemDto(Guid Id, Guid VesselId, string VesselCode, string VesselName, string PermitNo, string? Title, string? WorkType, string? Location,
-    DateTimeOffset? PlannedFrom, DateTimeOffset? PlannedTo, string State, string Stage, string Authorization, bool Expired, DateTimeOffset SavedAt, int SimopsConflicts, string SimopsState);
-public sealed record PermitVesselDto(Guid Id, string Code, string Name, bool CanWrite);
+    DateTimeOffset? PlannedFrom, DateTimeOffset? PlannedTo, string State, string Stage, string Authorization, bool Expired, DateTimeOffset SavedAt, int SimopsConflicts, string SimopsState,
+    bool CanEdit, bool CanCancel);
+public sealed record PermitVesselDto(Guid Id, string Code, string Name, bool CanWrite, string Status);
 public sealed record PermitWorkTypeDto(string Code, string Label);
 public sealed record PermitPageDto(PermitListItemDto[] Items, int Offset, int Limit, bool HasMore, string[] Stages, PermitWorkTypeDto[] WorkTypes, PermitVesselDto[] Vessels, string[] Coverage, DateTimeOffset EvaluatedAt);
 public sealed record PermitRiskControlDto(Guid Id, string Description, bool Required);
@@ -62,7 +63,8 @@ public sealed record PermitOptionsDto(Guid VesselId, bool CanWrite, bool CanAppr
 public static class PermitToWorkEndpoints
 {
     private const string Read = "PermitRead", Command = "PermitCommand";
-    private const int Page = 25, MaxSource = 200, MaxEquipmentOptions = 500;
+    // The register is one bounded list: the newest permits in scope, with the coverage code when more exist.
+    private const int Page = 200, MaxSource = 200, MaxEquipmentOptions = 500;
     internal static bool CanRead(TrustedActor? a) => a?.CanRead == true && a.Permissions.Contains(PermitToWorkPolicy.ReadPermission);
     internal static bool CanWrite(TrustedActor? a, Guid vessel) => CanRead(a) && a!.HasWriteAttribution && a.CanEditVessel(vessel) && a.Permissions.Contains(PermitToWorkPolicy.WritePermission);
     internal static bool CanApprove(TrustedActor? a) => CanRead(a) && a!.HasWriteAttribution && a.Permissions.Contains(PermitToWorkPolicy.ApprovePermission);
@@ -408,14 +410,15 @@ public static class PermitToWorkEndpoints
         var coverage = new List<string>();
         if (rows.Length > MaxSource) { coverage.Add("PermitSourceLimitExceeded"); rows = rows.Take(MaxSource).ToArray(); }
         var rules = await Rules(db, ct); if (!rules.WorkTypeRule) coverage.Add("WorkTypeRuleNotApproved"); if (rules.Limits == null) coverage.Add("GasLimitsRuleNotApproved");
-        var evaluated = await Evaluate(db, rows, rules, now, null, ct);
+        var evaluated = await Evaluate(db, rows, rules, now, null, ct); var human = CertificateRenewalEndpoints.Human(h, a);
         var all = rows.Select(r => (Row: r, E: evaluated[r.Id])).Where(x => (workType == null || x.E.Content.WorkType == workType) && (stage == null || x.E.Stage == stage)).ToArray();
         var items = all.Skip(offset).Take(Page).Select(x => new PermitListItemDto(x.Row.Id, x.Row.VesselId, vessels[x.Row.VesselId].Code, vessels[x.Row.VesselId].Name, x.Row.PermitNo, x.E.Content.Title,
             x.E.Content.WorkType, x.E.Content.Location, x.E.Content.PlannedFrom, x.E.Content.PlannedTo, x.Row.State, x.E.Stage, x.E.Authorization, PermitToWorkPolicy.Expired(x.Row.State, x.E.Content, now), x.Row.SavedAt,
-            x.E.Simops.Conflicts.Length, x.E.Gate.Single(g => g.Key == "simops").State)).ToArray();
+            x.E.Simops.Conflicts.Length, x.E.Gate.Single(g => g.Key == "simops").State,
+            human && CanWrite(a, x.Row.VesselId) && PermitToWorkPolicy.Editable(x.Row.State), human && MayStep(a, x.Row.VesselId, PermitToWorkPolicy.Cancel) && PermitToWorkPolicy.Open(x.Row.State))).ToArray();
         await RiskCommands.Audit(h, Read, "Success", vesselFilter);
         return Results.Json(new PermitPageDto(items, offset, Page, all.Length > offset + items.Length, PermitToWorkPolicy.Stages, rules.WorkTypes,
-            [.. scoped.Select(v => new PermitVesselDto(v.Id, v.Code, v.Name, CanWrite(a, v.Id)))], [.. coverage], now), RiskCommands.Json);
+            [.. scoped.Select(v => new PermitVesselDto(v.Id, v.Code, v.Name, CanWrite(a, v.Id), v.Status.ToString()))], [.. coverage], now), RiskCommands.Json);
     }
 
     private static PermitGasLimitsDto? LimitsDto(Inputs rules) => rules.Limits is { } l ? new(l.O2Min, l.O2Max, l.LelMax, l.H2sMax, l.CoMax, l.RetestMinutes, rules.LimitsRevision!.Value) : null;

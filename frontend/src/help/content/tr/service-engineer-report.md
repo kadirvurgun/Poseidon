@@ -20,7 +20,7 @@ Bu sayfa, seçili gemide yapılan servis ve mühendis ziyaretlerinin **raporlar�
 - Bağlayacağınız ekipman, iş emri, arıza ve kanıt dosyası kimliklerini önceden hazırlayın. İş emri, arıza ve kanıt alanları yalnız bu kayıtları okuma yetkiniz varsa görünür.
 
 ## Adım adım
-1. **Raporlar** listesinden bir raporu açın ya da **Yeni rapor** ile yeni taslak başlatın.
+1. Listeden bir raporu okunur hâlde açın ya da **Yeni** ile yeni taslak başlatın. **Düzenle** yalnız taslakta veya geri gönderilen raporda görünür.
 2. **Rapor no.**, **Servis sağlayıcı**, **Mühendis**, **Servis tarihi**, **Neden ve kapsam** ve **Yapılan iş** alanlarını doldurun.
 3. Gerekirse **Parça ekle** ve **Ölçüm ekle** ile kullanılan parçaları ve ölçümleri girin. Ölçüm sonucunu bilmiyorsanız **Bilinmiyor** olarak bırakın.
 4. **Bağlantılar** bölümünde **Ekipman kimliği**, **İş emri kimliği**, bağlı arıza ve kanıt dosyası kimliklerini (satır başına bir) yazın.

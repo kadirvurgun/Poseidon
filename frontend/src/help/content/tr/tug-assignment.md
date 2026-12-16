@@ -15,12 +15,12 @@ Bu sayfa, gönderilmiş bir römorkör işi için **römorkör atama önerilerin
 - **Tug Master:** kendi römorkörüne yapılan öneriyi bağlamıyla birlikte doğrulayıp kabul veya reddetmek için (13.03 §3).
 
 ## Başlamadan önce
-- Römorkör seçili değilse sayfa, görebildiğiniz tüm römorkörlerin gönderilmiş işlerini bir listede gösterir; işi açtığınızda o işin atamaları gelir.
+- Sayfa, görebildiğiniz tüm römorkörlerin gönderilmiş işlerini listeler; römorkör seçiliyken aynı liste yalnız onun işlerini gösterir. İşi açtığınızda o işin atamaları gelir.
 - Öneri yapmak için römorkör yazma ve plan yazma yetkisi gerekir; iş **Gönderildi** durumunda olmalıdır.
 - Öneriye yanıt vermek için o römorkör için sunucuda kayıtlı bir **Görevlendirme** (Römorkör Kaptanı veya Kaptan) gerekir. Öneriyi yapan kişi kendi önerisine yanıt veremez.
 
 ## Adım adım
-1. **Gönderilmiş bir römorkör işi seçin** listesinden iş numarasını açın. İş detayındaki **Atamalar ve hazırlık** bağlantısı da bu sayfayı açar.
+1. Listeden bir işi, satırına veya **Görüntüle** düğmesine basarak açın. İş detayındaki **Atamalar ve hazırlık** bağlantısı da bu sayfayı açar.
 2. Mevcut önerilerde **Durum**, **Römorkör Kaptanı onayı**, **Rol**, **Planlanan başlangıç** ve **Planlanan bitiş** bilgilerini okuyun.
 3. **Çakışmalar** bölümünde diğer işlerle zaman ve kaynak çakışmalarını, sonuç rozetini ve gerekçe kodunu görün.
 4. Yeni öneri için **Atama öner** formunda **Römorkör**, **Planlanan başlangıç**, **Planlanan bitiş** ve **Rol** (Lider, Destek, Eskort) seçin. **Atamanın sorumlusu** için römorkör işine sahip olabilen bir rol seçin. İsterseniz **Bu atamanın gerekçesi**, uzaklık ve varışa kalan dakikayı (ETA) ekleyin; yazılan uzaklık veya süre için kaynağı da yazılır. Sonra **Atama öner** düğmesine basın.

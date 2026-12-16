@@ -1,5 +1,29 @@
 {
   "copies": {
+    "EquipmentViews_tsx_copy": {
+      "view": "Nézet",
+      "list": "Lista",
+      "tree": "Fa"
+    },
+    "RecordCancellation_tsx_copy": {
+      "cancel": "Bejegyzés érvénytelenítése",
+      "cancelled": "Érvénytelenítve",
+      "keeps": "A bejegyzés nem törlődik: tartalma és előzménye látható marad, további lépést nem fogad.",
+      "cancelledAt": "Érvénytelenítés ideje",
+      "byYou": "Ön által",
+      "cancelReason": "Az érvénytelenítés oka",
+      "code_record_cancelled": "Ez a bejegyzés már érvénytelenítve van.",
+      "code_work_order_released": "A munkalap ki van adva. Saját lépéseivel fejeződik be vagy zárul le.",
+      "code_work_already_recorded": "Ezen a munkalapon már van rögzített munka vagy bizonyíték, ezért megmarad.",
+      "code_defect_lifecycle_started": "A hiba kezelése elkezdődött. Saját lépéseivel zárul le.",
+      "code_defect_restricts_vessel": "Ez a hiba korlátozhatja a hajót, vagy a kritikussága nem ismert. Értékelje és zárja le; nem érvényteleníthető.",
+      "code_record_signed": "A bejegyzés alá van írva vagy aláírásra vár.",
+      "code_record_reviewed": "A bejegyzést már áttekintették. Írjon helyette javítást.",
+      "code_record_finalized": "Ehhez a bejegyzéshez végleges tényállás (SOF) tartozik.",
+      "code_record_in_review": "A bejegyzés felülvizsgálat alatt áll, ellenőrzött vagy lezárt.",
+      "code_record_has_evidence": "Ehhez a bejegyzéshez kárigény-bizonyíték kapcsolódik.",
+      "code_record_in_use": "Egy másik használatban lévő rekord hivatkozik erre a rekordra, például kockázatértékelés, dokkolási csomag, szervizjelentés, leállás vagy napló. Először ott távolítsa el a hivatkozást."
+    },
     "OfflineAuthorityBadge_tsx_copy": {
       "title": "Offline jogosultsági másolat",
       "open": "Offline írás engedélyezve eddig: {{until}} (kb. {{minutes}} perc van hátra).",
@@ -10021,6 +10045,7 @@
       "dashboards": "Irányítópultok",
       "otherDashboards": "További irányítópultok",
       "pageViews": "Oldalnézetek",
+      "otherViews": "További nézetek",
       "search": "Search pages, former screen names or records",
       "searchRail": "Search",
       "favorites": "Favorites",
@@ -11800,6 +11825,23 @@
       "statusHint": "Az állapotváltás indokkal együtt bekerül a jogi személy előzményeibe. Inaktív vállalat új rekordokban nem választható; a meglévők megmaradnak.",
       "legalCard": "Jogi személy kártyájának megnyitása",
       "showVessels": "A vállalat hajóinak megjelenítése"
+    },
+    "ListHeader_tsx_copy": {
+      "refresh": "Frissítés",
+      "tug": "Csak a kérés adatai. Ez a lista nem jelzi, hogy egy munka készen áll.",
+      "towage": "Ezeket a lépéseket személyek rögzítik. Egyik sem indítási engedély vagy munkavégzési engedély.",
+      "log": "Az egyeztetés tájékoztató jellegű. A parancsnok ellenőrzése külön bejegyzés.",
+      "drydock": "A szállító és a költségkeret csak hivatkozási érték.",
+      "events": "A lezárt nem jelent hatásosat. A súlyosságról és a lezárásról emberek döntenek.",
+      "highRisk": "Csak olvasható, összesített pontszám nélkül. Az ismeretlen sosem jelent készenlétet.",
+      "controls": "Az ellenőrzött azt jelenti, hogy egy személy rögzítette, nem azt, hogy az intézkedés működik.",
+      "confidential": "A bizalmas jelentések itt soha nem jelennek meg, és nem számítanak bele.",
+      "voice": "A hangfelvételt nem tároljuk. Ne írjon be neveket vagy egészségügyi adatokat.",
+      "risk": "Az itteni jóváhagyás emberi ellenőrzés, nem engedély.",
+      "moc": "Minden lépés egy személy bejegyzése. Innen semmi nem változik a fedélzeten.",
+      "recommendation": "A nyomon követés semmit nem hagy jóvá, és nem indít munkát. Nincs jóváhagyott MI-modell.",
+      "survey": "A felkészültség tájékoztató jellegű, nem a szemle jóváhagyása.",
+      "certificate": "A naptári állapot nem bizonyítja, hogy egy bizonyítvány érvényes."
     },
     "OperationGrid_tsx_copy": {
       "vessel": "Hajó",

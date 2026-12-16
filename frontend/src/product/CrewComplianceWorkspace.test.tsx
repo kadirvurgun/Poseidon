@@ -160,7 +160,7 @@ describe('competence records and the training matrix', () => {
     const user = userEvent.setup()
     render(<CrewComplianceWorkspace view="matrix" vessel={vessel}/>)
     // A requirement that ended is shown to its owner, not dropped silently.
-    expect(await screen.findByText(/No longer in force since 2020-01-31/)).toBeVisible()
+    expect(await screen.findByText(/No longer in force since 01\/31\/2020/)).toBeVisible()
     await user.click((await screen.findAllByRole('button', { name: 'Edit' }))[1])
     await user.type(screen.getByLabelText('Required level'), 'DEMO 3')
     await user.type(screen.getByLabelText('Owner'), 'DEMO training office')

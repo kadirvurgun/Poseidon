@@ -1,4 +1,5 @@
-import { render, screen, within } from '@testing-library/react'
+import { gridRow, gridRows, rowAction, rowActions } from './list-grid.test-helper'
+import { render, screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { changeAppLanguage } from '../i18n'
@@ -60,7 +61,7 @@ describe('Reward and incentive', () => {
   it('shows an unknown score as unknown, never as zero or green, and states the use policy', async () => {
     serve('/app/reward-and-incentive?tab=reviews', () => workspace())
     render(<RewardWorkspace/>)
-    const row = (await screen.findByRole('button', { name: 'FICTIONAL gangway net fix' })).closest('tr')!
+    const row = await gridRow('FICTIONAL gangway net fix')
     const unknown = within(row).getByText('Unknown')
     expect(unknown.closest('[data-state]')?.getAttribute('data-state')).toBe('UNKNOWN')
     expect(within(row).queryByText('0')).toBeNull()
@@ -121,6 +122,16 @@ describe('Reward and incentive', () => {
     expect(screen.getByText(/a return keeps the committed budget/)).toBeTruthy()
   })
 
+  it('a ledger entry can only be reversed and only where the server allows it', async () => {
+    const entry = (n: number, over = {}) => ({ id: id(n), programId: id(30), reviewId: id(20), recipientId: other, entryType: 'CREDIT', signedPoints: n, originalEntryId: null, reversible: n, recordedAt: at, allowedActions: ['reverse'], ...over })
+    serve('/app/reward-and-incentive?tab=ledger', () => workspace({ ledger: [entry(41), entry(42, { allowedActions: [] })] })); render(<RewardWorkspace/>)
+    await waitFor(() => expect(gridRows()).toHaveLength(2))
+    expect(await rowActions(gridRows()[0])).toEqual(['View', 'Reverse']); await rowAction(gridRows()[0], 'Reverse')
+    expect(await screen.findByLabelText(/^Points \(/)).toHaveFocus(); expect(window.location.hash).toBe('')
+    expect(await rowActions(gridRows()[1])).toEqual(['View']); await rowAction(gridRows()[1], 'View')
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Reverse' })).toBeNull())
+  })
+
   // UAT4 (B-13 follow-up): the session is read apart from the workspace, so a failed read keeps the top context bar.
   it('keeps the signed-in context bar when the workspace read fails', async () => {
     serve('/app/reward-and-incentive', () => undefined); render(<RewardWorkspace/>)
@@ -131,7 +142,7 @@ describe('Reward and incentive', () => {
   it('shows an empty list, a denial and a read failure as different states', async () => {
     serve('/app/reward-and-incentive?tab=appeals', () => workspace())
     const { unmount } = render(<RewardWorkspace/>)
-    expect(await screen.findByText('No appeals')).toBeTruthy(); unmount()
+    expect(await screen.findByText(/^No appeals/)).toBeTruthy(); unmount()
     serve('/app/reward-and-incentive', () => undefined)
     const second = render(<RewardWorkspace/>)
     expect(await screen.findByText('No access')).toBeTruthy(); second.unmount()

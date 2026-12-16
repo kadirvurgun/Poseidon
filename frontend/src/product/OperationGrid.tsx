@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from 'react'
 import { Anchor, Search, Ship, X } from 'lucide-react'
 import { EntityGrid, useGridQueryState, usePatternText, type GridColumn, type GridCommand } from '../components/patterns'
 import { Button } from '../components/ui/button'
@@ -25,7 +25,7 @@ export const operationVesselLabel = (v: Pick<OperationVessel, 'code' | 'name' | 
   `${v.code} · ${v.name}${v.status === 'Retired' ? ` (${copy[language].retired})` : ''}`
 export type OperationRow = Readonly<{ id: string; vesselId: string; vesselCode: string; vesselName: string }>
 
-export function OperationGrid<T extends OperationRow>({ id, label, language, rows, vessels, columns, rowLabel, truncated, onOpen, onNew, emptyText, loading, error, onRetry, allowRetiredForNew = false, extraCommands = [], onVessel }: {
+export function OperationGrid<T extends OperationRow>({ id, label, language, rows, vessels, columns, rowLabel, truncated, onOpen, onNew, emptyText, loading, error, onRetry, allowRetiredForNew = false, extraCommands = [], onVessel, toolbar }: {
   id: string; label: string; language: Locale; rows: readonly T[]; vessels: readonly OperationVessel[]; columns: readonly GridColumn<T>[]; rowLabel: (row: T) => string
   truncated: boolean; onOpen: (row: T) => void; onNew: ((vesselId: string) => void) | null; emptyText?: string; loading?: boolean; error?: string | null; onRetry?: () => void
   allowRetiredForNew?: boolean
@@ -33,6 +33,8 @@ export function OperationGrid<T extends OperationRow>({ id, label, language, row
   extraCommands?: readonly GridCommand<T>[]
   /** Set on a list of every vessel: opens the page of one vessel, with what it shows beside the list. */
   onVessel?: (vesselId: string) => void
+  /** Filters of the screen, in the grid's own toolbar row (never another row above the grid). */
+  toolbar?: ReactNode
 }) {
   const choice = useId()
   const c = copy[language], pt = usePatternText(language)
@@ -41,7 +43,8 @@ export function OperationGrid<T extends OperationRow>({ id, label, language, row
   const writable = newRecordVessels(vessels, allowRetiredForNew)
   const retired = useMemo(() => new Set(vessels.filter(v => v.status === 'Retired').map(v => v.id)), [vessels])
   const all = useMemo<GridColumn<T>[]>(() => [
-    { key: 'vessel', header: c.vessel, value: r => r.vesselId, cell: r => `${r.vesselCode} · ${r.vesselName}${retired.has(r.vesselId) ? ` (${c.retired})` : ''}`, sortable: true,
+    { key: 'vessel', header: c.vessel, value: r => r.vesselId, text: r => `${r.vesselCode} · ${r.vesselName}${retired.has(r.vesselId) ? ` (${c.retired})` : ''}`,
+      cell: r => `${r.vesselCode} · ${r.vesselName}${retired.has(r.vesselId) ? ` (${c.retired})` : ''}`, sortable: true,
       filter: { kind: 'select', options: vessels.map(v => ({ value: v.id, label: operationVesselLabel(v, language) })) } },
     ...columns,
   ], [c, vessels, columns, retired, language])
@@ -51,16 +54,17 @@ export function OperationGrid<T extends OperationRow>({ id, label, language, row
     { key: 'view', kind: 'view', run: picked => onOpen(picked[0]) },
     ...extraCommands,
   ]
+  const vesselChoice = onVessel && vessels.length > 1 && <div className="operation-grid__vessel"><label htmlFor={choice}>{c.vessel}</label>
+    <select id={choice} value="" onChange={event => { if (event.target.value) onVessel(event.target.value) }}><option value="">{c.allVessels}</option>
+      {vessels.map(v => <option key={v.id} value={v.id}>{operationVesselLabel(v, language)}</option>)}</select></div>
   return <>
-    {onVessel && vessels.length > 1 && <div className="operation-grid__vessel"><label htmlFor={choice}>{c.vessel}</label>
-      <select id={choice} value="" onChange={event => { if (event.target.value) onVessel(event.target.value) }}><option value="">{c.allVessels}</option>
-        {vessels.map(v => <option key={v.id} value={v.id}>{operationVesselLabel(v, language)}</option>)}</select></div>}
     {choosing && onNew && <NewRecordVesselPicker language={language} vessels={writable} cancelLabel={pt('entity.cancel')}
       onCancel={() => setChoosing(false)} onPick={vesselId => { setChoosing(false); onNew(vesselId) }}/>}
     {truncated && <p role="note" data-state="truncated">{c.truncated.replace('{{count}}', String(rows.length))}</p>}
     <EntityGrid id={id} label={label} mode="client" columns={all} rows={rows} rowKey={r => r.id} rowLabel={rowLabel}
       query={query} onQueryChange={setQuery} commands={commands} selection="single" onOpen={onOpen} exportName={id}
-      emptyText={emptyText} loading={loading} error={error ?? null} onRetry={onRetry} language={language}/>
+      emptyText={emptyText} loading={loading} error={error ?? null} onRetry={onRetry} language={language}
+      scope={vesselChoice || undefined} toolbar={toolbar}/>
   </>
 }
 

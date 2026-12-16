@@ -35,15 +35,17 @@ type Props = {
     onChanged: (record: TugRequest) => void;
     onReload: () => void;
     onPending?: (pending: boolean) => void;
+    /** The address of the cancel step: its form is already open. */
+    cancelling?: boolean;
 };
 
 // DEV-081 / T-TUG-002 submit/cancel (60.02 §5). The exact command and key are retained after an
 // uncertain outcome; a refused submission shows the server's missing keys and changes nothing.
-export function TugJobLifecycle({ record, vessel, canWrite, offline, language, owner, onChanged, onReload, onPending }: Props) {
+export function TugJobLifecycle({ record, vessel, canWrite, offline, language, owner, onChanged, onReload, onPending, cancelling = false }: Props) {
     const t = tugLifecycleCopy(language);
     const [attempt, setAttempt] = useState<TugLifecycleAttempt | null>(null), [busy, setBusy] = useState(false);
     const [notice, setNotice] = useState<'' | 'submitted' | 'cancelled' | 'uncertain' | 'conflict' | 'business' | 'denied' | 'incomplete' | 'failed'>(''), [refusal, setRefusal] = useState<string | null>(null);
-    const [missing, setMissing] = useState<string[]>([]), [confirming, setConfirming] = useState(false), [reason, setReason] = useState('');
+    const [missing, setMissing] = useState<string[]>([]), [confirming, setConfirming] = useState(cancelling), [reason, setReason] = useState('');
     const lock = useRef(false), mounted = useRef(true), writer = useRef<AbortController | null>(null);
     useEffect(() => { mounted.current = true; return () => { mounted.current = false; writer.current?.abort(); }; }, []);
     useEffect(() => { onPending?.(!!attempt || busy); }, [attempt, busy, onPending]);
@@ -102,7 +104,7 @@ export function TugJobLifecycle({ record, vessel, canWrite, offline, language, o
           </EnterpriseActions>
           : confirming ? <form className="tug-job-cancel" onSubmit={event => { event.preventDefault(); if (reason.trim()) void run(command('cancel')); }}>
               <label htmlFor={`tug-cancel-reason-${record.id}`}>{t.cancelReason}</label>
-              <textarea id={`tug-cancel-reason-${record.id}`} required maxLength={500} value={reason} disabled={busy} aria-describedby={`tug-cancel-hint-${record.id}`} onChange={event => setReason(event.target.value)}/>
+              <textarea autoFocus id={`tug-cancel-reason-${record.id}`} required maxLength={500} value={reason} disabled={busy} aria-describedby={`tug-cancel-hint-${record.id}`} onChange={event => setReason(event.target.value)}/>
               <p id={`tug-cancel-hint-${record.id}`}>{t.cancelHint}</p>
               <EnterpriseActions layout="form" aria-label={t.cancel}>
                 <Button type="button" variant="outline" disabled={busy} onClick={() => { setConfirming(false); setReason(''); }}>{t.keep}</Button>

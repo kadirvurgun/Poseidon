@@ -17,17 +17,17 @@ Sertifika merkezi, seçili geminin sertifika **beyanlarını** ve beyan edilen t
 
 ## Başlamadan önce
 - Sayfayı görmek için sertifika okuma yetkisi gerekir. Taslak girmek için sertifika yazma yetkisi ve o gemide düzenleme kapsamı, belge önerisi çıkarmak için belge okuma ve çıkarım yetkisi, insan beyanı kaydetmek için dizin yazma yetkisi, doğrulama kaydı yetkisi ve bu gemi ve sertifika için güncel bir **Auditor** ataması gerekir. Korumalı mürettebat beyanları ayrıca personel okuma, personel sertifikası okuma, personel kimliği okuma ve belge okuma yetkisi gerektirir.
-- Önce doğru gemiyi seçin: **Araç seçin** listesinden gemiye basın (13.03 §1).
+- Sayfa yetki kapsamınızdaki bütün gemilerin sertifika beyanlarıyla, **Gemi** sütunlu bir listede açılır. Tek gemi için listedeki **Gemi** alanından ya da üst çubuktan gemiyi seçin; aynı liste yalnız onun kayıtlarını gösterir. İşlemden önce gemiyi kontrol edin (13.03 §1).
 - Sayfa çevrimiçi okuma gerektirir. Çevrimdışıyken "Çevrimdışı veya gizliyken güncel sertifika kaynakları kullanılamıyor." mesajı görünür ve çevrimdışı yetki türetilmez.
 
 ## Adım adım
-1. **Araç seçin** listesinden gemiyi açın.
-2. **Sertifika kapsamı** ile **Araç sertifikaları** ya da yetkiniz varsa **Korunan mürettebat beyanları** görünümünü seçin. **Beyan takvim filtresi** ile listeyi daraltın.
-3. Bir satıra basarak kaydı açın. Satırlar **Doğrulanmamış sertifika beyanı** etiketiyle görünür.
-4. Yeni kayıt için **Yeni sertifika taslağı** düğmesine basın. **Belge adı**, **Beyan edilen mevzuat dayanağı**, **Beyan edilen bayrak**, sörvey penceresi ve **Beyan edilen kullanılabilirlik** alanlarını kaynak belgeden doldurun, sonra **Doğrulanmamış taslağı kaydet** düğmesine basın.
+1. Listede beyanları türü, numarası, düzenleyeni, bitiş tarihi, takvim durumu ve kayıt durumu ile görün. Sütun başlıklarından sıralayın veya süzün.
+2. Yetkiniz varsa **Sertifika kapsamı** ile **Korunan mürettebat beyanları** görünümüne de geçebilirsiniz; bu görünüm tek gemi için okunur ve kendi **Beyan takvim filtresi** vardır.
+3. Bir satıra veya **Görüntüle** düğmesine basarak kaydı okuyun. **Düzenle** formu açar; yerine yenisi geçmiş bir revizyon yalnız görüntülenir.
+4. Yeni kayıt için **Yeni** düğmesine basıp gemiyi seçin. **Belge adı**, **Beyan edilen mevzuat dayanağı**, **Beyan edilen bayrak**, sörvey penceresi ve **Beyan edilen kullanılabilirlik** alanlarını kaynak belgeden doldurun, sonra **Doğrulanmamış taslağı kaydet** düğmesine basın.
 5. Bağlı belgeden öneri almak için **Belge bilgilerini incele** bölümünde **Bağlı belgeden bilgileri çıkar** düğmesine basın. Her öneriyi kaynakla karşılaştırın, **Bu bilgiyi kaynakla karşılaştırdım** ve **Belgenin bu gemi ve sertifikaya ait olduğunu kontrol ettim** kutularını işaretleyin, ardından **Seçilen bilgileri onayla ve taslağı kaydet** düğmesine basın.
 6. Atanmış denetçi olarak **İnsan inceleme kaydı** bölümünde **Gerçek atamayı seç** ve **Kayıtlı beyanı seç** alanlarını doldurup gerekçeyi yazın, sonra **Değerlendirilmemiş beyanı kaydet** düğmesine basın.
-7. Yenileme başlatmak için kayıtta **Sertifikaya bağlı işler** altındaki **Yenileme hazırla** düğmesini kullanın. Bu sizi [Sertifika yenileme](/app/renewal-workflow) akışına götürür.
+7. Yenileme başlatmak için satırdaki veya kayıttaki **Yenileme hazırla** komutunu kullanın. Bu sizi [Sertifika yenileme](/app/renewal-workflow) akışına götürür.
 
 ## Durumlar ne anlama gelir
 - **Beyan bitişi <90 gün / <60 gün / <30 gün / Beyan bitişi geçmiş:** beyan edilen bitiş tarihine göre takvim gözlemi. Sertifikanın geçerliliği hakkında karar değildir.

@@ -1,11 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useAppLanguage, type Locale } from '../i18n'
 import { localizedCopy } from '../i18n/messages'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { StateMessage } from '../components/ui/state-message'
-import { DataTable, type FilterChip } from '../components/patterns'
-import { EnterprisePageHeader } from './EnterprisePatterns'
+import { EntityGrid, useGridQueryState, type GridColumn } from '../components/patterns'
+import { ListHeader } from './ListHeader'
+import { occurring } from './ListGrid'
+import { isGridKey, withGridQuery } from './operation-record-route'
 import { EnterpriseChrome } from './EnterpriseChrome'
 import { ApiError, session as readSession, type Session } from './api'
 import { calendar } from './date-validation'
@@ -28,7 +30,7 @@ const keys = ['vessel', 'type', 'status', 'from', 'to']
 export function readRegisterRoute(location: { pathname: string; search: string }): RegisterRoute {
   const params = new URLSearchParams(location.search), get = (k: string) => params.get(k)
   const vessel = get('vessel')?.toLowerCase() ?? null, type = get('type'), status = get('status'), from = get('from'), to = get('to')
-  const invalid = !/^\/app\/safety-register\/?$/.test(location.pathname) || [...params.keys()].some(k => !keys.includes(k) || params.getAll(k).length > 1) ||
+  const invalid = !/^\/app\/safety-register\/?$/.test(location.pathname) || [...params.keys()].some(k => !keys.includes(k) && !isGridKey(k) || params.getAll(k).length > 1) ||
     vessel !== null && !isGuid(vessel) || type !== null && !(registerTypes as readonly string[]).includes(type) || status !== null && !(statuses as readonly string[]).includes(status) ||
     from !== null && !calendar(from) || to !== null && !calendar(to) || from !== null && to !== null && from > to
   return invalid ? { vessel: null, type: null, status: null, from: null, to: null, invalid }
@@ -57,7 +59,7 @@ function ReadState({ t, failed, onRetry }: { t: Copy; failed: ApiError | null; o
 export function SafetyRegisterWorkspace() {
   const [language, setLanguage] = useAppLanguage(), t = safetyRegisterCopy[language], [route, go] = usePageRoute(inside, readRegisterRoute)
   const [user, setUser] = useState<Session | null>(null), [loaded, setLoaded] = useState<{ key: string; data: SafetyRegister } | null>(null)
-  const [failed, setFailed] = useState<{ key: string; error: ApiError } | null>(null), [attempt, setAttempt] = useState(0), [search, setSearch] = useState('')
+  const [failed, setFailed] = useState<{ key: string; error: ApiError } | null>(null), [attempt, setAttempt] = useState(0), [query, setQuery] = useGridQueryState()
   useEffect(() => { document.title = `POSEIDON · ${t.title}` }, [t.title])
   useEffect(() => {
     const controller = new AbortController()
@@ -76,29 +78,32 @@ export function SafetyRegisterWorkspace() {
   // A list read for another filter is never shown while the chosen one is read.
   const data = loaded?.key === queryKey ? loaded.data : null, error = failed?.key === queryKey ? failed.error : null
   const base = { vessel: route.vessel, type: route.type, status: route.status, from: route.from, to: route.to }
-  const set = (patch: Partial<typeof base>) => go(registerHref({ ...base, ...patch }))
-  const needle = search.trim().toLocaleLowerCase(language)
-  const matches = (r: RegisterRow) => (route.status === null || (route.status === 'closed') === isClosed(r)) &&
-    (needle === '' || [r.reference, r.title, r.vesselCode, r.vesselName].some(x => x?.toLocaleLowerCase(language).includes(needle)))
+  const set = (patch: Partial<typeof base>) => go(withGridQuery(registerHref({ ...base, ...patch })))
+  const matches = (r: RegisterRow) => route.status === null || (route.status === 'closed') === isClosed(r)
   const filtered = data?.items.filter(matches) ?? []
   const rows = filtered.filter(r => route.type === null || r.type === route.type)
   const vesselName = route.vessel ? data?.vessels.find(v => v.id === route.vessel)?.name ?? route.vessel : null
-  const chips: FilterChip[] = [
-    ...(route.status ? [{ key: 'status', label: `${t.status}: ${route.status === 'open' ? t.statusOpen : t.statusClosed}`, onRemove: () => set({ status: null }) }] : []),
-    ...(vesselName ? [{ key: 'vessel', label: `${t.vessel}: ${vesselName}`, onRemove: () => set({ vessel: null }) }] : []),
-    ...(route.from ? [{ key: 'from', label: `${t.from}: ${showDay(language, route.from)}`, onRemove: () => set({ from: null }) }] : []),
-    ...(route.to ? [{ key: 'to', label: `${t.to}: ${showDay(language, route.to)}`, onRemove: () => set({ to: null }) }] : []),
+  const text = (key: string, header: string, value: (r: RegisterRow) => string | null, cell?: (r: RegisterRow) => ReactNode): GridColumn<RegisterRow> => ({ key, header, value: r => value(r) ?? '', cell: cell ?? (r => value(r) ?? '—'), sortable: true })
+  const columns: GridColumn<RegisterRow>[] = [
+    text('title', t.record, r => `${r.title ?? ''} ${r.reference ?? ''}`, r => <span className="sr-record"><span className="sr-title">{r.title || t.untitled}</span><span className="sr-ref">{r.reference ?? '—'}</span></span>),
+    { ...text('type', t.types, r => r.type, r => <span className="sr-kind" data-type={r.type}>{typeName(t, r.type)}</span>) },
+    text('vessel', t.vessel, r => r.vesselName ?? t.fleetWide),
+    { keep: true, ...text('state', t.state, r => r.state, r => <Badge tone={tone(r)} data-state={r.state}>{stateName(t, r.state)}</Badge>), filter: occurring(rows, r => r.state, v => stateName(t, v)) },
+    text('due', t.dueDate, r => r.dueDate, r => <>{r.dueDate ? showDay(language, r.dueDate) : '—'}{r.overdue && <> <Badge tone="danger">{t.overdue}</Badge></>}</>),
+    text('recorded', t.recordedAt, r => r.recordedAt, r => formatInstant(r.recordedAt)),
   ]
+  // A row opens the record on its own screen, where every step stays.
+  const open = (r: RegisterRow) => { const href = recordHref(r); if (href) go(href) }
   const named = (state: string) => data ? data.sources.filter(s => s.state === state).map(s => typeName(t, s.type)).join(', ') : ''
   const truncated = data ? data.sources.filter(s => s.truncated).map(s => typeName(t, s.type)).join(', ') : ''
   return <div className="product-shell enterprise-shell">
     <EnterpriseChrome session={user} vessel={route.vessel} language={language} onLanguageChange={setLanguage} onNavigate={go} title={t.title} mainId="safety-register-main"/>
     <main id="safety-register-main" tabIndex={-1} className="sr-page" data-testid="safety-register">
-      <EnterprisePageHeader eyebrow={`${t.eyebrow} · ${vesselName ?? t.allFleet}`} title={t.title} description={t.description}/>
+      <ListHeader language={language} title={t.title} description={t.description} context={<span>{vesselName ?? t.allFleet}</span>} onRefresh={() => setAttempt(n => n + 1)}/>
       {route.invalid ? <StateMessage kind="not-found" title={t.invalidAddress} actions={<Button variant="outline" onClick={() => go('/app/safety-register')}>{t.clear}</Button>}>{t.invalidAddressText}</StateMessage>
         : error ? <ReadState t={t} failed={error} onRetry={() => setAttempt(n => n + 1)}/>
         : !data ? <ReadState t={t} failed={null} onRetry={() => setAttempt(n => n + 1)}/>
-        : <section className="sr-panel" aria-label={t.title}>
+        : <section className="sr-list" aria-label={t.title}>
           <div className="sr-types" role="group" aria-label={t.types}>
             <Button variant={route.type === null ? 'default' : 'outline'} size="sm" aria-pressed={route.type === null} onClick={() => set({ type: null })}>
               {t.all} <span className="sr-count">{filtered.length}</span></Button>
@@ -110,32 +115,19 @@ export function SafetyRegisterWorkspace() {
             })}
           </div>
           {data.sources.some(s => s.state === 'UNKNOWN') && <StateMessage kind="error" title={t.unknownTitle}>{fill(t.unknownText, { types: named('UNKNOWN') })}</StateMessage>}
-          <DataTable id="safety-register" label={t.title} language={language} chips={chips}
-            filters={<div className="sr-filters">
-              <label>{t.search} <input type="search" value={search} placeholder={t.searchPlaceholder} onChange={e => setSearch(e.target.value)}/></label>
-              <label>{t.status} <select value={route.status ?? ''} onChange={e => set({ status: (e.target.value || null) as Status | null })}>
-                <option value="">{t.statusAll}</option><option value="open">{t.statusOpen}</option><option value="closed">{t.statusClosed}</option></select></label>
-              <label>{t.vessel} <select value={route.vessel ?? ''} onChange={e => set({ vessel: e.target.value || null })}>
+          <EntityGrid id="safety-register" label={t.title} language={language} rows={rows} columns={columns} rowKey={r => r.type + r.id} rowLabel={r => r.title || r.reference || typeName(t, r.type)} selection="single" query={query} onQueryChange={setQuery}
+            searchPlaceholder={t.searchPlaceholder} onOpen={open} exportName="safety-register" emptyText={<><strong>{t.empty}</strong> {t.emptyText}</>}
+            scope={<div className="grid-filters">
+              <label>{t.vessel} <select aria-label={t.vessel} value={route.vessel ?? ''} onChange={e => set({ vessel: e.target.value || null })}>
                 <option value="">{t.allFleet}</option>{data.vessels.map(v => <option key={v.id} value={v.id}>{v.name}</option>)}</select></label>
+            </div>}
+            toolbar={<div className="grid-filters">
+              <label>{t.status} <select aria-label={t.status} value={route.status ?? ''} onChange={e => set({ status: (e.target.value || null) as Status | null })}>
+                <option value="">{t.statusAll}</option><option value="open">{t.statusOpen}</option><option value="closed">{t.statusClosed}</option></select></label>
               <label>{t.from} <input type="date" value={route.from ?? ''} max={route.to ?? undefined} onChange={e => set({ from: e.target.value || null })}/></label>
               <label>{t.to} <input type="date" value={route.to ?? ''} min={route.from ?? undefined} onChange={e => set({ to: e.target.value || null })}/></label>
             </div>}
-            footer={<span>{fill(t.count, { count: rows.length })}</span>}>
-            {rows.length === 0 ? <StateMessage kind="empty" title={t.empty}>{t.emptyText}</StateMessage>
-              : <table className="sr-table"><thead><tr><th scope="col">{t.record}</th><th scope="col">{t.vessel}</th><th scope="col">{t.state}</th><th scope="col">{t.dueDate}</th><th scope="col">{t.recordedAt}</th></tr></thead>
-                <tbody>{rows.map(r => {
-                  const href = recordHref(r)
-                  return <tr key={r.type + r.id} data-type={r.type} data-overdue={r.overdue} className={href ? 'sr-row' : undefined} onClick={href ? () => go(href) : undefined}>
-                    <td><span className="sr-kind" data-type={r.type}>{typeName(t, r.type)}</span>
-                      {href ? <Button variant="link" className="sr-title" onClick={e => { e.stopPropagation(); go(href) }}>{r.title || t.untitled}</Button> : <span className="sr-title">{r.title || t.untitled}</span>}
-                      <span className="sr-ref">{r.reference ?? '—'} · {typeName(t, r.type)}</span></td>
-                    <td>{r.vesselName ?? t.fleetWide}</td>
-                    <td><Badge tone={tone(r)} data-state={r.state}>{stateName(t, r.state)}</Badge></td>
-                    <td>{r.dueDate ? showDay(language, r.dueDate) : '—'}{r.overdue && <> <Badge tone="danger">{t.overdue}</Badge></>}</td>
-                    <td>{formatInstant(r.recordedAt)}</td>
-                  </tr>
-                })}</tbody></table>}
-          </DataTable>
+            commands={[{ key: 'view', kind: 'view', hidden: r => recordHref(r) === null, run: ([r]) => open(r) }]}/>
           {data.sources.some(s => s.state === 'ACCESS_REQUIRED') && <p className="sr-note">{fill(t.accessText, { types: named('ACCESS_REQUIRED') })}</p>}
           {truncated && <p className="sr-note">{fill(t.truncated, { limit: data.limit, types: truncated })}</p>}
         </section>}

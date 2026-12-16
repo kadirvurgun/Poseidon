@@ -22,8 +22,8 @@ The Pre-survey checklist tracks the preparation tasks for a certificate's survey
 - The page needs a live read. Offline you see "Offline: a current online read is required."
 
 ## Step by step
-1. See the vessel's lists under **Checklists**, or on the [Survey planner](/app/survey-planner) press **Open checklist** or **Start checklist** on a row.
-2. For a new list **Choose a certificate**, choose a **Template** and press **Create checklist**. The template is a starter template, not an approved catalog.
+1. See the checklists in the list and press a row to read one; **Edit** opens its form. On the [Survey planner](/app/survey-planner) you can also press **Open checklist** or **Start checklist** on a row.
+2. For a new list press **New** and choose the vessel, then **Choose a certificate**, choose a **Template** and press **Create checklist**. The template is a starter template, not an approved catalog.
 3. In **Survey plan inputs** fill **Planned start**, **Planned end**, **Planned location (text)** and, if available, **Port call**.
 4. In **Items** enter **Owner role**, **Due**, **Answer** and, if needed, **Finding** and **Comment** for each item. Link evidence with **Add evidence**, then press **Save**. Every save creates a new revision.
 5. As a verifier, on items answered by someone else choose **Verify** or **Reject** under **Decision**, enter the reason and press **Record verification**.

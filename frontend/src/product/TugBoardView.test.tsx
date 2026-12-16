@@ -73,7 +73,7 @@ it('encodes one scoped route without losing query delimiters or introducing dupl
   const href = tugBoardHref(vessel, { q: 'FICTIONAL & /?#', priority: 'High', offset: 25 })
   const url = new URL(href, 'https://localhost')
   expect(url.pathname).toBe('/app/tug-job-board')
-  expect([...url.searchParams.entries()]).toEqual([['vessel', vessel], ['q', 'FICTIONAL & /?#'], ['priority', 'High'], ['offset', '25']])
+  expect([...url.searchParams.entries()]).toEqual([['vessel', vessel], ['view', 'board'], ['q', 'FICTIONAL & /?#'], ['priority', 'High'], ['offset', '25']])
   expect(url.hash).toBe('')
 })
 
@@ -90,7 +90,7 @@ it('filters by lifecycle state and server window, shows the state badge and life
   expect(onFilter).toHaveBeenLastCalledWith({ q: '', priority: '', offset: 0, state: 'Submitted', window: 'next4h' })
   await user.selectOptions(screen.getByLabelText('Time window'), 'next24h')
   expect(onFilter).toHaveBeenLastCalledWith({ q: '', priority: '', offset: 0, state: 'Draft', window: 'next24h' })
-  expect(tugBoardHref(vessel, { q: '', priority: '', offset: 0, state: 'Cancelled', window: 'next72h' })).toBe(`/app/tug-job-board?vessel=${vessel}&state=Cancelled&window=next72h`)
+  expect(tugBoardHref(vessel, { q: '', priority: '', offset: 0, state: 'Cancelled', window: 'next72h' })).toBe(`/app/tug-job-board?vessel=${vessel}&view=board&state=Cancelled&window=next72h`)
 })
 
 it('keeps a long job number whole in the link title so a wrapped mobile card never hides the identifier', () => {

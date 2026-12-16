@@ -7,6 +7,7 @@ import { Button } from '../components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import type { TugRequest } from './tug-api';
 import { tugLabel } from './tug-labels';
+import { tugJobStateLabel } from './TugJobLifecycle';
 import { useTugNames } from './tug-names';
 import './tug-request-summary.css';
 import { DateTimeText } from '../components/DateTimeText';
@@ -31,7 +32,7 @@ export function TugRequestSummary({ record, language, editing, onEdit }: {
     // U-04: local time with the zone written out; an empty or placeholder (1970) time reads as unknown.
     const date = (raw: string | null) => parseInstant(raw) ? <DateTimeText value={raw} language={language}/> : unknown;
     return <section className="tug-request-summary" aria-label={localizedText(en, "pairs.m_4edde3f86c681c86")}>
-    <div className="tug-request-heading"><div><div><Badge>{localizedText(en, "pairs.m_6f7b0af9992cd6bf")} · r{record.revision}</Badge><Badge tone={['Critical', 'Emergency'].includes(i.priority ?? '') ? 'danger' : i.priority === 'High' ? 'warning' : 'neutral'}>{choice(i.priority)}</Badge></div><h2>{record.jobNumber}</h2><p>{choice(i.jobType)} · {label(record.provenance)}</p></div>
+    <div className="tug-request-heading"><div><div><Badge>{tugJobStateLabel(record.state, language)} · r{record.revision}</Badge><Badge tone={['Critical', 'Emergency'].includes(i.priority ?? '') ? 'danger' : i.priority === 'High' ? 'warning' : 'neutral'}>{choice(i.priority)}</Badge></div><h2>{record.jobNumber}</h2><p>{choice(i.jobType)} · {label(record.provenance)}</p></div>
       {!editing && onEdit && <Button onClick={onEdit}><Pencil />{localizedText(en, "pairs.m_2a8233db25e97857")}</Button>}
     </div>
     <div className="tug-request-completeness"><FileText aria-hidden="true"/><div><strong>{localizedText(en, "pairs.m_ea523cc93b670c41")}</strong><p>{record.missing.length > 0

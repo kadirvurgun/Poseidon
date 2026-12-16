@@ -77,7 +77,9 @@ test('profile exact decimal save and malformed background history recovery retai
     });
     await page.goto('/app');
     await chooseLanguage(page, "en");
-    await page.getByRole('button', { name: 'Synthetic Ship', exact: true }).click();
+    // The fleet opens on the standard grid: View in the row menu opens the vessel.
+    await page.getByRole('button', { name: /^Actions.*Synthetic Ship/ }).click();
+    await page.getByRole('button', { name: 'View', exact: true }).click();
     await page.getByRole('button', { name: 'Regulatory profile', exact: true }).click();
     await expect(page.getByLabel('GT', { exact: true })).toHaveValue('9007199254740993');
     await page.getByLabel('Flag — Data state').selectOption('Known');

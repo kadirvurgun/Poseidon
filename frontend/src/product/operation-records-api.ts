@@ -5,21 +5,21 @@ import type { OperationVessel } from './OperationGrid'
 
 // UX-OPS-GRID client contract: the records of one module on every vessel the reader may see (or on one of them). Closed server shapes
 // only. canEdit/canCancel/canWithdraw/canRetract say what this reader may do with the record in its present state; the server decides again.
-const code: Check<string> = (v): v is string => typeof v === 'string' && /^[A-Z][A-Za-z0-9_]{0,63}$/.test(v)
-const day: Check<string> = (v): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
-const long: Check<string> = (v): v is string => typeof v === 'string' && v.length > 0 && v.length <= 4000
-const vessel = rec<OperationVessel & { kind: string }>({ id: guid, code: text, name: text, kind: one(['Ship', 'Tug']), canWrite: bool, status: text })
+export const code: Check<string> = (v): v is string => typeof v === 'string' && /^[A-Z][A-Za-z0-9_]{0,63}$/.test(v)
+export const day: Check<string> = (v): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
+export const long: Check<string> = (v): v is string => typeof v === 'string' && v.length > 0 && v.length <= 4000
+export const fleetVessel = rec<OperationVessel & { kind: string }>({ id: guid, code: text, name: text, kind: one(['Ship', 'Tug']), canWrite: bool, status: text })
 export type Fleet<T> = { items: T[]; truncated: boolean; canWrite: boolean; fleet: OperationVessel[]; coverage: string[] }
-type Named = { id: string; vesselId: string; vesselCode: string; vesselName: string }
-const named = { id: guid, vesselId: guid, vesselCode: text, vesselName: text }
+export type Named = { id: string; vesselId: string; vesselCode: string; vesselName: string }
+export const named = { id: guid, vesselId: guid, vesselCode: text, vesselName: text }
 
 export type VoyageRow = Named & { code: string; state: typeof voyageStates[number]; phase: typeof phases[number]; version: number; fromPort: string | null; toPort: string | null; plannedDepartureAt: string | null
   plannedArrivalAt: string | null; actualDepartureAt: string | null; actualArrivalAt: string | null; missingCount: number; canEdit: boolean; canCancel: boolean; savedAt: string }
 const voyageRow = rec<VoyageRow>({ ...named, code: text, state: one(voyageStates), phase: one(phases), version: int, fromPort: nul(text), toPort: nul(text), plannedDepartureAt: nul(time), plannedArrivalAt: nul(time),
   actualDepartureAt: nul(time), actualArrivalAt: nul(time), missingCount: int, canEdit: bool, canCancel: bool, savedAt: time })
 export type HandoverRow = Named & { state: typeof handoverStates[number]; version: number; department: typeof departments[number]; watchStart: string | null; watchEnd: string | null
-  navigationState: typeof navigationStates[number] | null; missingCount: number; canEdit: boolean; savedAt: string }
-const handoverRow = rec<HandoverRow>({ ...named, state: one(handoverStates), version: int, department: one(departments), watchStart: nul(time), watchEnd: nul(time), navigationState: nul(one(navigationStates)), missingCount: int, canEdit: bool, savedAt: time })
+  navigationState: typeof navigationStates[number] | null; missingCount: number; canEdit: boolean; savedAt: string; cancelled: boolean; canCancel: boolean }
+const handoverRow = rec<HandoverRow>({ ...named, state: one(handoverStates), version: int, department: one(departments), watchStart: nul(time), watchEnd: nul(time), navigationState: nul(one(navigationStates)), missingCount: int, canEdit: bool, savedAt: time, cancelled: bool, canCancel: bool })
 export type ShipRow = Named & { kind: string; state: string; version: number; category: string | null; occurredAt: string | null; missingCount: number; canEdit: boolean; canWithdraw: boolean; canRetract: boolean; savedAt: string }
 const shipRow = rec<ShipRow>({ ...named, kind: code, state: code, version: int, category: nul(text), occurredAt: nul(time), missingCount: int, canEdit: bool, canWithdraw: bool, canRetract: bool, savedAt: time })
 export type CargoRow = Named & { code: string; cargoName: string; form: string; state: string; version: number; result: 'NOT_READY' | 'UNKNOWN' | 'READY'; missingCount: number; canEdit: boolean; canRetract: boolean; savedAt: string }
@@ -36,11 +36,11 @@ const departureRow0 = rec<DepartureRow>({ ...named, sequence: int, decision: one
 const departureRow: Check<DepartureRow> = (v): v is DepartureRow => departureRow0(v) && (v.decision !== 'RELEASE' || v.assessedState === 'READY')
 export type DowntimeFact = { state: string; value: string | null }
 const fact: Check<DowntimeFact> = (v): v is DowntimeFact => rec<DowntimeFact>({ state: text, value: nul(long) })(v) && (v.state === 'Known') === (v.value !== null)
-export type DowntimeRow = Named & { version: number; type: DowntimeFact; startAt: DowntimeFact; endAt: DowntimeFact; cause: DowntimeFact; closureState: string; canEdit: boolean; savedAt: string }
-const downtimeRow = rec<DowntimeRow>({ ...named, version: int, type: fact, startAt: fact, endAt: fact, cause: fact, closureState: text, canEdit: bool, savedAt: time })
+export type DowntimeRow = Named & { version: number; type: DowntimeFact; startAt: DowntimeFact; endAt: DowntimeFact; cause: DowntimeFact; closureState: string; canEdit: boolean; savedAt: string; cancelled: boolean; canCancel: boolean }
+const downtimeRow = rec<DowntimeRow>({ ...named, version: int, type: fact, startAt: fact, endAt: fact, cause: fact, closureState: text, canEdit: bool, savedAt: time, cancelled: bool, canCancel: bool })
 
-const fleet = <T extends Named>(row: Check<T>) => async (path: string, only: string | null, signal: AbortSignal): Promise<Fleet<T>> => {
-  const check = rec<Fleet<T>>({ items: arr(row, 200), truncated: bool, canWrite: bool, fleet: arr(vessel, 500), coverage: arr(code, 8) })
+export const fleet = <T extends Named>(row: Check<T>) => async (path: string, only: string | null, signal: AbortSignal): Promise<Fleet<T>> => {
+  const check = rec<Fleet<T>>({ items: arr(row, 200), truncated: bool, canWrite: bool, fleet: arr(fleetVessel, 500), coverage: arr(code, 8) })
   // Rows of another vessel than the one that was asked for are a contract failure, never shown under it.
   return decodeHr(check, await request<unknown>(path + (only ? `?vesselId=${encodeURIComponent(only)}` : ''), signal), p => only === null || p.items.every(r => r.vesselId.toLowerCase() === only.toLowerCase()))
 }

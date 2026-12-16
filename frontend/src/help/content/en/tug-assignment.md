@@ -15,12 +15,12 @@ This page shows the **tug assignment proposals** for a submitted tug job and the
 - **Tug Master:** to confirm a proposal for their own tug in context and accept or reject it (13.03 §3).
 
 ## Before you start
-- Without a selected tug, the page lists the submitted jobs of every tug you can see; opening a job shows that job's assignments.
+- The page lists the submitted jobs of every tug you can see; with a tug selected the same list shows only its jobs. Opening a job shows its assignments.
 - Proposing needs tug write and plan write access; the job must be **Submitted**.
 - Responding needs a server-recorded **Appointment** (Tug Master or Master) for that tug. The person who made a proposal cannot respond to it.
 
 ## Step by step
-1. Open the job number from **Select a submitted tug job**. The **Assignments and readiness** link in the job detail opens this page too.
+1. Open a job from the list by pressing its row or **View**. The **Assignments and readiness** link in the job detail opens this page too.
 2. For existing proposals, read **State**, **Tug Master acknowledgement**, **Role**, **Planned start** and **Planned end**.
 3. In **Conflicts**, see time and resource conflicts with other jobs, their result badge and reason code.
 4. For a new proposal, choose **Tug**, **Planned start**, **Planned end** and **Role** (Lead, Support, Escort) in the **Propose assignment** form. Choose the **Assignment owner**, a role that may own tug work. You can add the **Reason for this assignment**, the distance and the minutes to arrival (ETA); a stated distance or time needs its source. Press **Propose assignment**.

@@ -73,7 +73,7 @@ export type ControlContent = { code: string; title: string; scope: string | null
 const controlContent = rec<ControlContent>({ code: text, title: text, scope: nul(text), responsibleRole: nul(text), procedureRef: nul(text), backupRequired: one(backups), threatCategory: nul(one(threats)), threatStatement: nul(long),
   likelihood: one(likelihoods), exposure: one(exposures), safetyImpact: one(impacts), consequence: nul(long), proposedRestriction: one(restrictions), implementationState: one(implementations), observation: nul(long), observedAt: nul(time),
   notes: nul(long), assetIds: ids, evidenceIds: ids })
-const controlStates = ['DRAFT', 'IN_REVIEW', 'RETURNED', 'APPROVED', 'REJECTED', 'RETIRED'] as const
+export const controlStates = ['DRAFT', 'IN_REVIEW', 'RETURNED', 'APPROVED', 'REJECTED', 'RETIRED'] as const
 export type CyberControl = { id: string; state: typeof controlStates[number]; revision: number; reviewedRevision: number | null; version: number; content: ControlContent; missingFields: string[]; preparedByYou: boolean; evidence: Evidence[]
   evidenceWithheld: boolean; savedAt: string }
 const control0 = rec<CyberControl>({ id: guid, state: one(controlStates), revision: int, reviewedRevision: nul(int), version: int, content: controlContent, missingFields: arr(text, 20), preparedByYou: bool, evidence, evidenceWithheld: bool, savedAt: time })
@@ -103,7 +103,7 @@ const restoreList: Check<RestoreList> = (v): v is RestoreList => restoreList0(v)
 
 export type CaseContent = { summary: string; initialObservation: string; timePrecision: 'UNKNOWN' | 'EXACT'; observedAt: string | null; uncertaintyReason: string | null; threatCategory: typeof threats[number] | null; notes: string | null; assetIds: string[]; evidenceIds: string[] }
 const caseContent = rec<CaseContent>({ summary: text, initialObservation: long, timePrecision: one(['UNKNOWN', 'EXACT']), observedAt: nul(time), uncertaintyReason: nul(text), threatCategory: nul(one(threats)), notes: nul(long), assetIds: ids, evidenceIds: ids })
-const caseStates = ['REPORTED', 'TRIAGED', 'CONTAINMENT_COORDINATION', 'RECOVERY_REVIEW', 'MONITORING', 'CLOSURE_REVIEW', 'CLOSED'] as const
+export const caseStates = ['REPORTED', 'TRIAGED', 'CONTAINMENT_COORDINATION', 'RECOVERY_REVIEW', 'MONITORING', 'CLOSURE_REVIEW', 'CLOSED'] as const
 export type EventLink = { state: 'NOT_LINKED' | 'LINKED' | 'WITHHELD'; id: string | null; eventNo: string | null; eventState: string | null }
 const link0 = rec<EventLink>({ state: one(['NOT_LINKED', 'LINKED', 'WITHHELD']), id: nul(guid), eventNo: nul(text), eventState: nul(code) })
 // A withheld link carries nothing, so that it looks the same with and without an event behind it.

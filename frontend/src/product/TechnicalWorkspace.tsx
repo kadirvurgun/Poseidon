@@ -1,6 +1,6 @@
 import { localizedLabel } from "../i18n/messages";
 import { localizedText } from "../i18n/messages";
-import { useAppLanguage } from "../i18n";
+import { useAppLanguage, type Locale } from "../i18n";
 import { EnterpriseChrome } from './EnterpriseChrome';
 import { MaintenanceObservations } from './MaintenanceObservations';
 import { DefectEquipmentLaunch } from './DefectEquipmentLaunch';
@@ -12,22 +12,31 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { ApiError, session } from './api';
 import type { Session } from './directory-contract';
 import { EquipmentHierarchyTree } from './EquipmentHierarchyTree';
-import { EquipmentLifecyclePanel, EquipmentStateBadge, equipmentStateLabel } from './EquipmentLifecyclePanel';
+import { EquipmentLifecyclePanel } from './EquipmentLifecyclePanel';
 import { localizedCopy } from '../i18n/messages';
 import { assetFields, planFields } from './technical-fields';
-import { AssetDetailsList, TechnicalOverview, TechnicalPlanList, TechnicalEmptyDetail, EquipmentSummary, MaintenancePlanSummary } from './TechnicalReadViews';
+import { AssetDetailsList, TechnicalOverview, TechnicalEmptyDetail, EquipmentSummary, MaintenancePlanSummary } from './TechnicalReadViews';
 import { Button } from '../components/ui/button';
-import { Plus, Search } from 'lucide-react';
+import { Plus } from 'lucide-react';
+import { SegmentedControl } from '../components/patterns';
+import { copyOf, Grid, name } from './technical-screens-view';
+import { equipmentColumns, equipmentRow, equipmentSteps, planColumns, planRow, planSteps } from './TechnicalAssetGrids';
+import { listStateNow, pathListHref, pathRecordHref, pathRecordKey, readPathRecord, type ListState } from './operation-record-route';
+import { EntityBackLink } from './EntityWorkspace';
+import { presentationText } from '../i18n/presentation';
 import * as api from './technical-api';
 import { ownerRoleName, type AssetDetails } from './technical-details';
 import { linkRefusal } from './RecordReferences';
 import { AssetDetailsFields, assetLinkLabel } from './TechnicalDetailFields';
 import './technical-workspace.css';
-import { EnterpriseActions, EnterpriseFormGrid, EnterprisePageHeader } from './EnterprisePatterns';
+import { EnterpriseActions, EnterpriseFormGrid } from './EnterprisePatterns';
+import { ListHeader } from './ListHeader';
+import { operationCopy } from './OperationGrid';
 import { useWorkspaceRevalidation } from './use-workspace-revalidation';
 import { isGuid } from './identifiers';
 import { unsavedState, useUnsavedChangesSource } from './unsaved-changes';
 import { DateTimeText } from '../components/DateTimeText';
+import { technicalValue } from './technical-words';
 import { SystemValue } from '../components/CodeLabel';
 import { presentTitle } from '../lib/synthetic-text';
 import { navigateTo } from './app-navigation';
@@ -38,16 +47,23 @@ type Route = {
     vessel: string;
     plan: boolean;
     id: string | null;
+    // The forms of a record have their own address; the list keeps its query beside the record opened from it.
+    mode?: 'new' | 'edit';
+    list?: ListState;
 };
-const lifecycleCopy = localizedCopy('EquipmentLifecyclePanel_tsx_copy');
+const viewCopy = localizedCopy('EquipmentViews_tsx_copy');
 const guid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function read(): Route | null {
     const match = /^\/app\/(equipment-hierarchy|maintenance-plan)\/([0-9a-f-]{36})\/?$/i.exec(location.pathname);
-    const params = new URLSearchParams(location.search), id = params.get('id');
-    return match && guid.test(match[2]) && (!id || guid.test(id)) && [...params.keys()].every(x => x === 'id') && params.getAll('id').length <= 1
-        ? { vessel: match[2], plan: match[1] === 'maintenance-plan', id } : null;
+    const params = new URLSearchParams(location.search), id = params.get('id'), create = params.has('new'), { bad, mode, list } = readPathRecord(params, id);
+    return match && guid.test(match[2]) && (!id || guid.test(id)) && [...params.keys()].every(x => x === 'id' || x === 'new' || pathRecordKey(x)) && params.getAll('id').length <= 1 &&
+        !bad && mode !== 'remove' && (!create || !id && params.getAll('new').length === 1 && params.get('new') === '1')
+        ? { vessel: match[2], plan: match[1] === 'maintenance-plan', id, ...(create ? { mode: 'new' as const } : mode === 'edit' ? { mode } : {}), ...(list ? { list } : {}) } : null;
 }
-const path = (r: Route) => `/app/${r.plan ? 'maintenance-plan' : 'equipment-hierarchy'}/${r.vessel}${r.id ? `?id=${r.id}` : ''}`;
+const page = (plan: boolean) => `/app/${plan ? 'maintenance-plan' : 'equipment-hierarchy'}`;
+const path = (r: Route) => pathRecordHref(page(r.plan), { vessel: r.vessel, id: r.id, create: r.mode === 'new', ...(r.mode === 'edit' ? { mode: r.mode } : {}), list: r.list });
+/** The list a record was opened from: of this vessel, or of every vessel. */
+const back = (r: Route) => pathListHref(page(r.plan), { vessel: r.vessel, id: r.id, list: r.list });
 const identity = (value: Session | null) => value?.authenticated && isGuid(value.actorId) && isGuid(value.tenantId)
     ? `${value.tenantId.toLowerCase()}/${value.actorId.toLowerCase()}` : null;
 type JobDraft = { id: string; code: string; title: string };
@@ -74,9 +90,7 @@ export function TechnicalWorkspace() {
     const [conflict, setConflict] = useState(false);
     const [history, setHistory] = useState<unknown[] | null>(null), [historyError, setHistoryError] = useState(false);
     const [dirty, setDirty] = useState(false), [busy, setBusy] = useState(false), [uncertain, setUncertain] = useState(false);
-    const [notice, setNotice] = useState(''), [offline, setOffline] = useState(!navigator.onLine), [filter, setFilter] = useState('');
-    // MD-04: equipment state filter (all / Draft / Active / Inactive); inactive equipment stays listed with its state.
-    const [stateFilter, setStateFilter] = useState<'' | api.EquipmentState>('');
+    const [notice, setNotice] = useState(''), [offline, setOffline] = useState(!navigator.onLine), [tree, setTree] = useState(false);
     const [pending, setPending] = useState<(() => void) | null>(null);
     // MD-03: the tenant equipment type catalog, read only while an equipment form is open.
     const equipmentTypes = useEquipmentTypeOptions(!!editor && !('inputs' in editor));
@@ -182,8 +196,6 @@ export function TechnicalWorkspace() {
         setRefs(null);
         setOwners([]);
         setError(0);
-        setFilter('');
-        setStateFilter('');
         setHistory(null);
         setHistoryError(false);
         setPending(null);
@@ -255,6 +267,14 @@ export function TechnicalWorkspace() {
                     equipmentType: asset.equipmentType, equipmentTypeId: asset.equipmentTypeId ?? null, criticality: asset.criticality, maker: asset.maker, model: asset.model, serialNumber: asset.serialNumber, location: asset.location,
                     commissionDate: asset.commissionDate, responsibleRoleId: asset.responsibleRoleId, notes: asset.notes, details: asset.details ?? null } : null);
     });
+    // ?new=1 and &mode=edit open the form once its record may be changed; a form already open, or one that waits for its owner, is left alone.
+    const opening = !!route?.mode && !!canWrite && !editor && !draftContext && !jobDraft && (route.mode === 'new' || !!(route.plan ? plan : asset));
+    const opens = useRef(start);
+    useLayoutEffect(() => { opens.current = start; });
+    useEffect(() => { if (opening) opens.current(route?.mode === 'new'); }, [opening, route?.mode, route?.id]);
+    const back_ = (r: Route) => { const href = back(r); if (r.list?.all) guard(() => navigateTo(href)); else navigate({ vessel: r.vessel, plan: r.plan, id: null, list: r.list }); };
+    // Leaving a form without saving: the address of the record (or of the list) again.
+    const leaveForm = () => guard(() => { clear(); if (route?.mode === 'new' && route.list?.all) { navigateTo(back(route)); return; } if (route?.mode) { const next = { ...route }; delete next.mode; window.history.replaceState(window.history.state, '', path(next)); current.current.url = location.href; setRoute(next); } setAttempt(x => x + 1); });
     const change = (name: string, value: string, inputs = false) => {
         if (!editor || !canShowPrivate || busy || uncertain || conflict)
             return;
@@ -318,7 +338,7 @@ export function TechnicalWorkspace() {
             if (command.kind === 'record') {
                 // Canonical identity is durable navigation state BEFORE optional
                 // readback. A failed refresh cannot recreate the command UUID.
-                const next = { vessel: command.vessel, plan: command.plan, id: result.id };
+                const next: Route = { vessel: command.vessel, plan: command.plan, id: result.id, ...(route.list ? { list: route.list } : {}) };
                 const index = current.current.index + 1;
                 window.history.pushState({ technicalIndex: index }, '', path(next));
                 current.current = { index, url: location.href };
@@ -419,22 +439,22 @@ export function TechnicalWorkspace() {
         if (local) { if (!local.disabled) navigate({ ...route, plan: local.key === 'plans', id: null }); return; }
         guard(() => { committed?.(); navigateTo(href); });
     }} title={route.plan ? (localizedText(en, "pairs.m_2546e6e66d60b12f")) : (localizedText(en, "pairs.m_d0517aed8e15637a"))} mainId="technical-main"/>
-    <main id="technical-main" tabIndex={-1}><EnterprisePageHeader eyebrow={localizedText(en, "pairs.m_3f733356f26f9757")} title={route.plan ? (localizedText(en, "pairs.m_2546e6e66d60b12f")) : (localizedText(en, "pairs.m_d0517aed8e15637a"))} description={localizedText(en, "pairs.m_c75e40d5e0f8d2bc")} actionsLabel={localizedText(en, "pairs.m_18eedcbac7ec94d9")} actions={canWrite && !editor && !jobDraft && !error && <Button disabled={busy || uncertain || observationBusy || observationUncertain || offline} onClick={() => start(true)}><Plus aria-hidden="true"/>{localizedText(en, "pairs.m_9b0263faba2b6d6f")}</Button>}/>
+    <main id="technical-main" tabIndex={-1}><ListHeader language={language} onRefresh={!route.id && !editor ? () => setAttempt(x => x + 1) : undefined} refreshDisabled={busy || observationBusy || offline || !visible} title={route.plan ? (localizedText(en, "pairs.m_2546e6e66d60b12f")) : (localizedText(en, "pairs.m_d0517aed8e15637a"))} description={localizedText(en, "pairs.m_c75e40d5e0f8d2bc")} actions={route.id ? (canWrite && !editor && (asset || plan) || canHistory && route.id) && <>{canWrite && !editor && (asset || plan) && <Button variant="outline" disabled={busy || uncertain || observationBusy || observationUncertain || offline} onClick={() => navigate({ ...route, mode: 'edit' })}>{localizedText(en, "pairs.m_2a8233db25e97857")}</Button>}{canHistory && route.id && <Button variant="outline" disabled={observationBusy || observationUncertain} onClick={loadHistory}>{localizedText(en, "pairs.m_247303d64af5e1f0")}</Button>}{canWrite && !editor && !jobDraft && !error && <Button variant="outline" disabled={busy || uncertain || observationBusy || observationUncertain || offline} onClick={() => start(true)}><Plus aria-hidden="true"/>{localizedText(en, "pairs.m_9b0263faba2b6d6f")}</Button>}</> : canWrite && tree && !route.plan && !editor && !jobDraft && !error && <Button disabled={busy || uncertain || observationBusy || observationUncertain || offline} onClick={() => start(true)}><Plus aria-hidden="true"/>{localizedText(en, "pairs.m_9b0263faba2b6d6f")}</Button>}/>
       {offline && <p role="alert">{localizedText(en, "pairs.m_20305c523753febe")}</p>}
       {owner && (!sameOwner || !sameObservationOwner) && <p role="alert">{localizedText(en, 'pairs.m_1110a2b47b9eb7dd')}</p>}
       {(error || uncertain || draftContext && !canShowPrivate || (observationDirty || observationUncertain) && !canShowPrivate) && <EnterpriseActions align="start" aria-label={localizedText(en, 'pairs.m_79b34eda155292bd')}><Button variant="outline" disabled={busy || observationBusy || offline || !visible} onClick={() => setAttempt(x => x + 1)}>{localizedText(en, 'pairs.m_542619365a11df9d')}</Button></EnterpriseActions>}
       {confirmed && confirmed.owner === owner && confirmed.vessel === route.vessel && confirmed.plan === route.plan && route.id === confirmed.id && <div role="status"><p>{localizedText(en, 'pairs.m_79054af08f971230')}</p><SystemValue value={confirmed.id}/></div>}
       {error ? <div role="alert"><p>{error === 401 ? (localizedText(en, "pairs.m_a5811cfb5b422a85")) : error === 403 || error === 404 ? (localizedText(en, "pairs.m_37decc04e315e7ef")) : (localizedText(en, "pairs.m_45f069187f5778f4"))}</p></div> : !canShowPrivate || !assets || route.plan && !plans ? <p role="status">{localizedText(en, "pairs.m_c9914bd9caad7a7f")}</p> : <>
-        <p className="technical-boundary">{localizedText(en, "pairs.m_4bef44fe990058ed")}</p>
-        <TechnicalOverview assets={assets} plans={route.plan ? plans : null} en={en}/>
-        <label className="technical-filter"><span>{localizedText(en, "pairs.m_53b2085feaa0cc74")}</span><div><Search aria-hidden="true"/><input type="search" value={filter} onChange={e => setFilter(e.target.value)}/></div></label>
-        {!route.plan && <label className="technical-filter"><span>{lifecycleCopy[language].stateFilter}</span><select value={stateFilter} onChange={e => setStateFilter(e.target.value as '' | api.EquipmentState)}>
-          <option value="">{lifecycleCopy[language].stateAll}</option>{api.equipmentStates.map(state => <option key={state} value={state}>{equipmentStateLabel(lifecycleCopy[language], state)}</option>)}</select></label>}
-        <div className="technical-columns"><section className="technical-record-panel" aria-label={localizedText(en, "pairs.m_37307219f1c6d3ae")}><h2>{route.plan ? (localizedText(en, "pairs.m_fc89847cf2eb3c14")) : (localizedText(en, "pairs.m_61ce25c54dbc0a2f"))}</h2>
-          {route.plan ? <TechnicalPlanList plans={plans!.items} assets={assets.items} references={refs} filter={filter} selectedId={route.id} en={en} onSelect={id => navigate({ ...route, id })}/>
-                : <><EquipmentHierarchyTree scopeKey={`${user?.tenantId}:${user?.actorId}:${route.vessel}`} language={language} nodes={assets!.items.map(a => ({ id: a.id, parentId: a.parentId, label: a.name || a.code, criticality: a.criticality, status: a.status }))} selectedId={route.id} onSelect={id => navigate({ ...route, id })}/>
-              {(filter || stateFilter) && <ul aria-label={localizedText(en, "pairs.m_56337645601df143")}>{assets!.items.filter(a => `${a.name ?? ''} ${a.code ?? ''}`.toLocaleLowerCase(language).includes(filter.toLocaleLowerCase(language)) && (!stateFilter || a.status === stateFilter)).map(a => <li key={a.id}><button onClick={() => navigate({ ...route, id: a.id })}>{a.name || a.code || a.id}</button> <EquipmentStateBadge status={a.status} language={language}/></li>)}</ul>}</>}
-        </section><section aria-label={localizedText(en, "pairs.m_bf14f1c0eb80dc29")}>
+        {/* UX-OPS-GRID: the page opens on its records; a row opens the exact record. Equipment keeps its hierarchy as a second view and beside an open record. */}
+        <div className="technical-context"><p className="technical-boundary">{localizedText(en, "pairs.m_4bef44fe990058ed")}</p>
+          {!route.id && !editor && <Button variant="link" disabled={busy || uncertain || observationBusy || observationUncertain} onClick={() => guard(() => navigateTo(page(route.plan)))}>{operationCopy(language).backToAll}</Button>}
+          {!route.id && !editor && !route.plan && <SegmentedControl label={viewCopy[language].view} value={tree ? 'tree' : 'list'} options={[{ value: 'list', label: viewCopy[language].list }, { value: 'tree', label: viewCopy[language].tree }]} onChange={value => setTree(value === 'tree')}/>}</div>
+        {(route.id || editor) && <EntityBackLink href={back(route)} label={presentationText('address.backToList', undefined, language)} go={() => editor ? leaveForm() : back_(route)}/>}
+        {!route.id && !editor && (route.plan || !tree) && <TechnicalRegister plan={route.plan} vessel={route.vessel} assets={assets} plans={plans} references={refs} language={language} canWrite={!!canWrite && !offline && !busy && !uncertain} onNew={() => start(true)}
+          onUrl={() => { current.current.url = location.href; }} open={(id, edit) => navigate({ vessel: route.vessel, plan: route.plan, id, ...(edit ? { mode: 'edit' as const } : {}), list: listStateNow(route.vessel) })}/>}
+        {(route.id || editor || tree && !route.plan) && <div className={route.plan ? 'technical-record-only' : 'technical-columns'}>{!route.plan && <section className="technical-record-panel" aria-label={localizedText(en, "pairs.m_37307219f1c6d3ae")}><h2>{localizedText(en, "pairs.m_61ce25c54dbc0a2f")}</h2>
+          <EquipmentHierarchyTree scopeKey={`${user?.tenantId}:${user?.actorId}:${route.vessel}`} language={language} nodes={assets.items.map(a => ({ id: a.id, parentId: a.parentId, label: a.name || a.code, criticality: a.criticality, status: a.status }))} selectedId={route.id} onSelect={id => navigate({ vessel: route.vessel, plan: false, id, list: route.list })}/>
+        </section>}<section aria-label={localizedText(en, "pairs.m_bf14f1c0eb80dc29")}>
           {route.id && !(route.plan ? plan : asset) && <p role="alert">{localizedText(en, "pairs.m_d3956072850197af")}</p>}
           {!route.id && !editor && <TechnicalEmptyDetail plan={route.plan} en={en}/>}
           {!editor && asset && !route.plan && <EquipmentSummary asset={asset} vessel={route.vessel} roles={assets.roles} language={language} en={en}/>}
@@ -446,7 +466,6 @@ export function TechnicalWorkspace() {
           {!editor && asset && !route.plan && canShowPrivate && <MeasurementPointsPanel key={`${owner}:${route.vessel}:${asset.id}`} vessel={route.vessel} asset={asset.id} language={language}/>}
           {!editor && plan && route.plan && canShowPrivate && <PostponementPanel key={`${owner}:${route.vessel}:${plan.id}:${plan.revision}`} vessel={route.vessel} plan={plan.id} language={language}/>}
           {!editor && plan && route.plan && user && <WorkOrderPlanLaunch session={user} vessel={route.vessel} planId={plan.id} revision={plan.revision} language={language} disabled={dirty || observationDirty || busy || observationBusy || uncertain || observationUncertain || offline} onNavigate={href => guard(() => navigateTo(href))}/>}
-          {(canWrite && !editor && (asset || plan) || canHistory && route.id) && <EnterpriseActions align="start" aria-label={localizedText(en, "pairs.m_2ce1bd8b350fd2a6")}>{canWrite && !editor && (asset || plan) && <Button variant="outline" disabled={busy || uncertain || observationBusy || observationUncertain || offline} onClick={() => start(false)}>{localizedText(en, "pairs.m_2a8233db25e97857")}</Button>}{canHistory && route.id && <Button variant="outline" disabled={observationBusy || observationUncertain} onClick={loadHistory}>{localizedText(en, "pairs.m_247303d64af5e1f0")}</Button>}</EnterpriseActions>}
           {historyError && <p role="alert">{localizedText(en, "pairs.m_8918abcb6db89258")}</p>}
           {history && <ol>{history.map((r, i) => {
                     const record = r as {
@@ -457,9 +476,11 @@ export function TechnicalWorkspace() {
                         due?: api.Due;
                         asset?: api.Asset;
                     };
-                    return <li key={i}><details><summary>{localizedText(en, "pairs.m_9063738166a73fc0")} {record.revision ?? '—'} · {record.savedAt ?? '—'}</summary>{record.due && <p>{dueState(record.due.state, en)} · {dueReason(record.due.reason, en)} · <DateTimeText value={record.referenceAt}/></p>}<dl>{record.inputs && planFields.map(([key, english, turkish]) => <div key={key}><dt>{localizedLabel({ en: english, tr: turkish }, en)}</dt><dd>{record.inputs![key] ?? (localizedText(en, "pairs.m_a5a7675bd7000dbd"))}</dd></div>)}{record.asset && assetFields.map(([key, english, turkish]) => <div key={key}><dt>{localizedLabel({ en: english, tr: turkish }, en)}</dt><dd>{record.asset![key] ?? (localizedText(en, "pairs.m_a5a7675bd7000dbd"))}</dd></div>)}</dl>{record.asset?.details && <AssetDetailsList vessel={route.vessel} details={record.asset.details} language={language}/>}</details></li>;
+                    return <li key={i}><details><summary>{localizedText(en, "pairs.m_9063738166a73fc0")} {record.revision ?? '—'} · <DateTimeText value={record.savedAt}/></summary>{record.due && <p>{dueState(record.due.state, en)} · {dueReason(record.due.reason, en)} · <DateTimeText value={record.referenceAt}/></p>}<dl>{record.inputs && planFields.map(([key, english, turkish]) => <div key={key}><dt>{localizedLabel({ en: english, tr: turkish }, en)}</dt><dd>{technicalValue(key, record.inputs![key], language) ?? (localizedText(en, "pairs.m_a5a7675bd7000dbd"))}</dd></div>)}{record.asset && assetFields.map(([key, english, turkish]) => <div key={key}><dt>{localizedLabel({ en: english, tr: turkish }, en)}</dt><dd>{technicalValue(key, record.asset![key], language) ?? (localizedText(en, "pairs.m_a5a7675bd7000dbd"))}</dd></div>)}</dl>{record.asset?.details && <AssetDetailsList vessel={route.vessel} details={record.asset.details} language={language}/>}</details></li>;
                 })}</ol>}
-        </section></div>
+        </section></div>}
+        {/* The counts of the current scope follow the list; nothing but the context line stands above it. */}
+        {!route.id && !editor && <TechnicalOverview assets={assets} plans={route.plan ? plans : null} en={en}/>}
       </>}
       {/* Suspension removes private DOM without discarding the separately owned
           observation component's in-memory attempt during access revalidation. */}
@@ -492,11 +513,22 @@ export function TechnicalWorkspace() {
             : <input maxLength={2000} type={key === 'commissionDate' ? 'date' : 'text'} value={editor[key] ?? ''} onChange={e => change(key, e.target.value)}/>}</label>)}
           <AssetDetailsFields vessel={route.vessel} value={editor.details ?? null} language={language} disabled={busy || uncertain || conflict || offline || !canWrite} onChange={changeDetails}/>
         </>}
-      </EnterpriseFormGrid><EnterpriseActions layout="form" aria-label={localizedText(en, "pairs.m_ae1f2ff34e96c6a8")}><Button variant="outline" disabled={busy || uncertain} onClick={() => guard(() => { clear(); setAttempt(x => x + 1); })}>{localizedText(en, "pairs.m_b8c70a3fdcf207b3")}</Button><Button type="submit" disabled={busy || offline || conflict || !canWrite}>{uncertain ? (localizedText(en, "pairs.m_9f97920d4c817430")) : (localizedText(en, "pairs.m_7e0cdba2e467dbec"))}</Button></EnterpriseActions></form>}
+      </EnterpriseFormGrid><EnterpriseActions layout="form" aria-label={localizedText(en, "pairs.m_ae1f2ff34e96c6a8")}><Button variant="outline" disabled={busy || uncertain} onClick={leaveForm}>{localizedText(en, "pairs.m_b8c70a3fdcf207b3")}</Button><Button type="submit" disabled={busy || offline || conflict || !canWrite}>{uncertain ? (localizedText(en, "pairs.m_9f97920d4c817430")) : (localizedText(en, "pairs.m_7e0cdba2e467dbec"))}</Button></EnterpriseActions></form>}
       {notice && <p role="status">{notice}</p>}
       {pending && canShowPrivate && <TechnicalDiscard en={en} onStay={() => setPending(null)} onDiscard={() => { const action = pending; setPending(null); clear(); action(); }}/>}
     </main>
   </div>;
+}
+// The list of a vessel's equipment or plans. `onUrl` tells the page that the address changed with the query of the list.
+function TechnicalRegister({ plan, vessel, assets, plans, references, language, canWrite, onNew, open, onUrl }: {
+    plan: boolean; vessel: string; assets: api.Snapshot; plans: api.Plans | null; references: api.References | null; language: Locale; canWrite: boolean;
+    onNew: () => void; open: (id: string, edit: boolean) => void; onUrl: () => void;
+}) {
+    const x = copyOf(language), scope = { id: vessel, code: '', name: '' }, create = canWrite ? { run: onNew } : null;
+    if (plan) return <Grid rows={(plans?.items ?? []).map(p => planRow(p, scope, assets.items, references, canWrite))} id={r => r.id} columns={planColumns(x)} caption={localizedText(language, 'pairs.m_fc89847cf2eb3c14')} x={x} exportName="maintenance-plans" url onUrl={onUrl}
+        search={r => [r.jobCode, r.jobTitle, r.assetCode, r.assetName, r.planType].filter(Boolean).join(' ')} rowLabel={r => name(r.jobCode, r.jobTitle) || name(r.assetCode, r.assetName) || r.id.slice(0, 8)} onOpen={r => open(r.id, false)} create={create} commands={planSteps((r, edit) => open(r.id, edit))}/>;
+    return <Grid rows={assets.items.map(a => equipmentRow(a, scope, canWrite))} id={r => r.id} columns={equipmentColumns(x)} caption={localizedText(language, 'pairs.m_61ce25c54dbc0a2f')} x={x} exportName="equipment" url onUrl={onUrl}
+        search={r => [r.code, r.name, r.systemFamily, r.maker, r.model, r.serialNumber].filter(Boolean).join(' ')} rowLabel={r => name(r.code, r.name) || r.id.slice(0, 8)} onOpen={r => open(r.id, false)} create={create} commands={equipmentSteps(x, (r, edit) => open(r.id, edit))}/>;
 }
 function TechnicalDiscard({ en, onStay, onDiscard }: {
     en: boolean;

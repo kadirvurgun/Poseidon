@@ -139,11 +139,25 @@ describe('U-16 address form table of the PO report', () => {
 })
 
 describe('U-17 / U-09 / U-11 / U-26', () => {
-  it.each(['crew-roster', 'crew-certificates', 'training-position-matrix', 'safe-manning', 'equipment-hierarchy', 'maintenance-plan', 'excel-migration'])(
+  it.each(['training-position-matrix', 'safe-manning', 'excel-migration'])(
     '%s without a vessel asks for the vessel and opens the screen once chosen', id => {
       expect(resolveAppRoute(`/app/${id}`)).toEqual({ kind: 'pick-vessel', id, target: `/app/${id}/{vessel}` })
       expect(opens(`/app/${id}/${v}`).page).not.toMatch(/RouteNotFound|RouteVesselPicker|ProductApp/)
     })
+
+  it('opens the equipment and the maintenance plans on the list of every vessel, and on their vessel page with one', () => {
+    for (const id of ['equipment-hierarchy', 'maintenance-plan']) {
+      expect(opens(`/app/${id}`).page).toBe('TechnicalScreensWorkspace')
+      expect(opens(`/app/${id}/${v}`).page).toBe('TechnicalWorkspace')
+    }
+  })
+
+  it('opens the crew roster and the crew certificates on the list of every vessel, and on their vessel page with one', () => {
+    for (const [id, page] of [['crew-roster', 'CrewWorkspace'], ['crew-certificates', 'CrewComplianceWorkspace']]) {
+      expect(opens(`/app/${id}`).page).toBe('CrewFleetWorkspace')
+      expect(opens(`/app/${id}/${v}`).page).toBe(page)
+    }
+  })
 
   it('says "not found" for an address without a screen and never sends it to the access page', () => {
     expect(resolveAppRoute('/app/nonexistent-xyz')).toEqual({ kind: 'not-found', id: 'nonexistent-xyz' })

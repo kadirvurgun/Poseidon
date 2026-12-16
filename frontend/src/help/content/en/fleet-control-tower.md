@@ -18,7 +18,7 @@ Shows the controls of every vessel in your scope with their requirement and veri
 - You do not choose a vessel; the server sets the scope.
 
 ## Step by step
-1. Read the list in vessel code order.
+1. Read the list of every vessel in your scope; it opens in vessel code order. Press a row to open the control beside the list.
 2. Find a record on the open page with the **Search** box.
 3. Press **Next** for further records.
 4. Open **Safety control status** for one vessel.

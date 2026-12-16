@@ -16,11 +16,11 @@ The job board lists the **draft tug job requests** of the selected tug context f
 
 ## Before you start
 - Opened without a tug, the page lists the jobs of every tug you can see, with a tug column and filter. The list shows only what was entered in the request; readiness and conflicts are assessed on the job record. **New** asks which tug you open the job for.
-- For the board view, select the **right company and tug** in the top context bar. The board shows requests of this context only.
-- You need read access to see the board. Creating a request needs write access; without it the "New request" button is not shown.
+- With a tug selected, the same list shows only its jobs. The buttons beside the page title switch to the **Job board** view, which assesses readiness and conflicts for this tug only; check the **company and tug** in the top bar first.
+- You need read access to see the jobs. In the list a row opens the job to read; **Edit** is offered on a draft and cancelling, with a reason, while the state allows it. Creating a request needs write access; without it **New** is not offered.
 
 ## Step by step
-1. In the summary at the top, see the number of requests on this page, jobs with a recorded blocker, those awaiting readiness review and those with unknown readiness. **Counts cover this page only.**
+1. In the **Job board** view, see in the summary at the top the number of requests on this page, jobs with a recorded blocker, those awaiting readiness review and those with unknown readiness. **Counts cover this page only.**
 2. If needed, type a job number or assisted vessel name in **Search requests**, choose the **Priority**, **State** and **Time window** filters and press **Apply filters**.
 3. On each row, read the requested window (UTC), draft assignments, required tug count, required BP against planning capacity, readiness and operational conflict.
 4. Open **Why / next action** on a row to see the assigned tug references, the comparison scope and the recorded reasons.

@@ -1,27 +1,29 @@
 import { localizedText } from "../i18n/messages";
 import { useAppLanguage, type Locale as AppLocale } from "../i18n";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ListHeader } from './ListHeader';
+import { operationCopy } from './OperationGrid';
 import { EnterpriseChrome } from './EnterpriseChrome';
 import { Button } from '../components/ui/button';
-import { EnterprisePageHeader, EnterprisePagination } from './EnterprisePatterns';
 import { DraftConfirmation } from './DraftConfirmation';
-import { ApiError, session, vessels, type Session } from './api';
+import { ApiError, session, type Session } from './api';
 import { isGuid } from './identifiers';
 import { certificatesApi, type CertificateCommand, type CertificateDto } from './certificates-api';
 import { emptyCertificateRenewal, emptyVesselCertificate, type CertificateRenewalContent, type VesselCertificateContent } from './certificate-content';
-import { certificateLocationPath, readCertificateLocation, useCertificateLocation, type CertificateLocation } from './certificate-location';
-import { CertificateCenterView } from './CertificateCenterView';
+import { certificateListPath, certificateLocationPath, readCertificateLocation, useCertificateLocation, type CertificateLocation } from './certificate-location';
+import { CertificateCenterView, CertificateScopeField } from './CertificateCenterView';
+import { CertificateGrid, RenewalGrid } from './CertificateFleet';
+import { CertificateFacts, CertificateRecordHead, RenewalFacts } from './CertificateRecordView';
+import { listStateNow, type RecordMode } from './operation-record-route';
 import { CertificateAssertionPanel } from './CertificateAssertionPanel';
 import type { CertificateVerification } from './certificate-assertion-contract';
 import { CertificateExtractionReview } from './CertificateExtractionReview';
 import { CertificateEditorView } from './CertificateEditorView';
 import { CertificateWorkflowHistory } from './CertificateWorkflowHistory';
-import { RenewalStateBadge } from './CertificateRenewalWorkflowPanel';
 import type { CertificateWorkflowEditor, CertificateWorkspaceSource } from './certificate-workspace-model';
 import { useRevalidationPending, useWorkspaceRevalidation } from './use-workspace-revalidation';
 import './certificates-enterprise.css';
 import { unsavedState, useUnsavedChangesSource } from './unsaved-changes';
-import { DateTimeText } from '../components/DateTimeText';
 import { navigateTo } from './app-navigation';
 import { isVersionConflict } from './request-problem';
 const ownerOf = (user?: Session | null) => user?.authenticated && user.canRead && isGuid(user.tenantId) && isGuid(user.actorId) ? user.tenantId + '/' + user.actorId : null;
@@ -92,7 +94,12 @@ function CertificateSurface({ route, language, onLanguage, onNavigate, onDirty, 
             : false;
     const conflict = (failure?.status === 409 && isVersionConflict(failure.status, failure.code) || sourceChanged) && !frozen?.uncertain, denied = !!failure && [401, 403, 404].includes(failure.status);
     const title = route.page === 'center' ? (localizedText(en, "pairs.m_5ff973ce17c13943")) : (localizedText(en, "pairs.m_0e4b1a01b223bd75"));
-    const base = certificateLocationPath({ ...route, id: null, certificateId: undefined, offset: 0 });
+    // The list of records; everything else is one record (or a new one). Protected crew declarations keep their own page of this vessel.
+    const listing = !route.id && !route.certificateId, crewScope = listing && route.page === 'center' && !!route.vessel && !!route.scope && route.scope !== 'Vessel';
+    // Read only until the edit address is opened; a renewal has its form only there, or when it is new.
+    const viewing = !!route.id && route.id !== 'new' && route.mode !== 'edit';
+    const open = (vessel: string, id: string, mode: RecordMode = 'view') => onNavigate(certificateLocationPath({ page: route.page, vessel, id, offset: 0, ...(mode !== 'view' ? { mode } : {}), list: listStateNow(route.vessel) }));
+    const renew = (vessel: string, certificateId: string) => onNavigate(certificateLocationPath({ page: 'renewal', vessel, id: null, certificateId, offset: 0 }));
     useLayoutEffect(() => { liveOwner.current = owner; }, [owner]);
     useEffect(() => { mounted.current = true; return () => { mounted.current = false; writer.current?.abort(); }; }, []);
     useEffect(() => { document.title = 'POSEIDON · ' + title; }, [language, title]);
@@ -109,15 +116,22 @@ function CertificateSurface({ route, language, onLanguage, onNavigate, onDirty, 
             const ensureOwner = async () => { if (ownerOf(await session(c.signal)) !== identity)
                 throw new ApiError(403, 'identity_changed'); };
             if (!route.vessel) {
-                const page = await vessels(route.offset, '', c.signal);
-                await ensureOwner();
+                // The grid reads its own rows for every vessel in scope.
                 if (active)
-                    setSource({ scope, user, vessels: page.items, hasMore: page.hasMore });
+                    setSource({ scope, user });
                 return;
             }
             if (route.page === 'center') {
                 const caps = await certificatesApi.capabilities(route.vessel, c.signal);
-                if (route.id) {
+                if (route.id === 'new') {
+                    await ensureOwner();
+                    if (active) {
+                        setSource({ scope, user, caps });
+                        if (caps.canWriteVessel)
+                            setEditor(previous => previous ?? { kind: 'certificate', owner: identity, id: crypto.randomUUID(), content: emptyVesselCertificate(), dirty: false });
+                    }
+                }
+                else if (route.id) {
                     const [certificate, certificateHistory, renewalCaps] = await Promise.all([
                         certificatesApi.read(route.vessel, route.id, c.signal), certificatesApi.history(route.vessel, route.id, historyOffset, c.signal),
                         certificatesApi.renewalCapabilities(route.vessel, c.signal).catch(() => null),
@@ -130,9 +144,14 @@ function CertificateSurface({ route, language, onLanguage, onNavigate, onDirty, 
                         setEditor(previous => previous ?? { kind: 'certificate', owner: identity, id: certificate.id, record: certificate, content: structuredClone(certificate.content), dirty: false });
                     }
                 }
+                else if (!route.scope || route.scope === 'Vessel') {
+                    await ensureOwner();
+                    if (active)
+                        setSource({ scope, user, caps });
+                }
                 else {
-                    const selectedScope = route.scope ?? caps.scopes[0];
-                    if (!selectedScope || !caps.scopes.includes(selectedScope))
+                    const selectedScope = route.scope;
+                    if (!caps.scopes.includes(selectedScope))
                         throw new ApiError(403);
                     const center = await certificatesApi.center(route.vessel, selectedScope, route.offset, route.temporal ?? null, caps.crewPurpose, c.signal);
                     await ensureOwner();
@@ -148,7 +167,8 @@ function CertificateSurface({ route, language, onLanguage, onNavigate, onDirty, 
                     await ensureOwner();
                     if (active) {
                         setSource({ scope, user, renewalCaps, renewal, renewalHistory, certificate });
-                        setEditor(previous => previous ?? { kind: 'renewal', owner: identity, id: renewal.id, record: renewal, certificate, content: structuredClone(renewal.content), dirty: false });
+                        if (route.mode === 'edit')
+                            setEditor(previous => previous ?? { kind: 'renewal', owner: identity, id: renewal.id, record: renewal, certificate, content: structuredClone(renewal.content), dirty: false });
                     }
                 }
                 else if (route.certificateId) {
@@ -161,10 +181,9 @@ function CertificateSurface({ route, language, onLanguage, onNavigate, onDirty, 
                     }
                 }
                 else {
-                    const renewalPage = await certificatesApi.renewals(route.vessel, route.offset, c.signal);
                     await ensureOwner();
                     if (active)
-                        setSource({ scope, user, renewalCaps, renewalPage });
+                        setSource({ scope, user, renewalCaps });
                 }
             }
             if (active)
@@ -309,37 +328,33 @@ function CertificateSurface({ route, language, onLanguage, onNavigate, onDirty, 
     }
     // DEV-044: a recorded transition reloads the actual current head instead of trusting the receipt.
     const transitioned = () => { humanDirty(false); setSaved(false); setFailure(null); setEditor(previous => previous?.kind === 'renewal' && !previous.dirty ? null : previous); retry(n => n + 1); };
-    const readCurrent = () => onNavigate(certificateLocationPath({ page: route.page, vessel: route.vessel, id: editor?.record?.id ?? route.id, offset: 0 }));
+    // Leaving the form shows the saved record; a form that was never saved goes back to its list.
+    const readCurrent = () => { const id = editor?.record?.id ?? (route.id === 'new' ? null : route.id); onNavigate(id ? certificateLocationPath({ page: route.page, vessel: route.vessel, id, offset: 0, ...(route.list ? { list: route.list } : {}) }) : certificateListPath(route)); };
     return <div className="product-shell enterprise-shell certificate-workspace">
     <EnterpriseChrome session={user ?? null} vessel={route.vessel} language={language} onLanguageChange={onLanguage} onNavigate={onNavigate} title={title} mainId="certificate-main"/>
     <main id="certificate-main" tabIndex={-1}>
-      <EnterprisePageHeader eyebrow={localizedText(en, "pairs.m_d04ea02972e2ed89")} title={title} description={localizedText(en, "pairs.m_cf719c40d8d272c2")} actionsLabel={localizedText(en, "pairs.m_18eedcbac7ec94d9")} actions={editor
-            ? <Button variant="outline" disabled={busy || !!frozen || extractionSaving || assertionSaving} onClick={() => onNavigate(base)}>{localizedText(en, "pairs.m_acb48ca5df9828f0")}</Button>
-            : current?.caps?.canWriteVessel && owner ? <Button onClick={() => { if (owner)
-                setEditor({ kind: 'certificate', owner, id: crypto.randomUUID(), content: emptyVesselCertificate(), dirty: false }); }}>{localizedText(en, "pairs.m_cdb347fbf23ff713")}</Button> : undefined}/>
+      <ListHeader language={language} title={title} description={localizedText(en, "pairs.m_cf719c40d8d272c2")} note="certificate" onRefresh={listing ? () => retry(n => n + 1) : undefined} refreshDisabled={!online}
+        context={listing && <>{route.page === 'renewal' && <span>{localizedText(en, 'pairs.m_d49b61dd1a345a10')}</span>}{route.vessel && <Button type="button" variant="link" onClick={() => onNavigate(certificateLocationPath({ page: route.page, vessel: null, id: null, offset: 0 }))}>{operationCopy(language).backToAll}</Button>}</>}/>
       {route.invalid ? <p role="alert">{localizedText(en, "pairs.m_1c90ff6a4a39b22b")}</p>
             : !online || !visible ? <p role="status">{localizedText(en, "pairs.m_beb50fad76dae884")}</p>
                 : !current ? <p role="status">{localizedText(en, "pairs.m_e47de63e4d267b95")}</p>
                     : current.failed ? <div role="alert"><p>{localizedText(en, "pairs.m_8ee0cc6507207fb3")}</p><Button variant="outline" onClick={() => retry(n => n + 1)}>{localizedText(en, "pairs.m_542619365a11df9d")}</Button></div>
-                        : !route.vessel ? <section aria-label={localizedText(en, "pairs.m_e1a7436b335e4d17")}><h2>{localizedText(en, "pairs.m_e6921871374e576c")}</h2>
-          {current.vessels?.length ? <ul>{current.vessels.map(vessel => <li key={vessel.id}><Button variant="outline" onClick={() => onNavigate(certificateLocationPath({ ...route, vessel: vessel.id, offset: 0 }))}>{vessel.code} · {vessel.name}</Button></li>)}</ul> : <p>{localizedText(en, "pairs.m_f892a57da8a85d13")}</p>}
-          <EnterprisePagination label={localizedText(en, "pairs.m_e868bec6dcf66a8e")} previous={localizedText(en, "pairs.m_3ebc6aea5e3f139e")} next={localizedText(en, "pairs.m_e86c29e387920d03")} previousDisabled={!route.offset} nextDisabled={!current.hasMore} onPrevious={() => onNavigate(certificateLocationPath({ ...route, offset: Math.max(0, route.offset - 25) }))} onNext={() => onNavigate(certificateLocationPath({ ...route, offset: route.offset + 25 }))}/>
-        </section>
+                        : crewScope && current.center && current.caps ? <CertificateCenterView page={current.center} caps={current.caps} route={route} language={language} onNavigate={onNavigate}/>
+                            : listing ? <>{route.page === 'center' && current.caps && current.caps.scopes.length > 1 && <CertificateScopeField caps={current.caps} route={route} language={language} onNavigate={onNavigate}/>}
+          {route.page === 'center' ? <CertificateGrid vessel={route.vessel} label={title} language={language} open={open} renew={renew} onVessel={vessel => onNavigate(certificateLocationPath({ page: 'center', vessel, id: null, offset: 0 }))}/>
+            : <RenewalGrid vessel={route.vessel} label={title} language={language} open={open} onVessel={vessel => onNavigate(certificateLocationPath({ page: 'renewal', vessel, id: null, offset: 0 }))}/>}</>
                             : ownerChanged ? <p role="alert">{localizedText(en, "pairs.m_cc118a6321875778")}</p>
-                                : editor ? <>
+                                : viewing && route.vessel && current.certificate ? <><CertificateRecordHead route={route} source={current} language={language} onNavigate={onNavigate}/>
+          {route.page === 'center' ? <CertificateFacts record={current.certificate} language={language}/>
+            : current.renewal && owner && <RenewalFacts renewal={current.renewal} certificate={current.certificate} vessel={route.vessel} owner={owner} mode={route.mode} language={language} onDirty={humanDirty} onApplied={transitioned}/>}
+          <CertificateWorkflowHistory source={current} language={language} offset={historyOffset} disabled={assertionDirty || assertionSaving} onOffset={setHistoryOffset}/></>
+                                : editor && route.vessel ? <><CertificateRecordHead route={route} source={current} language={language} onNavigate={onNavigate}/>
           <CertificateEditorView editor={editor} source={current} vessel={route.vessel} language={language} editable={editable} busy={busy} frozen={!!frozen} failure={failure} conflict={conflict} denied={denied} saved={saved} onCertificate={changeCertificate} onRenewal={changeRenewal} onSave={() => void save()} onCancel={readCurrent} onNavigate={onNavigate} onWorkflowDirty={humanDirty} onTransitioned={transitioned}/>
-          {route.id && <CertificateWorkflowHistory source={current} language={language} offset={historyOffset} disabled={busy || !!frozen || editor.dirty || extractionDirty || extractionSaving || assertionDirty || assertionSaving} onOffset={setHistoryOffset}/>}
+          {route.id && route.id !== 'new' && <CertificateWorkflowHistory source={current} language={language} offset={historyOffset} disabled={busy || !!frozen || editor.dirty || extractionDirty || extractionSaving || assertionDirty || assertionSaving} onOffset={setHistoryOffset}/>}
         </>
-                                    : route.page === 'center' && current.center && current.caps ? <CertificateCenterView page={current.center} caps={current.caps} route={route} language={language} onNavigate={onNavigate}/>
-                                        : route.page === 'renewal' && current.renewalPage ? <section aria-label={localizedText(en, "pairs.m_b8be8680bac67dd1")}>
-          <h2>{localizedText(en, "pairs.m_0504bfb88f7c8672")}</h2>
-          <Button variant="outline" onClick={() => onNavigate(certificateLocationPath({ page: 'center', vessel: route.vessel, id: null, offset: 0 }))}>{localizedText(en, "pairs.m_0d0f4d8267cdcbac")}</Button>
-          {!current.renewalPage.items.length && <p>{localizedText(en, "pairs.m_a9d17cd187701742")}</p>}
-          <ul className="certificate-record-list">{current.renewalPage.items.map(row => <li key={row.id}><Button variant="outline" onClick={() => onNavigate(certificateLocationPath({ page: 'renewal', vessel: route.vessel, id: row.id, offset: 0 }))}>{localizedText(en, "pairs.m_89e95c66ebe0bd3e")} · r{row.revision} · <DateTimeText value={row.savedAt}/></Button><p><RenewalStateBadge state={row.state} language={language}/> {localizedText(en, "pairs.m_d49b61dd1a345a10")}</p></li>)}</ul>
-          <EnterprisePagination label={localizedText(en, "pairs.m_9947cd4f2282bcd8")} previous={localizedText(en, "pairs.m_56491fda6fb662a0")} next={localizedText(en, "pairs.m_c3bc0bb00641ca48")} previousDisabled={!route.offset} nextDisabled={!current.renewalPage.hasMore} onPrevious={() => onNavigate(certificateLocationPath({ ...route, offset: Math.max(0, route.offset - 25) }))} onNext={() => onNavigate(certificateLocationPath({ ...route, offset: route.offset + 25 }))}/>
-        </section> : <p role="alert">{localizedText(en, "pairs.m_87f379f88cd920b2")}</p>}
-      {editor?.kind === 'certificate' && editor.record && route.vessel && <CertificateExtractionReview key={editor.owner + '/' + route.vessel + '/' + editor.id} vessel={route.vessel} certificateId={editor.id} expectedVersion={editor.record.version} enabled={!!owner && !ownerChanged && !!current?.caps?.canWriteVessel && !!current?.certificate?.canEdit && (current.certificate.version === editor.record.version || extractionSaving) && headEditable && !editor.dirty && !busy && !frozen && (!conflict || extractionSaving) && !denied && !assertionDirty && !assertionSaving} language={language} onDirty={documentDirty} onSaving={documentSaving} onApplied={receipt => void documentApplied(receipt)}/>}
-      {editor?.kind === 'certificate' && editor.record && route.vessel && <CertificateAssertionPanel key={editor.owner + '/' + route.vessel + '/' + editor.id} vessel={route.vessel} record={editor.record} enabled={!!owner && !ownerChanged && !!current?.caps?.canReadVessel && (editor.record.currentRevision || assertionSaving) && !editor.dirty && !busy && !frozen && (!conflict || assertionSaving) && !denied && !extractionDirty && !extractionSaving} language={language} onDirty={humanDirty} onSaving={humanSaving} onRecorded={humanRecorded}/>}
+                                    : <p role="alert">{localizedText(en, "pairs.m_87f379f88cd920b2")}</p>}
+      {!viewing && editor?.kind === 'certificate' && editor.record && route.vessel && <CertificateExtractionReview key={editor.owner + '/' + route.vessel + '/' + editor.id} vessel={route.vessel} certificateId={editor.id} expectedVersion={editor.record.version} enabled={!!owner && !ownerChanged && !!current?.caps?.canWriteVessel && !!current?.certificate?.canEdit && (current.certificate.version === editor.record.version || extractionSaving) && headEditable && !editor.dirty && !busy && !frozen && (!conflict || extractionSaving) && !denied && !assertionDirty && !assertionSaving} language={language} onDirty={documentDirty} onSaving={documentSaving} onApplied={receipt => void documentApplied(receipt)}/>}
+      {current && editor?.kind === 'certificate' && editor.record && route.vessel && <CertificateAssertionPanel key={editor.owner + '/' + route.vessel + '/' + editor.id} vessel={route.vessel} record={editor.record} enabled={!!owner && !ownerChanged && !!current?.caps?.canReadVessel && (editor.record.currentRevision || assertionSaving) && !editor.dirty && !busy && !frozen && (!conflict || assertionSaving) && !denied && !extractionDirty && !extractionSaving} language={language} onDirty={humanDirty} onSaving={humanSaving} onRecorded={humanRecorded}/>}
       {!current && online && !route.invalid && <Button variant="outline" onClick={() => retry(n => n + 1)}>{localizedText(en, "pairs.m_542619365a11df9d")}</Button>}
       <p className="certificate-field-hint">{localizedText(en, "pairs.m_ee1f80c431bbe464")}</p>
     </main>

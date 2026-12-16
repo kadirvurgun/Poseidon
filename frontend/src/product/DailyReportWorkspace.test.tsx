@@ -40,6 +40,13 @@ async function newDraft() { await waitFor(() => expect(screen.getByRole('button'
 beforeEach(() => { window.history.replaceState(null, '', `/app/noon-report/${dailyVessel}`); vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(true) })
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals() })
 describe('T-OPS2 daily source interactions (authored; execution deferred)', () => {
+  it('opens the vessel list with its safety statement and reads it again on Refresh', async () => {
+    const fetch = transport('Noon'); render(<DailyReportWorkspace />); await english()
+    expect((await screen.findByText(/never shows a report as approved or ready/)).getAttribute('role')).toBe('note')
+    const lists = () => fetch.mock.calls.filter(([url]) => String(url).includes('/noon-reports/fleet')).length
+    await waitFor(() => expect(lists()).toBeGreaterThan(0)); const before = lists()
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Refresh' })); await waitFor(() => expect(lists()).toBeGreaterThan(before))
+  })
   it('saves incomplete declarations with lexical zero/precision and no source-owned review payload', async () => {
     const fetch = transport('Noon'), user = userEvent.setup(); render(<DailyReportWorkspace />); await english(); const form = await newDraft()
     expect(fetch.mock.calls.filter(([, init]) => init?.method)).toHaveLength(0)

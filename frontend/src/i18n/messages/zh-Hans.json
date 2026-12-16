@@ -1,5 +1,29 @@
 {
   "copies": {
+    "EquipmentViews_tsx_copy": {
+      "view": "视图",
+      "list": "列表",
+      "tree": "树形"
+    },
+    "RecordCancellation_tsx_copy": {
+      "cancel": "取消记录",
+      "cancelled": "已取消",
+      "keeps": "记录不会被删除：其内容和历史仍然可见，且不再接受任何步骤。",
+      "cancelledAt": "取消时间",
+      "byYou": "由您取消",
+      "cancelReason": "取消原因",
+      "code_record_cancelled": "此记录已取消。",
+      "code_work_order_released": "工单已下达，须按其自身步骤完成或关闭。",
+      "code_work_already_recorded": "此工单已记录工作或证据，因此予以保留。",
+      "code_defect_lifecycle_started": "此缺陷的处理已开始，须按其自身步骤关闭。",
+      "code_defect_restricts_vessel": "此缺陷可能限制船舶，或其关键程度未知。请评估并关闭；不可取消。",
+      "code_record_signed": "记录已签字或正在等待签字。",
+      "code_record_reviewed": "记录已审阅。请改为填写更正。",
+      "code_record_finalized": "此记录已有最终事实声明（SOF）。",
+      "code_record_in_review": "记录正在审核、已核实或已关闭。",
+      "code_record_has_evidence": "此记录已关联索赔证据。",
+      "code_record_in_use": "另一条有效记录引用了此记录，例如风险评估、坞修包、服务报告、停机记录或日志。请先在该记录中移除链接。"
+    },
     "OfflineAuthorityBadge_tsx_copy": {
       "title": "离线授权副本",
       "open": "离线写入开放至 {{until}}（约剩 {{minutes}} 分钟）。",
@@ -10021,6 +10045,7 @@
       "dashboards": "仪表板",
       "otherDashboards": "其他仪表板",
       "pageViews": "页面视图",
+      "otherViews": "其他视图",
       "search": "Search pages, former screen names or records",
       "searchRail": "Search",
       "favorites": "Favorites",
@@ -11800,6 +11825,23 @@
       "statusHint": "状态变更连同原因写入法人实体历史。停用的公司不能在新记录中选择；现有记录保留。",
       "legalCard": "打开法人实体卡片",
       "showVessels": "显示该公司的船舶"
+    },
+    "ListHeader_tsx_copy": {
+      "refresh": "刷新",
+      "tug": "仅为请求数据。此列表不表示作业已就绪。",
+      "towage": "这些步骤由人员记录，均不是开始许可或作业许可证。",
+      "log": "核对仅供参考。船长审查是单独的记录。",
+      "drydock": "供应商和预算仅为参考值。",
+      "events": "已关闭不等于有效。严重程度和关闭由人员决定。",
+      "highRisk": "只读，没有总分。未知绝不表示就绪。",
+      "controls": "已验证表示有人作了记录，不表示控制措施有效。",
+      "confidential": "保密报告绝不会在此显示或计数。",
+      "voice": "不保存音频。请勿输入姓名或健康信息。",
+      "risk": "此处的批准是人工审查，不是许可证。",
+      "moc": "每个步骤都是人员的记录。此处不会更改船上的任何内容。",
+      "recommendation": "跟进不代表任何批准，也不会启动工作。没有获批的 AI 模型。",
+      "survey": "准备状态仅供参考，不是检验批准。",
+      "certificate": "日历状态不能证明证书有效。"
     },
     "OperationGrid_tsx_copy": {
       "vessel": "船舶",

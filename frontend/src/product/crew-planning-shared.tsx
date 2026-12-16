@@ -1,3 +1,4 @@
+import { DateTimeText } from '../components/DateTimeText'
 import { useState, type ReactNode } from 'react'
 import { formatInstant } from '../lib/datetime'
 import { localizedCopy } from '../i18n/messages'
@@ -54,7 +55,7 @@ export const memberText = (t: PlanCopy, m: { displayName: string | null; nameSta
   [m.displayName ?? `${say(t, 'v_Name' + m.nameState)} ${m.assignmentId.slice(0, 8)}`, m.positionCode].filter(Boolean).join(' · ')
 export function MemberHead({ t, m, children }: { t: PlanCopy; m: Member; children?: ReactNode }) {
   return <><h3><MemberName t={t} m={m}/> {children}</h3>
-    <p>{[m.positionCode, m.rank].filter(Boolean).join(' · ') || t.notRecorded} · <bdi>{m.from ?? t.notRecorded} – {m.to ?? t.openEnded}</bdi> · <span data-presence={m.presence}>{say(t, 'presence_' + m.presence)}</span></p></>
+    <p>{[m.positionCode, m.rank].filter(Boolean).join(' · ') || t.notRecorded} · <bdi><DateTimeText value={m.from} empty={t.notRecorded}/> – <DateTimeText value={m.to} empty={t.openEnded}/></bdi> · <span data-presence={m.presence}>{say(t, 'presence_' + m.presence)}</span></p></>
 }
 
 export function RecordState({ t, state }: { t: PlanCopy; state: string }) {

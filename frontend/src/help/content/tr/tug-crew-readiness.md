@@ -15,7 +15,7 @@ Bu sayfa, bir römorkör atamasının planlanan zaman aralığı için **mürett
 - **Römorkör operasyon koordinatörü / Kıyı operasyonları:** atamanın mürettebat engellerini izlemek için (13.03 §7).
 
 ## Başlamadan önce
-- Römorkör seçili değilse sayfa, görebildiğiniz tüm römorkörlerin gönderilmiş işlerini listeler; iş açıldığında o işin atamaları gelir ve atamadan bu sayfaya geçilir.
+- Sayfa, görebildiğiniz tüm römorkörlerin gönderilmiş işlerini listeler; römorkör seçiliyken aynı liste yalnız onun işlerini gösterir. İş açıldığında o işin atamaları gelir ve atamadan bu sayfaya geçilir.
 - Sayfayı bir atamadan açın: **Atama ve çakışmalar** sayfasında öneri altındaki **Mürettebat ve çekme yetkinliği** bağlantısını kullanın. Atama seçili değilse sayfa "İşin atama listesinden bir atama seçin." gösterir.
 - Römorkör okuma yetkisine ek olarak mürettebat, insan incelemesi ve uygulanabilirlik okuma yetkileri gerekir; yoksa korumalı mürettebat kaynağı okunamaz.
 - Atamanın geçerli, gelecekteki veya süren bir zaman aralığı olmalıdır; yoksa sonuç inceleme gerektirir.

@@ -19,8 +19,8 @@ reviewed: false
 - Öneri görmek için öneri yetkilerinden biri gerekir.
 
 ## Adım adım
-1. Süzgeçlerden durum veya konu seçin.
-2. Listeden bir öneri seçin.
+1. Sütun süzgeçlerinden durum veya konu seçin.
+2. Satırı açın; öneri listenin yanında görünür. Satır menüsünde kendi taslağınız için **Düzenle**, geri çekilebilen öneri için **Öneriyi geri çek** bulunur. Karar verilmiş öneri yalnız görüntülenir.
 3. Sağ paneldeki düğmeyle değerlendirme, fayda veya geçmiş ekranına geçin.
 
 ## Durumlar ne anlama gelir

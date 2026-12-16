@@ -18,7 +18,7 @@ Bağımsız doğrulanmış veya kapatılmış iş emirlerini, yapılan iş, bulg
 - Sayfa yetki kapsamınızdaki bütün gemilerin kayıtlarıyla açılır; **Gemi** sütunu ve süzgeciyle daraltabilirsiniz.
 
 ## Adım adım
-1. Bir satırı çift tıklayın ya da seçip **Görüntüle**'ye basın; kayıt kendi gemisinin sayfasında açılır.
+1. Bir satırı çift tıklayın ya da seçip **Görüntüle**'ye basın; işin kendi iş emri açılır.
 2. Dönemi **Başlangıç** ve **Bitiş** ile daraltın.
 3. **Ara** kutusuyla iş emri, ekipman, iş veya bulgu arayın.
 4. İş emrinin kaydı için iş emri bağlantısına basın.

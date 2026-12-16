@@ -153,6 +153,7 @@ public sealed class PoseidonDbContext(
     public DbSet<MocRevision> MocRevisions => Set<MocRevision>();
     public DbSet<MocDecision> MocDecisions => Set<MocDecision>();
     public DbSet<ShipOpsLifecycleEvent> ShipOpsLifecycleEvents => Set<ShipOpsLifecycleEvent>();
+    public DbSet<RecordCancellation> RecordCancellations => Set<RecordCancellation>();
     public DbSet<WorkOrder> WorkOrders => Set<WorkOrder>();
     public DbSet<WorkOrderRevision> WorkOrderRevisions => Set<WorkOrderRevision>();
     public DbSet<WorkOrderReceipt> WorkOrderReceipts => Set<WorkOrderReceipt>();
@@ -963,6 +964,8 @@ public sealed class PoseidonDbContext(
         model.Entity<WorkflowInstanceEvent>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<MocRevision>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         model.Entity<MocDecision>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
+        RecordCancellationStorage.Configure(model);
+        model.Entity<RecordCancellation>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         ShipOpsLifecycleStorage.Configure(model);
         model.Entity<ShipOpsLifecycleEvent>().HasQueryFilter(x=>IsAdministrativeImport || x.TenantId==TenantId);
         WorkOrderStorage.Configure(model);
@@ -1352,6 +1355,8 @@ public sealed class PoseidonDbContext(
         "CrewEmergencyDutySave" => OwnedVessel(CrewEmergencyDuties, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "CrewRotationPlanSave" or "CrewRotationPlanState" or "CrewRotationPlanApprove" or "CrewRotationPlanApply" => OwnedVessel(CrewRotationPlans, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "WatchHandoverSave" or "WatchHandoverState" => OwnedVessel(WatchHandovers, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
+        // UX-OPS-REMOVE: the receipt names the cancelled record; its vessel is the one of the cancellation row of the same write.
+        "RecordCancellation" => OwnedVessel(RecordCancellations, x => x.TenantId == r.TenantId && x.RecordId == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "VoyagePortCallSave" => OwnedVessel(VoyagePortCalls, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "VoyageSave" or "VoyageState" or "VoyageActualRecord" or "VoyageClose" => OwnedVessel(Voyages, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId, asynchronous, ct),
         "CyberAssetSave" or "CyberAssetState" => OwnedVessel(CyberAssets, x => x.TenantId == r.TenantId && x.Id == r.ResourceId, x => x.VesselId ?? Guid.Empty, asynchronous, ct),
@@ -1763,6 +1768,8 @@ public sealed class PoseidonDbContext(
             e.Entity is Employment && new[] { "PersonId", "LegalEntityId", "EmployeeNo", "StartAt", "CreatedBy", "CreatedAt" }.Any(n => e.Property(n).IsModified) ||
             e.Entity is HrAssignment && new[] { "EmploymentId", "PersonId", "LegalEntityId", "Kind", "VesselId", "PositionId", "PlannedFrom", "PlannedTo", "PlannedZoneId", "PlannedBy", "PlannedAt" }.Any(n => e.Property(n).IsModified))))
             throw new InvalidOperationException("HR identity, ownership and plan values are immutable; append a new record.");
+        // UX-OPS-REMOVE: no step on a cancelled record, whichever path it came.
+        await RecordCancellationStorage.Guard(this, changes, asynchronous, cancellationToken);
         // UAT4-NOTIFY: the shared decision hook. Notices are derived from the tracked state changes and audited below with them.
         emittedNotices = IsAdministrativeImport ? [] : await InboxNoticeEmitter.Emit(this, changes, actor.Id, asynchronous, cancellationToken);
         foreach (var notice in emittedNotices) changes.Add(Entry(notice));

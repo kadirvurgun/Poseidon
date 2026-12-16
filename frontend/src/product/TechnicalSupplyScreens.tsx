@@ -3,12 +3,14 @@ import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { criticalSpareApi, type CriticalSpare, type Requisition } from './critical-spares-api'
 import { equipmentName, loadSpareSources, type SpareSources } from './CriticalSparesWorkspace'
+import { spareHref, spareSteps } from './critical-spares-steps'
 import { codeName, detailsCopy } from './technical-details'
 import { linkFacts } from './TechnicalDetailFields'
 import { factValue, ReferenceNames } from './RecordReferences'
-import { cardHref, type ScreenProps } from './TechnicalMaintenanceScreens'
+import { cardHref } from './TechnicalAssetGrids'
+import type { ScreenProps } from './TechnicalMaintenanceScreens'
 import { technicalScreensApi, type Metric, type ReliabilityEntry } from './technical-screens-api'
-import { Grid, Missing, name, Panel, Read, Unavailable, word, type Column, type Copy } from './technical-screens-view'
+import { Grid, Missing, name, ListSection, Panel, Read, Unavailable, word, type Column, type Copy } from './technical-screens-view'
 import { formatInstant } from '../lib/datetime'
 import { SystemValue } from '../components/CodeLabel'
 import { BarList, ChartCard, PeriodPicker, insightsCopy } from '../components/insights'
@@ -40,11 +42,14 @@ export function SparesScreen({ vessel, x, go, stock }: ScreenProps & { stock: bo
       [x.status, s => codeName('st_', s.definition.status, x.language)],
       [x.c.equipmentCriticality, s => word(x.p, 'crit_', s.equipmentCriticality)], [x.c.minMax, s => `${limit(s.definition.minQuantity, s.definition.unit)} / ${limit(s.definition.maxQuantity, s.definition.unit)}`],
       [x.location, s => s.definition.location], [x.s.provenance, s => <SystemValue value={s.provenance}/>]]
-  const title = x.s.list
-  return <><Read load={load} x={x}>{({ page, sources }) => <ReferenceNames vessel={vessel} kind="Spare" records={linkFacts(page.items.map(s => ['preferred_supplier', s.definition.preferredSupplier] as const))}><Panel title={title}><p className="technical-note">{x.c.qualification}</p>
-    <Grid rows={page.items} id={s => s.id} columns={columns(sources)} search={s => [s.definition.partCode, s.definition.partNumber, s.definition.name, s.definition.location, s.definition.manufacturer].join(' ')} caption={title} x={x}/>
+  // The catalogue is the grid itself; the stock view keeps its card.
+  const title = x.s.list, Frame = stock ? Panel : ListSection
+  return <><Read load={load} x={x}>{({ page, sources }) => <ReferenceNames vessel={vessel} kind="Spare" records={linkFacts(page.items.map(s => ['preferred_supplier', s.definition.preferredSupplier] as const))}><Frame title={title}>{stock && <p className="technical-note">{x.c.qualification}</p>}
+    <Grid rows={page.items} id={s => s.id} columns={columns(sources)} search={s => [s.definition.partCode, s.definition.partNumber, s.definition.name, s.definition.location, s.definition.manufacturer].filter(Boolean).join(' ')} caption={title} x={x}
+      {...(stock ? {} : { rowLabel: (s: CriticalSpare) => `${s.definition.partNumber} · ${s.definition.name}`, onOpen: (s: CriticalSpare) => go(spareHref(vessel, s.id)), create: page.canWrite ? { label: x.c.newSpare, run: () => go(`/app/critical-spares/${vessel}?new=1`) } : null, commands: spareSteps(x.language, (s, mode) => go(spareHref(vessel, s.id, mode))) })}/>
     <Pages offset={offset} hasMore={page.hasMore} onOffset={setOffset} x={x}/>
-    <Button variant="outline" onClick={() => go(`/app/critical-spares/${vessel}`)}>{page.canWrite ? x.s.editSpares : x.t.openSource}</Button></Panel></ReferenceNames>}</Read>
+    {!stock && <p className="technical-note">{x.c.qualification}</p>}
+    <Button variant="outline" onClick={() => go(`/app/critical-spares/${vessel}`)}>{page.canWrite ? x.s.editSpares : x.t.openSource}</Button></Frame></ReferenceNames>}</Read>
     <Missing fields={stock ? ['RESERVED'] : ['PRICE']} x={x}/></>
 }
 

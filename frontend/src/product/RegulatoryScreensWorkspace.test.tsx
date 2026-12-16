@@ -1,5 +1,6 @@
+import { gridRows, rowActions } from './list-grid.test-helper'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within, waitFor } from '@testing-library/react'
 import { changeAppLanguage } from '../i18n'
 import { localizedText } from '../i18n/messages'
 import { RegulatoryScreensWorkspace, regulatoryTitles } from './RegulatoryScreensWorkspace'
@@ -73,6 +74,8 @@ it('reads closed routes and keeps filters in the address', () => {
   expect(regulatoryHref(route, { offset: 75 })).toBe(`/app/regulatory-library?vessel=${ship}&offset=75`)
 })
 
+const openRecord = async (index: number) => { await waitFor(() => expect(gridRows().length).toBeGreaterThan(index)); fireEvent.click(gridRows()[index]) }
+
 it('every screen is one menu destination, one title and one review lens entry', () => {
   expect(Object.keys(regulatoryScreens)).toEqual([...regulatoryScreenKeys])
   // UAT2 menu v2: the regulatory screens are views of the Compliance › Regulation pages; the expert tools (rule design, schema,
@@ -89,7 +92,7 @@ it('every screen is one menu destination, one title and one review lens entry', 
 
 it('shows undeclared values and gaps instead of a status when no vessel is selected', async () => {
   open('/app/ism-requirements', ism())
-  const row = await screen.findByTestId('regulatory-requirement')
+  await openRecord(0); const row = await screen.findByTestId('regulatory-requirement')
   expect(row.getAttribute('data-status')).toBe('VESSEL_NOT_SELECTED')
   expect(within(row).getAllByText('No vessel selected', { exact: false }).length).toBeGreaterThan(0)
   expect(row.textContent).toContain('Edition or amendment not declared'); expect(row.textContent).toContain('The source has a newer revision')
@@ -101,7 +104,7 @@ it('shows undeclared values and gaps instead of a status when no vessel is selec
 
 it('keeps a linked but unverified control apart from a human verification and effectiveness unknown', async () => {
   open(`/app/ism-requirements?vessel=${ship}`, assessed({}))
-  const row = await screen.findByTestId('regulatory-requirement')
+  await openRecord(0); const row = await screen.findByTestId('regulatory-requirement')
   expect(row.textContent).toContain('Control linked, not verified'); expect(row.textContent).not.toContain('A person verified')
   expect(within(row).getByTestId('regulatory-control').textContent).toContain('EffectivenessUnknown')
 })
@@ -122,7 +125,7 @@ it('the coverage map shows a planned clause without a requirement as not recorde
 it('a source opens its timeline and a revision shows the declared value before and after', async () => {
   open(`/app/regulatory-versioning?source=${source}`, body('regulatory-versioning', { sourceId: source, changes: page([{ kind: 'SOURCE_REVISION', id: source, revision: 2, savedAt: at, label: 'FICTIONAL source', state: null,
     changes: [{ field: 'amendment', before: missing, after: known('FICTIONAL 2') }], href: `/app/sources/${source}` }]) }))
-  const row = await screen.findByTestId('regulatory-change')
+  await openRecord(0); const row = await screen.findByTestId('regulatory-change')
   expect(within(row).getByText('FICTIONAL 2')).toBeTruthy(); expect(within(row).getByText('Missing')).toBeTruthy()
   reply = () => json(body('regulatory-versioning', { sources: page([]) }))
   fireEvent.click(screen.getByRole('button', { name: 'Back to the source list' }))
@@ -160,13 +163,16 @@ it('decoder refuses a step that hides a missing record and an old result of a st
 
 it('lists the open steps of a requirement and never turns a closed list into an approval', async () => {
   open(`/app/verification-gates?vessel=${ship}`, body('verification-gates', { ...current, gates: page([gate(), gate({ requirementId: source, href: `/app/requirements/${source}`, control: control(), openSteps: [] })]) }))
-  const rows = await screen.findAllByTestId('regulatory-gate')
-  expect(rows[0]).toHaveTextContent('No control is linked'); expect(rows[1]).toHaveTextContent('This is not an approval and not a proof of compliance')
+  await openRecord(0)
+  // Read only: the row offers View and nothing else.
+  expect(await rowActions(gridRows()[0])).toEqual(['View'])
+  expect(await screen.findByTestId('regulatory-gate')).toHaveTextContent('No control is linked')
+  await openRecord(1); expect(await screen.findByTestId('regulatory-gate')).toHaveTextContent('This is not an approval and not a proof of compliance')
 })
 
 it('shows an unknown criterion as unknown with its recorded reason code', async () => {
   open(`/app/why-engine?vessel=${ship}`, body('why-engine', { ...current, reasons: page([reason()]) }))
-  const row = await screen.findByTestId('regulatory-reason')
+  await openRecord(0); const row = await screen.findByTestId('regulatory-reason')
   expect(row.getAttribute('data-result')).toBe('REVIEW_REQUIRED')
   expect(row.querySelector('[data-truth="UNKNOWN"]')).toHaveTextContent('Unknown'); expect(row).toHaveTextContent('FACT_UNKNOWN'); expect(row).toHaveTextContent('$.when.all[0] · vessel.flag'); expect(row).not.toHaveTextContent('Not met')
 })
@@ -187,8 +193,8 @@ it('keeps withheld rule criteria apart from an empty list and offers no rule act
 it('shows saved criteria, an unreadable rule and the example mark', async () => {
   const broken = { id: source, state: 'UNREADABLE', titleEn: null, effectiveFrom: null, exampleOnly: false, criteria: [], result: null }
   open('/app/applicability-rule-builder', body('applicability-rule-builder', { rules: page([rule(), rule(broken)]) }))
-  const rows = await screen.findAllByTestId('regulatory-rule')
-  expect(rows[0]).toHaveTextContent('vessel.gt'); expect(rows[0]).toHaveTextContent('Example rule'); expect(rows[0]).toHaveTextContent('Review blocked')
-  expect(rows[1]).toHaveTextContent('Its criteria are unknown')
+  await openRecord(0); const first = await screen.findByTestId('regulatory-rule')
+  expect(first).toHaveTextContent('vessel.gt'); expect(first).toHaveTextContent('Example rule'); expect(first).toHaveTextContent('Review blocked')
+  await openRecord(1); expect(await screen.findByTestId('regulatory-rule')).toHaveTextContent('Its criteria are unknown')
   expect(() => decodeRegulatoryScreen(body('applicability-rule-builder', { rules: page([rule({ state: 'UNREADABLE' })]) }), readRegulatoryRoute('/app/applicability-rule-builder'))).toThrow()
 })

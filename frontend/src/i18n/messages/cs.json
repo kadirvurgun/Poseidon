@@ -1,5 +1,29 @@
 {
   "copies": {
+    "EquipmentViews_tsx_copy": {
+      "view": "Zobrazení",
+      "list": "Seznam",
+      "tree": "Strom"
+    },
+    "RecordCancellation_tsx_copy": {
+      "cancel": "Zrušit záznam",
+      "cancelled": "Zrušeno",
+      "keeps": "Záznam se nemaže: jeho obsah a historie zůstávají viditelné a nepřijímá další kroky.",
+      "cancelledAt": "Zrušeno dne",
+      "byYou": "vámi",
+      "cancelReason": "Důvod zrušení",
+      "code_record_cancelled": "Tento záznam je již zrušen.",
+      "code_work_order_released": "Pracovní příkaz je uvolněn. Dokončuje se nebo uzavírá vlastními kroky.",
+      "code_work_already_recorded": "U tohoto pracovního příkazu je již zaznamenána práce nebo důkaz, proto se zachovává.",
+      "code_defect_lifecycle_started": "Řešení této závady již začalo. Uzavírá se vlastními kroky.",
+      "code_defect_restricts_vessel": "Tato závada může loď omezovat nebo není známa její kritičnost. Vyhodnoťte ji a uzavřete; neruší se.",
+      "code_record_signed": "Záznam je podepsán nebo čeká na podpis.",
+      "code_record_reviewed": "Záznam již byl přezkoumán. Místo toho napište opravu.",
+      "code_record_finalized": "K tomuto záznamu existuje konečný statement of facts.",
+      "code_record_in_review": "Záznam je v přezkumu, ověřen nebo uzavřen.",
+      "code_record_has_evidence": "K tomuto záznamu jsou připojeny důkazy nároku.",
+      "code_record_in_use": "Na tento záznam odkazuje jiný platný záznam, například posouzení rizik, balíček dokování, servisní zpráva, odstávka nebo deník. Nejprve odstraňte odkaz tam."
+    },
     "OfflineAuthorityBadge_tsx_copy": {
       "title": "Offline kopie oprávnění",
       "open": "Offline zápis povolen do {{until}} (zbývá asi {{minutes}} min).",
@@ -10021,6 +10045,7 @@
       "dashboards": "Přehledy",
       "otherDashboards": "Další přehledy",
       "pageViews": "Zobrazení stránky",
+      "otherViews": "Další zobrazení",
       "search": "Search pages, former screen names or records",
       "searchRail": "Search",
       "favorites": "Favorites",
@@ -11800,6 +11825,23 @@
       "statusHint": "Změna stavu se zapíše s důvodem do historie právnické osoby. Neaktivní společnost nelze zvolit v nových záznamech; stávající zůstávají.",
       "legalCard": "Otevřít kartu právnické osoby",
       "showVessels": "Zobrazit lodě této společnosti"
+    },
+    "ListHeader_tsx_copy": {
+      "refresh": "Obnovit",
+      "tug": "Pouze údaje z požadavku. Tento seznam neukazuje, že je práce připravena.",
+      "towage": "Tyto kroky zaznamenávají lidé. Žádný z nich není povolením k zahájení ani pracovním povolením.",
+      "log": "Odsouhlasení je pouze orientační. Kontrola kapitána je samostatný záznam.",
+      "drydock": "Dodavatel a rozpočet jsou pouze referenční hodnoty.",
+      "events": "Uzavřeno neznamená účinné. O závažnosti a uzavření rozhodují lidé.",
+      "highRisk": "Pouze ke čtení, bez celkového skóre. Neznámé nikdy neznamená připravené.",
+      "controls": "Ověřeno znamená, že to zaznamenal člověk, ne že opatření funguje.",
+      "confidential": "Důvěrná hlášení se zde nikdy nezobrazují ani nepočítají.",
+      "voice": "Zvuk se neukládá. Nezadávejte jména ani zdravotní údaje.",
+      "risk": "Schválení zde je kontrola člověkem, ne pracovní povolení.",
+      "moc": "Každý krok je záznamem člověka. Odtud se na palubě nic nemění.",
+      "recommendation": "Sledování nic neschvaluje a nezahajuje žádnou práci. Žádný model AI není schválen.",
+      "survey": "Připravenost je orientační a není schválením prohlídky.",
+      "certificate": "Stav podle kalendáře nedokazuje, že je osvědčení platné."
     },
     "OperationGrid_tsx_copy": {
       "vessel": "Loď",

@@ -15,7 +15,7 @@ This page shows, read-only, the **crew and towage competence** checks for a tug 
 - **Tug operations coordinator / Shore operations:** to follow the crew blockers of an assignment (13.03 §7).
 
 ## Before you start
-- Without a selected tug, the page lists the submitted jobs of every tug you can see; opening a job shows its assignments, from which this page opens.
+- The page lists the submitted jobs of every tug you can see; with a tug selected the same list shows only its jobs. Opening a job shows its assignments, from which this page opens.
 - Open the page from an assignment: on **Assignment and conflicts**, use the **Crew and towage competence** link under a proposal. Without a selected assignment the page shows "Select an assignment from the job's assignment list."
 - Besides tug read access you need crew, human review and applicability read access; otherwise the protected crew source cannot be read.
 - The assignment needs a valid current or future time window; otherwise the result requires review.

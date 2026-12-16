@@ -4,7 +4,7 @@ import { useAppLanguage, type Locale as AppLocale } from '../i18n'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { EnterpriseChrome } from './EnterpriseChrome'
-import { EnterpriseActions, EnterprisePageHeader } from './EnterprisePatterns'
+import { EnterpriseActions, EnterprisePageHeader, RefreshButton } from './EnterprisePatterns'
 import { ApiError, session as readSession, type Session } from './api'
 import { OperationGrid, operationCopy } from './OperationGrid'
 import type { GridColumn } from '../components/patterns'
@@ -114,7 +114,7 @@ export function RegulatoryReviewWorkspace() {
       localViews={reviewScopes.map(s => ({ key: s, label: word(t, 'tab_' + s), href: reviewHref(s), current: route.scope === s, disabled: busy }))}/>
     <main id="regulatory-review-main" tabIndex={-1} aria-busy={loading || busy} data-testid="regulatory-review">
       <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={<span>{t.boundary}</span>}
-        actions={route.vessel ? <Button variant="outline" disabled={offline || busy} onClick={() => { setNotice(''); setReload(n => n + 1) }}>{t.refresh}</Button> : undefined}/>
+        actions={route.vessel ? <RefreshButton disabled={offline || busy} onClick={() => { setNotice(''); setReload(n => n + 1) }} label={t.refresh}/> : undefined}/>
       {route.scope === 'TUG' && <p data-state="tug-boundary">{t.tugBoundary}</p>}
       {offline && <p role="alert" data-state="offline">{t.offline}</p>}
       {message && <div role={notice === 'done' ? 'status' : 'alert'} data-notice={notice}><p>{message}{code && notice !== 'done' && !business ? <> <SystemValue value={code}/></> : null}</p>

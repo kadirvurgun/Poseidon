@@ -21,7 +21,7 @@ function transport() {
         if (path.includes('/downtime-origins/'))
             return state.originStatus === 200 ? json(downtimeOriginFixture()) : json({ code: state.originStatus === 409 ? 'origin_context_stale' : 'permission_denied' }, state.originStatus);
         if (path === '/api/v1/operational-downtime/fleet')
-            return json({ items: state.kind === 'Tug' ? [] : [{ id: downtimeId, vesselId: downtimeVessel, vesselCode: 'SYN-DOWNTIME', vesselName: 'Synthetic operational ship', version: 1, type: { state: 'Missing', value: null }, startAt: { state: 'Missing', value: null }, endAt: { state: 'Unknown', value: null }, cause: { state: 'Known', value: 'Synthetic recorded cause' }, closureState: 'OPEN', canEdit: state.writable, savedAt: '2026-11-20T08:00:00Z' }],
+            return json({ items: state.kind === 'Tug' ? [] : [{ id: downtimeId, vesselId: downtimeVessel, vesselCode: 'SYN-DOWNTIME', vesselName: 'Synthetic operational ship', version: 1, type: { state: 'Missing', value: null }, startAt: { state: 'Missing', value: null }, endAt: { state: 'Unknown', value: null }, cause: { state: 'Known', value: 'Synthetic recorded cause' }, closureState: 'OPEN', canEdit: state.writable, savedAt: '2026-11-20T08:00:00Z', cancelled: false, canCancel: state.writable }],
                 truncated: false, canWrite: state.writable, fleet: [{ id: downtimeVessel, code: 'SYN-DOWNTIME', name: 'Synthetic operational ship', kind: state.kind, canWrite: state.writable, status: 'Active' }], coverage: [] });
         if (path === '/api/v1/operational-downtime/capabilities')
             return json({ ...downtimeCapsFixture(), canWrite: state.writable, originKinds: state.originKinds });

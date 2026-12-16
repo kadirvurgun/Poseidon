@@ -20,8 +20,8 @@ reviewed: false
 - **Gemi veya römorkör seçin** listesinden doğru aracı seçin.
 
 ## Adım adım
-1. Aracı seçin. **Kayıtlı iş emirleri** listesinde **Dönen iş emri numaralarında ara** alanıyla bu sayfadaki kayıtları süzün ve bir kaydı açın.
-2. Yeni iş için **Yeni iş emri taslağı** düğmesine basın, alanları doldurun ve **Değerlendirilmemiş taslağı kaydet** ile kaydedin. Eksik taslak kaydedilebilir. Ekipman, iş, **Atanan kişi**, fotoğraf kanıtı ve doküman kanıtını adıyla seçin. İş emri türü, öncelik (P1–P4) ve kritiklik kaynaktaki listeden gelir. Kişi listesinde bugün gemiye atanmış mürettebat bulunur.
+1. Sayfa, görebildiğiniz tüm gemilerin kayıtlarını listeler; tek gemi için listenin üstündeki **Gemi** alanını kullanın. Bir satır ya da **Görüntüle** kaydı okunur hâlde açar.
+2. Yeni iş için **Yeni** düğmesine basın, sorulursa gemiyi seçin, alanları doldurun ve **Değerlendirilmemiş taslağı kaydet** ile kaydedin. Eksik taslak kaydedilebilir. Ekipman, iş, **Atanan kişi**, fotoğraf kanıtı ve doküman kanıtını adıyla seçin. İş emri türü, öncelik (P1–P4) ve kritiklik kaynaktaki listeden gelir. Kişi listesinde bugün gemiye atanmış mürettebat bulunur. **Kaydı iptal et** (gerekçeyle) yalnız hiç serbest bırakılmamış, yapılmış iş veya kanıt içermeyen taslakta çıkar; kayıt iptal edilmiş olarak görünür kalır. Kullanımdaki başka bir kaydın bağlı olduğu kayıt iptal edilemez; önce oradaki bağlantıyı kaldırın.
 3. **Uygulama ve kanıt** bölümünde yayım yetkiniz varsa **Zorunlu kanıt politikası** altında **Zorunlu kanıtı belirle** seçip kanıt türlerini işaretleyin ve **İş emrini yayımla** düğmesine basın. Belirlemeden yayımlarsanız, yayım yetkili biri **Zorunlu kanıtı değiştir** → **Zorunlu kanıtı kaydet** adımını kullanana kadar doğrulama engelli kalır.
 4. Uygulayıcı **İşe başla** ile işi başlatır. **Okumalar**, **Kullanılan yedek parçalar**, **Fotoğraf ve doküman kanıtı**, **Yapılan iş** ve **Bulgular** alanlarını doldurup **Kanıtı kaydet**, sonra **Kanıtı gönder** düğmesine basar.
 5. İşi uygulamamış yetkili doğrulayıcı kanıtı inceler. **Doğrulamayı kaydet** ile doğrular veya bir **İade nedeni** seçip **Uygulayıcıya iade et** ile geri gönderir.

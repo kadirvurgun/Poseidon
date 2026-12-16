@@ -8,7 +8,7 @@ screenshots: []
 reviewed: false
 ---
 ## Bu sayfa ne işe yarar
-Bu sayfada tek bir geminin üç kaydı tutulur: **IT ve OT sistemleri** listesi, kanıtları ve bağımsız incelemesiyle **siber kontroller** ve **geri yükleme testleri**.
+Sayfa, görebildiğiniz bütün gemilerin siber kontrol listesiyle açılır. Bir gemi seçtiğinizde o geminin üç kaydı görünür: **IT ve OT sistemleri** listesi, kanıtları ve bağımsız incelemesiyle **siber kontroller** ve **geri yükleme testleri**.
 
 ## Kim kullanır
 - **Master ve Technical Superintendent:** sistemleri listelemek ve kontrolleri yazmak için.
@@ -21,8 +21,8 @@ Bu sayfada tek bir geminin üç kaydı tutulur: **IT ve OT sistemleri** listesi,
 - Ekipman ve kanıt, yalnız kendi ekranlarında okuyabiliyorsanız bağlanabilir.
 
 ## Adım adım
-1. Sayfayı açın ve bir gemi seçin.
-2. **IT ve OT sistemleri** bölümünde **Yeni sistem** formunu açın. Kod ve ad yazın, türü ve kritikliği seçin, varsa ekipmanı bağlayın. **Kaydet** düğmesine basın.
+1. Sayfayı açın. Listede bir satırı açın veya liste araç çubuğundaki **Gemi** alanından bir gemi seçin. **Yeni** düğmesi önce kaydın hangi gemi için olduğunu sorar.
+2. **IT ve OT sistemleri** bölümünde **Yeni sistem** düğmesine basın. Her listenin satır menüsünde o kayıt için açık olan adımlar bulunur. Kod ve ad yazın, türü ve kritikliği seçin, varsa ekipmanı bağlayın. **Kaydet** düğmesine basın.
 3. **Siber kontroller** bölümünde **Yeni kontrol** formunu açın. Tehdidi, olası sonucu ve gözleminizi yazın. İlgili sistemleri ve kanıtları işaretleyin.
 4. Gönderim öncesi eksik görünen alanları tamamlayın, sonra kontrolü incelemeye gönderin.
 5. Kontrolün hiçbir sürümünü yazmamış bir kişi kaydı açar, gerekçe yazar ve onaylar, geri gönderir veya reddeder.

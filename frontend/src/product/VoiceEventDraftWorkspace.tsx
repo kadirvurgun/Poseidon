@@ -3,13 +3,15 @@ import { useAppLanguage, type Locale as AppLocale } from '../i18n'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
-import { EnterprisePageHeader } from './EnterprisePatterns'
+import { ListHeader } from './ListHeader';
 import { EnterpriseChrome } from './EnterpriseChrome'
 import { ApiError, session as readSession, type Session } from './api'
 import { OperationGrid, operationCopy } from './OperationGrid'
 import { patternText, type GridColumn } from '../components/patterns'
 import { DateTimeText } from '../components/DateTimeText'
 import { isGuid } from './identifiers'
+import { RecordHead } from './OperationRecordView'
+import { pathListHref, pathOpener, pathRecordHref, readPathRecord, type PathRecord } from './operation-record-route'
 import { decodeVoiceDraft, freezeS9Command, s9Api, s9Failure, sendS9Command, textOrNull, voiceFieldKeys, voicePath,
   type S9Attempt, type S9Issue, type VoiceDraft, type VoiceDraftCapabilities, type VoiceDraftFields, type VoiceDraftMetrics, type VoiceDraftPage, type VoiceFieldKey } from './s9-wpc-api'
 import './technical-records.css'
@@ -35,15 +37,16 @@ export const s9Label = (t: S9Copy, prefix: string, code: string | null | undefin
   code == null ? t.notSet : (t as Record<string, string>)[prefix + code] ?? code
 
 // OP-06: without a vessel the page opens on the drafts of every vessel in the reader's scope; ?new=1 on a vessel opens the empty note.
-export type VoiceRoute = { vessel: string | null; id: string | null; create?: boolean }
+// UX-SAFETY-GRID: a vessel shows the same grid filtered to it. A draft opens read only; `mode` opens its form or its rejection.
+export type VoiceRoute = PathRecord
 export function readVoiceRoute(location: { pathname: string; search: string }): VoiceRoute {
   const match = /^\/app\/voice-event-draft(?:\/([0-9a-fA-F-]{36}))?\/?$/.exec(location.pathname)
   const id = new URLSearchParams(location.search).get('id')
   const vessel = match?.[1] && isGuid(match[1].toLowerCase()) ? match[1].toLowerCase() : null
-  const create = !!vessel && !id && new URLSearchParams(location.search).get('new') === '1'
-  return { vessel, id: vessel && id && isGuid(id.toLowerCase()) ? id.toLowerCase() : null, ...(create ? { create } : {}) }
+  const params = new URLSearchParams(location.search), create = !!vessel && !id && params.get('new') === '1', record = vessel && id && isGuid(id.toLowerCase()) ? id.toLowerCase() : null, { mode, list } = readPathRecord(params, record)
+  return { vessel, id: record, ...(create ? { create } : {}), ...(mode ? { mode } : {}), ...(list ? { list } : {}) }
 }
-const href = (route: VoiceRoute) => '/app/voice-event-draft' + (route.vessel ? '/' + route.vessel + (route.id ? '?id=' + route.id : '') : '')
+const base = '/app/voice-event-draft', href = (route: VoiceRoute) => pathRecordHref(base, route)
 const today = () => new Date().toISOString().slice(0, 10)
 
 export function VoiceEventDraftWorkspace() {
@@ -61,7 +64,7 @@ export function VoiceEventDraftWorkspace() {
 type FleetRow = VoiceDraftPage['items'][number]
 type Fleet = { items: FleetRow[]; vessels: VoiceDraftPage['vessels']; truncated: boolean }
 // Capabilities and metrics are reads of one vessel: the all-vessel grid has neither.
-type Loaded = { user: Session; caps?: VoiceDraftCapabilities; page?: VoiceDraftPage; metrics?: VoiceDraftMetrics; record?: VoiceDraft; fleet?: Fleet }
+type Loaded = { user: Session; caps?: VoiceDraftCapabilities; metrics?: VoiceDraftMetrics; record?: VoiceDraft; fleet?: Fleet }
 type NewNote = { id: string; transcript: string; referenceDate: string; attestation: string | null }
 
 function Banner({ issue, t, onReload, missing }: { issue: S9Issue; t: S9Copy; onReload?: () => void; missing?: string[] }) {
@@ -86,16 +89,19 @@ function VoiceSurface({ route, language, onLanguage, onNavigate }: { route: Voic
     const controller = new AbortController()
     ;(async () => {
       const user = await readSession(controller.signal)
-      if (!route.vessel) {
-        // At most eight pages are read; past it the vessel filter narrows the list.
-        const items: FleetRow[] = []; let next = await s9Api.voiceListAll(0, controller.signal), pages = 1; items.push(...next.items)
-        while (next.hasMore && pages < 8) { next = await s9Api.voiceListAll(items.length, controller.signal); items.push(...next.items); pages++ }
-        return { user, fleet: { items, vessels: next.vessels, truncated: next.hasMore } } as Loaded
+      const vessel = route.vessel, read = (offset: number) => vessel ? s9Api.voiceList(vessel, offset, controller.signal) : s9Api.voiceListAll(offset, controller.signal)
+      const fleetOf = async (): Promise<Fleet> => {
+        // At most eight pages are read; past it the grid says that the list is cut.
+        const items: FleetRow[] = []; let next = await read(0), pages = 1; items.push(...next.items)
+        while (next.hasMore && pages < 8) { next = await read(items.length); items.push(...next.items); pages++ }
+        return { items, vessels: next.vessels.filter(v => vessel === null || v.id === vessel), truncated: next.hasMore }
       }
-      const [caps, page, metrics] = await Promise.all([s9Api.voiceCapabilities(route.vessel, controller.signal), s9Api.voiceList(route.vessel, 0, controller.signal),
-        s9Api.voiceMetrics(route.vessel, controller.signal)])
-      const record = route.id ? await s9Api.voiceRead(route.vessel, route.id, controller.signal) : undefined
-      return { user, caps, page, metrics, record } as Loaded
+      if (!vessel) return { user, fleet: await fleetOf() } as Loaded
+      const caps = await s9Api.voiceCapabilities(vessel, controller.signal)
+      if (route.id) return { user, caps, record: await s9Api.voiceRead(vessel, route.id, controller.signal) } as Loaded
+      if (route.create) return { user, caps } as Loaded
+      const [fleet, metrics] = await Promise.all([fleetOf(), s9Api.voiceMetrics(vessel, controller.signal)])
+      return { user, caps, fleet, metrics } as Loaded
     })().then(value => { if (!controller.signal.aborted) { setFailed(null); setLoaded(value)
       if (route.create && value.caps?.canWrite) setNote(current => current ?? { id: crypto.randomUUID(), transcript: '', referenceDate: today(), attestation: null }) } })
       .catch(error => { if (!controller.signal.aborted) setFailed(error instanceof ApiError ? error : new ApiError(0, 'network')) })
@@ -111,7 +117,7 @@ function VoiceSurface({ route, language, onLanguage, onNavigate }: { route: Voic
       setPending(null); setNote(null)
       reportVoiceOutcome(frozen.path, saved)
       // Receipt confirmed: keep the canonical resource identity in the URL before any re-read.
-      onNavigate(href({ vessel: route.vessel, id: saved.id })); setLoaded(current => current ? { ...current, record: saved } : current); setAttempt(n => n + 1)
+      onNavigate(href({ vessel: route.vessel, id: saved.id, ...(route.create && saved.canEdit ? { mode: 'edit' as const } : {}), list: route.list })); setLoaded(current => current ? { ...current, record: saved } : current); setAttempt(n => n + 1)
     } catch (error) {
       const kind = s9Failure(error); setIssue(kind)
       if (kind === 'incomplete' && error instanceof ApiError) setMissing(loaded.record?.missing ?? [])
@@ -119,52 +125,48 @@ function VoiceSurface({ route, language, onLanguage, onNavigate }: { route: Voic
     } finally { setBusy(false) }
   }
   const command = (method: 'POST' | 'PUT', suffix: string, body: unknown) => route.vessel && execute(freezeS9Command(method, voicePath(route.vessel, suffix), body))
-  const caps = loaded?.caps, record = loaded?.record
+  const caps = loaded?.caps, record = loaded?.record, back = pathListHref(base, route), open = pathOpener(base, route.vessel, onNavigate)
 
   return <div className="product-shell enterprise-shell technical-workspace">
     <EnterpriseChrome session={loaded?.user ?? null} vessel={route.vessel} language={language} onLanguageChange={onLanguage} onNavigate={onNavigate} title={title} mainId="voice-main"/>
     <main id="voice-main" tabIndex={-1} data-testid="voice-event-draft">
-      <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={<span className="technical-note">{t.vdNotice}</span>}
-        actions={route.vessel && caps?.canWrite && !note && !offline ? <Button onClick={() => setNote({ id: crypto.randomUUID(), transcript: '', referenceDate: today(), attestation: null })}>{t.vdNew}</Button> : undefined}/>
-      {route.vessel && <p><Button variant="link" onClick={() => onNavigate('/app/voice-event-draft')}>{operationCopy(language).backToAll}</Button></p>}
-      <p className="technical-note" data-testid="voice-privacy">{t.vdPrivacy}</p>
+      <ListHeader language={language} title={title} description={<span className="technical-note">{t.vdNotice} {t.vdPrivacy}</span>} note={!route.id && !route.create ? 'voice' : undefined} onRefresh={!route.id && !route.create ? reload : undefined} refreshDisabled={busy || offline}
+        context={route.vessel && !route.id && !route.create && <Button variant="link" onClick={() => onNavigate('/app/voice-event-draft')}>{operationCopy(language).backToAll}</Button>}/>
+      {(route.id || route.create) && <p className="technical-note" data-testid="voice-privacy">{t.vdPrivacy}</p>}
       {offline && <Banner issue="offline" t={t}/>}
       {pending && issue === 'offline' && <Button variant="outline" disabled={busy || offline} onClick={() => execute(pending)}>{t.retry}</Button>}
       <Banner issue={issue === 'offline' ? null : issue} t={t} onReload={reload} missing={issue === 'incomplete' ? missing : undefined}/>
       {failed ? <div role="alert" className="technical-banner"><p>{failed.status === 403 ? t.issue_forbidden : failed.status === 0 ? t.issue_offline : t.issue_error}</p><Button variant="outline" onClick={reload}>{t.reload}</Button></div>
         : !loaded ? <p role="status">{t.loading}</p>
-        : !route.vessel ? <FleetDrafts fleet={loaded.fleet ?? { items: [], vessels: [], truncated: false }} t={t} language={language} go={onNavigate}/>
-        : <div className="technical-layout">
-            <section className="technical-panel" aria-label={t.vdList}>
-              {loaded.metrics && <VoiceMetrics metrics={loaded.metrics} t={t}/>}
-              {!loaded.page?.items.length ? <p role="status">{t.vdEmpty}</p> :
-              <ul className="technical-list">{loaded.page.items.map(i => <li key={i.id} aria-current={i.id === route.id ? 'true' : undefined}>
-                <Button variant="link" onClick={() => onNavigate(href({ vessel: route.vessel, id: i.id }))}>{s9Label(t, 'et_', i.eventType)} · {s9Label(t, 'loc_', i.location)}</Button>
-                <Badge tone="neutral" data-state={i.state}>{s9Label(t, 'vs_', i.state)}</Badge>{i.missingCount > 0 && <small> {t.vdMissingCount.replace('{n}', String(i.missingCount))}</small>}</li>)}</ul>}
-            </section>
-            {note && caps ? <NoteForm note={note} caps={caps} t={t} busy={busy || offline} vessel={route.vessel} csrf={loaded.user.csrfToken ?? ''} onChange={setNote} onCancel={() => setNote(null)}
-                onCreate={n => command('POST', '', { id: n.id, transcript: n.transcript, origin: n.attestation ? 'LOCAL_SPEECH' : 'TYPED', referenceDate: n.referenceDate, speechAttestation: n.attestation })}/>
-              : record && caps ? <VoiceDetail key={record.id + ':' + record.version} record={record} caps={caps} t={t} busy={busy || offline} onCommand={command}/> : null}
-          </div>}
+        : !route.vessel || !route.id && !route.create ? loaded.fleet && <><FleetDrafts fleet={loaded.fleet} t={t} language={language} open={open} onVessel={route.vessel ? undefined : v => onNavigate(href({ vessel: v, id: null }))}/>
+            {loaded.metrics && <VoiceMetrics metrics={loaded.metrics} t={t}/>}</>
+        : route.create ? <><RecordHead language={language} nav={{ back, go: onNavigate }} title={t.vdNew}/>
+            {note && caps && <NoteForm note={note} caps={caps} t={t} busy={busy || offline} vessel={route.vessel} csrf={loaded.user.csrfToken ?? ''} onChange={setNote} onCancel={() => { setNote(null); onNavigate(back) }}
+                onCreate={n => command('POST', '', { id: n.id, transcript: n.transcript, origin: n.attestation ? 'LOCAL_SPEECH' : 'TYPED', referenceDate: n.referenceDate, speechAttestation: n.attestation })}/>}
+            {caps && !caps.canWrite && <p role="note">{t.issue_forbidden}</p>}</>
+        : record?.id === route.id && caps ? <VoiceDetail key={`${record.id}:${record.version}:${route.mode ?? 'view'}`} record={record} caps={caps} t={t} language={language} busy={busy || offline} onCommand={command} mode={route.mode} nav={{ back, go: onNavigate }}
+            open={mode => onNavigate(href({ vessel: route.vessel, id: route.id, mode, list: route.list }))}/> : <p role="status">{t.loading}</p>}
     </main>
   </div>
 }
 
-function FleetDrafts({ fleet, t, language, go }: { fleet: Fleet; t: S9Copy; language: AppLocale; go: (href: string) => void }) {
+function FleetDrafts({ fleet, t, language, open, onVessel }: { fleet: Fleet; t: S9Copy; language: AppLocale; open: ReturnType<typeof pathOpener>; onVessel?: (vessel: string) => void }) {
   const o = operationCopy(language)
   const columns: GridColumn<FleetRow>[] = [
     { key: 'eventType', header: t.f_eventType, value: r => r.eventType, cell: r => s9Label(t, 'et_', r.eventType),
       filter: { kind: 'select', options: [...new Set(fleet.items.map(r => r.eventType).filter((e): e is string => e !== null))].map(e => ({ value: e, label: s9Label(t, 'et_', e) })) } },
     { key: 'location', header: t.f_location, value: r => r.location, cell: r => s9Label(t, 'loc_', r.location) },
-    { key: 'occurredAt', header: t.f_occurredAt, value: r => r.occurredAt, sortable: true, cell: r => r.occurredAt ?? t.notSet },
+    { key: 'occurredAt', header: t.f_occurredAt, value: r => r.occurredAt, sortable: true, cell: r => r.occurredAt ? <DateTimeText value={r.occurredAt}/> : t.notSet },
     { key: 'missing', header: t.vdMissing.replace(/[:：]\s*$/, ''), value: r => r.missingCount, sortable: true, cell: r => r.missingCount > 0 ? t.vdMissingCount.replace('{n}', String(r.missingCount)) : '0' },
     { key: 'savedAt', header: o.savedAt, value: r => r.savedAt, sortable: true, cell: r => <DateTimeText value={r.savedAt}/> },
-    { key: 'state', header: patternText('status', undefined, language), value: r => r.state, cell: r => <Badge tone="neutral" data-state={r.state}>{s9Label(t, 'vs_', r.state)}</Badge>,
+    { key: 'state', keep: true, header: patternText('status', undefined, language), value: r => r.state, cell: r => <Badge tone="neutral" data-state={r.state}>{s9Label(t, 'vs_', r.state)}</Badge>,
       filter: { kind: 'select', options: [...new Set(fleet.items.map(r => r.state))].map(s => ({ value: s, label: s9Label(t, 'vs_', s) })) } },
   ]
   return <OperationGrid id="voice-event-draft" allowRetiredForNew label={t.vdList} language={language} rows={fleet.items} vessels={fleet.vessels} columns={columns}
     rowLabel={r => `${s9Label(t, 'et_', r.eventType)} ${r.vesselCode}`} truncated={fleet.truncated}
-    onOpen={r => go(href({ vessel: r.vesselId, id: r.id }))} onNew={v => go(`/app/voice-event-draft/${v}?new=1`)}/>
+    emptyText={t.vdEmpty} onOpen={r => open(r.vesselId, r.id)} onNew={fleet.vessels.some(v => v.canWrite) ? v => open(v, 'new') : null} onVessel={onVessel}
+    extraCommands={[{ key: 'edit', kind: 'edit', hidden: r => !r.canEdit, run: ([r]) => open(r.vesselId, r.id, 'edit') },
+      { key: 'reject', kind: 'delete', selection: 'one', label: t.vdReject, hidden: r => !r.canEdit, run: ([r]) => open(r.vesselId, r.id, 'remove') }]}/>
 }
 
 function VoiceMetrics({ metrics, t }: { metrics: VoiceDraftMetrics; t: S9Copy }) {
@@ -216,7 +218,8 @@ function NoteForm({ note, caps, t, busy, vessel, csrf, onChange, onCancel, onCre
   </form>
 }
 
-function VoiceDetail({ record, caps, t, busy, onCommand }: { record: VoiceDraft; caps: VoiceDraftCapabilities; t: S9Copy; busy: boolean;
+function VoiceDetail({ record, caps, t, language, busy, mode, nav, open, onCommand }: { record: VoiceDraft; caps: VoiceDraftCapabilities; t: S9Copy; language: AppLocale; busy: boolean; mode?: 'edit' | 'remove'
+  nav: { back: string; go: (href: string) => void }; open: (mode: 'edit' | 'remove') => void
   onCommand: (method: 'POST' | 'PUT', suffix: string, body: unknown) => void }) {
   const [fields, setFields] = useState<VoiceDraftFields>(() => ({ ...record.fields }))
   const [reason, setReason] = useState(''), [rejectNote, setRejectNote] = useState('')
@@ -224,7 +227,7 @@ function VoiceDetail({ record, caps, t, busy, onCommand }: { record: VoiceDraft;
   const set = (k: VoiceFieldKey, v: string) => setFields(f => ({ ...f, [k]: textOrNull(v) }))
   const candidate = (k: VoiceFieldKey) => record.candidate.fields.find(f => f.key === k)
   const excerpt = (k: VoiceFieldKey) => candidate(k)?.spans.map(s => record.transcript.slice(s.start, s.end)).join(' … ')
-  const editable = record.canEdit
+  const editable = record.canEdit && mode === 'edit', rejecting = record.canEdit && mode === 'remove'
   const input = (k: VoiceFieldKey) => k === 'eventType' ? <select aria-label={s9Label(t, 'f_', k)} value={fields.eventType ?? ''} disabled={!editable} onChange={e => set(k, e.target.value)}>
       <option value="">{t.notSet}</option>{caps.eventTypes.map(c => <option key={c} value={c}>{s9Label(t, 'et_', c)}</option>)}</select>
     : k === 'location' ? <select aria-label={s9Label(t, 'f_', k)} value={fields.location ?? ''} disabled={!editable} onChange={e => set(k, e.target.value)}>
@@ -232,10 +235,10 @@ function VoiceDetail({ record, caps, t, busy, onCommand }: { record: VoiceDraft;
     : k === 'occurredAt' ? <input aria-label={s9Label(t, 'f_', k)} type="datetime-local" value={fields.occurredAt ?? ''} disabled={!editable} onChange={e => set(k, e.target.value)}/>
     : k === 'locationDetail' ? <input aria-label={s9Label(t, 'f_', k)} value={fields.locationDetail ?? ''} maxLength={200} disabled={!editable} onChange={e => set(k, e.target.value)}/>
     : <textarea aria-label={s9Label(t, 'f_', k)} value={fields[k] ?? ''} rows={3} maxLength={2000} disabled={!editable} onChange={e => set(k, e.target.value)}/>
-  return <section className="technical-panel" aria-labelledby="voice-detail-title" data-testid="voice-detail">
-    <h2 id="voice-detail-title">{s9Label(t, 'et_', record.fields.eventType)}</h2>
-    <div className="technical-status"><Badge tone={record.state === 'DRAFT' ? 'warning' : 'neutral'} data-state={record.state}>{s9Label(t, 'vs_', record.state)}</Badge>
-      <Badge tone="neutral">{s9Label(t, 'vo_', record.origin)}</Badge></div>
+  return <section className="technical-panel" aria-label={s9Label(t, 'et_', record.fields.eventType)} data-testid="voice-detail">
+    <RecordHead language={language} nav={nav} title={s9Label(t, 'et_', record.fields.eventType)} badges={<><Badge tone={record.state === 'DRAFT' ? 'warning' : 'neutral'} data-state={record.state}>{s9Label(t, 'vs_', record.state)}</Badge>
+      <Badge tone="neutral">{s9Label(t, 'vo_', record.origin)}</Badge></>} edit={record.canEdit && mode !== 'edit' ? () => open('edit') : null} remove={record.canEdit && mode !== 'remove' ? { label: t.vdReject, run: () => open('remove') } : null}
+      actions={record.canEdit && <Button type="button" size="sm" disabled={busy || dirty || !record.canConfirm} onClick={() => onCommand('POST', `/${record.id}/confirm`, { expectedVersion: record.version, contentHash: record.hash })}>{t.vdConfirm}</Button>}/>
     <p className="technical-note">{t.vdVersions.replace('{extractor}', record.extractorVersion).replace('{rules}', record.ruleSetVersion)}
       {record.speech && <> · {t.vdSpeechVersion.replace('{engine}', record.speech.engineVersion).replace('{model}', record.speech.modelVersion)}</>}</p>
     <blockquote className="technical-note" data-testid="voice-transcript">{record.transcript}</blockquote>
@@ -256,10 +259,9 @@ function VoiceDetail({ record, caps, t, busy, onCommand }: { record: VoiceDraft;
     {record.state === 'REJECTED' && record.rejection && <p role="status">{t.vdRejected.replace('{reason}', s9Label(t, 'rr_', record.rejection.reasonCode))}</p>}
     {editable && <div className="technical-actions">
       <Button disabled={busy || !dirty} onClick={() => onCommand('PUT', '/' + record.id, { expectedVersion: record.version, fields, evidenceFileIds: record.evidence.map(e => e.id) })}>{t.save}</Button>
-      <Button disabled={busy || dirty || !record.canConfirm} onClick={() => onCommand('POST', `/${record.id}/confirm`, { expectedVersion: record.version, contentHash: record.hash })}>{t.vdConfirm}</Button>
     </div>}
-    {editable && <p className="technical-note">{t.vdConfirmNote}</p>}
-    {editable && <form aria-label={t.vdReject} onSubmit={e => { e.preventDefault(); onCommand('POST', `/${record.id}/reject`, { expectedVersion: record.version, reasonCode: reason, note: textOrNull(rejectNote) }) }}>
+    {record.canEdit && <p className="technical-note">{t.vdConfirmNote}</p>}
+    {rejecting && <form aria-label={t.vdReject} onSubmit={e => { e.preventDefault(); onCommand('POST', `/${record.id}/reject`, { expectedVersion: record.version, reasonCode: reason, note: textOrNull(rejectNote) }) }}>
       <label className="technical-field"><span>{t.vdRejectReason}</span><select value={reason} onChange={e => setReason(e.target.value)}>
         <option value="">{t.notSet}</option>{caps.rejectionReasons.map(r => <option key={r} value={r}>{s9Label(t, 'rr_', r)}</option>)}</select></label>
       <label className="technical-field"><span>{t.vdRejectNote}</span><input value={rejectNote} maxLength={500} onChange={e => setRejectNote(e.target.value)}/></label>

@@ -76,6 +76,29 @@ describe('grouped views of other pages', () => {
     expect(onNavigate).toHaveBeenCalledWith('/app/safety-inbox')
   })
 
+  it('keeps the chips on one line: the open view among them, the rest behind one button that carries their pending counts', async () => {
+    // 100 px for every label and for the button, 420 px for the line.
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(420)
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ width: 100 } as DOMRect)
+    const user = userEvent.setup(), onNavigate = vi.fn(), keys = ['requirement-master', 'ism-requirements', 'ism-atomic', 'solas-control', 'stcw-control', 'marpol-control']
+    const badges: BadgeMap = new Map([['solas-control', { state: 'KNOWN' as const, count: 2 }], ['marpol-control', { state: 'KNOWN' as const, count: 3 }]])
+    const { rerender } = render(<PageViews {...base} onNavigate={onNavigate} badges={badges} items={of(...keys)} currentKey="requirement-master"/>)
+    const chips = screen.getByRole('navigation', { name: 'Page views' })
+    expect(hrefs(chips)).toEqual(keys.slice(0, 3).map(key => '/app/' + key))
+    const more = within(chips).getByRole('button', { name: 'Other views' })
+    expect(more).toHaveAttribute('aria-description', '5 open items')
+    more.focus(); await user.keyboard('{Enter}')
+    expect(more).toHaveAttribute('aria-expanded', 'true')
+    expect(hrefs(within(chips).getByRole('list', { name: 'Other views' }))).toEqual(keys.slice(3).map(key => '/app/' + key))
+    await user.keyboard('{Escape}'); expect(more).toHaveFocus(); expect(more).toHaveAttribute('aria-expanded', 'false')
+    await user.click(more); await user.click(within(chips).getByRole('link', { name: labelOf('marpol-control')! }))
+    expect(onNavigate).toHaveBeenCalledWith('/app/marpol-control')
+    // The open view takes the last place of the line.
+    rerender(<PageViews {...base} items={of(...keys)} currentKey="marpol-control"/>)
+    expect(hrefs(screen.getByRole('navigation', { name: 'Page views' }))).toEqual(['/app/requirement-master', '/app/ism-requirements', '/app/marpol-control'])
+    vi.restoreAllMocks()
+  })
+
   it('offers every member of every chip group on each of its members, and no chips on an ungrouped view', () => {
     const all = menuViews.map(view => ({ key: view.key, href: '/app/' + view.key }))
     const pages = new Map(visibleMenu(all, null).flatMap(section => section.pages).map(page => [page.page.id, page]))

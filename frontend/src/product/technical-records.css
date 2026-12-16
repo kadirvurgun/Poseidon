@@ -31,3 +31,13 @@
 .technical-measure__body { flex:1 1 240px; min-width:0; display:grid; gap:4px; }
 .technical-measure__head, .technical-measure__body .technical-text { margin:0; overflow-wrap:anywhere; }
 .technical-measure__action { flex:none; margin-inline-start:auto; }
+/* One line above the list: the vessel of the register and its two books. */
+.critical-spares-bar { display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; margin-block:4px 8px; }
+.critical-spares-bar > * { margin:0; }
+.critical-spares-vessel { display:inline-flex; align-items:center; gap:6px; font-size:13px; color:var(--muted-foreground); min-width:0; }
+.critical-spares-vessel select { min-width:0; max-width:min(100%, 320px); }
+/* A reference inside a list row is a full touch target. */
+@media (max-width: 900px), (pointer: coarse) {
+  .enterprise-shell .entity-grid .entity-grid__table > tbody > tr > td [data-slot="button"][data-variant="link"] { min-block-size:44px; min-inline-size:44px; display:inline-flex; align-items:center; justify-content:flex-start; text-align:start; }
+  .technical-context [data-slot="button"], .technical-context .segmented-control .segmented-control__option:is(button, #d2) { min-block-size:44px; min-height:44px; min-width:44px; }
+}

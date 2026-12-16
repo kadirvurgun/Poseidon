@@ -15,7 +15,7 @@ async function exactWorkOrderReceipt(page: Page) {
     expect(initial.status()).toBe(200);
     const original = await initial.json();
     expect(original.state === 'DRAFT' && original.qualification === 'REVIEW_REQUIRED' && original.currentRevision === false && original.canEdit === false).toBe(true);
-    await page.goto('/app/work-order-center/' + fixture.vesselId + '?id=' + id);
+    await page.goto('/app/work-order-center/' + fixture.vesselId + '?id=' + id + '&edit=1');
     await chooseLanguage(page, "en");
     const form = page.getByRole('form', { name: 'Work order draft form', exact: true });
     await expect(form).toBeVisible();

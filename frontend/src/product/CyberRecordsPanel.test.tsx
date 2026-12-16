@@ -1,3 +1,4 @@
+import { gridRow, rowAction, rowActions } from './list-grid.test-helper'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { changeAppLanguage } from '../i18n'
@@ -54,13 +55,14 @@ beforeEach(async () => {
   }))
 })
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); history.replaceState(null, '', '/') })
+const addNew = async (name: string) => { fireEvent.click(await screen.findByRole('button', { name })) }
 const base = `vessels/${ship}/`
 const type = (form: HTMLElement, label: RegExp, value: string) => fireEvent.change(within(form).getByLabelText(label), { target: { value } })
 
 it('offers the review only to a person who wrote no version, and each decision needs a reason', async () => {
   replies[base + 'cyber-controls'] = controls(); replies[`${base}cyber-controls/${record}`] = { control: control(), history: [step(controlContent)], historyTruncated: false, canWrite: true, canReview: true }
   const shown = render(<CyberRecordsPanel onNavigate={() => undefined} sections={['cyber_controls']} vessel={ship} language="en"/>)
-  fireEvent.click(await screen.findByRole('button', { name: /FICTIONAL-C1/ }))
+  fireEvent.click(await gridRow(/FICTIONAL-C1/))
   expect(screen.getByText(/A newer version of this evidence exists/)).toBeTruthy(); expect(screen.getByText(/evidence may exist that you cannot see/)).toBeTruthy()
   expect(screen.getByText(/Not configured: Required cyber controls and recovery targets/)).toBeTruthy()
   const form = screen.getByRole('form', { name: 'Approve', hidden: true }); await waitFor(() => expect(within(form).getByRole('button', { name: 'Approve', hidden: true })).toHaveProperty('disabled', false))
@@ -68,13 +70,23 @@ it('offers the review only to a person who wrote no version, and each decision n
   type(form, /Reason/, 'FICTIONAL review reason'); fireEvent.submit(form)
   await waitFor(() => expect(sent).toEqual([{ path: `${base}cyber-controls/${record}/review`, body: { expectedVersion: 7, action: 'APPROVE', reason: 'FICTIONAL review reason' } }]))
   shown.unmount(); replies[base + 'cyber-controls'] = controls(control({ preparedByYou: true })); render(<CyberRecordsPanel onNavigate={() => undefined} sections={['cyber_controls']} vessel={ship} language="en"/>)
-  fireEvent.click(await screen.findByRole('button', { name: /FICTIONAL-C1/ })); expect(screen.getByText(/another person has to decide/)).toBeTruthy(); expect(screen.queryByRole('form', { name: 'Approve', hidden: true })).toBeNull()
+  fireEvent.click(await gridRow(/FICTIONAL-C1/)); expect(screen.getByText(/another person has to decide/)).toBeTruthy(); expect(screen.queryByRole('form', { name: 'Approve', hidden: true })).toBeNull()
+})
+
+it('locks a submitted control and opens the edit form of a draft from the row menu', async () => {
+  replies[base + 'cyber-controls'] = controls(); replies[`${base}cyber-controls/${record}`] = { control: control(), history: [step(controlContent)], historyTruncated: false, canWrite: true, canReview: true }
+  const shown = render(<CyberRecordsPanel onNavigate={() => undefined} sections={['cyber_controls']} vessel={ship} language="en"/>)
+  expect(await rowActions(await gridRow('FICTIONAL-C1'))).toEqual(['View']); shown.unmount()
+  const draft = control({ state: 'DRAFT', preparedByYou: true }); replies[base + 'cyber-controls'] = controls(draft); replies[`${base}cyber-controls/${record}`] = { control: draft, history: [step(controlContent)], historyTruncated: false, canWrite: true, canReview: true }
+  render(<CyberRecordsPanel onNavigate={() => undefined} sections={['cyber_controls']} vessel={ship} language="en"/>)
+  expect(await rowActions(await gridRow('FICTIONAL-C1'))).toEqual(['View', 'Edit', 'Retire'])
+  await rowAction(await gridRow('FICTIONAL-C1'), 'Edit'); expect(await screen.findByRole('form', { name: 'Edit' })).toBeVisible(); expect(window.location.hash).toBe('')
 })
 
 it('sends a new vessel system and names the refusal of a secret without showing it', async () => {
   replies[base + 'cyber-assets'] = assets(); refusal = 'secret_material_not_allowed'
   render(<CyberRecordsPanel onNavigate={() => undefined} sections={['cyber_assets']} vessel={ship} language="en"/>)
-  const form = await screen.findByRole('form', { name: 'New system', hidden: true }); expect(within(form).queryByLabelText(/Linked equipment/)).toBeNull()
+  await addNew('New system'); const form = await screen.findByRole('form', { name: 'New system', hidden: true }); expect(within(form).queryByLabelText(/Linked equipment/)).toBeNull()
   type(form, /^Code/, 'FICTIONAL-A'); type(form, /^Name/, 'FICTIONAL system')
   await waitFor(() => expect(within(form).getByRole('button', { name: 'Save', hidden: true })).toHaveProperty('disabled', false)); fireEvent.submit(form)
   expect(await screen.findByText(/The text contains a password, a key or another secret/)).toBeTruthy()
@@ -85,7 +97,7 @@ it('sends a new vessel system and names the refusal of a secret without showing 
 it('keeps the digital inventory fields of a system when the panel edits it', async () => {
   replies[base + 'cyber-assets'] = assets(); replies[`${base}cyber-assets/${system}`] = { id: system, history: [], historyTruncated: false }
   render(<CyberRecordsPanel onNavigate={() => undefined} sections={['cyber_assets']} vessel={ship} language="en"/>)
-  fireEvent.click(await screen.findByRole('button', { name: /FICTIONAL-NAV/ })); const form = screen.getByRole('form', { name: 'Edit', hidden: true })
+  fireEvent.click(await gridRow(/FICTIONAL-NAV/)); const form = screen.getByRole('form', { name: 'Edit', hidden: true })
   type(form, /^Name/, 'FICTIONAL navigation renamed')
   await waitFor(() => expect(within(form).getByRole('button', { name: 'Save', hidden: true })).toHaveProperty('disabled', false)); fireEvent.submit(form)
   await waitFor(() => expect(sent[0]).toMatchObject({ path: base + 'cyber-assets', body: { expectedVersion: 4, content: { name: 'FICTIONAL navigation renamed', deviceClass: 'NAVIGATION', manufacturer: 'FICTIONAL maker', softwareVersion: null } } }))
@@ -95,7 +107,7 @@ it('keeps the company inventory on its own address', async () => {
   replies['cyber-company-assets'] = { companies: [{ id: actor, label: 'FIC · FICTIONAL company' }], items: [asset({ companyId: actor, equipmentState: 'NOT_LINKED' })], truncated: false, canWrite: true }
   replies[`cyber-company-assets/${system}`] = { id: system, history: [], historyTruncated: false }
   render(<CyberRecordsPanel onNavigate={() => undefined} sections={['cyber_company_assets']} vessel={null} language="en"/>)
-  fireEvent.click(await screen.findByRole('button', { name: /FICTIONAL company/ })); const form = screen.getByRole('form', { name: 'Retire', hidden: true })
+  fireEvent.click(await gridRow(/FICTIONAL company/)); const form = screen.getByRole('form', { name: 'Retire', hidden: true })
   type(form, /Reason/, 'FICTIONAL no longer used'); await waitFor(() => expect(within(form).getByRole('button', { name: 'Retire', hidden: true })).toHaveProperty('disabled', false)); fireEvent.submit(form)
   await waitFor(() => expect(sent[0]).toEqual({ path: `cyber-company-assets/${system}/state`, body: { expectedVersion: 4, action: 'RETIRE', reason: 'FICTIONAL no longer used' } }))
 })
@@ -103,17 +115,20 @@ it('keeps the company inventory on its own address', async () => {
 it('without company rules names the missing rules and offers no closing, no severity and no authorization', async () => {
   replies[base + 'cyber-incidents'] = cases(); replies[`${base}cyber-incidents/${record}`] = view()
   render(<CyberRecordsPanel onNavigate={() => undefined} sections={['cyber_case']} vessel={ship} language="en"/>)
-  expect(await screen.findByTestId('cyber-emergency')).toBeTruthy(); for (const name of ['Severity scale for cyber cases', 'Response method for cyber cases', 'Rule for restoring and closing a cyber case']) expect(screen.getByText(new RegExp('Not configured: ' + name))).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', { name: /CYB-FICTIONAL/ })); expect(await screen.findByText(/responsible person on board has not authorized/)).toBeTruthy()
+  expect(await screen.findByTestId('cyber-emergency')).toBeTruthy(); expect(screen.getByTestId('cyber-emergency')).toBeVisible()
+  // One line names every missing rule and leads to the page where they are entered.
+  const missing = screen.getByText(/^Not configured: /); for (const name of ['Severity scale for cyber cases', 'Response method for cyber cases', 'Rule for restoring and closing a cyber case']) expect(missing).toHaveTextContent(name)
+  expect(document.querySelectorAll('[data-rule-missing]')).toHaveLength(3); expect(screen.getByRole('button', { name: 'Open company rules' })).toBeVisible()
+  fireEvent.click(await gridRow(/CYB-FICTIONAL/)); expect(await screen.findByText(/responsible person on board has not authorized/)).toBeTruthy()
   expect(screen.getByText(/Not sent to any system/)).toBeTruthy(); expect(screen.getByText('Not visible with your permissions.')).toBeTruthy()
-  for (const name of [/authori[sz]e/i, /^close/i]) expect(screen.queryByRole('button', { name, hidden: true })).toBeNull()
+  for (const name of [/authori[sz]e/i, /^close/i]) expect(within(document.querySelector<HTMLElement>(`[data-record="${record}"]`)!).queryByRole('button', { name, hidden: true })).toBeNull()
   const form = screen.getByRole('form', { name: 'Assess the case', hidden: true }); expect(within(form).queryByLabelText(/Severity/)).toBeNull(); type(form, /Reason/, 'FICTIONAL triage reason'); fireEvent.submit(form)
   await waitFor(() => expect(sent[0]).toEqual({ path: `${base}cyber-incidents/${record}/decision`, body: { expectedVersion: 9, action: 'TRIAGE', severity: 'UNASSESSED', safetyImpact: 'ACTUAL', privacyImpact: 'UNKNOWN', ruleId: null, reason: 'FICTIONAL triage reason' } }))
 })
 
 const enabled = (form: HTMLElement) => waitFor(() => expect(within(form).getAllByRole('button', { hidden: true }).at(-1)).toHaveProperty('disabled', false))
 const openCase = async (list: object, detail: object) => { replies[base + 'cyber-incidents'] = list; replies[`${base}cyber-incidents/${record}`] = detail
-  render(<CyberRecordsPanel onNavigate={() => undefined} sections={['cyber_case']} vessel={ship} language="en"/>); fireEvent.click(await screen.findByRole('button', { name: /CYB-FICTIONAL/ })) }
+  render(<CyberRecordsPanel onNavigate={() => undefined} sections={['cyber_case']} vessel={ship} language="en"/>); fireEvent.click(await gridRow(/CYB-FICTIONAL/)) }
 const formOf = async (name: string) => screen.findByRole('form', { name, hidden: true })
 const rules = { severityScale: scale, responseMethod: method, closureRule: closure }
 
@@ -147,10 +162,10 @@ it('keeps authorization, the measure and its effect apart', async () => {
 it('records a restore test with unknown data and lets only another person confirm it', async () => {
   replies[base + 'cyber-controls'] = controls(control(), { required }); replies[base + 'cyber-restore-tests'] = restores()
   render(<CyberRecordsPanel onNavigate={() => undefined} sections={['cyber_controls']} vessel={ship} language="en"/>)
-  fireEvent.click(await screen.findByRole('button', { name: /FICTIONAL navigation/ })); expect(screen.getByText('1 h 30 min')).toBeTruthy(); expect(screen.getByText('FICTIONAL log lost')).toBeTruthy()
+  fireEvent.click(await gridRow(/FICTIONAL navigation/)); expect(screen.getByText('1 h 30 min')).toBeTruthy(); expect(screen.getByText('FICTIONAL log lost')).toBeTruthy()
   const verify = await formOf('Verify'); type(verify, /Reason/, 'FICTIONAL checked log'); await enabled(verify); fireEvent.submit(verify)
   await waitFor(() => expect(sent[0]).toEqual({ path: `${base}cyber-restore-tests/${record}/review`, body: { expectedVersion: 6, action: 'VERIFY', reason: 'FICTIONAL checked log' } }))
-  const form = await formOf('New restore test'); type(form, /Systems? concerned|Linked|System/i, system); type(form, /Summary/, 'FICTIONAL second test')
+  await addNew('New restore test'); const form = await formOf('New restore test'); type(form, /Systems? concerned|Linked|System/i, system); type(form, /Summary/, 'FICTIONAL second test')
   for (const name of [/Time of the backup/, /Start of the outage/, /Start of the restore/, /End of the restore/]) type(form, name, '2026-12-01T08:00')
   type(form, /Why this time/, 'FICTIONAL not logged'); await enabled(form); fireEvent.submit(form)
   await waitFor(() => expect(sent[1]).toMatchObject({ path: base + 'cyber-restore-tests', body: { assetId: system, content: { dataRestoredThrough: null, dataUnknownReason: 'FICTIONAL not logged', integrity: 'UNKNOWN', coverage: 'UNKNOWN' } } }))
@@ -159,7 +174,7 @@ it('records a restore test with unknown data and lets only another person confir
 it('reports a case without a known time as unknown, never as an exact time', async () => {
   replies[base + 'cyber-incidents'] = cases(incident(), { safetyEventState: 'AVAILABLE', safetyEvents: [{ id: proof, label: 'FICTIONAL-EVENT' }] })
   render(<CyberRecordsPanel onNavigate={() => undefined} sections={['cyber_case']} vessel={ship} language="en"/>)
-  const form = await screen.findByRole('form', { name: 'New case', hidden: true }); type(form, /^Summary/, 'FICTIONAL summary'); type(form, /First observation/, 'FICTIONAL observation'); type(form, /Why the time/, 'FICTIONAL not noted'); type(form, /Safety event/, proof)
+  await addNew('New case'); const form = await screen.findByRole('form', { name: 'New case', hidden: true }); type(form, /^Summary/, 'FICTIONAL summary'); type(form, /First observation/, 'FICTIONAL observation'); type(form, /Why the time/, 'FICTIONAL not noted'); type(form, /Safety event/, proof)
   fireEvent.click(within(form).getByRole('checkbox', { name: /FICTIONAL navigation/, hidden: true })); await waitFor(() => expect(within(form).getByRole('button', { name: 'Save', hidden: true })).toHaveProperty('disabled', false)); fireEvent.submit(form)
   await waitFor(() => expect(sent[0]).toMatchObject({ path: base + 'cyber-incidents', body: { expectedVersion: null, safetyEventId: proof, reason: null, content: { timePrecision: 'UNKNOWN', observedAt: null, assetIds: [system], evidenceIds: [] } } }))
 })

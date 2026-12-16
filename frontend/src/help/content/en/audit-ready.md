@@ -25,7 +25,7 @@ The Audit-ready trace page shows the trace chains assigned to you for a vessel, 
 3. In **Trace stages** expand each stage (Requirement, Control, Evidence, Verification, Decision) and review **State**, **Recorded at**, **Revision**, **Content hash** and **Source locator (declared, unverified)**.
 4. If **Open items** are listed, pass the codes to the owner of the record concerned.
 5. When readable assigned chains exist, compile a pack in **Audit pack** with **Compile new pack**, open it from **Compiled packs** and use **Export JSON** if needed.
-6. Press **Retry** in the header to refresh the data.
+6. Press **Refresh** in the header to refresh the data.
 
 ## What the states mean
 - **Recorded chain — human record only, not an approval:** every stage is recorded. This does not declare the vessel or operation ready or compliant.

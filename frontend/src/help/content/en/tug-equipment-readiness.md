@@ -21,11 +21,11 @@ This page shows the selected tug's **tow equipment declarations** (towing winch,
 
 ## Step by step
 1. Read the overall badge on the **Assessment** line.
-2. On each equipment card, check the result badge, reason code, **SWL (t)**, **Next test due**, **Condition** and **Critical**.
+2. In the list, check each item's result badge, reason, **SWL (t)**, **Next test due**, **Condition** and **Critical**.
 3. For a new declaration, press **Add equipment**; fill in **Equipment type**, **Label**, **SWL (t)**, **Last test**, **Next test due**, **Condition**, **Critical**, **Equipment** and **Certificate** (chosen by name) and **Notes**, then press **Save declaration**.
-4. To change an existing declaration, use **Edit** on its card.
-5. As Chief Engineer, choose your **Appointment**, write a reason and use **Verified** or **Not verified** to **Record verification**. A reason is required for "Not verified".
-6. See the verification history with revision and time under **Chief Engineer verifications**, and the **Source checks** table at the bottom.
+4. To change an existing declaration, use **Edit** on its row.
+5. As Chief Engineer, open the row, choose your **Appointment**, write a reason and use **Verified** or **Not verified** to **Record verification**. A reason is required for "Not verified".
+6. See the verification history with revision and time under **Chief Engineer verifications** in the opened record, and the **Source checks** table at the bottom.
 
 ## What the states mean
 - **Ready / Conditional / Not ready / Review required:** the advisory assessment. Ready is not a GO decision.

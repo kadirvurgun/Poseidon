@@ -3,7 +3,7 @@ import { Button } from '../components/ui/button'
 import { localizedCopy, localizedText } from '../i18n/messages'
 import { useAppLanguage } from '../i18n'
 import { EnterpriseChrome } from './EnterpriseChrome'
-import { EnterprisePageHeader } from './EnterprisePatterns'
+import { EnterprisePageHeader, RefreshButton } from './EnterprisePatterns'
 import { ApiError, session as readSession, type Session } from './api'
 import './technical-records.css'
 import './analytics.css'
@@ -72,7 +72,7 @@ export function AnalyticsShell<T>({ titleKey, description, invalid, load, vessel
     <EnterpriseChrome session={user} vessel={vessel} language={language} onLanguageChange={setLanguage} onNavigate={onNavigate} title={title} mainId="analytics-main"/>
     <main id="analytics-main" tabIndex={-1}>
       <EnterprisePageHeader title={title} description={description(t)}
-        actions={invalid ? undefined : <Button variant="outline" disabled={offline || !current} onClick={() => setAttempt(n => n + 1)}>{t.refresh}</Button>}/>
+        actions={invalid ? undefined : <RefreshButton disabled={offline || !current} onClick={() => setAttempt(n => n + 1)} label={t.refresh}/>}/>
       {offline && <p className="technical-banner" role="status">{t.offline}</p>}
       {invalid ? <p role="alert">{t.invalidRoute}</p>
         : !current ? <p role="status">{t.loading}</p>

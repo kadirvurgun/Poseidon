@@ -14,13 +14,13 @@ Collects the **next steps that you may take** in the safety records of the chose
 - **Master, DPA / HSEQ and crew:** to find the step that waits for them.
 
 ## Before you start
-- Choose a vessel first. Without a vessel the page only shows the vessel list.
+- The page opens on your own waiting steps on every vessel in your scope, with a **Vessel** column. Filter that column, or choose a vessel at the top, to see only one vessel.
 - Every record type needs its own read permission. A source you may not read shows **Access required**.
 
 ## Step by step
-1. Choose the vessel.
-2. Narrow the list with the **Source** filter.
-3. Open the reference; the record opens on its own page.
+1. Choose a vessel if you want to see only that one.
+2. Narrow the list with the filter of the **Source** column.
+3. Press a row or **View**; the record opens on its own page.
 4. Complete the step on that page.
 
 ## What the states mean

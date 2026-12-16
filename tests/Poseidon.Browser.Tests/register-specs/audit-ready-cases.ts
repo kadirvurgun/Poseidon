@@ -29,7 +29,11 @@ async function drillDown(page: Page, locale: 'en' | 'tr') {
     await language(page, locale);
     await expect(page.getByRole('heading', { level: 1, name: text.title })).toBeVisible();
     const open = page.getByRole('button', { name: new RegExp(chain.evidenceId) });
+    // The chain list is the record grid: its row menu offers View only.
     await open.focus(); await page.keyboard.press('Enter');
+    const menu = page.locator('.pattern-menu').getByRole('button'); await expect(menu).toHaveCount(1);
+    await menu.focus(); await page.keyboard.press('Enter');
+    await expect(page.getByTestId('audit-ready-trace')).toBeVisible();
     const params = new URL(page.url()).searchParams;
     expect(params.get('evidenceId') === chain.evidenceId && params.get('controlId') === chain.controlId).toBe(true);
     const trace = page.getByTestId('audit-ready-trace');
@@ -52,7 +56,7 @@ async function drillDown(page: Page, locale: 'en' | 'tr') {
     await page.reload(); await language(page, locale);
     await expect(page.getByRole('alert').first()).toBeVisible();
     await page.unroute('**/api/v1/audit-ready?*');
-    await page.getByRole('button', { name: locale === 'en' ? 'Retry' : 'Yeniden dene', exact: true }).click();
+    await page.getByRole('button', { name: locale === 'en' ? 'Refresh' : 'Yenile', exact: true }).click();
     await expect(page.getByTestId('audit-ready-trace')).toBeVisible();
 }
 async function deniedAuditReady(page: Page) {

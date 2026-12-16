@@ -17,10 +17,14 @@
 .vessel-picker__text strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 600; }
 .vessel-picker__text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--muted-foreground); }
 .vessel-picker__empty { margin: 0; font-size: 13px; color: var(--muted-foreground); }
-/* The vessel of the page: one line above the grid of every vessel. */
-.operation-grid__vessel { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 13px; }
+/* The vessel of the page: in the toolbar row of the grid of every vessel. */
+.operation-grid__vessel { display: flex; align-items: center; gap: 8px; min-width: 0; margin: 0; font-size: 13px; }
 .operation-grid__vessel > label { margin: 0; color: var(--muted-foreground); }
-.operation-grid__vessel > select { flex: 0 1 320px; min-width: 0; width: auto; min-height: 32px; margin: 0; padding-inline: 8px; border: 1px solid var(--input); border-radius: var(--radius-field); background: var(--background); color: var(--foreground); }
+.operation-grid__vessel > select { flex: 0 1 220px; min-width: 0; max-width: 220px; width: auto; min-height: 32px; margin: 0; padding-inline: 8px; border: 1px solid var(--input); border-radius: var(--radius-field); background: var(--background); color: var(--foreground); }
+/* The vessel choice of the grid stands on the toolbar line as "Vessel [select]", without the pill of a toggle label. */
+.enterprise-shell .data-table__toolbar > .operation-grid__vessel { flex-wrap: nowrap; }
+.enterprise-shell .data-table__toolbar > .operation-grid__vessel > label { min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; font-size: 13px; }
+.enterprise-shell .data-table__toolbar > .operation-grid__vessel > select { flex: 1 1 auto; }
 /* technical-workspace.css places every [role=dialog] of its pages as a fixed window; the picker stays in the page above its grid. */
 .technical-workspace .vessel-picker[role="dialog"] { position: static; inset: auto; z-index: auto; padding: 12px 14px 14px; border: 1px solid var(--border); background: var(--card); color: var(--card-foreground); }
 @media (pointer: coarse) { .vessel-picker__card { min-height: 56px; } }
@@ -32,5 +36,7 @@
 @media (max-width: 640px) {
   .vessel-picker, .technical-workspace .vessel-picker[role="dialog"] { padding: 10px 12px 12px; }
   .vessel-picker__filter { flex: 1 1 100%; order: 3; }
+  .operation-grid__vessel { flex: 1 1 100%; }
+  .operation-grid__vessel > select { flex: 1 1 auto; max-width: none; }
   .vessel-picker__grid { grid-template-columns: 1fr; max-height: min(55vh, 420px); overscroll-behavior: contain; }
 }

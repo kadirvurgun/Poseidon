@@ -319,7 +319,9 @@ public static class SafetyEventEndpoints
         var items = rows.Take(limit).Select(r => {
             var f = SafetyEventReader.Fields(r.ContentJson); var v = names[r.VesselId];
             return new SafetyEventListItemDto(r.Id, r.EventNo, r.State, r.ReportingMode, r.Category, f.Summary, f.OccurrencePrecision, f.OccurredAt, f.OccurrenceDate,
-                reader ? r.Severity : null, r.Mine, r.Origin, r.SavedAt, v.Id, v.Code, v.Name);
+                reader ? r.Severity : null, r.Mine, r.Origin, r.SavedAt, v.Id, v.Code, v.Name,
+                // The reporter's own steps, by the rule of the record page.
+                SafetyEventPolicy.Edit(r.State, r.Mine).Ok && SafetyEventAccess.Reporter(a), SafetyEventPolicy.Withdraw(r.State, r.Mine).Ok && SafetyEventAccess.Reporter(a));
         }).ToArray();
         // Blockers and capabilities are facts of one vessel; without a filter they are not computed (null), never reported as clear.
         var blockers = wanted != null ? await h.RequestServices.GetRequiredService<ISafetyEventBlockerSource>().ForVessel(db, a, wanted.Id, SafetyEventCommands.Now(h), ct) : null;

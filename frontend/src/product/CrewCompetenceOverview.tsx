@@ -1,3 +1,4 @@
+import { DateTimeText } from '../components/DateTimeText'
 import type { ReactNode } from 'react'
 import { Badge } from '../components/ui/badge'
 import { credentialTone, crewComplianceApi, eligibilityTone } from './crew-compliance-api'
@@ -23,7 +24,7 @@ export function CrewCompetenceOverview({ ctx }: { ctx: Ctx }) {
   if (!standing.data) return <HrState t={t} loading={standing.loading} error={standing.error} retry={refresh}/>
   const { members, rows, window } = standing.data
   const truncated = [standing.data, eligibility.data, certificates.data, rest.data].some(x => x?.truncated)
-  return <section aria-label={t.members}><h2>{t.members}</h2><p>{t.dates}: <bdi>{window.from} – {window.to}</bdi></p>
+  return <section aria-label={t.members}><h2>{t.members}</h2><p>{t.dates}: <bdi><DateTimeText value={window.from} language={language}/> – <DateTimeText value={window.to} language={language}/></bdi></p>
     <p><a href={`/app/competency-management/${vessel}`}>{t.competenceTitle}</a> · <a href={`/app/training-position-matrix/${vessel}`}>{t.openCompetence}</a> · <a href={`/app/crew-certificates/${vessel}`}>{t.titleCertificates}</a> · <a href={`/app/safe-manning/${vessel}`}>{t.titleManning}</a></p>
     {truncated && <p role="status" data-state="truncated">{t.truncated}</p>}
     {members.length === 0 ? <p data-state="empty">{t.noMembers}</p> : <ul className="hr-list">{members.map(m => {
@@ -40,7 +41,7 @@ export function CrewCompetenceOverview({ ctx }: { ctx: Ctx }) {
         <Part ctx={ctx} title={t.titleCertificates} source={certificates}>{value => {
           const mine = value.items.filter(c => c.assignmentId === m.assignmentId)
           return mine.length === 0 ? <p data-state="empty">{t.r_missing}</p> : <ul className="hr-list">{mine.map(c => <li key={c.credentialId} data-credential={c.credentialId}>
-            <bdi>{c.certificateTypeReference ?? t.unknown}</bdi> <Badge tone={credentialTone(c.status)}>{say(t, 'cert_' + c.status)}</Badge> · {t.issueDate}: {c.issueDate ?? t.notRecorded} · {t.colExpiry}: {c.expiryDate ?? t.notRecorded} · {t.verifiedBy}: {c.assertionDuty === null ? t.notVerified : <><bdi>{c.assertionDuty}</bdi> · {showInstant(language, c.assertionAt, t)}</>} · {t.colEndorsement}: {c.endorsementRequired === false ? t.notRequired : c.endorsementExpiry ?? t.notRecorded}</li>)}</ul> }}</Part>
+            <bdi>{c.certificateTypeReference ?? t.unknown}</bdi> <Badge tone={credentialTone(c.status)}>{say(t, 'cert_' + c.status)}</Badge> · {t.issueDate}: <DateTimeText value={c.issueDate} language={language} empty={t.notRecorded}/> · {t.colExpiry}: <DateTimeText value={c.expiryDate} language={language} empty={t.notRecorded}/> · {t.verifiedBy}: {c.assertionDuty === null ? t.notVerified : <><bdi>{c.assertionDuty}</bdi> · {showInstant(language, c.assertionAt, t)}</>} · {t.colEndorsement}: {c.endorsementRequired === false ? t.notRequired : <DateTimeText value={c.endorsementExpiry} language={language} empty={t.notRecorded}/>}</li>)}</ul> }}</Part>
         <Part ctx={ctx} title={t.ledgers} source={rest}>{value => {
           const row = value.rows.find(r => r.member.assignmentId === m.assignmentId)
           return !row ? <p data-state="unknown">{t.rs_NO_VERIFIED_RECORD}</p> : <><p><RestBadge t={t} state={row.result.state}/></p>

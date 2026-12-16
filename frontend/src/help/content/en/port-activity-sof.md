@@ -25,7 +25,7 @@ The port activity and SOF page keeps the selected ship's **port events** as an o
 ## Step by step
 1. Pick a row in the all-ships list, or filter by **Vessel**. **Recorded port event timeline** lists the returned events in the server's UTC order. Search and the column filters narrow the list.
 2. Read **Statement of Facts timeline** below the list when one ship is chosen: each event with **Recorded interval**, **Delay reason** and **Remarks**.
-3. Press **New**. To change a recorded draft, open it and press **Edit**. Fill in **Port call context**, **Recorded activity and timing**, **Cargo and draught declarations** and **Support, exceptions and evidence**. Event times need Z or an explicit UTC offset.
+3. Press **New**. To change a recorded draft, open it and press **Edit**. Fill in **Port call context**, **Recorded activity and timing**, **Cargo and draught declarations** and **Support, exceptions and evidence**. Event times need Z or an explicit UTC offset. **Cancel record** (with a reason) is offered only while no Statement of Facts is finalized for the record; the record stays visible as cancelled. A record that another record in use names cannot be cancelled; take the link out there first.
 4. Press **Save unverified draft**. Each save adds a revision to **Recorded revision history**.
 5. On a saved record, open **Statement of Facts finalization**. If **Required facts missing** is shown, complete those fields first.
 6. Choose your **Appointment** and press **Finalize SOF**. The system records who finalized, when, the duty and the reason.

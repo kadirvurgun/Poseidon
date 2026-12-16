@@ -15,14 +15,14 @@ Operasyon geçmişi, römorkör işlerinin, yürütmelerin, günlük defterlerin
 - **Tug Master:** kendi römorkörünün geçmiş işlerini ve yürütme zaman çizelgelerini görmek için (13.03 §3).
 
 ## Başlamadan önce
-- Römorkör seçili değilse sayfa görebildiğiniz römorkörleri bir listede gösterir; geçmişini göreceğiniz römorkörü açın.
+- Sayfa, görebildiğiniz tüm römorkörlerin geçmişiyle açılır; römorkör seçiliyken aynı liste yalnız onu gösterir.
 - Römorkör okuma yetkisi yeterlidir; sayfa veri değiştirmez.
 - Geçmiş sunucudan okunur; çevrimdışıyken yenilenemez.
 
 ## Adım adım
-1. **Filtreler** formunda gerekirse adıyla **Römorkör**, **Başlangıç (UTC tarih)**, **Bitiş (UTC tarih)** ve **Sonuç** seçin; **Filtreleri uygula** düğmesine basın. Tarih aralığı en fazla 400 gündür.
-2. Tablodaki her satırda **İş** (iş numarası, hizmet verilen gemi, iş tipi, plan ve brifing durumu), **Faaliyet zamanı**, **Sonuç** ve **Kanıt** sütunlarını okuyun.
-3. **Yürütmeler** sütununda her yürütmenin durumunu, doğrulama durumunu, süresini, Master kaydını ve kanıt girişi sayısını görün; **Yürütme zaman çizelgesini aç** bağlantısıyla yürütme konsoluna geçin.
+1. Listenin araç çubuğunda gerekirse adıyla **Römorkör**, **Başlangıç (UTC tarih)**, **Bitiş (UTC tarih)** ve **Sonuç** seçin; **Filtreleri uygula** düğmesine basın. Tarih aralığı en fazla 400 gündür.
+2. Her satırda iş numarasını, faaliyet zamanını, **Sonuç** ve **Kanıt** bilgilerini okuyun. Kaydı listenin yanında açmak için satıra basın; burada hiçbir şey düzenlenemez.
+3. Açılan kayıttaki **Yürütmeler** bölümünde her yürütmenin durumunu, doğrulama durumunu, süresini, Master kaydını ve kanıt girişi sayısını görün; **Yürütme zaman çizelgesini aç** bağlantısıyla yürütme konsoluna geçin.
 4. **Günlük defterler** sütunundaki bağlantılarla ilgili günlük defteri açın. "defter tarafından bağlanmamış" notu, defterin bu yürütmeyi bağlamadığını gösterir.
 5. Daha eski kayıtlar için **Daha fazla yükle** düğmesini kullanın. **Okunma zamanı** verinin ne zaman okunduğunu gösterir.
 

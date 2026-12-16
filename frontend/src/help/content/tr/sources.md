@@ -21,11 +21,11 @@ Kaynak taslakları sayfası, kuruluşunuzun dayandığı mevzuat ve kural kaynak
 - Kaydetme canlı sunucu bağlantısı gerektirir. Çevrimdışıyken düzenlemeleriniz sekmede korunur ama kaydedilmez.
 
 ## Adım adım
-1. Listede kayıtlı kaynak taslaklarını görün. Aramak için **Taslaklarda ara** alanına yazıp **Ara** düğmesine basın. Sayfalar arasında **Önceki** ve **Sonraki** ile gezinin.
+1. Listede kayıtlı kaynak taslaklarını görün. Aramak için **Taslaklarda ara** kutusuna yazın; liste kısa bir süre sonra yenilenir. Sayfalar arasında **Önceki** ve **Sonraki** ile gezinin.
 2. Yeni kaynak için **Yeni taslak** düğmesine basın.
 3. **Taslak alanları** bölümünde her alan için önce **Durum** seçin: **Eksik**, **Bilinmiyor** veya **Bilinen (beyan)**. Değeri yalnız **Bilinen (beyan)** seçince girebilirsiniz. Alanlar: **Başlık**, **Beyan edilen otorite**, **Kaynak referansı (yalnız metin)**, **Sürüm / değişiklik beyanı**, **Beyan edilen yürürlük tarihi**, **Beyan / köken**, **Kaynak gözlem zamanı (UTC farkı ile)**.
 4. **Taslağı kaydet** düğmesine basın. Başarılı kayıtta "Taslak kaydedildi. Doğrulanmadı." mesajı görünür; **Kayıtlı taslağı ve geçmişi aç** ile kaydı açın.
-5. Var olan bir taslağı listeden açın, değiştirin ve yeniden kaydedin. Her kayıt yeni bir **Sürüm** oluşturur; eski sürümler **Değişmez geçmiş** bölümünde içerik ve **Bütünlük özeti (yetki değil)** ile kalır.
+5. Var olan bir taslağı listeden açın. Kayıt okumak için açılır. **Düzenle** düğmesine basın ya da satır menüsünden **Düzenle** seçin, değiştirin ve yeniden kaydedin. Her kayıt yeni bir **Sürüm** oluşturur; eski sürümler **Değişmez geçmiş** bölümünde içerik ve **Bütünlük özeti (yetki değil)** ile kalır.
 6. Uygulanabilirlik kurallarına veya kontrol-kanıt zincirine geçmek için listenin üstündeki **Yaşam döngüsü ve uygulanabilirlik** ya da **Kontroller ve kanıtlar** düğmelerini kullanın. Geri dönmek için **Kayıtlara dön** düğmesine basın.
 
 ## Durumlar ne anlama gelir

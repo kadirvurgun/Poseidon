@@ -1,7 +1,9 @@
+import { gridRow, rowAction, rowActions } from './list-grid.test-helper'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { changeAppLanguage } from '../i18n'
+import { rowCommands } from './grid-test-helpers'
 import { ActionRegisterWorkspace, readActionRoute } from './ActionRegisterWorkspace'
 import { decodeActionRegister, decodeIdeas, decodeRiskReviews } from './ideas-risk-api'
 import { ideaErrors, IdeasWorkspace, readIdeaRoute } from './IdeasWorkspace'
@@ -81,6 +83,15 @@ describe('employee ideas', () => {
     expect(await screen.findByText('No approved evaluation criteria')).toBeVisible(); expect(screen.queryByRole('button', { name: 'Accept' })).toBeNull()
   })
 
+  it('edits a draft and withdraws from the row menu, and shows a decided idea read-only', async () => {
+    const draft = idea({ id: id(11), code: 'IDEA-11111111', state: 'DRAFT', mine: true, submitterId: techActor, canEdit: true, canSubmit: true, canEvaluate: false, canWithdraw: true })
+    serve('/app/idea-inbox', route => route === 'ideas' ? ideas({ items: [draft, idea({ canEvaluate: false, canWithdraw: false })] }) : undefined); render(<IdeasWorkspace/>)
+    expect(await rowActions(await gridRow('IDEA-99999999'))).toEqual(['View'])
+    const row = await gridRow('IDEA-11111111'); expect(await rowActions(row)).toEqual(['View', 'Edit', 'Withdraw the idea'])
+    await rowAction(row, 'Withdraw the idea'); expect(await screen.findByLabelText('Reason')).toHaveFocus(); expect(window.location.hash).toBe('')
+    await rowAction(await gridRow('IDEA-11111111'), 'Edit'); expect(window.location.pathname).toBe('/app/idea-new')
+  })
+
   it('offers recognition only for an accepted idea, with the idea as the evidence reference', async () => {
     const accepted = idea({ state: 'ACCEPTED', canEvaluate: false, recognisable: true, evaluations: [{ revision: 3, decision: 'ACCEPT', reason: 'FICTIONAL reason text', scores: [{ key: 'SAFETY', score: 4 }], ruleRevision: 2, actorId: techActor, decidedAt: at }] })
     serve(`/app/idea-inbox?id=${id(10)}`, route => route === 'ideas' ? ideas({ items: [accepted] }) : undefined); render(<IdeasWorkspace/>)
@@ -142,7 +153,8 @@ describe('registers of safety events and actions', () => {
     expect(() => decodeActionRegister({ ...register, items: [{ ...action, state: 'VERIFIED' }] }, vessel)).toThrow()
     serve(`/app/action-plan?vessel=${vessel}`, route => route === `safety-events/actions?vesselId=${vessel}` ? register : undefined); render(<ActionRegisterWorkspace/>)
     const line = (await screen.findByText('FICTIONAL fix the railing')).closest('tr')!
-    expect(line).toHaveAttribute('data-overdue', 'true'); expect(within(line).getByText('Unsafe condition')).toBeVisible(); expect(within(line).getByRole('button', { name: 'EV-FIC-1' })).toBeVisible()
+    expect(line.querySelector('[data-overdue="true"]')).not.toBeNull(); expect(within(line).getByText('Unsafe condition')).toBeVisible(); expect(within(line).getByText('EV-FIC-1')).toBeVisible()
+    expect(await rowCommands(document, 'EV-FIC-1')).toEqual(['View'])
     // OP-01: without a vessel the register lists every vessel in scope; a row of a vessel the page does not name is refused.
     expect(decodeActionRegister({ ...register, vesselId: null }, null).items).toHaveLength(1)
     expect(() => decodeActionRegister({ ...register, vesselId: null, vessels: [] }, null)).toThrow()

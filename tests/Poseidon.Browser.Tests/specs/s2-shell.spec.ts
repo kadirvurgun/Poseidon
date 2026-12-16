@@ -439,6 +439,47 @@ for (const locale of ['tr', 'ar'])
         await page.locator('#workspace-navigation [data-area="settings"]').click();
         for (const row of await inside()) expect(row).toMatchObject({ fits: true });
     });
+// PO 16.12.2026: the grouped views of a page (nine on the requirement library) take one line at every width; the open one is always on it.
+for (const locale of ['tr', 'en', 'ar'])
+    test(`the views of a page stay on one line and the rest open from one button (${locale})`, async ({ page }, info) => {
+        await mockShell(page);
+        const touch = !!info.project.use.hasTouch;
+        const keys = ['requirement-master', 'ism-requirements', 'ism-atomic', 'ism-complete-map', 'solas-control', 'solas-chapters', 'stcw-control', 'mlc-control', 'marpol-control'];
+        await page.route('**/api/v1/workspace', route => route.fulfill({ json: { destinations: keys.map(key => ({ key, href: '/app/' + key })), canSearch: false, canWriteRegulatory: false } }));
+        await page.route('**/api/v1/workspace/lenses', route => route.fulfill({ json: { tenantId, actorId, vesselId: null, mode: 'Fleet', state: 'Missing', version: null, canSearch: false, lenses: [] } }));
+        await page.addInitScript(value => localStorage.setItem('poseidon.locale', value), locale);
+        const line = page.locator('.page-chips'), more = line.locator('.page-chips__trigger'), list = line.locator('.page-chips__list');
+        for (const width of touch ? [390, 768] : [390, 768, 1024, 1440]) {
+            await page.setViewportSize({ width, height: 900 });
+            for (const open of [keys[0], keys[8]]) {
+                await page.goto('/app/' + open);
+                await expect(page.locator('html')).toHaveAttribute('dir', locale === 'ar' ? 'rtl' : 'ltr');
+                await expect(line.locator('.page-chips__row a[aria-current="page"]')).toHaveAttribute('data-navigation-key', open);
+                await expect(line.locator('.page-chips__row a[aria-current="page"]')).toBeInViewport({ ratio: 1 });
+                const parts = await line.locator('.page-chips__row a, .page-chips__trigger').evaluateAll(nodes => nodes.map(node => { const box = node.getBoundingClientRect(); return { top: Math.round(box.top), height: box.height, left: box.left, right: box.right }; }));
+                expect(new Set(parts.map(part => part.top)).size, `${width} px ${open}`).toBe(1);
+                for (const part of parts) { expect(part.left).toBeGreaterThanOrEqual(0); expect(part.right).toBeLessThanOrEqual(width); if (touch) expect(part.height).toBeGreaterThanOrEqual(44); }
+                expect((await line.boundingBox())!.height).toBeLessThanOrEqual(touch ? 46 : 34);
+                // By keyboard: the button opens the list, every view is there once, Escape gives the focus back.
+                await more.focus();
+                await page.keyboard.press('Enter');
+                await expect(list).toBeVisible();
+                expect((await line.locator('a').evaluateAll(nodes => nodes.map(node => node.getAttribute('data-navigation-key')))).sort()).toEqual([...keys].sort());
+                const box = (await list.boundingBox())!;
+                expect(box.x).toBeGreaterThanOrEqual(0); expect(box.x + box.width).toBeLessThanOrEqual(width);
+                if (touch) for (const link of await list.locator('a').all()) expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+                expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+                await page.keyboard.press('Tab');
+                await expect(list.locator('a').first()).toBeFocused();
+                await page.keyboard.press('Escape');
+                await expect(list).toBeHidden(); await expect(more).toBeFocused();
+            }
+        }
+        await more.click();
+        const target = list.locator('a').first(), key = (await target.getAttribute('data-navigation-key'))!;
+        await target.click();
+        await expect(page).toHaveURL(new RegExp(`/app/${key}`));
+    });
 test('DEV-022 menu search and authorized search never name, count or match hidden entries', async ({ page }) => {
     const control = await mockShell(page, { search: true });
     await page.goto(`/app/today/${vessels[0].id}`);

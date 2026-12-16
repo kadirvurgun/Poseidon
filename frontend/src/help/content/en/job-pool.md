@@ -18,10 +18,10 @@ Shows the maintenance jobs of the vessel: what the job is, when it repeats, what
 - The page opens on the records of every vessel in your scope; narrow it with the **Vessel** column and filter.
 
 ## Step by step
-1. Double-click a row, or select it and press **View**; the record opens on its own vessel's page.
+1. Double-click a row, or select it and press **View**; that job opens. **Edit** opens its content.
 2. Search the job by code or title.
 3. Press a plan in the **Maintenance plans** column to open it.
-4. For a new job enter **Code** and **Title**, fill in what you know and press **Add job**. A draft may be incomplete.
+4. For a new job press **New**, enter **Code** and **Title**, fill in what you know and press **Add job**. A draft may be incomplete.
 5. Choose equipment, positions, competences, spares and the checklist by name. Enter the duration in hours.
 6. To change a job open it and press **Edit job content**. A change of a published job is a new draft. The published content stays in force and is shown as **In force** until another person publishes the draft.
 7. A person who did not write the job opens it, reads it, gives a reason and presses **Publish** or **Retire**.

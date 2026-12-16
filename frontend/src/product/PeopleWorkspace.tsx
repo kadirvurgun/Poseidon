@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { localizedText } from '../i18n/messages'
 import { useAppLanguage, type Locale as AppLocale } from '../i18n'
 import { Button } from '../components/ui/button'
 import { EnterpriseChrome } from './EnterpriseChrome'
-import { EnterpriseActions, EnterprisePageHeader, EnterprisePagination } from './EnterprisePatterns'
+import type { GridColumn, GridQuery } from '../components/patterns'
+import { EnterpriseActions, EnterprisePageHeader, EnterprisePagination, RefreshButton } from './EnterprisePatterns'
+import { formHref } from './form-target'
+import { ListGrid, occurring } from './ListGrid'
 import { session as readSession, type Session } from './api'
 import { isGuid } from './identifiers'
 import { useOnline } from './UatWorkspace'
@@ -17,7 +20,7 @@ import { RuleScreens, ruleCopy, settingsPath } from './HrRuleScreens'
 import { AccountLinks } from './HrShiftCase'
 import { shiftCopy } from './hr-shift-parts'
 import { readShiftRoute, shiftHome, ShiftScreens, type ShiftRoute } from './HrShiftScreens'
-import { Changes, companyName, companyZone, Facts, HrForm, HrNotice, HrState, hrCopy, options, PersonName, positionName, reasonField, Revisions, showTime, sourceFields, StateBadge,
+import { blockedText, Changes, companyName, companyZone, Facts, HrForm, HrNotice, HrState, hrCopy, options, PersonName, positionName, reasonField, Revisions, showTime, sourceFields, StateBadge,
   useHrCommand, useHrData, value, vesselName, wall, word, type HrCopy, type Run } from './hr-shared'
 import { SystemValue } from '../components/CodeLabel'
 import { EntityCard } from '../components/cards/entity-card'
@@ -48,6 +51,7 @@ export function readPeopleRoute(href: string): PeopleRoute {
 
 export type Ctx = { t: HrCopy; language: AppLocale; ws: HrWorkspace; reload: number; refresh: () => void; disabled: boolean; run: Run; go: (href: string) => void }
 type Values = Record<string, string | null>
+type Person = Awaited<ReturnType<typeof hrApi.people>>['items'][number]
 const emptyQuery: PeopleQuery = { q: '', personType: '', masterState: '', legalEntityId: '', offset: 0 }
 
 export function PeopleWorkspace() {
@@ -80,8 +84,7 @@ export function PeopleWorkspace() {
     <EnterpriseChrome session={user} language={lang} onLanguageChange={setLanguage} onNavigate={move} title={title} mainId="people-main"/>
     <main id="people-main" tabIndex={-1} aria-busy={head.loading || busy} data-testid="people-workspace">
       <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={t.peopleBoundary} actions={<EnterpriseActions>
-        {route.view === 'people' && can?.personWrite && <Button disabled={disabled} onClick={() => move(`${base}/new`)}>{t.newPerson}</Button>}
-        <Button variant="outline" disabled={offline || busy} onClick={refresh}>{t.refresh}</Button></EnterpriseActions>}/>
+        <RefreshButton disabled={offline || busy} onClick={refresh} label={t.refresh}/></EnterpriseActions>}/>
       {offline && <p role="alert" data-state="offline">{t.offline}</p>}
       {can && <nav aria-label={title}><EnterpriseActions align="start">
         {can.personRead && <Button variant="outline" aria-current={tab === 'people' ? 'page' : undefined} disabled={busy} onClick={() => move(base)}>{t.people}</Button>}
@@ -114,37 +117,43 @@ export function PeopleWorkspace() {
 }
 
 function PeopleList({ ctx, query, setQuery }: { ctx: Ctx; query: PeopleQuery; setQuery: (q: PeopleQuery) => void }) {
-  const { t, ws, reload, refresh, go, language } = ctx, [draft, setDraft] = useState(query)
+  const { t, ws, reload, refresh, go, language, disabled } = ctx, can = ws.capabilities
   const { data: page, error, loading } = useHrData(`people:${reload}:${JSON.stringify(query)}`, signal => hrApi.people(query, signal))
-  const select = (name: 'personType' | 'masterState', list: readonly string[]) => <>
-    <label htmlFor={`hr-${name}`}>{word(t, 'f_' + name)}</label>
-    <select id={`hr-${name}`} value={draft[name]} onChange={e => setDraft({ ...draft, [name]: e.target.value })}><option value="">{t.all}</option>
-      {options(t, list).map(([k, text]) => <option key={k} value={k}>{text}</option>)}</select></>
+  // The server searches, filters and pages (names are stored encrypted); a typed search is sent once the typing stops.
+  const [text, setText] = useState(query.q)
+  useEffect(() => {
+    if (text.trim() === query.q) return
+    const timer = setTimeout(() => setQuery({ ...query, q: text.trim(), offset: 0 }), 400)
+    return () => clearTimeout(timer)
+  }, [text, query, setQuery])
+  const grid: GridQuery = { q: text, sort: null, dir: 'asc', page: 1, pageSize: 25, filters: { type: query.personType, state: query.masterState, company: query.legalEntityId } }
+  const change = (next: GridQuery) => {
+    setText(next.q.slice(0, 100))
+    const wanted = { personType: next.filters.type ?? '', masterState: next.filters.state ?? '', legalEntityId: next.filters.company ?? '' }
+    if (wanted.personType !== query.personType || wanted.masterState !== query.masterState || wanted.legalEntityId !== query.legalEntityId) setQuery({ ...query, ...wanted, offset: 0 })
+  }
+  const columns = useMemo<GridColumn<Person>[]>(() => [
+    { key: 'name', header: t.person, value: p => p.displayName, cell: p => <><PersonName t={t} person={p}/> <bdi dir="ltr"><SystemValue value={p.id.slice(0, 8)}/></bdi></> },
+    { key: 'type', header: t.f_personType, value: p => p.personType, cell: p => value(t, p.personType), filter: { kind: 'select', options: personTypes.map(v => ({ value: v, label: value(t, v) })) } },
+    { key: 'state', header: t.f_masterState, value: p => p.masterState, cell: p => <StateBadge t={t} state={p.masterState}/>, filter: { kind: 'select', options: masterStates.map(v => ({ value: v, label: value(t, v) })) } },
+    { key: 'company', header: t.employments, value: p => p.employments?.[0]?.legalEntityId ?? null,
+      ...(ws.capabilities.employmentRead ? { filter: { kind: 'select' as const, options: ws.legalEntities.map(c => ({ value: c.id, label: `${c.code} · ${c.name}` })) } } : {}),
+      cell: p => p.employments === null ? t.hidden : p.employments.length === 0 ? t.noEmployment
+        : p.employments.map(e => <div key={e.id}>{companyName(ws, e.legalEntityId)} · <bdi>{e.employeeNo}</bdi> <StateBadge t={t} state={e.state}/></div>) },
+    ...(ws.capabilities.assignmentRead ? [{ key: 'plan', header: t.currentPlan, cell: (p: Person) => p.currentPlans?.map(d => <div key={d.assignmentId}>{d.kind === 'Shore' ? t.v_Shore : vesselName(ws, t, d.vesselId)} · {positionName(ws, t, d.positionId)}
+      {' · '}{showTime(language, d.plannedTo, null, t)}</div>) }] : []),
+  ], [t, ws, language])
   return <>
-    <form role="search" aria-label={t.search} className="hr-filters" onSubmit={e => { e.preventDefault(); setQuery({ ...draft, offset: 0 }) }}>
-      <label htmlFor="hr-q">{t.search}</label>
-      <input id="hr-q" type="search" maxLength={100} autoComplete="off" value={draft.q} aria-describedby="hr-q-hint" onChange={e => setDraft({ ...draft, q: e.target.value })}/>
-      <small id="hr-q-hint">{page && !page.searchAvailable ? t.searchUnavailable : t.searchHint}</small>
-      {select('personType', personTypes)}{select('masterState', masterStates)}
-      {ws.capabilities.employmentRead && <><label htmlFor="hr-company">{t.f_legalEntityId}</label>
-        <select id="hr-company" value={draft.legalEntityId} onChange={e => setDraft({ ...draft, legalEntityId: e.target.value })}><option value="">{t.all}</option>
-          {ws.legalEntities.map(c => <option key={c.id} value={c.id}>{c.code} · {c.name}</option>)}</select></>}
-      <EnterpriseActions layout="form" aria-label={t.search}><Button type="submit">{t.apply}</Button></EnterpriseActions>
-    </form>
-    <HrState t={t} loading={loading} error={error} retry={refresh}/>
     <DueNotice ctx={ctx}/>
-    {page && <section aria-label={t.people}><h2>{t.people}</h2>
-      {page.windowTruncated && <p role="status" data-state="truncated">{t.truncated}</p>}
-      {page.items.length === 0 ? <p data-state="empty">{t.empty}</p> : <ul className="hr-list">{page.items.map(p => <li key={p.id} data-person={p.id}>
-        <span className="entity-avatar" aria-hidden="true">{monogram(p.displayName)}</span><Button type="button" variant="link" onClick={() => go(`${base}/${p.id}`)}><PersonName t={t} person={p}/> <bdi dir="ltr"><SystemValue value={p.id.slice(0, 8)}/></bdi></Button>{' '}
-        {value(t, p.personType)} · <StateBadge t={t} state={p.masterState}/>
-        <p>{p.employments === null ? t.hidden : p.employments.length === 0 ? t.noEmployment
-          : p.employments.map(e => <span key={e.id}>{companyName(ws, e.legalEntityId)} · <bdi>{e.employeeNo}</bdi> <StateBadge t={t} state={e.state}/> </span>)}</p>
-        {p.currentPlans?.map(d => <p key={d.assignmentId}>{t.currentPlan}: {d.kind === 'Shore' ? t.v_Shore : vesselName(ws, t, d.vesselId)} · {positionName(ws, t, d.positionId)}
-          {' · '}{showTime(language, d.plannedTo, null, t)}</p>)}
-      </li>)}</ul>}
-      <EnterprisePagination label={t.people} previous={t.previous} next={t.next} previousDisabled={page.offset === 0} nextDisabled={!page.hasMore}
-        onPrevious={() => setQuery({ ...query, offset: Math.max(0, query.offset - 25) })} onNext={() => setQuery({ ...query, offset: query.offset + 25 })}/>
+    {error ? <HrState t={t} loading={false} error={error} retry={refresh}/> : <section aria-label={t.people}><h2>{t.people}</h2>
+      {page?.windowTruncated && <p role="status" data-state="truncated">{t.truncated}</p>}
+      {page && !page.searchAvailable && <p role="note" data-state="search-unavailable">{t.searchUnavailable}</p>}
+      <ListGrid id="people" label={t.people} language={language} mode="server" rows={page?.items ?? []} columns={columns} rowKey={p => p.id} rowLabel={p => p.displayName ?? p.id.slice(0, 8)} loading={loading} emptyText={t.empty}
+        query={grid} onQueryChange={change} searchable={page?.searchAvailable !== false} searchPlaceholder={t.searchHint} onOpen={p => go(`${base}/${p.id}`)}
+        create={can.personWrite && { label: t.newPerson, blocked: blockedText(t, disabled), run: () => go(`${base}/new`) }}
+        commands={can.personWrite ? [{ key: 'edit', kind: 'edit', run: ([p]) => go(formHref(`${base}/${p.id}`, 'hr-type')) }] : []}
+        footer={<EnterprisePagination label={t.people} previous={t.previous} next={t.next} previousDisabled={loading || query.offset === 0} nextDisabled={!page?.hasMore}
+          onPrevious={() => setQuery({ ...query, offset: Math.max(0, query.offset - 25) })} onNext={() => setQuery({ ...query, offset: query.offset + 25 })}/>}/>
     </section>}
   </>
 }
@@ -254,12 +263,18 @@ function EmploymentCard({ ctx, id }: { ctx: Ctx; id: string }) {
   </article>
 }
 
+type CompanyOption = HrWorkspace['legalEntities'][number]
 function Companies({ ctx }: { ctx: Ctx }) {
-  const { t, ws, go } = ctx
-  if (!ws.capabilities.legalEntityRead && !ws.capabilities.organizationRead) return <p role="alert" data-state="forbidden">{t.forbidden}</p>
+  const { t, ws, go, language } = ctx, can = ws.capabilities, open = (c: CompanyOption) => `${base}/organization/${c.id}`
+  if (!can.legalEntityRead && !can.organizationRead) return <p role="alert" data-state="forbidden">{t.forbidden}</p>
+  const edits = can.legalEntityRead && can.legalEntityWrite
   return <section aria-label={t.organization}><h2>{t.organization}</h2><p>{t.companyHint}</p>
-    {ws.legalEntities.length === 0 ? <p data-state="empty">{t.empty}</p> : <ul className="hr-list">{ws.legalEntities.map(c => <li key={c.id} data-company={c.id}>
-      <Button type="button" variant="link" onClick={() => go(`${base}/organization/${c.id}`)}>{c.code} · {c.name}</Button> <StateBadge t={t} state={c.status}/></li>)}</ul>}
+    <ListGrid id="hr-companies" label={t.organization} language={language} rows={ws.legalEntities} rowKey={c => c.id} rowLabel={c => `${c.code} · ${c.name}`} emptyText={t.empty} exportName="companies" onOpen={c => go(open(c))}
+      columns={[{ key: 'code', header: t.f_code, value: c => c.code, cell: c => <bdi>{c.code}</bdi>, sortable: true }, { key: 'name', header: t.f_name, value: c => c.name, cell: c => <bdi>{c.name}</bdi>, sortable: true },
+        { key: 'status', header: t.status, value: c => c.status, cell: c => <StateBadge t={t} state={c.status}/>, sortable: true, filter: occurring(ws.legalEntities, c => c.status, v => value(t, v)) }]}
+      commands={edits ? [{ key: 'edit', kind: 'edit', run: ([c]) => go(formHref(open(c), 'hr-entity')) },
+        { key: 'activate', kind: 'activate', label: t.activate, hidden: c => c.status === 'Active', run: ([c]) => go(formHref(open(c), 'hr-entity-status')) },
+        { key: 'deactivate', kind: 'retire', selection: 'one', label: t.deactivate, hidden: c => c.status !== 'Active', run: ([c]) => go(formHref(open(c), 'hr-entity-status')) }] : []}/>
   </section>
 }
 

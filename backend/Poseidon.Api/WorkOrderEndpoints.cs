@@ -21,12 +21,13 @@ public sealed record WorkOrderHistoryDto(WorkOrderRecordDto[] Items,int Offset,i
 public sealed record WorkOrderDraftCommand([property:JsonRequired] Guid Id,[property:JsonRequired] uint ExpectedVersion,
     [property:JsonRequired] Dictionary<string,WorkOrderFact> Fields,[property:JsonRequired] string SourceVersion,[property:JsonRequired] WorkOrderPlanPin? Plan=null);
 
-public static class WorkOrderEndpoints
+public static partial class WorkOrderEndpoints
 {
     internal static readonly JsonSerializerOptions Json=new(JsonSerializerDefaults.Web){PropertyNameCaseInsensitive=false,MaxDepth=8,UnmappedMemberHandling=JsonUnmappedMemberHandling.Disallow};
     public static void MapWorkOrders(this IEndpointRouteBuilder app) {
         var group=app.MapGroup("/api/v1/work-orders").RequireAuthorization("DirectoryRead");
         group.MapGet("",(HttpContext h,PoseidonDbContext db)=>Read(null,false,false,h,db)).WithName("WorkOrderList").Produces<WorkOrderPageDto>();
+        group.MapGet("/fleet",(HttpContext h,PoseidonDbContext db)=>Fleet(h,db)).WithName("WorkOrderFleetList").Produces<OperationFleetPage<WorkOrderFleetRow>>();
         group.MapGet("/capabilities",(HttpContext h,PoseidonDbContext db)=>Read(null,false,true,h,db)).WithName("WorkOrderCapabilities").Produces<WorkOrderCapabilitiesDto>();
         group.MapGet("/{id:guid}",(Guid id,HttpContext h,PoseidonDbContext db)=>Read(id,false,false,h,db)).WithName("WorkOrderRead").Produces<WorkOrderRecordDto>();
         group.MapGet("/{id:guid}/history",(Guid id,HttpContext h,PoseidonDbContext db)=>Read(id,true,false,h,db)).WithName("WorkOrderHistory").Produces<WorkOrderHistoryDto>();
@@ -95,9 +96,9 @@ public static class WorkOrderEndpoints
             if(history) {
                 var rows=await db.WorkOrderRevisions.AsNoTracking().Where(r=>r.VesselId==vessel && r.WorkOrderId==id).OrderByDescending(r=>r.Revision).Skip(offset).Take(26).ToArrayAsync(h.RequestAborted);
                 records=rows.Take(25).Select(r=>Dto(r,r.Revision==head!.Revision,false,Now(h))).ToArray();more=rows.Length>25;
-            }else if(id!=null)records=[Dto(head!,true,canWrite,Now(h))];
+            }else if(id!=null)records=[Dto(head!,true,canWrite && !await db.CancelledIds(RecordCancellationPolicy.WorkOrder).ContainsAsync(id.Value,h.RequestAborted),Now(h))];
             else {
-                var rows=await query.OrderByDescending(r=>r.SavedAt).ThenBy(r=>r.Id).Skip(offset).Take(26).ToArrayAsync(h.RequestAborted);
+                var rows=await query.Kept(db).OrderByDescending(r=>r.SavedAt).ThenBy(r=>r.Id).Skip(offset).Take(26).ToArrayAsync(h.RequestAborted);
                 records=rows.Take(25).Select(r=>Dto(r,true,canWrite,Now(h))).ToArray();more=rows.Length>25;
             }
         }

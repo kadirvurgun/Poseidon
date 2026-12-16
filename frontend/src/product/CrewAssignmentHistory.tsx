@@ -40,7 +40,7 @@ export function CrewAssignmentHistory({ vessel, assignment, language }: {
     <button disabled={!rows || offset === 0} onClick={() => setOffset(x => Math.max(0, x - 25))}>{localizedText(en, "pairs.m_d085c88e5e284a56")}</button>
     <button disabled={!rows || !more} onClick={() => setOffset(x => x + 25)}>{localizedText(en, "pairs.m_4763364381a5af10")}</button>
     {rows && (rows.length === 0 ? <p>{localizedText(en, "pairs.m_c97cdf787e378a37")}</p> : <ol>{rows.map(r => <li key={r.revision}>
-      {r.revision} · {r.status} · {r.from ?? (localizedText(en, "pairs.m_a5a7675bd7000dbd"))} — {r.to ?? (localizedText(en, "pairs.m_a5a7675bd7000dbd"))}
+      {r.revision} · {r.status} · <DateTimeText value={r.from} language={language} empty={localizedText(en, "pairs.m_a5a7675bd7000dbd")}/> — <DateTimeText value={r.to} language={language} empty={localizedText(en, "pairs.m_a5a7675bd7000dbd")}/>
       <dl><dt>{localizedText(en, "pairs.m_d7ddba8b10c848cd")}</dt><dd><DateTimeText value={r.savedAt}/></dd><dt>{localizedText(en, "pairs.m_499af7a3eda46ca2")}</dt><dd>{r.assignmentPolicyVersion ?? (localizedText(en, "pairs.m_a7854587f4af1a4c"))}</dd>
         <dt>{localizedText(en, "pairs.m_9f8ec433e53371b4")}</dt><dd>{r.positionPolicyVersion ?? (localizedText(en, "pairs.m_a7854587f4af1a4c"))}</dd></dl>
     </li>)}</ol>)}

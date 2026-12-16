@@ -21,7 +21,7 @@ The Risk assessment page records the hazards, potential consequences, control me
 - Risk commands need a current online connection; nothing is queued or approved offline.
 
 ## Step by step
-1. Open an assessment from the list, or press **New**. If you may write on more than one vessel, you choose the vessel first.
+1. Press a row to read an assessment. A draft or returned assessment also offers **Edit**; one in review or approved can only be viewed. For a new one press **New**; if you may write on more than one vessel, you choose the vessel first.
 2. Enter an **Assessment number**. Optionally enter a **Work type** and use **Start from a published template (copy only)** to pick a matching template; the template is only copied into the new draft.
 3. Fill in **Title**, **Operation / work context**, **Work type**, **Work scope** and **Risk method**. For **Stop-work required** choose **Yes**, **No** or **Unknown** and, if needed, write the **Stop-work conditions**.
 4. With **Add hazard**, enter for each hazard the **Job step**, **Potential consequences**, **Initial risk** and **Residual risk** (Likelihood, Severity, Rationale). With **Add control**, add **Control measures**, the **Control owner** and **Barrier references**.

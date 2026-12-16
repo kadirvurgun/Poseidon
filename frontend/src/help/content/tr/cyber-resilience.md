@@ -18,7 +18,7 @@ Görebildiğiniz her geminin yedekten geri dönüş (restore) testlerini tek yer
 ## Başlamadan önce
 - Sayfayı görmek için siber varlık okuma ve siber kontrol okuma yetkisi gerekir. Açık siber vaka sayısı yalnız siber vaka okuma yetkiniz varsa gösterilir.
 - Kurtarma süresi hedefi, veri kaybı hedefi ve test periyodu şirket kuralıdır (**Zorunlu siber kontroller ve kurtarma hedefleri**, Parametreler ve sistem tanımları › Şirket kuralları sekmesi). Listeyi bir kişi girer, başka bir kişi onaylar. Onaylı liste yoksa hiçbir hedef veya periyot varsayılmaz.
-- Testler bu sayfada kaydedilmez; geminin siber kontrol ekranında kaydedilir ve başka bir kişi tarafından kontrol edilir.
+- Testler bu sayfada kaydedilmez; geminin siber kontrol ekranında kaydedilir ve başka bir kişi tarafından kontrol edilir. **Geri dönüş testleri** görünümündeki **Yeni** gemiyi sorar ve o formu açar.
 
 ## Adım adım
 1. **Gemi özeti** ile başlayın; durum, inceleme ve gemi filtrelerini kullanın.
@@ -38,7 +38,7 @@ Görebildiğiniz her geminin yedekten geri dönüş (restore) testlerini tek yer
 
 ## Yapamazsınız / dikkat
 - POSEIDON yedek almaz ve geri yükleme yapmaz; testler kişilerin beyanıdır.
-- Bu sayfa salt okunurdur; test kaydı ve kontrolü geminin siber kontrol ekranındadır.
+- Bu sayfadaki kayıtlar salt okunurdur, kaydedilmiş test düzenlenmez ve silinmez; test kaydı ve kontrolü geminin siber kontrol ekranındadır.
 - Açık vaka sayısını görme yetkiniz yoksa "Size görünmüyor" yazar; bu sıfır demek değildir.
 - En fazla 500 test gösterilir; daha fazlası varsa sayfa bunu belirtir.
 

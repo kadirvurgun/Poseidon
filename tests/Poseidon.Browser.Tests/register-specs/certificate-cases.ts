@@ -6,7 +6,7 @@ import { certificateFixture, certificateLane, certificateSession, prepareCertifi
 // result, invented owner or external activation. Missing setup fails, not skips.
 async function declarationExactReceipt(page: Page) {
     const fixture = certificateFixture(), lane = certificateLane(page), { id, base, row } = await prepareCertificate(page, fixture, lane, 'declaration');
-    await page.goto('/app/certificate-command-center/' + fixture.vesselId + '?id=' + id);
+    await page.goto('/app/certificate-command-center/' + fixture.vesselId + '?id=' + id + '&mode=edit');
     await chooseLanguage(page, "en");
     const form = page.getByRole('form', { name: 'Certificate declaration form', exact: true });
     await expect(form).toBeVisible();

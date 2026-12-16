@@ -1,3 +1,5 @@
+import { DateTimeText } from '../components/DateTimeText'
+import { formatDay } from '../lib/datetime'
 import { useState, type ReactNode } from 'react'
 import { ConfirmAction, DefinitionGrid, DefinitionPanel, FourEyesNote, matchesSearch, patternText } from '../components/patterns'
 import { Button } from '../components/ui/button'
@@ -80,7 +82,7 @@ function CalendarView({ calendar: c, record, x }: { calendar: Calendar; record: 
   const { w } = x, none = x.t.notSet
   return <><dl className="risk-facts"><dt>{x.i.name}</dt><dd>{c.name ?? none}</dd><dt>{w.timeZone}</dt><dd>{c.timeZone ?? none}</dd>
       {[1, 2, 3, 4, 5, 6, 7].map(day => <div key={day} style={{ display: 'contents' }}><dt>{weekday(day, x)}</dt><dd data-day={day}>{spansText(c.days.find(d => d.day === day)?.spans ?? []) || w.closed}</dd></div>)}<dt>{x.notes}</dt><dd>{c.notes ?? none}</dd></dl>
-    <h3>{w.holidays}</h3>{!c.holidays.length ? <p>{x.r.empty}</p> : <ul>{c.holidays.map(h => <li key={h.date}>{h.date} · {presentTitle(h.name) ?? none} · {spansText(h.spans) || w.closed}</li>)}</ul>}
+    <h3>{w.holidays}</h3>{!c.holidays.length ? <p>{x.r.empty}</p> : <ul>{c.holidays.map(h => <li key={h.date}><DateTimeText value={h.date} language={x.language}/> · {presentTitle(h.name) ?? none} · {spansText(h.spans) || w.closed}</li>)}</ul>}
     {record.examples.length > 0 && <><h3>{w.examples}</h3><ul>{record.examples.map(e => <li key={e.minutes} data-example={e.minutes}>{e.minutes} {w.minutes}: {e.dueAt ? inZone(e.dueAt, c.timeZone, x) : w.noWorkingTime}</li>)}</ul></>}</>
 }
 function ApproversView({ approvers: a, people, x }: { approvers: Approvers; people: Person[]; x: WorkflowCopy }) {
@@ -121,9 +123,9 @@ function CalendarForm({ calendar: c, x, busy, onCancel, onSave }: Form<Calendar>
   return <><RiskField label={x.i.name}><input value={title} maxLength={200} onChange={e => setTitle(e.target.value)}/></RiskField>
     <RiskField label={w.timeZone} hint={w.timeZoneHint}><input value={zone} maxLength={64} list="workflow-zones" onChange={e => setZone(e.target.value)}/></RiskField><datalist id="workflow-zones">{['UTC', ...Intl.supportedValuesOf('timeZone')].map(z => <option key={z} value={z}/>)}</datalist>
     <fieldset className="risk-rating"><legend>{w.workingHours}</legend><p className="risk-note">{w.workingHoursHint}</p>{days.map((v, at) => <RiskField key={at} label={weekday(at + 1, x)}><input value={v} maxLength={120} aria-invalid={parseSpans(v) === null} onChange={e => setDays(rows => rows.map((r, k) => k === at ? e.target.value : r))}/></RiskField>)}</fieldset>
-    <fieldset className="risk-rating"><legend>{w.holidays}</legend><p className="risk-note">{w.holidaysHint}</p>{holidays.map((h, at) => <div key={at} className="risk-rating" role="group" aria-label={h.date || w.addHoliday}><RiskField label={w.day}><input type="date" value={h.date} min="2000-01-01" max="2200-12-31" required onChange={e => holiday(at, { date: e.target.value })}/></RiskField>
+    <fieldset className="risk-rating"><legend>{w.holidays}</legend><p className="risk-note">{w.holidaysHint}</p>{holidays.map((h, at) => <div key={at} className="risk-rating" role="group" aria-label={h.date ? formatDay(h.date, { locale: x.language }) : w.addHoliday}><RiskField label={w.day}><input type="date" value={h.date} min="2000-01-01" max="2200-12-31" required onChange={e => holiday(at, { date: e.target.value })}/></RiskField>
       <RiskField label={x.i.name}><input value={h.name} maxLength={200} onChange={e => holiday(at, { name: e.target.value })}/></RiskField><RiskField label={w.workingHours}><input value={h.hours} maxLength={120} aria-invalid={parseSpans(h.hours) === null} onChange={e => holiday(at, { hours: e.target.value })}/></RiskField>
-      <Button variant="outline" size="sm" onClick={() => setHolidays(rows => rows.filter((_, k) => k !== at))}>{x.r.remove}: {h.date || w.day}</Button></div>)}
+      <Button variant="outline" size="sm" onClick={() => setHolidays(rows => rows.filter((_, k) => k !== at))}>{x.r.remove}: {h.date ? formatDay(h.date, { locale: x.language }) : w.day}</Button></div>)}
       {holidays.length < 400 && <Button variant="outline" size="sm" onClick={() => setHolidays(rows => [...rows, { date: '', name: '', hours: '' }])}>{w.addHoliday}</Button>}</fieldset>
     <RiskField label={x.notes}><textarea rows={3} value={notes} maxLength={4000} onChange={e => setNotes(e.target.value)}/></RiskField>
     <Save x={x} busy={busy} ready={ready} onCancel={onCancel} onSave={save}/></>

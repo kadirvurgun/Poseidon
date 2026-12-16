@@ -1,6 +1,9 @@
+import { DateTimeText } from '../components/DateTimeText'
 import { useState } from 'react'
-import { Button } from '../components/ui/button'
-import { Facts, HrForm, HrState, useHrData, type Field } from './hr-shared'
+import type { Locale } from '../i18n'
+import { formHref } from './form-target'
+import { ListGrid, occurring } from './ListGrid'
+import { blockedText, Facts, HrForm, HrState, useHrData, type Field } from './hr-shared'
 import { crewPlanningApi, evidenceTypes, planningCommand, type Definition, type DefinitionContent, type Standard, type Standing } from './crew-planning-api'
 import { choices, GapBadge, History, MemberHead, Missing, ReasonText, RecordState, say, showInstant, Steps, type Ctx, type PlanCopy } from './crew-planning-shared'
 
@@ -13,21 +16,23 @@ export function CompetencePool({ ctx, id }: { ctx: Ctx; id: string }) {
 }
 
 function PoolList({ ctx, create }: { ctx: Ctx; create: boolean }) {
-  const { t, reload, refresh, go, disabled } = ctx, [q, setQ] = useState(''), [state, setState] = useState('')
+  const { t, reload, refresh, go, disabled, language } = ctx
   const { data, error, loading } = useHrData(`pool:${reload}`, signal => crewPlanningApi.pool(signal))
   if (!data) return <HrState t={t} loading={loading} error={error} retry={refresh}/>
   if (create) return data.canEdit ? <DefinitionForm ctx={ctx} definition={null}/> : <p role="alert" data-state="forbidden">{t.forbidden}</p>
-  const needle = q.trim().toLowerCase()
-  const shown = data.items.filter(d => (!state || d.state === state) && (!needle || [d.code, d.content.title, d.content.family].some(x => x?.toLowerCase().includes(needle))))
+  const open = (d: Definition) => `${base}/${d.id}`
+  // Only a draft is edited; a published definition gets a new revision on its own page. Retire asks for the reason there.
   return <section aria-label={t.definitions}><h2>{t.definitions}</h2>
-    {data.canEdit && <p><Button disabled={disabled} onClick={() => go(`${base}/new`)}>{t.newDefinition}</Button></p>}
     {data.truncated && <p role="status" data-state="truncated">{t.truncated}</p>}
-    <div className="hr-filters"><label htmlFor="pool-q">{t.poolSearch}</label><input id="pool-q" value={q} maxLength={100} autoComplete="off" onChange={e => setQ(e.target.value)}/>
-      <label htmlFor="pool-state">{t.status}</label><select id="pool-state" value={state} onChange={e => setState(e.target.value)}><option value="">{t.all}</option>
-        {choices(t, 'st_', ['DRAFT', 'IN_REVIEW', 'PUBLISHED', 'RETIRED']).map(([k, x]) => <option key={k} value={k}>{x}</option>)}</select></div>
-    {shown.length === 0 ? <p data-state="empty">{t.empty}</p> : <ul className="hr-list">{shown.map(d => <li key={d.id} data-definition={d.id}>
-      <Button variant="link" onClick={() => go(`${base}/${d.id}`)}><bdi dir="ltr">{d.code}</bdi> · <bdi>{d.content.title}</bdi></Button> <RecordState t={t} state={d.state}/>
-      <p>{t.f_family}: <bdi>{d.content.family ?? t.notRecorded}</bdi> · {t.f_critical}: {yesNo(t, d.content.critical)} · {t.published}: {d.publishedRevision ?? t.none}</p></li>)}</ul>}
+    <ListGrid id="competency-pool" label={t.definitions} language={language as Locale} rows={data.items} rowKey={d => d.id} rowLabel={d => `${d.code} · ${d.content.title}`} emptyText={t.empty} exportName="competency-pool" searchPlaceholder={t.poolSearch}
+      onOpen={d => go(open(d))} create={data.canEdit && { label: t.newDefinition, blocked: blockedText(t, disabled), run: () => go(`${base}/new`) }}
+      columns={[{ key: 'code', header: t.f_code, value: d => d.code, cell: d => <bdi dir="ltr">{d.code}</bdi>, sortable: true }, { key: 'title', header: t.f_title, value: d => d.content.title, cell: d => <bdi>{d.content.title}</bdi>, sortable: true },
+        { key: 'family', header: t.f_family, value: d => d.content.family, cell: d => <bdi>{d.content.family ?? t.notRecorded}</bdi>, sortable: true, filter: occurring(data.items, d => d.content.family, v => v) },
+        { key: 'critical', header: t.f_critical, value: d => yesNo(t, d.content.critical), filter: occurring(data.items, d => yesNo(t, d.content.critical), v => v) },
+        { key: 'state', header: t.status, value: d => d.state, cell: d => <RecordState t={t} state={d.state}/>, sortable: true, filter: { kind: 'select', options: choices(t, 'st_', ['DRAFT', 'IN_REVIEW', 'PUBLISHED', 'RETIRED']).map(([value, label]) => ({ value, label })) } },
+        { key: 'published', header: t.published, value: d => d.publishedRevision, cell: d => d.publishedRevision ?? t.none, sortable: true, align: 'end' }]}
+      commands={[...data.canEdit ? [{ key: 'edit', kind: 'edit' as const, hidden: (d: Definition) => d.state !== 'DRAFT', run: ([d]: readonly Definition[]) => go(formHref(open(d), 'definition')) }] : [],
+        ...data.canPublish ? [{ key: 'retire', kind: 'retire' as const, selection: 'one' as const, label: say(t, 'a_RETIRE'), hidden: (d: Definition) => !['DRAFT', 'PUBLISHED'].includes(d.state), run: ([d]: readonly Definition[]) => go(formHref(open(d), `step-RETIRE-${d.id}`)) }] : []]}/>
   </section>
 }
 
@@ -85,7 +90,7 @@ export function CompetenceManagement({ ctx }: { ctx: Ctx }) {
   const { t, vessel, window: w, reload, refresh } = ctx, [open, setOpen] = useState(false)
   const { data, error, loading } = useHrData(`management:${vessel}:${w?.from}:${w?.to}:${reload}`, signal => crewPlanningApi.management(vessel, w, signal))
   if (!data) return <HrState t={t} loading={loading} error={error} retry={refresh}/>
-  return <section aria-label={t.members}><h2>{t.members}</h2><p>{t.dates}: <bdi>{data.window.from} – {data.window.to}</bdi></p>
+  return <section aria-label={t.members}><h2>{t.members}</h2><p>{t.dates}: <bdi><DateTimeText value={data.window.from} language={ctx.language}/> – <DateTimeText value={data.window.to} language={ctx.language}/></bdi></p>
     <p><a href={`/app/training-position-matrix/${vessel}`}>{t.openCompetence}</a> · <a href={`/app/crew-certificates/${vessel}`}>{t.titleCertificates}</a> · <a href={base}>{t.definitions}</a> · <a href={`/app/safe-manning/${vessel}`}>{t.titleManning}</a></p>
     {data.truncated && <p role="status" data-state="truncated">{t.truncated}</p>}
     <p><label><input type="checkbox" checked={open} onChange={e => setOpen(e.target.checked)}/> {t.onlyOpen}</label></p>
@@ -95,7 +100,7 @@ export function CompetenceManagement({ ctx }: { ctx: Ctx }) {
         {all.length === 0 ? <p data-state="unknown">{t.noRequirements}</p> : <ul className="hr-list">{rows.map(r => <li key={r.requirementId} data-requirement={r.requirementId}>
           <strong>{say(t, 'type_' + r.requirementType)}: <bdi>{r.definitionTitle ?? r.reference}</bdi></strong> <GapBadge t={t} state={r.gapState}/> {r.mandatory ? t.mandatory : t.optional}{r.critical && <> · {t.f_critical}</>}
           <p><ReasonText t={t} code={r.reason}/></p>
-          <p>{t.completedOn}: {r.completedOn ?? t.notRecorded} · {t.validUntil}: {r.validUntil ?? t.notRecorded} · {t.signOff}: {r.signOffOutcome === null ? t.notSignedOff : r.signOffOutcome === 'CONFIRMED' ? t.r_signed : t.r_signOffNo}
+          <p>{t.completedOn}: <DateTimeText value={r.completedOn} language={ctx.language} empty={t.notRecorded}/> · {t.validUntil}: <DateTimeText value={r.validUntil} language={ctx.language} empty={t.notRecorded}/> · {t.signOff}: {r.signOffOutcome === null ? t.notSignedOff : r.signOffOutcome === 'CONFIRMED' ? t.r_signed : t.r_signOffNo}
             {r.definitionId ? <> · <a href={`${base}/${r.definitionId}`}><bdi dir="ltr">{r.reference}</bdi> ({r.publishedRevision})</a></> : r.requirementType === 'COMPETENCE' && <> · {t.notInPool}</>}</p>
           <StandingDetail ctx={ctx} row={r} standard={data.standards.find(s => s.id === r.definitionId)} profile={`/app/crew-roster/${vessel}/crew-profile/${r.assignmentId}`}/></li>)}</ul>}</li> })}</ul>}
   </section>

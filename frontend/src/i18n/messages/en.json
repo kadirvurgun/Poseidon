@@ -1,5 +1,29 @@
 {
   "copies": {
+    "EquipmentViews_tsx_copy": {
+      "view": "View",
+      "list": "List",
+      "tree": "Tree"
+    },
+    "RecordCancellation_tsx_copy": {
+      "cancel": "Cancel record",
+      "cancelled": "Cancelled",
+      "keeps": "The record is not deleted: its content and history stay visible, and it accepts no further step.",
+      "cancelledAt": "Cancelled at",
+      "byYou": "by you",
+      "cancelReason": "Reason for the cancellation",
+      "code_record_cancelled": "This record is already cancelled.",
+      "code_work_order_released": "The work order is released. It is completed or closed in its own steps.",
+      "code_work_already_recorded": "Work or evidence is already recorded on this work order, so it is kept.",
+      "code_defect_lifecycle_started": "The handling of this defect has started. It is closed in its own steps.",
+      "code_defect_restricts_vessel": "This defect may restrict the vessel or its criticality is not known. Assess and close it; it is not cancelled.",
+      "code_record_signed": "The record is signed or waits for a signature.",
+      "code_record_reviewed": "The record is already reviewed. Write a correction instead.",
+      "code_record_finalized": "A final statement of facts exists for this record.",
+      "code_record_in_review": "The record is in review, verified or closed.",
+      "code_record_has_evidence": "Claim evidence is linked to this record.",
+      "code_record_in_use": "Another record in use names this record, for example a risk assessment, a docking package, a service report, a downtime or a log. Take the link out there first."
+    },
     "OfflineAuthorityBadge_tsx_copy": {
       "title": "Offline authority copy",
       "open": "Offline writes open until {{until}} (about {{minutes}} min left).",
@@ -10021,6 +10045,7 @@
       "dashboards": "Dashboards",
       "otherDashboards": "Other dashboards",
       "pageViews": "Page views",
+      "otherViews": "Other views",
       "search": "Search pages, former screen names or records",
       "searchRail": "Search",
       "favorites": "Favorites",
@@ -11800,6 +11825,23 @@
       "statusHint": "A status change is written to the legal entity history with its reason. An inactive company cannot be chosen on new records; existing records are kept.",
       "legalCard": "Open the legal entity card",
       "showVessels": "Show this company's vessels"
+    },
+    "ListHeader_tsx_copy": {
+      "refresh": "Refresh",
+      "tug": "Request data only. This list does not show that a job is ready.",
+      "towage": "People record these steps. None of them is permission to start or a work permit.",
+      "log": "Reconciliation is advisory. The Master review is a separate record.",
+      "drydock": "Supplier and budget are reference values only.",
+      "events": "Closed does not mean effective. People decide severity and closure.",
+      "highRisk": "Read only, with no total score. Unknown never means ready.",
+      "controls": "Verified means that a person recorded it, not that the control works.",
+      "confidential": "Confidential reports are never shown or counted here.",
+      "voice": "Audio is not stored. Do not enter names or health details.",
+      "risk": "An approval here is a human review, not a permit.",
+      "moc": "Every step is a person's record. Nothing is changed on board from here.",
+      "recommendation": "Following up approves nothing and starts no work. No AI model is approved.",
+      "survey": "Readiness is advisory and is not survey approval.",
+      "certificate": "The calendar state is not proof that a certificate is valid."
     },
     "OperationGrid_tsx_copy": {
       "vessel": "Vessel",

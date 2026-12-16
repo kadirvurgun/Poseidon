@@ -26,7 +26,7 @@ public sealed record SafetyEventDto(Guid Id, Guid VesselId, string EventNo, long
     string? FollowUpSecret, string Provenance, string SourceVersion);
 public sealed record SafetyEventListItemDto(Guid Id, string EventNo, string State, string ReportingMode, string? Category, string? Summary,
     string? OccurrencePrecision, DateTimeOffset? OccurredAt, DateOnly? OccurrenceDate, string? Severity, bool Mine, string Origin, DateTimeOffset SavedAt,
-    Guid VesselId, string VesselCode, string VesselName);
+    Guid VesselId, string VesselCode, string VesselName, bool CanEdit, bool CanWithdraw);
 public sealed record SafetyEventOfflineDto(bool Available, string State);
 public sealed record SafetyEventCapabilitiesDto(Guid VesselId, bool CanRead, bool CanReport, bool CanTriage, bool CanInvestigate, bool CanReview,
     bool CanWriteActions, bool CanVerifyActions, bool CanReviewEffectiveness, bool CanReadIdentity, string AnonymousChannel, SafetyEventOfflineDto Offline,

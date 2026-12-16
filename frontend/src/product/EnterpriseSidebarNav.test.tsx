@@ -117,6 +117,25 @@ describe('sidebar', () => {
     expect(within(certificate as HTMLElement).getByRole('link', { name: labelOf('renewal-workflow')! })).toHaveAttribute('data-placement', 'action')
   })
 
+  it('does not list a view that carries the name of its page a second time; the page row stays marked', () => {
+    const labelOf = (key: string) => screenLabel(key, 'tr'), open = (keys: string[], currentKey: string) => {
+      cleanup(); render(<EnterpriseSidebarNav {...props} language="tr" items={keys.map(key => ({ key, href: '/app/' + key }))} currentKey={currentKey} labelOf={labelOf} />)
+      return [...document.querySelectorAll('.app-nav__view')].map(link => link.getAttribute('data-navigation-key'))
+    }
+    // Two views: both are chips of the page, the menu has the page row only.
+    for (const current of ['voyage-live', 'operations-workspace']) {
+      expect(open(['operations-workspace', 'voyage-live'], current)).toEqual([])
+      const row = screen.getByRole('button', { name: 'Sefer merkezi' })
+      expect(row).toHaveAttribute('aria-current', 'page'); expect(row).toHaveAttribute('data-navigation-key', 'voyage-live')
+    }
+    // More views: the others stay under the page row, the open one marked.
+    const emergency = ['emergency-readiness', 'dangerous-goods-response', 'emergency-role-readiness']
+    expect(open(emergency, 'emergency-readiness')).toEqual(emergency.slice(1))
+    expect(screen.getByRole('button', { name: 'Acil durum hazırlığı' })).toHaveAttribute('aria-current', 'page')
+    open(emergency, 'emergency-role-readiness')
+    expect(document.querySelector('.app-nav__view[aria-current="page"]')).toHaveAttribute('data-navigation-key', 'emergency-role-readiness')
+  })
+
   it('expands and collapses an area in place with its groups and pages, and navigates to the landing view of a page', async () => {
     const user = userEvent.setup(), onNavigate = vi.fn()
     render(<EnterpriseSidebarNav {...props} onNavigate={onNavigate} />)
