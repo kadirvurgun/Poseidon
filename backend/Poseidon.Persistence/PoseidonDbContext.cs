@@ -1571,8 +1571,12 @@ public sealed class PoseidonDbContext(
         if (changes.Any(e => e.Entity is ControlEvidenceRevision or ControlEvidenceRequirement or ControlEvidenceEdge or ControlEvidenceReceipt or ControlStateEvent or TugCapabilityBinding or OperationEquipmentBinding or EvaluationOwningReference or EvaluationUpstreamReference or MsmdRoleBinding && e.State != EntityState.Added))
             throw new InvalidOperationException("Control/evidence lineage is immutable.");
         if (changes.Any(e => e.Entity is ControlEvidenceHead head && (e.State == EntityState.Deleted || e.State == EntityState.Modified && e.Properties.Any(p => p.IsModified &&
-            !(p.Metadata.Name == "Revision" || p.Metadata.Name is "ControlState" or "PublishedRevision" && head.Kind == "Control")))))
+            !(p.Metadata.Name == "Revision" || p.Metadata.Name is "ControlState" or "PublishedRevision" && head.Kind == "Control" || p.Metadata.Name is "WithdrawnAt" or "WithdrawnBy" or "WithdrawalReason" && head.Kind == "Evidence" && p.OriginalValue == null)))))
             throw new InvalidOperationException("Control/evidence ownership is immutable.");
+        // A withdrawal closes the record: it changes nothing else, and no revision follows it.
+        if (changes.Any(e => e.Entity is ControlEvidenceHead { WithdrawnAt: not null } head && (e.State == EntityState.Added || e.State == EntityState.Modified && (e.Property(nameof(ControlEvidenceHead.WithdrawnAt)).OriginalValue != null || head.WithdrawnBy == null || head.WithdrawalReason == null ||
+            changes.Any(x => x.State == EntityState.Added && x.Entity is ControlEvidenceRevision r && r.TenantId == head.TenantId && r.VesselId == head.VesselId && r.Kind == head.Kind && r.Id == head.Id)))))
+            throw new InvalidOperationException("A withdrawn evidence record is closed.");
         // DEV-040: override events and compliance receipts are append-only; the override head only
         // changes state/approver/grant/sequence, never its pinned evaluation, scope, reason or validity,
         // and each state change carries its exact next event.

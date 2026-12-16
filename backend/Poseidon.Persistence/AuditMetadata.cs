@@ -1238,6 +1238,8 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             if (cs.SupersedesRevision is { } superseded) lifecycleFields.Add(Field("SupersedesRevision", null, Number(superseded)));
             return new(cs.VesselId, cs.ControlId, "ControlState", null, cs.Revision, Fields([.. lifecycleFields]));
         }
+        if (entry.Entity is ControlEvidenceHead { Kind: "Evidence" } taken && entry.State == EntityState.Modified && entry.Property(nameof(ControlEvidenceHead.WithdrawnAt)).IsModified)
+            return new(taken.VesselId, taken.Id, "Evidence", taken.Revision, taken.Revision, Fields(Field("State", "Draft", "Withdrawn"), Field("Reason", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference")));
         if (entry.Entity is ControlEvidenceHead stateHead && entry.State == EntityState.Modified && entry.Property(nameof(ControlEvidenceHead.ControlState)).IsModified) {
             // A stored NULL is the derived DRAFT of a control that has no lifecycle event yet.
             static string LifecycleState(object? value) => value is null ? "DRAFT" : value is "DRAFT" or "IN_REVIEW" or "APPROVED" or "PUBLISHED" or "RETIRED" ? (string)value : throw new InvalidOperationException("Invalid control lifecycle metadata.");

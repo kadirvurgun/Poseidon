@@ -5464,6 +5464,47 @@
         "x-poseidon-profile": "NATIVE-READ-1"
       }
     },
+    "/api/v1/evidence/{id}/withdraw": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EvidenceWithdrawCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EvidenceWithdrawOutcome"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
     "/api/v1/vessel-compliance-passport": {
       "get": {
         "tags": [
@@ -82681,6 +82722,64 @@
           }
         },
         "additionalProperties": false
+      },
+      "EvidenceWithdrawCommand": {
+        "required": [
+          "expectedVersion",
+          "revision",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "EvidenceWithdrawOutcome": {
+        "required": [
+          "id",
+          "vesselId",
+          "revision",
+          "version",
+          "withdrawnAt",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "withdrawnAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
       },
       "ExecutiveDashboardDto": {
         "required": [

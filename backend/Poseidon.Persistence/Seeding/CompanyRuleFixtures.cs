@@ -120,10 +120,11 @@ public static class CompanyRuleFixtures
              new("WAVE", "1.5", TugWeatherPolicy.Area("Harbour Towage", TugWeatherPolicy.Wave), null, null), new("VISIBILITY", "1", TugWeatherPolicy.Area("Harbour Towage", TugWeatherPolicy.Visibility), null, null),
              new("CURRENT", "2", TugWeatherPolicy.Area("Harbour Towage", TugWeatherPolicy.Current), null, null),
              new("OBSERVATION_AGE", "60", TugWeatherPolicy.ObservationAge, null, null), new("BEFORE_START", "120", TugWeatherPolicy.StartWithin, null, null)] },
-        // The hours of rest are the limits of MLC A2.3 and STCW A-VIII/1; the age of the record is a FICTIONAL number. The draft judges nobody until another person approves it.
+        // The hours of rest are the limits of MLC A2.3 and STCW A-VIII/1; the age of the record, the counting method and its reference are FICTIONAL choices. The draft judges nobody until another person approves it.
         CompanyRulePolicy.CrewRest => CompanyRuleContent.Empty with { Title = "FICTIONAL hours of rest rule for testing", Basis = Basis, Items =
             [new("REST_24H", "10", CrewRestRulePolicy.Day, null, null), new("REST_7D", "77", CrewRestRulePolicy.Week, null, null), new("PARTS", "2", CrewRestRulePolicy.Parts, null, null),
-             new("LONGEST", "6", CrewRestRulePolicy.Longest, null, null), new("GAP", "14", CrewRestRulePolicy.Gap, null, null), new("RECORD_AGE", "12", CrewRestRulePolicy.RecordAge, null, null)] },
+             new("LONGEST", "6", CrewRestRulePolicy.Longest, null, null), new("GAP", "14", CrewRestRulePolicy.Gap, null, null), new("RECORD_AGE", "12", CrewRestRulePolicy.RecordAge, null, null),
+             new("COUNT_METHOD", CrewRestRulePolicy.FromDuty, CrewRestRulePolicy.CountMethod, null, null), new("COUNT_REFERENCE", "FICTIONAL guidance of the flag state, for testing only", CrewRestRulePolicy.CountReference, null, null)] },
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
 

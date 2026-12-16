@@ -2716,6 +2716,16 @@ namespace Poseidon.Persistence.Migrations
                         .HasColumnType("xid")
                         .HasColumnName("xmin");
 
+                    b.Property<string>("WithdrawalReason")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<DateTimeOffset?>("WithdrawnAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("WithdrawnBy")
+                        .HasColumnType("uuid");
+
                     b.HasKey("TenantId", "VesselId", "Kind", "Id");
 
                     b.ToTable("ControlEvidenceHeads", "core", t =>
@@ -2723,6 +2733,8 @@ namespace Poseidon.Persistence.Migrations
                             t.HasCheckConstraint("CK_ControlEvidenceHeads", "\"Kind\" IN ('Control','Evidence') AND \"Revision\" > 0");
 
                             t.HasCheckConstraint("CK_ControlEvidenceHeads_ControlState", "(\"Kind\" = 'Control' AND (\"ControlState\" IS NULL OR \"ControlState\" IN ('DRAFT','IN_REVIEW','APPROVED','PUBLISHED','RETIRED')) AND (\"PublishedRevision\" IS NULL OR (\"PublishedRevision\" > 0 AND \"PublishedRevision\" <= \"Revision\" AND \"ControlState\" IS NOT NULL AND \"ControlState\" <> 'RETIRED')) AND (\"ControlState\" IS DISTINCT FROM 'PUBLISHED' OR \"PublishedRevision\" IS NOT DISTINCT FROM \"Revision\")) OR (\"Kind\" = 'Evidence' AND \"ControlState\" IS NULL AND \"PublishedRevision\" IS NULL)");
+
+                            t.HasCheckConstraint("CK_ControlEvidenceHeads_Withdrawal", "(\"WithdrawnAt\" IS NULL AND \"WithdrawnBy\" IS NULL AND \"WithdrawalReason\" IS NULL) OR (\"Kind\" = 'Evidence' AND \"WithdrawnAt\" IS NOT NULL AND \"WithdrawnBy\" IS NOT NULL AND \"WithdrawalReason\" IS NOT NULL AND length(btrim(\"WithdrawalReason\")) > 0)");
                         });
                 });
 

@@ -129,9 +129,9 @@ public sealed partial class DirectoryWorkspaceTests
         // OFF-05/OFF-06 add 4 routes / 14 operations: permit-to-work and risk assessment offline enroll + action (6 variants each:
         // key enroll, renew, revoke, key lost, cleanup, replay). OFF-09 adds 2: offline policy setting propose and decision (maker-checker).
         // NP-02 adds 4 (towage weather record create/correct/review/withdraw).
-        Assert.Equal(650, observed.Count);
-        Assert.Equal(613, observed.Count(x => x.IsCritical));
-        Assert.Equal(648, S1SecurityContract.CriticalOperationIds.Count);
+        Assert.Equal(651, observed.Count);
+        Assert.Equal(614, observed.Count(x => x.IsCritical));
+        Assert.Equal(649, S1SecurityContract.CriticalOperationIds.Count);
         Assert.Equal(37, observed.Count(x => !x.IsCritical));
         // Anonymous commands are exactly the explicit identity operations; the only critical one derives its tenant and attribution
         // from the server-located invitation row (Startup S1 gate exemption).

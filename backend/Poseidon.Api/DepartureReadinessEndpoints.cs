@@ -121,6 +121,8 @@ internal static class DepartureReadinessAssessor
             if (Map(r.Severity) is { } mapped) result.Add(new("crew", mapped, "SAFE_MANNING:" + Code(r.Code), "SafeManningReason", r.SourceId));
         foreach (var m in e.Members.Where(m => m.State != CrewEligibilityStates.Eligible).Take(256))
             if (Map(m.State) is { } mapped) result.Add(new("crew", mapped, "CREW_MEMBER_" + Code(m.State), "CrewAssignment", m.AssignmentId));
+        // As for the GO of a tug: the engine does not name this, so an accepted manning decision did not accept it either and does not make it a condition.
+        foreach (var m in CrewEligibilityPolicy.WithoutMedical(e.Members).Take(256)) result.Add(new("crew", U, "MEDICAL_REQUIREMENT_NOT_CONFIGURED", "CrewAssignment", m.AssignmentId));
         return result.ToArray();
     }
 

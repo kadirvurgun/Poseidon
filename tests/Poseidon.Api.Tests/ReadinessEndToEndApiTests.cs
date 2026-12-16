@@ -106,9 +106,9 @@ public sealed partial class DirectoryWorkspaceTests
             }
         }
 
-        // Ten hours of work and fourteen hours of rest every day, until a moment ago.
+        // A steady watch of six hours on and six hours off, until a moment ago: rest that is divided every day, judged by the method that the approved rule names.
         await As(author); var end = DateTimeOffset.FromUnixTimeSeconds(DateTimeOffset.UtcNow.ToUnixTimeSeconds() - 60); var start = end.AddDays(-9);
-        var hours = Enumerable.Range(0, 9).SelectMany(d => new DutySegment[] { new(start.AddDays(d), start.AddDays(d).AddHours(10), CrewWorkRestPolicy.Work, "WATCH"), new(start.AddDays(d).AddHours(10), start.AddDays(d + 1), CrewWorkRestPolicy.Rest) }).ToArray();
+        var hours = Enumerable.Range(0, 18).SelectMany(w => new DutySegment[] { new(start.AddHours(w * 12), start.AddHours(w * 12 + 6), CrewWorkRestPolicy.Work, "WATCH"), new(start.AddHours(w * 12 + 6), start.AddHours(w * 12 + 12), CrewWorkRestPolicy.Rest) }).ToArray();
         var ledger = new DutyLedgerCommand(Guid.NewGuid(), null, declaration.Id, start, end, hours, "FICTIONAL-SHEET"); var kept = await Accepted(c, crew + "/work-rest/ledgers", ledger);
         kept = await Accepted(c, $"{crew}/work-rest/ledgers/{ledger.Id}/state", new CrewPlanningStateCommand(kept.Version, "SUBMIT", null)); await As(second);
         await Accepted(c, $"{crew}/work-rest/ledgers/{ledger.Id}/state", new CrewPlanningStateCommand(kept.Version, "VERIFY", null));
@@ -184,6 +184,7 @@ public sealed partial class DirectoryWorkspaceTests
             // The same facts and the same right, but no appointment as Master.
             await As(author); Assert.Equal(HttpStatusCode.Forbidden, (await Release(await View())).StatusCode);
 
+            string? keptRest = null;
             async Task Without(string reason, Func<Task> remove, Func<Task>? restore = null, string? crewReason = null)
             {
                 async Task<string> People() => await c.GetStringAsync($"/api/v1/vessels/{ship}/crew/eligibility?from={Day(today)}&to={Day(today)}", Ct);
@@ -206,6 +207,25 @@ public sealed partial class DirectoryWorkspaceTests
             Assert.Contains("CERTIFICATE_WITHHELD_FROM_READER", (await View()).Categories.Single(x => x.Category == "statutory").Reasons); settings.Memberships = full; await Ready();
             // Each company rule.
             await Without("CREW_MEMBER_", () => EndRule(c, host.Services, CompanyRulePolicy.CrewRest), () => OpenRule(c, host.Services, CompanyRulePolicy.CrewRest), "WORK_REST_");
+            // A rest rule that was approved before the counting method existed: the rule is there, nobody is judged, and the reason says what is missing.
+            async Task OldRule(bool method)
+            {
+                await using var db = Db(); var current = await db.CompanyRules.Where(r => r.Kind == CompanyRulePolicy.CrewRest && r.State == "APPROVED").OrderByDescending(r => r.SavedAt).FirstAsync(Ct);
+                var content = JsonSerializer.Deserialize<CompanyRuleContent>(current.ContentJson, JsonSerializerOptions.Web)!; keptRest ??= current.ContentJson;
+                var json = method ? keptRest : JsonSerializer.Serialize(content with { Items = [.. content.Items.Where(i => i.Area is not (CrewRestRulePolicy.CountMethod or CrewRestRulePolicy.CountReference))] }, JsonSerializerOptions.Web);
+                await using var stored = await db.Database.BeginTransactionAsync(Ct);
+                await db.Database.ExecuteSqlRawAsync("SET LOCAL session_replication_role = replica", Ct); // approved rules are immutable; this stands for one stored before the method existed
+                await db.Database.ExecuteSqlAsync($"UPDATE config.\"CompanyRules\" SET \"ContentJson\"={json} WHERE \"Id\"={current.Id}", Ct);
+                await stored.CommitAsync(Ct);
+            }
+            await Without("CREW_MEMBER_", () => OldRule(false), () => OldRule(true), "WORK_REST_COUNT_METHOD_NOT_SET");
+            // An evidence draft that its author does not finish blocks; the author takes it back and the facts are complete again.
+            (Guid Id, uint Version, long Revision) draft = default;
+            await Without("DATA_TRUST_", async () =>
+            {
+                await As(author); using var saved = await Send(c, GraphRoute("evidence", ship), GraphCommand(content: new(Title: "FICTIONAL draft by mistake"))); Assert.True(saved.IsSuccessStatusCode, await saved.Content.ReadAsStringAsync(Ct));
+                var row = (await saved.Content.ReadFromJsonAsync<ControlEvidenceDto>(Ct))!; draft = (row.Id, row.Version, row.Revision);
+            }, async () => { await As(author); using var taken = await Send(c, GraphRoute($"evidence/{draft.Id}/withdraw", ship), new EvidenceWithdrawCommand(draft.Version, draft.Revision, FullReason)); Assert.True(taken.IsSuccessStatusCode, await taken.Content.ReadAsStringAsync(Ct)); });
             await Without("DRILL_INTERVAL_MISSING:FIRE", () => EndRule(c, host.Services, CompanyRulePolicy.Drills), () => OpenRule(c, host.Services, CompanyRulePolicy.Drills, FullIntervals));
             await Without(CertificateInventoryPolicy.Unestablished, () => EndRule(c, host.Services, CompanyRulePolicy.Certificates), () => OpenRule(c, host.Services, CompanyRulePolicy.Certificates, FullCertificates));
             // The record of work and rest is open again.
@@ -226,6 +246,13 @@ public sealed partial class DirectoryWorkspaceTests
             var (list, drill) = drills["FIRE"];
             await Without("DRILL_NEVER_HELD:FIRE", async () => { await As(second); drill = await RecordStep(c, drill, "REOPEN", RecordReason); }, async () => { await As(author); drill = await RecordStep(c, drill, "SUBMIT"); await As(second); drill = await RecordStep(c, drill, "ACCEPT", RecordReason); });
             await Without("MUSTER_LIST_NOT_APPROVED:FIRE", async () => { await As(second); list = await RecordStep(c, list, "WITHDRAW", RecordReason); }, async () => { await FullEmergency(c, host.Services, crew.Assignment, author, second, "FIRE"); });
+            // The position asks for no medical certificate: the paper of the person is still there and the crew engine finds nothing, but nobody was asked about fitness.
+            Guid? medical = null; async Task Medical(string state)
+            {
+                await As(author); CrewCompetenceRequirement row; await using (var db = Db()) row = await db.CrewCompetenceRequirements.AsNoTracking().SingleAsync(r => r.VesselId == ship && r.Reference == "FICTIONAL-MEDICAL" && (medical == null ? r.Status == "ACTIVE" : r.Id == medical), Ct); medical = row.Id;
+                await Accepted(c, $"vessels/{ship}/crew/competence-matrix", new CrewCompetenceRequirementCommand(row.Id, row.Version, row.PositionId, row.RequirementType, row.Reference, true, null, null, null, null, null, state));
+            }
+            await Without("MEDICAL_REQUIREMENT_NOT_CONFIGURED", () => Medical("RETIRED"), () => Medical("ACTIVE"));
             // An open event that the approved severity policy counts as blocking.
             await Without("", async () =>
             {

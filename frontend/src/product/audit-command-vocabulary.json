@@ -411,6 +411,7 @@
     "EvidenceCreate": "PREPARATION_COMMAND",
     "EvidenceUpdate": "PREPARATION_COMMAND",
     "EvidenceSubmit": "PREPARATION_COMMAND",
+    "EvidenceWithdraw": "PREPARATION_COMMAND",
     "EvidenceComplete": "PREPARATION_COMMAND",
     "ControlLibraryCreate": "PREPARATION_COMMAND",
     "ControlLibraryUpdate": "PREPARATION_COMMAND",

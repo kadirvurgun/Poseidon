@@ -181,7 +181,7 @@ public static class SecurityEventCodes
         "safety_event_closure_blocked", "due_date_past", "offline_event_exists",
         "towage_start_blocked", "towage_resume_blocked", "meter_sequence_conflict", "daily_log_incomplete", "drydock_record_incomplete",
         "quiet_hours_incomplete", "tug_request_incomplete", "quiet_hours_invalid", "quiet_hours_zone_unknown",
-        "control_retired", "control_record_incomplete", "control_reviewer_required", "control_revision_conflict",
+        "evidence_withdrawn", "evidence_not_a_draft", "evidence_author_required", "control_retired", "control_record_incomplete", "control_reviewer_required", "control_revision_conflict",
         "override_reason_not_allowed", "override_evidence_required", "override_evidence_unavailable", "override_unknown_not_acceptable", "override_validity_invalid",
         "override_authority_unavailable", "override_overlap", "override_author_required", "override_rule_unavailable", "evaluation_stale", "human_actor_required",
         "current_applicability_unavailable", "no_control_candidates",

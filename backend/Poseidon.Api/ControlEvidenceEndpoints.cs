@@ -26,6 +26,12 @@ public sealed record ControlEvidenceDto(Guid Id, Guid VesselId, string Kind, lon
 // DEV-028 lifecycle command: exact head xmin + exact current revision; closed reason, private rationale.
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record ControlLifecycleCommand([property: JsonRequired] uint ExpectedVersion, [property: JsonRequired] long Revision, string ReasonCode, string Rationale);
+// The author takes back an evidence draft that was never submitted. The reason is kept with the record and never copied into the audit.
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record EvidenceWithdrawCommand([property: JsonRequired] uint ExpectedVersion, [property: JsonRequired] long Revision, string Reason);
+public sealed record EvidenceWithdrawOutcome(Guid Id, Guid VesselId, long Revision, uint Version, DateTimeOffset WithdrawnAt, string Reason);
+// GET /evidence list: whether the listed record was withdrawn and whether this reader may withdraw it. The reason goes only to people who may write evidence.
+public sealed record EvidenceWithdrawal(Guid Id, DateTimeOffset? WithdrawnAt, string? Reason, bool CanWithdraw);
 public sealed record ControlLifecycleEventDto(long Sequence, long ControlRevision, string FromState, string ToState, string ReasonCode,
     long? SupersedesRevision, Guid ActorId, string? Rationale, DateTimeOffset SavedAt);
 // Revision/State: the candidate (latest) revision and its lifecycle state. PublishedRevision: the
@@ -105,6 +111,7 @@ public static class ControlEvidenceEndpoints
         var controls = app.MapGroup("/api/v1/controls").RequireAuthorization("DirectoryRead");
         controls.MapGet("/{id:guid}/lifecycle", (Guid id, HttpContext h, PoseidonDbContext db) => Lifecycle(h, db, id));
         controls.MapPost("/{id:guid}/lifecycle", (Guid id, HttpContext h) => Transition(h, id)).Accepts<ControlLifecycleCommand>("application/json").Produces<ControlLifecycleOutcome>();
+        app.MapPost("/api/v1/evidence/{id:guid}/withdraw", (Guid id, HttpContext h) => Withdraw(h, id)).RequireAuthorization("DirectoryRead").Accepts<EvidenceWithdrawCommand>("application/json").Produces<EvidenceWithdrawOutcome>();
         controls.MapGet("/{id:guid}/supporting-evidence", (Guid id, HttpContext h, PoseidonDbContext db) => SupportingEvidence(h, db, id));
     }
     private static bool Reviewer(TrustedActor a, Guid vessel) => Read(a) && a.CanEditVessel(vessel) && a.Permissions.Contains("control.approve");
@@ -191,7 +198,17 @@ public static class ControlEvidenceEndpoints
             items.Add(await Dto(db, r, head.Version, asOf, ct, a, h.RequestServices.GetRequiredService<FederationSettings>()));
         }
         await h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h, "ControlEvidenceRead", "Success", resourceId: vessel);
-        if (kind != "Control" || id != null) return Results.Ok(new { items, offset, hasMore = rows.Length > 25, canWrite = Write(a, kind, vessel) });
+        if (id != null) return Results.Ok(new { items, offset, hasMore = rows.Length > 25, canWrite = Write(a, kind, vessel) });
+        if (kind == "Evidence")
+        {
+            var withdrawals = new List<EvidenceWithdrawal>(); var writer = Write(a, kind, vessel);
+            foreach (var item in items)
+            {
+                var head = await db.ControlEvidenceHeads.AsNoTracking().SingleAsync(x => x.VesselId == vessel && x.Kind == kind && x.Id == item.Id, ct);
+                withdrawals.Add(new(item.Id, head.WithdrawnAt, writer ? head.WithdrawalReason : null, writer && head.WithdrawnAt == null && await WithdrawRefusal(db, vessel, item.Id, a.Id, ct) == null));
+            }
+            return Results.Ok(new { items, offset, hasMore = rows.Length > 25, canWrite = writer, withdrawals });
+        }
         // DEV-028 list view: each listed control's 62.01 lifecycle state and effective published revision
         // as of the read, from the append-only events (a RETIRED control shows RETIRED and no effective revision).
         var lifecycle = new List<ControlListLifecycle>();
@@ -334,9 +351,10 @@ public static class ControlEvidenceEndpoints
                 return await Fail(h, 409, "tug_capability_context_unavailable");
             var head = id == null ? null : await db.ControlEvidenceHeads.SingleOrDefaultAsync(x => x.Kind == kind && x.VesselId == vessel && x.Id == id, ct);
             if (id != null && head == null) return await Fail(h, 404, "resource_not_found");
+            if (head?.WithdrawnAt != null) return await Replay() ?? await Fail(h, 409, "evidence_withdrawn");
             if (command.ExpectedVersion != (head?.Version ?? 0)) return await Replay() ?? await Fail(h, 409, "version_conflict");
             foreach (var p in command.Links)
-                if (!await db.ControlEvidenceHeads.AnyAsync(x => x.Kind == p.Kind && x.Id == p.Id && x.VesselId == vessel && x.Version == p.ExpectedVersion, ct)) return await Fail(h, 409, "linked_version_conflict");
+                if (!await db.ControlEvidenceHeads.AnyAsync(x => x.Kind == p.Kind && x.Id == p.Id && x.VesselId == vessel && x.Version == p.ExpectedVersion && x.WithdrawnAt == null, ct)) return await Fail(h, 409, "linked_version_conflict");
             if (head != null) {
                 var prior = await db.ControlEvidenceRevisions.AsNoTracking().SingleAsync(x => x.Kind == kind && x.Id == head.Id && x.VesselId == vessel && x.Revision == head.Revision, ct);
                 if (action == "complete" && prior.ContentJson != JsonSerializer.Serialize(command.Content, Json)) return await Fail(h, 409, "submitted_content_changed");
@@ -434,7 +452,7 @@ public static class ControlEvidenceEndpoints
         var control = await db.ControlEvidenceHeads.AsNoTracking().SingleAsync(x => x.VesselId == vessel && x.Kind == "Control" && x.Id == id, ct);
         // Null for a retired control: no pin is current and the response says no revision is effective.
         var effective = ControlLifecyclePolicy.EffectiveRevision(control.ControlState, control.PublishedRevision, control.Revision);
-        var rows = await CurrentVisible(db, vessel, a).Where(r => r.Kind == "Evidence" && db.ControlEvidenceEdges.Any(e => e.VesselId == vessel && e.Kind == "Evidence" &&
+        var rows = await CurrentVisible(db, vessel, a).Where(r => r.Kind == "Evidence" && db.ControlEvidenceHeads.Any(x => x.VesselId == vessel && x.Kind == "Evidence" && x.Id == r.Id && x.WithdrawnAt == null) && db.ControlEvidenceEdges.Any(e => e.VesselId == vessel && e.Kind == "Evidence" &&
                 e.Id == r.Id && e.Revision == r.Revision && e.TargetKind == "Control" && e.TargetId == id))
             .OrderBy(r => r.Id).Skip(offset).Take(26).ToArrayAsync(ct);
         var settings = h.RequestServices.GetRequiredService<FederationSettings>(); var now = h.UtcNow();
@@ -449,6 +467,73 @@ public static class ControlEvidenceEndpoints
         await h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h, "ControlSupportingEvidenceRead", "Success", resourceId: id);
         return Results.Ok(new { controlId = id, vesselId = vessel, controlRevision = effective, latestRevision = control.Revision, successorPending = SuccessorPending(control),
             items, offset, hasMore = rows.Length > 25 });
+    }
+    // Null: this person may withdraw the record. Only a draft that nobody ever submitted or reviewed, and only by the person who started it.
+    private static async Task<string?> WithdrawRefusal(PoseidonDbContext db, Guid vessel, Guid id, Guid actor, CancellationToken ct)
+    {
+        var revisions = await db.ControlEvidenceRevisions.AsNoTracking().Where(r => r.VesselId == vessel && r.Kind == "Evidence" && r.Id == id).OrderBy(r => r.Revision).Select(r => new { r.ActorId, r.Lifecycle }).ToArrayAsync(ct);
+        if (revisions.Length == 0 || revisions.Any(r => r.Lifecycle != "DRAFT") || await db.HumanReviewEvents.AsNoTracking().AnyAsync(e => e.VesselId == vessel && e.EvidenceId == id, ct)) return "evidence_not_a_draft";
+        return revisions[0].ActorId == actor ? null : "evidence_author_required";
+    }
+
+    private static async Task<IResult> Withdraw(HttpContext h, Guid id)
+    {
+        const string kind = "Evidence"; var a = Actor(h); var db = h.RequestServices.GetRequiredService<PoseidonDbContext>(); var ct = h.RequestAborted;
+        if (!Query(h, false, out var vessel, out _, out _)) return await Fail(h, 400, "invalid_query");
+        if (!Write(a, kind, vessel)) return await Fail(h, 403, "permission_denied");
+        if (!await Scope(db, a, vessel, ct)) return await Fail(h, 404, "resource_not_found");
+        try { await h.RequestServices.GetRequiredService<IAntiforgery>().ValidateRequestAsync(h); }
+        catch (AntiforgeryValidationException) { return await Fail(h, 403, "csrf_invalid"); }
+        var keys = h.Request.Headers["Idempotency-Key"]; var key = keys.Count == 1 ? keys[0] : null;
+        if (key == null || key.Length is < 16 or > 80 || key.Any(c => !char.IsAsciiLetterOrDigit(c) && c != '-')) return await Fail(h, 400, "invalid_idempotency_key");
+        EvidenceWithdrawCommand command; string body;
+        try {
+            if (!h.Request.HasJsonContentType()) return await Fail(h, 400, "invalid_request");
+            using var buffer = new MemoryStream(); await SecureFilePolicy.CopyAsync(h.Request.Body, buffer, 8192, ct);
+            using var doc = JsonDocument.Parse(buffer.ToArray(), new() { MaxDepth = 4 });
+            if (doc.RootElement.ValueKind != JsonValueKind.Object) throw new JsonException();
+            ApplicabilityEngine.RejectDuplicateKeys(doc.RootElement); body = doc.RootElement.GetRawText();
+            command = JsonSerializer.Deserialize<EvidenceWithdrawCommand>(body, Json) ?? throw new JsonException();
+            if (command.Revision is <= 0 or > 9007199254740991) throw new JsonException();
+            HumanReviewPolicy.Reason(command.Reason);
+        } catch (Exception e) when (e is JsonException or ArgumentException or InvalidDataException) { return await Fail(h, 400, "invalid_request"); }
+        if (!await CurrentVisible(db, vessel, a).AnyAsync(r => r.Kind == kind && r.Id == id, ct)) return await Fail(h, 404, "resource_not_found");
+        var fingerprint = RegisterStorage.Hash(JsonSerializer.Serialize(new { kind = "EvidenceWithdrawal", id, vessel, body }));
+        async Task<bool> Allowed() => Actor(h) is { } live && live.Id == a.Id && live.TenantId == a.TenantId && Write(live, kind, vessel) && await Scope(db, live, vessel, ct) &&
+            await CurrentVisible(db, vessel, live).AnyAsync(r => r.Kind == kind && r.Id == id, ct);
+        async Task<IResult?> Replay() {
+            if (!await Allowed()) return await Fail(h, 403, "permission_denied");
+            var receipt = await db.ControlEvidenceReceipts.AsNoTracking().SingleOrDefaultAsync(r => r.ActorId == a.Id && r.Key == key, ct);
+            if (receipt == null) return null;
+            if (receipt.Fingerprint != fingerprint || receipt.VesselId != vessel || receipt.Kind != kind || receipt.ResourceId != id) return await Fail(h, 409, "idempotency_key_reused");
+            await h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h, "ControlEvidenceReplay", "Success", resourceId: id);
+            return Results.Content(receipt.OutcomeJson, "application/json");
+        }
+        var replay = await Replay(); if (replay != null) return replay;
+        await h.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(h, "ControlEvidenceCommand", "Attempted", resourceId: id);
+        await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
+        try {
+            var again = await Replay(); if (again != null) return again;
+            var head = await db.ControlEvidenceHeads.SingleAsync(x => x.VesselId == vessel && x.Kind == kind && x.Id == id, ct);
+            if (head.WithdrawnAt != null) return await Fail(h, 409, "evidence_withdrawn");
+            if (command.ExpectedVersion != head.Version || command.Revision != head.Revision) return await Fail(h, 409, "version_conflict");
+            if (await WithdrawRefusal(db, vessel, id, a.Id, ct) is { } refused) return await Fail(h, refused == "evidence_author_required" ? 403 : 409, refused);
+            var now = h.UtcNow(); now = now.AddTicks(-(now.Ticks % 10)); /* PostgreSQL keeps microseconds; the answer equals the record */ db.Entry(head).Property(x => x.Version).OriginalValue = command.ExpectedVersion;
+            head.WithdrawnAt = now; head.WithdrawnBy = a.Id; head.WithdrawalReason = command.Reason;
+            await db.SaveChangesAsync(ct);
+            var outcome = JsonSerializer.Serialize(new EvidenceWithdrawOutcome(id, vessel, head.Revision, head.Version, now, command.Reason), Json);
+            db.ControlEvidenceReceipts.Add(new() { TenantId = a.TenantId, VesselId = vessel, Kind = kind, ResourceId = id, ActorId = a.Id, Key = key, Fingerprint = fingerprint, OutcomeJson = outcome, SavedAt = now });
+            await db.SaveChangesAsync(ct);
+            if (!await Allowed()) return await Fail(h, 403, "permission_denied");
+            await tx.CommitAsync(ct);
+            return Results.Content(outcome, "application/json");
+        } catch (DbUpdateConcurrencyException) { await tx.RollbackAsync(CancellationToken.None); db.ChangeTracker.Clear(); return await Replay() ?? await Fail(h, 409, "version_conflict");
+        } catch (Exception e) when (PostgresFailure.IsDatabase(e)) {
+            DatabaseFailureObservation.Record(h, e);
+            await tx.RollbackAsync(CancellationToken.None); db.ChangeTracker.Clear();
+            var conflict = PostgresFailure.Provider(e)?.SqlState is PostgresErrorCodes.UniqueViolation or PostgresErrorCodes.SerializationFailure or PostgresErrorCodes.DeadlockDetected;
+            return await Replay() ?? await Fail(h, conflict ? 409 : 503, conflict ? "version_conflict" : "service_unavailable");
+        }
     }
     private static async Task<IResult> Transition(HttpContext h, Guid id)
     {

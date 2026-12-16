@@ -145,6 +145,35 @@ namespace Poseidon.Persistence.Migrations
                 table: "WeatherRevisions",
                 columns: new[] { "TenantId", "VesselId", "RecordId" });
 
+            // The author may withdraw an evidence draft that was never submitted; before this step such a record is a draft again, which blocks and never counts.
+            migrationBuilder.AddColumn<string>(
+                name: "WithdrawalReason",
+                schema: "core",
+                table: "ControlEvidenceHeads",
+                type: "character varying(2000)",
+                maxLength: 2000,
+                nullable: true);
+
+            migrationBuilder.AddColumn<DateTimeOffset>(
+                name: "WithdrawnAt",
+                schema: "core",
+                table: "ControlEvidenceHeads",
+                type: "timestamp with time zone",
+                nullable: true);
+
+            migrationBuilder.AddColumn<Guid>(
+                name: "WithdrawnBy",
+                schema: "core",
+                table: "ControlEvidenceHeads",
+                type: "uuid",
+                nullable: true);
+
+            migrationBuilder.AddCheckConstraint(
+                name: "CK_ControlEvidenceHeads_Withdrawal",
+                schema: "core",
+                table: "ControlEvidenceHeads",
+                sql: "(\"WithdrawnAt\" IS NULL AND \"WithdrawnBy\" IS NULL AND \"WithdrawalReason\" IS NULL) OR (\"Kind\" = 'Evidence' AND \"WithdrawnAt\" IS NOT NULL AND \"WithdrawnBy\" IS NOT NULL AND \"WithdrawalReason\" IS NOT NULL AND length(btrim(\"WithdrawalReason\")) > 0)");
+
             // The history of a weather record is evidence: no statement changes or removes it. Who wrote a revision of a record never verifies it (60.02 paragraph 180).
             migrationBuilder.Sql("""
                 CREATE FUNCTION tug.guard_weather_review() RETURNS trigger LANGUAGE plpgsql AS $$
@@ -163,6 +192,26 @@ namespace Poseidon.Persistence.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.DropCheckConstraint(
+                name: "CK_ControlEvidenceHeads_Withdrawal",
+                schema: "core",
+                table: "ControlEvidenceHeads");
+
+            migrationBuilder.DropColumn(
+                name: "WithdrawalReason",
+                schema: "core",
+                table: "ControlEvidenceHeads");
+
+            migrationBuilder.DropColumn(
+                name: "WithdrawnAt",
+                schema: "core",
+                table: "ControlEvidenceHeads");
+
+            migrationBuilder.DropColumn(
+                name: "WithdrawnBy",
+                schema: "core",
+                table: "ControlEvidenceHeads");
+
             migrationBuilder.DropTable(
                 name: "WeatherRevisions",
                 schema: "tug");

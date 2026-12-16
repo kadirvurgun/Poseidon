@@ -123,6 +123,10 @@ public static class CrewEligibilityPolicy
         return new(input.AssignmentId, input.PositionId, state, reasons.ToArray(), gaps, Qualifications);
     }
 
+    // People whose position asks for no medical certificate (MLC 2006 Standard A1.2, STCW I/9): nobody was asked about their fitness, so it is not known.
+    public static CrewEligibilityResult[] WithoutMedical(IEnumerable<CrewEligibilityResult> members) =>
+        [.. members.Where(m => !m.Gaps.Any(g => g.Type == CrewRequirementTypes.Medical && g.State != CrewGapStates.NotApplicable))];
+
     public static CrewRequirementGap[] Gaps(CrewEligibilityInputs input)
     {
         var ids = input.Requirements.Select(r => r.Id).ToHashSet();

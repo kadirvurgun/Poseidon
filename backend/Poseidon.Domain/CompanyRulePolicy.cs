@@ -130,7 +130,7 @@ public static class CompanyRulePolicy
         c.Items.Length <= (IsList(kind) ? MaxListItems : HasItems(kind) ? MaxItems : kind == CyberInventory ? 1 : 0) && c.Items.All(i => i != null && ManagementReviewPolicy.Key(i.Key) && (i.Text == null || RiskPolicy.TextShort(i.Text)) &&
             (i.Area == null || Areas(kind)?.Contains(i.Area) == true) && (i.AllowNotApplicable == null || MayNotApply(kind)) && (i.Required == null || Asked(kind)) && (i.Control == null || kind == Evidence && RiskPolicy.TextShort(i.Control)) &&
             (i.IntervalDays == null || kind is Drills or RiskReview or CyberInventory && i.IntervalDays is >= 1 and <= MaxIntervalDays) &&
-            (kind != PtwGasLimits || i.Text == null || PermitToWorkPolicy.Decimal(i.Text, out _)) && (kind != TugWeather || i.Text == null || TugWeatherPolicy.Limit(i.Area, i.Text, out _)) && (kind != CrewRest || i.Text == null || i.Area == null || CrewRestRulePolicy.Limit(i.Area, i.Text, out _))) && Unique(c.Items.Select(i => i.Key)) &&
+            (kind != PtwGasLimits || i.Text == null || PermitToWorkPolicy.Decimal(i.Text, out _)) && (kind != TugWeather || i.Text == null || TugWeatherPolicy.Limit(i.Area, i.Text, out _)) && (kind != CrewRest || i.Text == null || i.Area == null || CrewRestRulePolicy.Valid(i.Area, i.Text))) && Unique(c.Items.Select(i => i.Key)) &&
         c.AcceptableAreas.Length <= Covered(kind).Length && c.AcceptableAreas.All(Covered(kind).Contains) && Unique(c.AcceptableAreas) &&
         (c.ValidityMinutes == null || Validity(kind, c.ValidityMinutes.Value)) && (c.RequireDeparture == null || kind == VoyageClosure) &&
         (c.MinimumPresent == null || Minimum(kind, c.MinimumPresent.Value)) && (c.PeriodMonths == null || Aged(kind) && Periods.Contains(c.PeriodMonths.Value)) && Objective(kind, c.RecoveryMinutes) && Objective(kind, c.DataLossMinutes) &&
@@ -169,7 +169,10 @@ public static class CompanyRulePolicy
         if (kind == PtwGasLimits && (PermitToWorkPolicy.GasLimitAreas.Any(a => c.Items.Count(i => i.Area == a) != 1) || PermitToWorkPolicy.Limits(c.Items.Select(i => (i.Area, i.Text))) == null)) missing.Add("limits");
         // Either all five limits of a type of work or none of it; a type without limits stays unknown.
         if (kind == TugWeather && (TugWeatherPolicy.Limits(c.Items.Select(i => (i.Area, i.Text))) == null || TugWeatherPolicy.Times(c.Items.Select(i => (i.Area, i.Text))) == null) ||
-            kind == CrewRest && CrewRestRulePolicy.Rule(Guid.Empty, 0, c.Items.Select(i => (i.Area, i.Text))) == null) missing.Add("limits");
+            kind == CrewRest && CrewRestRulePolicy.Rule(Guid.Empty, 0, c.Items.Select(i => (i.Area, i.Text)).Where(i => i.Area is not (CrewRestRulePolicy.CountMethod or CrewRestRulePolicy.CountReference))
+                .Append((CrewRestRulePolicy.CountMethod, CrewRestRulePolicy.AnyMoment)).Append((CrewRestRulePolicy.CountReference, "-"))) == null) missing.Add("limits");
+        // How the 24 hours are counted is chosen by the company, with the guidance it follows; nothing is chosen for it.
+        if (kind == CrewRest && !CrewRestRulePolicy.HasMethod(c.Items.Select(i => (i.Area, i.Text)))) missing.Add("count_method");
         if (kind is Cargo or Culture or Copilot or CyberControls && c.AcceptableAreas.Length == 0) missing.Add("covered");
         if (kind == Copilot && c.RequiredInputs.Length == 0) missing.Add("answer_service");
         if (Aged(kind) && c.PeriodMonths == null) missing.Add("period");

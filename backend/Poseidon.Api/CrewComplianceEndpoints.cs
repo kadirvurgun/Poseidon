@@ -516,7 +516,7 @@ public static class CrewComplianceEndpoints
         var options = new List<ManningEvidenceOption>();
         if (ControlEvidenceEndpoints.Read(actor))
             options.AddRange((await OperationEquipmentCommands.Visible(db, actor, db.ControlEvidenceRevisions.AsNoTracking()).Where(r => r.VesselId == vessel && r.Kind == "Evidence" &&
-                    db.ControlEvidenceHeads.Any(x => x.VesselId == r.VesselId && x.Kind == r.Kind && x.Id == r.Id && x.Revision == r.Revision))
+                    db.ControlEvidenceHeads.Any(x => x.VesselId == r.VesselId && x.Kind == r.Kind && x.Id == r.Id && x.Revision == r.Revision && x.WithdrawnAt == null))
                 .OrderByDescending(r => r.SavedAt).ThenBy(r => r.Id).Take(50).Select(r => new { r.Id, r.Revision, r.Lifecycle, r.ContentJson }).ToArrayAsync(ct))
                 .Select(r => new ManningEvidenceOption("EVIDENCE", r.Id, r.Revision, EvidenceText(r.ContentJson, r.Lifecycle, r.Revision))));
         var isps = ControlledDocumentEndpoints.Isps(actor); // DEV-114: ISPS-sensitive documents stay hidden without document.isps.read.
@@ -531,16 +531,17 @@ public static class CrewComplianceEndpoints
     private static string DocumentText(string code, string title, long revision) => ReferenceText.Join(code, ReferenceText.Short(title), "r" + revision);
     // The pinned dispensation document must exist at the exact revision and be readable now.
     private static async Task<bool> EvidenceReadable(PoseidonDbContext db, TrustedActor actor, Guid vessel, CompetenceEvidenceLink d, CancellationToken ct) => d.Kind switch {
-        "EVIDENCE" => ControlEvidenceEndpoints.Read(actor) && await OperationEquipmentCommands.Visible(db, actor, db.ControlEvidenceRevisions.AsNoTracking())
+        "EVIDENCE" => ControlEvidenceEndpoints.Read(actor) && await NotWithdrawn(db, vessel, d.Id, ct) && await OperationEquipmentCommands.Visible(db, actor, db.ControlEvidenceRevisions.AsNoTracking())
             .AnyAsync(r => r.VesselId == vessel && r.Kind == "Evidence" && r.Id == d.Id && r.Revision == d.Revision, ct),
         "CONTROLLED_DOCUMENT" => ControlledDocumentEndpoints.CanReadDocuments(actor) &&
             await db.ControlledDocuments.AsNoTracking().AnyAsync(x => x.VesselId == vessel && x.Id == d.Id && x.DisposalState == "NONE" && (!x.IspsRestricted || ControlledDocumentEndpoints.Isps(actor)), ct) &&
             await db.ControlledDocumentRevisions.AsNoTracking().AnyAsync(r => r.VesselId == vessel && r.DocumentId == d.Id && r.Revision == d.Revision, ct),
         _ => false
     };
+    private static Task<bool> NotWithdrawn(PoseidonDbContext db, Guid vessel, Guid id, CancellationToken ct) => db.ControlEvidenceHeads.AsNoTracking().AnyAsync(x => x.VesselId == vessel && x.Kind == "Evidence" && x.Id == id && x.WithdrawnAt == null, ct);
     // The same link at the final step: it needs the record, not the reading right of the person who decides. A newer revision is accepted.
     private static async Task<bool> EvidenceUsable(PoseidonDbContext db, Guid vessel, CompetenceEvidenceLink d, CancellationToken ct) => d.Kind == "EVIDENCE"
-        ? await db.ControlEvidenceRevisions.AsNoTracking().AnyAsync(r => r.VesselId == vessel && r.Kind == "Evidence" && r.Id == d.Id && r.Revision == d.Revision, ct)
+        ? await NotWithdrawn(db, vessel, d.Id, ct) && await db.ControlEvidenceRevisions.AsNoTracking().AnyAsync(r => r.VesselId == vessel && r.Kind == "Evidence" && r.Id == d.Id && r.Revision == d.Revision, ct)
         : await db.ControlledDocuments.AsNoTracking().AnyAsync(x => x.VesselId == vessel && x.Id == d.Id && x.DisposalState == "NONE" && x.CurrentRevision != null, ct) &&
             await db.ControlledDocumentRevisions.AsNoTracking().AnyAsync(r => r.VesselId == vessel && r.DocumentId == d.Id && r.Revision == d.Revision, ct);
     // Names of linked documents only for readers of the owning module; everyone else sees that a link exists.

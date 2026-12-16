@@ -41,7 +41,7 @@ public static partial class OperationalDowntimeEndpoints
     }
     private static IQueryable<ControlEvidenceRevision> CurrentEvidence(PoseidonDbContext db,TrustedActor actor,Guid vessel)=>
         OperationEquipmentCommands.Visible(db,actor,db.ControlEvidenceRevisions.AsNoTracking()).Where(r=>r.VesselId==vessel && r.Kind=="Evidence" &&
-            db.ControlEvidenceHeads.Any(h=>h.VesselId==r.VesselId && h.Kind==r.Kind && h.Id==r.Id && h.Revision==r.Revision));
+            db.ControlEvidenceHeads.Any(h=>h.VesselId==r.VesselId && h.Kind==r.Kind && h.Id==r.Id && h.Revision==r.Revision && h.WithdrawnAt==null));
     private static DowntimeLifecycleEventDto EventDto(ShipOpsLifecycleEvent e)=>new(e.Id,e.FromRevision,e.ToRevision,e.Action,e.FromState,e.ToState,e.ActorId,e.RoleId,e.Duty,e.ReasonCode,
         e.DetailJson=="{}"?null:JsonSerializer.Deserialize<DowntimeEvidencePin>(e.DetailJson,Json),e.SavedAt);
 

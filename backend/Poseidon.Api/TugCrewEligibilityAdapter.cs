@@ -51,7 +51,7 @@ public sealed class CrewEligibilityTugCompetenceSource(ICrewEligibilityEvaluator
     private static TugCrewCriterion Credential(CrewEligibilityResult[] members)
     {
         var found = FromGaps(TugCrewCompetencePolicy.Credential, members, CrewRequirementTypes.CredentialBacked);
-        return found.Result is TugReadinessEngine.Pass or TugReadinessEngine.Condition && members.FirstOrDefault(m => !m.Gaps.Any(g => g.Type == CrewRequirementTypes.Medical && g.State != CrewGapStates.NotApplicable)) is { } open
+        return found.Result is TugReadinessEngine.Pass or TugReadinessEngine.Condition && CrewEligibilityPolicy.WithoutMedical(members).FirstOrDefault() is { } open
             ? new(TugCrewCompetencePolicy.Credential, TugReadinessEngine.Unknown, "MedicalRequirementNotConfigured", false, open.PositionId) : found;
     }
 
