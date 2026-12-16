@@ -569,5 +569,5 @@ fixture is DEFERRED to the bundle gate (CI).
 
 `TugWeatherFixtures` is loaded only with `--demo-fixtures`. For the synthetic towage job of each seeded tug it adds one FICTIONAL forecast whose
 window lies in the past and whose visibility and current are empty, so it can never make a weather check pass; it is a DRAFT that nobody verified. `CompanyRuleFixtures` adds one
-FICTIONAL **draft** each of `TUG_WEATHER_LIMITS` and `CREW_REST_RULE`; nothing is approved. No GO, no verified evidence. Deterministic id; add-missing only, a corrected or
+FICTIONAL **draft** each of `TUG_WEATHER_LIMITS` and `CREW_REST_RULE` (the latter with a counting method and a FICTIONAL reference); nothing is approved. No GO, no verified evidence. Deterministic id; add-missing only, a corrected or
 withdrawn record is kept. Real-PostgreSQL execution: `DemoFixtureCommandPostgresTests`.
