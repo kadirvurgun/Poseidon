@@ -90,3 +90,8 @@ NP-01/02 düzeltmesi, NP-03 düzeltmesi ve NP-12 sonu yazar ajanlarda sürüyor.
 - product-ux aa291394 (DESIGN-05) hazır, CI yeşil mesajı bekleniyor. Birleşince: `.Kept(db)`, `RecordCancellationReaderGuardTests`, `RecordCancellationLinks.cs`, ham ISO tarihler (NotificationWorkspace 220/223, RiskTemplateLibraryWorkspace 121, SafetyRecords 187/195/223/224, SafetyWorkScreens 103), risk şablonlarında "yeni yöntem" düğmesi `scope` alanına.
 - NP-01/02 son hali 02ce6291 (Domain 2926, Persistence 54, API 243/243); emniyet QA 2 sürüyor (ab2819c8f72a018a1). Kabul edilince birleşecek; provada çakışanlar: S1 sayaçları, seed-data, App.tsx, DepartureReadinessWorkspace, enterprise-navigation ve şirket kuralı türleri.
 - **NP-01/02 emniyet QA 2: REJECT (02ce6291).** Blocker B1: tek kişi doğrulanmış kötü hava kaydını geri çekip GO verebiliyor. M1 kanıt taslağında yalnız ilk yazar denetleniyor, M2 eski iş sürümüne bağlı fırtına yok sayılıyor, M3 kısa molalar dinlenme sayılıyor. Kararlar: doğrulanmış kaydın geri çekilmesi ikinci kişi onayına kadar etkisiz, GO veren kişi taraf olamaz; dinlenme sayılan en kısa süre şirket kuralı (1-6 saat, varsayılan yok). Düzeltme yazarda (a944c39ecd2fb577b), sonra emniyet QA 3 (ab2819c8f72a018a1).
+
+## Durum 16.12 09:15
+- NP-01/02 QA 2 bulguları düzeltildi (b9a9b07a: Domain 2936, Persistence 49, API 73+5+1). Son karar yazarda (a944c39ecd2fb577b): bakım planı değişikliğiyle gecikmenin kalkması ikinci kişi onayına kadar RELEASE ve GO için sayılmaz. Sonra emniyet QA 3 (ab2819c8f72a018a1).
+- product-ux aa291394 CI kırmızı; 1e246ce4 ile düzeltme itildi, yeşil bekleniyor.
+- 5 saatlik kota %87, yenilenme 09:40; 09:46'da tek seferlik devam görevi kuruldu.
