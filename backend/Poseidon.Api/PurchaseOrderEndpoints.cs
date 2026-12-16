@@ -20,19 +20,28 @@ public sealed record ReceiptLineInput([property: JsonRequired] int LineNo, [prop
 public sealed record ReceiptCommand([property: JsonRequired] uint ExpectedVersion, Guid? LocationId, string? DeliveryNote, [property: JsonRequired] DateTimeOffset ReceivedAt, [property: JsonRequired] ReceiptLineInput[] Lines)
 { public override string ToString() => nameof(ReceiptCommand); }
 
+// Takes over goods that were recorded above the order and that its approved revision now asks for. LocationId: where the catalog goods are.
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record TakeOverCommand([property: JsonRequired] uint ExpectedVersion, Guid? LocationId)
+{ public override string ToString() => nameof(TakeOverCommand); }
+
 // Excess: what came in above the order and its tolerance. It is recorded, not accepted.
-public sealed record OrderLineDto(int LineNo, Guid? ItemId, string Description, string Unit, string Quantity, string? UnitPrice, string? Total, string Accepted, string Damaged, string Excess, string Outstanding, string? AcceptedValue,
+public sealed record OrderLineDto(int LineNo, Guid? ItemId, string Description, string Unit, string Quantity, string? UnitPrice, string? Total, string Accepted, string Damaged, string Excess, string TakeOver, string Outstanding, string? AcceptedValue,
     bool RequiresMaterialDeclaration, bool RequiresConformityDeclaration, Guid? QuotationId, string? QuotationReference);
 public sealed record ReceiptLineDto(int LineNo, string Received, string Damaged, string Accepted, string Excess, string? ReasonCode, string? Note, bool Stocked);
 // Everything ordered for the same requisition that was not cancelled, this order first, in the currency of the limit it is measured with.
 // Amount is null when an order is in a currency without a recorded rate to that one.
 public sealed record OrderShareDto(Guid Id, string Number, string State, string Currency, string Total, string? Converted);
 public sealed record OrderSumDto(string Currency, string? Amount, OrderShareDto[] Orders);
+// Other requisitions of the vessel that buy the same item or from the same supplier: every open order, and the finished ones of the last Days. Information for the
+// approver; it decides nothing. Total: how many there are; the newest are sent.
+public sealed record RelatedOrderDto(Guid Id, string Number, string State, string Supplier, bool SameSupplier, string[] SameItems, string Currency, string Total, DateTimeOffset SavedAt);
+public sealed record RelatedOrdersDto(int Days, int Total, RelatedOrderDto[] Items);
 public sealed record ReceiptDto(Guid Id, int Sequence, int OrderRevision, Guid? LocationId, string? Location, string? DeliveryNote, DateTimeOffset ReceivedAt, Guid ActorId, DateTimeOffset RecordedAt, ReceiptLineDto[] Lines);
 // Total, with Currency, is the sum of the lines; an order has one currency. LimitSetId: the approved limits the approval was given under.
 // PricesWithheld: the reader has no right to see prices, so every price, value and quotation of the order is null.
 public sealed record OrderDto(Guid Id, Guid VesselId, string VesselCode, string VesselName, string Number, int OrderRevision, string State, Guid RfqId, string RfqNumber, Guid RequisitionId, string RequisitionNumber, SupplierRefDto Supplier,
-    string Currency, string? Total, bool PricesWithheld, OrderSumDto? Sum, string? DeliveryPlace, DateOnly? DeliveryOn, string? Terms, OrderLineDto[] Lines, ReceiptDto[] Receipts, long Revision, uint Version, Guid CreatedBy, Guid? ApprovedBy, DateTimeOffset? ApprovedAt, Guid? LimitSetId,
+    string Currency, string? Total, bool PricesWithheld, OrderSumDto? Sum, RelatedOrdersDto? Related, string? DeliveryPlace, DateOnly? DeliveryOn, string? Terms, OrderLineDto[] Lines, ReceiptDto[] Receipts, long Revision, uint Version, Guid CreatedBy, Guid? ApprovedBy, DateTimeOffset? ApprovedAt, Guid? LimitSetId,
     DateTimeOffset? IssuedAt, DateTimeOffset SavedAt, bool CanEdit, string? ReceiveRefusal, SupplyStepDto[] Steps, PurchaseEventDto[] History);
 public sealed record OrdersDto(string SchemaVersion, OrderDto[] Items, int Total, int Page, int PageSize, string[] DiscrepancyReasons, bool LimitsApproved, string ReceiptTolerancePercent, OperationVesselDto[] Vessels, string[] Coverage);
 
@@ -50,6 +59,7 @@ public static class PurchaseOrderEndpoints
         Map<OrderSaveCommand>("PUT", "/{id:guid}", "PurchaseOrderSave", Purchasing.Buys, (_, c) => Save(c));
         Map<PurchaseStepCommand>("POST", "/{id:guid}/steps", "PurchaseOrderStep", (h, a, v) => Purchasing.Buys(h, a, v) || Approves(h, a, v), Step);
         Map<ReceiptCommand>("POST", "/{id:guid}/receipts", "PurchaseOrderReceive", Receives, Receive);
+        Map<TakeOverCommand>("POST", "/{id:guid}/excess", "PurchaseOrderTakeOver", Receives, TakeOver);
     }
     private static bool Approves(HttpContext h, TrustedActor a, Guid? vessel) => SupplyAccess.SeesPrices(a) && vessel != null && SupplyAccess.On(h, a, vessel, PurchasePolicy.OrderApprovePermission);
     private static bool Receives(HttpContext h, TrustedActor a, Guid? vessel) => SupplyAccess.ReadsPurchases(a) && vessel != null && SupplyAccess.On(h, a, vessel, StockPolicy.WritePermission);
@@ -81,14 +91,27 @@ public static class PurchaseOrderEndpoints
     // approve and the limits that are in force now still cover it.
     private static string? IssueRefusal(HttpContext h, Basis x, PurchaseOrder o, bool expired, bool supplierActive) => expired ? "quotation_expired" : !supplierActive ? "supplier_inactive" :
         o.ApprovedBy is { } who && StillApproves(h, o) && ApprovalRefusal(h, x, o, who, false, true) == null ? null : "approval_no_longer_valid";
-    // More than the order allows came in under the revision that was issued last, and no later revision took it over.
-    private static bool OpenExcess(PurchaseOrder o, IEnumerable<GoodsReceipt> receipts, IEnumerable<GoodsReceiptLine> lines)
-    { var last = receipts.Where(r => r.OrderRevision == o.IssuedRevision).Select(r => r.Id).ToHashSet(); return lines.Any(l => l.Excess > 0 && last.Contains(l.ReceiptId)); }
+    private static decimal Excess(int line, IEnumerable<GoodsReceiptLine> received) => received.Where(r => r.LineNo == line).Sum(r => r.Excess);
+    // More came in than the order asks for; only a further revision can take it over.
+    private static bool OpenExcess(PurchaseOrder o, IEnumerable<PurchaseOrderLine> lines, IReadOnlyCollection<GoodsReceiptLine> received) => lines.Any(l => Excess(l.LineNo, received) > Match(o, l, received).Outstanding);
+    private static decimal TakesOver(PurchaseOrder o, PurchaseOrderLine l, IReadOnlyCollection<GoodsReceiptLine> received) => PurchasePolicy.Receivable(o.State) ? PurchasePolicy.TakeOver(Excess(l.LineNo, received), Match(o, l, received).Outstanding) : 0;
+
+    private const int RelatedDays = 90, RelatedShown = 20;
+    private static async Task<RelatedOrdersDto> Related(PoseidonDbContext db, PurchaseOrder o, Guid[] items, DateTimeOffset now, CancellationToken ct)
+    {
+        var since = now.AddDays(-RelatedDays); string[] done = [PurchasePolicy.Received, PurchasePolicy.Closed];
+        var found = db.PurchaseOrders.AsNoTracking().Where(r => r.VesselId == o.VesselId && r.RequisitionId != o.RequisitionId && r.State != PurchasePolicy.Cancelled && (!done.Contains(r.State) || r.SavedAt >= since) &&
+            (r.SupplierId == o.SupplierId || db.PurchaseOrderLines.Any(l => l.OrderId == r.Id && l.ItemId != null && items.Contains(l.ItemId.Value))));
+        var rows = await found.OrderByDescending(r => r.SavedAt).ThenBy(r => r.Id).Take(RelatedShown).ToArrayAsync(ct); var ids = rows.Select(r => r.Id).ToArray(); var supplierIds = rows.Select(r => r.SupplierId).ToArray();
+        var names = await db.Suppliers.AsNoTracking().Where(s => supplierIds.Contains(s.Id)).ToDictionaryAsync(s => s.Id, s => s.Name, ct);
+        var same = (await db.PurchaseOrderLines.AsNoTracking().Where(l => ids.Contains(l.OrderId) && l.ItemId != null && items.Contains(l.ItemId.Value)).OrderBy(l => l.LineNo).Select(l => new { l.OrderId, l.Description }).ToArrayAsync(ct)).ToLookup(l => l.OrderId, l => l.Description);
+        return new(RelatedDays, await found.CountAsync(ct), [.. rows.Select(r => new RelatedOrderDto(r.Id, Purchasing.Number("PO", r.Number), r.State, names[r.SupplierId], r.SupplierId == o.SupplierId, [.. same[r.Id].Distinct()], r.Currency, SupplyAmounts.Text(r.Total), r.SavedAt))]);
+    }
 
     private static async Task<IResult> List(HttpContext h, PoseidonDbContext db)
     {
         var (a, reach, page, error) = await SupplyAccess.BeginPage(h, db, Purchasing.Read, SupplyAccess.ReadsPurchases); if (error != null) return error; var ct = h.RequestAborted; var ids = reach!.Ids; var number = page!.Number("po");
-        var found = db.PurchaseOrders.AsNoTracking().Where(r => ids.Contains(r.VesselId) && (page.State == null || r.State == page.State) && (page.Q == "" || r.Number == number || db.Suppliers.Any(s => s.Id == r.SupplierId && (s.Code.ToLower().Contains(page.Q) || s.Name.ToLower().Contains(page.Q)))));
+        var found = db.PurchaseOrders.AsNoTracking().Where(r => ids.Contains(r.VesselId) && (page.State == null || r.State == page.State) && (page.Q == "" || r.Number == number || db.Suppliers.Any(s => s.Id == r.SupplierId && (s.Code.ToUpper().Replace("İ", "I").Replace("ı", "I").Contains(page.Q) || s.Name.ToUpper().Replace("İ", "I").Replace("ı", "I").Contains(page.Q)))));
         var rows = await page.Slice(page.Order(found, new() { ["number"] = r => r.Number, ["vessel"] = r => db.Vessels.Where(v => v.Id == r.VesselId).Select(v => v.Code).First(), ["supplier"] = r => db.Suppliers.Where(s => s.Id == r.SupplierId).Select(s => s.Name).First(),
             ["deliveryOn"] = r => r.DeliveryOn, ["savedAt"] = r => r.SavedAt }, "number", true).ThenBy(r => r.Id)).ToArrayAsync(ct);
         var limits = await PurchaseLimitEndpoints.Current(db, ct);
@@ -112,11 +135,13 @@ public static class PurchaseOrderEndpoints
         var received = (await db.GoodsReceiptLines.AsNoTracking().Where(r => ids.Contains(r.OrderId)).OrderBy(r => r.LineNo).ToArrayAsync(ct)).ToLookup(r => r.OrderId);
         var places = receipts.SelectMany(g => g).Select(r => r.LocationId).OfType<Guid>().Distinct().ToArray(); var named = await db.StockLocations.AsNoTracking().Where(l => places.Contains(l.Id)).ToDictionaryAsync(l => l.Id, l => l.Code + " · " + l.Name, ct);
         var events = history ? (await db.PurchaseEvents.AsNoTracking().Where(e => e.OrderId != null && ids.Contains(e.OrderId.Value)).OrderByDescending(e => e.Revision).Take(200).ToArrayAsync(ct)).ToLookup(e => e.OrderId!.Value) : null;
-        var basis = await BasisOf(db, requisitions, RiskCommands.Now(h), ct);
+        var basis = await BasisOf(db, requisitions, RiskCommands.Now(h), ct); var related = new Dictionary<Guid, RelatedOrdersDto>();
+        // Only the record itself shows them, while it is still to be decided.
+        if (history && prices) foreach (var o in rows.Where(o => o.State is PurchasePolicy.Draft or PurchasePolicy.Submitted)) related[o.Id] = await Related(db, o, [.. lines[o.Id].Select(l => l.Line.ItemId).OfType<Guid>().Distinct()], RiskCommands.Now(h), ct);
         return [.. rows.Select(o =>
         {
             var got = received[o.Id].ToArray(); var v = vessels[o.VesselId]; var authors = RiskCommands.AuthorIds(o.AuthorsJson); var own = lines[o.Id].ToArray(); var stocked = own.Where(l => l.Line.ItemId != null).Select(l => l.Line.LineNo).ToHashSet(); var supplier = suppliers[o.SupplierId];
-            string? Price(decimal value) => prices ? SupplyAmounts.Text(value) : null; var expired = got.Length == 0 && own.Any(l => l.ValidUntil < basis.Today); var excess = OpenExcess(o, receipts[o.Id], got);
+            string? Price(decimal value) => prices ? SupplyAmounts.Text(value) : null; var expired = got.Length == 0 && own.Any(l => l.ValidUntil < basis.Today); var excess = OpenExcess(o, own.Select(l => l.Line), got);
             OrderSumDto? Sum()
             {
                 if (!prices || o.State is not (PurchasePolicy.Draft or PurchasePolicy.Submitted)) return null; var (sum, orders) = Assess(h, basis, o, a.Id, false);
@@ -125,9 +150,9 @@ public static class PurchaseOrderEndpoints
             string? Holds(string action) => action == "APPROVE" && o.State == PurchasePolicy.Submitted ? ApprovalRefusal(h, basis, o, a.Id, expired) :
                 action == "ISSUE" && o.State == PurchasePolicy.Approved ? IssueRefusal(h, basis, o, expired, got.Length > 0 || supplier.Status == SupplierPolicy.Active) : null;
             return new OrderDto(o.Id, o.VesselId, v.Code, v.Name, Purchasing.Number("PO", o.Number), o.OrderRevision, o.State, o.RfqId, Purchasing.Number("RFQ", rfqNumbers[o.RfqId]), o.RequisitionId, Purchasing.Number("PR", requisitionNumbers[o.RequisitionId]),
-                new(o.SupplierId, supplier.Code, supplier.Name, supplier.Status, supplier.Currency), o.Currency, Price(o.Total), !prices, Sum(), o.DeliveryPlace, o.DeliveryOn, o.Terms,
+                new(o.SupplierId, supplier.Code, supplier.Name, supplier.Status, supplier.Currency), o.Currency, Price(o.Total), !prices, Sum(), related.GetValueOrDefault(o.Id), o.DeliveryPlace, o.DeliveryOn, o.Terms,
                 [.. own.Select(x => { var l = x.Line; var m = Match(o, l, got); return new OrderLineDto(l.LineNo, l.ItemId, l.Description, l.Unit, SupplyAmounts.Text(l.Quantity), Price(l.UnitPrice), Price(m.OrderedValue.Amount), SupplyAmounts.Text(m.Accepted),
-                    SupplyAmounts.Text(got.Where(r => r.LineNo == l.LineNo).Sum(r => r.Damaged)), SupplyAmounts.Text(got.Where(r => r.LineNo == l.LineNo).Sum(r => r.Excess)), SupplyAmounts.Text(m.Outstanding), Price(m.AcceptedValue.Amount), l.RequiresMaterialDeclaration, l.RequiresConformityDeclaration,
+                    SupplyAmounts.Text(got.Where(r => r.LineNo == l.LineNo).Sum(r => r.Damaged)), SupplyAmounts.Text(Excess(l.LineNo, got)), SupplyAmounts.Text(TakesOver(o, l, got)), SupplyAmounts.Text(m.Outstanding), Price(m.AcceptedValue.Amount), l.RequiresMaterialDeclaration, l.RequiresConformityDeclaration,
                     prices ? l.QuotationId : null, prices ? x.Reference : null); })],
                 [.. receipts[o.Id].Select(r => new ReceiptDto(r.Id, r.Sequence, r.OrderRevision, r.LocationId, r.LocationId is { } at ? named.GetValueOrDefault(at) : null, r.DeliveryNote, r.ReceivedAt, r.ActorId, r.RecordedAt,
                     [.. got.Where(l => l.ReceiptId == r.Id).Select(l => new ReceiptLineDto(l.LineNo, SupplyAmounts.Text(l.Received), SupplyAmounts.Text(l.Damaged), SupplyAmounts.Text(l.Accepted), SupplyAmounts.Text(l.Excess), l.ReasonCode, l.Note, stocked.Contains(l.LineNo) && l.Accepted > 0))]))],
@@ -151,7 +176,7 @@ public static class PurchaseOrderEndpoints
         if (cmd.Lines is not { Length: > 0 and <= PurchasePolicy.MaxLines } || cmd.Lines.Any(l => l == null) || cmd.Lines.Select(l => l.LineNo).Distinct().Count() != cmd.Lines.Length) errors["lines"] = ["required"];
         else for (var i = 0; i < cmd.Lines.Length; i++) if (SupplyAmounts.Positive(cmd.Lines[i].Quantity, out var q)) quantities[cmd.Lines[i].LineNo] = q; else errors[$"lines[{i}].quantity"] = ["invalid_quantity"];
         if (errors.Count > 0) return RiskOutcome.Invalid(errors);
-        var id = c.RouteId!.Value; var vessel = c.Vessel!.Value; PurchaseOrder row; PurchaseOrderLine[] before = []; GoodsReceipt[] receipts = []; GoodsReceiptLine[] got = [];
+        var id = c.RouteId!.Value; var vessel = c.Vessel!.Value; PurchaseOrder row; PurchaseOrderLine[] before = []; GoodsReceiptLine[] got = [];
         var rfq = await c.Db.PurchaseRfqs.AsNoTracking().SingleOrDefaultAsync(r => r.Id == cmd.RfqId && r.VesselId == vessel, c.Ct); if (rfq == null) return RiskOutcome.Fail(422, "linked_resource_unavailable");
         if (rfq.State != PurchasePolicy.Awarded) return RiskOutcome.Fail(422, "rfq_not_awarded");
         var requisition = await c.Db.PurchaseRequisitions.AsNoTracking().SingleAsync(r => r.Id == rfq.RequisitionId, c.Ct); if (requisition.State != PurchasePolicy.Approved) return RiskOutcome.Fail(422, "requisition_not_approved");
@@ -163,7 +188,7 @@ public static class PurchaseOrderEndpoints
             if (row.RfqId != cmd.RfqId || row.SupplierId != cmd.SupplierId) return RiskOutcome.Fail(400, "invalid_request");
             if (row.State != PurchasePolicy.Draft) return SupplyAccess.Refuse("invalid_state");
             before = await c.Db.PurchaseOrderLines.Where(l => l.OrderId == id).ToArrayAsync(c.Ct); row.Revision++;
-            receipts = await c.Db.GoodsReceipts.AsNoTracking().Where(r => r.OrderId == id).ToArrayAsync(c.Ct); got = await c.Db.GoodsReceiptLines.AsNoTracking().Where(l => l.OrderId == id).ToArrayAsync(c.Ct);
+            got = await c.Db.GoodsReceiptLines.AsNoTracking().Where(l => l.OrderId == id).ToArrayAsync(c.Ct);
             // Goods that came in stay on the order they came in for.
             if (got.Any(l => !quantities.ContainsKey(l.LineNo))) return RiskOutcome.Invalid(new() { ["lines"] = ["quantity_below_received"] }, 422, "quantity_below_received");
         }
@@ -179,8 +204,8 @@ public static class PurchaseOrderEndpoints
             var l = cmd.Lines[i]; if (!awards.TryGetValue(l.LineNo, out var x)) { errors[$"lines[{i}].lineNo"] = ["quotation_unavailable"]; continue; }
             // A supplier that already delivered delivered at this price; before that an offer ends on its day, also for an order that is changed.
             if (got.Length == 0 && x.Quotation.ValidUntil < today) { errors[$"lines[{i}].lineNo"] = ["quotation_expired"]; continue; }
-            // A revised order may take over goods that came in above the order under the revision issued last. Anything else stays within what was asked for.
-            var last = receipts.Where(r => r.OrderRevision == row.IssuedRevision).Select(r => r.Id).ToHashSet(); var accepted = got.Where(r => r.LineNo == l.LineNo).Sum(r => r.Accepted); var excess = got.Where(r => r.LineNo == l.LineNo && last.Contains(r.ReceiptId)).Sum(r => r.Excess);
+            // A revised order may take over goods that came in above the order. Anything else stays within what was asked for.
+            var accepted = got.Where(r => r.LineNo == l.LineNo).Sum(r => r.Accepted); var excess = Excess(l.LineNo, got);
             var most = Math.Max(x.Line.Quantity!.Value - committed.GetValueOrDefault((rfq.RequisitionId, l.LineNo)), excess > 0 ? accepted + excess : 0);
             if (quantities[l.LineNo] > most) { errors[$"lines[{i}].quantity"] = ["quantity_above_requisition"]; continue; }
             if (quantities[l.LineNo] < Math.Min(accepted, before.SingleOrDefault(b => b.LineNo == l.LineNo)?.Quantity ?? 0)) { errors[$"lines[{i}].quantity"] = ["quantity_below_received"]; continue; }
@@ -210,7 +235,7 @@ public static class PurchaseOrderEndpoints
         var cmd = c.Command; var (row, failure) = await Purchasing.Tracked<PurchaseOrder, PurchaseStepCommand>(c, cmd.ExpectedVersion); if (failure != null) return failure;
         if (!PurchasePolicy.OrderActions.Contains(cmd.Action)) return RiskOutcome.Fail(400, "invalid_request");
         if (!May(h, c.Actor, row!.VesselId, cmd.Action)) return RiskOutcome.Fail(403, "permission_denied");
-        var lines = await c.Db.PurchaseOrderLines.AsNoTracking().Where(l => l.OrderId == row.Id).ToArrayAsync(c.Ct); var receipts = await c.Db.GoodsReceipts.AsNoTracking().Where(r => r.OrderId == row.Id).ToArrayAsync(c.Ct); var got = await c.Db.GoodsReceiptLines.AsNoTracking().Where(l => l.OrderId == row.Id).ToArrayAsync(c.Ct);
+        var lines = await c.Db.PurchaseOrderLines.AsNoTracking().Where(l => l.OrderId == row.Id).ToArrayAsync(c.Ct); var got = await c.Db.GoodsReceiptLines.AsNoTracking().Where(l => l.OrderId == row.Id).ToArrayAsync(c.Ct);
         Basis? basis = null; string? refusal = null;
         if (cmd.Action == "APPROVE" && row.State == PurchasePolicy.Submitted || cmd.Action == "ISSUE" && row.State == PurchasePolicy.Approved)
         {
@@ -218,12 +243,12 @@ public static class PurchaseOrderEndpoints
             refusal = cmd.Action == "APPROVE" ? ApprovalRefusal(h, basis, row, c.Actor.Id, expired) :
                 IssueRefusal(h, basis, row, expired, got.Length > 0 || await c.Db.Suppliers.AnyAsync(s => s.Id == row.SupplierId && s.Status == SupplierPolicy.Active, c.Ct));
         }
-        var step = PurchasePolicy.Order(row.State, cmd.Action, cmd.Reason, c.Actor.Id, RiskCommands.AuthorIds(row.AuthorsJson), refusal, got.Length > 0, OpenExcess(row, receipts, got)); if (step.To == null) return SupplyAccess.Refuse(step.Refusal!);
+        var step = PurchasePolicy.Order(row.State, cmd.Action, cmd.Reason, c.Actor.Id, RiskCommands.AuthorIds(row.AuthorsJson), refusal, got.Length > 0, OpenExcess(row, lines, got)); if (step.To == null) return SupplyAccess.Refuse(step.Refusal!);
         row.State = step.To; row.Revision++; row.SavedAt = c.Now;
         if (cmd.Action == "SUBMIT") row.AuthorsJson = RiskCommands.WithAuthor(row.AuthorsJson, c.Actor.Id);
         if (cmd.Action == "APPROVE") (row.ApprovedBy, row.ApprovedAt, row.LimitSetId) = (c.Actor.Id, c.Now, basis!.Set!.Id);
         // A revision that is issued after goods came in goes on with those goods.
-        if (cmd.Action == "ISSUE") { row.IssuedAt ??= c.Now; row.IssuedRevision = row.OrderRevision; if (got.Length > 0) row.State = PurchasePolicy.ReceivedState(lines.Select(l => Match(row, l, got))); }
+        if (cmd.Action == "ISSUE") { row.IssuedAt ??= c.Now; if (got.Length > 0) row.State = PurchasePolicy.ReceivedState(lines.Select(l => Match(row, l, got))); }
         // The earlier approval stays in the history; the new revision starts without one.
         if (cmd.Action == "REVISE") { (row.ApprovedBy, row.ApprovedAt, row.LimitSetId) = (null, null, null); row.OrderRevision++; row.AuthorsJson = RiskCommands.WithAuthor(row.AuthorsJson, c.Actor.Id); row.WritersJson = RiskCommands.WithAuthor(row.WritersJson, c.Actor.Id); }
         return await Purchasing.Commit(c, row, cmd.Action, cmd.Reason, Snapshot(row, lines));
@@ -239,8 +264,9 @@ public static class PurchaseOrderEndpoints
         if (PurchasePolicy.ReceivedAtRefusal(cmd.ReceivedAt, order.IssuedAt, c.Now) is { } wrong) return RiskOutcome.Invalid(new() { ["receivedAt"] = [wrong] }, 422, wrong);
         var limits = await PurchaseLimitEndpoints.Current(c.Db, c.Ct); var tolerance = PurchaseLimitPolicy.Tolerance(limits == null ? null : SupplyAccess.Of<PurchaseLimitContent>(limits.ContentJson));
         var lines = await c.Db.PurchaseOrderLines.AsNoTracking().Where(l => l.OrderId == order.Id).ToDictionaryAsync(l => l.LineNo, c.Ct); var before = await c.Db.GoodsReceiptLines.AsNoTracking().Where(l => l.OrderId == order.Id).ToListAsync(c.Ct);
-        var receipt = new GoodsReceipt { TenantId = order.TenantId, Id = Guid.NewGuid(), VesselId = order.VesselId, OrderId = order.Id, OrderRevision = order.OrderRevision, LocationId = cmd.LocationId, DeliveryNote = cmd.DeliveryNote, ReceivedAt = cmd.ReceivedAt, ActorId = c.Actor.Id, RecordedAt = c.Now,
-            Sequence = (await c.Db.GoodsReceipts.Where(r => r.OrderId == order.Id).MaxAsync(r => (int?)r.Sequence, c.Ct) ?? 0) + 1 };
+        // Goods that are already here are taken over first; recording them as a new delivery would count them twice.
+        if (cmd.Lines.Any(l => lines.TryGetValue(l.LineNo, out var line) && TakesOver(order, line, before) > 0)) return SupplyAccess.Refuse("excess_to_take_over");
+        var receipt = await NewReceipt(c, order, cmd.LocationId, cmd.DeliveryNote, cmd.ReceivedAt);
         var next = new List<GoodsReceiptLine>();
         for (var i = 0; i < cmd.Lines.Length; i++)
         {
@@ -250,9 +276,29 @@ public static class PurchaseOrderEndpoints
             next.Add(new() { TenantId = order.TenantId, ReceiptId = receipt.Id, OrderId = order.Id, LineNo = l.LineNo, Received = check.Received, Damaged = check.Damaged, Accepted = check.Accepted, Excess = check.Excess, ReasonCode = l.ReasonCode, Note = l.Note });
         }
         if (errors.Count > 0) return RiskOutcome.Invalid(errors, 422, errors.Values.First()[0]);
-        // Accepted goods of a catalog part go into stock at the chosen location. Free-text lines are only recorded as received.
+        return await Post(h, c, order, receipt, next, lines, before, "RECEIVE");
+    }
+    // The excess that the approved revision asks for becomes accepted: out of the excess, into the stock and the value, in one entry and without a second delivery.
+    private static async Task<RiskOutcome> TakeOver(HttpContext h, RiskContext<TakeOverCommand> c)
+    {
+        var (order, failure) = await Purchasing.Tracked<PurchaseOrder, TakeOverCommand>(c, c.Command.ExpectedVersion); if (failure != null) return failure;
+        if (PurchasePolicy.ReceiptRefusal(order!.State, c.Actor.Id, RiskCommands.AuthorIds(order.WritersJson)) is { } refused) return SupplyAccess.Refuse(refused);
+        var lines = await c.Db.PurchaseOrderLines.AsNoTracking().Where(l => l.OrderId == order.Id).ToDictionaryAsync(l => l.LineNo, c.Ct); var before = await c.Db.GoodsReceiptLines.AsNoTracking().Where(l => l.OrderId == order.Id).ToListAsync(c.Ct);
+        var receipt = await NewReceipt(c, order, c.Command.LocationId, null, c.Now);
+        var next = lines.Values.OrderBy(l => l.LineNo).Select(l => (l.LineNo, Quantity: TakesOver(order, l, before))).Where(x => x.Quantity > 0)
+            .Select(x => new GoodsReceiptLine { TenantId = order.TenantId, ReceiptId = receipt.Id, OrderId = order.Id, LineNo = x.LineNo, Accepted = x.Quantity, Excess = -x.Quantity }).ToList();
+        return next.Count == 0 ? SupplyAccess.Refuse("invalid_state") : await Post(h, c, order, receipt, next, lines, before, "TAKE_OVER");
+    }
+    private static async Task<GoodsReceipt> NewReceipt<T>(RiskContext<T> c, PurchaseOrder order, Guid? location, string? note, DateTimeOffset at) where T : class => new()
+    {
+        TenantId = order.TenantId, Id = Guid.NewGuid(), VesselId = order.VesselId, OrderId = order.Id, OrderRevision = order.OrderRevision, LocationId = location, DeliveryNote = note, ReceivedAt = at, ActorId = c.Actor.Id, RecordedAt = c.Now,
+        Sequence = (await c.Db.GoodsReceipts.Where(r => r.OrderId == order.Id).MaxAsync(r => (int?)r.Sequence, c.Ct) ?? 0) + 1
+    };
+    // Accepted goods of a catalog part go into stock at the chosen location. Free-text lines are only recorded as received.
+    private static async Task<RiskOutcome> Post<T>(HttpContext h, RiskContext<T> c, PurchaseOrder order, GoodsReceipt receipt, List<GoodsReceiptLine> next, Dictionary<int, PurchaseOrderLine> lines, List<GoodsReceiptLine> before, string action) where T : class
+    {
         var stocked = next.Where(l => l.Accepted > 0 && lines[l.LineNo].ItemId != null).ToArray(); StockLocation? location = null;
-        if (cmd.LocationId is { } chosen)
+        if (receipt.LocationId is { } chosen)
         {
             location = await c.Db.StockLocations.AsNoTracking().SingleOrDefaultAsync(l => l.Id == chosen && (l.VesselId == order.VesselId || l.VesselId == null), c.Ct);
             if (location == null || !SupplyAccess.On(h, c.Actor, location.VesselId, StockPolicy.WritePermission)) return RiskOutcome.Invalid(new() { ["locationId"] = ["linked_resource_unavailable"] }, 422, "linked_resource_unavailable");
@@ -264,11 +310,11 @@ public static class PurchaseOrderEndpoints
         foreach (var l in stocked)
         {
             var item = await c.Db.PartCatalogItems.AsNoTracking().SingleAsync(p => p.Id == lines[l.LineNo].ItemId, c.Ct); if (!held.TryGetValue(item.Id, out var now)) now = await StockEndpoints.Held(c.Db, location!.Id, item.Id, c.Ct);
-            var entry = StockEndpoints.Entry(c.Actor, location!, item, Guid.NewGuid(), StockPolicy.Receipt, l.Accepted, now, cmd.ReceivedAt, c.Now); (entry.ReceiptId, entry.ReceiptLineNo) = (receipt.Id, l.LineNo);
+            var entry = StockEndpoints.Entry(c.Actor, location!, item, Guid.NewGuid(), StockPolicy.Receipt, l.Accepted, now, receipt.ReceivedAt, c.Now); (entry.ReceiptId, entry.ReceiptLineNo) = (receipt.Id, l.LineNo);
             c.Db.StockMovements.Add(entry); held[item.Id] = (entry.BalanceAfter, entry.Sequence);
         }
         order.State = PurchasePolicy.ReceivedState(lines.Values.Select(l => Match(order, l, before.Concat(next)))); order.Revision++; order.SavedAt = c.Now;
-        return await Purchasing.Commit(c, order, "RECEIVE", null, new { receipt.Id, receipt.Sequence });
+        return await Purchasing.Commit(c, order, action, null, new { receipt.Id, receipt.Sequence });
     }
 }
 

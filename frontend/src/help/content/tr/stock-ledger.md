@@ -34,7 +34,7 @@ Her malzemeden her yerde ne kadar olduğunu görürsünüz. Bakiye kaydedilen ha
 ## Yapamazsınız / dikkat
 - Stok hiçbir zaman sıfırın altına inemez.
 - Hareket değiştirilemez ve silinemez; düzeltmek için yeni hareket kaydedin.
-- Kritik yedek bağı geri alınamaz ve eski sayımı kopyalanmaz. Bundan sonra stoğu yalnız bu hareketlerden gelir. İş emrinde kullanılıp henüz çıkışı yapılmamış miktar ayrı gösterilir ve düşülür.
+- Kritik yedek bağı geri alınamaz ve eski sayımı kopyalanmaz. Bundan sonra stoğu yalnız bu hareketlerden gelir. İş emrinde kullanılıp henüz çıkışı yapılmamış miktar ayrı gösterilir ve düşülür. Düzeltmeden sonra veya birden çok yerden yalnız biri sayıldığında bakiyenin bu kullanımı içerip içermediği bilinemez. O zaman iki rakam **Tüketim çözümlenemedi** durumuyla birlikte gösterilir; gidermek için tüm yerleri sayın.
 - Girişler satın alma siparişinden gelir.
 
 ## Sorun olursa

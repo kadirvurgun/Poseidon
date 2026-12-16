@@ -33,7 +33,7 @@ Aynı satırlar için birden çok tedarikçiden teklif ister, teklifleri kaydede
 
 ## Yapamazsınız / dikkat
 - Sistem tedarikçi seçmez ve döviz kuru aramaz.
-- Kaydedilen teklif değiştirilemez; yenisini kaydedin. Yanlış döviz kuru **Düzelt** ve gerekçe ile düzeltilir; eski kur listede kalır.
+- Kaydedilen teklif değiştirilemez; yenisini kaydedin. Yanlış döviz kuru **Düzelt** ve gerekçe ile düzeltilir; eski kur listede kalır ve iki para birimi değişmez.
 - Teklif veya kur kaydeden kişi siparişi onaylayamaz.
 - Bazı teklifler karşılaştırılamıyorsa en düşük teklif için de gerekçe gerekir.
 

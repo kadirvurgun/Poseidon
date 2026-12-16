@@ -34,7 +34,7 @@ See how much of each item is at each location. The balance is calculated from th
 ## What you cannot do / caution
 - Stock can never go below zero.
 - A movement cannot be changed or deleted; record another movement to correct it.
-- Linking a critical spare cannot be undone, and its earlier count is not copied. From then on its stock comes only from these movements. Use on a work order that was not issued yet is shown separately and subtracted.
+- Linking a critical spare cannot be undone, and its earlier count is not copied. From then on its stock comes only from these movements. Use on a work order that was not issued yet is shown separately and subtracted. After an adjustment, or when only one of several locations was counted, nobody can tell whether the balance already contains that use. Then both figures are shown as **Consumption unresolved**; count every location to clear it.
 - Receipts come from a purchase order.
 
 ## If something goes wrong

@@ -13083,7 +13083,16 @@
       "toleranceNote": "Au-delà de la commande, {{percent}} % au plus sont acceptés. Le reste est enregistré comme écart.",
       "sumTitle": "Toutes les commandes de cette demande",
       "sumNote": "Le plafond d'approbation est comparé à cette somme ; fractionner une commande ne change donc rien.",
-      "sumUnknown": "Calcul impossible"
+      "sumUnknown": "Calcul impossible",
+      "relatedTitle": "Autres commandes du même article ou fournisseur",
+      "relatedNote": "D'autres demandes de ce navire : commandes ouvertes et commandes terminées des {{days}} derniers jours. Pour information ; le plafond d'approbation ne les compte pas.",
+      "sameSupplier": "Même fournisseur",
+      "sameItem": "Même article",
+      "takeOverTitle": "Reprendre les marchandises au-delà de la commande",
+      "takeOverNote": "Ces marchandises sont déjà là et la commande révisée les demande maintenant. Confirmez pour les accepter une seule fois dans la commande et le stock. N'enregistrez pas une seconde réception.",
+      "takenOver": "Repris de l'excédent",
+      "a_TAKE_OVER": "Excédent repris",
+      "takeOverExcess": "Reprendre"
     }
   },
   "pairs": {

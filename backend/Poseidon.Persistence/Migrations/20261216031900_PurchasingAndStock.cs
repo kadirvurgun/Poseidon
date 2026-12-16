@@ -386,7 +386,6 @@ namespace Poseidon.Persistence.Migrations
                     AuthorsJson = table.Column<string>(type: "text", nullable: false),
                     WritersJson = table.Column<string>(type: "text", nullable: false),
                     IssuedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
-                    IssuedRevision = table.Column<int>(type: "integer", nullable: true),
                     CreatedBy = table.Column<Guid>(type: "uuid", nullable: false),
                     ApprovedBy = table.Column<Guid>(type: "uuid", nullable: true),
                     ApprovedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: true),
@@ -401,7 +400,7 @@ namespace Poseidon.Persistence.Migrations
                     table.UniqueConstraint("AK_PurchaseOrder_Requisition", x => new { x.TenantId, x.RequisitionId, x.Id });
                     table.UniqueConstraint("AK_PurchaseOrders_TenantId_VesselId_Id", x => new { x.TenantId, x.VesselId, x.Id });
                     table.CheckConstraint("CK_PurchaseOrder_Approval", "(\"State\" NOT IN ('APPROVED','ISSUED','PARTIALLY_RECEIVED','RECEIVED','CLOSED') OR \"ApprovedBy\" IS NOT NULL) AND (\"State\" NOT IN ('DRAFT','SUBMITTED') OR \"ApprovedBy\" IS NULL) AND (\"ApprovedBy\" IS NULL)=(\"LimitSetId\" IS NULL) AND (\"ApprovedBy\" IS NULL)=(\"ApprovedAt\" IS NULL) AND (\"ApprovedBy\" IS NULL OR position(\"ApprovedBy\"::text in \"AuthorsJson\")=0 AND \"ApprovedBy\"<>'00000000-0000-0000-0000-000000000000'::uuid)");
-                    table.CheckConstraint("CK_PurchaseOrder_Issue", "(\"IssuedAt\" IS NULL)=(\"IssuedRevision\" IS NULL) AND (\"State\" NOT IN ('ISSUED','PARTIALLY_RECEIVED','RECEIVED','CLOSED') OR \"IssuedRevision\"=\"OrderRevision\")");
+                    table.CheckConstraint("CK_PurchaseOrder_Issue", "\"State\" NOT IN ('ISSUED','PARTIALLY_RECEIVED','RECEIVED','CLOSED') OR \"IssuedAt\" IS NOT NULL");
                     table.CheckConstraint("CK_PurchaseOrder_State", "\"Revision\">0 AND \"Number\">0 AND \"OrderRevision\">=0 AND \"State\" IN ('DRAFT','SUBMITTED','APPROVED','ISSUED','PARTIALLY_RECEIVED','RECEIVED','CLOSED','CANCELLED') AND \"Total\">=0 AND \"Currency\" ~ '^[A-Z]{3}$'");
                     table.ForeignKey(
                         name: "FK_PurchaseOrder_Limits",
@@ -550,7 +549,7 @@ namespace Poseidon.Persistence.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_PurchaseEvents", x => new { x.TenantId, x.Id });
-                    table.CheckConstraint("CK_PurchaseEvent_Subject", "\"Revision\">0 AND num_nonnulls(\"RequisitionId\",\"RfqId\",\"OrderId\")=1 AND \"Action\" IN ('CREATE','EDIT','QUOTE','AWARD','RECEIVE','SEND','SUBMIT','RETURN','APPROVE','REJECT','CANCEL','ISSUE','REVISE','CLOSE')");
+                    table.CheckConstraint("CK_PurchaseEvent_Subject", "\"Revision\">0 AND num_nonnulls(\"RequisitionId\",\"RfqId\",\"OrderId\")=1 AND \"Action\" IN ('CREATE','EDIT','QUOTE','AWARD','RECEIVE','TAKE_OVER','SEND','SUBMIT','RETURN','APPROVE','REJECT','CANCEL','ISSUE','REVISE','CLOSE')");
                     table.ForeignKey(
                         name: "FK_PurchaseEvent_Order",
                         columns: x => new { x.TenantId, x.VesselId, x.OrderId },
@@ -770,7 +769,7 @@ namespace Poseidon.Persistence.Migrations
                 constraints: table =>
                 {
                     table.PrimaryKey("PK_GoodsReceiptLines", x => new { x.TenantId, x.ReceiptId, x.LineNo });
-                    table.CheckConstraint("CK_GoodsReceiptLine_Values", "\"Received\">0 AND \"Damaged\">=0 AND \"Damaged\"<=\"Received\" AND \"Accepted\">=0 AND \"Excess\">=0 AND \"Accepted\"=\"Received\"-\"Damaged\"-\"Excess\" AND (\"Damaged\"=0 AND \"Excess\"=0 OR \"ReasonCode\" IS NOT NULL) AND (\"ReasonCode\" IS NULL OR \"ReasonCode\" IN ('PARTIAL_DELIVERY','SHORT_DELIVERY','OVER_DELIVERY','DAMAGED_IN_TRANSIT','WRONG_ITEM','OTHER'))");
+                    table.CheckConstraint("CK_GoodsReceiptLine_Values", "\"Received\"=0 AND \"Damaged\"=0 AND \"Accepted\">0 AND \"Excess\"=-\"Accepted\" AND \"ReasonCode\" IS NULL OR \"Received\">0 AND \"Damaged\">=0 AND \"Damaged\"<=\"Received\" AND \"Accepted\">=0 AND \"Excess\">=0 AND \"Accepted\"=\"Received\"-\"Damaged\"-\"Excess\" AND (\"Damaged\"=0 AND \"Excess\"=0 OR \"ReasonCode\" IS NOT NULL) AND (\"ReasonCode\" IS NULL OR \"ReasonCode\" IN ('PARTIAL_DELIVERY','SHORT_DELIVERY','OVER_DELIVERY','DAMAGED_IN_TRANSIT','WRONG_ITEM','OTHER'))");
                     table.ForeignKey(
                         name: "FK_GoodsReceiptLine_Head",
                         columns: x => new { x.TenantId, x.OrderId, x.ReceiptId },
@@ -1261,7 +1260,7 @@ namespace Poseidon.Persistence.Migrations
         {
             // Orders, receipts and stock movements are attributed business records; going back would drop them. Stop before anything changes.
             migrationBuilder.Sql("""
-                DO $$ BEGIN IF EXISTS (SELECT 1 FROM supply."Suppliers") OR EXISTS (SELECT 1 FROM supply."StockLocations") OR EXISTS (SELECT 1 FROM supply."StockLevels") OR EXISTS (SELECT 1 FROM supply."PurchaseRequisitions") OR EXISTS (SELECT 1 FROM supply."PurchaseRfqs") OR EXISTS (SELECT 1 FROM supply."PurchaseOrders") OR EXISTS (SELECT 1 FROM supply."PurchaseLimitSets") OR EXISTS (SELECT 1 FROM supply."ExchangeRates") OR EXISTS (SELECT 1 FROM supply."CriticalSpareStockLinks") OR EXISTS (SELECT 1 FROM supply."CriticalSpareStockLinks")
+                DO $$ BEGIN IF EXISTS (SELECT 1 FROM supply."Suppliers") OR EXISTS (SELECT 1 FROM supply."StockLocations") OR EXISTS (SELECT 1 FROM supply."StockLevels") OR EXISTS (SELECT 1 FROM supply."PurchaseRequisitions") OR EXISTS (SELECT 1 FROM supply."PurchaseRfqs") OR EXISTS (SELECT 1 FROM supply."PurchaseOrders") OR EXISTS (SELECT 1 FROM supply."PurchaseLimitSets") OR EXISTS (SELECT 1 FROM supply."ExchangeRates") OR EXISTS (SELECT 1 FROM supply."CriticalSpareStockLinks")
                 THEN RAISE EXCEPTION 'purchasing_rollback_refused: purchasing or stock records exist; use a reviewed forward migration or a controlled restore' USING ERRCODE = '55000'; END IF; END $$;
                 """);
 

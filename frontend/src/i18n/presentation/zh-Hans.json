@@ -283,7 +283,9 @@
       "received_before_issue": "货物不可能在订单发出之前收到。",
       "quantity_below_received": "订单数量不能低于已接收的数量。",
       "rate_replaced": "此汇率已更正。请改为更正较新的汇率。",
-      "invalid_percentage": "请输入 0 到 100 的百分比，最多两位小数。"
+      "invalid_percentage": "请输入 0 到 100 的百分比，最多两位小数。",
+      "excess_to_take_over": "该行已有超出订单的货物。请先接收这些货物；再次登记收货会重复计算。",
+      "rate_pair_changed": "更正须保留被替换汇率的两种货币。其他货币的汇率请作为新条目录入。"
     }
   },
   "code": {

@@ -283,7 +283,9 @@
       "received_before_issue": "La merce non può essere stata ricevuta prima dell'emissione dell'ordine.",
       "quantity_below_received": "L'ordine non può diventare inferiore a quanto già accettato.",
       "rate_replaced": "Questo cambio è già stato corretto. Corregga invece quello più recente.",
-      "invalid_percentage": "Inserisca una percentuale da 0 a 100 con al massimo due decimali."
+      "invalid_percentage": "Inserisca una percentuale da 0 a 100 con al massimo due decimali.",
+      "excess_to_take_over": "Per questa riga c'è già merce oltre l'ordine. La prenda prima in carico; un altro ricevimento la conterebbe due volte.",
+      "rate_pair_changed": "Una correzione mantiene le due valute del cambio che sostituisce. Registri un cambio per altre valute come nuova voce."
     }
   },
   "code": {

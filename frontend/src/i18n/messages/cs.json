@@ -13083,7 +13083,16 @@
       "toleranceNote": "Nad objednávku se přijme nejvýše {{percent}} %. Vše ostatní se zaznamená jako rozdíl.",
       "sumTitle": "Všechny objednávky této žádanky",
       "sumNote": "Schvalovací limit se porovnává s tímto součtem, rozdělení objednávky tedy nic nezmění.",
-      "sumUnknown": "Nelze vypočítat"
+      "sumUnknown": "Nelze vypočítat",
+      "relatedTitle": "Další objednávky stejné položky nebo dodavatele",
+      "relatedNote": "Z jiných žádanek této lodi: otevřené objednávky a dokončené za posledních {{days}} dní. Pouze pro informaci; do schvalovacího limitu se nepočítají.",
+      "sameSupplier": "Stejný dodavatel",
+      "sameItem": "Stejná položka",
+      "takeOverTitle": "Převzít zboží nad objednávku",
+      "takeOverNote": "Toto zboží už je zde a revidovaná objednávka ho nyní požaduje. Potvrzením ho jednou přijmete do objednávky a na sklad. Nezaznamenávejte druhý příjem.",
+      "takenOver": "Převzato z přebytku",
+      "a_TAKE_OVER": "Přebytek převzat",
+      "takeOverExcess": "Převzít"
     }
   },
   "pairs": {

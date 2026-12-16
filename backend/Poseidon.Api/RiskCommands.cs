@@ -104,6 +104,9 @@ internal static class RiskCommands
         Guid? committed = null; RiskOutcome? failure = null;
         await using (var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct))
         {
+            // PostgreSQL may report a conflict only at the commit. The transaction is over then; rolling it back would throw and hide the conflict.
+            var ending = false;
+            async Task Undo() { if (!ending) await tx.RollbackAsync(CancellationToken.None); db.ChangeTracker.Clear(); }
             try
             {
                 var receipt = await db.RiskCommandReceipts.AsNoTracking().SingleOrDefaultAsync(r => r.ActorId == actor.Id && r.Key == key, ct);
@@ -122,16 +125,16 @@ internal static class RiskCommands
                         VesselId = vessel, ResourceId = outcome.ResourceId, Revision = Math.Max(1, outcome.Revision), SavedAt = Now(h) });
                     await db.SaveChangesAsync(ct);
                     // Fresh rights fence: membership and permission must still exist when the work is committed.
-                    if (Actor(h) is { HasWriteAttribution: true } live && live.Id == actor.Id && live.TenantId == actor.TenantId && allowed(live, vessel)) { await tx.CommitAsync(ct); committed = outcome.ResourceId; }
+                    if (Actor(h) is { HasWriteAttribution: true } live && live.Id == actor.Id && live.TenantId == actor.TenantId && allowed(live, vessel)) { ending = true; await tx.CommitAsync(ct); committed = outcome.ResourceId; }
                     else { await tx.RollbackAsync(CancellationToken.None); db.ChangeTracker.Clear(); failure = RiskOutcome.Fail(403, "permission_denied"); }
                 }
             }
             catch (DbUpdateConcurrencyException)
-            { await tx.RollbackAsync(CancellationToken.None); db.ChangeTracker.Clear(); failure = RiskOutcome.Fail(409, "version_conflict"); }
+            { await Undo(); failure = RiskOutcome.Fail(409, "version_conflict"); }
             catch (Exception ex) when (PostgresFailure.IsDatabase(ex))
             {
                 // Only serialization/deadlock (40001/40P01) and unique races (23505) are conflicts.
-                await tx.RollbackAsync(CancellationToken.None); db.ChangeTracker.Clear();
+                await Undo();
                 failure = PostgresFailure.IsConflict(ex) ? RiskOutcome.Fail(409, "version_conflict") : RiskOutcome.Fail(503, "service_unavailable");
             }
         }

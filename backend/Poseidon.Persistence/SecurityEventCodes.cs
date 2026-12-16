@@ -280,7 +280,7 @@ public static class SecurityEventCodes
         "location_not_empty", "location_required", "spare_already_linked", "unit_mismatch", "stock_in_ledger", "part_unit_in_use", "supplier_inactive", "part_inactive",
         "requisition_in_use", "requisition_not_approved", "proposal_unavailable", "rfq_has_orders", "rfq_not_awarded", "quotation_unavailable", "quotation_expired", "award_reason_required", "already_awarded", "rate_exists",
         "quantity_above_requisition", "order_has_receipts", "order_not_issued", "discrepancy_reason_required", "currency_mismatch", "limits_draft_exists", "limits_synthetic",
-        "approval_limits_not_configured", "approval_limit_not_granted", "approval_limit_exceeded", "approval_total_not_comparable", "approval_no_longer_valid", "received_before_issue", "quantity_below_received", "rate_replaced",
+        "approval_limits_not_configured", "approval_limit_not_granted", "approval_limit_exceeded", "approval_total_not_comparable", "approval_no_longer_valid", "received_before_issue", "quantity_below_received", "rate_replaced", "rate_pair_changed", "excess_to_take_over",
     ]).ToFrozenSet(StringComparer.Ordinal);
     public static bool Allows(string action, string result) => Actions.Contains(action) && Results.Contains(result);
 }

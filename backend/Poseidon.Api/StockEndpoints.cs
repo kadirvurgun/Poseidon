@@ -87,7 +87,7 @@ public static class StockEndpoints
     private static async Task<IResult> Locations(HttpContext h, PoseidonDbContext db)
     {
         var (a, reach, page, error) = await SupplyAccess.BeginPage(h, db, Read, SupplyAccess.ReadsStock, "shore"); if (error != null) return error; var ct = h.RequestAborted;
-        var found = Seen(h, db, a!, reach!).Where(l => (page!.State == null || l.Status == page.State) && (page.Q == "" || l.Code.ToLower().Contains(page.Q) || l.Name.ToLower().Contains(page.Q)));
+        var found = Seen(h, db, a!, reach!).Where(l => (page!.State == null || l.Status == page.State) && (page.Q == "" || l.Code.ToUpper().Replace("İ", "I").Replace("ı", "I").Contains(page.Q) || l.Name.ToUpper().Replace("İ", "I").Replace("ı", "I").Contains(page.Q)));
         var rows = await page!.Slice(page.Order(found, new() { ["code"] = l => l.Code, ["name"] = l => l.Name, ["vessel"] = l => db.Vessels.Where(v => v.Id == l.VesselId).Select(v => v.Code).FirstOrDefault() }, "code").ThenBy(l => l.Id)).ToArrayAsync(ct);
         return await SupplyAccess.Ok(h, Read, new StockLocationsDto("stock-locations.v1", await Describe(h, db, a!, rows, ct), await found.CountAsync(ct), page.Page, page.Size, OperationVesselList.Describe(reach!.Scoped, v => Writes(h, a!, v)), Writes(h, a!, null), SupplyAccess.Shore(a!), reach.Coverage));
     }
@@ -119,7 +119,7 @@ public static class StockEndpoints
         if (!OperationVesselList.OptionalVessel(h.Request.Query, out var location, "locationId") || !OperationVesselList.OptionalVessel(h.Request.Query, out var item, "itemId")) return await RiskCommands.Fail(h, Read, 400, "invalid_query");
         var keys = db.StockMovements.AsNoTracking().Select(m => new { m.LocationId, m.ItemId }).Union(db.StockLevels.AsNoTracking().Select(l => new { l.LocationId, l.ItemId }));
         var found = from k in keys join l in Seen(h, db, a!, reach!) on k.LocationId equals l.Id join p in db.PartCatalogItems.AsNoTracking() on k.ItemId equals p.Id
-            where (location == null || l.Id == location) && (item == null || p.Id == item) && (page!.Q == "" || l.Code.ToLower().Contains(page.Q) || l.Name.ToLower().Contains(page.Q) || p.Code.ToLower().Contains(page.Q) || p.Name.ToLower().Contains(page.Q))
+            where (location == null || l.Id == location) && (item == null || p.Id == item) && (page!.Q == "" || l.Code.ToUpper().Replace("İ", "I").Replace("ı", "I").Contains(page.Q) || l.Name.ToUpper().Replace("İ", "I").Replace("ı", "I").Contains(page.Q) || p.Code.ToUpper().Replace("İ", "I").Replace("ı", "I").Contains(page.Q) || p.Name.ToUpper().Replace("İ", "I").Replace("ı", "I").Contains(page.Q))
             select new { Location = l, Item = p };
         if (page!.State is { } state)
         {

@@ -13083,7 +13083,16 @@
       "toleranceNote": "Über der Bestellung werden höchstens {{percent}} % angenommen. Alles darüber wird als Abweichung erfasst.",
       "sumTitle": "Alle Bestellungen dieser Anforderung",
       "sumNote": "Das Genehmigungslimit wird mit dieser Summe verglichen. Eine Aufteilung der Bestellung ändert daher nichts.",
-      "sumUnknown": "Nicht berechenbar"
+      "sumUnknown": "Nicht berechenbar",
+      "relatedTitle": "Weitere Bestellungen für denselben Artikel oder Lieferanten",
+      "relatedNote": "Aus anderen Anforderungen dieses Schiffs: offene Bestellungen und abgeschlossene der letzten {{days}} Tage. Nur zur Information; das Genehmigungslimit zählt sie nicht mit.",
+      "sameSupplier": "Gleicher Lieferant",
+      "sameItem": "Gleicher Artikel",
+      "takeOverTitle": "Ware über der Bestellung übernehmen",
+      "takeOverNote": "Diese Ware ist bereits da und die revidierte Bestellung verlangt sie jetzt. Bestätigen Sie, um sie einmal in Bestellung und Bestand zu übernehmen. Erfassen Sie keinen zweiten Wareneingang.",
+      "takenOver": "Aus der Mehrmenge übernommen",
+      "a_TAKE_OVER": "Mehrmenge übernommen",
+      "takeOverExcess": "Übernehmen"
     }
   },
   "pairs": {

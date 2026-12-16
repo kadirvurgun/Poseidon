@@ -65,7 +65,16 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal("order_has_receipts", order.Steps.Single(s => s.Action == "CANCEL").Refusal); order = await Step(c, order, "REVISE", BuyWhy);
         Assert.Contains("quantity_below_received", await Refused(await SaveOrder(c, d, order.Id, order.Version, "4"))); order = await RiskOk<OrderDto>(await SaveOrder(c, d, order.Id, order.Version, "7"));
         order = await Issued(services, c, d, await Step(c, order, "SUBMIT")); Assert.Equal(("PARTIALLY_RECEIVED", "2"), (order.State, order.Lines[0].Outstanding));
-        await AsKeeper(services, c, d.Keeper); order = await RiskOk<OrderDto>(await Receive(c, order, d.Store, "2", reason: null)); Assert.Equal(("RECEIVED", "7"), (order.State, order.Lines[0].Accepted)); Assert.Equal("7", await Held());
+        Assert.Equal("2", order.Lines[0].TakeOver);
+        // The goods are here already: one confirmed step takes them over, a second receipt is refused, and nobody who wrote the order does it.
+        Task<HttpResponseMessage> Take(Guid? store, string? key = null, uint? version = null) => Send(c, $"purchasing/orders/{order.Id}/excess{AtVessel}", new TakeOverCommand(version ?? order.Version, store), key);
+        await Buyer(services, c, d.Buyer, "purchase.read", "stock.read", "stock.write"); await AssertCode(await Take(d.Store), HttpStatusCode.Forbidden, "separation_of_duties");
+        await AsKeeper(services, c, d.Keeper); await AssertCode(await Receive(c, order, d.Store, "2", reason: null), HttpStatusCode.Conflict, "excess_to_take_over"); Assert.Contains("location_required", await Refused(await Take(null)));
+        var key = Guid.NewGuid().ToString(); var done = await RiskOk<OrderDto>(await Take(d.Store, key)); Assert.Equal(done.Version, (await RiskOk<OrderDto>(await Take(d.Store, key))).Version); order = done;
+        Assert.Equal(("RECEIVED", "7", "9992", "0"), (order.State, order.Lines[0].Accepted, order.Lines[0].Excess, order.Lines[0].TakeOver)); Assert.Equal("7", await Held());
+        // What came in is counted once, also after the takeover, and it is not taken over again.
+        Assert.Equal(9999m, order.Receipts.SelectMany(r => r.Lines).Sum(l => decimal.Parse(l.Received, System.Globalization.CultureInfo.InvariantCulture))); await AssertCode(await Take(d.Store), HttpStatusCode.Conflict, "order_not_issued");
+        Assert.Contains(order.History, e => e.Action == "TAKE_OVER");
     }
 
     [Fact]
@@ -104,6 +113,9 @@ public sealed partial class DirectoryWorkspaceTests
         await AssertCode(await Approve(d.Manager), HttpStatusCode.Forbidden, "approval_limit_exceeded");
         await AsBuyer(services, c, clerk); Assert.Contains("invalid_reason", await Refused(await Send(c, "purchasing/exchange-rates", Rate(right, "0.006", wrong)))); await RiskOk<ExchangeRateDto>(await Send(c, "purchasing/exchange-rates", Rate(right, "0.006", wrong, BuyWhy)));
         await AssertCode(await Send(c, "purchasing/exchange-rates", Rate(Guid.NewGuid(), "0.007", wrong, BuyWhy)), HttpStatusCode.Conflict, "rate_replaced");
+        // A correction is for the same two currencies.
+        await AssertCode(await Send(c, "purchasing/exchange-rates", Rate(Guid.NewGuid(), "0.007", right, BuyWhy) with { FromCurrency = "USD" }), HttpStatusCode.UnprocessableEntity, "rate_pair_changed");
+        await AssertCode(await Send(c, "purchasing/exchange-rates", Rate(Guid.NewGuid(), "0.007", right, BuyWhy) with { FromCurrency = "EUR", ToCurrency = "JPY" }), HttpStatusCode.UnprocessableEntity, "rate_pair_changed");
         var rates = (await c.GetFromJsonAsync<ExchangeRatesDto>("/api/v1/purchasing/exchange-rates?currencies=EUR,JPY", Ct))!.Items.ToDictionary(r => r.Id); Assert.Equal((right, "0.6"), (rates[wrong].ReplacedById!.Value, rates[wrong].Rate)); Assert.Equal((wrong, BuyWhy), (rates[right].ReplacesId!.Value, rates[right].Reason));
         // Who recorded the rate does not approve the total that depends on it.
         await AssertCode(await Approve(clerk), HttpStatusCode.Forbidden, "separation_of_duties"); order = await RiskOk<OrderDto>(await Approve(d.Manager)); Assert.Equal("APPROVED", order.State);
@@ -162,6 +174,64 @@ public sealed partial class DirectoryWorkspaceTests
 
     [Fact]
     [Trait("Requirement", "NP-12")]
+    public async Task Another_requisition_for_the_same_goods_is_shown_to_the_approver_and_refuses_nothing()
+    {
+        await using var host = Host(); using var c = Client(host); var services = host.Services; var one = await Awarded(services, c, "5", "10"); await Limits(services, c, "90"); await AsBuyer(services, c, one.Buyer); var first = await Submitted(c, one, "5");
+        Assert.Equal((90, 0), (first.Related!.Days, first.Related.Total));
+        var two = await Awarded(services, c, "5", "10"); await AsBuyer(services, c, two.Buyer); var second = await Submitted(c, two, "5"); Assert.Equal(0, second.Related!.Total);
+        async Task Change(string sql) => await Sql($"SET session_replication_role = replica; {sql}"); async Task<RelatedOrdersDto?> Read() => (await c.GetFromJsonAsync<OrderDto>($"/api/v1/purchasing/orders/{first.Id}{AtVessel}", Ct))!.Related;
+        string at = $"WHERE \"Id\"='{second.Id:D}'", order = "UPDATE supply.\"PurchaseOrders\" SET ";
+        // The same supplier in the other requisition; then the same catalog item.
+        await Change($"{order}\"SupplierId\"='{one.Supplier:D}' {at}"); var seen = Assert.Single((await Read())!.Items); Assert.Equal((second.Id, true, 0), (seen.Id, seen.SameSupplier, seen.SameItems.Length));
+        await Change($"{order}\"SupplierId\"='{two.Supplier:D}' {at}; UPDATE supply.\"PurchaseOrderLines\" SET \"ItemId\"='{one.Part:D}' WHERE \"OrderId\"='{second.Id:D}'");
+        seen = Assert.Single((await Read())!.Items); Assert.Equal((second.Id, false, "50", "EUR"), (seen.Id, seen.SameSupplier, seen.Total, seen.Currency)); Assert.Single(seen.SameItems);
+        // An open order stays, however old it is; a finished one leaves after the period.
+        await Change($"{order}\"SavedAt\"=\"SavedAt\" - interval '91 days' {at}"); Assert.Equal(1, (await Read())!.Total);
+        await Change($"{order}\"State\"='CLOSED', \"ApprovedBy\"='{one.Manager:D}', \"LimitSetId\"='{Guid.NewGuid():D}', \"ApprovedAt\"=\"SavedAt\", \"IssuedAt\"=\"SavedAt\" {at}"); Assert.Equal(0, (await Read())!.Total);
+        await Change($"{order}\"SavedAt\"=\"SavedAt\" + interval '10 days' {at}"); Assert.Equal(1, (await Read())!.Total);
+        await Buyer(services, c, Guid.NewGuid(), "purchase.read"); Assert.Null(await Read());
+        await Buyer(services, c, one.Manager, "purchase.read", "purchase.price.read", "purchase.order.approve"); Assert.Equal("APPROVED", (await Step(c, first, "APPROVE")).State);
+    }
+
+    [Fact]
+    [Trait("Requirement", "NP-12")]
+    public async Task Search_finds_turkish_text_in_either_case()
+    {
+        await using var host = Host(); using var c = Client(host); var services = host.Services; ExecutionActor(services, Guid.NewGuid()); await Token(c);
+        using var created = await WorkOrderSend(c, WorkOrderDraft() with { Fields = new() { ["work_order_no"] = new("Known", "FICT YAĞ FİLTRESİ Isı Şalteri") } }); Assert.Equal(HttpStatusCode.OK, created.StatusCode);
+        await Buyer(services, c, Guid.NewGuid(), "purchase.read", "purchase.buy", "purchase.price.read", "supplier.write", "stock.read", "stock.write"); var (_, store) = await StockRoom(c);
+        foreach (var (code, name) in new[] { ("FICT-TR-1", "YAĞ FİLTRESİ"), ("FICT-TR-2", "Isı Şalteri") })
+        {
+            await RiskOk<SupplierDto>(await Send(c, $"purchasing/suppliers/{Guid.NewGuid()}", new SupplierSaveCommand(0, new(code, name, null, [], [], null)), update: true));
+            await RiskOk<StockLocationDto>(await Send(c, $"stock/locations/{Guid.NewGuid()}{AtVessel}", new StockLocationSaveCommand(0, code, name, null), update: true));
+            var part = new PartCatalogItem { TenantId = seed.Tenants[0].Id, Id = Guid.NewGuid(), Code = code, Name = name, Unit = "pcs" }; await using (var db = Db()) { db.PartCatalogItems.Add(part); await db.SaveChangesAsync(Ct); }
+            await RiskOk<StockMovementDto>(await Move(c, "STOCKTAKE", store, part.Id, "1", 0));
+        }
+        foreach (var (q, code) in new[] { ("FİLTRE", "FICT-TR-1"), ("filtre", "FICT-TR-1"), ("FILTRE", "FICT-TR-1"), ("yağ", "FICT-TR-1"), ("ısı", "FICT-TR-2"), ("ISI", "FICT-TR-2"), ("isi", "FICT-TR-2"), ("şalter", "FICT-TR-2") })
+        {
+            var text = Uri.EscapeDataString(q); var other = code == "FICT-TR-1" ? "FICT-TR-2" : "FICT-TR-1";
+            foreach (var path in new[] { $"purchasing/suppliers?q={text}", $"stock/locations{AtVessel}&q={text}", $"stock/balances{AtVessel}&q={text}", $"part-catalog?q={text}", $"purchasing/choices/parts?q={text}", $"purchasing/choices/suppliers?q={text}", $"purchasing/choices/locations{AtVessel}&q={text}" })
+            { using var r = await c.GetAsync("/api/v1/" + path, Ct); var body = await r.Content.ReadAsStringAsync(Ct); Assert.True(r.IsSuccessStatusCode && body.Contains(code, StringComparison.Ordinal) && !body.Contains(other, StringComparison.Ordinal), $"{q} {path} {(int)r.StatusCode} {body}"); }
+            Assert.Equal(1, (await c.GetFromJsonAsync<SupplyChoicesDto>($"/api/v1/purchasing/choices/work-orders{AtVessel}&q={text}", Ct))!.Total);
+        }
+    }
+
+    // The database may report a conflict only when the transaction ends. That is the normal conflict answer and not a server error; another failure stays a failure.
+    [Theory]
+    [InlineData("40001", HttpStatusCode.Conflict, "version_conflict")]
+    [InlineData("40P01", HttpStatusCode.Conflict, "version_conflict")]
+    [InlineData("P0001", HttpStatusCode.ServiceUnavailable, "service_unavailable")]
+    [Trait("Requirement", "NP-12")]
+    public async Task A_command_that_fails_at_the_commit_answers_with_its_cause(string state, HttpStatusCode status, string code)
+    {
+        await using var host = Host(); using var c = Client(host); await Buyer(host.Services, c, Guid.NewGuid(), "purchase.read", "supplier.write"); var id = Guid.NewGuid();
+        Task<HttpResponseMessage> Save() => Send(c, $"purchasing/suppliers/{id}", new SupplierSaveCommand(0, new("FICT-COMMIT", "FICTIONAL supplier", null, [], [], null)), update: true);
+        await Sql($"CREATE FUNCTION hse.fictional_commit_failure() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'FICTIONAL commit failure' USING ERRCODE = '{state}'; END $$; CREATE CONSTRAINT TRIGGER fictional_commit_failure AFTER INSERT ON hse.\"RiskCommandReceipts\" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION hse.fictional_commit_failure()");
+        await AssertCode(await Save(), status, code); await Sql("DROP TRIGGER fictional_commit_failure ON hse.\"RiskCommandReceipts\""); await RiskOk<SupplierDto>(await Save());
+    }
+
+    [Fact]
+    [Trait("Requirement", "NP-12")]
     public async Task Choices_reach_requisitions_awards_suppliers_locations_and_work_orders()
     {
         await using var host = Host(); using var c = Client(host); var services = host.Services; var d = await Awarded(services, c, "5", "10"); ExecutionActor(services, Guid.NewGuid()); await Token(c); using var created = await WorkOrderSend(c, WorkOrderDraft()); var work = (await created.Content.ReadFromJsonAsync<WorkOrderRecordDto>(Ct))!;
@@ -188,6 +258,9 @@ public sealed partial class DirectoryWorkspaceTests
         var one = await Linked("10"); var work = await Use(one.Spare, "4"); Assert.Equal("6", await Projected(one.Spare.Id)); await RiskOk<StockMovementDto>(await Move(c, "ISSUE", one.Store, one.Part, "1", 1, order: work)); Assert.Equal("6", await Projected(one.Spare.Id));
         // Used 2, then counted 3: the count has seen it.
         var two = await Linked("5"); await Use(two.Spare, "2"); Assert.Equal("3", await Projected(two.Spare.Id)); await RiskOk<StockMovementDto>(await Move(c, "STOCKTAKE", two.Store, two.Part, "3", 1, BuyWhy, at: DateTimeOffset.UtcNow)); Assert.Equal("3", await Projected(two.Spare.Id));
+        // Used 2, then adjusted by 2: perhaps for this use, so both figures are shown and nothing is proposed.
+        var three = await Linked("5"); await Use(three.Spare, "2"); await RiskOk<StockMovementDto>(await Move(c, "ADJUSTMENT", three.Store, three.Part, "-2", 1, BuyWhy, at: DateTimeOffset.UtcNow)); var open = (await c.GetFromJsonAsync<CriticalSpareDto>($"/api/v1/critical-spares/{three.Spare.Id}{AtVessel}", Ct))!;
+        Assert.Equal(("CONSUMPTION_UNRESOLVED", "3", "2", (string?)null), (open.Stock.State, open.Stock.Counted, open.Stock.ConsumedSinceCount, open.Stock.Projected)); await AssertCode(await Send(c, "technical-requisitions" + AtVessel, new TechnicalRequisitionProposeCommand(Guid.NewGuid(), open.Id, open.Revision)), HttpStatusCode.UnprocessableEntity, "stock_not_low");
         var low = (await c.GetFromJsonAsync<CriticalSpareDto>($"/api/v1/critical-spares/{two.Spare.Id}{AtVessel}", Ct))!; var proposal = await RiskOk<TechnicalRequisitionDto>(await Send(c, "technical-requisitions" + AtVessel, new TechnicalRequisitionProposeCommand(Guid.NewGuid(), low.Id, low.Revision)));
         var choice = Assert.Single((await c.GetFromJsonAsync<SupplyChoicesDto>($"/api/v1/purchasing/choices/spare-proposals{AtVessel}&id={proposal.Id}", Ct))!.Items); Assert.Equal((two.Part, proposal.ProposedQuantity, "pcs"), (choice.ItemId!.Value, choice.Quantity, choice.Unit));
     }

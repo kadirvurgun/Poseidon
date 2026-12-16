@@ -283,7 +283,9 @@
       "received_before_issue": "Les marchandises ne peuvent pas avoir été reçues avant l'émission de la commande.",
       "quantity_below_received": "La commande ne peut pas devenir inférieure à ce qui a déjà été accepté.",
       "rate_replaced": "Ce taux a déjà été corrigé. Corrigez plutôt le plus récent.",
-      "invalid_percentage": "Saisissez un pourcentage de 0 à 100 avec deux décimales au plus."
+      "invalid_percentage": "Saisissez un pourcentage de 0 à 100 avec deux décimales au plus.",
+      "excess_to_take_over": "Des marchandises au-delà de la commande sont déjà là pour cette ligne. Reprenez-les d'abord ; une autre réception les compterait deux fois.",
+      "rate_pair_changed": "Une correction conserve les deux devises du taux qu'elle remplace. Enregistrez un taux pour d'autres devises comme nouvelle entrée."
     }
   },
   "code": {

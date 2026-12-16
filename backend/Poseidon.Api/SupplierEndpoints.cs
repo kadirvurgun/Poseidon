@@ -48,20 +48,20 @@ internal static class SupplyAccess
         "invalid_request" or "invalid_reason" or "invalid_quantity" or "invalid_movement" => 400,
         "separation_of_duties" or "permission_denied" or "approval_limits_not_configured" or "approval_limit_not_granted" or "approval_limit_exceeded" or "approval_total_not_comparable" => 403,
         "required_fields_missing" or "reason_required" or "award_reason_required" or "discrepancy_reason_required" or "negative_stock" or "location_required" or "quotation_expired" or "quantity_above_requisition" => 422,
-        "invalid_state" or "requisition_in_use" or "rfq_has_orders" or "order_has_receipts" or "status_unchanged" or "version_conflict" or "approval_no_longer_valid" or "order_not_issued" => 409,
+        "invalid_state" or "requisition_in_use" or "rfq_has_orders" or "excess_to_take_over" or "order_has_receipts" or "status_unchanged" or "version_conflict" or "approval_no_longer_valid" or "order_not_issued" => 409,
         _ => 422
     };
     internal static RiskOutcome Refuse(string code, string[]? missing = null) => RiskOutcome.Fail(Status(code), code, missing);
 }
 
-// One page of a list: q searches, sort names a column of that list, page starts at 1. The total is counted on the server.
+// One page of a list: q searches and is folded (İ, ı and i are one letter), so a query folds its text the same way; sort names a column of that list, page starts at 1. The total is counted on the server.
 internal sealed record SupplyPage(string Q, int Page, int Size, string? Sort, bool Desc, string? State)
 {
     internal static readonly string[] Keys = ["q", "page", "pageSize", "sort", "dir", "state"];
     internal static SupplyPage? Read(IQueryCollection query)
     {
         string? Of(string key) => query.TryGetValue(key, out var v) ? v[0] : null;
-        int page = 1, size = 25; var q = (Of("q") ?? "").Trim().ToLowerInvariant();
+        int page = 1, size = 25; var q = VesselRegistryPolicy.SearchFold((Of("q") ?? "").Trim());
         if (Of("page") is { } p && (!int.TryParse(p, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out page) || page is < 1 or > 1_000_000)) return null;
         if (Of("pageSize") is { } s && (!int.TryParse(s, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out size) || size is < 1 or > 100)) return null;
         if (q.Length > 200 || q.Any(char.IsControl) || Of("sort") is { Length: > 20 } || Of("state") is { Length: > 20 } || Of("dir") is not (null or "asc" or "desc")) return null;
@@ -123,7 +123,7 @@ public static class SupplierEndpoints
         h.Response.Headers.CacheControl = "no-store"; var ct = h.RequestAborted;
         if (!RiskCommands.Query(h, false, out _, SupplyPage.Keys) || SupplyPage.Read(h.Request.Query) is not { } page) return await RiskCommands.Fail(h, Read, 400, "invalid_query");
         var a = RiskCommands.Actor(h); if (!SupplyAccess.ReadsSuppliers(a) || db.TenantId != a!.TenantId) return await RiskCommands.Fail(h, Read, 403, "permission_denied");
-        var found = db.Suppliers.AsNoTracking().Where(s => (page.State == null || s.Status == page.State) && (page.Q == "" || s.Code.ToLower().Contains(page.Q) || s.Name.ToLower().Contains(page.Q)));
+        var found = db.Suppliers.AsNoTracking().Where(s => (page.State == null || s.Status == page.State) && (page.Q == "" || s.Code.ToUpper().Replace("İ", "I").Replace("ı", "I").Contains(page.Q) || s.Name.ToUpper().Replace("İ", "I").Replace("ı", "I").Contains(page.Q)));
         var rows = await page.Slice(page.Order(found, new() { ["code"] = s => s.Code, ["name"] = s => s.Name, ["currency"] = s => s.Currency }, "code").ThenBy(s => s.Id)).ToArrayAsync(ct);
         return await SupplyAccess.Ok(h, Read, new SuppliersDto("suppliers.v1", [.. rows.Select(Dto)], await found.CountAsync(ct), page.Page, page.Size, await ListState(db, ct), IsoCurrency.Codes, Writes(h, a)));
     }

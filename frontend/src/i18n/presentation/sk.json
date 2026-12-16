@@ -283,7 +283,9 @@
       "received_before_issue": "Tovar nemohol byť prijatý pred vydaním objednávky.",
       "quantity_below_received": "Objednávka nemôže byť menšia než to, čo už bolo prijaté.",
       "rate_replaced": "Tento kurz už bol opravený. Opravte namiesto neho novší.",
-      "invalid_percentage": "Zadajte percento od 0 do 100 s najviac dvoma desatinnými miestami."
+      "invalid_percentage": "Zadajte percento od 0 do 100 s najviac dvoma desatinnými miestami.",
+      "excess_to_take_over": "Pre tento riadok je už tu tovar nad objednávku. Najprv ho prevezmite; ďalší príjem by ho započítal dvakrát.",
+      "rate_pair_changed": "Oprava zachováva obe meny kurzu, ktorý nahrádza. Kurz iných mien zaznamenajte ako nový záznam."
     }
   },
   "code": {

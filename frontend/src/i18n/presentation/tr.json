@@ -283,7 +283,9 @@
       "received_before_issue": "Mal, sipariş verilmeden önce teslim alınmış olamaz.",
       "quantity_below_received": "Sipariş, kabul edilmiş miktarın altına düşürülemez.",
       "rate_replaced": "Bu kur zaten düzeltildi. Bunun yerine yeni olanı düzeltin.",
-      "invalid_percentage": "0 ile 100 arasında, en çok iki ondalıklı bir yüzde girin."
+      "invalid_percentage": "0 ile 100 arasında, en çok iki ondalıklı bir yüzde girin.",
+      "excess_to_take_over": "Bu satır için sipariş fazlası mal zaten gelmiş. Önce onu devralın; yeni bir mal kabulü aynı malı iki kez sayar.",
+      "rate_pair_changed": "Düzeltme, yerine geçtiği kurun iki para birimini korur. Başka para birimleri için yeni bir kur kaydedin."
     }
   },
   "code": {

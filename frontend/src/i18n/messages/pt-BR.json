@@ -13083,7 +13083,16 @@
       "toleranceNote": "Acima do pedido aceita-se no máximo {{percent}} %. O restante é registrado como diferença.",
       "sumTitle": "Todos os pedidos desta requisição",
       "sumNote": "O limite de aprovação é comparado com esta soma; dividir um pedido não muda nada.",
-      "sumUnknown": "Não é possível calcular"
+      "sumUnknown": "Não é possível calcular",
+      "relatedTitle": "Outros pedidos do mesmo item ou fornecedor",
+      "relatedNote": "De outras requisições desta embarcação: pedidos abertos e os concluídos nos últimos {{days}} dias. Apenas informativo; o limite de aprovação não os conta.",
+      "sameSupplier": "Mesmo fornecedor",
+      "sameItem": "Mesmo item",
+      "takeOverTitle": "Assumir a mercadoria acima do pedido",
+      "takeOverNote": "Esta mercadoria já está aqui e o pedido revisado agora a inclui. Confirme para aceitá-la uma única vez no pedido e no estoque. Não registre um segundo recebimento.",
+      "takenOver": "Assumido do excedente",
+      "a_TAKE_OVER": "Excedente assumido",
+      "takeOverExcess": "Assumir"
     }
   },
   "pairs": {

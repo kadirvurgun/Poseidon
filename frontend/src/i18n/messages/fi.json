@@ -13083,7 +13083,16 @@
       "toleranceNote": "Yli tilauksen hyväksytään enintään {{percent}} %. Loput kirjataan erotuksena.",
       "sumTitle": "Kaikki tämän pyynnön tilaukset",
       "sumNote": "Hyväksymisrajaa verrataan tähän summaan, joten tilauksen jakaminen ei muuta mitään.",
-      "sumUnknown": "Ei voida laskea"
+      "sumUnknown": "Ei voida laskea",
+      "relatedTitle": "Muut saman tuotteen tai toimittajan tilaukset",
+      "relatedNote": "Tämän aluksen muista pyynnöistä: avoimet tilaukset ja viimeisten {{days}} päivän aikana valmistuneet. Vain tiedoksi; hyväksymisraja ei laske niitä.",
+      "sameSupplier": "Sama toimittaja",
+      "sameItem": "Sama tuote",
+      "takeOverTitle": "Ota vastaan tilauksen ylittävät tavarat",
+      "takeOverNote": "Nämä tavarat ovat jo täällä, ja muutettu tilaus sisältää ne nyt. Vahvista, niin ne hyväksytään kerran tilaukseen ja varastoon. Älä kirjaa toista vastaanottoa.",
+      "takenOver": "Otettu ylimäärästä",
+      "a_TAKE_OVER": "Ylimäärä otettu vastaan",
+      "takeOverExcess": "Ota vastaan"
     }
   },
   "pairs": {

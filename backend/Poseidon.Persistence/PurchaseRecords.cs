@@ -158,7 +158,6 @@ public sealed class PurchaseOrder : IPurchaseHead
     public string WritersJson { get; set; } = "[]";
     // When the order was issued first, and the order revision that was issued last.
     public DateTimeOffset? IssuedAt { get; set; }
-    public int? IssuedRevision { get; set; }
     public Guid CreatedBy { get; set; }
     public Guid? ApprovedBy { get; set; }
     public DateTimeOffset? ApprovedAt { get; set; }
@@ -209,7 +208,8 @@ public sealed class GoodsReceiptLine : ITenantEntity
     public decimal Received { get; set; }
     public decimal Damaged { get; set; }
     public decimal Accepted { get; set; }
-    // Above the order and its tolerance: recorded, but neither accepted nor stocked nor part of the value.
+    // Above the order and its tolerance: recorded, but neither accepted nor stocked nor part of the value. A line with nothing received and a
+    // negative excess takes over goods recorded earlier: the sum of all lines is what is still above the order.
     public decimal Excess { get; set; }
     public string? ReasonCode { get; set; }
     public string? Note { get; set; }

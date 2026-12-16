@@ -33,7 +33,7 @@ Ask several suppliers for the same lines, record their quotations, compare them 
 
 ## What you cannot do / caution
 - The system never chooses a supplier and never looks up an exchange rate.
-- A recorded quotation cannot be changed; record a newer one. A wrong exchange rate is corrected with **Correct** and a reason; the old rate stays in the list.
+- A recorded quotation cannot be changed; record a newer one. A wrong exchange rate is corrected with **Correct** and a reason; the old rate stays in the list and the two currencies stay the same.
 - Whoever recorded a quotation or a rate cannot approve the order.
 - When some quotations cannot be compared, a reason is needed even for the lowest one.
 

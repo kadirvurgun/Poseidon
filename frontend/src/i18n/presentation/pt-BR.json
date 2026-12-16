@@ -283,7 +283,9 @@
       "received_before_issue": "A mercadoria não pode ter sido recebida antes da emissão do pedido.",
       "quantity_below_received": "O pedido não pode ficar menor do que o que já foi aceito.",
       "rate_replaced": "Esta taxa já foi corrigida. Corrija a mais recente.",
-      "invalid_percentage": "Informe uma porcentagem de 0 a 100 com no máximo duas casas decimais."
+      "invalid_percentage": "Informe uma porcentagem de 0 a 100 com no máximo duas casas decimais.",
+      "excess_to_take_over": "Já há mercadoria acima do pedido para esta linha. Assuma-a primeiro; outro recebimento a contaria duas vezes.",
+      "rate_pair_changed": "Uma correção mantém as duas moedas da taxa que substitui. Registre uma taxa de outras moedas como nova entrada."
     }
   },
   "code": {

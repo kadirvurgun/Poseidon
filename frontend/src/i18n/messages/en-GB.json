@@ -13083,7 +13083,16 @@
       "toleranceNote": "Accepted above the order: at most {{percent}} %. Anything more is recorded as a difference.",
       "sumTitle": "All orders of this requisition",
       "sumNote": "The approval limit is compared with this sum, so splitting an order changes nothing.",
-      "sumUnknown": "Cannot be calculated"
+      "sumUnknown": "Cannot be calculated",
+      "relatedTitle": "Other orders for the same item or supplier",
+      "relatedNote": "From other requisitions of this vessel: open orders, and finished ones of the last {{days}} days. For your information; the approval limit does not count them.",
+      "sameSupplier": "Same supplier",
+      "sameItem": "Same item",
+      "takeOverTitle": "Take over goods above the order",
+      "takeOverNote": "These goods are already here and the revised order now asks for them. Confirm to accept them once into the order and the stock. Do not record a second receipt.",
+      "takenOver": "Taken over from the excess",
+      "a_TAKE_OVER": "Excess taken over",
+      "takeOverExcess": "Take over"
     }
   },
   "pairs": {

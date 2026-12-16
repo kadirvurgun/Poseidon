@@ -86,12 +86,12 @@ function OrderRecord({ data, row, cancel, session, go, reload }: { data: Orders;
       [c.APPROVED, row.approvedBy && <span key="a"><PersonRef id={row.approvedBy}/> · <DateTimeText value={row.approvedAt}/></span>], [c.deliveryPlace, row.deliveryPlace], [c.deliveryOn, dayText(row.deliveryOn, language)], [c.terms, row.terms]]}/></Section>
     <Section id="po-lines" title={c.lines}><Table label={c.lines} head={[c.line, c.quantity, c.unitPrice, c.total, c.accepted, c.damaged, c.excess, c.outstanding]}>{row.lines.map(l => <tr key={l.lineNo}><td>{l.lineNo}. {l.description}<small>{l.quotationReference}</small>{l.requiresMaterialDeclaration && <small>{c.materialDeclaration}</small>}{l.requiresConformityDeclaration && <small>{c.conformityDeclaration}</small>}</td>
       <td>{quantity(l.quantity, l.unit)}</td><td>{money(l.unitPrice)}</td><td>{money(l.total)}</td><td>{quantity(l.accepted, l.unit)}</td><td>{quantity(l.damaged, l.unit)}</td><td>{quantity(l.excess, l.unit)}</td><td>{quantity(l.outstanding, l.unit)}</td></tr>)}</Table></Section>
-    {row.sum && <OrderSum sum={row.sum} go={go}/>}
+    {row.sum && <OrderSum sum={row.sum} go={go}/>}{row.related && <RelatedOrders related={row.related} go={go}/>}
     <StepPanel c={c} language={language} steps={row.steps} busy={command.busy} focus={cancel} onStep={(action, reason) => void command.send('POST', supplyPath(`purchasing/orders/${row.id}/steps`, row.vesselId), { expectedVersion: row.version, action, reason }, reload)}/>
-    {row.receiveRefusal === null ? <ReceiptForm data={data} row={row} session={session} reload={reload}/> : row.receiveRefusal === 'separation_of_duties' && <p role="note" data-state="receive-refused">{c.recordReceipt}: {refusalText(row.receiveRefusal, language)}</p>}
+    {row.receiveRefusal === null ? row.lines.some(l => l.takeOver !== '0') ? <TakeOverForm row={row} session={session} reload={reload}/> : <ReceiptForm data={data} row={row} session={session} reload={reload}/> : row.receiveRefusal === 'separation_of_duties' && <p role="note" data-state="receive-refused">{c.recordReceipt}: {refusalText(row.receiveRefusal, language)}</p>}
     {row.receipts.length > 0 && <Section id="po-receipts" title={c.receipts}><Table label={c.receipts} head={[c.receivedAt, c.deliveryNote, c.line, c.received, c.damaged, c.accepted, c.excess, c.difference]}>{row.receipts.flatMap(r => r.lines.map(l => { const unit = row.lines.find(x => x.lineNo === l.lineNo)?.unit ?? ''
       return <tr key={`${r.id}:${l.lineNo}`}><td><DateTimeText value={r.receivedAt}/></td><td>{r.deliveryNote ?? '—'}</td><td>{l.lineNo}</td><td>{quantity(l.received, unit)}</td><td>{quantity(l.damaged, unit)}</td>
-        <td>{quantity(l.accepted, unit)}{l.stocked && r.location && <small>{r.location}</small>}</td><td>{quantity(l.excess, unit)}</td><td>{l.reasonCode ? word(c, l.reasonCode) : '—'}{l.note && <small>{l.note}</small>}</td></tr> }))}</Table></Section>}
+        <td>{quantity(l.accepted, unit)}{l.stocked && r.location && <small>{r.location}</small>}</td><td>{quantity(l.excess, unit)}</td><td>{l.received === '0' ? c.takenOver : l.reasonCode ? word(c, l.reasonCode) : '—'}{l.note && <small>{l.note}</small>}</td></tr> }))}</Table></Section>}
     <HistoryPanel c={c} history={row.history}/></>
 }
 // What the approver decides on: everything that was ordered for the same requisition, not only this order.
@@ -100,6 +100,23 @@ function OrderSum({ sum, go }: { sum: NonNullable<Order['sum']>; go: Go }) {
   return <Section id="po-sum" title={c.sumTitle}><p className="vessel-registry__hint">{c.sumNote}</p><Table label={c.sumTitle} head={[c.number, c.status, c.total, sum.currency]}>{sum.orders.map(o => <tr key={o.id}><td><Link href={`${base}/${o.id}`} go={go}>{o.number}</Link></td><td><StateBadge c={c} code={o.state}/></td>
       <td><Price value={o.total} currency={o.currency} language={language} c={c}/></td><td>{o.converted === null ? <span data-state="NO_RATE">{c.NO_RATE}</span> : <Price value={o.converted} currency={sum.currency} language={language} c={c}/>}</td></tr>)}
     <tr><td colSpan={3}><strong>{c.sumTitle}</strong></td><td>{sum.amount === null ? <strong data-state="UNKNOWN">{c.sumUnknown}</strong> : <strong><Price value={sum.amount} currency={sum.currency} language={language} c={c}/></strong>}</td></tr></Table></Section>
+}
+// Information only: another requisition may ask for the same thing again. Nothing here stops an approval.
+function RelatedOrders({ related, go }: { related: NonNullable<Order['related']>; go: Go }) {
+  const { language, c } = usePurchasingLanguage()
+  return <Section id="po-related" title={c.relatedTitle}><p className="vessel-registry__hint">{c.relatedNote.replace('{{days}}', String(related.days))}</p>{related.total === 0 ? <p>{c.none}</p> : <>
+    <Table label={c.relatedTitle} head={[c.number, c.status, c.supplier, c.item, c.total, c.date]}>{related.items.map(o => <tr key={o.id}><td><Link href={`${base}/${o.id}`} go={go}>{o.number}</Link></td><td><StateBadge c={c} code={o.state}/></td><td>{o.supplier}{o.sameSupplier && <small>{c.sameSupplier}</small>}</td>
+      <td>{o.sameItems.length > 0 ? <>{o.sameItems.join(', ')}<small>{c.sameItem}</small></> : '—'}</td><td><Price value={o.total} currency={o.currency} language={language} c={c}/></td><td><DateTimeText value={o.savedAt}/></td></tr>)}</Table>
+    {related.total > related.items.length && <p role="note">{c.rangeOf.replace('{{from}}', '1').replace('{{to}}', String(related.items.length)).replace('{{count}}', String(related.total))}</p>}</>}</Section>
+}
+// The goods are already here: one confirmed step moves them from the excess into the order. A second receipt would count them twice.
+function TakeOverForm({ row, session, reload }: { row: Order; session: Session | null; reload: () => void }) {
+  const { language, c } = usePurchasingLanguage(), command = useSupplyCommand(session), [place, setPlace] = useState<Choice | null>(null), taken = row.lines.filter(l => l.takeOver !== '0'), stocked = taken.some(l => l.itemId !== null)
+  return <form className="vessel-registry__section purchasing-form" aria-labelledby="ge-title" onSubmit={e => { e.preventDefault(); void command.send('POST', supplyPath(`purchasing/orders/${row.id}/excess`, row.vesselId), { expectedVersion: row.version, locationId: place?.id ?? null }, reload) }}>
+    <h2 id="ge-title">{c.takeOverTitle}</h2><CommandNote command={command} c={c} language={language}/><p>{c.takeOverNote}</p>
+    <ul>{taken.map(l => <li key={l.lineNo}>{l.lineNo}. {l.description}: <Quantity value={l.takeOver} unit={l.unit} language={language} c={c}/></li>)}</ul>
+    {stocked && <Picker id="ge-place" label={c.location} kind="locations" params={`vesselId=${row.vesselId}&shore=true`} value={place} required single onChange={setPlace}/>}
+    <FormActions c={c} language={language} busy={command.busy} label={c.takeOverExcess}/></form>
 }
 type ReceivedDraft = { received: string; damaged: string; reason: string; note: string }
 function ReceiptForm({ data, row, session, reload }: { data: Orders; row: Order; session: Session | null; reload: () => void }) {

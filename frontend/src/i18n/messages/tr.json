@@ -13083,7 +13083,16 @@
       "toleranceNote": "Sipariş üstü en çok %{{percent}} kabul edilir. Daha fazlası fark olarak kaydedilir.",
       "sumTitle": "Bu talebin tüm siparişleri",
       "sumNote": "Onay limiti bu toplamla karşılaştırılır; siparişi bölmek sonucu değiştirmez.",
-      "sumUnknown": "Hesaplanamıyor"
+      "sumUnknown": "Hesaplanamıyor",
+      "relatedTitle": "Aynı malzeme veya tedarikçi için diğer siparişler",
+      "relatedNote": "Bu geminin diğer taleplerinden: açık siparişler ve son {{days}} günde tamamlananlar. Bilgi içindir; onay limitine katılmaz.",
+      "sameSupplier": "Aynı tedarikçi",
+      "sameItem": "Aynı malzeme",
+      "takeOverTitle": "Sipariş fazlası malı devral",
+      "takeOverNote": "Bu mallar zaten geldi ve revize sipariş artık bunları istiyor. Siparişe ve stoğa bir kez kabul etmek için onaylayın. İkinci bir mal kabulü kaydetmeyin.",
+      "takenOver": "Fazladan devralındı",
+      "a_TAKE_OVER": "Fazla mal devralındı",
+      "takeOverExcess": "Devral"
     }
   },
   "pairs": {

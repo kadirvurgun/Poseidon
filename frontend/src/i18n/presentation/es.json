@@ -283,7 +283,9 @@
       "received_before_issue": "La mercancía no puede haberse recibido antes de emitir el pedido.",
       "quantity_below_received": "El pedido no puede ser menor que lo ya aceptado.",
       "rate_replaced": "Este tipo ya se corrigió. Corrija el más reciente.",
-      "invalid_percentage": "Introduzca un porcentaje de 0 a 100 con dos decimales como máximo."
+      "invalid_percentage": "Introduzca un porcentaje de 0 a 100 con dos decimales como máximo.",
+      "excess_to_take_over": "Ya hay mercancía por encima del pedido para esta línea. Asúmala primero; otra recepción la contaría dos veces.",
+      "rate_pair_changed": "Una corrección mantiene las dos monedas del tipo que sustituye. Registre un tipo de otras monedas como entrada nueva."
     }
   },
   "code": {

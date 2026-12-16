@@ -39921,6 +39921,58 @@
         "x-poseidon-profile": "NATIVE-COMMAND-1"
       }
     },
+    "/api/v1/purchasing/orders/{id}/excess": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "PurchaseOrderTakeOver",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TakeOverCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RiskFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
     "/api/v1/purchasing/approval-limits": {
       "get": {
         "tags": [
@@ -105296,6 +105348,7 @@
           "total",
           "pricesWithheld",
           "sum",
+          "related",
           "deliveryPlace",
           "deliveryOn",
           "terms",
@@ -105376,6 +105429,16 @@
               },
               {
                 "$ref": "#/components/schemas/OrderSumDto"
+              }
+            ]
+          },
+          "related": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RelatedOrdersDto"
               }
             ]
           },
@@ -105489,6 +105552,7 @@
           "accepted",
           "damaged",
           "excess",
+          "takeOver",
           "outstanding",
           "acceptedValue",
           "requiresMaterialDeclaration",
@@ -105537,6 +105601,9 @@
             "type": "string"
           },
           "excess": {
+            "type": "string"
+          },
+          "takeOver": {
             "type": "string"
           },
           "outstanding": {
@@ -118440,6 +118507,78 @@
             ],
             "items": {
               "$ref": "#/components/schemas/RegulatoryCountDto"
+            }
+          }
+        }
+      },
+      "RelatedOrderDto": {
+        "required": [
+          "id",
+          "number",
+          "state",
+          "supplier",
+          "sameSupplier",
+          "sameItems",
+          "currency",
+          "total",
+          "savedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "number": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "supplier": {
+            "type": "string"
+          },
+          "sameSupplier": {
+            "type": "boolean"
+          },
+          "sameItems": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "currency": {
+            "type": "string"
+          },
+          "total": {
+            "type": "string"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "RelatedOrdersDto": {
+        "required": [
+          "days",
+          "total",
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RelatedOrderDto"
             }
           }
         }
@@ -134767,6 +134906,27 @@
             "type": "string"
           }
         }
+      },
+      "TakeOverCommand": {
+        "required": [
+          "expectedVersion",
+          "locationId"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "locationId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        },
+        "additionalProperties": false
       },
       "TechnicalRecordFailure": {
         "required": [

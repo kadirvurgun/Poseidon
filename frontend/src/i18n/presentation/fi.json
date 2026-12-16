@@ -283,7 +283,9 @@
       "received_before_issue": "Tavaroita ei ole voitu vastaanottaa ennen tilauksen lähettämistä.",
       "quantity_below_received": "Tilaus ei voi olla pienempi kuin jo hyväksytty määrä.",
       "rate_replaced": "Tämä kurssi on jo korjattu. Korjaa sen sijaan uudempi.",
-      "invalid_percentage": "Anna prosenttiluku 0–100, enintään kaksi desimaalia."
+      "invalid_percentage": "Anna prosenttiluku 0–100, enintään kaksi desimaalia.",
+      "excess_to_take_over": "Tälle riville on jo tilauksen ylittäviä tavaroita. Ota ne ensin vastaan; uusi vastaanotto laskisi ne kahdesti.",
+      "rate_pair_changed": "Korjaus säilyttää korvattavan kurssin molemmat valuutat. Kirjaa muiden valuuttojen kurssi uutena merkintänä."
     }
   },
   "code": {

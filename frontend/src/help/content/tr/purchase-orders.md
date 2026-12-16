@@ -38,7 +38,8 @@ Bir tedarikçinin seçilen tekliflerinden sipariş oluşturur, şirket limitleri
 - Siparişi yazan veya değiştiren kişi mal kabulünü kaydedemez.
 - Onaylı limit yoksa hiç kimse sipariş onaylayamaz.
 - Siparişi revize etmek onayını kaldırır. Verildi işaretlenirken onay ve teklif yeniden denetlenir.
-- Sipariş üstü mal yalnız onay limitlerindeki mal kabul toleransı kadar kabul edilir. Daha fazlası fark olarak kaydedilir; revize sipariş onaylanana kadar stoğa ve tutara girmez.
+- Sipariş üstü mal yalnız onay limitlerindeki mal kabul toleransı kadar kabul edilir. Daha fazlası fark olarak kaydedilir; revize sipariş onaylanana kadar stoğa ve tutara girmez. O sipariş verildi olarak işaretlenince **Sipariş fazlası malı devral** adımını bir kez onaylayın; ikinci mal kabulü reddedilir.
+- Sipariş, geminin aynı malzeme veya tedarikçi için diğer açık ya da yakın tarihli siparişlerini gösterir. Bilgi içindir; bu nedenle hiçbir şey reddedilmez.
 - Hasarlı mal stoğa eklenmez ve bekleyen miktarda kalır. Katalog malzemesi olmayan satırlar stokta tutulmaz.
 - Farklı para birimlerindeki tutarlar yalnız kaydedilmiş döviz kuruyla toplanır. Kur yoksa onay reddedilir.
 

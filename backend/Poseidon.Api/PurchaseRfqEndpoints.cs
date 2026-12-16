@@ -84,7 +84,7 @@ public static class PurchaseRfqEndpoints
         h.Response.Headers.CacheControl = "no-store"; if (!RiskCommands.Query(h, false, out _, [.. SupplyPage.Keys, "currencies"]) || SupplyPage.Read(h.Request.Query) is not { } page) return await RiskCommands.Fail(h, Purchasing.Read, 400, "invalid_query");
         var codes = h.Request.Query.TryGetValue("currencies", out var asked) ? asked[0]!.Split(',') : null; if (codes != null && (codes.Length > 25 || !codes.All(IsoCurrency.IsCode))) return await RiskCommands.Fail(h, Purchasing.Read, 400, "invalid_query");
         var a = RiskCommands.Actor(h); if (!SupplyAccess.ReadsPurchases(a) || db.TenantId != a!.TenantId) return await RiskCommands.Fail(h, Purchasing.Read, 403, "permission_denied");
-        var ct = h.RequestAborted; var found = db.ExchangeRates.AsNoTracking().Where(r => (codes == null || codes.Contains(r.FromCurrency) && codes.Contains(r.ToCurrency)) && (page.Q == "" || r.FromCurrency.ToLower() == page.Q || r.ToCurrency.ToLower() == page.Q || r.Source.ToLower().Contains(page.Q)));
+        var ct = h.RequestAborted; var found = db.ExchangeRates.AsNoTracking().Where(r => (codes == null || codes.Contains(r.FromCurrency) && codes.Contains(r.ToCurrency)) && (page.Q == "" || r.FromCurrency == page.Q || r.ToCurrency == page.Q || r.Source.ToUpper().Replace("İ", "I").Replace("ı", "I").Contains(page.Q)));
         var rows = await page.Slice(found.OrderByDescending(r => r.RateOn).ThenByDescending(r => r.RecordedAt).ThenBy(r => r.Id)).ToArrayAsync(ct);
         return await SupplyAccess.Ok(h, Purchasing.Read, new ExchangeRatesDto("exchange-rates.v1", await Described(db, rows, ct), await found.CountAsync(ct), page.Page, page.Size, IsoCurrency.Codes, RatesWrite(h, a)));
     }
@@ -101,7 +101,9 @@ public static class PurchaseRfqEndpoints
         if (await c.Db.ExchangeRates.AnyAsync(r => r.Id == cmd.Id, c.Ct)) return RiskOutcome.Fail(409, "rate_exists");
         if (cmd.ReplacesId is { } old)
         {
-            if (!await c.Db.ExchangeRates.AnyAsync(r => r.Id == old, c.Ct)) return RiskOutcome.Fail(422, "linked_resource_unavailable");
+            if (await c.Db.ExchangeRates.AsNoTracking().SingleOrDefaultAsync(r => r.Id == old, c.Ct) is not { } wrong) return RiskOutcome.Fail(422, "linked_resource_unavailable");
+            // Another pair is another rate, not a correction of this one.
+            if (wrong.FromCurrency != cmd.FromCurrency || wrong.ToCurrency != cmd.ToCurrency) return RiskOutcome.Fail(422, "rate_pair_changed");
             if (await c.Db.ExchangeRates.AnyAsync(r => r.ReplacesId == old, c.Ct)) return RiskOutcome.Fail(409, "rate_replaced");
         }
         c.Db.ExchangeRates.Add(new() { TenantId = c.Actor.TenantId, Id = cmd.Id, FromCurrency = cmd.FromCurrency, ToCurrency = cmd.ToCurrency, Rate = rate, RateOn = cmd.RateOn, Source = cmd.Source, ReplacesId = cmd.ReplacesId, Reason = cmd.Reason, ActorId = c.Actor.Id, RecordedAt = c.Now });
@@ -113,8 +115,8 @@ public static class PurchaseRfqEndpoints
     private static async Task<IResult> List(HttpContext h, PoseidonDbContext db)
     {
         var (a, reach, page, error) = await SupplyAccess.BeginPage(h, db, Purchasing.Read, SupplyAccess.ReadsPurchases); if (error != null) return error; var ct = h.RequestAborted; var ids = reach!.Ids; long? number = page!.Number("rfq"), asked = page.Number("pr");
-        var found = db.PurchaseRfqs.AsNoTracking().Where(r => ids.Contains(r.VesselId) && (page.State == null || r.State == page.State) && (page.Q == "" || r.Number == number || db.PurchaseRequisitions.Any(q => q.Id == r.RequisitionId && (q.Number == asked || q.Title.ToLower().Contains(page.Q))) ||
-            db.PurchaseRfqSuppliers.Any(l => l.RfqId == r.Id && db.Suppliers.Any(s => s.Id == l.SupplierId && (s.Code.ToLower().Contains(page.Q) || s.Name.ToLower().Contains(page.Q))))));
+        var found = db.PurchaseRfqs.AsNoTracking().Where(r => ids.Contains(r.VesselId) && (page.State == null || r.State == page.State) && (page.Q == "" || r.Number == number || db.PurchaseRequisitions.Any(q => q.Id == r.RequisitionId && (q.Number == asked || q.Title.ToUpper().Replace("İ", "I").Replace("ı", "I").Contains(page.Q))) ||
+            db.PurchaseRfqSuppliers.Any(l => l.RfqId == r.Id && db.Suppliers.Any(s => s.Id == l.SupplierId && (s.Code.ToUpper().Replace("İ", "I").Replace("ı", "I").Contains(page.Q) || s.Name.ToUpper().Replace("İ", "I").Replace("ı", "I").Contains(page.Q))))));
         var rows = await page.Slice(page.Order(found, new() { ["number"] = r => r.Number, ["requisition"] = r => db.PurchaseRequisitions.Where(q => q.Id == r.RequisitionId).Select(q => q.Number).First(), ["vessel"] = r => db.Vessels.Where(v => v.Id == r.VesselId).Select(v => v.Code).First(),
             ["dueOn"] = r => r.DueOn, ["savedAt"] = r => r.SavedAt }, "number", true).ThenBy(r => r.Id)).ToArrayAsync(ct);
         return await SupplyAccess.Ok(h, Purchasing.Read, new RfqsDto("purchase-rfqs.v1", await Describe(h, db, a!, rows, false, ct), await found.CountAsync(ct), page.Page, page.Size, IsoCurrency.Codes, OperationVesselList.Describe(reach.Scoped, v => Purchasing.Buys(h, a!, v)), reach.Coverage));

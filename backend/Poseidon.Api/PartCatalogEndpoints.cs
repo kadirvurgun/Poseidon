@@ -119,9 +119,9 @@ public static class PartCatalogEndpoints
         if (search != "")
         {
             // Codes are stored upper-case; the other texts match case-insensitively in SQL (EF escapes the LIKE pattern).
-            var upper = search.ToUpperInvariant();
-            query = query.Where(x => x.Code.Contains(upper) || x.Name.ToUpper().Contains(upper) ||
-                (x.Maker != null && x.Maker.ToUpper().Contains(upper)) || (x.MakerPartNumber != null && x.MakerPartNumber.ToUpper().Contains(upper)));
+            var upper = VesselRegistryPolicy.SearchFold(search);
+            query = query.Where(x => x.Code.Contains(upper) || x.Name.ToUpper().Replace("İ", "I").Replace("ı", "I").Contains(upper) ||
+                (x.Maker != null && x.Maker.ToUpper().Replace("İ", "I").Replace("ı", "I").Contains(upper)) || (x.MakerPartNumber != null && x.MakerPartNumber.ToUpper().Replace("İ", "I").Replace("ı", "I").Contains(upper)));
         }
         if (status is PartCatalogPolicy.Active or PartCatalogPolicy.Inactive) query = query.Where(x => x.Status == status);
         var descending = dir == "desc";

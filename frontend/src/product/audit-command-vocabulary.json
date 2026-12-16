@@ -19,6 +19,7 @@
     "PurchaseOrderSave": "PREPARATION_COMMAND",
     "PurchaseOrderStep": "HUMAN_REVIEW_WORKFLOW",
     "PurchaseOrderReceive": "PREPARATION_COMMAND",
+    "PurchaseOrderTakeOver": "PREPARATION_COMMAND",
     "PurchaseLimitSave": "PREPARATION_COMMAND",
     "PurchaseLimitDecide": "HUMAN_REVIEW_WORKFLOW",
     "SafetyRecordCreate": "PREPARATION_COMMAND",

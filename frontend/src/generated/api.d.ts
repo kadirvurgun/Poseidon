@@ -13590,6 +13590,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/purchasing/orders/{id}/excess": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["PurchaseOrderTakeOver"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/purchasing/approval-limits": {
         parameters: {
             query?: never;
@@ -29293,6 +29309,7 @@ export interface components {
             total: null | string;
             pricesWithheld: boolean;
             sum: null | components["schemas"]["OrderSumDto"];
+            related: null | components["schemas"]["RelatedOrdersDto"];
             deliveryPlace: null | string;
             /** Format: date */
             deliveryOn: null | string;
@@ -29333,6 +29350,7 @@ export interface components {
             accepted: string;
             damaged: string;
             excess: string;
+            takeOver: string;
             outstanding: string;
             acceptedValue: null | string;
             requiresMaterialDeclaration: boolean;
@@ -32579,6 +32597,26 @@ export interface components {
             gaps: components["schemas"]["RegulatoryCountDto"][];
             applicability: null | components["schemas"]["RegulatoryCountDto"][];
             binding: null | components["schemas"]["RegulatoryCountDto"][];
+        };
+        RelatedOrderDto: {
+            /** Format: uuid */
+            id: string;
+            number: string;
+            state: string;
+            supplier: string;
+            sameSupplier: boolean;
+            sameItems: string[];
+            currency: string;
+            total: string;
+            /** Format: date-time */
+            savedAt: string;
+        };
+        RelatedOrdersDto: {
+            /** Format: int32 */
+            days: number;
+            /** Format: int32 */
+            total: number;
+            items: components["schemas"]["RelatedOrderDto"][];
         };
         ReliabilityAnalyticsRow: {
             assetCode: null | string;
@@ -36703,6 +36741,12 @@ export interface components {
         SystemStatus: {
             service: string;
             status: string;
+        };
+        TakeOverCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            /** Format: uuid */
+            locationId: null | string;
         };
         TechnicalRecordFailure: {
             code: string;
@@ -70041,6 +70085,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["ReceiptCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RiskFailure"];
+                };
+            };
+        };
+    };
+    PurchaseOrderTakeOver: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TakeOverCommand"];
             };
         };
         responses: {

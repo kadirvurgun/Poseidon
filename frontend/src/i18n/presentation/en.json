@@ -283,7 +283,9 @@
       "received_before_issue": "The goods cannot have been received before the order was issued.",
       "quantity_below_received": "The order cannot become smaller than what was already accepted.",
       "rate_replaced": "This rate was already corrected. Correct the newer one instead.",
-      "invalid_percentage": "Enter a percentage from 0 to 100 with at most two decimals."
+      "invalid_percentage": "Enter a percentage from 0 to 100 with at most two decimals.",
+      "excess_to_take_over": "Goods above the order are already here for this line. Take them over first; another receipt would count them twice.",
+      "rate_pair_changed": "A correction keeps the two currencies of the rate it replaces. Record a rate for other currencies as a new entry."
     }
   },
   "code": {

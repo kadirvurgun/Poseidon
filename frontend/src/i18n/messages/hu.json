@@ -13083,7 +13083,16 @@
       "toleranceNote": "A rendelésen felül legfeljebb {{percent}} % vehető át. A többi eltérésként kerül rögzítésre.",
       "sumTitle": "Az igény összes rendelése",
       "sumNote": "A jóváhagyási keretet ezzel az összeggel vetjük össze, így a rendelés felosztása nem változtat semmin.",
-      "sumUnknown": "Nem számítható ki"
+      "sumUnknown": "Nem számítható ki",
+      "relatedTitle": "Más rendelések ugyanarra a cikkre vagy szállítóra",
+      "relatedNote": "A hajó más igényeiből: nyitott rendelések és az elmúlt {{days}} napban lezártak. Tájékoztatásul; a jóváhagyási keretbe nem számítanak bele.",
+      "sameSupplier": "Ugyanaz a szállító",
+      "sameItem": "Ugyanaz a cikk",
+      "takeOverTitle": "Rendelésen felüli áru átvétele",
+      "takeOverNote": "Ez az áru már itt van, és a módosított rendelés most már kéri. Erősítse meg, hogy egyszer kerüljön a rendelésbe és a készletbe. Ne rögzítsen második átvételt.",
+      "takenOver": "Átvéve a többletből",
+      "a_TAKE_OVER": "Többlet átvéve",
+      "takeOverExcess": "Átvétel"
     }
   },
   "pairs": {

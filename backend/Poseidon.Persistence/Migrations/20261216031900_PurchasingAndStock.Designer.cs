@@ -12,7 +12,7 @@ using Poseidon.Persistence;
 namespace Poseidon.Persistence.Migrations
 {
     [DbContext(typeof(PoseidonDbContext))]
-    [Migration("20261215221206_PurchasingAndStock")]
+    [Migration("20261216031900_PurchasingAndStock")]
     partial class PurchasingAndStock
     {
         /// <inheritdoc />
@@ -8061,7 +8061,7 @@ namespace Poseidon.Persistence.Migrations
 
                     b.ToTable("GoodsReceiptLines", "supply", t =>
                         {
-                            t.HasCheckConstraint("CK_GoodsReceiptLine_Values", "\"Received\">0 AND \"Damaged\">=0 AND \"Damaged\"<=\"Received\" AND \"Accepted\">=0 AND \"Excess\">=0 AND \"Accepted\"=\"Received\"-\"Damaged\"-\"Excess\" AND (\"Damaged\"=0 AND \"Excess\"=0 OR \"ReasonCode\" IS NOT NULL) AND (\"ReasonCode\" IS NULL OR \"ReasonCode\" IN ('PARTIAL_DELIVERY','SHORT_DELIVERY','OVER_DELIVERY','DAMAGED_IN_TRANSIT','WRONG_ITEM','OTHER'))");
+                            t.HasCheckConstraint("CK_GoodsReceiptLine_Values", "\"Received\"=0 AND \"Damaged\"=0 AND \"Accepted\">0 AND \"Excess\"=-\"Accepted\" AND \"ReasonCode\" IS NULL OR \"Received\">0 AND \"Damaged\">=0 AND \"Damaged\"<=\"Received\" AND \"Accepted\">=0 AND \"Excess\">=0 AND \"Accepted\"=\"Received\"-\"Damaged\"-\"Excess\" AND (\"Damaged\"=0 AND \"Excess\"=0 OR \"ReasonCode\" IS NOT NULL) AND (\"ReasonCode\" IS NULL OR \"ReasonCode\" IN ('PARTIAL_DELIVERY','SHORT_DELIVERY','OVER_DELIVERY','DAMAGED_IN_TRANSIT','WRONG_ITEM','OTHER'))");
                         });
                 });
 
@@ -16974,7 +16974,7 @@ namespace Poseidon.Persistence.Migrations
 
                     b.ToTable("PurchaseEvents", "supply", t =>
                         {
-                            t.HasCheckConstraint("CK_PurchaseEvent_Subject", "\"Revision\">0 AND num_nonnulls(\"RequisitionId\",\"RfqId\",\"OrderId\")=1 AND \"Action\" IN ('CREATE','EDIT','QUOTE','AWARD','RECEIVE','SEND','SUBMIT','RETURN','APPROVE','REJECT','CANCEL','ISSUE','REVISE','CLOSE')");
+                            t.HasCheckConstraint("CK_PurchaseEvent_Subject", "\"Revision\">0 AND num_nonnulls(\"RequisitionId\",\"RfqId\",\"OrderId\")=1 AND \"Action\" IN ('CREATE','EDIT','QUOTE','AWARD','RECEIVE','TAKE_OVER','SEND','SUBMIT','RETURN','APPROVE','REJECT','CANCEL','ISSUE','REVISE','CLOSE')");
                         });
                 });
 
@@ -17090,9 +17090,6 @@ namespace Poseidon.Persistence.Migrations
                     b.Property<DateTimeOffset?>("IssuedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<int?>("IssuedRevision")
-                        .HasColumnType("integer");
-
                     b.Property<Guid?>("LimitSetId")
                         .HasColumnType("uuid");
 
@@ -17163,7 +17160,7 @@ namespace Poseidon.Persistence.Migrations
                         {
                             t.HasCheckConstraint("CK_PurchaseOrder_Approval", "(\"State\" NOT IN ('APPROVED','ISSUED','PARTIALLY_RECEIVED','RECEIVED','CLOSED') OR \"ApprovedBy\" IS NOT NULL) AND (\"State\" NOT IN ('DRAFT','SUBMITTED') OR \"ApprovedBy\" IS NULL) AND (\"ApprovedBy\" IS NULL)=(\"LimitSetId\" IS NULL) AND (\"ApprovedBy\" IS NULL)=(\"ApprovedAt\" IS NULL) AND (\"ApprovedBy\" IS NULL OR position(\"ApprovedBy\"::text in \"AuthorsJson\")=0 AND \"ApprovedBy\"<>'00000000-0000-0000-0000-000000000000'::uuid)");
 
-                            t.HasCheckConstraint("CK_PurchaseOrder_Issue", "(\"IssuedAt\" IS NULL)=(\"IssuedRevision\" IS NULL) AND (\"State\" NOT IN ('ISSUED','PARTIALLY_RECEIVED','RECEIVED','CLOSED') OR \"IssuedRevision\"=\"OrderRevision\")");
+                            t.HasCheckConstraint("CK_PurchaseOrder_Issue", "\"State\" NOT IN ('ISSUED','PARTIALLY_RECEIVED','RECEIVED','CLOSED') OR \"IssuedAt\" IS NOT NULL");
 
                             t.HasCheckConstraint("CK_PurchaseOrder_State", "\"Revision\">0 AND \"Number\">0 AND \"OrderRevision\">=0 AND \"State\" IN ('DRAFT','SUBMITTED','APPROVED','ISSUED','PARTIALLY_RECEIVED','RECEIVED','CLOSED','CANCELLED') AND \"Total\">=0 AND \"Currency\" ~ '^[A-Z]{3}$'");
                         });

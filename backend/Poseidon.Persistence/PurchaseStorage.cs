@@ -7,7 +7,7 @@ namespace Poseidon.Persistence;
 // NP-12 mapping of PurchaseRecords. Every reference stays inside its tenant and, where the record has one, its vessel.
 public static class PurchaseStorage
 {
-    public static readonly string[] EventActions = ["CREATE", "EDIT", "QUOTE", "AWARD", "RECEIVE", "SEND", .. PurchasePolicy.RequisitionActions.Union(PurchasePolicy.OrderActions)];
+    public static readonly string[] EventActions = ["CREATE", "EDIT", "QUOTE", "AWARD", "RECEIVE", "TAKE_OVER", "SEND", .. PurchasePolicy.RequisitionActions.Union(PurchasePolicy.OrderActions)];
     private const string NotAuthor = "(\"ApprovedBy\" IS NULL)=(\"ApprovedAt\" IS NULL) AND (\"ApprovedBy\" IS NULL OR position(\"ApprovedBy\"::text in \"AuthorsJson\")=0 AND \"ApprovedBy\"<>'00000000-0000-0000-0000-000000000000'::uuid)";
     private static string In(IEnumerable<string> values) => SupplyStorage.In(values);
 
@@ -98,7 +98,7 @@ public static class PurchaseStorage
             {
                 t.HasCheckConstraint("CK_PurchaseOrder_State", "\"Revision\">0 AND \"Number\">0 AND \"OrderRevision\">=0 AND \"State\" IN (" + In(PurchasePolicy.OrderStates) + ") AND \"Total\">=0 AND " + SupplyStorage.Currency("Currency"));
                 t.HasCheckConstraint("CK_PurchaseOrder_Approval", "(\"State\" NOT IN ('APPROVED','ISSUED','PARTIALLY_RECEIVED','RECEIVED','CLOSED') OR \"ApprovedBy\" IS NOT NULL) AND (\"State\" NOT IN ('DRAFT','SUBMITTED') OR \"ApprovedBy\" IS NULL) AND (\"ApprovedBy\" IS NULL)=(\"LimitSetId\" IS NULL) AND " + NotAuthor);
-                t.HasCheckConstraint("CK_PurchaseOrder_Issue", "(\"IssuedAt\" IS NULL)=(\"IssuedRevision\" IS NULL) AND (\"State\" NOT IN ('ISSUED','PARTIALLY_RECEIVED','RECEIVED','CLOSED') OR \"IssuedRevision\"=\"OrderRevision\")");
+                t.HasCheckConstraint("CK_PurchaseOrder_Issue", "\"State\" NOT IN ('ISSUED','PARTIALLY_RECEIVED','RECEIVED','CLOSED') OR \"IssuedAt\" IS NOT NULL");
             });
             b.HasKey(x => new { x.TenantId, x.Id }); b.HasAlternateKey(x => new { x.TenantId, x.VesselId, x.Id }); b.HasAlternateKey(x => new { x.TenantId, x.RequisitionId, x.Id }).HasName("AK_PurchaseOrder_Requisition");
             b.Property(x => x.Version).IsRowVersion(); b.HasIndex(x => new { x.TenantId, x.Number }).IsUnique();
@@ -128,7 +128,7 @@ public static class PurchaseStorage
         });
         model.Entity<GoodsReceiptLine>(b =>
         {
-            b.ToTable("GoodsReceiptLines", schema, t => t.HasCheckConstraint("CK_GoodsReceiptLine_Values", "\"Received\">0 AND \"Damaged\">=0 AND \"Damaged\"<=\"Received\" AND \"Accepted\">=0 AND \"Excess\">=0 AND \"Accepted\"=\"Received\"-\"Damaged\"-\"Excess\" AND (\"Damaged\"=0 AND \"Excess\"=0 OR \"ReasonCode\" IS NOT NULL) AND (\"ReasonCode\" IS NULL OR \"ReasonCode\" IN (" + In(PurchasePolicy.DiscrepancyReasons) + "))"));
+            b.ToTable("GoodsReceiptLines", schema, t => t.HasCheckConstraint("CK_GoodsReceiptLine_Values", "\"Received\"=0 AND \"Damaged\"=0 AND \"Accepted\">0 AND \"Excess\"=-\"Accepted\" AND \"ReasonCode\" IS NULL OR \"Received\">0 AND \"Damaged\">=0 AND \"Damaged\"<=\"Received\" AND \"Accepted\">=0 AND \"Excess\">=0 AND \"Accepted\"=\"Received\"-\"Damaged\"-\"Excess\" AND (\"Damaged\"=0 AND \"Excess\"=0 OR \"ReasonCode\" IS NOT NULL) AND (\"ReasonCode\" IS NULL OR \"ReasonCode\" IN (" + In(PurchasePolicy.DiscrepancyReasons) + "))"));
             b.HasKey(x => new { x.TenantId, x.ReceiptId, x.LineNo });
             b.HasOne<GoodsReceipt>().WithMany().HasForeignKey(x => new { x.TenantId, x.OrderId, x.ReceiptId }).HasPrincipalKey(r => new { r.TenantId, r.OrderId, r.Id }).HasConstraintName("FK_GoodsReceiptLine_Head").OnDelete(DeleteBehavior.Restrict);
             b.HasOne<PurchaseOrderLine>().WithMany().HasForeignKey(x => new { x.TenantId, x.OrderId, x.LineNo }).HasConstraintName("FK_GoodsReceiptLine_Line").OnDelete(DeleteBehavior.Restrict);

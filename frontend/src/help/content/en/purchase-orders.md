@@ -38,7 +38,8 @@ Make an order from the chosen quotations of one supplier, have it approved withi
 - A person who wrote or changed the order cannot record its receipt.
 - Without approved limits nobody can approve an order.
 - Revising an order removes its approval. Marking as issued checks the approval and the quotation again.
-- Goods above the order are accepted only within the receipt tolerance of the approval limits. Anything more is recorded as a difference; it does not enter stock or value until a revised order is approved.
+- Goods above the order are accepted only within the receipt tolerance of the approval limits. Anything more is recorded as a difference; it does not enter stock or value until a revised order is approved. When that order is issued, confirm **Take over goods above the order** once; a second receipt is refused.
+- The order shows other open or recent orders of the vessel for the same item or supplier. This is information; nothing is refused because of it.
 - Damaged goods are not added to stock and stay outstanding. Lines without a catalog item are not kept in stock.
 - Amounts in different currencies are added only with a recorded exchange rate. Without one the approval is refused.
 

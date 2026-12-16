@@ -142,7 +142,7 @@ public static class PurchasePolicy
     public static bool OrderDecision(string action) => action is "APPROVE" or "RETURN";
     public static bool Receivable(string state) => state is Issued or PartlyReceived;
     // approvalRefusal: why this person cannot approve the order now or, for ISSUE, why the approval that was given does not hold any more.
-    // receipts: goods were already received against the order. excess: more than the order allows came in under the revision that was issued last.
+    // receipts: goods were already received against the order. excess: more came in than the order asks for, also after taking over what it can.
     public static Step Order(string state, string action, string? reason, Guid actor, IReadOnlyCollection<Guid> authors, string? approvalRefusal, bool receipts = false, bool excess = false)
     {
         if (!OrderActions.Contains(action)) return Step.No("invalid_request");
@@ -198,6 +198,8 @@ public static class PurchasePolicy
         public Money OrderedValue => new Money(Ordered * UnitPrice.Amount, UnitPrice.Currency).Rounded();
         public Money AcceptedValue => new Money(Accepted * UnitPrice.Amount, UnitPrice.Currency).Rounded();
     }
+    // Goods that were delivered above the order and that a later, approved revision now asks for. They are taken over once, without a second delivery.
+    public static decimal TakeOver(decimal excess, decimal outstanding) => Math.Max(0, Math.Min(excess, outstanding));
     public static string ReceivedState(IEnumerable<LineMatch> lines) => lines.All(l => l.Outstanding == 0) ? Received : PartlyReceived;
 }
 

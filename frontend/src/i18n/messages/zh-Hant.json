@@ -13083,7 +13083,16 @@
       "toleranceNote": "超出訂單最多接收 {{percent}} %。其餘部分記錄為差異。",
       "sumTitle": "此申請的所有訂單",
       "sumNote": "核准限額與此總額比較，因此拆分訂單不會改變結果。",
-      "sumUnknown": "無法計算"
+      "sumUnknown": "無法計算",
+      "relatedTitle": "同一物料或供應商的其他訂單",
+      "relatedNote": "來自本船其他申請：未完成的訂單以及最近 {{days}} 天內完成的訂單。僅供參考，不計入核准限額。",
+      "sameSupplier": "同一供應商",
+      "sameItem": "同一物料",
+      "takeOverTitle": "接收超出訂單的貨物",
+      "takeOverNote": "這些貨物已經到貨，修訂後的訂單現在包含它們。確認後將一次性計入訂單和庫存。請勿再次登記收貨。",
+      "takenOver": "由超出部分轉入",
+      "a_TAKE_OVER": "已接收超出部分",
+      "takeOverExcess": "接收"
     }
   },
   "pairs": {

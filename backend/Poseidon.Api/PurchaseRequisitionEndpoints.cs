@@ -79,7 +79,7 @@ public static class PurchaseRequisitionEndpoints
         var urgency = (string?)h.Request.Query["urgency"]; var higher = PurchasePolicy.Urgencies.SkipWhile(u => u != urgency).Skip(1).ToArray();
         var found = db.PurchaseRequisitions.AsNoTracking().Where(r => ids.Contains(r.VesselId) && (page.State == null || r.State == page.State) &&
             (urgency == null || db.PurchaseRequisitionLines.Any(l => l.RequisitionId == r.Id && l.Urgency == urgency) && !db.PurchaseRequisitionLines.Any(l => l.RequisitionId == r.Id && l.Urgency != null && higher.Contains(l.Urgency))) &&
-            (page.Q == "" || r.Number == number || r.Title.ToLower().Contains(page.Q) || db.PurchaseRequisitionLines.Any(l => l.RequisitionId == r.Id && l.Description != null && l.Description.ToLower().Contains(page.Q))));
+            (page.Q == "" || r.Number == number || r.Title.ToUpper().Replace("İ", "I").Replace("ı", "I").Contains(page.Q) || db.PurchaseRequisitionLines.Any(l => l.RequisitionId == r.Id && l.Description != null && l.Description.ToUpper().Replace("İ", "I").Replace("ı", "I").Contains(page.Q))));
         var rows = await page.Slice(page.Order(found, new() { ["number"] = r => r.Number, ["title"] = r => r.Title, ["vessel"] = r => db.Vessels.Where(v => v.Id == r.VesselId).Select(v => v.Code).First(), ["savedAt"] = r => r.SavedAt,
             ["neededBy"] = r => db.PurchaseRequisitionLines.Where(l => l.RequisitionId == r.Id).Min(l => l.NeededBy) }, "number", true).ThenBy(r => r.Id)).ToArrayAsync(ct);
         return await SupplyAccess.Ok(h, Purchasing.Read, new RequisitionsDto("purchase-requisitions.v1", await Describe(h, db, a!, rows, false, ct), await found.CountAsync(ct), page.Page, page.Size, PurchasePolicy.Urgencies,

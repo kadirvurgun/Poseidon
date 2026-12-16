@@ -283,7 +283,9 @@
       "received_before_issue": "Az áru nem érkezhetett meg a rendelés kiadása előtt.",
       "quantity_below_received": "A rendelés nem lehet kisebb a már átvett mennyiségnél.",
       "rate_replaced": "Ezt az árfolyamot már javították. Helyette az újabbat javítsa.",
-      "invalid_percentage": "Adjon meg 0 és 100 közötti százalékot, legfeljebb két tizedesjeggyel."
+      "invalid_percentage": "Adjon meg 0 és 100 közötti százalékot, legfeljebb két tizedesjeggyel.",
+      "excess_to_take_over": "Ehhez a tételhez már van rendelésen felüli áru. Előbb azt vegye át; egy újabb átvétel kétszer számolná.",
+      "rate_pair_changed": "A javítás megtartja a lecserélt árfolyam két pénznemét. Más pénznemek árfolyamát új bejegyzésként rögzítse."
     }
   },
   "code": {

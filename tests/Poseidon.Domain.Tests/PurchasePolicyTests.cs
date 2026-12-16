@@ -170,6 +170,8 @@ public sealed class PurchasePolicyTests
         // Nothing above the order is accepted, unless the approved limits allow a tolerance; the rest is only recorded.
         var over = PurchasePolicy.ReceiptLine(5, 0, "9999", null, "OVER_DELIVERY", null); Assert.Equal((5m, 9994m), (over.Accepted, over.Excess)); Assert.Equal([PurchasePolicy.Over], over.Discrepancies);
         var some = PurchasePolicy.ReceiptLine(10, 8, "4", null, "OVER_DELIVERY", null, 10); Assert.Equal((3m, 1m), (some.Accepted, some.Excess)); Assert.Equal(0.366m, PurchasePolicy.MostAccepted(0.333m, 10)); Assert.Equal(0, PurchasePolicy.ReceiptLine(10, 11, "1", null, "OVER_DELIVERY", null, 10).Accepted);
+        // A revised order takes over recorded excess up to what it asks for.
+        Assert.Equal((2m, 3m, 0m), (PurchasePolicy.TakeOver(9994, 2), PurchasePolicy.TakeOver(3, 5), PurchasePolicy.TakeOver(0, 5)));
         var broken = PurchasePolicy.ReceiptLine(10, 0, "10", "2", "DAMAGED_IN_TRANSIT", null); Assert.Equal(8, broken.Accepted); Assert.Equal([PurchasePolicy.Damaged, PurchasePolicy.Partial], broken.Discrepancies);
         Assert.Equal("invalid_quantity", PurchasePolicy.ReceiptLine(10, 0, "1", "2", "OTHER", Why).Refusal); Assert.Equal("reason_required", PurchasePolicy.ReceiptLine(10, 0, "1", null, "OTHER", null).Refusal);
         PurchasePolicy.LineMatch open = new(1, 10, 8, new(2, "EUR")), full = new(2, 1, 1, new(2, "EUR"));
@@ -182,7 +184,9 @@ public sealed class PurchasePolicyTests
     private static string? Projected(SpareConsumption[] use, params CriticalSparePolicy.LedgerEntry[] entries)
     {
         var spare = new CriticalSpareContent(new("FICT-1", "FICTIONAL seal", "pcs", "CRITICAL_DECLARED", null, "2", null), new("99", DateTimeOffset.UnixEpoch));
-        var (content, consumption) = CriticalSparePolicy.WithLedger(spare, use, CriticalSparePolicy.Ledger(entries)); var stock = CriticalSparePolicy.Project(content, consumption); return stock.Projected ?? stock.State;
+        var (content, consumption) = CriticalSparePolicy.WithLedger(spare, use, CriticalSparePolicy.Ledger(entries)); var stock = CriticalSparePolicy.Project(content, consumption);
+        // Not projected: the ledger balance and the use that was not issued stand next to each other.
+        return stock.Projected ?? (stock.State == "CONSUMPTION_UNRESOLVED" ? $"{stock.Counted} and {stock.ConsumedSinceCount}" : stock.State);
     }
 
     [Fact]
@@ -205,8 +209,23 @@ public sealed class PurchasePolicyTests
     {
         var order = Guid.NewGuid(); var group = Guid.NewGuid();
         Assert.Equal("3", Projected([new(order, "2", Day(2))], Entry(StockPolicy.Stocktake, 5, 5, 1), Entry(StockPolicy.TransferOut, -5, 0, 3, group: group), Entry(StockPolicy.TransferIn, 5, 5, 3, at: B, group: group)));
-        // One of two places was counted again: nobody knows from which one the goods were taken, so the use stays subtracted.
-        Assert.Equal("6", Projected([new(order, "2", Day(2))], Entry(StockPolicy.Stocktake, 5, 5, 1), Entry(StockPolicy.Stocktake, 3, 3, 1, at: B), Entry(StockPolicy.Stocktake, 0, 3, 3, at: B)));
+        // One of two places was counted again: nobody knows from which one the goods were taken, so nothing is subtracted.
+        Assert.Equal("8 and 2", Projected([new(order, "2", Day(2))], Entry(StockPolicy.Stocktake, 5, 5, 1), Entry(StockPolicy.Stocktake, 3, 3, 1, at: B), Entry(StockPolicy.Stocktake, 0, 3, 3, at: B)));
+    }
+
+    [Fact]
+    public void Use_that_the_ledger_cannot_place_is_shown_next_to_the_balance_and_never_below_zero()
+    {
+        var order = Guid.NewGuid(); SpareConsumption[] use = [new(order, "2", Day(2))];
+        // The adjustment after the count may have been made for this use: 5 - 2 = 3, and not 1.
+        Assert.Equal("3 and 2", Projected(use, Entry(StockPolicy.Stocktake, 5, 5, 1), Entry(StockPolicy.Adjustment, -2, 3, 3)));
+        Assert.Equal("0 and 2", Projected(use, Entry(StockPolicy.Stocktake, 2, 2, 1), Entry(StockPolicy.Adjustment, -2, 0, 3)));
+        Assert.Equal("8 and 2", Projected(use, Entry(StockPolicy.Stocktake, 5, 5, 1), Entry(StockPolicy.Stocktake, 5, 5, 1, at: B), Entry(StockPolicy.Stocktake, -2, 3, 3)));
+        Assert.Equal("1 and 2", Projected(use, Entry(StockPolicy.Stocktake, 1, 1, 1)));
+        // Counted at zero after the use, or every location counted again: the count has settled it.
+        Assert.Equal("0", Projected(use, Entry(StockPolicy.Stocktake, 2, 2, 1), Entry(StockPolicy.Stocktake, -2, 0, 3)));
+        Assert.Equal("8", Projected(use, Entry(StockPolicy.Stocktake, 5, 5, 1), Entry(StockPolicy.Stocktake, 5, 5, 1, at: B), Entry(StockPolicy.Stocktake, -2, 3, 3), Entry(StockPolicy.Stocktake, 0, 5, 4, at: B)));
+        Assert.Equal("3", Projected(use, Entry(StockPolicy.Stocktake, 5, 5, 1), Entry(StockPolicy.Adjustment, -1, 4, 3), Entry(StockPolicy.Stocktake, -1, 3, 4)));
     }
 
     [Fact]

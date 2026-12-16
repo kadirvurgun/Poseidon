@@ -13083,7 +13083,16 @@
       "toleranceNote": "Oltre l'ordine si accetta al massimo il {{percent}} %. Il resto è registrato come differenza.",
       "sumTitle": "Tutti gli ordini di questa richiesta",
       "sumNote": "Il limite di approvazione si confronta con questa somma: dividere un ordine non cambia nulla.",
-      "sumUnknown": "Non calcolabile"
+      "sumUnknown": "Non calcolabile",
+      "relatedTitle": "Altri ordini per lo stesso articolo o fornitore",
+      "relatedNote": "Da altre richieste di questa nave: ordini aperti e quelli conclusi negli ultimi {{days}} giorni. Solo per informazione; il limite di approvazione non li conta.",
+      "sameSupplier": "Stesso fornitore",
+      "sameItem": "Stesso articolo",
+      "takeOverTitle": "Prendere in carico la merce oltre l'ordine",
+      "takeOverNote": "Questa merce è già qui e l'ordine rivisto ora la richiede. Confermi per accettarla una sola volta nell'ordine e a magazzino. Non registri un secondo ricevimento.",
+      "takenOver": "Preso in carico dall'eccedenza",
+      "a_TAKE_OVER": "Eccedenza presa in carico",
+      "takeOverExcess": "Prendi in carico"
     }
   },
   "pairs": {

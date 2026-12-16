@@ -283,7 +283,9 @@
       "received_before_issue": "Die Ware kann nicht vor der Ausgabe der Bestellung eingegangen sein.",
       "quantity_below_received": "Die Bestellung kann nicht kleiner werden als das, was bereits angenommen wurde.",
       "rate_replaced": "Dieser Kurs wurde bereits korrigiert. Korrigieren Sie stattdessen den neueren.",
-      "invalid_percentage": "Geben Sie einen Prozentsatz von 0 bis 100 mit höchstens zwei Nachkommastellen ein."
+      "invalid_percentage": "Geben Sie einen Prozentsatz von 0 bis 100 mit höchstens zwei Nachkommastellen ein.",
+      "excess_to_take_over": "Für diese Position ist bereits Ware über der Bestellung da. Übernehmen Sie sie zuerst; ein weiterer Wareneingang würde sie doppelt zählen.",
+      "rate_pair_changed": "Eine Korrektur behält die beiden Währungen des ersetzten Kurses. Erfassen Sie einen Kurs für andere Währungen als neuen Eintrag."
     }
   },
   "code": {

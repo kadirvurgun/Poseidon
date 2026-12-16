@@ -167,7 +167,7 @@ export function SparesView({ vessel, online, t }: { vessel: string; online: bool
         <td>{t[`crit${s.definition.criticality}`]}</td>
         <td>{s.equipmentCriticality === 'UNKNOWN' ? t.unknown : s.equipmentCriticality}</td>
         <td><Badge tone={stockTone(s.stock.state)} data-state={s.stock.state}>{t[`stock${s.stock.state}`]}</Badge></td>
-        <td>{s.stock.projected ?? '—'} {s.definition.unit}</td>
+        <td>{s.stock.state === 'CONSUMPTION_UNRESOLVED' && s.stock.consumedSinceCount !== null ? <>{x.s.counted}: {s.count?.quantity ?? '—'} {s.definition.unit}<br/>{x.s.consumed}: {s.stock.consumedSinceCount} {s.definition.unit}</> : <>{s.stock.projected ?? '—'} {s.definition.unit}</>}</td>
         <td>{s.definition.minQuantity ?? t.unconfigured} / {s.definition.maxQuantity ?? t.unconfigured}</td>
         <td>{s.stock.shortage === null ? t.unknown : `${s.stock.shortage} ${s.definition.unit}`}</td>
         <td>{s.openWorkOrderDemand}</td>

@@ -283,7 +283,9 @@
       "received_before_issue": "貨物不可能在訂單發出之前收到。",
       "quantity_below_received": "訂單數量不能低於已接收的數量。",
       "rate_replaced": "此匯率已更正。請改為更正較新的匯率。",
-      "invalid_percentage": "請輸入 0 到 100 的百分比，最多兩位小數。"
+      "invalid_percentage": "請輸入 0 到 100 的百分比，最多兩位小數。",
+      "excess_to_take_over": "該行已有超出訂單的貨物。請先接收這些貨物；再次登記收貨會重複計算。",
+      "rate_pair_changed": "更正須保留被取代匯率的兩種貨幣。其他貨幣的匯率請作為新項目登錄。"
     }
   },
   "code": {
