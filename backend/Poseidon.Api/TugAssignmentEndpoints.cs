@@ -176,7 +176,7 @@ public static class TugAssignmentEndpoints
                 return Results.Ok(Dto(p, true));
             }
             if (p.Version != command.ExpectedVersion) return await TugReadinessHttp.Fail(h, Command, 409, "version_conflict", id);
-            if (p.ProposedBy == a.Id) return await TugReadinessHttp.Fail(h, Command, 403, "separation_of_duties", id);
+            if (await PersonAccounts.Same(db, a.Id, [p.ProposedBy], ct)) return await TugReadinessHttp.Fail(h, Command, 403, "separation_of_duties", id);
             var job = await db.TugJobs.AsNoTracking().SingleAsync(j => j.Id == p.JobId && j.VesselId == vessel, ct);
             if (p.ScopeHash != command.ScopeHash || job.Revision != p.JobRevision || job.Status != TugJobLifecycle.Submitted)
                 return await TugReadinessHttp.Fail(h, Command, 409, "tug_assignment_scope_stale", id);

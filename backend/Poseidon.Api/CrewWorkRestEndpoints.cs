@@ -90,7 +90,7 @@ public static class CrewWorkRestEndpoints
 
     // The append-only history names every author, also for records that were verified before this rule.
     private static async Task<bool> Prepared(PoseidonDbContext db, Guid ledger, Guid actor, CancellationToken ct) =>
-        !CrewWorkRestPolicy.Independent((await db.CrewDutyLedgerRevisions.AsNoTracking().Where(r => r.LedgerId == ledger && r.ActorId == actor).Select(r => r.Action).Distinct().ToArrayAsync(ct))
+        await PersonAccounts.All(db, actor, ct) is var self && !CrewWorkRestPolicy.Independent((await db.CrewDutyLedgerRevisions.AsNoTracking().Where(r => r.LedgerId == ledger && self.Contains(r.ActorId)).Select(r => r.Action).Distinct().ToArrayAsync(ct))
             .Select(action => (actor, action)), actor);
 
     private static CrewDutyLedgerRevision Snapshot(CrewDutyLedger l, string action, string segments, string? source, string? reason, Guid actor, DateTimeOffset now) => new() {

@@ -8,8 +8,8 @@ namespace Poseidon.Api;
 internal sealed record MaintenanceCurrentProjection(MaintenanceRow Row, long? CurrentAssetRevision, bool JobAvailable, bool OwnerEligible,
     DateTimeOffset? SourceObservedAt, MaintenanceHeld? Held = null);
 
-// The earlier due state that still counts, and who wrote the revisions since then (null: not known).
-internal sealed record MaintenanceHeld(MaintenancePlanStep Step, long FromRevision, Guid?[] Editors);
+// A change waits for a second person. Proposed is what the plan says by itself; Critical and AssetIds also count what it said before.
+internal sealed record MaintenanceHeld(MaintenanceDue Proposed, bool Critical, Guid[] AssetIds);
 
 internal static class MaintenanceCurrentReader
 {
@@ -56,53 +56,74 @@ internal static class MaintenanceCurrentReader
                 inputs.ObservationId == null && inputs.MeasurementPointId == null ? inputs.ObservedAt : resolved?.ObservedAt));
         }
         if (result.Count == 0) return result.ToArray();
-        // One person does not edit due maintenance away: the earlier state counts until a second person confirms the change.
-        var holding = await Held(vessel, result, db, observations, ct);
-        for (var i = 0; i < result.Count; i++) if (holding.TryGetValue(result[i].Row.Id, out var h))
-            result[i] = result[i] with { Held = h, Row = result[i].Row with { Due = h.Step.Due with { Reason = MaintenanceDueRemovalPolicy.Reason },
-                Confirmation = new(h.FromRevision, h.Step.Revision, h.Step.Critical, result[i].Row.Due, false) } };
+        // One person alone makes no plan less strict: the stricter earlier state counts until a second person confirms the change.
+        await Hold(vessel, result, db, observations, assessmentAt, ct);
         // DEV-052 closed criticality (UNKNOWN when undeclared) and DEV-109 overlay: the open/active
         // postponement with its readiness impact. The due itself is unchanged by a postponement.
-        var assetIds = result.Select(x => x.Row.AssetId).Distinct().ToArray();
-        var criticality = (await db.Assets.AsNoTracking().Where(a => a.VesselId == vessel && assetIds.Contains(a.Id)).Select(a => new { a.Id, a.Criticality }).ToArrayAsync(ct))
-            .ToDictionary(a => a.Id, a => Poseidon.Domain.EquipmentCriticality.Of(a.Criticality));
+        var equipment = await ReadinessEasing.Equipment(db, vessel, ct); var criticality = equipment.ToDictionary(a => a.Key, a => a.Value.Criticality);
         var summaries = withPostponements ? await MaintenancePostponementEndpoints.Summaries(db, vessel, result.Select(x => x.Row.Id).ToArray(), criticality, assessmentAt, ct) : [];
         return result.Select(x => x with { Row = x.Row with { AssetCriticality = criticality.GetValueOrDefault(x.Row.AssetId, Poseidon.Domain.EquipmentCriticality.Unknown),
-            Postponement = summaries.GetValueOrDefault(x.Row.Id) } }).ToArray();
+            Postponement = summaries.GetValueOrDefault(x.Row.Id), Waiting = equipment.GetValueOrDefault(x.Row.AssetId).Waiting ? [.. x.Row.Waiting ?? [], new(ReadinessEasingPolicy.Equipment, x.Row.AssetId)] : x.Row.Waiting } }).ToArray();
     }
 
-    private static async Task<Dictionary<Guid, MaintenanceHeld>> Held(Guid vessel, List<MaintenanceCurrentProjection> plans, PoseidonDbContext db, MaintenanceObservationSettings observations, CancellationToken ct)
+    private sealed record Work(long Revision, Guid AssetId, Guid? JobId, DateTimeOffset At);
+
+    // What still counts until a second person confirms: the plan as it was before one person made it less strict, and a warning or alarm that a later reading replaced. All of it is judged at the time of this reading.
+    private static async Task Hold(Guid vessel, List<MaintenanceCurrentProjection> plans, PoseidonDbContext db, MaintenanceObservationSettings observations, DateTimeOffset at, CancellationToken ct)
     {
-        var held = new Dictionary<Guid, MaintenanceHeld>(); var ids = plans.Where(p => p.Row.Revision > 1).Select(p => p.Row.Id).ToArray(); if (ids.Length == 0) return held;
-        var confirmed = (await db.MaintenancePlanConfirmations.AsNoTracking().Where(c => c.VesselId == vessel && ids.Contains(c.PlanId)).Select(c => new { c.PlanId, c.FromRevision, c.Revision }).ToArrayAsync(ct)).ToLookup(c => c.PlanId);
-        // The work of that revision was done, and a person who did not do it verified it.
-        var worked = (await (from e in db.WorkOrderExecutions.AsNoTracking() join x in db.WorkOrderExecutionRevisions.AsNoTracking() on new { e.VesselId, e.WorkOrderId, e.Revision } equals new { x.VesselId, x.WorkOrderId, x.Revision }
-            join w in db.WorkOrderRevisions.AsNoTracking() on new { x.VesselId, x.WorkOrderId, Revision = x.WorkOrderRevision } equals new { w.VesselId, w.WorkOrderId, w.Revision }
-            where e.VesselId == vessel && (e.State == "VERIFIED" || e.State == "CLOSED") && w.PlanId != null && ids.Contains(w.PlanId.Value) select new { PlanId = w.PlanId!.Value, w.PlanRevision }).ToArrayAsync(ct)).ToLookup(w => w.PlanId, w => w.PlanRevision);
-        var revisions = (await db.MaintenancePlanRevisions.AsNoTracking().Where(r => r.VesselId == vessel && ids.Contains(r.PlanId)).OrderBy(r => r.Revision).ToArrayAsync(ct)).ToLookup(r => r.PlanId);
-        var writers = (await db.CommandReceipts.AsNoTracking().Where(r => r.Action == "MaintenanceSave" && ids.Contains(r.ResourceId)).Select(r => new { r.ResourceId, r.RegisterRevision, r.ActorId }).ToArrayAsync(ct)).ToLookup(r => (r.ResourceId, r.RegisterRevision), r => (Guid?)r.ActorId);
-        foreach (var p in plans.Where(p => p.Row.Revision > 1))
+        var pending = await ReadinessEasing.Pending(db, vessel, ReadinessEasingPolicy.Plan, ct); var readings = await ReadinessEasing.Pending(db, vessel, ReadinessEasingPolicy.Measurement, ct); if (pending.Count + readings.Count == 0) return;
+        bool Measured(MaintenanceInputs x) => x.MeasurementPointId is { } point && readings.Contains(point);
+        var touched = plans.Select((p, i) => (p, i, before: pending[p.Row.Id].Select(c => c.Before<PlanBefore>()).ToArray())).Where(x => x.before.Length > 0 || Measured(x.p.Row.Inputs)).ToArray(); if (touched.Length == 0) return;
+        var work = await Verified(vessel, [.. touched.Select(t => t.p.Row.Id)], db, ct);
+        foreach (var (p, i, before) in touched)
         {
-            var all = revisions[p.Row.Id].ToArray(); var steps = new List<MaintenancePlanStep>();
-            for (var i = 0; i + 1 < all.Length; i++)
+            var row = p.Row; var now = new PlanBefore(0, row.AssetId, row.JobId, row.Inputs); var waiting = new HashSet<ReadinessWaitingRef>(); var strict = row.Due; var assets = new HashSet<Guid>();
+            var criticalNow = PmsCommandCenterPolicy.PlanDeclaredCritical(row.Inputs.Criticality); var critical = criticalNow;
+            void Count(MaintenanceDue due) { if (ReadinessEasingPolicy.Stricter(due, strict)) strict = due; }
+            async Task Readings(PlanBefore plan, DateTimeOffset? answered)
             {
-                var r = all[i]; if (confirmed[p.Row.Id].Any(c => c.FromRevision <= r.Revision && r.Revision < c.Revision)) continue;
-                var inputs = JsonSerializer.Deserialize<MaintenanceInputs>(r.ContentJson)!; var due = JsonSerializer.Deserialize<MaintenanceDue>(r.CalculationJson)!;
-                if (due.State != "Due")
+                if (!Measured(plan.Inputs) || await db.MeasurementPoints.AsNoTracking().SingleOrDefaultAsync(x => x.VesselId == vessel && x.Id == plan.Inputs.MeasurementPointId, ct) is not { } point) return;
+                var latest = await MeasurementPointEndpoints.LatestOf(db, vessel, point.Id).Where(r => r.MeasuredAt <= at).FirstOrDefaultAsync(ct);
+                foreach (var reading in ReadinessEasing.Measurements(point, latest, readings[point.Id], observations, answered))
                 {
-                    // It may have become due after it was saved: it is judged at the moment the next revision replaced it, whatever job or role it named.
-                    var at = all[i + 1].SavedAt;
-                    var resolved = inputs.ObservationId != null ? await MaintenanceObservationEndpoints.ResolveOwned(vessel, r.AssetId, inputs, db, observations, at, ct)
-                        : inputs.MeasurementPointId != null ? await MeasurementPointEndpoints.ResolveForPlan(vessel, r.AssetId, inputs, db, observations, at, ct) : null;
-                    if (resolved?.Assessment is { Ready: false }) continue;
-                    due = resolved == null ? MaintenanceCalculation.Evaluate(inputs, at) : MaintenanceCalculation.Evaluate(resolved.Assessment.Inputs, at, resolved.Assessment);
+                    var assessed = await MeasurementPointEndpoints.ResolveForPlan(vessel, plan.AssetId, plan.Inputs, db, observations, at, ct, reading);
+                    var due = MaintenancePlanningPolicy.Evaluate(plan.Inputs, reading.MeasuredAt!.Value, new(true, true, true), assessed.Assessment); if (due.State != "Due") continue;
+                    waiting.Add(new(ReadinessEasingPolicy.Measurement, point.Id)); assets.Add(plan.AssetId); Count(due);
                 }
-                steps.Add(new(r.Revision, due, PmsCommandCenterPolicy.PlanDeclaredCritical(inputs.Criticality), worked[p.Row.Id].Contains(r.Revision), r.AssetId));
             }
-            if (MaintenanceDueRemovalPolicy.Held(steps, p.Row.Due, PmsCommandCenterPolicy.PlanDeclaredCritical(p.Row.Inputs.Criticality)) is not { } step) continue;
-            var from = MaintenanceDueRemovalPolicy.From(steps)!.Value;
-            held[p.Row.Id] = new(step, from, [.. all.Where(r => r.Revision > from).SelectMany(r => writers[(p.Row.Id, r.Revision)].DefaultIfEmpty(null)).Distinct()]);
+            // What a plan says by itself. Whether its job and its role are there is not what one person loosened.
+            async Task<MaintenanceDue> Judge(PlanBefore plan)
+            {
+                var resolved = plan.Inputs.ObservationId != null ? await MaintenanceObservationEndpoints.ResolveOwned(vessel, plan.AssetId, plan.Inputs, db, observations, at, ct)
+                    : plan.Inputs.MeasurementPointId != null ? await MeasurementPointEndpoints.ResolveForPlan(vessel, plan.AssetId, plan.Inputs, db, observations, at, ct) : null;
+                return MaintenancePlanningPolicy.Evaluate(plan.Inputs, at, new(true, true, true), resolved?.Assessment);
+            }
+            await Readings(now, Answered(work[row.Id], now)); var own = before.Length == 0 ? row.Due : await Judge(now);
+            foreach (var b in before)
+            {
+                var answered = Answered(work[row.Id], b); var inputs = answered is { } done ? ReadinessEasingPolicy.Worked(b.Inputs, row.Inputs, done) : b.Inputs; await Readings(b, answered);
+                // The condition that asked for the work is answered by the verified work. A measured one is read again.
+                var due = answered != null && inputs.TriggerType == "Condition" && inputs.MeasurementPointId == null ? new MaintenanceDue("NotDue", "DeclaredConditionObservation")
+                    : await Judge(b with { Inputs = inputs });
+                if (!ReadinessEasingPolicy.PlanEases(b with { Inputs = inputs }, PmsCommandCenterPolicy.PlanDeclaredCritical(inputs.Criticality), due, now, criticalNow, own)) continue;
+                waiting.Add(new(ReadinessEasingPolicy.Plan, row.Id)); assets.Add(b.AssetId); critical |= PmsCommandCenterPolicy.PlanDeclaredCritical(inputs.Criticality); Count(due);
+            }
+            if (waiting.Count == 0) continue;
+            plans[i] = p with { Held = new(row.Due, critical, [.. assets]), Row = row with { Waiting = [.. waiting], Due = ReferenceEquals(strict, row.Due) || strict.State == "NotDue" ? strict : strict with { Reason = ReadinessEasingPolicy.Reason } } };
         }
-        return held;
+    }
+    private static DateTimeOffset? Answered(IEnumerable<Work> work, PlanBefore b) => work.Where(w => w.Revision >= b.Revision && w.AssetId == b.AssetId && w.JobId == b.JobId).Max(w => (DateTimeOffset?)w.At);
+
+    // Work on these plans that was done, and that a person who did not do it verified. Two accounts of one person are one person.
+    private static async Task<ILookup<Guid, Work>> Verified(Guid vessel, Guid[] ids, PoseidonDbContext db, CancellationToken ct)
+    {
+        var rows = await (from e in db.WorkOrderExecutions.AsNoTracking() join x in db.WorkOrderExecutionRevisions.AsNoTracking() on new { e.VesselId, e.WorkOrderId, e.Revision } equals new { x.VesselId, x.WorkOrderId, x.Revision }
+            join w in db.WorkOrderRevisions.AsNoTracking() on new { x.VesselId, x.WorkOrderId, Revision = x.WorkOrderRevision } equals new { w.VesselId, w.WorkOrderId, w.Revision }
+            join r in db.MaintenancePlanRevisions.AsNoTracking() on new { w.VesselId, PlanId = w.PlanId!.Value, Revision = w.PlanRevision!.Value } equals new { r.VesselId, r.PlanId, r.Revision }
+            where e.VesselId == vessel && (e.State == "VERIFIED" || e.State == "CLOSED") && ids.Contains(r.PlanId) select new { r.PlanId, r.Revision, r.AssetId, r.JobId, Execution = x }).ToArrayAsync(ct);
+        var done = rows.Select(r => (r, c: WorkOrderExecutionEndpoints.Content(r.Execution))).Where(x => x.c.Verification != null).ToArray();
+        var person = await PersonAccounts.Canonical(db, done.SelectMany(d => Doers(d.c).Append(d.c.Verification!.ActorId)), ct);
+        return done.Where(d => !Doers(d.c).Any(a => person(a) == person(d.c.Verification!.ActorId))).ToLookup(d => d.r.PlanId, d => new Work(d.r.Revision, d.r.AssetId, d.r.JobId, d.c.Verification!.RecordedAt));
+        static IEnumerable<Guid> Doers(WorkOrderExecutionContent c) => c.Executors.Concat(new[] { c.Start?.ActorId, c.Submission?.ActorId }.OfType<Guid>());
     }
 }

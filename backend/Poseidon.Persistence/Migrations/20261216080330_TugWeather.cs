@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -28,45 +28,82 @@ namespace Poseidon.Persistence.Migrations
                 schema: "config",
                 table: "CompanyRules");
 
-            // A due state that an edit took away counts until a second person confirms the change (safety decision of 16.12.2026).
+            // A change by one person that asks less of the readiness checks waits for a second person (safety decision of 16.12.2026).
             migrationBuilder.CreateTable(
-                name: "PlanConfirmations",
-                schema: "technical",
+                name: "ReadinessChanges",
+                schema: "core",
                 columns: table => new
                 {
                     TenantId = table.Column<Guid>(type: "uuid", nullable: false),
+                    Kind = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: false),
+                    RecordId = table.Column<Guid>(type: "uuid", nullable: false),
+                    Sequence = table.Column<long>(type: "bigint", nullable: false),
                     VesselId = table.Column<Guid>(type: "uuid", nullable: false),
-                    PlanId = table.Column<Guid>(type: "uuid", nullable: false),
-                    Revision = table.Column<long>(type: "bigint", nullable: false),
-                    FromRevision = table.Column<long>(type: "bigint", nullable: false),
+                    BeforeJson = table.Column<string>(type: "jsonb", nullable: false),
+                    ActorId = table.Column<Guid>(type: "uuid", nullable: true),
+                    RecordedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_ReadinessChanges", x => new { x.TenantId, x.Kind, x.RecordId, x.Sequence });
+                    table.CheckConstraint("CK_ReadinessChange", "\"Sequence\" > 0 AND \"Kind\" IN ('MAINTENANCE_PLAN','EQUIPMENT','MEASUREMENT_POINT','CRITICAL_SPARE','CREW_REQUIREMENT','SAFETY_EVENT','VESSEL_TYPE') AND \"ActorId\" IS DISTINCT FROM '00000000-0000-0000-0000-000000000000'");
+                    table.ForeignKey(
+                        name: "FK_ReadinessChanges_Vessels_TenantId_VesselId",
+                        columns: x => new { x.TenantId, x.VesselId },
+                        principalSchema: "core",
+                        principalTable: "Vessels",
+                        principalColumns: new[] { "TenantId", "Id" },
+                        onDelete: ReferentialAction.Restrict);
+                });
+            migrationBuilder.CreateIndex(
+                name: "IX_ReadinessChanges_TenantId_VesselId_Kind",
+                schema: "core",
+                table: "ReadinessChanges",
+                columns: new[] { "TenantId", "VesselId", "Kind" });
+            migrationBuilder.CreateTable(
+                name: "ReadinessConfirmations",
+                schema: "core",
+                columns: table => new
+                {
+                    TenantId = table.Column<Guid>(type: "uuid", nullable: false),
+                    Kind = table.Column<string>(type: "character varying(32)", maxLength: 32, nullable: false),
+                    RecordId = table.Column<Guid>(type: "uuid", nullable: false),
+                    Sequence = table.Column<long>(type: "bigint", nullable: false),
+                    VesselId = table.Column<Guid>(type: "uuid", nullable: false),
                     ActorId = table.Column<Guid>(type: "uuid", nullable: false),
                     Reason = table.Column<string>(type: "character varying(2000)", maxLength: 2000, nullable: false),
                     RecordedAt = table.Column<DateTimeOffset>(type: "timestamp with time zone", nullable: false)
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_PlanConfirmations", x => new { x.TenantId, x.VesselId, x.PlanId, x.Revision });
-                    table.CheckConstraint("CK_PlanConfirmation", "\"FromRevision\" > 0 AND \"FromRevision\" < \"Revision\" AND btrim(\"Reason\") <> ''");
+                    table.PrimaryKey("PK_ReadinessConfirmations", x => new { x.TenantId, x.Kind, x.RecordId, x.Sequence });
+                    table.CheckConstraint("CK_ReadinessConfirmation", "btrim(\"Reason\") <> '' AND \"ActorId\" <> '00000000-0000-0000-0000-000000000000'");
                     table.ForeignKey(
-                        name: "FK_PlanConfirmations_PlanRevisions_TenantId_VesselId_PlanId_Re~",
-                        columns: x => new { x.TenantId, x.VesselId, x.PlanId, x.Revision },
-                        principalSchema: "technical",
-                        principalTable: "PlanRevisions",
-                        principalColumns: new[] { "TenantId", "VesselId", "PlanId", "Revision" },
+                        name: "FK_ReadinessConfirmations_ReadinessChanges_TenantId_Kind_Recor~",
+                        columns: x => new { x.TenantId, x.Kind, x.RecordId, x.Sequence },
+                        principalSchema: "core",
+                        principalTable: "ReadinessChanges",
+                        principalColumns: new[] { "TenantId", "Kind", "RecordId", "Sequence" },
                         onDelete: ReferentialAction.Restrict);
                 });
             migrationBuilder.Sql("""
-                CREATE FUNCTION technical.guard_plan_confirmation() RETURNS trigger LANGUAGE plpgsql AS $$
+                CREATE FUNCTION hr.same_person(tenant uuid, a uuid, b uuid) RETURNS boolean LANGUAGE sql STABLE AS $$
+                  SELECT a=b OR EXISTS (SELECT 1 FROM hr."PersonAccounts" x JOIN hr."PersonAccounts" y ON y."TenantId"=x."TenantId" AND y."PersonId"=x."PersonId"
+                    WHERE x."TenantId"=tenant AND x."AccountId"=a AND y."AccountId"=b AND x."ApprovedBy" IS NOT NULL AND y."ApprovedBy" IS NOT NULL) $$;
+                CREATE FUNCTION core.guard_readiness_confirmation() RETURNS trigger LANGUAGE plpgsql AS $$
                 BEGIN
-                  IF TG_OP<>'INSERT' THEN RAISE EXCEPTION 'The confirmation of a maintenance plan is immutable' USING ERRCODE='55000'; END IF;
-                  IF NOT EXISTS (SELECT 1 FROM technical."Plans" p WHERE p."TenantId"=NEW."TenantId" AND p."VesselId"=NEW."VesselId" AND p."Id"=NEW."PlanId" AND p."Revision"=NEW."Revision") THEN RAISE EXCEPTION 'Only the newest revision of a maintenance plan is confirmed' USING ERRCODE='23514'; END IF;
-                  IF EXISTS (SELECT 1 FROM technical."PlanRevisions" r WHERE r."TenantId"=NEW."TenantId" AND r."PlanId"=NEW."PlanId" AND r."Revision">NEW."FromRevision" AND r."Revision"<=NEW."Revision"
-                    AND NOT EXISTS (SELECT 1 FROM core."CommandReceipts" c WHERE c."TenantId"=NEW."TenantId" AND c."Action"='MaintenanceSave' AND c."ResourceId"=NEW."PlanId" AND c."RegisterRevision"=r."Revision"))
-                    OR EXISTS (SELECT 1 FROM core."CommandReceipts" c WHERE c."TenantId"=NEW."TenantId" AND c."Action"='MaintenanceSave' AND c."ResourceId"=NEW."PlanId" AND c."RegisterRevision">NEW."FromRevision" AND c."RegisterRevision"<=NEW."Revision" AND c."ActorId"=NEW."ActorId")
-                    THEN RAISE EXCEPTION 'Who changed a due maintenance plan cannot confirm the change' USING ERRCODE='23514'; END IF;
+                  IF EXISTS (SELECT 1 FROM core."ReadinessChanges" c WHERE c."TenantId"=NEW."TenantId" AND c."Kind"=NEW."Kind" AND c."RecordId"=NEW."RecordId" AND c."Sequence">NEW."Sequence")
+                    THEN RAISE EXCEPTION 'Only the newest change of a record is confirmed' USING ERRCODE='23514'; END IF;
+                  IF NOT EXISTS (SELECT 1 FROM core."ReadinessChanges" c WHERE c."TenantId"=NEW."TenantId" AND c."Kind"=NEW."Kind" AND c."RecordId"=NEW."RecordId" AND c."Sequence"=NEW."Sequence" AND c."VesselId"=NEW."VesselId")
+                    THEN RAISE EXCEPTION 'The confirmed change belongs to another vessel' USING ERRCODE='23514'; END IF;
+                  IF EXISTS (SELECT 1 FROM core."ReadinessChanges" c WHERE c."TenantId"=NEW."TenantId" AND c."Kind"=NEW."Kind" AND c."RecordId"=NEW."RecordId" AND c."ActorId" IS NOT NULL AND hr.same_person(NEW."TenantId",c."ActorId",NEW."ActorId")
+                    AND c."Sequence">COALESCE((SELECT max(x."Sequence") FROM core."ReadinessConfirmations" x WHERE x."TenantId"=NEW."TenantId" AND x."Kind"=NEW."Kind" AND x."RecordId"=NEW."RecordId"),0))
+                    THEN RAISE EXCEPTION 'Who made a record less strict cannot confirm the change' USING ERRCODE='23514'; END IF;
                   RETURN NEW;
                 END $$;
-                CREATE TRIGGER "PlanConfirmations_Guard" BEFORE INSERT OR UPDATE OR DELETE ON technical."PlanConfirmations" FOR EACH ROW EXECUTE FUNCTION technical.guard_plan_confirmation();
+                CREATE TRIGGER "ReadinessConfirmations_Guard" BEFORE INSERT ON core."ReadinessConfirmations" FOR EACH ROW EXECUTE FUNCTION core.guard_readiness_confirmation();
+                CREATE TRIGGER "ReadinessConfirmations_Immutable" BEFORE UPDATE OR DELETE OR TRUNCATE ON core."ReadinessConfirmations" FOR EACH STATEMENT EXECUTE FUNCTION audit.reject_mutation();
+                CREATE TRIGGER "ReadinessChanges_Immutable" BEFORE UPDATE OR DELETE OR TRUNCATE ON core."ReadinessChanges" FOR EACH STATEMENT EXECUTE FUNCTION audit.reject_mutation();
                 """);
 
             migrationBuilder.CreateTable(
@@ -228,11 +265,11 @@ namespace Poseidon.Persistence.Migrations
                   IF last."Action"='REQUEST_WITHDRAWAL' AND NEW."Action" NOT IN ('WITHDRAW','REFUSE_WITHDRAWAL') OR NEW."Action" IN ('WITHDRAW','REFUSE_WITHDRAWAL') AND last."Action" IS DISTINCT FROM 'REQUEST_WITHDRAWAL'
                      OR NEW."Action" IN ('REQUEST_WITHDRAWAL','REFUSE_WITHDRAWAL') AND NEW."State" IS DISTINCT FROM last."State"
                   THEN RAISE EXCEPTION 'A withdrawal of a weather record is asked for first and then decided' USING ERRCODE='55000'; END IF;
-                  IF NEW."Action"='WITHDRAW' AND (last."ActorId"=NEW."ActorId" OR EXISTS (SELECT 1 FROM tug."WeatherRevisions" r WHERE r."TenantId"=NEW."TenantId" AND r."RecordId"=NEW."RecordId"
-                     AND r."Action" IN ('CREATE','CORRECT') AND r."ActorId"=NEW."ActorId"))
+                  IF NEW."Action"='WITHDRAW' AND (hr.same_person(NEW."TenantId",last."ActorId",NEW."ActorId") OR EXISTS (SELECT 1 FROM tug."WeatherRevisions" r WHERE r."TenantId"=NEW."TenantId" AND r."RecordId"=NEW."RecordId"
+                     AND r."Action" IN ('CREATE','CORRECT') AND hr.same_person(NEW."TenantId",r."ActorId",NEW."ActorId")))
                   THEN RAISE EXCEPTION 'Who asked for the withdrawal of a weather record or wrote it cannot confirm it' USING ERRCODE='55000'; END IF;
                   IF NEW."Action" IN ('VERIFY','RETURN') AND EXISTS (SELECT 1 FROM tug."WeatherRevisions" r WHERE r."TenantId"=NEW."TenantId" AND r."RecordId"=NEW."RecordId"
-                     AND r."Action" IN ('CREATE','CORRECT') AND r."ActorId"=NEW."ActorId")
+                     AND r."Action" IN ('CREATE','CORRECT') AND hr.same_person(NEW."TenantId",r."ActorId",NEW."ActorId"))
                   THEN RAISE EXCEPTION 'The author of a weather record cannot verify it' USING ERRCODE='55000'; END IF;
                   RETURN NEW;
                 END; $$;
@@ -253,7 +290,7 @@ namespace Poseidon.Persistence.Migrations
                 BEGIN
                   IF NEW."Decision"='GO' AND EXISTS (SELECT 1 FROM tug."AssignmentProposals" p JOIN tug."WeatherRecords" w ON w."TenantId"=p."TenantId" AND w."VesselId" IN (p."VesselId",p."TugId")
                      JOIN tug."WeatherRevisions" r ON r."TenantId"=w."TenantId" AND r."RecordId"=w."Id"
-                     WHERE p."TenantId"=NEW."TenantId" AND p."Id"=NEW."AssignmentId" AND r."RemovesAdverse" AND r."ActorId"=NEW."ActorId" AND (r."Action"<>'REQUEST_WITHDRAWAL' OR w."State"='WITHDRAWN')
+                     WHERE p."TenantId"=NEW."TenantId" AND p."Id"=NEW."AssignmentId" AND r."RemovesAdverse" AND hr.same_person(NEW."TenantId",r."ActorId",NEW."ActorId") AND (r."Action"<>'REQUEST_WITHDRAWAL' OR w."State"='WITHDRAWN')
                      AND (w."JobId"=p."JobId" OR EXISTS (SELECT 1 FROM tug."WeatherRevisions" o WHERE o."TenantId"=w."TenantId" AND o."RecordId"=w."Id" AND o."ValidFrom"<p."PlannedEnd" AND o."ValidTo">p."PlannedStart"-interval '1 day')))
                   THEN RAISE EXCEPTION 'Who took adverse weather away cannot give the GO' USING ERRCODE='55000'; END IF;
                   RETURN NEW;
@@ -270,7 +307,7 @@ namespace Poseidon.Persistence.Migrations
                 DO $$ BEGIN
                   IF EXISTS (SELECT 1 FROM tug."WeatherRevisions") THEN RAISE EXCEPTION 'tug_weather_rollback_refused: weather history exists' USING ERRCODE='55000'; END IF;
                   IF EXISTS (SELECT 1 FROM core."ControlEvidenceHeads" WHERE "WithdrawnAt" IS NOT NULL) THEN RAISE EXCEPTION 'evidence_withdrawal_rollback_refused: withdrawn evidence drafts exist' USING ERRCODE='55000'; END IF;
-                  IF EXISTS (SELECT 1 FROM technical."PlanConfirmations") THEN RAISE EXCEPTION 'plan_confirmation_rollback_refused: confirmed maintenance plans exist' USING ERRCODE='55000'; END IF;
+                  IF EXISTS (SELECT 1 FROM core."ReadinessChanges") THEN RAISE EXCEPTION 'readiness_change_rollback_refused: changes that wait for or had a second person exist' USING ERRCODE='55000'; END IF;
                 END $$;
                 DROP TRIGGER "ReadinessDecisions_Weather" ON tug."ReadinessDecisions"; DROP FUNCTION tug.guard_go_weather();
                 """);
@@ -295,10 +332,9 @@ namespace Poseidon.Persistence.Migrations
                 schema: "core",
                 table: "ControlEvidenceHeads");
 
-            migrationBuilder.DropTable(
-                name: "PlanConfirmations",
-                schema: "technical");
-            migrationBuilder.Sql("DROP FUNCTION technical.guard_plan_confirmation();");
+            migrationBuilder.DropTable(name: "ReadinessConfirmations", schema: "core");
+            migrationBuilder.DropTable(name: "ReadinessChanges", schema: "core");
+            migrationBuilder.Sql("DROP FUNCTION core.guard_readiness_confirmation(); DROP FUNCTION IF EXISTS hr.same_person(uuid,uuid,uuid);");
 
             migrationBuilder.DropTable(
                 name: "WeatherRevisions",

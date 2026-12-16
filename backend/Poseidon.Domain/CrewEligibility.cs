@@ -127,6 +127,10 @@ public static class CrewEligibilityPolicy
     public static CrewEligibilityResult[] WithoutMedical(IEnumerable<CrewEligibilityResult> members) =>
         [.. members.Where(m => !m.Gaps.Any(g => g.Type == CrewRequirementTypes.Medical && g.State != CrewGapStates.NotApplicable))];
 
+    // Two ways to judge the same person: the worse state and every reason of both.
+    public static CrewEligibilityResult Stricter(CrewEligibilityResult a, CrewEligibilityResult b) =>
+        (Array.IndexOf(Severity, b.State) > Array.IndexOf(Severity, a.State) ? a with { State = b.State } : a) with { Reasons = [.. a.Reasons.Union(b.Reasons)], Gaps = [.. a.Gaps.Union(b.Gaps)] };
+
     public static CrewRequirementGap[] Gaps(CrewEligibilityInputs input)
     {
         var ids = input.Requirements.Select(r => r.Id).ToHashSet();

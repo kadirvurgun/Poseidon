@@ -10,7 +10,7 @@ public sealed record MeasurementReadingDto(Guid Id, Guid PointId, string Value, 
     Guid ActorId, string Provenance);
 public sealed record MeasurementPointDto(Guid Id, Guid AssetId, string Code, string Kind, string Unit, string Source, int Precision,
     string? RangeMin, string? RangeMax, Guid? ParentPointId, long Revision, uint Version, string Provenance, MeasurementReadingDto? Latest,
-    string Band, string PolicyState, string? PolicyVersion, int? FreshnessMinutes, string Freshness);
+    string Band, string PolicyState, string? PolicyVersion, int? FreshnessMinutes, string Freshness, bool Waiting = false);
 public sealed record MeasurementPage(MeasurementPointDto[] Items, bool CanWrite, string[] Kinds, Dictionary<string, string[]> Units,
     string[] Sources, string SourceVersion);
 public sealed record MeasurementReadingPage(MeasurementPointDto Point, MeasurementReadingDto[] Items, bool CanWrite);
@@ -93,9 +93,9 @@ public static class MeasurementPointEndpoints
         var latest = await db.MeasurementReadings.AsNoTracking().Where(r => r.VesselId == vessel && ids.Contains(r.PointId))
             .GroupBy(r => r.PointId).Select(g => g.OrderByDescending(r => r.MeasuredAt).ThenByDescending(r => r.RecordedAt).ThenByDescending(r => r.Id).First())
             .ToArrayAsync(ct);
-        var byPoint = latest.ToDictionary(r => r.PointId);
+        var byPoint = latest.ToDictionary(r => r.PointId); var pending = await ReadinessEasing.Pending(db, vessel, ReadinessEasingPolicy.Measurement, ct);
         await PmsCommands.Audit(h, ReadAction, "Success", vessel);
-        return Results.Json(new MeasurementPage([.. points.Select(p => Project(p, byPoint.GetValueOrDefault(p.Id), settings, now))],
+        return Results.Json(new MeasurementPage([.. points.Select(p => Project(p, byPoint.GetValueOrDefault(p.Id), settings, now) with { Waiting = ReadinessEasing.Measurements(p, byPoint.GetValueOrDefault(p.Id), pending[p.Id], settings).Length > 0 })],
             CanWrite(PmsCommands.Actor(h), vessel), PmsMeasurementPolicy.Kinds, PmsMeasurementPolicy.Units.ToDictionary(x => x.Key, x => x.Value),
             PmsMeasurementPolicy.CallerReadingSources, PmsMeasurementPolicy.SourceVersion), PmsCommands.Json);
     }
@@ -108,7 +108,8 @@ public static class MeasurementPointEndpoints
         if (row == null) return await PmsCommands.Fail(h, ReadAction, 404, "resource_not_found", point);
         var items = await LatestOf(db, vessel, point).Take(200).ToArrayAsync(ct);
         await PmsCommands.Audit(h, ReadAction, "Success", point);
-        return Results.Json(new MeasurementReadingPage(Project(row, items.FirstOrDefault(), settings, PmsCommands.Now(h)), [.. items.Select(Dto)],
+        var pending = (await ReadinessEasing.Pending(db, vessel, ReadinessEasingPolicy.Measurement, ct))[point];
+        return Results.Json(new MeasurementReadingPage(Project(row, items.FirstOrDefault(), settings, PmsCommands.Now(h)) with { Waiting = ReadinessEasing.Measurements(row, items.FirstOrDefault(), pending, settings).Length > 0 }, [.. items.Select(Dto)],
             CanWrite(PmsCommands.Actor(h), vessel)), PmsCommands.Json);
     }
 
@@ -164,7 +165,12 @@ public static class MeasurementPointEndpoints
             row = new MeasurementPoint { TenantId = c.Actor.TenantId, VesselId = c.Vessel, Id = cmd.Id, AssetId = cmd.AssetId, Revision = 1 };
             db.MeasurementPoints.Add(row);
         }
-        else row.Revision = checked(row.Revision + 1);
+        else
+        {
+            row.Revision = checked(row.Revision + 1);
+            // The code chooses the warning and alarm limits: those of the earlier code count until a second person confirms.
+            if (row.Code != cmd.Code) await ReadinessEasing.Note(db, ReadinessEasingPolicy.Measurement, c.Vessel, row.Id, new MeasurementBefore(row.Code, null, null, null), c.Actor.Id, c.Now, c.Ct);
+        }
         row.Code = cmd.Code; row.Kind = cmd.Kind; row.Unit = cmd.Unit; row.Source = cmd.Source; row.Precision = cmd.Precision;
         row.RangeMin = cmd.RangeMin; row.RangeMax = cmd.RangeMax; row.ParentPointId = cmd.ParentPointId; row.ActorId = c.Actor.Id; row.SavedAt = c.Now;
         await db.SaveChangesAsync(c.Ct);
@@ -197,6 +203,10 @@ public static class MeasurementPointEndpoints
             Value = cmd.Value, Unit = point.Unit, MeasuredAt = measuredAt, RecordedAt = c.Now, SourceType = cmd.SourceType, SourceReference = cmd.SourceReference,
             EvidenceFileId = cmd.EvidenceFileId, PreviousReadingId = previous?.Id, Delta = delta, ActorId = c.Actor.Id };
         db.MeasurementReadings.Add(reading);
+        // A better reading after a warning or an alarm: the earlier one counts until a second person confirms or verified work answers for it.
+        var limits = c.Http.RequestServices.GetRequiredService<MaintenanceObservationSettings>();
+        if (previous != null && ReadinessEasing.Rank(limits, point, point.Code, previous.Value) is { } was and >= ReadinessEasing.Adverse && !(ReadinessEasing.Rank(limits, point, point.Code, reading.Value) >= was))
+            await ReadinessEasing.Note(db, ReadinessEasingPolicy.Measurement, c.Vessel, point.Id, new MeasurementBefore(point.Code, previous.Id, previous.Value, previous.MeasuredAt), c.Actor.Id, c.Now, c.Ct);
         var skipped = Array.Empty<MeasurementPropagationSkip>();
         if (delta != null && PmsMeasurementPolicy.Decimal(delta, 18, out var d) && d > 0)
         {
@@ -227,10 +237,16 @@ public static class MeasurementPointEndpoints
 
     // DEV-053/DEV-108 plan trigger input, read under the caller's already-established scope.
     internal static async Task<CurrentMaintenanceObservation> ResolveForPlan(Guid vessel, Guid asset, MaintenanceInputs inputs, PoseidonDbContext db,
-        MaintenanceObservationSettings settings, DateTimeOffset serverNow, CancellationToken ct)
+        MaintenanceObservationSettings settings, DateTimeOffset serverNow, CancellationToken ct, MeasurementBefore? earlier = null)
     {
         var point = await db.MeasurementPoints.AsNoTracking().SingleOrDefaultAsync(p => p.VesselId == vessel && p.Id == inputs.MeasurementPointId, ct);
         var latest = point == null ? null : await LatestOf(db, vessel, point.Id).Where(r => r.MeasuredAt <= serverNow).FirstOrDefaultAsync(ct);
+        // A warning or an alarm that still counts is judged as it was measured, with the limits of its own code.
+        if (point != null && earlier?.MeasuredAt is { } measured)
+        {
+            point.Code = earlier.Code; serverNow = measured;
+            latest = new MeasurementReading { Id = earlier.ReadingId ?? Guid.Empty, PointId = point.Id, Value = earlier.Value!, MeasuredAt = measured };
+        }
         var rule = point == null ? null : settings.Measurement(db.TenantId, vessel, point.Code);
         var assessment = PmsMeasurementPolicy.AssessTrigger(inputs, point == null ? null : Ref(point), point?.Precision ?? 0, Latest(latest), rule,
             db.TenantId, vessel, asset, serverNow);

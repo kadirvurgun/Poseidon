@@ -68,8 +68,7 @@ public static class MaintenancePostponementEndpoints
         var owners = TechnicalEndpoints.EligibleOwners(h.RequestServices.GetRequiredService<FederationSettings>(), db.TenantId, vessel);
         var current = (await MaintenanceCurrentReader.ReadOwned(vessel, db, owners, h.RequestServices.GetRequiredService<MaintenanceObservationSettings>(),
             now, ct, planId: id, withPostponements: false)).SingleOrDefault();
-        var criticality = EquipmentCriticality.Of(await db.Assets.AsNoTracking().Where(a => a.VesselId == vessel && a.Id == plan.AssetId)
-            .Select(a => a.Criticality).SingleOrDefaultAsync(ct));
+        var criticality = (await ReadinessEasing.Equipment(db, vessel, ct)).TryGetValue(plan.AssetId, out var equipment) ? equipment.Criticality : EquipmentCriticality.Unknown;
         var inputs = JsonSerializer.Deserialize<MaintenanceInputs>(plan.ContentJson);
         return new(plan, current?.Row.Due.NextDueDate, current?.Row.Due.State ?? "ReviewRequired", criticality, inputs?.PostponementAllowed == "False");
     }
@@ -178,7 +177,7 @@ public static class MaintenancePostponementEndpoints
         if (row.Version != cmd.ExpectedVersion) return PmsOutcome.Fail(409, "version_conflict");
         if (row.State != MaintenancePostponementPolicy.Requested) return PmsOutcome.Fail(409, "invalid_state");
         // Separation of duties applies to both outcomes: the requester never decides own request.
-        if (row.RequestedBy == c.Actor.Id) return PmsOutcome.Fail(403, "separation_of_duties");
+        if (await PersonAccounts.Same(db, c.Actor.Id, [row.RequestedBy], c.Ct)) return PmsOutcome.Fail(403, "separation_of_duties");
         var rule = c.Settings.Postponement(c.Actor.TenantId);
         if (cmd.Decision == MaintenancePostponementPolicy.Approve)
         {

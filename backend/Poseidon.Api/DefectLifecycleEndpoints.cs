@@ -150,7 +150,8 @@ internal static class DefectLifecycleReader
         var revisions = (await db.DefectRevisions.AsNoTracking().Where(r => r.VesselId == vessel && ids.Contains(r.DefectId)).Select(r => new { r.DefectId, r.Revision, r.ActorId, r.FieldsJson }).ToArrayAsync(ct)).ToLookup(r => r.DefectId);
         var assessed = (await db.DefectLifecycleRecords.AsNoTracking().Where(r => r.VesselId == vessel && ids.Contains(r.DefectId) && r.Kind == "ASSESS").Select(r => new { r.DefectId, r.Sequence, r.DefectRevision, r.ActorId, r.Criticality }).ToArrayAsync(ct)).ToLookup(r => r.DefectId);
         static string? Declared(string json) { try { return DefectPolicy.ReadFields(json).TryGetValue("criticality", out var c) && c.State == "Known" ? c.Value : null; } catch (InvalidDataException) { return null; } }
-        return ids.ToDictionary(id => id, id => (DefectLifecyclePolicy.Lowered([.. revisions[id].Select(r => new DefectCriticalityStep(r.Revision, r.ActorId, Declared(r.FieldsJson)))],
-            [.. assessed[id].OrderBy(r => r.Sequence).Select(r => new DefectCriticalityStep(r.DefectRevision, r.ActorId, r.Criticality))]), assessed[id].OrderBy(r => r.Sequence).LastOrDefault()?.Criticality));
+        var person = await PersonAccounts.Canonical(db, [.. revisions.SelectMany(g => g.Select(r => r.ActorId)), .. assessed.SelectMany(g => g.Select(r => r.ActorId))], ct);
+        return ids.ToDictionary(id => id, id => (DefectLifecyclePolicy.Lowered([.. revisions[id].Select(r => new DefectCriticalityStep(r.Revision, person(r.ActorId), Declared(r.FieldsJson)))],
+            [.. assessed[id].OrderBy(r => r.Sequence).Select(r => new DefectCriticalityStep(r.DefectRevision, person(r.ActorId), r.Criticality))]), assessed[id].OrderBy(r => r.Sequence).LastOrDefault()?.Criticality));
     }
 }

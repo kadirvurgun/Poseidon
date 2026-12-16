@@ -37,11 +37,12 @@ internal static class TugWeatherReader
         TugWeatherPolicy.Times(c.Items.Select(i => (i.Area, i.Text))) is { } times ? new(rule.Id, rule.Revision, age, times.Age, times.StartWithin, limits) : null;
 
     // Who asked for or confirmed that bad weather leaves this job does not decide about it. tug.guard_go_weather holds the same rule in the database.
-    internal static Task<bool> TookAdverseAway(PoseidonDbContext db, TugAssignmentProposal p, Guid actor, CancellationToken ct)
+    internal static async Task<bool> TookAdverseAway(PoseidonDbContext db, TugAssignmentProposal p, Guid actor, CancellationToken ct)
     {
+        var self = await PersonAccounts.All(db, actor, ct);
         var since = p.PlannedStart.AddDays(-1);
-        return (from w in db.TugWeatherRecords.AsNoTracking() join r in db.TugWeatherRevisions.AsNoTracking() on w.Id equals r.RecordId
-            where (w.VesselId == p.VesselId || w.VesselId == p.TugId) && r.RemovesAdverse && r.ActorId == actor && (r.Action != TugWeatherPolicy.RequestWithdrawal || w.State == TugWeatherPolicy.Withdrawn) &&
+        return await (from w in db.TugWeatherRecords.AsNoTracking() join r in db.TugWeatherRevisions.AsNoTracking() on w.Id equals r.RecordId
+            where (w.VesselId == p.VesselId || w.VesselId == p.TugId) && r.RemovesAdverse && self.Contains(r.ActorId) && (r.Action != TugWeatherPolicy.RequestWithdrawal || w.State == TugWeatherPolicy.Withdrawn) &&
                 (w.JobId == p.JobId || db.TugWeatherRevisions.Any(o => o.RecordId == w.Id && o.ValidFrom < p.PlannedEnd && o.ValidTo > since)) select r).AnyAsync(ct);
     }
 

@@ -330,7 +330,8 @@ public sealed class PoseidonDbContext(
     public DbSet<MeasurementPoint> MeasurementPoints => Set<MeasurementPoint>();
     public DbSet<MeasurementPointRevision> MeasurementPointRevisions => Set<MeasurementPointRevision>();
     public DbSet<MeasurementReading> MeasurementReadings => Set<MeasurementReading>();
-    public DbSet<MaintenancePlanConfirmation> MaintenancePlanConfirmations => Set<MaintenancePlanConfirmation>();
+    public DbSet<ReadinessChange> ReadinessChanges => Set<ReadinessChange>();
+    public DbSet<ReadinessConfirmation> ReadinessConfirmations => Set<ReadinessConfirmation>();
     public DbSet<MaintenancePostponement> MaintenancePostponements => Set<MaintenancePostponement>();
     public DbSet<PmsCommandReceipt> PmsCommandReceipts => Set<PmsCommandReceipt>();
     public DbSet<CrewPosition> CrewPositions => Set<CrewPosition>();
@@ -908,10 +909,12 @@ public sealed class PoseidonDbContext(
         model.Entity<MaintenanceObservationRevocation>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         TechnicalStorage.Configure(model);
         PmsStorage.Configure(model);
+        ReadinessChangeStorage.Configure(model);
         model.Entity<MeasurementPoint>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<MeasurementPointRevision>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<MeasurementReading>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
-        model.Entity<MaintenancePlanConfirmation>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<ReadinessChange>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
+        model.Entity<ReadinessConfirmation>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<MaintenancePostponement>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         model.Entity<PmsCommandReceipt>().HasQueryFilter(x => IsAdministrativeImport || x.TenantId == TenantId);
         DefectStorage.Configure(model);
@@ -1573,6 +1576,7 @@ public sealed class PoseidonDbContext(
         WorkflowRunStorage.Guard(changes);
         IntegrationRunStorage.Guard(changes);
         PmsStorage.Guard(changes);
+        ReadinessChangeStorage.Guard(changes);
         WorkOrderExecutionStorage.Guard(changes);
         TechnicalRecordStorage.Guard(changes);
         ControlledDocumentSecurityStorage.Guard(changes);

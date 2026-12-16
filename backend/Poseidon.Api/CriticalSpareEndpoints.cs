@@ -20,7 +20,7 @@ public sealed record TechnicalRequisitionDecisionCommand([property:JsonRequired]
 
 public sealed record CriticalSpareDto(Guid Id,Guid VesselId,long Revision,uint Version,CriticalSpareDefinition Definition,CriticalSpareCount? Count,SpareStockProjection Stock,
     string EquipmentCriticality,int OpenWorkOrderDemand,Guid? OpenRequisitionId,string Transition,string SourceVersion,string Hash,DateTimeOffset SavedAt,string Provenance,
-    bool CurrentRevision,bool CanEdit,string VesselCode,string VesselName);
+    bool CurrentRevision,bool CanEdit,string VesselCode,string VesselName,bool Waiting=false);
 // OP-02: without a vessel filter the page holds the spares of every vessel in scope. CanPropose and CanApprove decide for one vessel and are null
 // then (never a blanket yes); CanWrite is "on some vessel" and Vessels carries the create predicate per vessel. LowStock/ReviewRequired count the
 // returned page, as before. Coverage says when the vessels were cut.
@@ -36,7 +36,7 @@ public sealed record TechnicalRequisitionDto(Guid Id,Guid VesselId,Guid SpareId,
 public sealed record TechnicalRequisitionPageDto(TechnicalRequisitionDto[] Items,int Offset,int Limit,bool HasMore,OperationVesselDto[] Vessels,string[] Coverage);
 
 // Read-only spare gap contract for other modules (WP-C PMS command center critical_spare_gaps).
-public sealed record SpareGapFact(Guid SpareId,long Revision,string PartNumber,string Name,string Criticality,string StockState,string? Projected,string? Minimum,bool OpenRequisition);
+public sealed record SpareGapFact(Guid SpareId,long Revision,string PartNumber,string Name,string Criticality,string StockState,string? Projected,string? Minimum,bool OpenRequisition,bool Waiting=false);
 public interface ISpareGapSource
 {
     Task<SpareGapFact[]> ReadAsync(PoseidonDbContext db,TrustedActor actor,Guid vessel,CancellationToken ct);
@@ -48,8 +48,9 @@ internal sealed class SpareGapReader:ISpareGapSource
         var rows=await CriticalSpareEndpoints.CurrentRevisions(db,vessel).OrderBy(r=>r.SpareId).Take(500).ToArrayAsync(ct);
         var consumption=await CriticalSpareEndpoints.Consumption(db,vessel,ct);
         var open=await db.TechnicalRequisitions.AsNoTracking().Where(r=>r.VesselId==vessel && r.State=="PROPOSED").Select(r=>r.SpareId).ToArrayAsync(ct);var ledger=await SpareLedger.Read(db,vessel,ct);
-        return rows.Select(r=>{var c=CriticalSpareEndpoints.Content(r);var p=SpareLedger.Project(c,consumption==null?null:consumption.GetValueOrDefault(r.SpareId)??[],ledger.GetValueOrDefault(r.SpareId));
-            return new SpareGapFact(r.SpareId,r.Revision,c.Definition.PartNumber,c.Definition.Name,c.Definition.Criticality,p.State,p.Projected,p.Minimum,open.Contains(r.SpareId));})
+        var pending=await ReadinessEasing.Pending(db,vessel,ReadinessEasingPolicy.Spare,ct);
+        return rows.Select(r=>{var c=CriticalSpareEndpoints.Content(r);var (p,criticality,waiting)=ReadinessEasing.Spare(c,consumption==null?null:consumption.GetValueOrDefault(r.SpareId)??[],ledger.GetValueOrDefault(r.SpareId),pending[r.SpareId]);
+            return new SpareGapFact(r.SpareId,r.Revision,c.Definition.PartNumber,c.Definition.Name,criticality,p.State,p.Projected,p.Minimum,open.Contains(r.SpareId),waiting);})
             .Where(f=>f.StockState!="ABOVE_MINIMUM").ToArray();
     }
 }
@@ -125,14 +126,14 @@ public static class CriticalSpareEndpoints
         var consumption=await Consumption(db,vessel,ct);var demand=await Demand(db,vessel,ct);
         var ids=rows.Select(r=>r.SpareId).Distinct().ToArray();
         var open=await db.TechnicalRequisitions.AsNoTracking().Where(r=>r.VesselId==vessel && r.State=="PROPOSED" && ids.Contains(r.SpareId)).ToDictionaryAsync(r=>r.SpareId,r=>r.Id,ct);
-        var named=await Named(db,vessel,ct);var ledger=await SpareLedger.Read(db,vessel,ct);
+        var named=await Named(db,vessel,ct);var ledger=await SpareLedger.Read(db,vessel,ct);var pending=await ReadinessEasing.Pending(db,vessel,ReadinessEasingPolicy.Spare,ct);
         var result=new List<CriticalSpareDto>();
         foreach(var row in rows) {
             // A linked spare shows the stock of the ledger in the place of a declared count.
             var (c,use)=SpareLedger.Apply(Content(row),consumption==null?null:consumption.GetValueOrDefault(row.SpareId)??[],ledger.GetValueOrDefault(row.SpareId));var stock=CriticalSparePolicy.Project(c,use);
             result.Add(new(row.SpareId,row.VesselId,row.Revision,checked((uint)row.RecordVersion),c.Definition,c.Count,stock,await EquipmentCriticality(db,vessel,c.Definition.AssetId,ct),
                 demand.GetValueOrDefault(row.SpareId),open.TryGetValue(row.SpareId,out var o)?o:null,row.Transition,row.SourceVersion,row.Hash,row.SavedAt,row.Provenance,
-                current(row),current(row) && CanWrite(a,vessel),named.Code,named.Name));
+                current(row),current(row) && CanWrite(a,vessel),named.Code,named.Name,ReadinessEasing.Spare(Content(row),consumption==null?null:consumption.GetValueOrDefault(row.SpareId)??[],ledger.GetValueOrDefault(row.SpareId),pending[row.SpareId]).Waiting));
         }
         return result.ToArray();
     }
@@ -329,7 +330,10 @@ public static class CriticalSpareEndpoints
             }
             if(head==null){head=new(){TenantId=e.Actor.TenantId,VesselId=e.Vessel,Id=command.Id};db.CriticalSpares.Add(head);}else head.Revision++;
             await db.SaveChangesAsync(h.RequestAborted);
-            var json=JsonSerializer.Serialize(new CriticalSpareContent(command.Definition,count),Json);var transition=routeId==null?"CREATE":"UPDATE";
+            // A lower minimum or criticality, another unit and more stock than before wait for a second person.
+            var next=new CriticalSpareContent(command.Definition,count);
+            if(before!=null && CriticalSparePolicy.MayEase(before,next,consumption==null?null:consumption.GetValueOrDefault(head.Id)??[]))await ReadinessEasing.Note(db,ReadinessEasingPolicy.Spare,e.Vessel,head.Id,new SpareBefore(before,null,false),e.Actor.Id,now,h.RequestAborted);
+            var json=JsonSerializer.Serialize(next,Json);var transition=routeId==null?"CREATE":"UPDATE";
             var row=new CriticalSpareRevision{TenantId=e.Actor.TenantId,VesselId=e.Vessel,SpareId=head.Id,Revision=head.Revision,RecordVersion=head.Version,Transition=transition,
                 AssetId=command.Definition.AssetId,ContentJson=json,SourceVersion=CriticalSparePolicy.SourceVersion,ActorId=e.Actor.Id,SavedAt=now,
                 Hash=RegisterStorage.Hash(JsonSerializer.Serialize(new{e.Vessel,head.Id,head.Revision,transition,json},Json))};

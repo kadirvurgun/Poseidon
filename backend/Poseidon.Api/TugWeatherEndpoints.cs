@@ -103,24 +103,25 @@ public static class TugWeatherEndpoints
         });
     // 60.02 paragraph 180: an independent person compares the record with the source it names. The reason says how it was checked, or what is wrong.
     private static async Task<RiskOutcome> Review(RiskContext<TugWeatherReviewCommand> c, HttpContext h) => !CertificateRenewalEndpoints.Human(h, c.Actor) ? RiskOutcome.Fail(403, "human_actor_required") :
-        c.Command.Decision is not ("VERIFY" or "RETURN") ? RiskOutcome.Fail(400, "invalid_request") : await Change(c, c.Command.ExpectedVersion, c.Command.Reason, c.Command.Decision, (r, history) =>
-            Task.FromResult(TugWeatherPolicy.Review(r.State, c.Command.Decision, c.Actor.Id, Writers(history))));
+        c.Command.Decision is not ("VERIFY" or "RETURN") ? RiskOutcome.Fail(400, "invalid_request") : await Change(c, c.Command.ExpectedVersion, c.Command.Reason, c.Command.Decision, async (r, history) =>
+            TugWeatherPolicy.Review(r.State, c.Command.Decision, c.Actor.Id, await PersonAccounts.Own(c.Db, c.Actor.Id, Writers(history), c.Ct)));
     // One person only asks for it, also for a record that nobody verified: until another person has decided, everything counts as before.
     private static Task<RiskOutcome> Withdraw(RiskContext<TugWeatherWithdrawCommand> c) => Change(c, c.Command.ExpectedVersion, c.Command.Reason, TugWeatherPolicy.RequestWithdrawal);
     private static async Task<RiskOutcome> DecideWithdrawal(RiskContext<TugWeatherWithdrawDecisionCommand> c, HttpContext h) => !CertificateRenewalEndpoints.Human(h, c.Actor) ? RiskOutcome.Fail(403, "human_actor_required") :
         c.Command.Decision is not ("CONFIRM" or "REFUSE") ? RiskOutcome.Fail(400, "invalid_request") : await Change(c, c.Command.ExpectedVersion, c.Command.Reason, c.Command.Decision == "CONFIRM" ? "WITHDRAW" : TugWeatherPolicy.RefuseWithdrawal,
-            (_, history) => Task.FromResult(TugWeatherPolicy.Withdrawal(history[^1].Action, history[^1].ActorId, c.Command.Decision, c.Actor.Id, Writers(history))));
+            async (_, history) => TugWeatherPolicy.Withdrawal(history[^1].Action, history[^1].ActorId, c.Command.Decision, c.Actor.Id, await PersonAccounts.Own(c.Db, c.Actor.Id, [history[^1].ActorId, .. Writers(history)], c.Ct)));
     private static Guid[] Writers(TugWeatherRevision[] history) => [.. history.Where(r => TugWeatherPolicy.Authored(r.Action)).Select(r => r.ActorId).Distinct()];
     private static async Task<Dictionary<Guid, Guid[]>> Authors(PoseidonDbContext db, Guid[] ids, CancellationToken ct) => (await db.TugWeatherRevisions.AsNoTracking().Where(r => ids.Contains(r.RecordId) && (r.Action == "CREATE" || r.Action == "CORRECT"))
         .Select(r => new { r.RecordId, r.ActorId }).Distinct().ToArrayAsync(ct)).GroupBy(r => r.RecordId).ToDictionary(g => g.Key, g => g.Select(r => r.ActorId).ToArray());
 
+    private static Guid[] Mine(Guid[] writers, Guid[] self, Guid actor) => [.. writers.Select(w => self.Contains(w) ? actor : w)];
     private static Guid? Writer(Guid id) => id == Guid.Empty ? null : id;
     private static async Task<TugWeatherDto[]> Dtos(HttpContext h, PoseidonDbContext db, TrustedActor a, TugWeatherRecord[] rows, bool history, CancellationToken ct)
     {
         if (rows.Length == 0) return [];
         var ids = rows.Select(r => r.Id).ToArray(); var jobIds = rows.Select(r => r.JobId).Distinct().ToArray(); var vessels = rows.Select(r => r.VesselId).Distinct().ToArray();
         var rule = await TugWeatherReader.Rule(db, ct); var now = RiskCommands.Now(h);
-        var jobs = await db.TugJobs.AsNoTracking().Where(j => jobIds.Contains(j.Id)).Select(j => new { j.Id, j.JobType, j.OperationArea, j.Revision }).ToDictionaryAsync(j => j.Id, ct); var authors = await Authors(db, ids, ct); var human = CertificateRenewalEndpoints.Human(h, a);
+        var jobs = await db.TugJobs.AsNoTracking().Where(j => jobIds.Contains(j.Id)).Select(j => new { j.Id, j.JobType, j.OperationArea, j.Revision }).ToDictionaryAsync(j => j.Id, ct); var authors = await Authors(db, ids, ct); var self = await PersonAccounts.All(db, a.Id, ct); var human = CertificateRenewalEndpoints.Human(h, a);
         var names = await TugReadinessHttp.Tugs(db, a).AsNoTracking().Where(v => vessels.Contains(v.Id)).ToDictionaryAsync(v => v.Id, v => v.Name, ct);
         var past = history ? await db.TugWeatherRevisions.AsNoTracking().Where(r => ids.Contains(r.RecordId)).OrderByDescending(r => r.Revision).Take(200).ToArrayAsync(ct) : [];
         var asked = await (from r in db.TugWeatherRecords.AsNoTracking() join v in db.TugWeatherRevisions.AsNoTracking() on new { RecordId = r.Id, r.Revision } equals new { v.RecordId, v.Revision }
@@ -130,9 +131,9 @@ public static class TugWeatherEndpoints
             var job = jobs.GetValueOrDefault(r.JobId); var live = r.State != TugWeatherPolicy.Withdrawn; var may = live && TugReadinessHttp.Write(a, r.VesselId); var write = may && pending == null;
             return new TugWeatherDto(r.Id, r.VesselId, names.GetValueOrDefault(r.VesselId, ""), r.JobId, job?.JobType, job?.OperationArea, r.State, r.Revision, r.Version, r.Inputs(), Writer(r.CreatedBy), r.CreatedAt, r.SavedAt,
                 rule == null || !live ? null : r.Kind == TugWeatherPolicy.Observation ? now - r.ValidTo <= TimeSpan.FromMinutes(rule.ObservationAgeMinutes) : now - r.IssuedAt <= TimeSpan.FromMinutes(rule.MaximumAgeMinutes), write,
-                write && human && TugWeatherPolicy.Review(r.State, "VERIFY", a.Id, authors.GetValueOrDefault(r.Id) ?? []) == null, r.OperationArea, job != null && job.Revision == r.JobRevision && job.OperationArea == r.OperationArea,
+                write && human && TugWeatherPolicy.Review(r.State, "VERIFY", a.Id, Mine(authors.GetValueOrDefault(r.Id) ?? [], self, a.Id)) == null, r.OperationArea, job != null && job.Revision == r.JobRevision && job.OperationArea == r.OperationArea,
                 history ? [.. past.Where(p => p.RecordId == r.Id).Select(p => new TugWeatherHistoryDto(p.Revision, p.Action, p.State, Writer(p.ActorId), p.Reason, p.SavedAt, p.Inputs()))] : null,
-                pending == null ? null : new(pending.ActorId, pending.Reason!, pending.SavedAt, may && human && TugWeatherPolicy.Withdrawal(pending.Action, pending.ActorId, "CONFIRM", a.Id, authors.GetValueOrDefault(r.Id) ?? []) == null, may && human));
+                pending == null ? null : new(pending.ActorId, pending.Reason!, pending.SavedAt, may && human && TugWeatherPolicy.Withdrawal(pending.Action, pending.ActorId, "CONFIRM", a.Id, Mine([pending.ActorId, .. authors.GetValueOrDefault(r.Id) ?? []], self, a.Id)) == null, may && human));
         })];
     }
 

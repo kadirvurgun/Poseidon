@@ -68,6 +68,9 @@ public sealed class CrewEligibilityEvaluator(PoseidonDbContext db, FederationSet
                 // A requirement counts when its period touches the dates; without dates it always counts.
                 (r.EffectiveFrom == null || r.EffectiveFrom <= window.To) && (r.EffectiveTo == null || r.EffectiveTo >= window.From))
                 .OrderBy(r => r.Id).Take(201).ToArrayAsync(ct) : [];
+        // Retired, weakened or narrowed by one person: the earlier requirement still counts next to the new one.
+        var earlier = assignment.PositionId is { } held ? (await ReadinessEasing.Requirements(db, vessel, ct)).Where(r => r.Before.PositionId == held && (r.Before.EffectiveFrom == null || r.Before.EffectiveFrom <= window.To) &&
+            (r.Before.EffectiveTo == null || r.Before.EffectiveTo >= window.From)).ToArray() : [];
         var credentials = await db.Credentials.AsNoTracking().Where(c => c.VesselId == vessel && c.AssignmentId == assignment.Id && c.PersonId == assignment.PersonId)
             .OrderBy(c => c.Id).Take(101).ToArrayAsync(ct);
         var credentialIds = credentials.Select(c => c.Id).ToArray();
@@ -81,8 +84,9 @@ public sealed class CrewEligibilityEvaluator(PoseidonDbContext db, FederationSet
         var rest = await workRest.ReadAsync(vessel, assignment.Id, window, ct);
         var vesselType = await VesselTypes(vessel, ct);
         var inputs = new CrewEligibilityInputs(assignment.Id, assignment.PositionId, presence.State, window, assignment.From, assignment.To,
-            requirements.Length > 200 ? [] : requirements.Select(r => new CrewRequirementFact(r.Id, r.RequirementType, r.Reference, r.Mandatory, r.ValidityMonths,
-                r.VesselTypeScope, r.CargoScope, r.CompetenceLinkId, r.FamiliarizationLinkId)).ToArray(),
+            requirements.Length > 200 ? [] : [.. requirements.Select(r => new CrewRequirementFact(r.Id, r.RequirementType, r.Reference, r.Mandatory, r.ValidityMonths,
+                r.VesselTypeScope, r.CargoScope, r.CompetenceLinkId, r.FamiliarizationLinkId)), .. earlier.Select(r => new CrewRequirementFact(r.Id, r.Before.RequirementType, r.Before.Reference, r.Before.Mandatory,
+                r.Before.ValidityMonths, r.Before.VesselTypeScope, r.Before.CargoScope, r.Before.CompetenceLinkId, r.Before.FamiliarizationLinkId))],
             credentials.Take(100).Select(c => {
                 var a = assertions.GetValueOrDefault(c.Id);
                 var current = a != null && a.CredentialRevision == c.Revision &&
@@ -96,6 +100,8 @@ public sealed class CrewEligibilityEvaluator(PoseidonDbContext db, FederationSet
                 return new CrewCompetenceFact(r.Id, r.RequirementId, r.Kind, r.CompletedOn, r.ValidUntil, s?.Outcome, current);
             }).ToArray(), rest, VesselTypeContext: vesselType.Code, KnownVesselTypes: vesselType.Known);
         var result = CrewEligibilityPolicy.Evaluate(inputs);
+        // One person gave the vessel another type: what applied to the earlier type counts as well.
+        foreach (var type in await PendingTypes(vessel, vesselType.Code, ct)) result = CrewEligibilityPolicy.Stricter(result, CrewEligibilityPolicy.Evaluate(inputs with { VesselTypeContext = type }));
         // Truncated inputs can never be complete evidence.
         if (requirements.Length > 200 || credentials.Length > 100 || records.Length > 200)
             result = result with { State = result.State == CrewEligibilityStates.NotEligible ? result.State : CrewEligibilityStates.ReviewRequired,
@@ -109,6 +115,9 @@ public sealed class CrewEligibilityEvaluator(PoseidonDbContext db, FederationSet
     // Read once per vessel for the evaluator's (request) lifetime: a vessel evaluation reads it once, not per assignment.
     private const int MaxVesselTypes = 1000;
     private readonly Dictionary<Guid, (string? Code, string[] Known)> vesselTypes = [];
+    private readonly Dictionary<Guid, string?[]> pendingTypes = [];
+    private async Task<string?[]> PendingTypes(Guid vessel, string? now, CancellationToken ct) =>
+        pendingTypes.TryGetValue(vessel, out var known) ? known : pendingTypes[vessel] = await ReadinessEasing.VesselTypes(db, vessel, now, ct);
     internal async Task<(string? Code, string[] Known)> VesselTypes(Guid vessel, CancellationToken ct)
     {
         if (vesselTypes.TryGetValue(vessel, out var cached)) return cached;

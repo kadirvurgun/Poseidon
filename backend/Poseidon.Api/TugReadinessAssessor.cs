@@ -45,7 +45,7 @@ internal static class TugReadinessAssessor
         var rows = items.Select(x => {
             var own = verifications.Where(v => v.ItemId == x.Id).ToArray();
             var current = own.Where(v => v.ItemRevision == x.Revision).OrderByDescending(v => v.RecordedAt).FirstOrDefault();
-            string? due = x.AssetId == null || pms == null ? null : pms.Where(p => p.Row.AssetId == x.AssetId || p.Held?.Step.AssetId == x.AssetId).Select(p => p.Row.Due.State).ToArray() switch {
+            string? due = x.AssetId == null || pms == null ? null : pms.Where(p => p.Row.AssetId == x.AssetId || p.Held?.AssetIds.Contains(x.AssetId.Value) == true).Select(p => p.Row.Due.State).ToArray() switch {
                 { Length: 0 } => null, var states => states.Contains("Due") ? "Due" : states.All(s => s == "NotDue") ? "NotDue" : null };
             var certificate = certificates?.SingleOrDefault(c => c.Id == x.CertificateId);
             var evidence = new TowEquipmentEvidence(current?.Outcome, due, certificate != null, certificate?.ExpiryDate);

@@ -1,0 +1,203 @@
+using System.Globalization;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Microsoft.EntityFrameworkCore;
+using Poseidon.Domain;
+using Poseidon.Persistence;
+
+namespace Poseidon.Api;
+
+// Codes only: CRITICALITY, NEXT_DUE and so on. The values are what the record said before and says now; null is nothing recorded.
+public sealed record ReadinessFactDto(string Code, string? Before, string? Now);
+public sealed record ReadinessChangeDto(long Sequence, DateTimeOffset RecordedAt, Guid? ActorId, ReadinessFactDto[] Facts);
+// Waiting: the stricter earlier state counts until a second person confirms. Blocked says why this reader cannot confirm.
+public sealed record ReadinessChangesDto(Guid VesselId, string Kind, Guid RecordId, long Sequence, bool Waiting, bool CanConfirm, string? Blocked, ReadinessChangeDto[] Changes);
+// Where a list or a readiness answer points to: the record whose change waits.
+public sealed record ReadinessWaitingRef(string Kind, Guid RecordId);
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record ReadinessConfirmCommand([property: JsonRequired] long ExpectedSequence, [property: JsonRequired] string Reason);
+
+internal sealed record PendingChange(Guid RecordId, long Sequence, string BeforeJson, Guid? ActorId, DateTimeOffset RecordedAt)
+{
+    internal T Before<T>() => JsonSerializer.Deserialize<T>(BeforeJson, ReadinessEasing.Json) ?? throw new InvalidDataException("Readiness change content unavailable.");
+}
+
+// Two accounts of one human are one person here: the approved links between account and person count, also the ended ones.
+internal static class PersonAccounts
+{
+    internal static async Task<Func<Guid, Guid>> Canonical(PoseidonDbContext db, IEnumerable<Guid> accounts, CancellationToken ct)
+    {
+        var ids = accounts.Where(a => a != Guid.Empty).Distinct().Order().ToArray(); if (ids.Length < 2) return id => id;
+        var persons = (await db.HrPersonAccounts.AsNoTracking().Where(l => ids.Contains(l.AccountId) && l.ApprovedBy != null).Select(l => new { l.AccountId, l.PersonId }).ToArrayAsync(ct)).ToLookup(l => l.AccountId, l => l.PersonId);
+        var first = new Dictionary<Guid, Guid>();
+        foreach (var id in ids) first[id] = ids.TakeWhile(o => o != id).Where(o => persons[o].Intersect(persons[id]).Any()).Select(o => first[o]).DefaultIfEmpty(id).First();
+        return id => first.GetValueOrDefault(id, id);
+    }
+    // The same list, with every other account of the acting person shown as the acting one: rules that compare accounts then compare persons.
+    internal static async Task<Guid[]> Own(PoseidonDbContext db, Guid actor, IEnumerable<Guid> others, CancellationToken ct)
+    {
+        var ids = others.ToArray(); var person = await Canonical(db, [actor, .. ids], ct); return [.. ids.Select(id => person(id) == person(actor) ? actor : id).Distinct()];
+    }
+    // Every account with a link to the person of this account.
+    internal static async Task<Guid[]> All(PoseidonDbContext db, Guid actor, CancellationToken ct) => [actor, .. await db.HrPersonAccounts.AsNoTracking().Where(l => l.ApprovedBy != null && l.AccountId != actor &&
+        db.HrPersonAccounts.Any(o => o.ApprovedBy != null && o.AccountId == actor && o.PersonId == l.PersonId)).Select(l => l.AccountId).Distinct().ToArrayAsync(ct)];
+    internal static async Task<bool> Same(PoseidonDbContext db, Guid actor, IEnumerable<Guid?> others, CancellationToken ct)
+    {
+        var ids = others.Where(o => o != null).Select(o => o!.Value).ToArray(); var person = await Canonical(db, [actor, .. ids], ct); return ids.Any(o => person(o) == person(actor));
+    }
+}
+
+// The one place where changes that ask less of the readiness checks are written, read, shown and confirmed (ReadinessEasingPolicy). Writers call Note before they save; readers judge the pending changes themselves.
+internal static class ReadinessEasing
+{
+    internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    internal static async Task Note(PoseidonDbContext db, string kind, Guid vessel, Guid record, object before, Guid? actor, DateTimeOffset at, CancellationToken ct)
+    {
+        var last = await db.ReadinessChanges.AsNoTracking().Where(c => c.Kind == kind && c.RecordId == record).MaxAsync(c => (long?)c.Sequence, ct) ?? 0;
+        last = db.ReadinessChanges.Local.Where(c => c.Kind == kind && c.RecordId == record).Select(c => c.Sequence).Append(last).Max();
+        db.ReadinessChanges.Add(new() { TenantId = db.TenantId, Kind = kind, RecordId = record, Sequence = last + 1, VesselId = vessel, BeforeJson = JsonSerializer.Serialize(before, before.GetType(), Json), ActorId = actor == Guid.Empty ? null : actor, RecordedAt = at });
+    }
+    internal static async Task<ILookup<Guid, PendingChange>> Pending(PoseidonDbContext db, Guid vessel, string kind, CancellationToken ct) =>
+        (await db.ReadinessChanges.AsNoTracking().Where(c => c.VesselId == vessel && c.Kind == kind && !db.ReadinessConfirmations.Any(x => x.Kind == c.Kind && x.RecordId == c.RecordId && x.Sequence >= c.Sequence))
+            .OrderBy(c => c.Sequence).Select(c => new PendingChange(c.RecordId, c.Sequence, c.BeforeJson, c.ActorId, c.RecordedAt)).ToArrayAsync(ct)).ToLookup(c => c.RecordId);
+
+    // ---- What counts until the confirmation ----
+    internal static async Task<Dictionary<Guid, (string Criticality, bool Waiting)>> Equipment(PoseidonDbContext db, Guid vessel, CancellationToken ct)
+    {
+        var pending = await Pending(db, vessel, ReadinessEasingPolicy.Equipment, ct);
+        return (await db.Assets.AsNoTracking().Where(a => a.VesselId == vessel).Select(a => new { a.Id, a.Criticality }).ToArrayAsync(ct)).ToDictionary(a => a.Id, a =>
+        {
+            var now = EquipmentCriticality.Of(a.Criticality); var strict = pending[a.Id].Select(p => EquipmentCriticality.Of(p.Before<EquipmentBefore>().Criticality)).Aggregate(now, ReadinessEasingPolicy.StricterCriticality);
+            return (strict, strict != now);
+        });
+    }
+    internal static RequirementBefore Requirement(CrewCompetenceRequirement r) => new(r.PositionId, r.RequirementType, r.Reference, r.Mandatory, r.ValidityMonths, r.VesselTypeScope, r.CargoScope, r.CompetenceLinkId, r.FamiliarizationLinkId,
+        r.RequiredLevel, r.RenewalRule, r.Status, r.EffectiveFrom, r.EffectiveTo);
+    // The earlier requirements that a change retired, weakened or narrowed, with the id of their record.
+    internal static async Task<(Guid Id, RequirementBefore Before)[]> Requirements(PoseidonDbContext db, Guid vessel, CancellationToken ct)
+    {
+        var pending = await Pending(db, vessel, ReadinessEasingPolicy.Requirement, ct); if (pending.Count == 0) return []; var ids = pending.Select(g => g.Key).ToArray();
+        var now = (await db.CrewCompetenceRequirements.AsNoTracking().Where(r => r.VesselId == vessel && ids.Contains(r.Id)).ToArrayAsync(ct)).ToDictionary(r => r.Id, Requirement);
+        return [.. pending.SelectMany(g => g.Select(p => (g.Key, Before: p.Before<RequirementBefore>()))).Where(p => ReadinessEasingPolicy.RequirementEases(p.Before, now.GetValueOrDefault(p.Key))).Distinct()];
+    }
+    internal static async Task<string?[]> VesselTypes(PoseidonDbContext db, Guid vessel, string? now, CancellationToken ct) =>
+        [.. (await Pending(db, vessel, ReadinessEasingPolicy.VesselType, ct))[vessel].Select(p => p.Before<VesselTypeBefore>().Code).Where(c => c != now).Distinct()];
+    // Events whose severity one person lowered, or that one person assessed and closed alone, with the earlier severities that still count.
+    internal static async Task<Dictionary<Guid, string[]>> SafetyEvents(PoseidonDbContext db, Guid vessel, CancellationToken ct)
+    {
+        var pending = await Pending(db, vessel, ReadinessEasingPolicy.SafetyEvent, ct); if (pending.Count == 0) return []; var ids = pending.Select(g => g.Key).ToArray();
+        return (await db.SafetyEvents.AsNoTracking().Where(e => e.VesselId == vessel && ids.Contains(e.Id)).Select(e => new { e.Id, e.State, e.Severity }).ToArrayAsync(ct))
+            .Select(e => (e.Id, Before: pending[e.Id].Select(p => p.Before<SafetyEventBefore>().Severity).Distinct().Where(s => !SafetyEventPolicy.Open(e.State) || ReadinessEasingPolicy.SeverityRank(s) > ReadinessEasingPolicy.SeverityRank(e.Severity)).ToArray()))
+            .Where(e => e.Before.Length > 0).ToDictionary(e => e.Id, e => e.Before);
+    }
+
+    // The strictest stock and criticality of a spare over what it was before and is now.
+    internal static (SpareStockProjection Stock, string Criticality, bool Waiting) Spare(CriticalSpareContent now, IReadOnlyCollection<SpareConsumption>? use, SpareLedger? ledger, IEnumerable<PendingChange> pending)
+    {
+        var plain = SpareLedger.Project(now, use, ledger); var changes = pending.Select(p => p.Before<SpareBefore>()).ToArray(); if (changes.Length == 0) return (plain, now.Definition.Criticality, false);
+        // Stock that one person added is not there yet. What was issued since then is.
+        var unseen = changes.Sum(c => c.Increase ?? 0); var held = ledger is { Stock.Balance: { } b } && unseen > 0 ? new SpareLedger(ledger.Stock with { Balance = Math.Max(0, b - unseen) }) : ledger;
+        var states = changes.Where(c => c.Content != null).Select(c => (Stock: SpareLedger.Project(c.Content!, use, c.Unlinked ? null : held), c.Content!.Definition.Criticality)).Append((Stock: SpareLedger.Project(now, use, held), now.Definition.Criticality)).ToArray();
+        var stock = states.Select(s => s.Stock).OrderByDescending(s => ReadinessEasingPolicy.StockRank(s.State)).ThenBy(s => Number(s.Projected) ?? 0).First(); var criticality = states.Select(s => s.Criticality).MaxBy(ReadinessEasingPolicy.SpareCriticalityRank)!;
+        return (stock, criticality, unseen > 0 || criticality != now.Definition.Criticality || states.Any(s => ReadinessEasingPolicy.StockRank(s.Stock.State) > ReadinessEasingPolicy.StockRank(plain.State) ||
+            Number(s.Stock.Minimum) > (Number(plain.Minimum) ?? -1) || Number(s.Stock.Projected) < Number(plain.Projected)));
+    }
+    private static decimal? Number(string? text) => decimal.TryParse(text, NumberStyles.AllowDecimalPoint | NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var v) ? v : null;
+
+    // A reading, or the code that chooses the limits, that puts the point into a worse band than it is in now. measuredAfter: work that was verified later has answered for older readings.
+    internal static MeasurementBefore[] Measurements(MeasurementPoint point, MeasurementReading? latest, IEnumerable<PendingChange> pending, MaintenanceObservationSettings settings, DateTimeOffset? measuredAfter = null)
+    {
+        if (PmsMeasurementPolicy.Counter(point.Kind)) return []; var now = Rank(settings, point, point.Code, latest?.Value);
+        return [.. pending.Select(p => p.Before<MeasurementBefore>()).Select(b => b.Value != null ? b : b with { ReadingId = latest?.Id, Value = latest?.Value, MeasuredAt = latest?.MeasuredAt })
+            .Where(b => b.MeasuredAt != null && (measuredAfter == null || b.MeasuredAt > measuredAfter) && Rank(settings, point, b.Code, b.Value) is { } r and >= Adverse && (now == null || r > now))];
+    }
+    // From the warning band upwards. null: no limits apply to this point.
+    internal const int Adverse = 2;
+    internal static int? Rank(MaintenanceObservationSettings settings, MeasurementPoint point, string code, string? value) => !PmsMeasurementPolicy.Counter(point.Kind) && settings.Measurement(point.TenantId, point.VesselId, code) is { } rule &&
+        PmsMeasurementPolicy.ValidPolicy(rule, point.Kind, point.Precision) && PmsMeasurementPolicy.Decimal(value, 18, out var v) ? PmsMeasurementPolicy.Rank(PmsMeasurementPolicy.Band(v, rule)) : null;
+
+    // ---- The panel and the confirmation, the same for every kind ----
+    private const string Read = "ReadinessChangeRead", Command = "ReadinessChangeCommand";
+    internal static void Map(IEndpointRouteBuilder app)
+    {
+        var g = app.MapGroup("/api/v1/readiness-changes/{vessel:guid}/{kind}/{id:guid}").RequireAuthorization("DirectoryRead");
+        g.MapGet("", async (Guid vessel, string kind, Guid id, HttpContext h, PoseidonDbContext db) =>
+        {
+            h.Response.Headers.CacheControl = "no-store"; var a = PmsCommands.Actor(h);
+            if (h.Request.Query.Count != 0 || !ReadinessEasingPolicy.Kinds.Contains(kind, StringComparer.Ordinal)) return await PmsCommands.Fail(h, Read, 400, "invalid_query");
+            if (a == null || !Reads(a, kind)) return await PmsCommands.Fail(h, Read, 403, "permission_denied");
+            if (!await PmsCommands.InScope(db, a, vessel, h.RequestAborted) || await Describe(h, db, a, vessel, kind, id, PmsCommands.Now(h), h.RequestAborted) is not { } result) return await PmsCommands.Fail(h, Read, 404, "resource_not_found", id);
+            await PmsCommands.Audit(h, Read, "Success", id); return Results.Json(result, PmsCommands.Json);
+        }).WithName("ReadinessChangeRead").Produces<ReadinessChangesDto>();
+        g.MapPost("/confirm", (Guid vessel, string kind, Guid id, HttpContext h, PoseidonDbContext db) => PmsCommands.Run<ReadinessConfirmCommand>(h, db, vessel, "ReadinessChangeConfirm", Command, id, null,
+            (a, v) => ReadinessEasingPolicy.Kinds.Contains(kind, StringComparer.Ordinal) && Reads(a, kind) && Confirms(a, v, kind), _ => id, c => Confirm(c, kind),
+            async (db, a, v, record, h, ct) => await Describe(h, db, a, v, kind, record, PmsCommands.Now(h), ct), humanOnly: true))
+            .WithName("ReadinessChangeConfirm").Accepts<ReadinessConfirmCommand>("application/json").Produces<ReadinessChangesDto>().Produces<PmsFailure>(422);
+    }
+    internal static bool Reads(TrustedActor a, string kind) => kind switch
+    {
+        ReadinessEasingPolicy.Plan => MaintenanceCurrentReader.Permitted(a), ReadinessEasingPolicy.Equipment or ReadinessEasingPolicy.Measurement => TechnicalEndpoints.Read(a, "equipment"), ReadinessEasingPolicy.Spare => CriticalSpareEndpoints.CanRead(a),
+        ReadinessEasingPolicy.Requirement => CrewComplianceEndpoints.CompetenceRead(a), ReadinessEasingPolicy.SafetyEvent => SafetyEventAccess.Reader(a), ReadinessEasingPolicy.VesselType => a.CanRead, _ => false
+    };
+    // No new right: whoever decides about the same thing today. Postponements for maintenance, requisitions for spares, credentials for crew requirements, triage for safety events, the fleet register for the vessel type.
+    internal static bool Confirms(TrustedActor a, Guid vessel, string kind) => a.HasWriteAttribution && kind switch
+    {
+        ReadinessEasingPolicy.Plan or ReadinessEasingPolicy.Equipment or ReadinessEasingPolicy.Measurement => a.CanEditVessel(vessel) && a.Permissions.Contains("maintenance.postponement.decide"),
+        ReadinessEasingPolicy.Spare => a.CanEditVessel(vessel) && a.Permissions.Contains("requisition.approve"), ReadinessEasingPolicy.Requirement => CrewComplianceEndpoints.CredentialVerify(a, vessel),
+        ReadinessEasingPolicy.SafetyEvent => SafetyEventAccess.Triager(a), ReadinessEasingPolicy.VesselType => a.CanManage, _ => false
+    };
+    private static async Task<PmsOutcome> Confirm(PmsContext<ReadinessConfirmCommand> c, string kind)
+    {
+        var id = c.RouteId!.Value; if (await Describe(c.Http, c.Db, c.Actor, c.Vessel, kind, id, c.Now, c.Ct) is not { } state) return PmsOutcome.Fail(404, "resource_not_found");
+        if (state.Sequence != c.Command.ExpectedSequence) return PmsOutcome.Fail(409, "version_conflict");
+        if (ReadinessEasingPolicy.Confirm(state.Waiting, c.Command.Reason, await Involved(c.Db, c.Actor.Id, c.Vessel, kind, id, state.Changes.Select(x => x.ActorId), c.Ct)) is { } failure) return PmsOutcome.Fail(failure switch { "separation_of_duties" => 403, "invalid_state" => 409, _ => 422 }, failure);
+        c.Db.ReadinessConfirmations.Add(new() { TenantId = c.Actor.TenantId, Kind = kind, RecordId = id, Sequence = state.Sequence, VesselId = c.Vessel, ActorId = c.Actor.Id, Reason = c.Command.Reason.Trim(), RecordedAt = c.Now });
+        await c.Db.SaveChangesAsync(c.Ct); return PmsOutcome.Ok(id, state.Sequence);
+    }
+    // Whoever made one of the waiting changes, with any account; for a safety event also its reporter.
+    private static async Task<bool> Involved(PoseidonDbContext db, Guid actor, Guid vessel, string kind, Guid id, IEnumerable<Guid?> writers, CancellationToken ct) => await PersonAccounts.Same(db, actor, writers, ct) ||
+        kind == ReadinessEasingPolicy.SafetyEvent && await db.SafetyEvents.AsNoTracking().SingleOrDefaultAsync(e => e.VesselId == vessel && e.Id == id, ct) is { } e && await SafetyEventReader.IsReporter(db, e, actor, ct);
+    // null: there is no such record on this vessel for this reader.
+    private static async Task<ReadinessChangesDto?> Describe(HttpContext h, PoseidonDbContext db, TrustedActor a, Guid vessel, string kind, Guid id, DateTimeOffset now, CancellationToken ct)
+    {
+        var pending = (await Pending(db, vessel, kind, ct))[id].ToArray(); bool waiting; Func<PendingChange, ReadinessFactDto[]> facts;
+        switch (kind)
+        {
+            case ReadinessEasingPolicy.Plan:
+                if ((await MaintenanceCurrentReader.Read(vessel, h, db, a, now, id))?.SingleOrDefault() is not { } plan) return null;
+                waiting = plan.Row.Waiting?.Contains(new(kind, id)) == true; facts = p => { var b = p.Before<PlanBefore>(); var due = MaintenanceCalculation.Evaluate(b.Inputs, now); var today = plan.Held?.Proposed ?? plan.Row.Due;
+                    return Facts(("DUE_STATE", due.State, today.State), ("NEXT_DUE", due.NextDueDate?.ToString("yyyy-MM-dd") ?? due.NextDueMeter, today.NextDueDate?.ToString("yyyy-MM-dd") ?? today.NextDueMeter), ("TRIGGER_TYPE", b.Inputs.TriggerType, plan.Row.Inputs.TriggerType),
+                        ("CRITICALITY", b.Inputs.Criticality, plan.Row.Inputs.Criticality), ("EQUIPMENT", b.AssetId.ToString("D"), plan.Row.AssetId.ToString("D"))); }; break;
+            case ReadinessEasingPolicy.Equipment:
+                var equipment = await Equipment(db, vessel, ct); if (!equipment.TryGetValue(id, out var asset)) return null; var declared = await db.Assets.AsNoTracking().Where(x => x.Id == id).Select(x => x.Criticality).SingleAsync(ct);
+                waiting = asset.Waiting; facts = p => Facts(("CRITICALITY", EquipmentCriticality.Of(p.Before<EquipmentBefore>().Criticality), EquipmentCriticality.Of(declared))); break;
+            case ReadinessEasingPolicy.Measurement:
+                if (await db.MeasurementPoints.AsNoTracking().SingleOrDefaultAsync(x => x.VesselId == vessel && x.Id == id, ct) is not { } point) return null; var latest = await MeasurementPointEndpoints.LatestOf(db, vessel, id).FirstOrDefaultAsync(ct);
+                waiting = Measurements(point, latest, pending, h.RequestServices.GetRequiredService<MaintenanceObservationSettings>()).Length > 0;
+                facts = p => { var b = p.Before<MeasurementBefore>(); return Facts(("READING", b.Value ?? latest?.Value, latest?.Value), ("MEASUREMENT_POINT", b.Code, point.Code)); }; break;
+            case ReadinessEasingPolicy.Spare:
+                if (await CriticalSpareEndpoints.CurrentRevisions(db, vessel).SingleOrDefaultAsync(r => r.SpareId == id, ct) is not { } row) return null; var content = CriticalSpareEndpoints.Content(row); var use = await CriticalSpareEndpoints.Consumption(db, vessel, ct);
+                var ledger = (await SpareLedger.Read(db, vessel, ct)).GetValueOrDefault(id); var spent = use == null ? null : (IReadOnlyCollection<SpareConsumption>)(use.GetValueOrDefault(id) ?? []); waiting = Spare(content, spent, ledger, pending).Waiting; var shown = SpareLedger.Project(content, spent, ledger);
+                facts = p => { var b = p.Before<SpareBefore>(); return b.Content == null ? [new("STOCK_INCREASE", null, SupplyAmounts.Text(b.Increase))] :
+                    Facts(("MINIMUM_QUANTITY", b.Content.Definition.MinQuantity, content.Definition.MinQuantity), ("CRITICALITY", b.Content.Definition.Criticality, content.Definition.Criticality), ("COUNTED_QUANTITY", b.Content.Count?.Quantity, shown.Counted)); }; break;
+            case ReadinessEasingPolicy.Requirement:
+                if (await db.CrewCompetenceRequirements.AsNoTracking().SingleOrDefaultAsync(x => x.VesselId == vessel && x.Id == id, ct) is not { } requirement) return null; var asked = Requirement(requirement);
+                waiting = pending.Any(p => ReadinessEasingPolicy.RequirementEases(p.Before<RequirementBefore>(), asked)); static string? Day(DateOnly? d) => d?.ToString("yyyy-MM-dd");
+                facts = p => { var b = p.Before<RequirementBefore>(); return Facts(("STATUS", b.Status, asked.Status), ("REFERENCE", b.Reference, asked.Reference), ("MANDATORY", b.Mandatory ? "YES" : "NO", asked.Mandatory ? "YES" : "NO"),
+                    ("VALIDITY_MONTHS", b.ValidityMonths?.ToString(CultureInfo.InvariantCulture), asked.ValidityMonths?.ToString(CultureInfo.InvariantCulture)), ("VESSEL_TYPE", b.VesselTypeScope, asked.VesselTypeScope), ("CARGO_SCOPE", b.CargoScope, asked.CargoScope),
+                    ("REQUIRED_LEVEL", b.RequiredLevel, asked.RequiredLevel), ("EFFECTIVE_FROM", Day(b.EffectiveFrom), Day(asked.EffectiveFrom)), ("EFFECTIVE_TO", Day(b.EffectiveTo), Day(asked.EffectiveTo))); }; break;
+            case ReadinessEasingPolicy.SafetyEvent:
+                if (await db.SafetyEvents.AsNoTracking().SingleOrDefaultAsync(e => e.VesselId == vessel && e.Id == id, ct) is not { } happened) return null;
+                waiting = (await SafetyEvents(db, vessel, ct)).ContainsKey(id);
+                facts = p => Facts(("SEVERITY", p.Before<SafetyEventBefore>().Severity, happened.Severity), ("STATUS", SafetyEventPolicy.Open(happened.State) ? happened.State : SafetyEventPolicy.Triaged, happened.State)); break;
+            case ReadinessEasingPolicy.VesselType:
+                if (id != vessel) return null; var type = await (from v in db.Vessels.AsNoTracking() join t in db.VesselTypes.AsNoTracking() on v.VesselTypeId equals t.Id where v.Id == vessel select t.Code).SingleOrDefaultAsync(ct);
+                waiting = pending.Any(p => p.Before<VesselTypeBefore>().Code != type); facts = p => Facts(("VESSEL_TYPE", p.Before<VesselTypeBefore>().Code, type)); break;
+            default: return null;
+        }
+        var blocked = !Confirms(a, vessel, kind) || !CertificateRenewalEndpoints.Human(h, a) ? "permission_denied" : await Involved(db, a.Id, vessel, kind, id, pending.Select(p => p.ActorId), ct) ? "separation_of_duties" : null;
+        return new(vessel, kind, id, pending.Length == 0 ? 0 : pending[^1].Sequence, waiting, waiting && blocked == null, waiting ? blocked : null, [.. pending.Select(p => new ReadinessChangeDto(p.Sequence, p.RecordedAt, p.ActorId, facts(p)))]);
+    }
+    private static ReadinessFactDto[] Facts(params (string Code, string? Before, string? Now)[] all) => [.. all.Where(f => f.Before != f.Now).Select(f => new ReadinessFactDto(f.Code, f.Before, f.Now))];
+}

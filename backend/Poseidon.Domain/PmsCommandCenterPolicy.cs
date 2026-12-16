@@ -54,7 +54,7 @@ public static class PmsCommandCenterPolicy
             try { if (timeZone != null) today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, TimeZoneInfo.FindSystemTimeZoneById(timeZone)).DateTime); }
             catch (Exception e) when (e is TimeZoneNotFoundException or InvalidTimeZoneException or ArgumentException) { }
             var overdue = due.NextDueDate is { } d && d < today;
-            PmsWhy[] why = [.. due.Reason == MaintenanceDueRemovalPolicy.Reason ? new[] { new PmsWhy(MaintenanceDueRemovalPolicy.Why) } : [], new(overdue ? "MAINTENANCE_OVERDUE" : "MAINTENANCE_DUE", due.Reason),
+            PmsWhy[] why = [.. due.Reason == ReadinessEasingPolicy.Reason ? new[] { new PmsWhy(ReadinessEasingPolicy.Why) } : [], new(overdue ? "MAINTENANCE_OVERDUE" : "MAINTENANCE_DUE", due.Reason),
                 .. due.NextDueDate is { } date ? new[] { new PmsWhy("NEXT_DUE_DATE", date.ToString("yyyy-MM-dd")) } : [],
                 .. due.NextDueMeter is { } meter ? new[] { new PmsWhy("NEXT_DUE_METER", meter) } : [],
                 .. criticalWhy];

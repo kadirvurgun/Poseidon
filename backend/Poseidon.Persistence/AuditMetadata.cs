@@ -1635,8 +1635,10 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
             MeasurementReading m => new(m.VesselId, m.PointId, "MeasurementReading", null, null, Fields(
                 Field("SourceType", null, Closed(m.SourceType, Poseidon.Domain.PmsMeasurementPolicy.ReadingSources)), Field("Value", null, null, "ValuesWithheld"),
                 Field("Evidence", null, m.EvidenceFileId == null ? "None" : "Referenced"), Field("Binding", null, "OwnerReference"))),
-            MaintenancePlanConfirmation x => new(x.VesselId, x.PlanId, "MaintenancePlanConfirmation", null, x.Revision, Fields(
-                Field("Revision", null, Number(x.Revision)), Field("FromRevision", null, Number(x.FromRevision)), Field("Reason", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
+            ReadinessChange x => new(x.VesselId, x.RecordId, "ReadinessChange", null, x.Sequence, Fields(
+                Field("Kind", null, Closed(x.Kind, Poseidon.Domain.ReadinessEasingPolicy.Kinds)), Field("Sequence", null, Number(x.Sequence)), Field("BeforeJson", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
+            ReadinessConfirmation x => new(x.VesselId, x.RecordId, "ReadinessConfirmation", null, x.Sequence, Fields(
+                Field("Kind", null, Closed(x.Kind, Poseidon.Domain.ReadinessEasingPolicy.Kinds)), Field("Sequence", null, Number(x.Sequence)), Field("Reason", null, null, "ValuesWithheld"), Field("Binding", null, "OwnerReference"))),
             MaintenancePostponement x => new(x.VesselId, x.PlanId, "MaintenancePostponement", Before("Revision"), x.Revision, Fields(
                 Field("Revision", Before("Revision") is { } r ? Number(r) : null, Number(x.Revision)),
                 Field("State", BeforeState("State", states), Closed(x.State, states)),

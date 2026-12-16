@@ -85,7 +85,8 @@ public static class CompanyRuleEndpoints
         // SYSADMIN-02: the tenant may let its system administrator approve its own rule (SystemAdministratorSelfApproval).
         var authors = RiskCommands.AuthorIds(row.AuthorsJson);
         var self = cmd.Decision == "APPROVE" && !CompanyRulePolicy.SecondPersonOnly(row.Kind) && authors.Contains(c.Actor.Id) && await SystemAdministration.SelfApprovalAsync(h, c.Db, c.Actor, c.Ct);
-        if (CompanyRulePolicy.Decide(row.State, cmd.Decision, cmd.Reason, c.Actor.Id, authors, missing, self) is { } failure)
+        // A second account of an author is no second person.
+        if (CompanyRulePolicy.Decide(row.State, cmd.Decision, cmd.Reason, c.Actor.Id, await PersonAccounts.Own(c.Db, c.Actor.Id, authors, c.Ct), missing, self) is { } failure)
             return RiskOutcome.Fail(failure switch { "invalid_request" => 400, "separation_of_duties" => 403, "rule_incomplete" => 422, _ => 409 }, failure, failure == "rule_incomplete" ? missing : null);
         if (cmd.Decision == "WITHDRAW") End(row, CompanyRulePolicy.Withdrawn);
         else

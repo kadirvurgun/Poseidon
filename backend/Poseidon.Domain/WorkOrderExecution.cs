@@ -286,6 +286,13 @@ public static class CriticalSparePolicy
     // What the stock should have been at the moment of this count: the previous count less the consumption between the two.
     // The same count time is the same count, also when its quantity is corrected: the expectation stays. Nothing is expected for a first count, for a
     // count before the previous one, or when the consumption is not known: no variance is shown then.
+    // Could the new content ask for less or report more than before? A count at or below what was expected does not.
+    public static bool MayEase(CriticalSpareContent before,CriticalSpareContent next,IReadOnlyCollection<SpareConsumption>? consumption) {
+        var (b,n)=(before.Definition,next.Definition);
+        if(b.MinQuantity!=null && (n.MinQuantity==null || Dec(n.MinQuantity)<Dec(b.MinQuantity)) || ReadinessEasingPolicy.SpareCriticalityRank(n.Criticality)<ReadinessEasingPolicy.SpareCriticalityRank(b.Criticality) || b.Unit!=n.Unit)return true;
+        if(next.Count is not {} count || before.Count is {} last && last.Quantity==count.Quantity && last.CountedAt==count.CountedAt)return false;
+        return Project(before,consumption).Projected is not {} projected || Project(next,consumption).Projected is not {} counted || Dec(counted)>Dec(projected);
+    }
     public static CriticalSpareCount? Counted(CriticalSpareCount? next,CriticalSpareContent? before,IReadOnlyCollection<SpareConsumption>? consumption)=>next==null?null:
         next with{Expected=before?.Count is not {} last || next.CountedAt<last.CountedAt ? null : next.CountedAt==last.CountedAt ? last.Expected :
             consumption==null ? null : Str(Dec(last.Quantity)-consumption.Where(x=>x.SubmittedAt>last.CountedAt && x.SubmittedAt<=next.CountedAt).Sum(x=>Dec(x.Quantity)))};
