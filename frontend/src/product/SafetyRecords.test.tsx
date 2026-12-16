@@ -1,3 +1,4 @@
+import { formatDay } from '../lib/datetime'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -57,7 +58,7 @@ it('shows a drill on an older list and a confirmed departure whose assessment is
 
 it('opens a list with names instead of ids and decides only with a reason', async () => {
   render(<SafetyRecords vessel={vessel} area="emergency"/>)
-  await userEvent.click(await screen.findByRole('button', { name: /Fire · 2026-12-01/ }))
+  await userEvent.click(await screen.findByRole('button', { name: new RegExp('Fire · ' + formatDay('2026-12-01')) }))
   const detail = await screen.findByTestId('safety-record'); await waitFor(() => expect(detail).toHaveTextContent('FICTIONAL bosun')); expect(detail).not.toHaveTextContent(id(8))
   const approve = within(detail).getByRole('button', { name: 'Approve' }); expect(approve).toBeDisabled()
   await userEvent.type(within(detail).getByLabelText(/Reason/), 'FICTIONAL checked on board'); answer = () => json({ code: 'separation_of_duties' }, 403); await userEvent.click(approve)

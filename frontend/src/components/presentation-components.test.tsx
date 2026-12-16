@@ -24,7 +24,7 @@ describe('presentation components', () => {
   })
   it('CodeLabel marks an unknown code and keeps it small for support', () => {
     render(<CodeLabel code="BRAND_NEW_CODE" language="tr"/>)
-    expect(screen.getByText('Tanımsız kod')).toBeInTheDocument()
+    expect(screen.getByText('Bu kod için açıklama yok')).toBeInTheDocument()
     expect(screen.getByText('BRAND_NEW_CODE').closest('small')).toHaveClass('code-label__code')
   })
   it('SystemValue relabels codes and dates but keeps identifiers in code', () => {

@@ -1,14 +1,15 @@
-import { useEffect, useMemo, useState } from 'react'
-import { useAppLanguage } from '../i18n'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useAppLanguage, type Locale } from '../i18n'
 import { Button } from '../components/ui/button'
 import { StateMessage } from '../components/ui/state-message'
-import { EnterpriseActions, EnterpriseField, EnterpriseFormGrid, EnterprisePageHeader, EnterpriseToolbar } from './EnterprisePatterns'
+import { EnterpriseActions, EnterpriseField, EnterpriseFormGrid, EnterprisePageHeader } from './EnterprisePatterns'
 import { EnterpriseChrome } from './EnterpriseChrome'
 import { ApiError, session as readSession, type Session } from './api'
 import { isGuid } from './identifiers'
 import { useCommand, useOffline, usePageRoute } from './follow-up-view'
 import { benefitUnits, decodeIdea, emptyBenefit, emptyIdea, ideaAreas, ideaDecisions, ideaStates, maxScore, minScore, readIdeas, type Idea, type IdeaBenefit, type IdeaContent, type Ideas } from './ideas-risk-api'
-import { DataTable, RecordForm, RecordFormActions, RecordSummaryPanel, RecordTypeTile, patternText, type FilterChip } from '../components/patterns'
+import { DefinitionPanel, RecordForm, RecordFormActions, RecordSummaryPanel, RecordTypeTile, patternText, useGridQueryState, type GridQuery } from '../components/patterns'
+import { ListGrid } from './ListGrid'
 import { CommandState, Facts, ReadState, showDay, showInstant, showNumber, StatusBadge, Steps, ideasRiskCopy, word, type IdeasRiskCopy } from './ideas-risk-view'
 
 // idea-inbox (KayitListe), idea-new (KayitForm; tablet: TabletRamak), idea-evaluation (KararKapisi), idea-benefit (Olcum) and idea-history
@@ -66,14 +67,13 @@ export function IdeasWorkspace() {
       localViews={ideaViews.map(v => ({ key: v, label: word(t, 'view_', v), href: ideaHref(v, v === 'new' ? null : id), current: v === view }))}/>
     <main id="ideas-main" tabIndex={-1} className="ir-page" data-testid={`idea-${view}`}>
       <EnterprisePageHeader eyebrow={t.ideasEyebrow} title={title} description={word(t, 'viewText_', view)} actions={data && <EnterpriseActions>
-        {view !== 'new' && data.canSubmit && <Button onClick={() => go(ideaHref('new'))}>{t.newIdea}</Button>}
         {view !== 'inbox' && <Button variant="outline" onClick={() => go(ideaHref('inbox', id))}>{t.toInbox}</Button>}</EnterpriseActions>}/>
       <CommandState t={t} command={command} offline={offline} onReload={reload}/>
       {route.invalid ? <StateMessage kind="not-found" title={t.invalidAddress}>{t.invalidAddressText}</StateMessage>
         : !data ? <ReadState t={t} failed={failed} onRetry={reload}/>
         : view === 'new' ? <IdeaForm key={idea ? `${idea.id}:${idea.version}` : 'new'} t={t} language={language} data={data} record={idea?.canEdit ? idea : null} busy={busy} send={send}/>
         : view === 'inbox' ? <Inbox t={t} language={language} data={data} route={route} me={me} go={go} busy={busy} send={send}/>
-        : !idea ? <Chooser t={t} language={language} data={data} view={view} go={go} missing={id !== null}/>
+        : !idea ? <Chooser key={view} t={t} language={language} data={data} route={route} me={me} go={go} missing={id !== null}/>
         : view === 'evaluation' ? <Evaluation key={`${idea.id}:${idea.version}`} t={t} language={language} data={data} idea={idea} busy={busy} send={send}/>
         : view === 'benefit' ? <Benefit key={`${idea.id}:${idea.version}`} t={t} language={language} idea={idea} busy={busy} send={send}/>
         : <History t={t} language={language} idea={idea} me={me} go={go}/>}
@@ -83,30 +83,32 @@ export function IdeasWorkspace() {
 
 const who = (t: IdeasRiskCopy, id: string | null, me: string | null) => id === null ? t.hiddenName : id === me ? t.you : t.anotherPerson
 
-function Inbox({ t, language, data, route, me, go, busy, send }: { t: IdeasRiskCopy; language: string; data: Ideas; route: Route; me: string | null; go: (href: string) => void; busy: boolean; send: Send }) {
-  const rows = data.items.filter(i => (route.state === null || i.state === route.state) && (route.area === null || i.content.area === route.area)), chosen = data.items.find(i => i.id === route.id)
-  const filter = (key: 'state' | 'area', value: string) => go(ideaHref('inbox', route.id, { ...(route.state && key !== 'state' ? { state: route.state } : {}), ...(route.area && key !== 'area' ? { area: route.area } : {}), ...(value ? { [key]: value } : {}) }))
-  const keep = (key: 'state' | 'area') => route[key] ?? ''
-  const chips: FilterChip[] = [
-    ...(route.state ? [{ key: 'state', label: `${t.state}: ${word(t, 'st_', route.state)}`, onRemove: () => filter('state', ''), onRestore: () => filter('state', keep('state')) }] : []),
-    ...(route.area ? [{ key: 'area', label: `${t.area}: ${word(t, 'ar_', route.area)}`, onRemove: () => filter('area', ''), onRestore: () => filter('area', keep('area')) }] : []),
-  ]
-  return <div className="ir-layout">
-    <section className="ir-panel" aria-label={t.ideaList}>
-      <EnterpriseToolbar className="ir-filters" aria-label={t.filters}>
-        <label>{t.state} <select value={route.state ?? ''} onChange={e => filter('state', e.target.value)}><option value="">{t.all}</option>{ideaStates.map(s => <option key={s} value={s}>{word(t, 'st_', s)}</option>)}</select></label>
-        <label>{t.area} <select value={route.area ?? ''} onChange={e => filter('area', e.target.value)}><option value="">{t.all}</option>{ideaAreas.map(a => <option key={a} value={a}>{word(t, 'ar_', a)}</option>)}</select></label>
-      </EnterpriseToolbar>
-      {rows.length === 0 ? <StateMessage kind="empty" title={data.items.length ? t.noMatch : t.noIdeas}>{data.canSubmit ? t.noIdeasText : null}</StateMessage>
-        : <DataTable id="idea-inbox" label={t.ideaList} chips={chips} footer={patternText('rowCount', { count: rows.length })}><table className="ir-table"><thead><tr><th scope="col">{t.code}</th><th scope="col">{t.titleField}</th><th scope="col">{t.area}</th><th scope="col">{t.submitter}</th><th scope="col">{t.state}</th><th scope="col">{t.updated}</th></tr></thead>
-          <tbody>{rows.map(i => <tr key={i.id} aria-selected={i.id === route.id}>
-            <td><span className="record-cell"><RecordTypeTile kind="idea"/><Button variant="link" onClick={() => go(ideaHref('inbox', i.id, { ...(route.state ? { state: route.state } : {}), ...(route.area ? { area: route.area } : {}) }))}>{i.code}</Button></span></td>
-            <td>{i.content.title ?? t.untitled}</td><td>{word(t, 'ar_', i.content.area)}</td><td>{who(t, i.submitterId, me)}</td><td><StatusBadge t={t} prefix="st_" code={i.state}/></td>
-            <td>{showInstant(language, i.history[0]?.savedAt ?? '')}</td></tr>)}</tbody></table></DataTable>}
-      {data.more && <p className="ir-note">{t.newestOnly}</p>}
-    </section>
-    {chosen && <aside className="ir-panel ir-side" aria-labelledby="idea-side-title">
-      <h2 id="idea-side-title">{chosen.code} · {chosen.content.title ?? t.untitled}</h2>
+// One grid for the inbox, the evaluation, the benefit and the history view; a view only presets which ideas are listed and what View opens.
+function IdeaGrid({ t, language, data, route, me, go, panel }: { t: IdeasRiskCopy; language: Locale; data: Ideas; route: Route; me: string | null; go: (href: string) => void; panel?: ReactNode }) {
+  const { view } = route, rows = data.items.filter(i => view === 'evaluation' ? i.canEvaluate : view === 'benefit' ? i.state !== 'WITHDRAWN' && i.state !== 'REJECTED' : true)
+  const [own, setOwn] = useGridQueryState({ url: false, initial: { sort: 'changed', dir: 'desc' } })
+  // The state and area filters of the inbox stay in its address, so a link to a filtered list keeps working.
+  const kept = (filters: Readonly<Record<string, string>>): Record<string, string> => view !== 'inbox' ? {} : Object.fromEntries(['state', 'area'].filter(k => filters[k]).map(k => [k, filters[k]]))
+  const asked = { ...(route.state ? { state: route.state } : {}), ...(route.area ? { area: route.area } : {}) }
+  const others = Object.fromEntries(Object.entries(own.filters).filter(([k]) => k !== 'state' && k !== 'area')), query = view === 'inbox' ? { ...own, filters: { ...others, ...asked } } : own
+  const change = (next: GridQuery) => { setOwn(next); if (view === 'inbox' && JSON.stringify(kept(next.filters)) !== JSON.stringify(kept(asked))) go(ideaHref('inbox', route.id, kept(next.filters))) }
+  const open = (i: Idea, form?: string) => go(ideaHref(form ? 'inbox' : view, i.id, form ? {} : kept(asked)) + (form ? '#' + form : ''))
+  return <ListGrid id={`idea-${view}`} label={t.ideaList} language={language} rows={rows} rowKey={i => i.id} rowLabel={i => `${i.code} · ${i.content.title ?? t.untitled}`} query={query} onQueryChange={change} activeKey={route.id} panel={panel}
+    emptyText={view === 'evaluation' ? t.nothingToEvaluate : data.canSubmit ? <>{t.noIdeas} {t.noIdeasText}</> : t.noIdeas} onOpen={i => open(i)} openOnClick create={data.canSubmit && { label: t.newIdea, run: () => go(ideaHref('new')) }}
+    columns={[{ key: 'code', header: t.code, value: i => i.code, cell: i => <span className="record-cell"><RecordTypeTile kind="idea"/>{i.code}</span>, sortable: true }, { key: 'title', header: t.titleField, value: i => i.content.title ?? t.untitled, sortable: true },
+      { key: 'area', header: t.area, value: i => i.content.area, cell: i => word(t, 'ar_', i.content.area), sortable: true, filter: { kind: 'select', options: ideaAreas.map(a => ({ value: a, label: word(t, 'ar_', a) })) } },
+      { key: 'submitter', header: t.submitter, value: i => who(t, i.submitterId, me) }, { key: 'state', header: t.state, value: i => i.state, cell: i => <StatusBadge t={t} prefix="st_" code={i.state}/>, sortable: true, filter: { kind: 'select', options: ideaStates.map(s => ({ value: s, label: word(t, 'st_', s) })) } },
+      { key: 'changed', header: t.updated, value: i => i.history[0]?.savedAt ?? null, cell: i => showInstant(language, i.history[0]?.savedAt ?? ''), sortable: true }]}
+    // Only a draft may be edited; a decided or implemented idea is viewed only.
+    commands={[{ key: 'edit', kind: 'edit', hidden: i => !i.canEdit, run: ([i]) => go(ideaHref('new', i.id)) }, ...(view === 'evaluation' ? [] : [{ key: 'evaluate', kind: 'custom' as const, label: t.evaluate, selection: 'one' as const, hidden: (i: Idea) => !i.canEvaluate, run: ([i]: readonly Idea[]) => go(ideaHref('evaluation', i.id)) }]),
+      { key: 'withdraw', kind: 'retire', selection: 'one', label: t.withdraw, hidden: i => !i.canWithdraw, run: ([i]) => open(i, 'idea-withdraw') }]}
+    footer={data.more ? <p className="ir-note">{t.newestOnly}</p> : undefined}/>
+}
+
+function Inbox({ t, language, data, route, me, go, busy, send }: { t: IdeasRiskCopy; language: Locale; data: Ideas; route: Route; me: string | null; go: (href: string) => void; busy: boolean; send: Send }) {
+  const chosen = data.items.find(i => i.id === route.id), filters = { ...(route.state ? { state: route.state } : {}), ...(route.area ? { area: route.area } : {}) }
+  return <IdeaGrid t={t} language={language} data={data} route={route} me={me} go={go} panel={chosen ? <DefinitionPanel key={`${chosen.id}:${chosen.version}`} title={`${chosen.code} · ${chosen.content.title ?? t.untitled}`} eyebrow={t.ideaList} language={language}
+      onClose={() => go(ideaHref('inbox', null, filters))}>
       <Steps t={t} steps={lifecycle} current={stepOf(chosen.state)} label={t.lifecycle}/><p><StatusBadge t={t} prefix="st_" code={chosen.state}/></p>
       <Facts rows={[[t.company, chosen.company.name], [t.vessel, data.vessels.find(v => v.id === chosen.vesselId)?.name ?? t.wholeCompany], [t.area, word(t, 'ar_', chosen.content.area)],
         [t.submitter, chosen.content.anonymous && chosen.submitterId !== null ? `${who(t, chosen.submitterId, me)} (${t.anonymousToOthers})` : who(t, chosen.submitterId, me)],
@@ -119,19 +121,11 @@ function Inbox({ t, language, data, route, me, go, busy, send }: { t: IdeasRiskC
         {chosen.recognisable && <Button variant="outline" onClick={() => go(`/app/idea-recognition?idea=${chosen.code}`)}>{t.toRecognition}</Button>}
       </EnterpriseActions>
       {chosen.canWithdraw && <WithdrawBox key={`${chosen.id}:${chosen.version}`} t={t} idea={chosen} busy={busy} send={send}/>}
-    </aside>}
-  </div>
+    </DefinitionPanel> : null}/>
 }
 
-function Chooser({ t, language, data, view, go, missing }: { t: IdeasRiskCopy; language: string; data: Ideas; view: IdeaView; go: (href: string) => void; missing: boolean }) {
-  const rows = data.items.filter(i => view === 'evaluation' ? i.canEvaluate : view === 'benefit' ? i.state !== 'WITHDRAWN' && i.state !== 'REJECTED' : true)
-  return <section className="ir-panel" aria-label={t.chooseIdea}>
-    {missing && <StateMessage kind="not-found" title={t.notFound}>{t.notFoundIdea}</StateMessage>}
-    <h2>{t.chooseIdea}</h2>
-    {rows.length === 0 ? <StateMessage kind="empty" title={view === 'evaluation' ? t.nothingToEvaluate : t.noIdeas}/>
-      : <ul className="ir-list">{rows.map(i => <li key={i.id}><Button variant="link" onClick={() => go(ideaHref(view, i.id))}>{i.code} · {i.content.title ?? t.untitled}</Button> <StatusBadge t={t} prefix="st_" code={i.state}/>
-        <small> {showInstant(language, i.history[0]?.savedAt ?? '')}</small></li>)}</ul>}
-  </section>
+function Chooser({ missing, t, ...props }: Parameters<typeof IdeaGrid>[0] & { missing: boolean }) {
+  return <>{missing && <StateMessage kind="not-found" title={t.notFound}>{t.notFoundIdea}</StateMessage>}<IdeaGrid t={t} {...props}/></>
 }
 
 // Field errors in the errors: {fieldPath: [code]} shape; a draft is saved with gaps, sending needs every field (POL-DEFAULT-01).
@@ -257,7 +251,7 @@ function Benefit({ t, language, idea, busy, send }: { t: IdeasRiskCopy; language
 
 function WithdrawBox({ t, idea, busy, send }: { t: IdeasRiskCopy; idea: Idea; busy: boolean; send: Send }) {
   const [reason, setReason] = useState('')
-  return <details className="ir-gate"><summary>{t.withdraw}</summary>
+  return <details className="ir-gate" id="idea-withdraw"><summary>{t.withdraw}</summary>
     <EnterpriseField label={t.reason} htmlFor="idea-withdraw-reason"><textarea id="idea-withdraw-reason" rows={2} maxLength={1000} value={reason} onChange={e => setReason(e.target.value)}/></EnterpriseField>
     <EnterpriseActions><Button variant="outline" disabled={busy || reason.trim().length < 10} onClick={() => send('POST', `${idea.id}/withdraw`, { expectedVersion: idea.version, reason: reason.trim() })}>{t.withdraw}</Button></EnterpriseActions></details>
 }

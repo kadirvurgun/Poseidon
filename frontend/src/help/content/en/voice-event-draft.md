@@ -21,7 +21,7 @@ The Voice event draft page turns a short spoken or typed note into **draft sugge
 - While offline nothing is sent.
 
 ## Step by step
-1. Press **New voice or typed note**.
+1. Press **New** and choose the vessel. A draft in the list opens to read; **Edit** opens its form and the reject command its reject step. A confirmed or rejected draft can only be viewed.
 2. If a local engine is configured press **Record with local engine**, then **Stop and transcribe**. Otherwise type a short note in **Note transcript**: what, where, when, what you did.
 3. Check **Date of the note**. It is used only to resolve words like "today" or "yesterday".
 4. Press **Create draft suggestions**.

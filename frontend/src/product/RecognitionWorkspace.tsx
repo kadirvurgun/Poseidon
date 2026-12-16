@@ -1,13 +1,17 @@
+import { DateTimeText } from '../components/DateTimeText'
 import { useEffect, useState } from 'react'
 import { useAppLanguage } from '../i18n'
 import { Button } from '../components/ui/button'
 import { EnterpriseActions, EnterprisePageHeader } from './EnterprisePatterns'
+import { DefinitionPanel, patternText } from '../components/patterns'
+import { ListGrid } from './ListGrid'
+import { formHref } from './form-target'
 import { EnterpriseChrome } from './EnterpriseChrome'
 import { ApiError, session as readSession, type Session } from './api'
 import { isGuid } from './identifiers'
 import { definitionCode } from './integration-definition-api'
 import { contributionTypes, decodeNomination, decodeProgram, emptyNomination, emptyProgram, impactCategories, readRecognition, type Entry, type Nomination, type NominationContent, type Program, type ProgramContent, type Recognition } from './follow-up-api'
-import { eventText, followUpCopyOf, useCommand, useOffline, usePageRoute, type FollowUpCopy } from './follow-up-view'
+import { eventText, stateText, followUpCopyOf, useCommand, useOffline, usePageRoute, type FollowUpCopy } from './follow-up-view'
 import { Choice, CommandStatus, DateField, day, Facts, Failed, StateBadge, tidy } from './FollowUpPageParts'
 import { personName } from './management-review-view'
 import { splitList } from './risk-api'
@@ -62,25 +66,35 @@ export function RecognitionWorkspace() {
   return <div className="product-shell enterprise-shell">
     <EnterpriseChrome session={user} vessel={null} language={language} onLanguageChange={setLanguage} onNavigate={go} title={title} mainId="recognition-main"/>
     <main id="recognition-main" tabIndex={-1} className="risk-workspace" data-testid="recognition-review">
-      <EnterprisePageHeader eyebrow={x.assurance} title={title} description={<span className="risk-gate-notice">{f.noticeRecog}</span>} actions={data && !form && !offline ? <EnterpriseActions>
-        {data.canNominate && open.length > 0 && <Button onClick={() => setForm({ kind: 'nomination', record: null })}>{f.newNomination}</Button>}
-        {data.canManage && <Button variant="outline" onClick={() => setForm({ kind: 'program', record: null })}>{f.newProgram}</Button>}</EnterpriseActions> : undefined}/>
+      <EnterprisePageHeader eyebrow={x.assurance} title={title} description={<span className="risk-gate-notice">{f.noticeRecog}</span>}/>
       <p className="risk-banner" role="note" data-state="CONFIDENTIAL">{f.confidential}</p>
       <CommandStatus command={command} offline={offline} x={x} reload={reload}/>
       {invalid ? <p role="alert">{x.t.invalidRoute}</p> : failed ? <Failed status={failed.status} x={x} reload={reload}/> : !data ? <p role="status">{t.loading}</p>
         : form?.kind === 'program' ? <ProgramForm record={form.record} data={data} x={x} busy={busy} onCancel={() => setForm(null)} send={send}/>
         : form?.kind === 'nomination' || ideaForm ? <NominationForm record={form?.kind === 'nomination' ? form.record : null} data={data} me={user?.actorId ?? null} x={x} busy={busy} onCancel={() => { setIdeaClosed(true); setForm(null) }} send={send} idea={form?.record ? null : idea}/>
-        : <div className="risk-layout">
-            <section className="risk-panel" aria-label={x.s.list}>
-              <h2>{f.nominations}</h2>{!data.nominations.length ? <p role="status">{f.noNomination}</p> : <ul className="risk-list">{data.nominations.map(n => <li key={n.id} aria-current={n.id === id ? 'true' : undefined}>
-                <Button variant="link" onClick={() => go(href(n.id))}>{name(n.programCode, n.content.title)}</Button> <StateBadge state={n.state} x={x}/></li>)}</ul>}
-              {data.moreNominations && <p className="risk-note">{f.newestOnly}</p>}
-              <h2>{f.programs}</h2>{!data.programs.length ? <p role="status">{t.empty}</p> : <ul className="risk-list">{data.programs.map(p => <li key={p.id} aria-current={p.id === id ? 'true' : undefined}>
-                <Button variant="link" onClick={() => go(href(p.id))}>{name(p.code, p.content.name)}</Button> <StateBadge state={p.state} x={x}/></li>)}</ul>}</section>
-            {program && <ProgramDetail key={`${program.id}:${program.version}`} record={program} data={data} x={x} busy={busy} send={send} onEdit={() => setForm({ kind: 'program', record: program })}/>}
-            {nomination && <NominationDetail key={`${nomination.id}:${nomination.version}`} record={nomination} data={data} x={x} busy={busy} send={send} onEdit={() => setForm({ kind: 'nomination', record: nomination })}/>}
+        : <>
             {id && !program && !nomination && <p role="alert">{x.e.notFound}</p>}
-          </div>}
+            <section aria-label={f.nominations}><h2>{f.nominations}</h2>
+              <ListGrid id="recognition-nominations" label={f.nominations} language={language} rows={data.nominations} rowKey={n => n.id} rowLabel={n => name(n.programCode, n.content.title)} activeKey={nomination?.id ?? null} emptyText={f.noNomination}
+                onOpen={n => go(href(n.id))} openOnClick create={data.canNominate && open.length > 0 && { label: f.newNomination, blocked: offline ? t.offline : null, run: () => setForm({ kind: 'nomination', record: null }) }}
+                columns={[{ key: 'title', header: t.fieldTitle, value: n => n.content.title }, { key: 'program', header: f.program, value: n => n.programCode, sortable: true },
+                  { key: 'state', header: patternText('status', undefined, language), value: n => n.state, text: n => stateText(n.state, x), cell: n => <StateBadge state={n.state} x={x}/>, sortable: true }]}
+                commands={[{ key: 'edit', kind: 'edit', hidden: n => !n.canEdit, disabledReason: () => offline ? t.offline : null, run: ([n]) => setForm({ kind: 'nomination', record: n }) },
+                  { key: 'withdraw', kind: 'retire', selection: 'one', label: f.withdraw, hidden: n => !n.canWithdraw, run: ([n]) => go(formHref(href(n.id), 'recognition-decision')) }]}
+                panel={nomination ? <DefinitionPanel key={`${nomination.id}:${nomination.version}`} title={name(nomination.programCode, nomination.content.title)} eyebrow={f.nominations} language={language} onClose={() => go('/app/recognition-review')}>
+                  <NominationDetail record={nomination} data={data} x={x} busy={busy} send={send} onEdit={() => setForm({ kind: 'nomination', record: nomination })}/></DefinitionPanel> : null}/>
+              {data.moreNominations && <p className="risk-note">{f.newestOnly}</p>}</section>
+            <section aria-label={f.programs}><h2>{f.programs}</h2>
+              <ListGrid id="recognition-programs" label={f.programs} language={language} rows={data.programs} rowKey={p => p.id} rowLabel={p => name(p.code, p.content.name)} activeKey={program?.id ?? null} emptyText={t.empty}
+                onOpen={p => go(href(p.id))} openOnClick create={data.canManage && { label: f.newProgram, blocked: offline ? t.offline : null, run: () => setForm({ kind: 'program', record: null }) }}
+                columns={[{ key: 'code', header: x.m.shortCode, value: p => p.code, sortable: true }, { key: 'name', header: x.i.name, value: p => p.content.name, sortable: true }, { key: 'company', header: x.m.company, value: p => p.company.name, sortable: true },
+                  { key: 'period', header: x.s.period, value: p => p.content.periodStart, cell: p => p.content.periodStart && p.content.periodEnd ? <><DateTimeText value={p.content.periodStart} language={language}/> – <DateTimeText value={p.content.periodEnd} language={language}/></> : '—', sortable: true },
+                  { key: 'state', header: patternText('status', undefined, language), value: p => p.state, text: p => stateText(p.state, x), cell: p => <StateBadge state={p.state} x={x}/>, sortable: true }]}
+                commands={[{ key: 'edit', kind: 'edit', hidden: p => !p.canEdit, disabledReason: () => offline ? t.offline : null, run: ([p]) => setForm({ kind: 'program', record: p }) },
+                  { key: 'close', kind: 'retire', selection: 'one', label: f.closeProgram, hidden: p => !p.canClose, run: ([p]) => go(formHref(href(p.id), 'recognition-decision')) }]}
+                panel={program ? <DefinitionPanel key={`${program.id}:${program.version}`} title={name(program.code, program.content.name)} eyebrow={f.programs} language={language} onClose={() => go('/app/recognition-review')}>
+                  <ProgramDetail record={program} data={data} x={x} busy={busy} send={send} onEdit={() => setForm({ kind: 'program', record: program })}/></DefinitionPanel> : null}/></section>
+          </>}
     </main>
   </div>
 }
@@ -97,15 +111,15 @@ type DetailProps<T> = { record: T; data: Recognition; x: FollowUpCopy; busy: boo
 function ProgramDetail({ record: p, data, x, busy, send, onEdit }: DetailProps<Program>) {
   const [reason, setReason] = useState(''), ready = !busy && reasonValid(reason), expectedVersion = p.version, path = `programs/${p.id}`
   const decide = (decision: string) => send('POST', path + '/decision', { expectedVersion, decision, reason: reason.trim(), assessment: null, noConflict: false })
-  return <section className="risk-panel risk-detail" aria-labelledby="recognition-title"><h2 id="recognition-title">{name(p.code, p.content.name)}</h2><p><StateBadge state={p.state} x={x}/></p>
-    <Facts x={x} rows={[[x.m.company, name(p.company.code, p.company.name)], [x.s.period, p.content.periodStart && p.content.periodEnd ? `${p.content.periodStart} – ${p.content.periodEnd}` : null]]}/>
+  return <><p><StateBadge state={p.state} x={x}/></p>
+    <Facts x={x} rows={[[x.m.company, name(p.company.code, p.company.name)], [x.s.period, p.content.periodStart && p.content.periodEnd ? <><DateTimeText value={p.content.periodStart} language={x.language}/> – <DateTimeText value={p.content.periodEnd} language={x.language}/></> : null]]}/>
     <h3>{x.g.criteria}</h3>{!p.content.criteria.length ? <p>{x.t.notSet}</p> : <ul>{p.content.criteria.map(c => <li key={c}>{c}</li>)}</ul>}<Missing codes={p.missing} x={x}/>
     <EnterpriseActions>{p.canEdit && <Button variant="outline" disabled={busy} onClick={onEdit}>{x.r.edit}</Button>}{p.canSubmit && <Button disabled={busy} onClick={() => send('POST', path + '/submit', { expectedVersion })}>{x.r.submit}</Button>}</EnterpriseActions>
     {p.state === 'IN_REVIEW' && !p.canDecide && <p className="risk-note">{x.f.otherPerson}</p>}
-    {(p.canDecide || p.canClose) && <div className="risk-decision"><RiskReason value={reason} onChange={setReason} t={x.r}/><EnterpriseActions>
+    {(p.canDecide || p.canClose) && <div className="risk-decision" id="recognition-decision"><RiskReason value={reason} onChange={setReason} t={x.r}/><EnterpriseActions>
       {p.canDecide && <><Button disabled={!ready} onClick={() => decide('APPROVE')}>{x.f.publish}</Button><Button variant="outline" disabled={!ready} onClick={() => decide('RETURN')}>{x.r.returnAction}</Button></>}
       {p.canClose && <Button variant="outline" disabled={!ready} onClick={() => send('POST', path + '/close', { expectedVersion, reason: reason.trim() })}>{x.f.closeProgram}</Button>}</EnterpriseActions></div>}
-    <History rows={p.history} data={data} x={x}/></section>
+    <History rows={p.history} data={data} x={x}/></>
 }
 
 function NominationDetail({ record: n, data, x, busy, send, onEdit }: DetailProps<Nomination>) {
@@ -113,19 +127,19 @@ function NominationDetail({ record: n, data, x, busy, send, onEdit }: DetailProp
   const c = n.content, ready = !busy && reasonValid(reason), expectedVersion = n.version, path = `nominations/${n.id}`, answered = noConflict && answers.every(a => a !== null)
   const decide = (decision: string) => send('POST', path + '/decision', { expectedVersion, decision, reason: reason.trim(), assessment: decision === 'RETURN' ? null : answers, noConflict })
   const met = (a: string) => a === 'MET' ? x.g.truth_TRUE : x.g.truth_FALSE
-  return <section className="risk-panel risk-detail" aria-labelledby="recognition-title"><h2 id="recognition-title">{name(n.programCode, c.title)}</h2><p><StateBadge state={n.state} x={x}/></p>
+  return <><p><StateBadge state={n.state} x={x}/></p>
     <Facts x={x} rows={[[f.nominee, personName(n.nomineeId, data.people, x)], [f.nominator, personName(n.nominatorId, data.people, x)], [f.contribution, c.contributionType && word(f, 'ct_', c.contributionType)], [f.impact, c.impactCategory && word(f, 'im_', c.impactCategory)],
-      [f.occurredOn, c.occurredOn], [x.e.actionDescription, c.description], [f.evidence, c.evidenceReference && `${c.evidenceReference} (${f.notChecked})`], [f.machine, <span key="ai" data-state={n.aiImpact}>{f.notAvailable}</span>]]}/>
+      [f.occurredOn, <DateTimeText value={c.occurredOn} language={x.language} empty={x.t.notSet}/>], [x.e.actionDescription, c.description], [f.evidence, c.evidenceReference && `${c.evidenceReference} (${f.notChecked})`], [f.machine, <span key="ai" data-state={n.aiImpact}>{f.notAvailable}</span>]]}/>
     <p className="risk-note">{x.m.personNote}</p><Missing codes={n.missing} x={x}/>
     <h3>{x.g.criteria}</h3><ul>{n.criteria.map((text, at) => <li key={text}>{text}{n.assessment[at] && <> · <strong data-assessment={n.assessment[at]}>{met(n.assessment[at])}</strong></>}</li>)}</ul>
     <EnterpriseActions>{n.canEdit && <Button variant="outline" disabled={busy} onClick={onEdit}>{x.r.edit}</Button>}{n.canSubmit && <Button disabled={busy} onClick={() => send('POST', path + '/submit', { expectedVersion })}>{x.r.submit}</Button>}</EnterpriseActions>
     {n.canDecide && n.criteria.map((text, at) => <Choice key={text} label={text} value={answers[at]} options={[['MET', x.g.truth_TRUE], ['NOT_MET', x.g.truth_FALSE]]} onChange={v => setAnswers(a => a.map((old, i) => i === at ? v : old))} x={x}/>)}
     {n.canDecide && <label className="risk-check"><input type="checkbox" checked={noConflict} onChange={e => setNoConflict(e.target.checked)}/> {f.noConflict}</label>}
-    {(n.canDecide || n.canWithdraw) && <div className="risk-decision"><RiskReason value={reason} onChange={setReason} t={x.r}/><EnterpriseActions>
+    {(n.canDecide || n.canWithdraw) && <div className="risk-decision" id="recognition-decision"><RiskReason value={reason} onChange={setReason} t={x.r}/><EnterpriseActions>
       {n.canDecide && <><Button disabled={!ready || !answered} onClick={() => decide('APPROVE')}>{x.e.rd_APPROVE}</Button><Button variant="outline" disabled={!ready || !answered} onClick={() => decide('REJECT')}>{x.r.reject}</Button>
         <Button variant="outline" disabled={!ready || !noConflict} onClick={() => decide('RETURN')}>{x.r.returnAction}</Button></>}
       {n.canWithdraw && <Button variant="outline" disabled={!ready} onClick={() => send('POST', path + '/withdraw', { expectedVersion, reason: reason.trim() })}>{f.withdraw}</Button>}</EnterpriseActions></div>}
-    <History rows={n.history} data={data} x={x}/></section>
+    <History rows={n.history} data={data} x={x}/></>
 }
 
 type FormProps<T> = { record: T | null; data: Recognition; x: FollowUpCopy; busy: boolean; onCancel: () => void; send: Send }

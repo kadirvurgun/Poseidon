@@ -194,6 +194,22 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
                     await context.Response.WriteAsJsonAsync(new { code = "service_unavailable", correlationId = context.TraceIdentifier });
                 }
             }
+            catch (RecordCancelledException exception)
+            {
+                // UX-OPS-REMOVE: the audited SaveChanges refused a step on a cancelled record; nothing was written.
+                if (context.Response.HasStarted) throw;
+                try
+                {
+                    await context.RequestServices.GetRequiredService<SecurityAudit>().WriteAsync(context, "AccessDenied", Poseidon.Domain.RecordCancellationPolicy.Already, resourceId: exception.RecordId);
+                    await Results.Problem(statusCode: 409, title: Poseidon.Domain.RecordCancellationPolicy.Already, extensions: new Dictionary<string, object?>
+                        { ["code"] = Poseidon.Domain.RecordCancellationPolicy.Already, ["correlationId"] = context.TraceIdentifier }).ExecuteAsync(context);
+                }
+                catch (AuditUnavailableException)
+                {
+                    context.Response.StatusCode = 503;
+                    await context.Response.WriteAsJsonAsync(new { code = "service_unavailable", correlationId = context.TraceIdentifier });
+                }
+            }
             catch (VesselRetiredException exception)
             {
                 // B1: the audited SaveChanges refused a new record on a retired vessel; nothing was written (the unit of work and any
@@ -327,6 +343,7 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapCrewAssignmentSuitability();
             endpoints.MapCrewWorkRest();
             endpoints.MapWatchHandovers(); // SCREENS-VOYAGE
+            endpoints.MapRecordCancellations(); // UX-OPS-REMOVE
             endpoints.MapVoyages();
             endpoints.MapShipRecords();
             endpoints.MapPermitsToWork();
@@ -372,6 +389,8 @@ public sealed class Startup(IConfiguration configuration, IWebHostEnvironment ho
             endpoints.MapVoiceEventDrafts();
             endpoints.MapPmsCommandCenter();
             endpoints.MapTechnicalScreens();
+            endpoints.MapTechnicalFleetLists();
+            endpoints.MapPeopleFleetLists();
             endpoints.MapMaintenanceJobs();
             endpoints.MapSafetyWork(); // 13.05 safety, risk and emergency screens (read-only)
             endpoints.MapSafetyRegister(); // UAT5 design 004: one read-only list across the safety record types

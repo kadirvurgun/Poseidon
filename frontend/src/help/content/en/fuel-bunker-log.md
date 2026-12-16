@@ -25,7 +25,7 @@ The fuel, bunker and ROB page keeps the selected ship's **fuel and bunker declar
 1. Pick a row in the all-ships list, or filter by **Vessel**. **Fuel and ROB records** lists the returned records. Search and the column filters narrow the list.
 2. Read **ROB continuity review** below the list when one ship is chosen. It shows the balance (before + received − consumed − after), **Continuity with previous record** and **Review flags** per declared fuel type.
 3. Read **Master-reviewed Noon fuel and ROB summaries** as context. They are shown as declared text and are not copied into the ledger.
-4. Press **New**. To change a recorded draft, open it and press **Edit**. Fill in **Record and delivery context**, **Quantities and ROB declarations** and **Fuel properties and sample record**. For each field keep a declared value, **Missing** or **Unknown**.
+4. Press **New**. To change a recorded draft, open it and press **Edit**. Fill in **Record and delivery context**, **Quantities and ROB declarations** and **Fuel properties and sample record**. For each field keep a declared value, **Missing** or **Unknown**. **Cancel record** (with a reason) takes a wrong record out of the ROB balance; it stays visible as cancelled.
 5. Press **Save unverified draft**. Each save adds a revision to **Recorded revision history**.
 6. To start from a saved noon report or engine log, use **Open fuel record from saved source** on that page. The **Linked daily declaration** stays read-only here.
 

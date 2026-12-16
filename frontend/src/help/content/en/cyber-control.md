@@ -8,7 +8,7 @@ screenshots: []
 reviewed: false
 ---
 ## What this page is for
-This page keeps three records of one ship: the list of **IT and OT systems**, the **cyber controls** with their evidence and independent review, and the **restore tests**.
+The page opens with the cyber controls of every vessel that you can see. When you choose a vessel, it shows three records of that vessel: the list of **IT and OT systems**, the **cyber controls** with their evidence and independent review, and the **restore tests**.
 
 ## Who uses it
 - **Master and Technical Superintendent:** to list the systems and to write the controls.
@@ -21,8 +21,8 @@ This page keeps three records of one ship: the list of **IT and OT systems**, th
 - Equipment and evidence can be linked only if you may read them in their own screens.
 
 ## Step by step
-1. Open the page and choose a ship.
-2. In **IT and OT systems**, open **New system**. Write a code and a name, choose the type and the criticality, and link the equipment if it exists. Press **Save**.
+1. Open the page. Open a row of the list, or choose a vessel in **Vessel** in the toolbar of the list. **New** first asks which vessel the record is for.
+2. In **IT and OT systems**, press **New system**. Each list also has a row menu with the steps that are open for that record. Write a code and a name, choose the type and the criticality, and link the equipment if it exists. Press **Save**.
 3. In **Cyber controls**, open **New control**. Describe the threat, the possible consequence and what you observed. Select the systems concerned and the evidence.
 4. Complete the fields under **Missing before submission**, then press **Submit**.
 5. A person who wrote no version of the control opens it, writes a reason and chooses **Approve**, **Send back** or **Reject**.

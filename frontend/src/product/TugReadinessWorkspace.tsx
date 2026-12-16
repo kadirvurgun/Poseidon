@@ -4,11 +4,15 @@ import { localizedCopy } from '../i18n/messages';
 import { useAppLanguage, type Locale as AppLocale } from '../i18n';
 import { Badge } from '../components/ui/badge';
 import { Button } from '../components/ui/button';
+import { DefinitionFacts, DefinitionPanel, type GridColumn } from '../components/patterns';
+import { codeLabel } from '../lib/code-label';
+import { ListGrid } from './ListGrid';
+import { ListHeader } from './ListHeader';
+import { operationCopy } from './OperationGrid';
 import { EnterpriseChrome } from './EnterpriseChrome';
 import { EnterpriseActions } from './EnterprisePatterns';
 import { ApiError, session, type Session } from './api';
 import { isGuid } from './identifiers';
-import { tugApi, type TugBoard } from './tug-api';
 import { assignmentRoles, send, towConditions, towKinds, tugReadinessApi, type AssignmentList, type Authority, type CheckResult, type Command, type CrewReadiness,
   type ReadinessCheck, type ReadinessState, type Readiness, type TowEquipment, type TowInputs, type TowRow } from './tug-readiness-api';
 import { RefusedFields, TugChoiceName, TugChoicePicker, TugNamesProvider, tugRecordCopy, useTugNames } from './tug-names';
@@ -18,7 +22,10 @@ import { DateTimeText } from '../components/DateTimeText';
 import { SystemValue } from '../components/CodeLabel';
 import { navigateTo } from './app-navigation';
 import { businessProblemMessage, isVersionConflict } from './request-problem';
-import { TugJobGrid, TugVesselGrid } from './TugFleet';
+import { EntityBackLink } from './EntityWorkspace';
+import { presentationText } from '../i18n/presentation';
+import { isListKey, listStateNow, readPathRecord, vesselListHref, withRecordState } from './operation-record-route';
+import { TugJobGrid, tugFleetCopy, TugVesselGrid } from './TugFleet';
 
 const base = localizedCopy('TugReadiness_tsx_copy'), parameter = localizedCopy('Parameter_tsx_copy'), fieldOps = localizedCopy('FieldOps_tsx_copy');
 const copyOf = (language: AppLocale) => ({ ...base[language], ...tugRecordCopy(language), proposedBy: parameter[language].author, certificate: fieldOps[language].link_CERTIFICATE });
@@ -33,9 +40,10 @@ export function tugReadinessRoute(href: string) {
   // PO-UAT U-16: an address in another form keeps its own screen heading (it is refused as invalid, never shown as another screen).
   const named = /^\/app\/(tug-assignment|tug-readiness|tug-equipment-readiness|tug-crew-readiness)(?:\/|$)/.exec(url.pathname);
   const value = (k: string) => params.get(k) ?? '';
-  const invalid = !match || [...params.keys()].some(k => !['vessel', 'job', 'assignment'].includes(k) || params.getAll(k).length !== 1) ||
+  const { bad, mode, list } = readPathRecord(params, value('job') || value('assignment') || null);
+  const invalid = !match || bad || mode !== undefined || [...params.keys()].some(k => !['vessel', 'job', 'assignment'].includes(k) && !isListKey(k) || params.getAll(k).length !== 1) ||
     ['vessel', 'job', 'assignment'].some(k => value(k) !== '' && !isGuid(value(k)));
-  return { screen: (match?.[1] ?? named?.[1] ?? 'tug-assignment') as Screen, vessel: value('vessel'), job: value('job'), assignment: value('assignment'), invalid };
+  return { screen: (match?.[1] ?? named?.[1] ?? 'tug-assignment') as Screen, vessel: value('vessel'), job: value('job'), assignment: value('assignment'), invalid, ...(list ? { list } : {}) };
 }
 export const tugReadinessHref = (screen: Screen, vessel: string, extra: { job?: string; assignment?: string } = {}) =>
   `/app/${screen}?vessel=${vessel}${extra.job ? `&job=${extra.job}` : ''}${extra.assignment ? `&assignment=${extra.assignment}` : ''}`;
@@ -66,7 +74,7 @@ export function TugReadinessWorkspace() {
   const [route, setRoute] = useState(() => tugReadinessRoute(window.location.href));
   const [user, setUser] = useState<Session | null>(null), [reload, setReload] = useState(0);
   const [loading, setLoading] = useState(true), [error, setError] = useState(0), [offline, setOffline] = useState(!navigator.onLine);
-  const [board, setBoard] = useState<TugBoard | null>(null), [assignments, setAssignments] = useState<AssignmentList | null>(null);
+  const [assignments, setAssignments] = useState<AssignmentList | null>(null);
   const [readiness, setReadiness] = useState<Readiness | null>(null), [crew, setCrew] = useState<CrewReadiness | null>(null), [equipment, setEquipment] = useState<TowEquipment | null>(null);
   const [notice, setNotice] = useState<Notice>(''), [busy, setBusy] = useState(false), [retained, setRetained] = useState<Command | null>(null), [refusal, setRefusal] = useState<string | null>(null);
   const lock = useRef(false), mounted = useRef(true);
@@ -82,13 +90,12 @@ export function TugReadinessWorkspace() {
     (async () => {
       await Promise.resolve();
       if (c.signal.aborted) return;
-      setLoading(true); setError(0); setBoard(null); setAssignments(null); setReadiness(null); setCrew(null); setEquipment(null);
+      setLoading(true); setError(0); setAssignments(null); setReadiness(null); setCrew(null); setEquipment(null);
       if (route.invalid) throw new ApiError(400, 'invalid_route');
       const s = await session(c.signal); setUser(s);
       if (!route.vessel) return;
       if (route.screen === 'tug-assignment') {
         if (route.job) setAssignments(await tugReadinessApi.assignments(route.vessel, route.job, c.signal));
-        else setBoard(await tugApi.board(route.vessel, '', '', 0, c.signal, 'Submitted'));
       } else if (route.screen === 'tug-readiness' && route.assignment) setReadiness(await tugReadinessApi.readiness(route.vessel, route.assignment, c.signal));
       else if (route.screen === 'tug-crew-readiness' && route.assignment) setCrew(await tugReadinessApi.crew(route.vessel, route.assignment, c.signal));
       else if (route.screen === 'tug-equipment-readiness') setEquipment(await tugReadinessApi.equipment(route.vessel, c.signal));
@@ -122,16 +129,17 @@ export function TugReadinessWorkspace() {
     } finally { clearTimeout(timeout); lock.current = false; if (mounted.current) setBusy(false); }
   }, [offline, user]);
 
+  const listing = !route.job && !route.assignment && route.screen !== 'tug-equipment-readiness', jobList = !loading && !error && listing;
   const disabled = busy || offline || !!retained && notice !== 'uncertain';
   const titles: Record<Screen, string> = { 'tug-assignment': t.screenAssignment, 'tug-readiness': t.screenReadiness, 'tug-equipment-readiness': t.screenEquipment, 'tug-crew-readiness': t.screenCrew };
   const message = notice === 'business' ? businessProblemMessage(refusal, lang) : notice ? (t as Record<string, string>)['notice_' + notice] : '';
   return <TugNamesProvider vessel={user ? route.vessel : ''} language={lang}><div className="product-shell enterprise-shell tug-workspace">
     <EnterpriseChrome session={user} vessel={route.vessel || null} language={lang} onLanguageChange={language} onNavigate={href => { if (!retained && !busy) navigateTo(href); }} title={titles[route.screen]} mainId="tug-readiness-main"/>
     <main id="tug-readiness-main" tabIndex={-1} aria-busy={loading || busy}>
-      <div className="enterprise-page-heading"><div><p className="enterprise-page-eyebrow">{t.title}</p><h1>{titles[route.screen]}</h1></div></div>
-      <p className="tug-planning-boundary">{t.boundary}</p>
+      <ListHeader language={lang} title={titles[route.screen]} description={listing ? `${t.boundary} ${tugFleetCopy(lang).entered}` : undefined} note={listing ? 'tug' : undefined} onRefresh={listing ? () => setReload(n => n + 1) : undefined} refreshDisabled={loading || busy || offline}
+        context={!listing ? <span role="note">{t.boundary}</span> : route.vessel && <Button type="button" variant="link" onClick={() => move(tugReadinessHref(route.screen, ''))}>{operationCopy(lang).backToAll}</Button>}/>
       {offline && <p role="alert">{t.offline}</p>}
-      {route.vessel && <nav aria-label={t.title}>{tugReadinessScreens.map(s => <a key={s} aria-current={route.screen === s ? 'page' : undefined}
+      {route.vessel && !listing && <nav aria-label={t.title}>{tugReadinessScreens.map(s => <a key={s} aria-current={route.screen === s ? 'page' : undefined}
         href={tugReadinessHref(s, route.vessel, { job: s === 'tug-assignment' ? route.job : undefined, assignment: s === 'tug-readiness' || s === 'tug-crew-readiness' ? route.assignment : undefined })}
         onClick={e => { e.preventDefault(); move(tugReadinessHref(s, route.vessel, { job: s === 'tug-assignment' ? route.job : undefined, assignment: s === 'tug-readiness' || s === 'tug-crew-readiness' ? route.assignment : undefined })); }}>{titles[s]} </a>)}</nav>}
       {message && <div role={notice === 'done' ? 'status' : 'alert'}><p>{message}</p><RefusedFields fields={refused}/>
@@ -139,21 +147,20 @@ export function TugReadinessWorkspace() {
         {['conflict', 'stale'].includes(notice) && <Button type="button" variant="outline" onClick={() => { setNotice(''); setReload(n => n + 1); }}>{t.reload}</Button>}</div>}
       {loading && <p role="status">{t.loading}</p>}
       {!loading && error > 0 && <div role="alert"><p>{[400, 401, 403, 404].includes(error) ? t.denied : t.unavailable}</p><Button type="button" variant="outline" onClick={() => setReload(n => n + 1)}>{t.retry}</Button></div>}
-      {/* OP-05: without a tug, equipment readiness lists the tugs; the job-based screens list the submitted jobs of every tug and open
-          that job's assignments, where an assignment's readiness is reached. */}
-      {!loading && !error && !route.vessel && (route.screen === 'tug-equipment-readiness'
-        ? <TugVesselGrid id={route.screen} language={lang} onOpen={v => move(tugReadinessHref('tug-equipment-readiness', v))}/>
-        : <TugJobGrid id={route.screen} language={lang} state="Submitted" onOpen={r => move(tugReadinessHref('tug-assignment', r.vesselId, { job: r.id }))}/>)}
-      {!loading && !error && route.vessel && (route.screen === 'tug-readiness' || route.screen === 'tug-crew-readiness') && !route.assignment &&
-        <p role="status">{t.selectAssignment} <a href={tugReadinessHref('tug-assignment', route.vessel)} onClick={e => { e.preventDefault(); move(tugReadinessHref('tug-assignment', route.vessel)); }}>{t.screenAssignment}</a></p>}
-      {!loading && !error && board && <section aria-label={t.selectJob}><h2>{t.selectJob}</h2>{board.items.length === 0 ? <p>{t.noJobs}</p> :
-        <ul>{board.items.map(row => <li key={row.request.id}><a href={tugReadinessHref('tug-assignment', route.vessel, { job: row.request.id })}
-          onClick={e => { e.preventDefault(); move(tugReadinessHref('tug-assignment', route.vessel, { job: row.request.id })); }}>{row.request.jobNumber}</a></li>)}</ul>}</section>}
+      {/* The job-based screens list the submitted jobs of every tug, or of the chosen one, and open that job's assignments, where an
+          assignment's readiness is reached. Equipment readiness is a page of the tug itself. */}
+      {!loading && !error && !route.vessel && route.screen === 'tug-equipment-readiness' && <TugVesselGrid id={route.screen} language={lang} onOpen={v => move(tugReadinessHref('tug-equipment-readiness', v))}/>}
+      {jobList && <TugJobGrid key={`${route.vessel}:${reload}`} id={route.screen} language={lang} state="Submitted" vessel={route.vessel || undefined} onVessel={route.vessel ? undefined : v => move(tugReadinessHref(route.screen, v))}
+        onOpen={r => move(withRecordState(tugReadinessHref('tug-assignment', r.vesselId, { job: r.id }), { list: listStateNow(route.vessel || null) }))}/>}
+      {/* A readiness address that names only the job (the demo journey) leads to the assignments of that job. */}
+      {!loading && !error && route.vessel && route.job && !route.assignment && (route.screen === 'tug-readiness' || route.screen === 'tug-crew-readiness') &&
+        <p role="status">{t.selectAssignment} <a href={tugReadinessHref('tug-assignment', route.vessel, { job: route.job })} onClick={e => { e.preventDefault(); move(tugReadinessHref('tug-assignment', route.vessel, { job: route.job })); }}>{t.screenAssignment}</a></p>}
+      {!loading && !error && (assignments || readiness || crew) && <EntityBackLink href={vesselListHref(`/app/${route.screen}`, route.vessel, route.list)} label={presentationText('address.backToList', undefined, lang)} go={move}/>}
       {!loading && !error && assignments && <AssignmentPanel data={assignments} vessel={route.vessel} t={t} disabled={disabled} run={run} move={move}/>}
       {!loading && !error && readiness && <><ReadinessPanel data={readiness} vessel={route.vessel} t={t} disabled={disabled} run={run}/><TugFactsPanel key={'r' + reload} vessel={readiness.assignment.tugId} language={lang} parts={['fuel', 'crew']}/></>}
       {!loading && !error && crew && <section aria-label={t.screenCrew}><TugHead tug={crew.tugId}/><p>{t.state}: <StateBadge state={crew.state} t={t}/></p>
         <p>{t.crewEvaluator}: {crew.evaluatorState === 'Observed' ? crew.evaluatorSource : t.evaluatorUnavailable}</p><Checks checks={crew.checks} t={t}/><TugFactsPanel key={'c' + reload} vessel={crew.tugId} language={lang} parts={['crew']}/></section>}
-      {!loading && !error && equipment && <EquipmentPanel data={equipment} tug={route.vessel} t={t} disabled={disabled} run={run}/>}
+      {!loading && !error && equipment && <EquipmentPanel data={equipment} tug={route.vessel} lang={lang} t={t} disabled={disabled} run={run}/>}
     </main></div></TugNamesProvider>;
 }
 
@@ -250,35 +257,39 @@ function ReadinessPanel({ data, vessel, t, disabled, run }: PanelProps & { data:
 }
 
 const emptyTow = (): TowInputs => ({ kind: '', label: null, swlTonnes: null, lastTestDate: null, nextTestDue: null, condition: 'Unknown', critical: null, assetId: null, certificateId: null, notes: null });
-function EquipmentPanel({ data, tug, t, disabled, run }: Omit<PanelProps, 'vessel'> & { data: TowEquipment; tug: string }) {
+// The tow equipment of one tug as the standard grid; a row opens the item with its verifications beside the list.
+function EquipmentPanel({ data, tug, t, lang, disabled, run }: Omit<PanelProps, 'vessel'> & { data: TowEquipment; tug: string; lang: AppLocale }) {
   const [editing, setEditing] = useState<TowRow | 'new' | null>(null), [form, setForm] = useState<TowInputs>(emptyTow);
   const [authority, setAuthority] = useState(data.authorities.length === 1 ? data.authorities[0].id : ''), [verifyReason, setVerifyReason] = useState('');
   const set = (patch: Partial<TowInputs>) => setForm(f => ({ ...f, ...patch }));
   const blank = (v: string) => v.trim() === '' ? null : v.trim();
   const valid = form.kind !== '' && (form.swlTonnes === null || /^\d{1,6}(?:\.\d{1,2})?$/.test(form.swlTonnes));
-  const names = useTugNames();
+  const names = useTugNames(), [open, setOpen] = useState<string | null>(null), row = data.assessment.items.find(i => i.id === open) ?? null;
+  const title = (r: TowRow) => [t['kind_' + r.inputs.kind as keyof Copy], r.inputs.label].filter(Boolean).join(' · '), critical = (r: TowRow) => r.inputs.critical === null ? t.criticalUnknown : r.inputs.critical ? t.yes : t.no;
+  const show = (r: TowRow) => { setOpen(r.id); setVerifyReason(''); }, edit = (r: TowRow) => { setOpen(null); setEditing(r); setForm(r.inputs); };
+  const columns: GridColumn<TowRow>[] = [{ key: 'kind', keep: true, header: t.kind, value: title, sortable: true }, { key: 'result', keep: true, header: t.state, value: r => r.check.result, text: r => t[r.check.result], cell: r => <ResultBadge result={r.check.result} t={t}/>, sortable: true },
+    { key: 'reason', header: t.reason, value: r => codeLabel(r.check.reason, lang), cell: r => <SystemValue value={r.check.reason}/> }, { key: 'swl', header: t.swl, value: r => r.inputs.swlTonnes === null ? null : Number(r.inputs.swlTonnes), cell: r => r.inputs.swlTonnes ?? t.unknownValue, sortable: true },
+    { key: 'next', header: t.nextTest, value: r => r.inputs.nextTestDue ?? '', cell: r => <DateTimeText value={r.inputs.nextTestDue} empty={t.unknownValue}/>, sortable: true }, { key: 'condition', header: t.condition, value: r => t['cond_' + r.inputs.condition as keyof Copy], sortable: true },
+    { key: 'critical', header: t.critical, value: critical, sortable: true }];
   return <section aria-label={t.screenEquipment}><TugHead tug={tug}/>
     <p>{t.assessment}: <StateBadge state={data.assessment.state} t={t}/> <small>{t.advisory}</small></p>
-    {data.assessment.items.length === 0 && <p>{t.empty}</p>}
-    {data.assessment.items.map(row => <article key={row.id} className="tug-tow-item" aria-label={`${t['kind_' + row.inputs.kind as keyof Copy]} ${row.inputs.label ?? ''}`}>
-      <h3>{t['kind_' + row.inputs.kind as keyof Copy]} {row.inputs.label}</h3>
-      <p><ResultBadge result={row.check.result} t={t}/> <SystemValue value={row.check.reason}/></p>
-      <dl><dt>{t.swl}</dt><dd>{row.inputs.swlTonnes ?? t.unknownValue}</dd><dt>{t.nextTest}</dt><dd>{row.inputs.nextTestDue ?? t.unknownValue}</dd>
-        <dt>{t.condition}</dt><dd>{t['cond_' + row.inputs.condition as keyof Copy]}</dd><dt>{t.critical}</dt><dd>{row.inputs.critical === null ? t.criticalUnknown : row.inputs.critical ? t.yes : t.no}</dd>
-        <dt>{t.lastTest}</dt><dd>{row.inputs.lastTestDate ?? t.unknownValue}</dd><dt>{t.cat_equipment}</dt><dd>{row.inputs.assetId ? <TugChoiceName id={row.inputs.assetId} field="ASSET" vessel={tug}/> : t.unknownValue}</dd>
-        <dt>{t.certificate}</dt><dd>{row.inputs.certificateId ? <TugChoiceName id={row.inputs.certificateId} field="CERTIFICATE" vessel={tug}/> : t.unknownValue}</dd>{row.inputs.notes && <><dt>{t.notes}</dt><dd><bdi>{row.inputs.notes}</bdi></dd></>}</dl>
-      <h4>{t.verifications}</h4>{row.verifications.length === 0 ? <p>{t.noVerification}</p> :
-        <ul>{row.verifications.map(v => <li key={v.id}>{v.outcome === 'VERIFIED' ? t.verified : t.notVerified} · r{v.itemRevision} · <bdi>{names.person(v.actorId)}</bdi> · <DateTimeText value={v.recordedAt}/>{v.itemRevision !== row.revision && ` · ${t.superseded}`}</li>)}</ul>}
-      {data.canWrite && <Button type="button" variant="outline" disabled={disabled} onClick={() => { setEditing(row); setForm(row.inputs); }}>{t.edit}</Button>}
-      {data.canVerify && <form onSubmit={e => e.preventDefault()} aria-label={t.verify}>
-        <AuthorityPicker id={`verify-authority-${row.id}`} authorities={data.authorities} value={authority} onChange={setAuthority} t={t} disabled={disabled}/>
-        <label htmlFor={`verify-reason-${row.id}`}>{t.reason}</label><textarea id={`verify-reason-${row.id}`} maxLength={2000} value={verifyReason} onChange={e => setVerifyReason(e.target.value)}/>
-        <EnterpriseActions layout="form" aria-label={t.verify}>
-          <Button type="button" variant="outline" disabled={disabled || !authority || !verifyReason.trim()} onClick={() => void run(tugReadinessApi.verifyTow(tug, row, 'NOT_VERIFIED', authority, verifyReason.trim()))}>{t.notVerified}</Button>
-          <Button type="button" disabled={disabled || !authority} onClick={() => void run(tugReadinessApi.verifyTow(tug, row, 'VERIFIED', authority, verifyReason.trim() || null))}>{t.verified}</Button>
-        </EnterpriseActions></form>}
-    </article>)}
-    {data.canWrite && !editing && <Button type="button" disabled={disabled} onClick={() => { setEditing('new'); setForm(emptyTow()); }}>{t.addItem}</Button>}
+    <ListGrid id="tug-equipment-items" label={t.screenEquipment} language={lang} rows={data.assessment.items} columns={columns} rowKey={r => r.id} rowLabel={title} activeKey={open} emptyText={t.empty}
+      create={data.canWrite && !editing && { label: t.addItem, blocked: null, run: () => { setEditing('new'); setForm(emptyTow()); } }}
+      commands={data.canWrite ? [{ key: 'edit', kind: 'edit', disabledReason: () => null, run: ([row]) => edit(row) }] : []} onOpen={show} panel={row ? <DefinitionPanel key={row.id} title={title(row)} language={lang} onClose={() => setOpen(null)}
+        actions={data.canWrite && <Button type="button" variant="outline" disabled={disabled} onClick={() => edit(row)}>{t.edit}</Button>}>
+        <p><ResultBadge result={row.check.result} t={t}/> <SystemValue value={row.check.reason}/></p>
+        <DefinitionFacts items={[{ key: 'swl', label: t.swl, value: row.inputs.swlTonnes ?? t.unknownValue }, { key: 'next', label: t.nextTest, value: <DateTimeText value={row.inputs.nextTestDue} empty={t.unknownValue}/> },
+          { key: 'last', label: t.lastTest, value: <DateTimeText value={row.inputs.lastTestDate} empty={t.unknownValue}/> }, { key: 'condition', label: t.condition, value: t['cond_' + row.inputs.condition as keyof Copy] }, { key: 'critical', label: t.critical, value: critical(row) },
+          { key: 'asset', label: t.cat_equipment, value: row.inputs.assetId ? <TugChoiceName id={row.inputs.assetId} field="ASSET" vessel={tug}/> : t.unknownValue },
+          { key: 'certificate', label: t.certificate, value: row.inputs.certificateId ? <TugChoiceName id={row.inputs.certificateId} field="CERTIFICATE" vessel={tug}/> : t.unknownValue }, ...(row.inputs.notes ? [{ key: 'notes', label: t.notes, value: <bdi>{row.inputs.notes}</bdi> }] : []),
+          { key: 'verifications', label: t.verifications, value: row.verifications.length === 0 ? t.noVerification : <ul>{row.verifications.map(v => <li key={v.id}>{v.outcome === 'VERIFIED' ? t.verified : t.notVerified} · r{v.itemRevision} · <bdi>{names.person(v.actorId)}</bdi> · <DateTimeText value={v.recordedAt}/>{v.itemRevision !== row.revision && ` · ${t.superseded}`}</li>)}</ul> }]}/>
+        {data.canVerify && <form onSubmit={e => e.preventDefault()} aria-label={t.verify}>
+          <AuthorityPicker id={`verify-authority-${row.id}`} authorities={data.authorities} value={authority} onChange={setAuthority} t={t} disabled={disabled}/>
+          <label htmlFor={`verify-reason-${row.id}`}>{t.reason}</label><textarea id={`verify-reason-${row.id}`} maxLength={2000} value={verifyReason} onChange={e => setVerifyReason(e.target.value)}/>
+          <EnterpriseActions layout="form" aria-label={t.verify}>
+            <Button type="button" variant="outline" disabled={disabled || !authority || !verifyReason.trim()} onClick={() => void run(tugReadinessApi.verifyTow(tug, row, 'NOT_VERIFIED', authority, verifyReason.trim()))}>{t.notVerified}</Button>
+            <Button type="button" disabled={disabled || !authority} onClick={() => void run(tugReadinessApi.verifyTow(tug, row, 'VERIFIED', authority, verifyReason.trim() || null))}>{t.verified}</Button>
+          </EnterpriseActions></form>}</DefinitionPanel> : null}/>
     {data.canWrite && editing && <form className="tug-tow-form" aria-label={t.save} onSubmit={e => { e.preventDefault(); if (!valid) return;
       const id = editing === 'new' ? crypto.randomUUID() : editing.id;
       void run(tugReadinessApi.saveTow(tug, id, editing === 'new' ? null : editing.version, form)).then(ok => { if (ok) setEditing(null); }); }}>

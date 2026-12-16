@@ -15,10 +15,10 @@ Geminin çalışma saati sayaçlarını, son okumalarını ve okuma geçmişini 
 
 ## Başlamadan önce
 - Ekipman ve bakım okuma yetkisi (`equipment.read`, `maintenance.read`) gerekir. Okuma kaydı için ölçüm yazma yetkisi (`maintenance.measurement.write`) gerekir.
-- Önce bir gemi seçin. Gemi seçmeden sayfa yalnız gemi listesini gösterir.
+- Sayfa yetki kapsamınızdaki bütün gemilerin kayıtlarıyla açılır; tek gemi için listenin üstündeki **Gemi** alanını kullanın.
 
 ## Adım adım
-1. Listeden gemiyi seçin.
+1. Sayacın veya ölçüm noktasının satırını bulun. Okuma düzenlenmez ve silinmez; yanlış okumadan sonra yeni okuma girilir.
 2. Sayaç koduna basarak okuma geçmişini açın.
 3. Yeni kayıt için **Ekipman seçin** listesinden ekipmanı seçin.
 4. Sayacı, değeri ve ölçüm zamanını girip **Okumayı kaydet** düğmesine basın.

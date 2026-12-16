@@ -25,7 +25,7 @@ Bir değişikliği ilk taslaktan sonuna kadar yürütmek için kullanılır: eki
 - Etkilenen bütün gemiler yetki kapsamınızda olmalıdır.
 
 ## Adım adım
-1. **Yeni değişiklik** düğmesine basın ve bir değişiklik numarası yazın.
+1. Bir değişikliği okumak için satıra basın. Satır komutları **Düzenle** ve gerekçeli iptal işlemini yalnız durum izin verdiğinde sunar. Yeni kayıt için **Yeni** düğmesine basın, öncü gemiyi seçin ve bir değişiklik numarası yazın.
 2. Alanları doldurun. Bilmediğiniz alanı boş bırakıp **Taslağı kaydet** diyebilirsiniz.
 3. **Etki değerlendirmesini kaydet** bölümünü açın ve şirket yöntemindeki her soruyu yanıtlayın. Bilinmiyor yanıtı verebilirsiniz; değerlendirme o zaman tamamlanmamış sayılır.
 4. Engelleyen maddeleri tamamlayıp **İncelemeye gönder** düğmesine basın. Önce üç inceleyen karar verir, sonra başka bir kişi **Son onay** verir.

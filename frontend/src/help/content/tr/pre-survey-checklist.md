@@ -22,8 +22,8 @@ Sörvey öncesi kontrol listesi, bir sertifikanın sörveyine hazırlık görevl
 - Sayfa canlı okuma gerektirir. Çevrimdışıyken "Çevrimdışı: güncel çevrimiçi okuma gerekir." mesajı görünür.
 
 ## Adım adım
-1. **Kontrol listeleri** bölümünde gemiye ait listeleri görün veya [Sörvey planlayıcı](/app/survey-planner) sayfasında bir satırda **Kontrol listesini aç** ya da **Kontrol listesi başlat** düğmesine basın.
-2. Yeni liste için **Sertifika seçin**, bir **Şablon** seçin ve **Kontrol listesi oluştur** düğmesine basın. Şablon bir başlangıç şablonudur, onaylı katalog değildir.
+1. Kontrol listelerini listede görün; bir satıra basınca kayıt okunur, **Düzenle** formunu açar. [Sörvey planlayıcı](/app/survey-planner) sayfasında bir satırdaki **Kontrol listesini aç** ya da **Kontrol listesi başlat** düğmesi de kullanılabilir.
+2. Yeni liste için **Yeni** düğmesine basıp gemiyi seçin; sonra **Sertifika seçin**, bir **Şablon** seçin ve **Kontrol listesi oluştur** düğmesine basın. Şablon bir başlangıç şablonudur, onaylı katalog değildir.
 3. **Sörvey planı girdileri** bölümünde **Planlanan başlangıç**, **Planlanan bitiş**, **Planlanan yer (metin)** ve varsa **Liman uğrağı** alanlarını doldurun.
 4. **Maddeler** listesinde her madde için **Sorumlu rol**, **Son tarih**, **Yanıt** ve gerekiyorsa **Bulgu** ve **Yorum** girin. **Kanıt ekle** ile kanıt bağlayın, sonra **Kaydet** düğmesine basın. Her kayıt yeni bir revizyon oluşturur.
 5. Doğrulayıcı olarak başkasının yanıtladığı maddelerde **Karar** alanından **Doğrula** veya **Reddet** seçin, gerekçeyi yazın ve **Doğrulamayı kaydet** düğmesine basın.

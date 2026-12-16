@@ -33,13 +33,14 @@ public sealed record TugDailyLogView(TugDailyLogDto Log, TugDailyReconciliation 
 // offline-composed command replays idempotently (Idempotency-Key receipt + ExpectedVersion; a changed base is a
 // material 409 the person resolves). Master review is a Tug Master/Master human record from an appointment on the
 // tug and never by an author or the submitter. Reconciliation is advisory and never auto-corrects a reading.
-public static class TugDailyLogEndpoints
+public static partial class TugDailyLogEndpoints
 {
     private const string Read = "TugDailyLogRead", Command = "TugDailyLogCommand";
 
     public static void MapTugDailyLogs(this IEndpointRouteBuilder app) {
         var g = app.MapGroup("/api/v1/tug-daily-logs").RequireAuthorization("DirectoryRead");
         g.MapGet("", List).WithName("TugDailyLogList").Produces<TugDailyLogListView>();
+        g.MapGet("/fleet", Fleet).WithName("TugDailyLogFleetList").Produces<OperationFleetPage<TugDailyLogFleetRow>>();
         g.MapGet("/{id:guid}", Detail).WithName("TugDailyLogRead").Produces<TugDailyLogView>();
         g.MapPost("", (HttpContext h, PoseidonDbContext db) => Run<TugDailyLogCreateCommand>(h, db, "TugDailyLogCreate", null, TugReadinessHttp.Write, c => c.Id, Create))
             .WithName("TugDailyLogCreate").Accepts<TugDailyLogCreateCommand>("application/json").Produces<TugDailyLogView>();
@@ -80,7 +81,7 @@ public static class TugDailyLogEndpoints
         if (TugDailyLogPolicy.MeterSequenceConflict(c)) return TowageOutcome.Fail(409, "meter_sequence_conflict");
         if (c.ExecutionIds.Length > 0 && await db.TowageExecutions.CountAsync(x => c.ExecutionIds.Contains(x.Id) && x.TugId == tug, ct) != c.ExecutionIds.Length)
             return TowageOutcome.Fail(422, "linked_resource_unavailable", ["executionIds"]);
-        if (c.DefectIds.Length > 0 && (!DefectEndpoints.CanRead(a) || await db.Defects.CountAsync(d => c.DefectIds.Contains(d.Id) && d.VesselId == tug, ct) != c.DefectIds.Length))
+        if (c.DefectIds.Length > 0 && (!DefectEndpoints.CanRead(a) || await db.Defects.Kept(db).CountAsync(d => c.DefectIds.Contains(d.Id) && d.VesselId == tug, ct) != c.DefectIds.Length))
             return TowageOutcome.Fail(422, "linked_resource_unavailable", ["defectIds"]);
         return null;
     }
@@ -122,7 +123,7 @@ public static class TugDailyLogEndpoints
         if (blockers.Length > 0) return TowageOutcome.Fail(422, "daily_log_incomplete", blockers);
         // The records linked while drafting are checked again when the log is handed in.
         if (content.ExecutionIds.Length > 0 && await db.TowageExecutions.CountAsync(x => content.ExecutionIds.Contains(x.Id) && x.TugId == l.VesselId, c.Ct) != content.ExecutionIds.Length) return TowageOutcome.Fail(422, "linked_resource_unavailable", ["executionIds"]);
-        if (content.DefectIds.Length > 0 && (!DefectEndpoints.CanRead(c.Actor) || await db.Defects.CountAsync(d => content.DefectIds.Contains(d.Id) && d.VesselId == l.VesselId, c.Ct) != content.DefectIds.Length)) return TowageOutcome.Fail(422, "linked_resource_unavailable", ["defectIds"]);
+        if (content.DefectIds.Length > 0 && (!DefectEndpoints.CanRead(c.Actor) || await db.Defects.Kept(db).CountAsync(d => content.DefectIds.Contains(d.Id) && d.VesselId == l.VesselId, c.Ct) != content.DefectIds.Length)) return TowageOutcome.Fail(422, "linked_resource_unavailable", ["defectIds"]);
         l.Revision = checked(l.Revision + 1); l.State = TugDailyLogPolicy.Submitted; l.SubmittedBy = c.Actor.Id;
         l.AuthorsJson = FieldOpsCommands.WithAuthor(l.AuthorsJson, c.Actor.Id);
         Stamp(l, c.Actor.Id, c.Now); Append(db, l, "SUBMIT");

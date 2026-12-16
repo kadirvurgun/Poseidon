@@ -16,10 +16,10 @@ Basınç, sıcaklık, titreşim ve devir ölçüm noktalarını son okuma, bant 
 ## Başlamadan önce
 - Ekipman ve bakım okuma yetkisi (`equipment.read`, `maintenance.read`) gerekir.
 - Bantlar yalnız kiracı için tanımlanmış eşik politikasından hesaplanır.
-- Önce bir gemi seçin. Gemi seçmeden sayfa yalnız gemi listesini gösterir.
+- Sayfa yetki kapsamınızdaki bütün gemilerin kayıtlarıyla açılır; tek gemi için listenin üstündeki **Gemi** alanını kullanın.
 
 ## Adım adım
-1. Listeden gemiyi seçin.
+1. Sayacın veya ölçüm noktasının satırını bulun. Okuma düzenlenmez ve silinmez; yanlış okumadan sonra yeni okuma girilir.
 2. Ölçüm noktasının bandını ve güncelliğini okuyun.
 3. Koda basarak okuma geçmişini açın.
 4. Yeni okuma için ekipmanı seçip okumayı kaydedin.

@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useAppLanguage, type Locale } from '../i18n'
 import { localizedCopy } from '../i18n/messages'
 import { Badge, type BadgeTone } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { StateMessage } from '../components/ui/state-message'
-import { DataTable, DefinitionGrid, DefinitionPanel, matchesSearch, patternText, type GridCommand } from '../components/patterns'
-import { EnterpriseActions, EnterpriseField, EnterpriseFormGrid, EnterprisePageHeader, EnterpriseToolbar } from './EnterprisePatterns'
+import { DefinitionGrid, DefinitionPanel, matchesSearch, type GridCommand } from '../components/patterns'
+import { EnterpriseActions, EnterpriseField, EnterpriseFormGrid, EnterprisePageHeader } from './EnterprisePatterns'
 import { EnterpriseChrome } from './EnterpriseChrome'
+import { ListGrid, occurring } from './ListGrid'
+import { ContextLine, PageActions } from './ContextLine'
 import { ApiError, request, session as readSession, type Session } from './api'
 import { isGuid } from './identifiers'
 import { usePageRoute, useOffline } from './follow-up-view'
@@ -133,11 +135,9 @@ export function HrTalentWorkspace() {
   const reload = () => { command.clear(); setFailed(null); setAttempt(n => n + 1) }
   const busy = command.busy || offline || command.pending !== null, me = user?.actorId ?? null
   return <div className="product-shell enterprise-shell">
-    <EnterpriseChrome session={user} vessel={null} language={language} onLanguageChange={setLanguage} onNavigate={go} title={title} mainId="hr-talent-main"
-      // DESIGN-02 (no in-page tab rows): the views of this screen are sub-pages listed under it in the sidebar.
-      localViews={talentViews.map(v => ({ key: v, label: word(t, 'view_', v), href: talentHref(v), current: v === route.view }))}/>
+    <EnterpriseChrome session={user} vessel={null} language={language} onLanguageChange={setLanguage} onNavigate={go} title={title} mainId="hr-talent-main"/>
     <main id="hr-talent-main" tabIndex={-1} className="ir-page" data-testid={`hr-talent-${route.view}`}>
-      <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={word(t, 'viewText_', route.view)}/>
+      <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={word(t, 'viewText_', route.view)} actions={<PageActions language={language} disabled={offline || command.busy} onRefresh={reload}/>}/>
       <CommandState t={t} command={command} offline={offline} onReload={reload}/>
       {route.invalid ? <StateMessage kind="not-found" title={t.invalidAddress}>{t.invalidAddressText}</StateMessage>
         : !data ? <ReadState t={t} failed={failed} onRetry={reload}/>
@@ -152,8 +152,8 @@ export function HrTalentWorkspace() {
 type ViewProps<T> = { t: HrTalentCopy; language: string; data: T; route: Route; me: string | null; go: (href: string) => void; busy: boolean; send: Send }
 
 function StateFilter({ t, route, values, prefix, go }: { t: HrTalentCopy; route: Route; values: readonly string[]; prefix: string; go: (href: string) => void }) {
-  return <label>{t.state} <select value={route.state ?? ''} onChange={e => go(talentHref(route.view, { vessel: route.vessel, person: route.person, state: e.target.value }))}>
-    <option value="">{t.all}</option>{values.map(s => <option key={s} value={s}>{word(t, prefix, s)}</option>)}</select></label>
+  return <select aria-label={t.state} value={route.state ?? ''} onChange={e => go(talentHref(route.view, { vessel: route.vessel, person: route.person, state: e.target.value }))}>
+    <option value="">{t.state}: {t.all}</option>{values.map(s => <option key={s} value={s}>{word(t, prefix, s)}</option>)}</select>
 }
 const lines = (value: readonly string[]) => value.length ? value.join(', ') : null
 function TextArea({ id, label, value, onChange, hint }: { id: string; label: string; value: string; onChange: (v: string) => void; hint?: string }) {
@@ -277,23 +277,28 @@ function PersonPicker({ t, value, onChange }: { t: HrTalentCopy; value: string |
 }
 
 function Training({ t, language, data, route, me, go, busy, send }: ViewProps<TrainingPlan>) {
-  const [creating, setCreating] = useState<TrainingGap | 'manual' | null>(null)
+  const [creating, setCreating] = useState<TrainingGap | 'manual' | null>(null), [open, setOpen] = useState<{ id: string; form: TrainingStep | null } | null>(null)
+  const row = data.items.find(x => x.id === open?.id) ?? null
   return <div className="ir-layout ir-layout--single">
-    <section className="ir-panel" aria-label={t.view_trainingList}>
-      <StateMessage kind="info" title={t.threeStatements}>{t.threeStatementsText}</StateMessage>
-      <EnterpriseToolbar className="ir-filters" aria-label={t.filters}>
-        <StateFilter t={t} route={route} values={trainingStates} prefix="tst_" go={go}/>
-        {route.person && <Button size="sm" variant="outline" onClick={() => go(talentHref('training-plan', { vessel: route.vessel, state: route.state }))}>{t.allPeople}</Button>}
-        {data.capabilities.trainingPlan && <Button size="sm" onClick={() => setCreating('manual')} disabled={busy}>{t.newItem}</Button>}
-      </EnterpriseToolbar>
-      {creating && <TrainingForm key={creating === 'manual' ? 'manual' : creating.assignmentId + creating.requirementId} t={t} gap={creating === 'manual' ? null : creating} vessel={route.vessel} busy={busy}
-        onCancel={() => setCreating(null)} send={(m, p, b) => { setCreating(null); send(m, p, b) }}/>}
-      {data.items.length === 0 ? <StateMessage kind="empty" title={t.noItems}>{t.noItemsText}</StateMessage>
-        : <DataTable id="hr-training-plan" label={t.view_trainingList} footer={patternText('rowCount', { count: data.items.length })}><table className="ir-table"><thead><tr>
-            <th scope="col">{t.person}</th><th scope="col">{t.titleField}</th><th scope="col">{t.dueDate}</th><th scope="col">{t.plannedDate}</th><th scope="col">{t.provider}</th>
-            <th scope="col">{t.completedLabel}</th><th scope="col">{t.verifiedLabel}</th><th scope="col">{t.fitnessLabel}</th><th scope="col"><span className="sr-only">{t.actions}</span></th></tr></thead>
-          <tbody>{data.items.map(x => <TrainingRow key={`${x.id}:${x.version}`} t={t} language={language} item={x} me={me} busy={busy} send={send}
-            onPerson={() => go(talentHref('training-plan', { person: x.personId, vessel: route.vessel }))}/>)}</tbody></table></DataTable>}
+    <section aria-label={t.view_trainingList}>
+      <ContextLine language={language as Locale} details={<p>{t.threeStatementsText}</p>}><strong>{t.threeStatements}</strong></ContextLine>
+      <ListGrid id="hr-training-plan" label={t.view_trainingList} language={language as Locale} rows={data.items} rowKey={x => x.id} rowLabel={x => `${personName(t, x.person)} · ${x.title}`} emptyText={<><strong>{t.noItems}</strong> {t.noItemsText}</>}
+        toolbar={<div className="list-toolbar" role="group" aria-label={t.filters}><StateFilter t={t} route={route} values={trainingStates} prefix="tst_" go={go}/>
+          {route.person && <Button size="sm" variant="outline" onClick={() => go(talentHref('training-plan', { vessel: route.vessel, state: route.state }))}>{t.allPeople}</Button>}</div>}
+        activeKey={creating ? null : open?.id ?? null} onOpen={x => { setCreating(null); setOpen({ id: x.id, form: null }) }} create={data.capabilities.trainingPlan && { label: t.newItem, blocked: busy ? t.saving : null, run: () => setCreating('manual') }}
+        panel={creating ? <DefinitionPanel title={t.newItem} stage="draft" onClose={() => setCreating(null)} language={language as Locale} testId="hr-training-new">
+            <TrainingForm key={creating === 'manual' ? 'manual' : creating.assignmentId + creating.requirementId} t={t} gap={creating === 'manual' ? null : creating} vessel={route.vessel} busy={busy}
+              onCancel={() => setCreating(null)} send={(m, p, b) => { setCreating(null); send(m, p, b) }}/></DefinitionPanel> : row ? <TrainingPanel key={`${row.id}:${row.version}:${open?.form ?? ''}`} t={t} language={language} item={row} me={me} busy={busy} send={send} form={open?.form ?? null} onClose={() => setOpen(null)}
+          onForm={form => setOpen({ id: row.id, form })} onPerson={() => go(talentHref('training-plan', { person: row.personId, vessel: route.vessel }))}/> : null}
+        columns={[{ key: 'person', header: t.person, value: x => personName(t, x.person), sortable: true }, { key: 'title', header: t.titleField, value: x => x.title, sortable: true,
+            cell: x => <>{x.title}{(x.trainingType || x.requirementCode) && <small> · <TrainingTypeLink type={x.trainingType} state={x.trainingTypeState} text={x.requirementCode}/></small>}</> },
+          { key: 'state', header: t.state, value: x => x.state, text: x => `${word(t, 'tst_', x.state)}, ${word(t, 'tl_', x.timeliness)}`, cell: x => <><Status t={t} prefix="tst_" code={x.state}/> <Status t={t} prefix="tl_" code={x.timeliness}/></>, sortable: true },
+          { key: 'due', header: t.dueDate, value: x => x.dueDate, cell: x => showDay(language, x.dueDate) ?? t.notRecorded, sortable: true }, { key: 'planned', header: t.plannedDate, value: x => x.plannedDate, cell: x => showDay(language, x.plannedDate) ?? t.notRecorded, sortable: true },
+          { key: 'provider', header: t.provider, value: x => x.provider, cell: x => x.provider ?? t.notRecorded, sortable: true }, { key: 'completed', header: t.completedLabel, value: x => x.completedOn, cell: x => x.completedOn ? showDay(language, x.completedOn) : t.notCompleted, sortable: true },
+          { key: 'verified', header: t.verifiedLabel, value: x => x.verificationState, cell: x => <Status t={t} prefix="ver_" code={x.verificationState}/>, filter: occurring(data.items, x => x.verificationState, v => word(t, 'ver_', v)) },
+          { key: 'fitness', header: t.fitnessLabel, cell: x => <Status t={t} prefix="fit_" code={x.fitnessForDuty}/> }]}
+        commands={trainingSteps.map(action => ({ key: action, kind: action === 'Edit' ? 'edit' as const : action === 'Cancel' ? 'delete' as const : 'custom' as const, selection: 'one' as const, label: word(t, 'act_', action),
+          hidden: (x: TrainingItem) => !x.allowedActions.includes(action), disabledReason: () => busy ? t.saving : null, run: ([x]: readonly TrainingItem[]) => { setCreating(null); setOpen({ id: x.id, form: action }) } }))}/>
       {data.truncated && <p className="ir-note">{t.listTruncated}</p>}
     </section>
     <section className="ir-panel" aria-labelledby="hr-training-gaps">
@@ -310,8 +315,11 @@ function Training({ t, language, data, route, me, go, busy, send }: ViewProps<Tr
   </div>
 }
 
-function TrainingRow({ t, language, item, me, busy, send, onPerson }: { t: HrTalentCopy; language: string; item: TrainingItem; me: string | null; busy: boolean; send: Send; onPerson: () => void }) {
-  const [open, setOpen] = useState<'Schedule' | 'Cancel' | 'Complete' | 'Edit' | 'history' | null>(null)
+const trainingSteps = ['Edit', 'Schedule', 'Complete', 'Verify', 'Cancel'] as const
+type TrainingStep = typeof trainingSteps[number]
+/** One item beside the list: what is recorded, the step the reader chose (the server offers it) and the history. A verified item has no step. */
+function TrainingPanel({ t, language, item, me, busy, send, form: open, onForm, onClose, onPerson }: { t: HrTalentCopy; language: string; item: TrainingItem; me: string | null; busy: boolean; send: Send; form: TrainingStep | null
+  onForm: (form: TrainingStep | null) => void; onClose: () => void; onPerson: () => void }) {
   const [planned, setPlanned] = useState(item.plannedDate ?? ''), [provider, setProvider] = useState(item.provider ?? ''), [completedOn, setCompletedOn] = useState(''), [reason, setReason] = useState('')
   const [due, setDue] = useState(item.dueDate ?? ''), [title, setTitle] = useState(item.title), [type, setType] = useState<TrainingTypeRef | null>(item.trainingType)
   const step = (path: 'status' | 'completion' | 'verification', action: string, extra: Record<string, unknown> = {}) =>
@@ -319,45 +327,34 @@ function TrainingRow({ t, language, item, me, busy, send, onPerson }: { t: HrTal
   // MD-03: the edit replaces the item with its training type; without a chosen type the recorded code text is kept as it was.
   const save = () => send('PUT', `training-plan/${item.id}`, { expectedVersion: item.version, requirementCode: type ? null : item.requirementCode, ...type ? { trainingTypeId: type.id } : {},
     title: orNull(title), dueDate: orNull(due), plannedDate: orNull(planned), provider: orNull(provider) })
-  const cells: ReactNode = <>
-    <td><Button variant="link" onClick={onPerson}>{personName(t, item.person)}</Button></td>
-    <td>{item.title}{(item.trainingType || item.requirementCode) && <small> · <TrainingTypeLink type={item.trainingType} state={item.trainingTypeState} text={item.requirementCode}/></small>}<br/><Status t={t} prefix="tst_" code={item.state}/> <Status t={t} prefix="tl_" code={item.timeliness}/></td>
-    <td>{showDay(language, item.dueDate) ?? t.notRecorded}</td><td>{showDay(language, item.plannedDate) ?? t.notRecorded}</td><td>{item.provider ?? t.notRecorded}</td>
-    <td>{item.completedOn ? showDay(language, item.completedOn) : t.notCompleted}</td><td><Status t={t} prefix="ver_" code={item.verificationState}/></td>
-    <td><Status t={t} prefix="fit_" code={item.fitnessForDuty}/></td></>
-  return <>
-    <tr>{cells}<td><EnterpriseActions align="start">
-      {item.allowedActions.includes('Edit') && <Button size="sm" variant="outline" disabled={busy} onClick={() => setOpen('Edit')}>{t.act_Edit}</Button>}
-      {item.allowedActions.includes('Schedule') && <Button size="sm" variant="outline" disabled={busy}
-        onClick={() => item.plannedDate && item.provider ? step('status', 'Schedule') : setOpen('Schedule')}>{t.act_Schedule}</Button>}
-      {item.allowedActions.includes('Complete') && <Button size="sm" variant="outline" disabled={busy} onClick={() => setOpen('Complete')}>{t.act_Complete}</Button>}
-      {item.allowedActions.includes('Verify') && <Button size="sm" disabled={busy} onClick={() => step('verification', 'Verify')}>{t.act_Verify}</Button>}
-      {item.allowedActions.includes('Cancel') && <Button size="sm" variant="outline" disabled={busy} onClick={() => setOpen('Cancel')}>{t.act_Cancel}</Button>}
-      <Button size="sm" variant="ghost" aria-expanded={open === 'history'} onClick={() => setOpen(open === 'history' ? null : 'history')}>{t.history}</Button>
-    </EnterpriseActions></td></tr>
-    {open && <tr><td colSpan={9}>
-      {open === 'history' ? <ol className="ir-history">{item.history.map(e => <li key={e.revision}><strong>{word(t, 'act_', e.action)}</strong> · {word(t, 'tst_', e.state)} · {word(t, 'ver_', e.verificationState)} · {who(t, e.actorId, me)} · {showInstant(language, e.recordedAt)}{e.reason && <> · {e.reason}</>}</li>)}</ol>
-        : <form aria-label={word(t, 'act_', open)} onSubmit={e => { e.preventDefault()
-            if (open === 'Edit') save()
-            else if (open === 'Schedule') save()
-            else if (open === 'Complete') step('completion', 'Complete', { completedOn: orNull(completedOn) })
-            else step('status', 'Cancel', { reason: orNull(reason) })
-            setOpen(null) }}>
-          <EnterpriseFormGrid>
-            {open === 'Edit' && <><Input id={`tp-title-${item.id}`} label={t.titleField} value={title} onChange={setTitle} required/><Input id={`tp-due-${item.id}`} label={t.dueDate} type="date" value={due} onChange={setDue}/>
-              {/* QA MD-03 #1: a gap item of a certificate/medical/endorsement/competence requirement names no training type. */}
-              {!(item.requirementId && item.trainingTypeState === 'None' && !item.trainingType) && <TrainingTypeField id={`tp-type-${item.id}`} value={type} current={item.trainingType} onChange={setType}/>}</>}
-            {(open === 'Edit' || open === 'Schedule') && <><Input id={`tp-planned-${item.id}`} label={t.plannedDate} type="date" value={planned} onChange={setPlanned}/><Input id={`tp-provider-${item.id}`} label={t.provider} value={provider} onChange={setProvider}/></>}
-            {open === 'Complete' && <Input id={`tp-done-${item.id}`} label={t.completedOn} type="date" value={completedOn} onChange={setCompletedOn} required/>}
-            {open === 'Cancel' && <Input id={`tp-reason-${item.id}`} label={t.reason} value={reason} onChange={setReason} required/>}
-          </EnterpriseFormGrid>
-          {open === 'Schedule' && <p className="ir-note">{t.scheduleHint}</p>}
-          {open === 'Complete' && <p className="ir-note">{t.completeHint}</p>}
-          <EnterpriseActions><Button type="button" variant="outline" onClick={() => setOpen(null)}>{t.cancel}</Button>
-            <Button type="submit" disabled={busy || open === 'Complete' && completedOn === '' || open === 'Cancel' && reason.trim() === '' || open === 'Schedule' && (planned === '' || provider.trim() === '')}>{t.save}</Button></EnterpriseActions>
-        </form>}
-    </td></tr>}
-  </>
+  const recorded = !!item.plannedDate && !!item.provider, allowed = open && item.allowedActions.includes(open) ? open : null
+  return <DefinitionPanel title={item.title} eyebrow={t.view_trainingList} onClose={onClose} language={language as Locale} testId="training-item"
+    actions={!allowed && item.allowedActions.length > 0 ? trainingSteps.filter(a => item.allowedActions.includes(a)).map(a => <Button key={a} size="sm" variant={a === 'Edit' ? 'default' : 'outline'} disabled={busy} onClick={() => onForm(a)}>{word(t, 'act_', a)}</Button>) : undefined}>
+    <Facts rows={[[t.person, <Button key="p" variant="link" onClick={onPerson}>{personName(t, item.person)}</Button>], [t.state, <Status key="s" t={t} prefix="tst_" code={item.state}/>], [t.dueDate, showDay(language, item.dueDate)], [t.plannedDate, showDay(language, item.plannedDate)],
+      [t.provider, item.provider], [t.completedLabel, item.completedOn ? showDay(language, item.completedOn) : t.notCompleted], [t.verifiedLabel, <Status key="v" t={t} prefix="ver_" code={item.verificationState}/>], [t.fitnessLabel, <Status key="f" t={t} prefix="fit_" code={item.fitnessForDuty}/>]]}/>
+    {allowed && <form aria-label={word(t, 'act_', allowed)} onSubmit={e => { e.preventDefault()
+        if (allowed === 'Edit' || allowed === 'Schedule' && !recorded) save()
+        else if (allowed === 'Schedule') step('status', 'Schedule')
+        else if (allowed === 'Complete') step('completion', 'Complete', { completedOn: orNull(completedOn) })
+        else if (allowed === 'Verify') step('verification', 'Verify')
+        else step('status', 'Cancel', { reason: orNull(reason) })
+        onForm(null) }}>
+      <EnterpriseFormGrid>
+        {allowed === 'Edit' && <><Input id={`tp-title-${item.id}`} label={t.titleField} value={title} onChange={setTitle} required/><Input id={`tp-due-${item.id}`} label={t.dueDate} type="date" value={due} onChange={setDue}/>
+          {/* QA MD-03 #1: a gap item of a certificate/medical/endorsement/competence requirement names no training type. */}
+          {!(item.requirementId && item.trainingTypeState === 'None' && !item.trainingType) && <TrainingTypeField id={`tp-type-${item.id}`} value={type} current={item.trainingType} onChange={setType}/>}</>}
+        {(allowed === 'Edit' || allowed === 'Schedule' && !recorded) && <><Input id={`tp-planned-${item.id}`} label={t.plannedDate} type="date" value={planned} onChange={setPlanned}/><Input id={`tp-provider-${item.id}`} label={t.provider} value={provider} onChange={setProvider}/></>}
+        {allowed === 'Complete' && <Input id={`tp-done-${item.id}`} label={t.completedOn} type="date" value={completedOn} onChange={setCompletedOn} required/>}
+        {allowed === 'Cancel' && <Input id={`tp-reason-${item.id}`} label={t.reason} value={reason} onChange={setReason} required/>}
+      </EnterpriseFormGrid>
+      {allowed === 'Schedule' && !recorded && <p className="ir-note">{t.scheduleHint}</p>}
+      {allowed === 'Complete' && <p className="ir-note">{t.completeHint}</p>}
+      <EnterpriseActions><Button type="button" variant="outline" onClick={() => onForm(null)}>{t.cancel}</Button>
+        <Button type="submit" disabled={busy || allowed === 'Complete' && completedOn === '' || allowed === 'Cancel' && reason.trim() === '' || allowed === 'Schedule' && !recorded && (planned === '' || provider.trim() === '')}>{['Edit', 'Complete'].includes(allowed) || allowed === 'Schedule' && !recorded ? t.save : word(t, 'act_', allowed)}</Button></EnterpriseActions>
+    </form>}
+    <h3>{t.history}</h3>
+    <ol className="ir-history">{item.history.map(e => <li key={e.revision}><strong>{word(t, 'act_', e.action)}</strong> · {word(t, 'tst_', e.state)} · {word(t, 'ver_', e.verificationState)} · {who(t, e.actorId, me)} · {showInstant(language, e.recordedAt)}{e.reason && <> · {e.reason}</>}</li>)}</ol>
+  </DefinitionPanel>
 }
 // Scheduling needs a planned date and a provider on the item (server rule): without them the Schedule button first opens the form that
 // saves both on the item; the Schedule step itself is sent only when both are already recorded.
@@ -390,20 +387,17 @@ function TrainingForm({ t, gap, vessel, busy, onCancel, send }: { t: HrTalentCop
 // ---- Qualification review ------------------------------------------------------------------------------------------------------
 function Reviews({ t, language, data, route, me, go, busy, send }: ViewProps<QualificationList>) {
   const chosen = data.items.find(x => x.id === route.id) ?? null, [opening, setOpening] = useState(false)
+  const show = (x: QualificationReview) => go(talentHref('crew-qualification-review', { id: x.id, state: route.state }))
   return <div className="ir-layout">
-    <section className="ir-panel" aria-label={t.view_reviewList}>
-      <StateMessage kind="info" title={t.humanOnly}>{t.humanOnlyText}</StateMessage>
-      <EnterpriseToolbar className="ir-filters" aria-label={t.filters}>
-        <StateFilter t={t} route={route} values={reviewStates} prefix="rst_" go={go}/>
-        {data.capabilities.qualificationWrite && <Button size="sm" onClick={() => setOpening(true)} disabled={busy}>{t.openReview}</Button>}
-      </EnterpriseToolbar>
-      {opening && <OpenReviewForm t={t} busy={busy} onCancel={() => setOpening(false)} send={(m, p, b) => { setOpening(false); send(m, p, b) }}/>}
-      {data.items.length === 0 ? <StateMessage kind="empty" title={t.noReviews}>{t.noReviewsText}</StateMessage>
-        : <DataTable id="hr-qualification-reviews" label={t.view_reviewList} footer={patternText('rowCount', { count: data.items.length })}><table className="ir-table"><thead><tr>
-            <th scope="col">{t.person}</th><th scope="col">{t.subject}</th><th scope="col">{t.positionDefinition}</th><th scope="col">{t.state}</th><th scope="col">{t.openedAt}</th></tr></thead>
-          <tbody>{data.items.map(x => <tr key={x.id} aria-selected={x.id === route.id}>
-            <td><Button variant="link" onClick={() => go(talentHref('crew-qualification-review', { id: x.id, state: route.state }))}>{personName(t, x.person)}</Button></td>
-            <td>{x.subject}</td><td>{x.positionCode ?? t.notRecorded}</td><td><Status t={t} prefix="rst_" code={x.state}/></td><td>{showInstant(language, x.openedAt)}</td></tr>)}</tbody></table></DataTable>}
+    <section aria-label={t.view_reviewList}>
+      <ContextLine language={language as Locale} details={<p>{t.humanOnlyText}</p>}><strong>{t.humanOnly}</strong></ContextLine>
+      <ListGrid id="hr-qualification-reviews" label={t.view_reviewList} language={language as Locale} rows={data.items} rowKey={x => x.id} rowLabel={x => `${personName(t, x.person)} · ${x.subject}`} emptyText={<><strong>{t.noReviews}</strong> {t.noReviewsText}</>} activeKey={route.id}
+        onOpen={show} create={data.capabilities.qualificationWrite && { label: t.openReview, blocked: busy ? t.saving : null, run: () => setOpening(true) }}
+        toolbar={<div className="list-toolbar" role="group" aria-label={t.filters}><StateFilter t={t} route={route} values={reviewStates} prefix="rst_" go={go}/></div>}
+        panel={opening ? <DefinitionPanel title={t.openReview} stage="draft" onClose={() => setOpening(false)} language={language as Locale} testId="hr-review-new"><OpenReviewForm t={t} busy={busy} onCancel={() => setOpening(false)} send={(m, p, b) => { setOpening(false); send(m, p, b) }}/></DefinitionPanel> : null}
+        columns={[{ key: 'person', header: t.person, value: x => personName(t, x.person), sortable: true }, { key: 'subject', header: t.subject, value: x => x.subject, sortable: true }, { key: 'position', header: t.positionDefinition, value: x => x.positionCode, cell: x => x.positionCode ?? t.notRecorded, sortable: true },
+          { key: 'state', header: t.state, value: x => x.state, text: x => word(t, 'rst_', x.state), cell: x => <Status t={t} prefix="rst_" code={x.state}/>, sortable: true }, { key: 'openedAt', header: t.openedAt, value: x => x.openedAt, cell: x => showInstant(language, x.openedAt), sortable: true }]}
+        commands={[{ key: 'decide', kind: 'custom', selection: 'one', label: t.decide, hidden: x => !x.allowedActions.includes('Decide'), run: ([x]) => show(x) }]}/>
       {data.truncated && <p className="ir-note">{t.listTruncated}</p>}
     </section>
     {chosen && <ReviewSide key={`${chosen.id}:${chosen.version}`} t={t} language={language} review={chosen} me={me} busy={busy} send={send}/>}

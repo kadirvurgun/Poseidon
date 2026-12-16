@@ -195,11 +195,11 @@ public static class TugRecordEndpoints
                         .OrderBy(r => r.State == RiskPolicy.Approved ? 0 : 1).ThenByDescending(r => r.SavedAt).ThenBy(r => r.Id),
                     r => Choice(r.Id, r.Revision, r.State, r.AssessmentNo, JsonSerializer.Deserialize<RiskAssessmentContent>(r.ContentJson, RiskCommands.Json)?.Title), search, ct);
             case "DEFECT":
-                return await Pick(db.Defects.AsNoTracking().Where(d => d.VesselId == vessel && (ids == null || ids.Contains(d.Id))).OrderByDescending(d => d.SavedAt).ThenBy(d => d.Id), d => {
+                return await Pick((ids == null ? db.Defects.AsNoTracking().Kept(db) : db.Defects.AsNoTracking()).Where(d => d.VesselId == vessel && (ids == null || ids.Contains(d.Id))).OrderByDescending(d => d.SavedAt).ThenBy(d => d.Id), d => {
                     var f = DefectPolicy.ReadFields(d.FieldsJson);
                     return Choice(d.Id, d.Revision, null, f.GetValueOrDefault("defect_no")?.Value, ReferenceText.Short(f.GetValueOrDefault("failure_consequence")?.Value), ReferenceText.Day(d.SavedAt)); }, search, ct);
             case "WORK_ORDER":
-                return await Pick(db.WorkOrders.AsNoTracking().Where(w => w.VesselId == vessel && (ids == null || ids.Contains(w.Id))).OrderByDescending(w => w.SavedAt).ThenBy(w => w.Id), w => {
+                return await Pick((ids == null ? db.WorkOrders.AsNoTracking().Kept(db) : db.WorkOrders.AsNoTracking()).Where(w => w.VesselId == vessel && (ids == null || ids.Contains(w.Id))).OrderByDescending(w => w.SavedAt).ThenBy(w => w.Id), w => {
                     var f = WorkOrderPolicy.ReadFields(w.FieldsJson);
                     return Choice(w.Id, w.Revision, null, f.GetValueOrDefault("work_order_no")?.Value, ReferenceText.Short(f.GetValueOrDefault("description")?.Value), ReferenceText.Day(w.SavedAt)); }, search, ct);
             case "SURVEY_CHECKLIST":

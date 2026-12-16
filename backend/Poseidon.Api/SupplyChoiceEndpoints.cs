@@ -89,7 +89,7 @@ public static class SupplyChoiceEndpoints
     {
         // The document holds letters outside ASCII as escapes, so the escapes of the Turkish letters are folded too.
         var text = JsonSerializer.Serialize(q)[1..^1].ToUpperInvariant();
-        var found = db.WorkOrders.AsNoTracking().Where(w => w.VesselId == vessel && (id == null || w.Id == id) && (q == "" || w.FieldsJson.ToUpper().Replace("\\U0130", "I").Replace("\\U0131", "I").Replace("\\U011F", "\\U011E").Replace("\\U015F", "\\U015E").Replace("\\U00FC", "\\U00DC").Replace("\\U00F6", "\\U00D6").Replace("\\U00E7", "\\U00C7").Contains(text)));
+        var found = db.WorkOrders.AsNoTracking().Kept(db).Where(w => w.VesselId == vessel && (id == null || w.Id == id) && (q == "" || w.FieldsJson.ToUpper().Replace("\\U0130", "I").Replace("\\U0131", "I").Replace("\\U011F", "\\U011E").Replace("\\U015F", "\\U015E").Replace("\\U00FC", "\\U00DC").Replace("\\U00F6", "\\U00D6").Replace("\\U00E7", "\\U00C7").Contains(text)));
         var rows = await found.OrderByDescending(w => w.SavedAt).ThenBy(w => w.Id).Take(Shown).Select(w => new { w.Id, w.FieldsJson }).ToArrayAsync(ct);
         return ([.. rows.Select(w => { var f = WorkOrderPolicy.ReadFields(w.FieldsJson); return new SupplyChoiceDto(w.Id, f.GetValueOrDefault("work_order_no")?.Value ?? w.Id.ToString("D")[..8], f.GetValueOrDefault("description")?.Value ?? "", vessel, null, null, null, null, null); })], await found.CountAsync(ct));
     }

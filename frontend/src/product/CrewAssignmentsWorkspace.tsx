@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { formHref } from './form-target'
+import { ListGrid } from './ListGrid'
 import { localizedText } from '../i18n/messages'
 import { useAppLanguage, type Locale } from '../i18n'
-import { EntityGrid, useGridQueryState, type GridColumn } from '../components/patterns'
+import type { GridColumn } from '../components/patterns'
 import { operationCopy } from './OperationGrid'
 import { Button } from '../components/ui/button'
 import { EnterpriseChrome } from './EnterpriseChrome'
-import { EnterpriseActions, EnterprisePageHeader } from './EnterprisePatterns'
+import { EnterpriseActions, EnterprisePageHeader, RefreshButton } from './EnterprisePatterns'
 import { session as readSession, type Session } from './api'
 import { isGuid } from './identifiers'
 import { useOnline } from './UatWorkspace'
@@ -13,7 +15,7 @@ import { assignmentKinds, eventKinds, hrApi, hrCommand, type Assignment, type Em
 import { monogram } from '../components/cards/cards-copy'
 import { EntityCard } from '../components/cards/entity-card'
 import '../components/cards/cards.css'
-import { Changes, companyName, Facts, HrForm, HrNotice, HrState, hrCopy, options, PersonName, positionName, reasonField, showTime, StateBadge, useHrCommand, useHrData, value,
+import { blockedText, Changes, companyName, Facts, HrForm, HrNotice, HrState, hrCopy, options, PersonName, positionName, reasonField, showTime, StateBadge, useHrCommand, useHrData, value,
   vesselName, type HrCopy, type Run } from './hr-shared'
 import { navigateTo } from './app-navigation';
 
@@ -51,15 +53,14 @@ export function CrewAssignmentsWorkspace() {
     clear(); go(href)
   }, [busy, clear, go])
   const head = useHrData(`ws:${reload}`, async signal => { setUser(await readSession(signal)); return hrApi.workspace(signal) })
-  const ws = head.data, can = ws?.capabilities, disabled = busy || offline || cmd.notice === 'uncertain'
+  const ws = head.data, disabled = busy || offline || cmd.notice === 'uncertain'
   const ctx: Ctx | null = ws && { t, language: lang, ws, reload, refresh, disabled, run: cmd.run, go: move }
   return <div className="product-shell enterprise-shell hr-workspace">
     <EnterpriseChrome session={user} language={lang} onLanguageChange={setLanguage} onNavigate={move} title={title} mainId="assignments-main"/>
     <main id="assignments-main" tabIndex={-1} aria-busy={head.loading || busy} data-testid="crew-assignments">
       <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={t.assignmentBoundary} actions={<EnterpriseActions>
         {route.view !== 'list' && <Button variant="outline" disabled={busy} onClick={() => move(base)}>{t.back}</Button>}
-        {route.view === 'list' && can?.assignmentWrite && can.employmentRead && <Button disabled={disabled} onClick={() => move(`${base}/new`)}>{t.newAssignment}</Button>}
-        <Button variant="outline" disabled={offline || busy} onClick={refresh}>{t.refresh}</Button></EnterpriseActions>}/>
+        <RefreshButton disabled={offline || busy} onClick={refresh} label={t.refresh}/></EnterpriseActions>}/>
       {offline && <p role="alert" data-state="offline">{t.offline}</p>}
       <HrNotice t={t} cmd={cmd} offline={offline} reload={refresh}/>
       {route.view === 'invalid' ? <p role="alert" data-state="error">{t.notFound}</p> : <HrState t={t} loading={head.loading} error={head.error} retry={refresh}/>}
@@ -86,8 +87,7 @@ function VesselAssignments({ ctx, vesselId }: { ctx: Ctx; vesselId: string }) {
 }
 
 function AssignmentList({ ctx, vesselId }: { ctx: Ctx; vesselId: string | null }) {
-  const { t, ws, reload, refresh, go, language } = ctx
-  const [query, setQuery] = useGridQueryState()
+  const { t, ws, reload, refresh, go, language, disabled } = ctx, can = ws.capabilities
   const { data, error, loading } = useHrData(`vessel:${vesselId ?? 'all'}:${reload}`, signal => vesselId ? hrApi.assignments('vesselId', vesselId, signal) : hrApi.allAssignments(signal))
   const columns = useMemo<GridColumn<Assignment>[]>(() => [
     { key: 'person', header: t.person, value: a => a.person?.displayName ?? null, sortable: true, cell: a => <PersonName t={t} person={a.person}/> },
@@ -96,17 +96,19 @@ function AssignmentList({ ctx, vesselId }: { ctx: Ctx; vesselId: string | null }
     { key: 'position', header: t.f_positionId, value: a => positionName(ws, t, a.positionId) },
     { key: 'plan', header: t.plan, value: a => a.plan.state, cell: a => <StateBadge t={t} state={a.plan.state}/>,
       filter: { kind: 'select', options: [...new Set((data?.items ?? []).map(a => a.plan.state))].map(s => ({ value: s, label: value(t, s) })) } },
-    { key: 'actual', header: t.actual, value: a => a.actual.status, cell: a => <>{<StateBadge t={t} state={a.actual.status}/>}{a.actual.pendingReconciliation > 0 && <> <StateBadge t={t} state="PendingReconciliation"/></>}</> },
+    { key: 'actual', header: t.actual, value: a => a.actual.status, text: a => [a.actual.status, ...(a.actual.pendingReconciliation > 0 ? ['PendingReconciliation'] : [])].map(s => value(t, s)).join(', '), cell: a => <>{<StateBadge t={t} state={a.actual.status}/>}{a.actual.pendingReconciliation > 0 && <> <StateBadge t={t} state="PendingReconciliation"/></>}</> },
     { key: 'from', header: t.f_plannedFrom, value: a => a.plan.plannedFrom, sortable: true, cell: a => showTime(language, a.plan.plannedFrom, a.plan.plannedZoneId, t) },
     { key: 'to', header: t.f_plannedTo, value: a => a.plan.plannedTo, sortable: true, cell: a => showTime(language, a.plan.plannedTo, a.plan.plannedZoneId, t) },
   ], [t, ws, data, language])
   if (!data) return <HrState t={t} loading={loading} error={error} retry={refresh}/>
   return <section aria-label={t.assignments}><h2>{t.assignments}</h2>
     {data.truncated && <p role="status" data-state="truncated">{t.truncated}</p>}
-    <EntityGrid id="crew-assignments" label={t.assignments} mode="client" columns={columns} rows={data.items} rowKey={a => a.id}
+    {/* Names are searched here and this address takes only opaque identifiers, so the grid query stays in memory. */}
+    <ListGrid id="crew-assignments" label={t.assignments} columns={columns} rows={data.items} rowKey={a => a.id}
       rowLabel={a => `${a.person?.displayName ?? a.personId.slice(0, 8)} ${a.kind === 'Shore' ? t.v_Shore : vesselName(ws, t, a.vesselId)}`}
-      query={query} onQueryChange={setQuery} selection="single" onOpen={a => go(`${base}/${a.id}`)} exportName="crew-assignments" emptyText={t.empty}
-      commands={[{ key: 'view', kind: 'view', run: picked => go(`${base}/${picked[0].id}`) }]} language={language as Locale}/>
+      onOpen={a => go(`${base}/${a.id}`)} exportName="crew-assignments" emptyText={t.empty} language={language as Locale}
+      create={can.assignmentWrite && can.employmentRead && { label: t.newAssignment, blocked: blockedText(t, disabled), run: () => go(`${base}/new`) }}
+      commands={can.assignmentWrite ? [{ key: 'cancel', kind: 'delete', selection: 'one', label: t.cancelRecord, hidden: a => a.plan.state === 'Cancelled', run: ([a]) => go(formHref(`${base}/${a.id}`, 'hr-cancel')) }] : []}/>
   </section>
 }
 

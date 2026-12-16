@@ -3,7 +3,7 @@ import { type Locale as AppLocale } from "../i18n";
 import { Button } from '../components/ui/button';
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeftRight, Building2, ChevronDown, Compass, Ship, Wifi, WifiOff } from 'lucide-react';
+import { ArrowLeftRight, Building2, ChevronDown, Compass, Ship, TriangleAlert, Wifi, WifiOff } from 'lucide-react';
 import { ApiError } from './api';
 import type { Session } from './directory-contract';
 import { loadWorkspaceContext } from './workspace-context-api';
@@ -114,15 +114,23 @@ function ScopedWorkspaceContextBar({ session, vessel = null, language, onNavigat
     // Missing / Unavailable company and role context stay explicit (never hidden or turned into a default role).
     const summaryName = showData ? [`${contextLabel}: ${session?.tenantName ?? ''}`, companyText, vesselText, modeText, `${localizedText(en, "pairs.m_fdbbf279aa546fe7")}: ${roleText}`, connectionText].filter(Boolean).join(' · ') : '';
     const summaryText = current?.data?.vessel ? current.data.vessel.code : current?.data?.company ? current.data.company.name : session?.tenantName ?? '';
-    return <section className="workspace-global-context" aria-label={contextLabel} data-collapsible={showData || undefined} data-expanded={showData ? String(expanded) : undefined}>
+    const failure = !online || !current || current.data ? null : current.error === 401 ? localizedText(en, "pairs.m_221de6ea6fc51bb7") : deniedScope ? localizedText(en, "pairs.m_9b1a1deb14aac372")
+        : current.error === 403 || current.error === 404 ? localizedText(en, "pairs.m_e738676f907d8b26") : localizedText(en, "pairs.m_e59c3d6f026fb1d7");
+    // A context that failed or lost its connection is one warning button, so the bar stays one row at every width (its text shows where it fits).
+    // The message itself stays in the page for assistive technology; the button opens it with its steps.
+    const problem = online ? failure : localizedText(en, "pairs.m_cdfc48e331f96299"), closed = problem !== null && !expanded;
+    return <section className="workspace-global-context" data-problem={problem === null ? undefined : online ? 'failed' : 'offline'} data-open={problem === null ? undefined : String(expanded)}
+      onKeyDown={event => { if (problem !== null && expanded && event.key === 'Escape') { event.preventDefault(); setExpanded(false); event.currentTarget.querySelector<HTMLElement>('.context-problem-toggle')?.focus(); } }} aria-label={contextLabel} data-collapsible={showData || undefined} data-expanded={showData ? String(expanded) : undefined}>
     {showData && <button type="button" className="context-summary-toggle" aria-expanded={expanded} aria-controls={detailsId} aria-label={summaryName} onClick={() => setExpanded(value => !value)}>
       {current?.data?.vessel ? <Ship aria-hidden="true"/> : <Building2 aria-hidden="true"/>}<span className="context-summary-text" dir="auto" aria-hidden="true">{summaryText}</span><ChevronDown aria-hidden="true"/>
     </button>}
+    {problem !== null && <button type="button" className="context-problem-toggle" aria-expanded={expanded} aria-controls={detailsId} aria-label={problem} title={problem} onClick={() => setExpanded(value => !value)}>
+      {online ? <TriangleAlert aria-hidden="true"/> : <WifiOff aria-hidden="true"/>}<span className="context-problem-text" aria-hidden="true">{problem}</span></button>}
     <div id={detailsId} className="context-details">
     <span className="context-workspace" aria-hidden={showData && narrow && !expanded ? true : undefined}>{current?.data && session?.tenantName || (localizedText(en, "pairs.m_e9d69ba1c5c8afd8"))}</span>
     {!online ? <span role="status">{localizedText(en, "pairs.m_cdfc48e331f96299")}</span> : document.visibilityState === 'hidden' ? <span role="status">{localizedText(en, "pairs.m_0713fa35fcf43a0b")}</span> : !current ? <span role="status">{localizedText(en, "pairs.m_93cbd8401551ea19")}</span> : !current.data ? <>
-      <span role="alert">{current.error === 401 ? localizedText(en, "pairs.m_221de6ea6fc51bb7") : deniedScope ? localizedText(en, "pairs.m_9b1a1deb14aac372") : current.error === 403 || current.error === 404 ? (localizedText(en, "pairs.m_e738676f907d8b26")) : (localizedText(en, "pairs.m_e59c3d6f026fb1d7"))}</span>
-      <Button variant="outline" size="sm" disabled={!online} onClick={() => { setResult(null); retry(n => n + 1); }}>{localizedText(en, "pairs.m_d6420ab086c48ebe")}</Button>
+      <span role="alert">{failure}</span>
+      {!closed && <Button variant="outline" size="sm" disabled={!online} onClick={() => { setExpanded(false); setResult(null); retry(n => n + 1); }}>{localizedText(en, "pairs.m_d6420ab086c48ebe")}</Button>}
     </> : null}
     <span className="context-live" aria-live="polite" aria-atomic="true">{showData && current?.data && <>
       <span className="context-company"><Building2 aria-hidden="true"/>{localizedText(en, "pairs.m_d9580bbb7b397961")}: <strong>{current.data.company ? `${current.data.company.code} · ${current.data.company.name}` : localizedText(en, "pairs.m_49138f2831bf4262")}</strong></span>
@@ -132,7 +140,7 @@ function ScopedWorkspaceContextBar({ session, vessel = null, language, onNavigat
     </>}</span>
     {/* On a narrow screen the connection is a bare dot in the bar; the opened context says it in words. */}
     {showData && narrow && expanded && <span className="context-state"><Wifi aria-hidden="true"/>{connectionText}</span>}
-    {onNavigate && (current?.data || deniedScope) && online && session && <Button variant="outline" size="sm" className="context-switch-trigger" onClick={() => setChooser({ owner: session, epoch })}><ArrowLeftRight aria-hidden="true"/>{deniedScope ? localizedText(en, "pairs.m_5db2b92c3bcc6931") : localizedText(en, "pairs.m_4f3d73f754a89edf")}</Button>}
+    {onNavigate && (current?.data || deniedScope && !closed) && online && session && <Button variant="outline" size="sm" className="context-switch-trigger" onClick={() => setChooser({ owner: session, epoch })}><ArrowLeftRight aria-hidden="true"/>{deniedScope ? localizedText(en, "pairs.m_5db2b92c3bcc6931") : localizedText(en, "pairs.m_4f3d73f754a89edf")}</Button>}
     </div>
     <span className="context-connection" data-online={online || undefined} title={online ? localizedText(en, "pairs.m_0772a120920395b6") : undefined}>{online ? <Wifi aria-hidden="true"/> : <WifiOff aria-hidden="true"/>}<span className="context-connection-text">{online ? (localizedText(en, "pairs.m_0772a120920395b6")) : (localizedText(en, "pairs.m_a24f7431b69a1715"))}</span></span>
     {chooser?.owner === session && chooser.epoch === epoch && session && onNavigate && createPortal(<WorkspaceVesselSwitcher session={session} vessel={vessel} language={language} onClose={() => setChooser(null)} onNavigate={onNavigate}/>, document.querySelector('.product-shell') ?? document.body)}

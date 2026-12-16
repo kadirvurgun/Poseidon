@@ -1,3 +1,4 @@
+import { gridRow, rowAction, rowActions } from './list-grid.test-helper'
 import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -27,7 +28,7 @@ afterEach(() => { vi.resetAllMocks(); vi.restoreAllMocks(); history.replaceState
 
 it('drills down requirement to decision with keyboard, source locator, timestamps and no green/ready state', async () => {
   const user = userEvent.setup(); render(<AuditReadyWorkspace />)
-  await user.click(await screen.findByRole('button', { name: new RegExp(`Evidence ${arEvidence}`) }))
+  const row = await gridRow(arEvidence); expect(await rowActions(row)).toEqual(['View']); await rowAction(row, 'View')
   expect(window.location.pathname + window.location.search).toBe(chainHref)
   const trace = await screen.findByTestId('audit-ready-trace')
   expect(trace).toHaveAttribute('data-disposition', 'REVIEW_REQUIRED')
@@ -110,7 +111,7 @@ it('flags stale superseded inputs and keeps prior data marked stale while offlin
   vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
   act(() => window.dispatchEvent(new Event('offline')))
   expect(within(screen.getByTestId('audit-ready-trace')).getByText(/You are offline/)).toHaveAttribute('data-state', 'offline-stale')
-  expect(screen.getByRole('button', { name: 'Retry' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Refresh' })).toBeDisabled()
 })
 
 it('shows loading then invalid route without requesting data', async () => {

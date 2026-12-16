@@ -6320,6 +6320,27 @@
         "x-poseidon-profile": "NATIVE-READ-1"
       }
     },
+    "/api/v1/certificate-command-center/fleet": {
+      "get": {
+        "tags": [
+          "CertificateEndpoints"
+        ],
+        "operationId": "CertificateFleetList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationFleetPageOfCertificateFleetRow"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
     "/api/v1/certificate-command-center/capabilities": {
       "get": {
         "tags": [
@@ -6910,6 +6931,112 @@
           }
         },
         "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/vessels/{vessel}/record-cancellations/{module}/{id}": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "RecordCancellationRead",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "module",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordCancellationView"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      },
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "RecordCancellationCreate",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "module",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordCancellationCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrewCommandOutcome"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
       }
     },
     "/api/v1/voyages": {
@@ -18969,6 +19096,27 @@
         "x-poseidon-profile": "NATIVE-COMMAND-1"
       }
     },
+    "/api/v1/renewal-workflow/fleet": {
+      "get": {
+        "tags": [
+          "CertificateRenewalEndpoints"
+        ],
+        "operationId": "CertificateRenewalFleetList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationFleetPageOfCertificateRenewalFleetRow"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
     "/api/v1/renewal-workflow/capabilities": {
       "get": {
         "tags": [
@@ -29059,6 +29207,27 @@
         "x-poseidon-profile": "NATIVE-COMMAND-1"
       }
     },
+    "/api/v1/defects/fleet": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "DefectFleetList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationFleetPageOfDefectFleetRow"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
     "/api/v1/defects/capabilities": {
       "get": {
         "tags": [
@@ -29232,6 +29401,27 @@
           }
         },
         "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/work-orders/fleet": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "WorkOrderFleetList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationFleetPageOfWorkOrderFleetRow"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
       }
     },
     "/api/v1/work-orders/capabilities": {
@@ -35328,6 +35518,237 @@
         "x-poseidon-profile": "NATIVE-READ-1"
       }
     },
+    "/api/v1/pms/equipment/fleet": {
+      "get": {
+        "tags": [
+          "TechnicalFleetLists"
+        ],
+        "operationId": "EquipmentFleetList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationFleetPageOfEquipmentFleetRow"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/pms/maintenance-plans/fleet": {
+      "get": {
+        "tags": [
+          "TechnicalFleetLists"
+        ],
+        "operationId": "MaintenancePlanFleetList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationFleetPageOfMaintenancePlanFleetRow"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/pms/running-hours/fleet": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "RunningHoursFleetList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationFleetPageOfMeasurementPointFleetRow"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/pms/condition-points/fleet": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "ConditionPointFleetList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationFleetPageOfMeasurementPointFleetRow"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/pms/asset-reliability/fleet": {
+      "get": {
+        "tags": [
+          "TechnicalScreenEndpoints"
+        ],
+        "operationId": "AssetReliabilityFleetList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationFleetPageOfAssetReliabilityFleetRow"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/crew-roster/fleet": {
+      "get": {
+        "tags": [
+          "CrewEndpoints"
+        ],
+        "operationId": "CrewRosterFleetList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationFleetPageOfCrewRosterFleetRow"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/crew-certificates/fleet": {
+      "get": {
+        "tags": [
+          "CrewComplianceEndpoints"
+        ],
+        "operationId": "CrewCertificateFleetList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationFleetPageOfCrewCertificateFleetRow"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/cyber-controls/fleet": {
+      "get": {
+        "tags": [
+          "CyberControlEndpoints"
+        ],
+        "operationId": "CyberControlFleetList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationFleetPageOfCyberControlFleetRow"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/cyber-incidents/fleet": {
+      "get": {
+        "tags": [
+          "CyberIncidentEndpoints"
+        ],
+        "operationId": "CyberIncidentFleetList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationFleetPageOfCyberIncidentFleetRow"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/industry-assurance/fleet": {
+      "get": {
+        "tags": [
+          "IndustryAssuranceEndpoints"
+        ],
+        "operationId": "AssuranceInspectionFleetList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationFleetPageOfAssuranceInspectionFleetRow"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/controlled-documents/fleet": {
+      "get": {
+        "tags": [
+          "ControlledDocumentEndpoints"
+        ],
+        "operationId": "ControlledDocumentFleetList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationFleetPageOfControlledDocumentFleetRow"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
     "/api/v1/pms/jobs": {
       "get": {
         "tags": [
@@ -35485,6 +35906,27 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SafetyWorkView"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/hse/safety-work/fleet": {
+      "get": {
+        "tags": [
+          "SafetyWorkEndpoints"
+        ],
+        "operationId": "SafetyWorkFleetRead",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafetyWorkFleetView"
                 }
               }
             }
@@ -42717,6 +43159,27 @@
         "x-poseidon-profile": "NATIVE-READ-1"
       }
     },
+    "/api/v1/hse/safety-controls/fleet": {
+      "get": {
+        "tags": [
+          "SafetyInsightEndpoints"
+        ],
+        "operationId": "SafetyControlsFleetRead",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SafetyControlsFleetView"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
     "/api/v1/hse/fleet-safety": {
       "get": {
         "tags": [
@@ -45405,6 +45868,27 @@
         "x-poseidon-profile": "NATIVE-COMMAND-1"
       }
     },
+    "/api/v1/tug-daily-logs/fleet": {
+      "get": {
+        "tags": [
+          "TugDailyLogEndpoints"
+        ],
+        "operationId": "TugDailyLogFleetList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationFleetPageOfTugDailyLogFleetRow"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
     "/api/v1/tug-daily-logs/{id}": {
       "get": {
         "tags": [
@@ -45619,6 +46103,27 @@
           }
         },
         "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/drydock-packages/fleet": {
+      "get": {
+        "tags": [
+          "DrydockEndpoints"
+        ],
+        "operationId": "DrydockFleetList",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationFleetPageOfDrydockFleetRow"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
       }
     },
     "/api/v1/drydock-packages/{id}": {
@@ -63067,6 +63572,51 @@
           }
         }
       },
+      "AssetReliabilityFleetRow": {
+        "required": [
+          "id",
+          "vesselId",
+          "vesselCode",
+          "vesselName",
+          "maintenanceState",
+          "historyState",
+          "defectState",
+          "conditionState",
+          "entry"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "maintenanceState": {
+            "type": "string"
+          },
+          "historyState": {
+            "type": "string"
+          },
+          "defectState": {
+            "type": "string"
+          },
+          "conditionState": {
+            "type": "string"
+          },
+          "entry": {
+            "$ref": "#/components/schemas/AssetReliabilityEntry"
+          }
+        }
+      },
       "AssetReliabilityView": {
         "required": [
           "vesselId",
@@ -63622,6 +64172,62 @@
           },
           "notice": {
             "type": "string"
+          }
+        }
+      },
+      "AssuranceInspectionFleetRow": {
+        "required": [
+          "id",
+          "vesselId",
+          "vesselCode",
+          "vesselName",
+          "referenceNo",
+          "inspectionDate",
+          "state",
+          "applicability",
+          "items",
+          "openFindings",
+          "pendingImport"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "referenceNo": {
+            "type": "string"
+          },
+          "inspectionDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "state": {
+            "type": "string"
+          },
+          "applicability": {
+            "type": "string"
+          },
+          "items": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "openFindings": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pendingImport": {
+            "type": "boolean"
           }
         }
       },
@@ -66586,6 +67192,135 @@
           }
         }
       },
+      "CertificateFleetRow": {
+        "required": [
+          "id",
+          "vesselId",
+          "vesselCode",
+          "vesselName",
+          "revision",
+          "version",
+          "typeReference",
+          "certificateNumber",
+          "documentName",
+          "issuer",
+          "issueDate",
+          "expiryDate",
+          "temporalState",
+          "daysToExpiry",
+          "state",
+          "blockers",
+          "verification",
+          "verificationCurrent",
+          "canEdit",
+          "canRenew",
+          "savedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "typeReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "certificateNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "documentName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "issuer": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "issueDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "expiryDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "temporalState": {
+            "type": "string"
+          },
+          "daysToExpiry": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "state": {
+            "type": "string"
+          },
+          "blockers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "verification": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "verificationCurrent": {
+            "type": "boolean"
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "canRenew": {
+            "type": "boolean"
+          },
+          "savedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "CertificateMetadata": {
         "required": [
           "declaration"
@@ -67061,6 +67796,105 @@
             "items": {
               "type": "string"
             }
+          }
+        }
+      },
+      "CertificateRenewalFleetRow": {
+        "required": [
+          "id",
+          "vesselId",
+          "vesselCode",
+          "vesselName",
+          "revision",
+          "version",
+          "certificateId",
+          "typeReference",
+          "certificateNumber",
+          "certificateExpiry",
+          "renewalType",
+          "dueDate",
+          "state",
+          "blockerCount",
+          "canEdit",
+          "canCancel",
+          "savedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "certificateId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "typeReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "certificateNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "certificateExpiry": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "renewalType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "dueDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "state": {
+            "type": "string"
+          },
+          "blockerCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "canCancel": {
+            "type": "boolean"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -70910,6 +71744,68 @@
           }
         }
       },
+      "ControlledDocumentFleetRow": {
+        "required": [
+          "id",
+          "vesselId",
+          "vesselCode",
+          "vesselName",
+          "code",
+          "title",
+          "classification",
+          "currentRevision",
+          "latestRevision",
+          "holdActive",
+          "retentionState",
+          "disposalState"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "classification": {
+            "type": "string"
+          },
+          "currentRevision": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int64"
+          },
+          "latestRevision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "holdActive": {
+            "type": "boolean"
+          },
+          "retentionState": {
+            "type": "string"
+          },
+          "disposalState": {
+            "type": "string"
+          }
+        }
+      },
       "ControlledDocumentHoldCommand": {
         "required": [
           "authorityRef",
@@ -73034,6 +73930,122 @@
           }
         },
         "additionalProperties": false
+      },
+      "CrewCertificateFleetRow": {
+        "required": [
+          "id",
+          "vesselId",
+          "vesselCode",
+          "vesselName",
+          "assignmentId",
+          "displayName",
+          "nameState",
+          "positionCode",
+          "rank",
+          "certificateTypeReference",
+          "issueDate",
+          "expiryDate",
+          "endorsementRequired",
+          "endorsementExpiry",
+          "status",
+          "assertionDuty",
+          "assertionAt",
+          "syncState"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "assignmentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "displayName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nameState": {
+            "type": "string"
+          },
+          "positionCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "rank": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "certificateTypeReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "issueDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "expiryDate": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "endorsementRequired": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "endorsementExpiry": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "status": {
+            "type": "string"
+          },
+          "assertionDuty": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "assertionAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "syncState": {
+            "type": "string"
+          }
+        }
       },
       "CrewCertificateOfflineItem": {
         "required": [
@@ -75549,6 +76561,102 @@
           }
         }
       },
+      "CrewRosterFleetRow": {
+        "required": [
+          "id",
+          "vesselId",
+          "vesselCode",
+          "vesselName",
+          "fullName",
+          "privacyScope",
+          "rank",
+          "capacity",
+          "department",
+          "nationality",
+          "nationalityState",
+          "from",
+          "to",
+          "presenceState",
+          "profileStatus",
+          "canEdit"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "fullName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "privacyScope": {
+            "type": "string"
+          },
+          "rank": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "capacity": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "department": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nationality": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nationalityState": {
+            "type": "string"
+          },
+          "from": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "to": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "presenceState": {
+            "type": "string"
+          },
+          "profileStatus": {
+            "type": "string"
+          },
+          "canEdit": {
+            "type": "boolean"
+          }
+        }
+      },
       "CrewRow": {
         "required": [
           "id",
@@ -77726,6 +78834,76 @@
           }
         }
       },
+      "CyberControlFleetRow": {
+        "required": [
+          "id",
+          "vesselId",
+          "vesselCode",
+          "vesselName",
+          "code",
+          "title",
+          "responsibleRole",
+          "implementationState",
+          "state",
+          "version",
+          "canEdit",
+          "canRevise",
+          "canRetire",
+          "savedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "responsibleRole": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "implementationState": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "canRevise": {
+            "type": "boolean"
+          },
+          "canRetire": {
+            "type": "boolean"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "CyberControlList": {
         "required": [
           "vesselId",
@@ -78425,6 +79603,69 @@
                 "$ref": "#/components/schemas/CompanyRuleRefDto"
               }
             ]
+          }
+        }
+      },
+      "CyberIncidentFleetRow": {
+        "required": [
+          "id",
+          "vesselId",
+          "vesselCode",
+          "vesselName",
+          "caseNo",
+          "summary",
+          "severity",
+          "observedAt",
+          "state",
+          "version",
+          "canEdit",
+          "savedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "caseNo": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "severity": {
+            "type": "string"
+          },
+          "observedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "state": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -79678,7 +80919,10 @@
           "day",
           "reviewState",
           "provenance",
-          "savedAt"
+          "savedAt",
+          "cancelled",
+          "canEdit",
+          "canCancel"
         ],
         "type": "object",
         "properties": {
@@ -79715,6 +80959,15 @@
           "savedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "cancelled": {
+            "type": "boolean"
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "canCancel": {
+            "type": "boolean"
           }
         }
       },
@@ -81324,6 +82577,87 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "DefectFleetRow": {
+        "required": [
+          "id",
+          "vesselId",
+          "vesselCode",
+          "vesselName",
+          "version",
+          "number",
+          "consequence",
+          "criticality",
+          "recordedAt",
+          "assessedCriticality",
+          "stage",
+          "temporaryMeasure",
+          "cancelled",
+          "canEdit",
+          "canCancel",
+          "savedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "number": {
+            "$ref": "#/components/schemas/DefectFact"
+          },
+          "consequence": {
+            "$ref": "#/components/schemas/DefectFact"
+          },
+          "criticality": {
+            "$ref": "#/components/schemas/DefectFact"
+          },
+          "recordedAt": {
+            "$ref": "#/components/schemas/DefectFact"
+          },
+          "assessedCriticality": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "stage": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "temporaryMeasure": {
+            "type": "string"
+          },
+          "cancelled": {
+            "type": "boolean"
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "canCancel": {
+            "type": "boolean"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -83088,7 +84422,9 @@
           "cause",
           "closureState",
           "canEdit",
-          "savedAt"
+          "savedAt",
+          "cancelled",
+          "canCancel"
         ],
         "type": "object",
         "properties": {
@@ -83131,6 +84467,12 @@
           "savedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "cancelled": {
+            "type": "boolean"
+          },
+          "canCancel": {
+            "type": "boolean"
           }
         }
       },
@@ -84080,6 +85422,109 @@
           }
         },
         "additionalProperties": false
+      },
+      "DrydockFleetRow": {
+        "required": [
+          "id",
+          "vesselId",
+          "vesselCode",
+          "vesselName",
+          "revision",
+          "version",
+          "state",
+          "projectReference",
+          "yard",
+          "plannedStart",
+          "plannedFinish",
+          "actualStart",
+          "actualFinish",
+          "items",
+          "canEdit",
+          "canCancel",
+          "savedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "state": {
+            "type": "string"
+          },
+          "projectReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "yard": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "plannedStart": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "plannedFinish": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "actualStart": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "actualFinish": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "items": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "canCancel": {
+            "type": "boolean"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
       },
       "DrydockItemStatus": {
         "required": [
@@ -86791,6 +88236,101 @@
           }
         },
         "additionalProperties": false
+      },
+      "EquipmentFleetRow": {
+        "required": [
+          "id",
+          "vesselId",
+          "vesselCode",
+          "vesselName",
+          "version",
+          "code",
+          "name",
+          "level",
+          "systemFamily",
+          "equipmentType",
+          "criticality",
+          "maker",
+          "model",
+          "serialNumber",
+          "status",
+          "canEdit"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "code": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "level": {
+            "type": "string"
+          },
+          "systemFamily": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "equipmentType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "criticality": {
+            "type": "string"
+          },
+          "maker": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "model": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "serialNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "canEdit": {
+            "type": "boolean"
+          }
+        }
       },
       "EquipmentHistoryRow": {
         "required": [
@@ -102560,6 +104100,125 @@
           }
         }
       },
+      "MaintenancePlanFleetRow": {
+        "required": [
+          "id",
+          "vesselId",
+          "vesselCode",
+          "vesselName",
+          "version",
+          "assetId",
+          "assetCode",
+          "assetName",
+          "jobCode",
+          "jobTitle",
+          "planType",
+          "triggerType",
+          "dueState",
+          "dueReason",
+          "nextDueDate",
+          "nextDueMeter",
+          "postponement",
+          "assetCriticality",
+          "canEdit",
+          "savedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "assetId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "assetCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "assetName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "jobCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "jobTitle": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "planType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "triggerType": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "dueState": {
+            "type": "string"
+          },
+          "dueReason": {
+            "type": "string"
+          },
+          "nextDueDate": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nextDueMeter": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "postponement": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "assetCriticality": {
+            "type": "string"
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "MaintenancePostponementDecisionCommand": {
         "required": [
           "expectedVersion",
@@ -104477,6 +106136,56 @@
           }
         }
       },
+      "MeasurementPointFleetRow": {
+        "required": [
+          "id",
+          "vesselId",
+          "vesselCode",
+          "vesselName",
+          "assetCode",
+          "assetName",
+          "parentCode",
+          "point"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "assetCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "assetName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "parentCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "point": {
+            "$ref": "#/components/schemas/MeasurementPointDto"
+          }
+        }
+      },
       "MeasurementPointOutcome": {
         "required": [
           "point"
@@ -106220,7 +107929,9 @@
           "currentUse",
           "savedAt",
           "vesselCode",
-          "vesselName"
+          "vesselName",
+          "canEdit",
+          "canCancel"
         ],
         "type": "object",
         "properties": {
@@ -106275,6 +107986,12 @@
           },
           "vesselName": {
             "type": "string"
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "canCancel": {
+            "type": "boolean"
           }
         }
       },
@@ -108830,6 +110547,78 @@
           }
         }
       },
+      "OperationFleetPageOfAssetReliabilityFleetRow": {
+        "required": [
+          "items",
+          "truncated",
+          "canWrite",
+          "fleet",
+          "coverage"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssetReliabilityFleetRow"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "canWrite": {
+            "type": "boolean"
+          },
+          "fleet": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationVesselDto"
+            }
+          },
+          "coverage": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "OperationFleetPageOfAssuranceInspectionFleetRow": {
+        "required": [
+          "items",
+          "truncated",
+          "canWrite",
+          "fleet",
+          "coverage"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssuranceInspectionFleetRow"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "canWrite": {
+            "type": "boolean"
+          },
+          "fleet": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationVesselDto"
+            }
+          },
+          "coverage": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "OperationFleetPageOfCargoCaseFleetRow": {
         "required": [
           "items",
@@ -108866,6 +110655,114 @@
           }
         }
       },
+      "OperationFleetPageOfCertificateFleetRow": {
+        "required": [
+          "items",
+          "truncated",
+          "canWrite",
+          "fleet",
+          "coverage"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CertificateFleetRow"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "canWrite": {
+            "type": "boolean"
+          },
+          "fleet": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationVesselDto"
+            }
+          },
+          "coverage": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "OperationFleetPageOfCertificateRenewalFleetRow": {
+        "required": [
+          "items",
+          "truncated",
+          "canWrite",
+          "fleet",
+          "coverage"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CertificateRenewalFleetRow"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "canWrite": {
+            "type": "boolean"
+          },
+          "fleet": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationVesselDto"
+            }
+          },
+          "coverage": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "OperationFleetPageOfControlledDocumentFleetRow": {
+        "required": [
+          "items",
+          "truncated",
+          "canWrite",
+          "fleet",
+          "coverage"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ControlledDocumentFleetRow"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "canWrite": {
+            "type": "boolean"
+          },
+          "fleet": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationVesselDto"
+            }
+          },
+          "coverage": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "OperationFleetPageOfCrewAppraisalRow": {
         "required": [
           "items",
@@ -108880,6 +110777,186 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CrewAppraisalRow"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "canWrite": {
+            "type": "boolean"
+          },
+          "fleet": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationVesselDto"
+            }
+          },
+          "coverage": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "OperationFleetPageOfCrewCertificateFleetRow": {
+        "required": [
+          "items",
+          "truncated",
+          "canWrite",
+          "fleet",
+          "coverage"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewCertificateFleetRow"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "canWrite": {
+            "type": "boolean"
+          },
+          "fleet": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationVesselDto"
+            }
+          },
+          "coverage": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "OperationFleetPageOfCrewRosterFleetRow": {
+        "required": [
+          "items",
+          "truncated",
+          "canWrite",
+          "fleet",
+          "coverage"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewRosterFleetRow"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "canWrite": {
+            "type": "boolean"
+          },
+          "fleet": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationVesselDto"
+            }
+          },
+          "coverage": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "OperationFleetPageOfCyberControlFleetRow": {
+        "required": [
+          "items",
+          "truncated",
+          "canWrite",
+          "fleet",
+          "coverage"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CyberControlFleetRow"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "canWrite": {
+            "type": "boolean"
+          },
+          "fleet": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationVesselDto"
+            }
+          },
+          "coverage": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "OperationFleetPageOfCyberIncidentFleetRow": {
+        "required": [
+          "items",
+          "truncated",
+          "canWrite",
+          "fleet",
+          "coverage"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CyberIncidentFleetRow"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "canWrite": {
+            "type": "boolean"
+          },
+          "fleet": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationVesselDto"
+            }
+          },
+          "coverage": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "OperationFleetPageOfDefectFleetRow": {
+        "required": [
+          "items",
+          "truncated",
+          "canWrite",
+          "fleet",
+          "coverage"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DefectFleetRow"
             }
           },
           "truncated": {
@@ -108952,6 +111029,150 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/DowntimeFleetRow"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "canWrite": {
+            "type": "boolean"
+          },
+          "fleet": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationVesselDto"
+            }
+          },
+          "coverage": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "OperationFleetPageOfDrydockFleetRow": {
+        "required": [
+          "items",
+          "truncated",
+          "canWrite",
+          "fleet",
+          "coverage"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DrydockFleetRow"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "canWrite": {
+            "type": "boolean"
+          },
+          "fleet": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationVesselDto"
+            }
+          },
+          "coverage": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "OperationFleetPageOfEquipmentFleetRow": {
+        "required": [
+          "items",
+          "truncated",
+          "canWrite",
+          "fleet",
+          "coverage"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EquipmentFleetRow"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "canWrite": {
+            "type": "boolean"
+          },
+          "fleet": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationVesselDto"
+            }
+          },
+          "coverage": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "OperationFleetPageOfMaintenancePlanFleetRow": {
+        "required": [
+          "items",
+          "truncated",
+          "canWrite",
+          "fleet",
+          "coverage"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MaintenancePlanFleetRow"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "canWrite": {
+            "type": "boolean"
+          },
+          "fleet": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationVesselDto"
+            }
+          },
+          "coverage": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "OperationFleetPageOfMeasurementPointFleetRow": {
+        "required": [
+          "items",
+          "truncated",
+          "canWrite",
+          "fleet",
+          "coverage"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MeasurementPointFleetRow"
             }
           },
           "truncated": {
@@ -109082,6 +111303,42 @@
           }
         }
       },
+      "OperationFleetPageOfTugDailyLogFleetRow": {
+        "required": [
+          "items",
+          "truncated",
+          "canWrite",
+          "fleet",
+          "coverage"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TugDailyLogFleetRow"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "canWrite": {
+            "type": "boolean"
+          },
+          "fleet": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationVesselDto"
+            }
+          },
+          "coverage": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "OperationFleetPageOfVoyageFleetRow": {
         "required": [
           "items",
@@ -109132,6 +111389,42 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/WatchHandoverFleetRow"
+            }
+          },
+          "truncated": {
+            "type": "boolean"
+          },
+          "canWrite": {
+            "type": "boolean"
+          },
+          "fleet": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationVesselDto"
+            }
+          },
+          "coverage": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "OperationFleetPageOfWorkOrderFleetRow": {
+        "required": [
+          "items",
+          "truncated",
+          "canWrite",
+          "fleet",
+          "coverage"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkOrderFleetRow"
             }
           },
           "truncated": {
@@ -112388,7 +114681,9 @@
           "expired",
           "savedAt",
           "simopsConflicts",
-          "simopsState"
+          "simopsState",
+          "canEdit",
+          "canCancel"
         ],
         "type": "object",
         "properties": {
@@ -112463,6 +114758,12 @@
           },
           "simopsState": {
             "type": "string"
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "canCancel": {
+            "type": "boolean"
           }
         }
       },
@@ -113312,7 +115613,8 @@
           "id",
           "code",
           "name",
-          "canWrite"
+          "canWrite",
+          "status"
         ],
         "type": "object",
         "properties": {
@@ -113328,6 +115630,9 @@
           },
           "canWrite": {
             "type": "boolean"
+          },
+          "status": {
+            "type": "string"
           }
         }
       },
@@ -119374,7 +121679,9 @@
           "savedAt",
           "vesselId",
           "vesselCode",
-          "vesselName"
+          "vesselName",
+          "canPlan",
+          "canCancel"
         ],
         "type": "object",
         "properties": {
@@ -119450,6 +121757,12 @@
           },
           "vesselName": {
             "type": "string"
+          },
+          "canPlan": {
+            "type": "boolean"
+          },
+          "canCancel": {
+            "type": "boolean"
           }
         }
       },
@@ -120147,6 +122460,101 @@
             "type": [
               "null",
               "string"
+            ]
+          }
+        }
+      },
+      "RecordCancellationCommand": {
+        "required": [
+          "expectedVersion",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "RecordCancellationDto": {
+        "required": [
+          "recordRevision",
+          "reason",
+          "actorId",
+          "byCurrentActor",
+          "cancelledAt"
+        ],
+        "type": "object",
+        "properties": {
+          "recordRevision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reason": {
+            "type": "string"
+          },
+          "actorId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "byCurrentActor": {
+            "type": "boolean"
+          },
+          "cancelledAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "RecordCancellationView": {
+        "required": [
+          "recordId",
+          "vesselId",
+          "module",
+          "version",
+          "canCancel",
+          "refusal",
+          "cancellation"
+        ],
+        "type": "object",
+        "properties": {
+          "recordId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "module": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "canCancel": {
+            "type": "boolean"
+          },
+          "refusal": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "cancellation": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RecordCancellationDto"
+              }
             ]
           }
         }
@@ -126970,7 +129378,8 @@
           "provenance",
           "vesselId",
           "vesselCode",
-          "vesselName"
+          "vesselName",
+          "canEdit"
         ],
         "type": "object",
         "properties": {
@@ -127023,6 +129432,9 @@
           },
           "vesselName": {
             "type": "string"
+          },
+          "canEdit": {
+            "type": "boolean"
           }
         }
       },
@@ -131061,6 +133473,72 @@
           }
         }
       },
+      "SafetyControlsFleetView": {
+        "required": [
+          "asOf",
+          "riskState",
+          "eventState",
+          "defectState",
+          "barriers",
+          "unlinked",
+          "effectiveness",
+          "notRecorded",
+          "fleet",
+          "coverage"
+        ],
+        "type": "object",
+        "properties": {
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "riskState": {
+            "type": "string"
+          },
+          "eventState": {
+            "type": "string"
+          },
+          "defectState": {
+            "type": "string"
+          },
+          "barriers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SafetyFleetBarrier"
+            }
+          },
+          "unlinked": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SafetyFleetObservation"
+            }
+          },
+          "effectiveness": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SafetyFleetEffectiveness"
+            }
+          },
+          "notRecorded": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "fleet": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationVesselDto"
+            }
+          },
+          "coverage": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "SafetyControlsView": {
         "required": [
           "vesselId",
@@ -131960,7 +134438,9 @@
           "savedAt",
           "vesselId",
           "vesselCode",
-          "vesselName"
+          "vesselName",
+          "canEdit",
+          "canWithdraw"
         ],
         "type": "object",
         "properties": {
@@ -132034,6 +134514,12 @@
           },
           "vesselName": {
             "type": "string"
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "canWithdraw": {
+            "type": "boolean"
           }
         }
       },
@@ -132547,6 +135033,78 @@
           },
           "correlationId": {
             "type": "string"
+          }
+        }
+      },
+      "SafetyFleetBarrier": {
+        "required": [
+          "vesselId",
+          "vesselCode",
+          "vesselName",
+          "barrier"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "barrier": {
+            "$ref": "#/components/schemas/BarrierRow"
+          }
+        }
+      },
+      "SafetyFleetEffectiveness": {
+        "required": [
+          "vesselId",
+          "vesselCode",
+          "vesselName",
+          "record"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "record": {
+            "$ref": "#/components/schemas/EffectivenessRow"
+          }
+        }
+      },
+      "SafetyFleetObservation": {
+        "required": [
+          "vesselId",
+          "vesselCode",
+          "vesselName",
+          "observation"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "observation": {
+            "$ref": "#/components/schemas/BarrierObservation"
           }
         }
       },
@@ -133543,6 +136101,46 @@
           }
         }
       },
+      "SafetyWorkFleetView": {
+        "required": [
+          "asOf",
+          "sources",
+          "items",
+          "fleet",
+          "coverage"
+        ],
+        "type": "object",
+        "properties": {
+          "asOf": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SafetyWorkSource"
+            }
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SafetyWorkRow"
+            }
+          },
+          "fleet": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperationVesselDto"
+            }
+          },
+          "coverage": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "SafetyWorkRow": {
         "required": [
           "owner",
@@ -134364,7 +136962,8 @@
           "provenance",
           "vesselId",
           "vesselCode",
-          "vesselName"
+          "vesselName",
+          "canEdit"
         ],
         "type": "object",
         "properties": {
@@ -134431,6 +137030,9 @@
           },
           "vesselName": {
             "type": "string"
+          },
+          "canEdit": {
+            "type": "boolean"
           }
         }
       },
@@ -135396,6 +137998,14 @@
                 "$ref": "#/components/schemas/ShipOperationOriginPin"
               }
             ]
+          },
+          "cancelled": {
+            "type": "boolean",
+            "default": false
+          },
+          "canCancel": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -145692,6 +148302,68 @@
           }
         }
       },
+      "TugDailyLogFleetRow": {
+        "required": [
+          "id",
+          "vesselId",
+          "vesselCode",
+          "vesselName",
+          "logDate",
+          "watch",
+          "revision",
+          "version",
+          "state",
+          "missingCount",
+          "canEdit",
+          "savedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "logDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "watch": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "state": {
+            "type": "string"
+          },
+          "missingCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "TugDailyLogListView": {
         "required": [
           "vesselId",
@@ -146234,7 +148906,11 @@
           "requestedStart",
           "requestedEnd",
           "missingCount",
-          "savedAt"
+          "savedAt",
+          "planState",
+          "briefingState",
+          "canEdit",
+          "canCancel"
         ],
         "type": "object",
         "properties": {
@@ -146297,6 +148973,24 @@
           "savedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "planState": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "briefingState": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "canCancel": {
+            "type": "boolean"
           }
         }
       },
@@ -151540,7 +154234,8 @@
           "savedAt",
           "vesselId",
           "vesselCode",
-          "vesselName"
+          "vesselName",
+          "canEdit"
         ],
         "type": "object",
         "properties": {
@@ -151593,6 +154288,9 @@
           },
           "vesselName": {
             "type": "string"
+          },
+          "canEdit": {
+            "type": "boolean"
           }
         }
       },
@@ -152764,7 +155462,9 @@
           "navigationState",
           "missingCount",
           "canEdit",
-          "savedAt"
+          "savedAt",
+          "cancelled",
+          "canCancel"
         ],
         "type": "object",
         "properties": {
@@ -152822,6 +155522,12 @@
           "savedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "cancelled": {
+            "type": "boolean"
+          },
+          "canCancel": {
+            "type": "boolean"
           }
         }
       },
@@ -156209,6 +158915,77 @@
           }
         }
       },
+      "WorkOrderFleetRow": {
+        "required": [
+          "id",
+          "vesselId",
+          "vesselCode",
+          "vesselName",
+          "version",
+          "number",
+          "description",
+          "type",
+          "priority",
+          "dueDate",
+          "state",
+          "cancelled",
+          "canEdit",
+          "canCancel",
+          "savedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "vesselCode": {
+            "type": "string"
+          },
+          "vesselName": {
+            "type": "string"
+          },
+          "version": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "number": {
+            "$ref": "#/components/schemas/WorkOrderFact"
+          },
+          "description": {
+            "$ref": "#/components/schemas/WorkOrderFact"
+          },
+          "type": {
+            "$ref": "#/components/schemas/WorkOrderFact"
+          },
+          "priority": {
+            "$ref": "#/components/schemas/WorkOrderFact"
+          },
+          "dueDate": {
+            "$ref": "#/components/schemas/WorkOrderFact"
+          },
+          "state": {
+            "type": "string"
+          },
+          "cancelled": {
+            "type": "boolean"
+          },
+          "canEdit": {
+            "type": "boolean"
+          },
+          "canCancel": {
+            "type": "boolean"
+          },
+          "savedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "WorkOrderHistoryDto": {
         "required": [
           "items",
@@ -157306,6 +160083,9 @@
       "name": "NotificationEndpoints"
     },
     {
+      "name": "CertificateRenewalEndpoints"
+    },
+    {
       "name": "CertificateAssertions"
     },
     {
@@ -157381,6 +160161,24 @@
       "name": "RiskAssessmentOfflineEndpoints"
     },
     {
+      "name": "TechnicalFleetLists"
+    },
+    {
+      "name": "TechnicalScreenEndpoints"
+    },
+    {
+      "name": "CrewComplianceEndpoints"
+    },
+    {
+      "name": "CyberControlEndpoints"
+    },
+    {
+      "name": "CyberIncidentEndpoints"
+    },
+    {
+      "name": "SafetyWorkEndpoints"
+    },
+    {
       "name": "SupplierEndpoints"
     },
     {
@@ -157400,6 +160198,9 @@
     },
     {
       "name": "PurchaseLimitEndpoints"
+    },
+    {
+      "name": "SafetyInsightEndpoints"
     },
     {
       "name": "DepartureReadinessEndpoints"

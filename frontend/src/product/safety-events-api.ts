@@ -54,13 +54,16 @@ export type SafetyEvent = { id: string; vesselId: string; eventNo: string; revis
   can: { edit: boolean; submit: boolean; withdraw: boolean; triage: boolean; readIdentity: boolean; message: boolean; investigate: boolean; reviewInvestigation: boolean
     createAction: boolean; close: boolean }
   followUpSecret: string | null; provenance: string; sourceVersion: string }
-export type ListItem = { id: string; eventNo: string; state: string; reportingMode: string; category: string | null; summary: string | null; occurrencePrecision: string | null
+// canEdit and canWithdraw: the reporter's own steps on this report in its present state, as the server computes them for the record page.
+export type ListItem = { canEdit: boolean; canWithdraw: boolean; id: string; eventNo: string; state: string; reportingMode: string; category: string | null; summary: string | null; occurrencePrecision: string | null
   occurredAt: string | null; occurrenceDate: string | null; severity: string | null; mine: boolean; origin: string; savedAt: string }
 export type Blockers = { vesselId: string; state: typeof blockerStates[number]; items: { eventId: string; eventNo: string; category: string | null; severity: string | null; state: string
   reason: string; blocking: boolean }[]; coverage: string[]; evaluatedAt: string }
 export type Capabilities = { vesselId: string; canRead: boolean; canReport: boolean; canTriage: boolean; canInvestigate: boolean; canReview: boolean; canWriteActions: boolean
   canVerifyActions: boolean; canReviewEffectiveness: boolean; canReadIdentity: boolean; anonymousChannel: string; offline: { available: boolean; state: string } }
-export type Page = { items: ListItem[]; offset: number; limit: number; hasMore: boolean; blockers: Blockers; capabilities: Capabilities }
+export type Page = { items: FleetItem[]; offset: number; limit: number; hasMore: boolean; blockers: Blockers; capabilities: Capabilities
+  /** The vessels of the reader, as on the list of every vessel. */
+  vessels?: FleetVessel[] }
 // OP-01: the list without a vessel — rows of every vessel in scope, the scoped vessels (canWrite = may report there) and no
 // per-vessel blockers or capabilities (they describe one vessel and must not read as an all-clear).
 export type FleetItem = ListItem & { vesselId: string; vesselCode: string; vesselName: string }
@@ -72,7 +75,7 @@ export function decodeFleetPage(v: unknown): FleetPage {
   const vessels = new Set<string>()
   for (const x of v.vessels as unknown[]) { if (!object(x) || !isGuid(x.id) || typeof x.code !== 'string' || typeof x.name !== 'string' || typeof x.canWrite !== 'boolean' || !isVesselStatus(x.status)) fail(); vessels.add(x.id as string) }
   // A row of a vessel the page does not name is a contract failure.
-  for (const i of v.items as unknown[]) if (!object(i) || !isGuid(i.id) || !oneOf(i.state, eventStates) || typeof i.mine !== 'boolean' || !isGuid(i.vesselId) || !vessels.has(i.vesselId as string) ||
+  for (const i of v.items as unknown[]) if (!object(i) || !isGuid(i.id) || !oneOf(i.state, eventStates) || typeof i.mine !== 'boolean' || typeof i.canEdit !== 'boolean' || typeof i.canWithdraw !== 'boolean' || !isGuid(i.vesselId) || !vessels.has(i.vesselId as string) ||
     typeof i.vesselCode !== 'string' || typeof i.vesselName !== 'string') fail()
   return v as unknown as FleetPage
 }
@@ -101,7 +104,8 @@ export function decodeEvent(v: unknown, vessel: string): SafetyEvent {
 export function decodePage(v: unknown, vessel: string): Page {
   if (!object(v) || !Array.isArray(v.items) || !int(v.offset) || !int(v.limit, 1) || typeof v.hasMore !== 'boolean' || !object(v.blockers) || !object(v.capabilities) ||
     !oneOf(v.blockers.state, blockerStates) || v.capabilities.vesselId !== vessel) fail()
-  for (const i of v.items as unknown[]) if (!object(i) || !isGuid(i.id) || !oneOf(i.state, eventStates) || typeof i.mine !== 'boolean') fail()
+  for (const i of v.items as unknown[]) if (!object(i) || !isGuid(i.id) || !oneOf(i.state, eventStates) || typeof i.mine !== 'boolean' || typeof i.canEdit !== 'boolean' || typeof i.canWithdraw !== 'boolean' ||
+    i.vesselId !== vessel || typeof i.vesselCode !== 'string' || typeof i.vesselName !== 'string') fail()
   return v as unknown as Page
 }
 

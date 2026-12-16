@@ -24,7 +24,7 @@ Bu sayfa yalnız MARPOL gereksinim kayıtlarını gösterir. Kayıt, beyan edile
 2. **Gemi** alanından bir gemi seçin. Uygulanabilirlik ve kontroller yalnız seçili gemi için okunur.
 3. Planlanan bir konuyu açın; planlanan kontrol, kanıt ve insan kararı yazar.
 4. **Ara** alanına bir kelime yazıp **Uygula** düğmesine basın.
-5. Bir gereksinimde **Tüm izi göster** bölümünü açın; kaynak, sürüm, uygulanabilirlik ve bağlı kontroller burada yazar.
+5. Listede bir gereksinimi açın; yandaki panelde **Tüm izi göster** bölümünü açın; kaynak, sürüm, uygulanabilirlik ve bağlı kontroller burada yazar.
 6. Eksik bir alanı tamamlamak için gereksinimin adına basın; düzenleme gereksinim taslağı ekranında yapılır.
 
 ## Durumlar ne anlama gelir

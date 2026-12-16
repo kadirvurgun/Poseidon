@@ -56,7 +56,7 @@ export function decodeVoiceDraft(value: unknown, vessel: string, id?: string): V
 
 // OP-06: a voice draft list of one vessel (vessel given) or of every vessel in the reader's scope (vessel null). Every row names a vessel
 // the page names; a row of another vessel is refused.
-const pageKeys = ['items', 'offset', 'limit', 'hasMore', 'canWrite', 'vessels', 'coverage'], itemKeys = ['id', 'state', 'origin', 'eventType', 'location', 'occurredAt', 'missingCount', 'revision', 'savedAt', 'vesselId', 'vesselCode', 'vesselName']
+const pageKeys = ['items', 'offset', 'limit', 'hasMore', 'canWrite', 'vessels', 'coverage'], itemKeys = ['id', 'state', 'origin', 'eventType', 'location', 'occurredAt', 'missingCount', 'revision', 'savedAt', 'vesselId', 'vesselCode', 'vesselName', 'canEdit']
 const exactKeys = (v: Record<string, unknown>, keys: readonly string[]) => Object.keys(v).length === keys.length && keys.every(k => Object.hasOwn(v, k))
 const filledText = (v: unknown) => typeof v === 'string' && v.trim().length > 0, maybeText = (v: unknown) => v === null || typeof v === 'string'
 const count = (v: unknown) => typeof v === 'number' && Number.isInteger(v) && v >= 0
@@ -66,7 +66,7 @@ export function decodeVoicePage(value: unknown, vessel: string | null): VoiceDra
     !value.vessels.every(v => object(v) && exactKeys(v, ['id', 'code', 'name', 'kind', 'canWrite', 'status']) && isVesselStatus(v.status) && isGuid(v.id) && filledText(v.code) && filledText(v.name) && filledText(v.kind) && typeof v.canWrite === 'boolean')) invalid()
   const named = new Set((value.vessels as { id: string }[]).map(v => v.id))
   if (!value.items.every(i => object(i) && exactKeys(i, itemKeys) && isGuid(i.id) && oneOf(i.state, voiceStates) && oneOf(i.origin, voiceOrigins) && maybeText(i.eventType) && maybeText(i.location) &&
-    maybeText(i.occurredAt) && count(i.missingCount) && count(i.revision) && typeof i.savedAt === 'string' && isGuid(i.vesselId) && filledText(i.vesselCode) && filledText(i.vesselName) &&
+    maybeText(i.occurredAt) && count(i.missingCount) && count(i.revision) && typeof i.savedAt === 'string' && isGuid(i.vesselId) && filledText(i.vesselCode) && filledText(i.vesselName) && typeof i.canEdit === 'boolean' && (i.state === 'DRAFT' || !i.canEdit) &&
     (vessel !== null ? i.vesselId === vessel : named.has(i.vesselId as string)))) invalid()
   return value as unknown as VoiceDraftPage
 }

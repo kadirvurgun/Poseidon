@@ -31,6 +31,9 @@ public sealed partial class DirectoryWorkspaceTests
         var draft = await RiskOk<PermitDto>(await Send(c, PtwPath(), new PermitCreateCommand(Guid.NewGuid(), "FICTIONAL-PTW-" + Guid.NewGuid().ToString("N")[..6], PermitContent.Empty)));
         Assert.Equal(("DRAFT", "APPLICATION", "UNCONFIRMED"), (draft.State, draft.Stage, draft.Authorization));
         await AssertCode(await Step(draft, "SUBMIT"), HttpStatusCode.UnprocessableEntity, "required_fields_missing");
+        // UX-OPS-GRID: the register offers edit and cancel only while the permit is open.
+        async Task<(bool, bool)> Offered() { var row = Assert.Single((await c.GetFromJsonAsync<PermitPageDto>($"/api/v1/hse/permits?vesselId={SeedVessel.Id}", Ct))!.Items, p => p.Id == draft.Id); return (row.CanEdit, row.CanCancel); }
+        Assert.Equal((true, true), await Offered());
         var now = DateTimeOffset.UtcNow;
         // B-04: without an approved work type list no code is stored; the field stays missing and the gate row UNKNOWN.
         var content = new PermitContent(null, "FICTIONAL welding", "FICTIONAL engine room", null, "FICTIONAL weld a bracket", now.AddMinutes(-30), now.AddHours(6), risk.Id,
@@ -76,7 +79,7 @@ public sealed partial class DirectoryWorkspaceTests
         await AssertCode(await Send(c, PtwPath($"/{draft.Id}/gas-readings"), new PermitGasCommand(within.Version, Guid.NewGuid(), now.AddDays(-2), "FICTIONAL tank top",
             20.9m, null, null, null, "FICTIONAL meter", null)), HttpStatusCode.UnprocessableEntity, "gas_reading_time_invalid");
         var submitted = await RiskOk<PermitDto>(await Step(within, "SUBMIT"));
-        Assert.Equal("SUBMITTED", submitted.State);
+        Assert.Equal("SUBMITTED", submitted.State); Assert.Equal((false, true), await Offered());
 
         // The author (also in the team) cannot decide; the approver can, with a reason; the permit is then issued, not active.
         await As(author, [.. PtwPermissions, PermitToWorkPolicy.ApprovePermission]);
@@ -88,6 +91,7 @@ public sealed partial class DirectoryWorkspaceTests
 
         // Work starts (writer), is handed back, the isolation is removed, and another person closes it.
         await As(author, PtwPermissions);
+        Assert.Equal((false, false), await Offered());
         var active = await RiskOk<PermitDto>(await Step(issued, "ACTIVATE"));
         Assert.Equal(("ACTIVE", "VALID"), (active.State, active.Authorization));
         await AssertCode(await Send(c, PtwPath($"/{draft.Id}/isolations"), new PermitIsolationCommand(active.Version, point, "REMOVE", null, null)), HttpStatusCode.Conflict, "isolation_needed_by_permit");

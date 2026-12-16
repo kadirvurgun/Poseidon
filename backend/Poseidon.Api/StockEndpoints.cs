@@ -228,7 +228,7 @@ public static class StockEndpoints
         var from = await c.Db.StockLocations.AsNoTracking().SingleOrDefaultAsync(l => l.Id == cmd.LocationId && l.VesselId == c.Vessel, c.Ct); if (from == null) return RiskOutcome.Fail(404, "resource_not_found");
         var item = await c.Db.PartCatalogItems.AsNoTracking().SingleOrDefaultAsync(p => p.Id == cmd.ItemId, c.Ct); if (item == null) return RiskOutcome.Invalid(new() { ["itemId"] = ["linked_resource_unavailable"] }, 422, "linked_resource_unavailable");
         if (from.Status != SupplierPolicy.Active) return RiskOutcome.Fail(409, "location_inactive");
-        if (cmd.WorkOrderId is { } order && (c.Vessel == null || !WorkOrderEndpoints.CanRead(c.Actor) || !await c.Db.WorkOrders.AnyAsync(w => w.Id == order && w.VesselId == c.Vessel, c.Ct)))
+        if (cmd.WorkOrderId is { } order && (c.Vessel == null || !WorkOrderEndpoints.CanRead(c.Actor) || !await c.Db.WorkOrders.Kept(c.Db).AnyAsync(w => w.Id == order && w.VesselId == c.Vessel, c.Ct)))
             return RiskOutcome.Invalid(new() { ["workOrderId"] = ["linked_resource_unavailable"] }, 422, "linked_resource_unavailable");
         StockLocation? to = null;
         if (cmd.ToLocationId is { } target)

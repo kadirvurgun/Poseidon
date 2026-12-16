@@ -132,9 +132,10 @@ public sealed partial class DirectoryWorkspaceTests
         // NP-03 adds 3: due notice rule save and decision (maker-checker) and the own notice channel preference.
         // NP-12 adds purchasing and stock.
         // NP-11 adds the Master's SMS review and crew appraisal.
-        Assert.Equal(685, observed.Count);
-        Assert.Equal(648, observed.Count(x => x.IsCritical));
-        Assert.Equal(683, S1SecurityContract.CriticalOperationIds.Count);
+        // UX-OPS-REMOVE adds the reasoned cancellation of an operational record.
+        Assert.Equal(686, observed.Count);
+        Assert.Equal(649, observed.Count(x => x.IsCritical));
+        Assert.Equal(684, S1SecurityContract.CriticalOperationIds.Count);
         Assert.Equal(37, observed.Count(x => !x.IsCritical));
         // Anonymous commands are exactly the explicit identity operations; the only critical one derives its tenant and attribution
         // from the server-located invitation row (Startup S1 gate exemption).

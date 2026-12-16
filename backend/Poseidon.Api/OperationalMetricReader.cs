@@ -61,7 +61,7 @@ internal sealed class OperationalMetricReader(PoseidonDbContext db, TrustedActor
     // Open = not closed by a recorded human closure of the CURRENT declared revision (same rule as the PMS command center).
     private async Task<Dictionary<Guid, VesselMetricFact>> Defects(Guid[] ids)
     {
-        var all = db.Defects.AsNoTracking().Where(d => ids.Contains(d.VesselId));
+        var all = db.Defects.AsNoTracking().Kept(db).Where(d => ids.Contains(d.VesselId));
         var open = all.Where(d => !(db.DefectLifecycles.Any(l => l.VesselId == d.VesselId && l.DefectId == d.Id && l.Stage == DefectLifecyclePolicy.Closed) &&
             db.DefectLifecycleRecords.Any(r => r.VesselId == d.VesselId && r.DefectId == d.Id && r.Kind == "CLOSE" && r.DefectRevision == d.Revision)));
         return Merge(await Present(all.Select(d => new Stamp { VesselId = d.VesselId, SavedAt = d.SavedAt }), ct), await Counts(open.Select(d => d.VesselId), ct));
@@ -69,7 +69,7 @@ internal sealed class OperationalMetricReader(PoseidonDbContext db, TrustedActor
 
     // A never-released work order has no execution: it is a plan, not an open job.
     private async Task<Dictionary<Guid, VesselMetricFact>> WorkOrders(Guid[] ids) =>
-        Merge(await Present(db.WorkOrders.AsNoTracking().Where(w => ids.Contains(w.VesselId)).Select(w => new Stamp { VesselId = w.VesselId, SavedAt = w.SavedAt }), ct),
+        Merge(await Present(db.WorkOrders.AsNoTracking().Kept(db).Where(w => ids.Contains(w.VesselId)).Select(w => new Stamp { VesselId = w.VesselId, SavedAt = w.SavedAt }), ct),
             await Counts(db.WorkOrderExecutions.AsNoTracking().Where(x => ids.Contains(x.VesselId) && x.State != "CLOSED").Select(x => x.VesselId), ct));
 
     private async Task<Dictionary<Guid, VesselMetricFact>> Spares(Guid[] ids)

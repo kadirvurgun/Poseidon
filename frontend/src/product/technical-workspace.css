@@ -8,3 +8,5 @@
 .technical-workspace pre { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%; }
 .technical-workspace [role=dialog] { position: fixed; inset: 20% max(1rem, 15%); background: Canvas; color: CanvasText; border: 2px solid; padding: 2rem; z-index: 20; }
 @media (max-width: 48rem) { .technical-columns { grid-template-columns: minmax(0, 1fr); } }
+.technical-context { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem 1rem; margin-block: .25rem .5rem; }
+.technical-context .technical-boundary { flex: 1 1 18rem; margin: 0; }

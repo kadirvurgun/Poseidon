@@ -21,12 +21,13 @@ public sealed record DefectHistoryDto(DefectRecordDto[] Items,int Offset,int Lim
 public sealed record DefectDraftCommand([property:JsonRequired] Guid Id,[property:JsonRequired] uint ExpectedVersion,
     [property:JsonRequired] Dictionary<string,DefectFact> Fields,[property:JsonRequired] string SourceVersion,[property:JsonRequired] DefectAssetPin? Asset=null);
 
-public static class DefectEndpoints
+public static partial class DefectEndpoints
 {
     internal static readonly JsonSerializerOptions Json=new(JsonSerializerDefaults.Web){PropertyNameCaseInsensitive=false,MaxDepth=8,UnmappedMemberHandling=JsonUnmappedMemberHandling.Disallow};
     public static void MapDefects(this IEndpointRouteBuilder app) {
         var group=app.MapGroup("/api/v1/defects").RequireAuthorization("DirectoryRead");
         group.MapGet("",(HttpContext h,PoseidonDbContext db)=>Read(null,false,false,h,db)).WithName("DefectList").Produces<DefectPageDto>();
+        group.MapGet("/fleet",(HttpContext h,PoseidonDbContext db)=>Fleet(h,db)).WithName("DefectFleetList").Produces<OperationFleetPage<DefectFleetRow>>();
         group.MapGet("/capabilities",(HttpContext h,PoseidonDbContext db)=>Read(null,false,true,h,db)).WithName("DefectCapabilities").Produces<DefectCapabilitiesDto>();
         group.MapGet("/{id:guid}",(Guid id,HttpContext h,PoseidonDbContext db)=>Read(id,false,false,h,db)).WithName("DefectRead").Produces<DefectRecordDto>();
         group.MapGet("/{id:guid}/history",(Guid id,HttpContext h,PoseidonDbContext db)=>Read(id,true,false,h,db)).WithName("DefectHistory").Produces<DefectHistoryDto>();
@@ -96,9 +97,9 @@ public static class DefectEndpoints
             if(history) {
                 var rows=await db.DefectRevisions.AsNoTracking().Where(r=>r.VesselId==vessel && r.DefectId==id).OrderByDescending(r=>r.Revision).Skip(offset).Take(26).ToArrayAsync(h.RequestAborted);
                 records=rows.Take(25).Select(r=>Dto(r,r.Revision==head!.Revision,false,Now(h))).ToArray();more=rows.Length>25;
-            }else if(id!=null)records=[Dto(head!,true,canWrite,Now(h))];
+            }else if(id!=null)records=[Dto(head!,true,canWrite && !await db.CancelledIds(RecordCancellationPolicy.Defect).ContainsAsync(id.Value,h.RequestAborted),Now(h))];
             else {
-                var rows=await query.OrderByDescending(r=>r.SavedAt).ThenBy(r=>r.Id).Skip(offset).Take(26).ToArrayAsync(h.RequestAborted);
+                var rows=await query.Kept(db).OrderByDescending(r=>r.SavedAt).ThenBy(r=>r.Id).Skip(offset).Take(26).ToArrayAsync(h.RequestAborted);
                 records=rows.Take(25).Select(r=>Dto(r,true,canWrite,Now(h))).ToArray();more=rows.Length>25;
             }
         }

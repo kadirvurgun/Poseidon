@@ -379,6 +379,11 @@ const extraRows: [key: string, page: string, placement: MenuPlacement][] = [
   ['identity-admin', 'companies-users', 'tab'], ['platform-admin', 'companies-users', 'tab'], ['account', 'companies-users', 'tab'],
 ]
 
+// PO 16.12.2026: a view that carries the name of its page IS the page. It is what the page row opens (whenever the caller may open it) and is
+// not listed a second time under that row.
+export const pageNamedViews: ReadonlySet<string> = new Set(['fleet-dashboard', 'voyage-live', 'tug-command', 'ptw-center', 'risk-assessment', 'emergency-readiness', 'crew',
+  'crew-eligibility', 'watchkeeping', 'applicability', 'management-review', 'user-admin', 'tenant-configuration', 'suppliers'])
+
 const placementOrder: Record<MenuPlacement, number> = { page: 0, tab: 1, filter: 2, role: 3, action: 4, topbar: 5, mobile: 6 }
 /** Every view, sheet rows first, then the extra destinations. */
 export const menuViews: readonly MenuView[] = Object.freeze([
@@ -391,9 +396,9 @@ export const sheetKeys: readonly string[] = Object.freeze(sheetRows.map(row => r
 export const menuGroups: readonly MenuGroup[] = Object.freeze(groupRows.map(([key, section, label]) => Object.freeze({ key, section, label })))
 export const menuPages: readonly MenuPage[] = Object.freeze(pageRows.map(([id, section, group, label, vessel, audience]) => Object.freeze({
   id, section, group, label, vessel, audience,
-  // Landing views first, then tabs, filters, role views and actions; sheet order inside each kind.
+  // The view named like the page first, then landing views, tabs, filters, role views and actions; sheet order inside each kind.
   views: Object.freeze(menuViews.filter(view => view.page === id).map((view, index) => ({ view, index }))
-    .sort((a, b) => placementOrder[a.view.placement] - placementOrder[b.view.placement] || a.index - b.index).map(item => item.view)),
+    .sort((a, b) => Number(pageNamedViews.has(b.view.key)) - Number(pageNamedViews.has(a.view.key)) || placementOrder[a.view.placement] - placementOrder[b.view.placement] || a.index - b.index).map(item => item.view)),
 })))
 export const menuSections: readonly MenuSection[] = Object.freeze(sectionRows.map(([key, label]) => Object.freeze({ key, label, pages: Object.freeze(menuPages.filter(page => page.section === key)) })))
 /** Sections pinned to the foot of the rail. */
@@ -410,6 +415,13 @@ const viewGroupRows: [page: string, kind: MenuViewGroupKind, keys: string[]][] =
   ['today', 'tabs', menuViews.filter(view => view.page === 'today' && ['page', 'tab', 'role'].includes(view.placement)).map(view => view.key)],
   ['inbox', 'chips', ['mobile-task-center', 'safety-inbox', 'my-safety-impact', 'recommendation-inbox']],
   ['vessel-workspace', 'chips', ['vessel-type-hub', 'tanker-workspace', 'oil-tanker-workspace', 'chemical-tanker-workspace', 'gas-tanker-workspace', 'bulk-workspace', 'container-workspace', 'special-ship-profile']],
+  // Two views of one page: the page row and one lone row under it said the same thing twice, so both stand in the page.
+  ['voyage-center', 'chips', ['voyage-live', 'operations-workspace']],
+  ['tug-center', 'chips', ['tug-command', 'tug-workspace']],
+  ['permits', 'chips', ['ptw-center', 'high-risk-work']],
+  ['fitness', 'chips', ['crew-eligibility', 'safe-manning']],
+  ['watch-rest', 'chips', ['watchkeeping', 'fatigue-intelligence']],
+  ['management-review-page', 'chips', ['management-review', 'management-governance', 'master-sms-review']],
   ['certificates', 'chips', ['certificate-command-center', 'statutory-readiness', 'ism-certification', 'mlc-certification', 'isps-security']],
   ['regulatory-center', 'chips', ['regulatory-library', 'compliance-workspace', 'regulatory-control', 'unified-regulatory', 'regulatory-coverage-matrix']],
   ['regulatory-center', 'chips', ['regulatory-change-register', 'regulatory-versioning', 'regulatory-impact', 'regulatory-change-radar', 'future-regulation-sandbox']],
@@ -486,4 +498,9 @@ export function sidebarViews(page: VisiblePage): { view: VisibleView; keys: read
     if (!group) return [{ view, keys: [view.view.key] }]
     return group.views[0] === view ? [{ view, keys: group.views.map(member => member.view.key) }] : []
   })
+}
+/** Rows listed under the open page: none when the page has a single row, and never the view that the page row itself is (pageNamedViews). */
+export function sidebarChildren(page: VisiblePage): { view: VisibleView; keys: readonly string[] }[] {
+  const rows = sidebarViews(page)
+  return rows.length < 2 ? [] : rows.filter(row => row.view !== page.landing || !pageNamedViews.has(row.view.view.key))
 }

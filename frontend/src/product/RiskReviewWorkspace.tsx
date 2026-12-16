@@ -1,8 +1,13 @@
 import { useEffect, useState } from 'react'
-import { useAppLanguage } from '../i18n'
+import { useAppLanguage, type Locale } from '../i18n'
+import type { GridColumn } from '../components/patterns'
+import { ListHeader } from './ListHeader'
+import { ListGrid, occurring } from './ListGrid'
+import { operationCopy } from './OperationGrid'
+import { isGridKey } from './operation-record-route'
 import { Button } from '../components/ui/button'
 import { StateMessage } from '../components/ui/state-message'
-import { EnterpriseActions, EnterpriseField, EnterprisePageHeader, EnterpriseToolbar } from './EnterprisePatterns'
+import { EnterpriseActions, EnterpriseField, EnterpriseToolbar } from './EnterprisePatterns'
 import { EnterpriseChrome } from './EnterpriseChrome'
 import { ApiError, session as readSession, type Session } from './api'
 import { isGuid } from './identifiers'
@@ -20,7 +25,7 @@ type Route = { view: RiskView; vessel: string | null; id: string | null; review:
 export function readRiskRoute(location: { pathname: string; search: string }): Route {
   const match = /^\/app\/risk-(register|periodic-review|control-matrix)(?:\/([0-9a-fA-F-]{36}))?\/?$/.exec(location.pathname), params = new URLSearchParams(location.search)
   const view = (match?.[1] ?? 'register') as RiskView, vessel = match?.[2]?.toLowerCase() ?? null, id = params.get('id')?.toLowerCase() ?? null, review = params.get('review')
-  const invalid = !match || [...params.keys()].some(k => !['id', 'review'].includes(k) || params.getAll(k).length > 1) || id !== null && !isGuid(id) || vessel !== null && (!isGuid(vessel) || view !== 'control-matrix') ||
+  const invalid = !match || [...params.keys()].some(k => !['id', 'review'].includes(k) && !(view === 'register' && isGridKey(k)) || params.getAll(k).length > 1) || id !== null && !isGuid(id) || vessel !== null && (!isGuid(vessel) || view !== 'control-matrix') ||
     review !== null && (view !== 'periodic-review' || !(reviewStates as readonly string[]).includes(review))
   return { view, vessel, id: invalid ? null : id, review: invalid ? null : review, invalid }
 }
@@ -53,7 +58,7 @@ export function RiskReviewWorkspace() {
       // DESIGN-02 (no in-page tab rows): the views of this screen are sub-pages listed under it in the sidebar.
       localViews={riskViews.map(v => ({ key: v, label: word(t, 'rview_', v), href: href(v, v === 'control-matrix' ? route.vessel ?? data?.items[0]?.vesselId ?? null : null), current: v === route.view }))}/>
     <main id="risk-review-main" tabIndex={-1} className="ir-page" data-testid={`risk-${route.view}`}>
-      <EnterprisePageHeader eyebrow={t.riskEyebrow} title={title} description={word(t, 'rviewText_', route.view)}/>
+      <ListHeader language={language} title={title} description={word(t, 'rviewText_', route.view)} note="risk" onRefresh={route.view === 'register' ? reload : undefined}/>
       <CommandState t={t} command={command} offline={offline} onReload={reload}/>
       {route.invalid ? <StateMessage kind="not-found" title={t.invalidAddress}>{t.invalidAddressText}</StateMessage>
         : !data ? <ReadState t={t} failed={failed} onRetry={reload}/>
@@ -69,21 +74,23 @@ function ResultCell({ t, row }: { t: IdeasRiskCopy; row: RiskReviewRow }) {
   return row.highestResidual.state === 'ASSESSED' ? <strong data-rank={row.highestResidual.rank}>{row.highestResidual.result}</strong> : <StatusBadge t={t} prefix="res_" code={row.highestResidual.state}/>
 }
 
-function Register({ t, language, data, go }: { t: IdeasRiskCopy; language: string; data: RiskReviewList; go: (h: string) => void }) {
-  const [vessel, setVessel] = useState(''), [state, setState] = useState(''), vessels = [...new Map(data.items.map(r => [r.vesselId, r.vesselName])).entries()]
-  const rows = data.items.filter(r => (!vessel || r.vesselId === vessel) && (!state || r.state === state))
-  return <section className="ir-panel" aria-label={t.riskRegister}>
-    <EnterpriseToolbar className="ir-filters" aria-label={t.filters}>
-      <label>{t.vessel} <select value={vessel} onChange={e => setVessel(e.target.value)}><option value="">{t.allVessels}</option>{vessels.map(([id, name]) => <option key={id} value={id}>{name}</option>)}</select></label>
-      <label>{t.state} <select value={state} onChange={e => setState(e.target.value)}><option value="">{t.all}</option>{['DRAFT', 'IN_REVIEW', 'RETURNED', 'APPROVED'].map(s => <option key={s} value={s}>{word(t, 'ra_', s)}</option>)}</select></label>
-    </EnterpriseToolbar>
-    {rows.length === 0 ? <StateMessage kind="empty" title={t.noAssessments}/> : <table className="ir-table"><thead><tr>
-      <th scope="col">{t.vessel}</th><th scope="col">{t.assessmentNo}</th><th scope="col">{t.titleField}</th><th scope="col">{t.workType}</th><th scope="col">{t.state}</th>
-      <th scope="col">{t.highestResidual}</th><th scope="col">{t.hazardsControls}</th><th scope="col">{t.reviewDue}</th></tr></thead>
-      <tbody>{rows.map(r => <tr key={r.assessmentId}><td>{r.vesselName}</td>
-        <td><Button variant="link" onClick={() => go(`/app/risk-assessment/${r.vesselId}`)}>{r.assessmentNo}</Button></td><td>{r.title ?? t.untitled}</td><td>{word(t, 'wt_', r.workType)}</td>
-        <td><StatusBadge t={t} prefix="ra_" code={r.state}/></td><td><ResultCell t={t} row={r}/></td><td>{r.hazardCount} / {r.controlCount}</td>
-        <td><StatusBadge t={t} prefix="rs_" code={r.reviewState}/>{r.dueOn && <small> {showDay(language, r.dueOn)}</small>}</td></tr>)}</tbody></table>}
+// The register only reads: a row opens the exact assessment, where its own steps are.
+function Register({ t, language, data, go }: { t: IdeasRiskCopy; language: Locale; data: RiskReviewList; go: (h: string) => void }) {
+  const o = operationCopy(language)
+  const columns: GridColumn<RiskReviewRow>[] = [
+    { key: 'vesselName', header: o.vessel, value: r => `${r.vesselCode} · ${r.vesselName}`, sortable: true, filter: occurring(data.items, r => `${r.vesselCode} · ${r.vesselName}`, v => v) },
+    { key: 'assessmentNo', header: t.assessmentNo, value: r => r.assessmentNo, sortable: true },
+    { key: 'title', header: t.titleField, value: r => r.title, cell: r => r.title ?? t.untitled },
+    { key: 'workType', header: t.workType, value: r => word(t, 'wt_', r.workType), filter: occurring(data.items, r => word(t, 'wt_', r.workType), v => v) },
+    { key: 'state', keep: true, header: t.state, value: r => r.state, sortable: true, cell: r => <StatusBadge t={t} prefix="ra_" code={r.state}/>, filter: occurring(data.items, r => r.state, v => word(t, 'ra_', v)) },
+    { key: 'result', header: t.highestResidual, value: r => r.highestResidual.state === 'ASSESSED' ? `${String(r.highestResidual.rank).padStart(2, '0')} · ${r.highestResidual.result}` : word(t, 'res_', r.highestResidual.state), sortable: true, cell: r => <ResultCell t={t} row={r}/> },
+    { key: 'counts', header: t.hazardsControls, value: r => `${r.hazardCount} / ${r.controlCount}` },
+    { key: 'reviewState', header: t.reviewState, value: r => r.reviewState, sortable: true, cell: r => <StatusBadge t={t} prefix="rs_" code={r.reviewState}/>, filter: occurring(data.items, r => r.reviewState, v => word(t, 'rs_', v)) },
+    { key: 'dueOn', header: t.reviewDue, value: r => r.dueOn, sortable: true, cell: r => r.dueOn ? showDay(language, r.dueOn) : null },
+  ]
+  return <section className="ir-list" aria-label={t.riskRegister}>
+    <ListGrid id="risk-register" label={t.riskRegister} language={language} rows={data.items} columns={columns} rowKey={r => r.assessmentId} rowLabel={r => `${r.assessmentNo} · ${r.vesselName}`} url exportName="risk-register"
+      onOpen={r => go(`/app/risk-assessment/${r.vesselId}?id=${r.assessmentId}`)} emptyText={t.noAssessments}/>
     {data.more && <p className="ir-note">{t.newestOnly}</p>}
     <p className="ir-note">{t.resultNote}</p>
   </section>

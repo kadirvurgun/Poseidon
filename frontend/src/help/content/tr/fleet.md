@@ -20,14 +20,14 @@ reviewed: false
 - Listeyi görmek için okuma yetkisi gerekir. "Yeni kayıt" ve "Düzenle" yalnız yazma yetkiniz olan araçlarda görünür.
 
 ## Adım adım
-1. Üstteki özet kartlarında bu sayfadaki araç, gemi, römorkör ve düzenlenebilir kayıt sayısını görün. **Sayılar yalnız bu sayfayı kapsar**.
-2. **Kod veya ad ile ara** alanına yazın, gerekirse **Araç türü** listesinden "Gemi" veya "Römorkör" seçin ve **Ara** düğmesine basın.
-3. Tabloda aracın adına basın. **Ayrıntılar** bölümü kod, ad ve türü gösterir; seçili araç "Etkin araç" olarak görünür.
+1. Sayfa araçlarınızın listesiyle açılır: kod, ad, tür ve durum. Bir satır ya da **Görüntüle** aracı açar.
+2. Listenin üstündeki arama alanına kod veya ad yazın; gerekirse **Araç türü** sütununun süzgecinden türü seçin.
+3. Açılan araçta **Ayrıntılar** bölümü kod, ad ve türü gösterir; seçili araç "Etkin araç" olarak görünür.
 4. **Mevzuat profili** ile aracın mevzuat profilini, **Pilot gemi ekleme** ile ekleme girdilerini açın.
 5. **Dijital uyum pasaportu** ile kayıtlı gereksinimleri, kaynakları, uygulanabilirlik incelemesini ve çözümlenmemiş engelleri inceleyin. Geri dönmek için **Araca dön** düğmesini kullanın.
 6. **Kontrollü içe aktarma**, **Ekipman ve bakım** veya **Mürettebat listesi** bağlantılarıyla aracın ilgili çalışma alanına geçin.
 7. Alt bölümde **Araç ekleri** ve **Belge taslakları** arasında geçiş yapın.
-8. Yetkiniz varsa **Yeni kayıt** ile araç ekleyin veya **Düzenle** ile kaydı değiştirip kaydedin. Başka bir araç için **Araç değiştir** düğmesini kullanın.
+8. Yetkiniz varsa **Yeni kayıt** ile araç ekleyin veya **Düzenle** ile kaydı değiştirip kaydedin. Araç silinmez: **Pasife al** tanım kaydını açar ve orada gerekçe ister.
 
 ## Durumlar ne anlama gelir
 - **Salt okunur / Düzenlenebilir kayıtlar:** bu sayfadaki güncel erişiminiz. Salt okunur kayıtta "Düzenle" görünmez.

@@ -10,7 +10,7 @@ import { presentationText } from '../i18n/presentation'
 import { personLabel } from '../lib/person-label'
 import { StepProgress, type StepState } from '../components/patterns/StepProgress'
 import { EnterpriseChrome } from './EnterpriseChrome'
-import { EnterpriseActions, EnterprisePageHeader } from './EnterprisePatterns'
+import { EnterpriseActions, EnterprisePageHeader, RefreshButton } from './EnterprisePatterns'
 import { ApiError, session as readSession, type Session } from './api'
 import { isGuid } from './identifiers'
 import { useOnline } from './UatWorkspace'
@@ -213,7 +213,7 @@ export function UserAdminWorkspace() {
       <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={<span>{t.boundary}</span>}
         actions={<EnterpriseActions>
           {route.view !== 'list' && <Button variant="outline" disabled={cmd.busy} onClick={() => move(base)}>{t.back}</Button>}
-          <Button variant="outline" disabled={offline || cmd.busy} onClick={refresh}>{t.refresh}</Button></EnterpriseActions>}/>
+          <RefreshButton disabled={offline || cmd.busy} onClick={refresh} label={t.refresh}/></EnterpriseActions>}/>
       {offline && <p role="alert" data-state="offline">{t.offline}</p>}
       <Notice t={t} cmd={cmd} offline={offline} reload={refresh}/>
       {loading && <p role="status">{t.loading}</p>}

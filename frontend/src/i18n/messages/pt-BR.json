@@ -1,5 +1,29 @@
 {
   "copies": {
+    "EquipmentViews_tsx_copy": {
+      "view": "Visualização",
+      "list": "Lista",
+      "tree": "Árvore"
+    },
+    "RecordCancellation_tsx_copy": {
+      "cancel": "Cancelar registro",
+      "cancelled": "Cancelado",
+      "keeps": "O registro não é excluído: o conteúdo e o histórico continuam visíveis e ele não aceita novas etapas.",
+      "cancelledAt": "Cancelado em",
+      "byYou": "por você",
+      "cancelReason": "Motivo do cancelamento",
+      "code_record_cancelled": "Este registro já está cancelado.",
+      "code_work_order_released": "A ordem de serviço está liberada. Ela é concluída ou encerrada em suas próprias etapas.",
+      "code_work_already_recorded": "Já há trabalho ou evidência registrados nesta ordem de serviço, por isso ela é mantida.",
+      "code_defect_lifecycle_started": "O tratamento deste defeito começou. Ele é encerrado em suas próprias etapas.",
+      "code_defect_restricts_vessel": "Este defeito pode restringir a embarcação ou sua criticidade não é conhecida. Avalie e encerre; ele não é cancelado.",
+      "code_record_signed": "O registro está assinado ou aguarda assinatura.",
+      "code_record_reviewed": "O registro já foi revisado. Escreva uma correção.",
+      "code_record_finalized": "Existe um statement of facts definitivo para este registro.",
+      "code_record_in_review": "O registro está em revisão, verificado ou encerrado.",
+      "code_record_has_evidence": "Há evidência de reclamação vinculada a este registro.",
+      "code_record_in_use": "Outro registro em uso cita este registro, por exemplo uma avaliação de risco, um pacote de docagem, um relatório de serviço, uma parada ou um diário. Remova primeiro o vínculo nesse registro."
+    },
     "OfflineAuthorityBadge_tsx_copy": {
       "title": "Cópia de autorização offline",
       "open": "Gravação offline liberada até {{until}} (cerca de {{minutes}} min restantes).",
@@ -10023,6 +10047,7 @@
       "dashboards": "Painéis",
       "otherDashboards": "Outros painéis",
       "pageViews": "Visualizações da página",
+      "otherViews": "Outras visualizações",
       "search": "Search pages, former screen names or records",
       "searchRail": "Search",
       "favorites": "Favorites",
@@ -11921,6 +11946,23 @@
       "statusHint": "A mudança de situação é gravada com o motivo no histórico da pessoa jurídica. Uma empresa inativa não pode ser escolhida em novos registros; os existentes são mantidos.",
       "legalCard": "Abrir o cartão da pessoa jurídica",
       "showVessels": "Mostrar os navios desta empresa"
+    },
+    "ListHeader_tsx_copy": {
+      "refresh": "Atualizar",
+      "tug": "Somente dados da solicitação. Esta lista não indica que um serviço está pronto.",
+      "towage": "As pessoas registram estas etapas. Nenhuma delas é autorização para iniciar nem permissão de trabalho.",
+      "log": "A conciliação é apenas orientativa. A revisão do comandante é um registro separado.",
+      "drydock": "Fornecedor e orçamento são apenas valores de referência.",
+      "events": "Encerrado não significa eficaz. Pessoas decidem a gravidade e o encerramento.",
+      "highRisk": "Somente leitura, sem pontuação total. Desconhecido nunca significa pronto.",
+      "controls": "Verificado significa que uma pessoa registrou, não que o controle funciona.",
+      "confidential": "Relatos confidenciais nunca são mostrados nem contados aqui.",
+      "voice": "O áudio não é armazenado. Não informe nomes nem dados de saúde.",
+      "risk": "Uma aprovação aqui é uma revisão humana, não uma permissão.",
+      "moc": "Cada etapa é o registro de uma pessoa. Nada é alterado a bordo a partir daqui.",
+      "recommendation": "O acompanhamento não aprova nada e não inicia trabalho. Nenhum modelo de IA está aprovado.",
+      "survey": "A prontidão é orientativa e não é aprovação da vistoria.",
+      "certificate": "O estado do calendário não prova que um certificado é válido."
     },
     "OperationGrid_tsx_copy": {
       "vessel": "Navio",

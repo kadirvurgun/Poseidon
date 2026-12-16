@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { changeAppLanguage } from '../i18n'
 import { decodeSafetyRegister, isClosed, recordHref, registerTypes, type RegisterRow } from './safety-register-api'
-import { readRegisterRoute, registerHref, SafetyRegisterWorkspace } from './SafetyRegisterWorkspace'
+import { readRegisterRoute, registerHref, safetyRegisterCopy, SafetyRegisterWorkspace } from './SafetyRegisterWorkspace'
 import { settleAppRoute } from './route-registry'
 import { menuPlace } from './menu-v2'
 import { techActor, techTenant, techVessel as vessel } from './technical-records-test-fixtures'
@@ -68,6 +68,7 @@ describe('safety records list (design 004)', () => {
   it('lists every readable type with counts, marks no access and unknown, and filters by type, status and search', async () => {
     serve('/app/safety-register', route => route === 'hse/safety-register' ? view({ sources: sources({ MOC: 'ACCESS_REQUIRED', RISK_ASSESSMENT: 'UNKNOWN' }) }) : undefined)
     const user = userEvent.setup(); render(<SafetyRegisterWorkspace/>)
+    const search = () => screen.getByPlaceholderText(safetyRegisterCopy.en.searchPlaceholder)
     const types = await screen.findByRole('group', { name: 'Record types' })
     expect(within(types).getByRole('button', { name: /^All 4/ })).toHaveAttribute('aria-pressed', 'true')
     expect(within(types).getByRole('button', { name: 'Change no access' })).toBeDisabled()
@@ -76,21 +77,20 @@ describe('safety records list (design 004)', () => {
     // An unreadable type is stated, never an empty list.
     expect(screen.getByText('Some types could not be read')).toBeInTheDocument()
     expect(screen.getByText(/Types you have no access to are not listed or counted: Change/)).toBeInTheDocument()
-    const table = screen.getByRole('table')
-    expect(within(table).getAllByRole('row')).toHaveLength(5)
+    const table = screen.getByRole('table'), rows = () => document.querySelectorAll('tr[data-row-key]')
+    expect(rows()).toHaveLength(4)
     expect(within(table).getByText('Overdue')).toBeInTheDocument(); expect(within(table).getByText('Fleet')).toBeInTheDocument()
 
     await user.click(within(types).getByRole('button', { name: 'CAPA 1' }))
-    expect(window.location.search).toBe('?type=CAPA'); expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(2)
+    expect(window.location.search).toBe('?type=CAPA'); expect(rows()).toHaveLength(1)
     await user.click(within(types).getByRole('button', { name: /^All/ }))
     await user.selectOptions(screen.getByLabelText('Status'), 'closed')
-    expect(window.location.search).toBe('?status=closed'); expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(2)
-    expect(screen.getByText('Status: Closed')).toBeInTheDocument()
+    expect(window.location.search).toBe('?status=closed'); expect(rows()).toHaveLength(1)
     await user.selectOptions(screen.getByLabelText('Status'), '')
-    await user.type(screen.getByLabelText('Search'), 'ladder')
-    expect(within(screen.getByRole('table')).getAllByRole('row')).toHaveLength(2)
-    await user.clear(screen.getByLabelText('Search')); await user.type(screen.getByLabelText('Search'), 'nothing like this')
-    expect(screen.getByText('No records for this filter')).toBeInTheDocument()
+    await user.type(search(), 'ladder')
+    expect(rows()).toHaveLength(1)
+    await user.clear(search()); await user.type(search(), 'nothing like this')
+    expect(rows()).toHaveLength(0)
   })
 
   it('reads one vessel and a date window from the server, and says so when the read fails', async () => {
@@ -99,7 +99,7 @@ describe('safety records list (design 004)', () => {
     render(<SafetyRegisterWorkspace/>)
     expect(await screen.findByText('FICTIONAL ballast tank entry')).toBeInTheDocument()
     expect(reads).toContain(`hse/safety-register?vesselId=${vessel}&from=2026-12-01`)
-    expect(screen.getByText('Vessel: FICTIONAL Vessel')).toBeInTheDocument()
+    expect(screen.getByLabelText('Vessel')).toHaveValue(vessel)
 
     serve('/app/safety-register', () => json({ code: 'database_unavailable' }, 503))
     render(<SafetyRegisterWorkspace/>)

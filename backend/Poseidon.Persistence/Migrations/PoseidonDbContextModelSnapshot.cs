@@ -18641,6 +18641,48 @@ namespace Poseidon.Persistence.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Poseidon.Persistence.RecordCancellation", b =>
+                {
+                    b.Property<Guid>("TenantId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Module")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<Guid>("RecordId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ActorId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTimeOffset>("CancelledAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<long>("RecordRevision")
+                        .HasColumnType("bigint");
+
+                    b.Property<long>("RecordVersion")
+                        .HasColumnType("bigint");
+
+                    b.Property<Guid>("VesselId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("TenantId", "Module", "RecordId");
+
+                    b.HasIndex("TenantId", "VesselId", "Module");
+
+                    b.ToTable("RecordCancellations", "operations", t =>
+                        {
+                            t.HasCheckConstraint("CK_RecordCancellation_Values", "\"Module\" IN ('WorkOrder','Defect','Noon','Deck','Engine','WatchHandover','Port','Fuel','Downtime') AND \"RecordRevision\">0 AND \"RecordVersion\">0 AND length(btrim(\"Reason\"))>=3");
+                        });
+                });
+
             modelBuilder.Entity("Poseidon.Persistence.RecoveryCode", b =>
                 {
                     b.Property<Guid>("TenantId")
@@ -34437,6 +34479,15 @@ namespace Poseidon.Persistence.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("FK_ReconciliationSignOffs_Report");
+                });
+
+            modelBuilder.Entity("Poseidon.Persistence.RecordCancellation", b =>
+                {
+                    b.HasOne("Poseidon.Persistence.Vessel", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "VesselId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Poseidon.Persistence.RecoveryCode", b =>

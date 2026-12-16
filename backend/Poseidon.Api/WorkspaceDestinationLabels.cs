@@ -99,7 +99,7 @@ internal static class WorkspaceDestinationLabels
         ["idea-evaluation"] = ["Öneri değerlendirme", "Idea evaluation"],
         ["idea-benefit"] = ["Öneri faydası", "Idea benefit"],
         ["idea-history"] = ["Öneri geçmişi", "Idea history"],
-        ["supplier-master"] = ["Tedarikçiler", "Supplier master"],
+        ["supplier-master"] = ["Tedarikçi kartları", "Supplier master"],
         ["stock-ledger"] = ["Stok ve hareketler", "Stock and movements"],
         ["stock-locations"] = ["Stok yerleri", "Stock locations"],
         ["purchase-requisitions"] = ["Satın alma talepleri", "Purchase requisitions"],

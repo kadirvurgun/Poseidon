@@ -17,7 +17,9 @@ test('workspace URL history, dirty cancel/discard and responsive drawer work wit
     });
     await page.goto('/app/fleet');
     await chooseLanguage(page, "en");
-    await page.getByRole('button', { name: vessel.name, exact: true }).click();
+    // The fleet opens on the standard grid: View in the row menu opens the vessel.
+    await page.getByRole('button', { name: /^Actions.*Synthetic Tug/ }).click();
+    await page.getByRole('button', { name: 'View', exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/app/fleet/${vessel.id}$`));
     // DESIGN-02: the vessel record shows its type once in the key facts (Details).
     await expect(page.getByRole('heading', { level: 1, name: vessel.name, exact: true })).toBeVisible();

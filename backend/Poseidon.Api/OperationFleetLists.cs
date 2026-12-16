@@ -12,7 +12,7 @@ public sealed record OperationFleetPage<T>(T[] Items, bool Truncated, bool CanWr
 public sealed record VoyageFleetRow(Guid Id, Guid VesselId, string VesselCode, string VesselName, string Code, string State, string Phase, uint Version, string? FromPort, string? ToPort,
     DateTimeOffset? PlannedDepartureAt, DateTimeOffset? PlannedArrivalAt, DateTimeOffset? ActualDepartureAt, DateTimeOffset? ActualArrivalAt, int MissingCount, bool CanEdit, bool CanCancel, DateTimeOffset SavedAt);
 public sealed record WatchHandoverFleetRow(Guid Id, Guid VesselId, string VesselCode, string VesselName, string State, uint Version, string Department, DateTimeOffset? WatchStart, DateTimeOffset? WatchEnd,
-    string? NavigationState, int MissingCount, bool CanEdit, DateTimeOffset SavedAt);
+    string? NavigationState, int MissingCount, bool CanEdit, DateTimeOffset SavedAt, bool Cancelled, bool CanCancel);
 // CanWithdraw and CanRetract: the step is open for this reader in this state; both keep the record and its history.
 public sealed record ShipRecordFleetRow(Guid Id, Guid VesselId, string VesselCode, string VesselName, string Kind, string State, uint Version, string? Category, DateTimeOffset? OccurredAt, int MissingCount,
     bool CanEdit, bool CanWithdraw, bool CanRetract, DateTimeOffset SavedAt);
@@ -26,7 +26,14 @@ public sealed record ArrivalFleetRow(Guid Id, Guid VesselId, string VesselCode, 
 public sealed record DepartureDecisionFleetRow(Guid Id, Guid VesselId, string VesselCode, string VesselName, long Sequence, string Decision, string AssessedState, DateOnly WindowFrom, DateOnly WindowTo,
     string Reason, string Duty, bool Latest, DateTimeOffset RecordedAt);
 public sealed record DowntimeFleetRow(Guid Id, Guid VesselId, string VesselCode, string VesselName, uint Version, DowntimeFact Type, DowntimeFact StartAt, DowntimeFact EndAt, DowntimeFact Cause, string ClosureState,
-    bool CanEdit, DateTimeOffset SavedAt);
+    bool CanEdit, DateTimeOffset SavedAt, bool Cancelled, bool CanCancel);
+// State: DRAFT until the work is released, then the state of its execution. A fact stays Missing or Unknown as it was declared.
+public sealed record WorkOrderFleetRow(Guid Id, Guid VesselId, string VesselCode, string VesselName, uint Version, WorkOrderFact Number, WorkOrderFact Description, WorkOrderFact Type, WorkOrderFact Priority,
+    WorkOrderFact DueDate, string State, bool Cancelled, bool CanEdit, bool CanCancel, DateTimeOffset SavedAt);
+// Stage: the stage of the lifecycle, null while none was started. Criticality is the declared one; AssessedCriticality the recorded assessment.
+// TemporaryMeasure: the state of the declared temporary measure now (an expired one is told, not corrected).
+public sealed record DefectFleetRow(Guid Id, Guid VesselId, string VesselCode, string VesselName, uint Version, DefectFact Number, DefectFact Consequence, DefectFact Criticality, DefectFact RecordedAt,
+    string? AssessedCriticality, string? Stage, string TemporaryMeasure, bool Cancelled, bool CanEdit, bool CanCancel, DateTimeOffset SavedAt);
 
 internal static class OperationFleet
 {
@@ -51,12 +58,17 @@ internal static class OperationFleet
     // The read is audited, then the right and the vessel scope the rows were read under are checked once more.
     internal static async Task<IResult> Answer<T>(HttpContext h, PoseidonDbContext db, string action, Gate g, Func<TrustedActor?, bool> reads, T[] items, bool truncated, Func<Guid, bool> creates, params string[] coverage)
     {
-        var fleet = OperationVesselList.Describe(g.Reach.Scoped, creates); var ids = g.Reach.Ids;
+        var fleet = OperationVesselList.Describe(g.Reach.Scoped, creates);
         await RiskCommands.Audit(h, action, "Success", g.Reach.Filter);
-        var now = RiskCommands.Actor(h);
-        if (!reads(now) || now!.Id != g.Actor.Id || now.TenantId != g.Actor.TenantId || await now.Scope(db.Vessels.AsNoTracking()).CountAsync(v => ids.Contains(v.Id), h.RequestAborted) != ids.Length)
-            return await RiskCommands.Fail(h, action, 403, "permission_denied");
-        return Results.Ok(new OperationFleetPage<T>(items, truncated, g.Reach.Filter is { } one ? creates(one) : fleet.Any(v => v.CanWrite), fleet, [.. g.Reach.Coverage, .. coverage]));
+        return await Moved(h, db, action, g, reads) ?? Results.Ok(new OperationFleetPage<T>(items, truncated, g.Reach.Filter is { } one ? creates(one) : fleet.Any(v => v.CanWrite), fleet, [.. g.Reach.Coverage, .. coverage]));
+    }
+
+    // A refusal when the reader, the right or a vessel of this read is no longer what it was when the rows were read.
+    internal static async Task<IResult?> Moved(HttpContext h, PoseidonDbContext db, string action, Gate g, Func<TrustedActor?, bool> reads)
+    {
+        var now = RiskCommands.Actor(h); var ids = g.Reach.Ids;
+        return !reads(now) || now!.Id != g.Actor.Id || now.TenantId != g.Actor.TenantId || await now.Scope(db.Vessels.AsNoTracking()).CountAsync(v => ids.Contains(v.Id), h.RequestAborted) != ids.Length
+            ? await RiskCommands.Fail(h, action, 403, "permission_denied") : null;
     }
 }
 
@@ -87,10 +99,11 @@ public static partial class WatchHandoverEndpoints
                           join r in db.WatchHandoverRevisions.AsNoTracking() on new { w.TenantId, HandoverId = w.Id, w.Revision } equals new { r.TenantId, r.HandoverId, r.Revision }
                           orderby w.SavedAt descending, w.Id
                           select new { Head = w, Current = r }).Take(OperationFleet.Page + 1).ToArrayAsync(h.RequestAborted);
+        var steps = await RecordCancellationEndpoints.Rows(h, db, g.Actor, RecordCancellationPolicy.WatchHandover, [.. rows.Take(OperationFleet.Page).Select(x => x.Head.Id)], h.RequestAborted);
         var items = rows.Take(OperationFleet.Page).Select(x => {
-            var vessel = g.Reach.Named(x.Head.VesselId);
+            var vessel = g.Reach.Named(x.Head.VesselId); var step = steps(x.Head.Id, vessel.Id);
             return new WatchHandoverFleetRow(x.Head.Id, vessel.Id, vessel.Code, vessel.Name, x.Head.State, x.Head.Version, x.Current.Department, x.Current.WatchStart, x.Current.WatchEnd, x.Current.NavigationState,
-                Missing(x.Current).Length, Prepares(g.Actor, vessel.Id) && WatchHandoverPolicy.Editable(x.Head.State), x.Head.SavedAt);
+                Missing(x.Current).Length, !step.Cancelled && Prepares(g.Actor, vessel.Id) && WatchHandoverPolicy.Editable(x.Head.State), x.Head.SavedAt, step.Cancelled, step.CanCancel);
         }).ToArray();
         return await OperationFleet.Answer(h, db, ReadAction, g, Reads, items, rows.Length > OperationFleet.Page, v => Prepares(g.Actor, v));
     }
@@ -194,9 +207,59 @@ public static partial class OperationalDowntimeEndpoints
         // The rows of each ship pass the same fence as its own list. A ship whose rows that list would refuse is left out and named in the coverage.
         var kept = new HashSet<Guid>();
         foreach (var group in records.GroupBy(r => r.VesselId)) if (await Current(h, group.Key, rights, [.. group])) kept.Add(group.Key);
+        var steps = await RecordCancellationEndpoints.Rows(h, db, g.Actor, RecordCancellationPolicy.Downtime, [.. records.Select(r => r.Id)], h.RequestAborted);
         var items = records.Where(r => kept.Contains(r.VesselId)).Select(r => {
-            var vessel = g.Reach.Named(r.VesselId); DowntimeFact fact(string key) => r.Fields.GetValueOrDefault(key) ?? new("Missing", null);
-            return new DowntimeFleetRow(r.Id, vessel.Id, vessel.Code, vessel.Name, r.Version, fact("downtime_type"), fact("start_at"), fact("end_at"), fact("cause"), r.Lifecycle!.State, r.CanEdit, r.SavedAt);
+            var vessel = g.Reach.Named(r.VesselId); var step = steps(r.Id, vessel.Id); DowntimeFact fact(string key) => r.Fields.GetValueOrDefault(key) ?? new("Missing", null);
+            return new DowntimeFleetRow(r.Id, vessel.Id, vessel.Code, vessel.Name, r.Version, fact("downtime_type"), fact("start_at"), fact("end_at"), fact("cause"), r.Lifecycle!.State, r.CanEdit && !step.Cancelled, r.SavedAt, step.Cancelled, step.CanCancel);
+        }).ToArray();
+        return await OperationFleet.Answer(h, db, action, g, CanRead, items, rows.Length > OperationFleet.Page, v => CanWrite(g.Actor, v), records.Any(r => !kept.Contains(r.VesselId)) ? [RowsWithheld] : []);
+    }
+}
+
+public static partial class WorkOrderEndpoints
+{
+    internal const string RowsWithheld = "WorkOrdersWithheld";
+    // The rows of each vessel pass the fence of its own list: the linked plan has to be visible to the reader.
+    private static async Task<IResult> Fleet(HttpContext h, PoseidonDbContext db)
+    {
+        const string action = "WorkOrderRead";
+        var g = await OperationFleet.Open(h, db, action, CanRead, shipsOnly: false); if (g.Refusal != null) return g.Refusal;
+        var ct = h.RequestAborted; var ids = g.Reach.Ids; var rights = Rights(g.Actor);
+        var rows = await db.WorkOrders.AsNoTracking().Where(r => ids.Contains(r.VesselId)).OrderByDescending(r => r.SavedAt).ThenBy(r => r.Id).Take(OperationFleet.Page + 1).ToArrayAsync(ct);
+        var records = rows.Take(OperationFleet.Page).Select(r => Dto(r, true, CanWrite(g.Actor, r.VesselId), Now(h))).ToArray(); var shown = records.Select(r => r.Id).ToArray();
+        var kept = new HashSet<Guid>();
+        foreach (var group in records.GroupBy(r => r.VesselId)) if (await Current(h, group.Key, rights, [.. group])) kept.Add(group.Key);
+        var states = await db.WorkOrderExecutions.AsNoTracking().Where(x => shown.Contains(x.WorkOrderId)).ToDictionaryAsync(x => x.WorkOrderId, x => x.State, ct);
+        var steps = await RecordCancellationEndpoints.Rows(h, db, g.Actor, RecordCancellationPolicy.WorkOrder, shown, ct);
+        var items = records.Where(r => kept.Contains(r.VesselId)).Select(r => {
+            var vessel = g.Reach.Named(r.VesselId); var step = steps(r.Id, vessel.Id);
+            WorkOrderFact fact(string key) => r.Fields.GetValueOrDefault(key) ?? new("Missing", null);
+            return new WorkOrderFleetRow(r.Id, vessel.Id, vessel.Code, vessel.Name, r.Version, fact("work_order_no"), fact("description"), fact("work_order_type"), fact("priority"), fact("due_date"),
+                states.GetValueOrDefault(r.Id) ?? "DRAFT", step.Cancelled, r.CanEdit && !step.Cancelled, step.CanCancel, r.SavedAt);
+        }).ToArray();
+        return await OperationFleet.Answer(h, db, action, g, CanRead, items, rows.Length > OperationFleet.Page, v => CanWrite(g.Actor, v), records.Any(r => !kept.Contains(r.VesselId)) ? [RowsWithheld] : []);
+    }
+}
+
+public static partial class DefectEndpoints
+{
+    internal const string RowsWithheld = "DefectsWithheld";
+    private static async Task<IResult> Fleet(HttpContext h, PoseidonDbContext db)
+    {
+        const string action = "DefectRead";
+        var g = await OperationFleet.Open(h, db, action, CanRead, shipsOnly: false); if (g.Refusal != null) return g.Refusal;
+        var ct = h.RequestAborted; var ids = g.Reach.Ids; var rights = Rights(g.Actor);
+        var rows = await db.Defects.AsNoTracking().Where(r => ids.Contains(r.VesselId)).OrderByDescending(r => r.SavedAt).ThenBy(r => r.Id).Take(OperationFleet.Page + 1).ToArrayAsync(ct);
+        var records = rows.Take(OperationFleet.Page).Select(r => Dto(r, true, CanWrite(g.Actor, r.VesselId), Now(h))).ToArray(); var shown = records.Select(r => r.Id).ToArray();
+        var kept = new HashSet<Guid>();
+        foreach (var group in records.GroupBy(r => r.VesselId)) if (await Current(h, group.Key, rights, [.. group])) kept.Add(group.Key);
+        var stages = await db.DefectLifecycles.AsNoTracking().Where(l => shown.Contains(l.DefectId)).Select(l => new { l.DefectId, l.Stage, l.AssessedCriticality }).ToDictionaryAsync(l => l.DefectId, ct);
+        var steps = await RecordCancellationEndpoints.Rows(h, db, g.Actor, RecordCancellationPolicy.Defect, shown, ct);
+        var items = records.Where(r => kept.Contains(r.VesselId)).Select(r => {
+            var vessel = g.Reach.Named(r.VesselId); var step = steps(r.Id, vessel.Id);
+            DefectFact fact(string key) => r.Fields.GetValueOrDefault(key) ?? new("Missing", null); var stage = stages.GetValueOrDefault(r.Id);
+            return new DefectFleetRow(r.Id, vessel.Id, vessel.Code, vessel.Name, r.Version, fact("defect_no"), fact("failure_consequence"), fact("criticality"), fact("record_datetime"),
+                stage?.AssessedCriticality, stage?.Stage, r.Temporal.TemporaryMeasureState, step.Cancelled, r.CanEdit && !step.Cancelled, step.CanCancel, r.SavedAt);
         }).ToArray();
         return await OperationFleet.Answer(h, db, action, g, CanRead, items, rows.Length > OperationFleet.Page, v => CanWrite(g.Actor, v), records.Any(r => !kept.Contains(r.VesselId)) ? [RowsWithheld] : []);
     }

@@ -73,6 +73,8 @@ public static class SecurityEventCodes
         "DepartureReadinessRead", "DepartureSignoffCommand",
         // SCREENS-VOYAGE.
         "WatchHandoverRead", "WatchHandoverCommand", "VoyageRead", "VoyageCommand", "RecordReferenceRead", "ArrivalAssessmentRead", "ArrivalAssessmentCommand",
+        // UX-OPS-REMOVE.
+        "RecordCancellationRead", "RecordCancellationCommand",
         // SCREENS-CYBER.
         "CargoCaseRead", "CargoCaseCommand", "DangerousGoodsResponseRead",
         "CyberAssetRead", "CyberAssetCommand", "CyberControlRead", "CyberControlCommand", "CyberIncidentRead", "CyberIncidentCommand",
@@ -108,6 +110,8 @@ public static class SecurityEventCodes
         "Invalid", "NotFound", "SetupRequired", "Success", "Unavailable",
         // B1: a new operational record on a retired vessel (AccessDenied; Startup maps VesselRetiredException).
         "vessel_retired",
+        // UX-OPS-REMOVE: why an operational record is not cancelled, and a step on a cancelled record (AccessDenied; Startup maps RecordCancelledException).
+        .. Poseidon.Domain.RecordCancellationPolicy.Refusals,
         // RAD-004: an onboard declaration whose six assignment factors do not all PASS (CrewSave).
         "crew_assignment_not_eligible",
         // RAD-004: an onboard declaration (or one whose position is cleared) has no position, so it can never be eligible.

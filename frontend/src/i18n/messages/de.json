@@ -1,5 +1,29 @@
 {
   "copies": {
+    "EquipmentViews_tsx_copy": {
+      "view": "Ansicht",
+      "list": "Liste",
+      "tree": "Baum"
+    },
+    "RecordCancellation_tsx_copy": {
+      "cancel": "Datensatz stornieren",
+      "cancelled": "Storniert",
+      "keeps": "Der Datensatz wird nicht gelöscht: Inhalt und Verlauf bleiben sichtbar, weitere Schritte sind nicht möglich.",
+      "cancelledAt": "Storniert am",
+      "byYou": "von Ihnen",
+      "cancelReason": "Grund der Stornierung",
+      "code_record_cancelled": "Dieser Datensatz ist bereits storniert.",
+      "code_work_order_released": "Der Arbeitsauftrag ist freigegeben. Er wird in seinen eigenen Schritten abgeschlossen.",
+      "code_work_already_recorded": "Für diesen Arbeitsauftrag sind bereits Arbeiten oder Nachweise erfasst, daher bleibt er bestehen.",
+      "code_defect_lifecycle_started": "Die Bearbeitung dieses Mangels hat begonnen. Er wird in seinen eigenen Schritten geschlossen.",
+      "code_defect_restricts_vessel": "Dieser Mangel kann das Schiff einschränken oder seine Kritikalität ist unbekannt. Bewerten und schließen Sie ihn; er wird nicht storniert.",
+      "code_record_signed": "Der Datensatz ist unterschrieben oder wartet auf eine Unterschrift.",
+      "code_record_reviewed": "Der Datensatz wurde bereits geprüft. Schreiben Sie stattdessen eine Korrektur.",
+      "code_record_finalized": "Für diesen Datensatz gibt es ein endgültiges Statement of Facts.",
+      "code_record_in_review": "Der Datensatz ist in Prüfung, verifiziert oder geschlossen.",
+      "code_record_has_evidence": "Mit diesem Datensatz sind Anspruchsnachweise verknüpft.",
+      "code_record_in_use": "Ein anderer gültiger Datensatz verweist auf diesen Datensatz, zum Beispiel eine Risikobeurteilung, ein Dockpaket, ein Servicebericht, eine Ausfallzeit oder ein Tagebuch. Entfernen Sie zuerst dort die Verknüpfung."
+    },
     "OfflineAuthorityBadge_tsx_copy": {
       "title": "Offline-Berechtigungskopie",
       "open": "Offline-Schreiben möglich bis {{until}} (noch etwa {{minutes}} Min.).",
@@ -10023,6 +10047,7 @@
       "dashboards": "Dashboards",
       "otherDashboards": "Weitere Dashboards",
       "pageViews": "Seitenansichten",
+      "otherViews": "Weitere Ansichten",
       "search": "Search pages, former screen names or records",
       "searchRail": "Search",
       "favorites": "Favorites",
@@ -11921,6 +11946,23 @@
       "statusHint": "Eine Statusänderung wird mit Begründung in die Historie des Rechtsträgers geschrieben. Ein inaktives Unternehmen ist in neuen Datensätzen nicht wählbar; bestehende bleiben.",
       "legalCard": "Rechtsträgerkarte öffnen",
       "showVessels": "Schiffe dieses Unternehmens anzeigen"
+    },
+    "ListHeader_tsx_copy": {
+      "refresh": "Aktualisieren",
+      "tug": "Nur Anfragedaten. Diese Liste zeigt nicht, dass ein Auftrag bereit ist.",
+      "towage": "Personen erfassen diese Schritte. Keiner davon ist eine Startfreigabe oder ein Erlaubnisschein.",
+      "log": "Der Abgleich ist nur ein Hinweis. Die Prüfung durch den Kapitän ist ein eigener Eintrag.",
+      "drydock": "Lieferant und Budget sind nur Referenzwerte.",
+      "events": "Geschlossen heißt nicht wirksam. Über Schweregrad und Abschluss entscheiden Personen.",
+      "highRisk": "Nur lesbar, ohne Gesamtwert. Unbekannt heißt nie bereit.",
+      "controls": "Verifiziert heißt, dass eine Person es erfasst hat, nicht dass die Kontrolle wirkt.",
+      "confidential": "Vertrauliche Meldungen werden hier nie angezeigt oder gezählt.",
+      "voice": "Audio wird nicht gespeichert. Keine Namen oder Gesundheitsdaten eingeben.",
+      "risk": "Eine Genehmigung hier ist eine Prüfung durch Personen, kein Erlaubnisschein.",
+      "moc": "Jeder Schritt ist der Eintrag einer Person. Von hier aus wird an Bord nichts geändert.",
+      "recommendation": "Die Nachverfolgung genehmigt nichts und startet keine Arbeit. Kein KI-Modell ist freigegeben.",
+      "survey": "Die Bereitschaft ist ein Hinweis und keine Genehmigung der Besichtigung.",
+      "certificate": "Der Kalenderstatus beweist nicht, dass ein Zeugnis gültig ist."
     },
     "OperationGrid_tsx_copy": {
       "vessel": "Schiff",

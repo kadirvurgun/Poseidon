@@ -1,3 +1,4 @@
+import { gridRow, rowAction, rowActions } from './list-grid.test-helper'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -63,9 +64,24 @@ it('lists people, marks hidden data and keeps the search text out of the address
   expect(screen.getByText('Name hidden')).toBeTruthy()
   expect(screen.getByText('Not visible with your permissions.')).toBeTruthy()
   await user.type(screen.getByRole('searchbox'), 'fictional')
-  await user.click(screen.getByRole('button', { name: 'Apply' }))
   await waitFor(() => expect(reads('hr/people?q=fictional&offset=0')).toHaveLength(1))
   expect(window.location.href).not.toContain('fictional')
+})
+
+it('opens the record from the row menu: Edit with its form open, no delete and no edit without the right', async () => {
+  const { unmount } = render(<PeopleWorkspace/>)
+  expect(await rowActions(await gridRow('FICTIONAL Person'))).toEqual(['View', 'Edit'])
+  expect(screen.getByRole('button', { name: 'Add person' })).toBeEnabled()
+  await rowAction(await gridRow('FICTIONAL Person'), 'Edit')
+  expect(await screen.findByRole('form', { name: 'Correct person type' })).toBeVisible(); await waitFor(() => expect(window.location.hash).toBe(''))
+  expect(screen.getByRole('form', { name: 'Verify person record', hidden: true })).not.toBeVisible()
+  unmount(); can = { ...none, personRead: true }; history.replaceState(null, '', '/app/people-workspace'); render(<PeopleWorkspace/>)
+  expect(await rowActions(await gridRow('FICTIONAL Person'))).toEqual(['View']); expect(screen.queryByRole('button', { name: 'Add person' })).toBeNull()
+})
+
+it('lists companies and opens the deactivation step only for an active one', async () => {
+  history.replaceState(null, '', '/app/people-workspace/organization'); render(<PeopleWorkspace/>)
+  expect(await rowActions(await gridRow('FICTIONAL company'))).toEqual(['View', 'Edit', 'Activate company'])
 })
 
 it('does not request sections the reader may not see', async () => {

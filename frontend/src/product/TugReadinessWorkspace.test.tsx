@@ -32,6 +32,10 @@ beforeEach(async () => {
     if (url.includes('/workspace')) return json({ destinations: [], canSearch: false, canWriteRegulatory: false })
     if (init?.method === 'POST' || init?.method === 'PUT') { commands.push({ url, init }); return json({}, 200) }
     if (url.includes('tug-readiness?')) return json(readinessBody)
+    if (url.includes('tug-equipment-readiness?')) return json({ assessment: { tugId: vessel, state: 'REVIEW_REQUIRED', checks: [], assessedAt: '2026-11-20T08:00:00Z', items: [{ id: grant, revision: 1, version: 3,
+      provenance: 'UserDeclaredUnverified', savedAt: '2026-11-20T08:00:00Z', verifications: [], check: check('tow_equipment', 'UNKNOWN', 'PmsLinkMissing'),
+      inputs: { kind: 'Winch', label: 'FICTIONAL aft winch', swlTonnes: '45.5', lastTestDate: '2026-01-05', nextTestDue: '2027-01-05', condition: 'Unknown', critical: null, assetId: null, certificateId: null, notes: null } }] },
+      canWrite: true, canVerify: false, authorities: [], kinds: ['Winch'], conditions: ['Unknown'], sourceLocator: 'synthetic' })
     return json({}, 404)
   })
   vi.stubGlobal('fetch', fetcher)
@@ -70,6 +74,16 @@ it('hides the decision form when the actor has no appointment', async () => {
   render(<TugReadinessWorkspace/>)
   expect(await screen.findAllByText('Review required')).not.toHaveLength(0)
   expect(screen.queryByRole('radio', { name: 'GO' })).toBeNull()
+})
+
+it('lists the towing equipment of a tug as records with the reason in words, never as ready', async () => {
+  history.replaceState(null, '', `/app/tug-equipment-readiness?vessel=${vessel}`)
+  render(<TugReadinessWorkspace/>)
+  const row = (await screen.findByText(/FICTIONAL aft winch/)).closest('tr')!
+  expect(row.querySelector('[data-code="PmsLinkMissing"]')).toHaveTextContent('No equipment record of the maintenance plan is linked')
+  expect(row).toHaveTextContent('Unknown'); expect(row).not.toHaveTextContent('PmsLinkMissing')
+  expect(screen.getByRole('button', { name: 'Add equipment' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: /verif/i })).toBeNull()
 })
 
 it('decoders refuse contradictory projections instead of displaying them', () => {

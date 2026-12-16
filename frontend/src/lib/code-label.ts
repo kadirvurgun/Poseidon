@@ -1,6 +1,6 @@
 // U-05 (PO UAT 05.12.2026, B-04): one dictionary from system codes to business words, 17 languages, Turkish first.
 // The code itself is never changed or lost: callers keep it in commands and source pins, and the display keeps it
-// as secondary technical detail. An unknown code is shown as "Undefined code" plus the code, never as a guess.
+// as secondary technical detail. An unknown code is shown as "No explanation is available for this code" plus the code, never as a guess.
 import type { Locale } from '../i18n'
 import { currentLocale, hasPresentationText, presentationText } from '../i18n/presentation'
 
@@ -34,7 +34,7 @@ export function codeText(code: string | null | undefined, locale: Locale = curre
   }
   return { code: raw, label: presentationText('code.unknown', undefined, locale), known: false }
 }
-/** The label only; an unknown code reads "Undefined code (CODE)" in plain-text contexts such as option text or titles. */
+/** The label only; an unknown code reads "No explanation … (CODE)" in plain-text contexts such as option text or titles. */
 export function codeLabel(code: string | null | undefined, locale: Locale = currentLocale()): string {
   const value = codeText(code, locale)
   return value.known || !value.code ? value.label : `${value.label} (${value.code})`

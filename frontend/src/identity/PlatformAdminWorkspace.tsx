@@ -7,7 +7,7 @@ import { localizedCopy, localizedText } from '../i18n/messages'
 import { useAppLanguage, type Locale } from '../i18n'
 import { ApiError } from '../product/api'
 import { EnterpriseChrome } from '../product/EnterpriseChrome'
-import { EnterprisePageHeader } from '../product/EnterprisePatterns'
+import { EnterprisePageHeader, RefreshButton } from '../product/EnterprisePatterns'
 import { navigateTo } from '../product/app-navigation'
 import { useOnline } from '../product/UatWorkspace'
 import { readIdentitySession, type IdentitySession, type TenancyMode } from './identity-http'
@@ -66,7 +66,7 @@ export function PlatformAdminWorkspace() {
     <EnterpriseChrome session={user} language={lang} onLanguageChange={setLanguage} onNavigate={href => navigateTo(href)} title={title} mainId="platform-main"/>
     <main id="platform-main" tabIndex={-1} aria-busy={load.state === 'loading' || busy} data-testid="platform-admin">
       <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={t.intro}
-        actions={<Button type="button" variant="outline" disabled={busy || offline} onClick={reload}>{t.refresh}</Button>}/>
+        actions={<RefreshButton disabled={busy || offline} onClick={reload} label={t.refresh}/>}/>
       {offline && <p role="status" className="identity-note">{shared.offline}</p>}
       {notice && <p role={notice.tone === 'error' ? 'alert' : 'status'} className={notice.tone === 'error' ? 'identity-alert' : 'identity-success'}>{notice.text}</p>}
       {conflict && <div role="alert" data-state="conflict" className="identity-alert"><p style={{ margin: 0 }}>{shared.conflict}</p>

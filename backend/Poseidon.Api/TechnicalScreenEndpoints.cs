@@ -34,7 +34,7 @@ public sealed record ReliabilityAnalyticsView(Guid VesselId, string State, strin
 // 13.05 module "Teknik ve PMS": maintenance-history, asset-reliability and reliability-analytics (59.04 Rev2 routes under /api/v1/pms).
 // Read-only projections of existing records. They write nothing, never turn a missing source into zero, and a source the caller
 // may not read is ACCESS_REQUIRED. A list over the bound is UNKNOWN as a whole, never a silently cut list.
-public static class TechnicalScreenEndpoints
+public static partial class TechnicalScreenEndpoints
 {
     private const string HistoryAction = "MaintenanceHistoryRead", AssetAction = "AssetReliabilityRead", AnalyticsAction = "ReliabilityAnalyticsRead";
     private const string Available = "AVAILABLE", Unknown = "UNKNOWN", AccessRequired = "ACCESS_REQUIRED";
@@ -121,14 +121,16 @@ public static class TechnicalScreenEndpoints
     private static async Task<IResult> Assets(HttpContext h, PoseidonDbContext db)
     {
         var (actor, vessel, failure) = await TechnicalRecordCommands.ReadGate(h, db, AssetAction, CanReadAssets); if (failure != null) return failure;
-        var now = TechnicalRecordCommands.Now(h); var ct = h.RequestAborted;
-        async Task<IResult> Done(AssetReliabilityView view)
-        {
-            await TechnicalRecordCommands.Audit(h, AssetAction, "Success", vessel);
-            return Results.Json(view, TechnicalRecordCommands.Json);
-        }
+        var view = await AssetView(h, db, actor!, vessel, TechnicalRecordCommands.Now(h));
+        await TechnicalRecordCommands.Audit(h, AssetAction, "Success", vessel);
+        return Results.Json(view, TechnicalRecordCommands.Json);
+    }
+    // The caller has passed the read permission and the vessel scope.
+    private static async Task<AssetReliabilityView> AssetView(HttpContext h, PoseidonDbContext db, TrustedActor actor, Guid vessel, DateTimeOffset now)
+    {
+        var ct = h.RequestAborted;
         var assets = await db.Assets.AsNoTracking().Where(a => a.VesselId == vessel).OrderBy(a => a.Code).ThenBy(a => a.Id).Take(Limit + 1).ToArrayAsync(ct);
-        if (assets.Length > Limit) return await Done(new(vessel, Unknown, "EQUIPMENT_PROJECTION_LIMIT_EXCEEDED", Unknown, Unknown, Unknown, now, [], Unknown));
+        if (assets.Length > Limit) return new(vessel, Unknown, "EQUIPMENT_PROJECTION_LIMIT_EXCEEDED", Unknown, Unknown, Unknown, now, [], Unknown);
 
         var plans = MaintenanceCurrentReader.Permitted(actor!) ? await MaintenanceCurrentReader.Read(vessel, h, db, actor!, now) : null;
         var maintenanceState = !MaintenanceCurrentReader.Permitted(actor!) ? AccessRequired : plans == null ? Unknown : Available;
@@ -149,10 +151,10 @@ public static class TechnicalScreenEndpoints
         var requirements = (plans ?? []).Where(p => p.Row.Inputs.ApplicableRequirement != null).GroupBy(p => p.Row.AssetId).ToDictionary(g => g.Key, g => g.Select(p => p.Row.Inputs.ApplicableRequirement!).Distinct().Order(StringComparer.Ordinal).ToArray());
         var conditionRead = MeasurementPointEndpoints.CanRead(actor); var condition = conditionRead ? await Condition(h, db, vessel, now, ct) : null;
         var releases = DefectEndpoints.CanRead(actor) ? await Releases(h, db, vessel, ct) : [];
-        return await Done(new(vessel, Available, null, maintenanceState, historyState, defectState, now, assets.Select(a => new AssetReliabilityEntry(a.Id, a.Code, a.Name, a.SystemFamily,
+        return new(vessel, Available, null, maintenanceState, historyState, defectState, now, assets.Select(a => new AssetReliabilityEntry(a.Id, a.Code, a.Name, a.SystemFamily,
             a.Maker, a.Model, a.SerialNumber, EquipmentCriticality.Of(a.Criticality), a.Status, a.ResponsibleRoleId, last.GetValueOrDefault(a.Id), due.GetValueOrDefault(a.Id),
             defects == null ? null : defects.GetValueOrDefault(a.Id) ?? [], a.Revision, saved.TryGetValue(a.Id, out var at) ? at : null, a.Details, a.Notes, requirements.GetValueOrDefault(a.Id) ?? [],
-            condition?.GetValueOrDefault(a.Id), serviced.GetValueOrDefault(a.Id), releases.GetValueOrDefault(a.Id))).ToArray(), !conditionRead ? AccessRequired : condition == null ? Unknown : Available));
+            condition?.GetValueOrDefault(a.Id), serviced.GetValueOrDefault(a.Id), releases.GetValueOrDefault(a.Id))).ToArray(), !conditionRead ? AccessRequired : condition == null ? Unknown : Available);
     }
 
     // Condition is the worst current band of the measurement points of the equipment. One point without a current band makes the whole unknown, unless another one warns.
@@ -185,7 +187,7 @@ public static class TechnicalScreenEndpoints
     private static async Task<Dictionary<Guid, AssetOpenDefect[]>?> OpenDefects(PoseidonDbContext db, Guid vessel, CancellationToken ct)
     {
         var released = Released(db, vessel);
-        var rows = await db.Defects.AsNoTracking().Where(d => d.VesselId == vessel && d.AssetId != null && !released.Contains(d.Id)).OrderBy(d => d.Id).Take(Limit + 1)
+        var rows = await db.Defects.AsNoTracking().Kept(db).Where(d => d.VesselId == vessel && d.AssetId != null && !released.Contains(d.Id)).OrderBy(d => d.Id).Take(Limit + 1)
             .Select(d => new { d.Id, AssetId = d.AssetId!.Value, d.FieldsJson }).ToArrayAsync(ct);
         if (rows.Length > Limit) return null;
         try
@@ -209,7 +211,7 @@ public static class TechnicalScreenEndpoints
             return Results.Json(new ReliabilityAnalyticsView(vessel, reason == null ? Available : Unknown, reason, from, to, ReliabilityPolicy.Algorithm, ReliabilityPolicy.SourceVersion,
                 now, items, withoutDefect, withoutEquipment), TechnicalRecordCommands.Json);
         }
-        var downtimes = await db.Downtimes.AsNoTracking().Where(d => d.VesselId == vessel).OrderBy(d => d.Id).Take(Limit + 1)
+        var downtimes = await db.Downtimes.AsNoTracking().Kept(db).Where(d => d.VesselId == vessel).OrderBy(d => d.Id).Take(Limit + 1)
             .Select(d => new { d.Id, d.FieldsJson, d.OriginJson, d.ClosureState }).ToArrayAsync(ct);
         if (downtimes.Length > Limit) return await Done("DOWNTIME_PROJECTION_LIMIT_EXCEEDED", []);
         var byDefect = new Dictionary<Guid, List<ReliabilityDowntime>>(); var withoutDefect = 0;

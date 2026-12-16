@@ -89,7 +89,7 @@ public sealed record MsmdDocumentDto(Guid Id, long Revision, string? DocumentRef
 public sealed record SafeManningDecisionPage(SafeManningDecisionDto[] Items, int Offset, bool HasMore);
 public sealed record CrewCommandOutcome(Guid Id, long Revision, uint Version, bool Replayed);
 
-public static class CrewComplianceEndpoints
+public static partial class CrewComplianceEndpoints
 {
     internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow, MaxDepth = 8 };
     private static readonly string[] ManningQualifications = ["ADVISORY_EVALUATION_ONLY", "DECISION_IS_AN_ATTRIBUTED_HUMAN_RECORD", "NOT_A_GO_OR_RELEASE"];
@@ -258,6 +258,16 @@ public static class CrewComplianceEndpoints
         if (!await InScope(db, actor, vessel, ct)) return await Fail(h, "CredentialRead", 404, "resource_not_found");
         if (h.Request.Query.Count != 0) return await Fail(h, "CredentialRead", 400, "invalid_query");
         var rows = await db.Credentials.AsNoTracking().Where(c => c.VesselId == vessel).OrderBy(c => c.AssignmentId).ThenBy(c => c.Id).Take(201).ToArrayAsync(ct);
+        var reference = DateOnly.FromDateTime(Now(h).UtcDateTime);
+        var items = await RegisterRows(h, db, actor, vessel, rows.Take(200).ToArray(), ct);
+        await Audit(h, "CredentialRead", "Success", vessel);
+        return Results.Ok(new CrewCertificateRegister(vessel, reference, items, rows.Length > 200,
+            ["DECLARED_DATA_UNVERIFIED_UNTIL_HUMAN_ASSERTION", "EXPIRED_OR_UNVERIFIED_NEVER_POSITIVE", "NO_CERTIFICATE_NUMBER_PROJECTED", "NAME_NEEDS_THE_IDENTITY_RIGHT"]));
+    }
+
+    // The rows of one vessel; the fleet list reads each of its vessels with the same rule.
+    private static async Task<CrewCertificateRegisterRow[]> RegisterRows(HttpContext h, PoseidonDbContext db, TrustedActor actor, Guid vessel, Credential[] rows, CancellationToken ct)
+    {
         var assignmentIds = rows.Select(r => r.AssignmentId).Distinct().ToArray();
         var assigned = await db.CrewAssignments.AsNoTracking().Where(a => a.VesselId == vessel && assignmentIds.Contains(a.Id)).ToDictionaryAsync(a => a.Id, a => a.PositionId, ct);
         // Position texts and names belong to the crew list; a name also needs the identity right of the crew identity policy.
@@ -265,7 +275,7 @@ public static class CrewComplianceEndpoints
         var names = CrewRead(actor) ? await CrewPlanningEndpoints.Names(h, db, actor, rows.Select(r => r.PersonId), ct) : [];
         var reference = DateOnly.FromDateTime(Now(h).UtcDateTime);
         var items = new List<CrewCertificateRegisterRow>();
-        foreach (var c in rows.Take(200)) {
+        foreach (var c in rows) {
             // Same document authorization as the per-assignment list: hidden files hide the row.
             if (c.DocumentReference is { } file && !await CrewFileEndpoints.AuthorizedDocument(vessel, c.AssignmentId, file, h, db)) continue;
             var (latest, current) = await LatestAssertion(h, db, c, ct);
@@ -275,9 +285,7 @@ public static class CrewComplianceEndpoints
                 c.EndorsementExpiry, c.Revision, latest?.State, current, CrewEligibilityPolicy.CredentialStatus(fact, reference),
                 name?.DisplayName, name?.NameState ?? "Restricted", post?.Code, post?.Rank, c.IssueDate, c.VesselTypeScope, c.SyncState, latest?.Duty, latest?.SavedAt));
         }
-        await Audit(h, "CredentialRead", "Success", vessel);
-        return Results.Ok(new CrewCertificateRegister(vessel, reference, items.ToArray(), rows.Length > 200,
-            ["DECLARED_DATA_UNVERIFIED_UNTIL_HUMAN_ASSERTION", "EXPIRED_OR_UNVERIFIED_NEVER_POSITIVE", "NO_CERTIFICATE_NUMBER_PROJECTED", "NAME_NEEDS_THE_IDENTITY_RIGHT"]));
+        return items.ToArray();
     }
 
     private static async Task<IResult> Verification(Guid vessel, Guid assignment, Guid id, HttpContext h, PoseidonDbContext db)

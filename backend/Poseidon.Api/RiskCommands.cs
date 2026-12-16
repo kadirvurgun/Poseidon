@@ -184,9 +184,9 @@ internal static class RiskLinkReader
     private static Task<long?> Head(PoseidonDbContext db, string kind, Guid vessel, Guid id, CancellationToken ct) => kind switch
     {
         "TugJob" => db.TugJobs.AsNoTracking().Where(j => j.VesselId == vessel && j.Id == id).Select(j => (long?)j.Revision).SingleOrDefaultAsync(ct),
-        "WorkOrder" => db.WorkOrders.AsNoTracking().Where(j => j.VesselId == vessel && j.Id == id).Select(j => (long?)j.Revision).SingleOrDefaultAsync(ct),
-        "Defect" => db.Defects.AsNoTracking().Where(j => j.VesselId == vessel && j.Id == id).Select(j => (long?)j.Revision).SingleOrDefaultAsync(ct),
-        "OperationalEvent" => db.Downtimes.AsNoTracking().Where(j => j.VesselId == vessel && j.Id == id).Select(j => (long?)j.Revision).SingleOrDefaultAsync(ct),
+        "WorkOrder" => db.WorkOrders.AsNoTracking().Kept(db).Where(j => j.VesselId == vessel && j.Id == id).Select(j => (long?)j.Revision).SingleOrDefaultAsync(ct),
+        "Defect" => db.Defects.AsNoTracking().Kept(db).Where(j => j.VesselId == vessel && j.Id == id).Select(j => (long?)j.Revision).SingleOrDefaultAsync(ct),
+        "OperationalEvent" => db.Downtimes.AsNoTracking().Kept(db).Where(j => j.VesselId == vessel && j.Id == id).Select(j => (long?)j.Revision).SingleOrDefaultAsync(ct),
         "Evidence" => db.ControlEvidenceHeads.AsNoTracking().Where(j => j.VesselId == vessel && j.Kind == "Evidence" && j.Id == id).Select(j => (long?)j.Revision).SingleOrDefaultAsync(ct),
         _ => Task.FromResult<long?>(null)
     };
@@ -208,7 +208,7 @@ internal static class RiskLinkReader
     // A link whose record is gone or was cancelled. A newer revision of the record is no reason to refuse.
     private static async Task<bool> Broken(PoseidonDbContext db, Guid vessel, RiskLinkPin pin, CancellationToken ct) => await Head(db, pin.Kind, vessel, pin.Id, ct) is not { } head || head < pin.Revision ||
         pin.Kind == "TugJob" && await db.TugJobs.AsNoTracking().AnyAsync(j => j.VesselId == vessel && j.Id == pin.Id && j.Status == TugJobLifecycle.Cancelled, ct) ||
-        // Work orders, defects and downtimes have no withdrawn or cancelled state: a finished or closed one is still the record the assessment was made for.
+        // A cancelled work order, defect or downtime has no head here (Kept). A finished or closed one is still the record the assessment was made for.
         pin.Kind == "Evidence" && await db.ControlEvidenceHeads.AsNoTracking().AnyAsync(j => j.VesselId == vessel && j.Kind == "Evidence" && j.Id == pin.Id && j.ControlState == "RETIRED", ct);
     // The refused links by field. A reader learns this only about the modules that person may read; the final steps check every link.
     internal static async Task<string[]> Blockers(PoseidonDbContext db, TrustedActor? reader, Guid vessel, RiskLinkPin[] pins, CancellationToken ct)

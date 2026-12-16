@@ -8,7 +8,7 @@ screenshots: []
 reviewed: false
 ---
 ## What this page is for
-This page keeps the **cyber cases** of a ship and lists the open safety events whose type is **Cyber**, with their actions. A case coordinates the cyber work; the safety event stays the main record of what happened.
+The page opens with the **cyber cases** of every vessel that you can see; when you choose a vessel it shows only the cases of that vessel. It also lists the open safety events whose type is **Cyber**, with their actions. A case coordinates the cyber work; the safety event stays the main record of what happened.
 
 ## Who uses it
 - **Master:** to open a case, to propose a containment and to authorize a measure on an OT system.
@@ -25,7 +25,7 @@ This page keeps the **cyber cases** of a ship and lists the open safety events w
 
 ## Step by step
 1. In a real emergency, act first by the procedures of the ship. Write the case afterwards.
-2. Open the page and choose a ship. In **Cyber cases**, open **New case**.
+2. Open the page and press **New** above the list; choose the vessel it is for. When a vessel is already chosen the button is called **New case**.
 3. Write a summary and what you saw first. If the time is not certain, write why. Link the safety event if there is one, then press **Save**.
 4. A person who prepared nothing in the case uses **Assess the case** and records the severity, the effect on safety and the effect on personal data.
 5. If something has to be isolated, use **Propose a containment**. For an OT system the responsible person on board answers the questions of the method first. Then another person authorizes the containment, sends it back or rejects it.

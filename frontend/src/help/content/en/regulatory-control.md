@@ -24,7 +24,7 @@ The regulatory control center shows requirements with their controls. Planned cl
 2. Choose a vessel in **Vessel**. Applicability and controls are read only for the chosen vessel.
 3. Narrow the list to one code with **Instrument group**, or type a word in **Search** and press **Apply**.
 4. In **Controls of applicable requirements**, look at the count of **No control linked**.
-5. Open **Show the full trace** on a requirement. Source, edition, applicability and linked controls are there.
+5. Open a requirement in the list, then **Show the full trace** in the panel. Source, edition, applicability and linked controls are there.
 
 ## What the states mean
 - **No requirement recorded:** the topic is in the plan but not recorded in the product. It does not count as covered.

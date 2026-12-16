@@ -326,6 +326,7 @@
     "CrewRotationPlanApprove": "HUMAN_REVIEW_WORKFLOW",
     "WatchHandoverSave": "PREPARATION_COMMAND",
     "WatchHandoverState": "HUMAN_REVIEW_WORKFLOW",
+    "RecordCancellationCreate": "HUMAN_REVIEW_WORKFLOW",
     "VoyageSave": "PREPARATION_COMMAND",
     "VoyageState": "PREPARATION_COMMAND",
     "VoyagePortCallSave": "PREPARATION_COMMAND",

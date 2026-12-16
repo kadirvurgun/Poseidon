@@ -24,7 +24,7 @@ reviewed: false
 
 ## Adım adım
 1. Sayfa, görebildiğiniz tüm gemilerin kayıtlarını listeler; tek gemi için listenin üstündeki **Gemi** alanını kullanın. Liste tarihi, sürümü ve inceleme durumunu gösterir. Bir satır kaydı okunur hâlde açar.
-2. **Yeni** ile **Yeni günlük taslak** formunu açın. Kayıtlı bir taslağı değiştirmek için **Düzenle** düğmesini kullanın; **Kayıtlı taslağı düzenle** formu açılır.
+2. **Yeni** ile **Yeni günlük taslak** formunu açın. Kayıtlı bir taslağı değiştirmek için **Düzenle** düğmesini kullanın; **Kayıtlı taslağı düzenle** formu açılır. **Kaydı iptal et** (gerekçeyle) yalnız inceleme kaydedilmemişken çıkar; kayıt iptal edilmiş olarak görünür kalır ve rapor sayılmaz. Kullanımdaki başka bir kaydın bağlı olduğu kayıt iptal edilemez; önce oradaki bağlantıyı kaldırın.
 3. Grupları doldurun (**Rapor ve sefer**, **Konum ve faaliyet**, **Hava ve yük**, **Makine, yakıt ve ROB**). Her alan için bir **Bilgi durumu** seçin: **Biliniyor**, **Bilinmiyor** veya **Eksik**. Eksik taslaklar kaydedilebilir.
 4. **Taslağı kaydet** düğmesine basın. Sayfa "Taslak kaydedildi. İnsan incelemesi ve operasyon onayı ayrıdır." der. Her kayıt **Kayıtlı sürüm geçmişi** altına yeni bir sürüm ekler.
 5. Kayıtlı raporda Kaptan **İnceleme kaydı** bölümünü açar; **Yetkili insan görevlendirmesi**, **İnceleme kaydı türü** ("İncelendi beyanını kaydet (değerlendirilmemiş)" veya "Düzeltme için geri gönderme") seçer, **İnceleme gerekçesi** yazar ve **İnceleme kaydını oluştur** düğmesine basar.

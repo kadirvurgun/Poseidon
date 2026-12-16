@@ -63,3 +63,43 @@ export function writeListState(params: URLSearchParams, state: ListState) {
 }
 /** The list state for a record opened now from the grid: its query, and whether the grid showed every vessel. */
 export const listStateNow = (vessel: string | null): ListState => ({ ...readListState(new URLSearchParams([...new URLSearchParams(window.location.search)].filter(([k]) => isGridKey(k)))), ...(vessel === null ? { all: true } : {}) })
+/** An address of a list page with the present query of its grid (a changed page filter keeps the search and the column filters, not the page). */
+export function withGridQuery(href: string, search = window.location.search): string {
+  const [path, query = ''] = href.split('?'), params = new URLSearchParams(query)
+  for (const [k, v] of new URLSearchParams(search)) if (isGridKey(k) && k !== 'page') params.set(k, v)
+  return build(path, params)
+}
+
+/** Pages with the vessel in the path whose record is `id`, its empty form `new=1` and its forms `mode` (recommendations, voice drafts, risk assessments, changes). */
+export type PathRecord = { vessel: string | null; id: string | null; create?: boolean; mode?: Exclude<RecordMode, 'view'>; list?: ListState }
+export const pathRecordKey = (key: string) => key === 'mode' || isListKey(key)
+/** The mode and the list of such an address; `bad` when they do not fit the record. */
+export function readPathRecord(params: URLSearchParams, id: string | null): Pick<PathRecord, 'mode' | 'list'> & { bad: boolean } {
+  const mode = params.get('mode'), list = params.get('list'), state = readListState(params), edit = mode === 'edit' || mode === 'remove'
+  return { bad: [...params.keys()].some(k => pathRecordKey(k) && params.getAll(k).length !== 1) || mode !== null && (!edit || id === null) || list !== null && (list !== 'all' || id === null && params.get('new') === null),
+    ...(edit && id !== null ? { mode } : {}), ...(state.grid || state.all ? { list: state } : {}) }
+}
+export function pathRecordHref(path: string, r: PathRecord): string {
+  const params = new URLSearchParams()
+  if (r.id) params.set('id', r.id); else if (r.create) params.set('new', '1')
+  if (r.id && r.mode) params.set('mode', r.mode)
+  if (r.list) writeListState(params, r.id || r.create ? r.list : { grid: r.list.grid })
+  return build(path + (r.vessel ? `/${r.vessel}` : ''), params)
+}
+/** The list a record was opened from, with its query. */
+export const pathListHref = (path: string, r: PathRecord) => pathRecordHref(path, { vessel: r.list?.all ? null : r.vessel, id: null, list: r.list })
+/** Opens a record, its form or the empty form from the grid of `from` (null: every vessel). */
+export const pathOpener = (path: string, from: string | null, go: (href: string) => void) => (vessel: string, id: string, mode: RecordMode = 'view') =>
+  go(pathRecordHref(path, { vessel, id: id === 'new' ? null : id, create: id === 'new', ...(mode !== 'view' ? { mode } : {}), list: listStateNow(from) }))
+
+// ---- Addresses that name their record in their own keys (the tug screens) ----
+/** Adds the form of a record and the list it was opened from to an address that already names the record. */
+export function withRecordState(href: string, state: { mode?: RecordMode; list?: ListState }): string {
+  const [path, query = ''] = href.split('?'), params = new URLSearchParams(query)
+  if (state.mode && state.mode !== 'view') params.set('mode', state.mode); else params.delete('mode')
+  if (state.list) writeListState(params, state.list)
+  return build(path, params)
+}
+/** The list of such a screen: of one vessel, or of every vessel when the record was opened there. */
+export const vesselListHref = (path: string, vessel: string, list?: ListState) =>
+  withRecordState(vessel && !list?.all ? `${path}?vessel=${vessel}` : path, { list: list?.grid ? { grid: list.grid } : undefined })

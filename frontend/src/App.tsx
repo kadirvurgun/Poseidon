@@ -16,6 +16,7 @@ import { DataTrustCenterWorkspace } from './product/DataTrustCenterWorkspace';
 import { IndustryAssuranceWorkspace } from './product/IndustryAssuranceWorkspace';
 import { TechnicalWorkspace } from './product/TechnicalWorkspace';
 import { CrewWorkspace } from './product/CrewWorkspace';
+import { CrewFleetWorkspace } from './product/CrewFleetWorkspace';
 import { CrewComplianceWorkspace } from './product/CrewComplianceWorkspace';
 import { Fragment, useEffect, useState } from 'react';
 import { useAppLocation } from './product/app-navigation';
@@ -131,6 +132,7 @@ export function App() {
 type AppRouteRule = readonly [name: string, matches: (path: string) => boolean, render: (path: string) => JSX.Element];
 const planningKey = (path: string) => crewPlanningKeys.find(key => path === `/app/${key}` || path.startsWith(`/app/${key}/`));
 const crewPattern = /^\/app\/crew-roster\/([0-9a-fA-F-]{36})(?:\/crew-profile\/([0-9a-fA-F-]{36}))?\/?$/;
+const crewFleetPattern = /^\/app\/(crew-roster|crew-certificates)\/?$/;
 const compliancePattern = /^\/app\/(crew-certificates|training-position-matrix|safe-manning)\/([0-9a-fA-F-]{36})\/?$/;
 // PO-UAT U-16/U-09: one ordered table of /app pages (first match wins). An address no rule matches is "not found",
 // never "no access"; route-registry.ts rewrites other address forms to the one these rules and the pages read.
@@ -202,7 +204,7 @@ const appRoutes: readonly AppRouteRule[] = [
     ['WorkflowWorkspace', path => /^\/app\/workflow-engine(?:\/|$)/.test(path), () => <WorkflowWorkspace />],
     ['ManagementOfChangeWorkspace', path => /^\/app\/management-of-change(?:\/|$)/.test(path), () => <ManagementOfChangeWorkspace />],
     ['PermitToWorkWorkspace', path => /^\/app\/ptw-(?:center|application|hazard-controls|isolation|gas-check|approval|closeout)\/?$/.test(path), () => <PermitToWorkWorkspace />],
-    ['TechnicalScreensWorkspace', path => /^\/app\/(technical-workspace|asset-reliability|job-pool|maintenance-history|running-hours-meter|condition-monitoring|reliability-analytics|spare-parts-catalog|inventory-stock|supplier-order-tracking|equipment-component-profile|qr-asset-scan)(?:\/|$)/.test(path), () => <TechnicalScreensWorkspace />],
+    ['TechnicalScreensWorkspace', path => /^\/app\/(technical-workspace|asset-reliability|job-pool|maintenance-history|running-hours-meter|condition-monitoring|reliability-analytics|spare-parts-catalog|inventory-stock|supplier-order-tracking|equipment-component-profile|qr-asset-scan)(?:\/|$)|^\/app\/(equipment-hierarchy|maintenance-plan)\/?$/.test(path), () => <TechnicalScreensWorkspace />],
     ['PmsCommandCenterWorkspace', path => /^\/app\/pms-command-center(?:\/|$)/.test(path), () => <PmsCommandCenterWorkspace />],
     ['ServiceReportWorkspace', path => /^\/app\/service-engineer-report(?:\/|$)/.test(path), () => <ServiceReportWorkspace />],
     ['VoiceEventDraftWorkspace', path => /^\/app\/voice-event-draft(?:\/|$)/.test(path), () => <VoiceEventDraftWorkspace />],
@@ -267,6 +269,8 @@ const appRoutes: readonly AppRouteRule[] = [
     ['ImportWorkspace', path => /^\/app\/excel-migration\/([0-9a-fA-F-]{36})\/?$/.test(path), path => { const vessel = /^\/app\/excel-migration\/([0-9a-fA-F-]{36})/.exec(path)![1]; return <ImportWorkspace key={vessel} vessel={vessel}/>; }],
     // SCREENS-CREW: the crew and competence screens of 13.05 at their own Screen ID routes.
     ['CrewPlanningWorkspace', path => !!planningKey(path), path => <CrewPlanningWorkspace screen={planningKey(path)!} />],
+    // UX-PEOPLE-GRID: without a vessel these two pages list the records of every vessel the reader may see.
+    ['CrewFleetWorkspace', path => crewFleetPattern.test(path), path => <CrewFleetWorkspace view={crewFleetPattern.exec(path)![1] === 'crew-roster' ? 'roster' : 'certificates'}/>],
     ['CrewWorkspace', path => crewPattern.test(path), path => { const crew = crewPattern.exec(path)!; return <CrewWorkspace key={`${crew[1]}:${crew[2] ?? ''}`} vessel={crew[1]} assignment={crew[2]}/>; }],
     // S7 WP-A: crew certificates (DEV-048), training-position matrix (DEV-049), Safe Manning (DEV-050).
     ['CrewComplianceWorkspace', path => compliancePattern.test(path), path => { const compliance = compliancePattern.exec(path)!; return <CrewComplianceWorkspace key={`${compliance[1]}:${compliance[2]}`} view={compliance[1] === 'crew-certificates' ? 'certificates' : compliance[1] === 'training-position-matrix' ? 'matrix' : 'safe-manning'} vessel={compliance[2]}/>; }],

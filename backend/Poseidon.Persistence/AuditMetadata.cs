@@ -252,6 +252,11 @@ internal sealed record AuditMetadata(Guid? VesselId, Guid? ResourceId, string? K
         // DEV-101/102 lifecycle: closed action/state/duty codes only; detail JSON withheld.
         // The event row is append-only (Added): it has no prior revision of its own. The
         // record's from/to revision stays in the summary field, never in BeforeRevision.
+        // UX-OPS-REMOVE: the cancelled record is the resource; the reason is never copied.
+        if (entry.Entity is RecordCancellation cancelled)
+            return new(cancelled.VesselId, cancelled.RecordId, "RecordCancellation", null, cancelled.RecordRevision, Fields(
+                Field("Module", null, Closed(cancelled.Module, Poseidon.Domain.RecordCancellationPolicy.Modules)), Field("State", "OPEN", "CANCELLED"),
+                Field("Revision", null, Number(cancelled.RecordRevision)), Field("Reason", null, null, "ValuesWithheld")));
         if(entry.Entity is ShipOpsLifecycleEvent opsLifecycle)
             return new(opsLifecycle.VesselId,opsLifecycle.RecordId,"ShipOpsLifecycleEvent",null,opsLifecycle.ToRevision,Fields(
                 Field("Action",null,Closed(opsLifecycle.Action,["FINALIZE",..Poseidon.Domain.ShipOperationsLifecycle.DowntimeActions])),

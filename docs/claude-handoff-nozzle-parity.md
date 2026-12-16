@@ -95,3 +95,9 @@ NP-01/02 düzeltmesi, NP-03 düzeltmesi ve NP-12 sonu yazar ajanlarda sürüyor.
 - NP-01/02 QA 2 bulguları düzeltildi (b9a9b07a: Domain 2936, Persistence 49, API 73+5+1). Son karar yazarda (a944c39ecd2fb577b): bakım planı değişikliğiyle gecikmenin kalkması ikinci kişi onayına kadar RELEASE ve GO için sayılmaz. Sonra emniyet QA 3 (ab2819c8f72a018a1).
 - product-ux aa291394 CI kırmızı; 1e246ce4 ile düzeltme itildi, yeşil bekleniyor.
 - 5 saatlik kota %87, yenilenme 09:40; 09:46'da tek seferlik devam görevi kuruldu.
+
+## Durum 16.12 11:10
+- **product-ux 1e246ce4 birleşti** (CI yeşil, UAT'ta; PR #76 `integration/po-uat2-20261207` dalında 2c0a3a83). Bizim PR'ın tabanı bu dal olacak. İptal edilmiş iş emri: satın alma talebi, stok çıkışı ve seçim listesinde `.Kept(db)`; `RecordCancellationLinks` iki aile kazandı (stock-movement, purchase-requisition). Diğer oturumun izleyen düzeltmeleri DESIGN-06 ile gelecek (VesselReferences, TechnicalFleetLists.Plans, ShipOperations, WatchHandover, EntityGrid gridCsv, TugRecordGrids).
+- Kontroller: build 0/0, Domain 2910/2910, Persistence 208/208, iptal bağları API 18/18, endpoint/S1/iptal guard'ları geçti, menü/satın alma/emniyet/yardım vitest geçti, pending model değişikliği yok. Tam suite/Playwright/CI yok.
+- DESIGN-06 sırasında bizim ekranlara dokunulmuyor; ortak form bileşen adları gelince yeni ekranlar tek adımda taşınacak.
+- NP-01/02: a6059bf5 emniyet QA 3'te (ab2819c8f72a018a1). Birleştirmede menüye `tug-weather` → `tug-prep`.

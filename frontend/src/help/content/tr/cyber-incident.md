@@ -8,7 +8,7 @@ screenshots: []
 reviewed: false
 ---
 ## Bu sayfa ne işe yarar
-Bu sayfada bir geminin **siber vakaları** tutulur; türü **Siber** olan açık emniyet olayları ve aksiyonları da listelenir. Vaka siber çalışmayı koordine eder; olanların ana kaydı emniyet olayıdır.
+Sayfa, görebildiğiniz bütün gemilerin **siber vakalarıyla** açılır; bir gemi seçtiğinizde yalnız onun vakaları görünür; türü **Siber** olan açık emniyet olayları ve aksiyonları da listelenir. Vaka siber çalışmayı koordine eder; olanların ana kaydı emniyet olayıdır.
 
 ## Kim kullanır
 - **Master:** vaka açmak, sınırlandırma önermek ve OT sistemindeki bir önleme yetki vermek için.
@@ -25,7 +25,7 @@ Bu sayfada bir geminin **siber vakaları** tutulur; türü **Siber** olan açık
 
 ## Adım adım
 1. Gerçek bir acil durumda önce geminin prosedürlerine göre hareket edin. Vakayı sonra yazın.
-2. Sayfayı açın ve bir gemi seçin. **Siber vakalar** bölümünde **Yeni vaka** formunu açın.
+2. Sayfayı açın ve listenin üstündeki **Yeni** düğmesine basın; hangi gemi için olduğunu seçin. Gemi zaten seçiliyse düğmenin adı **Yeni vaka** olur.
 3. Özeti ve ilk gördüğünüz şeyi yazın. Saat kesin değilse nedenini yazın. Varsa emniyet olayını bağlayıp **Kaydet** düğmesine basın.
 4. Vakada hiçbir şey hazırlamamış bir kişi **Vakayı değerlendir** formuyla önemi, emniyete etkiyi ve kişisel verilere etkiyi kaydeder.
 5. Bir şeyin yalıtılması gerekiyorsa **Sınırlandırma öner** formunu kullanın. OT sisteminde önce gemideki sorumlu kişi yöntemin sorularını yanıtlar. Sonra başka bir kişi sınırlandırmaya yetki verir, öneriyi geri gönderir veya reddeder.

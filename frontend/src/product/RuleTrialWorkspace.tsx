@@ -77,7 +77,7 @@ function Surface({ vessel, invalid, x, title, go, chrome }: { vessel: string | n
           <section className="risk-panel" aria-labelledby="trial-rules"><h2 id="trial-rules">{x.g.kind_RULE}</h2>
             {!rules ? <p role="status">{x.g.rulesWithheld}</p> : !rules.items.length ? <p role="status">{x.g.empty}</p> : <ul className="risk-list">{rules.items.map(r => <li key={r.id} data-state={r.state}><label className="risk-check">
               <input type="checkbox" disabled={busy || r.state === 'UNREADABLE' || !chosen.has(r.id) && chosen.size >= maxRules} checked={chosen.has(r.id)} onChange={() => toggle(r)}/> {ruleName(r)}</label>
-              <small> {t.effectiveFrom}: {r.effectiveFrom ?? x.t.notSet}{r.exampleOnly && <> · {x.g.exampleOnly}</>}{r.state !== 'READABLE' && <> · {x.g[`rule_${r.state}`]}</>}</small></li>)}</ul>}
+              <small> {t.effectiveFrom}: <DateTimeText value={r.effectiveFrom} language={x.language} empty={x.t.notSet}/>{r.exampleOnly && <> · {x.g.exampleOnly}</>}{r.state !== 'READABLE' && <> · {x.g[`rule_${r.state}`]}</>}</small></li>)}</ul>}
             {rules && (offset > 0 || rules.hasMore) && <EnterpriseActions><Button variant="outline" disabled={busy || offset === 0} onClick={() => setOffset(n => Math.max(0, n - rules.limit))}>{x.c.previous}</Button>
               <Button variant="outline" disabled={busy || !rules.hasMore} onClick={() => setOffset(n => n + rules.limit)}>{x.c.next}</Button></EnterpriseActions>}
             <DateField label={f.trialDate} value={date} min={day(1)} max={day(3650)} onChange={value => ask(() => setDate(value))}/>

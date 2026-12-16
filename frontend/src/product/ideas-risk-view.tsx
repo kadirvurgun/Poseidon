@@ -7,6 +7,7 @@ import { StateMessage } from '../components/ui/state-message'
 import type { ApiError } from './api'
 import type { Commander } from './follow-up-view'
 import { StepProgress } from '../components/patterns'
+import { formatDay } from '../lib/datetime'
 import './ideas-risk.css'
 
 // IDEAS-RISK (05.12.2026): shared wording, formatting and states of the idea, risk review and action register screens.
@@ -15,7 +16,7 @@ export type IdeasRiskCopy = (typeof ideasRiskCopy)[Locale]
 export const word = (t: IdeasRiskCopy, prefix: string, code: string | null | undefined) => code == null ? t.notRecorded : (t as Record<string, string>)[prefix + code] ?? t.unknownValue
 
 // Dates as the reader's calendar day; instants with the reader's time zone named. No raw ISO text is shown.
-export const showDay = (language: string, day: string | null) => day === null ? null : new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(day + 'T00:00:00Z'))
+export const showDay = (language: string, day: string | null) => day === null ? null : formatDay(day, { locale: language })
 export const showInstant = (language: string, instant: string) => instant === '' ? '—'
   : new Intl.DateTimeFormat(language, { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit', timeZoneName: 'short' }).format(new Date(instant))
 export const showNumber = (language: string, value: number | null) => value === null ? null : new Intl.NumberFormat(language, { maximumFractionDigits: 2 }).format(value)

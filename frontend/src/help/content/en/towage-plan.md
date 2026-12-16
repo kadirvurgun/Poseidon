@@ -15,7 +15,7 @@ The towage plan records, for a submitted tug job, the **tug roles and configurat
 - **Tug Master / Master:** to confirm configuration, line, BP/capability, communication, limits, contingency and stop-work conditions and approve or return the plan (13.03 §3).
 
 ## Before you start
-- Opened without a tug, the page lists the submitted jobs of every tug you can see; double-click a job to open it. With a tug selected, choose the job from **Select a submitted tug job**.
+- The page lists the submitted jobs of every tug you can see; with a tug selected the same list shows only its jobs. The **Plan state** column shows how far the plan is. A row opens the plan to read; use **Edit** while it is a draft or returned.
 - Editing the plan needs tug write and plan write access. Tugs in the plan are chosen from tugs with a current assignment proposal for this job.
 - Approving or returning needs a server-recorded **Appointment** (Tug Master or Master) for the coordinating tug.
 

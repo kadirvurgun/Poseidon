@@ -215,7 +215,7 @@ it('has a text for every closed value in Turkish', async () => {
   expect(leaveCopy.tr.v_CancelRequested).toBe('İptal istendi')
   open('leave')
   expect(await screen.findByRole('heading', { name: 'İzin talepleri' })).toBeTruthy()
-  expect(screen.getAllByText('Onay bekliyor').length).toBeGreaterThan(0)
+  expect((await screen.findAllByText('Onay bekliyor')).length).toBeGreaterThan(0)
 })
 
 it('names the missing rule with a way to the settings and shows no number', async () => {

@@ -15,12 +15,12 @@ Römorkör günlük defteri; bir tarih ve vardiya için **işleri, makine çalı
 - **Tug Master / Kaptan:** gönderilen kaydı incelemek, doğrulamak veya iade etmek için (13.03 §3).
 
 ## Başlamadan önce
-- Römorkör seçili değilse sayfa görebildiğiniz römorkörleri bir listede gösterir; günlüğünü tutacağınız römorkörü açın.
+- Sayfa, görebildiğiniz tüm römorkörlerin günlük kayıtlarını listeler; römorkör seçiliyken aynı liste yalnız onun kayıtlarını gösterir.
 - Kayıt oluşturmak ve düzenlemek için römorkör yazma yetkisi gerekir.
 - İnceleme için o römorkör için sunucuda kayıtlı bir **Atama** (Römorkör Kaptanı veya Kaptan) gerekir. Kaydı yazan veya gönderen kişi aynı kaydı inceleyemez.
 
 ## Adım adım
-1. Listeden mevcut bir kaydı açın ya da **Kayıt tarihi** ve **Vardiya** seçip **Günlük kayıt oluştur** düğmesine basın.
+1. Bir kaydı okumak için satıra basın; **Düzenle** taslak veya iade edilmiş kaydın formunu açar. Gönderilmiş veya doğrulanmış kayıt yalnız görüntülenir. Yeni kayıt için **Yeni** düğmesine basın, römorkörü, **Kayıt tarihi** ve **Vardiya** seçip **Günlük kayıt oluştur** düğmesine basın.
 2. **Saat dilimi (IANA)** alanını girin.
 3. **Makine çalışma saati sayaçları** bölümünde her **Sayaç** için **Açılış okuması**, **Kapanış okuması** ve gerekirse **Sıfırlama veya tur atma kanıtı** girin.
 4. **Kullanılan yakıt** bölümünde değer, birim ve **Yakıt kaynağı referansı** girin.

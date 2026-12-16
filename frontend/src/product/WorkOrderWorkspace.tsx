@@ -2,22 +2,28 @@ import { localizedLabel, localizedText } from "../i18n/messages";
 import { useAppLanguage, type Locale as AppLocale } from "../i18n";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Button } from '../components/ui/button';
-import { EnterpriseActions, EnterprisePageHeader, EnterprisePagination } from './EnterprisePatterns';
+import { EnterpriseActions, EnterprisePageHeader } from './EnterprisePatterns';
 import { EnterpriseChrome } from './EnterpriseChrome';
 import { DraftConfirmation } from './DraftConfirmation';
-import { ApiError, session, vessel as readVessel, vessels, type Session, type Vessel } from './api';
+import { ApiError, session, vessel as readVessel, type Session, type Vessel } from './api';
 import { isGuid } from './identifiers';
 import { emptyWorkOrderFields, workOrderFieldInfo, type WorkOrderFields } from './work-order-fields';
-import { workOrderApi, workOrderInputErrors, freezeWorkOrderCommand, type WorkOrderAttempt, type WorkOrderPlanContext, type WorkOrderPlanPin, type WorkOrderCapabilities, type WorkOrderHistory, type WorkOrderPage, type WorkOrderRecord } from './work-order-api';
+import { workOrderApi, workOrderInputErrors, freezeWorkOrderCommand, type WorkOrderAttempt, type WorkOrderPlanContext, type WorkOrderPlanPin, type WorkOrderCapabilities, type WorkOrderHistory, type WorkOrderRecord } from './work-order-api';
 import { readWorkOrderLocation, workOrderLocationPath, useWorkOrderLocation, type WorkOrderLocation } from './work-order-location';
 import { WorkOrderFieldsForm } from './WorkOrderFieldsForm';
-import { WorkOrderPlanAside, WorkOrderRecordHistory, WorkOrderRecordList, WorkOrderSourceSummary } from './WorkOrderRecordView';
+import { WorkOrderPlanAside, WorkOrderRecordFacts, WorkOrderRecordHistory, WorkOrderSourceSummary } from './WorkOrderRecordView';
 import { linkRefusal, ReferenceNames } from './RecordReferences';
 import { WorkOrderExecutionPanel } from './WorkOrderExecutionPanel';
 import { useRevalidationPending, useWorkspaceRevalidation } from './use-workspace-revalidation';
 import { DowntimeSourceLaunch } from './DowntimeSourceLaunch';
 import { unsavedState, useUnsavedChangesSource } from './unsaved-changes';
 import { UncertainOutcomePanel } from './UncertainOutcomePanel';
+import { operationCopy } from './OperationGrid';
+import { ListHeader } from './ListHeader';
+import { listStateNow } from './operation-record-route';
+import { RecordHead } from './OperationRecordView';
+import { useRecordCancellation } from './RecordCancellation';
+import { WorkOrderGrid } from './TechnicalRecordGrids';
 import { RecordForm, RecordFormActions, patternText } from '../components/patterns';
 import { navigateTo } from './app-navigation';
 import { businessProblemMessage, isVersionConflict } from './request-problem';
@@ -33,10 +39,7 @@ type Source = {
     scope: string;
     user?: Session;
     vessel?: Vessel;
-    vessels?: Vessel[];
-    hasMore?: boolean;
     caps?: WorkOrderCapabilities;
-    page?: WorkOrderPage;
     record?: WorkOrderRecord;
     history?: WorkOrderHistory;
     planContext?: WorkOrderPlanContext;
@@ -66,7 +69,7 @@ export function WorkOrderWorkspace() {
         else
             move(next); });
     };
-    const canonical = (id: string) => { dirty.current = false; saving.current = false; move({ vessel: route.vessel, id, offset: 0 }, true); };
+    const canonical = (id: string) => { dirty.current = false; saving.current = false; move({ vessel: route.vessel, id, offset: 0, grid: route.grid, all: route.all }, true); };
     useEffect(() => { const unload = (event: BeforeUnloadEvent) => { if (dirty.current || saving.current)
         event.preventDefault(); }; window.addEventListener('beforeunload', unload); return () => window.removeEventListener('beforeunload', unload); }, []);
     return <><WorkOrderSurface key={route.vessel + '/' + instance} route={route} language={language} onLanguage={setLanguage} onNavigate={navigate} onCanonical={canonical} onDirty={onDirty} onSaving={onSaving}/>{pending && <DraftConfirmation language={language} onStay={() => setPending(null)} onDiscard={() => { const action = pending; setPending(null); clear(); action(); }}/>}</>;
@@ -99,7 +102,13 @@ function WorkOrderSurface({ route, language, onLanguage, onNavigate, onCanonical
     const planBlocked = !!editor && !editor.record && !!route.plan && (!editor.plan || !current?.planContext || current.planContext.pin.version !== editor.plan.version || current.planContext.pin.hash !== editor.plan.hash);
     const headEditable = !editor?.record || editor.record.currentRevision && editor.record.canEdit;
     const editable = !!owner && sameOwner && sameAttempt && !!current?.caps?.canWrite && headEditable && !busy && !frozen && !conflict && !denied;
-    const base = workOrderLocationPath({ vessel: route.vessel, id: null, offset: 0 });
+    const base = workOrderLocationPath({ vessel: route.all ? null : route.vessel, id: null, offset: 0, grid: route.grid });
+    // UX-OPS-GRID: the address opens the record to read; its form opens with Edit, its cancel form with Cancel.
+    const reading = !!route.id && !route.edit && !!editor?.record && !editor.dirty && !frozen;
+    const opened = (vessel: string, rest: Partial<WorkOrderLocation>) => onNavigate(workOrderLocationPath({ vessel, id: null, offset: 0, ...rest, ...listStateNow(route.vessel) }));
+    const cancelDone = useCallback(() => retry(n => n + 1), []);
+    const cancel = useRecordCancellation({ vessel: reading ? route.vessel : null, module: 'work-orders', id: route.id, version: editor?.record?.version, language, open: !!route.remove, onDone: cancelDone,
+        show: () => onNavigate(workOrderLocationPath({ ...route, edit: false, remove: true })) });
     useLayoutEffect(() => { committed.current = { owner, scope }; if (!online || !visible)
         writer.current?.abort(); }, [owner, scope, online, visible]);
     useEffect(() => { mounted.current = true; return () => { mounted.current = false; writer.current?.abort(); }; }, []);
@@ -117,10 +126,9 @@ function WorkOrderSurface({ route, language, onLanguage, onNavigate, onCanonical
             const ensureOwner = async () => { if (identity(await session(c.signal)) !== original)
                 throw new ApiError(403, 'identity_changed'); };
             if (!route.vessel) {
-                const page = await vessels(route.offset, '', c.signal);
-                await ensureOwner();
+                // UX-OPS-GRID: the grid of every vessel reads its own rows.
                 if (active)
-                    setSource({ scope, user, vessels: page.items, hasMore: page.hasMore });
+                    setSource({ scope, user });
                 return;
             }
             const [caps, vessel] = await Promise.all([workOrderApi.capabilities(route.vessel, c.signal), readVessel(route.vessel, c.signal)]);
@@ -161,10 +169,12 @@ function WorkOrderSurface({ route, language, onLanguage, onNavigate, onCanonical
                 }
             }
             else {
-                const page = await workOrderApi.list(route.vessel, route.offset, c.signal);
                 await ensureOwner();
-                if (active)
-                    setSource({ scope, user, vessel, caps, page });
+                if (active) {
+                    setSource({ scope, user, vessel, caps });
+                    if (route.create && caps.canWrite)
+                        setEditor(previous => previous ?? { owner: original, id: draftId, fields: emptyWorkOrderFields(), record: null, plan: null, dirty: false });
+                }
             }
             if (active)
                 setFailure(previous => previous && [401, 403, 404].includes(previous.status) ? null : previous);
@@ -258,29 +268,39 @@ function WorkOrderSurface({ route, language, onLanguage, onNavigate, onCanonical
             }
         }
     }
-    const readCurrent = () => onNavigate(workOrderLocationPath({ vessel: route.vessel, id: editor?.record?.id ?? route.id, offset: 0 }));
+    // Leaving the form shows the record; leaving a new one goes back to the list.
+    const readCurrent = () => onNavigate(editor?.record || route.id ? workOrderLocationPath({ vessel: route.vessel, id: editor?.record?.id ?? route.id, offset: 0, grid: route.grid, all: route.all }) : base);
     const savedRecord = editor?.record;
     const snapshot = savedRecord && (current?.record?.version === savedRecord.version ? current.record : current?.history?.items.find(record => record.version === savedRecord.version) ?? savedRecord);
     const planContext = current?.planContext && (!editor?.plan || current.planContext.pin.id === editor.plan.id && current.planContext.pin.revision === editor.plan.revision && current.planContext.pin.version === editor.plan.version && current.planContext.pin.hash === editor.plan.hash) ? current.planContext : undefined;
-    const named = [...(editor ? [editor.fields] : []), ...(current?.page?.items ?? []).map(r => r.fields), ...(current?.history?.items ?? []).map(r => r.fields), ...(snapshot ? [snapshot.fields] : [])];
+    const named = [...(editor ? [editor.fields] : []), ...(current?.history?.items ?? []).map(r => r.fields), ...(snapshot ? [snapshot.fields] : [])];
+    const grid = <WorkOrderGrid key={`${route.vessel}:${attempt}`} onVessel={id => onNavigate(workOrderLocationPath({ vessel: id, id: null, offset: 0 }))} vessel={route.vessel} label={title} language={language} canNew={!!owner && (!route.vessel || !!current?.caps?.canWrite)}
+        open={(vessel, record, mode) => opened(vessel, record === 'new' ? { create: true } : { id: record, edit: mode === 'edit', remove: mode === 'remove' })}/>;
+    const listing = !route.invalid && !route.id && !route.create && !route.plan;
     return <ReferenceNames vessel={route.vessel} kind="WorkOrder" records={named}><div className="product-shell enterprise-shell work-order-workspace">
     <EnterpriseChrome session={user ?? null} vessel={route.vessel} language={language} onLanguageChange={onLanguage} onNavigate={onNavigate} title={title} mainId="work-order-main"/>
     <main id="work-order-main" tabIndex={-1}>
-      <EnterprisePageHeader eyebrow={localizedText(en, "pairs.m_c6e0aadc0edded7e")} title={title} description={current?.vessel ? current.vessel.code + ' · ' + current.vessel.name : (localizedText(en, "pairs.m_f628a734e0aadd1a"))} actionsLabel={localizedText(en, "pairs.m_18eedcbac7ec94d9")} actions={editor ? <Button variant="outline" disabled={busy} onClick={() => { if (frozen) onDirty(false); onNavigate(base); }}>{localizedText(en, "pairs.m_8c6e029f02c6250a")}</Button> : route.vessel && current?.caps?.canWrite && owner ? <Button onClick={() => setEditor({ owner, id: draftId, fields: emptyWorkOrderFields(), record: null, plan: null, dirty: false })}>{localizedText(en, "pairs.m_114e006ba548d0d7")}</Button> : undefined}/>
+      {listing ? <ListHeader language={language} title={title} description={localizedText(en, "pairs.m_f628a734e0aadd1a")} context={route.vessel ? <>{current?.vessel && <strong>{current.vessel.code} · {current.vessel.name}</strong>}<Button variant="link" onClick={() => onNavigate(workOrderLocationPath({ vessel: null, id: null, offset: 0 }))}>{operationCopy(language).backToAll}</Button></> : undefined} onRefresh={() => retry(n => n + 1)} refreshDisabled={!online}/>
+        : <EnterprisePageHeader eyebrow={localizedText(en, "pairs.m_c6e0aadc0edded7e")} title={title} description={current?.vessel ? current.vessel.code + ' · ' + current.vessel.name : (localizedText(en, "pairs.m_f628a734e0aadd1a"))} actionsLabel={localizedText(en, "pairs.m_18eedcbac7ec94d9")} actions={reading ? undefined : editor ? <Button variant="outline" disabled={busy} onClick={() => { if (frozen) onDirty(false); onNavigate(base); }}>{localizedText(en, "pairs.m_8c6e029f02c6250a")}</Button> : undefined}/>}
       {route.invalid ? <p role="alert">{localizedText(en, "pairs.m_e3646887fa1b0343")}</p>
             : !online || !visible ? <p role="status">{localizedText(en, "pairs.m_b84189767a8f6392")}</p>
                 : !current ? <p role="status">{localizedText(en, "pairs.m_b255804c7c3294a7")}</p>
                     : current.failed ? <div role="alert"><p>{localizedText(en, "pairs.m_9697ee30f980ac61")}</p><Button variant="outline" onClick={() => retry(n => n + 1)}>{localizedText(en, "pairs.m_542619365a11df9d")}</Button></div>
-                        : !route.vessel ? <section aria-label={localizedText(en, "pairs.m_c9e5789123aff9c4")}><h2>{localizedText(en, "pairs.m_7d083f965def1942")}</h2>{!current.vessels?.length && <p>{localizedText(en, "pairs.m_f892a57da8a85d13")}</p>}<ul className="work-order-records">{current.vessels?.map(vessel => <li key={vessel.id}><Button variant="outline" onClick={() => onNavigate(workOrderLocationPath({ vessel: vessel.id, id: null, offset: 0 }))}>{vessel.code} · {vessel.name}</Button></li>)}</ul><EnterprisePagination label={localizedText(en, "pairs.m_1d80af1ee87bacc4")} previous={localizedText(en, "pairs.m_3ebc6aea5e3f139e")} next={localizedText(en, "pairs.m_e86c29e387920d03")} previousDisabled={!route.offset} nextDisabled={!current.hasMore} onPrevious={() => onNavigate(workOrderLocationPath({ ...route, offset: Math.max(0, route.offset - 25) }))} onNext={() => onNavigate(workOrderLocationPath({ ...route, offset: route.offset + 25 }))}/></section>
+                        : !route.vessel ? grid
                             : !sameOwner || !sameAttempt ? <p role="alert">{localizedText(en, "pairs.m_1110a2b47b9eb7dd")}</p>
                                 : editor && current.caps ? <section aria-label={localizedText(en, "pairs.m_c3417ce82b5532b6")}>
           {receipt && receipt.owner === owner && <p role="status">{localizedText(en, "pairs.m_5870ae9570c04068")}{receipt.value.revision}{localizedText(en, "pairs.m_01575d702e2b5209")}</p>}
+          {reading && snapshot ? <>
+          <RecordHead language={language} nav={{ back: base, go: onNavigate }} title={<bdi>{snapshot.fields.work_order_no.value ?? title} · r{snapshot.revision}</bdi>} remove={cancel.remove}
+            edit={current.caps.canWrite && headEditable && !cancel.cancelled && !conflict && !denied ? () => onNavigate(workOrderLocationPath({ ...route, remove: false, edit: true })) : null}/>
+          {cancel.node}{conflict && <p role="alert">{localizedText(en, "pairs.m_92325c4c9196412d")}</p>}
+          {snapshot && <WorkOrderSourceSummary value={sourceChanged ? { ...snapshot, currentRevision: false, canEdit: false } : snapshot} language={language}/>}
+              {(editor.plan || route.plan) && <WorkOrderPlanAside value={planContext} retained={editor.plan} issue={current.planIssue ?? (editor.plan && current.planContext && !planContext ? 'stale' : undefined)} language={language} onNavigate={onNavigate}/>}
+          <WorkOrderRecordFacts value={snapshot} language={language}/></> :
           <RecordForm label={localizedText(en, "pairs.m_b1ebbc9f26d1baea")} language={language} status={frozen ? { text: patternText('unsaved', undefined, language), tone: 'unknown' } : editor.dirty ? { text: patternText('unsaved', undefined, language), tone: 'warning' }
             : editor.record ? { text: <>{patternText('savedAt', undefined, language)} · r{editor.record.revision}</>, tone: 'success' } : { text: patternText('notSaved', undefined, language), tone: 'unknown' }}
             aside={(snapshot || editor.plan || route.plan) ? <>{snapshot && <WorkOrderSourceSummary value={sourceChanged ? { ...snapshot, currentRevision: false, canEdit: false } : snapshot} language={language}/>}
               {(editor.plan || route.plan) && <WorkOrderPlanAside value={planContext} retained={editor.plan} issue={current.planIssue ?? (editor.plan && current.planContext && !planContext ? 'stale' : undefined)} language={language} onNavigate={onNavigate}/>}</> : undefined}>
-          {user && editor.record?.currentRevision && !editor.dirty && !sourceChanged && <DowntimeSourceLaunch session={user} vessel={route.vessel!} kind="WorkOrder" sourceId={editor.record.id} revision={editor.record.revision} language={language} disabled={busy || !!frozen || !sameOwner || !sameAttempt} onNavigate={href => onNavigate(href)}/>}
-          {route.vessel && editor.record && <WorkOrderExecutionPanel key={editor.record.id} vessel={route.vessel} workOrder={editor.record.id} language={language}/>}
           {planBlocked && !frozen && <div role="alert"><p>{localizedText(en, "pairs.m_ffc2647f7f2df21b")}</p>{current.planContext && <Button variant="outline" onClick={() => { if (editable && current.planContext) {
                                     setEditor({ ...editor, plan: current.planContext.pin, dirty: true });
                                     onDirty(true);
@@ -292,11 +312,13 @@ function WorkOrderSurface({ route, language, onLanguage, onNavigate, onCanonical
             <WorkOrderFieldsForm vessel={route.vessel!} fields={editor.fields} schema={current.caps.schema} language={language} disabled={!editable} errors={{ ...failure?.errors, ...fieldErrors }} onChange={change}/>
             <RecordFormActions label={localizedText(en, "pairs.m_79b34eda155292bd")} start={<Button variant="outline" disabled={busy || !!frozen} onClick={readCurrent}>{localizedText(en, "pairs.m_71be3ecd3d59de10")}</Button>} submit={current.caps.canWrite && <Button type="submit" disabled={busy || denied || conflict || !frozen && (!editable || planBlocked)}>{frozen ? (localizedText(en, "pairs.m_7c830d4d474f568e")) : busy ? (localizedText(en, "pairs.m_5b598bccc6931d54")) : (localizedText(en, "pairs.m_8ca7b135ec822147"))}</Button>}/>
           </form>
-          </RecordForm>
+          </RecordForm>}
+          {user && !cancel.cancelled && editor.record?.currentRevision && !editor.dirty && !sourceChanged && <DowntimeSourceLaunch session={user} vessel={route.vessel!} kind="WorkOrder" sourceId={editor.record.id} revision={editor.record.revision} language={language} disabled={busy || !!frozen || !sameOwner || !sameAttempt} onNavigate={href => onNavigate(href)}/>}
+          {route.vessel && editor.record && !cancel.cancelled && <WorkOrderExecutionPanel key={editor.record.id} vessel={route.vessel} workOrder={editor.record.id} language={language}/>}
           {editor.record && <EnterpriseActions align="start" aria-label={localizedText(en, "pairs.m_484e1f76cbf8d485")}><Button variant="outline" disabled={busy || !!frozen} onClick={readCurrent}>{localizedText(en, "pairs.m_83229ffef92bbe4e")}</Button></EnterpriseActions>}
           {current.history && <WorkOrderRecordHistory value={current.history} offset={historyOffset} disabled={busy || !!frozen || editor.dirty} language={language} onOffset={setHistoryOffset}/>}
         </section>
-                                    : current.page ? <WorkOrderRecordList page={current.page} offset={route.offset} language={language} onOffset={offset => onNavigate(workOrderLocationPath({ ...route, offset }))} onOpen={id => onNavigate(workOrderLocationPath({ vessel: route.vessel, id, offset: 0 }))}/>
+                                    : current.caps && !route.plan && !route.create ? grid
                                         : <p role="alert">{localizedText(en, "pairs.m_3838a5792fc19535")}</p>}
     </main>
   </div></ReferenceNames>;

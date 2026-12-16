@@ -1,4 +1,5 @@
 import { localizedCopy } from "../i18n/messages";
+import { RefreshButton } from './EnterprisePatterns'
 import { type Locale as AppLocale } from "../i18n";
 import { useEffect, useId, useRef, useState } from 'react';
 import { Button } from '../components/ui/button';
@@ -89,6 +90,6 @@ export function DailyEngineReferencePanel({ owner, session, record, language, en
           {frozen?.uncertain ? <Button type="button" disabled={busy} onClick={() => void send(frozen.attempt)}>{t.retrySame}</Button> : <Button type="submit" disabled={!canWrite || !choice}>{busy ? t.saving : t.link}</Button>}
         </form>}
       </>}
-      <Button variant="outline" size="sm" disabled={!online || !visible || busy} onClick={() => retry(n => n + 1)}>{t.refresh}</Button>
+      <RefreshButton size="sm" disabled={!online || !visible || busy} onClick={() => retry(n => n + 1)} label={t.refresh}/>
     </section>;
 }

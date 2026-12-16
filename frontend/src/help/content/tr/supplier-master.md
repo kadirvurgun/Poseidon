@@ -1,6 +1,6 @@
 ---
 key: supplier-master
-title: Tedarikçiler
+title: Tedarikçi kartları
 roles: [Tenant Admin, Purchasing]
 permissions: [purchase.read, supplier.write]
 related: [suppliers, purchase-rfqs, purchase-orders]

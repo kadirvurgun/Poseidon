@@ -11,6 +11,7 @@ import { forms } from './cargo-records-api'
 import { hrCopy, HrState, useHrData } from './hr-shared'
 import { OperationGrid, operationCopy, type OperationRow } from './OperationGrid'
 import { recordHref, type RecordMode } from './operation-record-route'
+import { cancelCopy, cancelLabel, CancelledBadge } from './RecordCancellation'
 import { operationRecordsApi, type ArrivalFleetRow, type CargoRow, type Fleet, type HandoverRow, type ShipRow, type VoyageRow } from './operation-records-api'
 import { recordStates, type RecordKind } from './ship-records-api'
 import { screenKinds, shipWord, timeField } from './ShipRecordsPanel'
@@ -57,10 +58,10 @@ export function VoyageGrid({ path, vessel, language, go, fallback, onVessel }: O
   const open = opener(path, go)
   const columns = useMemo<GridColumn<VoyageRow>[]>(() => { const w: Words = key => voyageWord(language, key) ?? key, port = (v: string | null) => v === null ? w('notRecorded') : <bdi>{v}</bdi>
     return [
-      { key: 'code', header: w('f_code'), value: r => r.code, cell: r => <bdi>{r.code}</bdi>, sortable: true },
+      { key: 'code', keep: true, header: w('f_code'), value: r => r.code, cell: r => <bdi>{r.code}</bdi>, sortable: true },
       { key: 'from', header: w('f_fromPort'), value: r => r.fromPort ?? '', cell: r => port(r.fromPort), sortable: true }, { key: 'to', header: w('f_toPort'), value: r => r.toPort ?? '', cell: r => port(r.toPort), sortable: true },
-      { key: 'state', header: w('f_status'), value: r => r.state, cell: r => neutral(r.state, w('st_' + r.state)), sortable: true, filter: { kind: 'select', options: choices(voyageStates, w, 'st_') } },
-      { key: 'phase', header: w('f_occurredAt'), value: r => r.phase, cell: r => <Badge tone={r.phase === 'CONFLICT' ? 'danger' : 'neutral'} data-phase={r.phase}>{w('PHASE_' + r.phase)}</Badge>, sortable: true, filter: { kind: 'select', options: choices(phases, w, 'PHASE_') } },
+      { key: 'state', keep: true, header: w('f_status'), value: r => r.state, cell: r => neutral(r.state, w('st_' + r.state)), sortable: true, filter: { kind: 'select', options: choices(voyageStates, w, 'st_') } },
+      { key: 'phase', keep: true, header: w('f_occurredAt'), value: r => r.phase, cell: r => <Badge tone={r.phase === 'CONFLICT' ? 'danger' : 'neutral'} data-phase={r.phase}>{w('PHASE_' + r.phase)}</Badge>, sortable: true, filter: { kind: 'select', options: choices(phases, w, 'PHASE_') } },
       instant(language, 'planned', w('f_plannedDepartureAt'), r => r.plannedDepartureAt), instant(language, 'arrival', w('f_plannedArrivalAt'), r => r.plannedArrivalAt), savedColumn(language)] }, [language])
   return <RecordGrid id="voyages" label={dashboard[language].sec_voyage} language={language} vessel={vessel} load={operationRecordsApi.voyages} columns={columns} rowLabel={r => `${r.code} · ${r.vesselCode}`} open={open} fallback={fallback} onVessel={onVessel}
     commands={[{ key: 'edit', kind: 'edit', hidden: r => !r.canEdit, run: ([r]) => open(r.vesselId, r.id, 'edit') },
@@ -74,9 +75,11 @@ function HandoverGrid({ path, vessel, language, go, fallback, onVessel }: GridPr
       { key: 'department', header: w('f_department'), value: r => r.department, cell: r => w('dep_' + r.department), sortable: true, filter: { kind: 'select', options: choices(departments, w, 'dep_') } },
       instant(language, 'watchStart', w('f_watchStart'), r => r.watchStart), instant(language, 'watchEnd', w('f_watchEnd'), r => r.watchEnd),
       { key: 'navigation', header: w('f_navigationState'), value: r => r.navigationState ?? '', cell: r => w(r.navigationState ? 'nav_' + r.navigationState : 'notRecorded'), sortable: true, filter: { kind: 'select', options: choices(navigationStates, w, 'nav_') } },
-      { key: 'state', header: w('f_status'), value: r => r.state, cell: r => neutral(r.state, w('st_' + r.state)), sortable: true, filter: { kind: 'select', options: choices(handoverStates, w, 'st_') } }, savedColumn(language)] }, [language])
+      { key: 'state', header: w('f_status'), value: r => r.cancelled ? 'CANCELLED' : r.state, cell: r => r.cancelled ? <CancelledBadge language={language}/> : neutral(r.state, w('st_' + r.state)), sortable: true,
+        filter: { kind: 'select', options: [...choices(handoverStates, w, 'st_'), { value: 'CANCELLED', label: cancelCopy[language].cancelled }] } }, savedColumn(language)] }, [language])
   return <RecordGrid id="watch-handovers" label={dashboard[language].sec_handover} language={language} vessel={vessel} load={operationRecordsApi.handovers} columns={columns} open={open} fallback={fallback} onVessel={onVessel}
-    rowLabel={r => `${voyageWord(language, 'dep_' + r.department)} · ${r.vesselCode}`} commands={[{ key: 'edit', kind: 'edit', hidden: r => !r.canEdit, run: ([r]) => open(r.vesselId, r.id, 'edit') }]}/>
+    rowLabel={r => `${voyageWord(language, 'dep_' + r.department)} · ${r.vesselCode}`} commands={[{ key: 'edit', kind: 'edit', hidden: r => !r.canEdit, run: ([r]) => open(r.vesselId, r.id, 'edit') },
+      { key: 'cancel', kind: 'delete', selection: 'one', label: cancelLabel(language), hidden: r => !r.canCancel, run: ([r]) => open(r.vesselId, r.id, 'remove') }]}/>
 }
 
 // A row is a voyage with its latest assessment and the latest record of the Master. Both are records: they are viewed, never edited or deleted.

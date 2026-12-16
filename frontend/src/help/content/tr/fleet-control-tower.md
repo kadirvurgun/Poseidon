@@ -18,7 +18,7 @@ Yetki kapsamınızdaki bütün gemilerin kontrollerini, gereksinimini ve doğrul
 - Gemi seçmeniz gerekmez; kapsamı sunucu belirler.
 
 ## Adım adım
-1. Listeyi gemi kodu sırasıyla okuyun.
+1. Yetki kapsamınızdaki bütün gemilerin listesini okuyun; liste gemi kodu sırasıyla açılır. Kontrolü listenin yanında açmak için satıra basın.
 2. **Ara** kutusuyla açık sayfadaki kaydı bulun.
 3. Diğer kayıtlar için **Sonraki** düğmesine basın.
 4. Tek gemi için **Emniyet kontrol durumu** sayfasını açın.

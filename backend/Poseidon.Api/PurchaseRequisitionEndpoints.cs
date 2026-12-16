@@ -140,7 +140,7 @@ public static class PurchaseRequisitionEndpoints
             if (cmd.Origin is { } from)
             {
                 if (from.Kind == PurchasePolicy.FromSpare && CriticalSpareEndpoints.CanRead(c.Actor) && await c.Db.TechnicalRequisitions.AnyAsync(r => r.Id == from.Id && r.VesselId == vessel && r.State != "REJECTED", c.Ct)) row.TechnicalRequisitionId = from.Id;
-                else if (from.Kind == PurchasePolicy.FromWorkOrder && WorkOrderEndpoints.CanRead(c.Actor) && await c.Db.WorkOrders.AnyAsync(w => w.Id == from.Id && w.VesselId == vessel, c.Ct)) row.WorkOrderId = from.Id;
+                else if (from.Kind == PurchasePolicy.FromWorkOrder && WorkOrderEndpoints.CanRead(c.Actor) && await c.Db.WorkOrders.Kept(c.Db).AnyAsync(w => w.Id == from.Id && w.VesselId == vessel, c.Ct)) row.WorkOrderId = from.Id;
                 else return RiskOutcome.Fail(422, from.Kind == PurchasePolicy.FromSpare ? "proposal_unavailable" : "linked_resource_unavailable");
                 row.Origin = from.Kind;
                 if (row.TechnicalRequisitionId != null && await c.Db.PurchaseRequisitions.AnyAsync(r => r.TechnicalRequisitionId == from.Id && r.State != PurchasePolicy.Rejected && r.State != PurchasePolicy.Cancelled, c.Ct)) return RiskOutcome.Fail(409, "requisition_already_open");

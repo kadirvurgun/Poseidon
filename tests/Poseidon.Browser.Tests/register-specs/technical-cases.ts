@@ -16,7 +16,7 @@ async function hierarchyPlan(page: Page) {
     const vessel = await context(page);
     await page.goto(`/app/equipment-hierarchy/${vessel}`);
     await chooseLanguage(page, "en");
-    await page.getByRole('button', { name: 'Add draft', exact: true }).click();
+    await page.getByRole('button', { name: /^(Add draft|New)$/ }).click();
     const label = 'FICTIONAL-EQUIPMENT-' + crypto.randomUUID();
     await page.getByLabel('Equipment name', { exact: true }).fill(label);
     const save = page.waitForResponse(r => r.url().endsWith(`/equipment-hierarchy/${vessel}`) && r.request().method() === 'POST');
@@ -25,7 +25,7 @@ async function hierarchyPlan(page: Page) {
     expect(response.status() === 200).toBe(true);
     const root = await response.json();
     await expect(page.getByRole('treeitem', { name: label, exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Add draft', exact: true }).click();
+    await page.getByRole('button', { name: /^(Add draft|New)$/ }).click();
     await page.getByLabel('Equipment name', { exact: true }).fill(label + '-CHILD');
     await page.getByRole('combobox', { name: 'Parent', exact: true }).selectOption(root.id);
     const childSave = page.waitForResponse(r => r.url().endsWith(`/equipment-hierarchy/${vessel}`) && r.request().method() === 'POST');
@@ -46,7 +46,7 @@ async function hierarchyPlan(page: Page) {
     await page.keyboard.type('F');
     await expect(page.locator('[role=treeitem]:focus')).toHaveCount(1);
     await page.getByRole('button', { name: 'Plans', exact: true }).click();
-    await page.getByRole('button', { name: 'Add draft', exact: true }).click();
+    await page.getByRole('button', { name: /^(Add draft|New)$/ }).click();
     await page.getByRole('combobox', { name: 'Equipment', exact: true }).selectOption(child.id);
     await page.getByRole('combobox', { name: 'Trigger', exact: true }).selectOption('Meter');
     await page.getByLabel('Interval value (exact decimal)', { exact: true }).fill('0.100000000000000002');
@@ -146,7 +146,7 @@ async function controlledResponseLoss(page: Page) {
         await page.route(routeUrl, equipmentTransport);
         await page.goto(`/app/equipment-hierarchy/${vessel}`);
         await chooseLanguage(page, "en");
-        await page.getByRole('button', { name: 'Add draft', exact: true }).click();
+        await page.getByRole('button', { name: /^(Add draft|New)$/ }).click();
         await page.getByLabel('Equipment name', { exact: true }).fill(label);
         await page.getByRole('button', { name: 'Save draft', exact: true }).click();
         await expect(page.getByText('Result uncertain. Retry the same attempt before editing.', { exact: true })).toBeVisible();
@@ -167,7 +167,7 @@ async function controlledResponseLoss(page: Page) {
         // A receipt plus failed current read must not unlock editing or a new UUID.
         await expect(page.getByRole('button', { name: 'Save draft', exact: true })).toHaveCount(0);
         await expect(page.getByRole('button', { name: 'Edit draft', exact: true })).toHaveCount(0);
-        await expect(page.getByRole('button', { name: 'Add draft', exact: true })).toHaveCount(0);
+        await expect(page.getByRole('button', { name: /^(Add draft|New)$/ })).toHaveCount(0);
         const snapshot = await (await page.request.get(`/api/v1/equipment-hierarchy/${vessel}`)).json();
         expect(snapshot.items.filter((a: {
             id: string;

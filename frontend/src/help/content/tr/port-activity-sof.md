@@ -25,7 +25,7 @@ Liman faaliyeti ve SOF sayfası, seçili geminin **liman olaylarını** kanıt r
 ## Adım adım
 1. Tüm gemiler listesinde bir satır seçin veya **Gemi** ile filtreleyin. **Kayıtlı liman olay çizelgesi** dönen olayları sunucunun UTC sırasıyla listeler. Arama ve sütun filtreleri listeyi daraltır.
 2. Bir gemi seçiliyken listenin altındaki **Statement of Facts zaman çizelgesi** bölümünü okuyun: her olay **Kayıtlı aralık**, **Gecikme nedeni** ve **Açıklamalar** ile gösterilir.
-3. **Yeni** düğmesine basın. Kayıtlı bir taslağı değiştirmek için kaydı açıp **Düzenle** düğmesini kullanın. **Liman uğrağı bağlamı**, **Kayıtlı faaliyet ve zaman**, **Yük ve su çekimi beyanları** ve **Destek, istisnalar ve kanıt** gruplarını doldurun. Olay zamanları Z veya açık UTC farkı içermelidir.
+3. **Yeni** düğmesine basın. Kayıtlı bir taslağı değiştirmek için kaydı açıp **Düzenle** düğmesini kullanın. **Liman uğrağı bağlamı**, **Kayıtlı faaliyet ve zaman**, **Yük ve su çekimi beyanları** ve **Destek, istisnalar ve kanıt** gruplarını doldurun. Olay zamanları Z veya açık UTC farkı içermelidir. **Kaydı iptal et** (gerekçeyle) yalnız kayıt için kesinleşmiş olaylar çizelgesi yokken çıkar; kayıt iptal edilmiş olarak görünür kalır. Kullanımdaki başka bir kaydın bağlı olduğu kayıt iptal edilemez; önce oradaki bağlantıyı kaldırın.
 4. **Doğrulanmamış taslağı kaydet** düğmesine basın. Her kayıt **Kayıtlı sürüm geçmişi** altına yeni sürüm ekler.
 5. Kayıtlı kayıtta **Statement of Facts kesinleştirme** bölümünü açın. **Eksik zorunlu bilgiler** görünüyorsa önce bu alanları tamamlayın.
 6. **Atama** seçin ve **SOF’u kesinleştir** düğmesine basın. Sistem kimin, ne zaman, hangi görevle ve hangi gerekçeyle kesinleştirdiğini kaydeder.

@@ -219,12 +219,12 @@ describe('NP-12 decisions and prices', () => {
   })
   it.each([['purchase-requisitions', <PurchaseRequisitionWorkspace key="1"/>, 'Cancel record', requisitionId, 'purchasing-reason'], ['purchase-orders', <PurchaseOrderWorkspace key="2"/>, 'Cancel record', orderId, 'purchasing-reason'], ['purchase-rfqs', <PurchaseRfqWorkspace key="3"/>, 'Cancel record', rfqId, 'purchasing-reason'],
     ['supplier-master', <SupplierMasterWorkspace key="4"/>, 'Deactivate', supplierId, 'su-reason'], ['stock-locations', <StockLocationsWorkspace key="5"/>, 'Deactivate', store, 'sl-reason'], ['purchase-approval-limits', <PurchaseLimitWorkspace key="6"/>, 'Withdraw', limitId, 'purchasing-reason']])('ends a record from the toolbar of %s', async (path, page, name, record, reason) => {
-    open(path); render(page); await userEvent.click(await screen.findByRole('radio')); const bar = screen.getByRole('toolbar'), button = [...bar.querySelectorAll<HTMLButtonElement>('[data-command="retire"]')][0]; expect(button.textContent).toBe(name); expect(button.disabled).toBe(false); await userEvent.click(button)
+    open(path); render(page); await userEvent.click(await screen.findByRole('radio')); const bar = document.querySelector('.entity-grid__selection')!, button = [...bar.querySelectorAll<HTMLButtonElement>('[data-command="retire"]')][0]; expect(button.textContent).toBe(name); expect(button.disabled).toBe(false); await userEvent.click(button)
     expect(window.location.pathname).toBe(`/app/${path}/${record}`); await waitFor(() => expect(document.activeElement?.id).toBe(reason)); expect(calls).toHaveLength(0)
   })
   it('disables the toolbar command with the reason the server gives', async () => {
     reads['purchasing/orders'] = { ...orders, items: [{ ...order, state: 'RECEIVED', steps: [{ action: 'CANCEL', refusal: 'order_has_receipts' }] }] }
-    open('purchase-orders'); render(<PurchaseOrderWorkspace/>); await userEvent.click(await screen.findByRole('radio')); const button = screen.getByRole('toolbar').querySelector<HTMLButtonElement>('[data-command="retire"]')!; expect(button.disabled).toBe(true); expect(button.title.length).toBeGreaterThan(20)
+    open('purchase-orders'); render(<PurchaseOrderWorkspace/>); await userEvent.click(await screen.findByRole('radio')); const button = document.querySelector<HTMLButtonElement>('.entity-grid__selection [data-command="retire"]')!; expect(button.disabled).toBe(true); expect(button.title.length).toBeGreaterThan(20)
   })
 })
 

@@ -75,10 +75,10 @@ export function decodeNoonSummary(value: unknown, vessel: string, offset: number
 // OP-05: the drafts of one kind on every vessel in the reader's scope (GET .../fleet). A row is a declared draft reduced to its list columns;
 // it is never reviewed-as-verified or ready. Fleet names the module's vessels with the server's create predicate per vessel.
 export type DailyFleetItem = Readonly<{ id: string; vesselId: string; vesselCode: string; vesselName: string; kind: DailyKind; revision: number; day: { state: 'Missing' | 'Unknown' | 'Known'; value: string | null }
-  reviewState: 'PENDING' | 'RECORDED_UNASSESSED'; provenance: 'UserDeclaredUnverified' | 'SyntheticUnverified'; savedAt: string }>
+  reviewState: 'PENDING' | 'RECORDED_UNASSESSED'; provenance: 'UserDeclaredUnverified' | 'SyntheticUnverified'; savedAt: string; cancelled: boolean; canEdit: boolean; canCancel: boolean }>
 export type DailyFleetVessel = Readonly<{ id: string; code: string; name: string; kind: 'Ship' | 'Tug'; canWrite: boolean; status: VesselStatus }>
 export type DailyFleetPage = Readonly<{ items: DailyFleetItem[]; truncated: boolean; canWrite: boolean; fleet: DailyFleetVessel[]; coverage: string[] }>
-const fleetItemKeys = ['id', 'vesselId', 'vesselCode', 'vesselName', 'kind', 'revision', 'day', 'reviewState', 'provenance', 'savedAt']
+const fleetItemKeys = ['id', 'vesselId', 'vesselCode', 'vesselName', 'kind', 'revision', 'day', 'reviewState', 'provenance', 'savedAt', 'cancelled', 'canEdit', 'canCancel']
 export function decodeDailyFleetPage(value: unknown, kind: DailyKind, vessel?: string): DailyFleetPage {
   if (!exact(value, ['items', 'truncated', 'canWrite', 'fleet', 'coverage']) || typeof value.truncated !== 'boolean' || typeof value.canWrite !== 'boolean' || !Array.isArray(value.items) ||
     !Array.isArray(value.fleet) || !Array.isArray(value.coverage) || value.items.length > 200 || value.fleet.length > 500 || value.coverage.some(code => code !== 'VesselScopeLimitExceeded')) fail()
@@ -89,7 +89,7 @@ export function decodeDailyFleetPage(value: unknown, kind: DailyKind, vessel?: s
   const items = value.items.map(r => {
     if (!exact(r, fleetItemKeys) || !isGuid(r.id) || !isGuid(r.vesselId) || vessel !== undefined && r.vesselId !== vessel || !text(r.vesselCode) || !text(r.vesselName) || r.kind !== kind ||
       !integer(r.revision) || !(r.reviewState === 'PENDING' || r.reviewState === 'RECORDED_UNASSESSED') || typeof r.provenance !== 'string' || !['UserDeclaredUnverified', 'SyntheticUnverified'].includes(r.provenance) ||
-      !timestamp(r.savedAt) || !exact(r.day, ['state', 'value']) || (r.day.state === 'Known' ? !text(r.day.value, 512) || kind === 'Noon' && !calendar(r.day.value) : !['Missing', 'Unknown'].includes(r.day.state as string) || r.day.value !== null)) fail()
+      !timestamp(r.savedAt) || [r.cancelled, r.canEdit, r.canCancel].some(v => typeof v !== 'boolean') || r.cancelled && (r.canEdit || r.canCancel) || !exact(r.day, ['state', 'value']) || (r.day.state === 'Known' ? !text(r.day.value, 512) || kind === 'Noon' && !calendar(r.day.value) : !['Missing', 'Unknown'].includes(r.day.state as string) || r.day.value !== null)) fail()
     return r as DailyFleetItem
   })
   if (new Set(items.map(r => r.id)).size !== items.length || new Set(fleet.map(v => v.id)).size !== fleet.length) fail()

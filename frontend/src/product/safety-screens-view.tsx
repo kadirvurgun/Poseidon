@@ -43,7 +43,7 @@ export const utc = (instant: string | null) => instant === null ? null : formatI
 export const SourceBadge = ({ state, x }: { state: SourceState; x: SafetyCopy }) => state === 'AVAILABLE' ? <Badge tone="neutral" data-state={state}>{x.o.readable}</Badge> : <Badge tone="warning" data-state={state}>{word(x.t, 'sst_', state)}</Badge>
 export const Open = ({ href, text, go }: { href: string; text: string; go: Go }) => <Button variant="link" onClick={() => go(href)}>{text}</Button>
 
-const day = (offset: number) => new Date(Date.now() - offset * 86400000).toISOString().slice(0, 10)
+export const day = (offset: number) => new Date(Date.now() - offset * 86400000).toISOString().slice(0, 10)
 // The reader chooses the period: no approved default window exists, so nothing is read before a choice. The end day is not included.
 // DESIGN-D5-20261206 (Analiz.dc.html "dönem seç → göster"): presets only fill the draft; nothing is read before "Show".
 export function PeriodScreen({ x, children }: { x: SafetyCopy; children: (period: { from: string; to: string }) => ReactNode }) {

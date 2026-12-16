@@ -236,7 +236,7 @@ public static class WorkspaceEndpoints
         app.MapGet("/api/v1/workspace", async (HttpContext http, ActorResolver actors, SecurityAudit audit) =>
         {
             // An account without a membership has no database scope either.
-            if (actors.Resolve(http.User) is not { } actor) return Results.StatusCode(403);
+            if (actors.Resolve(http.User) is not { } actor) return Results.Json(new { code = "permission_denied" }, statusCode: 403);
             var db = http.RequestServices.GetRequiredService<PoseidonDbContext>();
             http.Response.Headers.CacheControl = "no-store";
             // DEV-022: the menu projection has no selector; a client tenant/role/vessel hint is rejected.
@@ -250,7 +250,7 @@ public static class WorkspaceEndpoints
             {
                 var own = await CrewAppraisalEndpoints.OwnOnly(db, actor, http.RequestAborted);
                 await audit.WriteAsync(http, "WorkspaceRead", own.Length > 0 ? "Success" : "Denied");
-                return own.Length > 0 ? Results.Ok(new WorkspaceDto(own, false, false, null)) : Results.StatusCode(403);
+                return own.Length > 0 ? Results.Ok(new WorkspaceDto(own, false, false, null)) : Results.Json(new { code = "permission_denied" }, statusCode: 403);
             }
             await audit.WriteAsync(http, "WorkspaceRead", "Success");
             var destinations = await CrewAppraisalEndpoints.WithOwn(db, actor, await WithTenancy(http, actor, Destinations(actor)), http.RequestAborted);

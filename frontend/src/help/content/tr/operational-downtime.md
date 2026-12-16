@@ -22,7 +22,7 @@ Bu sayfa, bir geminin **beyan edilen operasyon kesintilerini** (duruşlarını) 
 - Bağlı bir duruş açmak için arıza veya iş emri sayfasındaki **Bağlı duruş taslağı aç** düğmesini kullanabilirsiniz.
 
 ## Adım adım
-1. Sayfa, görebildiğiniz tüm gemilerin kesinti kayıtlarını listeler; tek gemi için listenin üstündeki **Gemi** alanını kullanın. Bir satır kaydı okunur hâlde açar, **Düzenle** yalnız açık taslakta görünür.
+1. Sayfa, görebildiğiniz tüm gemilerin kesinti kayıtlarını listeler; tek gemi için listenin üstündeki **Gemi** alanını kullanın. Bir satır kaydı okunur hâlde açar, **Düzenle** yalnız açık taslakta görünür. **Kaydı iptal et** (gerekçeyle) yalnız hiç doğrulanmamış, talep kanıtı olmayan açık taslakta çıkar. Kullanımdaki başka bir kaydın bağlı olduğu kayıt iptal edilemez; önce oradaki bağlantıyı kaldırın.
 2. Listeyi arama alanı ve sütun filtreleriyle daraltın.
 3. Yeni kayıt için **Yeni** düğmesine basın ve sorulursa gemiyi seçin.
 4. Her alan için önce değer durumunu seçin: **Eksik**, **Bilinmiyor** veya **Beyan edilen değer**. Değeri yalnız "Beyan edilen değer" seçiliyken girersiniz.

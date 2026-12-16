@@ -1,3 +1,4 @@
+import { DateTimeText } from '../components/DateTimeText'
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
@@ -169,7 +170,7 @@ function BookHead({ ctx, list }: { ctx: Ctx; list: RecordList }) {
       : <><p><strong>{v.acceptRecorded}</strong></p>
         <dl className="hr-facts"><div><dt>{v.acceptedBy}</dt><dd><bdi>{b.acceptedBy}</bdi></dd></div>
           <div><dt>{v.f_acceptance_document}</dt><dd>{b.acceptanceDocument && <ReferenceText field="acceptance_document" value={b.acceptanceDocument}/>}</dd></div>
-          <div><dt>{v.acceptedPeriod}</dt><dd><bdi>{b.acceptedFrom} – {b.acceptedUntil ?? v.openEnded}</bdi></dd></div>
+          <div><dt>{v.acceptedPeriod}</dt><dd><bdi><DateTimeText value={b.acceptedFrom} language={ctx.language}/> – <DateTimeText value={b.acceptedUntil} language={ctx.language} empty={v.openEnded}/></bdi></dd></div>
           {b.conditions && <div><dt>{v.f_conditions}</dt><dd><bdi>{b.conditions}</bdi></dd></div>}</dl></>}
     <p>{fill(v.linesSigned, { lines: b.lines, signed: b.signedLines })}{b.lastSignedAt && <> · {v.lastSigned}: {showInstant(language, b.lastSignedAt, v)}</>}</p>
     {list.canExport && <BookExport v={v} vessel={vessel} kind={kind}/>}

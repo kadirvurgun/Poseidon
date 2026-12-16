@@ -38,7 +38,9 @@ internal static class DailyOperationOriginReader
             Expression<Func<DailyOperationRevision, bool>> match = row => row.Kind == pin.Kind && row.RecordId == pin.Id &&
                 row.Revision == pin.Revision && row.RecordVersion == pin.Version && row.Hash == pin.Hash && row.SourceVersion == pin.SourceVersion &&
                 (!currentOnly || db.DailyOperations.Any(head => head.VesselId == vessel && head.Id == row.RecordId && head.Kind == row.Kind &&
-                    head.Revision == row.Revision && head.Version == pin.Version && head.Hash == row.Hash && head.SourceVersion == row.SourceVersion));
+                    head.Revision == row.Revision && head.Version == pin.Version && head.Hash == row.Hash && head.SourceVersion == row.SourceVersion) &&
+                    // A cancelled log is history: it is never the current source of another record.
+                    !db.RecordCancellations.Any(c => c.Module == row.Kind && c.RecordId == row.RecordId));
             var body = new ParameterReplacement(match.Parameters[0], pairs.Parameters[0]).Visit(match.Body)!;
             pairs = Expression.Lambda<Func<DailyOperationRevision, bool>>(Expression.OrElse(pairs.Body, body), pairs.Parameters);
         }
@@ -101,7 +103,8 @@ internal static class DailyOperationOriginReader
         query = revision > 0 ? query.Where(row => row.Revision == revision) : query.Where(row =>
             db.DailyOperations.Any(head => head.Id == id && head.VesselId == vessel && head.Kind == kind && head.Revision == row.Revision));
         var selected = await query.Select(row => new { Row = row, Current = db.DailyOperations.Any(head => head.Id == id &&
-            head.VesselId == vessel && head.Kind == kind && head.Revision == row.Revision && head.Hash == row.Hash) })
+            head.VesselId == vessel && head.Kind == kind && head.Revision == row.Revision && head.Hash == row.Hash) &&
+            !db.RecordCancellations.Any(c => c.Module == kind && c.RecordId == id) })
             .SingleOrDefaultAsync(h.RequestAborted);
         if (selected == null) return await Failure(h, 404, "resource_not_found");
         var pin = Pin(selected.Row); if (!Valid(pin)) return await Failure(h, 503, "source_contract_changed");

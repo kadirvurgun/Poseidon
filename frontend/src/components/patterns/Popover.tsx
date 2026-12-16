@@ -39,7 +39,12 @@ export function Popover({ label, trigger, children, className, align = 'end', ti
     const below = at.bottom + 4, top = below + size.height + gap <= window.innerHeight ? below : Math.max(gap, at.top - 4 - size.height)
     Object.assign(box.style, { position: 'fixed', inset: 'auto', margin: '0', left: left + 'px', top: top + 'px' })
     // It does not follow its row: scrolling or resizing the page closes it.
-    const away = (event: Event) => { if (!(event.target instanceof Node && box.contains(event.target))) setOpen(false) }
+    // The event of a scroll that ended just before the button was pressed arrives after the panel opened; then the row has not moved.
+    const away = (event: Event) => {
+      if (event.target instanceof Node && box.contains(event.target)) return
+      const now = anchor.getBoundingClientRect()
+      if (event.type === 'resize' || Math.abs(now.top - at.top) > 2 || Math.abs(now.left - at.left) > 2) setOpen(false)
+    }
     window.addEventListener('scroll', away, true); window.addEventListener('resize', away)
     return () => { window.removeEventListener('scroll', away, true); window.removeEventListener('resize', away) }
   }, [open, floating, align])

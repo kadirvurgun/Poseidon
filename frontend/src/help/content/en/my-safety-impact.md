@@ -14,13 +14,13 @@ Shows **only your own** named reports, completed actions and acknowledgements in
 - **Everyone:** to see their own contribution and the present state of their reports.
 
 ## Before you start
-- You choose the period; at most 366 days. The end day is not included.
+- The page opens on the last 90 days. You can choose another period; at most 366 days. The end day is not included.
 - Event and risk records need their own permissions.
 
 ## Step by step
 1. Choose the start and end date.
 2. Press **Show**.
-3. Open the reference to see the present state of the record.
+3. Press a row or **View** to see the present state of the record.
 
 ## What the states mean
 - **Report submitted:** an event that you submitted with your name.

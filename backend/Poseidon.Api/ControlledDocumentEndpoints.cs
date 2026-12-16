@@ -58,7 +58,7 @@ public sealed record ControlledDocumentListDto(ControlledDocumentSummaryDto[] It
 // existing secure-file transport. Every mutation: server-resolved actor and vessel scope,
 // antiforgery, UUID Idempotency-Key with exact replay, If-Match CAS (428/412), SERIALIZABLE
 // unit of work through the audited SaveChanges path, and no-store responses.
-public static class ControlledDocumentEndpoints
+public static partial class ControlledDocumentEndpoints
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { MaxDepth = 4 };
     private static readonly JsonSerializerOptions Output = new(JsonSerializerDefaults.Web);

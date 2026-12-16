@@ -1,5 +1,29 @@
 {
   "copies": {
+    "EquipmentViews_tsx_copy": {
+      "view": "檢視",
+      "list": "清單",
+      "tree": "樹狀"
+    },
+    "RecordCancellation_tsx_copy": {
+      "cancel": "取消記錄",
+      "cancelled": "已取消",
+      "keeps": "記錄不會被刪除：其內容和歷史仍然可見，且不再接受任何步驟。",
+      "cancelledAt": "取消時間",
+      "byYou": "由您取消",
+      "cancelReason": "取消原因",
+      "code_record_cancelled": "此記錄已取消。",
+      "code_work_order_released": "工單已下達，須按其自身步驟完成或關閉。",
+      "code_work_already_recorded": "此工單已記錄工作或證據，因此予以保留。",
+      "code_defect_lifecycle_started": "此缺陷的處理已開始，須按其自身步驟關閉。",
+      "code_defect_restricts_vessel": "此缺陷可能限制船舶，或其關鍵程度未知。請評估並關閉；不可取消。",
+      "code_record_signed": "記錄已簽字或正在等待簽字。",
+      "code_record_reviewed": "記錄已審閱。請改為填寫更正。",
+      "code_record_finalized": "此記錄已有最終事實聲明（SOF）。",
+      "code_record_in_review": "記錄正在審核、已核實或已關閉。",
+      "code_record_has_evidence": "此記錄已關聯索賠證據。",
+      "code_record_in_use": "另一筆有效記錄引用了此記錄，例如風險評估、塢修包、服務報告、停機記錄或日誌。請先在該記錄中移除連結。"
+    },
     "OfflineAuthorityBadge_tsx_copy": {
       "title": "離線授權副本",
       "open": "離線寫入開放至 {{until}}（約剩 {{minutes}} 分鐘）。",
@@ -10023,6 +10047,7 @@
       "dashboards": "儀表板",
       "otherDashboards": "其他儀表板",
       "pageViews": "頁面檢視",
+      "otherViews": "其他檢視",
       "search": "Search pages, former screen names or records",
       "searchRail": "Search",
       "favorites": "Favorites",
@@ -11921,6 +11946,23 @@
       "statusHint": "狀態變更連同原因寫入法人實體歷程。停用的公司不能在新記錄中選擇；現有記錄保留。",
       "legalCard": "開啟法人實體卡片",
       "showVessels": "顯示此公司的船舶"
+    },
+    "ListHeader_tsx_copy": {
+      "refresh": "重新整理",
+      "tug": "僅為請求資料。此清單不表示作業已就緒。",
+      "towage": "這些步驟由人員記錄，均不是開始許可或作業許可證。",
+      "log": "核對僅供參考。船長審查是單獨的記錄。",
+      "drydock": "供應商和預算僅為參考值。",
+      "events": "已關閉不等於有效。嚴重程度和關閉由人員決定。",
+      "highRisk": "唯讀，沒有總分。未知絕不表示就緒。",
+      "controls": "已驗證表示有人作了記錄，不表示控制措施有效。",
+      "confidential": "保密報告絕不會在此顯示或計數。",
+      "voice": "不儲存音訊。請勿輸入姓名或健康資訊。",
+      "risk": "此處的核准是人工審查，不是許可證。",
+      "moc": "每個步驟都是人員的記錄。此處不會變更船上的任何內容。",
+      "recommendation": "跟進不代表任何核准，也不會啟動工作。沒有獲准的 AI 模型。",
+      "survey": "準備狀態僅供參考，不是檢驗核准。",
+      "certificate": "日曆狀態不能證明證書有效。"
     },
     "OperationGrid_tsx_copy": {
       "vessel": "船舶",

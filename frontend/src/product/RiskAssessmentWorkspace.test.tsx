@@ -46,13 +46,13 @@ describe('DEV-105 risk assessment workspace', () => {
     expect(within(grid).getByText(/FICTIONAL-T1 · Synthetic Tug/)).toBeInTheDocument()
     expect(fetch.mock.calls.some(([url]) => String(url).endsWith('/api/v1/hse/risk-assessments?offset=0'))).toBe(true)
     await user.click(screen.getByRole('button', { name: /^(Yeni|New)$/ }))
-    await waitFor(() => expect(location.pathname + location.search).toBe(`/app/risk-assessment/${riskVessel}?new=1`))
+    await waitFor(() => expect(location.pathname + location.search).toBe(`/app/risk-assessment/${riskVessel}?new=1&list=all`))
   })
   it('shows an unconfigured method as not assessed, never as an approved or rated state', async () => {
     transport(); await open()
     expect(screen.getAllByText('Method not configured').length).toBeGreaterThan(0)
     expect(screen.queryByText(/Approved \(human record\)/)).toBeNull()
-    expect(screen.getByText('stop_work_unknown')).toBeTruthy()
+    expect(screen.getByText('It is not stated when the work must stop')).toBeTruthy()
   })
   it('sends a human return decision with reason, CSRF and an Idempotency-Key only after a valid reason', async () => {
     const fetch = transport(), user = await open()
@@ -88,7 +88,7 @@ describe('DEV-105 risk assessment workspace', () => {
     const user = await open(), main = screen.getByRole('main')
     await waitFor(() => expect(main).toHaveTextContent('FICTIONAL-JOB-1')); expect(main).not.toHaveTextContent(job); expect(main).not.toHaveTextContent(riskActor)
     expect(screen.getByTestId('risk-participants')).toHaveTextContent('Preparer: Master'); expect(main).toHaveTextContent('Tug job: This record can no longer be used')
-    await user.click(screen.getByRole('button', { name: 'Edit draft' })); await user.click(screen.getByRole('button', { name: 'Add: Participants' }))
+    await user.click(screen.getByRole('button', { name: 'Edit' })); await user.click(await screen.findByRole('button', { name: 'Add: Participants' }))
     const row = screen.getByRole('group', { name: 'Participants 2' }), person = within(row).getByLabelText('Person')
     expect(screen.getByRole('button', { name: 'Save draft' })).toBeDisabled(); expect(within(person).getAllByRole('option')).toHaveLength(3) // nobody who cannot acknowledge
     await user.selectOptions(person, crew); await user.click(screen.getByRole('button', { name: 'Save draft' }))

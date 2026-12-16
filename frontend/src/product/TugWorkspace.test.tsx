@@ -115,7 +115,7 @@ describe('T-TUG-001/002/003 UI behavior; mocked API, all execution DEFERRED', ()
         expect(location.pathname).toBe('/app/tug-job-intake');
     });
     it('shows actual coverage and Unknown without claiming assigned tugs or approved planned times', async () => {
-        history.replaceState(null, '', `/app/tug-job-board?vessel=${vessel}`);
+        history.replaceState(null, '', `/app/tug-job-board?vessel=${vessel}&view=board`);
         render(<TugWorkspace />);
         await userEvent.selectOptions(screen.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }), "en");
         await screen.findByRole('link', { name: 'TUG-SYNTHETIC' });
@@ -274,5 +274,28 @@ describe('T-TUG-001/002/003 UI behavior; mocked API, all execution DEFERRED', ()
         expect(screen.getAllByRole('region', { name: 'Request lifecycle' })).toHaveLength(1);
         expect(errors.mock.calls.some(call => String(call[0]).includes('same key'))).toBe(false);
         errors.mockRestore();
+    });
+    it('opens a request read only; its form and its cancel step have their own address', async () => {
+        history.replaceState(null, '', `/app/tug-job-detail/${id}?vessel=${vessel}&q=FIC&list=all`);
+        render(<TugWorkspace />);
+        await userEvent.selectOptions(screen.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }), "en");
+        await screen.findByRole('region', { name: 'Request lifecycle' });
+        expect(screen.queryByLabelText('Assisted vessel', { exact: true })).toBeNull();
+        expect(screen.getByRole('link', { name: /Back to list/ })).toHaveAttribute('href', '/app/tug-job-board?q=FIC');
+        await userEvent.click(screen.getByRole('button', { name: 'Edit draft' }));
+        expect(location.search).toBe(`?vessel=${vessel}&mode=edit&q=FIC&list=all`);
+        expect(await screen.findByLabelText('Assisted vessel', { exact: true })).toBeEnabled();
+        cleanup(); history.replaceState(null, '', `/app/tug-job-detail/${id}?vessel=${vessel}&mode=remove`); render(<TugWorkspace />);
+        expect(await screen.findByLabelText(/Cancel(lation)? reason/i)).toBeVisible();
+    });
+    it('shows the jobs of one tug in the standard grid and leads to the readiness board', async () => {
+        history.replaceState(null, '', `/app/tug-job-board?vessel=${vessel}`);
+        render(<TugWorkspace />);
+        await userEvent.selectOptions(screen.getByRole("combobox", { name: /^(Dil seçin|Choose language)$/ }), "en");
+        const view = await screen.findByRole('group', { name: 'View' });
+        expect(within(view).getByRole('button', { name: 'List' })).toHaveAttribute('aria-pressed', 'true');
+        await userEvent.click(within(view).getByRole('button', { name: 'Job board' }));
+        expect(location.search).toBe(`?vessel=${vessel}&view=board`);
+        expect(await screen.findByRole('link', { name: 'TUG-SYNTHETIC' })).toBeVisible();
     });
 });

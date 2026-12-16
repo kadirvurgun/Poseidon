@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { RefreshButton } from './EnterprisePatterns'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import type { Locale } from '../i18n'
+import { formatDay } from '../lib/datetime'
 import { localizedCopy } from '../i18n/messages'
 import { session as readSession } from './api'
 import { fill } from './AnalyticsShell'
@@ -63,7 +65,7 @@ export function CargoRecordsPanel({ screen, vessel, language, onNavigate, nav }:
     <HrNotice t={v} cmd={cmd} offline={offline} reload={() => { cmd.clear(); refresh() }}/>
     {head.error && <HrState t={v} loading={false} error={head.error} retry={refresh}/>}
     <section className="technical-panel" aria-label={title} data-own={own[screen].section}>{nav ? <FileRecord ctx={ctx} screen={screen} nav={nav}/> : <><h2>{title}</h2>
-      <p><Button type="button" variant="outline" size="sm" onClick={refresh}>{v.refresh}</Button></p><Response ctx={ctx}/></>}</section>
+      <p><RefreshButton size="sm" onClick={refresh} label={v.refresh}/></p><Response ctx={ctx}/></>}</section>
   </div>
 }
 
@@ -104,7 +106,7 @@ function Values({ ctx, details: d, logistics: l, voyages }: { ctx: View; details
       [v.f_bulkSchedule, note(d.bulkSchedule, v)], [v.f_grainProfile, note(d.grainProfile, v)], [v.f_temperatures, many(d.temperatures.map(t => `${word(v, t.kind)}: ${t.value === null ? v.notRecorded : `${t.value} ${word(v, t.unit)} (${word(v, t.quality)})`}`))],
       [v.f_amounts, many(d.amounts.map(a => `${word(v, a.basis)}: ${a.value === null ? v.notRecorded : `${a.value} ${a.unit}`}`))], [v.f_packages, many(d.packages.map(p => `${p.type}: ${p.count ?? v.notRecorded}`))],
       [v.f_responsibleRole, note(d.responsibleRole, v)], [v.f_remarks, note(d.remarks, v)], [v.f_documents, many(d.documents.map(p => <span data-purpose={p.purpose}>{paperName(v, p.purpose)}: <bdi>{join(p.reference, p.edition, p.issuer, p.lot, p.method)}</bdi>
-        {p.issuedOn && ` · ${v.f_issuedOn} ${p.issuedOn}`}{p.validUntil && ` · ${v.f_validUntil} ${p.validUntil}`}{p.noExpiry && ` · ${v.f_noExpiry}`}{p.sampledAt && ` · ${v.f_sampledAt} ${showInstant(language, p.sampledAt, v)}`}{p.measure !== null && ` · ${v.f_measure} ${p.measure} ${p.measureUnit}`}</span>))]]}/>}
+        {p.issuedOn && ` · ${v.f_issuedOn} ${formatDay(p.issuedOn, { locale: language })}`}{p.validUntil && ` · ${v.f_validUntil} ${formatDay(p.validUntil, { locale: language })}`}{p.noExpiry && ` · ${v.f_noExpiry}`}{p.sampledAt && ` · ${v.f_sampledAt} ${showInstant(language, p.sampledAt, v)}`}{p.measure !== null && ` · ${v.f_measure} ${p.measure} ${p.measureUnit}`}</span>))]]}/>}
     {l === null ? <p className="technical-note" data-withheld="logistics">{v.logisticsWithheld}</p> : <Facts items={[[v.f_voyageId, note(l.voyageId && (voyages.find(x => x.id === l.voyageId)?.label ?? l.voyageId.slice(0, 8)), v)], [v.f_reportedStowage, note(l.reportedStowage, v)],
       [v.f_units, many(l.units.map(u => `${join(u.identifier, u.seal && `${v.f_seal} ${u.seal}`, u.position)} (${word(v, u.identifierKind)})`))]]}/>}
   </>

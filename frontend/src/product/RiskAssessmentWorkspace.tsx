@@ -2,7 +2,8 @@ import { localizedText } from '../i18n/messages'
 import { useAppLanguage, type Locale as AppLocale } from '../i18n'
 import { useCallback, useEffect, useState } from 'react'
 import { Button } from '../components/ui/button'
-import { EnterpriseActions, EnterprisePageHeader } from './EnterprisePatterns'
+import { ListHeader } from './ListHeader';
+import { EnterpriseActions } from './EnterprisePatterns'
 import { EnterpriseChrome } from './EnterpriseChrome'
 import { ApiError, session as readSession, type Session } from './api'
 import { isGuid } from './identifiers'
@@ -18,10 +19,14 @@ import type { SafetyPerson } from './safety-event-files-api'
 import './risk-workspace.css'
 import { DateTimeText } from '../components/DateTimeText'
 import { SystemValue } from '../components/CodeLabel'
+import { codeLabel } from '../lib/code-label'
 import { presentTitle } from '../lib/synthetic-text'
 import { businessProblemMessage, problemText } from './request-problem'
-import { DataTable, RecordForm, RecordFormActions, RecordFormSection, RecordSummaryPanel, RecordTypeTile, StepProgress, linearSteps, patternText } from '../components/patterns'
+import { RecordForm, RecordFormActions, RecordFormSection, RecordSummaryPanel, StepProgress, linearSteps, patternText } from '../components/patterns'
 import { navigateTo } from './app-navigation';
+import { RecordHead } from './OperationRecordView'
+import { pathListHref, pathOpener, pathRecordHref, readPathRecord, type PathRecord } from './operation-record-route'
+import { occurring } from './ListGrid'
 import { OperationGrid, operationCopy } from './OperationGrid'
 import { StateMessage } from '../components/ui/state-message'
 import { RiskAssessmentOfflinePanel, RiskOutboxNotice, riskOfflineCopy, riskOfflineFailure } from './RiskAssessmentOfflinePanel'
@@ -31,13 +36,15 @@ import type { GridColumn } from '../components/patterns'
 
 // DEV-105 / T-RISK2-001 risk-assessment screen (18.01 row 106; 50.01 Rev3 §5-6). Server state is
 // authoritative: approval, acknowledgement and rating badges come from the owning API only.
-export type RiskRoute = { vessel: string | null; id: string | null; create?: boolean }
+// UX-SAFETY-GRID: a vessel shows the same grid filtered to it. An assessment opens read only and `mode=edit` opens its form; it has no cancel step.
+export type RiskRoute = PathRecord
 export function readRiskRoute(location: { pathname: string; search: string }): RiskRoute {
   const match = /^\/app\/risk-assessment(?:\/([0-9a-fA-F-]{36}))?\/?$/.exec(location.pathname)
-  const id = new URLSearchParams(location.search).get('id')
+  const params = new URLSearchParams(location.search), id = params.get('id')
   const vessel = match?.[1] && isGuid(match[1].toLowerCase()) ? match[1].toLowerCase() : null
   // OP-01: ?new=1 on a vessel opens the empty form (the all-vessel list asks for the vessel first).
-  return { vessel, id: vessel && id && isGuid(id.toLowerCase()) ? id.toLowerCase() : null, create: !!vessel && !id && new URLSearchParams(location.search).get('new') === '1' }
+  const record = vessel && id && isGuid(id.toLowerCase()) ? id.toLowerCase() : null, { mode, list } = readPathRecord(params, record)
+  return { vessel, id: record, create: !!vessel && !id && params.get('new') === '1', ...(mode === 'edit' ? { mode } : {}), ...(list ? { list } : {}) }
 }
 // A link as the shared picker writes it: module:record@revision.
 const linkToken = (l: { kind: string; id: string; revision: number }) => `${riskLinkField[l.kind]?.source ?? 'unknown'}:${l.id}@${l.revision}`
@@ -48,7 +55,7 @@ const evidenceOptions = (links: readonly LinkDraft[]): EvidenceOption[] => links
 const word = (t: RiskCopy, prefix: string, code: string) => (t as Readonly<Record<string, string>>)[prefix + code] ?? code
 const fieldWord = (t: RiskCopy, field: string) => field === 'participants' ? t.participants : word(t, 'lk_', Object.keys(riskLinkField).find(k => riskLinkField[k].field === field) ?? field)
 const blockerText = (t: RiskCopy, code: string) => code.startsWith('link_') ? `${fieldWord(t, code.slice(5))}: ${t.linkBroken}` : code
-const href = (route: RiskRoute) => '/app/risk-assessment' + (route.vessel ? '/' + route.vessel + (route.id ? '?id=' + route.id : '') : '')
+const path = '/app/risk-assessment', href = (route: RiskRoute) => pathRecordHref(path, route)
 
 type LinkDraft = { kind: string; token: string }
 type FleetRow = RiskAssessmentPage['items'][number]
@@ -60,6 +67,7 @@ type Loaded = { user: Session; people?: SafetyPerson[] | null; caps?: RiskCapabi
 type Editor = { id: string; assessmentNo: string; content: RiskAssessmentContent; links: LinkDraft[]; record: RiskAssessment | null; template: { id: string; revision: number } | null
   queued: { commandId: string; capturedAt: string } | null }
 const blankEditor = (): Editor => ({ id: crypto.randomUUID(), assessmentNo: '', content: emptyAssessment(), links: [], record: null, template: null, queued: null })
+const recordEditor = (r: RiskAssessment): Editor => ({ id: r.id, assessmentNo: r.assessmentNo, content: structuredClone(r.content), links: r.links.map(l => ({ kind: l.kind, token: linkToken(l) })), record: r, template: null, queued: null })
 // A link of a queued capture keeps its pinned revision when the read still names it (else it is shown by id until re-chosen).
 const capturedLink = (l: RiskLinkRequest, record: RiskAssessment): LinkDraft => {
   const known = record.links.find(x => x.kind === l.kind && x.id === l.id)
@@ -110,25 +118,30 @@ function RiskAssessmentSurface({ route, language, onLanguage, onNavigate }: { ro
     const controller = new AbortController()
     ;(async () => {
       const user = await readSession(controller.signal)
-      if (!route.vessel) {
-        const items: FleetRow[] = []; let page = await riskApi.listAll(0, controller.signal), pages = 1
-        items.push(...page.items)
-        while (page.hasMore && pages < fleetPages) { page = await riskApi.listAll(items.length, controller.signal); items.push(...page.items); pages++ }
-        return { user, methods: [], fleet: { items, vessels: page.vessels, truncated: page.hasMore } } as Loaded
+      const vessel = route.vessel, read = (offset: number) => vessel ? riskApi.list(vessel, offset, controller.signal) : riskApi.listAll(offset, controller.signal)
+      const fleetOf = async (first: RiskAssessmentPage) => {
+        const items: FleetRow[] = [...first.items]; let page = first, pages = 1
+        while (page.hasMore && pages < fleetPages) { page = await read(items.length); items.push(...page.items); pages++ }
+        return { items, vessels: page.vessels.filter(v => vessel === null || v.id === vessel), truncated: page.hasMore }
       }
+      if (!route.vessel) return { user, methods: [], fleet: await fleetOf(await read(0)) } as Loaded
       const [caps, page, methods, people] = await Promise.all([riskApi.capabilities(route.vessel, controller.signal), riskApi.list(route.vessel, 0, controller.signal),
         riskApi.methods(controller.signal).then(m => m.items).catch(() => [] as RiskMethod[]), riskApi.people(route.vessel, controller.signal).catch(() => null)])
       const record = route.id ? await riskApi.read(route.vessel, route.id, controller.signal) : undefined
-      return { user, caps, page, methods, record, people } as Loaded
+      return { user, caps, page, methods, record, people, fleet: route.id || route.create ? undefined : await fleetOf(page) } as Loaded
     })().then(value => { if (!controller.signal.aborted) { setFailed(null); setLoaded(value)
         // OFF-06: a frozen command whose outcome was unknown before a reload or tab close is offered again, unchanged (same key).
         const owner = outboxOwner(value.user, route.vessel)
         if (owner) void pendingRiskAttempts(owner).then(list => { if (!controller.signal.aborted) setOutbox(current => [...current, ...list.filter(e => !current.some(c => c.attempt.key === e.attempt.key))]) }).catch(() => undefined)
         // OP-01: the all-vessel list's New opens this vessel's empty form when the capabilities say the reader may write here.
-        if (route.create && value.caps?.canWrite) setEditor(current => current ?? blankEditor()) } })
+        if (route.create && value.caps?.canWrite) setEditor(current => current ?? blankEditor())
+        else if (route.mode === 'edit' && value.record?.canEdit) setEditor(recordEditor(value.record)) } })
       .catch(error => { if (!controller.signal.aborted) setFailed(error instanceof ApiError ? error : new ApiError(0, 'network')) })
     return () => controller.abort()
-  }, [route.vessel, route.id, route.create, attempt])
+  }, [route.vessel, route.id, route.create, route.mode, attempt])
+  // Another address (Back, a row, the list) never keeps the form of the last one.
+  const place = `${route.id}:${route.create}:${route.mode}`, [shown, setShown] = useState(place)
+  if (shown !== place) { setShown(place); setEditor(null) }
   const reload = () => { setFailed(null); setIssue(null); setRefused(null); setEditor(null); setAttempt(n => n + 1) }
 
   const owner = loaded ? outboxOwner(loaded.user, route.vessel) : null
@@ -143,7 +156,7 @@ function RiskAssessmentSurface({ route, language, onLanguage, onNavigate }: { ro
       const saved = decodeRiskAssessment(await sendAssessmentCommand(frozen, loaded.user.csrfToken, new AbortController().signal), route.vessel)
       await forget(frozen.key); setEditor(null)
       // Receipt confirmed: keep the canonical resource identity in the URL before any re-read.
-      onNavigate(href({ vessel: route.vessel, id: saved.id })); setLoaded(current => current ? { ...current, record: saved } : current); setAttempt(n => n + 1)
+      onNavigate(href({ vessel: route.vessel, id: saved.id, list: route.list })); setLoaded(current => current ? { ...current, record: saved } : current); setAttempt(n => n + 1)
     } catch (error) {
       const kind = failureKind(error); setIssue(kind); setRefused(error instanceof ApiError ? error : null)
       // QA OFF-06 #7: the same key/body is kept (in memory and sealed on the device) while the outcome is unknown (transport,
@@ -180,13 +193,17 @@ function RiskAssessmentSurface({ route, language, onLanguage, onNavigate }: { ro
     } finally { setBusy(false) }
   }
 
-  const record = loaded?.record, caps = loaded?.caps
+  const record = loaded?.record?.id === route.id ? loaded?.record : undefined, caps = loaded?.caps, back = pathListHref(path, route), open = pathOpener(path, route.vessel, onNavigate)
+  // Without a connection the form opens in place: its address would need the server.
+  const mayWrite = !!caps?.canWrite && (!offline || capture), startNew = () => offline ? setEditor(blankEditor()) : open(route.vessel!, 'new')
+  const closeEditor = () => { setEditor(null); if (!offline && route.create) onNavigate(back); else if (!offline && route.mode) onNavigate(href({ vessel: route.vessel, id: route.id, list: route.list })) }
   // QA OFF-06 #1: offline, a DRAFT with a queued change on this device is edited from that queued content, never the server copy.
   const openEditor = (r: RiskAssessment) => {
     const queued = capture ? riskQueuedDraft(vesselRows, r.id, r.version) : undefined
-    setEditor({ id: r.id, assessmentNo: r.assessmentNo, content: structuredClone(queued?.capture.content ?? r.content),
-      links: queued?.capture.links ? queued.capture.links.map(l => capturedLink(l, r)) : r.links.map(l => ({ kind: l.kind, token: linkToken(l) })), record: r, template: null,
-      queued: queued ? { commandId: queued.commandId, capturedAt: queued.capture.capturedAt } : null })
+    if (!offline) { onNavigate(href({ vessel: route.vessel, id: r.id, mode: 'edit', list: route.list })); return }
+    const server = recordEditor(r)
+    setEditor(queued ? { ...server, content: structuredClone(queued.capture.content ?? r.content), links: queued.capture.links ? queued.capture.links.map(l => capturedLink(l, r)) : server.links,
+      queued: { commandId: queued.commandId, capturedAt: queued.capture.capturedAt } } : server)
   }
   const reopen = (row: RiskPending) => {
     if (!row.capture.content) return
@@ -200,9 +217,8 @@ function RiskAssessmentSurface({ route, language, onLanguage, onNavigate }: { ro
   return <div className="product-shell enterprise-shell">
     <EnterpriseChrome session={loaded?.user ?? null} vessel={route.vessel} language={language} onLanguageChange={onLanguage} onNavigate={onNavigate} title={title} mainId="risk-main"/>
     <main id="risk-main" tabIndex={-1} className="risk-workspace">
-      <EnterprisePageHeader eyebrow={t.eyebrow} title={title} description={description} actions={route.vessel && caps?.canWrite && !editor && (!offline || capture) ?
-        <Button onClick={() => setEditor(blankEditor())}>{t.newAssessment}</Button> : undefined}/>
-      {route.vessel && <p><Button variant="link" onClick={() => onNavigate('/app/risk-assessment')}>{operationCopy(language).backToAll}</Button></p>}
+      <ListHeader language={language} title={title} description={description} note="risk" onRefresh={!route.id && !route.create && !editor ? reload : undefined} refreshDisabled={busy || offline}
+        context={route.vessel && !route.id && !route.create && !editor && <Button variant="link" onClick={() => onNavigate('/app/risk-assessment')}>{operationCopy(language).backToAll}</Button>}/>
       {offline && <RiskBanner issue="offline" t={t}/>}
       {offline && capture && <StateMessage kind="offline" title={o.offlineDraftText}/>}
       {offline && <StateMessage kind="offline" title={o.onlineOnly} data-testid="risk-steps-offline"/>}
@@ -213,17 +229,16 @@ function RiskAssessmentSurface({ route, language, onLanguage, onNavigate }: { ro
       {refusal ? <div className="risk-banner risk-banner-error" role="alert"><p>{refusal}</p></div> : <RiskBanner issue={issue === 'offline' ? null : issue} t={t} onReload={reload} missing={issue === 'incomplete' ? missing?.map(b => blockerText(t, b)) : undefined}/>}
       {failed ? <div role="alert" className="risk-banner risk-banner-error"><p>{failed.status === 0 ? t.offline : problemText(failed, t.error)}</p><Button variant="outline" onClick={reload}>{t.retry}</Button></div>
         : !loaded ? <p role="status">{t.loading}</p>
-        : !route.vessel ? <FleetAssessments loaded={loaded} language={language} t={t} onNavigate={onNavigate}/>
-        : editor ? <AssessmentEditor editor={editor} caps={caps!} methods={loaded.methods} people={loaded.people ?? null} me={loaded.user.actorId ?? null} language={language} t={t} busy={busy || offline && !capture} offline={offline} vessel={route.vessel} templates={templates}
+        : route.vessel && editor ? <><RecordHead language={language} nav={{ back, go: href => { setEditor(null); onNavigate(href) } }} title={editor.record ? `${editor.record.assessmentNo} · ${editor.record.content.title ?? t.unknown}` : t.newAssessment}/><AssessmentEditor editor={editor} caps={caps!} methods={loaded.methods} people={loaded.people ?? null} me={loaded.user.actorId ?? null} language={language} t={t} busy={busy || offline && !capture} offline={offline} vessel={route.vessel} templates={templates}
             onTemplates={workType => riskApi.applicable(route.vessel!, workType, new AbortController().signal).then(setTemplates).catch(() => setTemplates({ vesselId: route.vessel!, items: [] }))}
-            onCancel={() => setEditor(null)} onSave={next => offline ? void captureOffline(next) : next.record
+            onCancel={closeEditor} onSave={next => offline ? void captureOffline(next) : next.record
               ? command('PUT', '/' + next.record.id, { expectedVersion: next.record.version, content: next.content, links: next.links.map(linkRequest) })
               : command('POST', '', next.template ? { id: next.id, assessmentNo: next.assessmentNo, content: null, links: next.links.map(linkRequest), templateId: next.template.id, templateRevision: next.template.revision }
-                : { id: next.id, assessmentNo: next.assessmentNo, content: next.content, links: next.links.map(linkRequest) })}/>
-        : <div className="risk-layout">
-            <AssessmentList page={loaded.page} t={t} selected={route.id} onOpen={id => onNavigate(href({ vessel: route.vessel, id }))}/>
-            {record && <AssessmentDetail record={record} caps={caps!} people={loaded.people ?? null} language={language} t={t} busy={busy || offline} editBusy={busy || offline && !(capture && record.state === 'DRAFT')} onEdit={() => openEditor(record)} onCommand={command}/>}
-          </div>}
+                : { id: next.id, assessmentNo: next.assessmentNo, content: next.content, links: next.links.map(linkRequest) })}/></>
+        : route.create ? <><RecordHead language={language} nav={{ back, go: onNavigate }} title={t.newAssessment}/>{caps && !caps.canWrite && <p role="note">{t.forbidden}</p>}</>
+        : route.id ? record && caps ? <AssessmentDetail record={record} caps={caps} people={loaded.people ?? null} language={language} t={t} busy={busy || offline} editBusy={busy || offline && !(capture && record.state === 'DRAFT')} nav={{ back, go: onNavigate }} onEdit={() => openEditor(record)} onCommand={command}/> : <p role="status">{t.loading}</p>
+        : loaded.fleet ? <FleetAssessments fleet={loaded.fleet} language={language} t={t} open={open} onNew={!route.vessel ? v => open(v, 'new') : mayWrite ? startNew : null}
+            onVessel={route.vessel ? undefined : v => onNavigate(href({ vessel: v, id: null }))}/> : <p role="status">{t.loading}</p>}
       {route.vessel && loaded && caps && (caps.offlineDraft === 'CONFIGURED_UNVERIFIED' || vesselApp) &&
         <RiskAssessmentOfflinePanel vessel={route.vessel} language={language} online={!offline} app={vesselApp} rows={vesselRows} onApp={setOfflineApp} onRows={setOfflineRows}
           onReopen={caps.canWrite && !editor && (!offline || capture) ? reopen : undefined}
@@ -237,32 +252,22 @@ function outboxOwner(user: Session, vessel: string | null): RiskOutboxOwner | nu
   return vessel && user.authenticated && user.tenantId && user.actorId && isGuid(user.tenantId) && isGuid(user.actorId) ? { tenantId: user.tenantId, actorId: user.actorId, vesselId: vessel } : null
 }
 
-function FleetAssessments({ loaded, language, t, onNavigate }: { loaded: Loaded; language: AppLocale; t: RiskCopy; onNavigate: (href: string) => void }) {
-  const o = operationCopy(language), fleet = loaded.fleet ?? { items: [], vessels: [], truncated: false }
+function FleetAssessments({ fleet, language, t, open, onNew, onVessel }: { fleet: NonNullable<Loaded['fleet']>; language: AppLocale; t: RiskCopy; open: ReturnType<typeof pathOpener>; onNew: ((vessel: string) => void) | null; onVessel?: (vessel: string) => void }) {
+  const o = operationCopy(language)
   const columns: GridColumn<FleetRow>[] = [
     { key: 'assessmentNo', header: t.assessmentNo, value: r => r.assessmentNo, sortable: true },
     { key: 'title', header: o.title, value: r => r.title, cell: r => presentTitle(r.title) ?? t.unknown },
-    { key: 'state', header: patternText('status'), value: r => r.state, sortable: true, cell: r => <RiskState value={r.state} t={t}/>,
+    { key: 'state', keep: true, header: patternText('status'), value: r => r.state, sortable: true, cell: r => <RiskState value={r.state} t={t}/>,
       filter: { kind: 'select', options: [...new Set(fleet.items.map(r => r.state))].map(s => ({ value: s, label: word(t, 'st_', s) })) } },
     { key: 'stopWork', header: t.stopWork, value: r => r.stopWorkRequired === null ? 'UNKNOWN' : String(r.stopWorkRequired),
-      cell: r => r.stopWorkRequired === null ? <span className="risk-badge risk-badge-unknown">{t.unknown}</span> : r.stopWorkRequired ? t.yes : t.no },
+      cell: r => r.stopWorkRequired === null ? <span className="risk-badge risk-badge-unknown">{t.unknown}</span> : r.stopWorkRequired ? t.yes : t.no,
+      filter: occurring(fleet.items, r => r.stopWorkRequired === null ? 'UNKNOWN' : String(r.stopWorkRequired), v => v === 'UNKNOWN' ? t.unknown : v === 'true' ? t.yes : t.no) },
     { key: 'savedAt', header: o.savedAt, value: r => r.savedAt, sortable: true, cell: r => <DateTimeText value={r.savedAt}/> },
   ]
   return <OperationGrid id="risk-assessment" label={patternText('recordList')} language={language} rows={fleet.items} vessels={fleet.vessels} columns={columns}
     rowLabel={r => `${r.assessmentNo} ${r.vesselCode}`} truncated={fleet.truncated} emptyText={t.empty}
-    onOpen={r => onNavigate(href({ vessel: r.vesselId, id: r.id }))} onNew={vessel => onNavigate(`/app/risk-assessment/${vessel}?new=1`)}/>
-}
-
-function AssessmentList({ page, t, selected, onOpen }: { page?: RiskAssessmentPage; t: RiskCopy; selected: string | null; onOpen: (id: string) => void }) {
-  if (!page || page.items.length === 0) return <section className="risk-panel"><p role="status">{t.empty}</p></section>
-  return <section className="risk-panel" aria-label={patternText('recordList')}><DataTable id="risk-assessment" label={patternText('recordList')} footer={patternText('rowCount', { count: page.items.length })}>
-    <table><thead><tr><th scope="col">{t.assessmentNo}</th><th scope="col">{patternText('status')}</th></tr></thead>
-    <tbody>{page.items.map(item => <tr key={item.id} aria-current={item.id === selected ? 'true' : undefined}>
-      <td><span className="record-cell"><RecordTypeTile kind="risk"/><Button variant="link" onClick={() => onOpen(item.id)}>{item.assessmentNo} · {presentTitle(item.title) ?? t.unknown}</Button></span></td>
-      <td><RiskState value={item.state} t={t}/>{' '}
-        {item.stopWorkRequired === null ? <span className="risk-badge risk-badge-unknown">{t.stopWork}: {t.unknown}</span> : item.stopWorkRequired && <span className="risk-badge risk-badge-open">{t.stopWork}</span>}</td>
-    </tr>)}</tbody></table>
-  </DataTable></section>
+    onOpen={r => open(r.vesselId, r.id)} onNew={onNew} onVessel={onVessel}
+    extraCommands={[{ key: 'edit', kind: 'edit', hidden: r => !r.canEdit, run: ([r]) => open(r.vesselId, r.id, 'edit') }]}/>
 }
 
 // Record flow of an assessment. The last step is named by its human action ("Approve (human review record)"), never as
@@ -275,7 +280,7 @@ function riskSteps(state: string, t: RiskCopy) {
 }
 
 // busy: every workflow step (online only); editBusy: the draft edit (also offline on a prepared device for a DRAFT).
-function AssessmentDetail({ record, caps, people, language, t, busy, editBusy, onEdit, onCommand }: { record: RiskAssessment; caps: RiskCapabilities; people: SafetyPerson[] | null; language: AppLocale; t: RiskCopy; busy: boolean; editBusy: boolean; onEdit: () => void;
+function AssessmentDetail({ record, caps, people, language, t, busy, editBusy, nav, onEdit, onCommand }: { record: RiskAssessment; caps: RiskCapabilities; people: SafetyPerson[] | null; language: AppLocale; t: RiskCopy; busy: boolean; editBusy: boolean; nav: { back: string; go: (href: string) => void }; onEdit: () => void;
   onCommand: (method: 'POST' | 'PUT', suffix: string, body: unknown) => void }) {
   const [reason, setReason] = useState('')
   const c = record.content
@@ -283,15 +288,16 @@ function AssessmentDetail({ record, caps, people, language, t, busy, editBusy, o
   const name = (id: string) => personText(id, people, language), links = record.links.map(l => ({ kind: l.kind, token: linkToken(l) }))
   // The answer of one person on the approved revision. Before the approval nobody is asked.
   const answer = (id: string) => record.state !== 'APPROVED' ? null : word(t, 'pa_', record.acknowledgements.find(a => a.actorId === id && a.revision === record.revision)?.choice ?? 'PENDING')
-  return <section className="risk-panel risk-detail" aria-labelledby="risk-detail-title">
-    <h2 id="risk-detail-title">{record.assessmentNo} · {c.title ?? t.unknown}</h2>
+  return <section className="risk-panel risk-detail" aria-label={`${record.assessmentNo} · ${c.title ?? t.unknown}`}>
+    <RecordHead language={language} nav={nav} title={`${record.assessmentNo} · ${c.title ?? t.unknown}`} edit={record.canEdit && !editBusy ? onEdit : null}
+      actions={record.canSubmit && <Button type="button" size="sm" disabled={busy} onClick={() => onCommand('POST', `/${record.id}/submit`, { expectedVersion: record.version, contentHash: record.hash })}>{t.submit}</Button>}/>
     <StepProgress label={patternText('lifecycle')} steps={riskSteps(record.state, t)}/>
     <p><RiskState value={record.state} t={t}/> {t.revision} {record.revision}{record.approvedRevision ? ` · ${t.st_APPROVED} ${record.approvedRevision}` : ''}</p>
     <p className="risk-ack" data-state={record.acknowledgementState}>{t[ackKey] as string}</p>
     {!record.method && <p className="risk-note">{t.methodUnconfigured}</p>}
     <dl className="risk-facts">
       <dt>{t.operationContext}</dt><dd>{c.operationContext ?? t.unknown}</dd>
-      <dt>{t.workType}</dt><dd>{c.workType ?? t.unknown}</dd>
+      <dt>{t.workType}</dt><dd>{c.workType ? codeLabel(c.workType, language) : t.unknown}</dd>
       <dt>{t.method}</dt><dd>{record.method ? `${record.method.code} r${record.method.revision}` : t.methodMissing}</dd>
       <dt>{t.stopWork}</dt><dd>{c.stopWorkRequired === null ? t.unknown : c.stopWorkRequired ? t.yes : t.no}</dd>
     </dl>
@@ -310,10 +316,6 @@ function AssessmentDetail({ record, caps, people, language, t, busy, editBusy, o
     {record.links.length > 0 && <ReferenceNames vessel={record.vesselId} kind="Risk" records={linkFacts(links)}><h3>{t.links}</h3><ul>{record.links.map((l, i) => <li key={l.kind + l.id} data-currency={l.currency}>{word(t, 'lk_', l.kind)}: <ReferenceText field={riskLinkField[l.kind]?.field ?? ''} value={links[i].token}/> · {t.revision} {l.revision}
       {l.currency === 'STALE' && <span className="risk-badge risk-badge-unknown">{t.linkStale}</span>}{l.currency === 'UNAVAILABLE' && <span className="risk-badge risk-badge-unknown">{t.linkUnavailable}</span>}</li>)}</ul></ReferenceNames>}
     {record.blockers.length > 0 && record.state !== 'APPROVED' && <><h3>{t.blockers}</h3><ul>{record.blockers.map(b => <li key={b}>{b.startsWith('link_') ? blockerText(t, b) : <SystemValue value={b}/>}</li>)}</ul></>}
-    <EnterpriseActions aria-label={t.eyebrow}>
-      {record.canEdit && <Button variant="outline" disabled={editBusy} onClick={onEdit}>{t.edit}</Button>}
-      {record.canSubmit && <Button disabled={busy} onClick={() => onCommand('POST', `/${record.id}/submit`, { expectedVersion: record.version, contentHash: record.hash })}>{t.submit}</Button>}
-    </EnterpriseActions>
     {(record.canReview || record.canAmend || record.canAcknowledge) && <div className="risk-decision">
       <RiskReason value={reason} onChange={setReason} t={t}/>
       <EnterpriseActions>
@@ -326,7 +328,7 @@ function AssessmentDetail({ record, caps, people, language, t, busy, editBusy, o
     </div>}
     {record.decisions.length > 0 && <><h3>{t.decisions}</h3><ul>{record.decisions.map(d => <li key={d.id}>{d.decision === 'APPROVE' ? t.st_APPROVED : d.decision === 'RETURN' ? t.st_RETURNED : d.decision} · {t.revision} {d.revision} · {name(d.actorId)} · {d.decidedAt}<br/>{d.reason}</li>)}</ul></>}
     {record.acknowledgements.length > 0 && <><h3>{t.acknowledgements}</h3><ul>{record.acknowledgements.map(a => <li key={a.actorId + a.revision}>{word(t, 'pa_', a.choice)} · {t.revision} {a.revision} · {name(a.actorId)} · <DateTimeText value={a.recordedAt}/>{a.reason ? ` · ${a.reason}` : ''}</li>)}</ul></>}
-    <details><summary>{t.revisions}</summary><ul>{record.revisions.map(r => <li key={r.revision}>r{r.revision} · <RiskState value={r.state} t={t}/> · {r.reasonCode} · <DateTimeText value={r.savedAt}/></li>)}</ul></details>
+    <details><summary>{t.revisions}</summary><ul>{record.revisions.map(r => <li key={r.revision}>r{r.revision} · <RiskState value={r.state} t={t}/> · <SystemValue value={r.reasonCode}/> · <DateTimeText value={r.savedAt}/></li>)}</ul></details>
   </section>
 }
 
@@ -376,7 +378,7 @@ function AssessmentEditor({ editor, caps, methods, people, me, language, t, busy
     {state.template ? <p className="risk-note">{t.fromTemplate}</p> : <>
     <RiskField label={t.fieldTitle}><input value={c.title ?? ''} maxLength={200} onChange={e => set({ title: textOrNull(e.target.value) })}/></RiskField>
     <RiskField label={t.operationContext}><textarea rows={2} value={c.operationContext ?? ''} maxLength={4000} onChange={e => set({ operationContext: textOrNull(e.target.value) })}/></RiskField>
-    <RiskField label={t.workType}><select value={c.workType ?? ''} onChange={e => set({ workType: textOrNull(e.target.value) })}><option value="">{t.unknown}</option>{riskWorkTypes.map(w => <option key={w} value={w}>{w}</option>)}</select></RiskField>
+    <RiskField label={t.workType}><select value={c.workType ?? ''} onChange={e => set({ workType: textOrNull(e.target.value) })}><option value="">{t.unknown}</option>{riskWorkTypes.map(w => <option key={w} value={w}>{codeLabel(w)}</option>)}</select></RiskField>
     <RiskField label={t.workScope}><textarea rows={2} value={c.workScope ?? ''} maxLength={4000} onChange={e => set({ workScope: textOrNull(e.target.value) })}/></RiskField>
     <RiskField label={t.method} hint={caps.methodConfigured ? undefined : t.methodUnconfigured}><select value={c.methodId ?? ''} onChange={e => set({ methodId: textOrNull(e.target.value) })}>
       <option value="">{t.methodMissing}</option>{methods.filter(m => m.status === 'PUBLISHED').map(m => <option key={m.id} value={m.id}>{m.code} r{m.revision} · {presentTitle(m.content.title)}</option>)}</select></RiskField>
@@ -400,7 +402,7 @@ function AssessmentEditor({ editor, caps, methods, people, me, language, t, busy
       <h4>{t.controls}</h4>
       {h.controls.map((x, ci) => <div key={x.id} className="risk-control-edit">
         <RiskField label={t.controls}><input value={x.description} maxLength={4000} required onChange={e => setHazard(index, { controls: h.controls.map((y, j) => j === ci ? { ...y, description: e.target.value } : y) })}/></RiskField>
-        <RiskField label={t.controlKind}><select value={x.kind} onChange={e => setHazard(index, { controls: h.controls.map((y, j) => j === ci ? { ...y, kind: e.target.value } : y) })}><option>EXISTING</option><option>PROPOSED</option></select></RiskField>
+        <RiskField label={t.controlKind}><select value={x.kind} onChange={e => setHazard(index, { controls: h.controls.map((y, j) => j === ci ? { ...y, kind: e.target.value } : y) })}>{['EXISTING', 'PROPOSED'].map(k => <option key={k} value={k}>{codeLabel(k)}</option>)}</select></RiskField>
         <RiskField label={t.controlOwner}><input value={x.owner ?? ''} maxLength={200} onChange={e => setHazard(index, { controls: h.controls.map((y, j) => j === ci ? { ...y, owner: textOrNull(e.target.value) } : y) })}/></RiskField>
         <label className="risk-check"><input type="checkbox" checked={x.required} onChange={e => setHazard(index, { controls: h.controls.map((y, j) => j === ci ? { ...y, required: e.target.checked } : y) })}/>{t.required}</label>
         <ControlBarrierFields control={x} evidence={evidence} vessel={vessel} t={t} onChange={patch => setHazard(index, { controls: h.controls.map((y, j) => j === ci ? { ...y, ...patch } : y) })}/>

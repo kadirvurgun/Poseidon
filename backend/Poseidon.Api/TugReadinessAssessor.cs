@@ -60,7 +60,9 @@ internal static class TugReadinessAssessor
 
     internal static async Task<TugReadinessCheck[]> Defects(PoseidonDbContext db, TrustedActor a, Guid tug, CancellationToken ct) {
         if (!DefectAssetContextReader.CanRead(a)) return [new("pms", TugReadinessEngine.Unknown, "DefectAccessRequired")];
-        var defects = await db.Defects.AsNoTracking().Where(d => d.VesselId == tug).OrderBy(d => d.Id).Take(Limit + 1).ToArrayAsync(ct);
+        // A cancelled defect proves nothing, so it is no passed check. It takes no hold away either: only a defect declared Medium or Low, never
+        // Critical, High or unknown, can be cancelled (RecordCancellationPolicy.DefectRefusal).
+        var defects = await db.Defects.AsNoTracking().Kept(db).Where(d => d.VesselId == tug).OrderBy(d => d.Id).Take(Limit + 1).ToArrayAsync(ct);
         if (defects.Length > Limit) return [new("pms", TugReadinessEngine.Unknown, "DefectProjectionLimitExceeded")];
         var result = new List<TugReadinessCheck>();
         // DEV-055: only a human-closed lifecycle for the current declaration revision is not open.

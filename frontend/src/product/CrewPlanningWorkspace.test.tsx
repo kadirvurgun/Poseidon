@@ -208,7 +208,7 @@ it('shows each competence source on its own, and a source without permission as 
   const eligibility = within(await screen.findByRole('region', { name: 'Reasons' }))
   await vi.waitFor(() => expect(eligibility.getByRole('alert').getAttribute('data-state')).toBe('forbidden'))
   expect(within(screen.getByRole('region', { name: 'Open requirements' })).getByText('Gap')).toBeTruthy()
-  expect((await screen.findByText('DEMO COC')).closest('li')!.textContent).toContain('Issue date: 2024-01-05')
+  expect((await screen.findByText('DEMO COC')).closest('li')!.textContent).toContain('Issue date: 01/05/2024')
   expect((await screen.findAllByText('Record incomplete')).length).toBeGreaterThan(0)
   expect(screen.getByText(/Fitness for duty decision/).textContent).toContain('Unknown')
   expect(screen.getByText('Name hidden')).toBeTruthy()
