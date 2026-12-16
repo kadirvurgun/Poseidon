@@ -2183,7 +2183,11 @@
       "e_immutable_context": "This field cannot change after readings exist.",
       "e_linked_resource_unavailable": "A referenced record is not available in this vessel.",
       "e_generic": "The request was refused.",
-      "e_validation_failed": "Some fields are not valid; check the entered values (for example, the lower limit must be below the upper limit)."
+      "e_validation_failed": "Some fields are not valid; check the entered values (for example, the lower limit must be below the upper limit).",
+      "confirmTitle": "Change waits for a second person",
+      "confirmHint": "This plan was due in version {{n}}. A later change made it not due or less critical. Departure and tug readiness go on counting it as due until a second person confirms the change, or until the work is done and verified.",
+      "confirmAction": "Confirm the change",
+      "confirmBlocked": "You cannot confirm this change: it needs the right to decide about postponements, and a person who wrote none of the changes since then."
     },
     "SafetyEvents_tsx_copy": {
       "title": "Safety events & near misses",

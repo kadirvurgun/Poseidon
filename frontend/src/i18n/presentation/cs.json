@@ -563,7 +563,8 @@
     "DEFECT_CRITICALITY_LOWERED_UNCONFIRMED": "Kritičnost závady byla snížena a nikdo jiný ji neposoudil",
     "ASSESSED_CRITICAL_DEFECT_OPEN": "Je otevřená závada posouzená jako kritická",
     "CRITICALITY_LOWERED_UNCONFIRMED": "Kritičnost závady byla snížena a nikdo jiný ji neposoudil",
-    "DRILL_FINDING_REMOVED_UNCONFIRMED": "Zjištění z cvičení bylo odstraněno a nikdo jiný ho neprověřil"
+    "DRILL_FINDING_REMOVED_UNCONFIRMED": "Zjištění z cvičení bylo odstraněno a nikdo jiný ho neprověřil",
+    "DUE_STATE_REMOVED_UNCONFIRMED": "Splatná údržba byla změněna a druhá osoba to nepotvrdila"
   },
   "pattern": {
     "pageInfo": "O této stránce",

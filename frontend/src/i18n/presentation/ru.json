@@ -563,7 +563,8 @@
     "DEFECT_CRITICALITY_LOWERED_UNCONFIRMED": "Критичность дефекта снижена, и никто другой его не оценил",
     "ASSESSED_CRITICAL_DEFECT_OPEN": "Открыт дефект, оценённый как критический",
     "CRITICALITY_LOWERED_UNCONFIRMED": "Критичность дефекта снижена, и никто другой его не оценил",
-    "DRILL_FINDING_REMOVED_UNCONFIRMED": "Замечание учения удалено, и никто другой его не проверил"
+    "DRILL_FINDING_REMOVED_UNCONFIRMED": "Замечание учения удалено, и никто другой его не проверил",
+    "DUE_STATE_REMOVED_UNCONFIRMED": "Срочное обслуживание изменено, и второй человек это не подтвердил"
   },
   "pattern": {
     "pageInfo": "Об этой странице",

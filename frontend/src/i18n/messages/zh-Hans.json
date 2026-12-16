@@ -2183,7 +2183,11 @@
       "e_immutable_context": "已有读数后此字段不能更改。",
       "e_linked_resource_unavailable": "所引用的记录在本船不可用。",
       "e_generic": "请求被拒绝。",
-      "e_validation_failed": "部分字段无效；请检查输入的值（例如下限必须小于上限）。"
+      "e_validation_failed": "部分字段无效；请检查输入的值（例如下限必须小于上限）。",
+      "confirmTitle": "更改等待第二人确认",
+      "confirmHint": "此计划在第 {{n}} 版中已到期。之后的更改使其变为未到期或严重程度更低。在第二人确认更改，或工作完成并经核实之前，离港和拖轮准备情况仍将其视为到期。",
+      "confirmAction": "确认更改",
+      "confirmBlocked": "您不能确认此更改：需要有决定延期的权限，并且此后没有写过任何更改。"
     },
     "SafetyEvents_tsx_copy": {
       "title": "安全事件与未遂事件",

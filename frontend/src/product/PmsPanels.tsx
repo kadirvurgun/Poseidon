@@ -6,6 +6,7 @@ import { Button } from '../components/ui/button'
 import { EnterpriseActions } from './EnterprisePatterns'
 import { isGuid } from './identifiers'
 import * as pms from './pms-api'
+import type { Plan } from './technical-api'
 import './pms-panels.css'
 import { formatInstant } from '../lib/datetime'
 import { SystemValue } from '../components/CodeLabel'
@@ -157,6 +158,19 @@ export function MeasurementPointsPanel({ vessel, asset, language }: { vessel: st
         {['MANUAL', 'DEVICE', 'IMPORT'].map(s => <option key={s} value={s}>{label(t, 'src_', s)}</option>)}</select></Field>
       <Field name={t.sourceReference}><input maxLength={200} value={reading.sourceReference} onChange={e => setReading({ ...reading, sourceReference: e.target.value })}/></Field>
       </fieldset><EnterpriseActions layout="form" aria-label={t.recordReading}><Button type="submit" disabled={command.busy}>{command.issue === 'unknown' ? t.retry : t.saveReading}</Button></EnterpriseActions></form>}
+  </section>
+}
+
+// An edit took a due state away. The readiness checks count the earlier state until a person who wrote none of the edits confirms.
+export function PlanConfirmationPanel({ vessel, plan, language, onChanged }: { vessel: string; plan: Plan; language: Locale; onChanged: () => void }) {
+  const t = pmsCopy[language], command = useAttempt(onChanged), [reason, setReason] = useState(''), waiting = plan.confirmation
+  if (!waiting) return null
+  return <section className="pms-panel" aria-label={t.confirmTitle} data-testid="plan-confirmation">
+    <h3>{t.confirmTitle}</h3><p role="note">{t.confirmHint.replace('{{n}}', String(waiting.dueRevision))}</p>
+    <Banner issue={command.issue} t={t} code={command.code} onReload={() => { command.clear(); onChanged() }}/>
+    {waiting.canConfirm ? <form className="pms-decision" onSubmit={e => { e.preventDefault(); void command.run(command.pending() ? null : { path: `${pms.postponementPath(vessel, plan.id)}/confirm`, key: crypto.randomUUID(), body: JSON.stringify({ expectedVersion: plan.version, reason }) }) }}>
+      <Field name={t.decisionReason}><textarea required rows={2} minLength={10} maxLength={2000} value={reason} onChange={e => setReason(e.target.value)}/></Field>
+      <EnterpriseActions align="start" aria-label={t.confirmTitle}><Button type="submit" disabled={command.busy}>{t.confirmAction}</Button></EnterpriseActions></form> : <p>{t.confirmBlocked}</p>}
   </section>
 }
 

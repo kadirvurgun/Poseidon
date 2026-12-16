@@ -2183,7 +2183,11 @@
       "e_immutable_context": "Este campo não pode mudar depois que existem leituras.",
       "e_linked_resource_unavailable": "Um registro referenciado não está disponível neste navio.",
       "e_generic": "A solicitação foi recusada.",
-      "e_validation_failed": "Alguns campos não são válidos; verifique os valores informados (por exemplo, o limite inferior deve ser menor que o superior)."
+      "e_validation_failed": "Alguns campos não são válidos; verifique os valores informados (por exemplo, o limite inferior deve ser menor que o superior).",
+      "confirmTitle": "A alteração espera uma segunda pessoa",
+      "confirmHint": "Este plano estava vencido na versão {{n}}. Uma alteração posterior o deixou não vencido ou menos crítico. A prontidão de partida e do rebocador o contam como vencido até que uma segunda pessoa confirme a alteração ou o trabalho seja feito e verificado.",
+      "confirmAction": "Confirmar a alteração",
+      "confirmBlocked": "Você não pode confirmar esta alteração: é preciso o direito de decidir adiamentos e não ter escrito nenhuma alteração desde então."
     },
     "SafetyEvents_tsx_copy": {
       "title": "Eventos de segurança e quase acidentes",

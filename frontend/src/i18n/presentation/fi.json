@@ -563,7 +563,8 @@
     "DEFECT_CRITICALITY_LOWERED_UNCONFIRMED": "Vian kriittisyyttä alennettiin, eikä kukaan muu ole arvioinut sitä",
     "ASSESSED_CRITICAL_DEFECT_OPEN": "Kriittiseksi arvioitu vika on avoinna",
     "CRITICALITY_LOWERED_UNCONFIRMED": "Vian kriittisyyttä alennettiin, eikä kukaan muu ole arvioinut sitä",
-    "DRILL_FINDING_REMOVED_UNCONFIRMED": "Harjoituksen havainto poistettiin, eikä kukaan muu ole tarkastanut sitä"
+    "DRILL_FINDING_REMOVED_UNCONFIRMED": "Harjoituksen havainto poistettiin, eikä kukaan muu ole tarkastanut sitä",
+    "DUE_STATE_REMOVED_UNCONFIRMED": "Erääntynyttä huoltoa muutettiin, eikä toinen henkilö ole vahvistanut sitä"
   },
   "pattern": {
     "pageInfo": "Tietoa tästä sivusta",

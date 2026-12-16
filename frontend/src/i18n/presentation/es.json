@@ -563,7 +563,8 @@
     "DEFECT_CRITICALITY_LOWERED_UNCONFIRMED": "Se rebajó la criticidad de un defecto y ninguna otra persona lo ha evaluado",
     "ASSESSED_CRITICAL_DEFECT_OPEN": "Hay abierto un defecto evaluado como crítico",
     "CRITICALITY_LOWERED_UNCONFIRMED": "Se rebajó la criticidad de un defecto y ninguna otra persona lo ha evaluado",
-    "DRILL_FINDING_REMOVED_UNCONFIRMED": "Se quitó una observación de un ejercicio y ninguna otra persona la ha revisado"
+    "DRILL_FINDING_REMOVED_UNCONFIRMED": "Se quitó una observación de un ejercicio y ninguna otra persona la ha revisado",
+    "DUE_STATE_REMOVED_UNCONFIRMED": "Se cambió un mantenimiento vencido y ninguna segunda persona lo ha confirmado"
   },
   "pattern": {
     "pageInfo": "Acerca de esta página",

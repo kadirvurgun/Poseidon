@@ -2183,7 +2183,11 @@
       "e_immutable_context": "已有讀數後此欄位不能變更。",
       "e_linked_resource_unavailable": "所參考的紀錄在本船不可用。",
       "e_generic": "請求被拒絕。",
-      "e_validation_failed": "部分欄位無效；請檢查輸入的值（例如下限必須小於上限）。"
+      "e_validation_failed": "部分欄位無效；請檢查輸入的值（例如下限必須小於上限）。",
+      "confirmTitle": "變更等待第二人確認",
+      "confirmHint": "此計畫在第 {{n}} 版中已到期。之後的變更使其變為未到期或嚴重程度更低。在第二人確認變更，或工作完成並經核實之前，離港和拖船準備情況仍將其視為到期。",
+      "confirmAction": "確認變更",
+      "confirmBlocked": "您不能確認此變更：需要有決定延期的權限，並且此後沒有寫過任何變更。"
     },
     "SafetyEvents_tsx_copy": {
       "title": "安全事件與虛驚事件",

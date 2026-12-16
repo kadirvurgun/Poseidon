@@ -563,7 +563,8 @@
     "DEFECT_CRITICALITY_LOWERED_UNCONFIRMED": "La criticité d'une défaillance a été abaissée et aucune autre personne ne l'a évaluée",
     "ASSESSED_CRITICAL_DEFECT_OPEN": "Une défaillance évaluée comme critique est ouverte",
     "CRITICALITY_LOWERED_UNCONFIRMED": "La criticité d'une défaillance a été abaissée et aucune autre personne ne l'a évaluée",
-    "DRILL_FINDING_REMOVED_UNCONFIRMED": "Un constat d'exercice a été supprimé et aucune autre personne ne l'a examiné"
+    "DRILL_FINDING_REMOVED_UNCONFIRMED": "Un constat d'exercice a été supprimé et aucune autre personne ne l'a examiné",
+    "DUE_STATE_REMOVED_UNCONFIRMED": "Une maintenance échue a été modifiée et aucune deuxième personne ne l'a confirmé"
   },
   "pattern": {
     "pageInfo": "À propos de cette page",

@@ -2183,7 +2183,11 @@
       "e_immutable_context": "Okumalar varken bu alan değiştirilemez.",
       "e_linked_resource_unavailable": "Referans verilen kayıt bu gemide mevcut değil.",
       "e_generic": "İstek reddedildi.",
-      "e_validation_failed": "Bazı alanlar geçerli değil; girilen değerleri (ör. alt sınırın üst sınırdan küçük olması) kontrol edin."
+      "e_validation_failed": "Bazı alanlar geçerli değil; girilen değerleri (ör. alt sınırın üst sınırdan küçük olması) kontrol edin.",
+      "confirmTitle": "Değişiklik ikinci bir kişiyi bekliyor",
+      "confirmHint": "Bu planın zamanı {{n}}. sürümde gelmişti. Sonraki bir değişiklik onu zamanı gelmemiş veya daha az kritik yaptı. İkinci bir kişi değişikliği onaylayana ya da iş yapılıp doğrulanana kadar kalkış ve römorkör hazırlığı planı zamanı gelmiş sayar.",
+      "confirmAction": "Değişikliği onayla",
+      "confirmBlocked": "Bu değişikliği onaylayamazsınız: erteleme kararı yetkisi gerekir ve o zamandan beri hiçbir değişikliği yazmamış bir kişi olmalıdır."
     },
     "SafetyEvents_tsx_copy": {
       "title": "Olaylar ve ramak kala",

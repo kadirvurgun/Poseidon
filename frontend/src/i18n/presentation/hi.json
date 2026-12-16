@@ -563,7 +563,8 @@
     "DEFECT_CRITICALITY_LOWERED_UNCONFIRMED": "एक खराबी की गंभीरता घटाई गई और किसी दूसरे व्यक्ति ने उसका आकलन नहीं किया",
     "ASSESSED_CRITICAL_DEFECT_OPEN": "गंभीर आँकी गई एक खराबी खुली है",
     "CRITICALITY_LOWERED_UNCONFIRMED": "एक खराबी की गंभीरता घटाई गई और किसी दूसरे व्यक्ति ने उसका आकलन नहीं किया",
-    "DRILL_FINDING_REMOVED_UNCONFIRMED": "अभ्यास का एक निष्कर्ष हटाया गया और किसी दूसरे व्यक्ति ने उसे नहीं जाँचा"
+    "DRILL_FINDING_REMOVED_UNCONFIRMED": "अभ्यास का एक निष्कर्ष हटाया गया और किसी दूसरे व्यक्ति ने उसे नहीं जाँचा",
+    "DUE_STATE_REMOVED_UNCONFIRMED": "देय रखरखाव बदला गया और किसी दूसरे व्यक्ति ने पुष्टि नहीं की"
   },
   "pattern": {
     "pageInfo": "इस पृष्ठ के बारे में",

@@ -2183,7 +2183,11 @@
       "e_immutable_context": "Dieses Feld kann nach vorhandenen Messwerten nicht geändert werden.",
       "e_linked_resource_unavailable": "Ein referenzierter Datensatz ist auf diesem Schiff nicht verfügbar.",
       "e_generic": "Die Anfrage wurde abgelehnt.",
-      "e_validation_failed": "Einige Felder sind ungültig; prüfen Sie die Eingaben (z. B. muss die Untergrenze unter der Obergrenze liegen)."
+      "e_validation_failed": "Einige Felder sind ungültig; prüfen Sie die Eingaben (z. B. muss die Untergrenze unter der Obergrenze liegen).",
+      "confirmTitle": "Änderung wartet auf eine zweite Person",
+      "confirmHint": "Dieser Plan war in Fassung {{n}} fällig. Eine spätere Änderung machte ihn nicht fällig oder weniger kritisch. Auslauf- und Schlepperbereitschaft zählen ihn als fällig, bis eine zweite Person die Änderung bestätigt oder die Arbeit getan und verifiziert ist.",
+      "confirmAction": "Änderung bestätigen",
+      "confirmBlocked": "Sie können diese Änderung nicht bestätigen: Nötig ist das Recht, über Verschiebungen zu entscheiden, und eine Person, die seitdem keine Änderung geschrieben hat."
     },
     "SafetyEvents_tsx_copy": {
       "title": "Sicherheitsereignisse und Beinaheunfälle",

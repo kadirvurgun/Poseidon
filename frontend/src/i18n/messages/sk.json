@@ -2183,7 +2183,11 @@
       "e_immutable_context": "Toto pole nemožno po existencii odpočtov zmeniť.",
       "e_linked_resource_unavailable": "Odkazovaný záznam nie je na tomto plavidle k dispozícii.",
       "e_generic": "Požiadavka bola zamietnutá.",
-      "e_validation_failed": "Niektoré polia nie sú platné; skontrolujte zadané hodnoty (napr. dolná hranica musí byť nižšia ako horná)."
+      "e_validation_failed": "Niektoré polia nie sú platné; skontrolujte zadané hodnoty (napr. dolná hranica musí byť nižšia ako horná).",
+      "confirmTitle": "Zmena čaká na druhú osobu",
+      "confirmHint": "Tento plán bol vo verzii {{n}} splatný. Neskoršia zmena spôsobila, že splatný nie je alebo je menej kritický. Pripravenosť na vyplávanie aj remorkéra ho počíta ako splatný, kým druhá osoba zmenu nepotvrdí alebo kým práca nie je hotová a overená.",
+      "confirmAction": "Potvrdiť zmenu",
+      "confirmBlocked": "Túto zmenu nemôžete potvrdiť: treba právo rozhodovať o odkladoch a odvtedy nesmiete byť autorom žiadnej zmeny."
     },
     "SafetyEvents_tsx_copy": {
       "title": "Bezpečnostné udalosti a skoronehody",

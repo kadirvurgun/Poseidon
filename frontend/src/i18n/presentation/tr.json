@@ -563,7 +563,8 @@
     "DEFECT_CRITICALITY_LOWERED_UNCONFIRMED": "Bir arızanın kritikliği düşürüldü ve başka bir kişi değerlendirmedi",
     "ASSESSED_CRITICAL_DEFECT_OPEN": "Kritik olarak değerlendirilmiş bir arıza açık",
     "CRITICALITY_LOWERED_UNCONFIRMED": "Bir arızanın kritikliği düşürüldü ve başka bir kişi değerlendirmedi",
-    "DRILL_FINDING_REMOVED_UNCONFIRMED": "Bir talim bulgusu kaldırıldı ve başka bir kişi incelemedi"
+    "DRILL_FINDING_REMOVED_UNCONFIRMED": "Bir talim bulgusu kaldırıldı ve başka bir kişi incelemedi",
+    "DUE_STATE_REMOVED_UNCONFIRMED": "Zamanı gelmiş bakım değiştirildi ve ikinci bir kişi onaylamadı"
   },
   "pattern": {
     "pageInfo": "Bu sayfa hakkında",

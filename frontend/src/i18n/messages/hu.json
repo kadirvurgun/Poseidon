@@ -2183,7 +2183,11 @@
       "e_immutable_context": "Ez a mező leolvasások után nem módosítható.",
       "e_linked_resource_unavailable": "A hivatkozott rekord ezen a hajón nem érhető el.",
       "e_generic": "A kérés elutasítva.",
-      "e_validation_failed": "Egyes mezők érvénytelenek; ellenőrizze a megadott értékeket (pl. az alsó határnak kisebbnek kell lennie a felsőnél)."
+      "e_validation_failed": "Egyes mezők érvénytelenek; ellenőrizze a megadott értékeket (pl. az alsó határnak kisebbnek kell lennie a felsőnél).",
+      "confirmTitle": "A módosítás második személyre vár",
+      "confirmHint": "Ez a terv a(z) {{n}}. változatban esedékes volt. Egy későbbi módosítás miatt nem esedékes vagy kevésbé kritikus. Az indulási és a vontató-készenlét esedékesnek számolja, amíg egy második személy meg nem erősíti a módosítást, vagy a munka el nem készül és ellenőrzött nem lesz.",
+      "confirmAction": "Módosítás megerősítése",
+      "confirmBlocked": "Ezt a módosítást nem erősítheti meg: a halasztásról döntés joga szükséges, és azóta egyetlen módosítást sem írhatott."
     },
     "SafetyEvents_tsx_copy": {
       "title": "Biztonsági események és majdnem-balesetek",

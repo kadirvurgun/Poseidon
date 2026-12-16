@@ -563,7 +563,8 @@
     "DEFECT_CRITICALITY_LOWERED_UNCONFIRMED": "A defect was made less critical, and no other person has assessed it",
     "ASSESSED_CRITICAL_DEFECT_OPEN": "A defect that was assessed as critical is open",
     "CRITICALITY_LOWERED_UNCONFIRMED": "A defect was made less critical, and no other person has assessed it",
-    "DRILL_FINDING_REMOVED_UNCONFIRMED": "A drill finding was taken away, and no other person has reviewed it"
+    "DRILL_FINDING_REMOVED_UNCONFIRMED": "A drill finding was taken away, and no other person has reviewed it",
+    "DUE_STATE_REMOVED_UNCONFIRMED": "Due maintenance was changed, and no second person has confirmed it"
   },
   "pattern": {
     "pageInfo": "About this page",

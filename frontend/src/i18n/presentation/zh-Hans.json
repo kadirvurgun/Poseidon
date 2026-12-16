@@ -563,7 +563,8 @@
     "DEFECT_CRITICALITY_LOWERED_UNCONFIRMED": "某缺陷的严重程度被降低，但没有其他人评估过",
     "ASSESSED_CRITICAL_DEFECT_OPEN": "有一项评估为严重的缺陷未关闭",
     "CRITICALITY_LOWERED_UNCONFIRMED": "某缺陷的严重程度被降低，但没有其他人评估过",
-    "DRILL_FINDING_REMOVED_UNCONFIRMED": "一项演习发现被移除，但没有其他人审核过"
+    "DRILL_FINDING_REMOVED_UNCONFIRMED": "一项演习发现被移除，但没有其他人审核过",
+    "DUE_STATE_REMOVED_UNCONFIRMED": "到期的维护被更改，但没有第二人确认"
   },
   "pattern": {
     "pageInfo": "关于此页面",

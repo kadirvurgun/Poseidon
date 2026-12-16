@@ -2183,7 +2183,11 @@
       "e_immutable_context": "Tätä kenttää ei voi muuttaa, kun lukemia on olemassa.",
       "e_linked_resource_unavailable": "Viitattu tietue ei ole saatavilla tällä aluksella.",
       "e_generic": "Pyyntö hylättiin.",
-      "e_validation_failed": "Jotkin kentät eivät kelpaa; tarkista syötetyt arvot (esimerkiksi alarajan on oltava ylärajaa pienempi)."
+      "e_validation_failed": "Jotkin kentät eivät kelpaa; tarkista syötetyt arvot (esimerkiksi alarajan on oltava ylärajaa pienempi).",
+      "confirmTitle": "Muutos odottaa toista henkilöä",
+      "confirmHint": "Tämä suunnitelma oli erääntynyt versiossa {{n}}. Myöhempi muutos teki siitä erääntymättömän tai vähemmän kriittisen. Lähtö- ja hinaajavalmius laskevat sen erääntyneeksi, kunnes toinen henkilö vahvistaa muutoksen tai työ on tehty ja tarkastettu.",
+      "confirmAction": "Vahvista muutos",
+      "confirmBlocked": "Et voi vahvistaa tätä muutosta: tarvitaan oikeus päättää lykkäyksistä, etkä saa olla kirjoittanut yhtään muutosta sen jälkeen."
     },
     "SafetyEvents_tsx_copy": {
       "title": "Turvallisuustapahtumat ja läheltä piti -tilanteet",

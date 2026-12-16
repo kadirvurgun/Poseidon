@@ -563,7 +563,8 @@
     "DEFECT_CRITICALITY_LOWERED_UNCONFIRMED": "Ein Mangel wurde weniger kritisch eingestuft, und keine andere Person hat ihn bewertet",
     "ASSESSED_CRITICAL_DEFECT_OPEN": "Ein als kritisch bewerteter Mangel ist offen",
     "CRITICALITY_LOWERED_UNCONFIRMED": "Ein Mangel wurde weniger kritisch eingestuft, und keine andere Person hat ihn bewertet",
-    "DRILL_FINDING_REMOVED_UNCONFIRMED": "Eine Übungsfeststellung wurde entfernt, und keine andere Person hat sie geprüft"
+    "DRILL_FINDING_REMOVED_UNCONFIRMED": "Eine Übungsfeststellung wurde entfernt, und keine andere Person hat sie geprüft",
+    "DUE_STATE_REMOVED_UNCONFIRMED": "Fällige Wartung wurde geändert, und keine zweite Person hat es bestätigt"
   },
   "pattern": {
     "pageInfo": "Über diese Seite",

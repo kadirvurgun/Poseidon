@@ -2183,7 +2183,11 @@
       "e_immutable_context": "Questo campo non può cambiare se esistono letture.",
       "e_linked_resource_unavailable": "Un record referenziato non è disponibile su questa nave.",
       "e_generic": "La richiesta è stata rifiutata.",
-      "e_validation_failed": "Alcuni campi non sono validi; controlli i valori inseriti (ad esempio, il limite inferiore deve essere minore di quello superiore)."
+      "e_validation_failed": "Alcuni campi non sono validi; controlli i valori inseriti (ad esempio, il limite inferiore deve essere minore di quello superiore).",
+      "confirmTitle": "La modifica attende una seconda persona",
+      "confirmHint": "Questo piano era scaduto nella versione {{n}}. Una modifica successiva lo ha reso non scaduto o meno critico. La prontezza alla partenza e del rimorchiatore lo contano come scaduto finché una seconda persona conferma la modifica o il lavoro è fatto e verificato.",
+      "confirmAction": "Conferma la modifica",
+      "confirmBlocked": "Non puoi confermare questa modifica: serve il diritto di decidere sui rinvii e non aver scritto alcuna modifica da allora."
     },
     "SafetyEvents_tsx_copy": {
       "title": "Eventi di sicurezza e near miss",

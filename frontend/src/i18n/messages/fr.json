@@ -2183,7 +2183,11 @@
       "e_immutable_context": "Ce champ ne peut pas changer une fois des relevés présents.",
       "e_linked_resource_unavailable": "Un enregistrement référencé n’est pas disponible sur ce navire.",
       "e_generic": "La requête a été refusée.",
-      "e_validation_failed": "Certains champs ne sont pas valides ; vérifiez les valeurs saisies (par exemple, la limite basse doit être inférieure à la limite haute)."
+      "e_validation_failed": "Certains champs ne sont pas valides ; vérifiez les valeurs saisies (par exemple, la limite basse doit être inférieure à la limite haute).",
+      "confirmTitle": "La modification attend une deuxième personne",
+      "confirmHint": "Ce plan était échu dans la version {{n}}. Une modification ultérieure l'a rendu non échu ou moins critique. Les contrôles de départ et de remorqueur le comptent comme échu jusqu'à ce qu'une deuxième personne confirme la modification ou que le travail soit fait et vérifié.",
+      "confirmAction": "Confirmer la modification",
+      "confirmBlocked": "Vous ne pouvez pas confirmer cette modification : il faut le droit de décider des reports et n'avoir écrit aucune modification depuis."
     },
     "SafetyEvents_tsx_copy": {
       "title": "Événements de sécurité et presque-accidents",

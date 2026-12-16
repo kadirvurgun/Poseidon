@@ -563,7 +563,8 @@
     "DEFECT_CRITICALITY_LOWERED_UNCONFIRMED": "خُفضت درجة خطورة عطل ولم يقيّمه شخص آخر",
     "ASSESSED_CRITICAL_DEFECT_OPEN": "يوجد عطل مفتوح قُيّم على أنه حرج",
     "CRITICALITY_LOWERED_UNCONFIRMED": "خُفضت درجة خطورة عطل ولم يقيّمه شخص آخر",
-    "DRILL_FINDING_REMOVED_UNCONFIRMED": "أُزيلت ملاحظة تدريب ولم يراجعها شخص آخر"
+    "DRILL_FINDING_REMOVED_UNCONFIRMED": "أُزيلت ملاحظة تدريب ولم يراجعها شخص آخر",
+    "DUE_STATE_REMOVED_UNCONFIRMED": "عُدّلت صيانة مستحقة ولم يؤكد ذلك شخص ثانٍ"
   },
   "pattern": {
     "pageInfo": "حول هذه الصفحة",

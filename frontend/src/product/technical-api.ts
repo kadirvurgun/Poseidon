@@ -26,7 +26,9 @@ export type Inputs = { triggerType?: string | null; intervalValue?: string | nul
   approvalRule?: string | null; criticality?: string | null; applicableRequirement?: string | null; planType?: string | null; observationId?: string | null }
 export type Due = { state: string; reason: string; nextDueDate: string | null; nextDueMeter: string | null; algorithm: string }
 export type Plan = { id: string; assetId: string; jobId: string | null; ownerRoleId: string | null; inputs: Inputs;
-  due: Due; revision: number; version: number; referenceAt: string; savedAt: string; assetRevision: number; status: string; provenance: string; observationState?: string; observationAssessedAt?: string | null }
+  due: Due; revision: number; version: number; referenceAt: string; savedAt: string; assetRevision: number; status: string; provenance: string; observationState?: string; observationAssessedAt?: string | null
+  // The due state that an edit took away still counts until a second person confirms; `due` is that earlier state and `proposed` what the plan says now.
+  confirmation?: { fromRevision: number; dueRevision: number; critical: boolean; proposed: Due; canConfirm: boolean } | null }
 export type Snapshot = { items: Asset[]; complete: boolean; canWrite: boolean; canReadHistory: boolean; roles?: OwnerRole[] }
 export type Plans = { items: Plan[]; canWrite: boolean; canReadHistory: boolean }
 export type References = { jobs: { id: string; code: string; title: string; provenance: string }[]; owners: string[]; policy: string }
@@ -56,6 +58,7 @@ export function decodeTechnicalPlans(value: unknown): Plans {
       !(plan.due.nextDueDate === null || typeof plan.due.nextDueDate === 'string' && calendar(plan.due.nextDueDate)) ||
       !(plan.due.nextDueMeter === null || typeof plan.due.nextDueMeter === 'string' && plan.due.nextDueMeter.length <= 100 && /^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/.test(plan.due.nextDueMeter)) ||
       !(plan.observationState === undefined || typeof plan.observationState === 'string') ||
+      !(plan.confirmation === undefined || plan.confirmation === null || object(plan.confirmation) && positive(plan.confirmation.dueRevision) && typeof plan.confirmation.canConfirm === 'boolean') ||
       !(plan.observationAssessedAt === undefined || plan.observationAssessedAt === null || timestamp(plan.observationAssessedAt))) return invalid()
     ids.add(plan.id)
   }

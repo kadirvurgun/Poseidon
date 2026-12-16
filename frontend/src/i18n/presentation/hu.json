@@ -563,7 +563,8 @@
     "DEFECT_CRITICALITY_LOWERED_UNCONFIRMED": "Egy hiba kritikusságát csökkentették, és más nem értékelte",
     "ASSESSED_CRITICAL_DEFECT_OPEN": "Nyitott egy kritikusnak értékelt hiba",
     "CRITICALITY_LOWERED_UNCONFIRMED": "Egy hiba kritikusságát csökkentették, és más nem értékelte",
-    "DRILL_FINDING_REMOVED_UNCONFIRMED": "Egy gyakorlat megállapítását eltávolították, és más nem vizsgálta felül"
+    "DRILL_FINDING_REMOVED_UNCONFIRMED": "Egy gyakorlat megállapítását eltávolították, és más nem vizsgálta felül",
+    "DUE_STATE_REMOVED_UNCONFIRMED": "Esedékes karbantartást módosítottak, és második személy nem erősítette meg"
   },
   "pattern": {
     "pageInfo": "Az oldalról",

@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { MeasurementPointsPanel, PostponementPanel } from './PmsPanels'
+import { MeasurementPointsPanel, PlanConfirmationPanel, PostponementPanel } from './PmsPanels'
+import type { Plan } from './technical-api'
 import { ApiError, request, session } from './api'
 vi.mock('./api', async () => ({ ...(await vi.importActual('./api')), request: vi.fn(), session: vi.fn() }))
 const mocked = vi.mocked(request), sessions = vi.mocked(session)
@@ -59,6 +60,15 @@ it('records a reading with an idempotency key and shows the 422 refusal code tex
   expect(path).toBe(`equipment-hierarchy/${vessel}/measurement-points/77777777-7777-7777-7777-777777777777/readings`)
   expect((init!.headers as Record<string, string>)['Idempotency-Key']).toMatch(/^[0-9a-f-]{36}$/)
   expect(JSON.parse(init!.body as string)).toMatchObject({ value: '701.0', sourceType: 'MANUAL' })
+})
+
+it('asks a second person to confirm an edit that took a due state away and says why the writer cannot', async () => {
+  const waiting = { id: plan, version: 7, confirmation: { fromRevision: 2, dueRevision: 2, critical: true, canConfirm: false, proposed: { state: 'NotDue', reason: 'CalendarBoundary', nextDueDate: null, nextDueMeter: null, algorithm: 'planning-v1' } } } as unknown as Plan, changed = vi.fn()
+  const view = render(<PlanConfirmationPanel vessel={vessel} plan={waiting} language="en" onChanged={changed}/>)
+  expect(screen.getByText(/was due in version 2/)).toBeInTheDocument(); expect(screen.getByText(/wrote none of the changes/)).toBeInTheDocument(); expect(screen.queryByRole('button')).toBeNull()
+  mocked.mockResolvedValue({}); view.rerender(<PlanConfirmationPanel vessel={vessel} plan={{ ...waiting, confirmation: { ...waiting.confirmation!, canConfirm: true } }} language="en" onChanged={changed}/>)
+  fireEvent.change(screen.getByLabelText('Decision reason'), { target: { value: 'FICTIONAL looked at it' } }); fireEvent.click(screen.getByRole('button', { name: 'Confirm the change' }))
+  await waitFor(() => expect(changed).toHaveBeenCalled()); expect(posts()[0][0]).toBe(`maintenance-plan/${vessel}/${plan}/confirm`); expect(JSON.parse(posts()[0][2]!.body as string)).toEqual({ expectedVersion: 7, reason: 'FICTIONAL looked at it' })
 })
 
 it('states that an unconfigured tenant policy cannot approve and shows approval blockers', async () => {

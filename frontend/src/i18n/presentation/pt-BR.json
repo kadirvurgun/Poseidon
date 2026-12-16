@@ -563,7 +563,8 @@
     "DEFECT_CRITICALITY_LOWERED_UNCONFIRMED": "A criticidade de um defeito foi reduzida e nenhuma outra pessoa o avaliou",
     "ASSESSED_CRITICAL_DEFECT_OPEN": "Há um defeito aberto avaliado como crítico",
     "CRITICALITY_LOWERED_UNCONFIRMED": "A criticidade de um defeito foi reduzida e nenhuma outra pessoa o avaliou",
-    "DRILL_FINDING_REMOVED_UNCONFIRMED": "Uma constatação de exercício foi removida e nenhuma outra pessoa a revisou"
+    "DRILL_FINDING_REMOVED_UNCONFIRMED": "Uma constatação de exercício foi removida e nenhuma outra pessoa a revisou",
+    "DUE_STATE_REMOVED_UNCONFIRMED": "Uma manutenção vencida foi alterada e nenhuma segunda pessoa confirmou"
   },
   "pattern": {
     "pageInfo": "Sobre esta página",
