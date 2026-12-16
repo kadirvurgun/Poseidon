@@ -52,15 +52,15 @@ public sealed class MigrationRollbackTests
     public void The_joined_rule_kinds_are_complete_and_their_rollback_keeps_the_rows()
     {
         var migration = new Migrations.Wave10CompanyRuleKinds { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" };
-        // Kinds added after wave 10 (CyberInventoryRuleKind, QA RAD-005; TugWeather, NP-02) are not in its list.
-        var up = UncheckedRuleList(migration); Assert.All(Poseidon.Domain.CompanyRulePolicy.Kinds.Except([Poseidon.Domain.CompanyRulePolicy.CyberInventory, Poseidon.Domain.CompanyRulePolicy.TugWeather]), kind => Assert.Contains($"'{kind}'", up, StringComparison.Ordinal));
+        // Kinds added after wave 10 (CyberInventoryRuleKind, QA RAD-005; TugWeather and CrewRest, NP-02) are not in its list.
+        var up = UncheckedRuleList(migration); Assert.All(Poseidon.Domain.CompanyRulePolicy.Kinds.Except([Poseidon.Domain.CompanyRulePolicy.CyberInventory, Poseidon.Domain.CompanyRulePolicy.TugWeather, Poseidon.Domain.CompanyRulePolicy.CrewRest]), kind => Assert.Contains($"'{kind}'", up, StringComparison.Ordinal));
         // The newest step checks the complete list against every row, so a rollback and the way up again keep the rules of later kinds.
         var newest = new Migrations.TugWeather { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" };
         var check = Assert.Single(newest.UpOperations.OfType<AddCheckConstraintOperation>(), o => o.Table == "CompanyRules").Sql; Assert.All(Poseidon.Domain.CompanyRulePolicy.Kinds, kind => Assert.Contains($"'{kind}'", check, StringComparison.Ordinal));
         Assert.DoesNotContain(migration.DownOperations, o => o is AddCheckConstraintOperation or DeleteDataOperation);
         Assert.EndsWith("NOT VALID;", Assert.Single(migration.DownOperations.OfType<SqlOperation>(), o => o.Sql.Contains("CK_CompanyRule_State", StringComparison.Ordinal)).Sql);
         // Going back over the inventory rule kind keeps its rows, and so does going back over the weather limits (NP-02): the older list holds for new and changed rows only.
-        foreach (var (last, kind) in new (Migration, string)[] { (newest, "TUG_WEATHER_LIMITS"), (new Migrations.CyberInventoryRuleKind { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" }, "CYBER_INVENTORY_RULE") })
+        foreach (var (last, kind) in new (Migration, string)[] { (newest, "TUG_WEATHER_LIMITS"), (newest, "CREW_REST_RULE"), (new Migrations.CyberInventoryRuleKind { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" }, "CYBER_INVENTORY_RULE") })
         {
             Assert.DoesNotContain(last.DownOperations, o => o is AddCheckConstraintOperation { Table: "CompanyRules" } or DeleteDataOperation);
             var back = Assert.Single(last.DownOperations.OfType<SqlOperation>(), o => o.Sql.Contains("CK_CompanyRule_State", StringComparison.Ordinal)).Sql;
