@@ -77,3 +77,9 @@ NP-01/02 düzeltmesi, NP-03 düzeltmesi ve NP-12 sonu yazar ajanlarda sürüyor.
 - NP-11: yazıldı (dc260fd5), bağımsız QA sürüyor (a6184279a13ccd488). Menü: master-sms-review → Emniyet; crew-appraisals → Personel; appraisal-templates → Ayarlar.
 - NP-12: QA 1 düzeltmeleri sürüyor (a7e89f296ef743654).
 - NP-01/02 ve NP-11, `20261214023823_CyberInventoryRuleKind` kısıtını NOT VALID yapıyor: birleştirmede tek ve aynı hali kalsın.
+
+## Durum 16.12 06:10
+- **NP-12 KABUL (dbb62d5e)**; birleştirmeden önce N1-N6 notları yazarda (a7e89f296ef743654): eşzamanlı onayda 500 → 409 (`RiskCommands.cs:125-134`, ortak kod), Türkçe arama (`SearchFold`), bölünmüş ihtiyaç uyarısı, kur düzeltmesinde aynı para çifti, yedek stok düzeltme sonrası, fazla malın tek adımda siparişe alınması.
+- NP-11 QA 1 **REJECT** (2 major: kağıt kayıt kişinin kendi onayının yerine geçiyor; gemi değiştiren kendi değerlendirmesini göremiyor; 8 minor); düzeltme yazarda (a498b9a1f8cf157a0), sonra QA 2 (a6184279a13ccd488).
+- NP-01/02 son ekler yazarda, sonra emniyet QA 2 (ab2819c8f72a018a1).
+- Birleştirmede: `purchase.*`, `stock.*`, `crew.appraisal.*` yetkileri UAT profillerine bilinçli verilecek.
