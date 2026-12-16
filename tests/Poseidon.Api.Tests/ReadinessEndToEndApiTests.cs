@@ -40,6 +40,27 @@ public sealed partial class DirectoryWorkspaceTests
         list[0] = list[0] with { ActorKind = "Human", SystemAdministrator = true }; if (change != null) list[0] = change(list[0]); settings.Memberships = [.. list];
     }
 
+    // One person does not edit due maintenance away, on neither gate: several edits, an edit back, lower criticality, other equipment and a new plan all leave the due state in force until a second person confirms.
+    private async Task EditedAway(HttpClient c, Guid vessel, Func<Task> author, Func<Task> second, Func<string, Func<Task>, Func<Task>?, Task> without, string due, string removed)
+    {
+        async Task<MaintenanceRow[]> Rows() => (await c.GetFromJsonAsync<MaintenancePage>($"/api/v1/maintenance-plans?vessel={vessel}", Ct))!.Items; Guid id; Guid elsewhere; MaintenancePlan first;
+        await using (var db = Db()) { first = await db.MaintenancePlans.AsNoTracking().FirstAsync(x => x.VesselId == vessel, Ct); id = first.Id; elsewhere = await db.Assets.AsNoTracking().Where(a => a.VesselId == vessel && a.Id != first.AssetId).Select(a => a.Id).FirstOrDefaultAsync(Ct); }
+        async Task Save(MaintenanceInputs inputs, Guid? asset = null) { await author(); var row = (await Rows()).Single(r => r.Id == id); using var saved = await Send(c, $"maintenance-plans?vessel={vessel}", new MaintenanceCommand(id, row.Version, asset ?? first.AssetId, first.JobId, first.OwnerRoleId, inputs, DateTimeOffset.UtcNow.AddMinutes(-1))); Assert.True(saved.IsSuccessStatusCode, await saved.Content.ReadAsStringAsync(Ct)); }
+        async Task<HttpResponseMessage> Confirm() => await Send(c, $"maintenance-plan/{vessel}/{id}/confirm", new MaintenancePlanConfirmCommand((await Rows()).Single(r => r.Id == id).Version, FullReason));
+        async Task Refused()
+        {
+            await author(); Assert.False((await Rows()).Single(r => r.Id == id).Confirmation!.CanConfirm); await AssertCode(await Confirm(), HttpStatusCode.Forbidden, "separation_of_duties"); var waiting = (await Rows()).Single(r => r.Id == id); var me = (await c.GetFromJsonAsync<EffectiveAccessDto>("/api/v1/access/me", Ct))!.ActorId;
+            await using var db = Db(); var e = await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.Database.ExecuteSqlAsync($"INSERT INTO technical.\"PlanConfirmations\" (\"TenantId\",\"VesselId\",\"PlanId\",\"Revision\",\"FromRevision\",\"ActorId\",\"Reason\",\"RecordedAt\") VALUES ({db.TenantId},{vessel},{id},{waiting.Revision},{waiting.Confirmation!.FromRevision},{me},'FICTIONAL',now())", Ct)); Assert.Contains("cannot confirm the change", e.MessageText);
+        }
+        async Task Confirmed() { await second(); using var ok = await Confirm(); Assert.True(ok.IsSuccessStatusCode, await ok.Content.ReadAsStringAsync(Ct)); }
+        await without(due, () => Save(DoneDaysAgo(90)), null); await without(removed, () => Save(DoneDaysAgo(2)), null); await Refused(); await without(removed, () => Task.CompletedTask, Confirmed);
+        // Due again: a longer interval, then a lower criticality, then other equipment, and a new plan beside it.
+        await without(due, () => Save(DoneDaysAgo(90)), null); await without(removed, () => Save(DoneDaysAgo(90, interval: "300")), null); await without(removed, () => Save(DoneDaysAgo(90, "NonCritical")), null);
+        if (elsewhere != default) await without(removed, () => Save(DoneDaysAgo(2, "NonCritical"), elsewhere), null);
+        await without(removed, async () => { await author(); using var added = await Send(c, $"maintenance-plans?vessel={vessel}", new MaintenanceCommand(Guid.NewGuid(), null, first.AssetId, first.JobId, first.OwnerRoleId, DoneDaysAgo(2), DateTimeOffset.UtcNow.AddMinutes(-1))); Assert.True(added.IsSuccessStatusCode, await added.Content.ReadAsStringAsync(Ct)); }, null);
+        // Edited back it is due by itself, and nobody confirms that; edited once more it waits again, for all the edits together.
+        await without(due, () => Save(DoneDaysAgo(90)), null); await second(); await AssertCode(await Confirm(), HttpStatusCode.Conflict, "invalid_state"); await without(removed, () => Save(DoneDaysAgo(2)), null); await Refused(); await without(removed, () => Task.CompletedTask, Confirmed);
+    }
     private static MaintenanceCommand FullPlan(MaintenancePlan plan, Guid owner, int daysAgo) => new(plan.Id, plan.Version, plan.AssetId, plan.JobId, owner, new(TriggerType: "Calendar", IntervalValue: "30", IntervalUnit: "day",
         LastDoneDate: DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-daysAgo), TimeZone: "UTC", Provenance: "FICTIONAL work record", Criticality: "DeclaredCritical"), DateTimeOffset.UtcNow.AddMinutes(-1));
     private sealed record FullCrew(Guid Assignment, Guid[] Credentials, Guid Ledger, ControlEvidenceDto Msmd, ControlEvidenceDto Control, EvaluationDto Baseline, RequirementPin Pin);
@@ -248,12 +269,7 @@ public sealed partial class DirectoryWorkspaceTests
             }
             await Without("CREW_MEMBER_", () => Ledger(author, "REOPEN", FullReason), async () => { await Ledger(author, "SUBMIT"); await Ledger(second, "VERIFY"); }, "WORK_REST_");
             // Work that is due.
-            async Task Planned(int daysAgo)
-            {
-                await As(author); MaintenancePlan plan; await using (var db = Db()) plan = await db.MaintenancePlans.AsNoTracking().FirstAsync(x => x.VesselId == ship, Ct);
-                using var saved = await Send(c, $"maintenance-plans?vessel={ship}", FullPlan(plan, plan.OwnerRoleId!.Value, daysAgo)); Assert.True(saved.IsSuccessStatusCode, await saved.Content.ReadAsStringAsync(Ct));
-            }
-            await Without("CRITICAL_OVERDUE_JOBS:MAINTENANCE_OVERDUE", () => Planned(90), () => Planned(2));
+            await EditedAway(c, ship, () => As(author), () => As(second), (reason, remove, restore) => Without(reason, remove, restore), "CRITICAL_OVERDUE_JOBS:MAINTENANCE_OVERDUE", "CRITICAL_OVERDUE_JOBS:" + MaintenanceDueRemovalPolicy.Why);
             // A critical defect that the same person calls low: another person assesses it first.
             DefectRecordDto? crack = null; async Task Crack(string criticality)
             {
@@ -334,7 +350,7 @@ public sealed partial class DirectoryWorkspaceTests
             async Task Confirmed(TowEquipmentDto x) { await As(chief); await RiskOk<TowEquipmentVerificationDto>(await Send(c, $"tug-tow-equipment/{x.Id}/verifications?vessel={tug}", new TowEquipmentVerifyCommand(x.Version, x.Revision, TowEquipmentPolicy.Verified, ChiefEngineerGrant, FullReason))); }
             TowEquipmentItem[] gear; await using (var db = Db()) gear = await db.TowEquipmentItems.AsNoTracking().Where(x => x.VesselId == tug).ToArrayAsync(Ct); TowEquipmentDto hook = null!, machine = null!;
             foreach (var kind in TowEquipmentPolicy.Kinds) { var x = gear.SingleOrDefault(g => g.Kind == kind); var absent = await Declared(x?.Id ?? Guid.NewGuid(), x?.Version, new(kind, "FICTIONAL " + kind, null, null, null, TowEquipmentPolicy.NotFitted, null, null, null, null)); await Confirmed(absent); if (kind == TowEquipmentPolicy.TowHook) hook = absent; }
-            var machines = new Dictionary<Guid, TowEquipmentDto>(); foreach (var x in assets) { machine = await Declared(Guid.NewGuid(), null, new(TowEquipmentPolicy.OtherEquipment, "FICTIONAL equipment", null, today.AddDays(-10), today.AddDays(100), TowEquipmentPolicy.Serviceable, true, x.Id, null, null)); await Confirmed(machine); machines[x.Id] = machine; }
+            foreach (var x in assets) { machine = await Declared(Guid.NewGuid(), null, new(TowEquipmentPolicy.OtherEquipment, "FICTIONAL equipment", null, today.AddDays(-10), today.AddDays(100), TowEquipmentPolicy.Serviceable, true, x.Id, null, null)); await Confirmed(machine); }
             async Task<DefectRecordDto> Rated(string criticality, DefectRecordDto? row = null)
             {
                 await As(author); using var saved = await DefectSend(c, DefectDraft(row?.Id) with { ExpectedVersion = row?.Version ?? 0, Fields = new() { ["criticality"] = new("Known", criticality) } }, update: row != null, vessel: tug); Assert.True(saved.IsSuccessStatusCode, await saved.Content.ReadAsStringAsync(Ct));
@@ -403,15 +419,8 @@ public sealed partial class DirectoryWorkspaceTests
                 async () => { await As(second); gale = await RiskOk<TugWeatherDto>(await Send(c, $"tug-weather/{gale.Id}/review?vesselId={tug}", new TugWeatherReviewCommand(gale.Version, "VERIFY", FullReason))); });
             // Equipment that changed after the verification, a plan that is due, and an open critical defect.
             await Without("tow_equipment:TowHook:ChiefEngineerVerificationMissing", async () => hook = await Declared(hook.Id, hook.Version, hook.Inputs with { Notes = "FICTIONAL new note" }), () => Confirmed(hook));
-            await Without("equipment:Equipment:EquipmentConditionQualificationRequired", async () => machine = await Declared(machine.Id, machine.Version, machine.Inputs with { Notes = "FICTIONAL new note" }), async () => { await Confirmed(machine); machines[machine.Inputs.AssetId!.Value] = machine; });
-            async Task Planned(int daysAgo)
-            {
-                await As(author); MaintenancePlan row; await using (var db = Db()) row = await db.MaintenancePlans.AsNoTracking().FirstAsync(x => x.VesselId == tug, Ct); using var saved = await Send(c, $"maintenance-plans?vessel={tug}", FullPlan(row, row.OwnerRoleId!.Value, daysAgo)); Assert.True(saved.IsSuccessStatusCode, await saved.Content.ReadAsStringAsync(Ct));
-            }
-            await Without("pms:MaintenancePlan:", () => Planned(90));
-            // The person who made the plan due makes it not due: the Chief Engineer looks at the equipment again.
-            Guid worked; await using (var db = Db()) worked = (await db.MaintenancePlans.AsNoTracking().FirstAsync(x => x.VesselId == tug, Ct)).AssetId;
-            await Without("equipment:Equipment:EquipmentConditionQualificationRequired", () => Planned(2), () => Confirmed(machines[worked]));
+            await Without("equipment:Equipment:EquipmentConditionQualificationRequired", async () => machine = await Declared(machine.Id, machine.Version, machine.Inputs with { Notes = "FICTIONAL new note" }), () => Confirmed(machine));
+            await EditedAway(c, tug, () => As(author), () => As(second), Without, "pms:MaintenancePlan:CalendarBoundary", "pms:MaintenancePlan:" + MaintenanceDueRemovalPolicy.Reason);
             await Without("pms:DeclaredCriticalDefectOpen", async () => defect = await Rated("Critical", defect));
             await Without("pms:DefectCriticalityLoweredUnconfirmed", async () => defect = await Rated("Low", defect), () => Judged(c, () => As(second), defect, tug));
             // The Tug Master takes part in the withdrawal of bad weather: the facts are complete, and somebody else has to decide. The database refuses it too.
