@@ -29119,67 +29119,6 @@
         "x-poseidon-profile": "NATIVE-READ-1"
       }
     },
-    "/api/v1/maintenance-plan/{vessel}/{id}/confirm": {
-      "post": {
-        "tags": [
-          "Poseidon.Api"
-        ],
-        "operationId": "MaintenancePlanConfirm",
-        "parameters": [
-          {
-            "name": "vessel",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MaintenancePlanConfirmCommand"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/MaintenanceRow"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Unprocessable Entity",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/PmsFailure"
-                }
-              }
-            }
-          }
-        },
-        "x-poseidon-profile": "NATIVE-COMMAND-1"
-      }
-    },
     "/api/v1/maintenance-plan/{vessel}/jobs": {
       "post": {
         "tags": [
@@ -32855,6 +32794,124 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TugWeatherDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
+    "/api/v1/readiness-changes/{vessel}/{kind}/{id}": {
+      "get": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "ReadinessChangeRead",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadinessChangesDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-READ-1"
+      }
+    },
+    "/api/v1/readiness-changes/{vessel}/{kind}/{id}/confirm": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "ReadinessChangeConfirm",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "kind",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReadinessConfirmCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadinessChangesDto"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PmsFailure"
                 }
               }
             }
@@ -75354,6 +75411,10 @@
           },
           "trainingTypeState": {
             "type": "string"
+          },
+          "waiting": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -77708,6 +77769,10 @@
           },
           "vesselName": {
             "type": "string"
+          },
+          "waiting": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -88771,6 +88836,16 @@
             ],
             "items": {
               "$ref": "#/components/schemas/OwnerRoleName"
+            }
+          },
+          "waiting": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
             }
           }
         }
@@ -103546,35 +103621,6 @@
         },
         "additionalProperties": false
       },
-      "MaintenanceConfirmationDue": {
-        "required": [
-          "fromRevision",
-          "dueRevision",
-          "critical",
-          "proposed",
-          "canConfirm"
-        ],
-        "type": "object",
-        "properties": {
-          "fromRevision": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "dueRevision": {
-            "type": "integer",
-            "format": "int64"
-          },
-          "critical": {
-            "type": "boolean"
-          },
-          "proposed": {
-            "$ref": "#/components/schemas/MaintenanceDue"
-          },
-          "canConfirm": {
-            "type": "boolean"
-          }
-        }
-      },
       "MaintenanceDue": {
         "required": [
           "state",
@@ -104574,23 +104620,6 @@
           }
         }
       },
-      "MaintenancePlanConfirmCommand": {
-        "required": [
-          "expectedVersion",
-          "reason"
-        ],
-        "type": "object",
-        "properties": {
-          "expectedVersion": {
-            "type": "integer",
-            "format": "uint32"
-          },
-          "reason": {
-            "type": "string"
-          }
-        },
-        "additionalProperties": false
-      },
       "MaintenancePlanFleetRow": {
         "required": [
           "id",
@@ -105179,15 +105208,14 @@
             "type": "string",
             "default": "UNKNOWN"
           },
-          "confirmation": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/MaintenanceConfirmationDue"
-              }
-            ]
+          "waiting": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ReadinessWaitingRef"
+            }
           }
         }
       },
@@ -106634,6 +106662,10 @@
           },
           "freshness": {
             "type": "string"
+          },
+          "waiting": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -121150,6 +121182,144 @@
           }
         }
       },
+      "ReadinessChangeDto": {
+        "required": [
+          "sequence",
+          "recordedAt",
+          "actorId",
+          "facts"
+        ],
+        "type": "object",
+        "properties": {
+          "sequence": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "recordedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "actorId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "facts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReadinessFactDto"
+            }
+          }
+        }
+      },
+      "ReadinessChangesDto": {
+        "required": [
+          "vesselId",
+          "kind",
+          "recordId",
+          "sequence",
+          "waiting",
+          "canConfirm",
+          "blocked",
+          "changes"
+        ],
+        "type": "object",
+        "properties": {
+          "vesselId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "recordId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "sequence": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "waiting": {
+            "type": "boolean"
+          },
+          "canConfirm": {
+            "type": "boolean"
+          },
+          "blocked": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReadinessChangeDto"
+            }
+          }
+        }
+      },
+      "ReadinessConfirmCommand": {
+        "required": [
+          "expectedSequence",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedSequence": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
+      "ReadinessFactDto": {
+        "required": [
+          "code",
+          "before",
+          "now"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "before": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "now": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ReadinessWaitingRef": {
+        "required": [
+          "kind",
+          "recordId"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": "string"
+          },
+          "recordId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      },
       "ReceiptCommand": {
         "required": [
           "expectedVersion",
@@ -134187,6 +134357,10 @@
           },
           "blocking": {
             "type": "boolean"
+          },
+          "waiting": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -135021,6 +135195,10 @@
           },
           "canWithdraw": {
             "type": "boolean"
+          },
+          "waiting": {
+            "type": "boolean",
+            "default": false
           }
         }
       },

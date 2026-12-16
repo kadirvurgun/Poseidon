@@ -9608,22 +9608,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/maintenance-plan/{vessel}/{id}/confirm": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post: operations["MaintenancePlanConfirm"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/maintenance-plan/{vessel}/jobs": {
         parameters: {
             query?: never;
@@ -10916,6 +10900,38 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["TugWeatherWithdrawDecide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/readiness-changes/{vessel}/{kind}/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReadinessChangeRead"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/readiness-changes/{vessel}/{kind}/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReadinessChangeConfirm"];
         delete?: never;
         options?: never;
         head?: never;
@@ -22137,6 +22153,8 @@ export interface components {
             notes: null | string;
             trainingType: null | components["schemas"]["TrainingTypeRefDto"];
             trainingTypeState: string;
+            /** @default false */
+            waiting: boolean;
         };
         CrewCompetenceSignOffCommand: {
             /** Format: int64 */
@@ -22737,6 +22755,8 @@ export interface components {
             canEdit: boolean;
             vesselCode: string;
             vesselName: string;
+            /** @default false */
+            waiting: boolean;
         };
         CriticalSparePageDto: {
             items: components["schemas"]["CriticalSpareDto"][];
@@ -25550,6 +25570,7 @@ export interface components {
             canWrite: boolean;
             canReadHistory: boolean;
             roles?: null | components["schemas"]["OwnerRoleName"][];
+            waiting?: null | string[];
         };
         EquipmentStatusCommand: {
             targetStatus: null | string;
@@ -29193,15 +29214,6 @@ export interface components {
             /** Format: date-time */
             referenceAt: string;
         };
-        MaintenanceConfirmationDue: {
-            /** Format: int64 */
-            fromRevision: number;
-            /** Format: int64 */
-            dueRevision: number;
-            critical: boolean;
-            proposed: components["schemas"]["MaintenanceDue"];
-            canConfirm: boolean;
-        };
         MaintenanceDue: {
             state: string;
             reason: string;
@@ -29436,11 +29448,6 @@ export interface components {
             canWrite: boolean;
             canReadHistory: boolean;
         };
-        MaintenancePlanConfirmCommand: {
-            /** Format: uint32 */
-            expectedVersion: number;
-            reason: string;
-        };
         MaintenancePlanFleetRow: {
             /** Format: uuid */
             id: string;
@@ -29597,7 +29604,7 @@ export interface components {
             postponement?: null | components["schemas"]["MaintenancePostponementSummary"];
             /** @default UNKNOWN */
             assetCriticality: string;
-            confirmation?: null | components["schemas"]["MaintenanceConfirmationDue"];
+            waiting?: null | components["schemas"]["ReadinessWaitingRef"][];
         };
         ManagementReviewCreateCommand: {
             /** Format: uuid */
@@ -29957,6 +29964,8 @@ export interface components {
             /** Format: int32 */
             freshnessMinutes: null | number;
             freshness: string;
+            /** @default false */
+            waiting: boolean;
         };
         MeasurementPointFleetRow: {
             /** Format: uuid */
@@ -33551,6 +33560,43 @@ export interface components {
             total: null | number;
             samples: null | number[];
         };
+        ReadinessChangeDto: {
+            /** Format: int64 */
+            sequence: number;
+            /** Format: date-time */
+            recordedAt: string;
+            /** Format: uuid */
+            actorId: null | string;
+            facts: components["schemas"]["ReadinessFactDto"][];
+        };
+        ReadinessChangesDto: {
+            /** Format: uuid */
+            vesselId: string;
+            kind: string;
+            /** Format: uuid */
+            recordId: string;
+            /** Format: int64 */
+            sequence: number;
+            waiting: boolean;
+            canConfirm: boolean;
+            blocked: null | string;
+            changes: components["schemas"]["ReadinessChangeDto"][];
+        };
+        ReadinessConfirmCommand: {
+            /** Format: int64 */
+            expectedSequence: number;
+            reason: string;
+        };
+        ReadinessFactDto: {
+            code: string;
+            before: null | string;
+            now: null | string;
+        };
+        ReadinessWaitingRef: {
+            kind: string;
+            /** Format: uuid */
+            recordId: string;
+        };
         ReceiptCommand: {
             /** Format: uint32 */
             expectedVersion: number;
@@ -36829,6 +36875,8 @@ export interface components {
             state: string;
             reason: string;
             blocking: boolean;
+            /** @default false */
+            waiting: boolean;
         };
         SafetyEventBlockerSnapshot: {
             /** Format: uuid */
@@ -37033,6 +37081,8 @@ export interface components {
             vesselName: string;
             canEdit: boolean;
             canWithdraw: boolean;
+            /** @default false */
+            waiting: boolean;
         };
         SafetyEventMessageCommand: {
             /** Format: uuid */
@@ -64978,42 +65028,6 @@ export interface operations {
             };
         };
     };
-    MaintenancePlanConfirm: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                vessel: string;
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MaintenancePlanConfirmCommand"];
-            };
-        };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MaintenanceRow"];
-                };
-            };
-            /** @description Unprocessable Entity */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PmsFailure"];
-                };
-            };
-        };
-    };
     MaintenanceJobSave: {
         parameters: {
             query?: never;
@@ -67570,6 +67584,67 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TugWeatherDto"];
+                };
+            };
+        };
+    };
+    ReadinessChangeRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                kind: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadinessChangesDto"];
+                };
+            };
+        };
+    };
+    ReadinessChangeConfirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                kind: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadinessConfirmCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadinessChangesDto"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PmsFailure"];
                 };
             };
         };

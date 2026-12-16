@@ -195,7 +195,7 @@ export function SparesView({ vessel, online, t, at, go }: { vessel: string; onli
         {here.mode === 'remove' && s.canEdit && !retired && <div className="technical-banner"><p>{deactivateLabel(language)}: {f.partNumber} · {f.name}</p><EnterpriseActions align="start" aria-label={deactivateLabel(language)}>
           <Button type="button" disabled={!online || command.busy} onClick={() => void command.run(() => freezeSpare(vessel, s, { ...f, status: 'RETIRED' }, s.count))}>{command.pending ? t.retrySame : deactivateLabel(language)}</Button>
           <Button type="button" variant="outline" disabled={command.busy} onClick={() => { command.clear(); show(s.id) }}>{t.cancel}</Button></EnterpriseActions></div>}
-        <ReadinessChangePanel vessel={s.vesselId} kind="CRITICAL_SPARE" id={s.id} version={s.version} language={language} onChanged={page.reload}/>
+        <ReadinessChangePanel vessel={s.vesselId} kind="CRITICAL_SPARE" id={s.id} version={s.version} language={language} onChanged={() => setReload(n => n + 1)}/>
         <p className="work-order-hint">{t.qualification}</p>
         <ReferenceNames vessel={vessel} kind="Spare" records={linkFacts([['preferred_supplier', f.preferredSupplier]])}><Panel title={t.part}><Facts x={x} rows={[[t.partNumber, <SystemValue key="n" value={f.partNumber}/>], [t.name, f.name], ...columns.slice(1, 11).map(([heading, cell]) => [heading, cell(s)] as const),
           [x.s.counted, s.count && <>{s.count.quantity} {f.unit} · <DateTimeText value={s.count.countedAt}/></>], [d.batchNo, s.count?.batchNo], [d.expiresOn, s.count?.expiresOn], [x.s.f_REORDER, f.reorderPoint ?? t.unconfigured], [d.partCode, f.partCode], [x.s.f_MANUFACTURER, f.manufacturer], [x.location, f.location],

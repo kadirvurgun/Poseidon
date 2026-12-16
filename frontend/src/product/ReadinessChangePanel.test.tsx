@@ -35,7 +35,7 @@ it('confirms with a reason and shows nothing that waits afterwards', async () =>
 it('shows nothing when nothing waits or the reader has no access, and never takes an unclear answer for that', async () => {
   page = answer({ waiting: false, blocked: null, changes: [] }); const view = render(<ReadinessChangePanel vessel={vessel} kind="EQUIPMENT" id={id} language="en"/>); await waitFor(() => expect(mocked).toHaveBeenCalled()); expect(view.container).toBeEmptyDOMElement(); cleanup()
   page = answer({ waiting: 'no' }); render(<ReadinessChangePanel vessel={vessel} kind="EQUIPMENT" id={id} language="en"/>); expect(await screen.findByRole('alert')).toHaveTextContent('It is not known')
-  for (const bad of [{ kind: 'CRITICAL_SPARE' }, { recordId: writer }, { waiting: false, canConfirm: true }, { changes: [] }, { changes: [{ ...answer().changes[0], facts: [{ code: 1 }] }] }]) expect(() => decodeChanges(answer(bad), vessel, 'EQUIPMENT', id)).toThrow('invalid_readiness_change_contract')
+  for (const bad of [{ kind: 'CRITICAL_SPARE' }, { recordId: writer }, { waiting: false, canConfirm: true }, { changes: [] }, { changes: [{ ...answer().changes[0], facts: [{ code: 1 }] }] }]) expect(() => decodeChanges(answer(bad), vessel, 'EQUIPMENT', id)).toThrow(expect.objectContaining({ code: 'invalid_readiness_change_contract' }))
 })
 
 it('marks a waiting plan and waiting equipment in the lists, never as confirmed', () => {
