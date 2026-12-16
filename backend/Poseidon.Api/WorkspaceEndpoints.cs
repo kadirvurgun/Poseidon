@@ -226,9 +226,11 @@ public static class WorkspaceEndpoints
         app.MapWorkspaceContext();
         app.MapWorkspaceLenses();
         app.MapWorkspaceBadges();
-        app.MapGet("/api/v1/workspace", async (HttpContext http, ActorResolver actors, PoseidonDbContext db, SecurityAudit audit) =>
+        app.MapGet("/api/v1/workspace", async (HttpContext http, ActorResolver actors, SecurityAudit audit) =>
         {
-            var actor = actors.Resolve(http.User)!;
+            // An account without a membership has no database scope either.
+            if (actors.Resolve(http.User) is not { } actor) return Results.StatusCode(403);
+            var db = http.RequestServices.GetRequiredService<PoseidonDbContext>();
             http.Response.Headers.CacheControl = "no-store";
             // DEV-022: the menu projection has no selector; a client tenant/role/vessel hint is rejected.
             if (http.Request.Query.Count != 0)
@@ -236,10 +238,17 @@ public static class WorkspaceEndpoints
                 await audit.WriteAsync(http, "WorkspaceRead", "Invalid");
                 return Results.BadRequest(new { code = "invalid_request" });
             }
+            // NP-11: without the directory right only the person with an own appraisal to see gets an answer, and only that entry.
+            if (!actor.CanRead)
+            {
+                var own = await CrewAppraisalEndpoints.OwnOnly(db, actor, http.RequestAborted);
+                await audit.WriteAsync(http, "WorkspaceRead", own.Length > 0 ? "Success" : "Denied");
+                return own.Length > 0 ? Results.Ok(new WorkspaceDto(own, false, false, null)) : Results.StatusCode(403);
+            }
             await audit.WriteAsync(http, "WorkspaceRead", "Success");
             var destinations = await CrewAppraisalEndpoints.WithOwn(db, actor, await WithTenancy(http, actor, Destinations(actor)), http.RequestAborted);
             return Results.Ok(new WorkspaceDto(destinations, actor.CanSearch, actor.CanWriteRegulatory, Landing(actor, destinations)));
-        }).RequireAuthorization("DirectoryRead").WithName("GetWorkspace").Produces<WorkspaceDto>().Produces(400).Produces(401).Produces(403).Produces(503);
+        }).RequireAuthorization().WithName("GetWorkspace").Produces<WorkspaceDto>().Produces(400).Produces(401).Produces(403).Produces(503);
 
         app.MapGet("/api/v1/workspace/search", async (HttpContext http, ActorResolver actors, PoseidonDbContext db, SecurityAudit audit, string? q, int? offset, int? limit) =>
         {

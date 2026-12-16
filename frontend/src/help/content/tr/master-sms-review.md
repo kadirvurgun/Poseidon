@@ -38,7 +38,7 @@ Kaptan, geminin emniyet yönetim sistemini gözden geçirir ve eksikliklerini ş
 - **Bağlandıktan sonra değişti:** kaptan bağladıktan sonra kayıt değiştirilmiş.
 
 ## Yapamazsınız / dikkat
-- Bir geminin aynı dönem için tek bir gönderilmiş gözden geçirmesi olur. Onu yeni bir sürümde düzeltin.
+- Bir geminin gönderilmiş gözden geçirmelerinin dönemleri çakışmaz. Önceki gözden geçirmeyi yeni bir sürümde düzeltin.
 - Ofis kaptanın metnini yazamaz ve değiştiremez.
 - Gönderilmiş gözden geçirme düzenlenmez. Kaptan yeni bir sürümde düzeltir; önceki sürümler okunur kalır.
 - Şirketin karar verdiği öneri artık değiştirilemez ve kaldırılamaz.

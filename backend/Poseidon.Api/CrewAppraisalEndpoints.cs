@@ -91,6 +91,8 @@ public static class CrewAppraisalEndpoints
     private static IQueryable<CrewAppraisal> Shown(PoseidonDbContext db, Guid account) => db.CrewAppraisals.AsNoTracking().Where(x => x.State != CrewAppraisalPolicy.Draft && x.State != CrewAppraisalPolicy.Withdrawn &&
         db.HrPersonAccounts.Any(l => l.AccountId == account && l.PersonId == x.PersonId && l.State == "Active" && l.ApprovedBy != null));
     // The appraised person needs no permission, only the confirmed link of the account.
+    // Without the directory right the menu holds this entry alone, or nothing.
+    internal static async Task<NavigationDto[]> OwnOnly(PoseidonDbContext db, TrustedActor a, CancellationToken ct) => db.TenantId == a.TenantId && await Shown(db, a.Id).AnyAsync(ct) ? [new("crew-appraisals", "/app/crew-appraisals")] : [];
     internal static async Task<NavigationDto[]> WithOwn(PoseidonDbContext db, TrustedActor a, NavigationDto[] destinations, CancellationToken ct) =>
         !Has(a, "") || destinations.Any(d => d.Key == "crew-appraisals") || !await Shown(db, a.Id).AnyAsync(ct) ? destinations : [.. destinations, new("crew-appraisals", "/app/crew-appraisals")];
     private static string Json<T>(T value) => JsonSerializer.Serialize(value, RiskCommands.Json);
@@ -204,8 +206,13 @@ public static class CrewAppraisalEndpoints
     // Why this account may not take the step; null when it may.
     private static string? Refusal(HttpContext h, TrustedActor a, CrewAppraisal x, AppraisalStep step, Links links, AppraisalPeople others, string? reason) => !Acts(h, a, Permission(step.Right)) ? "permission_denied" :
         CrewAppraisalPolicy.Take(step, reason, a.Id, step.Right == CrewAppraisalPolicy.Person ? links.Own : links.Ever, others);
-    private static async Task<AppraisalPeople> Others(PoseidonDbContext db, CrewAppraisal x, CancellationToken ct) => new(x.PersonId, x.AppraiserId, (await Linked(db, x.AppraiserId, ct)).Ever, x.AcknowledgedBy,
-        x.AcknowledgedBy is { } recorder ? (await Linked(db, recorder, ct)).Ever : [], x.WitnessPersonId);
+    private static async Task<AppraisalPeople> Others(PoseidonDbContext db, CrewAppraisal x, CancellationToken ct)
+    {
+        var authors = await db.CrewAppraisalRevisions.AsNoTracking().Where(r => r.AppraisalId == x.Id && (r.Action == "CREATE" || r.Action == "SAVE" || r.Action == "SHARE")).Select(r => r.ActorId).Distinct().ToArrayAsync(ct);
+        var persons = await db.HrPersonAccounts.AsNoTracking().Where(l => authors.Contains(l.AccountId) && l.ApprovedBy != null).Select(l => l.PersonId).Distinct().ToArrayAsync(ct);
+        return new(x.PersonId, x.AppraiserId, (await Linked(db, x.AppraiserId, ct)).Ever, x.AcknowledgedBy,
+        x.AcknowledgedBy is { } recorder ? (await Linked(db, recorder, ct)).Ever : [], x.WitnessPersonId, authors, persons);
+    }
     private static async Task<bool> Reaches(PoseidonDbContext db, TrustedActor a, Guid vessel, CancellationToken ct) => a.CanRead && await RiskCommands.Vessels(db, a, vessel).AnyAsync(ct);
 
     // The accounts that may write an appraisal on a vessel now.
@@ -282,7 +289,7 @@ public static class CrewAppraisalEndpoints
         if (Sees(c.Actor, row, links, await Acted(c.Db, row.Id, c.Actor.Id, c.Ct), await Reaches(c.Db, c.Actor, row.VesselId, c.Ct), orphan) == View.None) return RiskOutcome.Fail(404, "resource_not_found");
         var paper = cmd.Action == "RECORD_PAPER"; var today = DateOnly.FromDateTime(c.Now.UtcDateTime);
         if (!CrewAppraisalPolicy.Actions.Contains(cmd.Action) || (cmd.AppraiserId != null) != (cmd.Action == "REASSIGN") || !paper && cmd.WitnessPersonId != null || cmd.Comment != null && (!paper && cmd.Action is not ("ACKNOWLEDGE" or "ADDENDUM") || !SafetyEventPolicy.Text(cmd.Comment, 1, 4000)) || !paper && (cmd.Outcome != null || cmd.Witness != null || cmd.SignedOn != null) ||
-            paper && (cmd.Outcome is not (CrewAppraisalPolicy.Paper or CrewAppraisalPolicy.Refused) || !RiskPolicy.TextShort(cmd.Witness) || cmd.SignedOn == null || cmd.SignedOn > today)) return RiskOutcome.Fail(400, "invalid_request");
+            paper && (cmd.Outcome is not (CrewAppraisalPolicy.Paper or CrewAppraisalPolicy.Refused) || !RiskPolicy.TextShort(cmd.Witness) || cmd.SignedOn == null || cmd.SignedOn > today.AddDays(1))) return RiskOutcome.Fail(400, "invalid_request");
         if (cmd.Reason != null && !RiskPolicy.Reason(cmd.Reason)) return RiskOutcome.Fail(400, "invalid_reason");
         if (row.Version != cmd.ExpectedVersion) return RiskOutcome.Fail(409, "version_conflict");
         if (CrewAppraisalPolicy.Step(row.State, cmd.Action) is not { } step) return RiskOutcome.Fail(409, "invalid_state");
@@ -297,8 +304,8 @@ public static class CrewAppraisalEndpoints
         }
         if (paper)
         {
-            // A paper answers what was shown: it is not older than the last time the appraisal was shown.
-            if (cmd.SignedOn < DateOnly.FromDateTime((await SharedAt(c.Db, row.Id, c.Ct)).UtcDateTime)) return RiskOutcome.Fail(422, "appraisal_paper_before_share");
+            // A paper answers what was shown: it is not older than the last time the appraisal was shown. The paper carries the local date, which is at most one day away from the UTC date.
+            if (cmd.SignedOn < DateOnly.FromDateTime((await SharedAt(c.Db, row.Id, c.Ct)).UtcDateTime).AddDays(-1)) return RiskOutcome.Fail(422, "appraisal_paper_before_share");
             var account = await HasAccount(c.Db, row.PersonId, c.Ct); if (account && cmd.Reason == null) return RiskOutcome.Fail(400, "invalid_reason");
             if (account && cmd.WitnessPersonId == null || cmd.WitnessPersonId is { } witness && (witness == row.PersonId || others.AppraiserPersons.Contains(witness) || !await c.Db.Persons.AnyAsync(p => p.Id == witness, c.Ct)))
                 return RiskOutcome.Fail(422, "appraisal_witness_not_independent");

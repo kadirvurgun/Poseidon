@@ -80,7 +80,7 @@ describe('crew appraisals', () => {
   })
   it('asks for a reason and a named witness when the person can answer alone', async () => {
     record = item({ state: 'SHARED', missing: [], steps: ['RECORD_PAPER'], canSave: false, appraiserId: other, content: null, overall: null, paper: { sharedOn: '2026-07-01', hasAccount: true, witnesses: [{ id: need, displayName: 'Fictional Witness', nameState: 'Visible' }] } }); const user = userEvent.setup(); open()
-    const form = await step('RECORD_PAPER'); expect(form).toHaveTextContent('can answer alone at any time'); const button = within(form).getByRole('button', { name: 'Record acknowledgement on paper' }); expect(within(form).getByLabelText('Date on the paper')).toHaveAttribute('min', '2026-07-01')
+    const form = await step('RECORD_PAPER'); expect(form).toHaveTextContent('can answer alone at any time'); const button = within(form).getByRole('button', { name: 'Record acknowledgement on paper' }); expect(within(form).getByLabelText('Date on the paper')).toHaveAttribute('min', '2026-06-30')
     await user.selectOptions(within(form).getByLabelText('What happened'), 'REFUSED'); await user.type(within(form).getByLabelText('Witness'), 'FICTIONAL witness'); fireEvent.change(within(form).getByLabelText('Date on the paper'), { target: { value: '2026-07-01' } })
     await user.type(within(form).getByLabelText('Reason'), 'FICTIONAL reason for paper'); expect(button).toBeDisabled(); await user.selectOptions(within(form).getByLabelText('Person who was present'), need); await user.click(button)
     await waitFor(() => expect(sent).toHaveLength(1)); expect(sent[0].body).toMatchObject({ reason: 'FICTIONAL reason for paper', witnessPersonId: need, outcome: 'REFUSED' })

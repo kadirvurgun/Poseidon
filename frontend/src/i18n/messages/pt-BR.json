@@ -12972,7 +12972,7 @@
       "proofHint": "Vincule um documento ou registro como prova. Sem ela, a conclusão não pode ser informada.",
       "draftHidden": "Rascunho do comandante, não enviado",
       "draftHiddenHint": "O comandante ainda não enviou este texto. Você vê que existe um rascunho e a última edição enviada, se houver.",
-      "code_sms_review_period_exists": "Uma revisão deste navio para este período já foi enviada. Corrija-a em uma nova edição.",
+      "code_sms_review_period_exists": "Já foi enviada uma revisão deste navio para um período que se sobrepõe a este. Corrija-a em uma nova edição ou altere o período.",
       "code_sms_review_evidence_required": "Vincule um documento ou registro que comprove o trabalho."
     },
     "CrewAppraisal_tsx_copy": {

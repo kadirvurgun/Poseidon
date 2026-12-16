@@ -28,7 +28,9 @@ public sealed record AppraisalContent([property: JsonRequired] AppraisalAnswer[]
 public sealed record AppraisalOverall(string State, decimal? Value) { public override string ToString() => nameof(AppraisalOverall); }
 public sealed record AppraisalStep(string From, string Action, string To, string Right, bool Reason = false);
 // Who already acted on an appraisal, with every person their accounts are or were linked to. Witness: the person who saw the paper being signed.
-public sealed record AppraisalPeople(Guid Person, Guid Appraiser, IReadOnlyCollection<Guid> AppraiserPersons, Guid? Recorder, IReadOnlyCollection<Guid> RecorderPersons, Guid? Witness);
+public sealed record AppraisalPeople(Guid Person, Guid Appraiser, IReadOnlyCollection<Guid> AppraiserPersons, Guid? Recorder, IReadOnlyCollection<Guid> RecorderPersons, Guid? Witness,
+    // Every account that created, saved or showed the appraisal, also before a reassignment, and the persons behind these accounts.
+    IReadOnlyCollection<Guid> Authors, IReadOnlyCollection<Guid> AuthorPersons);
 
 public static class CrewAppraisalPolicy
 {
@@ -114,6 +116,7 @@ public static class CrewAppraisalPolicy
         if (persons.Count == 0) return "person_link_required";
         bool Same(Guid? account, IReadOnlyCollection<Guid> linked) => actor == account || persons.Any(linked.Contains);
         return persons.Contains(others.Person) || step.Right != Appraiser && Same(others.Appraiser, others.AppraiserPersons) ||
-            step.Right == Reviewer && (Same(others.Recorder, others.RecorderPersons) || others.Witness is { } witness && persons.Contains(witness)) ? "separation_of_duties" : null;
+            step.Right == Reviewer && (Same(others.Recorder, others.RecorderPersons) || others.Witness is { } witness && persons.Contains(witness) ||
+                !Orphaned(step.Action) && (others.Authors.Contains(actor) || persons.Any(others.AuthorPersons.Contains))) ? "separation_of_duties" : null;
     }
 }

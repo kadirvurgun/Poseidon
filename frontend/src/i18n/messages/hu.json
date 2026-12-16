@@ -12972,7 +12972,7 @@
       "proofHint": "Csatoljon dokumentumot vagy bejegyzést bizonyítékként. Enélkül a teljesítés nem jelenthető.",
       "draftHidden": "A parancsnok tervezete, nincs elküldve",
       "draftHiddenHint": "A parancsnok még nem küldte el ezt a szöveget. Látja, hogy van tervezet, és az utoljára elküldött kiadást, ha van ilyen.",
-      "code_sms_review_period_exists": "Erről a hajóról erre az időszakra már küldtek felülvizsgálatot. Javítsa új kiadásban.",
+      "code_sms_review_period_exists": "Erről a hajóról már küldtek felülvizsgálatot egy ezzel átfedő időszakra. Javítsa azt új kiadásban, vagy módosítsa az időszakot.",
       "code_sms_review_evidence_required": "Csatoljon dokumentumot vagy bejegyzést, amely igazolja a munkát."
     },
     "CrewAppraisal_tsx_copy": {

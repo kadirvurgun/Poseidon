@@ -12972,7 +12972,7 @@
       "proofHint": "Připojte dokument nebo záznam jako důkaz. Bez něj nelze dokončení nahlásit.",
       "draftHidden": "Koncept kapitána, neodeslaný",
       "draftHiddenHint": "Kapitán tento text ještě neodeslal. Vidíte, že koncept existuje, a poslední odeslané vydání, pokud nějaké je.",
-      "code_sms_review_period_exists": "Přezkum této lodi za toto období už byl odeslán. Opravte jej v novém vydání.",
+      "code_sms_review_period_exists": "Pro tuto loď už byl odeslán přezkum za období, které se s tímto překrývá. Opravte jej v novém vydání, nebo změňte období.",
       "code_sms_review_evidence_required": "Připojte dokument nebo záznam, který práci dokládá."
     },
     "CrewAppraisal_tsx_copy": {

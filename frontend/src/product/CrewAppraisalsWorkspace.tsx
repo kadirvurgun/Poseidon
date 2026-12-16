@@ -158,6 +158,8 @@ function Written({ w, t, item, content, disabled, run }: Pick<ViewProps, 'w' | '
   </>
 }
 
+// The paper carries the local date, which can be one day before the UTC date of the showing.
+const dayBefore = (day: string) => new Date(Date.parse(day) - 86400000).toISOString().slice(0, 10)
 function AppraisalStepForm({ language, self, w, t, step, item, disabled, onRun }: Pick<ViewProps, 'language' | 'self' | 'w' | 't' | 'item' | 'disabled'> & { step: AppraisalStep; onRun: (reason: string | null, comment: string | null, paper: Paper | null, next: string | null) => void }) {
   const [comment, setComment] = useState<string | null>(null), [outcome, setOutcome] = useState<string | null>(null), [witness, setWitness] = useState<string | null>(null), [signedOn, setSignedOn] = useState<string | null>(null)
   const [present, setPresent] = useState<string | null>(null), [next, setNext] = useState<string | null>(null), label = usePersonLabels(step === 'REASSIGN' ? item.appraisers : [], { self, locale: language })
@@ -170,7 +172,7 @@ function AppraisalStepForm({ language, self, w, t, step, item, disabled, onRun }
     {step === 'REASSIGN' && <Choice label={w('newAppraiser')} value={next} onChange={setNext} required empty={t.choose} options={item.appraisers.map(id => [id, label(id)])}/>}
     {paper && <><Choice label={w('paperOutcome')} value={outcome} onChange={setOutcome} required empty={t.choose} options={[['PAPER', w('ak_PAPER')], ['REFUSED', w('ak_REFUSED')]]}/>
       {account && <Choice label={w('witnessPerson')} value={present} onChange={setPresent} required empty={t.choose} options={(item.paper?.witnesses ?? []).map(p => [p.id, p.displayName ?? p.id.slice(0, 8)])}/>}
-      <TextInput label={w('witness')} value={witness} onChange={setWitness} max={200} required/><DateInput label={w('signedOn')} value={signedOn} onChange={setSignedOn} min={item.paper?.sharedOn} required/></>}
+      <TextInput label={w('witness')} value={witness} onChange={setWitness} max={200} required/><DateInput label={w('signedOn')} value={signedOn} onChange={setSignedOn} min={item.paper ? dayBefore(item.paper.sharedOn) : undefined} required/></>}
     {(paper || step === 'ACKNOWLEDGE' || step === 'ADDENDUM') && <TextInput label={w('comment')} value={comment} onChange={setComment} area disabled={disabled}/>}
   </StepForm>
 }

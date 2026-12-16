@@ -113,6 +113,10 @@ public sealed partial class DirectoryWorkspaceTests
         await SmsActor(host.Services, c, relief, vessel, write); Assert.Equal("FICTIONAL unsent words", (await Read(second)).Content.Conclusion); Assert.False((await Row(second.Id)).ContentHidden);
 
         await SmsActor(host.Services, c, master, vessel, write); var sent = await SmsStep(c, first, "SUBMIT"); await AssertCode(await SmsTry(c, second, "SUBMIT"), HttpStatusCode.Conflict, "sms_review_period_exists"); Assert.Null((await SmsDue(c, vessel)).LastReviewedOn);
+        // QA N3: a period that shares a day with a sent one is refused, whichever way it overlaps; the next period is free.
+        async Task<SmsReviewDto> Period(DateOnly from, DateOnly to) => await RiskOk<SmsReviewDto>(await Send(c, SmsPath(vessel), new SmsReviewCreateCommand(Guid.NewGuid(), SmsContent() with { PeriodFrom = from, PeriodTo = to })));
+        foreach (var (from, to) in new (DateOnly, DateOnly)[] { (new(2026, 6, 30), new(2026, 9, 30)), (new(2025, 10, 1), new(2026, 1, 1)), (new(2026, 2, 1), new(2026, 3, 1)), (new(2025, 12, 1), new(2026, 7, 31)) }) await AssertCode(await SmsTry(c, await Period(from, to), "SUBMIT"), HttpStatusCode.Conflict, "sms_review_period_exists");
+        await SmsStep(c, await Period(new(2026, 7, 1), new(2026, 9, 30)), "SUBMIT");
         await SmsActor(host.Services, c, dpa, null, office); var noted = await SmsStep(c, sent, "ACKNOWLEDGE"); var today = DateOnly.FromDateTime(DateTime.UtcNow); Assert.Equal(today, (await SmsDue(c, vessel)).LastReviewedOn);
         // A correction, its submission and its return take nothing away from the acknowledged edition.
         await SmsActor(host.Services, c, master, vessel, write); var draft = await SmsStep(c, noted, "REVISE", SmsWhy); var changed = await RiskOk<SmsReviewDto>(await Send(c, SmsPath(vessel, $"/{draft.Id}"), new SmsReviewSaveCommand(draft.Version, SmsContent() with { Conclusion = "FICTIONAL unsent correction" }), update: true));

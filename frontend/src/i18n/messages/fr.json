@@ -12972,7 +12972,7 @@
       "proofHint": "Liez un document ou un enregistrement comme preuve. Sans preuve, l'achèvement ne peut pas être déclaré.",
       "draftHidden": "Brouillon du capitaine, non envoyé",
       "draftHiddenHint": "Le capitaine n'a pas encore envoyé ce texte. Vous voyez qu'un brouillon existe et la dernière édition envoyée, s'il y en a une.",
-      "code_sms_review_period_exists": "Une revue de ce navire pour cette période a déjà été envoyée. Corrigez-la dans une nouvelle édition.",
+      "code_sms_review_period_exists": "Une revue de ce navire a déjà été envoyée pour une période qui chevauche celle-ci. Corrigez-la dans une nouvelle édition ou modifiez la période.",
       "code_sms_review_evidence_required": "Liez un document ou un enregistrement qui prouve le travail."
     },
     "CrewAppraisal_tsx_copy": {

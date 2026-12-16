@@ -140,8 +140,8 @@ public static class SmsReviewEndpoints
         return RiskOutcome.Ok(row.Id, row.Revision);
     }
 
-    // Another review of the same vessel and period that was sent ashore at least once.
-    private static Task<bool> Sent(PoseidonDbContext db, SmsReview row, SmsReviewContent content, CancellationToken ct) => db.SmsReviews.AsNoTracking().AnyAsync(r => r.VesselId == row.VesselId && r.Id != row.Id && r.PeriodFrom == content.PeriodFrom && r.PeriodTo == content.PeriodTo &&
+    // Another review of the same vessel that was sent ashore at least once and shares a day with this period.
+    private static Task<bool> Sent(PoseidonDbContext db, SmsReview row, SmsReviewContent content, CancellationToken ct) => db.SmsReviews.AsNoTracking().AnyAsync(r => r.VesselId == row.VesselId && r.Id != row.Id && r.PeriodFrom <= content.PeriodTo && r.PeriodTo >= content.PeriodFrom &&
         (r.Edition > 1 || r.State != SmsReviewPolicy.Draft && r.State != SmsReviewPolicy.Withdrawn), ct);
     // Who accepted a recommendation or gave it to its owner.
     private static Task<Guid[]> Deciders(PoseidonDbContext db, Guid action, CancellationToken ct) => db.SmsReviewActionSteps.AsNoTracking().Where(s => s.ActionId == action && (s.Action == "ACCEPT" || s.Action == "REASSIGN")).Select(s => s.ActorId).Distinct().ToArrayAsync(ct);

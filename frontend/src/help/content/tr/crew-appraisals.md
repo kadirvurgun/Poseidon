@@ -28,7 +28,7 @@ Sayfa, bir kişinin bir gemideki ve bir dönemdeki performans değerlendirmesini
 3. Eğitim ihtiyaçlarını ve özeti ekleyip taslağı kaydedin.
 4. **Kişiye göster**'i seçin. Bundan sonra metin değiştirilemez.
 5. Kişi isterse yorum ekler ve **Bu değerlendirmeyi gördüm**'ü seçer.
-6. Kişinin hesabı yoksa başka bir kişi imzalı kâğıdı tanık ve tarihle kaydeder veya kişinin imzalamadığını kaydeder. Tarih, değerlendirmenin gösterildiği günden önce olamaz. Kişinin hesabı varsa kâğıt için gerekçe ve değerlendiren ile inceleyen dışında adı belirtilen bir tanık da gerekir.
+6. Kişinin hesabı yoksa başka bir kişi imzalı kâğıdı tanık ve tarihle kaydeder veya kişinin imzalamadığını kaydeder. Tarih, değerlendirmenin gösterildiği günden önce olamaz; yerel saat dilimi için bir gün tanınır. Kişinin hesabı varsa kâğıt için gerekçe ve değerlendiren ile inceleyen dışında adı belirtilen bir tanık da gerekir.
 7. Kişi kendi hesabıyla her zaman kendi sözlerini ekleyebilir; kâğıt kaydının yanına ve kapatıldıktan sonra da. Bunlar tarihiyle, kişinin kendi sözleri olarak gösterilir.
 8. İnceleyen değerlendirmeyi kapatır veya gerekçeyle iade eder. İade edilen değerlendirme yeniden gösterilir ve yeniden onaylanır.
 9. Eğitim planlayan kişi bir eğitim ihtiyacını eğitim planına ekleyebilir. Orada tarihsiz başlar.
@@ -54,6 +54,6 @@ Sayfa, bir kişinin bir gemideki ve bir dönemdeki performans değerlendirmesini
 - **Kayıt bu arada değişti:** yenileyin ve adımı tekrarlayın.
 
 - **Zaten bir değerlendirme var:** listenizde yoksa karadaki inceleyene başvurun. Değerlendiren bir taslak üzerinde artık çalışamıyorsa inceleyen onu gerekçeyle başka bir değerlendirene verir veya sonlandırır.
-- **Kendi değerlendirmeniz menüde yok:** sayfayı adresiyle açın. Başka hiçbir yetkiniz yoksa menü boş kalır.
+- **Kendi değerlendirmeniz menüde yok:** sayfayı adresiyle açın.
 
 ## İlgili sayfalar

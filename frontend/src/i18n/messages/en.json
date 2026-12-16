@@ -12972,7 +12972,7 @@
       "proofHint": "Link a document or a record as proof. Without it the completion cannot be reported.",
       "draftHidden": "Draft of the Master, not sent",
       "draftHiddenHint": "The Master has not sent this text yet. You can see that a draft exists and what the last sent edition says, if there is one.",
-      "code_sms_review_period_exists": "A review of this vessel for this period was already sent. Correct it in a new edition.",
+      "code_sms_review_period_exists": "A review of this vessel was already sent for a period that overlaps this one. Correct that review in a new edition, or change the period.",
       "code_sms_review_evidence_required": "Link a document or a record that proves the work."
     },
     "CrewAppraisal_tsx_copy": {

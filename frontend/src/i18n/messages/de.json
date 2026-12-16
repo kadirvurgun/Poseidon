@@ -12972,7 +12972,7 @@
       "proofHint": "Verknüpfen Sie ein Dokument oder einen Datensatz als Nachweis. Ohne Nachweis kann die Erledigung nicht gemeldet werden.",
       "draftHidden": "Entwurf des Kapitäns, nicht gesendet",
       "draftHiddenHint": "Der Kapitän hat diesen Text noch nicht gesendet. Sie sehen, dass ein Entwurf besteht, und die zuletzt gesendete Ausgabe, falls es eine gibt.",
-      "code_sms_review_period_exists": "Für dieses Schiff und diesen Zeitraum wurde bereits eine Überprüfung gesendet. Korrigieren Sie sie in einer neuen Ausgabe.",
+      "code_sms_review_period_exists": "Für dieses Schiff wurde bereits eine Überprüfung mit einem überschneidenden Zeitraum gesendet. Korrigieren Sie diese in einer neuen Ausgabe oder ändern Sie den Zeitraum.",
       "code_sms_review_evidence_required": "Verknüpfen Sie ein Dokument oder einen Datensatz, der die Arbeit nachweist."
     },
     "CrewAppraisal_tsx_copy": {

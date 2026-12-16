@@ -28,7 +28,7 @@ The page keeps the performance appraisal of one person, for one vessel and one p
 3. Add training needs and a summary, then save the draft.
 4. Choose **Show to the person**. From now on the text cannot be changed.
 5. The person adds a comment, if wanted, and chooses **I have seen this appraisal**.
-6. If the person has no account, another person records the signed paper with the witness and the date, or records that the person did not sign. The date cannot be before the day the appraisal was shown. If the person has an account, the paper also needs a reason and a named witness who is neither the appraiser nor the reviewer.
+6. If the person has no account, another person records the signed paper with the witness and the date, or records that the person did not sign. The date cannot be before the day the appraisal was shown; one day is allowed for the local time zone. If the person has an account, the paper also needs a reason and a named witness who is neither the appraiser nor the reviewer.
 7. The person can always add own words with the own account, beside a paper and also after closing. They are shown with the date as the words of the person.
 8. The reviewer closes the appraisal, or returns it with a reason. A returned appraisal must be shown and acknowledged again.
 9. A training planner may add a training need to the training plan. It starts there without a date.
@@ -54,6 +54,6 @@ The page keeps the performance appraisal of one person, for one vessel and one p
 - **The record changed meanwhile:** refresh and repeat the step.
 
 - **There is already an appraisal:** if it is not in your list, ask the reviewer ashore. When the appraiser can no longer work on a draft, the reviewer gives it to another appraiser or ends it, with a reason.
-- **The own appraisal is not in the menu:** open the page by its address. Without any other right the menu stays empty.
+- **The own appraisal is not in the menu:** open the page by its address.
 
 ## Related pages

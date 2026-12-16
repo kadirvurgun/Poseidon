@@ -531,7 +531,7 @@ namespace Poseidon.Persistence.Migrations
                     IF TG_OP = 'UPDATE' AND OLD."AppraiserId" <> NEW."AppraiserId" AND NOT EXISTS (SELECT 1 FROM hr."CrewAppraisalRevisions" v WHERE v."TenantId" = NEW."TenantId" AND v."AppraisalId" = NEW."Id" AND v."Revision" = NEW."Revision" AND v."Action" = 'REASSIGN') THEN
                         RAISE EXCEPTION 'The appraiser changes only with a reassignment.' USING ERRCODE = '23514';
                     END IF;
-                    IF NEW."SignedOn" < (SELECT max((v."SavedAt" AT TIME ZONE 'UTC')::date) FROM hr."CrewAppraisalRevisions" v WHERE v."TenantId" = NEW."TenantId" AND v."AppraisalId" = NEW."Id" AND v."Action" = 'SHARE') THEN
+                    IF NEW."SignedOn" < (SELECT max((v."SavedAt" AT TIME ZONE 'UTC')::date) - 1 FROM hr."CrewAppraisalRevisions" v WHERE v."TenantId" = NEW."TenantId" AND v."AppraisalId" = NEW."Id" AND v."Action" = 'SHARE') THEN
                         RAISE EXCEPTION 'A paper is not older than the appraisal it answers.' USING ERRCODE = '23514';
                     END IF;
                     IF TG_OP = 'INSERT' AND NOT EXISTS (SELECT 1 FROM hr."AppraisalTemplates" t WHERE t."TenantId" = NEW."TenantId" AND t."Id" = NEW."TemplateId" AND t."ApprovedBy" IS NOT NULL) THEN

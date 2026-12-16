@@ -12972,7 +12972,7 @@
       "proofHint": "Kanıt olarak bir doküman veya kayıt bağlayın. Kanıt olmadan tamamlandığı bildirilemez.",
       "draftHidden": "Kaptanın taslağı, gönderilmedi",
       "draftHiddenHint": "Kaptan bu metni henüz göndermedi. Bir taslağın olduğunu ve varsa son gönderilen sürümü görebilirsiniz.",
-      "code_sms_review_period_exists": "Bu geminin bu dönemi için bir gözden geçirme zaten gönderildi. Onu yeni bir sürümde düzeltin.",
+      "code_sms_review_period_exists": "Bu gemi için bu dönemle çakışan bir gözden geçirme zaten gönderildi. Onu yeni bir sürümde düzeltin veya dönemi değiştirin.",
       "code_sms_review_evidence_required": "Yapılan işi kanıtlayan bir doküman veya kayıt bağlayın."
     },
     "CrewAppraisal_tsx_copy": {

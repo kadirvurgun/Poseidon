@@ -12972,7 +12972,7 @@
       "proofHint": "Liitä todisteeksi asiakirja tai tietue. Ilman sitä valmistumista ei voi ilmoittaa.",
       "draftHidden": "Päällikön luonnos, ei lähetetty",
       "draftHiddenHint": "Päällikkö ei ole vielä lähettänyt tätä tekstiä. Näet, että luonnos on olemassa, sekä viimeksi lähetetyn version, jos sellainen on.",
-      "code_sms_review_period_exists": "Tämän aluksen katselmus tältä jaksolta on jo lähetetty. Korjaa se uudessa versiossa.",
+      "code_sms_review_period_exists": "Tästä aluksesta on jo lähetetty katselmus jaksolta, joka menee päällekkäin tämän kanssa. Korjaa se uudessa versiossa tai muuta jaksoa.",
       "code_sms_review_evidence_required": "Liitä asiakirja tai tietue, joka todistaa työn."
     },
     "CrewAppraisal_tsx_copy": {

@@ -38,7 +38,7 @@ The Master reviews the safety management system of the vessel and reports its de
 - **Changed since it was linked:** a linked record was changed after the Master linked it.
 
 ## What you cannot do / caution
-- A vessel has one submitted review for the same period. Correct that one in a new edition.
+- The periods of the submitted reviews of a vessel do not overlap. Correct the earlier review in a new edition.
 - The office cannot write or change the text of the Master.
 - A submitted review is not edited. The Master corrects it in a new edition; earlier editions stay readable.
 - A recommendation that the company decided about can no longer be changed or removed.

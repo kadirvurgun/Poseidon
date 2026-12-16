@@ -12972,7 +12972,7 @@
       "proofHint": "Collega un documento o una registrazione come prova. Senza prova il completamento non può essere comunicato.",
       "draftHidden": "Bozza del comandante, non inviata",
       "draftHiddenHint": "Il comandante non ha ancora inviato questo testo. Vedi che esiste una bozza e l'ultima edizione inviata, se presente.",
-      "code_sms_review_period_exists": "Un riesame di questa nave per questo periodo è già stato inviato. Correggilo in una nuova edizione.",
+      "code_sms_review_period_exists": "Per questa nave è già stato inviato un riesame con un periodo che si sovrappone. Correggilo in una nuova edizione o cambia il periodo.",
       "code_sms_review_evidence_required": "Collega un documento o una registrazione che dimostri il lavoro."
     },
     "CrewAppraisal_tsx_copy": {

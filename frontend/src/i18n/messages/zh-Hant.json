@@ -12972,7 +12972,7 @@
       "proofHint": "請連結一份文件或記錄作為證明。沒有證明則無法回報完成。",
       "draftHidden": "船長草稿，尚未傳送",
       "draftHiddenHint": "船長尚未傳送此文字。您可以看到草稿存在，以及最近一次傳送的版本（如有）。",
-      "code_sms_review_period_exists": "該船此期間的評審已經傳送。請在新版本中更正。",
+      "code_sms_review_period_exists": "該船已傳送過與此期間重疊的評審。請在新版本中更正，或更改期間。",
       "code_sms_review_evidence_required": "請連結能證明該工作的文件或記錄。"
     },
     "CrewAppraisal_tsx_copy": {

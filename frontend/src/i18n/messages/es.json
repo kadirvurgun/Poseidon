@@ -12972,7 +12972,7 @@
       "proofHint": "Vincule un documento o un registro como prueba. Sin ella no se puede comunicar la finalización.",
       "draftHidden": "Borrador del capitán, no enviado",
       "draftHiddenHint": "El capitán aún no ha enviado este texto. Puede ver que existe un borrador y la última edición enviada, si la hay.",
-      "code_sms_review_period_exists": "Ya se envió una revisión de este buque para este período. Corríjala en una nueva edición.",
+      "code_sms_review_period_exists": "Ya se envió una revisión de este buque para un período que se solapa con este. Corríjala en una nueva edición o cambie el período.",
       "code_sms_review_evidence_required": "Vincule un documento o un registro que demuestre el trabajo."
     },
     "CrewAppraisal_tsx_copy": {

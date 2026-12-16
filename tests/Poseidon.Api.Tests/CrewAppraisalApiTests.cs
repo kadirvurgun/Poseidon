@@ -80,9 +80,10 @@ public sealed partial class DirectoryWorkspaceTests
         var (witnessPin, _) = await RecordCrew(host.Services, c, today.AddDays(-60), today.AddDays(90)); var witness = await AppraisalPerson(witnessPin); var witnessAccount = Guid.NewGuid(); await RecordLink(witnessPin, witnessAccount);
         Task<HttpResponseMessage> Refuses(CrewAppraisalDto a, DateOnly signed, string? reason, Guid? who) => AppraisalTry(c, a, "RECORD_PAPER", reason, outcome: CrewAppraisalPolicy.Refused, witness: "FICTIONAL witness", signed: signed, witnessPerson: who);
         await AppraisalActor(host.Services, c, x.Recorder, CrewAppraisalPolicy.WitnessPermission); var seen = await AppraisalRead(c, shared); Assert.True(seen.Paper!.HasAccount); Assert.Equal(today, seen.Paper.SharedOn); Assert.Contains(seen.Paper.Witnesses, p => p.Id == witness); Assert.DoesNotContain(seen.Paper.Witnesses, p => p.Id == x.Subject);
-        await AssertCode(await Refuses(shared, today.AddDays(-60), AppraisalWhy, witness), (HttpStatusCode)422, "appraisal_paper_before_share"); await AssertCode(await Refuses(shared, today, null, witness), HttpStatusCode.BadRequest, "invalid_reason");
+        // QA N2: the local date of the paper is at most one day away from the UTC date, in both directions.
+        foreach (var days in new[] { -60, -2 }) await AssertCode(await Refuses(shared, today.AddDays(days), AppraisalWhy, witness), (HttpStatusCode)422, "appraisal_paper_before_share"); await AssertCode(await Refuses(shared, today.AddDays(3), AppraisalWhy, witness), HttpStatusCode.BadRequest, "invalid_request"); await AssertCode(await Refuses(shared, today, null, witness), HttpStatusCode.BadRequest, "invalid_reason");
         foreach (var who in new Guid?[] { null, x.Subject, await AppraisalPerson(x.Pins[1]), Guid.NewGuid() }) await AssertCode(await Refuses(shared, today, AppraisalWhy, who), (HttpStatusCode)422, "appraisal_witness_not_independent");
-        var paper = await RiskOk<CrewAppraisalDto>(await Refuses(shared, today, AppraisalWhy, witness)); Assert.Equal(CrewAppraisalPolicy.Refused, paper.Acknowledgement!.Kind);
+        var paper = await RiskOk<CrewAppraisalDto>(await Refuses(shared, today.AddDays(-1), AppraisalWhy, witness)); Assert.Equal(CrewAppraisalPolicy.Refused, paper.Acknowledgement!.Kind);
 
         // The person still answers; both stand side by side, for HR as well.
         await AppraisalActor(host.Services, c, x.Person); var own = await RiskOk<CrewAppraisalDto>(await AppraisalTry(c, await AppraisalRead(c, paper), "ADDENDUM", comment: "FICTIONAL own word")); Assert.Equal(CrewAppraisalPolicy.Refused, own.Acknowledgement!.Kind);
@@ -117,12 +118,16 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Contains("crew-appraisals", await c.GetStringAsync("/api/v1/workspace", Ct)); Assert.Equal(AppraisalSecret, (await AppraisalRead(c, shared)).Content!.Summary);
         Assert.Equal(HttpStatusCode.NotFound, (await c.GetAsync($"/api/v1/vessels/{SeedVessel.Id}", Ct)).StatusCode);
         // Without any right and any vessel, only the link of the account is left, and it is enough for the answer.
-        await Moved(x.Person); Assert.Single(await AppraisalRows(c)); var noted = await RiskOk<CrewAppraisalDto>(await AppraisalTry(c, await AppraisalRead(c, shared), "ACKNOWLEDGE", comment: "FICTIONAL from elsewhere")); Assert.Equal(CrewAppraisalPolicy.Self, noted.Acknowledgement!.Kind);
+        // QA N4: the menu holds that one entry and nothing else; another account without rights gets no menu.
+        await Moved(Guid.NewGuid()); Assert.Equal(HttpStatusCode.Forbidden, (await c.GetAsync("/api/v1/workspace", Ct)).StatusCode);
+        await Moved(x.Person); var menu = (await c.GetFromJsonAsync<WorkspaceDto>("/api/v1/workspace", Ct))!; Assert.Equal(new NavigationDto("crew-appraisals", "/app/crew-appraisals"), Assert.Single(menu.Destinations)); Assert.Equal((false, false, null), (menu.CanSearch, menu.CanWriteRegulatory, menu.Landing));
+        foreach (var path in new[] { "workspace/search", "workspace/lenses", "workspace/badges", "vessels" }) Assert.Equal(HttpStatusCode.Forbidden, (await c.GetAsync("/api/v1/" + path, Ct)).StatusCode);
+        Assert.Single(await AppraisalRows(c)); var noted = await RiskOk<CrewAppraisalDto>(await AppraisalTry(c, await AppraisalRead(c, shared), "ACKNOWLEDGE", comment: "FICTIONAL from elsewhere")); Assert.Equal(CrewAppraisalPolicy.Self, noted.Acknowledgement!.Kind);
         await RiskOk<CrewAppraisalDto>(await AppraisalTry(c, noted, "ADDENDUM", comment: "FICTIONAL second word"));
         // Somebody else with the rights but without the vessel gets nothing, and neither does the account after its link ended.
         await Moved(Guid.NewGuid(), ["directory.read", .. CrewAppraisalPolicy.Permissions]); Assert.Empty(await AppraisalRows(c)); await AssertCode(await c.GetAsync("/api/v1/" + AppraisalPath(SeedVessel.Id, $"/{shared.Id}"), Ct), HttpStatusCode.NotFound, "resource_not_found");
         await AssertCode(await c.GetAsync("/api/v1/" + AppraisalPath(SeedVessel.Id), Ct), HttpStatusCode.NotFound, "resource_not_found"); await AssertCode(await AppraisalTry(c, noted, "CLOSE"), HttpStatusCode.NotFound, "resource_not_found");
-        await EndLink(x.Person); await Moved(x.Person); await AssertCode(await c.GetAsync("/api/v1/crew-appraisals", Ct), HttpStatusCode.Forbidden, "permission_denied"); await AssertCode(await AppraisalTry(c, noted, "ADDENDUM", comment: "FICTIONAL"), HttpStatusCode.NotFound, "resource_not_found");
+        await EndLink(x.Person); await Moved(x.Person); Assert.Equal(HttpStatusCode.Forbidden, (await c.GetAsync("/api/v1/workspace", Ct)).StatusCode); await AssertCode(await c.GetAsync("/api/v1/crew-appraisals", Ct), HttpStatusCode.Forbidden, "permission_denied"); await AssertCode(await AppraisalTry(c, noted, "ADDENDUM", comment: "FICTIONAL"), HttpStatusCode.NotFound, "resource_not_found");
     }
 
     // QA minor 1 to 3: a draft without an appraiser, two accounts of one person, and a link that ended.
@@ -158,6 +163,9 @@ public sealed partial class DirectoryWorkspaceTests
         // The person has no account any more: the paper needs no extra reason and no named witness.
         await AppraisalActor(host.Services, c, x.Recorder, CrewAppraisalPolicy.WitnessPermission); Assert.False((await AppraisalRead(c, shared)).Paper!.HasAccount); var paper = await RiskOk<CrewAppraisalDto>(await AppraisalTry(c, shared, "RECORD_PAPER", outcome: CrewAppraisalPolicy.Paper, witness: "FICTIONAL witness", signed: DateOnly.FromDateTime(DateTime.UtcNow)));
         await AppraisalActor(host.Services, c, second, CrewAppraisalPolicy.ReviewPermission); await AssertCode(await AppraisalTry(c, paper, "CLOSE"), HttpStatusCode.Forbidden, "separation_of_duties");
+        // QA N1: the first author wrote this text before the reassignment, and reviews it with no account.
+        var former = Guid.NewGuid(); await EndLink(x.Appraiser); await RecordLink(x.Pins[1], former);
+        foreach (var author in new[] { x.Appraiser, former }) { await AppraisalActor(host.Services, c, author, CrewAppraisalPolicy.ReviewPermission); Assert.DoesNotContain("CLOSE", (await AppraisalRead(c, paper)).Steps); foreach (var action in new[] { "CLOSE", "RETURN" }) await AssertCode(await AppraisalTry(c, paper, action, AppraisalWhy), HttpStatusCode.Forbidden, "separation_of_duties"); }
         await AppraisalActor(host.Services, c, x.Reviewer, CrewAppraisalPolicy.ReviewPermission); Assert.Equal(CrewAppraisalPolicy.Closed, (await RiskOk<CrewAppraisalDto>(await AppraisalTry(c, paper, "CLOSE"))).State);
     }
 

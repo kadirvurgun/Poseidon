@@ -52,8 +52,8 @@ public sealed class CrewAppraisalPolicyTests
     [Fact]
     public void Nobody_appraises_witnesses_or_reviews_the_own_person_and_an_unlinked_account_is_not_trusted()
     {
-        Guid person = Guid.NewGuid(), appraiser = Guid.NewGuid(), other = Guid.NewGuid(), recorder = Guid.NewGuid(); Guid[] stranger = [Guid.NewGuid()], writer = [Guid.NewGuid()], clerk = [Guid.NewGuid()]; var witness = Guid.NewGuid(); const string why = "FICTIONAL reason text";
-        string? Take(string state, string action, Guid actor, Guid[] persons, string? reason = why) => CrewAppraisalPolicy.Take(CrewAppraisalPolicy.Step(state, action)!, reason, actor, persons, new(person, appraiser, writer, recorder, clerk, witness));
+        Guid person = Guid.NewGuid(), appraiser = Guid.NewGuid(), other = Guid.NewGuid(), recorder = Guid.NewGuid(); Guid[] stranger = [Guid.NewGuid()], writer = [Guid.NewGuid()], clerk = [Guid.NewGuid()]; Guid witness = Guid.NewGuid(), author = Guid.NewGuid(), authorPerson = Guid.NewGuid(); const string why = "FICTIONAL reason text";
+        string? Take(string state, string action, Guid actor, Guid[] persons, string? reason = why) => CrewAppraisalPolicy.Take(CrewAppraisalPolicy.Step(state, action)!, reason, actor, persons, new(person, appraiser, writer, recorder, clerk, witness, [author], [authorPerson]));
         Assert.Null(Take("DRAFT", "SHARE", appraiser, stranger)); Assert.Equal("permission_denied", Take("DRAFT", "SHARE", other, stranger)); Assert.Equal("separation_of_duties", Take("DRAFT", "SHARE", appraiser, [person])); Assert.Equal("person_link_required", Take("DRAFT", "SHARE", appraiser, []));
         Assert.Null(Take("SHARED", "ACKNOWLEDGE", other, [person])); Assert.Equal("permission_denied", Take("SHARED", "ACKNOWLEDGE", other, stranger));
         Assert.Null(Take("SHARED", "RECORD_PAPER", recorder, stranger)); Assert.Equal("separation_of_duties", Take("SHARED", "RECORD_PAPER", appraiser, stranger)); Assert.Equal("separation_of_duties", Take("SHARED", "RECORD_PAPER", other, [person]));
@@ -61,6 +61,8 @@ public sealed class CrewAppraisalPolicyTests
         Assert.Equal("person_link_required", Take("ACKNOWLEDGED", "CLOSE", other, [])); Assert.Equal("invalid_reason", Take("ACKNOWLEDGED", "RETURN", other, stranger, null));
         // A second account of the appraiser, of the recorder or of the witness is the same person.
         Assert.Equal("separation_of_duties", Take("SHARED", "RECORD_PAPER", other, writer)); foreach (var same in new[] { writer, clerk, [witness] }) foreach (var action in new[] { "CLOSE", "RETURN" }) Assert.Equal("separation_of_duties", Take("ACKNOWLEDGED", action, other, same));
+        // Who wrote an earlier text does not review it either, with this account or another one of the same person.
+        foreach (var action in new[] { "CLOSE", "RETURN" }) { Assert.Equal("separation_of_duties", Take("ACKNOWLEDGED", action, author, stranger)); Assert.Equal("separation_of_duties", Take("ACKNOWLEDGED", action, other, [authorPerson])); Assert.Null(Take("ACKNOWLEDGED", action, other, stranger)); }
         // A draft without an appraiser goes on only through somebody else, with a reason; the person adds own words at any time after the appraisal was shown.
         foreach (var action in new[] { "REASSIGN", "DISCARD" }) { Assert.Null(Take("DRAFT", action, other, stranger)); Assert.Equal("invalid_reason", Take("DRAFT", action, other, stranger, null)); Assert.Equal("separation_of_duties", Take("DRAFT", action, other, [person])); Assert.Equal("separation_of_duties", Take("DRAFT", action, other, writer)); }
         foreach (var state in new[] { "ACKNOWLEDGED", "CLOSED" }) { Assert.Null(Take(state, "ADDENDUM", other, [person])); Assert.Equal("permission_denied", Take(state, "ADDENDUM", other, stranger)); }
