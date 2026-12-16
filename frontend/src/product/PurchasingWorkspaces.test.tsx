@@ -216,3 +216,16 @@ describe('NP-12 decisions and prices', () => {
     open('purchase-orders'); render(<PurchaseOrderWorkspace/>); await userEvent.click(await screen.findByRole('radio')); const button = screen.getByRole('toolbar').querySelector<HTMLButtonElement>('[data-command="retire"]')!; expect(button.disabled).toBe(true); expect(button.title.length).toBeGreaterThan(20)
   })
 })
+
+describe('NP-12 layout', () => {
+  const above = (grid: Element) => { let node = grid; while (node.parentElement && !node.parentElement.querySelector('h1')) node = node.parentElement; return [...node.parentElement!.children].slice(0, [...node.parentElement!.children].indexOf(node)).filter(x => x.textContent) }
+  it('keeps the title row and one visible note above the grid', async () => {
+    reads['purchasing/orders'] = { ...orders, limitsApproved: false }; open('purchase-orders'); const first = render(<PurchaseOrderWorkspace/>)
+    const note = (await screen.findByText(/^No approval limits are/)).closest('.purchasing-context')!; expect(note.closest('.sr-only')).toBeNull(); expect(above(document.querySelector('[data-slot="entity-grid"]')!)).toHaveLength(2); first.unmount()
+    reads['purchasing/suppliers'] = { ...suppliers, list: { listId: id(50), revision: 1, pending: 2 } }; open('supplier-master'); render(<SupplierMasterWorkspace/>)
+    expect((await screen.findByRole('button', { name: 'Take over from the list' })).closest('.enterprise-heading-actions')).toBeTruthy(); expect(document.querySelector('.purchasing-context [role="note"]')).toBeTruthy(); expect(above(document.querySelector('[data-slot="entity-grid"]')!)).toHaveLength(2)
+  })
+  it('shows the state of a record in the page, not only behind the info button', async () => {
+    open('purchase-orders/' + orderId); render(<PurchaseOrderWorkspace/>); await screen.findByRole('heading', { level: 1 }); await waitFor(() => expect(document.querySelector('.purchasing-context')?.textContent).toBeTruthy())
+  })
+})

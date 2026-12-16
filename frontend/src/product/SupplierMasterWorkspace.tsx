@@ -25,17 +25,17 @@ function SupplierPage({ id, edit, retire, ...props }: Pick<Ctx, 'session' | 'go'
 }
 
 function SupplierList({ session, go }: Pick<Ctx, 'session' | 'go'>) {
-  const { language, c } = usePurchasingLanguage(), list = useSupplyPage(supplyApi.suppliers), command = useSupplyCommand(session)
+  const { language, c } = usePurchasingLanguage(), list = useSupplyPage(supplyApi.suppliers), command = useSupplyCommand(session), pending = list.data?.list?.pending ?? 0
   const columns = useMemo<GridColumn<Supplier>[]>(() => [
     { key: 'code', header: c.code, value: s => s.content.code, sortable: true }, { key: 'name', header: c.name, value: s => s.content.name, sortable: true }, { key: 'currency', header: c.currency, value: s => s.content.currency, cell: s => s.content.currency ?? '—' },
     { key: 'categories', header: c.categories, value: s => s.content.categories.join(', ') || null, cell: s => s.content.categories.join(', ') || '—' }, { key: 'contacts', header: c.contacts, value: s => s.content.contacts.map(x => x.name).join(', ') || null, cell: s => s.content.contacts.map(x => x.name).join(', ') || '—' },
     { key: 'state', header: c.status, value: s => s.status, cell: s => <StateBadge c={c} code={s.status}/>, filter: { kind: 'select', options: [{ value: 'Active', label: c.active }, { value: 'Inactive', label: c.inactive }] } },
   ], [c])
-  return <><PageTop title={c.t_suppliers} intro={c.i_suppliers} c={c} go={go}/><ReadGate data={list.data} error={list.error} onRetry={list.retry} language={language}>{data => {
-    const pending = data.list?.pending ?? 0, commands: GridCommand<Supplier>[] = data.canWrite ? [{ key: 'edit', kind: 'edit', run: rows => go(`${base}/${rows[0].id}/edit`) },
+  return <><PageTop title={c.t_suppliers} intro={c.i_suppliers} note={pending > 0 && <span role="note">{c.listPending.replace('{{count}}', String(pending))}</span>} c={c} go={go}
+    actions={pending > 0 && list.data!.canWrite ? <Button size="sm" variant="outline" disabled={command.busy} onClick={() => void command.send('POST', 'purchasing/suppliers/import', { listId: list.data!.list!.listId }, list.retry)}>{c.takeOver}</Button> : undefined}/><ReadGate data={list.data} error={list.error} onRetry={list.retry} language={language}>{data => {
+    const commands: GridCommand<Supplier>[] = data.canWrite ? [{ key: 'edit', kind: 'edit', run: rows => go(`${base}/${rows[0].id}/edit`) },
       { key: 'retire', kind: 'retire', label: c.deactivate, selection: 'one', disabledReason: rows => rows[0]?.status === 'Inactive' ? c.inactive : null, run: rows => go(`${base}/${rows[0].id}?action=retire`) }] : []
-    return <>{pending > 0 && <p role="note">{c.listPending.replace('{{count}}', String(pending))} {data.canWrite && <Button size="sm" variant="outline" disabled={command.busy} onClick={() => void command.send('POST', 'purchasing/suppliers/import', { listId: data.list!.listId }, list.retry)}>{c.takeOver}</Button>}</p>}
-      <CommandNote command={command} c={c} language={language}/>
+    return <><CommandNote command={command} c={c} language={language}/>
       <SupplyGrid id="supplier-master" label={c.t_suppliers} source={list} columns={columns} rowKey={s => s.id} rowLabel={s => `${s.content.code} ${s.content.name}`} onOpen={s => go(`${base}/${s.id}`)} onNew={data.canWrite ? () => go(`${base}/new`) : null} commands={commands}/></>
   }}</ReadGate></>
 }

@@ -24,7 +24,7 @@ export function PurchaseOrderWorkspace() {
 }
 function LimitsNote({ data, go }: { data: Orders; go: Go }) {
   const { c } = usePurchasingLanguage()
-  return data.limitsApproved ? null : <p role="note" data-state="limits-not-configured">{c.noLimits} <Link href="/app/purchase-approval-limits" go={go}>{c.t_limits}</Link></p>
+  return data.limitsApproved ? null : <span role="note" data-state="limits-not-configured">{c.noLimits} <Link href="/app/purchase-approval-limits" go={go}>{c.t_limits}</Link></span>
 }
 const onVessel = (r: Order) => r
 function OrderList({ go }: { go: Go }) {
@@ -33,10 +33,10 @@ function OrderList({ go }: { go: Go }) {
     { key: 'total', header: c.total, value: r => r.total === null ? c.withheld : `${r.total} ${r.currency}`, align: 'end', cell: r => <Price value={r.total} currency={r.currency} language={language} c={c}/> }, { key: 'deliveryOn', header: c.deliveryOn, value: r => r.deliveryOn, cell: r => dayText(r.deliveryOn, language), sortable: true },
     { key: 'state', header: c.status, value: r => r.state, cell: r => <StateBadge c={c} code={r.state}/>, filter: { kind: 'select', options: states.map(value => ({ value, label: word(c, value) })) } },
     { key: 'savedAt', header: c.date, value: r => r.savedAt, sortable: true, cell: r => <DateTimeText value={r.savedAt}/> }], [c, language])
-  return <><PageTop title={c.t_orders} intro={c.i_orders} c={c} go={go}/><ReadGate data={list.data} error={list.error} onRetry={list.retry} language={language}>{data => {
+  return <><PageTop title={c.t_orders} intro={c.i_orders} note={list.data && !list.data.limitsApproved && <LimitsNote data={list.data} go={go}/>} c={c} go={go}/><ReadGate data={list.data} error={list.error} onRetry={list.retry} language={language}>{data => {
     const writes = data.vessels.some(v => v.canWrite), commands: GridCommand<Order>[] = writes ? [{ key: 'edit', kind: 'edit', disabledReason: picked => picked[0]?.canEdit ? null : picked[0] && picked[0].state !== 'DRAFT' ? word(c, picked[0].state) : forbiddenText(language), run: picked => go(`${base}/${picked[0].id}/edit`) },
       endCommand(c, language, 'CANCEL', r => r.steps.find(s => s.action === 'CANCEL'), r => r.state, (r, query) => go(`${base}/${r.id}${query}`))] : []
-    return <><LimitsNote data={data} go={go}/><SupplyGrid id="purchase-orders" label={c.t_orders} source={list} vessels={data.vessels} vesselOf={onVessel} columns={columns} rowKey={r => r.id} rowLabel={r => `${r.number} ${r.supplier.name}`} onOpen={r => go(`${base}/${r.id}`)} onNew={writes ? v => go(`${base}/new?vessel=${v}`) : null} commands={commands}/></>
+    return <SupplyGrid id="purchase-orders" label={c.t_orders} source={list} vessels={data.vessels} vesselOf={onVessel} columns={columns} rowKey={r => r.id} rowLabel={r => `${r.number} ${r.supplier.name}`} onOpen={r => go(`${base}/${r.id}`)} onNew={writes ? v => go(`${base}/new?vessel=${v}`) : null} commands={commands}/>
   }}</ReadGate></>
 }
 
@@ -80,7 +80,7 @@ function OrderForm({ row, source, session, go, reload, setDirty }: { row: Order 
 function OrderRecord({ data, row, cancel, session, go, reload }: { data: Orders; row: Order; cancel: boolean; session: Session | null; go: Go; reload: () => void }) {
   const { language, c } = usePurchasingLanguage(), command = useSupplyCommand(session), quantity = (value: string, unit: string) => <Quantity value={value} unit={unit} language={language} c={c}/>, money = (value: string | null) => <Price value={value} currency={row.currency} language={language} c={c}/>
   return <><PageTop title={`${row.number} · ${row.supplier.name}`} badge={<StateBadge c={c} code={row.state}/>} intro={`${row.vesselCode} · ${row.vesselName}`} back={base} c={c} go={go} actions={row.canEdit ? <Button variant="outline" onClick={() => go(`${base}/${row.id}/edit`)}>{editText(language)}</Button> : undefined}/>
-    <CommandNote command={command} c={c} language={language}/>{['DRAFT', 'SUBMITTED'].includes(row.state) && <LimitsNote data={data} go={go}/>}{row.pricesWithheld && <p role="note" data-state="WITHHELD">{c.withheldNote}</p>}
+    <CommandNote command={command} c={c} language={language}/>{['DRAFT', 'SUBMITTED'].includes(row.state) && !data.limitsApproved && <p><LimitsNote data={data} go={go}/></p>}{row.pricesWithheld && <p role="note" data-state="WITHHELD">{c.withheldNote}</p>}
     {row.lines.some(l => l.excess !== '0') && <p role="note" data-state="EXCESS">{c.excessNote}</p>}
     <Section id="po-details" title={c.details}><Facts rows={[[c.total, money(row.total)], [c.orderRevision, String(row.orderRevision)], [c.quote, <Link key="r" href={`/app/purchase-rfqs/${row.rfqId}`} go={go}>{row.rfqNumber}</Link>], [c.requisition, <Link key="q" href={`/app/purchase-requisitions/${row.requisitionId}`} go={go}>{row.requisitionNumber}</Link>],
       [c.APPROVED, row.approvedBy && <span key="a"><PersonRef id={row.approvedBy}/> · <DateTimeText value={row.approvedAt}/></span>], [c.deliveryPlace, row.deliveryPlace], [c.deliveryOn, dayText(row.deliveryOn, language)], [c.terms, row.terms]]}/></Section>

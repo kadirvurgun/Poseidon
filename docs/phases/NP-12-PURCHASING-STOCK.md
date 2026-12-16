@@ -50,7 +50,25 @@ Her ekran gridle açılır. Gemi kayıtlarında tüm gemiler varsayılandır ve 
 `PurchasePolicy.LineMatch` satır bazında sipariş edilen, kabul edilen ve para birimli fiyatı verir. Bütçe, fatura, üçlü eşleştirme ve tedarikçi portalı yapılmadı.
 
 ## Doğrulama
-@@V@@
+| Kontrol (yerel, 16.12.2026, QA düzeltmelerinden sonra) | Sonuç |
+|---|---|
+| API Release derlemesi, API/Persistence/Domain test derlemeleri | 0 uyarı, 0 hata |
+| `has-pending-model-changes` | bekleyen model değişikliği yok |
+| API `Requirement=NP-12` (gerçek PostgreSQL) | 15/15 (9 yeni regresyon) |
+| API `Requirement=DEV-110` / `MD-04` | 3/3, 7/7 |
+| API koruma testleri | 26/26 |
+| Persistence: satın alma depolama (geri alma koruması dahil), model eşliği, hizmet dışı gemi | 12/12 |
+| Persistence: ret kodu ve denetim kodu koruması | 6/6 |
+| Domain: satın alma kuralları, roller, kritik yedek | 71/71 |
+| `tsc -b`, eslint (ürün, yardım, lib) | 0 hata |
+| Vitest, hedefli 55 dosya (satın alma ekranları, i18n, yardım, menü, rota, teknik ekranlar) | 2233/2234; tek hata menü yeri (aşağıda) |
+| `test_endpoint_profiles`, `test_s1_audit_contract`, `test_i18n_untranslated`, `test_project_status_consistency` | OK (6, 1, 4, 7) |
+
+Tüm vitest koşusu bu turda **tamamlanmadı**: makine yükü nedeniyle yaklaşık yarısında (187/373 dosya) durduruldu. O bölümde görülen sekiz hatanın altısı (`code-option-labels` 1, `CertificateWorkspace` 1, `WorkflowWorkspace` 4 zaman aşımı; hepsi yaklaşık 5 sn sınırında) ile yeni bir yerleşim testi, hedefli koşuda geçti. Kalan tek hata `src/product/menu-v2.test.ts` menü yeridir.
+
+## Bağımsız QA bulguları (6441639e)
+On iki bulgu da doğrulandı, itiraz yok. Hepsi düzeltildi: 1 fazla kabul ve görev ayrılığı, 2 bölünmüş sipariş toplamı, 3 bağlı yedek stoku, 4 sunucu sayfalaması, 5 teklif/kur kaydedenin onayı, 6 fiyat yetkisi, 7 sunucu aramalı seçimler, 8 önerinin katalog malzemesi, 9 kur kimliği ve düzeltme, 10 verildi denetimi, yuvarlama, uzunluklar ve geri alma, 11 kabul zamanı, 12 araç çubuğunda İptal/Pasife al.
+Yerleşim: grid üstünde başlık satırı, varsa tek not satırı ve filtre etiketleri vardır. Kaydın durumu artık bilgi düğmesinin arkasında değil, sayfada görünür.
 
 `code-label-backend.test.ts` iki alan adını (`count`, `unit`) hata kodu sanıyordu. Bunlar kod olmadığı için kataloglara cümle eklenmedi; iki backend satırı alan adını ayrı yazacak şekilde düzenlendi. Gerçek kodlar (`stock_in_ledger`, `part_unit_in_use`) 17 dilde vardır.
 

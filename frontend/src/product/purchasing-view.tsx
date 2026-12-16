@@ -94,8 +94,10 @@ export const CommandNote = ({ command, c, language }: { command: SupplyCommander
   command.error ? <p role="alert">{failureText(command.error, language)}</p> : command.done ? <p role="status">{c.saved}</p> : null
 
 // ---- Layout ------------------------------------------------------------------------------
-export const PageTop = ({ title, intro, badge, back, c, go, actions }: { title: string; intro?: ReactNode; badge?: ReactNode; back?: string; c: PurchasingCopy; go: (href: string) => void; actions?: ReactNode }) => <>
-  <EnterprisePageHeader title={title} description={intro || badge ? <span>{badge}{badge && intro ? ' ' : ''}{intro}</span> : undefined} actions={actions}/>
+// The page header keeps its description behind the info button, so the state of a record and a note about a whole list have their own visible line.
+export const PageTop = ({ title, intro, note, badge, back, c, go, actions }: { title: string; intro?: ReactNode; note?: ReactNode; badge?: ReactNode; back?: string; c: PurchasingCopy; go: (href: string) => void; actions?: ReactNode }) => <>
+  <EnterprisePageHeader title={title} description={intro} actions={actions}/>
+  {(note || badge) && <div className="purchasing-context">{badge}{note}</div>}
   {back && <EntityBackLink href={back} label={c.backToList} go={go}/>}
 </>
 export const Section = ({ id, title, children }: { id: string; title: string; children: ReactNode }) => <section className="vessel-registry__section" aria-labelledby={id}><h2 id={id}>{title}</h2>{children}</section>

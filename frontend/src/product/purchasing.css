@@ -20,3 +20,4 @@
 .purchasing-picker__panel li { padding: 8px; border-radius: 6px; cursor: pointer; overflow-wrap: anywhere; }
 .purchasing-picker__panel :is(li:hover, li[aria-selected='true']) { background: var(--muted); }
 .purchasing-picker__panel p { margin: 0; padding: 8px 12px; border-top: 1px solid var(--border); color: var(--muted-foreground); font-size: 12px; }
+.purchasing-context { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 8px; }
