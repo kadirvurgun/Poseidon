@@ -73,14 +73,16 @@ internal static class RiskCommands
 
     internal static async Task<IResult> Run<T>(HttpContext h, PoseidonDbContext db, string operation, string auditAction, bool vesselScoped,
         Guid? routeId, Guid? subId, Func<TrustedActor, Guid?, bool> allowed, Func<T, Guid?> resourceOf,
-        Func<RiskContext<T>, Task<RiskOutcome>> apply, Func<PoseidonDbContext, TrustedActor, Guid?, Guid, CancellationToken, Task<object?>> read) where T : class
+        Func<RiskContext<T>, Task<RiskOutcome>> apply, Func<PoseidonDbContext, TrustedActor, Guid?, Guid, CancellationToken, Task<object?>> read,
+        // The one way past the vessel scope: the record is the own record of the person. apply and read decide again what this person may do with it.
+        Func<TrustedActor, Guid, CancellationToken, Task<bool>>? own = null) where T : class
     {
         h.Response.Headers.CacheControl = "no-store"; var ct = h.RequestAborted;
         if (!Query(h, vesselScoped, out var parsed)) return await Fail(h, auditAction, 400, "invalid_query");
         Guid? vessel = vesselScoped ? parsed : null;
         var actor = Actor(h);
         if (actor == null || !actor.HasWriteAttribution || db.TenantId != actor.TenantId || !allowed(actor, vessel)) return await Fail(h, auditAction, 403, "permission_denied", routeId);
-        if (vessel != null && !await Vessels(db, actor, vessel.Value).AnyAsync(ct)) return await Fail(h, auditAction, 404, "resource_not_found", routeId);
+        if (vessel != null && !await Vessels(db, actor, vessel.Value).AnyAsync(ct) && (own == null || !await own(actor, vessel.Value, ct))) return await Fail(h, auditAction, 404, "resource_not_found", routeId);
         try { await h.RequestServices.GetRequiredService<IAntiforgery>().ValidateRequestAsync(h); }
         catch (AntiforgeryValidationException) { return await Fail(h, auditAction, 403, "csrf_invalid", routeId); }
         var keys = h.Request.Headers["Idempotency-Key"];

@@ -76,6 +76,12 @@ const screens: Record<string, RouteEntry> = {
   'cyber-resilience': none,
   // RAD-012: the emission applicability page owns its address (grid query, /<vessel>).
   'emission-applicability': none,
+  // NP-11: the page owns its address (?vessel=&record=&mode=, grid query).
+  'appraisal-templates': none,
+  // NP-11: the page owns its address (?vessel=&record=&mode=, grid query).
+  'crew-appraisals': none,
+  // NP-11: the page owns its address (?vessel=&record=&mode=, grid query).
+  'master-sms-review': none,
   'setup-checklist': none,
   // MD-03: company lists (ports, suppliers, permit work types, required certificates) as Definitions pages.
   ports: none, suppliers: none, 'ptw-work-types': none, 'required-certificates': none,

@@ -672,7 +672,18 @@
     "CreateEquipmentType": "PREPARATION_COMMAND",
     "UpdateEquipmentType": "PREPARATION_COMMAND",
     "ChangeEquipmentTypeStatus": "PREPARATION_COMMAND",
-    "DeleteEquipmentType": "PREPARATION_COMMAND"
+    "DeleteEquipmentType": "PREPARATION_COMMAND",
+    "AppraisalTemplateCreate": "PREPARATION_COMMAND",
+    "AppraisalTemplateSave": "PREPARATION_COMMAND",
+    "AppraisalTemplateStep": "HUMAN_REVIEW_WORKFLOW",
+    "CrewAppraisalCreate": "PREPARATION_COMMAND",
+    "CrewAppraisalSave": "PREPARATION_COMMAND",
+    "CrewAppraisalStep": "HUMAN_REVIEW_WORKFLOW",
+    "CrewAppraisalTrainingPlan": "PREPARATION_COMMAND",
+    "SmsReviewCreate": "PREPARATION_COMMAND",
+    "SmsReviewSave": "PREPARATION_COMMAND",
+    "SmsReviewStep": "HUMAN_REVIEW_WORKFLOW",
+    "SmsReviewRecommendationStep": "HUMAN_REVIEW_WORKFLOW"
   },
   "reasonCodes": [
     "PREPARATION_COMMAND",

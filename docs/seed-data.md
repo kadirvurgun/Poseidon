@@ -572,3 +572,9 @@ certificate, crew certificate, drill, planned training, temporary change), all a
 `SyntheticUnverified` and no writer. The unanswered questions stay unanswered, so a person has to complete a rule and a second person has to approve
 it before anything is sent. **No approval, raised reminder, delivery, e-mail address, preference or command receipt is seeded.** Deterministic ids;
 add-missing only, an existing rule is kept.
+
+## NP-11 — Master's SMS review and crew appraisal templates, opt-in
+
+With `--demo-fixtures` only. `SmsReviewFixtures` adds one FICTIONAL, unfinished review draft per vessel (no section answered, nothing submitted, acknowledged or
+accepted). `CrewAppraisalFixtures` adds one FICTIONAL appraisal template draft `FIC-APPRAISAL` per tenant, without a company basis, so it cannot be submitted as it is.
+No appraisal of a person, rating, comment, acknowledgement, approval or interval approval is seeded. Deterministic ids (SHA-256); add-missing only, operator edits are kept.

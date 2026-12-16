@@ -126,6 +126,8 @@ const pageRows: [id: string, section: MenuSectionKey, group: string | null, labe
   // NP-12: master data of purchasing and stock.
   ['stock-locations-page', 'settings', 'definitions', 'pairs.m_a120000000000003', null, 'technical-office'], // Stok yerleri
   ['purchase-approval-limits-page', 'settings', 'definitions', 'pairs.m_a120000000000007', null, 'technical-office'], // Sipariş onay limitleri
+  // NP-11: the company's appraisal templates.
+  ['appraisal-templates-page', 'settings', 'definitions', 'pairs.m_11b0000000000002', null, 'people-office'], // Değerlendirme şablonları
   ['ptw-work-types-page', 'settings', 'definitions', 'pairs.m_d3f1000000000008', null, 'admin'], // İş izni iş türleri
   ['required-certificates-page', 'settings', 'definitions', 'pairs.m_d3f1000000000009', null, 'admin'], // Zorunlu sertifikalar
   ['companies-page', 'settings', 'definitions', 'pairs.m_3ff4996c5348b429', null, 'admin'], // Şirketler
@@ -362,6 +364,8 @@ const extraRows: [key: string, page: string, placement: MenuPlacement][] = [
   ['offline-policy-settings', 'system-definitions', 'tab'],
   // NP-03: due-date reminder rules sit beside the workflow and its notifications.
   ['due-notices', 'workflow-notifications', 'tab'],
+  // NP-11: the Master's review beside the management review; appraisals beside the training plan.
+  ['master-sms-review', 'management-review-page', 'tab'], ['crew-appraisals', 'competence', 'tab'], ['appraisal-templates', 'appraisal-templates-page', 'page'],
   // NP-12 purchasing and stock.
   ['purchase-requisitions', 'purchasing', 'tab'], ['purchase-rfqs', 'purchasing', 'tab'], ['purchase-orders', 'purchasing', 'tab'], ['stock-ledger', 'spares-stock', 'tab'],
   ['supplier-master', 'suppliers-page', 'tab'], ['stock-locations', 'stock-locations-page', 'page'], ['purchase-approval-limits', 'purchase-approval-limits-page', 'page'],

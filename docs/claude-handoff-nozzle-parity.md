@@ -83,3 +83,8 @@ NP-01/02 düzeltmesi, NP-03 düzeltmesi ve NP-12 sonu yazar ajanlarda sürüyor.
 - NP-11 QA 1 **REJECT** (2 major: kağıt kayıt kişinin kendi onayının yerine geçiyor; gemi değiştiren kendi değerlendirmesini göremiyor; 8 minor); düzeltme yazarda (a498b9a1f8cf157a0), sonra QA 2 (a6184279a13ccd488).
 - NP-01/02 son ekler yazarda, sonra emniyet QA 2 (ab2819c8f72a018a1).
 - Birleştirmede: `purchase.*`, `stock.*`, `crew.appraisal.*` yetkileri UAT profillerine bilinçli verilecek.
+
+## Durum 16.12 07:35
+- **NP-12 ve NP-11 birleşti** (QA kabul; NP-12 5018d3af, NP-11 f5d053ca). Menü: 74 sayfa. Birleşik dalda: Domain 2897/2897, API NP-12 20/20, NP-11 9/9, Persistence rollback/guard/demo 205/205, menü/i18n/yardım/denetim vitest 1287/1287, pending model değişikliği yok. Son not düzeltmeleri (5018d3af, f5d053ca) bağımsız QA görmedi: son paket denetimine dahil edilecek.
+- Migrasyon yöntemi: `SmsReviewsAndCrewAppraisals` birleşik model üzerinde yeniden kimliklendi (20261216041414). Yeni kural türü ekleyen paket birleşince `CK_CompanyRule_State` iki tarafın türlerini de içermeli ve `MigrationRollbackTests` en yeni adımı göstermeli.
+- product-ux aa291394 (DESIGN-05) hazır, CI yeşil mesajı bekleniyor. Birleşince: `.Kept(db)`, `RecordCancellationReaderGuardTests`, `RecordCancellationLinks.cs`, ham ISO tarihler (NotificationWorkspace 220/223, RiskTemplateLibraryWorkspace 121, SafetyRecords 187/195/223/224, SafetyWorkScreens 103), risk şablonlarında "yeni yöntem" düğmesi `scope` alanına.

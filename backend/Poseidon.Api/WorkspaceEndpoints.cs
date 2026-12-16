@@ -154,6 +154,11 @@ public static class WorkspaceEndpoints
             new("regulatory-impact", "/app/regulatory-impact"), new("regulatory-change-radar", "/app/regulatory-change-radar"),
             new("why-engine", "/app/why-engine"), new("operational-control-library", "/app/operational-control-library"), new("verification-gates", "/app/verification-gates"),
             new("applicability-rule-builder", "/app/applicability-rule-builder")];
+        // NP-11: offered to the holders of a permission here; WithOwn offers it to a person who has an own appraisal to see.
+        if (CrewAppraisalEndpoints.Offered(actor)) destinations = [.. destinations, new("crew-appraisals", "/app/crew-appraisals")];
+        if (CrewAppraisalEndpoints.ReadsTemplates(actor)) destinations = [.. destinations, new("appraisal-templates", "/app/appraisal-templates")];
+        // NP-11: the same predicate as GET /api/v1/sms-reviews.
+        if (SmsReviewEndpoints.Reads(actor)) destinations = [.. destinations, new("master-sms-review", "/app/master-sms-review")];
         // RAD-012: the same predicate as GET /api/v1/emission-applicability.
         if (EmissionApplicabilityEndpoints.CanRead(actor)) destinations = [.. destinations, new("emission-applicability", "/app/emission-applicability")];
         if (CertificateReader.Read(actor)) destinations = [.. destinations,
@@ -230,7 +235,9 @@ public static class WorkspaceEndpoints
         app.MapWorkspaceBadges();
         app.MapGet("/api/v1/workspace", async (HttpContext http, ActorResolver actors, SecurityAudit audit) =>
         {
-            var actor = actors.Resolve(http.User)!;
+            // An account without a membership has no database scope either.
+            if (actors.Resolve(http.User) is not { } actor) return Results.StatusCode(403);
+            var db = http.RequestServices.GetRequiredService<PoseidonDbContext>();
             http.Response.Headers.CacheControl = "no-store";
             // DEV-022: the menu projection has no selector; a client tenant/role/vessel hint is rejected.
             if (http.Request.Query.Count != 0)
@@ -238,10 +245,17 @@ public static class WorkspaceEndpoints
                 await audit.WriteAsync(http, "WorkspaceRead", "Invalid");
                 return Results.BadRequest(new { code = "invalid_request" });
             }
+            // NP-11: without the directory right only the person with an own appraisal to see gets an answer, and only that entry.
+            if (!actor.CanRead)
+            {
+                var own = await CrewAppraisalEndpoints.OwnOnly(db, actor, http.RequestAborted);
+                await audit.WriteAsync(http, "WorkspaceRead", own.Length > 0 ? "Success" : "Denied");
+                return own.Length > 0 ? Results.Ok(new WorkspaceDto(own, false, false, null)) : Results.StatusCode(403);
+            }
             await audit.WriteAsync(http, "WorkspaceRead", "Success");
-            var destinations = await WithTenancy(http, actor, Destinations(actor));
+            var destinations = await CrewAppraisalEndpoints.WithOwn(db, actor, await WithTenancy(http, actor, Destinations(actor)), http.RequestAborted);
             return Results.Ok(new WorkspaceDto(destinations, actor.CanSearch, actor.CanWriteRegulatory, Landing(actor, destinations)));
-        }).RequireAuthorization("DirectoryRead").WithName("GetWorkspace").Produces<WorkspaceDto>().Produces(400).Produces(401).Produces(403).Produces(503);
+        }).RequireAuthorization().WithName("GetWorkspace").Produces<WorkspaceDto>().Produces(400).Produces(401).Produces(403).Produces(503);
 
         app.MapGet("/api/v1/workspace/search", async (HttpContext http, ActorResolver actors, PoseidonDbContext db, SecurityAudit audit, string? q, int? offset, int? limit) =>
         {
@@ -267,7 +281,7 @@ public static class WorkspaceEndpoints
             // key or TR/EN display label with Turkish-aware folding; a hidden destination's label never
             // participates, so it is indistinguishable from no match.
             var needle = WorkspaceDestinationLabels.Fold(search);
-            var destinations = (await WithTenancy(http, actor, Destinations(actor))).Where(x => search == "" || WorkspaceDestinationLabels.Matches(x.Key, needle))
+            var destinations = (await CrewAppraisalEndpoints.WithOwn(db, actor, await WithTenancy(http, actor, Destinations(actor)), http.RequestAborted)).Where(x => search == "" || WorkspaceDestinationLabels.Matches(x.Key, needle))
                 .Select(x => new SearchItemDto(x.Key, x.Href, x.Key, "Destination")).ToArray();
             var vesselSkip = Math.Max(0, skip - destinations.Length);
             // Scope is applied before matching and pagination, so hidden vessels never influence
