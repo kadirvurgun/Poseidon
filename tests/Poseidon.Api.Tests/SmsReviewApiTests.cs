@@ -27,8 +27,8 @@ public sealed partial class DirectoryWorkspaceTests
     private static SmsReviewContent SmsContent(params SmsReviewRecommendation[] recommendations) => new(new(2026, 1, 1), new(2026, 6, 30), [.. SmsReviewPolicy.Sections.Select(s => new SmsReviewSection(s, "EFFECTIVE", null, null))], [], recommendations, [], "FICTIONAL conclusion of the Master");
     private async Task<SmsReviewDto> SmsStep(HttpClient c, SmsReviewDto r, string action, string? reason = null) => await RiskOk<SmsReviewDto>(await SmsTry(c, r, action, reason));
     private Task<HttpResponseMessage> SmsTry(HttpClient c, SmsReviewDto r, string action, string? reason = null) => Send(c, SmsPath(r.VesselId, $"/{r.Id}/steps"), new SmsReviewStepCommand(action, r.Version, reason));
-    private Task<HttpResponseMessage> SmsAnswer(HttpClient c, SmsReviewDto r, Guid recommendation, string action, Guid? owner = null, DateOnly? due = null) =>
-        Send(c, SmsPath(r.VesselId, $"/{r.Id}/recommendations/{recommendation}/steps"), new SmsReviewRecommendationCommand(action, r.Actions.Single(a => a.Id == recommendation).Version, SmsWhy, owner, due, null));
+    private Task<HttpResponseMessage> SmsAnswer(HttpClient c, SmsReviewDto r, Guid recommendation, string action, Guid? owner = null, DateOnly? due = null, Guid? drill = null) =>
+        Send(c, SmsPath(r.VesselId, $"/{r.Id}/recommendations/{recommendation}/steps"), new SmsReviewRecommendationCommand(action, r.Actions.Single(a => a.Id == recommendation).Version, SmsWhy, owner, due, null, drill == null ? null : "DRILL", drill));
     private async Task<SmsReviewDueRow> SmsDue(HttpClient c, Guid vessel) => Assert.Single((await c.GetFromJsonAsync<OperationFleetPage<SmsReviewDueRow>>("/api/v1/" + SmsPath(vessel, "/due"), Ct))!.Items);
 
     [Fact]
@@ -76,7 +76,12 @@ public sealed partial class DirectoryWorkspaceTests
         Assert.Equal([2, 1], again.Editions.Select(e => e.Edition)); Assert.Equal("FICTIONAL second proposal", again.Editions[1].Content.Recommendations[1].Text);
 
         // The owner reports, and neither the owner nor a person without the right verifies.
-        await SmsActor(host.Services, c, owner, null, SmsReviewPolicy.ReadPermission, SmsReviewPolicy.VerifyPermission); var reported = await RiskOk<SmsReviewDto>(await SmsAnswer(c, again, recommendation.Id, "REPORT"));
+        // QA minor 6: words alone prove nothing, and a record that the owner cannot open is no proof either.
+        RecordActor(host.Services, owner, SafetyRecordPolicy.ReadPermission, SafetyRecordPolicy.WritePermission); await Token(c); var drill = await RecordCreate(c, vessel, SafetyRecordPolicy.Drill, new(Drill: new DrillContent("FIRE", null, null, null, null, null, null, null, [], [], null, null, null, null, [], null, null, [], null)));
+        await SmsActor(host.Services, c, owner, null, SmsReviewPolicy.ReadPermission, SmsReviewPolicy.VerifyPermission); await AssertCode(await SmsAnswer(c, again, recommendation.Id, "REPORT"), (HttpStatusCode)422, "sms_review_evidence_required");
+        await AssertCode(await SmsAnswer(c, again, recommendation.Id, "REPORT", drill: Guid.NewGuid()), (HttpStatusCode)422, "unresolved_reference"); var reported = await RiskOk<SmsReviewDto>(await SmsAnswer(c, again, recommendation.Id, "REPORT", drill: drill.Id)); Assert.Equal((drill.Id, "CURRENT"), (reported.Actions.Single(a => a.Id == recommendation.Id).History[0].Evidence!.Id, reported.Actions.Single(a => a.Id == recommendation.Id).History[0].Evidence!.State));
+        await SmsActor(host.Services, c, dpa, null, SmsReviewPolicy.ReadPermission, SmsReviewPolicy.DpaPermission, SmsReviewPolicy.VerifyPermission); await AssertCode(await SmsAnswer(c, reported, recommendation.Id, "VERIFY"), HttpStatusCode.Forbidden, "separation_of_duties");
+        await SmsActor(host.Services, c, owner, null, SmsReviewPolicy.ReadPermission, SmsReviewPolicy.VerifyPermission);
         await AssertCode(await SmsAnswer(c, reported, recommendation.Id, "VERIFY"), HttpStatusCode.Forbidden, "separation_of_duties");
         await SmsActor(host.Services, c, verifier, null, SmsReviewPolicy.ReadPermission); await AssertCode(await SmsAnswer(c, reported, recommendation.Id, "VERIFY"), HttpStatusCode.Forbidden, "permission_denied");
         await SmsActor(host.Services, c, verifier, null, SmsReviewPolicy.ReadPermission, SmsReviewPolicy.VerifyPermission); var closed = await RiskOk<SmsReviewDto>(await SmsAnswer(c, reported, recommendation.Id, "VERIFY")); Assert.Equal(SmsReviewPolicy.Closed, closed.Actions.Single(a => a.Id == recommendation.Id).State);
@@ -91,6 +96,31 @@ public sealed partial class DirectoryWorkspaceTests
 
         // Neither the audit values nor the security log hold the words of the Master.
         await using var db = Db(); var audit = string.Join('\n', await db.AuditEvents.AsNoTracking().Where(e => e.VesselId == vessel).Select(e => e.ChangeSummary).ToArrayAsync(Ct)); Assert.DoesNotContain("FICTIONAL", audit);
+    }
+
+    // QA minor 4, 5 and 7: one review per period, the acknowledged edition keeps counting, and an unsent draft is read by the Master only.
+    [Fact]
+    [Trait("Requirement", "NP-11")]
+    public async Task One_review_per_period_counts_until_a_newer_edition_is_acknowledged_and_an_unsent_draft_stays_with_the_Master()
+    {
+        await using var host = OfficerHost(); using var c = Client(host); var vessel = SeedVessel.Id; Guid master = Guid.NewGuid(), relief = Guid.NewGuid(), dpa = Guid.NewGuid(); string[] write = [SmsReviewPolicy.ReadPermission, SmsReviewPolicy.WritePermission], office = [SmsReviewPolicy.ReadPermission, SmsReviewPolicy.DpaPermission];
+        async Task<SmsReviewDto> Read(SmsReviewDto r) => (await c.GetFromJsonAsync<SmsReviewDto>("/api/v1/" + SmsPath(vessel, $"/{r.Id}"), Ct))!; async Task<SmsReviewFleetRow> Row(Guid id) => (await c.GetFromJsonAsync<OperationFleetPage<SmsReviewFleetRow>>("/api/v1/sms-reviews", Ct))!.Items.Single(r => r.Id == id);
+        await SmsActor(host.Services, c, master, vessel, write); var first = await RiskOk<SmsReviewDto>(await Send(c, SmsPath(vessel), new SmsReviewCreateCommand(Guid.NewGuid(), SmsContent()))); var second = await RiskOk<SmsReviewDto>(await Send(c, SmsPath(vessel), new SmsReviewCreateCommand(Guid.NewGuid(), SmsContent() with { Conclusion = "FICTIONAL unsent words" })));
+
+        await SmsActor(host.Services, c, dpa, null, office); var shell = await Read(second); Assert.True(shell.ContentHidden); Assert.Equal((SmsReviewPolicy.Draft, null, null), (shell.State, shell.Content.Conclusion, shell.Hash)); Assert.Empty(shell.Missing); Assert.DoesNotContain("unsent", await c.GetStringAsync("/api/v1/" + SmsPath(vessel, $"/{second.Id}"), Ct));
+        var row = await Row(second.Id); Assert.True(row.ContentHidden); Assert.Equal((null, null, null), (row.PeriodFrom, row.Deficiencies, row.Recommendations));
+        // The Master who takes over the vessel goes on with the draft.
+        await SmsActor(host.Services, c, relief, vessel, write); Assert.Equal("FICTIONAL unsent words", (await Read(second)).Content.Conclusion); Assert.False((await Row(second.Id)).ContentHidden);
+
+        await SmsActor(host.Services, c, master, vessel, write); var sent = await SmsStep(c, first, "SUBMIT"); await AssertCode(await SmsTry(c, second, "SUBMIT"), HttpStatusCode.Conflict, "sms_review_period_exists"); Assert.Null((await SmsDue(c, vessel)).LastReviewedOn);
+        await SmsActor(host.Services, c, dpa, null, office); var noted = await SmsStep(c, sent, "ACKNOWLEDGE"); var today = DateOnly.FromDateTime(DateTime.UtcNow); Assert.Equal(today, (await SmsDue(c, vessel)).LastReviewedOn);
+        // A correction, its submission and its return take nothing away from the acknowledged edition.
+        await SmsActor(host.Services, c, master, vessel, write); var draft = await SmsStep(c, noted, "REVISE", SmsWhy); var changed = await RiskOk<SmsReviewDto>(await Send(c, SmsPath(vessel, $"/{draft.Id}"), new SmsReviewSaveCommand(draft.Version, SmsContent() with { Conclusion = "FICTIONAL unsent correction" }), update: true));
+        await SmsActor(host.Services, c, dpa, null, office); var before = await Read(changed); Assert.Equal((true, "FICTIONAL conclusion of the Master", 1), (before.ContentHidden, before.Content.Conclusion, Assert.Single(before.Editions).Edition)); Assert.Equal(today, (await SmsDue(c, vessel)).LastReviewedOn);
+        await SmsActor(host.Services, c, master, vessel, write); var resent = await SmsStep(c, changed, "SUBMIT"); await SmsActor(host.Services, c, dpa, null, office); var back = await SmsStep(c, resent, "RETURN", SmsWhy); Assert.Null(back.ReviewedOn); Assert.Equal(today, (await SmsDue(c, vessel)).LastReviewedOn);
+        // The database keeps one review per period as well.
+        await using var connection = new Npgsql.NpgsqlConnection(postgres.GetConnectionString()); await connection.OpenAsync(Ct); await using var command = new Npgsql.NpgsqlCommand("UPDATE hse.\"SmsReviews\" SET \"Edition\" = 2 WHERE \"Id\" = $1", connection); command.Parameters.Add(new() { Value = second.Id });
+        Assert.Equal("23505", (await Assert.ThrowsAsync<Npgsql.PostgresException>(() => command.ExecuteNonQueryAsync(Ct))).SqlState);
     }
 
     [Fact]

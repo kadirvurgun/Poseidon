@@ -12967,7 +12967,13 @@
       "mi_deficiency_finding": "Megállapítás minden hiányos szakaszhoz",
       "mi_findings": "Minden megállapítás szövege",
       "mi_recommendations": "Minden ajánlás szövege",
-      "mi_conclusion": "A parancsnok következtetése"
+      "mi_conclusion": "A parancsnok következtetése",
+      "proofRecord": "Bizonyító bejegyzés",
+      "proofHint": "Csatoljon dokumentumot vagy bejegyzést bizonyítékként. Enélkül a teljesítés nem jelenthető.",
+      "draftHidden": "A parancsnok tervezete, nincs elküldve",
+      "draftHiddenHint": "A parancsnok még nem küldte el ezt a szöveget. Látja, hogy van tervezet, és az utoljára elküldött kiadást, ha van ilyen.",
+      "code_sms_review_period_exists": "Erről a hajóról erre az időszakra már küldtek felülvizsgálatot. Javítsa új kiadásban.",
+      "code_sms_review_evidence_required": "Csatoljon dokumentumot vagy bejegyzést, amely igazolja a munkát."
     },
     "CrewAppraisal_tsx_copy": {
       "title": "Személyzeti értékelések",
@@ -13039,12 +13045,25 @@
       "mi_training_needs": "Minden képzési igény szövege",
       "code_appraisal_template_incomplete": "A sablon még nem teljes.",
       "code_appraisal_incomplete": "Az értékelés még nem teljes.",
-      "code_appraisal_exists": "Erről a személyről már van értékelés ugyanarra az időszakra és okból.",
+      "code_appraisal_exists": "Erről a személyről ugyanarra az időszakra és okból már van értékelés. Ha nincs a listájában, forduljon a parti ellenőrzőhöz: az értékelő nélkül maradt tervezet átadható Önnek vagy lezárható.",
       "code_appraisal_person_not_on_vessel": "A személyzeti lista nem mutatja ezt a személyt ezen a hajón abban az időszakban.",
       "code_appraisal_rank_not_covered": "Ez a sablon nem a személy rangjára szól, vagy a rang nincs rögzítve.",
       "code_appraisal_training_planned": "Ez a képzési igény már szerepel a képzési tervben, nem távolítható el és nem adható hozzá újra.",
       "code_person_link_required": "A fiókja nincs személyhez kapcsolva. E kapcsolat nélkül a rendszer nem tudja ellenőrizni, hogy nem Ön az értékelt személy. Forduljon a HR-adminisztrátorhoz.",
-      "code_separation_of_duties": "Ehhez a lépéshez másik személy szükséges. Senki sem dönt a saját értékeléséről vagy a saját munkájáról."
+      "code_separation_of_duties": "Ehhez a lépéshez másik személy szükséges. Senki sem dönt a saját értékeléséről vagy a saját munkájáról.",
+      "a_ADDENDUM": "Saját tudomásulvétel vagy megjegyzés hozzáadása",
+      "a_REASSIGN": "A tervezet átadása másik értékelőnek",
+      "a_DISCARD": "A tervezet lezárása",
+      "addendumHint": "Szavait dátummal megőrizzük, és az Önéiként jelennek meg. Az értékelésben semmi más nem változik.",
+      "ownWords": "A személy saját fiókjával adta hozzá",
+      "afterClosure": "Lezárás után",
+      "orphanNote": "Az értékelő már nem tud dolgozni ezen a tervezeten. Adja át másik értékelőnek, vagy zárja le.",
+      "newAppraiser": "Új értékelő",
+      "witnessPerson": "Jelen lévő személy",
+      "paperAccountHint": "Ennek a személynek aktív fiókja van, és bármikor maga is válaszolhat. Adja meg a papír okát, és válasszon olyan tanút, aki nem az értékelő és nem az ellenőrző.",
+      "code_appraisal_appraiser_active": "Az értékelő még dolgozhat ezen a tervezeten, ezért más nem dönt róla.",
+      "code_appraisal_paper_before_share": "A papíron lévő dátum korábbi, mint az értékelés bemutatásának napja.",
+      "code_appraisal_witness_not_independent": "Olyan tanút válasszon, aki nem az értékelt személy, nem az értékelő és nem az ellenőrző."
     }
   },
   "pairs": {

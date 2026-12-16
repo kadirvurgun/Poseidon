@@ -19,7 +19,7 @@ import { Facts, hrCopy, HrNotice, HrState, PersonName, useHrCommand, useHrData, 
 import { opener, RecordGrid, savedColumn } from './OperationRecordGrids'
 import { RecordHead } from './OperationRecordView'
 import { recordHref, recordListHref, recordPageRoute, type RecordMode } from './operation-record-route'
-import { PersonRef } from './person-directory'
+import { PersonRef, usePersonLabels } from './person-directory'
 import { Choice, DateInput, StepForm, TextInput } from './record-form'
 import { useSession } from './record-session'
 
@@ -129,14 +129,16 @@ function AppraisalView({ language, w, t, item, disabled, removing, self, run }: 
   const person = (id: string) => <PersonRef id={id} self={self} locale={language}/>, steps = removing ? item.steps.filter(s => s === 'WITHDRAW') : item.steps, ack = item.acknowledgement
   const overall: [string, ReactNode][] = item.overall ? [[w('overall'), <span key="o" data-overall={item.overall.state}>{item.overall.value === null ? w('ov_' + item.overall.state) : item.overall.value.toLocaleString(language)}</span>]] : []
   return <>
-    {item.own && <p role="note" data-state="OWN">{w('ownNote')}</p>}
+    {item.own && item.steps.includes('ACKNOWLEDGE') && <p role="note" data-state="OWN">{w('ownNote')}</p>}
     <Facts items={[[t.f_vesselId, <bdi key="v">{item.vesselCode} · {item.vesselName}</bdi>], [t.f_rank, item.rank ?? t.notRecorded], [w('reason'), w('re_' + item.reason)], [w('period'), <bdi key="p">{item.periodFrom} – {item.periodTo}</bdi>],
       [w('template'), <bdi key="t">{item.template.title} · {item.templateCode} · {item.templateVersion}</bdi>], [w('appraiser'), person(item.appraiserId)], [w('reviewer'), item.reviewerId ? person(item.reviewerId) : t.notRecorded], ...overall]}/>
     <Missing w={w} missing={item.missing}/>
     <section aria-label={w('acknowledgement')} data-testid="appraisal-acknowledgement"><h3>{w('acknowledgement')}</h3><p role="note">{w('ackNote')}</p>
       {ack && <><p data-acknowledgement={ack.kind}><strong>{w('ak_' + ack.kind)}</strong> · {person(ack.recordedBy)} · <DateTimeText value={ack.recordedAt}/></p>
-        {ack.byAnother && <p>{w('witness')}: <bdi>{ack.witness}</bdi> · {w('signedOn')}: {ack.signedOn}</p>}{ack.comment && <><h4>{w('comment')}</h4><p className="record-text">{ack.comment}</p></>}</>}</section>
-    {steps.map(s => <AppraisalStepForm key={s + item.version} w={w} t={t} step={s} item={item} disabled={disabled} onRun={(reason, comment, paper) => run(crewAppraisalApi.step(item, s, reason, comment, paper))}/>)}
+        {ack.byAnother && <p>{w('witness')}: <bdi>{ack.witness}</bdi> · {w('signedOn')}: {ack.signedOn}</p>}{ack.comment && <><h4>{w('comment')}</h4><p className="record-text">{ack.comment}</p></>}</>}
+      {item.statements.map(s => <div key={s.at} data-statement={s.afterClosure ? 'AFTER_CLOSURE' : 'OWN'}><p><strong>{w('ownWords')}</strong> · <DateTimeText value={s.at}/>{s.afterClosure && <> <Badge tone="info">{w('afterClosure')}</Badge></>}</p><p className="record-text">{s.comment ?? (item.content ? w('a_ACKNOWLEDGE') : '')}</p></div>)}</section>
+    {item.steps.includes('REASSIGN') && <p role="note" data-state="ORPHAN">{w('orphanNote')}</p>}
+    {steps.map(s => <AppraisalStepForm key={s + item.version} w={w} t={t} step={s} item={item} disabled={disabled} language={language} self={self} onRun={(reason, comment, paper, next) => run(crewAppraisalApi.step(item, s, reason, comment, paper, next))}/>)}
     {item.content === null ? <p role="note" data-state="CONTENT_HIDDEN">{w('contentHidden')}</p> : <Written w={w} t={t} item={item} content={item.content} disabled={disabled} run={run}/>}
     <details><summary>{w('history')}</summary><ul className="record-list">{item.history.map(h => <li key={h.revision}>{w('a_' + h.action)} · {person(h.actorId)} · <DateTimeText value={h.savedAt}/>
       {h.reason && <p className="record-text">{h.reason}</p>}{h.comment && <p className="record-text">{w('comment')}: {h.comment}</p>}</li>)}</ul></details>
@@ -156,14 +158,19 @@ function Written({ w, t, item, content, disabled, run }: Pick<ViewProps, 'w' | '
   </>
 }
 
-function AppraisalStepForm({ w, t, step, item, disabled, onRun }: { w: Words; t: HrCopy; step: AppraisalStep; item: Appraisal; disabled: boolean; onRun: (reason: string | null, comment: string | null, paper: Paper | null) => void }) {
+function AppraisalStepForm({ language, self, w, t, step, item, disabled, onRun }: Pick<ViewProps, 'language' | 'self' | 'w' | 't' | 'item' | 'disabled'> & { step: AppraisalStep; onRun: (reason: string | null, comment: string | null, paper: Paper | null, next: string | null) => void }) {
   const [comment, setComment] = useState<string | null>(null), [outcome, setOutcome] = useState<string | null>(null), [witness, setWitness] = useState<string | null>(null), [signedOn, setSignedOn] = useState<string | null>(null)
-  const paper = step === 'RECORD_PAPER', note = ({ SHARE: 'shareHint', RECORD_PAPER: 'paperHint', ACKNOWLEDGE: 'ackNote' } as Record<string, string>)[step]
-  return <StepForm name={step} label={w('a_' + step)} note={note && w(note)} reason={appraisalReasoned.includes(step) ? t.f_reason : null} reasonHint={t.reasonHint} disabled={disabled}
-    blocked={step === 'SHARE' && item.missing.length > 0 || paper && (!outcome || !witness?.trim() || !signedOn)}
-    onRun={reason => onRun(reason, comment?.trim() || null, paper ? { outcome, witness: witness?.trim() ?? null, signedOn } : null)}>
+  const [present, setPresent] = useState<string | null>(null), [next, setNext] = useState<string | null>(null), label = usePersonLabels(step === 'REASSIGN' ? item.appraisers : [], { self, locale: language })
+  // A person with an account can answer alone: then the paper needs a reason and a named witness.
+  const paper = step === 'RECORD_PAPER', account = paper && item.paper?.hasAccount === true, spoken = item.acknowledgement?.kind === 'SELF' || item.statements.length > 0
+  const note = ({ SHARE: 'shareHint', RECORD_PAPER: account ? 'paperAccountHint' : 'paperHint', ACKNOWLEDGE: 'ackNote', ADDENDUM: 'addendumHint' } as Record<string, string>)[step]
+  return <StepForm name={step} label={w('a_' + step)} note={note && w(note)} reason={appraisalReasoned.includes(step) || account ? t.f_reason : null} reasonHint={t.reasonHint} disabled={disabled}
+    blocked={step === 'SHARE' && item.missing.length > 0 || paper && (!outcome || !witness?.trim() || !signedOn || account && !present) || step === 'REASSIGN' && !next || step === 'ADDENDUM' && spoken && !comment?.trim()}
+    onRun={reason => onRun(reason, comment?.trim() || null, paper ? { outcome, witness: witness?.trim() ?? null, signedOn, witnessPersonId: account ? present : null } : null, next)}>
+    {step === 'REASSIGN' && <Choice label={w('newAppraiser')} value={next} onChange={setNext} required empty={t.choose} options={item.appraisers.map(id => [id, label(id)])}/>}
     {paper && <><Choice label={w('paperOutcome')} value={outcome} onChange={setOutcome} required empty={t.choose} options={[['PAPER', w('ak_PAPER')], ['REFUSED', w('ak_REFUSED')]]}/>
-      <TextInput label={w('witness')} value={witness} onChange={setWitness} max={200} required/><DateInput label={w('signedOn')} value={signedOn} onChange={setSignedOn} min={item.periodFrom} required/></>}
-    {(paper || step === 'ACKNOWLEDGE') && <TextInput label={w('comment')} value={comment} onChange={setComment} area disabled={disabled}/>}
+      {account && <Choice label={w('witnessPerson')} value={present} onChange={setPresent} required empty={t.choose} options={(item.paper?.witnesses ?? []).map(p => [p.id, p.displayName ?? p.id.slice(0, 8)])}/>}
+      <TextInput label={w('witness')} value={witness} onChange={setWitness} max={200} required/><DateInput label={w('signedOn')} value={signedOn} onChange={setSignedOn} min={item.paper?.sharedOn} required/></>}
+    {(paper || step === 'ACKNOWLEDGE' || step === 'ADDENDUM') && <TextInput label={w('comment')} value={comment} onChange={setComment} area disabled={disabled}/>}
   </StepForm>
 }

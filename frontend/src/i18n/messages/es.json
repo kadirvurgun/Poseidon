@@ -12967,7 +12967,13 @@
       "mi_deficiency_finding": "Un hallazgo para cada sección deficiente",
       "mi_findings": "El texto de cada hallazgo",
       "mi_recommendations": "El texto de cada recomendación",
-      "mi_conclusion": "La conclusión del capitán"
+      "mi_conclusion": "La conclusión del capitán",
+      "proofRecord": "Registro que lo demuestra",
+      "proofHint": "Vincule un documento o un registro como prueba. Sin ella no se puede comunicar la finalización.",
+      "draftHidden": "Borrador del capitán, no enviado",
+      "draftHiddenHint": "El capitán aún no ha enviado este texto. Puede ver que existe un borrador y la última edición enviada, si la hay.",
+      "code_sms_review_period_exists": "Ya se envió una revisión de este buque para este período. Corríjala en una nueva edición.",
+      "code_sms_review_evidence_required": "Vincule un documento o un registro que demuestre el trabajo."
     },
     "CrewAppraisal_tsx_copy": {
       "title": "Evaluaciones de la tripulación",
@@ -13039,12 +13045,25 @@
       "mi_training_needs": "El texto de cada necesidad de formación",
       "code_appraisal_template_incomplete": "La plantilla aún no está completa.",
       "code_appraisal_incomplete": "La evaluación aún no está completa.",
-      "code_appraisal_exists": "Ya existe una evaluación de esta persona para el mismo período y motivo.",
+      "code_appraisal_exists": "Ya existe una evaluación de esta persona para el mismo período y motivo. Si no está en su lista, pregunte al revisor en tierra: un borrador sin evaluador puede asignarse a usted o finalizarse.",
       "code_appraisal_person_not_on_vessel": "La lista de tripulación no muestra a esta persona en este buque en ese período.",
       "code_appraisal_rank_not_covered": "Esta plantilla no es para el rango de esta persona, o el rango no está registrado.",
       "code_appraisal_training_planned": "Esta necesidad de formación ya está en el plan de formación y no se puede quitar ni volver a añadir.",
       "code_person_link_required": "Su cuenta no está vinculada a una persona. Sin este vínculo el sistema no puede comprobar que usted no es la persona evaluada. Consulte al administrador de recursos humanos.",
-      "code_separation_of_duties": "Este paso requiere a otra persona. Nadie decide sobre su propia evaluación ni sobre su propio trabajo."
+      "code_separation_of_duties": "Este paso requiere a otra persona. Nadie decide sobre su propia evaluación ni sobre su propio trabajo.",
+      "a_ADDENDUM": "Añadir mi propio acuse o comentario",
+      "a_REASSIGN": "Dar el borrador a otro evaluador",
+      "a_DISCARD": "Finalizar el borrador",
+      "addendumHint": "Sus palabras se guardan con la fecha y se muestran como suyas. Nada más cambia en la evaluación.",
+      "ownWords": "Añadido por la persona con su propia cuenta",
+      "afterClosure": "Después del cierre",
+      "orphanNote": "El evaluador ya no puede trabajar en este borrador. Déselo a otro evaluador o finalícelo.",
+      "newAppraiser": "Nuevo evaluador",
+      "witnessPerson": "Persona que estuvo presente",
+      "paperAccountHint": "Esta persona tiene una cuenta activa y puede responder por sí misma en cualquier momento. Indique el motivo del papel y elija un testigo que no sea el evaluador ni el revisor.",
+      "code_appraisal_appraiser_active": "El evaluador aún puede trabajar en este borrador, por eso nadie más decide sobre él.",
+      "code_appraisal_paper_before_share": "La fecha del papel es anterior al día en que se mostró la evaluación.",
+      "code_appraisal_witness_not_independent": "Elija un testigo que no sea la persona evaluada, el evaluador ni el revisor."
     }
   },
   "pairs": {

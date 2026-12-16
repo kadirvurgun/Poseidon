@@ -32599,26 +32599,28 @@
         "x-poseidon-profile": "NATIVE-COMMAND-1"
       }
     },
-    "/api/v1/crew-appraisals": {
+    "/api/v1/crew-appraisals/options": {
       "get": {
         "tags": [
           "Poseidon.Api"
         ],
-        "operationId": "CrewAppraisalList",
+        "operationId": "CrewAppraisalOptions",
         "responses": {
           "200": {
             "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/OperationFleetPageOfCrewAppraisalRow"
+                  "$ref": "#/components/schemas/CrewAppraisalOptionsDto"
                 }
               }
             }
           }
         },
         "x-poseidon-profile": "NATIVE-READ-1"
-      },
+      }
+    },
+    "/api/v1/crew-appraisals": {
       "post": {
         "tags": [
           "Poseidon.Api"
@@ -32647,21 +32649,19 @@
           }
         },
         "x-poseidon-profile": "NATIVE-COMMAND-1"
-      }
-    },
-    "/api/v1/crew-appraisals/options": {
+      },
       "get": {
         "tags": [
           "Poseidon.Api"
         ],
-        "operationId": "CrewAppraisalOptions",
+        "operationId": "CrewAppraisalList",
         "responses": {
           "200": {
             "description": "OK",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CrewAppraisalOptionsDto"
+                  "$ref": "#/components/schemas/OperationFleetPageOfCrewAppraisalRow"
                 }
               }
             }
@@ -32671,6 +32671,46 @@
       }
     },
     "/api/v1/crew-appraisals/{id}": {
+      "put": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "CrewAppraisalSave",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CrewAppraisalSaveCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CrewAppraisalDto"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      },
       "get": {
         "tags": [
           "Poseidon.Api"
@@ -32700,15 +32740,26 @@
           }
         },
         "x-poseidon-profile": "NATIVE-READ-1"
-      },
-      "put": {
+      }
+    },
+    "/api/v1/crew-appraisals/{id}/training-needs/{needId}/plan": {
+      "post": {
         "tags": [
           "Poseidon.Api"
         ],
-        "operationId": "CrewAppraisalSave",
+        "operationId": "CrewAppraisalTrainingPlan",
         "parameters": [
           {
             "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "needId",
             "in": "path",
             "required": true,
             "schema": {
@@ -32721,7 +32772,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CrewAppraisalSaveCommand"
+                "$ref": "#/components/schemas/CrewAppraisalTrainingCommand"
               }
             }
           },
@@ -32786,57 +32837,6 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RiskFailure"
-                }
-              }
-            }
-          }
-        },
-        "x-poseidon-profile": "NATIVE-COMMAND-1"
-      }
-    },
-    "/api/v1/crew-appraisals/{id}/training-needs/{needId}/plan": {
-      "post": {
-        "tags": [
-          "Poseidon.Api"
-        ],
-        "operationId": "CrewAppraisalTrainingPlan",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          },
-          {
-            "name": "needId",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CrewAppraisalTrainingCommand"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/CrewAppraisalDto"
                 }
               }
             }
@@ -70676,7 +70676,10 @@
           "plans",
           "history",
           "createdAt",
-          "savedAt"
+          "savedAt",
+          "statements",
+          "paper",
+          "appraisers"
         ],
         "type": "object",
         "properties": {
@@ -70823,6 +70826,29 @@
           "savedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "statements": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CrewAppraisalStatementDto"
+            }
+          },
+          "paper": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CrewAppraisalPaperDto"
+              }
+            ]
+          },
+          "appraisers": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         }
       },
@@ -70892,6 +70918,29 @@
           },
           "truncated": {
             "type": "boolean"
+          }
+        }
+      },
+      "CrewAppraisalPaperDto": {
+        "required": [
+          "sharedOn",
+          "hasAccount",
+          "witnesses"
+        ],
+        "type": "object",
+        "properties": {
+          "sharedOn": {
+            "type": "string",
+            "format": "date"
+          },
+          "hasAccount": {
+            "type": "boolean"
+          },
+          "witnesses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HrPersonLabelDto"
+            }
           }
         }
       },
@@ -71050,6 +71099,29 @@
         },
         "additionalProperties": false
       },
+      "CrewAppraisalStatementDto": {
+        "required": [
+          "at",
+          "afterClosure",
+          "comment"
+        ],
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "afterClosure": {
+            "type": "boolean"
+          },
+          "comment": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "CrewAppraisalStepCommand": {
         "required": [
           "action",
@@ -71099,6 +71171,20 @@
               "string"
             ],
             "format": "date"
+          },
+          "witnessPersonId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "appraiserId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
           }
         },
         "additionalProperties": false
@@ -131930,6 +132016,7 @@
           "dueOn",
           "reason",
           "documentId",
+          "evidence",
           "savedAt"
         ],
         "type": "object",
@@ -131974,6 +132061,16 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "evidence": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/SmsReviewEvidenceDto"
+              }
+            ]
           },
           "savedAt": {
             "type": "string",
@@ -132112,7 +132209,8 @@
           "documents",
           "actions",
           "editions",
-          "history"
+          "history",
+          "contentHidden"
         ],
         "type": "object",
         "properties": {
@@ -132142,7 +132240,10 @@
             "format": "int32"
           },
           "hash": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
           },
           "content": {
             "$ref": "#/components/schemas/SmsReviewContent"
@@ -132210,6 +132311,9 @@
             "items": {
               "$ref": "#/components/schemas/SmsReviewHistoryDto"
             }
+          },
+          "contentHidden": {
+            "type": "boolean"
           }
         }
       },
@@ -132421,7 +132525,8 @@
           "overdueActions",
           "canEdit",
           "canWithdraw",
-          "savedAt"
+          "savedAt",
+          "contentHidden"
         ],
         "type": "object",
         "properties": {
@@ -132472,11 +132577,17 @@
             "format": "date"
           },
           "deficiencies": {
-            "type": "integer",
+            "type": [
+              "null",
+              "integer"
+            ],
             "format": "int32"
           },
           "recommendations": {
-            "type": "integer",
+            "type": [
+              "null",
+              "integer"
+            ],
             "format": "int32"
           },
           "awaitingAnswer": {
@@ -132500,6 +132611,9 @@
           "savedAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "contentHidden": {
+            "type": "boolean"
           }
         }
       },
@@ -132653,6 +132767,19 @@
             "format": "date"
           },
           "documentId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "evidenceKind": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "evidenceId": {
             "type": [
               "null",
               "string"

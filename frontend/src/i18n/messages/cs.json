@@ -12967,7 +12967,13 @@
       "mi_deficiency_finding": "Zjištění pro každý nedostatečný oddíl",
       "mi_findings": "Text každého zjištění",
       "mi_recommendations": "Text každého doporučení",
-      "mi_conclusion": "Závěr velitele"
+      "mi_conclusion": "Závěr velitele",
+      "proofRecord": "Záznam jako důkaz",
+      "proofHint": "Připojte dokument nebo záznam jako důkaz. Bez něj nelze dokončení nahlásit.",
+      "draftHidden": "Koncept kapitána, neodeslaný",
+      "draftHiddenHint": "Kapitán tento text ještě neodeslal. Vidíte, že koncept existuje, a poslední odeslané vydání, pokud nějaké je.",
+      "code_sms_review_period_exists": "Přezkum této lodi za toto období už byl odeslán. Opravte jej v novém vydání.",
+      "code_sms_review_evidence_required": "Připojte dokument nebo záznam, který práci dokládá."
     },
     "CrewAppraisal_tsx_copy": {
       "title": "Hodnocení posádky",
@@ -13039,12 +13045,25 @@
       "mi_training_needs": "Text každé potřeby školení",
       "code_appraisal_template_incomplete": "Šablona ještě není úplná.",
       "code_appraisal_incomplete": "Hodnocení ještě není úplné.",
-      "code_appraisal_exists": "Hodnocení této osoby za stejné období a ze stejného důvodu už existuje.",
+      "code_appraisal_exists": "Hodnocení této osoby za stejné období a ze stejného důvodu už existuje. Pokud není ve vašem seznamu, obraťte se na kontrolora na břehu: koncept bez hodnotitele vám může předat nebo jej ukončit.",
       "code_appraisal_person_not_on_vessel": "Seznam posádky neukazuje tuto osobu na této lodi v daném období.",
       "code_appraisal_rank_not_covered": "Tato šablona není pro hodnost této osoby, nebo hodnost není zaznamenána.",
       "code_appraisal_training_planned": "Tato potřeba školení už je v plánu školení a nelze ji odebrat ani přidat znovu.",
       "code_person_link_required": "Váš účet není propojen s osobou. Bez tohoto propojení systém nemůže ověřit, že nejste hodnocenou osobou. Obraťte se na správce personálních údajů.",
-      "code_separation_of_duties": "Tento krok vyžaduje jinou osobu. Nikdo nerozhoduje o vlastním hodnocení ani o vlastní práci."
+      "code_separation_of_duties": "Tento krok vyžaduje jinou osobu. Nikdo nerozhoduje o vlastním hodnocení ani o vlastní práci.",
+      "a_ADDENDUM": "Přidat vlastní potvrzení nebo komentář",
+      "a_REASSIGN": "Předat koncept jinému hodnotiteli",
+      "a_DISCARD": "Ukončit koncept",
+      "addendumHint": "Vaše slova se uloží s datem a zobrazí se jako vaše. Nic jiného se v hodnocení nezmění.",
+      "ownWords": "Přidala osoba vlastním účtem",
+      "afterClosure": "Po uzavření",
+      "orphanNote": "Hodnotitel už na tomto konceptu nemůže pracovat. Předejte jej jinému hodnotiteli nebo jej ukončete.",
+      "newAppraiser": "Nový hodnotitel",
+      "witnessPerson": "Přítomná osoba",
+      "paperAccountHint": "Tato osoba má aktivní účet a může kdykoli odpovědět sama. Uveďte důvod papíru a vyberte svědka, který není hodnotitelem ani kontrolorem.",
+      "code_appraisal_appraiser_active": "Hodnotitel může na konceptu stále pracovat, proto o něm nikdo jiný nerozhoduje.",
+      "code_appraisal_paper_before_share": "Datum na papíru je dřívější než den, kdy bylo hodnocení ukázáno.",
+      "code_appraisal_witness_not_independent": "Vyberte svědka, který není hodnocenou osobou, hodnotitelem ani kontrolorem."
     }
   },
   "pairs": {

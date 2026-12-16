@@ -52,10 +52,10 @@ public sealed class MigrationRollbackTests
     public void The_joined_rule_kinds_are_complete_and_their_rollback_keeps_the_rows()
     {
         var migration = new Migrations.Wave10CompanyRuleKinds { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" };
-        // Kinds added after wave 10 (CyberInventoryRuleKind, QA RAD-005; MasterSmsReviews, NP-11) are not in its list.
+        // Kinds added after wave 10 (CyberInventoryRuleKind, QA RAD-005; SmsReviewsAndCrewAppraisals, NP-11) are not in its list.
         var up = UncheckedRuleList(migration); Assert.All(Poseidon.Domain.CompanyRulePolicy.Kinds.Except([Poseidon.Domain.CompanyRulePolicy.CyberInventory, Poseidon.Domain.CompanyRulePolicy.SmsReview]), kind => Assert.Contains($"'{kind}'", up, StringComparison.Ordinal));
         // The newest step checks the complete list against every row, so a rollback and the way up again keep the rules of later kinds.
-        var newest = new Migrations.MasterSmsReviews { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" };
+        var newest = new Migrations.SmsReviewsAndCrewAppraisals { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" };
         var check = Assert.Single(newest.UpOperations.OfType<AddCheckConstraintOperation>(), o => o.Table == "CompanyRules").Sql; Assert.All(Poseidon.Domain.CompanyRulePolicy.Kinds, kind => Assert.Contains($"'{kind}'", check, StringComparison.Ordinal));
         Assert.DoesNotContain(migration.DownOperations, o => o is AddCheckConstraintOperation or DeleteDataOperation);
         Assert.EndsWith("NOT VALID;", Assert.Single(migration.DownOperations.OfType<SqlOperation>(), o => o.Sql.Contains("CK_CompanyRule_State", StringComparison.Ordinal)).Sql);
@@ -119,7 +119,7 @@ public sealed class MigrationRollbackTests
     }
 
     // Both packages of wave 8 replaced the list of rule kinds and SHIP-RECORD-BOOKS added the record codes. Every step up to wave 10 adds its list
-    // unchecked, so going back and up again keeps the rows of later kinds; the newest step (MasterSmsReviews) checks the complete list.
+    // unchecked, so going back and up again keeps the rows of later kinds; the newest step (SmsReviewsAndCrewAppraisals) checks the complete list.
     [Fact]
     public void The_record_book_rule_kinds_are_added_and_the_wave_8_list_is_unchecked()
     {

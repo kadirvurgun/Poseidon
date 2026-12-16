@@ -14,7 +14,7 @@ const content = { title: 'FICTIONAL template', basis: 'FICTIONAL basis', scale: 
 const row = (patch = {}) => ({ id, ...named, person, own: false, rank: 'Chief Officer', template: 'FIC · 1', reason: 'PERIODIC', periodFrom: '2026-01-01', periodTo: '2026-06-30', state: 'SHARED', version: 4, acknowledgement: null, canEdit: false, canWithdraw: false, savedAt: at, ...patch })
 const item = (patch = {}) => ({ id, ...named, person, own: false, rank: 'Chief Officer', templateId: other, templateCode: 'FIC', templateVersion: 1, template: content, reason: 'PERIODIC', periodFrom: '2026-01-01', periodTo: '2026-06-30', state: 'DRAFT', version: 4, appraiserId: me,
   content: { answers: [{ question: 'Q1', rating: 3, remark: null, notRatedReason: null }], trainingNeeds: [], summary: null }, overall: { state: 'WITHHELD', value: null }, acknowledgement: null, reviewerId: null, closedAt: null, missing: ['answers'], steps: ['SHARE', 'WITHDRAW'],
-  canSave: true, canPlan: false, plans: [], history: [], createdAt: at, savedAt: at, ...patch })
+  canSave: true, canPlan: false, plans: [], history: [], createdAt: at, savedAt: at, statements: [], paper: null, appraisers: [], ...patch })
 const template = (patch = {}) => ({ id, code: 'FIC', versionNo: 1, state: 'APPROVED', version: 5, content, createdBy: other, createdAt: at, approvedBy: me, approvedAt: at, savedAt: at, missing: [], steps: ['WITHDRAW'], canSave: false, history: [], ...patch })
 const sent: { url: string; method: string; body: Record<string, unknown> }[] = []
 let list: unknown, record: unknown, refusal: Response | null
@@ -64,7 +64,7 @@ describe('crew appraisals', () => {
     record = item({ own: true, state: 'SHARED', missing: [], steps: ['ACKNOWLEDGE'], canSave: false, appraiserId: other }); const user = userEvent.setup(); open()
     const form = await step('ACKNOWLEDGE'); expect(form).toHaveTextContent('It does not mean agreement.'); await user.type(within(form).getByLabelText('Comment of the person'), 'FICTIONAL comment')
     await user.click(within(form).getByRole('button', { name: 'I have seen this appraisal' })); await waitFor(() => expect(sent).toHaveLength(1))
-    expect(sent[0].body).toEqual({ action: 'ACKNOWLEDGE', expectedVersion: 4, reason: null, comment: 'FICTIONAL comment', outcome: null, witness: null, signedOn: null })
+    expect(sent[0].body).toEqual({ action: 'ACKNOWLEDGE', expectedVersion: 4, reason: null, comment: 'FICTIONAL comment', outcome: null, witness: null, signedOn: null, witnessPersonId: null, appraiserId: null })
   })
   it('gives the recorder of a paper no rating and asks for the witness and the date', async () => {
     record = item({ state: 'SHARED', missing: [], steps: ['RECORD_PAPER'], canSave: false, appraiserId: other, content: null, overall: null }); const user = userEvent.setup(); open()
@@ -77,6 +77,25 @@ describe('crew appraisals', () => {
       content: { answers: [], trainingNeeds: [{ id: need, title: 'FICTIONAL course' }, { id: other, title: 'FICTIONAL planned course' }], summary: null }, plans: [{ needId: other, itemId: me }] }); const user = userEvent.setup(); open()
     expect(await screen.findByText('Signed on paper, recorded by another person')).toBeInTheDocument(); expect(document.querySelector(`[data-need="${other}"] [data-status="PLANNED"]`)).not.toBeNull()
     await user.click(screen.getByRole('button', { name: 'Add to training plan' })); await waitFor(() => expect(sent).toHaveLength(1)); expect(sent[0].url).toContain(`/training-needs/${need}/plan`)
+  })
+  it('asks for a reason and a named witness when the person can answer alone', async () => {
+    record = item({ state: 'SHARED', missing: [], steps: ['RECORD_PAPER'], canSave: false, appraiserId: other, content: null, overall: null, paper: { sharedOn: '2026-07-01', hasAccount: true, witnesses: [{ id: need, displayName: 'Fictional Witness', nameState: 'Visible' }] } }); const user = userEvent.setup(); open()
+    const form = await step('RECORD_PAPER'); expect(form).toHaveTextContent('can answer alone at any time'); const button = within(form).getByRole('button', { name: 'Record acknowledgement on paper' }); expect(within(form).getByLabelText('Date on the paper')).toHaveAttribute('min', '2026-07-01')
+    await user.selectOptions(within(form).getByLabelText('What happened'), 'REFUSED'); await user.type(within(form).getByLabelText('Witness'), 'FICTIONAL witness'); fireEvent.change(within(form).getByLabelText('Date on the paper'), { target: { value: '2026-07-01' } })
+    await user.type(within(form).getByLabelText('Reason'), 'FICTIONAL reason for paper'); expect(button).toBeDisabled(); await user.selectOptions(within(form).getByLabelText('Person who was present'), need); await user.click(button)
+    await waitFor(() => expect(sent).toHaveLength(1)); expect(sent[0].body).toMatchObject({ reason: 'FICTIONAL reason for paper', witnessPersonId: need, outcome: 'REFUSED' })
+  })
+  it('shows the words of the person beside the paper and lets the person add more after closing', async () => {
+    record = item({ own: true, state: 'CLOSED', missing: [], steps: ['ADDENDUM'], canSave: false, appraiserId: other, reviewerId: other, closedAt: at, acknowledgement: { kind: 'REFUSED', byAnother: true, recordedBy: other, recordedAt: at, witness: 'FICTIONAL witness', signedOn: '2026-07-01', comment: null },
+      statements: [{ at, afterClosure: false, comment: 'FICTIONAL own word' }] }); const user = userEvent.setup(); open()
+    expect(await find('[data-statement="OWN"]')).toHaveTextContent('Added by the person with the own account'); expect(screen.getByText('FICTIONAL own word')).toBeInTheDocument(); expect(screen.getByText(/FICTIONAL witness/)).toBeInTheDocument()
+    const form = await step('ADDENDUM'), button = within(form).getByRole('button', { name: 'Add my own acknowledgement or comment' }); expect(button).toBeDisabled(); await user.type(within(form).getByLabelText('Comment of the person'), 'FICTIONAL later'); await user.click(button)
+    await waitFor(() => expect(sent).toHaveLength(1)); expect(sent[0].body).toMatchObject({ action: 'ADDENDUM', comment: 'FICTIONAL later', outcome: null })
+  })
+  it('gives a draft without an appraiser to another one, with a reason', async () => {
+    record = item({ missing: [], steps: ['REASSIGN', 'DISCARD'], canSave: false, appraiserId: other, content: null, overall: null, appraisers: [need] }); const user = userEvent.setup(); open()
+    const form = await step('REASSIGN'), button = within(form).getByRole('button', { name: 'Give the draft to another appraiser' }); expect(document.querySelector('[data-state="ORPHAN"]')).not.toBeNull(); await user.type(within(form).getByLabelText('Reason'), 'FICTIONAL left the company'); expect(button).toBeDisabled()
+    await user.selectOptions(within(form).getByLabelText('New appraiser'), need); await user.click(button); await waitFor(() => expect(sent).toHaveLength(1)); expect(sent[0].body).toMatchObject({ action: 'REASSIGN', reason: 'FICTIONAL left the company', appraiserId: need })
   })
   it('explains an account without a person', async () => {
     refusal = json({ code: 'person_link_required' }, 403); const user = userEvent.setup(); open(`?vessel=${ship}&record=new`)

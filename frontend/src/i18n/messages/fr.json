@@ -12967,7 +12967,13 @@
       "mi_deficiency_finding": "Un constat pour chaque section défaillante",
       "mi_findings": "Le texte de chaque constat",
       "mi_recommendations": "Le texte de chaque recommandation",
-      "mi_conclusion": "La conclusion du capitaine"
+      "mi_conclusion": "La conclusion du capitaine",
+      "proofRecord": "Enregistrement qui le prouve",
+      "proofHint": "Liez un document ou un enregistrement comme preuve. Sans preuve, l'achèvement ne peut pas être déclaré.",
+      "draftHidden": "Brouillon du capitaine, non envoyé",
+      "draftHiddenHint": "Le capitaine n'a pas encore envoyé ce texte. Vous voyez qu'un brouillon existe et la dernière édition envoyée, s'il y en a une.",
+      "code_sms_review_period_exists": "Une revue de ce navire pour cette période a déjà été envoyée. Corrigez-la dans une nouvelle édition.",
+      "code_sms_review_evidence_required": "Liez un document ou un enregistrement qui prouve le travail."
     },
     "CrewAppraisal_tsx_copy": {
       "title": "Évaluations de l’équipage",
@@ -13039,12 +13045,25 @@
       "mi_training_needs": "Le texte de chaque besoin de formation",
       "code_appraisal_template_incomplete": "Le modèle n’est pas encore complet.",
       "code_appraisal_incomplete": "L’évaluation n’est pas encore complète.",
-      "code_appraisal_exists": "Il existe déjà une évaluation de cette personne pour la même période et le même motif.",
+      "code_appraisal_exists": "Il existe déjà une évaluation de cette personne pour la même période et le même motif. Si elle n'est pas dans votre liste, adressez-vous au vérificateur à terre : un brouillon sans évaluateur peut vous être confié ou être clos.",
       "code_appraisal_person_not_on_vessel": "La liste d’équipage n’indique pas cette personne sur ce navire pendant cette période.",
       "code_appraisal_rank_not_covered": "Ce modèle ne concerne pas le grade de cette personne, ou le grade n’est pas enregistré.",
       "code_appraisal_training_planned": "Ce besoin de formation figure déjà dans le plan de formation et ne peut être ni supprimé ni ajouté de nouveau.",
       "code_person_link_required": "Votre compte n’est lié à aucune personne. Sans ce lien, le système ne peut pas vérifier que vous n’êtes pas la personne évaluée. Adressez-vous à l’administrateur RH.",
-      "code_separation_of_duties": "Cette étape exige une autre personne. Personne ne décide de sa propre évaluation ni de son propre travail."
+      "code_separation_of_duties": "Cette étape exige une autre personne. Personne ne décide de sa propre évaluation ni de son propre travail.",
+      "a_ADDENDUM": "Ajouter ma prise de connaissance ou mon commentaire",
+      "a_REASSIGN": "Confier le brouillon à un autre évaluateur",
+      "a_DISCARD": "Mettre fin au brouillon",
+      "addendumHint": "Vos mots sont conservés avec la date et présentés comme les vôtres. Rien d'autre ne change dans l'évaluation.",
+      "ownWords": "Ajouté par la personne avec son propre compte",
+      "afterClosure": "Après la clôture",
+      "orphanNote": "L'évaluateur ne peut plus travailler sur ce brouillon. Confiez-le à un autre évaluateur ou mettez-y fin.",
+      "newAppraiser": "Nouvel évaluateur",
+      "witnessPerson": "Personne présente",
+      "paperAccountHint": "Cette personne a un compte actif et peut répondre elle-même à tout moment. Indiquez la raison du document papier et choisissez un témoin qui n'est ni l'évaluateur ni le vérificateur.",
+      "code_appraisal_appraiser_active": "L'évaluateur peut encore travailler sur ce brouillon ; personne d'autre n'en décide.",
+      "code_appraisal_paper_before_share": "La date du document papier est antérieure au jour où l'évaluation a été présentée.",
+      "code_appraisal_witness_not_independent": "Choisissez un témoin qui n'est ni la personne évaluée, ni l'évaluateur, ni le vérificateur."
     }
   },
   "pairs": {

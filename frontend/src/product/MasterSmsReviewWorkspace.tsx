@@ -19,7 +19,7 @@ import { Choice, DateInput, StepForm, TextInput } from './record-form'
 import { useSession } from './record-session'
 import {
   emptyContent, reviewReasoned, reviewStates, smsResults, smsReviewApi, smsSections,
-  type AnswerStep, type SmsAnswer, type SmsContent, type SmsDueRow, type SmsOptions, type SmsReview, type SmsReviewRow,
+  type AnswerStep, type SmsAnswer, type SmsContent, type SmsDueRow, type SmsEvidence, type SmsOptions, type SmsReview, type SmsReviewRow,
 } from './sms-review-api'
 
 // NP-11, ISM Code 5.1.5: the Master's review of the safety management system. The list of every vessel with its due state comes first; a row opens
@@ -55,9 +55,9 @@ export function MasterSmsReviewWorkspace() {
 function ReviewList({ language, w, vessel, go }: { language: Locale; w: Words; vessel: string | null; go: (href: string) => void }) {
   const t = hrCopy[language], open = opener(base, go)
   const columns = useMemo<GridColumn<SmsReviewRow>[]>(() => {
-    const x = wordsOf(language), none = hrCopy[language].notRecorded, count = (key: string, read: (r: SmsReviewRow) => number): GridColumn<SmsReviewRow> => ({ key, header: x(key), value: read, sortable: true, align: 'end' })
+    const x = wordsOf(language), none = hrCopy[language].notRecorded, count = (key: string, read: (r: SmsReviewRow) => number | null): GridColumn<SmsReviewRow> => ({ key, header: x(key), value: r => read(r) ?? '', cell: r => read(r) ?? none, sortable: true, align: 'end' })
     return [
-      { key: 'period', header: x('period'), value: r => r.periodFrom ?? '', cell: r => r.periodFrom && r.periodTo ? <bdi>{r.periodFrom} – {r.periodTo}</bdi> : none, sortable: true },
+      { key: 'period', header: x('period'), value: r => r.periodFrom ?? '', cell: r => r.contentHidden ? x('draftHidden') : r.periodFrom && r.periodTo ? <bdi>{r.periodFrom} – {r.periodTo}</bdi> : none, sortable: true },
       { key: 'state', header: x('status'), value: r => r.state, cell: r => <Mark w={x} state={r.state}/>, sortable: true, filter: { kind: 'select', options: reviewStates.map(value => ({ value, label: x('st_' + value) })) } },
       { key: 'reviewedOn', header: x('reviewedOn'), value: r => r.reviewedOn ?? '', cell: r => r.reviewedOn ?? none, sortable: true },
       count('deficiencies', r => r.deficiencies), count('recommendations', r => r.recommendations),
@@ -108,28 +108,30 @@ function ReviewView({ language, w, t, review, options, disabled, removing, self,
   const person = (id: string) => <PersonRef id={id} self={self} locale={language}/>, steps = removing ? review.steps.filter(s => s === 'WITHDRAW') : review.steps
   const documentText = (id: string) => { const d = review.documents.find(x => x.id === id), text = d?.label ? [d.label, d.title].filter(Boolean).join(' · ') : w('es_UNAVAILABLE'); return d?.href ? <a href={d.href}>{text}</a> : text }
   return <>
+    {review.contentHidden && <p role="note" data-state="DRAFT_HIDDEN">{w('draftHiddenHint')}</p>}
     <Facts items={[[t.f_vesselId, <bdi key="v">{review.vesselCode} · {review.vesselName}</bdi>], [w('period'), review.content.periodFrom && review.content.periodTo ? `${review.content.periodFrom} – ${review.content.periodTo}` : t.notRecorded],
       [w('reviewedOn'), review.reviewedOn ?? t.notRecorded], [w('a_CREATE'), <span key="c">{person(review.createdBy)} · <DateTimeText value={review.createdAt}/></span>]]}/>
     {review.missing.length > 0 && <section aria-label={w('missing')} data-testid="sms-review-missing"><h3>{w('missing')}</h3><ul>{review.missing.map(m => <li key={m} data-missing={m}>{w('mi_' + m)}</li>)}</ul></section>}
     {steps.map(s => <StepForm key={s + review.version} name={s} label={w('a_' + s)} note={s === 'SUBMIT' ? w('submitHint') : undefined} reason={reviewReasoned.includes(s) ? t.f_reason : null} reasonHint={t.reasonHint}
       disabled={disabled} blocked={s === 'SUBMIT' && review.missing.length > 0} onRun={reason => run(smsReviewApi.step(review, s, reason))}/>)}
-    <Written w={w} t={t} content={review.content}/>
+    {(!review.contentHidden || review.editions.length > 0) && <Written w={w} t={t} content={review.content}/>}
     <section aria-label={w('recommendations')}><h3>{w('recommendations')}</h3>{review.content.recommendations.length === 0 ? <p>{t.none}</p> : <ul className="record-list">{review.content.recommendations.map(r => {
       const answer = review.actions.find(a => a.id === r.id), finding = review.content.findings.find(f => f.id === r.findingId)
       return <li key={r.id} data-recommendation={r.id}><strong>{w('s_' + r.section)}</strong> {answer && <Mark w={w} state={answer.state}/>} {answer?.overdue && <Mark w={w} state="OVERDUE"/>}
         <p className="record-text">{r.text ?? t.notRecorded}</p>{finding && <p>{w('linkedFinding')}: {finding.text ?? t.notRecorded}</p>}{r.documentId && <p>{w('document')}: {documentText(r.documentId)}</p>}
         {answer?.ownerId && <p>{w('owner')}: {person(answer.ownerId)} · {w('dueOn')}: {answer.dueOn}</p>}
-        {answer?.steps.map(s => <AnswerForm key={s + answer.version} w={w} t={t} step={s} answer={answer} options={options} disabled={disabled} language={language} self={self} onRun={(reason, owner, due, doc) => run(smsReviewApi.answer(review, answer, s, reason, owner, due, doc))}/>)}
+        {answer?.steps.map(s => <AnswerForm key={s + answer.version} w={w} t={t} step={s} answer={answer} options={options} disabled={disabled} language={language} self={self} onRun={(reason, owner, due, doc, proof) => run(smsReviewApi.answer(review, answer, s, reason, owner, due, doc, proof))}/>)}
         {answer && answer.history.length > 0 && <details><summary>{w('history')}</summary><ul className="record-list">{answer.history.map(h => <li key={h.revision}>{w('a_' + h.action)} · {person(h.actorId)} · <DateTimeText value={h.savedAt}/>
-          {h.reason && <p className="record-text">{h.reason}</p>}{h.ownerId && <p>{w('owner')}: {person(h.ownerId)} · {w('dueOn')}: {h.dueOn}</p>}{h.documentId && <p>{w('document')}: {documentText(h.documentId)}</p>}</li>)}</ul></details>}
+          {h.reason && <p className="record-text">{h.reason}</p>}{h.ownerId && <p>{w('owner')}: {person(h.ownerId)} · {w('dueOn')}: {h.dueOn}</p>}{h.documentId && <p>{w('document')}: {documentText(h.documentId)}</p>}{h.evidence && <p data-proof={h.evidence.state}>{w('proofRecord')}: <Linked w={w} e={h.evidence}/></p>}</li>)}</ul></details>}
       </li> })}</ul>}</section>
     <section aria-label={w('evidence')}><h3>{w('evidence')}</h3>{review.evidence.length === 0 ? <p>{t.none}</p> : <ul className="record-list">{review.evidence.map(e => <li key={e.kind + e.id} data-evidence={e.state}>
-      {w('ev_' + e.kind)}: {e.label === null ? w('es_UNAVAILABLE') : e.href ? <a href={e.href}>{e.label}</a> : <bdi>{e.label}</bdi>} {e.state === 'CHANGED' && <Mark w={w} state="CHANGED" prefix="es_"/>}</li>)}</ul>}</section>
+      <Linked w={w} e={e}/></li>)}</ul>}</section>
     {review.editions.length > 0 && <section aria-label={w('editions')}><h3>{w('editions')}</h3>{review.editions.map(e => <details key={e.edition + e.submittedAt} data-edition={e.edition}><summary>{w('edition')} {e.edition} · <DateTimeText value={e.submittedAt}/></summary>
       <p>{person(e.submittedBy)}</p><Written w={w} t={t} content={e.content}/><ul className="record-list">{e.content.recommendations.map(r => <li key={r.id}><strong>{w('s_' + r.section)}</strong><p className="record-text">{r.text}</p></li>)}</ul></details>)}</section>}
     <details><summary>{w('history')}</summary><ul className="record-list">{review.history.map(h => <li key={h.revision}>{w('a_' + h.action)} · {w('edition')} {h.edition} · {person(h.actorId)} · <DateTimeText value={h.savedAt}/>{h.reason && <p className="record-text">{h.reason}</p>}</li>)}</ul></details>
   </>
 }
+const Linked = ({ w, e }: { w: Words; e: SmsEvidence }) => <>{w('ev_' + e.kind)}: {e.label === null ? w('es_UNAVAILABLE') : e.href ? <a href={e.href}>{e.label}</a> : <bdi>{e.label}</bdi>} {e.state === 'CHANGED' && <Mark w={w} state="CHANGED" prefix="es_"/>}</>
 // What the Master wrote: every section, also the ones without an answer.
 function Written({ w, t, content }: { w: Words; t: HrCopy; content: SmsContent }) {
   return <section aria-label={w('section')}><ul className="record-list">{smsSections.map(code => {
@@ -139,13 +141,14 @@ function Written({ w, t, content }: { w: Words; t: HrCopy; content: SmsContent }
     <h3>{w('conclusion')}</h3><p className="record-text">{content.conclusion ?? t.notRecorded}</p></section>
 }
 
-function AnswerForm({ w, t, step, answer, options, disabled, language, self, onRun }: ViewProps & { step: AnswerStep; answer: SmsAnswer; onRun: (reason: string, owner: string | null, due: string | null, document: string | null) => void }) {
+function AnswerForm({ w, t, step, answer, options, disabled, language, self, onRun }: ViewProps & { step: AnswerStep; answer: SmsAnswer; onRun: (reason: string, owner: string | null, due: string | null, document: string | null, proof: SmsEvidence | null) => void }) {
   const assigns = step === 'ACCEPT' || step === 'REASSIGN', people = assigns ? options?.people.filter(p => p.canOwn) ?? [] : [], label = usePersonLabels(people.map(p => p.id), { self, locale: language })
-  const [owner, setOwner] = useState<string | null>(step === 'REASSIGN' ? answer.ownerId : null), [due, setDue] = useState<string | null>(step === 'REASSIGN' ? answer.dueOn : null), [document, setDocument] = useState<string | null>(null)
-  return <StepForm name={step} label={w('a_' + step)} reason={step === 'REPORT' ? w('proof') : t.f_reason} reasonHint={t.reasonHint} disabled={disabled} blocked={assigns && (!owner || !due)}
-    onRun={reason => onRun(reason ?? '', assigns ? owner : null, assigns ? due : null, document)}>
+  const [owner, setOwner] = useState<string | null>(step === 'REASSIGN' ? answer.ownerId : null), [due, setDue] = useState<string | null>(step === 'REASSIGN' ? answer.dueOn : null), [document, setDocument] = useState<string | null>(null), [proof, setProof] = useState<string | null>(null), records = options?.evidence ?? []
+  return <StepForm name={step} label={w('a_' + step)} reason={step === 'REPORT' ? w('proof') : t.f_reason} reasonHint={t.reasonHint} disabled={disabled} note={step === 'REPORT' ? w('proofHint') : undefined} blocked={assigns && (!owner || !due) || step === 'REPORT' && !document && !proof}
+    onRun={reason => onRun(reason ?? '', assigns ? owner : null, assigns ? due : null, document, records.find(e => e.kind + e.id === proof) ?? null)}>
     {assigns && <><Choice label={w('owner')} value={owner} onChange={setOwner} required empty={t.choose} options={people.map(p => [p.id, label(p.id)])}/><DateInput label={w('dueOn')} value={due} onChange={setDue} required/></>}
-    {step === 'REPORT' && <Choice label={w('document')} value={document} onChange={setDocument} empty={t.none} options={(options?.documents ?? []).map(d => [d.id, [d.label, d.title].filter(Boolean).join(' · ')])}/>}
+    {step === 'REPORT' && <><Choice label={w('document')} value={document} onChange={setDocument} empty={t.none} options={(options?.documents ?? []).map(d => [d.id, [d.label, d.title].filter(Boolean).join(' · ')])}/>
+      <Choice label={w('proofRecord')} value={proof} onChange={setProof} empty={t.none} options={records.map(e => [e.kind + e.id, `${w('ev_' + e.kind)}: ${e.label ?? e.id.slice(0, 8)}`])}/></>}
   </StepForm>
 }
 

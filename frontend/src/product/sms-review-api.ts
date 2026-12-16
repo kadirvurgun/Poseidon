@@ -31,11 +31,13 @@ const content = rec<SmsContent>({ periodFrom: nul(day), periodTo: nul(day), conc
   recommendations: arr(rec<Recommendation>({ id: guid, section, text: nul(long), findingId: nul(guid), documentId: nul(guid) }), 100), evidence: arr(rec<Evidence>({ kind: one(evidenceKinds), id: guid, section: nul(section), revision: nul(int) }), 100) })
 export const emptyContent: SmsContent = { periodFrom: null, periodTo: null, sections: [], findings: [], recommendations: [], evidence: [], conclusion: null }
 
-export type SmsReviewRow = Named & { state: typeof reviewStates[number]; version: number; edition: number; periodFrom: string | null; periodTo: string | null; reviewedOn: string | null; deficiencies: number; recommendations: number
-  awaitingAnswer: number; openActions: number; overdueActions: number; canEdit: boolean; canWithdraw: boolean; savedAt: string }
+export type SmsReviewRow = Named & { state: typeof reviewStates[number]; version: number; edition: number; periodFrom: string | null; periodTo: string | null; reviewedOn: string | null; deficiencies: number | null; recommendations: number | null
+  awaitingAnswer: number; openActions: number; overdueActions: number; canEdit: boolean; canWithdraw: boolean; savedAt: string; contentHidden: boolean }
 const named = { id: guid, vesselId: guid, vesselCode: text, vesselName: text }
-const row = rec<SmsReviewRow>({ ...named, state: one(reviewStates), version: int, edition: int, periodFrom: nul(day), periodTo: nul(day), reviewedOn: nul(day), deficiencies: int, recommendations: int, awaitingAnswer: int, openActions: int, overdueActions: int,
-  canEdit: bool, canWithdraw: bool, savedAt: time })
+const row0 = rec<SmsReviewRow>({ ...named, state: one(reviewStates), version: int, edition: int, periodFrom: nul(day), periodTo: nul(day), reviewedOn: nul(day), deficiencies: nul(int), recommendations: nul(int), awaitingAnswer: int, openActions: int, overdueActions: int,
+  canEdit: bool, canWithdraw: bool, savedAt: time, contentHidden: bool })
+// The period and the counts of an unsent draft of the Master are never sent to somebody else.
+const row: Check<SmsReviewRow> = (v): v is SmsReviewRow => row0(v) && v.contentHidden === (v.deficiencies === null) && (!v.contentHidden || v.periodFrom === null && v.periodTo === null && v.recommendations === null)
 export type SmsDueRow = Named & { dueState: typeof dueStates[number]; lastReviewedOn: string | null; dueOn: string | null; intervalDays: number | null; ruleRevision: number | null }
 const due0 = rec<SmsDueRow>({ ...named, dueState: one(dueStates), lastReviewedOn: nul(day), dueOn: nul(day), intervalDays: nul(int), ruleRevision: nul(int) })
 const due: Check<SmsDueRow> = (v): v is SmsDueRow => due0(v) && (v.intervalDays === null) === (v.dueState === 'NO_INTERVAL') && (v.dueOn !== null) === (v.dueState === 'OVERDUE' || v.dueState === 'NOT_DUE')
@@ -43,18 +45,18 @@ const due: Check<SmsDueRow> = (v): v is SmsDueRow => due0(v) && (v.intervalDays 
 export type SmsEvidence = { kind: typeof evidenceKinds[number]; id: string; label: string | null; state: string; revision: number | null; href: string | null }
 type SmsDocument = { id: string; label: string | null; title: string | null; href: string | null }
 const evidence = rec<SmsEvidence>({ kind: one(evidenceKinds), id: guid, label: nul(text), state: text, revision: nul(int), href: nul(href) }), document = rec<SmsDocument>({ id: guid, label: nul(text), title: nul(text), href: nul(href) })
-type SmsAnswerStep = { revision: number; action: string; state: typeof answerStates[number]; actorId: string; ownerId: string | null; dueOn: string | null; reason: string | null; documentId: string | null; savedAt: string }
+type SmsAnswerStep = { revision: number; action: string; state: typeof answerStates[number]; actorId: string; ownerId: string | null; dueOn: string | null; reason: string | null; documentId: string | null; evidence: SmsEvidence | null; savedAt: string }
 export type SmsAnswer = { id: string; state: typeof answerStates[number]; version: number; ownerId: string | null; dueOn: string | null; overdue: boolean; steps: AnswerStep[]; history: SmsAnswerStep[] }
 const answer0 = rec<SmsAnswer>({ id: guid, state: one(answerStates), version: int, ownerId: nul(guid), dueOn: nul(day), overdue: bool, steps: arr(one(answerSteps), 7),
-  history: arr(rec<SmsAnswerStep>({ revision: int, action: text, state: one(answerStates), actorId: guid, ownerId: nul(guid), dueOn: nul(day), reason: nul(long), documentId: nul(guid), savedAt: time }), 1000) })
+  history: arr(rec<SmsAnswerStep>({ revision: int, action: text, state: one(answerStates), actorId: guid, ownerId: nul(guid), dueOn: nul(day), reason: nul(long), documentId: nul(guid), evidence: nul(evidence), savedAt: time }), 1000) })
 const answer: Check<SmsAnswer> = (v): v is SmsAnswer => answer0(v) && (!['ACCEPTED', 'COMPLETION_REPORTED', 'CLOSED'].includes(v.state) || v.ownerId !== null && v.dueOn !== null)
 type SmsEdition = { edition: number; submittedBy: string; submittedAt: string; hash: string; content: SmsContent }
 type SmsHistory = { revision: number; edition: number; action: string; state: typeof reviewStates[number]; actorId: string; reason: string | null; savedAt: string }
-export type SmsReview = { id: string; vesselId: string; vesselCode: string; vesselName: string; state: typeof reviewStates[number]; version: number; edition: number; hash: string; content: SmsContent; reviewedOn: string | null; createdBy: string
-  createdAt: string; savedAt: string; missing: string[]; steps: ReviewStep[]; canSave: boolean; evidence: SmsEvidence[]; documents: SmsDocument[]; actions: SmsAnswer[]; editions: SmsEdition[]; history: SmsHistory[] }
-const review = rec<SmsReview>({ ...named, state: one(reviewStates), version: int, edition: int, hash: text, content, reviewedOn: nul(day), createdBy: guid, createdAt: time, savedAt: time, missing: arr(text, 20), steps: arr(one(reviewSteps), 5), canSave: bool,
+export type SmsReview = { id: string; vesselId: string; vesselCode: string; vesselName: string; state: typeof reviewStates[number]; version: number; edition: number; hash: string | null; content: SmsContent; reviewedOn: string | null; createdBy: string
+  createdAt: string; savedAt: string; missing: string[]; steps: ReviewStep[]; canSave: boolean; evidence: SmsEvidence[]; documents: SmsDocument[]; actions: SmsAnswer[]; editions: SmsEdition[]; history: SmsHistory[]; contentHidden: boolean }
+const review = rec<SmsReview>({ ...named, state: one(reviewStates), version: int, edition: int, hash: nul(text), content, reviewedOn: nul(day), createdBy: guid, createdAt: time, savedAt: time, missing: arr(text, 20), steps: arr(one(reviewSteps), 5), canSave: bool,
   evidence: arr(evidence, 100), documents: arr(document, 1100), actions: arr(answer, 1000), editions: arr(rec<SmsEdition>({ edition: int, submittedBy: guid, submittedAt: time, hash: text, content }), 50),
-  history: arr(rec<SmsHistory>({ revision: int, edition: int, action: text, state: one(reviewStates), actorId: guid, reason: nul(long), savedAt: time }), 300) })
+  history: arr(rec<SmsHistory>({ revision: int, edition: int, action: text, state: one(reviewStates), actorId: guid, reason: nul(long), savedAt: time }), 300), contentHidden: bool })
 export type SmsOptions = { evidence: SmsEvidence[]; documents: SmsDocument[]; truncated: boolean; people: SafetyPerson[] }
 const options = rec<SmsOptions>({ evidence: arr(evidence, 300), documents: arr(document, 50), truncated: bool, people: arr(rec<SafetyPerson>({ id: guid, roles: arr(text), canOwn: bool })) })
 
@@ -67,7 +69,7 @@ export const smsReviewApi = {
   create: (vessel: string, value: SmsContent) => recordCommand('POST', path(vessel), { id: crypto.randomUUID(), content: value }),
   save: (r: SmsReview, value: SmsContent) => recordCommand('PUT', path(r.vesselId, '/' + r.id), { expectedVersion: r.version, content: value }),
   step: (r: SmsReview, action: ReviewStep, reason: string | null) => recordCommand('POST', path(r.vesselId, `/${r.id}/steps`), { action, expectedVersion: r.version, reason }),
-  answer: (r: SmsReview, a: SmsAnswer, action: AnswerStep, reason: string, ownerId: string | null, dueOn: string | null, documentId: string | null) =>
-    recordCommand('POST', path(r.vesselId, `/${r.id}/recommendations/${a.id}/steps`), { action, expectedVersion: a.version, reason, ownerId, dueOn, documentId }),
+  answer: (r: SmsReview, a: SmsAnswer, action: AnswerStep, reason: string, ownerId: string | null, dueOn: string | null, documentId: string | null, proof: { kind: string; id: string } | null = null) =>
+    recordCommand('POST', path(r.vesselId, `/${r.id}/recommendations/${a.id}/steps`), { action, expectedVersion: a.version, reason, ownerId, dueOn, documentId, evidenceKind: proof?.kind ?? null, evidenceId: proof?.id ?? null }),
   send: recordSender(review),
 }

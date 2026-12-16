@@ -12967,7 +12967,13 @@
       "mi_deficiency_finding": "Uma constatação para cada seção deficiente",
       "mi_findings": "O texto de cada constatação",
       "mi_recommendations": "O texto de cada recomendação",
-      "mi_conclusion": "A conclusão do comandante"
+      "mi_conclusion": "A conclusão do comandante",
+      "proofRecord": "Registro que comprova",
+      "proofHint": "Vincule um documento ou registro como prova. Sem ela, a conclusão não pode ser informada.",
+      "draftHidden": "Rascunho do comandante, não enviado",
+      "draftHiddenHint": "O comandante ainda não enviou este texto. Você vê que existe um rascunho e a última edição enviada, se houver.",
+      "code_sms_review_period_exists": "Uma revisão deste navio para este período já foi enviada. Corrija-a em uma nova edição.",
+      "code_sms_review_evidence_required": "Vincule um documento ou registro que comprove o trabalho."
     },
     "CrewAppraisal_tsx_copy": {
       "title": "Avaliações da tripulação",
@@ -13039,12 +13045,25 @@
       "mi_training_needs": "O texto de cada necessidade de treinamento",
       "code_appraisal_template_incomplete": "O modelo ainda não está completo.",
       "code_appraisal_incomplete": "A avaliação ainda não está completa.",
-      "code_appraisal_exists": "Já existe uma avaliação desta pessoa para o mesmo período e motivo.",
+      "code_appraisal_exists": "Já existe uma avaliação desta pessoa para o mesmo período e motivo. Se não estiver na sua lista, fale com o revisor em terra: um rascunho sem avaliador pode ser passado a você ou encerrado.",
       "code_appraisal_person_not_on_vessel": "A lista de tripulação não mostra esta pessoa nesta embarcação nesse período.",
       "code_appraisal_rank_not_covered": "Este modelo não é para o posto desta pessoa, ou o posto não está registrado.",
       "code_appraisal_training_planned": "Esta necessidade de treinamento já está no plano de treinamento e não pode ser removida nem adicionada de novo.",
       "code_person_link_required": "Sua conta não está vinculada a uma pessoa. Sem esse vínculo o sistema não consegue verificar que você não é a pessoa avaliada. Procure o administrador de RH.",
-      "code_separation_of_duties": "Esta etapa exige outra pessoa. Ninguém decide sobre a própria avaliação ou o próprio trabalho."
+      "code_separation_of_duties": "Esta etapa exige outra pessoa. Ninguém decide sobre a própria avaliação ou o próprio trabalho.",
+      "a_ADDENDUM": "Adicionar minha própria ciência ou comentário",
+      "a_REASSIGN": "Passar o rascunho a outro avaliador",
+      "a_DISCARD": "Encerrar o rascunho",
+      "addendumHint": "Suas palavras são guardadas com a data e mostradas como suas. Nada mais muda na avaliação.",
+      "ownWords": "Adicionado pela pessoa com a própria conta",
+      "afterClosure": "Após o encerramento",
+      "orphanNote": "O avaliador não pode mais trabalhar neste rascunho. Passe-o a outro avaliador ou encerre-o.",
+      "newAppraiser": "Novo avaliador",
+      "witnessPerson": "Pessoa que estava presente",
+      "paperAccountHint": "Esta pessoa tem uma conta ativa e pode responder sozinha a qualquer momento. Informe o motivo do papel e escolha uma testemunha que não seja o avaliador nem o revisor.",
+      "code_appraisal_appraiser_active": "O avaliador ainda pode trabalhar neste rascunho, por isso ninguém mais decide sobre ele.",
+      "code_appraisal_paper_before_share": "A data no papel é anterior ao dia em que a avaliação foi mostrada.",
+      "code_appraisal_witness_not_independent": "Escolha uma testemunha que não seja a pessoa avaliada, o avaliador nem o revisor."
     }
   },
   "pairs": {

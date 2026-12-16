@@ -27,6 +27,7 @@ public sealed class CrewAppraisalStorageGuardTests
         Refused(db => { var r = Appraisal("ACKNOWLEDGED"); db.Attach(r); r.Revision = 2; r.State = "DRAFT"; r.ContentJson = "{\"changed\":1}"; db.Add(Revision(r, 2)); }); // not together with the return
         Refused(db => { var r = Appraisal(); db.Attach(r); r.Revision = 2; r.PersonId = Guid.NewGuid(); db.Add(Revision(r, 2)); }); // another person
         Refused(db => { var r = Appraisal(); db.Attach(r); r.Revision = 2; r.AppraiserId = Guid.NewGuid(); db.Add(Revision(r, 2)); }); // another appraiser
+        Refused(db => { var r = Appraisal("SHARED"); db.Attach(r); r.Revision = 2; r.AppraiserId = Guid.NewGuid(); var v = Revision(r, 2); v.Action = "REASSIGN"; db.Add(v); }); // a shown appraisal keeps its appraiser
         Refused(db => { var r = Appraisal(); db.Attach(r); db.Remove(r); }); Refused(db => { var v = Revision(Appraisal(), 1); db.Attach(v); v.Comment = "FICTIONAL changed later"; });
         Refused(db => { var t = new CrewAppraisalTraining { TenantId = Tenant, VesselId = Guid.NewGuid(), AppraisalId = Guid.NewGuid(), NeedId = Guid.NewGuid(), ItemId = Guid.NewGuid() }; db.Attach(t); db.Remove(t); });
     }

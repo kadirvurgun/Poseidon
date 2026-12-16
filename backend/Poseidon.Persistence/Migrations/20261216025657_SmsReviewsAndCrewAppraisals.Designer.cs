@@ -12,8 +12,8 @@ using Poseidon.Persistence;
 namespace Poseidon.Persistence.Migrations
 {
     [DbContext(typeof(PoseidonDbContext))]
-    [Migration("20261215221237_CrewAppraisals")]
-    partial class CrewAppraisals
+    [Migration("20261216025657_SmsReviewsAndCrewAppraisals")]
+    partial class SmsReviewsAndCrewAppraisals
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -3910,6 +3910,9 @@ namespace Poseidon.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<Guid?>("WitnessPersonId")
+                        .HasColumnType("uuid");
+
                     b.HasKey("TenantId", "Id");
 
                     b.HasIndex("TenantId", "AppraiserId");
@@ -3918,11 +3921,13 @@ namespace Poseidon.Persistence.Migrations
 
                     b.HasIndex("TenantId", "TemplateId");
 
+                    b.HasIndex("TenantId", "WitnessPersonId");
+
                     b.HasIndex("TenantId", "VesselId", "SavedAt");
 
                     b.ToTable("CrewAppraisals", "hr", t =>
                         {
-                            t.HasCheckConstraint("CK_CrewAppraisal_Acknowledgement", "(\"Acknowledgement\" IS NULL OR \"Acknowledgement\" IN ('SELF','PAPER','REFUSED')) AND (\"State\" IN ('ACKNOWLEDGED','CLOSED')) = (\"Acknowledgement\" IS NOT NULL) AND (\"Acknowledgement\" IS NULL) = (\"AcknowledgedBy\" IS NULL) AND (\"Acknowledgement\" IS NULL) = (\"AcknowledgedAt\" IS NULL) AND (\"AcknowledgedBy\" IS NULL OR \"AcknowledgedBy\" <> \"AppraiserId\") AND (\"Acknowledgement\" IS NOT NULL AND \"Acknowledgement\" IN ('PAPER','REFUSED')) = (\"Witness\" IS NOT NULL AND \"SignedOn\" IS NOT NULL)");
+                            t.HasCheckConstraint("CK_CrewAppraisal_Acknowledgement", "(\"Acknowledgement\" IS NULL OR \"Acknowledgement\" IN ('SELF','PAPER','REFUSED')) AND (\"State\" IN ('ACKNOWLEDGED','CLOSED')) = (\"Acknowledgement\" IS NOT NULL) AND (\"Acknowledgement\" IS NULL) = (\"AcknowledgedBy\" IS NULL) AND (\"Acknowledgement\" IS NULL) = (\"AcknowledgedAt\" IS NULL) AND (\"AcknowledgedBy\" IS NULL OR \"AcknowledgedBy\" <> \"AppraiserId\") AND (\"Acknowledgement\" IS NOT NULL AND \"Acknowledgement\" IN ('PAPER','REFUSED')) = (\"Witness\" IS NOT NULL AND \"SignedOn\" IS NOT NULL) AND (\"WitnessPersonId\" IS NULL OR \"Witness\" IS NOT NULL AND \"WitnessPersonId\" <> \"PersonId\")");
 
                             t.HasCheckConstraint("CK_CrewAppraisal_Review", "(\"State\" = 'CLOSED') = (\"ReviewerId\" IS NOT NULL AND \"ClosedAt\" IS NOT NULL) AND (\"ReviewerId\" IS NULL OR \"ReviewerId\" <> \"AppraiserId\" AND \"ReviewerId\" <> \"AcknowledgedBy\")");
 
@@ -3987,7 +3992,7 @@ namespace Poseidon.Persistence.Migrations
 
                     b.ToTable("CrewAppraisalRevisions", "hr", t =>
                         {
-                            t.HasCheckConstraint("CK_CrewAppraisalRevision", "\"Revision\" > 0 AND \"State\" IN ('DRAFT','SHARED','ACKNOWLEDGED','CLOSED','WITHDRAWN') AND \"Action\" IN ('CREATE','SAVE','SHARE','ACKNOWLEDGE','RECORD_PAPER','RETURN','CLOSE','WITHDRAW') AND (\"Revision\" = 1) = (\"Action\" = 'CREATE') AND (\"Action\" NOT IN ('RETURN','WITHDRAW') OR \"Reason\" IS NOT NULL AND char_length(\"Reason\") >= 10) AND (\"Action\" IN ('ACKNOWLEDGE','RECORD_PAPER')) = (\"Acknowledgement\" IS NOT NULL)");
+                            t.HasCheckConstraint("CK_CrewAppraisalRevision", "\"Revision\" > 0 AND \"State\" IN ('DRAFT','SHARED','ACKNOWLEDGED','CLOSED','WITHDRAWN') AND \"Action\" IN ('CREATE','SAVE','SHARE','ACKNOWLEDGE','RECORD_PAPER','RETURN','CLOSE','WITHDRAW','REASSIGN','DISCARD','ADDENDUM') AND (\"Revision\" = 1) = (\"Action\" = 'CREATE') AND (\"Action\" NOT IN ('RETURN','WITHDRAW','REASSIGN','DISCARD') OR \"Reason\" IS NOT NULL AND char_length(\"Reason\") >= 10) AND (\"Action\" IN ('ACKNOWLEDGE','RECORD_PAPER','ADDENDUM')) = (\"Acknowledgement\" IS NOT NULL)");
                         });
                 });
 
@@ -22233,6 +22238,11 @@ namespace Poseidon.Persistence.Migrations
 
                     b.HasIndex("TenantId", "VesselId", "SavedAt");
 
+                    b.HasIndex("TenantId", "VesselId", "PeriodFrom", "PeriodTo")
+                        .IsUnique()
+                        .HasDatabaseName("IX_SmsReviews_OnePerPeriod")
+                        .HasFilter("\"State\" IN ('SUBMITTED','ACKNOWLEDGED','RETURNED') OR \"Edition\" > 1");
+
                     b.ToTable("SmsReviews", "hse", t =>
                         {
                             t.HasCheckConstraint("CK_SmsReview_State", "\"Revision\" > 0 AND \"Edition\" > 0 AND \"State\" IN ('DRAFT','SUBMITTED','ACKNOWLEDGED','RETURNED','WITHDRAWN') AND (\"PeriodFrom\" IS NULL OR \"PeriodTo\" IS NULL OR \"PeriodTo\" >= \"PeriodFrom\") AND (\"State\" IN ('DRAFT','WITHDRAWN') OR \"PeriodFrom\" IS NOT NULL AND \"PeriodTo\" IS NOT NULL) AND (\"State\" NOT IN ('SUBMITTED','ACKNOWLEDGED') OR \"ReviewedOn\" IS NOT NULL) AND (\"State\" NOT IN ('RETURNED','WITHDRAWN') OR \"ReviewedOn\" IS NULL)");
@@ -22319,6 +22329,16 @@ namespace Poseidon.Persistence.Migrations
                     b.Property<DateOnly?>("DueOn")
                         .HasColumnType("date");
 
+                    b.Property<Guid?>("EvidenceId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("EvidenceKind")
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)");
+
+                    b.Property<long?>("EvidenceRevision")
+                        .HasColumnType("bigint");
+
                     b.Property<Guid?>("OwnerId")
                         .HasColumnType("uuid");
 
@@ -22343,7 +22363,7 @@ namespace Poseidon.Persistence.Migrations
 
                     b.ToTable("SmsReviewActionSteps", "hse", t =>
                         {
-                            t.HasCheckConstraint("CK_SmsReviewActionStep", "\"Revision\" > 0 AND \"State\" IN ('AWAITING','RETURNED','DECLINED','ACCEPTED','COMPLETION_REPORTED','CLOSED','WITHDRAWN') AND \"Action\" IN ('OPEN','REOPEN','ACCEPT','RETURN','DECLINE','REASSIGN','REPORT','VERIFY','REJECT','WITHDRAW') AND (\"Revision\" = 1) = (\"Action\" = 'OPEN') AND (\"Action\" IN ('OPEN','REOPEN','WITHDRAW') OR \"Reason\" IS NOT NULL AND char_length(\"Reason\") >= 10) AND (\"DocumentId\" IS NULL OR \"Action\" = 'REPORT')");
+                            t.HasCheckConstraint("CK_SmsReviewActionStep", "\"Revision\" > 0 AND \"State\" IN ('AWAITING','RETURNED','DECLINED','ACCEPTED','COMPLETION_REPORTED','CLOSED','WITHDRAWN') AND \"Action\" IN ('OPEN','REOPEN','ACCEPT','RETURN','DECLINE','REASSIGN','REPORT','VERIFY','REJECT','WITHDRAW') AND (\"Revision\" = 1) = (\"Action\" = 'OPEN') AND (\"Action\" IN ('OPEN','REOPEN','WITHDRAW') OR \"Reason\" IS NOT NULL AND char_length(\"Reason\") >= 10) AND (\"Action\" = 'REPORT') = (\"DocumentId\" IS NOT NULL OR \"EvidenceId\" IS NOT NULL) AND (\"EvidenceId\" IS NULL) = (\"EvidenceKind\" IS NULL) AND (\"EvidenceId\" IS NULL) = (\"EvidenceRevision\" IS NULL)");
                         });
                 });
 
@@ -29843,6 +29863,11 @@ namespace Poseidon.Persistence.Migrations
                         .HasForeignKey("TenantId", "VesselId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Poseidon.Persistence.Person", null)
+                        .WithMany()
+                        .HasForeignKey("TenantId", "WitnessPersonId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 
             modelBuilder.Entity("Poseidon.Persistence.CrewAppraisalRevision", b =>

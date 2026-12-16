@@ -49,8 +49,8 @@ public sealed class SmsReviewPolicyTests
         var master = Guid.NewGuid(); var dpa = Guid.NewGuid(); var owner = Guid.NewGuid(); var other = Guid.NewGuid();
         var acknowledge = SmsReviewPolicy.Step("SUBMITTED", "ACKNOWLEDGE")!; Assert.Equal("separation_of_duties", SmsReviewPolicy.Take(acknowledge, null, master, [master])); Assert.Null(SmsReviewPolicy.Take(acknowledge, null, dpa, [master]));
         Assert.Equal("invalid_reason", SmsReviewPolicy.Take(SmsReviewPolicy.Step("SUBMITTED", "RETURN")!, "short", dpa, [master]));
-        var report = SmsReviewPolicy.RecommendationStep("ACCEPTED", "REPORT")!; Assert.Equal("permission_denied", SmsReviewPolicy.Take(report, Why, other, [master], owner, null)); Assert.Null(SmsReviewPolicy.Take(report, Why, owner, [master], owner, null));
-        var verify = SmsReviewPolicy.RecommendationStep("COMPLETION_REPORTED", "VERIFY")!; Assert.Equal("separation_of_duties", SmsReviewPolicy.Take(verify, Why, owner, [master], owner, owner)); Assert.Null(SmsReviewPolicy.Take(verify, Why, other, [master], owner, owner));
+        var report = SmsReviewPolicy.RecommendationStep("ACCEPTED", "REPORT")!; Assert.Equal("permission_denied", SmsReviewPolicy.Take(report, Why, other, [master], owner, null, [dpa])); Assert.Null(SmsReviewPolicy.Take(report, Why, owner, [master], owner, null, [dpa]));
+        var verify = SmsReviewPolicy.RecommendationStep("COMPLETION_REPORTED", "VERIFY")!; Assert.Equal("separation_of_duties", SmsReviewPolicy.Take(verify, Why, owner, [master], owner, owner, [dpa])); Assert.Null(SmsReviewPolicy.Take(verify, Why, other, [master], owner, owner, [dpa])); Assert.Equal("separation_of_duties", SmsReviewPolicy.Take(verify, Why, dpa, [master], owner, owner, [dpa]));
         Assert.Null(SmsReviewPolicy.RecommendationStep("AWAITING", "VERIFY")); Assert.Null(SmsReviewPolicy.Step("SUBMITTED", "SAVE")); Assert.Null(SmsReviewPolicy.Step("WITHDRAWN", "REVISE"));
     }
 

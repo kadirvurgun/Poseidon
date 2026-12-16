@@ -79,11 +79,11 @@ public static class SmsReviewPolicy
     public static bool Keeps(SmsReviewContent before, SmsReviewContent after, IReadOnlyCollection<Guid> decided) =>
         before.Recommendations.Where(r => decided.Contains(r.Id)).All(r => after.Recommendations.Contains(r) && (r.FindingId == null || before.Findings.Single(f => f.Id == r.FindingId) == after.Findings.SingleOrDefault(f => f.Id == r.FindingId)));
 
-    // The people rules of a step. authors: everybody who wrote the review.
+    // The people rules of a step. authors: everybody who wrote the review. deciders: who accepted the recommendation or gave it to its owner.
     public static string? Take(SmsReviewStep step, string? reason, Guid actor, IReadOnlyCollection<Guid> authors) =>
         step.Reason && !RiskPolicy.Reason(reason) ? "invalid_reason" : actor == Guid.Empty || step.Right == Dpa && authors.Contains(actor) ? "separation_of_duties" : null;
-    public static string? Take(SmsReviewStep step, string? reason, Guid actor, IReadOnlyCollection<Guid> authors, Guid? owner, Guid? reporter) =>
-        Take(step, reason, actor, authors) ?? (step.Right == Owner && actor != owner ? "permission_denied" : step.Right == Verifier && (actor == owner || actor == reporter) ? "separation_of_duties" : null);
+    public static string? Take(SmsReviewStep step, string? reason, Guid actor, IReadOnlyCollection<Guid> authors, Guid? owner, Guid? reporter, IReadOnlyCollection<Guid> deciders) =>
+        Take(step, reason, actor, authors) ?? (step.Right == Owner && actor != owner ? "permission_denied" : step.Right == Verifier && (actor == owner || actor == reporter || deciders.Contains(actor)) ? "separation_of_duties" : null);
 
     // NO_INTERVAL: the company set no interval, so nobody can say that the review is in time.
     public static SmsReviewDue Due(DateOnly? last, int? intervalDays, DateOnly today) => intervalDays is not { } days ? new("NO_INTERVAL", null) : last is not { } day ? new("NEVER_REVIEWED", null) :

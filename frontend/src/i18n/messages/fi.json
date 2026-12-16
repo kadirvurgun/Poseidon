@@ -12967,7 +12967,13 @@
       "mi_deficiency_finding": "Havainto jokaisesta puutteellisesta osiosta",
       "mi_findings": "Jokaisen havainnon teksti",
       "mi_recommendations": "Jokaisen suosituksen teksti",
-      "mi_conclusion": "Päällikön johtopäätös"
+      "mi_conclusion": "Päällikön johtopäätös",
+      "proofRecord": "Todisteena oleva tietue",
+      "proofHint": "Liitä todisteeksi asiakirja tai tietue. Ilman sitä valmistumista ei voi ilmoittaa.",
+      "draftHidden": "Päällikön luonnos, ei lähetetty",
+      "draftHiddenHint": "Päällikkö ei ole vielä lähettänyt tätä tekstiä. Näet, että luonnos on olemassa, sekä viimeksi lähetetyn version, jos sellainen on.",
+      "code_sms_review_period_exists": "Tämän aluksen katselmus tältä jaksolta on jo lähetetty. Korjaa se uudessa versiossa.",
+      "code_sms_review_evidence_required": "Liitä asiakirja tai tietue, joka todistaa työn."
     },
     "CrewAppraisal_tsx_copy": {
       "title": "Miehistön arvioinnit",
@@ -13039,12 +13045,25 @@
       "mi_training_needs": "Jokaisen koulutustarpeen teksti",
       "code_appraisal_template_incomplete": "Pohja ei ole vielä valmis.",
       "code_appraisal_incomplete": "Arviointi ei ole vielä valmis.",
-      "code_appraisal_exists": "Tästä henkilöstä on jo arviointi samalta jaksolta ja samasta syystä.",
+      "code_appraisal_exists": "Tästä henkilöstä on jo arviointi samalta jaksolta ja samasta syystä. Jos se ei ole luettelossasi, kysy maissa olevalta tarkastajalta: ilman arvioijaa jäänyt luonnos voidaan antaa sinulle tai päättää.",
       "code_appraisal_person_not_on_vessel": "Miehistöluettelo ei näytä tätä henkilöä tällä aluksella kyseisenä aikana.",
       "code_appraisal_rank_not_covered": "Tämä pohja ei ole tämän henkilön arvolle, tai arvoa ei ole kirjattu.",
       "code_appraisal_training_planned": "Tämä koulutustarve on jo koulutussuunnitelmassa, eikä sitä voi poistaa tai lisätä uudelleen.",
       "code_person_link_required": "Tiliäsi ei ole yhdistetty henkilöön. Ilman yhteyttä järjestelmä ei voi tarkistaa, ettet ole arvioitava henkilö. Ota yhteyttä henkilöstöhallinnon pääkäyttäjään.",
-      "code_separation_of_duties": "Tähän vaiheeseen tarvitaan toinen henkilö. Kukaan ei päätä omasta arvioinnistaan tai omasta työstään."
+      "code_separation_of_duties": "Tähän vaiheeseen tarvitaan toinen henkilö. Kukaan ei päätä omasta arvioinnistaan tai omasta työstään.",
+      "a_ADDENDUM": "Lisää oma kuittaukseni tai kommenttini",
+      "a_REASSIGN": "Anna luonnos toiselle arvioijalle",
+      "a_DISCARD": "Päätä luonnos",
+      "addendumHint": "Sanasi säilytetään päivättyinä ja näytetään omissa nimissäsi. Mikään muu arvioinnissa ei muutu.",
+      "ownWords": "Henkilö lisäsi omalla tilillään",
+      "afterClosure": "Sulkemisen jälkeen",
+      "orphanNote": "Arvioija ei voi enää työstää tätä luonnosta. Anna se toiselle arvioijalle tai päätä se.",
+      "newAppraiser": "Uusi arvioija",
+      "witnessPerson": "Läsnä ollut henkilö",
+      "paperAccountHint": "Tällä henkilöllä on aktiivinen tili, ja hän voi vastata itse milloin tahansa. Kirjoita paperin syy ja valitse todistaja, joka ei ole arvioija eikä tarkastaja.",
+      "code_appraisal_appraiser_active": "Arvioija voi yhä työstää tätä luonnosta, joten kukaan muu ei päätä siitä.",
+      "code_appraisal_paper_before_share": "Paperin päiväys on ennen päivää, jona arviointi näytettiin.",
+      "code_appraisal_witness_not_independent": "Valitse todistaja, joka ei ole arvioitu henkilö, arvioija eikä tarkastaja."
     }
   },
   "pairs": {

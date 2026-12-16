@@ -12967,7 +12967,13 @@
       "mi_deficiency_finding": "A finding for every deficient section",
       "mi_findings": "The text of every finding",
       "mi_recommendations": "The text of every recommendation",
-      "mi_conclusion": "The conclusion of the Master"
+      "mi_conclusion": "The conclusion of the Master",
+      "proofRecord": "Record that proves it",
+      "proofHint": "Link a document or a record as proof. Without it the completion cannot be reported.",
+      "draftHidden": "Draft of the Master, not sent",
+      "draftHiddenHint": "The Master has not sent this text yet. You can see that a draft exists and what the last sent edition says, if there is one.",
+      "code_sms_review_period_exists": "A review of this vessel for this period was already sent. Correct it in a new edition.",
+      "code_sms_review_evidence_required": "Link a document or a record that proves the work."
     },
     "CrewAppraisal_tsx_copy": {
       "title": "Crew appraisals",
@@ -13039,12 +13045,25 @@
       "mi_training_needs": "The text of every training need",
       "code_appraisal_template_incomplete": "The template is not complete yet.",
       "code_appraisal_incomplete": "The appraisal is not complete yet.",
-      "code_appraisal_exists": "There is already an appraisal of this person for the same period and reason.",
+      "code_appraisal_exists": "There is already an appraisal of this person for the same period and reason. If it is not in your list, ask the reviewer ashore: a draft whose appraiser is gone can be given to you or ended.",
       "code_appraisal_person_not_on_vessel": "The crew roster does not show this person on this vessel in that period.",
       "code_appraisal_rank_not_covered": "This template is not for the rank of this person, or the rank is not recorded.",
       "code_appraisal_training_planned": "This training need is already in the training plan and cannot be removed or added again.",
       "code_person_link_required": "Your account is not linked to a person. Without this link the system cannot check that you are not the appraised person. Ask the HR administrator.",
-      "code_separation_of_duties": "This step needs another person. Nobody decides about the own appraisal or the own work."
+      "code_separation_of_duties": "This step needs another person. Nobody decides about the own appraisal or the own work.",
+      "a_ADDENDUM": "Add my own acknowledgement or comment",
+      "a_REASSIGN": "Give the draft to another appraiser",
+      "a_DISCARD": "End the draft",
+      "addendumHint": "Your words are kept with the date and shown as your own. Nothing else in the appraisal changes.",
+      "ownWords": "Added by the person with the own account",
+      "afterClosure": "After closing",
+      "orphanNote": "The appraiser can no longer work on this draft. Give it to another appraiser or end it.",
+      "newAppraiser": "New appraiser",
+      "witnessPerson": "Person who was present",
+      "paperAccountHint": "This person has an active account and can answer alone at any time. Give the reason for the paper and choose a witness who is neither the appraiser nor the reviewer.",
+      "code_appraisal_appraiser_active": "The appraiser can still work on this draft, so nobody else decides about it.",
+      "code_appraisal_paper_before_share": "The date on the paper is before the day the appraisal was shown to the person.",
+      "code_appraisal_witness_not_independent": "Choose a witness who is neither the person, the appraiser nor the reviewer."
     }
   },
   "pairs": {

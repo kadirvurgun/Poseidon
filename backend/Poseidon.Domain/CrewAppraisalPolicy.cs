@@ -27,6 +27,8 @@ public sealed record AppraisalContent([property: JsonRequired] AppraisalAnswer[]
 }
 public sealed record AppraisalOverall(string State, decimal? Value) { public override string ToString() => nameof(AppraisalOverall); }
 public sealed record AppraisalStep(string From, string Action, string To, string Right, bool Reason = false);
+// Who already acted on an appraisal, with every person their accounts are or were linked to. Witness: the person who saw the paper being signed.
+public sealed record AppraisalPeople(Guid Person, Guid Appraiser, IReadOnlyCollection<Guid> AppraiserPersons, Guid? Recorder, IReadOnlyCollection<Guid> RecorderPersons, Guid? Witness);
 
 public static class CrewAppraisalPolicy
 {
@@ -70,9 +72,14 @@ public static class CrewAppraisalPolicy
     // SELF: with the own account. PAPER: signed on paper, recorded by somebody else. REFUSED: the person saw it and did not sign. None of them means agreement.
     public const string Self = "SELF", Paper = "PAPER", Refused = "REFUSED";
     public static readonly string[] States = [Draft, Shared, Acknowledged, Closed, Withdrawn], Reasons = ["END_OF_CONTRACT", "PERIODIC", "PROMOTION"], Acknowledgements = [Self, Paper, Refused],
-        Actions = ["CREATE", "SAVE", "SHARE", "ACKNOWLEDGE", "RECORD_PAPER", "RETURN", "CLOSE", "WITHDRAW"];
+        Actions = ["CREATE", "SAVE", "SHARE", "ACKNOWLEDGE", "RECORD_PAPER", "RETURN", "CLOSE", "WITHDRAW", "REASSIGN", "DISCARD", "ADDENDUM"];
     public static readonly AppraisalStep[] Steps = [new(Draft, "SHARE", Shared, Appraiser), new(Draft, "WITHDRAW", Withdrawn, Appraiser, true), new(Shared, "ACKNOWLEDGE", Acknowledged, Person), new(Shared, "RECORD_PAPER", Acknowledged, Witness),
-        new(Acknowledged, "RETURN", Draft, Reviewer, true), new(Acknowledged, "CLOSE", Closed, Reviewer)];
+        new(Acknowledged, "RETURN", Draft, Reviewer, true), new(Acknowledged, "CLOSE", Closed, Reviewer),
+        // A draft whose appraiser can no longer act: the reviewer gives it to another appraiser or ends it.
+        new(Draft, "REASSIGN", Draft, Reviewer, true), new(Draft, "DISCARD", Withdrawn, Reviewer, true),
+        // The own words of the person beside a paper, an earlier acknowledgement or a closed appraisal. The state does not change.
+        new(Acknowledged, "ADDENDUM", Acknowledged, Person), new(Closed, "ADDENDUM", Closed, Person)];
+    public static bool Orphaned(string action) => action is "REASSIGN" or "DISCARD";
     public static AppraisalStep? Step(string state, string action) => Steps.SingleOrDefault(s => s.From == state && s.Action == action);
 
     public static bool Valid(AppraisalContent? c, AppraisalTemplateContent t) => c is { Answers: not null, TrainingNeeds: not null } && Text(c.Summary) && Unique(c.Answers.Select(a => a?.Question)) &&
@@ -97,13 +104,16 @@ public static class CrewAppraisalPolicy
     }
 
     // Nobody appraises, witnesses or reviews the own person, and the appraiser does neither of the other steps. persons: everybody the account is linked to now or was before.
-    public static string? Take(AppraisalStep step, string? reason, Guid actor, IReadOnlyCollection<Guid> persons, Guid person, Guid appraiser, Guid? recorder)
+    // A second account of the same person is the same person.
+    public static string? Take(AppraisalStep step, string? reason, Guid actor, IReadOnlyCollection<Guid> persons, AppraisalPeople others)
     {
         if (step.Reason && !RiskPolicy.Reason(reason)) return "invalid_reason";
-        if (step.Right == Person) return persons.Contains(person) && actor != appraiser ? null : "permission_denied";
-        if (step.Right == Appraiser && actor != appraiser) return "permission_denied";
+        if (step.Right == Person) return persons.Contains(others.Person) && actor != others.Appraiser ? null : "permission_denied";
+        if (step.Right == Appraiser && actor != others.Appraiser) return "permission_denied";
         // Without a link nobody can tell whether the account belongs to the appraised person.
         if (persons.Count == 0) return "person_link_required";
-        return persons.Contains(person) || step.Right != Appraiser && actor == appraiser || step.Right == Reviewer && actor == recorder ? "separation_of_duties" : null;
+        bool Same(Guid? account, IReadOnlyCollection<Guid> linked) => actor == account || persons.Any(linked.Contains);
+        return persons.Contains(others.Person) || step.Right != Appraiser && Same(others.Appraiser, others.AppraiserPersons) ||
+            step.Right == Reviewer && (Same(others.Recorder, others.RecorderPersons) || others.Witness is { } witness && persons.Contains(witness)) ? "separation_of_duties" : null;
     }
 }

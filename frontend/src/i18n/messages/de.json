@@ -12967,7 +12967,13 @@
       "mi_deficiency_finding": "Eine Feststellung für jeden mangelhaften Abschnitt",
       "mi_findings": "Der Text jeder Feststellung",
       "mi_recommendations": "Der Text jeder Empfehlung",
-      "mi_conclusion": "Die Schlussfolgerung des Kapitäns"
+      "mi_conclusion": "Die Schlussfolgerung des Kapitäns",
+      "proofRecord": "Datensatz als Nachweis",
+      "proofHint": "Verknüpfen Sie ein Dokument oder einen Datensatz als Nachweis. Ohne Nachweis kann die Erledigung nicht gemeldet werden.",
+      "draftHidden": "Entwurf des Kapitäns, nicht gesendet",
+      "draftHiddenHint": "Der Kapitän hat diesen Text noch nicht gesendet. Sie sehen, dass ein Entwurf besteht, und die zuletzt gesendete Ausgabe, falls es eine gibt.",
+      "code_sms_review_period_exists": "Für dieses Schiff und diesen Zeitraum wurde bereits eine Überprüfung gesendet. Korrigieren Sie sie in einer neuen Ausgabe.",
+      "code_sms_review_evidence_required": "Verknüpfen Sie ein Dokument oder einen Datensatz, der die Arbeit nachweist."
     },
     "CrewAppraisal_tsx_copy": {
       "title": "Beurteilungen der Besatzung",
@@ -13039,12 +13045,25 @@
       "mi_training_needs": "Der Text jedes Schulungsbedarfs",
       "code_appraisal_template_incomplete": "Die Vorlage ist noch nicht vollständig.",
       "code_appraisal_incomplete": "Die Beurteilung ist noch nicht vollständig.",
-      "code_appraisal_exists": "Für diese Person gibt es bereits eine Beurteilung mit demselben Zeitraum und Grund.",
+      "code_appraisal_exists": "Für diese Person gibt es bereits eine Beurteilung mit gleichem Zeitraum und Grund. Steht sie nicht in Ihrer Liste, fragen Sie die Prüfung an Land: Ein verwaister Entwurf kann Ihnen übergeben oder beendet werden.",
       "code_appraisal_person_not_on_vessel": "Die Besatzungsliste zeigt diese Person in diesem Zeitraum nicht auf diesem Schiff.",
       "code_appraisal_rank_not_covered": "Diese Vorlage gilt nicht für den Dienstgrad dieser Person, oder der Dienstgrad ist nicht erfasst.",
       "code_appraisal_training_planned": "Dieser Schulungsbedarf steht bereits im Schulungsplan und kann nicht entfernt oder erneut hinzugefügt werden.",
       "code_person_link_required": "Ihr Konto ist mit keiner Person verknüpft. Ohne diese Verknüpfung kann das System nicht prüfen, dass Sie nicht die beurteilte Person sind. Wenden Sie sich an die Personalverwaltung.",
-      "code_separation_of_duties": "Dieser Schritt braucht eine andere Person. Niemand entscheidet über die eigene Beurteilung oder die eigene Arbeit."
+      "code_separation_of_duties": "Dieser Schritt braucht eine andere Person. Niemand entscheidet über die eigene Beurteilung oder die eigene Arbeit.",
+      "a_ADDENDUM": "Eigene Kenntnisnahme oder Bemerkung hinzufügen",
+      "a_REASSIGN": "Entwurf einer anderen beurteilenden Person geben",
+      "a_DISCARD": "Entwurf beenden",
+      "addendumHint": "Ihre Worte werden mit Datum gespeichert und als Ihre eigenen angezeigt. Sonst ändert sich an der Beurteilung nichts.",
+      "ownWords": "Von der Person mit eigenem Konto hinzugefügt",
+      "afterClosure": "Nach dem Abschluss",
+      "orphanNote": "Die beurteilende Person kann an diesem Entwurf nicht mehr arbeiten. Geben Sie ihn weiter oder beenden Sie ihn.",
+      "newAppraiser": "Neue beurteilende Person",
+      "witnessPerson": "Anwesende Person",
+      "paperAccountHint": "Diese Person hat ein aktives Konto und kann jederzeit selbst antworten. Begründen Sie das Papier und wählen Sie eine Zeugin oder einen Zeugen, die weder beurteilt noch prüft.",
+      "code_appraisal_appraiser_active": "Die beurteilende Person kann an diesem Entwurf noch arbeiten, deshalb entscheidet niemand anderes darüber.",
+      "code_appraisal_paper_before_share": "Das Datum auf dem Papier liegt vor dem Tag, an dem die Beurteilung gezeigt wurde.",
+      "code_appraisal_witness_not_independent": "Wählen Sie eine Person, die weder beurteilt wurde noch beurteilt oder prüft."
     }
   },
   "pairs": {

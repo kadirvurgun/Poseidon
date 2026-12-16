@@ -12967,7 +12967,13 @@
       "mi_deficiency_finding": "每個有缺陷章節的發現",
       "mi_findings": "每筆發現的文字",
       "mi_recommendations": "每筆建議的文字",
-      "mi_conclusion": "船長結論"
+      "mi_conclusion": "船長結論",
+      "proofRecord": "作為證明的記錄",
+      "proofHint": "請連結一份文件或記錄作為證明。沒有證明則無法回報完成。",
+      "draftHidden": "船長草稿，尚未傳送",
+      "draftHiddenHint": "船長尚未傳送此文字。您可以看到草稿存在，以及最近一次傳送的版本（如有）。",
+      "code_sms_review_period_exists": "該船此期間的評審已經傳送。請在新版本中更正。",
+      "code_sms_review_evidence_required": "請連結能證明該工作的文件或記錄。"
     },
     "CrewAppraisal_tsx_copy": {
       "title": "船員考核",
@@ -13039,12 +13045,25 @@
       "mi_training_needs": "每項培訓需求的文字",
       "code_appraisal_template_incomplete": "範本尚未完成。",
       "code_appraisal_incomplete": "考核尚未完成。",
-      "code_appraisal_exists": "此人在同一期間、因同一原因的考核已存在。",
+      "code_appraisal_exists": "此人在相同期間和原因下已有評估。如果不在您的清單中，請聯絡岸上審核人：沒有評估人的草稿可以轉交給您或結束。",
       "code_appraisal_person_not_on_vessel": "船員名冊未顯示此人在該期間在此船上。",
       "code_appraisal_rank_not_covered": "此範本不適用於此人的職務，或未記錄其職務。",
       "code_appraisal_training_planned": "此培訓需求已在培訓計畫中，不能移除或再次新增。",
       "code_person_link_required": "您的帳戶未連結到人員。沒有此連結，系統無法核實您不是被考核人。請聯絡人力資源管理員。",
-      "code_separation_of_duties": "此步驟需要另一人完成。任何人都不得對自己的考核或自己的工作作出決定。"
+      "code_separation_of_duties": "此步驟需要另一人完成。任何人都不得對自己的考核或自己的工作作出決定。",
+      "a_ADDENDUM": "新增我本人的確認或意見",
+      "a_REASSIGN": "將草稿交給其他評估人",
+      "a_DISCARD": "結束草稿",
+      "addendumHint": "您的話會連同日期保存，並顯示為您本人的意見。評估中的其他內容不會改變。",
+      "ownWords": "由本人用自己的帳戶新增",
+      "afterClosure": "關閉之後",
+      "orphanNote": "評估人已無法繼續處理此草稿。請交給其他評估人或將其結束。",
+      "newAppraiser": "新評估人",
+      "witnessPerson": "在場人員",
+      "paperAccountHint": "此人有有效帳戶，可隨時自行答覆。請說明使用紙本的原因，並選擇既非評估人也非審核人的見證人。",
+      "code_appraisal_appraiser_active": "評估人仍可處理此草稿，因此其他人不能對其作出決定。",
+      "code_appraisal_paper_before_share": "紙上的日期早於向本人出示評估的日期。",
+      "code_appraisal_witness_not_independent": "請選擇既非被評估人，也非評估人或審核人的見證人。"
     }
   },
   "pairs": {

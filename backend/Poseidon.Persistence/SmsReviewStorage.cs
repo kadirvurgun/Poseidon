@@ -70,6 +70,10 @@ public sealed class SmsReviewActionStep : ITenantEntity
     // A reason of a decision, or what was done and where the proof is.
     public string? Reason { get; set; }
     public Guid? DocumentId { get; set; }
+    // With REPORT: the record that proves the work, at the version it had then.
+    public string? EvidenceKind { get; set; }
+    public Guid? EvidenceId { get; set; }
+    public long? EvidenceRevision { get; set; }
     public DateTimeOffset SavedAt { get; set; }
 }
 
@@ -109,6 +113,8 @@ internal static class SmsReviewStorage
                 " AND (\"PeriodFrom\" IS NULL OR \"PeriodTo\" IS NULL OR \"PeriodTo\" >= \"PeriodFrom\") AND (\"State\" IN ('DRAFT','WITHDRAWN') OR \"PeriodFrom\" IS NOT NULL AND \"PeriodTo\" IS NOT NULL) AND (\"State\" NOT IN ('SUBMITTED','ACKNOWLEDGED') OR \"ReviewedOn\" IS NOT NULL) AND (\"State\" NOT IN ('RETURNED','WITHDRAWN') OR \"ReviewedOn\" IS NULL)"));
             b.HasKey(x => new { x.TenantId, x.Id }); b.HasAlternateKey(x => new { x.TenantId, x.VesselId, x.Id });
             b.HasIndex(x => new { x.TenantId, x.VesselId, x.SavedAt }); b.HasIndex(x => new { x.TenantId, x.VesselId, x.ReviewedOn });
+            // One review per vessel and period goes ashore; a correction is a new edition of it.
+            b.HasIndex(x => new { x.TenantId, x.VesselId, x.PeriodFrom, x.PeriodTo }).IsUnique().HasFilter("\"State\" IN ('SUBMITTED','ACKNOWLEDGED','RETURNED') OR \"Edition\" > 1").HasDatabaseName("IX_SmsReviews_OnePerPeriod");
             b.HasOne<Vessel>().WithMany().HasForeignKey(x => new { x.TenantId, x.VesselId }).OnDelete(DeleteBehavior.Restrict);
             b.Property(x => x.State).HasMaxLength(24); b.Property(x => x.ContentJson).HasColumnType("text"); b.Property(x => x.Hash).HasMaxLength(64); b.Property(x => x.Version).IsRowVersion();
         });
@@ -129,10 +135,10 @@ internal static class SmsReviewStorage
         });
         model.Entity<SmsReviewActionStep>(b => {
             b.ToTable("SmsReviewActionSteps", "hse", t => t.HasCheckConstraint("CK_SmsReviewActionStep", "\"Revision\" > 0 AND " + In("State", SmsReviewPolicy.ActionStates) + " AND " + In("Action", SmsReviewPolicy.ActionSteps) +
-                " AND (\"Revision\" = 1) = (\"Action\" = 'OPEN') AND (\"Action\" IN ('OPEN','REOPEN','WITHDRAW') OR \"Reason\" IS NOT NULL AND char_length(\"Reason\") >= 10) AND (\"DocumentId\" IS NULL OR \"Action\" = 'REPORT')"));
+                " AND (\"Revision\" = 1) = (\"Action\" = 'OPEN') AND (\"Action\" IN ('OPEN','REOPEN','WITHDRAW') OR \"Reason\" IS NOT NULL AND char_length(\"Reason\") >= 10) AND (\"Action\" = 'REPORT') = (\"DocumentId\" IS NOT NULL OR \"EvidenceId\" IS NOT NULL) AND (\"EvidenceId\" IS NULL) = (\"EvidenceKind\" IS NULL) AND (\"EvidenceId\" IS NULL) = (\"EvidenceRevision\" IS NULL)"));
             b.HasKey(x => new { x.TenantId, x.ActionId, x.Revision });
             b.HasOne<SmsReviewAction>().WithMany().HasForeignKey(x => new { x.TenantId, x.VesselId, x.ActionId }).HasPrincipalKey(x => new { x.TenantId, x.VesselId, x.Id }).HasConstraintName("FK_SmsReviewActionSteps_Action").OnDelete(DeleteBehavior.Restrict);
-            b.Property(x => x.State).HasMaxLength(24); b.Property(x => x.Action).HasMaxLength(24); b.Property(x => x.Reason).HasMaxLength(1000);
+            b.Property(x => x.State).HasMaxLength(24); b.Property(x => x.Action).HasMaxLength(24); b.Property(x => x.Reason).HasMaxLength(1000); b.Property(x => x.EvidenceKind).HasMaxLength(24);
         });
     }
 }

@@ -9,12 +9,12 @@ const ship = '11111111-1111-4111-8111-111111111111', id = '22222222-2222-4222-82
 const json = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status, headers: { 'Content-Type': 'application/json' } })
 const named = { vesselId: ship, vesselCode: 'SYN-1', vesselName: 'Fictional ship' }, at = '2026-12-14T08:00:00Z'
 const fleet = (items: unknown[], canWrite = false) => ({ items, truncated: false, canWrite, fleet: [{ id: ship, code: 'SYN-1', name: 'Fictional ship', kind: 'Ship', canWrite, status: 'Active' }], coverage: [] })
-const row = (patch = {}) => ({ id, ...named, state: 'SUBMITTED', version: 4, edition: 1, periodFrom: '2026-01-01', periodTo: '2026-11-30', reviewedOn: '2026-12-01', deficiencies: 2, recommendations: 3, awaitingAnswer: 1, openActions: 1, overdueActions: 1, canEdit: false, canWithdraw: false, savedAt: at, ...patch })
+const row = (patch = {}) => ({ id, ...named, state: 'SUBMITTED', version: 4, edition: 1, periodFrom: '2026-01-01', periodTo: '2026-11-30', reviewedOn: '2026-12-01', deficiencies: 2, recommendations: 3, awaitingAnswer: 1, openActions: 1, overdueActions: 1, canEdit: false, canWithdraw: false, savedAt: at, contentHidden: false, ...patch })
 const due = (patch = {}) => ({ id: ship, ...named, dueState: 'NO_INTERVAL', lastReviewedOn: '2026-12-01', dueOn: null, intervalDays: null, ruleRevision: null, ...patch })
 const content = { periodFrom: '2026-01-01', periodTo: '2026-11-30', sections: [{ code: 'ISM_8', result: 'DEFICIENT', companyReference: null, remarks: 'FICTIONAL remark' }], findings: [], conclusion: null, evidence: [{ kind: 'DRILL', id: rec, section: null, revision: 2 }],
   recommendations: [{ id: rec, section: 'ISM_8', text: 'FICTIONAL recommendation', findingId: null, documentId: null }] }
 const review = (patch = {}) => ({ id, ...named, state: 'DRAFT', version: 4, edition: 1, hash: 'a'.repeat(64), content, reviewedOn: null, createdBy: me, createdAt: at, savedAt: at, missing: ['conclusion', 'sections'], steps: ['SUBMIT', 'WITHDRAW'], canSave: true,
-  evidence: [{ kind: 'DRILL', id: rec, label: null, state: 'UNAVAILABLE', revision: 2, href: null }], documents: [], actions: [], editions: [], history: [], ...patch })
+  evidence: [{ kind: 'DRILL', id: rec, label: null, state: 'UNAVAILABLE', revision: 2, href: null }], documents: [], actions: [], editions: [], history: [], contentHidden: false, ...patch })
 const answer = (patch = {}) => ({ id: rec, state: 'AWAITING', version: 7, ownerId: null, dueOn: null, overdue: false, steps: ['ACCEPT', 'DECLINE'], history: [], ...patch })
 const sent: { url: string; method: string; body: Record<string, unknown> }[] = []
 let list: unknown, dues: unknown, record: unknown, refusal: Response | null
@@ -84,7 +84,20 @@ describe('the Master\'s SMS review', () => {
     await user.click(within(form).getByRole('button', { name: 'Accept' }))
     await waitFor(() => expect(sent).toHaveLength(1))
     expect(sent[0].url).toContain(`/recommendations/${rec}/steps`)
-    expect(sent[0].body).toEqual({ action: 'ACCEPT', expectedVersion: 7, reason: 'FICTIONAL reason of the office', ownerId: owner, dueOn: '2027-01-31', documentId: null })
+    expect(sent[0].body).toEqual({ action: 'ACCEPT', expectedVersion: 7, reason: 'FICTIONAL reason of the office', ownerId: owner, dueOn: '2027-01-31', documentId: null, evidenceKind: null, evidenceId: null })
+  })
+  it('reports work only with a document or a record that proves it', async () => {
+    record = review({ state: 'ACKNOWLEDGED', missing: [], steps: [], canSave: false, actions: [answer({ state: 'ACCEPTED', ownerId: me, dueOn: '2027-01-31', steps: ['REPORT'] })] }); const user = userEvent.setup(); open(recordAddress)
+    const form = (await waitFor(() => { const e = document.querySelector<HTMLElement>('[data-step="REPORT"]'); if (!e) throw new Error('REPORT'); return e })); await user.click(form.querySelector('summary')!); const button = form.querySelector<HTMLButtonElement>('button[type="submit"]')!
+    await user.type(within(form).getByLabelText('What was done and where the proof is'), 'FICTIONAL work done'); expect(button).toBeDisabled(); await waitFor(() => expect(within(form).getByLabelText('Record that proves it').querySelectorAll('option')).toHaveLength(2))
+    await user.selectOptions(within(form).getByLabelText('Record that proves it'), 'INSPECTION' + owner); await user.click(button); await waitFor(() => expect(sent).toHaveLength(1)); expect(sent[0].body).toMatchObject({ action: 'REPORT', documentId: null, evidenceKind: 'INSPECTION', evidenceId: owner })
+  })
+  it('says that the Master has an unsent draft and shows nothing of it', async () => {
+    record = review({ contentHidden: true, hash: null, missing: [], steps: [], canSave: false, evidence: [], content: { periodFrom: null, periodTo: null, sections: [], findings: [], conclusion: null, evidence: [], recommendations: [] } }); open(recordAddress)
+    expect(await screen.findByText(/The Master has not sent this text yet/)).toBeInTheDocument(); expect(document.querySelector('[data-section]')).toBeNull(); expect(screen.queryByTestId('sms-review-missing')).toBeNull()
+  })
+  it('refuses a list row that carries the period of a hidden draft', async () => {
+    list = fleet([row({ state: 'DRAFT', contentHidden: true, deficiencies: null, recommendations: null })]); open('/app/master-sms-review'); expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument()
   })
   it('explains that only the appointed Master can write', async () => {
     refusal = json({ code: 'master_appointment_required' }, 403); const user = userEvent.setup(); open(recordAddress + '&mode=edit')

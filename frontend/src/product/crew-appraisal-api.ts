@@ -10,10 +10,10 @@ const templateSteps = ['SUBMIT', 'WITHDRAW', 'RETURN', 'APPROVE'] as const, over
 export type TemplateStep = typeof templateSteps[number]
 export const appraisalStates = ['DRAFT', 'SHARED', 'ACKNOWLEDGED', 'CLOSED', 'WITHDRAWN'] as const
 export const appraisalReasons = ['END_OF_CONTRACT', 'PERIODIC', 'PROMOTION'] as const
-const acknowledgements = ['SELF', 'PAPER', 'REFUSED'] as const, steps = ['SHARE', 'WITHDRAW', 'ACKNOWLEDGE', 'RECORD_PAPER', 'RETURN', 'CLOSE'] as const
+const acknowledgements = ['SELF', 'PAPER', 'REFUSED'] as const, steps = ['SHARE', 'WITHDRAW', 'ACKNOWLEDGE', 'RECORD_PAPER', 'RETURN', 'CLOSE', 'REASSIGN', 'DISCARD', 'ADDENDUM'] as const
 export type AppraisalStep = typeof steps[number]
 /** Steps that the server refuses without a reason. */
-export const appraisalReasoned: readonly AppraisalStep[] = ['WITHDRAW', 'RETURN'], templateReasoned: readonly TemplateStep[] = ['WITHDRAW', 'RETURN', 'APPROVE']
+export const appraisalReasoned: readonly AppraisalStep[] = ['WITHDRAW', 'RETURN', 'REASSIGN', 'DISCARD'], templateReasoned: readonly TemplateStep[] = ['WITHDRAW', 'RETURN', 'APPROVE']
 
 type ScaleStep = { value: number; label: string | null }
 type TemplateSection = { code: string; title: string | null }
@@ -48,13 +48,18 @@ type History = { revision: number; action: string; state: typeof appraisalStates
 const content = rec<AppraisalContent>({ answers: arr(rec<Answer>({ question: text, rating: nul(int), remark: nul(long), notRatedReason: nul(text) }), 100), trainingNeeds: arr(rec<TrainingNeed>({ id: guid, title: nul(text) }), 20), summary: nul(long) })
 const figure: Check<number> = (v): v is number => typeof v === 'number' && Number.isFinite(v)
 const overall0 = rec<Overall>({ state: one(['NOT_USED', 'WITHHELD', 'SHOWN'] as const), value: nul(figure) }), overall: Check<Overall> = (v): v is Overall => overall0(v) && (v.value !== null) === (v.state === 'SHOWN')
+type Statement = { at: string; afterClosure: boolean; comment: string | null }
+type PaperNeeds = { sharedOn: string; hasAccount: boolean; witnesses: PersonLabel[] }
 type TrainingPlan = { needId: string; itemId: string }
 export type Appraisal = Named & { person: PersonLabel; own: boolean; rank: string | null; templateId: string; templateCode: string; templateVersion: number; template: TemplateContent; reason: typeof appraisalReasons[number]; periodFrom: string; periodTo: string
   state: typeof appraisalStates[number]; version: number; appraiserId: string; content: AppraisalContent | null; overall: Overall | null; acknowledgement: Acknowledgement | null; reviewerId: string | null; closedAt: string | null; missing: string[]; steps: AppraisalStep[]
-  canSave: boolean; canPlan: boolean; plans: TrainingPlan[]; history: History[]; createdAt: string; savedAt: string }
+  canSave: boolean; canPlan: boolean; plans: TrainingPlan[]; history: History[]; createdAt: string; savedAt: string
+  /** What the person wrote alone after the first acknowledgement. */
+  statements: Statement[]; paper: PaperNeeds | null; appraisers: string[] }
 const appraisal0 = rec<Appraisal>({ ...named, person: labelShape, own: bool, rank: nul(text), templateId: guid, templateCode: text, templateVersion: int, template: templateContent, reason: one(appraisalReasons), periodFrom: day, periodTo: day, state: one(appraisalStates), version: int,
-  appraiserId: guid, content: nul(content), overall: nul(overall), acknowledgement: nul(acknowledgement), reviewerId: nul(guid), closedAt: nul(time), missing: arr(text, 20), steps: arr(one(steps), 6), canSave: bool, canPlan: bool, plans: arr(rec<TrainingPlan>({ needId: guid, itemId: guid }), 20),
-  history: arr(rec<History>({ revision: int, action: text, state: one(appraisalStates), actorId: guid, reason: nul(long), comment: nul(long), savedAt: time }), 300), createdAt: time, savedAt: time })
+  appraiserId: guid, content: nul(content), overall: nul(overall), acknowledgement: nul(acknowledgement), reviewerId: nul(guid), closedAt: nul(time), missing: arr(text, 20), steps: arr(one(steps), 9), canSave: bool, canPlan: bool, plans: arr(rec<TrainingPlan>({ needId: guid, itemId: guid }), 20),
+  history: arr(rec<History>({ revision: int, action: text, state: one(appraisalStates), actorId: guid, reason: nul(long), comment: nul(long), savedAt: time }), 300), createdAt: time, savedAt: time,
+  statements: arr(rec<Statement>({ at: time, afterClosure: bool, comment: nul(long) }), 300), paper: nul(rec<PaperNeeds>({ sharedOn: day, hasAccount: bool, witnesses: arr(labelShape, 300) })), appraisers: arr(guid, 1000) })
 const appraisal: Check<Appraisal> = (v): v is Appraisal => appraisal0(v) && (v.acknowledgement !== null) === (v.state === 'ACKNOWLEDGED' || v.state === 'CLOSED') && (v.content === null) === (v.overall === null) &&
   (v.overall?.state !== 'SHOWN' || v.template.questions.every(q => !q.required || v.content!.answers.some(a => a.question === q.code && a.rating !== null)))
 type OptionPerson = { person: PersonLabel; rank: string | null; from: string; to: string | null }
@@ -64,15 +69,15 @@ const options = rec<AppraisalOptions>({ people: arr(rec<OptionPerson>({ person: 
 
 const path = (vessel: string, suffix = '') => `crew-appraisals${suffix}?vesselId=${encodeURIComponent(vessel)}`
 export type NewAppraisal = { personId: string; templateId: string; reason: string; periodFrom: string; periodTo: string }
-export type Paper = { outcome: string | null; witness: string | null; signedOn: string | null }
+export type Paper = { outcome: string | null; witness: string | null; signedOn: string | null; witnessPersonId: string | null }
 export const crewAppraisalApi = {
   list: (only: string | null, signal: AbortSignal) => fleet(row)('crew-appraisals', only, signal),
   read: async (vessel: string, id: string, signal: AbortSignal) => decodeHr(appraisal, await request<unknown>(path(vessel, '/' + id), signal), r => r.id === id && r.vesselId === vessel),
   options: async (vessel: string, signal: AbortSignal) => decodeHr(options, await request<unknown>(path(vessel, '/options'), signal)),
   create: (vessel: string, value: NewAppraisal) => recordCommand('POST', path(vessel), { id: crypto.randomUUID(), ...value }),
   save: (r: Appraisal, value: AppraisalContent) => recordCommand('PUT', path(r.vesselId, '/' + r.id), { expectedVersion: r.version, content: value }),
-  step: (r: Appraisal, action: AppraisalStep, reason: string | null, comment: string | null, paper: Paper | null) => recordCommand('POST', path(r.vesselId, `/${r.id}/steps`),
-    { action, expectedVersion: r.version, reason, comment, outcome: paper?.outcome ?? null, witness: paper?.witness ?? null, signedOn: paper?.signedOn ?? null }),
+  step: (r: Appraisal, action: AppraisalStep, reason: string | null, comment: string | null, paper: Paper | null, appraiserId: string | null = null) => recordCommand('POST', path(r.vesselId, `/${r.id}/steps`),
+    { action, expectedVersion: r.version, reason, comment, outcome: paper?.outcome ?? null, witness: paper?.witness ?? null, signedOn: paper?.signedOn ?? null, witnessPersonId: paper?.witnessPersonId ?? null, appraiserId }),
   plan: (r: Appraisal, need: string) => recordCommand('POST', path(r.vesselId, `/${r.id}/training-needs/${need}/plan`), { expectedVersion: r.version, dueDate: null }),
   send: recordSender(appraisal),
 }

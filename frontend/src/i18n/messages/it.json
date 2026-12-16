@@ -12967,7 +12967,13 @@
       "mi_deficiency_finding": "Un rilievo per ogni sezione carente",
       "mi_findings": "Il testo di ogni rilievo",
       "mi_recommendations": "Il testo di ogni raccomandazione",
-      "mi_conclusion": "La conclusione del comandante"
+      "mi_conclusion": "La conclusione del comandante",
+      "proofRecord": "Registrazione che lo dimostra",
+      "proofHint": "Collega un documento o una registrazione come prova. Senza prova il completamento non può essere comunicato.",
+      "draftHidden": "Bozza del comandante, non inviata",
+      "draftHiddenHint": "Il comandante non ha ancora inviato questo testo. Vedi che esiste una bozza e l'ultima edizione inviata, se presente.",
+      "code_sms_review_period_exists": "Un riesame di questa nave per questo periodo è già stato inviato. Correggilo in una nuova edizione.",
+      "code_sms_review_evidence_required": "Collega un documento o una registrazione che dimostri il lavoro."
     },
     "CrewAppraisal_tsx_copy": {
       "title": "Valutazioni dell’equipaggio",
@@ -13039,12 +13045,25 @@
       "mi_training_needs": "Il testo di ogni esigenza di formazione",
       "code_appraisal_template_incomplete": "Il modello non è ancora completo.",
       "code_appraisal_incomplete": "La valutazione non è ancora completa.",
-      "code_appraisal_exists": "Esiste già una valutazione di questa persona per lo stesso periodo e motivo.",
+      "code_appraisal_exists": "Esiste già una valutazione di questa persona per lo stesso periodo e motivo. Se non è nel tuo elenco, chiedi al revisore a terra: una bozza senza valutatore può essere affidata a te o terminata.",
       "code_appraisal_person_not_on_vessel": "L’elenco dell’equipaggio non mostra questa persona su questa nave in quel periodo.",
       "code_appraisal_rank_not_covered": "Questo modello non è per il grado di questa persona, oppure il grado non è registrato.",
       "code_appraisal_training_planned": "Questa esigenza di formazione è già nel piano di formazione e non può essere rimossa o aggiunta di nuovo.",
       "code_person_link_required": "Il Suo account non è collegato a una persona. Senza questo collegamento il sistema non può verificare che Lei non sia la persona valutata. Si rivolga all’amministratore delle risorse umane.",
-      "code_separation_of_duties": "Questo passaggio richiede un’altra persona. Nessuno decide sulla propria valutazione o sul proprio lavoro."
+      "code_separation_of_duties": "Questo passaggio richiede un’altra persona. Nessuno decide sulla propria valutazione o sul proprio lavoro.",
+      "a_ADDENDUM": "Aggiungi la mia presa visione o un commento",
+      "a_REASSIGN": "Affida la bozza a un altro valutatore",
+      "a_DISCARD": "Termina la bozza",
+      "addendumHint": "Le tue parole sono conservate con la data e mostrate come tue. Nient'altro cambia nella valutazione.",
+      "ownWords": "Aggiunto dalla persona con il proprio account",
+      "afterClosure": "Dopo la chiusura",
+      "orphanNote": "Il valutatore non può più lavorare su questa bozza. Affidala a un altro valutatore o terminala.",
+      "newAppraiser": "Nuovo valutatore",
+      "witnessPerson": "Persona presente",
+      "paperAccountHint": "Questa persona ha un account attivo e può rispondere da sola in qualsiasi momento. Indica il motivo del documento cartaceo e scegli un testimone che non sia né il valutatore né il revisore.",
+      "code_appraisal_appraiser_active": "Il valutatore può ancora lavorare su questa bozza, quindi nessun altro decide.",
+      "code_appraisal_paper_before_share": "La data sul documento è precedente al giorno in cui la valutazione è stata mostrata.",
+      "code_appraisal_witness_not_independent": "Scegli un testimone che non sia la persona valutata, il valutatore o il revisore."
     }
   },
   "pairs": {

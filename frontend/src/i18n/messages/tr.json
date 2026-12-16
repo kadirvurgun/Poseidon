@@ -12967,7 +12967,13 @@
       "mi_deficiency_finding": "Eksik olan her bölüm için bir bulgu",
       "mi_findings": "Her bulgunun metni",
       "mi_recommendations": "Her önerinin metni",
-      "mi_conclusion": "Kaptanın sonucu"
+      "mi_conclusion": "Kaptanın sonucu",
+      "proofRecord": "Kanıtlayan kayıt",
+      "proofHint": "Kanıt olarak bir doküman veya kayıt bağlayın. Kanıt olmadan tamamlandığı bildirilemez.",
+      "draftHidden": "Kaptanın taslağı, gönderilmedi",
+      "draftHiddenHint": "Kaptan bu metni henüz göndermedi. Bir taslağın olduğunu ve varsa son gönderilen sürümü görebilirsiniz.",
+      "code_sms_review_period_exists": "Bu geminin bu dönemi için bir gözden geçirme zaten gönderildi. Onu yeni bir sürümde düzeltin.",
+      "code_sms_review_evidence_required": "Yapılan işi kanıtlayan bir doküman veya kayıt bağlayın."
     },
     "CrewAppraisal_tsx_copy": {
       "title": "Personel değerlendirmeleri",
@@ -13039,12 +13045,25 @@
       "mi_training_needs": "Her eğitim ihtiyacının metni",
       "code_appraisal_template_incomplete": "Şablon henüz tamamlanmadı.",
       "code_appraisal_incomplete": "Değerlendirme henüz tamamlanmadı.",
-      "code_appraisal_exists": "Bu kişi için aynı dönem ve nedenle zaten bir değerlendirme var.",
+      "code_appraisal_exists": "Bu kişi için aynı dönem ve nedenle bir değerlendirme zaten var. Listenizde yoksa karadaki inceleyene başvurun: değerlendireni ayrılmış bir taslak size verilebilir veya sonlandırılabilir.",
       "code_appraisal_person_not_on_vessel": "Personel listesi bu kişiyi o dönemde bu gemide göstermiyor.",
       "code_appraisal_rank_not_covered": "Bu şablon kişinin rütbesi için değil veya rütbe kayıtlı değil.",
       "code_appraisal_training_planned": "Bu eğitim ihtiyacı zaten eğitim planında; kaldırılamaz ve yeniden eklenemez.",
       "code_person_link_required": "Hesabınız bir kişiye bağlı değil. Bu bağ olmadan sistem, değerlendirilen kişinin siz olmadığınızı denetleyemez. İK yöneticisine başvurun.",
-      "code_separation_of_duties": "Bu adım için başka bir kişi gerekir. Kimse kendi değerlendirmesi veya kendi işi hakkında karar veremez."
+      "code_separation_of_duties": "Bu adım için başka bir kişi gerekir. Kimse kendi değerlendirmesi veya kendi işi hakkında karar veremez.",
+      "a_ADDENDUM": "Kendi görüldü onayımı veya yorumumu ekle",
+      "a_REASSIGN": "Taslağı başka bir değerlendirene ver",
+      "a_DISCARD": "Taslağı sonlandır",
+      "addendumHint": "Sözleriniz tarihiyle saklanır ve size ait olarak gösterilir. Değerlendirmede başka hiçbir şey değişmez.",
+      "ownWords": "Kişi kendi hesabıyla ekledi",
+      "afterClosure": "Kapatıldıktan sonra",
+      "orphanNote": "Değerlendiren artık bu taslak üzerinde çalışamıyor. Taslağı başka bir değerlendirene verin veya sonlandırın.",
+      "newAppraiser": "Yeni değerlendiren",
+      "witnessPerson": "Hazır bulunan kişi",
+      "paperAccountHint": "Bu kişinin etkin bir hesabı var ve istediği zaman kendisi yanıtlayabilir. Kâğıdın gerekçesini yazın; değerlendiren ve inceleyen dışında bir tanık seçin.",
+      "code_appraisal_appraiser_active": "Değerlendiren bu taslak üzerinde hâlâ çalışabiliyor; bu yüzden başkası karar veremez.",
+      "code_appraisal_paper_before_share": "Kâğıttaki tarih, değerlendirmenin kişiye gösterildiği günden önce.",
+      "code_appraisal_witness_not_independent": "Değerlendirilen kişi, değerlendiren ve inceleyen dışında bir tanık seçin."
     }
   },
   "pairs": {

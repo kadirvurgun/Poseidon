@@ -61,6 +61,8 @@ public sealed class CrewAppraisal : ITenantEntity
     public string? Comment { get; set; }
     // Paper only: who was present, and the day on the paper.
     public string? Witness { get; set; }
+    // Named when the person has an own account: somebody who is neither the appraiser nor, later on, the reviewer.
+    public Guid? WitnessPersonId { get; set; }
     public DateOnly? SignedOn { get; set; }
     public Guid? ReviewerId { get; set; }
     public DateTimeOffset? ClosedAt { get; set; }
@@ -99,8 +101,9 @@ public sealed class CrewAppraisalTraining : ITenantEntity
 internal static class CrewAppraisalStorage
 {
     private static readonly string[] Fixed = ["TenantId", "VesselId", "Id", "PersonId", "TemplateId", "AppraiserId", "Code", "VersionNo", "PeriodFrom", "PeriodTo", "Rank", "CreatedBy", "CreatedAt"];
-    private static bool Moved(EntityEntry e, string state) => e.State == EntityState.Deleted || e.State == EntityState.Added && ((long)e.Property("Revision").CurrentValue! != 1 || state != CrewAppraisalPolicy.Draft) ||
-        e.State == EntityState.Modified && (e.Properties.Any(p => p.IsModified && (Fixed.Contains(p.Metadata.Name) || e.Entity is CrewAppraisal && p.Metadata.Name == "Reason")) || (long)e.Property("Revision").CurrentValue! != (long)e.Property("Revision").OriginalValue! + 1 ||
+    // reassigned: the one step that gives a draft to another appraiser.
+    private static bool Moved(EntityEntry e, string state, bool reassigned = false) => e.State == EntityState.Deleted || e.State == EntityState.Added && ((long)e.Property("Revision").CurrentValue! != 1 || state != CrewAppraisalPolicy.Draft) ||
+        e.State == EntityState.Modified && (e.Properties.Any(p => p.IsModified && (Fixed.Contains(p.Metadata.Name) && !(reassigned && p.Metadata.Name == "AppraiserId") || e.Entity is CrewAppraisal && p.Metadata.Name == "Reason")) || (long)e.Property("Revision").CurrentValue! != (long)e.Property("Revision").OriginalValue! + 1 ||
             // Only a draft that stays a draft changes its words.
             e.Property("ContentJson").IsModified && ((string)e.Property("State").OriginalValue! != CrewAppraisalPolicy.Draft || state != CrewAppraisalPolicy.Draft));
 
@@ -111,7 +114,7 @@ internal static class CrewAppraisalStorage
         {
             if (e.Entity is AppraisalTemplate t && (Moved(e, t.State) || !changes.Any(c => c.State == EntityState.Added && c.Entity is AppraisalTemplateRevision r && r.TenantId == t.TenantId && r.TemplateId == t.Id && r.Revision == t.Revision && r.State == t.State && r.Hash == t.Hash)))
                 throw new InvalidOperationException("A template of an appraisal changes only as a draft and with its revision.");
-            if (e.Entity is CrewAppraisal a && (Moved(e, a.State) || !changes.Any(c => c.State == EntityState.Added && c.Entity is CrewAppraisalRevision r && r.TenantId == a.TenantId && r.AppraisalId == a.Id && r.Revision == a.Revision && r.State == a.State && r.Hash == a.Hash)))
+            if (e.Entity is CrewAppraisal a && (Moved(e, a.State, changes.Any(c => c.State == EntityState.Added && c.Entity is CrewAppraisalRevision { Action: "REASSIGN", State: CrewAppraisalPolicy.Draft } r && r.AppraisalId == a.Id && r.Revision == a.Revision)) || !changes.Any(c => c.State == EntityState.Added && c.Entity is CrewAppraisalRevision r && r.TenantId == a.TenantId && r.AppraisalId == a.Id && r.Revision == a.Revision && r.State == a.State && r.Hash == a.Hash)))
                 throw new InvalidOperationException("An appraisal changes only as a draft and with its revision.");
         }
     }
@@ -140,19 +143,20 @@ internal static class CrewAppraisalStorage
                 t.HasCheckConstraint("CK_CrewAppraisal_State", "\"Revision\" > 0 AND " + In("State", CrewAppraisalPolicy.States) + " AND " + In("Reason", CrewAppraisalPolicy.Reasons) + " AND \"PeriodTo\" >= \"PeriodFrom\"");
                 t.HasCheckConstraint("CK_CrewAppraisal_Acknowledgement", "(\"Acknowledgement\" IS NULL OR " + In("Acknowledgement", CrewAppraisalPolicy.Acknowledgements) + ") AND (\"State\" IN ('ACKNOWLEDGED','CLOSED')) = (\"Acknowledgement\" IS NOT NULL) AND " +
                     "(\"Acknowledgement\" IS NULL) = (\"AcknowledgedBy\" IS NULL) AND (\"Acknowledgement\" IS NULL) = (\"AcknowledgedAt\" IS NULL) AND (\"AcknowledgedBy\" IS NULL OR \"AcknowledgedBy\" <> \"AppraiserId\") AND " +
-                    "(\"Acknowledgement\" IS NOT NULL AND \"Acknowledgement\" IN ('PAPER','REFUSED')) = (\"Witness\" IS NOT NULL AND \"SignedOn\" IS NOT NULL)");
+                    "(\"Acknowledgement\" IS NOT NULL AND \"Acknowledgement\" IN ('PAPER','REFUSED')) = (\"Witness\" IS NOT NULL AND \"SignedOn\" IS NOT NULL) AND (\"WitnessPersonId\" IS NULL OR \"Witness\" IS NOT NULL AND \"WitnessPersonId\" <> \"PersonId\")");
                 t.HasCheckConstraint("CK_CrewAppraisal_Review", "(\"State\" = 'CLOSED') = (\"ReviewerId\" IS NOT NULL AND \"ClosedAt\" IS NOT NULL) AND (\"ReviewerId\" IS NULL OR \"ReviewerId\" <> \"AppraiserId\" AND \"ReviewerId\" <> \"AcknowledgedBy\")");
             });
             b.HasKey(x => new { x.TenantId, x.Id }); b.HasAlternateKey(x => new { x.TenantId, x.VesselId, x.Id }); b.HasIndex(x => new { x.TenantId, x.VesselId, x.SavedAt }); b.HasIndex(x => new { x.TenantId, x.PersonId }); b.HasIndex(x => new { x.TenantId, x.AppraiserId });
             b.HasOne<Vessel>().WithMany().HasForeignKey(x => new { x.TenantId, x.VesselId }).OnDelete(DeleteBehavior.Restrict);
             b.HasOne<Person>().WithMany().HasForeignKey(x => new { x.TenantId, x.PersonId }).OnDelete(DeleteBehavior.Restrict);
+            b.HasOne<Person>().WithMany().HasForeignKey(x => new { x.TenantId, x.WitnessPersonId }).OnDelete(DeleteBehavior.Restrict);
             b.HasOne<AppraisalTemplate>().WithMany().HasForeignKey(x => new { x.TenantId, x.TemplateId }).OnDelete(DeleteBehavior.Restrict);
             b.Property(x => x.Reason).HasMaxLength(24); b.Property(x => x.Rank).HasMaxLength(200); b.Property(x => x.State).HasMaxLength(24); b.Property(x => x.ContentJson).HasColumnType("text"); b.Property(x => x.Hash).HasMaxLength(64);
             b.Property(x => x.Acknowledgement).HasMaxLength(16); b.Property(x => x.Comment).HasMaxLength(4000); b.Property(x => x.Witness).HasMaxLength(200); b.Property(x => x.Version).IsRowVersion();
         });
         model.Entity<CrewAppraisalRevision>(b => {
             b.ToTable("CrewAppraisalRevisions", HrStorage.Schema, t => t.HasCheckConstraint("CK_CrewAppraisalRevision", "\"Revision\" > 0 AND " + In("State", CrewAppraisalPolicy.States) + " AND " + In("Action", CrewAppraisalPolicy.Actions) +
-                " AND (\"Revision\" = 1) = (\"Action\" = 'CREATE') AND (\"Action\" NOT IN ('RETURN','WITHDRAW') OR \"Reason\" IS NOT NULL AND char_length(\"Reason\") >= 10) AND (\"Action\" IN ('ACKNOWLEDGE','RECORD_PAPER')) = (\"Acknowledgement\" IS NOT NULL)"));
+                " AND (\"Revision\" = 1) = (\"Action\" = 'CREATE') AND (\"Action\" NOT IN ('RETURN','WITHDRAW','REASSIGN','DISCARD') OR \"Reason\" IS NOT NULL AND char_length(\"Reason\") >= 10) AND (\"Action\" IN ('ACKNOWLEDGE','RECORD_PAPER','ADDENDUM')) = (\"Acknowledgement\" IS NOT NULL)"));
             b.HasKey(x => new { x.TenantId, x.AppraisalId, x.Revision });
             b.HasOne<CrewAppraisal>().WithMany().HasForeignKey(x => new { x.TenantId, x.VesselId, x.AppraisalId }).HasPrincipalKey(x => new { x.TenantId, x.VesselId, x.Id }).HasConstraintName("FK_CrewAppraisalRevisions_Appraisal").OnDelete(DeleteBehavior.Restrict);
             b.Property(x => x.State).HasMaxLength(24); b.Property(x => x.Action).HasMaxLength(24); b.Property(x => x.ContentJson).HasColumnType("text"); b.Property(x => x.Hash).HasMaxLength(64);
