@@ -29,6 +29,7 @@ PMS komuta merkezi, seçili geminin bakım tarafındaki **istisnalarını** tek 
 
 ## Durumlar ne anlama gelir
 - **Engellendi / İnceleme gerekli / Dikkat:** istisna özetinin durumu. Ayrıntı bölümlerdeki kalemlerdedir.
+- **Zamanı gelmiş bakım değiştirildi ve ikinci bir kişi onaylamadı:** planın zamanı gelmişti ve bir düzenleme onu zamanı gelmemiş veya daha az kritik yaptı. Erteleme kararı verebilen ve o zamandan beri hiçbir değişikliği yazmamış bir kişi planı açıp gerekçeyle onaylayana kadar kalkış ve römorkör hazırlığı planı zamanı gelmiş sayar. Yapılmış ve başka bir kişinin doğruladığı iş de bunu bitirir.
 - **Açık istisna yok (tavsiye):** okunan kaynaklarda açık istisna bulunmadı. Bu bir hazırlık veya uygunluk sonucu değildir.
 - **Kritik / Dikkat / İnceleme gerekli:** kalemin önem derecesi.
 - **Kaynak kullanılamıyor: sıfır değil, bilinmiyor:** bölümün kaynağı okunamadı. Bilinmiyor; "sıfır", "sorun yok" ya da "Hazır" anlamına gelmez.

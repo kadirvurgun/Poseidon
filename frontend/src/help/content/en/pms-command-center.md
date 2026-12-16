@@ -29,6 +29,7 @@ The PMS command center collects the maintenance **exceptions** of the selected v
 
 ## What the states mean
 - **Blocked / Review required / Attention:** the state of the exception summary. Details are in the section items.
+- **Due maintenance was changed, and no second person has confirmed it:** a plan was due, and an edit made it not due or less critical. Departure and tug readiness go on counting it as due until somebody who may decide about postponements, and who wrote none of the changes since then, opens the plan and confirms with a reason. Work that is done and verified by another person also ends it.
 - **No open exceptions (advisory):** the sources that were read returned no open exception. This is not a readiness or fitness result.
 - **Critical / Attention / Review required:** the severity of an item.
 - **Source unavailable: unknown, not zero:** the section source could not be read. Unknown does not mean "zero", "no problem" or "Ready".
