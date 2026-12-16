@@ -28331,6 +28331,67 @@
         "x-poseidon-profile": "NATIVE-READ-1"
       }
     },
+    "/api/v1/maintenance-plan/{vessel}/{id}/confirm": {
+      "post": {
+        "tags": [
+          "Poseidon.Api"
+        ],
+        "operationId": "MaintenancePlanConfirm",
+        "parameters": [
+          {
+            "name": "vessel",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MaintenancePlanConfirmCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MaintenanceRow"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PmsFailure"
+                }
+              }
+            }
+          }
+        },
+        "x-poseidon-profile": "NATIVE-COMMAND-1"
+      }
+    },
     "/api/v1/maintenance-plan/{vessel}/jobs": {
       "post": {
         "tags": [
@@ -96898,6 +96959,35 @@
         },
         "additionalProperties": false
       },
+      "MaintenanceConfirmationDue": {
+        "required": [
+          "fromRevision",
+          "dueRevision",
+          "critical",
+          "proposed",
+          "canConfirm"
+        ],
+        "type": "object",
+        "properties": {
+          "fromRevision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "dueRevision": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "critical": {
+            "type": "boolean"
+          },
+          "proposed": {
+            "$ref": "#/components/schemas/MaintenanceDue"
+          },
+          "canConfirm": {
+            "type": "boolean"
+          }
+        }
+      },
       "MaintenanceDue": {
         "required": [
           "state",
@@ -97897,6 +97987,23 @@
           }
         }
       },
+      "MaintenancePlanConfirmCommand": {
+        "required": [
+          "expectedVersion",
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "uint32"
+          },
+          "reason": {
+            "type": "string"
+          }
+        },
+        "additionalProperties": false
+      },
       "MaintenancePostponementDecisionCommand": {
         "required": [
           "expectedVersion",
@@ -98365,6 +98472,16 @@
           "assetCriticality": {
             "type": "string",
             "default": "UNKNOWN"
+          },
+          "confirmation": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/MaintenanceConfirmationDue"
+              }
+            ]
           }
         }
       },

@@ -9400,6 +9400,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/maintenance-plan/{vessel}/{id}/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["MaintenancePlanConfirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/maintenance-plan/{vessel}/jobs": {
         parameters: {
             query?: never;
@@ -27089,6 +27105,15 @@ export interface components {
             /** Format: date-time */
             referenceAt: string;
         };
+        MaintenanceConfirmationDue: {
+            /** Format: int64 */
+            fromRevision: number;
+            /** Format: int64 */
+            dueRevision: number;
+            critical: boolean;
+            proposed: components["schemas"]["MaintenanceDue"];
+            canConfirm: boolean;
+        };
         MaintenanceDue: {
             state: string;
             reason: string;
@@ -27323,6 +27348,11 @@ export interface components {
             canWrite: boolean;
             canReadHistory: boolean;
         };
+        MaintenancePlanConfirmCommand: {
+            /** Format: uint32 */
+            expectedVersion: number;
+            reason: string;
+        };
         MaintenancePostponementDecisionCommand: {
             /** Format: uint32 */
             expectedVersion: number;
@@ -27452,6 +27482,7 @@ export interface components {
             postponement?: null | components["schemas"]["MaintenancePostponementSummary"];
             /** @default UNKNOWN */
             assetCriticality: string;
+            confirmation?: null | components["schemas"]["MaintenanceConfirmationDue"];
         };
         ManagementReviewCreateCommand: {
             /** Format: uuid */
@@ -60746,6 +60777,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TechnicalReferences"];
+                };
+            };
+        };
+    };
+    MaintenancePlanConfirm: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                vessel: string;
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MaintenancePlanConfirmCommand"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MaintenanceRow"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PmsFailure"];
                 };
             };
         };
