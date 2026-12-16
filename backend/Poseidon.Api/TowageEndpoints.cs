@@ -193,7 +193,7 @@ public static class TowageEndpoints
         if (p.Version != cmd.ExpectedVersion || p.Hash != cmd.ContentHash) return TowageOutcome.Fail(409, "version_conflict");
         var job = await Job(db, c.Vessel, p.JobId, c.Ct);
         if (job == null || job.Revision != p.JobRevision) return TowageOutcome.Fail(409, "version_conflict");
-        var transition = TowagePlanPolicy.Review(p.State, cmd.Decision, c.Actor.Id, await Authors(db, p, c.Ct), p.SubmittedBy, cmd.Reason);
+        var transition = TowagePlanPolicy.Review(p.State, cmd.Decision, c.Actor.Id, await PersonAccounts.Own(db, c.Actor.Id, [.. await Authors(db, p, c.Ct), .. p.SubmittedBy is { } submitter ? new[] { submitter } : []], c.Ct), p.SubmittedBy, cmd.Reason);
         if (transition.Failure != null) return TowageOutcome.Fail(transition.Failure switch { "invalid_state" => 409, "separation_of_duties" => 403, _ => 400 }, transition.Failure);
         var reviewed = p.Revision; var reviewedHash = p.Hash;
         p.Revision = checked(p.Revision + 1); p.State = transition.ToState!;

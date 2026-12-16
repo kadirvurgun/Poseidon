@@ -103,7 +103,7 @@ public static class SafetyRecordEndpoints
             // Only the latest decision of the Master can be acknowledged, once, and never by the person who made it.
             var latest = await c.Db.DepartureDecisions.AsNoTracking().Where(d => d.VesselId == x.Vessel).OrderByDescending(d => d.Sequence).Select(d => new { d.Id, d.ActorId }).FirstOrDefaultAsync(c.Ct);
             if (latest?.Id != decision) return RiskOutcome.Fail(409, "decision_not_current");
-            if (latest.ActorId == c.Actor.Id) return RiskOutcome.Fail(403, "separation_of_duties");
+            if (await PersonAccounts.Same(c.Db, c.Actor.Id, [latest.ActorId], c.Ct)) return RiskOutcome.Fail(403, "separation_of_duties");
             if (await c.Db.SafetyRecords.AnyAsync(r => r.DecisionId == decision, c.Ct)) return RiskOutcome.Fail(409, "version_conflict");
         }
         if (await RefusedLink(x.Http, Links(x.Http, c.Db, c.Actor, x.Vessel, cmd.Content, c.Now), cmd.Content, null, c.Ct) is { } field) return Link(field);
@@ -161,7 +161,7 @@ public static class SafetyRecordEndpoints
         if (row.Version != cmd.ExpectedVersion || row.Hash != cmd.ContentHash) return RiskOutcome.Fail(409, "version_conflict");
         if (SafetyRecordPolicy.Step(row.Kind, row.State, cmd.Action) is not { } step) return RiskOutcome.Fail(409, "invalid_state");
         x.Access.Needed = a => Holds(x.Http, a, x.Vessel, step); if (!x.Access.Needed(c.Actor)) return RiskOutcome.Fail(403, "permission_denied");
-        var content = Content(row); var refusal = SafetyRecordPolicy.Take(step, cmd.Reason, c.Actor.Id, [.. (await Authors(c.Db, [row], c.Ct))[row.Id]], await Reporter(c.Db, row.Id, c.Ct), row.AssigneeId);
+        var content = Content(row); var refusal = SafetyRecordPolicy.Take(step, cmd.Reason, c.Actor.Id, await PersonAccounts.Own(c.Db, c.Actor.Id, (await Authors(c.Db, [row], c.Ct))[row.Id], c.Ct), await Reporter(c.Db, row.Id, c.Ct), row.AssigneeId);
         if (refusal == null && step.Right == SafetyRecordPolicy.Reviewer && await Leads(c.Db, row, content, c.Actor.Id, c.Ct)) refusal = "separation_of_duties";
         if (refusal != null) return RiskOutcome.Fail(refusal == "invalid_state" ? 409 : refusal == "invalid_reason" ? 400 : 403, refusal);
         if (row.Kind != SafetyRecordPolicy.Support && cmd.Action is "SUBMIT" or "APPROVE" or "EXECUTE" or "ACCEPT")

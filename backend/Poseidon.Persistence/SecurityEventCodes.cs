@@ -69,7 +69,7 @@ public static class SecurityEventCodes
         "CredentialVerificationRead", "CredentialVerificationCommand", "CrewCompetenceRead", "CrewCompetenceCommand", "SafeManningRead", "SafeManningCommand",
         "CompetencePoolRead", "CompetencePoolCommand", "CrewEligibilityRead", "CrewWorkRestRead", "CrewWorkRestCommand", "CrewEmergencyRoleRead", "CrewEmergencyRoleCommand",
         "CrewRotationRead", "CrewRotationCommand", "OcimfMatrixRead",
-        "MeasurementRead", "MeasurementCommand", "MaintenancePostponementRead", "MaintenancePostponementCommand",
+        "MeasurementRead", "MeasurementCommand", "MaintenancePostponementRead", "MaintenancePostponementCommand", "ReadinessChangeRead", "ReadinessChangeCommand",
         "DepartureReadinessRead", "DepartureSignoffCommand",
         // SCREENS-VOYAGE.
         "WatchHandoverRead", "WatchHandoverCommand", "VoyageRead", "VoyageCommand", "RecordReferenceRead", "ArrivalAssessmentRead", "ArrivalAssessmentCommand",

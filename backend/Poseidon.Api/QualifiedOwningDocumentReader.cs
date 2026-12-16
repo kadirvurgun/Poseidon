@@ -54,7 +54,7 @@ internal static class QualifiedOwningDocumentReader
         }
         var verification = await db.HumanReviewEvents.AsNoTracking().Where(e => e.VesselId == vessel && e.Kind == "Verification" && e.EvidenceId == row.Id && e.EvidenceRevision == row.Revision &&
             db.HumanReviewHeads.Any(h => h.VesselId == vessel && h.Id == e.Id && h.Revision == e.Revision)).OrderByDescending(e => e.SavedAt).ThenBy(e => e.Id).FirstOrDefaultAsync(ct);
-        if (verification?.State != "VERIFIED" || verification.ActorId == row.ActorId || verification.ValidUntil == null || verification.ValidUntil <= now || verification.EvaluationId == null ||
+        if (verification?.State != "VERIFIED" || await PersonAccounts.Same(db, verification.ActorId, [row.ActorId], ct) || verification.ValidUntil == null || verification.ValidUntil <= now || verification.EvaluationId == null ||
             verification.EvaluationId is { } inputEvaluation && await db.EvaluationOwningReferences.AnyAsync(p => p.EvaluationId == inputEvaluation && p.Id == row.Id, ct) ||
             (content.Operation?.JobId ?? content.ServiceAuthorization?.JobId) is { } owningJob && verification.OperationId != owningJob ||
             !await db.ControlEvidenceHeads.AnyAsync(h => h.VesselId == vessel && h.Kind == "Control" && h.Id == verification.ControlId &&

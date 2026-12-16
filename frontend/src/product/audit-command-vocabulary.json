@@ -600,7 +600,7 @@
     "MeasurementReadingRecord": "PREPARATION_COMMAND",
     "MaintenancePostpone": "PREPARATION_COMMAND",
     "MaintenancePostponementDecide": "HUMAN_REVIEW_WORKFLOW",
-    "MaintenancePlanConfirm": "HUMAN_REVIEW_WORKFLOW",
+    "ReadinessChangeConfirm": "HUMAN_REVIEW_WORKFLOW",
     "UatThresholdRecord": "HUMAN_REVIEW_WORKFLOW",
     "UatRunCreate": "PREPARATION_COMMAND",
     "UatResultRecord": "PREPARATION_COMMAND",
