@@ -12,11 +12,11 @@ import { localizedText } from '../i18n/messages'
 const counts = (placement: string) => menuViews.filter(view => view.source === 'sheet' && view.placement === placement).length
 
 describe('menu v2 data (Yeni menü)', () => {
-  it('has the 10 sections of the PO order, 13 groups and 71 pages; Ayarlar sits at the foot (DESIGN-04: one section for definitions and settings)', () => {
+  it('has the 10 sections of the PO order, 13 groups and 73 pages; Ayarlar sits at the foot (DESIGN-04: one section for definitions and settings)', () => {
     expect(menuSections.map(section => section.key)).toEqual(['today', 'fleet', 'operations', 'tug', 'safety', 'technical', 'people', 'compliance', 'analysis', 'settings'])
     expect(menuGroups).toHaveLength(13)
-    expect(menuPages).toHaveLength(71)
-    expect(menuSections.map(section => section.pages.length)).toEqual([3, 2, 7, 5, 7, 9, 5, 10, 3, 20])
+    expect(menuPages).toHaveLength(73)
+    expect(menuSections.map(section => section.pages.length)).toEqual([3, 2, 7, 5, 7, 9, 5, 10, 3, 22])
     expect(footerSectionKeys).toEqual(['settings'])
     expect(menuGroups.filter(group => group.section === 'settings').map(group => localizedText('tr', group.label))).toEqual(['Tanımlar', 'Organizasyon', 'Sistem'])
     // No one-item groups anywhere, and the pages of a group stand together.

@@ -67,6 +67,8 @@ const screens: Record<string, RouteEntry> = {
   'vessel-types': none,
   'part-catalog': none,
   'training-types': none, 'due-notices': none,
+  // NP-12: every purchasing and stock page owns its address (/new?vessel=, /<id>, /<id>/edit, grid query).
+  'supplier-master': none, 'stock-ledger': none, 'stock-locations': none, 'purchase-requisitions': none, 'purchase-rfqs': none, 'purchase-orders': none, 'purchase-approval-limits': none,
   'equipment-types': none,
   // RAD-005: the digital infrastructure inventory owns its address (/new?vessel=, /<id>, /<id>/edit, grid query).
   'digital-assets': none,

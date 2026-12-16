@@ -6,6 +6,7 @@ import { OperationGrid, operationCopy } from './OperationGrid'
 import { codeName, jobApi, type Job } from './technical-details'
 import { technicalScreensApi, type HistoryEntry } from './technical-screens-api'
 import { criticalSpareApi, requisitionStates, type CriticalSpare, type Requisition, type SupplyVessel } from './critical-spares-api'
+import { PurchasingLink } from './PurchasingLink'
 import { name, Panel, Read, Unavailable, word, type Copy, type Go } from './technical-screens-view'
 
 // OP-02 (docs/analysis/product-ux-gap-20261211.md §2.2): the technical lists open on every vessel in the reader's scope. A row opens its
@@ -75,7 +76,7 @@ export function FleetSpares({ x, go, id, target }: Props & { id: string; target:
     { key: 'stock', header: x.c.stock, value: s => s.stock.state, filter: { kind: 'select', options: ['LOW_STOCK', 'ABOVE_MINIMUM', 'STOCK_UNKNOWN'].map(c => ({ value: c, label: word(x.c, 'stock', c) })) },
       cell: s => <Badge tone={s.stock.state === 'LOW_STOCK' ? 'danger' : s.stock.state === 'ABOVE_MINIMUM' ? 'neutral' : 'warning'} data-state={s.stock.state}>{word(x.c, 'stock', s.stock.state)}</Badge> },
   ]
-  return <Read load={load} x={x}>{list => <Panel title={x.s.list}>
+  return <Read load={load} x={x}>{list => <Panel title={x.s.list}>{id === 'inventory-stock' && <PurchasingLink to="stock-ledger" go={go}/>}
     <OperationGrid id={id} label={x.s.list} language={x.language} rows={list.items} vessels={list.vessels} columns={columns} rowLabel={s => `${s.definition.partNumber} ${s.vesselCode}`}
       truncated={list.truncated} onOpen={s => go(target(s.vesselId))} onNew={vessel => go(`/app/critical-spares/${vessel}`)}/></Panel>}</Read>
 }
@@ -92,7 +93,7 @@ export function FleetOrders({ x, go, target }: Props & { target: (vessel: string
     // Purchase orders belong to the ERP; an approved export reference is never shown as an order.
     { key: 'order', header: x.s.orderState, value: r => r.state, cell: r => r.state === 'APPROVED_FOR_ERP_EXPORT' ? <Badge tone="warning" data-state="UNKNOWN">{x.t.unknown}</Badge> : x.s.notOrdered },
   ]
-  return <><p className="technical-banner" role="note">{x.c.erpBoundary}</p>
+  return <><p className="technical-banner" role="note">{x.c.erpBoundary}</p><PurchasingLink to="purchase-orders" go={go}/>
     <Read load={load} x={x}>{list => <Panel title={x.s.list}>
       <OperationGrid id="supplier-order-tracking" label={x.s.list} language={x.language} rows={list.items} vessels={list.vessels} columns={columns} rowLabel={r => `${r.partNumber} ${r.vesselCode}`}
         truncated={list.truncated} onOpen={r => go(target(r.vesselId))} onNew={null}/></Panel>}</Read></>

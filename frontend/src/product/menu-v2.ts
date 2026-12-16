@@ -123,6 +123,9 @@ const pageRows: [id: string, section: MenuSectionKey, group: string | null, labe
   // MD-03: the company lists that other screens offer as a choice (versioned, approved by another person).
   ['ports-page', 'settings', 'definitions', 'pairs.m_d3f1000000000006', null, 'admin'], // Limanlar
   ['suppliers-page', 'settings', 'definitions', 'pairs.m_d3f1000000000007', null, 'admin'], // Tedarikçiler
+  // NP-12: master data of purchasing and stock.
+  ['stock-locations-page', 'settings', 'definitions', 'pairs.m_a120000000000003', null, 'technical-office'], // Stok yerleri
+  ['purchase-approval-limits-page', 'settings', 'definitions', 'pairs.m_a120000000000007', null, 'technical-office'], // Sipariş onay limitleri
   ['ptw-work-types-page', 'settings', 'definitions', 'pairs.m_d3f1000000000008', null, 'admin'], // İş izni iş türleri
   ['required-certificates-page', 'settings', 'definitions', 'pairs.m_d3f1000000000009', null, 'admin'], // Zorunlu sertifikalar
   ['companies-page', 'settings', 'definitions', 'pairs.m_3ff4996c5348b429', null, 'admin'], // Şirketler
@@ -359,6 +362,9 @@ const extraRows: [key: string, page: string, placement: MenuPlacement][] = [
   ['offline-policy-settings', 'system-definitions', 'tab'],
   // NP-03: due-date reminder rules sit beside the workflow and its notifications.
   ['due-notices', 'workflow-notifications', 'tab'],
+  // NP-12 purchasing and stock.
+  ['purchase-requisitions', 'purchasing', 'tab'], ['purchase-rfqs', 'purchasing', 'tab'], ['purchase-orders', 'purchasing', 'tab'], ['stock-ledger', 'spares-stock', 'tab'],
+  ['supplier-master', 'suppliers-page', 'tab'], ['stock-locations', 'stock-locations-page', 'page'], ['purchase-approval-limits', 'purchase-approval-limits-page', 'page'],
   // RAD-005: the fleet digital infrastructure inventory is a view of the cyber security page.
   ['digital-assets', 'cyber', 'tab'],
   // RAD-003-B: the fleet cyber resilience center (restore tests of every vessel) is a view of the cyber security page.

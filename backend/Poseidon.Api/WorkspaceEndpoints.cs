@@ -117,6 +117,11 @@ public static class WorkspaceEndpoints
         // PO UAT 05.12.2026 U-01: the same predicates as GET /api/v1/ideas, /api/v1/hse/risk-reviews and /api/v1/safety-events/actions.
         if (IdeaEndpoints.CanRead(actor)) destinations = [.. destinations, new("idea-inbox", "/app/idea-inbox"), new("idea-new", "/app/idea-new"), new("idea-evaluation", "/app/idea-evaluation"),
             new("idea-benefit", "/app/idea-benefit"), new("idea-history", "/app/idea-history")];
+        // NP-12: the same predicates as GET /api/v1/purchasing/* and /api/v1/stock/*.
+        if (SupplyAccess.ReadsSuppliers(actor)) destinations = [.. destinations, new("supplier-master", "/app/supplier-master")];
+        if (SupplyAccess.ReadsStock(actor)) destinations = [.. destinations, new("stock-ledger", "/app/stock-ledger"), new("stock-locations", "/app/stock-locations")];
+        if (SupplyAccess.ReadsPurchases(actor)) destinations = [.. destinations, new("purchase-requisitions", "/app/purchase-requisitions"), new("purchase-rfqs", "/app/purchase-rfqs"), new("purchase-orders", "/app/purchase-orders")];
+        if (SupplyAccess.ReadsPurchases(actor) || SupplyAccess.Has(actor, CompanyRulePolicy.ReadPermission)) destinations = [.. destinations, new("purchase-approval-limits", "/app/purchase-approval-limits")];
         if (RiskAssessmentEndpoints.CanRead(actor)) destinations = [.. destinations, new("risk-register", "/app/risk-register"), new("risk-periodic-review", "/app/risk-periodic-review"),
             new("risk-control-matrix", "/app/risk-control-matrix")];
         if (SafetyEventAccess.Reader(actor)) destinations = [.. destinations, new("action-plan", "/app/action-plan")];

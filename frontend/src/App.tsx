@@ -95,6 +95,12 @@ import { IdentityAdminWorkspace } from './identity/IdentityAdminWorkspace';
 import { VesselRegistryWorkspace } from './product/VesselRegistryWorkspace';
 import { ClassificationWorkspace } from './product/ClassificationWorkspace';
 import { PartCatalogWorkspace } from './product/PartCatalogWorkspace';
+import { SupplierMasterWorkspace } from './product/SupplierMasterWorkspace';
+import { PurchaseRequisitionWorkspace } from './product/PurchaseRequisitionWorkspace';
+import { PurchaseRfqWorkspace } from './product/PurchaseRfqWorkspace';
+import { PurchaseOrderWorkspace } from './product/PurchaseOrderWorkspace';
+import { PurchaseLimitWorkspace } from './product/PurchaseLimitWorkspace';
+import { StockLedgerWorkspace, StockLocationsWorkspace } from './product/StockWorkspace';
 import { TrainingTypeWorkspace } from './product/TrainingTypeWorkspace';
 import { DueNoticeWorkspace } from './product/DueNoticeWorkspace';
 import { DueNoticeDeliveries } from './product/DueNoticeDeliveries';
@@ -210,6 +216,14 @@ const appRoutes: readonly AppRouteRule[] = [
     ['VesselTypesWorkspace', path => /^\/app\/vessel-types(?:\/|$)/.test(path), () => <ClassificationWorkspace resource="vessel-types" />],
     // MD-04: the tenant part catalog (Tanımlamalar).
     ['PartCatalogWorkspace', path => /^\/app\/part-catalog(?:\/|$)/.test(path), () => <PartCatalogWorkspace />],
+    // NP-12: suppliers, stock and purchasing.
+    ['SupplierMasterWorkspace', path => /^\/app\/supplier-master(?:\/|$)/.test(path), () => <SupplierMasterWorkspace />],
+    ['StockLedgerWorkspace', path => /^\/app\/stock-ledger(?:\/|$)/.test(path), () => <StockLedgerWorkspace />],
+    ['StockLocationsWorkspace', path => /^\/app\/stock-locations(?:\/|$)/.test(path), () => <StockLocationsWorkspace />],
+    ['PurchaseRequisitionWorkspace', path => /^\/app\/purchase-requisitions(?:\/|$)/.test(path), () => <PurchaseRequisitionWorkspace />],
+    ['PurchaseRfqWorkspace', path => /^\/app\/purchase-rfqs(?:\/|$)/.test(path), () => <PurchaseRfqWorkspace />],
+    ['PurchaseOrderWorkspace', path => /^\/app\/purchase-orders(?:\/|$)/.test(path), () => <PurchaseOrderWorkspace />],
+    ['PurchaseLimitWorkspace', path => /^\/app\/purchase-approval-limits(?:\/|$)/.test(path), () => <PurchaseLimitWorkspace />],
     // MD-03: the tenant training type catalog (Tanımlamalar).
     ['TrainingTypeWorkspace', path => /^\/app\/training-types(?:\/|$)/.test(path), () => <TrainingTypeWorkspace />],
     // NP-03: due date reminder rules and what became of every reminder.

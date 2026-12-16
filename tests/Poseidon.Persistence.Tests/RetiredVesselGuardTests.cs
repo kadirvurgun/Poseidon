@@ -31,13 +31,13 @@ public sealed class RetiredVesselGuardTests
     {
         using var db = Context();
         var model = db.GetService<IDesignTimeModel>().Model;
-        Assert.Equal(15, RetiredVesselGuard.GuardedRoots.Count); // SafetyEvent and CyberIncident are not guarded (ISM Code 9)
+        Assert.Equal(17, RetiredVesselGuard.GuardedRoots.Count); // SafetyEvent and CyberIncident are not guarded (ISM Code 9)
         foreach (var type in RetiredVesselGuard.GuardedRoots)
         {
             var entity = model.FindEntityType(type);
             Assert.NotNull(entity);
-            // RAD-005: a cyber inventory entry belongs to a vessel or to a company, so its key is optional.
-            Assert.Equal(type == typeof(CyberAsset) ? typeof(Guid?) : typeof(Guid), entity!.FindProperty("VesselId")?.ClrType);
+            // RAD-005: a cyber inventory entry belongs to a vessel or to a company, so its key is optional; NP-12: a stock location without a vessel is ashore.
+            Assert.Equal(type == typeof(CyberAsset) || type == typeof(StockLocation) ? typeof(Guid?) : typeof(Guid), entity!.FindProperty("VesselId")?.ClrType);
         }
         Assert.Contains(typeof(CyberAsset), RetiredVesselGuard.GuardedRoots);
         Assert.DoesNotContain(typeof(CyberIncident), RetiredVesselGuard.GuardedRoots);
