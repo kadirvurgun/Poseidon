@@ -60,7 +60,7 @@ public sealed class MigrationRollbackTests
         Assert.DoesNotContain(migration.DownOperations, o => o is AddCheckConstraintOperation or DeleteDataOperation);
         Assert.EndsWith("NOT VALID;", Assert.Single(migration.DownOperations.OfType<SqlOperation>(), o => o.Sql.Contains("CK_CompanyRule_State", StringComparison.Ordinal)).Sql);
         // Going back over the weather package loses history and brings withdrawn drafts back to life: it refuses first while either exists (second safety QA).
-        var refusal = Assert.IsType<SqlOperation>(newest.DownOperations[0]).Sql; Assert.Contains("tug_weather_rollback_refused", refusal, StringComparison.Ordinal); Assert.Contains("evidence_withdrawal_rollback_refused", refusal, StringComparison.Ordinal); Assert.Contains("plan_confirmation_rollback_refused", refusal, StringComparison.Ordinal);
+        var refusal = Assert.IsType<SqlOperation>(newest.DownOperations[0]).Sql; Assert.Contains("tug_weather_rollback_refused", refusal, StringComparison.Ordinal); Assert.Contains("evidence_withdrawal_rollback_refused", refusal, StringComparison.Ordinal); Assert.Contains("readiness_change_rollback_refused", refusal, StringComparison.Ordinal);
         // Going back over the inventory rule kind keeps its rows, and so does going back over the weather limits (NP-02): the older list holds for new and changed rows only.
         foreach (var (last, kind) in new (Migration, string)[] { (newest, "TUG_WEATHER_LIMITS"), (newest, "CREW_REST_RULE"), (new Migrations.SmsReviewsAndCrewAppraisals { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" }, "SMS_REVIEW_INTERVAL"), (new Migrations.CyberInventoryRuleKind { ActiveProvider = "Npgsql.EntityFrameworkCore.PostgreSQL" }, "CYBER_INVENTORY_RULE") })
         {

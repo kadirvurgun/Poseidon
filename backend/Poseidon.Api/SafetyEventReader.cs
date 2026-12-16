@@ -153,10 +153,11 @@ public interface ISafetyEventBlockerSource
 }
 // UAT4-SEVERITY-POLICY-20261207: the tenant's published SEVERITY_POLICY in force (four-eyes, TenantDefinitionEndpoints), or null. A revision
 // that does not describe every severity is treated as no policy (fail closed).
+// A policy that one person published alone, from before that was refused, is not in force here.
 internal static class SafetyEventSeverityPolicyReader
 {
     internal static async Task<IReadOnlyDictionary<string, string>?> InForce(PoseidonDbContext db, DateTimeOffset now, CancellationToken ct) =>
-        await DynamicFieldGate.InForce(db, TenantDefinitionPolicy.SeverityPolicy, SafetyEventSeverityPolicy.Code, now, ct) is { } row
+        await DynamicFieldGate.InForce(db, TenantDefinitionPolicy.SeverityPolicy, SafetyEventSeverityPolicy.Code, now, ct) is { SelfApproved: false } row
             ? SafetyEventSeverityPolicy.Map(DynamicFieldGate.Content(row).Severities) : null;
 }
 

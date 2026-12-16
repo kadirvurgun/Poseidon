@@ -73,7 +73,7 @@ internal static class MaintenanceCurrentReader
     {
         var pending = await ReadinessEasing.Pending(db, vessel, ReadinessEasingPolicy.Plan, ct); var readings = await ReadinessEasing.Pending(db, vessel, ReadinessEasingPolicy.Measurement, ct); if (pending.Count + readings.Count == 0) return;
         bool Measured(MaintenanceInputs x) => x.MeasurementPointId is { } point && readings.Contains(point);
-        var touched = plans.Select((p, i) => (p, i, before: pending[p.Row.Id].Select(c => c.Before<PlanBefore>()).ToArray())).Where(x => x.before.Length > 0 || Measured(x.p.Row.Inputs)).ToArray(); if (touched.Length == 0) return;
+        var touched = plans.Select((p, i) => (p, i, before: ReadinessEasingPolicy.InForce([.. pending[p.Row.Id].Select(c => (c.Before<PlanBefore>(), c.ActorId))], new(p.Row.Revision, p.Row.AssetId, p.Row.JobId, p.Row.Inputs)))).Where(x => x.before.Length > 0 || Measured(x.p.Row.Inputs)).ToArray(); if (touched.Length == 0) return;
         var work = await Verified(vessel, [.. touched.Select(t => t.p.Row.Id)], db, ct);
         foreach (var (p, i, before) in touched)
         {
@@ -109,7 +109,7 @@ internal static class MaintenanceCurrentReader
                 waiting.Add(new(ReadinessEasingPolicy.Plan, row.Id)); assets.Add(b.AssetId); critical |= PmsCommandCenterPolicy.PlanDeclaredCritical(inputs.Criticality); Count(due);
             }
             if (waiting.Count == 0) continue;
-            plans[i] = p with { Held = new(row.Due, critical, [.. assets]), Row = row with { Waiting = [.. waiting], Due = ReferenceEquals(strict, row.Due) || strict.State == "NotDue" ? strict : strict with { Reason = ReadinessEasingPolicy.Reason } } };
+            plans[i] = p with { Held = new(row.Due, critical, [.. assets]), Row = row with { Waiting = [.. waiting], Due = ReferenceEquals(strict, row.Due) && critical == criticalNow || strict.State == "NotDue" ? strict : strict with { Reason = ReadinessEasingPolicy.Reason } } };
         }
     }
     private static DateTimeOffset? Answered(IEnumerable<Work> work, PlanBefore b) => work.Where(w => w.Revision >= b.Revision && w.AssetId == b.AssetId && w.JobId == b.JobId).Max(w => (DateTimeOffset?)w.At);

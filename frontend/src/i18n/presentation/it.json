@@ -614,7 +614,6 @@
     "ASSESSED_CRITICAL_DEFECT_OPEN": "È aperto un difetto valutato come critico",
     "CRITICALITY_LOWERED_UNCONFIRMED": "La criticità di un difetto è stata abbassata e nessun'altra persona l'ha valutata",
     "DRILL_FINDING_REMOVED_UNCONFIRMED": "Un rilievo di un'esercitazione è stato tolto e nessun'altra persona l'ha esaminato",
-    "DUE_STATE_REMOVED_UNCONFIRMED": "Una manutenzione scaduta è stata modificata e nessuna seconda persona lo ha confermato",
     "ABORTED": "Interrotto prima della fine",
     "ACTIVE": "Attivo",
     "AMBIGUOUS_CANDIDATE_REVIEW": "Trovati più valori; una persona deve scegliere",
@@ -925,7 +924,8 @@
     "PMS_STATE_UNAVAILABLE": "Lo stato di manutenzione dell'attrezzatura collegata non è disponibile",
     "SWL_MISSING": "Il carico di lavoro sicuro non è registrato",
     "TEST_DATE_MISSING": "Manca la data dell'ultima o della prossima prova",
-    "TEST_OVERDUE": "La prova è scaduta"
+    "TEST_OVERDUE": "La prova è scaduta",
+    "CHANGE_WAITS_FOR_SECOND_PERSON": "Questa modifica attende una seconda persona"
   },
   "pattern": {
     "pageInfo": "Informazioni su questa pagina",

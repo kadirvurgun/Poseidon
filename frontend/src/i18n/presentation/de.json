@@ -614,7 +614,6 @@
     "ASSESSED_CRITICAL_DEFECT_OPEN": "Ein als kritisch bewerteter Mangel ist offen",
     "CRITICALITY_LOWERED_UNCONFIRMED": "Ein Mangel wurde weniger kritisch eingestuft, und keine andere Person hat ihn bewertet",
     "DRILL_FINDING_REMOVED_UNCONFIRMED": "Eine Übungsfeststellung wurde entfernt, und keine andere Person hat sie geprüft",
-    "DUE_STATE_REMOVED_UNCONFIRMED": "Fällige Wartung wurde geändert, und keine zweite Person hat es bestätigt",
     "ABORTED": "Vorzeitig abgebrochen",
     "ACTIVE": "Aktiv",
     "AMBIGUOUS_CANDIDATE_REVIEW": "Mehrere Werte gefunden; eine Person muss wählen",
@@ -925,7 +924,8 @@
     "PMS_STATE_UNAVAILABLE": "Der Wartungsstatus der verknüpften Ausrüstung ist nicht verfügbar",
     "SWL_MISSING": "Die sichere Arbeitslast ist nicht erfasst",
     "TEST_DATE_MISSING": "Das Datum der letzten oder nächsten Prüfung fehlt",
-    "TEST_OVERDUE": "Die Prüfung ist überfällig"
+    "TEST_OVERDUE": "Die Prüfung ist überfällig",
+    "CHANGE_WAITS_FOR_SECOND_PERSON": "Diese Änderung wartet auf eine zweite Person"
   },
   "pattern": {
     "pageInfo": "Über diese Seite",

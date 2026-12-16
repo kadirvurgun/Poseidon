@@ -46,11 +46,10 @@ public sealed partial class DirectoryWorkspaceTests
         async Task<MaintenanceRow[]> Rows() => (await c.GetFromJsonAsync<MaintenancePage>($"/api/v1/maintenance-plans?vessel={vessel}", Ct))!.Items; Guid id; Guid elsewhere; MaintenancePlan first;
         await using (var db = Db()) { first = await db.MaintenancePlans.AsNoTracking().FirstAsync(x => x.VesselId == vessel, Ct); id = first.Id; elsewhere = await db.Assets.AsNoTracking().Where(a => a.VesselId == vessel && a.Id != first.AssetId).Select(a => a.Id).FirstOrDefaultAsync(Ct); }
         async Task Save(MaintenanceInputs inputs, Guid? asset = null) { await author(); var row = (await Rows()).Single(r => r.Id == id); using var saved = await Send(c, $"maintenance-plans?vessel={vessel}", new MaintenanceCommand(id, row.Version, asset ?? first.AssetId, first.JobId, first.OwnerRoleId, inputs, DateTimeOffset.UtcNow.AddMinutes(-1))); Assert.True(saved.IsSuccessStatusCode, await saved.Content.ReadAsStringAsync(Ct)); }
-        async Task<HttpResponseMessage> Confirm() => await Send(c, $"maintenance-plan/{vessel}/{id}/confirm", new MaintenancePlanConfirmCommand((await Rows()).Single(r => r.Id == id).Version, FullReason));
+        async Task<HttpResponseMessage> Confirm() => await ConfirmChange(c, ReadinessEasingPolicy.Plan, vessel, id);
         async Task Refused()
         {
-            await author(); Assert.False((await Rows()).Single(r => r.Id == id).Confirmation!.CanConfirm); await AssertCode(await Confirm(), HttpStatusCode.Forbidden, "separation_of_duties"); var waiting = (await Rows()).Single(r => r.Id == id); var me = (await c.GetFromJsonAsync<EffectiveAccessDto>("/api/v1/access/me", Ct))!.ActorId;
-            await using var db = Db(); var e = await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.Database.ExecuteSqlAsync($"INSERT INTO technical.\"PlanConfirmations\" (\"TenantId\",\"VesselId\",\"PlanId\",\"Revision\",\"FromRevision\",\"ActorId\",\"Reason\",\"RecordedAt\") VALUES ({db.TenantId},{vessel},{id},{waiting.Revision},{waiting.Confirmation!.FromRevision},{me},'FICTIONAL',now())", Ct)); Assert.Contains("cannot confirm the change", e.MessageText);
+            await author(); Assert.Contains((await Rows()).Single(r => r.Id == id).Waiting!, w => w == new ReadinessWaitingRef(ReadinessEasingPolicy.Plan, id)); await RefusedChange(c, ReadinessEasingPolicy.Plan, vessel, id);
         }
         async Task Confirmed() { await second(); using var ok = await Confirm(); Assert.True(ok.IsSuccessStatusCode, await ok.Content.ReadAsStringAsync(Ct)); }
         await without(due, () => Save(DoneDaysAgo(90)), null); await without(removed, () => Save(DoneDaysAgo(2)), null); await Refused(); await without(removed, () => Task.CompletedTask, Confirmed);
@@ -94,6 +93,8 @@ public sealed partial class DirectoryWorkspaceTests
         CapacityRights(services); Be(services, author, m => m with { Permissions = [.. m.Permissions, "directory.read", "maintenance.owner.eligible"] }); await Token(c); MaintenancePlan[] plans; await using (var db = Db()) plans = await db.MaintenancePlans.AsNoTracking().Where(x => x.VesselId == vessel).ToArrayAsync(Ct);
         foreach (var plan in plans) { using var planned = await Send(c, $"maintenance-plans?vessel={vessel}", FullPlan(plan, Guid.Parse(settings.Memberships[0].RoleReferences![0]), 2));
             Assert.True(planned.IsSuccessStatusCode, await planned.Content.ReadAsStringAsync(Ct)); }
+        // The example plan said nothing that can be calculated: who completes it does not decide alone that nothing is due.
+        foreach (var plan in plans) { await As(second); using var confirmed = await ConfirmChange(c, ReadinessEasingPolicy.Plan, vessel, plan.Id); Assert.True(confirmed.IsSuccessStatusCode, await confirmed.Content.ReadAsStringAsync(Ct)); }
 
         await As(author);
         CrewSaveCommand Person(DateOnly from, DateOnly to) => NewCrew() with { From = from, To = to, PositionId = position, PositionPolicyVersion = "synthetic-position-v1", DeclaredStatus = "FICTIONAL-onboard", AssignmentPolicyVersion = "FICTIONAL-full-assignment-v1", SourceObservedAt = DateTimeOffset.UtcNow.AddSeconds(-1) };
@@ -269,7 +270,7 @@ public sealed partial class DirectoryWorkspaceTests
             }
             await Without("CREW_MEMBER_", () => Ledger(author, "REOPEN", FullReason), async () => { await Ledger(author, "SUBMIT"); await Ledger(second, "VERIFY"); }, "WORK_REST_");
             // Work that is due.
-            await EditedAway(c, ship, () => As(author), () => As(second), (reason, remove, restore) => Without(reason, remove, restore), "CRITICAL_OVERDUE_JOBS:MAINTENANCE_OVERDUE", "CRITICAL_OVERDUE_JOBS:" + MaintenanceDueRemovalPolicy.Why);
+            await EditedAway(c, ship, () => As(author), () => As(second), (reason, remove, restore) => Without(reason, remove, restore), "CRITICAL_OVERDUE_JOBS:MAINTENANCE_OVERDUE", "CRITICAL_OVERDUE_JOBS:" + ReadinessEasingPolicy.Why);
             // A critical defect that the same person calls low: another person assesses it first.
             DefectRecordDto? crack = null; async Task Crack(string criticality)
             {
@@ -294,7 +295,10 @@ public sealed partial class DirectoryWorkspaceTests
                 await As(author); CrewCompetenceRequirement row; await using (var db = Db()) row = await db.CrewCompetenceRequirements.AsNoTracking().SingleAsync(r => r.VesselId == ship && r.Reference == "FICTIONAL-MEDICAL" && (medical == null ? r.Status == "ACTIVE" : r.Id == medical), Ct); medical = row.Id;
                 await Accepted(c, $"vessels/{ship}/crew/competence-matrix", new CrewCompetenceRequirementCommand(row.Id, row.Version, row.PositionId, row.RequirementType, row.Reference, true, null, null, null, null, null, state));
             }
-            await Without("MEDICAL_REQUIREMENT_NOT_CONFIGURED", () => Medical("RETIRED"), () => Medical("ACTIVE"));
+            // Retired by one person it is still asked for; only the confirmation of a second person ends it, and then the gate says that nobody asks about fitness.
+            await Medical("RETIRED"); await Ready(); await RefusedChange(c, ReadinessEasingPolicy.Requirement, ship, medical!.Value, () => As(author));
+            await Without("MEDICAL_REQUIREMENT_NOT_CONFIGURED", async () => { await As(second); await ConfirmedChange(c, ReadinessEasingPolicy.Requirement, ship, medical!.Value); }, () => Medical("ACTIVE"));
+            await Eased(c, ship, () => As(author), () => As(second), (reason, remove, restore) => Without(reason, remove, restore));
             // An open event that the approved severity policy counts as blocking.
             await Without("", async () =>
             {
@@ -420,7 +424,7 @@ public sealed partial class DirectoryWorkspaceTests
             // Equipment that changed after the verification, a plan that is due, and an open critical defect.
             await Without("tow_equipment:TowHook:ChiefEngineerVerificationMissing", async () => hook = await Declared(hook.Id, hook.Version, hook.Inputs with { Notes = "FICTIONAL new note" }), () => Confirmed(hook));
             await Without("equipment:Equipment:EquipmentConditionQualificationRequired", async () => machine = await Declared(machine.Id, machine.Version, machine.Inputs with { Notes = "FICTIONAL new note" }), () => Confirmed(machine));
-            await EditedAway(c, tug, () => As(author), () => As(second), Without, "pms:MaintenancePlan:CalendarBoundary", "pms:MaintenancePlan:" + MaintenanceDueRemovalPolicy.Reason);
+            await EditedAway(c, tug, () => As(author), () => As(second), Without, "pms:MaintenancePlan:CalendarBoundary", "pms:MaintenancePlan:" + ReadinessEasingPolicy.Reason);
             await Without("pms:DeclaredCriticalDefectOpen", async () => defect = await Rated("Critical", defect));
             await Without("pms:DefectCriticalityLoweredUnconfirmed", async () => defect = await Rated("Low", defect), () => Judged(c, () => As(second), defect, tug));
             // The Tug Master takes part in the withdrawal of bad weather: the facts are complete, and somebody else has to decide. The database refuses it too.
@@ -432,6 +436,8 @@ public sealed partial class DirectoryWorkspaceTests
             {
                 await As(author); CrewCompetenceRequirement row; await using (var db = Db()) row = await db.CrewCompetenceRequirements.AsNoTracking().SingleAsync(r => r.VesselId == tug && r.Status == "ACTIVE" && r.Reference == "FICTIONAL-MEDICAL", Ct);
                 await Accepted(c, $"vessels/{tug}/crew/competence-matrix", new CrewCompetenceRequirementCommand(row.Id, row.Version, position.Id, row.RequirementType, row.Reference, true, null, null, null, null, null, "RETIRED"));
+                // The medical certificate is still asked for, and the person has one: nothing became easier. After the confirmation nobody asks.
+                await Ready(); await RefusedChange(c, ReadinessEasingPolicy.Requirement, tug, row.Id, () => As(author)); await As(second); await ConfirmedChange(c, ReadinessEasingPolicy.Requirement, tug, row.Id);
             });
             await Without("briefing:", async () => { await As(author); await using var db = Db(); var version = await db.TowageBriefings.Where(b => b.Id == briefing.Id).Select(b => b.Version).SingleAsync(Ct); await RiskOk<TowageBriefingDto>(await Send(c, TowagePath("towage-risk-briefings", $"/{briefing.Id}/amend"), new TowageAmendCommand(version, FullReason))); });
             await Without("communication:TowagePlanNotApproved", async () => { await As(author); await RiskOk<TowagePlanDto>(await Send(c, TowagePath("towage-plans", $"/{plan.Id}/amend"), new TowageAmendCommand(plan.Version, FullReason))); });

@@ -41,6 +41,7 @@ public sealed class ReadinessReaderGuardTests
         ["DefectLifecycleRecords"] = (Evidence, "append-only steps of that lifecycle"),
         // ---- Counts only after a second person decided
         ["CompanyRules"] = (Approved, "weather limits, hours of rest, drill intervals, certificate list and severity policy: a second person approves; without an approved rule the answer is unknown"),
+        ["TenantDefinitions"] = (Approved, "the severity policy: a second person publishes it, also where the tenant lets its administrator approve alone; otherwise every high event blocks"),
         ["TugAssignmentProposals"] = (Approved, "one person proposes, the Tug Master accepts; compared by person"),
         ["TugJobs"] = (Approved, "a changed request (bollard pull, area, operation, times) makes the proposal stale: it needs a new proposal and a new acceptance"),
         ["TowagePlans"] = (Approved, "the Tug Master approves what another person wrote; an amendment opens it again"),
@@ -50,7 +51,7 @@ public sealed class ReadinessReaderGuardTests
         ["RuleRevisions"] = (Approved, "regulatory rules count only admitted by the human review of another person"), ["RuleDrafts"] = (Approved, "see RuleRevisions"),
         ["RegulatoryDrafts"] = (Approved, "see RuleRevisions"), ["RegisterDrafts"] = (Approved, "see RuleRevisions"), ["EvaluationRules"] = (Approved, "pins of the reviewed rules of one evaluation"),
         ["RegulatoryQualificationHeads"] = (Approved, "a qualification is given by an appointed authority, not by the author"), ["RegulatoryQualificationEvents"] = (Approved, "append-only events of that qualification"),
-        ["EvaluationQualifications"] = (Approved, "see RegulatoryQualificationHeads"), ["QualifiedInputs"] = (Approved, "an input of a calculation counts only with the assertion of an appointed person"),
+        ["EvaluationQualifications"] = (Approved, "see RegulatoryQualificationHeads"),
         // ---- Evidence: can only fulfil a demand, and only verified by another person
         ["Credentials"] = (Evidence, "another person verified exactly this revision, compared by person; an edit or a missing certificate is a gap"),
         ["CrewCredentialAssertions"] = (Evidence, "append-only; counts while the appointment of the verifier lasts"),
@@ -73,6 +74,7 @@ public sealed class ReadinessReaderGuardTests
         // ---- Cannot be loosened
         ["CrewAssignments"] = (Fixed, "the number of people and their positions come from the reviewed minimum manning document, and everyone who counts needs the own verified certificates: taking somebody off only opens a gap"),
         ["CrewPositions"] = (Fixed, "positions come from the server configuration, not from a user"),
+        ["AssetRevisions"] = (Fixed, "append-only; only says when the equipment changed, and a later change makes an earlier verification stop counting"),
         ["MaintenanceJobs"] = (Fixed, "append-only names; a plan that gets another job is held with the plan"),
         ["MaintenanceObservations"] = (Fixed, "append-only and pinned by the plan; another observation is a change of the plan"),
         ["MaintenanceObservationRevocations"] = (Fixed, "a revoked observation makes the plan unclear, never not due"),
@@ -84,6 +86,7 @@ public sealed class ReadinessReaderGuardTests
         ["DepartureDecisions"] = (Fixed, "the decisions already given"), ["DepartureReceipts"] = (Fixed, "repeated requests"), ["TugReadinessDecisions"] = (Fixed, "the decisions already given"), ["TugReadinessReceipts"] = (Fixed, "repeated requests"),
         ["TowageReceipts"] = (Fixed, "repeated requests"), ["CertificateCommandReceipts"] = (Fixed, "repeated requests"), ["TechnicalSupplyReceipts"] = (Fixed, "repeated requests"),
         ["TechnicalRequisitions"] = (Fixed, "only adds that a requisition is open"), ["TechnicalRequisitionRevisions"] = (Fixed, "the requisition module"),
+        ["MocRecords"] = (Fixed, "the module of own fields: which records have one"), ["DynamicFieldValues"] = (Fixed, "values of own fields; no readiness answer reads them"), ["DynamicFieldUses"] = (Fixed, "which own fields are in use"),
         ["PartCatalogItems"] = (Fixed, "the stock module: names and units; a spare is linked only with the same unit"), ["StockLevels"] = (Fixed, "the stock module: its limits are not those of a critical spare"), ["StockLocations"] = (Fixed, "the stock module: names"),
         ["WorkOrders"] = (Fixed, "the stock and postponement modules: links only"), ["MeasurementPointRevisions"] = (Fixed, "append-only history"),
         ["SafetyActions"] = (Fixed, "the safety module: what blocks a closure"), ["SafetyActionSteps"] = (Fixed, "the safety module"), ["SafetyEventIdentities"] = (Fixed, "the safety module: the reporter never confirms"), ["SafetyEventMessages"] = (Fixed, "the safety module"),
@@ -94,11 +97,11 @@ public sealed class ReadinessReaderGuardTests
     private static readonly string[] Files = ["DepartureReadinessEndpoints.cs", "TugReadinessEndpoints.cs", "TugReadinessAssessor.cs", "TugReadinessConsumer.cs", "TugReadinessCommon.cs", "TugCrewReadinessReader.cs", "TugCrewEligibilityAdapter.cs", "TugOwnedCapacity.cs",
         "TugWeatherReader.cs", "TugWeatherEndpoints.cs", "TowageCommon.cs", "CrewEligibilityEvaluator.cs", "CrewWorkRestEndpoints.cs", "EmergencyReadinessReader.cs", "MaintenanceCurrentReader.cs", "MeasurementPointEndpoints.cs", "MaintenanceObservationEndpoints.cs",
         "MaintenancePostponementEndpoints.cs", "PmsCommandCenterEndpoints.cs", "PmsCommandCenterSources.cs", "CriticalSpareEndpoints.cs", "StockEndpoints.cs", "DefectLifecycleEndpoints.cs", "SafetyEventReader.cs", "CompanyRuleEndpoints.cs", "DataTrustEndpoints.cs",
-        "CertificateReader.cs", "CertificateAssertions.cs", "QualifiedOwningDocumentReader.cs", "QualifiedRoleCriteriaReader.cs", "QualifiedControlContext.cs", "ReadinessEasing.cs"];
+        "CertificateReader.cs", "CertificateAssertions.cs", "QualifiedOwningDocumentReader.cs", "QualifiedRoleCriteriaReader.cs", "QualifiedControlContext.cs", "ReadinessEasing.cs", "TenantDefinitionEndpoints.cs"];
     // What the two gates and the readers name besides these files, and why nothing is read there that decides.
     private static readonly Dictionary<string, string> Elsewhere = new(StringComparer.Ordinal)
     {
-        ["ActorResolver"] = "who is signed in", ["CrewAuthorityResolver"] = "appointments from the server configuration", ["CertificateRenewalEndpoints"] = "whether the account is a human", ["SafetyRecordEndpoints"] = "parses content that was read before",
+        ["ActorResolver"] = "who is signed in", ["ICrewEligibilityEvaluator"] = "the interface of the evaluator in the list", ["SafetyEventFileEndpoints"] = "who may open a file", ["CrewAuthorityResolver"] = "appointments from the server configuration", ["CertificateRenewalEndpoints"] = "whether the account is a human", ["SafetyRecordEndpoints"] = "parses content that was read before",
         ["WorkOrderEndpoints"] = "rights", ["WorkOrderExecutionEndpoints"] = "parses content that was read before, and the current executions (WorkOrderExecutions)", ["TechnicalEndpoints"] = "eligible roles from the server configuration", ["CrewComplianceEndpoints"] = "rights",
         ["CredentialEndpoints"] = "rights", ["ControlEvidenceEndpoints"] = "rights", ["TugEndpoints"] = "configuration", ["TugAssignmentEndpoints"] = "shape of the answer", ["StandardReportEndpoints"] = "name of a verification state", ["RiskAssessmentEndpoints"] = "rights",
         ["HumanReviewEndpoints"] = "rights and parsing", ["DefectEndpoints"] = "rights", ["DefectAssetContextReader"] = "rights", ["RegulatoryQualificationEndpoints"] = "parsing of reviewed content",
@@ -107,7 +110,7 @@ public sealed class ReadinessReaderGuardTests
     private static readonly Regex Read = new(@"\b(?:db|Db)\s*\.\s*([A-Z]\w+)", RegexOptions.Compiled);
     private static readonly Regex Named = new(@"\b([A-Z]\w*(?:Reader|Endpoints|Assessor|Consumer|Evaluator|Resolver))\s*\.\s*[A-Z]", RegexOptions.Compiled);
     private static readonly string[] Gates = ["DepartureReadinessEndpoints.cs", "TugReadinessEndpoints.cs", "TugReadinessAssessor.cs", "TugReadinessConsumer.cs", "TugCrewReadinessReader.cs", "CrewEligibilityEvaluator.cs", "EmergencyReadinessReader.cs", "MaintenanceCurrentReader.cs",
-        "PmsCommandCenterEndpoints.cs", "PmsCommandCenterSources.cs", "TugWeatherReader.cs", "TowageCommon.cs", "ReadinessEasing.cs"];
+        "PmsCommandCenterEndpoints.cs", "PmsCommandCenterSources.cs", "TugWeatherReader.cs", "TowageCommon.cs", "SafetyEventReader.cs", "CertificateReader.cs", "ReadinessEasing.cs"];
 
     [Fact]
     public void Every_set_that_a_readiness_reader_reads_has_a_decision()

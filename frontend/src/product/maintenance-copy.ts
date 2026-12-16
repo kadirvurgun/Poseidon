@@ -39,7 +39,7 @@ const reasons: Record<string, [
     MissingOrUnsupportedTrigger: [sourceText("en", "pairs.m_e7d95af1fca7ea21"), sourceText("tr", "pairs.m_e7d95af1fca7ea21")],
     IncompletePlanContext: [sourceText("en", "pairs.m_f0a168b27301d2c2"), sourceText("tr", "pairs.m_f0a168b27301d2c2")],
 };
-export const dueReason = (code: string, en: boolean) => code === 'DueStateRemovedUnconfirmed' ? codeLabel(code) : localizedTuple(reasons[code], en, 0) ?? (localizedText(en, "pairs.m_5a882288d4543644"));
+export const dueReason = (code: string, en: boolean) => code === 'ChangeWaitsForSecondPerson' ? codeLabel(code) : localizedTuple(reasons[code], en, 0) ?? (localizedText(en, "pairs.m_5a882288d4543644"));
 export const dueState = (state: string, en: boolean) => state === 'Due' ? (localizedText(en, "pairs.m_48783fc51c2104ed"))
     : state === 'NotDue' ? (localizedText(en, "pairs.m_c2460821157f62f7"))
         : (localizedText(en, "pairs.m_6edb7d9a4aca3fd7"));

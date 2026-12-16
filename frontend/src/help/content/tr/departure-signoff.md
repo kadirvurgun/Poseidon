@@ -54,5 +54,8 @@ Bu sayfa, seçilen gemi ve planlanan kalkış aralığı için **tavsiye niteli�
 - **Sonuç belirsiz:** "Tekrar dene" aynı komutu gönderir. Yeni bir karar yazmayın.
 - **Karar geçmişi değişti / Değerlendirme değişti:** "Yeniden yükle" ile güncel değerlendirmeyi inceleyip öyle karar verin.
 - **Komut kabul edilmedi:** ekran görüntüsü, zaman ve adımlarla destek ekibine bildirin.
+- **Bir değişiklik ikinci bir kişiyi bekliyor:** bir kişi hazırlık kontrollerinin aradığını azalttı. Başka bir kişi onaylayana kadar önceki durum sayılır.
+- **Kim onaylar:** değişikliği yazmamış ve o kayıt için yetkisi olan herkes. Aynı kişinin ikinci hesabı sayılmaz.
+- **Az kişili mürettebat:** onaylayan kişinin gemide olması gerekmez. Karadaki teknik, personel veya emniyet sorumlusu aynı ekrandan onaylar. Kaydı kimin yazdığı bilinmiyorsa yetkisi olan herkes onaylayabilir.
 
 ## İlgili sayfalar

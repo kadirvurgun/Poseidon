@@ -614,7 +614,6 @@
     "ASSESSED_CRITICAL_DEFECT_OPEN": "Je otevřená závada posouzená jako kritická",
     "CRITICALITY_LOWERED_UNCONFIRMED": "Kritičnost závady byla snížena a nikdo jiný ji neposoudil",
     "DRILL_FINDING_REMOVED_UNCONFIRMED": "Zjištění z cvičení bylo odstraněno a nikdo jiný ho neprověřil",
-    "DUE_STATE_REMOVED_UNCONFIRMED": "Splatná údržba byla změněna a druhá osoba to nepotvrdila",
     "ABORTED": "Předčasně ukončeno",
     "ACTIVE": "Aktivní",
     "AMBIGUOUS_CANDIDATE_REVIEW": "Bylo nalezeno více hodnot, vybrat musí člověk",
@@ -925,7 +924,8 @@
     "PMS_STATE_UNAVAILABLE": "Stav údržby propojeného zařízení není dostupný",
     "SWL_MISSING": "Bezpečné pracovní zatížení není zaznamenáno",
     "TEST_DATE_MISSING": "Chybí datum poslední nebo příští zkoušky",
-    "TEST_OVERDUE": "Zkouška je po termínu"
+    "TEST_OVERDUE": "Zkouška je po termínu",
+    "CHANGE_WAITS_FOR_SECOND_PERSON": "Tato změna čeká na druhou osobu"
   },
   "pattern": {
     "pageInfo": "O této stránce",

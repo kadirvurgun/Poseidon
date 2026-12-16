@@ -48,5 +48,8 @@ The readiness gate assesses a tug assignment's operational readiness from source
 - **"The outcome is uncertain" message:** **Retry** sends the same command.
 - **Unexpected readiness:** open the category table and source check reasons; review them with the control owner or subject-matter expert (13.03 §10).
 - **No authorization:** check your role, tug and appointment context; contact your tenant administrator if needed (13.03 §10).
+- **A change waits for a second person:** one person made the readiness checks ask for less. The earlier state counts until another person confirms.
+- **Who confirms:** anybody who did not write the change and has the right for that record. A second account of the same person does not count.
+- **A small crew:** the person who confirms does not have to be on board. The technical, crewing or safety office ashore confirms on the same page. When it is not known who wrote a change, anybody with the right can confirm it.
 
 ## Related pages

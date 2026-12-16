@@ -614,7 +614,6 @@
     "ASSESSED_CRITICAL_DEFECT_OPEN": "有一项评估为严重的缺陷未关闭",
     "CRITICALITY_LOWERED_UNCONFIRMED": "某缺陷的严重程度被降低，但没有其他人评估过",
     "DRILL_FINDING_REMOVED_UNCONFIRMED": "一项演习发现被移除，但没有其他人审核过",
-    "DUE_STATE_REMOVED_UNCONFIRMED": "到期的维护被更改，但没有第二人确认",
     "ABORTED": "提前中止",
     "ACTIVE": "进行中",
     "AMBIGUOUS_CANDIDATE_REVIEW": "发现多个值，须由人员选择",
@@ -925,7 +924,8 @@
     "PMS_STATE_UNAVAILABLE": "无法获取关联设备的维护状态",
     "SWL_MISSING": "未记录安全工作负荷",
     "TEST_DATE_MISSING": "缺少上次或下次测试日期",
-    "TEST_OVERDUE": "测试已逾期"
+    "TEST_OVERDUE": "测试已逾期",
+    "CHANGE_WAITS_FOR_SECOND_PERSON": "此更改等待第二人确认"
   },
   "pattern": {
     "pageInfo": "关于此页面",

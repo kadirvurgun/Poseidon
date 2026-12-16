@@ -614,7 +614,6 @@
     "ASSESSED_CRITICAL_DEFECT_OPEN": "Kriittiseksi arvioitu vika on avoinna",
     "CRITICALITY_LOWERED_UNCONFIRMED": "Vian kriittisyyttä alennettiin, eikä kukaan muu ole arvioinut sitä",
     "DRILL_FINDING_REMOVED_UNCONFIRMED": "Harjoituksen havainto poistettiin, eikä kukaan muu ole tarkastanut sitä",
-    "DUE_STATE_REMOVED_UNCONFIRMED": "Erääntynyttä huoltoa muutettiin, eikä toinen henkilö ole vahvistanut sitä",
     "ABORTED": "Keskeytetty ennen loppua",
     "ACTIVE": "Aktiivinen",
     "AMBIGUOUS_CANDIDATE_REVIEW": "Löytyi useita arvoja; henkilön on valittava",
@@ -925,7 +924,8 @@
     "PMS_STATE_UNAVAILABLE": "Linkitetyn laitteen huoltotila ei ole saatavilla",
     "SWL_MISSING": "Turvallista työkuormaa ei ole kirjattu",
     "TEST_DATE_MISSING": "Edellisen tai seuraavan testin päivämäärä puuttuu",
-    "TEST_OVERDUE": "Testi on myöhässä"
+    "TEST_OVERDUE": "Testi on myöhässä",
+    "CHANGE_WAITS_FOR_SECOND_PERSON": "Tämä muutos odottaa toista henkilöä"
   },
   "pattern": {
     "pageInfo": "Tietoa tästä sivusta",

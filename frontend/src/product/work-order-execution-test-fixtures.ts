@@ -26,7 +26,7 @@ export const spareFixture = (patch: Partial<CriticalSpare> = {}): CriticalSpare 
     partCode: null, manufacturer: null, reorderPoint: null, hazardState: null, shelfLifeDays: null, compatibility: null, preferredSupplier: null, riskImpact: null, responsibleRoleId: null, status: null },
   count: { quantity: '1', countedAt: '2026-11-20T07:00:00Z', batchNo: null, expiresOn: null, expected: null }, stock: { state: 'LOW_STOCK', counted: '1', countedAt: '2026-11-20T07:00:00Z', consumedSinceCount: '0', projected: '1', minimum: '2', maximum: '10',
     proposedQuantity: '9', reasons: ['COUNT_DECLARED_UNVERIFIED'], qualification: 'DECLARED_COUNT_UNVERIFIED_ADVISORY', shortage: '1', variance: null }, equipmentCriticality: 'UNKNOWN', openWorkOrderDemand: 0, openRequisitionId: null,
-  transition: 'CREATE', sourceVersion: 'synthetic', hash: 'c'.repeat(64), savedAt: '2026-11-20T07:00:00Z', provenance: 'UserDeclaredUnverified', currentRevision: true, canEdit: true, ...patch })
+  transition: 'CREATE', sourceVersion: 'synthetic', hash: 'c'.repeat(64), savedAt: '2026-11-20T07:00:00Z', provenance: 'UserDeclaredUnverified', waiting: false, currentRevision: true, canEdit: true, ...patch })
 export const sparePageFixture = (items: CriticalSpare[] = [spareFixture()], patch: Partial<CriticalSparePage> = {}): CriticalSparePage => ({
   items, offset: 0, limit: 25, hasMore: false, lowStock: items.filter(i => i.stock.state === 'LOW_STOCK').length, reviewRequired: items.filter(i => !['LOW_STOCK', 'ABOVE_MINIMUM'].includes(i.stock.state)).length,
   vessels: [{ id: executionVessel, code: 'FICTIONAL-V1', name: 'Synthetic Tug', kind: 'Tug', status: 'Active', canWrite: true }], coverage: [],

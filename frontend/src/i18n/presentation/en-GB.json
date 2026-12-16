@@ -614,7 +614,6 @@
     "ASSESSED_CRITICAL_DEFECT_OPEN": "A defect that was assessed as critical is open",
     "CRITICALITY_LOWERED_UNCONFIRMED": "A defect was made less critical, and no other person has assessed it",
     "DRILL_FINDING_REMOVED_UNCONFIRMED": "A drill finding was taken away, and no other person has reviewed it",
-    "DUE_STATE_REMOVED_UNCONFIRMED": "Due maintenance was changed, and no second person has confirmed it",
     "ABORTED": "Stopped before the end",
     "ACTIVE": "Active",
     "AMBIGUOUS_CANDIDATE_REVIEW": "More than one value was found; a person must choose",
@@ -925,7 +924,8 @@
     "PMS_STATE_UNAVAILABLE": "The maintenance state of the linked equipment is not available",
     "SWL_MISSING": "The safe working load is not recorded",
     "TEST_DATE_MISSING": "The last or the next test date is missing",
-    "TEST_OVERDUE": "The test is overdue"
+    "TEST_OVERDUE": "The test is overdue",
+    "CHANGE_WAITS_FOR_SECOND_PERSON": "This change waits for a second person"
   },
   "pattern": {
     "pageInfo": "About this page",

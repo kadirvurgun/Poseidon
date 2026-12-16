@@ -614,7 +614,6 @@
     "ASSESSED_CRITICAL_DEFECT_OPEN": "有一項評估為嚴重的缺陷未關閉",
     "CRITICALITY_LOWERED_UNCONFIRMED": "某缺陷的嚴重程度被降低，但沒有其他人評估過",
     "DRILL_FINDING_REMOVED_UNCONFIRMED": "一項演習發現被移除，但沒有其他人審核過",
-    "DUE_STATE_REMOVED_UNCONFIRMED": "到期的維護被變更，但沒有第二人確認",
     "ABORTED": "提前中止",
     "ACTIVE": "進行中",
     "AMBIGUOUS_CANDIDATE_REVIEW": "發現多個值，須由人員選擇",
@@ -925,7 +924,8 @@
     "PMS_STATE_UNAVAILABLE": "無法取得關聯設備的維護狀態",
     "SWL_MISSING": "未記錄安全工作負荷",
     "TEST_DATE_MISSING": "缺少上次或下次測試日期",
-    "TEST_OVERDUE": "測試已逾期"
+    "TEST_OVERDUE": "測試已逾期",
+    "CHANGE_WAITS_FOR_SECOND_PERSON": "此變更等待第二人確認"
   },
   "pattern": {
     "pageInfo": "關於此頁面",

@@ -55,6 +55,14 @@ public static class ReadinessEasingPolicy
         return Trigger(b) != Trigger(n) && !(b.TriggerType == "Calendar" && n.TriggerType == "Calendar" && b.IntervalUnit == n.IntervalUnit && b.TimeZone == n.TimeZone && n.LastDoneDate <= b.LastDoneDate &&
             MaintenanceCalculation.Number(b.IntervalValue, out var x) && MaintenanceCalculation.Number(n.IntervalValue, out var y) && y > 0 && y <= x);
     }
+    public static bool SamePlan(PlanBefore a, PlanBefore b) => a.AssetId == b.AssetId && a.JobId == b.JobId && a.Inputs.Criticality == b.Inputs.Criticality && Trigger(a.Inputs) == Trigger(b.Inputs);
+    // A person who put back exactly what the plan said before, with no other edit in between, changed nothing: those steps wait for nobody.
+    public static PlanBefore[] InForce(IReadOnlyList<(PlanBefore Before, Guid? Actor)> pending, PlanBefore now)
+    {
+        for (var i = 0; i < pending.Count; i++)
+            if (SamePlan(pending[i].Before, now) && now.Revision - pending[i].Before.Revision == pending.Count - i && pending[i].Actor != null && pending.Skip(i).All(p => p.Actor == pending[i].Actor)) return [.. pending.Take(i).Select(p => p.Before)];
+        return [.. pending.Select(p => p.Before)];
+    }
     // Of two states of one plan: due before unclear before not due, then the earlier date.
     public static bool Stricter(MaintenanceDue a, MaintenanceDue b) => DueRank(a.State) is var x && DueRank(b.State) is var y && x != y ? x > y : a.NextDueDate is { } d && b.NextDueDate is { } e && d < e;
     // What decides when the plan is due. Notes, provenance and criticality do not.

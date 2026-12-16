@@ -614,7 +614,6 @@
     "ASSESSED_CRITICAL_DEFECT_OPEN": "Une défaillance évaluée comme critique est ouverte",
     "CRITICALITY_LOWERED_UNCONFIRMED": "La criticité d'une défaillance a été abaissée et aucune autre personne ne l'a évaluée",
     "DRILL_FINDING_REMOVED_UNCONFIRMED": "Un constat d'exercice a été supprimé et aucune autre personne ne l'a examiné",
-    "DUE_STATE_REMOVED_UNCONFIRMED": "Une maintenance échue a été modifiée et aucune deuxième personne ne l'a confirmé",
     "ABORTED": "Arrêté avant la fin",
     "ACTIVE": "Actif",
     "AMBIGUOUS_CANDIDATE_REVIEW": "Plusieurs valeurs trouvées ; une personne doit choisir",
@@ -925,7 +924,8 @@
     "PMS_STATE_UNAVAILABLE": "L'état de maintenance de l'équipement lié n'est pas disponible",
     "SWL_MISSING": "La charge maximale d'utilisation n'est pas enregistrée",
     "TEST_DATE_MISSING": "La date du dernier ou du prochain essai est manquante",
-    "TEST_OVERDUE": "L'essai est en retard"
+    "TEST_OVERDUE": "L'essai est en retard",
+    "CHANGE_WAITS_FOR_SECOND_PERSON": "Cette modification attend une deuxième personne"
   },
   "pattern": {
     "pageInfo": "À propos de cette page",

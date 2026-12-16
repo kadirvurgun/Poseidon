@@ -19,6 +19,7 @@ import { DateTimeText } from '../components/DateTimeText';
 import { presentTitle } from '../lib/synthetic-text';
 import { equipmentTypeSelectCopy } from './EquipmentTypeSelect';
 import { equipmentTypeLinkState } from './equipment-types-api';
+import { WaitingBadge } from './ReadinessChangePanel'
 function Field({ label, children }: {
     label: string;
     children: ReactNode;
@@ -61,7 +62,7 @@ export function TechnicalPlanList({ plans, assets, references, filter, selectedI
     <p className="technical-record-count">{rows.length} / {plans.length} {localizedText(en, "pairs.m_2f136b303fd1f968")}</p>
     {rows.length === 0 && <p className="technical-list-empty">{plans.length === 0 ? (localizedText(en, "pairs.m_dc6a831d7fb1c5ff")) : (localizedText(en, "pairs.m_da024c082d17a0b7"))}</p>}
     <ul>{rows.map(({ plan, asset, job }) => <li key={plan.id}><Button variant="ghost" className="technical-plan-item" aria-current={selectedId === plan.id ? 'true' : undefined} aria-label={`${job?.title ?? (localizedText(en, "pairs.m_b12309949fe76479"))} · ${dueState(plan.due.state, en)}`} onClick={() => onSelect(plan.id)}>
-      <span className="technical-plan-item-title"><Wrench aria-hidden="true"/><strong>{presentTitle(job?.title) ?? (localizedText(en, "pairs.m_b12309949fe76479"))}</strong><Badge tone={plan.due.state === 'Due' ? 'danger' : plan.due.state === 'NotDue' ? 'neutral' : 'warning'}>{dueState(plan.due.state, en)}</Badge></span>
+      <span className="technical-plan-item-title"><Wrench aria-hidden="true"/><strong>{presentTitle(job?.title) ?? (localizedText(en, "pairs.m_b12309949fe76479"))}</strong><Badge tone={plan.due.state === 'Due' ? 'danger' : plan.due.state === 'NotDue' ? 'neutral' : 'warning'}>{dueState(plan.due.state, en)}</Badge>{!!plan.waiting?.length && <WaitingBadge language={locale}/>}</span>
       <span>{asset?.name || asset?.code || (localizedText(en, "pairs.m_1b5b48e0ca029fba"))}{job?.code ? ` · ${job.code}` : ''}</span>
       <span>{localizedText(en, "pairs.m_79a3416028186e6c")}: <DateTimeText value={plan.due.nextDueDate}/> / {plan.due.nextDueMeter ?? '—'} · r{plan.revision}</span>
     </Button></li>)}</ul>

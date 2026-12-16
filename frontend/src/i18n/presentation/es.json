@@ -614,7 +614,6 @@
     "ASSESSED_CRITICAL_DEFECT_OPEN": "Hay abierto un defecto evaluado como crítico",
     "CRITICALITY_LOWERED_UNCONFIRMED": "Se rebajó la criticidad de un defecto y ninguna otra persona lo ha evaluado",
     "DRILL_FINDING_REMOVED_UNCONFIRMED": "Se quitó una observación de un ejercicio y ninguna otra persona la ha revisado",
-    "DUE_STATE_REMOVED_UNCONFIRMED": "Se cambió un mantenimiento vencido y ninguna segunda persona lo ha confirmado",
     "ABORTED": "Detenido antes del final",
     "ACTIVE": "Activo",
     "AMBIGUOUS_CANDIDATE_REVIEW": "Se encontró más de un valor; una persona debe elegir",
@@ -925,7 +924,8 @@
     "PMS_STATE_UNAVAILABLE": "El estado de mantenimiento del equipo vinculado no está disponible",
     "SWL_MISSING": "La carga de trabajo segura no está registrada",
     "TEST_DATE_MISSING": "Falta la fecha de la última o de la próxima prueba",
-    "TEST_OVERDUE": "La prueba está vencida"
+    "TEST_OVERDUE": "La prueba está vencida",
+    "CHANGE_WAITS_FOR_SECOND_PERSON": "Este cambio espera a una segunda persona"
   },
   "pattern": {
     "pageInfo": "Acerca de esta página",

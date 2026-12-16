@@ -614,7 +614,6 @@
     "ASSESSED_CRITICAL_DEFECT_OPEN": "गंभीर आँकी गई एक खराबी खुली है",
     "CRITICALITY_LOWERED_UNCONFIRMED": "एक खराबी की गंभीरता घटाई गई और किसी दूसरे व्यक्ति ने उसका आकलन नहीं किया",
     "DRILL_FINDING_REMOVED_UNCONFIRMED": "अभ्यास का एक निष्कर्ष हटाया गया और किसी दूसरे व्यक्ति ने उसे नहीं जाँचा",
-    "DUE_STATE_REMOVED_UNCONFIRMED": "देय रखरखाव बदला गया और किसी दूसरे व्यक्ति ने पुष्टि नहीं की",
     "ABORTED": "अंत से पहले रोका गया",
     "ACTIVE": "सक्रिय",
     "AMBIGUOUS_CANDIDATE_REVIEW": "एक से अधिक मान मिले; किसी व्यक्ति को चुनना होगा",
@@ -925,7 +924,8 @@
     "PMS_STATE_UNAVAILABLE": "जुड़े उपकरण की रखरखाव स्थिति उपलब्ध नहीं है",
     "SWL_MISSING": "सुरक्षित कार्य भार दर्ज नहीं है",
     "TEST_DATE_MISSING": "पिछले या अगले परीक्षण की तिथि नहीं है",
-    "TEST_OVERDUE": "परीक्षण विलंबित है"
+    "TEST_OVERDUE": "परीक्षण विलंबित है",
+    "CHANGE_WAITS_FOR_SECOND_PERSON": "यह बदलाव दूसरे व्यक्ति की प्रतीक्षा में है"
   },
   "pattern": {
     "pageInfo": "इस पृष्ठ के बारे में",

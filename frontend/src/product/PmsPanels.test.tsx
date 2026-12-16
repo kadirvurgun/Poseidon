@@ -1,7 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { MeasurementPointsPanel, PlanConfirmationPanel, PostponementPanel } from './PmsPanels'
-import type { Plan } from './technical-api'
+import { MeasurementPointsPanel, PostponementPanel } from './PmsPanels'
 import { ApiError, request, session } from './api'
 vi.mock('./api', async () => ({ ...(await vi.importActual('./api')), request: vi.fn(), session: vi.fn() }))
 const mocked = vi.mocked(request), sessions = vi.mocked(session)
@@ -62,13 +61,11 @@ it('records a reading with an idempotency key and shows the 422 refusal code tex
   expect(JSON.parse(init!.body as string)).toMatchObject({ value: '701.0', sourceType: 'MANUAL' })
 })
 
-it('asks a second person to confirm an edit that took a due state away and says why the writer cannot', async () => {
-  const waiting = { id: plan, version: 7, confirmation: { fromRevision: 2, dueRevision: 2, critical: true, canConfirm: false, proposed: { state: 'NotDue', reason: 'CalendarBoundary', nextDueDate: null, nextDueMeter: null, algorithm: 'planning-v1' } } } as unknown as Plan, changed = vi.fn()
-  const view = render(<PlanConfirmationPanel vessel={vessel} plan={waiting} language="en" onChanged={changed}/>)
-  expect(screen.getByText(/was due in version 2/)).toBeInTheDocument(); expect(screen.getByText(/wrote none of the changes/)).toBeInTheDocument(); expect(screen.queryByRole('button')).toBeNull()
-  mocked.mockResolvedValue({}); view.rerender(<PlanConfirmationPanel vessel={vessel} plan={{ ...waiting, confirmation: { ...waiting.confirmation!, canConfirm: true } }} language="en" onChanged={changed}/>)
-  fireEvent.change(screen.getByLabelText('Decision reason'), { target: { value: 'FICTIONAL looked at it' } }); fireEvent.click(screen.getByRole('button', { name: 'Confirm the change' }))
-  await waitFor(() => expect(changed).toHaveBeenCalled()); expect(posts()[0][0]).toBe(`maintenance-plan/${vessel}/${plan}/confirm`); expect(JSON.parse(posts()[0][2]!.body as string)).toEqual({ expectedVersion: 7, reason: 'FICTIONAL looked at it' })
+it('marks a point whose better reading waits for a second person and asks for the confirmation', async () => {
+  const waits = point({ band: 'NORMAL', waiting: true }), id = waits.id
+  mocked.mockImplementation(async (path: string) => path.startsWith('readiness-changes/') ? { vesselId: vessel, kind: 'MEASUREMENT_POINT', recordId: id, sequence: 1, waiting: true, canConfirm: true, blocked: null, changes: [{ sequence: 1, recordedAt: '2026-11-20T10:00:00Z', actorId: null, facts: [{ code: 'READING', before: '490.0', now: '300.0' }] }] } : points([waits]))
+  render(<MeasurementPointsPanel vessel={vessel} asset={asset} language="en"/>); expect(await screen.findByText('Waits for a second person')).toBeInTheDocument()
+  expect(await screen.findByText('490.0')).toBeInTheDocument(); expect(screen.getByText('This change waits for a second person: FICTIONAL-EXH')).toBeInTheDocument()
 })
 
 it('states that an unconfigured tenant policy cannot approve and shows approval blockers', async () => {

@@ -37,6 +37,7 @@ import { occurring } from './ListGrid';
 import { isListKey, listStateNow, readListState, writeListState, type ListState, type RecordMode } from './operation-record-route';
 import { RecordHead } from './OperationRecordView';
 import type { GridColumn } from '../components/patterns';
+import { ReadinessChangePanel, WaitingBadge } from './ReadinessChangePanel';
 
 export const safetyCopy = localizedCopy('SafetyEvents_tsx_copy');
 export type Copy = (typeof safetyCopy)[AppLocale];
@@ -218,7 +219,7 @@ function BlockerSummary({ page, t }: { page: Page; t: Copy }) {
   return <section aria-label={t.blockersHeading} className="safety-blockers">
     <h2>{t.blockersHeading} <Tone value={shown.state} t={t} prefix="b_"/></h2>
     {shown.unconfigured && <p role="note" data-testid="severity-policy-unconfigured">{t.policyUnconfigured}</p>}
-    {b.items.length > 0 && <ul>{b.items.map(i => <li key={i.eventId} data-blocking={i.blocking}>{i.eventNo} · {label(t, 'r_' + i.reason)}{i.severity && <> · <Tone value={i.severity} t={t} prefix="sev_"/></>}</li>)}</ul>}
+    {b.items.length > 0 && <ul>{b.items.map(i => <li key={i.eventId} data-blocking={i.blocking}>{i.eventNo} · {label(t, 'r_' + i.reason)}{i.severity && <> · <Tone value={i.severity} t={t} prefix="sev_"/></>}{i.waiting && <> <WaitingBadge/></>}</li>)}</ul>}
     <p><small>{t.coverage}: {b.coverage.map((c, i) => <span key={c}>{i > 0 && ' · '}<SystemValue value={c}/></span>)}</small></p>
   </section>;
 }
@@ -245,7 +246,7 @@ function EventGrid({ t, language, rows, vessels, truncated, mine, setMine, group
     { key: 'summary', header: t.colSummary, value: r => r.summary, cell: r => r.summary ?? '—' },
     { key: 'occurred', header: t.colOccurred, value: r => r.occurredAt ?? r.occurrenceDate, sortable: true,
       cell: r => r.occurredAt ? <DateTimeText value={r.occurredAt}/> : r.occurrenceDate ? <DateTimeText value={r.occurrenceDate}/> : (r.occurrencePrecision ? label(t, 'p_' + r.occurrencePrecision) : '—') },
-    { key: 'severity', keep: true, header: t.colSeverity, value: r => r.severity, sortable: true, cell: r => r.severity ? <Tone value={r.severity} t={t} prefix="sev_"/> : t.severityHidden, filter: occurring(shown, r => r.severity, x => label(t, 'sev_' + x)) },
+    { key: 'severity', keep: true, header: t.colSeverity, value: r => r.severity, sortable: true, cell: r => <>{r.severity ? <Tone value={r.severity} t={t} prefix="sev_"/> : t.severityHidden}{r.waiting && <> <WaitingBadge language={language}/></>}</>, filter: occurring(shown, r => r.severity, x => label(t, 'sev_' + x)) },
     { key: 'state', keep: true, header: t.colState, value: r => r.state, sortable: true, cell: r => <Tone value={r.state} t={t} prefix="s_"/>, filter: occurring(shown, r => r.state, x => label(t, 's_' + x)) },
   ];
   return <section aria-label={t.listHeading}>
@@ -331,6 +332,7 @@ export function EventDetail({ t, vessel, event, busy, run, back, at }: { t: Copy
     {withdrawing && at && <section aria-label={t.withdraw} className="safety-withdraw"><Reason id="se-withdraw" labelText={t.withdrawReason} value={reason} onChange={setReason}/>
       <Button type="button" variant="destructive" disabled={busy || !ok(reason)} onClick={() => void run(safetyApi.withdraw(vessel, event, reason))}>{t.withdraw}</Button></section>}
     {event.state !== 'WITHDRAWN' && <StepProgress label={patternText('lifecycle')} steps={eventSteps(event, t)}/>}
+    <ReadinessChangePanel vessel={vessel} kind="SAFETY_EVENT" id={event.id} version={event.version} language={lang}/>
     <dl className="safety-facts">
       <dt>{t.reporter}</dt><dd data-testid="reporter">{event.reportingMode === 'CONFIDENTIAL' ? (event.reporter.isCurrentActor ? t.reporterYouProtected : t.reporterProtected)
         : event.reporter.isCurrentActor ? t.reporterYou : personText(event.reporter.actorId, people, lang)}</dd>

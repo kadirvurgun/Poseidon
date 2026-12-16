@@ -614,7 +614,6 @@
     "ASSESSED_CRITICAL_DEFECT_OPEN": "Nyitott egy kritikusnak értékelt hiba",
     "CRITICALITY_LOWERED_UNCONFIRMED": "Egy hiba kritikusságát csökkentették, és más nem értékelte",
     "DRILL_FINDING_REMOVED_UNCONFIRMED": "Egy gyakorlat megállapítását eltávolították, és más nem vizsgálta felül",
-    "DUE_STATE_REMOVED_UNCONFIRMED": "Esedékes karbantartást módosítottak, és második személy nem erősítette meg",
     "ABORTED": "Idő előtt leállítva",
     "ACTIVE": "Aktív",
     "AMBIGUOUS_CANDIDATE_REVIEW": "Több érték is van; egy személynek kell választania",
@@ -925,7 +924,8 @@
     "PMS_STATE_UNAVAILABLE": "A kapcsolt berendezés karbantartási állapota nem érhető el",
     "SWL_MISSING": "A biztonságos munkaterhelés nincs rögzítve",
     "TEST_DATE_MISSING": "Hiányzik az utolsó vagy a következő vizsgálat dátuma",
-    "TEST_OVERDUE": "A vizsgálat késedelmes"
+    "TEST_OVERDUE": "A vizsgálat késedelmes",
+    "CHANGE_WAITS_FOR_SECOND_PERSON": "Ez a módosítás második személyre vár"
   },
   "pattern": {
     "pageInfo": "Az oldalról",

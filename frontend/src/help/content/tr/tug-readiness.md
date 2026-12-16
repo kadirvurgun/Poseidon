@@ -48,5 +48,8 @@ Hazırlık kapısı, bir römorkör atamasının operasyona hazırlığını kay
 - **"Sonuç belirsiz" mesajı:** **Yeniden dene** aynı komutu gönderir.
 - **Hazırlık beklenmedik:** kategori tablosu ve kaynak kontrollerindeki gerekçeleri açın; kontrol sahibi veya alan uzmanıyla inceleyin (13.03 §10).
 - **Yetki yok:** rol, römorkör ve görevlendirme bağlamınızı kontrol edin; gerekirse kiracı yöneticisine başvurun (13.03 §10).
+- **Bir değişiklik ikinci bir kişiyi bekliyor:** bir kişi hazırlık kontrollerinin aradığını azalttı. Başka bir kişi onaylayana kadar önceki durum sayılır.
+- **Kim onaylar:** değişikliği yazmamış ve o kayıt için yetkisi olan herkes. Aynı kişinin ikinci hesabı sayılmaz.
+- **Az kişili mürettebat:** onaylayan kişinin gemide olması gerekmez. Karadaki teknik, personel veya emniyet sorumlusu aynı ekrandan onaylar. Kaydı kimin yazdığı bilinmiyorsa yetkisi olan herkes onaylayabilir.
 
 ## İlgili sayfalar

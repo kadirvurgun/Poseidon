@@ -614,7 +614,6 @@
     "ASSESSED_CRITICAL_DEFECT_OPEN": "يوجد عطل مفتوح قُيّم على أنه حرج",
     "CRITICALITY_LOWERED_UNCONFIRMED": "خُفضت درجة خطورة عطل ولم يقيّمه شخص آخر",
     "DRILL_FINDING_REMOVED_UNCONFIRMED": "أُزيلت ملاحظة تدريب ولم يراجعها شخص آخر",
-    "DUE_STATE_REMOVED_UNCONFIRMED": "عُدّلت صيانة مستحقة ولم يؤكد ذلك شخص ثانٍ",
     "ABORTED": "أُوقف قبل النهاية",
     "ACTIVE": "نشط",
     "AMBIGUOUS_CANDIDATE_REVIEW": "عُثر على أكثر من قيمة؛ يجب أن يختار شخص",
@@ -925,7 +924,8 @@
     "PMS_STATE_UNAVAILABLE": "حالة صيانة المعدة المرتبطة غير متاحة",
     "SWL_MISSING": "حمل التشغيل الآمن غير مسجل",
     "TEST_DATE_MISSING": "تاريخ الاختبار الأخير أو التالي مفقود",
-    "TEST_OVERDUE": "الاختبار متأخر"
+    "TEST_OVERDUE": "الاختبار متأخر",
+    "CHANGE_WAITS_FOR_SECOND_PERSON": "هذا التغيير ينتظر شخصًا ثانيًا"
   },
   "pattern": {
     "pageInfo": "حول هذه الصفحة",
